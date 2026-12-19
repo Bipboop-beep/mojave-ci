@@ -5,7 +5,7 @@
 
 use super::bshavok::{add_viewer_string, enter_scope, leave_scope, stream_transfer};
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::Engine;
 
 /// The base-class functions the two stream functions run first (cdecl `(stream, motor)`).
 /// The viewer string of a type description (`00a7d330`, one word) and the global holding the

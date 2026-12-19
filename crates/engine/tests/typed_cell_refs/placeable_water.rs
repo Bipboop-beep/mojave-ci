@@ -271,6 +271,7 @@ fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
     super::havok_members::install_rigid_body_init(e);
     const BV_SHAPE_VTABLE: u32 = 0x010c_6ff8;
+    e.mem.set_u32(BV_SHAPE_VTABLE + 0x10, super::havok_members::SHAPE_ITERATOR);
     e.mem
         .set_u32(BV_SHAPE_VTABLE + 0x1c, super::havok_members::SHAPE_BOUNDS);
     const OBJECT_COUNT: u32 = 0x011f_4400;

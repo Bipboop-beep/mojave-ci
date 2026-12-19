@@ -612,6 +612,7 @@ mod support_94_replaces_a_range_within_the_capacity_object {
                 let new = put_text(e, b"big");
                 args![this, 0x77u32, 6i32, 5i32, new, 3i32-case.word(0) as i32].to_vec()
             })
+            .goes_by_address(&[0x00d2_cc70])
             .run()
             .assert_same();
     }
@@ -964,10 +965,10 @@ mod support_94_slot_10_gives_the_field_address_or_null_record {
                 e.set_global(SUPPORT_START, f32::from_bits(0xff7f_ffee));
 
                 let a = box_child(e, [0.0, -1.0, 2.0, 0.0], [1.0, 1.0, 3.0, 0.0], 1);
-                let b = box_child(e, [-2.0, 0.0, 2.5, 0.0], [0.5, 4.0, 2.5, 0.0], 2);
+                let b = box_child(e, [-2.0-case.word(0) as f32, 0.0, 2.5, 0.0], [0.5, 4.0, 2.5, 0.0], 2);
                 let this = list_of(e, &[a, b]);
                 let out = e.mem.alloc(0x20);
-                args![this, 0x1000u32, 0.5f32 + case.word(0) as f32 * 0.25, out].to_vec()
+                args![this, 0x1000u32, 0.5f32, out].to_vec()
             })
             .run()
             .assert_same();
@@ -1719,7 +1720,8 @@ args![f.kit, 0x105u32, 2.5f32, -1.0f32 + case.word(0) as f32 * 0.25].to_vec()
         };
         let angle = 0.5f32+case.word(0) as f32 * 0.125;
 args![f.kit, 3u32, angle].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ec_9f70])
+.run().assert_same();
     }
 
     #[test]
@@ -1794,7 +1796,8 @@ args![f.kit, 3u32, angle].to_vec()
         };
         let (first, second) = (0.25f32, 1.0f32 + case.word(0) as f32 * 0.25);
 args![f.kit, 1u32, 2u32, first, second].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ec_a0a0])
+.run().assert_same();
     }
 
     #[test]

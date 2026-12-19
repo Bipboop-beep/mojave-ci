@@ -166,7 +166,8 @@ let axis: [f32; 4] = [3.0, 0.0, 4.0 + case.word(0) as f32 * 0.25, 0.0];
         let source = e.mem.alloc(0x10);
         set_vector(e, source, axis);
 args![this, 0x1234u32, source, 0x7f80_0001u32, 2.5f32.to_bits()].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d2_b260])
+.run().assert_same();
     }
 }
 mod hkpmousespringaction_collection {
@@ -313,6 +314,7 @@ mod hkpmousespringaction_collection {
                 ]
                 .to_vec()
             })
+            .goes_by_address(&[0x00d2_b260, 0x00cb_0c10])
             .run()
             .assert_same();
     }
@@ -585,6 +587,7 @@ mod hkpmousepickingviewer_dispatch {
                 let result = e.mem.alloc(4);
                 args![viewer, result, handle, 0xdeadu32, position].to_vec()
             })
+            .goes_by_address(&[0x00cb_b560, 0x00cb_b1b0])
             .run()
             .assert_same();
     }
@@ -698,7 +701,7 @@ args![t, 7u32+case.word(0), 0u32].to_vec()
 
 
         let r = rig(e);
-        r.e.mem.write(r.code, &[if case.word(0)==0 {0x08} else {0}]);
+        r.e.mem.write(r.code, &[if case.word(0)==0 {0x08} else {0xff}]);
         let code = r.code;
         for address in [ERR_STREAM_CONSTRUCT, OSTREAM_WRITE_TEXT, OSTREAM_DESTRUCT] {
             let sink = Rc::clone(&r.log);
@@ -1024,6 +1027,7 @@ mod hkpmountedballgun_geometry {
             args![f.gun, f.world, f.matrix].to_vec()
         })
         .goes_by_address(&[0x00c8_5750, 0x00e4_64e0, 0x00c9_14d0, 0x00c9_1620])
+        .goes_by_address(&[0x00cf_5ea0, 0x00cd_8160, 0x00cf_07a0, 0x00ca_8c90])
         .run()
         .assert_same();
     }
@@ -1934,7 +1938,8 @@ mod hkpmoppdefaultsplitter_link {
         let left = e.mem.alloc(0x10);
         let right = e.mem.alloc(0x10);
 args![this, description, node, 0u32, left, right].to_vec()
-}).goes_by_address(&[0x00e0_a950,0x00e0_acb0]).run().assert_same();
+}).goes_by_address(&[0x00e0_a950,0x00e0_acb0]).goes_by_address(&[0x00cb_fef0])
+.run().assert_same();
     }
 
     #[test]
@@ -1990,6 +1995,7 @@ args![settings, record].to_vec()
         let record = state(e, 3, 2);
         e.mem.set_f32(record + 0x20, 3.0);
         e.mem.set_f32(record + 0x38, 3.0);
+        e.mem.set_f32(settings + 0x14, 2.0 + case.word(0) as f32 * 0.25);
         let above = e.call(0x00e0a750, &args![settings, record]).f32();
         assert!(close(above, polynomial(0.5, 2.0 + case.word(0) as f32 * 0.25)));
 args![settings, record].to_vec()
@@ -2351,6 +2357,7 @@ mod hkpmousespringaction_numeric {
             0x00c8_6430,
             0x00c9_c1d0,
         ])
+        .goes_by_address(&[0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -2466,6 +2473,7 @@ mod hkpmoppcodegenerator_object {
                 e.mem.set_u32(this + 0x10, buffer);
                 args![this].to_vec()
             })
+            .goes_by_address(&[0x00cb_1260])
             .run()
             .assert_same();
     }
@@ -3043,7 +3051,8 @@ mod hkpmopplongrayvirtualmachine_sdk {
         let out = e.mem.alloc(4);
         let extra = 0x5555u32;
 args![this, out, 0x77u32+case.word(0), tree, ray, extra].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_1f30])
+.run().assert_same();
     }
 }
 mod hkpmoppraybundlevirtualmachine_sdk {
@@ -3460,7 +3469,7 @@ mod hkpmoppraybundlevirtualmachine_state {
                 let expected = if (0x14..0x20).contains(&i) {
                     0
                 } else {
-                    i as u8 + 1
+                    i as u8 + 1 + case.word(0) as u8
                 };
                 assert_eq!(e.mem.u8(dest + i), expected, "state byte {i:#x}");
             }
@@ -3606,6 +3615,7 @@ mod hkpmoppraybundlevirtualmachine_sweep {
             ]
             .to_vec()
         })
+        .goes_by_address(&[0x00dd_3210])
         .run()
         .assert_same();
     }

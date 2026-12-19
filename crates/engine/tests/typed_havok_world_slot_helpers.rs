@@ -137,7 +137,8 @@ mod support_95_draws_the_two_counts_and_writes_the_low_count_back_collection {
                 let (_log, this) = (log, this);
                 args![this, 0xe1u32+case.word(0), 3i32].to_vec()
             })
-            .goes_by_address(&[0x00cb_18f0,0x00cb_bd80,0x00d6_7a50,0x00c8_5750]).run()
+            .goes_by_address(&[0x00cb_18f0,0x00cb_bd80,0x00d6_7a50,0x00c8_5750]).goes_by_address(&[0x00d6_1d00])
+            .run()
             .assert_same();
     }
 
@@ -437,6 +438,7 @@ mod support_95_removes_the_entities_of_the_world_from_the_map_dispatch {
                 let this = sub_object(e, &[EMPTY_KEY, first, EMPTY_KEY, second, third, EMPTY_KEY]);
                 args![this, world].to_vec()
             })
+            .goes_by_address(&[0x00cb_1fb0])
             .run()
             .assert_same();
     }
@@ -1450,7 +1452,8 @@ args![this].to_vec()
         e.mem.set_u32(event + 4, 0xa1);
         e.mem.set_u32(event + 8, 0xa2+case.word(0));
 args![this, event].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cb_18f0, 0x00cb_1870])
+.run().assert_same();
     }
 }
 mod support_95_calls_the_slot_for_each_world_sdk {
@@ -1742,7 +1745,8 @@ mod support_95_adds_every_world_on_this_minus_8_service {
         e.mem.set_u32(this + 0x34, 2);
         e.mem.set_u32(this + 0x38, 4-case.word(0));
 args![this].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_cc60])
+.run().assert_same();
     }
 }
 mod support_95_adds_every_world_on_this_minus_8_with_the_count_read_once_service {
@@ -1932,7 +1936,8 @@ args![this].to_vec()
         e.mem.set_u32(this + 0x34, 2);
         e.mem.set_u32(this + 0x38, 4-case.word(0));
 args![this].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_cc60])
+.run().assert_same();
     }
 }
 mod support_95_takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor_service {
@@ -2028,7 +2033,8 @@ mod support_95_takes_the_worlds_off_clears_the_map_and_calls_the_base_destructor
         e.mem.set_u32(container + 0x6c, list);
         e.mem.set_u32(this + 0x24, container);
 args![this].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cb_1a90, 0x00a2_9680, 0x00dd_cc60])
+.run().assert_same();
     }
 }
 mod support_95_runs_for_each_world_on_this_minus_8_utility {

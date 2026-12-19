@@ -59,6 +59,7 @@ mod support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispa
                 set_box(e, right, [2.0, 4.0, 2.0, 0.5], [3.0, 8.0, 10.0 + case.word(0) as f32 * 0.25, 0.0]);
                 args![tree.this, root, 0x77u32, 0x7fff_ffffu32].to_vec()
             })
+            .goes_by_address(&[0x00d9_af30])
             .run()
             .assert_same();
     }
@@ -188,6 +189,7 @@ mod support_97_the_parent_takes_larger_first_words_and_smaller_second_words_disp
                 set_box(e, right, [12, 18, 31, 4, 9, 3]);
                 args![tree.this, root, 0x1_0044u32+case.word(0), 0x7fffu32].to_vec()
             })
+            .goes_by_address(&[0x00d9_b450])
             .run()
             .assert_same();
     }
@@ -303,7 +305,7 @@ mod support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_frac
                     log.borrow_mut().push(a.to_vec());
                     Ret::default()
                 });
-                args![this, arg+case.word(0)].to_vec()
+                e.mem.set_u8(_flag, 1-case.word(0) as u8); args![this, arg].to_vec()
             })
             .run()
             .assert_same();
@@ -368,7 +370,7 @@ mod support_97_the_tracer_cleans_up_the_library_and_restores_the_base_vtable_dis
                 for slot in 2..12u32 {
                     e.mem.set_u32(state + 4 * slot, 0x0a00_0000 + 0x100 * slot);
                 }
-                e.mem.set_u32(state + 0x2c, 0x0a00_0500);
+                e.mem.set_u32(state + 0x2c, 0x0a00_0500+case.word(0)*4);
                 let tracer = e.mem.alloc(0x10);
                 e.mem.set_u32(tracer + 8, state);
                 args![tracer].to_vec()
@@ -747,7 +749,8 @@ args![out, b, a, 0xfu32-case.word(0)].to_vec()
         let direction = e.mem.alloc(0x20);
         put(e, direction, [1.0, 0.0, 0.0, 0.0]);
 args![p, origin, direction, 0.0f32, 100.0f32, 1.0f32 + case.word(0) as f32 * 0.25, object].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d9_86c0])
+.run().assert_same();
     }
 }
 mod support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link {
@@ -919,7 +922,8 @@ mod support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link {
         let vertex_remap = empty(e);
         let triangle_remap = empty(e);
 args![geometry, 0.2f32 + case.word(0) as f32 * 0.25, 0u32, vertex_remap, triangle_remap].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00da_0f10, 0x00da_0ba0])
+.run().assert_same();
     }
 }
 mod support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric {
@@ -1113,6 +1117,7 @@ mod support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric {
                     .to_vec()
             })
             .goes_by_address(&[0x00c9_e0f0])
+            .goes_by_address(&[0x00c9_8210, 0x00d9_86c0])
             .run()
             .assert_same();
     }
@@ -1649,7 +1654,8 @@ mod support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skippe
         put_text(e, path, if case.word(0)==0 {"data\\meshes"} else {"data\\sound"});
         let entries = entry_array(e);
 args![path, entries].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cb_bd80, 0x00d6_1a50, 0x00d6_1840, 0x00d6_1700, 0x00d6_1df0, 0x00cb_0fa0, 0x00cb_1160])
+.run().assert_same();
     }
 
     #[test]
@@ -1882,7 +1888,8 @@ args![0u32, 0u32, other, destination].to_vec()
         let ecx = e.mem.alloc(0x40);
         e.mem.set_u8(ecx + 0x21, 1);
 args![ecx, source, 0x31u32, 0x32u32+case.word(0)].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d0_4b00])
+.run().assert_same();
     }
 }
 mod support_97_the_pairs_are_sorted_by_key_and_stay_stable_sdk {
@@ -2059,7 +2066,8 @@ mod support_97_the_first_cast_records_the_query_and_hands_the_box_utility {
         let (this, node, ray, record, fraction) = cast_fixture(e);
         let _seen = final_double(e);
 args![this, 0x9000u32, node, ray, 0x33u32, record, fraction, 0x66u32, 0x77u32+case.word(0)].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00df_2750])
+.run().assert_same();
     }
 
     #[test]
@@ -2070,7 +2078,8 @@ args![this, 0x9000u32, node, ray, 0x33u32, record, fraction, 0x66u32, 0x77u32+ca
         let (this, node, ray, record, fraction) = cast_fixture(e);
         let _seen = final_double(e);
 args![this, 0x9000u32, node, ray, 0x33u32, record, fraction, 0x66u32, 0x77u32+case.word(0)].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d1_c2b0])
+.run().assert_same();
     }
 }
 mod support_97_the_triple_product_of_three_vectors_vector {

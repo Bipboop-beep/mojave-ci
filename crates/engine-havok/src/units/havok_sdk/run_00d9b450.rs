@@ -55,9 +55,9 @@ pub fn fn_00d9b450(e: &mut Engine, this: Ptr, node: u32, tag: u32, last: u32) {
     e.mem.set_u16(second + 0x10, word);
     let first_index = u32::from(e.mem.u16(node + 0xc));
     let second_index = u32::from(e.mem.u16(node + 0xe));
-    fn_00d9b450(e, Ptr::new(this), first, first_index, second_index);
+    e.call(0x00d9_b450, &args![this, first, first_index, second_index]);
     let second_index = u32::from(e.mem.u16(node + 0xe));
-    fn_00d9b450(e, Ptr::new(this), second, second_index, last);
+    e.call(0x00d9_b450, &args![this, second, second_index, last]);
     for (offset, take_lower) in [
         (6u32, true),
         (0, false),

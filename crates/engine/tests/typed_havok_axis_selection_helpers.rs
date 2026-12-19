@@ -75,7 +75,6 @@ mod support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_
 
     const FREE_SLOT: u32 = 0x0900_0002;
 
-    const REMOVE_WORLD_GEOMETRIES: u32 = 0x00d6_8b20;
 
     const WORLD_REMOVE_LISTENER_FIRST: u32 = 0x00c9_17a0;
 
@@ -99,7 +98,6 @@ mod support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_
         e.mem.set_u32(this + 0x34, 3);
         e.register(WORLD_REMOVE_LISTENER_FIRST, |_, _| Ret::default());
         e.register(WORLD_REMOVE_LISTENER_SECOND, |_, _| Ret::default());
-        e.register(REMOVE_WORLD_GEOMETRIES, |_, _| Ret::default());
         (this, records)
     }
 
@@ -142,6 +140,7 @@ mod support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_
 
                 args![this, case.word(0)].to_vec()
             })
+            .goes_by_address(&[0x00d6_8b20])
             .run()
             .assert_same();
     }
@@ -392,7 +391,8 @@ mod support_96_entities_of_both_island_arrays_are_visited_and_each_item_is_hande
         e.put_vtable(0x0900_0000, &[0, NOTIFY_SLOT]);
         e.mem.set_u32(this + 0x40, 0x0900_0000);
 args![this, world].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00c9_c390])
+.run().assert_same();
     }
 }
 mod support_96_elements_below_two_are_released_and_replaced_by_the_last_object {
@@ -459,6 +459,7 @@ mod support_96_the_member_is_passed_to_the_size_function_object {
                 let target = e.mem.alloc(8);
                 args![0x77u32, target, 5u32-case.word(0)].to_vec()
             })
+            .goes_by_address(&[0x00d8_6980])
             .run()
             .assert_same();
     }
@@ -731,7 +732,8 @@ mod support_96_each_entry_loads_the_info_words_and_picks_the_builder_by_atoms_ty
         let _atoms_first = e.mem.u32(e.mem.u32(job));
         let _atoms_second = e.mem.u32(e.mem.u32(job) + 0x1c);
 args![job, info].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d7_2190, 0x00d6_f460])
+.run().assert_same();
     }
 }
 mod support_96_locators_follow_both_kinds_of_wrapper_sdk {
@@ -931,7 +933,8 @@ args![translation, transform, 1u32-case.word(0)].to_vec()
         let (world, body, position) = query_setup(e);
         let _seen = agent(e, case.word(0)!=0);
 args![world, body, position].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cd_8160, 0x00cb_fba0, 0x00cf_a860])
+.run().assert_same();
     }
 
     #[test]
@@ -1115,7 +1118,8 @@ args![Ptr::<()>::new(this), 7u32+case.word(0), 1u8].to_vec()
             ..Ret::default()
         });
 args![THIS, request].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cf_dd70, 0x00cc_1160])
+.run().assert_same();
     }
 
     #[test]
@@ -1515,6 +1519,7 @@ mod support_96_axis_info_takes_the_pivots_and_the_axis_the_index_byte_picks_vect
                 e.mem.set_u8(holder + 2, 1);
                 args![first, second, holder, 0xaaaau32, 0xbbbbu32].to_vec()
             })
+            .goes_by_address(&[0x00dc_f280])
             .run()
             .assert_same();
     }
@@ -1650,6 +1655,7 @@ mod support_96_axis_info_takes_the_pivots_and_the_axis_the_index_byte_picks_vect
                 );
                 args![holder, own, other, 0x77u32, 0x88u32].to_vec()
             })
+            .goes_by_address(&[0x00dc_ee80])
             .run()
             .assert_same();
     }

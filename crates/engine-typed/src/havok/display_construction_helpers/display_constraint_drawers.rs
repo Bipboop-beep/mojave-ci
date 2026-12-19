@@ -697,7 +697,7 @@ pub fn draw_limit_fan(
         let vtable = e.mem.u32(display_handler);
         let half = copied_float(e, HALF);
         store(e, f + 0x30, backward);
-        let blue = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(0.0),crate::word_as(f32::from_bits(half)),crate::word_as(1.0),crate::word_as(1.0)); registers 0.0, f32::from_bits(half), 1.0, 1.0).u32();
+        let blue = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(0.0f32),crate::word_as(f32::from_bits(half)),crate::word_as(1.0f32),crate::word_as(1.0f32)); registers 0.0f32, f32::from_bits(half), 1.0f32, 1.0f32).u32();
         let slot = e.mem.u32(vtable.wrapping_add(0x24));
         e.call(
             slot,
@@ -798,10 +798,10 @@ fn draw_line(
 
 fn extent_colour(e: &mut Engine) -> u32 {
     let half = copied_float(e, HALF);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(0.0),crate::word_as(f32::from_bits(half)),crate::word_as(1.0),crate::word_as(1.0)); registers 0.0,
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(0.0f32),crate::word_as(f32::from_bits(half)),crate::word_as(1.0f32),crate::word_as(1.0f32)); registers 0.0f32,
             f32::from_bits(half),
-            1.0,
-            1.0).u32()
+            1.0f32,
+            1.0f32).u32()
 }
 
 const SPAN_LIMIT: u32 = 0x0106_ab98;
@@ -1475,7 +1475,7 @@ pub fn draw_row(
         let limit = x87_load32(e.mem.u32(data.wrapping_add(0x74)));
         let counted = if limit > 1.0 { limit } else { 1.0 };
         let counted = x87_load32(store_float(counted));
-        let n = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,crate::word_as(counted)); registers counted).i32();
+        let n = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,counted); registers counted).i32();
         // The spacing vector rotated by the second body.
         let spacing = e.global::<f32>(SPACING);
         let zero = e.global::<f32>(ZERO);
@@ -1784,10 +1784,10 @@ pub fn draw_frame_limits(
         // Six grey lines, one per pair.
         for pair in 0..6u32 {
             let grey = copied_float(e, GREY);
-            let colour = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(f32::from_bits(grey)),crate::word_as(f32::from_bits(grey)),crate::word_as(f32::from_bits(grey)),crate::word_as(1.0)); registers f32::from_bits(grey),
+            let colour = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(f32::from_bits(grey)),crate::word_as(f32::from_bits(grey)),crate::word_as(f32::from_bits(grey)),crate::word_as(1.0f32)); registers f32::from_bits(grey),
                     f32::from_bits(grey),
                     f32::from_bits(grey),
-                    1.0).u32();
+                    1.0f32).u32();
             let from = f + 0xc0 + pair * 0x20;
             e.vcall(
                 display_handler,
@@ -1798,10 +1798,10 @@ pub fn draw_frame_limits(
         // The last line.
         let blue = copied_float(e, GREY);
         let dark = copied_float(e, DARK);
-        let colour = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(f32::from_bits(dark)),crate::word_as(f32::from_bits(dark)),crate::word_as(f32::from_bits(blue)),crate::word_as(1.0)); registers f32::from_bits(dark),
+        let colour = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(f32::from_bits(dark)),crate::word_as(f32::from_bits(dark)),crate::word_as(f32::from_bits(blue)),crate::word_as(1.0f32)); registers f32::from_bits(dark),
                 f32::from_bits(dark),
                 f32::from_bits(blue),
-                1.0).u32();
+                1.0f32).u32();
         e.vcall(
             display_handler,
             0x24,

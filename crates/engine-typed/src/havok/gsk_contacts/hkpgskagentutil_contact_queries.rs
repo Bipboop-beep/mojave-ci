@@ -159,7 +159,7 @@ pub fn hkgsk_agent_util_process_collision_no_tim(
                 e.mem.set_u8(contact + 0xb, flags | 0x10);
             }
         }
-        let mut index = u32::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00da_d4d0, crate::havok::object_dispatch_helpers::support_98_closest_segment_points_vertex_match::match_vertex_key(e,crate::word_as(manifold),crate::word_as(simplex))).bool());
+        let mut index = u32::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00da_d4d0, crate::havok::object_dispatch_helpers::support_98_closest_segment_points_vertex_match::match_vertex_key(e,crate::word_as(manifold),crate::word_as(simplex))));
         let first_record = e.mem.u32(output);
         e.mem.set_u32(f + 0x1c, first_record);
         let count = u32::from(e.mem.u8(manifold + 2));

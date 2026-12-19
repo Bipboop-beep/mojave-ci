@@ -52,9 +52,9 @@ pub fn draws_the_two_counts_and_writes_the_low_count_back(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_bd80, crate::havok::binary_serialization::hkbasesystem_group::string_buffer_construction_points_at_its_own_storage_and_holds_one_zero_byte(e,crate::word_as(buffer)); registers buffer).u32();
         let count = value & 0x00ff_ffff;
         if high != 0 {
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1d00, crate::havok::streams_and_strings::formatting_text_replace::format_string_buffer(e,crate::word_as(buffer)); words buffer, FORMAT_TWO_COUNTS, count, high);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1d00, crate::havok::streams_and_strings::formatting_text_replace::format_string_buffer(e, &args![buffer, FORMAT_TWO_COUNTS, count, high]); words buffer, FORMAT_TWO_COUNTS, count, high);
         } else {
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1d00, crate::havok::streams_and_strings::formatting_text_replace::format_string_buffer(e,crate::word_as(buffer)); words buffer, FORMAT_ONE_COUNT, count);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1d00, crate::havok::streams_and_strings::formatting_text_replace::format_string_buffer(e, &args![buffer, FORMAT_ONE_COUNT, count]); words buffer, FORMAT_ONE_COUNT, count);
         }
         let scale = x87_quiet_bits(e.mem.u32(TEXT_SCALE));
         // The word is the stale `ECX` (left behind by `00d61d00`) with its low byte set to 1; the

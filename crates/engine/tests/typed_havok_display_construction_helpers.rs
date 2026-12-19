@@ -168,7 +168,8 @@ args![c.ctx, out].to_vec()
         }
         let _log = recording(e, BUILD_CHAIN_ROWS, |_, _| {});
 args![source, 0x99u32, cursor].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00df_19e0])
+.run().assert_same();
     }
 }
 mod support_101_the_winding_check_switches_the_assertion_off_and_back_on_agent {
@@ -388,7 +389,8 @@ let pair:(u32,u32)=(0,0);
         let _handler = error_handler(&mut r, 1);
         let out = r.e.mem.alloc(8);
 args![out, 5u32, r.object].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_e4c0])
+.run().assert_same();
     }
 }
 mod support_101_run_callback {
@@ -400,7 +402,6 @@ mod support_101_run_callback {
     use std::rc::Rc;
     const BUILDER_CONSTRUCTOR: u32 = 0x00dd_fb80;
 
-    const BUILD_DISPLAY_GEOMETRIES: u32 = 0x00de_0f90;
 
     const DISPLAY_OBJECT: u32 = 0x0126_81e0;
 
@@ -408,7 +409,6 @@ mod support_101_run_callback {
 
     const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-    const PROCESS_GEOMETRIES: u32 = 0x00c9_83e0;
 
     const DESTRUCTOR: u32 = 0x7000_0001;
 
@@ -429,11 +429,10 @@ mod support_101_run_callback {
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
-            let numbers: &[u32] = &[1, 2];
-            let capacity: u32 = 4;
+
             let log: Log = Rc::default();
             let frame = Rc::new(Cell::new(0u32));
-            let block = Rc::new(Cell::new(0u32));
+
             let size_when_freed: Rc<RefCell<Vec<u32>>> = Rc::default();
 
             let vtable = e.mem.alloc(0x20);
@@ -454,8 +453,22 @@ mod support_101_run_callback {
             for object in &objects {
                 e.mem.set_u32(*object, element_vtable);
             }
-            e.map(DISPLAY_OBJECT, 4);
-            e.mem.set_u32(DISPLAY_OBJECT, 0x5555);
+            e.map(0x0100_0000, 0x0030_0000);
+            let display = e.mem.alloc(0x20);
+            let section = e.mem.alloc(0x30);
+            e.mem.set_u32(display+0x14, section);
+            e.mem.set_u32(DISPLAY_OBJECT, display);
+            e.register_double(0x00fd_f05c, |_, _| Ret::default());
+            e.register_double(0x00fd_f100, |_, _| Ret::default());
+            e.map(0x010e_a000, 0x1000);
+            e.mem.set_u32(0x010e_a630, DESTRUCTOR);
+            e.mem.set_u32(vtable+4, 0x0900_7610);
+            e.mem.set_u32(vtable+0xc, 0x0900_7614);
+            e.register_double(0x0900_7610, |e, a| e.mem.alloc(a[1]).into_ret());
+            e.register_double(0x0900_7614, |e, a| e.mem.alloc(e.mem.u32(a[1])).into_ret());
+            let shape = e.mem.alloc(0x60);
+            e.mem.set_u32(shape+0xc, 1);
+            e.mem.set_f32(shape+0x10, 0.5+case.word(0) as f32);
 
             let seen = Rc::clone(&log);
             let frame_seen = Rc::clone(&frame);
@@ -477,35 +490,6 @@ mod support_101_run_callback {
                 Ret::default()
             });
             let seen = Rc::clone(&log);
-            let block_seen = Rc::clone(&block);
-            let numbers = numbers.to_vec();
-            let element_objects = objects.clone();
-            e.register_double(BUILD_DISPLAY_GEOMETRIES, move |e, a| {
-                let initial = vec![e.mem.u32(a[2]), e.mem.u32(a[2] + 4), e.mem.u32(a[2] + 8)];
-                seen.borrow_mut()
-                    .push(("build", [vec![a[0], a[1], a[2]], initial].concat()));
-                let at = e.mem.alloc(4 * numbers.len().max(1) as u32);
-                block_seen.set(at);
-                for (k, number) in numbers.iter().enumerate() {
-                    let object = match *number {
-                        0 => 0,
-                        n => element_objects[n as usize - 1],
-                    };
-                    e.mem.set_u32(at + 4 * k as u32, object);
-                }
-                e.mem.set_u32(a[2], at);
-                e.mem.set_u32(a[2] + 4, numbers.len() as u32);
-                e.mem.set_u32(a[2] + 8, capacity);
-                Ret::default()
-            });
-            let seen = Rc::clone(&log);
-            e.register_double(PROCESS_GEOMETRIES, move |e, a| {
-                let mut words = a.to_vec();
-                words.push(e.mem.u32(a[1] + 4));
-                seen.borrow_mut().push(("process", words));
-                Ret::default()
-            });
-            let seen = Rc::clone(&log);
             e.register_double(DESTRUCTOR, move |_, a| {
                 seen.borrow_mut().push(("destroy", a.to_vec()));
                 Ret::default()
@@ -520,8 +504,9 @@ mod support_101_run_callback {
             });
 
             let _pinned = e.next_stack_local(0x24);
-            args![0x1111u32, 0x2222u32, 0x3333u32 + case.word(0)].to_vec()
+            args![shape, 0x2222u32, 0x3333u32].to_vec()
         })
+        .goes_by_address(&[0x00de_0f90, 0x00c9_83e0])
         .run()
         .assert_same();
     }
@@ -564,6 +549,7 @@ mod support_101_walk_callback {
             });
             args![found, count, flags, matrices].to_vec()
         })
+        .goes_by_address(&[0x00df_0870])
         .run()
         .assert_same();
     }
@@ -920,6 +906,7 @@ mod display_constraint_drawers {
             0x00de_4530,
             0x00c7_f700,
         ])
+        .goes_by_address(&[0x00ec_62c0])
         .run()
         .assert_same();
     }
@@ -1251,6 +1238,7 @@ mod support_101_the_record_copy_moves_seventeen_words_and_returns_this_dispatch 
                 let source_data = e.mem.u32(source);
                 args![array, 0u32, 1u32, 2u32, source_data, 2u32-case.word(0)].to_vec()
             })
+            .goes_by_address(&[0x00d2_cc70])
             .run()
             .assert_same();
     }
@@ -1360,7 +1348,8 @@ mod support_101_a_degenerate_triangle_clears_the_word_and_answers_true_link {
         let flags = e.mem.alloc(8);
         e.mem.set_u16(flags, 0xffff);
 args![5u32, object, 1u32, flags].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ce_b8d0])
+.run().assert_same();
     }
 
     #[test]
@@ -1372,7 +1361,8 @@ args![5u32, object, 1u32, flags].to_vec()
         let keys = [5.0, 1.0, 4.0, 2.0, 9.0, 0.5, 7.0, 3.0, 8.0, 6.0, 1.5 + case.word(0) as f32 * 0.25];
         let data = records(e, &keys);
 args![data, 0u32, 10u32, 0u32].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_cda0, 0x00dd_eb70])
+.run().assert_same();
     }
 }
 mod quantized_rays_havok {
@@ -2163,7 +2153,8 @@ mod support_101_welding_with_a_record_builds_the_array_and_gives_the_cursor_back
             });
         }
 args![11u32, 22u32, 33u32, 44u32].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_dcd0])
+.run().assert_same();
     }
 }
 mod support_101_walks_the_entries_and_accumulates_traversal {
@@ -2404,6 +2395,7 @@ mod support_101_the_callback_draws_every_island_between_two_records_vector {
                 let (viewer, _calls) = viewer(e, &[0x111, 0x222]);
                 args![viewer + 0x28, 0x77u32+case.word(0)].to_vec()
             })
+            .goes_by_address(&[0x00de_2da0])
             .run()
             .assert_same();
     }

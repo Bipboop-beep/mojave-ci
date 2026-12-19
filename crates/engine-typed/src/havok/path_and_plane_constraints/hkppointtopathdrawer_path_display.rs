@@ -117,10 +117,10 @@ pub fn hkp_point_to_path_drawer_draw_constraint(
                     )
                 );
                 let green = x87_quiet_bits(e.mem.u32(QUARTER));
-                let colour = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(0.0),crate::word_as(f32::from_bits(green)),crate::word_as(1.0),crate::word_as(1.0)); registers 0.0,
+                let colour = engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_bb30, crate::havok::command_and_memory_ops::hkcolor_service::hk_color_rgb_from_floats(e,crate::word_as(0.0f32),crate::word_as(f32::from_bits(green)),crate::word_as(1.0f32),crate::word_as(1.0f32)); registers 0.0f32,
                         f32::from_bits(green),
-                        1.0,
-                        1.0).u32();
+                        1.0f32,
+                        1.0f32).u32();
                 e.vcall(
                     display_handler,
                     0x24,

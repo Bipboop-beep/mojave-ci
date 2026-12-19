@@ -28705,6 +28705,7 @@ fn havok_world_construct() {
             e.mem.set_u8(cinfo + 0xd0, c.word(2).to_le_bytes()[0]);
             vec![world, cinfo, c.word(0)]
         })
+        .goes_by_address(&[0x00d1_0890, 0x00cf_6f90])
         .run()
         .assert_same();
 }

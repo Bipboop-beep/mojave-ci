@@ -72,6 +72,7 @@ mod support_93_counts_the_indices_of_the_layouts_dispatch {
 
                 args![this].to_vec()
             })
+            .goes_by_address(&[0x00d4_bd60])
             .run()
             .assert_same();
     }
@@ -156,6 +157,7 @@ mod support_93_destructs_the_elements_then_frees_the_block_dispatch {
 
                 args![array, 0u32].to_vec()
             })
+            .goes_by_address(&[0x00cb_0c00])
             .run()
             .assert_same();
     }
@@ -599,7 +601,8 @@ mod support_93_copies_the_object_and_its_records_sdk {
         e.mem.set_u32(source + 0x44, 3);
         let this = e.mem.alloc(0x100);
 args![this, source].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d4_b480])
+.run().assert_same();
     }
 }
 mod support_93_finds_the_ends_of_both_chains_sdk {
@@ -706,6 +709,7 @@ mod support_93_registers_the_two_records_sdk {
             let queue = e.mem.alloc(0x10);
             args![queue].to_vec()
         })
+        .goes_by_address(&[0x00cf_bbe0])
         .run()
         .assert_same();
     }
@@ -744,7 +748,8 @@ mod support_93_rotates_the_first_vector_about_the_second_sdk {
         store_00d4e480(e, this + 0x140, [1.0, 0.0, 0.0, 0.0]);
         store_00d4e480(e, this + 0x150, [0.0, 1.0, 0.0, 0.0]);
 args![this, 0.5f32 + case.word(0) as f32 * 0.25].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ec_a0a0, 0x00ec_6040])
+.run().assert_same();
     }
 }
 mod support_93_finds_the_entry_and_calls_utility {
@@ -767,7 +772,8 @@ mod support_93_finds_the_entry_and_calls_utility {
         }
 
 args![0u32, object, 0x1_0009u32+case.word(0)].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00da_e340])
+.run().assert_same();
     }
 }
 mod support_93_stores_the_frame_through_both_matrices_vector {

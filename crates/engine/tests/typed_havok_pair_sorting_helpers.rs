@@ -347,7 +347,7 @@ let (blocks,) = (&[],);
         for (i, block) in blocks.iter().enumerate() {
             e.mem.set_u32(array + 4 * i as u32, *block);
         }
-args![0u32, array, blocks.len() as u32-case.word(0), 0u32].to_vec()
+args![0u32, array, blocks.len() as u32, case.word(0)].to_vec()
 }).run().assert_same();
     }
 }
@@ -642,7 +642,8 @@ args![solver].to_vec()
         let out = e.mem.alloc(16);
         let (first, second) = (w.planes, w.planes + 0x40);
 args![w.context, first, second, point, out].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ec_6040])
+.run().assert_same();
     }
 
     #[test]
@@ -675,7 +676,8 @@ args![w.context, first, second, point, out].to_vec()
         e.mem.set_u32(w.context + 0x30, 1);
         e.mem.set_u32(w.context + 4, p.shape);
 args![w.context].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ec_6040])
+.run().assert_same();
     }
 
     #[test]
@@ -1177,6 +1179,7 @@ args![Ptr::<()>::new(array), 0i32, keys.len() as i32 - 1-case.word(0) as i32, 0u
 
             args![f.root, f.root, f.leaves, f.scale, f.offset, f.query, out].to_vec()
         })
+        .goes_by_address(&[0x00d1_b290])
         .run()
         .assert_same();
     }
@@ -1518,6 +1521,7 @@ mod support_92_closest_line_points_plane_intersections {
 
             args![p.shape, p.point, p.out, p.context].to_vec()
         })
+        .goes_by_address(&[0x00ec_6040])
         .run()
         .assert_same();
     }
@@ -1734,6 +1738,7 @@ mod support_92_registers_the_three_groups_sdk {
             let queue = e.mem.alloc(0x10);
             args![queue].to_vec()
         })
+        .goes_by_address(&[0x00cf_bbe0])
         .run()
         .assert_same();
     }
@@ -2005,6 +2010,7 @@ mod support_92_keeps_the_constructed_object_when_the_holder_word_is_set_vector {
                 let scene = install(e, 0x5c5c+case.word(0));
                 args![scene.info, 0u32, 0u32, 0u32, 0u32].to_vec()
             })
+            .goes_by_address(&[0x00d3_3260, 0x00cf_5640, 0x00d3_5770])
             .run()
             .assert_same();
     }

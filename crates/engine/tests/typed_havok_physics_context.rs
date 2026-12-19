@@ -3114,16 +3114,28 @@ mod hkpphantom_service {
                 let queue = e.mem.alloc(0x40);
                 e.mem.set_u32(phantom + 8, world);
                 e.mem.set_u32(world + 0x88, queue);
+                let records = e.mem.alloc(0x14);
+                e.mem.set_u32(queue, records);
+                e.mem.set_u32(queue + 8, 1);
+                e.mem.set_u32(queue + 0xc, world);
+                let router = e.mem.alloc(0x20);
+                let allocator = e.mem.alloc(8);
+                let vtable = e.mem.alloc(8);
+                e.mem.set_u32(router + 0x10, allocator);
+                e.mem.set_u32(allocator, vtable);
+                e.mem.set_u32(vtable + 4, 0x0900_7610);
+                e.register_double(0x0900_7610, |e, a| e.mem.alloc(a[1]).into_ret());
+                let lock_record = e.mem.alloc(0x30);
+                e.mem.set_u32(lock_record + 0xc, 1);
+                e.mem.set_u32(0x0126_81d4, lock_record);
+                e.mem.set_u32(0x0126_81d8, 2);
+                e.mem.set_u32(0x0126_8108, 1);
+                e.register_double(0x00fd_f044, move |_, a| {
+                    if a[0] == 2 { 0x23df_4554u32 } else { router }.into_ret()
+                });
                 // Either the world lock or the phantom lock defers the update.
                 let lock = if case.word(0) == 1 { 0x94 } else { 0x98 };
                 e.mem.set_u32(world + lock, 1);
-                e.register_double(0x00cf_7690, move |e, args| {
-                    assert_eq!(args[0], queue);
-                    assert_eq!(e.mem.u8(args[1]), 0x11);
-                    assert_eq!(e.mem.u32(args[1] + 4), phantom);
-                    assert_eq!(e.mem.u32(args[1] + 8), aabb);
-                    Ret::default()
-                });
             }
             args![phantom, aabb].to_vec()
         })

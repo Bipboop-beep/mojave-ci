@@ -218,6 +218,7 @@ mod hkppointtopathconstraintdata_callback {
             let output = e.mem.alloc(0x10);
             args![data, input, output].to_vec()
         })
+        .goes_by_address(&[0x00d6_f2b0, 0x00dc_f100])
         .run()
         .assert_same();
     }
@@ -372,7 +373,8 @@ mod hkppredgskcylinderagent3_callback {
         });
         e.register(GSK_CACHE_INIT, |_, _| Ret::default());
 args![agent, entry, data].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d2_2590, 0x00d4_1930])
+.run().assert_same();
     }
 }
 mod hkpprismaticconstraintdata_callback {
@@ -826,6 +828,7 @@ mod hkppoweredchaindata_conversion {
             0x00dc_fff0,
             0x00df_21c0,
         ])
+        .goes_by_address(&[0x00dc_fc00, 0x00d6_cd70])
         .run()
         .assert_same();
     }
@@ -2199,6 +2202,7 @@ mod hkpprojectilegun_link {
             let body = body(e, [0.0, 2.0, 0.0, 0.0]);
             args![body, 1.0f32, 0.1f32 + case.word(0) as f32 * 0.25].to_vec()
         })
+        .goes_by_address(&[0x00ca_8890])
         .run()
         .assert_same();
     }
@@ -2400,6 +2404,7 @@ mod hkppredgskcylinderagent3_object {
             let records = e.mem.alloc(0x20);
             args![flags, saved, slots, records].to_vec()
         })
+        .goes_by_address(&[0x00d2_2590])
         .run()
         .assert_same();
     }

@@ -84,8 +84,10 @@ pub fn the_first_types_write_their_transform_and_vectors(e: &mut Engine, this: u
                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x00dd_a730, crate::dispatch::forward::hkdisplayserializeostream_forward_write_array_float32(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(shape + 0x60)); registers Ptr::<()>::new(this), shape + 0x60).u32();
             }
             3 => {
-                for getter in [0x00de_1150, 0x00de_1160] {
-                    let vector = e.call(getter, &args![shape]).u32();
+                for vector in [
+                    typed_call!(FAMILY, 0x00de_1150, crate::havok::fields::member_address_at_60_1(e, crate::word_as(shape)); registers shape).u32(),
+                    typed_call!(FAMILY, 0x00de_1160, crate::havok::fields::member_address_at_70_1(e, crate::word_as(shape)); registers shape).u32(),
+                ] {
                     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00dd_a730, crate::dispatch::forward::hkdisplayserializeostream_forward_write_array_float32(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(vector)); registers Ptr::<()>::new(this), vector).u32();
                 }
             }
@@ -93,8 +95,10 @@ pub fn the_first_types_write_their_transform_and_vectors(e: &mut Engine, this: u
                 let scratch = frame + 0x20;
                 write_vector_from(e, this, 0x00de_5300, shape, scratch);
                 write_vector_from(e, this, 0x00de_5320, shape, scratch + 0x10);
-                for getter in [0x00de_5350, 0x00de_5340] {
-                    let value = e.call(getter, &args![shape]).f64();
+                for value in [
+                    typed_call!(FAMILY, 0x00de_5350, crate::havok::fields::read_f32_at_84(e, crate::word_as(shape)); registers shape).f64(),
+                    typed_call!(FAMILY, 0x00de_5340, crate::havok::fields::read_f32_at_88(e, crate::word_as(shape)); registers shape).f64(),
+                ] {
                     write_float_result(e, this, value);
                 }
                 let word = typed_call!(
@@ -117,8 +121,11 @@ pub fn the_first_types_write_their_transform_and_vectors(e: &mut Engine, this: u
                 write_vector_from(e, this, 0x00de_4920, shape, scratch);
                 write_vector_from(e, this, 0x00de_48a0, shape, scratch + 0x10);
                 write_vector_from(e, this, 0x00de_48c0, shape, scratch + 0x20);
-                for getter in [0x00de_4900, 0x00de_48e0, 0x00de_48f0] {
-                    let value = e.call(getter, &args![shape]).f64();
+                for value in [
+                    typed_call!(FAMILY, 0x00de_4900, crate::havok::fields::read_f32_at_98(e, crate::word_as(shape)); registers shape).f64(),
+                    typed_call!(FAMILY, 0x00de_48e0, crate::havok::fields::read_f32_at_90(e, crate::word_as(shape)); registers shape).f64(),
+                    typed_call!(FAMILY, 0x00de_48f0, crate::havok::fields::read_f32_at_94(e, crate::word_as(shape)); registers shape).f64(),
+                ] {
                     write_float_result(e, this, value);
                 }
                 let word = typed_call!(
@@ -148,8 +155,11 @@ pub fn the_first_types_write_their_transform_and_vectors(e: &mut Engine, this: u
                 );
             }
             7 => {
-                for getter in [0x00de_4df0, 0x00de_4de0, 0x00de_4e00] {
-                    let vector = e.call(getter, &args![shape]).u32();
+                for vector in [
+                    typed_call!(FAMILY, 0x00de_4df0, crate::havok::fields::member_address_at_70_2(e, crate::word_as(shape)); registers shape).u32(),
+                    typed_call!(FAMILY, 0x00de_4de0, crate::havok::fields::member_address_at_60_2(e, crate::word_as(shape)); registers shape).u32(),
+                    typed_call!(FAMILY, 0x00de_4e00, crate::havok::fields::member_address_at_80(e, crate::word_as(shape)); registers shape).u32(),
+                ] {
                     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00dd_a730, crate::dispatch::forward::hkdisplayserializeostream_forward_write_array_float32(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(vector)); registers Ptr::<()>::new(this), vector).u32();
                 }
                 let at = typed_call!(

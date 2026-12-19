@@ -611,7 +611,8 @@ args![queue].to_vec()
         enqueue(e, queue, 4, [member, 0x0302_0100+case.word(0), 0, 0]);
         calls.borrow_mut().clear();
 args![queue].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ca_8420])
+.run().assert_same();
     }
 
     #[test]
@@ -677,7 +678,8 @@ args![queue].to_vec()
         let keys = [7, 3, 9, 1, 8, 2, 6, 4, 5, 0];
         let base = keyed(e, &keys, 16);
 args![base, 0u32, 9u32-case.word(0), 0x0900_0200u32].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cf_83c0])
+.run().assert_same();
     }
 
     #[test]
@@ -747,7 +749,8 @@ args![base, 0u32, 9u32-case.word(0), 0x0900_0200u32].to_vec()
         let keys = [4, 8, 1, 9, 2, 7, 3, 6, 0, 5];
         let base = keyed(e, &keys, 20);
 args![base, 0u32, 9u32-case.word(0), 0x0900_0210u32].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cf_8510])
+.run().assert_same();
     }
 }
 mod handle_pairs_link {
@@ -902,6 +905,7 @@ mod support_91_query_builds_the_records_and_runs_both_casts_object {
                 let this = object(e, 0x7777, 1);
                 args![this, 0x1000u32, 0x2000u32, 0x3000u32+4*case.word(0)].to_vec()
             })
+            .goes_by_address(&[0x00d9_8ca0, 0x00d1_bd00])
             .run()
             .assert_same();
     }

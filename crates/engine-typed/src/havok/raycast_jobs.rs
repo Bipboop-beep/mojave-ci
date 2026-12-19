@@ -12,7 +12,7 @@ use super::contacts::shufps;
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The kd-tree single ray cast (`00d98ca0`, cdecl `(out byte, tree, ray, ray + 0x10,
 /// collector)`) and the kd-tree bundle cast (`00d99570`, cdecl `(out byte, tree, rows, rows,

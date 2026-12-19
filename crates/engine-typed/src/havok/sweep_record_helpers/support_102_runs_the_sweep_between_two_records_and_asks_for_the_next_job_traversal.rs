@@ -46,7 +46,7 @@ pub fn with_a_selector_calls_with_twelve_words(e: &mut Engine, queue: Ptr, job: 
             word(e, 0x4c),
             at.wrapping_add(0x50),
         ];
-        e.call(0x00e2_9cd0, &words);
+        typed_call!(FAMILY, 0x00e2_9cd0, crate::havok::strings_and_transforms::hktreebundleraycastutil_group::the_indexed_builder_bundles_alike_rays(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3]), crate::word_as(words[4]), crate::word_as(words[5]), crate::word_as(words[6]), crate::word_as(words[7]), crate::word_as(words[8]), crate::word_as(words[9]), crate::word_as(words[10]), crate::word_as(words[11])));
     } else {
         let words = [
             word(e, 0x24),
@@ -61,7 +61,7 @@ pub fn with_a_selector_calls_with_twelve_words(e: &mut Engine, queue: Ptr, job: 
             word(e, 0x4c),
             at.wrapping_add(0x50),
         ];
-        e.call(0x00e2_a010, &words);
+        typed_call!(FAMILY, 0x00e2_a010, crate::havok::strings_and_transforms::hktreebundleraycastutil_group::the_octant_builder_takes_only_the_rays_of_its_octant(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3]), crate::word_as(words[4]), crate::word_as(words[5]), crate::word_as(words[6]), crate::word_as(words[7]), crate::word_as(words[8]), crate::word_as(words[9]), crate::word_as(words[10])));
     }
     crate::havok::hkpworld_k::profile_record(e, 0x010c_41f8);
     typed_call!(
@@ -95,7 +95,7 @@ pub fn stores_the_helpers_first_output_where_the_job_says(
             e.mem.u32(at.wrapping_add(0x34)),
             block,
         ];
-        e.call(0x00d9_d880, &words);
+        typed_call!(FAMILY, 0x00d9_d880, crate::havok::kdtree_and_streams::hkkdtreebuildingutils_traversal::hk_kd_tree_building_utils_build_tree(e, crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), crate::word_as(words[3]), crate::word_as(words[4]), crate::word_as(words[5]), crate::word_as(words[6])));
         let target = e.mem.u32(at.wrapping_add(0x2c));
         let result = e.mem.u32(block);
         e.mem.set_u32(target, result);

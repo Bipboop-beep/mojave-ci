@@ -16,18 +16,18 @@ fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
 
 fn scheme_step(code: u32) -> Option<SchemeStep> {
     let step: SchemeStep = match code {
-        6 => steps::builds_the_pivots_and_register_block_1,
-        7 => crate::havok::geometry_vectors::hkpgenericconstraintdata_update_linear_bilateral,
-        0xc => steps::builds_two_blocks_the_second_from_the_first_call_1,
-        0xd => crate::havok::geometry_vectors::hkpgenericconstraintdata_update_angular_bilateral,
-        0xe => set_angular_motor_w,
-        0xf => steps::set_linear_motor_w,
-        0x10 => steps::set_linear_limit_w,
-        0x11 => angular_limit,
-        0x12 => steps::scales_the_cross_product_and_adds_the_dot_1,
-        0x13 => crate::havok::collision_agents::hkpgenericconstraintdata_update_four_vector_build,
-        0x14 => crate::havok::collision_agents::set_angular_friction_w,
-        0x15 => steps::set_linear_friction_w,
+        6 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0d00, steps::builds_the_pivots_and_register_block_1(e, cursor, floats, schema, data, info, extra); inline),
+        7 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_03c0, crate::havok::geometry_vectors::hkpgenericconstraintdata_update_linear_bilateral(e, cursor, floats, schema, data, info, extra); inline),
+        0xc => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0d60, steps::builds_two_blocks_the_second_from_the_first_call_1(e, cursor, floats, schema, data, info, extra); inline),
+        0xd => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0e10, crate::havok::geometry_vectors::hkpgenericconstraintdata_update_angular_bilateral(e, cursor, floats, schema, data, info, extra); inline),
+        0xe => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1410, set_angular_motor_w(e, cursor, floats, schema, data, info, extra); inline),
+        0xf => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1270, steps::set_linear_motor_w(e, cursor, floats, schema, data, info, extra); inline),
+        0x10 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1100, steps::set_linear_limit_w(e, cursor, floats, schema, data, info, extra); inline),
+        0x11 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1170, angular_limit(e, cursor, floats, schema, data, info, extra); inline),
+        0x12 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0ec0, steps::scales_the_cross_product_and_adds_the_dot_1(e, cursor, floats, schema, data, info, extra); inline),
+        0x13 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1060, crate::havok::collision_agents::hkpgenericconstraintdata_update_four_vector_build(e, cursor, floats, schema, data, info, extra); inline),
+        0x14 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1390, crate::havok::collision_agents::set_angular_friction_w(e, cursor, floats, schema, data, info, extra); inline),
+        0x15 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_05c0, steps::set_linear_friction_w(e, cursor, floats, schema, data, info, extra); inline),
         _ => return None,
     };
     Some(step)
@@ -66,7 +66,7 @@ fn axis_sums(e: &Engine, data: u32, index: u32) -> (f32, f32) {
 }
 
 fn float_to_int(e: &mut Engine, value: f32) -> u32 {
-    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,crate::word_as(f64::from(value))); registers f64::from(value)).u32()
+    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,f64::from(value)); registers f64::from(value)).u32()
 }
 
 fn next_operand(e: &mut Engine, cursor: u32) -> u32 {

@@ -4889,6 +4889,7 @@ fn simulation_internal_deactivate_island() {
         1 => prepare_deactivating_needs_the_entities_check_to_pass(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d2_8560])
     .run()
     .assert_same();
 }
@@ -5185,6 +5186,7 @@ fn simulation_replace_motion_object() {
         7 => prepare_replace_motion_object_to_dynamic_restores_or_rebuilds(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_6430])
     .run()
     .assert_same();
 }
@@ -5234,6 +5236,7 @@ fn simulation_simulate_toi() {
         1 => prepare_d100a0_sets_up_the_solver_and_runs_the_localized_solve(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d8_81d0])
     .run()
     .assert_same();
 }

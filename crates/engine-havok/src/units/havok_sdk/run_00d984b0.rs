@@ -251,9 +251,7 @@ pub fn fn_00d99fc0(e: &mut Engine, p: u32, a1: u32, a2: u32, f3: f32, f4: f32, f
             e.mem.set_u32(frame + 4 * i as u32, *word);
         }
         store_vec(e, frame + 0x10, direction);
-        fn_00d986c0(
-            e,
-            object,
+        e.call(0x00d9_86c0, &args![object,
             object,
             held,
             frame + 0x10,
@@ -263,8 +261,7 @@ pub fn fn_00d99fc0(e: &mut Engine, p: u32, a1: u32, a2: u32, f3: f32, f4: f32, f
             f32::from_bits(x87_quiet_bits(f3.to_bits())),
             f32::from_bits(x87_quiet_bits(f4.to_bits())),
             f32::from_bits(x87_quiet_bits(f5.to_bits())),
-            a6,
-        );
+            a6]);
     });
 }
 
@@ -685,9 +682,7 @@ pub fn fn_00d986c0(
                 let low_without_margin = x87_sub(x87_load32(low_plane), margin);
                 let visit_second = fcom_status(origin_again, low_without_margin) & 1 == 0;
                 if visit_first {
-                    fn_00d986c0(
-                        e,
-                        a0,
+                    e.call(0x00d9_86c0, &args![a0,
                         first_child,
                         a2,
                         a3,
@@ -697,8 +692,7 @@ pub fn fn_00d986c0(
                         quiet_float(a7.to_bits()),
                         quiet_float(a8.to_bits()),
                         quiet_float(a9.to_bits()),
-                        a10,
-                    );
+                        a10]);
                 }
                 if !visit_second {
                     return;
@@ -759,9 +753,7 @@ pub fn fn_00d986c0(
                             &args![quiet_float(a8.to_bits()), quiet_float(t_second)],
                         )
                         .f64();
-                    fn_00d986c0(
-                        e,
-                        a0,
+                    e.call(0x00d9_86c0, &args![a0,
                         first,
                         a2,
                         a3,
@@ -771,8 +763,7 @@ pub fn fn_00d986c0(
                         quiet_float(a7.to_bits()),
                         stored_float(exit),
                         quiet_float(a9.to_bits()),
-                        a10,
-                    );
+                        a10]);
                     let length = e.vcall(a10, 0xc, &args![]).f64();
                     let scaled = x87_store32(x87_mul(length, x87_m32(a9.to_bits())));
                     let limit = e
@@ -783,9 +774,7 @@ pub fn fn_00d986c0(
                         .f64();
                     let entry_loaded = x87_load32(t_first);
                     if !matches!(fcom_status(entry_loaded, limit) & 5, 0 | 5) {
-                        fn_00d986c0(
-                            e,
-                            a0,
+                        e.call(0x00d9_86c0, &args![a0,
                             second,
                             a2,
                             a3,
@@ -795,8 +784,7 @@ pub fn fn_00d986c0(
                             stored_float(entry_loaded),
                             quiet_float(a8.to_bits()),
                             quiet_float(a9.to_bits()),
-                            a10,
-                        );
+                            a10]);
                     }
                     return;
                 }

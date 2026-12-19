@@ -413,9 +413,6 @@ mod support_98_run_group_36_callback {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::object_dispatch_helpers::support_98_run_group_36_callback;
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    const ATAN2_APPROXIMATION: u32 = 0x00cb_ff80;
 
     const LENGTH_LIMIT: u32 = 0x010d_33d0;
 
@@ -447,23 +444,14 @@ mod support_98_run_group_36_callback {
             let b: Vec4 = [0.0, 0.0, 0.5, 0.0];
             let c: Vec4 = [2.0 + case.word(0) as f32, 3.0, 4.0, 0.0];
             let d: Vec4 = [1.0, 0.0, 0.0, 0.0];
-            e.map(LENGTH_LIMIT, 8);
+            e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_f64(LENGTH_LIMIT, 1e-16);
-            let log: Rc<RefCell<Vec<f32>>> = Rc::default();
-            let seen = Rc::clone(&log);
-            e.register_double(ATAN2_APPROXIMATION, move |_, w| {
-                seen.borrow_mut()
-                    .extend(w.iter().map(|word| f32::from_bits(*word)));
-                Ret {
-                    st0: 0.75,
-                    ..Ret::default()
-                }
-            });
             let (a, b, c, d) = (vector(e, a), vector(e, b), vector(e, c), vector(e, d));
             let axis = e.mem.alloc(16);
             let angle = e.mem.alloc(4);
             args![a, b, c, d, axis, angle].to_vec()
         })
+        .goes_by_address(&[0x00cb_ff80])
         .run()
         .assert_same();
     }
@@ -1484,7 +1472,8 @@ mod support_98_the_constructor_initializes_both_sub_records_and_sets_the_default
         let this = e.mem.alloc(0x70);
         e.mem.set_u32(this + 4, 99);
 args![this, 7u32].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_50f0])
+.run().assert_same();
     }
 }
 mod support_98_the_size_uses_the_object_count_and_the_fixed_capacity_flag_sdk {
@@ -1634,7 +1623,8 @@ mod support_98_a_leading_sign_and_point_are_a_number_service {
         let ( reader, _) = (reader, stream);
         set_up_number_reading(e);
 args![reader].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ec_df2d])
+.run().assert_same();
     }
 }
 mod support_98_lists_the_indices_whose_bits_are_set_traversal {
@@ -1720,7 +1710,8 @@ mod support_98_lists_the_indices_whose_bits_are_set_traversal {
                 let (input, data) = (s.input, 0x3000u32);
                 args![input, 1u32, data, 2u32, 0x77u32+case.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750]).run()
+            .goes_by_address(&[0x00c8_5750]).goes_by_address(&[0x00da_4aa0])
+            .run()
             .assert_same();
     }
 }

@@ -30,7 +30,7 @@ pub fn a_degenerate_triangle_clears_the_word_and_answers_true(
         e.mem.set_u32(f + 0x1c, 0);
         for vertex in 0..3 {
             let welded = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_e4c0, crate::havok::display_construction_helpers::support_101_check_winding_contact_queries::check_winding(e,crate::word_as(object),crate::word_as(shape),crate::word_as(key),crate::word_as(vertex),crate::word_as(arg_3),crate::word_as(Ptr::<()>::new(f + 0x18))))
-                .bool();
+                ;
             if welded {
                 e.mem.set_u32(f + 0x1c, 1);
             }

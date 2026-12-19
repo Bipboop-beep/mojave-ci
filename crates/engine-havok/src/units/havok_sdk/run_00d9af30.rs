@@ -37,9 +37,9 @@ pub fn fn_00d9af30(e: &mut Engine, this: Ptr, node: u32, tag: u32, last: u32) {
     e.mem.set_u32(second + 0x28, word);
     let first_index = e.mem.u32(node + 0x20);
     let second_index = e.mem.u32(node + 0x24);
-    fn_00d9af30(e, Ptr::new(this), first, first_index, second_index);
+    e.call(0x00d9_af30, &args![this, first, first_index, second_index]);
     let second_index = e.mem.u32(node + 0x24);
-    fn_00d9af30(e, Ptr::new(this), second, second_index, last);
+    e.call(0x00d9_af30, &args![this, second, second_index, last]);
     let second_min: Vec4 = load_vec(e, second);
     let first_min: Vec4 = load_vec(e, first);
     store_vec(e, node, minps(first_min, second_min));

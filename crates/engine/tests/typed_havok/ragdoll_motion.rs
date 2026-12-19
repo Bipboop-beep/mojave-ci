@@ -6456,6 +6456,7 @@ fn motion_copy_cinfo() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00c8_cd20])
+    .goes_by_address(&[0x00c8_6430])
     .run()
     .assert_same();
 }

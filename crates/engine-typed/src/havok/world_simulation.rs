@@ -1910,7 +1910,7 @@ pub fn internal_deactivate_island(e: &mut Engine, world: Ptr, island: Ptr) {
     let entities = e.mem.u32(island + ISLAND_ENTITIES);
     let count = e.mem.u32(island + ISLAND_ENTITY_COUNT);
     let passes = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_8560, crate::havok::pair_sorting_helpers::support_92_is_true_for_an_empty_array_and_quiet_motions_geometry::is_true_for_an_empty_array_and_quiet_motions(e,crate::word_as(world + WORLD_STEP_TIME),crate::word_as(entities),crate::word_as(count),crate::word_as(0xe0u32)))
-        .bool();
+        ;
     if !passes {
         let flags = e.mem.u8(island + ISLAND_FLAGS_26);
         e.mem.set_u8(island + ISLAND_FLAGS_26, (flags & 0xf7) | 4);

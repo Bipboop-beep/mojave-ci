@@ -33,7 +33,7 @@ pub fn the_winding_check_switches_the_assertion_off_and_back_on(
         for vertex in 0..3 {
             let shape = e.mem.u32(f + 0x1c);
             let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_e4c0, crate::havok::display_construction_helpers::support_101_check_winding_contact_queries::check_winding(e,crate::word_as(object),crate::word_as(shape),crate::word_as(key),crate::word_as(vertex),crate::word_as(0),crate::word_as(Ptr::<()>::new(f + 0x18))))
-                .bool();
+                ;
             if found {
                 e.mem.set_u8(out.addr(), 0);
                 break;

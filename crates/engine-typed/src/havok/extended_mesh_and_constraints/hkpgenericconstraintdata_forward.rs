@@ -116,7 +116,7 @@ fn sum3(lanes: Vec4) -> f32 {
 }
 
 fn float_to_int(e: &mut Engine, value: f32) -> u32 {
-    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,crate::word_as(f64::from(value))); registers f64::from(value)).u32()
+    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,f64::from(value)); registers f64::from(value)).u32()
 }
 
 // Typed from 00d505c0

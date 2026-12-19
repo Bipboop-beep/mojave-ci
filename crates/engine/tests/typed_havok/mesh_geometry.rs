@@ -7244,6 +7244,7 @@ fn mesh_mesh_locate() {
         3 => prepare_mesh_locate_00e13210_describes_the_feature_nearest_to_a_point(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d1_dbb0])
     .run()
     .assert_same();
 }

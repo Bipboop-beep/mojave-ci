@@ -10,7 +10,6 @@ mod support_99_entries_are_found_by_text_with_null_matching_the_empty_one_conver
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-    const STRING_COMPARE: u32 = 0x00cb_0fa0;
 
     fn table(e: &mut Engine) -> (u32, Log) {
         let this = e.mem.alloc(0x40);
@@ -48,13 +47,6 @@ mod support_99_entries_are_found_by_text_with_null_matching_the_empty_one_conver
                 Ret::default()
             });
         }
-        e.register(STRING_COMPARE, |e, a| {
-            let (x, y) = (e.mem.cstr(a[0]), e.mem.cstr(a[1]));
-            Ret {
-                eax: u32::from(x != y),
-                ..Ret::default()
-            }
-        });
         (this, log)
     }
 
@@ -71,8 +63,9 @@ mod support_99_entries_are_found_by_text_with_null_matching_the_empty_one_conver
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
                 let (this, _) = table(e);
-                args![this, case.word(0)].to_vec()
+                let text = e.mem.alloc(8); e.mem.set_cstr(text, b"beta"); args![this, if case.word(0)==0 {0} else {text}].to_vec()
             })
+            .goes_by_address(&[0x00cb_0fa0])
             .run()
             .assert_same();
     }
@@ -122,9 +115,7 @@ mod support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch {
     use engine_typed::havok::debug_display_helpers::support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch;
     use std::cell::RefCell;
     use std::rc::Rc;
-    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-    const QUICK_SORT: u32 = 0x00dd_7d00;
 
     fn free_list(e: &mut Engine, count: u32) -> (u32, u32, u32) {
         let this = e.mem.alloc(0x40);
@@ -147,22 +138,10 @@ mod support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch {
                 let area = e.mem.alloc(0x100);
                 let router = e.mem.alloc(0x20);
                 e.mem.set_u32(router, area);
-                e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-                    eax: router,
-                    ..Ret::default()
-                });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
                 let sorts: Rc<RefCell<Vec<Vec<u32>>>> = Rc::default();
-                let seen = Rc::clone(&sorts);
-                e.register_double(QUICK_SORT, move |e, a| {
-                    seen.borrow_mut().push(a[1..].to_vec());
-                    let mut values: Vec<u32> =
-                        (0..=a[2]).map(|i| e.mem.u32(a[0] + 4 * i)).collect();
-                    values.sort_unstable();
-                    for (i, v) in values.into_iter().enumerate() {
-                        e.mem.set_u32(a[0] + 4 * i as u32, v);
-                    }
-                    Ret::default()
-                });
                 let (_router, _area, _) = (router, area, sorts);
                 let (this, block, start) = free_list(e, 2+case.word(0));
 
@@ -171,6 +150,7 @@ mod support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch {
                 e.mem.set_u32(start, 0);
                 args![this, block].to_vec()
             })
+            .goes_by_address(&[0x00dd_7d00])
             .run()
             .assert_same();
     }
@@ -187,7 +167,6 @@ mod support_99_the_archive_destructor_releases_its_reader_dispatch {
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-    const STRING_COMPARE: u32 = 0x00cb_0fa0;
 
     fn table(e: &mut Engine) -> (u32, Log) {
         let this = e.mem.alloc(0x40);
@@ -225,13 +204,6 @@ mod support_99_the_archive_destructor_releases_its_reader_dispatch {
                 Ret::default()
             });
         }
-        e.register(STRING_COMPARE, |e, a| {
-            let (x, y) = (e.mem.cstr(a[0]), e.mem.cstr(a[1]));
-            Ret {
-                eax: u32::from(x != y),
-                ..Ret::default()
-            }
-        });
         (this, log)
     }
 
@@ -256,41 +228,26 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
     use engine_typed::havok::debug_display_helpers::support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_group;
     use std::cell::Cell;
     use std::rc::Rc;
-    const ARCHIVE_IS_OK: u32 = 0x00d6_07e0;
 
-    const ARCHIVE_WRITE_16U: u32 = 0x00d6_0920;
 
-    const ARCHIVE_WRITE_32: u32 = 0x00d6_0940;
 
-    const ARCHIVE_WRITE_32U: u32 = 0x00d6_0960;
 
-    const ARCHIVE_WRITE_64U: u32 = 0x00d6_09a0;
 
-    const ARCHIVE_WRITE_COMMAND: u32 = 0x00d6_05d0;
 
-    const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
 
-    const ARCHIVE_WRITE_RAW: u32 = 0x00d6_07b0;
 
-    const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 
-    const CONVERT_TRANSFORM: u32 = 0x00ce_5300;
 
     const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 
-    const ELEMENT_SIZE: u32 = 0x00dd_a850;
 
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-    const STRING_LENGTH: u32 = 0x00cb_10d0;
 
-    const WRITE_ELEMENT: u32 = 0x00dd_a8c0;
 
-    const WRITE_TRANSFORM: u32 = 0x00dd_a740;
 
     const WRITE_VECTOR: u32 = 0x00dd_a730;
 
@@ -312,17 +269,6 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
 
     type Log = crate::Observations<(&'static str, Vec<u32>)>;
 
-    fn element_array(e: &mut Engine, elements: &[u32]) -> u32 {
-        let data = e.mem.alloc(4 * elements.len().max(1) as u32);
-        for (i, v) in elements.iter().enumerate() {
-            e.mem.set_u32(data + 4 * i as u32, *v);
-        }
-        let at = e.mem.alloc(16);
-        e.mem.set_u32(at, data);
-        e.mem.set_u32(at + 4, elements.len() as u32);
-        e.mem.set_u32(at + 8, elements.len() as u32);
-        at
-    }
 
     #[test]
     fn the_geometry_array_size_is_four_plus_the_element_sizes_and_empty_arrays_count_four() {
@@ -332,6 +278,7 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -348,33 +295,7 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -382,44 +303,17 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -438,31 +332,16 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
         let _env = Env{_log: log,
             this: object + 8,
             _archive: archive,
             _section: section,
             _ok: ok,
         };
-        let array = element_array(e, &[3, 4, 5+case.word(0)]);
+        let array = crate::geometry_list(e, &[3, 4, 5+case.word(0)]);
 args![array].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00dd_a850])
+.run().assert_same();
     }
 
     #[test]
@@ -473,6 +352,7 @@ args![array].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -489,33 +369,7 @@ args![array].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -523,44 +377,17 @@ args![array].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -579,32 +406,17 @@ args![array].to_vec()
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
         let env = Env{_log: log,
             this: object + 8,
             _archive: archive,
             _section: section,
             _ok: ok,
         };
-        let array = element_array(e, &[10, 20+case.word(0)]);
+        let array = crate::geometry_list(e, &[10, 20+case.word(0)]);
         let object = env.this - 8;
 args![object, array].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00d6_0940, 0x00ed_2808, 0x00ed_2795])
+.run().assert_same();
     }
 }
 mod support_99_the_normal_of_a_triangle_has_unit_length_group {
@@ -612,8 +424,6 @@ mod support_99_the_normal_of_a_triangle_has_unit_length_group {
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::debug_display_helpers::support_99_the_normal_of_a_triangle_has_unit_length_group;
     use engine_typed::havok::HAVOK;
-    use std::cell::RefCell;
-    use std::rc::Rc;
     const HALF: u32 = 0x0101_6248;
 
     const THREE: u32 = 0x0101_7718;
@@ -639,7 +449,6 @@ mod support_99_the_normal_of_a_triangle_has_unit_length_group {
         at
     }
 
-    const ATAN2_APPROXIMATION: u32 = 0x00cb_ff80;
 
     #[test]
     fn matching_corners_are_noted_and_new_ones_appended() {
@@ -678,7 +487,7 @@ args![base, other, 0i32, out, indices].to_vec()
         e.mem.set_f32(THREE, 3.0);
         e.mem.set_f32(HALF, 0.5);
 
-        let points = e.mem.alloc(0x40);
+        e.map(0x0100_0000, 0x0030_0000); let points = e.mem.alloc(0x40);
         for (k, v) in [
             [0.0, 0.0, 0.0, 0.0],
             [1.0, 0.0, 0.0, 0.0],
@@ -690,18 +499,10 @@ args![base, other, 0i32, out, indices].to_vec()
         {
             store_vec4(e, points + 0x10 * k as u32, v);
         }
-        let log: Rc<RefCell<Vec<Vec<u32>>>> = Rc::default();
-        let seen = Rc::clone(&log);
-        e.register_double(ATAN2_APPROXIMATION, move |_, a| {
-            seen.borrow_mut().push(a.to_vec());
-            Ret {
-                st0: 0.5,
-                ..Ret::default()
-            }
-        });
         let out = e.mem.alloc(8);
 args![points, out, out + 4].to_vec()
-}).goes_by_address(&[0x00dd_d620]).run().assert_same();
+}).goes_by_address(&[0x00dd_d620]).goes_by_address(&[0x00cb_ff80])
+.run().assert_same();
     }
 }
 mod support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group {
@@ -709,9 +510,7 @@ mod support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::debug_display_helpers::support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group;
     use std::rc::Rc;
-    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
-    const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 
     const DETERMINANT_TOLERANCE: u32 = 0x0104_da4c;
 
@@ -721,13 +520,11 @@ mod support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its
 
     const LARGEST_FLOAT: u32 = 0x0104_da48;
 
-    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
     const NEGATIVE_ZERO: u32 = 0x010c_4990;
 
     const PAIR_DOT_LIMIT: u32 = 0x0106_b9e8;
 
-    const QUICK_SORT: u32 = 0x00dd_7d00;
 
     const SIDE_TOLERANCE: u32 = 0x010c_8440;
 
@@ -891,10 +688,9 @@ mod support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -911,43 +707,6 @@ mod support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1009,10 +768,9 @@ args![planes, 0i32, 1i32, 2i32, out].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1029,43 +787,6 @@ args![planes, 0i32, 1i32, 2i32, out].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1119,10 +840,9 @@ args![planes, 0i32, 2i32, 4i32, out].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1139,43 +859,6 @@ args![planes, 0i32, 2i32, 4i32, out].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1232,10 +915,9 @@ args![direction, planes, 0i32, 2i32, out_b, out_a].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1252,43 +934,6 @@ args![direction, planes, 0i32, 2i32, out_b, out_a].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1347,10 +992,9 @@ args![flag, direction, planes, 0i32, 2i32, point, results].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1367,43 +1011,6 @@ args![flag, direction, planes, 0i32, 2i32, point, results].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1467,10 +1074,9 @@ args![1e-4f32, list, count].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1487,43 +1093,6 @@ args![1e-4f32, list, count].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1585,10 +1154,9 @@ args![same_reversed, planes, edges, results].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1605,43 +1173,6 @@ args![same_reversed, planes, edges, results].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1698,10 +1229,9 @@ args![planes, out_i, out_j, out_a, out_b].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1718,43 +1248,6 @@ args![planes, out_i, out_j, out_a, out_b].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1809,10 +1302,9 @@ args![this].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1829,43 +1321,6 @@ args![this].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1919,10 +1374,9 @@ args![this, other].to_vec()
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, container);
         e.mem.set_u32(router + 0x14, heap);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(CONTAINER_FREE, move |_, a| {
             seen.borrow_mut().push(("free", vec![a[1], a[2]]));
@@ -1939,43 +1393,6 @@ args![this, other].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(HEAP_FREE, move |_, a| {
             seen.borrow_mut().push(("release", vec![a[1], a[2]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-
-            seen.borrow_mut().push(("more", vec![a[2]]));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE, move |_, a| {
-            seen.borrow_mut().push(("reserve", vec![a[2], a[3]]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(QUICK_SORT, move |e, a| {
-            seen.borrow_mut().push(("sort", vec![a[1], a[2], a[3]]));
-            let mut pointers: Vec<(u32, u32)> = (0..=a[2])
-                .map(|i| {
-                    let p = e.mem.u32(a[0] + 4 * i);
-                    (e.mem.u32(p), p)
-                })
-                .collect();
-            pointers.sort_by_key(|p| p.0);
-            for (i, (_, p)) in pointers.into_iter().enumerate() {
-                e.mem.set_u32(a[0] + 4 * i as u32, p);
-            }
             Ret::default()
         });
 
@@ -1996,15 +1413,10 @@ mod support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group {
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::debug_display_helpers::support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group;
     use std::rc::Rc;
-    const ARCHIVE_WRITE_32: u32 = 0x00d6_0940;
 
-    const ARCHIVE_WRITE_8: u32 = 0x00d6_05b0;
 
-    const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
 
-    const WRITE_THREE_WORDS: u32 = 0x00dd_a6b0;
 
-    const WRITE_TRANSFORM: u32 = 0x00dd_a740;
 
     const WRITE_VECTOR: u32 = 0x00dd_a730;
 
@@ -2033,19 +1445,9 @@ mod support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group {
 
 
         let log: Log = Rc::default();
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
-        for (name, function) in [
-            ("write8", ARCHIVE_WRITE_8),
-            ("write32", ARCHIVE_WRITE_32),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
+        crate::install_writer(e, archive);
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
             assert_eq!(a[0], archive);
@@ -2053,24 +1455,11 @@ mod support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group {
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            assert_eq!(a[0], archive);
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_THREE_WORDS, move |e, a| {
-            assert_eq!(a[0], archive);
-            let words = (0..3).map(|i| e.mem.u32(a[1] + 4 * i)).collect();
-            seen.borrow_mut().push(("three", words));
-            Ret::default()
-        });
         let ( _log, archive) = (log, archive);
         let s = shape(e, 1+case.word(0));
 args![archive, s].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00d6_09c0, 0x00d6_0940])
+.run().assert_same();
     }
 }
 mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
@@ -2079,41 +1468,26 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
     use engine_typed::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement;
     use std::cell::Cell;
     use std::rc::Rc;
-    const ARCHIVE_IS_OK: u32 = 0x00d6_07e0;
 
-    const ARCHIVE_WRITE_16U: u32 = 0x00d6_0920;
 
-    const ARCHIVE_WRITE_32: u32 = 0x00d6_0940;
 
-    const ARCHIVE_WRITE_32U: u32 = 0x00d6_0960;
 
-    const ARCHIVE_WRITE_64U: u32 = 0x00d6_09a0;
 
-    const ARCHIVE_WRITE_COMMAND: u32 = 0x00d6_05d0;
 
-    const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
 
-    const ARCHIVE_WRITE_RAW: u32 = 0x00d6_07b0;
 
-    const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 
-    const CONVERT_TRANSFORM: u32 = 0x00ce_5300;
 
     const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 
-    const ELEMENT_SIZE: u32 = 0x00dd_a850;
 
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-    const STRING_LENGTH: u32 = 0x00cb_10d0;
 
-    const WRITE_ELEMENT: u32 = 0x00dd_a8c0;
 
-    const WRITE_TRANSFORM: u32 = 0x00dd_a740;
 
     const WRITE_VECTOR: u32 = 0x00dd_a730;
 
@@ -2152,6 +1526,7 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
         (name, words.to_vec())
     }
 
+
     fn element_array(e: &mut Engine, elements: &[u32]) -> u32 {
         let data = e.mem.alloc(4 * elements.len().max(1) as u32);
         for (i, v) in elements.iter().enumerate() {
@@ -2163,7 +1538,6 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
         e.mem.set_u32(at + 8, elements.len() as u32);
         at
     }
-
     #[test]
     fn hk_server_debug_display_handler_set_geometry_color() {
         Diff::new(entry!(0x00dd_9830, support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_set_geometry_color(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00d6_07e0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
@@ -2172,6 +1546,7 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -2188,33 +1563,7 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -2222,44 +1571,17 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -2276,22 +1598,6 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{_log: log,
@@ -2313,6 +1619,7 @@ args![env.this, 5, 6, 7+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -2329,33 +1636,7 @@ args![env.this, 5, 6, 7+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -2363,44 +1644,17 @@ args![env.this, 5, 6, 7+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -2417,22 +1671,6 @@ args![env.this, 5, 6, 7+case.word(0)].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{_log: log,
@@ -2467,6 +1705,7 @@ args![env.this,
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -2483,33 +1722,7 @@ args![env.this,
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -2517,44 +1730,17 @@ args![env.this,
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -2571,22 +1757,6 @@ args![env.this,
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{_log: log,
@@ -2616,6 +1786,7 @@ args![env.this,
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -2632,33 +1803,7 @@ args![env.this,
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -2666,44 +1811,17 @@ args![env.this,
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -2720,22 +1838,6 @@ args![env.this,
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{_log: log,
@@ -2757,6 +1859,7 @@ args![this].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -2773,33 +1876,7 @@ args![this].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -2807,44 +1884,17 @@ args![this].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -2863,22 +1913,6 @@ args![this].to_vec()
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
         let env = Env{_log: log,
             this: object + 8,
             _archive: archive,
@@ -2886,7 +1920,7 @@ args![this].to_vec()
             _ok: ok,
         };
         let section = env.section;
-        let array = element_array(e, &[10, 20]);
+        let array = crate::geometry_list(e, &[10, 20]);
         let transform = e.mem.alloc(8);
         e.mem.set_u32(transform, 0x7777);
 
@@ -2898,7 +1932,8 @@ args![this].to_vec()
             c("leave", &[section]),
         ];
 args![env.this, array, transform, 5, 6+case.word(0), 0].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+.run().assert_same();
     }
 
     #[test]
@@ -2909,6 +1944,7 @@ args![env.this, array, transform, 5, 6+case.word(0), 0].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -2925,33 +1961,7 @@ args![env.this, array, transform, 5, 6+case.word(0), 0].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -2959,44 +1969,17 @@ args![env.this, array, transform, 5, 6+case.word(0), 0].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -3013,22 +1996,6 @@ args![env.this, array, transform, 5, 6+case.word(0), 0].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{_log: log,
@@ -3053,6 +2020,7 @@ args![env.this, a, b, cc, 0x30, 6, 7+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -3069,33 +2037,7 @@ args![env.this, a, b, cc, 0x30, 6, 7+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -3103,44 +2045,17 @@ args![env.this, a, b, cc, 0x30, 6, 7+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -3157,22 +2072,6 @@ args![env.this, a, b, cc, 0x30, 6, 7+case.word(0)].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{_log: log,
@@ -3195,6 +2094,7 @@ args![env.this, abc, 1, 2, 3+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -3211,33 +2111,7 @@ args![env.this, abc, 1, 2, 3+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -3245,44 +2119,17 @@ args![env.this, abc, 1, 2, 3+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -3299,22 +2146,6 @@ args![env.this, abc, 1, 2, 3+case.word(0)].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{_log: log,
@@ -3344,6 +2175,7 @@ args![env.this, abc, position, 7, 8, 9+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -3360,33 +2192,7 @@ args![env.this, abc, position, 7, 8, 9+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -3394,44 +2200,17 @@ args![env.this, abc, position, 7, 8, 9+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -3448,22 +2227,6 @@ args![env.this, abc, position, 7, 8, 9+case.word(0)].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{_log: log,
@@ -3491,7 +2254,8 @@ args![env.this, abc, position, 7, 8, 9+case.word(0)].to_vec()
         e.mem.set_u32(h, record);
         e.mem.set_u32(h + 4, 1);
 args![env.this, a, b, cc, d, texts, f, g, h].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+.run().assert_same();
     }
 }
 mod support_99_run_numeric {
@@ -3583,11 +2347,8 @@ mod support_99_every_byte_is_added_in_order_sdk {
     use engine_typed::havok::debug_display_helpers::support_99_every_byte_is_added_in_order_sdk;
     use std::cell::RefCell;
     use std::rc::Rc;
-    const ADD_BYTE: u32 = 0x00cb_1fb0;
 
-    const ADD_BYTE_WITH_ALLOCATOR: u32 = 0x00cb_1870;
 
-    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
     fn setup(e: &mut Engine, bytes: Option<&[u8]>) -> (u32, Rc<RefCell<Vec<Vec<u32>>>>) {
         e.put_vtable(0x007a_0000, &[0, 0, SOURCE_DOUBLE]);
@@ -3610,18 +2371,10 @@ mod support_99_every_byte_is_added_in_order_sdk {
         });
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, 0xa110);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let log: Rc<RefCell<Vec<Vec<u32>>>> = Rc::default();
-        for address in [ADD_BYTE, ADD_BYTE_WITH_ALLOCATOR] {
-            let seen = Rc::clone(&log);
-            e.register_double(address, move |_, a| {
-                seen.borrow_mut().push(a.to_vec());
-                Ret::default()
-            });
-        }
         (source, log)
     }
 
@@ -3638,8 +2391,9 @@ mod support_99_every_byte_is_added_in_order_sdk {
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
             let (source, _log) = setup(e, Some(b"abc"));
-            args![0x1000u32 + 4 * case.word(0), source].to_vec()
+            args![crate::byte_table(e, case.word(0)), source].to_vec()
         })
+        .goes_by_address(&[0x00cb_1fb0])
         .run()
         .assert_same();
     }
@@ -3650,8 +2404,9 @@ mod support_99_every_byte_is_added_in_order_sdk {
 
 
         let (source, _log) = setup(e, Some(&[0x80, 7]));
-args![0x1000u32+4*case.word(0), source].to_vec()
-}).run().assert_same();
+args![crate::byte_table(e, case.word(0)), source].to_vec()
+}).goes_by_address(&[0x00cb_1870])
+.run().assert_same();
     }
 }
 mod forwarded_words_streaming {
@@ -3762,41 +2517,26 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
     use engine_typed::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_update_geometry_utility;
     use std::cell::Cell;
     use std::rc::Rc;
-    const ARCHIVE_IS_OK: u32 = 0x00d6_07e0;
 
-    const ARCHIVE_WRITE_16U: u32 = 0x00d6_0920;
 
-    const ARCHIVE_WRITE_32: u32 = 0x00d6_0940;
 
-    const ARCHIVE_WRITE_32U: u32 = 0x00d6_0960;
 
-    const ARCHIVE_WRITE_64U: u32 = 0x00d6_09a0;
 
-    const ARCHIVE_WRITE_COMMAND: u32 = 0x00d6_05d0;
 
-    const ARCHIVE_WRITE_FLOAT32: u32 = 0x00d6_09c0;
 
-    const ARCHIVE_WRITE_RAW: u32 = 0x00d6_07b0;
 
-    const ARRAY_RESERVE_MORE: u32 = 0x00c9_0940;
 
-    const CONVERT_TRANSFORM: u32 = 0x00ce_5300;
 
     const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 
-    const ELEMENT_SIZE: u32 = 0x00dd_a850;
 
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-    const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
-    const STRING_LENGTH: u32 = 0x00cb_10d0;
 
-    const WRITE_ELEMENT: u32 = 0x00dd_a8c0;
 
-    const WRITE_TRANSFORM: u32 = 0x00dd_a740;
 
     const WRITE_VECTOR: u32 = 0x00dd_a730;
 
@@ -3829,17 +2569,6 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
         (name, words.to_vec())
     }
 
-    fn element_array(e: &mut Engine, elements: &[u32]) -> u32 {
-        let data = e.mem.alloc(4 * elements.len().max(1) as u32);
-        for (i, v) in elements.iter().enumerate() {
-            e.mem.set_u32(data + 4 * i as u32, *v);
-        }
-        let at = e.mem.alloc(16);
-        e.mem.set_u32(at, data);
-        e.mem.set_u32(at + 4, elements.len() as u32);
-        e.mem.set_u32(at + 8, elements.len() as u32);
-        at
-    }
 
     fn text(e: &mut Engine, s: &[u8]) -> u32 {
         let at = e.mem.alloc(s.len() as u32 + 8);
@@ -3855,6 +2584,7 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -3871,33 +2601,7 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -3905,44 +2609,17 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -3959,22 +2636,6 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{log,
@@ -3990,7 +2651,8 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
         let transform = e.mem.alloc(8);
         e.mem.set_u32(transform, 0x7777);
 args![env.this, transform, 8, 9+case.word(0)].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+.run().assert_same();
     }
 
     #[test]
@@ -4001,6 +2663,7 @@ args![env.this, transform, 8, 9+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -4017,33 +2680,7 @@ args![env.this, transform, 8, 9+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -4051,44 +2688,17 @@ args![env.this, transform, 8, 9+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -4105,22 +2715,6 @@ args![env.this, transform, 8, 9+case.word(0)].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{log,
@@ -4150,6 +2744,7 @@ args![env.this, 10, 11, 12+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -4166,33 +2761,7 @@ args![env.this, 10, 11, 12+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -4200,44 +2769,17 @@ args![env.this, 10, 11, 12+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -4254,22 +2796,6 @@ args![env.this, 10, 11, 12+case.word(0)].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{log,
@@ -4302,6 +2828,7 @@ args![env.this, p, q, 0x20, 4, 5+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -4318,33 +2845,7 @@ args![env.this, p, q, 0x20, 4, 5+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -4352,44 +2853,17 @@ args![env.this, p, q, 0x20, 4, 5+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -4406,22 +2880,6 @@ args![env.this, p, q, 0x20, 4, 5+case.word(0)].to_vec()
         let seen = Rc::clone(&log);
         e.register_double(FREE_ARRAY, move |_, a| {
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
             Ret::default()
         });
         let env = Env{log,
@@ -4457,6 +2915,7 @@ args![env.this, 0x9000, 7+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -4473,33 +2932,7 @@ args![env.this, 0x9000, 7+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -4507,44 +2940,17 @@ args![env.this, 0x9000, 7+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -4563,22 +2969,6 @@ args![env.this, 0x9000, 7+case.word(0)].to_vec()
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
         let env = Env{log,
             this: object + 8,
             _archive: archive,
@@ -4586,7 +2976,7 @@ args![env.this, 0x9000, 7+case.word(0)].to_vec()
             _ok: ok,
         };
         let section = env.section;
-        let array = element_array(e, &[10, 20]);
+        let array = crate::geometry_list(e, &[10, 20]);
         let transform = e.mem.alloc(8);
         e.mem.set_u32(transform, 0x7777);
 
@@ -4619,7 +3009,8 @@ args![env.this,
             0x40,
             0xffff_ffffu32-case.word(0),
             7].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+.run().assert_same();
     }
 
     #[test]
@@ -4630,6 +3021,7 @@ args![env.this,
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -4646,33 +3038,7 @@ args![env.this,
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -4680,44 +3046,17 @@ args![env.this,
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -4736,22 +3075,6 @@ args![env.this,
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
         let env = Env{log,
             this: object + 8,
             _archive: archive,
@@ -4759,7 +3082,7 @@ args![env.this,
             _ok: ok,
         };
         let section = env.section;
-        let array = element_array(e, &[10, 20]);
+        let array = crate::geometry_list(e, &[10, 20]);
         let transform = e.mem.alloc(8);
         e.mem.set_u32(transform, 0x7777);
 
@@ -4809,7 +3132,8 @@ args![env.this,
 
         env.log.borrow_mut().clear();
 args![env.this, array, 0x50, 8, 9+case.word(0)].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00ed_2808, 0x00ed_2795])
+.run().assert_same();
     }
 
     #[test]
@@ -4820,6 +3144,7 @@ args![env.this, array, 0x50, 8, 9+case.word(0)].to_vec()
 
         let log: Log = Rc::default();
         let object = e.mem.alloc(0x20);
+        e.map(0x0100_0000, 0x0030_0000); e.mem.set_f64(0x0101_2070, 1.0);
         let archive = e.mem.alloc(0x10);
         let section = e.mem.alloc(0x10);
         e.mem.set_u32(object + 0xc, archive);
@@ -4836,33 +3161,7 @@ args![env.this, array, 0x50, 8, 9+case.word(0)].to_vec()
                 Ret::default()
             });
         }
-        for (name, function) in [
-            ("write16u", ARCHIVE_WRITE_16U),
-            ("write32", ARCHIVE_WRITE_32),
-            ("write32u", ARCHIVE_WRITE_32U),
-            ("write64u", ARCHIVE_WRITE_64U),
-            ("writeFloat32", ARCHIVE_WRITE_FLOAT32),
-            ("writeRaw", ARCHIVE_WRITE_RAW),
-            ("command", ARCHIVE_WRITE_COMMAND),
-        ] {
-            let seen = Rc::clone(&log);
-            e.register_double(function, move |_, a| {
-                assert_eq!(a[0], archive);
-                seen.borrow_mut().push((name, a[1..].to_vec()));
-                Ret::default()
-            });
-        }
-        let seen = Rc::clone(&log);
-        let answer = Rc::clone(&ok);
-        e.register_double(ARCHIVE_IS_OK, move |e, a| {
-            assert_eq!(a[0], archive);
-            seen.borrow_mut().push(("isOk", vec![]));
-            e.mem.set_u8(a[1], u8::from(answer.get()));
-            Ret {
-                eax: a[1],
-                ..Ret::default()
-            }
-        });
+        crate::install_writer(e, archive);
 
         let seen = Rc::clone(&log);
         e.register_double(WRITE_VECTOR, move |e, a| {
@@ -4870,44 +3169,17 @@ args![env.this, array, 0x50, 8, 9+case.word(0)].to_vec()
             seen.borrow_mut().push(("vector", words));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_TRANSFORM, move |e, a| {
-            let first = e.mem.u32(a[1]);
-            seen.borrow_mut().push(("transform", vec![first]));
-            Ret::default()
-        });
-        e.register_double(STRING_LENGTH, |e, a| Ret {
-            eax: e.mem.cstr(a[0]).len() as u32,
-            ..Ret::default()
-        });
 
-        e.register_double(ELEMENT_SIZE, |_, a| Ret {
-            eax: a[0],
-            ..Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(WRITE_ELEMENT, move |_, a| {
-            seen.borrow_mut().push(("element", a[1..].to_vec()));
-            Ret::default()
-        });
-        let seen = Rc::clone(&log);
-        e.register_double(CONVERT_TRANSFORM, move |e, a| {
 
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[1], first);
-            seen.borrow_mut().push(("convert", vec![first]));
-            Ret::default()
-        });
-
-        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0, FREE_ARRAY]);
+        e.put_vtable(0x007b_1000, &[0, ALLOCATE, FREE_BLOCK, 0x0900_7614, FREE_ARRAY, 0x0900_7618]);
+        crate::install_array_allocator(e);
         let allocator = e.mem.alloc(8);
         e.mem.set_u32(allocator, 0x007b_1000);
         let router = e.mem.alloc(0x20);
         e.mem.set_u32(router + 0x10, allocator);
-        e.register_double(MEMORY_ROUTER, move |_, _| Ret {
-            eax: router,
-            ..Ret::default()
-        });
+        e.map(0x0126_8000, 0x1000);
+        e.mem.set_u32(0x0126_8108, 1);
+        e.register_double(0x00fd_f044, move |_, _| router.into_ret());
         let seen = Rc::clone(&log);
         e.register_double(ALLOCATE, move |e, a| {
             seen.borrow_mut().push(("allocate", a[1..].to_vec()));
@@ -4926,22 +3198,6 @@ args![env.this, array, 0x50, 8, 9+case.word(0)].to_vec()
             seen.borrow_mut().push(("free array", a[1..].to_vec()));
             Ret::default()
         });
-        let seen = Rc::clone(&log);
-        e.register_double(ARRAY_RESERVE_MORE, move |e, a| {
-            seen.borrow_mut().push(("more", a[2..].to_vec()));
-            let (array, element) = (a[1], a[2]);
-            let size = e.mem.u32(array + 4);
-            let capacity = (size * 2).max(4);
-            let data = e.mem.alloc(capacity * element);
-            let old = e.mem.u32(array);
-            for byte in 0..size * element {
-                let value = e.mem.u8(old + byte);
-                e.mem.set_u8(data + byte, value);
-            }
-            e.mem.set_u32(array, data);
-            e.mem.set_u32(array + 8, capacity);
-            Ret::default()
-        });
         let env = Env{log,
             this: object + 8,
             _archive: archive,
@@ -4952,12 +3208,8 @@ args![env.this, array, 0x50, 8, 9+case.word(0)].to_vec()
         let abc = text(e, b"abc");
         e.call(0x00dd_a0e0, &args![env.this, abc, 1, 2, 3]).u32();
 
-        let (length, _written) = [(70000u32, 0xffffu32), (0xfffe, 0xfffe), (0xffff, 0xffff)][0];
+        let (_length, _written) = [(70000u32, 0xffffu32), (0xfffe, 0xfffe), (0xffff, 0xffff)][0];
             env.log.borrow_mut().clear();
-            e.register_double(STRING_LENGTH, move |_, _| Ret {
-                eax: length,
-                ..Ret::default()
-            });
 args![env.this, abc, 4, 5+case.word(0)].to_vec()
 }).run().assert_same();
     }
@@ -4998,9 +3250,6 @@ mod support_99_the_angle_routine_gets_the_points_and_two_adjacent_float_slots_ve
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::debug_display_helpers::support_99_the_angle_routine_gets_the_points_and_two_adjacent_float_slots_vector;
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    const ANGLE: u32 = 0x00dd_d7e0;
 
     const OFFSET: u32 = 0x0101_ff40;
 
@@ -5016,21 +3265,16 @@ mod support_99_the_angle_routine_gets_the_points_and_two_adjacent_float_slots_ve
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
-                e.map(STEP, 8);
+                e.map(0x0100_0000, 0x0030_0000); e.map(STEP, 8);
                 e.map(OFFSET, 8);
                 e.mem.set_f64(STEP, STEP_VALUE);
                 e.mem.set_f64(OFFSET, std::f64::consts::PI);
 
-                let log: Rc<RefCell<Vec<Vec<u32>>>> = Rc::default();
-                let seen = Rc::clone(&log);
-                e.register_double(ANGLE, move |_, a| {
-                    seen.borrow_mut().push(a.to_vec());
-                    Ret::default()
-                });
 
                 let _frame = e.next_stack_local(8);
-                args![0x1234u32+case.word(0)].to_vec()
+                let points = e.mem.alloc(64); e.mem.set_f32(points+16, 1.0+case.word(0) as f32); e.mem.set_f32(points+36, 1.0); e.mem.set_f32(points+56, 1.0); args![points].to_vec()
             })
+            .goes_by_address(&[0x00dd_d7e0])
             .run()
             .assert_same();
     }
@@ -5042,4 +3286,53 @@ fn store_bits(e: &mut engine_core::prelude::Engine, at: u32, v: [u32; 4]) {
 }
 fn store_vec(e: &mut engine_core::prelude::Engine, at: u32, v: [f32; 4]) {
     store_bits(e, at, v.map(f32::to_bits));
+}
+
+fn install_writer(e: &mut engine_core::Engine, archive: u32) {
+    use engine_core::prelude::*;
+    let writer = e.mem.alloc(8);
+    let table = e.mem.alloc(0x30);
+    e.mem.set_u32(archive + 8, writer);
+    e.mem.set_u32(writer, table);
+    e.mem.set_u32(table + 0xc, 0x0900_7610);
+    e.mem.set_u32(table + 0x10, 0x0900_7620);
+    e.register_double(0x0900_7610, |e, a| {
+        e.mem.set_u8(a[1], 1);
+        a[1].into_ret()
+    });
+    e.register_double(0x0900_7620, |_, a| a[2].into_ret());
+}
+
+fn geometry_list(e: &mut engine_core::Engine, values: &[u32]) -> u32 {
+    let list = e.mem.alloc(12);
+    let data = e.mem.alloc(4 * values.len() as u32);
+    for (i, &v) in values.iter().enumerate() {
+        let shape = e.mem.alloc(0xa0);
+        e.mem.set_u32(shape + 0x50, 1);
+        e.mem.set_f32(shape + 0x60, v as f32);
+        e.mem.set_u32(data + 4*i as u32, shape);
+    }
+    e.mem.set_u32(list, data);
+    e.mem.set_u32(list+4, values.len() as u32);
+    e.mem.set_u32(list+8, values.len() as u32);
+    list
+}
+fn byte_table(e: &mut engine_core::Engine, variant: u32) -> u32 {
+    let object = e.mem.alloc(0x20);
+    let slots = e.mem.alloc(64);
+    e.mem.write(slots, &[0xff;64]);
+    e.mem.set_u32(object+8, slots);
+    e.mem.set_u32(object+16, if variant == 0 {3} else {7});
+    object
+}
+
+fn install_array_allocator(e: &mut engine_core::Engine) {
+    use engine_core::prelude::*;
+        e.register_double(0x0900_7614, |e, a| e.mem.alloc(e.mem.u32(a[1])).into_ret());
+        e.register_double(0x0900_7618, |e, a| {
+            let bytes = e.mem.u32(a[3]);
+            let result = e.mem.alloc(bytes);
+            if a[2] != 0 { let mut data = vec![0; a[2].min(bytes) as usize]; e.mem.read(a[1], &mut data); e.mem.write(result, &data); }
+            result.into_ret()
+        });
 }

@@ -444,26 +444,26 @@ pub fn hatch_scheme(e: &mut Engine, _this: Ptr, schema: Ptr, info: Ptr, extra: u
 /// The routine of a scheme instruction that calls into one of this unit's functions.
 fn scheme_step(code: u32) -> Option<SchemeStep> {
     let step: SchemeStep = match code {
-        6 => fn_00d50d00,
+        6 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_0d00, &args![cursor, floats, schema, data, info, extra]); },
         7 => |e, cursor, floats, schema, data, info, extra| {
             e.inline_helper().call(
                 0x00d5_03c0,
                 &args![cursor, floats, schema, data, info, extra],
             );
         },
-        0xc => fn_00d50d60,
+        0xc => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_0d60, &args![cursor, floats, schema, data, info, extra]); },
         0xd => |e, cursor, floats, schema, data, info, extra| {
             e.inline_helper().call(
                 0x00d5_0e10,
                 &args![cursor, floats, schema, data, info, extra],
             );
         },
-        0xe => set_angular_motor_w,
-        0xf => set_linear_motor_w,
-        0x10 => set_linear_limit_w,
-        0x11 => fn_00d51170,
-        0x12 => fn_00d50ec0,
-        0x15 => set_linear_friction_w,
+        0xe => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_1410, &args![cursor, floats, schema, data, info, extra]); },
+        0xf => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_1270, &args![cursor, floats, schema, data, info, extra]); },
+        0x10 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_1100, &args![cursor, floats, schema, data, info, extra]); },
+        0x11 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_1170, &args![cursor, floats, schema, data, info, extra]); },
+        0x12 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_0ec0, &args![cursor, floats, schema, data, info, extra]); },
+        0x15 => |e, cursor, floats, schema, data, info, extra| { e.inline_helper().call(0x00d5_05c0, &args![cursor, floats, schema, data, info, extra]); },
         _ => return None,
     };
     Some(step)

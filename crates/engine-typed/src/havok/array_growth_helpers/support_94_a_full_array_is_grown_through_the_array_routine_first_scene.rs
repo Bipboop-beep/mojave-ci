@@ -369,7 +369,7 @@ pub fn pushes_two_floats_and_the_fill(e: &mut Engine, this: Ptr, kind: u8, x: f3
 // Typed from 00d523b0
 pub fn pushes_the_cosine_and_the_constants(e: &mut Engine, this: Ptr, kind: u8, angle: f32) -> u32 {
     push_command_pair(e, this, 0x12, u32::from(kind));
-    let cosine = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e,crate::word_as(x87_load32(angle.to_bits()))); registers x87_load32(angle.to_bits()))
+    let cosine = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_9f70, crate::crt::trig::ci_cos(e,x87_load32(angle.to_bits())); registers x87_load32(angle.to_bits()))
         .f64();
     let second = e.mem.u32(COSINE_SECOND_LANE);
     let lanes = vector_with_fill(e, stored_twice(cosine), second);
@@ -391,10 +391,10 @@ pub fn pushes_both_sines_in_the_exe_order(
     let scheme = scheme_of(e, this);
     push_word(e, scheme.wrapping_add(SCHEME_COMMANDS), 0x13);
     push_command_pair(e, this, u32::from(first_kind), u32::from(second_kind));
-    let second_sine = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,crate::word_as(x87_load32(second_angle.to_bits()))); registers x87_load32(second_angle.to_bits()))
+    let second_sine = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,x87_load32(second_angle.to_bits())); registers x87_load32(second_angle.to_bits()))
         .f64();
     let second = stored_twice(second_sine);
-    let first_sine = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,crate::word_as(x87_load32(first_angle.to_bits()))); registers x87_load32(first_angle.to_bits()))
+    let first_sine = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,x87_load32(first_angle.to_bits())); registers x87_load32(first_angle.to_bits()))
         .f64();
     let first = stored_twice(first_sine);
     let lanes = vector_with_fill(e, first, second);

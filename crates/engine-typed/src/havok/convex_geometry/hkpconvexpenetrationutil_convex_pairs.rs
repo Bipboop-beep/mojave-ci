@@ -81,7 +81,7 @@ pub fn hk_calc_multi_penetration_depth(
                 e.mem.set_u32(record + 0x68, record + 0xf0);
                 store_lanes(e, record + 0x40, [radius; 4]);
                 let settled = engine_core::typed_call!(crate::havok::FAMILY, 0x00df_9fe0, crate::havok::sweep_record_helpers::support_102_more_than_four_points_end_the_round_with_status_three_link::more_than_four_points_end_the_round_with_status_three(e,crate::word_as(Ptr::<()>::new(record)),crate::word_as(Ptr::<()>::new(frame + 0x70)),crate::word_as(Ptr::<()>::new(frame + 0x28))))
-                    .bool();
+                    ;
                 if settled {
                     count -= 1;
                 } else {

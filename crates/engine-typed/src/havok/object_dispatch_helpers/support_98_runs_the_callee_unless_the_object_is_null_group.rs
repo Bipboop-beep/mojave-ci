@@ -397,7 +397,3 @@ fn rounded(v: f64) -> f64 {
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
 }
-
-fn splat(value: f32) -> Vec4 {
-    [value; 4]
-}

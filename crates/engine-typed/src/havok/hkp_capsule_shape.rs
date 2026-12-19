@@ -15,7 +15,7 @@ use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::sse;
 use engine_core::x87::{x87_div, x87_load32, x87_quiet, x87_store32};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `m_vertexA` and `m_vertexB` of the shape.
 const VERTEX_A: u32 = 0x20;

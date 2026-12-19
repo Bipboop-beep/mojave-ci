@@ -126,7 +126,7 @@ pub fn fn_00d9ec40(e: &mut Engine, data: u32, first: i32, last: i32, extra: u32)
             }
         }
         if first < right {
-            fn_00d9ec40(e, data, first, right, extra);
+            e.call(0x00d9_ec40, &args![data, first, right, extra]);
         }
         if left < last {
             first = left;

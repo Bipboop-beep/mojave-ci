@@ -26,7 +26,7 @@ type Lanes = [f32; 4];
 // Typed from 00d4e480
 pub fn rotates_the_first_vector_about_the_second(e: &mut Engine, this: Ptr, angle: f32) {
     let me = this.addr();
-    let wide = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,crate::word_as(x87_load32(angle.to_bits()))); registers x87_load32(angle.to_bits()))
+    let wide = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_a0a0, crate::crt::trig::ci_sin(e,x87_load32(angle.to_bits())); registers x87_load32(angle.to_bits()))
         .f64();
     // FSTP / FLD / FSTP / FLD of the result: a float round trip, twice.
     let sine_bits = store_float(x87_load32(store_float(wide)));

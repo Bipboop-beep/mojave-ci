@@ -730,7 +730,8 @@ args![0u32, 0u32, source, target].to_vec()
         });
         let out = e.mem.alloc(0x30);
 args![this, 0u32, face, out].to_vec()
-}).run().assert_same();
+}).goes_by_address(&[0x00cd_7530])
+.run().assert_same();
     }
 }
 mod support_102_runs_the_sweep_between_two_records_and_asks_for_the_next_job_traversal {
@@ -819,7 +820,8 @@ mod support_102_runs_the_sweep_between_two_records_and_asks_for_the_next_job_tra
                 e.mem.set_u32(job + 0x50, 0x98);
                 args![0x1234u32+4*case.word(0), job].to_vec()
             })
-            .goes_by_address(&[0x00d0_4e80]).run()
+            .goes_by_address(&[0x00d0_4e80]).goes_by_address(&[0x00e2_9cd0])
+            .run()
             .assert_same();
     }
 
@@ -860,7 +862,8 @@ mod support_102_runs_the_sweep_between_two_records_and_asks_for_the_next_job_tra
 
                 args![0x1234u32+4*case.word(0), job].to_vec()
             })
-            .goes_by_address(&[0x00d0_4e80]).run()
+            .goes_by_address(&[0x00d0_4e80]).goes_by_address(&[0x00d9_d880])
+            .run()
             .assert_same();
     }
 }

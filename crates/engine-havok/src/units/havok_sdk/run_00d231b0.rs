@@ -406,11 +406,11 @@ fn project_onto_both(e: &mut Engine, context: Ptr, first: u32, second: u32, poin
     mark_vertex(e, context.addr(), first, 2);
     mark_vertex(e, context.addr(), second, 2);
     if e.mem.i32(first + 0x30) <= e.mem.i32(second + 0x30) {
-        fn_00d234e0(e, ptr(first), point, out, context);
-        fn_00d234e0(e, ptr(second), out, out, context);
+        e.call(0x00d2_34e0, &args![ptr(first), point, out, context]);
+        e.call(0x00d2_34e0, &args![ptr(second), out, out, context]);
     } else {
-        fn_00d234e0(e, ptr(second), point, out, context);
-        fn_00d234e0(e, ptr(first), out, out, context);
+        e.call(0x00d2_34e0, &args![ptr(second), point, out, context]);
+        e.call(0x00d2_34e0, &args![ptr(first), out, out, context]);
     }
 }
 
@@ -548,28 +548,25 @@ pub fn fn_00d23ca0(
         mark_vertex(e, ctx, vertex, 1);
     }
     let count = e.mem.u32(ctx + 0x30);
-    fn_00d23850(e, context, ptr(v1), ptr(v2), point, out);
+    e.call(0x00d2_3850, &args![context, ptr(v1), ptr(v2), point, out]);
     if e.mem.u32(ctx + 0x30) == count {
-        fn_00d23850(e, context, ptr(v1), ptr(v3), out, out);
+        e.call(0x00d2_3850, &args![context, ptr(v1), ptr(v3), out, out]);
     }
     if e.mem.u32(ctx + 0x30) == count {
-        fn_00d23850(e, context, ptr(v2), ptr(v3), out, out);
+        e.call(0x00d2_3850, &args![context, ptr(v2), ptr(v3), out, out]);
     }
 }
 
 /// The wrapper `00d23f50` uses for `00d23ca0` with the first three entries' planes: no sort,
 /// `point` and `out` as given.
 fn solve_three(e: &mut Engine, context: u32, planes: [u32; 3], point: u32, out: u32) {
-    fn_00d23ca0(
-        e,
-        ptr(context),
+    e.call(0x00d2_3ca0, &args![ptr(context),
         ptr(planes[0]),
         ptr(planes[1]),
         ptr(planes[2]),
         0,
         ptr(point),
-        ptr(out),
-    );
+        ptr(out)]);
 }
 
 // Translated from 00d23f50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -592,29 +589,23 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
         match index {
             0 => {
                 let plane = entry_word(e, ctx, 0, 1);
-                fn_00d234e0(
-                    e,
-                    ptr(plane),
+                e.call(0x00d2_34e0, &args![ptr(plane),
                     ptr(input + 0x10),
                     ptr(output + 0x10),
-                    context,
-                );
+                    context]);
                 return;
             }
             1 => {
                 let buffer = e.mem.alloc(0x10);
                 let second = entry_word(e, ctx, 1, 1);
-                fn_00d234e0(e, ptr(second), ptr(input + 0x10), ptr(buffer), context);
+                e.call(0x00d2_34e0, &args![ptr(second), ptr(input + 0x10), ptr(buffer), context]);
                 let first = entry_word(e, ctx, 0, 1);
                 if behind_plane(e, first, buffer) {
-                    fn_00d23850(
-                        e,
-                        context,
+                    e.call(0x00d2_3850, &args![context,
                         ptr(first),
                         ptr(second),
                         ptr(input + 0x10),
-                        ptr(output + 0x10),
-                    );
+                        ptr(output + 0x10)]);
                 } else {
                     copy_vec(e, buffer, output + 0x10);
                     copy_entry(e, ctx, 1, 0);
@@ -626,7 +617,7 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
             2 => {
                 let buffer = e.mem.alloc(0x10);
                 let third = entry_word(e, ctx, 2, 1);
-                fn_00d234e0(e, ptr(third), ptr(input + 0x10), ptr(buffer), context);
+                e.call(0x00d2_34e0, &args![ptr(third), ptr(input + 0x10), ptr(buffer), context]);
                 let first = entry_word(e, ctx, 0, 1);
                 let second = entry_word(e, ctx, 1, 1);
                 if !behind_plane(e, first, buffer) && !behind_plane(e, second, buffer) {
@@ -642,14 +633,11 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
                     let input = e.mem.u32(ctx + 0x38);
                     let vertex = entry_word(e, ctx, candidate, 1);
                     let third = entry_word(e, ctx, 2, 1);
-                    fn_00d23850(
-                        e,
-                        context,
+                    e.call(0x00d2_3850, &args![context,
                         ptr(vertex),
                         ptr(third),
                         ptr(input + 0x10),
-                        ptr(scratch),
-                    );
+                        ptr(scratch)]);
                     let other = entry_word(e, ctx, 1 - candidate, 1);
                     if !behind_plane(e, other, scratch) {
                         kept = Some(candidate);
@@ -664,16 +652,13 @@ pub fn fn_00d23f50(e: &mut Engine, context: Ptr) {
                         entry_word(e, ctx, 1, 1),
                         entry_word(e, ctx, 2, 1),
                     );
-                    fn_00d23ca0(
-                        e,
-                        context,
+                    e.call(0x00d2_3ca0, &args![context,
                         ptr(first),
                         ptr(second),
                         ptr(third),
                         1,
                         ptr(input + 0x10),
-                        ptr(output + 0x10),
-                    );
+                        ptr(output + 0x10)]);
                     return;
                 };
                 copy_entry(e, ctx, kept, 0);
@@ -836,7 +821,7 @@ fn search(e: &mut Engine, input: u32, output: u32, solver: u32) {
         e.mem.set_u32(slot, best_index as u32);
         let margin = f64::from(e.mem.f32(record + 8)) + e.mem.f64(MARGIN_STEP);
         e.mem.set_f32(record + 8, (margin + margin) as f32);
-        fn_00d23f50(e, ptr(solver));
+        e.call(0x00d2_3f50, &args![ptr(solver)]);
         if remaining < 0.0 || remaining.is_nan() {
             return;
         }

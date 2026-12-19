@@ -172,7 +172,7 @@ pub fn fn_00d68fc0(e: &mut Engine, this: Ptr) {
         let context = e.mem.u32(this.wrapping_add(0x1c));
         let data = e.mem.u32(context + 0x6c);
         let world = e.mem.u32(data + index * 4);
-        fn_00d68e60(e, Ptr::new(this.wrapping_sub(8)), world);
+        e.call(0x00d6_8e60, &args![this.wrapping_sub(8), world]);
         let context = e.mem.u32(this.wrapping_add(0x1c));
         index = index.wrapping_add(1);
         if (index as i32) >= e.mem.i32(context + 0x70) {

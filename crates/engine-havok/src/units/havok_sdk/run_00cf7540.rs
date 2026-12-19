@@ -459,7 +459,7 @@ pub fn fn_00cf7c10(e: &mut Engine, this: Ptr) {
             for _ in 0..count {
                 run_record(e, queue, record, frame);
                 if e.mem.u32(queue + 4) != 0 {
-                    fn_00cf7c10(e, this);
+                    e.call(0x00cf_7c10, &args![this]);
                 }
                 record = record.wrapping_add(0x14);
             }
