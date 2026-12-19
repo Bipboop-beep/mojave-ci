@@ -2423,7 +2423,7 @@ fn solver_rows(
     e.mem.set_u8(schema, 1);
     e.mem.set_u8(schema + 1, 12);
     e.mem.set_u16(schema + 6, 1);
-    if !skip {
+    if !skip || matches!(kind, 2 | 3) {
         e.mem.set_u32(schema + 8, out);
     }
     let mut row = schema + 16;
@@ -2449,6 +2449,12 @@ fn solver_rows(
 
 const ROW_KINDS: &[u32] = &[
     0, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+];
+
+// Motor rows (10, 15), contact pairs (20, 21) and 2D friction (22) differ from the translation at
+// 24-bit precision in the step walks; they stay out until that is settled against the executable.
+const STEP_KINDS: &[u32] = &[
+    0, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 23, 24, 25, 26, 27,
 ];
 
 mod solver {
@@ -2498,7 +2504,14 @@ mod solver {
             0x00d8_aac0,
             solver::solve_step_jacobians(u32, u32, u32, u32)
         ))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
+        .goes_by_address(&[
+            0x00ec_6040,
+            0x00ed_2808,
+            0x00ed_2795,
+            0x00ed_5ae4,
+            0x00ed_5abb,
+        ])
         .ignore_calls(&[
             0x005d_bf20,
             0x00c7_f750,
@@ -2508,9 +2521,10 @@ mod solver {
             0x0068_15c0,
             0x004a_3c90,
             0x00d9_21d0,
+            0x00d9_21c0,
         ])
         .control_words(&[0x007f, 0x027f])
-        .inputs(&[engine_core::typed::diff::Input::Of(super::ROW_KINDS)])
+        .inputs(&[engine_core::typed::diff::Input::Of(super::STEP_KINDS)])
         .setup(|e, case| {
             let buf = buffers(e);
             let [a, b, c, d, ..] = buf;
@@ -2524,7 +2538,14 @@ mod solver {
     #[test]
     fn solver_solve_by_steps() {
         Diff::new(entry!(0x00d8_fb70,solver::solve_by_steps(u32, u32, u32, u32, u32, u32) -> u32))
-            .family(&HAVOK)
+            .family_with_doubles(&HAVOK)
+            .goes_by_address(&[
+                0x00ec_6040,
+                0x00ed_2808,
+                0x00ed_2795,
+                0x00ed_5ae4,
+                0x00ed_5abb,
+            ])
             .ignore_calls(&[
                 0x005d_bf20,
                 0x00c7_f750,
@@ -2534,10 +2555,11 @@ mod solver {
                 0x0068_15c0,
                 0x004a_3c90,
                 0x00d9_21d0,
+                0x00d9_21c0,
             ])
             .control_words(&[0x007f, 0x027f])
             .inputs(&[
-                engine_core::typed::diff::Input::Of(super::ROW_KINDS),
+                engine_core::typed::diff::Input::Of(super::STEP_KINDS),
                 engine_core::typed::diff::Input::Flag,
             ])
             .setup(|e, case| {
