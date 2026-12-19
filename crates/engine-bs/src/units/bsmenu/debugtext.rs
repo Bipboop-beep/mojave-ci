@@ -631,7 +631,7 @@ pub fn debug_text_destructor(e: &mut Engine, this: Ptr<DebugText>) {
             e.call(0x00a1_1c40, &args![list, slot]).u32()
         });
         if removed != 0 {
-            fn_00a119d0(e, Ptr::new(removed));
+            e.call(0x00a1_19d0, &args![removed]);
             free_block(e, removed);
         }
     }
@@ -725,7 +725,7 @@ fn remove_floating_text(e: &mut Engine, list: Ptr<NiTPointerList>, element: Ptr<
         e.call(0x00a1_1c40, &args![list, slot]).u32()
     });
     if removed != 0 {
-        fn_00a119d0(e, Ptr::new(removed));
+        e.call(0x00a1_19d0, &args![removed]);
         free_block(e, removed);
     }
 }
@@ -1126,7 +1126,7 @@ pub fn debug_text_handle_queued_prints(e: &mut Engine, this: Ptr<DebugText>) {
         let print_data = Ptr::<SPrintData>::new(e.mem.u32(buffer + 4 * index));
         let data = e.get(print_data, SPrintData::pTextData);
         if !data.is_null() {
-            fn_00a119d0(e, data);
+            e.call(0x00a1_19d0, &args![data]);
             free_block(e, data.addr());
         }
         free_block(e, print_data.addr());
@@ -1400,7 +1400,7 @@ pub fn fn_00a0f730(e: &mut Engine, this: Ptr<DebugText>, text: u32, index: i32) 
         let data = if block == 0 {
             Ptr::NULL
         } else {
-            fn_00a11880(e, Ptr::new(block))
+            e.call(0x00a1_1880, &args![block]).ptr::<DebugTextData>()
         };
         string_set(e, data.at(DebugTextData::pText).addr(), text);
         let print_block = allocate_block(e, 0x18);
@@ -1462,7 +1462,7 @@ pub fn debug_text_print(
         let data = if block == 0 {
             Ptr::NULL
         } else {
-            fn_00a11880(e, Ptr::new(block))
+            e.call(0x00a1_1880, &args![block]).ptr::<DebugTextData>()
         };
         string_set(e, data.at(DebugTextData::pText).addr(), text);
         e.set(data, DebugTextData::fX, x);
@@ -1833,7 +1833,9 @@ pub fn fn_00a10c00(e: &mut Engine, node: Ptr, text: u32, height: i32, die: f32) 
     // `00a11740` writes the old center of every extra data it examines here.
     e.with_stack(4, |e, old_center_slot| {
         e.mem.set_i32(old_center_slot.addr(), old_center);
-        let found = fn_00a11740(e, node, 0, height, old_center_slot);
+        let found: Ptr = e
+            .call(0x00a1_1740, &args![node, 0u32, height, old_center_slot])
+            .ptr();
         let billboard;
         let extra;
         let mut reuse_extra = false;
@@ -1843,15 +1845,11 @@ pub fn fn_00a10c00(e: &mut Engine, node: Ptr, text: u32, height: i32, die: f32) 
             let block = e.call(NEW_OBJECT, &args![0x20u32]).u32();
             let old_center = e.mem.i32(old_center_slot.addr());
             extra = if block != 0 {
-                fn_00a11a80(
-                    e,
-                    Ptr::new(block),
-                    Ptr::new(billboard),
-                    text,
-                    height,
-                    old_center,
+                e.call(
+                    0x00a1_1a80,
+                    &args![block, billboard, text, height, old_center],
                 )
-                .addr()
+                .u32()
             } else {
                 0
             };
@@ -1968,7 +1966,7 @@ fn build_floating_text(
         });
         let block = allocate_block(e, 0x2c);
         let element = if block != 0 {
-            fn_00a11880(e, Ptr::new(block))
+            e.call(0x00a1_1880, &args![block]).ptr::<DebugTextData>()
         } else {
             Ptr::NULL
         };
@@ -2005,7 +2003,7 @@ pub fn fn_00a11470(e: &mut Engine, object: Ptr, text: u32, height: i32, die: f32
 pub fn fn_00a11560(e: &mut Engine, object: Ptr, height: i32) {
     let node = node_of(e, object.addr());
     if node != 0 {
-        fn_00a11640(e, Ptr::new(node), height);
+        e.call(0x00a1_1640, &args![node, height]);
     }
 }
 

@@ -173,3 +173,198 @@ fn print_arguments() {
         .run()
         .assert_same();
 }
+
+fn object(e: &mut Engine, kind: u32) -> u32 {
+    let object = e.mem.alloc(32);
+    let table = e.mem.alloc(0xec);
+    e.mem.set_u32(object, table);
+    e.mem.set_u32(table + 8, 0x0440_0008);
+    e.mem.set_u32(table + 0xe8, 0x0440_00e8);
+    e.mem.set_u32(object + 4, kind);
+    object
+}
+
+fn billboard(e: &mut Engine, mode: u32) -> u32 {
+    e.map(0x011f_4428, 8);
+    e.map(0x011f_33d4, 8);
+    e.register(0x0440_0008, |e, a| ret(e.mem.u32(a[0] + 4)));
+    e.register(0x0440_00e8, |e, a| {
+        e.mem.set_u32(a[0] + 8, a[1]);
+        let list = e.mem.u32(a[0] + 16);
+        let moved = e.mem.alloc(16);
+        let items = e.mem.bytes(list, 16);
+        e.mem.write(moved, &items);
+        e.mem.set_u32(a[0] + 16, moved);
+        e.mem.set_u16(a[0] + 20, 1);
+        ret(0)
+    });
+    let derived = e.mem.alloc(8);
+    e.mem.set_u32(derived + 4, 0x011f_33d4);
+    let node = object(e, 0x011f_4428);
+    let array = e.mem.alloc(16);
+    e.mem.set_u32(node + 16, array);
+    for (i, kind) in [(1, 0), (2, derived), (3, 0x011f_33d4)] {
+        let extra = object(e, kind);
+        e.mem.set_u32(extra + 12, 0x7755 + i);
+        e.mem.set_u32(extra + 24, i);
+        e.mem.set_u32(extra + 28, 0x3130 + i);
+        e.mem.set_u32(array + 4 * i, extra);
+    }
+    if mode != 1 {
+        e.mem.set_u16(node + 20, 4);
+    }
+    match mode {
+        0 => 0,
+        1 | 2 => node,
+        3 => {
+            let child = object(e, 0);
+            e.mem.set_u32(child + 24, node);
+            child
+        }
+        4 => object(e, 0),
+        _ => {
+            let child = object(e, 0);
+            let parent = object(e, 0);
+            e.mem.set_u32(child + 24, parent);
+            child
+        }
+    }
+}
+
+#[test]
+fn floating_text() {
+    let heights = Input::Of(&[u32::MAX, 0, 1, 2, 3, 4]);
+    Diff::new(entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool))
+        .family(&DISPATCH)
+        .control_words(&ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 0x100])])
+        .setup(|e, c| {
+            let answer = c.word(1);
+            e.register_double(0x00a1_0c00, move |_, _| ret(answer));
+            vec![billboard(e, c.word(0)), 0x321, 5, 1.25f32.to_bits()]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_1560, debug_text::detach_text(Ptr, i32)))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), heights])
+        .setup(|e, c| vec![billboard(e, c.word(0)), c.word(1)])
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_1640, debug_text::remove_billboards(Ptr, i32)))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[1, 2]), heights])
+        .setup(|e, c| vec![billboard(e, c.word(0)), c.word(1)])
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_1740, debug_text::text_at_height(Ptr, u32, i32, Ptr) -> Ptr))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 2]), heights])
+        .setup(|e, c| {
+            let center = e.mem.alloc(4);
+            e.mem.set_u32(center, 0x8888);
+            vec![billboard(e, c.word(0)), 0x2233, c.word(1), center]
+        })
+        .run()
+        .assert_same();
+}
+
+fn labels(e: &mut Engine) -> u32 {
+    super::menu_maps::heap(e);
+    e.map(0x0101_2054, 4);
+    e.mem.set_f32(0x0101_2054, -1.0);
+    e.map(0x0109_b220, 4);
+    e.map(0x011f_4400, 4);
+    e.mem.set_u32(0x011f_4400, 8);
+    e.register(0x00fd_f1c0, |e, a| {
+        let n = e.mem.u32(a[0]) + 1;
+        e.mem.set_u32(a[0], n);
+        ret(n)
+    });
+    e.register(0x00fd_f1c4, |e, a| {
+        let n = e.mem.u32(a[0]) - 1;
+        e.mem.set_u32(a[0], n);
+        ret(n)
+    });
+    e.register(0x00aa_1460, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        ret(0)
+    });
+    let label = e.mem.alloc(44);
+    e.mem.write(label, &[0x6b; 44]);
+    label
+}
+
+#[test]
+fn label_storage() {
+    Diff::new(entry!(0x00a1_1880, debug_text::init_debug_entry(Ptr) -> Ptr))
+        .family(&DISPATCH)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::magic::MAGIC)
+        .setup(|e, _| vec![labels(e)])
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_19d0, debug_text::destroy_debug_entry(Ptr)))
+        .family(&DISPATCH)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
+        .setup(|e, c| {
+            let label = labels(e);
+            let node = if c.word(0) == 0 {
+                0
+            } else {
+                let node = e.mem.alloc(8);
+                let table = e.mem.alloc(8);
+                e.mem.set_u32(node, table);
+                e.mem.set_u32(node + 4, c.word(0));
+                e.mem.set_u32(table + 4, 0x0660_0004);
+                e.register(0x0660_0004, |e, a| {
+                    e.mem.set_u32(a[0], 0xdead);
+                    ret(0)
+                });
+                node
+            };
+            e.mem.set_u32(label + 12, node);
+            e.mem.set_u32(label + 16, 0);
+            e.mem.set_u32(label + 20, 0);
+            if c.word(1) != 0 {
+                super::templates::text(e, label + 16);
+            }
+            vec![label]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_1a80, debug_text::init_text_extra(Ptr, Ptr, u32, i32, i32) -> Ptr))
+        .family(&DISPATCH)
+        .family(&engine_typed::nimain::NIMAIN)
+        .goes_by_address(&[0x0040_37f0])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let label = labels(e);
+            let text = e.mem.alloc(6);
+            e.mem.set_cstr(text, b"label");
+            vec![label, 0x1234, text * c.word(0), 19, 0xffff_ffee]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_1b80, debug_text::delete_text_extra(Ptr, u32) -> Ptr))
+        .family(&DISPATCH)
+        .family(&engine_typed::nimain::NIMAIN)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
+        .setup(|e, c| {
+            let label = labels(e);
+            e.mem.set_u32(label + 8, 0);
+            if c.word(1) != 0 {
+                let name = e.mem.alloc(16);
+                e.mem.set_u32(name, 2);
+                e.mem.set_u32(label + 8, name + 8);
+            }
+            super::templates::text(e, label + 16);
+            vec![label, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}

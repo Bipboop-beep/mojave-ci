@@ -17,7 +17,7 @@ use engine_typed::{
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
-fn text(e: &mut Engine, slot: u32) {
+pub(super) fn text(e: &mut Engine, slot: u32) {
     let buffer = e.mem.alloc(8);
     e.mem.write(buffer, b"item\0");
     e.mem.set_u32(slot, buffer);

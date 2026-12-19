@@ -12,7 +12,7 @@ use engine_core::prelude::*;
 const POOL: u32 = 0x011f_329c;
 const POOL_COUNT: u32 = 0x011f_32dc;
 
-fn clear_text(e: &mut Engine, slot: u32) {
+pub(super) fn clear_text(e: &mut Engine, slot: u32) {
     typed_call!(
         crate::magic::FAMILY,
         0x0040_37f0,
