@@ -3404,6 +3404,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x008c_ba30,
         run_008caa70::hit_target(Ptr, Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_05a0])
     .family(&AI)
     .family(&leaf::LEAVES)
     // The native looking getter (00931d70) does in its body what the

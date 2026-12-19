@@ -728,7 +728,11 @@ pub fn play_collision_sound(
                 0x004a_e6a0,
                 crate::scene::containers::proxy_list_count(e, crate::word_as(index))
             );
-            kind = e.call(0x0062_05a0, &args![shape]).u32();
+            kind = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_05a0,
+                crate::havok::zone_target::material_index(e, crate::word_as(shape))
+            );
         }
     }
     e.with_stack(0x28, |e, record| {

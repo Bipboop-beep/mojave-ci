@@ -481,3 +481,147 @@ pub fn detach_by_key(e: &mut Engine, owner: Ptr, key: u32, target: u32) -> u32 {
     }
     entry
 }
+
+// Typed from 006205a0
+pub fn material_index(e: &mut Engine, shape: Ptr) -> u32 {
+    let packed = e.mem.u32(shape.addr().wrapping_add(16));
+    packed & 31
+}
+
+fn collision_refs(e: &mut Engine, pair: u32) -> [(u32, u32); 2] {
+    let bodies = [
+        e.mem.u32(pair.wrapping_add(32)),
+        e.mem.u32(pair.wrapping_add(72)),
+    ];
+    let objects = bodies.map(|body| {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5820,
+            crate::forms::file_records::get_av_object_for_collidable(e, Ptr::new(body))
+        )
+    });
+    let refs = objects.map(|object| {
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0056_f930,
+            crate::scene::helpers::reference_for_3d(e, object)
+        )
+    });
+    [(refs[0], bodies[0]), (refs[1], bodies[1])]
+}
+
+fn pair_material(e: &mut Engine, contact: Ptr, pair: u32) -> Option<u32> {
+    let parent = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a80,
+        crate::forms::operations::globalfunc_query_3(e, contact)
+    );
+    if parent == 0 {
+        return None;
+    }
+    let owner = typed_call!(
+        crate::scene::FAMILY,
+        0x004a_e6a0,
+        crate::scene::containers::proxy_list_count(e, Ptr::new(parent))
+    );
+    if owner == 0 {
+        return None;
+    }
+    let source = e.vcall(owner, 0xcc, &[]).u32();
+    let index = e.mem.u32(pair.wrapping_add(76));
+    Some(if source == 0 || index == u32::MAX {
+        typed_call!(FAMILY, 0x0062_05a0, material_index(e, Ptr::new(owner)))
+    } else {
+        e.vcall(source, 0xe0, &args![index]).u32()
+    })
+}
+
+fn initialize_contact(e: &mut Engine, pair: Ptr, zone: u32, target: Ptr) {
+    let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, pair));
+    typed_call!(FAMILY, 0x0062_05c0, assign_target_member(e, target, data));
+    let key = typed_call!(
+        leaf::FAMILY,
+        0x0044_ddc0,
+        leaf::word_at_8(e, zone.wrapping_add(4))
+    );
+    let contact = Ptr::new(typed_call!(
+        crate::forms::FAMILY,
+        0x004b_59f0,
+        crate::forms::operations::globalfunc_query_in_order(e, Ptr::new(key))
+    ));
+    e.with_stack(128, |e, frame| {
+        // The aligned local vector is 0x50 bytes below the saved frame pointer.
+        let aligned = (frame.addr() + 0x7f) & !15;
+        let vector = aligned - 0x50;
+        typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, vector));
+        e.mem.set_u32(vector - 4, 36);
+        if contact.is_null() {
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_8f40,
+                crate::cell_refs::tesland::fn_00538f40(e, vector)
+            );
+        } else {
+            let velocity = typed_call!(
+                crate::collision::FAMILY,
+                0x0056_0dc0,
+                crate::collision::body::linear_velocity_of(e, contact)
+            );
+            e.call(0x004a_3f10, &args![vector, velocity]);
+            if let Some(material) = pair_material(e, contact, pair.addr()) {
+                typed_call!(
+                    crate::task_queue::FAMILY,
+                    0x0087_ce80,
+                    crate::task_queue::interface::fn_0087ce80(e, target, material)
+                );
+            }
+        }
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_d300,
+            crate::cell_refs::havok_members::cinfo_set_position(e, target, Ptr::new(vector))
+        );
+    });
+}
+
+// Typed from 00620340
+pub fn register_contact(
+    e: &mut Engine,
+    listener: Ptr,
+    pair: Ptr,
+    source: u32,
+    destination: u32,
+    flags: u32,
+    derived: bool,
+) -> u32 {
+    let contacts = collision_refs(e, pair.addr());
+    let body_for = |reference| {
+        contacts
+            .iter()
+            .find(|(id, _)| *id == reference)
+            .map_or(0, |(_, body)| *body)
+    };
+    let source_body = body_for(source);
+    let target_body = body_for(destination);
+    let zone = typed_call!(
+        FAMILY,
+        0x0062_0260,
+        ensure_target_entry(e, listener, source, source_body)
+    );
+    if zone != 0 {
+        let item = if derived {
+            typed_call!(
+                FAMILY,
+                0x0061_fd70,
+                zone_entry_add_target_derived(e, Ptr::new(zone), destination, target_body, flags)
+            )
+        } else {
+            e.vcall(zone, 0, &args![destination, target_body, flags])
+                .u32()
+        };
+        if item != 0 {
+            initialize_contact(e, pair, zone, Ptr::new(item));
+        }
+    }
+    zone
+}

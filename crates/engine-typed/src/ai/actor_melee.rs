@@ -971,7 +971,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     crate::scene::containers::proxy_list_count(e, crate::word_as(body_ref))
                 );
                 if shape != 0 {
-                    material = e.call(0x0062_05a0, &args![shape]).u32();
+                    material = engine_core::typed_call!(crate::havok::FAMILY,0x0062_05a0,crate::havok::zone_target::material_index(e,crate::word_as(shape)));
                     if slot != 0xffff_ffff {
                         let sub = e.vcall(shape, 0xcc, &[]).u32();
                         if sub != 0 {
@@ -1186,7 +1186,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                             continue;
                         }
                         if item_slot == 0xffff_ffff {
-                            found_material = e.call(0x0062_05a0, &args![part]).u32();
+                            found_material = engine_core::typed_call!(crate::havok::FAMILY,0x0062_05a0,crate::havok::zone_target::material_index(e,crate::word_as(part)));
                         } else {
                             let sub = e.vcall(part, 0xcc, &[]).u32();
                             if sub != 0 {

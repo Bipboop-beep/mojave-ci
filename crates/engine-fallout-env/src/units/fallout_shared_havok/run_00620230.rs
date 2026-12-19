@@ -334,7 +334,7 @@ pub fn fn_00620340(
                         let value = e.vcall(source, 0xe0, &args![record_word]).u32();
                         e.call(ENTRY_RECORD, &args![created, value]);
                     } else if owner != 0 {
-                        let low_bits = fn_006205a0(e, Ptr::new(owner));
+                        let low_bits = e.call(0x0062_05a0, &args![owner]).u32();
                         e.call(ENTRY_RECORD, &args![created, low_bits]);
                     }
                 } else {

@@ -260,3 +260,113 @@ fn detach_target() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn material_index() {
+    Diff::new(entry!(0x0062_05a0,zone::material_index(Ptr)->u32))
+        .family(&HAVOK)
+        .inputs(&[Input::Of(&[0, 1, 31, 32, 63, 0xdead_beef, u32::MAX])])
+        .setup(|e, c| {
+            let shape = e.mem.alloc(20);
+            e.mem.set_u32(shape + 16, c.word(0));
+            vec![shape]
+        })
+        .run()
+        .assert_same();
+}
+
+fn prepare_pair(e: &mut Engine, n: u32) -> Vec<u32> {
+    let listener = e.mem.alloc(8);
+    let pair = e.mem.alloc(80);
+    let zone = e.mem.alloc(32);
+    let item = e.mem.alloc(80);
+    let owner = e.mem.alloc(20);
+    let source = e.mem.alloc(4);
+    let table = e.mem.alloc(228);
+    for address in [zone, source, owner] {
+        e.mem.set_u32(address, table);
+    }
+    e.mem.set_u32(table, 0x0130_0040);
+    e.mem.set_u32(table + 204, 0x0130_0080);
+    e.mem.set_u32(table + 224, 0x0130_00c0);
+    e.mem.set_u32(owner + 16, 0x1234_5679);
+    e.mem.set_u32(pair + 32, 100);
+    e.mem.set_u32(pair + 72, 200);
+    e.mem.set_u32(pair + 76, if n == 6 { u32::MAX } else { 77 });
+    e.mem.set_u32(zone + 12, 345);
+    e.register(0x004b_5820, |_, a| Ret {
+        eax: a[0] + 1,
+        ..Ret::default()
+    });
+    e.register(0x0056_f930, |_, a| Ret {
+        eax: a[0] + 1,
+        ..Ret::default()
+    });
+    e.register_double(0x0062_0260, move |_, _| Ret {
+        eax: if n == 0 { 0 } else { zone },
+        ..Ret::default()
+    });
+    for addr in [0x0130_0040, 0x0061_fd70] {
+        e.register_double(addr, move |_, _| Ret {
+            eax: if n == 1 { 0 } else { item },
+            ..Ret::default()
+        });
+    }
+    for addr in [
+        0x0062_05c0,
+        0x0053_8f40,
+        0x004a_3f10,
+        0x0087_ce80,
+        0x0056_d300,
+    ] {
+        e.register(addr, |_, _| Ret::default());
+    }
+    for (addr, answer) in [
+        (0x004b_59f0, if n == 2 { 0 } else { 123 }),
+        (0x0056_0dc0, 888),
+        (0x004b_5a80, if n == 3 { 0 } else { 222 }),
+        (0x004a_e6a0, if n == 4 { 0 } else { owner }),
+        (0x0130_0080, if n == 5 { 0 } else { source }),
+        (0x0062_05a0, 25),
+    ] {
+        e.register_double(addr, move |_, _| Ret {
+            eax: answer,
+            ..Ret::default()
+        });
+    }
+    e.register(0x0130_00c0, |_, a| Ret {
+        eax: a[1] + 4,
+        ..Ret::default()
+    });
+    let (a, b) = match n {
+        7 => (202, 102),
+        8 => (0, 999),
+        _ => (102, 202),
+    };
+    vec![listener, pair, a, b, 55, n & 1]
+}
+
+#[test]
+fn register_contact() {
+    Diff::new(entry!(0x0062_0340,zone::register_contact(Ptr,Ptr,u32,u32,u32,bool)->u32))
+        .family(&LEAVES)
+        .goes_by_address(&[
+            0x004b_5820,
+            0x0056_f930,
+            0x0062_0260,
+            0x0061_fd70,
+            0x0062_05c0,
+            0x004b_59f0,
+            0x0056_0dc0,
+            0x004b_5a80,
+            0x004a_e6a0,
+            0x0062_05a0,
+            0x0087_ce80,
+            0x0053_8f40,
+            0x0056_d300,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+        .setup(|e, c| prepare_pair(e, c.word(0)))
+        .run()
+        .assert_same();
+}

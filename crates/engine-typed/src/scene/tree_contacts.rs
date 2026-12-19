@@ -39,7 +39,6 @@ const VECTOR_DOT: u32 = 0x0062_b0a0;
 const VECTOR_LENGTH_SQUARED: u32 = 0x0063_0100;
 const VECTOR_LENGTH: u32 = 0x0063_0b40;
 const VECTOR_COPY: u32 = 0x004a_3f10;
-const SHAPE_MATERIAL: u32 = 0x0062_05a0;
 /// An `hkpRigidBody`'s transform, and its `bhkRigidBody` (`cdecl`).
 const BODY_TRANSFORM: u32 = 0x004b_4f00;
 /// A collision object's world object.
@@ -452,7 +451,11 @@ impl Contact {
             crate::cell_refs::methods::bgsdecalmanager_get(e, crate::word_as(shape))
         ) {
             0 => 0,
-            wrapper => e.call(SHAPE_MATERIAL, &args![wrapper]).u8(),
+            wrapper => engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_05a0,
+                crate::havok::zone_target::material_index(e, crate::word_as(wrapper))
+            ) as u8,
         }
     }
 }

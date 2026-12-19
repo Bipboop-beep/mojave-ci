@@ -120,7 +120,6 @@ const COMBAT_CONTROLLER_GET_FLAG: u32 = 0x0098_1420;
 /// `Actor::FakeWeaponHitSound`'s callees: the first collision object under a node (`cdecl`), the
 /// sound request's constructor, the target's object and its kind, and the impact mixer's play.
 const HIT_SOUND_REQUEST_CONSTRUCTOR: u32 = 0x0062_40d0;
-const OBJECT_GET_KIND: u32 = 0x0062_05a0;
 const IMPACT_MIXER_PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
 
 /// The type descriptors of the casts: a reference to `Actor`, a form or a reference to `NPC_`, a
@@ -2432,7 +2431,11 @@ pub fn fake_weapon_hit_sound(
             0x004a_e6a0,
             crate::scene::containers::proxy_list_count(e, crate::word_as(target))
         );
-        let kind = e.call(OBJECT_GET_KIND, &args![object]).u8();
+        let kind = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_05a0,
+            crate::havok::zone_target::material_index(e, crate::word_as(object))
+        ) as u8;
         e.mem.set_u8(at.wrapping_add(0x14), kind);
         e.mem.set_u8(at.wrapping_add(0x15), flag);
         e.mem.set_u32(at, x);

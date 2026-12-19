@@ -9346,7 +9346,11 @@ fn add_impact_decals(
                 body_material = e.vcall(container, 0xE0, &args![key]).u32();
             }
         } else {
-            body_material = e.call(0x0062_05a0, &args![shape]).u32();
+            body_material = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_05a0,
+                crate::havok::zone_target::material_index(e, crate::word_as(shape))
+            );
         }
         if body_material != material || body == previous {
             continue;

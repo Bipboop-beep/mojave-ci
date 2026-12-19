@@ -2327,7 +2327,6 @@ const ANGLE_SET: u32 = 0x004a_0c90;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
 const PICK_CONSTRUCT: u32 = 0x0062_40d0;
 
-const MATERIAL_KIND_OF: u32 = 0x0062_05a0;
 const RELEASE_FORCE: u32 = 0x00cb_9650;
 const PUSH_BODY: u32 = 0x0062_b660;
 
@@ -2794,7 +2793,11 @@ fn actor_hit(
             )
         };
         if material != 0 {
-            let kind = e.call(MATERIAL_KIND_OF, &args![material]).u32();
+            let kind = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_05a0,
+                crate::havok::zone_target::material_index(e, crate::word_as(material))
+            );
             if takes_bounce_path(kind) {
                 typed_call!(FAMILY, 0x008c_cce0, bounce(e, this, point, normal));
                 return;

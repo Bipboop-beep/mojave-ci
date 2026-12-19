@@ -655,6 +655,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_0230, zone_target::delete_zone_entry(Ptr, u32) -> Ptr),
         entry!(0x0062_0260, zone_target::ensure_target_entry(Ptr, u32, u32) -> u32),
         entry!(0x0062_0300, zone_target::find_target_entry(Ptr, u32) -> u32),
+        entry!(0x0062_0340, zone_target::register_contact(Ptr, Ptr, u32, u32, u32, bool) -> u32),
+        entry!(0x0062_05a0, zone_target::material_index(Ptr) -> u32),
         entry!(0x0062_05c0, zone_target::assign_target_member(Ptr, u32)),
         entry!(0x0062_05e0, zone_target::discard_target(Ptr, u32)),
         entry!(0x0062_0680, zone_target::detach_by_key(Ptr, u32, u32) -> u32),
