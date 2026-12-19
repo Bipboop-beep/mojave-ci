@@ -177,7 +177,7 @@ pub fn fn_00c430a0(_e: &mut Engine, this: Ptr, _unused_1: u32) -> Ptr {
 /// `BSXFlags::_scalar_deleting_destructor_` (engine map): the destructor (`00c43070`), then,
 /// for bit 0 of `flags`, `00aa1460(this, 0x10)`. Returns `this`.
 pub fn bsx_flags_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    bsx_flags_destructor(e, this);
+    e.call(0x00c4_3070, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x10u32]);
     }

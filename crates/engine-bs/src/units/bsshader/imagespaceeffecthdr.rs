@@ -119,7 +119,7 @@ pub fn fn_00bad4f0(e: &mut Engine, this: Ptr, data: u32) {
 /// deleting destructor, `thiscall`, one word: the destructor `00bad400`, then the memory freed
 /// (`MemoryManager::Deallocate`) when bit 0 of `flags` is set. Answers `this`.
 pub fn fn_00bad560(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bad400(e, this);
+    e.call(0x00ba_d400, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }

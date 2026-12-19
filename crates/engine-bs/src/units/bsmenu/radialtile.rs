@@ -37,7 +37,7 @@ pub fn radial_tile_destructor(e: &mut Engine, this: Ptr) -> u32 {
 /// tile ([`radial_tile_destructor`]) and, with bit 0 of `flags`, gives its memory back to the
 /// memory manager. Answers `this`.
 pub fn radial_tile_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    radial_tile_destructor(e, this);
+    e.call(0x00a2_1690, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

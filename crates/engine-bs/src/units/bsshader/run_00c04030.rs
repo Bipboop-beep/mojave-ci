@@ -351,7 +351,7 @@ fn set_to_null(e: &mut Engine, array: u32, index: u32) {
 /// `00c04600` builds, `thiscall`, one word: the destructor `00c04620`, then the memory is freed
 /// (`MemoryManager::Deallocate`) when bit 0 of `flags` is set. Answers `this`.
 pub fn fn_00c04710(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00c04620(e, this);
+    e.call(0x00c0_4620, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }

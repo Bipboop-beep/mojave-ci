@@ -1577,7 +1577,7 @@ pub fn ni_t_string_template_map_xml_storage_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00a1e900(e, this);
+    e.call(0x00a1_e900, &args![this]);
     delete_if(e, this.addr(), flags);
     this
 }
@@ -1648,7 +1648,7 @@ pub fn ni_t_string_template_map_build_storage_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00a1ec70(e, this);
+    e.call(0x00a1_ec70, &args![this]);
     delete_if(e, this.addr(), flags);
     this
 }

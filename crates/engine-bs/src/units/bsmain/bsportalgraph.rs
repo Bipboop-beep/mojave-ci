@@ -351,7 +351,7 @@ pub fn bs_portal_graph_scalar_deleting_destructor(
     this: Ptr<BSPortalGraph>,
     flags: u32,
 ) -> Ptr<BSPortalGraph> {
-    fn_00c5ac00(e, this);
+    e.call(0x00c5_ac00, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE_SIZED, &args![this, SIZE]);
     }

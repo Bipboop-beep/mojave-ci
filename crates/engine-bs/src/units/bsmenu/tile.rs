@@ -6641,7 +6641,7 @@ pub fn extra_scalar_deleting_destructor(
     this: Ptr<Extra>,
     flags: u32,
 ) -> Ptr<Extra> {
-    extra_destructor(e, this);
+    e.call(0x00a0_abe0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_OPERATOR_DELETE, &args![this, 0x14u32]);
     }
@@ -7439,7 +7439,7 @@ pub fn ni_t_string_template_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ni_t_string_template_map_destructor(e, this);
+    e.call(0x00a0_d2a0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }

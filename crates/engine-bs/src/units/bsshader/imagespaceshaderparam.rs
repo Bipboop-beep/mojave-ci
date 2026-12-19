@@ -393,7 +393,7 @@ pub fn image_space_shader_param_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// unnamed): the destructor (`00b8a8e0`), then, with bit 0 of `flags`,
 /// the object freed through the memory manager. Returns `this`.
 pub fn fn_00b8aaf0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8a8e0(e, this);
+    e.call(0x00b8_a8e0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

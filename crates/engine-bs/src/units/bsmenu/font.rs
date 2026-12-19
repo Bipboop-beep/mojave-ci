@@ -3858,7 +3858,7 @@ pub fn bs_simple_array_button_icon_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    bs_simple_array_button_icon_destructor(e, this);
+    e.call(0x00a1_bf80, &args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

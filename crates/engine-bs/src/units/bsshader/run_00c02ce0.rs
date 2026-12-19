@@ -389,7 +389,7 @@ pub fn fn_00c03340(e: &mut Engine, _this: Ptr) -> u8 {
 /// `00c033c0` builds, `thiscall`, one word: `00c03270`, then the memory freed when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00c033f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00c03270(e, this);
+    e.call(0x00c0_3270, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }
@@ -578,7 +578,7 @@ pub fn fn_00c03740(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
 /// `00c03810` builds, `thiscall`, one word: `00c03580`, then the memory freed when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00c03890(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00c03580(e, this);
+    e.call(0x00c0_3580, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }

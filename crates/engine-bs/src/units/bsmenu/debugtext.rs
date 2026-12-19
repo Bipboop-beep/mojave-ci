@@ -2238,7 +2238,7 @@ pub fn bs_simple_array_print_data_scalar_deleting_destructor(
     this: Ptr<BSSimpleArray>,
     flags: u32,
 ) -> Ptr<BSSimpleArray> {
-    bs_simple_array_print_data_destructor(e, this);
+    e.call(0x00a1_1d00, &args![this]);
     if flags & 1 != 0 {
         free_block(e, this.addr());
     }

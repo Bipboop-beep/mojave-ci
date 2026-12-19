@@ -510,7 +510,7 @@ pub fn ni_bs_bone_lod_controller_scalar_deleting_destructor(
     this: Ptr<NiBSBoneLODController>,
     flags: u32,
 ) -> Ptr<NiBSBoneLODController> {
-    fn_00c53e40(e, this);
+    e.call(0x00c5_3e40, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, BONE_LOD_CONTROLLER_SIZE]);
     }

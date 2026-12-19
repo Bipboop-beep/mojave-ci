@@ -329,7 +329,7 @@ const NI_FREE_SIZED_00AA1460: u32 = 0x00aa_1460;
 /// deleting destructor, `thiscall`, one stack word (the flags). Runs the destructor
 /// `00bbc9c0`; with bit 0 set, frees the 0xa4 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bbef60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bbc9c0(e, this);
+    e.call(0x00bb_c9c0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED_00AA1460, &args![this, 0xa4u32]);
     }

@@ -624,7 +624,7 @@ pub fn fn_00b67380(e: &mut Engine, this: Ptr) {
 /// destructor of the 0x14-byte object `fn_00b66850` destroys): runs `fn_00b66850` and, when bit
 /// 0 is set, frees the object with size 0x14. Answers `this`.
 pub fn fn_00b67580(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b66850(e, this);
+    e.call(0x00b6_6850, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x14u32]);
     }
@@ -1550,7 +1550,7 @@ pub fn fn_00b68dc0(e: &mut Engine, this: Ptr, stream: u32) {
 /// deleting destructor): runs `fn_00b67380` and, when bit 0 is set, frees the object with size
 /// 0x104. Answers `this`.
 pub fn fn_00b68fb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b67380(e, this);
+    e.call(0x00b6_7380, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x104u32]);
     }
@@ -1838,7 +1838,7 @@ pub fn fn_00b67330(e: &mut Engine, this: Ptr, index: u32, texture: u32) {
 /// destructor, then the sized delete (`00aa1460` with 0x74) when bit 0 of the flags is set.
 /// Answers `this`.
 pub fn fn_00b675a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b669f0(e, this);
+    e.call(0x00b6_69f0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x74u32]);
     }

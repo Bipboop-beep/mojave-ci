@@ -194,7 +194,7 @@ pub(crate) fn free_sized_if_deleting<T>(
 }
 
 /// Scalar deleting destructor tail for `MemoryManager::Deallocate` (`00aa4060`, overridable).
-fn free_mm_if_deleting<T>(e: &mut Engine, this: Ptr<T>, flags: u32) -> Ptr<T> {
+pub(crate) fn free_mm_if_deleting<T>(e: &mut Engine, this: Ptr<T>, flags: u32) -> Ptr<T> {
     if flags & DELETE_FLAG != 0 {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);
     }

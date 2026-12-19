@@ -1055,7 +1055,7 @@ pub fn ni_t_string_template_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ni_t_string_template_map_destruct(e, this);
+    e.call(0x00ec_1a90, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -1218,7 +1218,7 @@ pub fn fn_00ec19a0(e: &mut Engine, this: Ptr) {
 /// `RET 4`): [`fn_00ec15e0`], then with bit 0 of the flags the block is freed (`00aa4060`).
 /// Answers `this`.
 pub fn movie_player_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00ec15e0(e, this);
+    e.call(0x00ec_15e0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

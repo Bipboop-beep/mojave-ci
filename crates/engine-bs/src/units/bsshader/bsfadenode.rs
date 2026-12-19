@@ -871,7 +871,7 @@ pub fn bs_fade_node_check_fade_radius(
 /// `BSFadeNode`'s scalar deleting destructor: `thiscall`, one word (flags). The destructor,
 /// then with bit 0 the block goes back (`00aa1460`, 0xE4 bytes); answers the node.
 pub fn fn_00b4ed40(e: &mut Engine, this: Ptr<BSFadeNode>, flags: u32) -> Ptr<BSFadeNode> {
-    fn_00b4e1e0(e, this);
+    e.call(0x00b4_e1e0, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0xe4u32]);
     }

@@ -329,7 +329,7 @@ pub fn bs_particle_system_manager_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    bs_particle_system_manager_destructor(e, this);
+    e.call(0x00c5_04e0, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, 0xb8u32]);
     }
