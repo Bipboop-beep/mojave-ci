@@ -37,7 +37,17 @@ pub fn subtract(
     out: Ptr<NiPoint3>,
     other: Ptr<NiPoint3>,
 ) -> Ptr<NiPoint3> {
-    let [x, y, z] = each(e, this, other, |a, b| a - b);
+    let [x, y, z] = each(e, this, other, |a, b| {
+        if directed_rounding() || !a.is_finite() || !b.is_finite() {
+            use engine_core::x87::{x87_load32, x87_m32, x87_store32, x87_sub};
+            f32::from_bits(x87_store32(x87_sub(
+                x87_load32(a.to_bits()),
+                x87_m32(b.to_bits()),
+            )))
+        } else {
+            a - b
+        }
+    });
     new_point(e, out, x, y, z);
     out
 }

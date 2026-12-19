@@ -593,6 +593,7 @@ fn init_havok_for_placeable_water() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00a5_bca0])
+    .goes_by_address(&[0x00c4_2f70])
     .run()
     .assert_same();
 }

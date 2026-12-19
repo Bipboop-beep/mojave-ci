@@ -9,7 +9,7 @@ use super::{
 use crate::{
     anim_keys, cell_refs, dispatch,
     native::{float_precision, Main24, Real},
-    nimain::helpers::{append_viewer_text, ni_new, viewer_class_name, viewer_f32_bits},
+    nimain::helpers::{ni_new, viewer_class_name, viewer_f32_bits},
     pathing, scene,
 };
 use engine_core::x87::{x87_load32, x87_m32, x87_store32, x87_sub};
@@ -230,10 +230,22 @@ pub fn parent_viewer(e: &mut Engine, this: Ptr, strings: Ptr) {
     );
     let name = e.mem.u32(0x0120_43c8);
     let text = viewer_class_name(e, Ptr::new(name));
-    append_viewer_text(e, strings, text);
+    add_viewer_text(e, strings, text);
     let damping = quiet(e.mem.u32(this.addr() + DAMPING));
     let text = viewer_f32_bits(e, 0x010c_38a0, damping);
-    append_viewer_text(e, strings, text);
+    add_viewer_text(e, strings, text);
+}
+
+/// `NiTPrimitiveArray<char *>::Add` (`0096a610`), as the executable calls it.
+fn add_viewer_text(e: &mut Engine, strings: Ptr, text: u32) {
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), text);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0096_a610,
+            crate::ai::playercharacter_p4::fn_0096a610(e, strings, slot.addr())
+        );
+    });
 }
 
 // Typed from 00c63780

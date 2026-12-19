@@ -109,6 +109,10 @@ fn property(e: &mut Engine) -> u32 {
     for at in [0x70u32, 0x74, 0x80] {
         set(e, o + at, 0);
     }
+    // The pass lists the base destructor frees (`00baa000`) start empty.
+    for at in (0x3cu32..=0x54).step_by(4) {
+        set(e, o + at, 0);
+    }
     e.mem.set_u16(o + 0x78, 0);
     e.mem.set_u16(o + 0x7a, 0);
     o

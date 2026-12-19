@@ -5907,6 +5907,7 @@ fn world_object_is_active() {
             5 => prepare_activity_follows_the_tracker_or_the_first_child(e, 5),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c4_3490])
         .run()
         .assert_same();
 }

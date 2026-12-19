@@ -496,10 +496,15 @@ pub fn divided(
     out: Ptr<NiPoint3>,
     length: f32,
 ) -> Ptr<NiPoint3> {
-    let inverse = 1.0 / length;
-    let z = inverse * e.get(this, NiPoint3::z);
-    let y = inverse * e.get(this, NiPoint3::y);
-    let x = inverse * e.get(this, NiPoint3::x);
+    // FDIVR then one FMUL per axis, each stored to a float: x87 under a directed rounding mode.
+    let [z, y, x] = if crate::native::directed_rounding() {
+        let inverse = x87_store32(x87_div(1.0, x87_m32(length.to_bits())));
+        [NiPoint3::z, NiPoint3::y, NiPoint3::x]
+            .map(|f| f32::from_bits(x87_mul_store32(inverse, e.get(this, f).to_bits())))
+    } else {
+        let inverse = 1.0 / length;
+        [NiPoint3::z, NiPoint3::y, NiPoint3::x].map(|f| inverse * e.get(this, f))
+    };
     typed_call!(leaf::FAMILY, 0x0041_6870, leaf::point3_new(e, out, x, y, z));
     out
 }

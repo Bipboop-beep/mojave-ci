@@ -2381,6 +2381,7 @@ fn global_data_0084d160() {
         });
         vec![]
     })
+    .goes_by_address(&[0x00c5_0930])
     .run()
     .assert_same();
 }

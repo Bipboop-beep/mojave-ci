@@ -89,7 +89,7 @@ fn emitter_ids() {
         .assert_same();
     Diff::new(entry!(0x00c5_09f0, manager::attach(Ptr, Ptr, u32)))
         .family(&PARTICLES)
-        .family(&CRT)
+        .family_with_doubles(&CRT)
         .family(&engine_typed::dispatch::DISPATCH)
         .goes_by_address(&[0x00a5_ed10])
         .inputs(&[
@@ -184,6 +184,7 @@ fn child_ownership() {
     Diff::new(entry!(0x00c5_0dd0, manager::detach_at_into(Ptr, u32, Ptr) -> u32))
         .family(&PARTICLES)
         .family(&engine_typed::scene::SCENE)
+        .goes_by_address(&[0x0040_1970])
         .inputs(refs)
         .setup(output)
         .run()
@@ -197,6 +198,7 @@ fn child_ownership() {
             args.insert(2, object(e, 0xe0));
             args
         })
+        .goes_by_address(&[0x0040_1970])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_0c30, manager::detach_into(Ptr, Ptr, Ptr)))
@@ -330,7 +332,7 @@ fn emitter_graph() {
         .assert_same();
     Diff::new(entry!(0x00c5_13f0, manager::make_master(Ptr) -> u32))
         .family(&PARTICLES)
-        .family(&CRT)
+        .family_with_doubles(&CRT)
         .goes_by_address(&[0x00c5_da70, 0x00c5_de70])
         .inputs(&[Input::Of(&[4, 9]), Input::Flag])
         .expect_stops(|c| c.word(0) == 9 && c.word(1) == 0)
@@ -365,7 +367,7 @@ fn task_data() {
         .assert_same();
     Diff::new(entry!(0x00c5_15d0, manager::delete_task(Ptr, u32) -> u32))
         .family(&PARTICLES)
-        .family(&CRT)
+        .family_with_doubles(&CRT)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 7]), Input::Of(&[0, 3])])
         .setup(|e, c| {
             world(e);
@@ -417,7 +419,7 @@ fn lifetime() {
     ];
     Diff::new(entry!(0x00c5_03d0, manager::construct(Ptr) -> Ptr))
         .family(&PARTICLES)
-        .family(&CRT)
+        .family_with_doubles(&CRT)
         .goes_by_address(bases)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -446,7 +448,7 @@ fn lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c5_14c0, manager::create_clone(Ptr, Ptr) -> Ptr))
         .family(&PARTICLES)
-        .family(&CRT)
+        .family_with_doubles(&CRT)
         .goes_by_address(bases)
         .inputs(&[Input::Flag])
         .setup(|e, c| {

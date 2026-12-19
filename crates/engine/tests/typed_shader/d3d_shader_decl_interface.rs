@@ -547,6 +547,7 @@ fn texture_stage_pool_and_utility_extension() {
         }
         vec![slot]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 

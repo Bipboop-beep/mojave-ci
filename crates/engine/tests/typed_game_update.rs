@@ -2754,6 +2754,7 @@ fn game_update_frame_steps() {
             e.mem.set_u32(0x011c_3ea4 + 4, case.word(2));
             vec![main]
         })
+        .goes_by_address(&[0x00c5_0610])
         .run()
         .assert_same();
     Diff::new(entry!(0x0086_fd70, frame::menu_updates(u32)))

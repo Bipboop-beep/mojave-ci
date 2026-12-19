@@ -1327,6 +1327,7 @@ fn fn_00453550_updates_the_world() {
         .family(&engine_typed::scene::SCENE)
         .goes_by_address(&[0x00c7_4550, 0x0055_1890])
         .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
+        .goes_by_address(&[0x0041_6870])
         .run()
         .assert_same();
 }

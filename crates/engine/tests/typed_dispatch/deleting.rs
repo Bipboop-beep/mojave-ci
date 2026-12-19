@@ -629,6 +629,7 @@ fn scene_and_tasks() {
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00c5_ed60)))
+        .goes_by_address(&[0x00c5_ed60])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_17e0, deleting::delete_word_array(Ptr, u32) -> Ptr))

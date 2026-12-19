@@ -296,6 +296,7 @@ fn array_tags_and_factory() {
             e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0]).into_ret());
             vec![e.mem.alloc(0x14), c.word(0), e.mem.u32(values + 0x10)]
         })
+        .goes_by_address(&[0x00aa_10f0, 0x00aa_1070])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_13a0, array_tags::destruct(Ptr)))
@@ -449,6 +450,7 @@ fn named_data_lookup() {
         .family(&SCENE)
         .inputs(cases)
         .setup(move |e, c| vec![object(e, c, 0x0120_2ddc)])
+        .goes_by_address(&[0x00a6_2660])
         .run()
         .assert_same();
     Diff::new(entry!(0x0062_4b70, flags::find(Ptr, u32) -> u32))
@@ -510,7 +512,7 @@ fn flag_values() {
         .assert_same();
     Diff::new(entry!(0x00c4_30b0, flags::copy_members(Ptr, Ptr, Ptr)))
         .family(&NIMAIN)
-        .family(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .setup(|e, _| {
             tag_world(e);
             let cloning = e.mem.alloc(0x10);
@@ -526,7 +528,7 @@ fn flag_values() {
         .assert_same();
     Diff::new(entry!(0x00c4_3220, flags::viewer(Ptr, Ptr)))
         .family(&NIMAIN)
-        .family(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::ai::AI)
         .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC, 0x0096_a610])
         .inputs(&[Input::Of(&[0x15a, 0xa5])])
@@ -629,6 +631,24 @@ fn texture_world(e: &mut Engine) {
     e.register(0x0341_2354, |_, _| 1u32.into_ret());
 }
 
+/// `0042fb60` moving `count` words, the same on all three sides: the exe moves each with `memmove`,
+/// the typed body copies the words itself.
+fn move_words(e: &mut Engine) {
+    e.register(0x0042_fb60, |e, a| {
+        let (dst, src, count) = (a[1], a[2], a[3]);
+        let order: Vec<u32> = if dst < src {
+            (0..count).collect()
+        } else {
+            (0..count).rev().collect()
+        };
+        for i in order {
+            let word = e.mem.u32(src + 4 * i);
+            e.mem.set_u32(dst + 4 * i, word);
+        }
+        Ret::default()
+    });
+}
+
 fn texture(e: &mut Engine, count: u32, capacity: u32) -> u32 {
     let data = e.mem.alloc(0x1c);
     let buffer = if capacity == 0 {
@@ -662,7 +682,7 @@ fn texture_storage() {
     ))
     .family(&NIMAIN)
     .family(&DISPATCH)
-    .family(&EXTRA_DATA)
+    .family_with_doubles(&EXTRA_DATA)
     .goes_by_address(array_calls)
     .inputs(&[
         Input::Of(&[0, 4, 8]),
@@ -671,6 +691,7 @@ fn texture_storage() {
     ])
     .setup(|e, c| {
         texture_world(e);
+        move_words(e);
         vec![
             texture(e, 4.min(c.word(0)), c.word(0)) + 12,
             c.word(1),
@@ -682,11 +703,12 @@ fn texture_storage() {
     Diff::new(entry!(0x00c5_f500, texture_data::copy_links(u32, u32)))
         .family(&NIMAIN)
         .family(&DISPATCH)
-        .family(&EXTRA_DATA)
+        .family_with_doubles(&EXTRA_DATA)
         .goes_by_address(array_calls)
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| {
             texture_world(e);
+            move_words(e);
             vec![texture(e, c.word(0), 3) + 12, texture(e, 1, 3) + 12]
         })
         .run()
@@ -745,7 +767,7 @@ fn texture_lifetime() {
     };
     Diff::new(entry!(0x00c5_ee00, texture_data::create_clone(Ptr, u32) -> Ptr))
         .family(&NIMAIN)
-        .family(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .goes_by_address(base)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(clones)
@@ -756,7 +778,7 @@ fn texture_lifetime() {
         texture_data::copy_members(Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
-    .family(&engine_typed::dispatch::DISPATCH)
+    .family_with_doubles(&engine_typed::dispatch::DISPATCH)
     .goes_by_address(base)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(move |e, c| {
@@ -768,7 +790,7 @@ fn texture_lifetime() {
     .assert_same();
     Diff::new(entry!(0x00c5_f190, texture_data::viewer(Ptr, Ptr)))
         .family(&NIMAIN)
-        .family(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::ai::AI)
         .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC, 0x0096_a610])
         .inputs(&[Input::Of(&[0, 3])])

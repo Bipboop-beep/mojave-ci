@@ -1037,6 +1037,7 @@ fn tile_setters_diff() {
         dispatch::tile::set_float(Ptr<_>, i32, f32, u8)
     ))
     .family(&dispatch::DISPATCH)
+    .family(&crt::CRT)
     .translation_calls_plainly(&[0x00a0_1000])
     .inputs(&[
         Input::Of(&[0, 1, 2, 5, 100, 101]),
@@ -1087,6 +1088,7 @@ fn tile_set_int_diff() {
         dispatch::tile::set_int(Ptr<_>, i32, i32)
     ))
     .family(&dispatch::DISPATCH)
+    .family(&crt::CRT)
     .translation_calls_plainly(&[0x00a0_1000])
     .inputs(&[
         Input::Of(&[0, 2, 5, 101]),
@@ -1110,6 +1112,7 @@ fn tile_poke_diff() {
         dispatch::tile::poke(Ptr<_>, i32, f32)
     ))
     .family(&dispatch::DISPATCH)
+    .family(&crt::CRT)
     .translation_calls_plainly(&[0x00a0_12d0, 0x00a0_1000])
     .inputs(&[Input::Of(&[0, 2, 5, 101]), Input::Of(SET_IDS), Input::F32])
     .setup(|e, case| {

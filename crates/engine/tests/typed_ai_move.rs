@@ -1113,6 +1113,7 @@ fn move_step() {
         .goes_by_address(&[0x00cb_8fe0, 0x00c6_a350])
         .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0, 0x00c6_c3d0])
         .goes_by_address(&[0x0052_4ac0, 0x0055_32a0, 0x00c8_04d0])
+        .goes_by_address(&[0x00b4_e030])
         .run()
         .assert_same();
 }
@@ -1691,6 +1692,7 @@ fn move_pass_with_the_step_in_its_slot() {
         0x0055_32a0,
         0x00c8_04d0,
     ])
+    .goes_by_address(&[0x00b4_e030])
     .run()
     .assert_same();
 }

@@ -6335,6 +6335,7 @@ fn command_query_player_mode() {
             8 => prepare_mode_on_6(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00ba_8b60])
         .run()
         .assert_same();
 }

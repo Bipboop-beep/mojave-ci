@@ -1134,6 +1134,7 @@ fn collision_primitive_uses_the_world_and_layer() {
             Input::Of(&[DEFAULT_LAYER, OTHER_LAYER]),
         ])
         .setup(|e, c| vec![collision_world(e, c.word(0), c.word(1), false)])
+        .goes_by_address(&[0x00c4_2f70])
         .run()
         .assert_same();
 }
@@ -1158,6 +1159,7 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
             });
             vec![r]
         })
+        .goes_by_address(&[0x00c4_2f70])
         .run()
         .assert_same();
 }

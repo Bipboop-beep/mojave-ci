@@ -514,6 +514,7 @@ fn start3d_builds_the_bolt_between_the_spines() {
             vec![this]
         })
         .goes_by_address(&[0x00a5_bc40])
+        .goes_by_address(&[0x00c4_2f70])
         .run()
         .assert_same();
 }

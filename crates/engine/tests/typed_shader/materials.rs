@@ -70,7 +70,7 @@ impl MaterialCases for Diff {
     }
     fn releasing(self, size: u32, delete: bool) -> Diff {
         self.common()
-            .family(&crt::CRT)
+            .family_with_doubles(&crt::CRT)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
                 let shader = programs(e, size, c.word(0));
@@ -106,6 +106,8 @@ impl MaterialCases for Diff {
             .setup(move |e, c| {
                 tile::constructor(e);
                 loaders::stand_ins(e);
+                // The pass globals the constructors clear (`011fd954`).
+                e.map(0x011f_d000, 0x1000);
                 let shader = e.mem.alloc(size);
                 e.mem.write(shader, &vec![0x6b; size as usize]);
                 set(e, shader + 0x28, 0);

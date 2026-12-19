@@ -396,6 +396,7 @@ fn clear_releases_and_returns_the_task_to_the_pool() {
             }
             vec![task]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }

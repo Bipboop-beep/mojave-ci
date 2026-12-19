@@ -315,6 +315,7 @@ fn manager_construct() {
         vec![dirty(e, 0x20)]
     })
     .goes_by_address(&[0x00a7_5650])
+    .goes_by_address(&[0x00c4_2ff0])
     .run()
     .assert_same();
 }
@@ -442,6 +443,7 @@ fn manager_create() {
             vec![case.word(0)]
         })
         .goes_by_address(&[0x00a7_5650])
+        .goes_by_address(&[0x00c4_2ff0])
         .run()
         .assert_same();
 }
@@ -479,6 +481,7 @@ fn manager_singleton() {
             vec![case.word(0)]
         })
         .goes_by_address(&[0x00a7_5650])
+        .goes_by_address(&[0x00c4_2ff0])
         .run()
         .assert_same();
 }
@@ -503,6 +506,7 @@ fn manager_switches_of_a_new_manager() {
                 vec![]
             })
             .goes_by_address(&[0x00a7_5650])
+            .goes_by_address(&[0x00c4_2ff0])
             .run()
             .assert_same();
     }

@@ -570,6 +570,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x00a5_9660, 0x00a5_bc40])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00c4_2f70])
     .run()
     .assert_same();
 }

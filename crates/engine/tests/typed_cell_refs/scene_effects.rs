@@ -8345,6 +8345,7 @@ fn scene_tes_object_refr_add_master_particle_addon_nodes() {
 2=>prepare_master_particle_addon_nodes_are_switched_on_and_off(e, 2),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00c5_05c0])
        .run().assert_same();
 }
 

@@ -707,6 +707,7 @@ fn value_node_equality_and_viewer() {
             }
             vec![this, other]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3ab0, value_node::viewer(Ptr, Ptr)))

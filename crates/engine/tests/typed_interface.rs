@@ -1353,6 +1353,7 @@ fn interface_close_console_diff() {
         interface::interface_cpp::interface_close_console()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }
@@ -1364,6 +1365,7 @@ fn interface_open_console_diff() {
         interface::interface_cpp::interface_open_console()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }
@@ -17816,6 +17818,7 @@ fn menu_console_toggle_visible_diff() {
         e.mem.set_u32(0x011d_8cfc + 4, 2);
         e.mem.set_u32(this + 4 + 8, 3);
     })
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }

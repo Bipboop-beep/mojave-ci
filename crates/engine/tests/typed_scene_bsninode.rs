@@ -386,6 +386,8 @@ fn base_node(e: &mut Engine) {
 }
 
 fn value_node_block(e: &mut Engine) -> u32 {
+    // `NiPoint3::ZERO` (`011f426c`), which the constructor copies.
+    e.map(0x011f_4000, 0x1000);
     let this = object(e, 0xb8, VT_THIS);
     e.mem.set_u32(this + 0xac, 0x9876_54a2);
     e.mem.set_u32(this + 0xb0, 0x8123_4567);

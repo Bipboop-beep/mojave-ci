@@ -1186,6 +1186,7 @@ fn render_state_group_and_pools() {
             }
             vec![grp]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 

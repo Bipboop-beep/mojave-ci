@@ -62992,6 +62992,7 @@ fn navmeshrender_set_transparent_overlay() {
         }
         vec![render.addr(), case.word(0)]
     })
+    .goes_by_address(&[0x00ba_91a0])
     .run()
     .assert_same();
 }
