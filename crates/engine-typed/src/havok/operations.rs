@@ -3745,7 +3745,7 @@ pub fn hkbinarytagfilewriter_invoke_m_num_elems(e: &mut Engine, this: Ptr, alloc
     const M_HASH_MOD: u32 = 8;
     const SLOT: u32 = 8;
     const SLOT_SIZE: u32 = 0xc;
-    e.call(0x00db_e920, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_e920, crate::havok::binary_serialization::hkbinarytagfilewriter_dispatch::clear_empties_every_slot_and_keeps_the_not_owned_flag(e,crate::word_as(this)));
     if (e.mem.u32(this.byte_add(M_NUM_ELEMS).addr()) & NOT_OWNED) == 0 {
         let slots = u32::from_ne_bytes(
             e.mem
@@ -3768,7 +3768,7 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
     const SHIFT: i32 = 0x1f;
     const FIELD_4: u32 = 4;
     if string == 0 {
-        e.call(0x00db_e790, &args![this, u32::MAX, -1i32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_e790, crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(e,crate::word_as(this),crate::word_as(u32::MAX),crate::word_as(-1i32)));
         return;
     }
     let strings = this.byte_add(STRINGS).addr();
@@ -3787,14 +3787,7 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
     );
     if number == (-1) {
         let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(string)); registers string).i32();
-        e.call(
-            0x00db_e790,
-            &args![
-                this,
-                u32::from_ne_bytes(length.to_ne_bytes()),
-                length >> SHIFT
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_e790, crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(e,crate::word_as(this),crate::word_as(u32::from_ne_bytes(length.to_ne_bytes())),crate::word_as(length >> SHIFT)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d6_07b0,
@@ -3809,14 +3802,7 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(strings),crate::word_as(string),crate::word_as(count.wrapping_add(1))));
     } else {
         let negated = number.wrapping_neg();
-        e.call(
-            0x00db_e790,
-            &args![
-                this,
-                u32::from_ne_bytes(negated.to_ne_bytes()),
-                negated >> SHIFT
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_e790, crate::havok::binary_serialization::hkbinarytagfilewriter_callback::varint_bytes(e,crate::word_as(this),crate::word_as(u32::from_ne_bytes(negated.to_ne_bytes())),crate::word_as(negated >> SHIFT)));
     }
 }
 

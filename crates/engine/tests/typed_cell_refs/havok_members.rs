@@ -137,7 +137,6 @@ fn world_object(e: &mut Engine, answer: u32) -> u32 {
 
 pub(super) const RIGID_BODY_POST_INIT: u32 = 0x00ff_81bc;
 pub(super) const SHAPE_BOUNDS: u32 = 0x00ff_821c;
-const UFLOAT_ASSIGN: u32 = 0x00ca_9360;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SHAPE_KEY_LIMIT: u32 = 0x00d2_1960;
@@ -228,7 +227,7 @@ pub(super) fn install_rigid_body_init(e: &mut Engine) {
         }
     }
 
-    for address in [UFLOAT_ASSIGN, ADD_REFERENCE, REMOVE_REFERENCE] {
+    for address in [ADD_REFERENCE, REMOVE_REFERENCE] {
         e.register(address, nothing);
     }
     e.register(SHAPE_KEY_LIMIT, |_, _| ret(0));

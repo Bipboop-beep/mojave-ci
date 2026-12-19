@@ -1032,7 +1032,7 @@ pub fn hk_bsd_socket_listen(e: &mut Engine, this: Ptr, port: u32) -> u32 {
         {
             let handle = e.mem.u32(this.addr() + HANDLE);
             if engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ee_6d92, crate::dispatch::forward::forward_57(e, crate::word_as(handle), crate::word_as(ARGUMENT_4))) != (-1) {
-                e.call(0x00cb_bd80, &args![string_buf]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_bd80, crate::havok::binary_serialization::hkbasesystem_group::string_buffer_construction_points_at_its_own_storage_and_holds_one_zero_byte(e,crate::word_as(string_buf)));
                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ee_6d8c, crate::dispatch::forward::forward_56(e, crate::word_as(host_name), crate::word_as(ARGUMENT_5)));
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(string_buf),crate::word_as(host_name)));
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1600, crate::havok::methods::hk_err_stream_construct(e, crate::word_as(builder), crate::word_as(message), crate::word_as(ARGUMENT_6)));

@@ -136,7 +136,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `hkMatrix3::setMul` (`00cd55b0`, `this` = the result, `(first, second)`, `RET 8`).
 const MATRIX_SET_MUL: u32 = 0x00cd_55b0;
 /// `hkUFloat8::operator=` (`00ca9360`, `this` = the value, a pointer to the float, `RET 4`).
-const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 
 /// The `float` tolerance `isValid` passes to `isOrthonormal` (`01017d00`).
 const ORTHONORMAL_EPSILON: u32 = 0x0101_7d00;
@@ -630,10 +629,7 @@ pub fn ragdoll_atoms_construct(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u16(atoms.wrapping_add(0x114), 0x10);
         e.mem.set_u8(atoms.wrapping_add(0x12a), 0);
         e.mem.set_u16(atoms.wrapping_add(0x128), 5);
-        e.call(
-            UFLOAT8_ASSIGN,
-            &args![atoms.wrapping_add(0x12b), one.addr()],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(atoms.wrapping_add(0x12b)),crate::word_as(one.addr())));
     });
     copy_quiet(e, ATOMS_FLOAT_12C, atoms.wrapping_add(0x12c));
     this

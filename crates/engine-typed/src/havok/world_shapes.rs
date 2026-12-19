@@ -275,7 +275,7 @@ pub fn bhk_world_shutdown(e: &mut Engine) {
         );
         e.call(0x00aa_4060, &args![HEAP_SINGLETON, data]);
     }
-    e.call(0x00cb_bcb0, &args![]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_bcb0, crate::havok::binary_serialization::hkbasesystem_group::shutdown_does_nothing_unless_started(e));
     let callback = Ptr::<()>::new(e.mem.u32(GLOBAL_3));
     e.vcall(callback.addr(), SLOT, &args![ARGUMENT]);
     e.vcall(callback.addr(), SLOT_2, &args![0u32]);

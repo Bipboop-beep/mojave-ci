@@ -1379,7 +1379,7 @@ pub fn hkp_limited_hinge_constraint_data_atoms_construct(e: &mut Engine, this: P
     e.mem.set_u8(me + FIELD_C6, 0);
     e.with_stack(FRAME_BYTES, |e, one| {
         e.mem.set_f32(one.addr(), 1.0f32);
-        e.call(0x00ca_9360, &args![me + FIELD_C7, one]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(me + FIELD_C7),crate::word_as(one)));
     });
     let large = engine_core::x87::x87_quiet_bits(e.mem.u32(LARGE_FLOAT));
     e.mem.set_u32(me + FIELD_C8, large);
@@ -1606,7 +1606,7 @@ pub fn hkp_hinge_constraint_data_atoms_construct(e: &mut Engine, this: Ptr) -> P
     e.mem.set_u8(me + FIELD_96, 0);
     e.with_stack(FRAME_BYTES, |e, one| {
         e.mem.set_f32(one.addr(), 1.0f32);
-        e.call(0x00ca_9360, &args![me + FIELD_97, one]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(me + FIELD_97),crate::word_as(one)));
     });
     let large = engine_core::x87::x87_quiet_bits(e.mem.u32(LARGE_FLOAT));
     e.mem.set_u32(me + FIELD_98, large);

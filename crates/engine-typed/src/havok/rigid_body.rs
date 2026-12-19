@@ -55,7 +55,6 @@ const MOTION_CONSTRUCT: u32 = 0x00c8_6530;
 /// `hkpSimulation::collideEntitiesBroadPhaseDiscrete` (`00cf9c60`, cdecl
 /// `(entities, count, world)`).
 /// `hkUFloat8::operator=(const float&)` (`00ca9360`, `this`, `(pointer to float)`).
-const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 /// The motion constructors `createDynamicRigidMotion` selects (`this` = the buffer,
 /// `(position, rotation)`).
 const SPHERE_MOTION_CONSTRUCT: u32 = 0x00ca_9270;
@@ -769,11 +768,8 @@ pub fn create_dynamic_rigid_motion(
     e.with_stack(8, |e, floats| {
         e.mem.set_f32(floats.addr(), first_damping);
         e.mem.set_f32(floats.addr().wrapping_add(4), second_damping);
-        e.call(UFLOAT8_ASSIGN, &args![motion.wrapping_add(0xbc), floats]);
-        e.call(
-            UFLOAT8_ASSIGN,
-            &args![motion.wrapping_add(0xbd), floats.byte_add(4)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(motion.wrapping_add(0xbc)),crate::word_as(floats)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(motion.wrapping_add(0xbd)),crate::word_as(floats.byte_add(4))));
     });
 }
 
@@ -826,14 +822,8 @@ pub fn rigid_body_ctor(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
         } else {
             0
         };
-        e.call(
-            UFLOAT8_ASSIGN,
-            &args![built.wrapping_add(0xbc), c.wrapping_add(0xa8)],
-        );
-        e.call(
-            UFLOAT8_ASSIGN,
-            &args![built.wrapping_add(0xbd), c.wrapping_add(0xac)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(built.wrapping_add(0xbc)),crate::word_as(c.wrapping_add(0xa8))));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(built.wrapping_add(0xbd)),crate::word_as(c.wrapping_add(0xac))));
         typed_call!(
             crate::havok::FAMILY,
             0x00c8_6420,

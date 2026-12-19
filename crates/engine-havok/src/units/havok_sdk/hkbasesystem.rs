@@ -331,7 +331,7 @@ pub fn fn_00cbbbd0(e: &mut Engine) {
 pub fn fn_00cbbcb0(e: &mut Engine) -> u32 {
     if e.mem.u8(INITIALISED) != 0 {
         e.call(SET_LOCK_MODE, &args![0u32]);
-        fn_00cbbbd0(e);
+        e.call(0x00cb_bbd0, &args![]);
         if e.mem.u8(QUIT_CALLBACK_PENDING) != 0 {
             let callback = e.mem.u32(QUIT_CALLBACK);
             if callback != 0 {
@@ -434,7 +434,7 @@ pub fn hk_native_file_system_open_reader(e: &mut Engine, _this: u32, path: u32) 
     e.with_stack(0x94, |e, frame| {
         let buffer = frame.addr() + 8;
         let temporary = frame.addr() + 7;
-        fn_00cbbd80(e, buffer);
+        e.call(0x00cb_bd80, &args![buffer]);
         let block = allocate_sized(e, 0x14);
         let function = e.mem.u32(OPEN_FILE_POINTER);
         let stream = e.call(function, &args![path, buffer]).u32();
@@ -467,7 +467,7 @@ pub fn hk_native_file_system_open_writer(e: &mut Engine, _this: u32, path: u32) 
     // (00cbbee8).
     e.with_stack(0x94, |e, frame| {
         let buffer = frame.addr() + 8;
-        fn_00cbbd80(e, buffer);
+        e.call(0x00cb_bd80, &args![buffer]);
         let block = allocate_sized(e, 0x10);
         let function = e.mem.u32(OPEN_FILE_POINTER);
         let stream = e.call(function, &args![path, buffer]).u32();

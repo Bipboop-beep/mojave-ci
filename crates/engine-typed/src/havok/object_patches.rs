@@ -268,7 +268,6 @@ const SMALL_SLOT_SIZE: u32 = 12;
 const SOURCE_FILE: u32 = 0x010d_6c24;
 const SOURCE_FILE_NAME: u32 = 0x010d_6394;
 const STREAM_APPEND_STRING_PTR: u32 = 0x00cc_05a0;
-const STRING_BUFFER_CONSTRUCT: u32 = 0x00cb_bd80;
 const STRING_MAP_GET_OR_INSERT: u32 = 0x00d8_7600;
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 const TEXT_CANNOT_FIND_MEMBER: u32 = 0x010e_b1ac;
@@ -4217,7 +4216,7 @@ pub fn sort_patch_nodes(
         if child_state == -2 {
             push_back_word(e, stack.addr(), child as u32);
             e.with_stack(0x8c, |e, buffer| {
-                e.call(STRING_BUFFER_CONSTRUCT, &args![buffer]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_bd80, crate::havok::binary_serialization::hkbasesystem_group::string_buffer_construction_points_at_its_own_storage_and_holds_one_zero_byte(e,crate::word_as(buffer)));
                 let size = e.mem.u32(stack.addr() + 4);
                 e.mem.set_u32(stack.addr() + 4, size.wrapping_sub(1));
                 let router = engine_core::typed_call!(

@@ -399,7 +399,7 @@ fn visit_hkp_packfile_writer_add_object(
         typed_call!(FAMILY,0x00db_de40, crate::havok::packfile_agents::hkpackfilewriter_agent::hkp_packfile_writer_add_pending_write(e, this, written, written_class, object, class, tag));
         e.with_stack(0x40, |e, info| {
             let info = info.addr();
-            e.call(0x00db_d870, &args![ Ptr::<()>::new(info)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00db_d870, crate::havok::binary_serialization::hkbinarypackfilewriter_sdk::relocation_info_construct(e,crate::word_as(Ptr::<()>::new(info))));
             let written = e.mem.u32(object_cell);
             let written_class = e.mem.u32(class_cell);
             typed_call!(FAMILY,0x00db_db10, crate::havok::data_containers::chase_pointers(e, written, written_class, info));

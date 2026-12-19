@@ -2946,7 +2946,7 @@ pub fn hkjobqueue_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base, 1);
     let count = e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), base);
-        e.call(0x00cb_b960, &args![slot]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_b960, crate::havok::binary_serialization::hkbasesystem_group::processors(e,crate::word_as(slot)));
         e.mem.u32(slot.addr())
     });
     e.mem.set_u32(base + FIELD_8, count);

@@ -3,7 +3,6 @@ use crate::havok::ragdoll_motion::push_viewer_string;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const HK_UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 
 const QUANTISED_FLOAT_TABLE: u32 = 0x010c_7948;
 
@@ -32,7 +31,7 @@ pub fn bhk_rigid_body_get_max_angular_velocity(e: &mut Engine, this: Ptr<BhkRigi
             let value = scratch.addr();
             let byte = value + 4;
             e.mem.set_u32(value, bits);
-            e.call(HK_UFLOAT8_ASSIGN, &args![byte, value]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(byte),crate::word_as(value)));
             e.mem.u8(byte)
         })
     };

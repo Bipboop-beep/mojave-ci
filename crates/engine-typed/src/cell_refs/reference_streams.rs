@@ -2569,7 +2569,7 @@ pub fn hk_u_float8_update_block_bytes(e: &mut Engine, this: Ptr, value: f32) -> 
     const BLOCK_BYTES: u32 = 4;
     let argument = e.mem.alloc(BLOCK_BYTES);
     e.mem.set_f32(argument, value);
-    e.call(0x00ca_9360, &args![this, argument]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(this),crate::word_as(argument)));
     e.mem.free(argument);
     this.addr()
 }
@@ -2592,7 +2592,7 @@ pub fn hk_u_float8_update_block_bytes_2(e: &mut Engine, this: Ptr, value: f32) {
     .addr();
     let argument = e.mem.alloc(BLOCK_BYTES);
     e.mem.set_f32(argument, value);
-    e.call(0x00ca_9360, &args![info + FIELD_AC, argument]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(info + FIELD_AC),crate::word_as(argument)));
     e.mem.free(argument);
 }
 

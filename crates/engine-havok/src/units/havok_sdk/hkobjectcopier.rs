@@ -938,11 +938,6 @@ struct ExtrasPass {
     frame: u32,
 }
 
-/// `hkRelocationInfo::addLocal` (`00dbd820`).
-fn add_local(e: &mut Engine, reloc: Ptr, from: u32, to: u32) {
-    e.call(RELOCATION_ADD_LOCAL, &args![reloc, from, to]);
-}
-
 /// The position of the archive's writer (`getStreamWriter`, then slot `0x20`).
 fn archive_position(e: &mut Engine, archive: Ptr) -> u32 {
     let writer = e.call(ARCHIVE_STREAM_WRITER, &args![archive]).u32();
@@ -1008,7 +1003,7 @@ pub fn save_extras(
                 if compatible != 0 && !skipped {
                     save_extras_member(e, &pass, member, member_in, in_data);
                     let writer = e.call(ARCHIVE_STREAM_WRITER, &args![archive]).u32();
-                    pad_up(e, 0x10, Ptr::new(writer));
+                    e.call(0x00db_cdd0, &args![0x10, writer]);
                 }
             }
             index += 1;
@@ -1113,11 +1108,13 @@ fn save_extras_member(
                 1,
             );
             let position = archive_position(e, archive);
-            add_local(
-                e,
-                reloc,
-                member_offset.wrapping_add(pointer_out).wrapping_add(base),
-                position,
+            e.call(
+                RELOCATION_ADD_LOCAL,
+                &args![
+                    reloc,
+                    member_offset.wrapping_add(pointer_out).wrapping_add(base),
+                    position
+                ],
             );
             let elements = e.mem.u32(in_data + 4);
             let mut i: i32 = 0;
@@ -1302,7 +1299,10 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
     match subtype {
         0x14 => {
             let position = archive_position(e, archive);
-            add_local(e, reloc, member_offset.wrapping_add(base), position);
+            e.call(
+                RELOCATION_ADD_LOCAL,
+                &args![reloc, member_offset.wrapping_add(base), position],
+            );
             e.mem.set_u32(frame + EXTRAS_ZERO, 0);
             e.mem.set_u32(frame + EXTRAS_ZERO + 4, 0);
             let stride = e.call(MEMBER_ARRAY_MEMBER_SIZE, &args![member_in]).i32();
@@ -1332,7 +1332,10 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
         }
         0x1d | 0x21 => {
             let position = archive_position(e, archive);
-            add_local(e, reloc, member_offset.wrapping_add(base), position);
+            e.call(
+                RELOCATION_ADD_LOCAL,
+                &args![reloc, member_offset.wrapping_add(base), position],
+            );
             e.mem.set_u32(frame + EXTRAS_ZERO, 0);
             e.mem.set_u32(frame + EXTRAS_ZERO + 4, 0);
             let start = archive_position(e, archive);
@@ -1363,7 +1366,10 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
         }
         0x19 => {
             let position = archive_position(e, archive);
-            add_local(e, reloc, member_offset.wrapping_add(base), position);
+            e.call(
+                RELOCATION_ADD_LOCAL,
+                &args![reloc, member_offset.wrapping_add(base), position],
+            );
             let class_in_member = e.call(MEMBER_CLASS, &args![member_in]).u32();
             let class_out_member = e.call(MEMBER_CLASS, &args![member]).u32();
             if class_in_member == 0 || class_out_member == 0 {
@@ -1402,7 +1408,10 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
         }
         0x1c => {
             let position = archive_position(e, archive);
-            add_local(e, reloc, member_offset.wrapping_add(base), position);
+            e.call(
+                RELOCATION_ADD_LOCAL,
+                &args![reloc, member_offset.wrapping_add(base), position],
+            );
             let mut i: i32 = 0;
             while i < e.mem.u32(in_data + 4) as i32 {
                 for lane in 0..4 {
@@ -1447,7 +1456,10 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
         }
         _ => {
             let position = archive_position(e, archive);
-            add_local(e, reloc, member_offset.wrapping_add(base), position);
+            e.call(
+                RELOCATION_ADD_LOCAL,
+                &args![reloc, member_offset.wrapping_add(base), position],
+            );
             let pointer = e.mem.u32(in_data);
             if subtype == 0x1e {
                 e.inline_helper().call(

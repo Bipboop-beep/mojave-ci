@@ -6151,7 +6151,7 @@ pub fn writer_destructor(e: &mut Engine, this: Ptr) {
     const OBJECT_INDICES: u32 = 0x34;
     const CLASSES: u32 = 0x20;
     const STRINGS: u32 = 0x10;
-    e.call(0x00dc_03d0, &args![this.byte_add(CACHE)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_03d0, crate::havok::binary_serialization::hkbinarytagfilewriter_traversal::writer_listener_cache_destructor(e,crate::word_as(this.byte_add(CACHE))));
     let records = this.byte_add(RECORDS);
     let allocator = component_router_allocator_2(e, ARGUMENT);
     let capacity = e.mem.u32(records.byte_add(M_CAPACITY_AND_FLAGS).addr());
