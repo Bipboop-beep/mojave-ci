@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
 
 const AXIS_REFERENCE: u32 = 0x010c_71a0;
@@ -22,10 +21,7 @@ const PARALLEL_LIMIT: u32 = 0x010c_bf70;
 
 const PI_DOUBLE: u32 = 0x0101_ff40;
 
-fn allocator_of_router(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as allocator_of_router;
 
 fn push_element(e: &mut Engine, array: u32, words: [u32; 4]) {
     let allocator = allocator_of_router(e);
@@ -62,56 +58,17 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
-fn cross_rows(first: Vec4, second: Vec4) -> Vec4 {
-    sub_lanes(
-        mul_lanes(shufps(first, first, 0xd2), shufps(second, second, 0xc9)),
-        mul_lanes(shufps(first, first, 0xc9), shufps(second, second, 0xd2)),
-    )
-}
+use crate::havok::debug_display_ops::hkdebugdisplay_callback::cross_rows;
 
 fn mul_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn sub_lanes(a: Vec4, b: Vec4) -> Vec4 {
-    zip_with(a, b, |x, y| x - y)
-}
+use crate::havok::ragdoll::inverse_length;
 
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const THREE_F32: u32 = 0x0101_7718;
-
-fn rotate_vector(e: &Engine, q: Vec4, vector: Vec4) -> Vec4 {
-    let bias = load_vec(e, ROTATION_BIAS);
-    let dot = sum3(mul_lanes(q, vector));
-    let w = [q[3]; 4];
-    let turned = mul_lanes(cross_rows(vector, q), w);
-    let scaled = mul_lanes(add_lanes(mul_lanes(w, w), bias), vector);
-    let along = mul_lanes([dot; 4], q);
-    let sum = add_lanes(turned, add_lanes(scaled, along));
-    add_lanes(sum, sum)
-}
-
-const ROTATION_BIAS: u32 = 0x010c_71e0;
+use crate::havok::debug_display_ops::hkdebugdisplay_callback::rotate_vector;
 
 // Typed from 00da16d0
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.
@@ -402,31 +359,14 @@ pub fn hk_geometry_utils_create_capsule_geometry(
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {

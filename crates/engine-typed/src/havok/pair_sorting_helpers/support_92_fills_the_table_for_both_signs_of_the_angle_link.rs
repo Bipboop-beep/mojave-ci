@@ -82,13 +82,7 @@ pub fn fills_the_table_for_both_signs_of_the_angle(e: &mut Engine, low: f32, hig
     }
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

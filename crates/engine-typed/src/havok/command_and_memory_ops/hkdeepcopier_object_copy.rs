@@ -15,7 +15,6 @@ const LAYOUT_IN_AND_COUNTER: u32 = 0x28;
 
 const LAYOUT_OUT_AND_SCRATCH: u32 = 0x48;
 
-
 const OFFSET_MAP: u32 = 0x3c;
 
 const OFFSET_MAP_LIMIT: u32 = 0x44;
@@ -30,10 +29,7 @@ const STREAM: u32 = 0x80;
 
 const WORK_LIST: u32 = 0x10;
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 
 fn push_pair(e: &mut Engine, list: u32, offset: u32, object: u32, name: u32) {
     let allocator = allocator(e);

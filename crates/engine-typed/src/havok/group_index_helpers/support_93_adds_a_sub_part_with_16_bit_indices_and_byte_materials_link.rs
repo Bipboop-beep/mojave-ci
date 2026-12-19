@@ -27,23 +27,7 @@ fn grow_by(e: &mut Engine, array: u32, extra: u32, element_size: u32) -> u32 {
     data.wrapping_add(size.wrapping_mul(element_size))
 }
 
-fn reserve_one(e: &mut Engine, array: u32, element_size: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-    if e.mem.u32(array + 4) == capacity {
-        let allocator = e.mem.u32(router + 0x10);
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                element_size as i32
-            )
-        );
-    }
-}
+use crate::havok::geometry_and_allocators::hkgeometryprocessing_service::reserve_one_more as reserve_one;
 
 // Typed from 00d4b480
 pub fn adds_a_sub_part_with_16_bit_indices_and_byte_materials(

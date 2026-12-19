@@ -1,6 +1,10 @@
 //! Havok debug display helpers in FalloutNV.exe 1.4.0.525.
 use engine_core::prelude::*;
 pub mod forwarded_words_streaming;
+use forwarded_words_streaming::forward_handler_arguments;
+use forwarded_words_streaming::forward_handler_slot_seventeen;
+use forwarded_words_streaming::forward_handler_slot_sixteen;
+use forwarded_words_streaming::forward_with_process_id;
 pub mod scalar_havok;
 pub mod support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch;
 pub mod support_99_a_difference_exactly_at_the_limit_counts_as_different_vector;
@@ -53,10 +57,10 @@ entry!(0x00dd_a290,support_99_hk_server_debug_display_handler_update_geometry_ut
 entry!(0x00dd_a340,support_99_hk_server_debug_display_handler_add_geometry_instance_movement::hk_server_debug_display_handler_update_behavior(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
 entry!(0x00dd_a8c0,support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group::the_first_types_write_their_transform_and_vectors(u32, u32)),
 entry!(0x00dd_c9c0,support_99_forward_process_coordinates_dispatch_memory::forward_process_coordinates(Ptr, u32, u32, u32, f32, f32, f32, u32) -> u32),
-(0x00dd_ca00, forwarded_words_streaming::forward_handler_arguments as AbiFn),
-(0x00dd_cab0, forwarded_words_streaming::forward_with_process_id as AbiFn),
-(0x00dd_cad0, forwarded_words_streaming::forward_handler_slot_sixteen as AbiFn),
-(0x00dd_cae0, forwarded_words_streaming::forward_handler_slot_seventeen as AbiFn),
+(0x00dd_ca00, forward_handler_arguments as AbiFn),
+(0x00dd_cab0, forward_with_process_id as AbiFn),
+(0x00dd_cad0, forward_handler_slot_sixteen as AbiFn),
+(0x00dd_cae0, forward_handler_slot_seventeen as AbiFn),
 entry!(0x00dd_cdd0,scalar_havok::set_packed_field(u32, u32, u32) -> u32),
 entry!(0x00dd_cdf0,scalar_havok::read_packed_field(u32, u32) -> u32),
 entry!(0x00dd_ce80,support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::a_difference_exactly_at_the_limit_counts_as_different(u32, u32, u32) -> u32),

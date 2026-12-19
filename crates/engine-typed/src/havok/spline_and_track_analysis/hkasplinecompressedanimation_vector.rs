@@ -7,16 +7,11 @@ const DECODERS: u32 = 0x011b_e4b8;
 
 const ELEMENT_SIZES: u32 = 0x010e_b3d0;
 
-fn table_word(e: &Engine, table: u32, index: u32) -> u32 {
-    e.mem.u32(table.wrapping_add(index.wrapping_mul(4)))
-}
+use crate::havok::animation_tracks::table_word;
 
 const DEGREE_FUNCTIONS: u32 = 0x011b_e4d0;
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    let bits = load_bits(e, from);
-    store_bits(e, to, bits);
-}
+use crate::havok::animation_tracks::copy_vector;
 
 const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
 
@@ -84,19 +79,5 @@ pub fn reads_an_animated_curve_a_static_element_or_the_identity(
         e.mem.set_u32(cursor, at.wrapping_add(size));
     } else {
         copy_vector(e, IDENTITY_QUATERNION, out);
-    }
-}
-
-fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
-    std::array::from_fn(|lane| {
-        e.mem
-            .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
     }
 }

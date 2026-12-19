@@ -410,7 +410,7 @@ fn add_to_end_vertices(e: &mut Engine, array: u32, amount: u32) {
     }
 }
 
-fn append_child_shapes(e: &mut Engine, this: u32, shapes: u32, count: i32) {
+pub(in crate::havok) fn append_child_shapes(e: &mut Engine, this: u32, shapes: u32, count: i32) {
     let array = this + 0x14;
     let allocator = router_allocator(e);
     let old_size = e.mem.i32(array + 4);
@@ -1547,7 +1547,7 @@ fn hk_map_next_slot(e: &Engine, map: u32, start: i32) -> i32 {
     index
 }
 
-fn init_extended_mesh_shape(e: &mut Engine, me: u32) {
+pub(in crate::havok) fn init_extended_mesh_shape(e: &mut Engine, me: u32) {
     e.mem.set_u32(me, EXTENDED_MESH_SHAPE_VTABLE);
     e.mem.set_u32(me + 0x10, EXTENDED_MESH_CONTAINER_VTABLE);
     e.mem.set_u8(me + 0x20, 0);
@@ -1570,7 +1570,7 @@ fn init_extended_mesh_shape(e: &mut Engine, me: u32) {
     }
 }
 
-fn init_shapes_subpart(e: &mut Engine, this: u32) {
+pub(in crate::havok) fn init_shapes_subpart(e: &mut Engine, this: u32) {
     e.mem.set_u8(this, 1);
     e.mem.set_u8(this + 1, 1);
     e.mem.set_u16(this + 8, 0);
@@ -1977,7 +1977,12 @@ fn record_hint(e: &mut Engine, this: u32, triangle: u32) {
     e.mem.set_u16(triangle + 0x20, flags | 8);
 }
 
-fn refined_inverse_length(squared: f32, zero: f32, half: f32, three: f32) -> f32 {
+pub(in crate::havok) fn refined_inverse_length(
+    squared: f32,
+    zero: f32,
+    half: f32,
+    three: f32,
+) -> f32 {
     let estimate = rsqrt_estimate(squared);
     let step = three - (squared * estimate) * estimate;
     let value = (half * estimate) * step;
@@ -2423,7 +2428,15 @@ fn subtract_record(e: &mut Engine, outer: u32, hollow: u32, out: u32) {
             crate::word_as(outer + INERTIA)
         )
     );
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5180, crate::havok::matrix_and_memory_ops::hkmatrix3_state::hk_matrix3_sub(e,crate::word_as(out + INERTIA),crate::word_as(hollow + INERTIA)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_5180,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_state::hk_matrix3_sub(
+            e,
+            crate::word_as(out + INERTIA),
+            crate::word_as(hollow + INERTIA)
+        )
+    );
     store(
         e,
         out + MASS,
@@ -3095,11 +3108,38 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
             store(e, g + q * 20, cosine);
             store(e, g + (q * 4 + p) * 4, -sine);
             store(e, g + (p * 4 + q) * 4, sine);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(h),crate::word_as(g),crate::word_as(m)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_55b0,
+                crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(
+                    e,
+                    crate::word_as(h),
+                    crate::word_as(g),
+                    crate::word_as(m)
+                )
+            );
             store(e, g + (q * 4 + p) * 4, sine);
             store(e, g + (p * 4 + q) * 4, -sine);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(m),crate::word_as(h),crate::word_as(g)));
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(h),crate::word_as(o),crate::word_as(g)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_55b0,
+                crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(
+                    e,
+                    crate::word_as(m),
+                    crate::word_as(h),
+                    crate::word_as(g)
+                )
+            );
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_55b0,
+                crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(
+                    e,
+                    crate::word_as(h),
+                    crate::word_as(o),
+                    crate::word_as(g)
+                )
+            );
             for row in 0..3 {
                 inertia_copy_vec(e, h + 0x10 * row, o + 0x10 * row);
             }

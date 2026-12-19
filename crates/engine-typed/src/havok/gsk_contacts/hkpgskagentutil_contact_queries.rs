@@ -52,7 +52,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-pub(super) fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
+pub(in crate::havok) fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
     for (lane, value) in vector.into_iter().enumerate() {
         e.mem.set_f32(
             address + 4 * u32::try_from(lane).expect("index fits in a game word"),

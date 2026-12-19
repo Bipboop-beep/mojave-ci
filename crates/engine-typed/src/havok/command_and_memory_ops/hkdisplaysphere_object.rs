@@ -5,16 +5,7 @@ const IDENTITY_QUATERNION: u32 = 0x0126_83b0;
 
 const SPHERE_VTABLE: u32 = 0x010e_a630;
 
-fn reset_transform(e: &mut Engine, this: u32) {
-    for row in [0x10, 0x20, 0x30, 0x40] {
-        for lane in 0..4 {
-            e.mem.set_u32(this + row + 4 * lane, 0);
-        }
-    }
-    for diagonal in [0x10, 0x24, 0x38] {
-        e.mem.set_f32(this + diagonal, 1.0);
-    }
-}
+use crate::havok::command_and_memory_ops::hkdisplayconvex_group::reset_transform;
 
 // Typed from 00e0af50
 pub fn hk_display_sphere_constructor(
@@ -50,18 +41,6 @@ pub fn hk_display_sphere_constructor(
     this
 }
 
-type Vec4 = [f32; 4];
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

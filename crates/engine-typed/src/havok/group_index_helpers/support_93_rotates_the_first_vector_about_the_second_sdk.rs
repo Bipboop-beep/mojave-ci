@@ -52,13 +52,7 @@ pub fn rotates_the_first_vector_about_the_second(e: &mut Engine, this: Ptr, angl
     store(e, me + 0x120, result);
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

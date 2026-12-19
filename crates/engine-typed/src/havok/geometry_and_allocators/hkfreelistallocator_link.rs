@@ -11,7 +11,7 @@ const LIST_COUNT: u32 = 0x234;
 
 const LIST_OF_LISTS: u32 = 0x190;
 
-fn add_freed_bytes(e: &mut Engine, base: u32, list: u32, before: u32) {
+pub(in crate::havok) fn add_freed_bytes(e: &mut Engine, base: u32, list: u32, before: u32) {
     let bytes = e
         .mem
         .u32(list + 0x28)

@@ -124,10 +124,7 @@ fn with_temp_zero_buffer(e: &mut Engine, size: u32, body: impl FnOnce(&mut Engin
     });
 }
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 
 const TEXT_UNKNOWN_TYPE: u32 = 0x010e_a424;
 
@@ -590,8 +587,7 @@ fn save_body_flags(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32,
                 crate::word_as(names),
                 crate::word_as(frame + BODY_REMAINDER)
             )
-        )
-        ;
+        );
         let mut result: u32 = 0;
         let mut i: i32 = 0;
         if e.mem.u32(names + 4) as i32 > 0 {
@@ -644,7 +640,7 @@ fn write_by_size(e: &mut Engine, archive: Ptr, element_size: i32, value: u32) {
         1 => typed_call!(
             FAMILY,
             0x00d6_05b0,
-            crate::havok::memory_and_packfiles::hkoarchive_callback::hk_oarchive_write8(e, archive, value.to_le_bytes()[0]); words archive, value
+            crate::havok::memory_and_packfiles::hkoarchive_callback::hk_oarchive_write8(e, archive, crate::word_as(value)); words archive, value
         ),
         2 => engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0900, crate::havok::display_streams::hk_oarchive_write16(e,crate::word_as(archive),crate::word_as(value)); registers archive, value).u32(),
         4 => engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e,crate::word_as(archive),crate::word_as(value)); registers archive, value).u32(),
@@ -671,7 +667,7 @@ struct ExtrasPass {
     frame: u32,
 }
 
-fn grow_if_full(e: &mut Engine, array: u32, element_size: u32) {
+pub(in crate::havok) fn grow_if_full(e: &mut Engine, array: u32, element_size: u32) {
     let allocator = heap_allocator(e);
     let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
     if e.mem.u32(array + 4) == capacity {

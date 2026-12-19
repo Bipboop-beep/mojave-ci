@@ -3,28 +3,11 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const LIMIT_SCALE: u32 = 0x010d_5288;
 
-fn compare_ah(left: f64, right: f64) -> u8 {
-    if left.is_nan() || right.is_nan() {
-        0x45
-    } else if left > right {
-        0x00
-    } else if left < right {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::compare_ah;
 
-fn movaps(e: &Engine, at: u32) -> Xmm {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::movaps;
 
-fn parity_even(ah: u8, mask: u8) -> bool {
-    (ah & mask).count_ones().is_multiple_of(2)
-}
+use crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::test_parity_even as parity_even;
 
 fn shl8(value: u8, count: u32) -> u8 {
     let count = count & 0x1f;
@@ -35,14 +18,7 @@ fn shl8(value: u8, count: u32) -> u8 {
     }
 }
 
-fn store_xmm(e: &mut Engine, at: u32, v: Xmm) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::store_xmm;
 
 fn subps(a: Xmm, b: Xmm) -> Xmm {
     engine_core::sse::subps(a, b)
@@ -103,23 +79,9 @@ fn splat0(v: Xmm) -> Xmm {
     shufps(v, v, 0)
 }
 
-fn sum3(v: Xmm) -> f32 {
-    let one = addss(shufps(v, v, 0x55), v);
-    addss(shufps(v, v, 0xaa), one)[0]
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::sum3;
 
-fn addss(dest: Xmm, src: Xmm) -> Xmm {
-    engine_core::sse::addss(dest, src)
-}
-
-fn shufps(dest: Xmm, src: Xmm, imm: u8) -> Xmm {
-    [
-        dest[usize::from(imm & 3)],
-        dest[usize::from((imm >> 2) & 3)],
-        src[usize::from((imm >> 4) & 3)],
-        src[usize::from((imm >> 6) & 3)],
-    ]
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::shufps;
 
 // Typed from 00df1260
 pub fn select_limit_axis(
@@ -664,13 +626,7 @@ pub fn prepare_link_matrices(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

@@ -196,36 +196,9 @@ const INIT_STRING: u32 = 0x0126_cae8;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn empty_array(e: &mut Engine, array: u32, element_size: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let capacity = e.mem.u32(array + 8);
-    e.mem.set_u32(array + 4, 0);
-    if (capacity as i32) >= 0 {
-        let bytes = (capacity & CAPACITY_MASK).wrapping_mul(element_size);
-        let data = e.mem.u32(array);
-        e.vcall(allocator, 0x10, &args![data, bytes]);
-    }
-}
+use crate::havok::kdtree_and_streams::hkinspectprocess_dispatch::empty_array;
 
-fn find_entry(e: &Engine, array: u32, object: u32) -> i32 {
-    let size = e.mem.i32(array + 4);
-    let mut index = 0i32;
-    if size > 0 {
-        let mut entry = e.mem.u32(array);
-        loop {
-            if e.mem.u32(entry) == object {
-                break;
-            }
-            index += 1;
-            entry = entry.wrapping_add(8);
-            if index >= size {
-                break;
-            }
-        }
-    }
-    index
-}
+use crate::havok::kdtree_and_streams::hkinspectprocess_dispatch::find_entry;
 
 fn grow_array(e: &mut Engine, array: u32, wanted: u32, element_size: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -250,23 +223,7 @@ fn grow_array(e: &mut Engine, array: u32, wanted: u32, element_size: u32) {
     }
 }
 
-fn push_entry(e: &mut Engine, array: u32, object: u32, class: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
-    if e.mem.u32(array + 4) == capacity {
-        let allocator = e.mem.u32(router + 0x10);
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(e, Ptr::new(allocator), Ptr::new(array), 8u32 as i32)
-        );
-    }
-    let size = e.mem.u32(array + 4);
-    let entry = e.mem.u32(array).wrapping_add(size.wrapping_mul(8));
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
-    e.mem.set_u32(entry, object);
-    e.mem.set_u32(entry + 4, class);
-}
+use crate::havok::kdtree_and_streams::hkinspectprocess_dispatch::push_entry;
 
 fn read_items(e: &mut Engine, process: u32, buffer: u32, size: u32, count: u32) {
     let reader = e.mem.u32(process + 8);
@@ -290,19 +247,7 @@ fn read_u64(e: &mut Engine, process: u32) -> (u32, u32) {
     })
 }
 
-fn swap_remove_entry(e: &mut Engine, array: u32, index: i32) {
-    let size = e.mem.u32(array + 4).wrapping_sub(1);
-    e.mem.set_u32(array + 4, size);
-    if size as i32 != index {
-        let data = e.mem.u32(array);
-        let last = data.wrapping_add(size.wrapping_mul(8));
-        let target = data.wrapping_add((index as u32).wrapping_mul(8));
-        for word in 0..2 {
-            let value = e.mem.u32(last + 4 * word);
-            e.mem.set_u32(target + 4 * word, value);
-        }
-    }
-}
+use crate::havok::kdtree_and_streams::hkinspectprocess_dispatch::swap_remove_entry;
 
 // Typed from 00ddbae0
 pub fn hk_inspect_process_consume_command(e: &mut Engine, this: Ptr, command: u8) {

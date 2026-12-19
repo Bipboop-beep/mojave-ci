@@ -8,7 +8,7 @@ const TEXT_MOST_DERIVED: u32 = 0x010d_63bc;
 
 const TEXT_REPLACED_WITH_NULL: u32 = 0x010d_6400;
 
-fn class_has_vtable(e: &mut Engine, class: u32) -> bool {
+pub(in crate::havok) fn class_has_vtable(e: &mut Engine, class: u32) -> bool {
     e.with_stack(4, |e, flag| {
         let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_70f0, crate::havok::class_metadata::reflection_havok::hk_class_has_vtable(e,crate::word_as(Ptr::<()>::new(class)),crate::word_as(flag)); registers Ptr::<()>::new(class), flag).u32();
         e.mem.u8(flag) != 0

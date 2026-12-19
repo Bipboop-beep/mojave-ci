@@ -9,18 +9,11 @@ const NEGATIVE_DEPTH_FACTOR: f64 = -0.029999999329447746;
 
 const SEARCH_START_COST: u32 = 0x4b18_9680;
 
-fn add_word(e: &mut Engine, at: u32, delta: u32) {
-    let value = e.mem.u32(at).wrapping_add(delta);
-    e.mem.set_u32(at, value);
-}
+use crate::havok::vehicle_meshes::component_add_word as add_word;
 
-fn mul_f32(a: f32, factor: f64) -> f32 {
-    crate::native::to_float(f64::from(a) * factor)
-}
+use crate::havok::mopp_compilation::hkpmoppdefaultsplitter_dispatch::mul_f32;
 
-fn sub_f32(a: f32, b: f32) -> f32 {
-    crate::native::to_float(f64::from(a) - f64::from(b))
-}
+use crate::havok::mopp_compilation::hkpmoppdefaultsplitter_dispatch::sub_f32;
 
 fn copy_record(e: &mut Engine, to: u32, from: u32) {
     for i in 0..5 {
@@ -883,10 +876,4 @@ pub fn balancing_does_nothing_without_a_tail_and_otherwise_projects_the_widest_o
     }
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;

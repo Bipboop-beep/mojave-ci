@@ -1,15 +1,11 @@
 use super::HkDataArrayNative;
 use super::HkDataObjectNative;
+use crate::havok::object_patches::element_address;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn element_address(e: &Engine, this: Ptr<HkDataArrayNative>, index: u32) -> u32 {
-    let stride = e.get(this, HkDataArrayNative::stride);
-    let data = e.get(this, HkDataArrayNative::data).addr();
-    stride.wrapping_mul(index).wrapping_add(data)
-}
 
-fn with_member_accessor<R>(
+pub(in crate::havok) fn with_member_accessor<R>(
     e: &mut Engine,
     owner: u32,
     name: u32,

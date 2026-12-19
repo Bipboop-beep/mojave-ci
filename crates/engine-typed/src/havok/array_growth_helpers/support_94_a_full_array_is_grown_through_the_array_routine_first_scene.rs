@@ -5,7 +5,7 @@ const SCHEME_VECTORS: u32 = 0x10;
 
 const SCHEME_VECTOR_COUNT: u32 = 0x14;
 
-fn push_command_pair(e: &mut Engine, kit: Ptr, first: u32, second: u32) {
+pub(in crate::havok) fn push_command_pair(e: &mut Engine, kit: Ptr, first: u32, second: u32) {
     let scheme = scheme_of(e, kit);
     push_word(e, scheme.wrapping_add(SCHEME_COMMANDS), first);
     let scheme = scheme_of(e, kit);
@@ -18,30 +18,23 @@ fn push_vector_from(e: &mut Engine, array: u32, source: u32) {
     store_pushed(e, array, lanes);
 }
 
-fn scheme_of(e: &Engine, kit: Ptr) -> u32 {
+pub(in crate::havok) fn scheme_of(e: &Engine, kit: Ptr) -> u32 {
     e.mem.u32(kit.addr().wrapping_add(4))
 }
 
 const SCHEME_COMMANDS: u32 = 0x1c;
 
-fn load_lanes(e: &Engine, address: u32) -> Lanes {
-    [
-        e.mem.u32(address),
-        e.mem.u32(address.wrapping_add(4)),
-        e.mem.u32(address.wrapping_add(8)),
-        e.mem.u32(address.wrapping_add(12)),
-    ]
-}
+use crate::havok::island_solver::solver_output::load_lanes;
 
-fn make_room(e: &mut Engine, array: u32, element_size: u32) {
+pub(in crate::havok) fn make_room(e: &mut Engine, array: u32, element_size: u32) {
     make_room_with(e, array, element_size, 0x10);
 }
 
-fn push_word(e: &mut Engine, array: u32, value: u32) {
+pub(in crate::havok) fn push_word(e: &mut Engine, array: u32, value: u32) {
     push_word_with(e, array, value, 0x10);
 }
 
-fn store_pushed(e: &mut Engine, array: u32, lanes: Lanes) {
+pub(in crate::havok) fn store_pushed(e: &mut Engine, array: u32, lanes: Lanes) {
     let size = e.mem.u32(array.wrapping_add(4));
     let data = e.mem.u32(array);
     store_lanes(e, data.wrapping_add(size.wrapping_shl(4)), lanes);
@@ -50,7 +43,12 @@ fn store_pushed(e: &mut Engine, array: u32, lanes: Lanes) {
 
 type Lanes = [u32; 4];
 
-fn make_room_with(e: &mut Engine, array: u32, element_size: u32, allocator_slot: u32) {
+pub(in crate::havok) fn make_room_with(
+    e: &mut Engine,
+    array: u32,
+    element_size: u32,
+    allocator_slot: u32,
+) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let capacity = e.mem.u32(array.wrapping_add(8)) & CAPACITY_MASK;
     if e.mem.u32(array.wrapping_add(4)) == capacity {
@@ -68,7 +66,12 @@ fn make_room_with(e: &mut Engine, array: u32, element_size: u32, allocator_slot:
     }
 }
 
-fn push_word_with(e: &mut Engine, array: u32, value: u32, allocator_slot: u32) {
+pub(in crate::havok) fn push_word_with(
+    e: &mut Engine,
+    array: u32,
+    value: u32,
+    allocator_slot: u32,
+) {
     make_room_with(e, array, 4, allocator_slot);
     let size = e.mem.u32(array.wrapping_add(4));
     let data = e.mem.u32(array);
@@ -77,7 +80,7 @@ fn push_word_with(e: &mut Engine, array: u32, value: u32, allocator_slot: u32) {
     e.mem.set_u32(array.wrapping_add(4), size.wrapping_add(1));
 }
 
-fn store_lanes(e: &mut Engine, address: u32, lanes: Lanes) {
+pub(in crate::havok) fn store_lanes(e: &mut Engine, address: u32, lanes: Lanes) {
     for (index, lane) in lanes.into_iter().enumerate() {
         e.mem.set_u32(
             address.wrapping_add(4 * u32::try_from(index).expect("index fits in a game word")),
@@ -94,12 +97,9 @@ const SCHEME_COUNT_B: u32 = 0x0c;
 
 const SCHEME_SIZE: u32 = 0x04;
 
-fn add_to(e: &mut Engine, address: u32, amount: u32) {
-    let value = e.mem.u32(address);
-    e.mem.set_u32(address, value.wrapping_add(amount));
-}
+use crate::havok::constraint_context::component_add_to as add_to;
 
-fn add_costs(e: &mut Engine, scheme: u32, size: u32, a: u32, b: u32) {
+pub(in crate::havok) fn add_costs(e: &mut Engine, scheme: u32, size: u32, a: u32, b: u32) {
     add_to(e, scheme.wrapping_add(SCHEME_SIZE), size);
     add_to(e, scheme.wrapping_add(SCHEME_COUNT_A), a);
     add_to(e, scheme.wrapping_add(SCHEME_COUNT_B), b);
@@ -110,21 +110,21 @@ fn push_command(e: &mut Engine, kit: Ptr, command: u32) {
     push_word(e, scheme.wrapping_add(SCHEME_COMMANDS), command);
 }
 
-fn push_scheme_vector(e: &mut Engine, kit: Ptr, lanes: Lanes) -> u32 {
+pub(in crate::havok) fn push_scheme_vector(e: &mut Engine, kit: Ptr, lanes: Lanes) -> u32 {
     let scheme = scheme_of(e, kit);
     let old = e.mem.u32(scheme.wrapping_add(SCHEME_VECTOR_COUNT));
     push_lanes(e, scheme.wrapping_add(SCHEME_VECTORS), lanes);
     old
 }
 
-fn vector_with_fill(e: &Engine, x: u32, y: u32) -> Lanes {
+pub(in crate::havok) fn vector_with_fill(e: &Engine, x: u32, y: u32) -> Lanes {
     let fill = e.mem.u32(FILL_LANE);
     [x, y, fill, fill]
 }
 
 const FILL_LANE: u32 = 0x0101_1d78;
 
-fn push_lanes(e: &mut Engine, array: u32, lanes: Lanes) {
+pub(in crate::havok) fn push_lanes(e: &mut Engine, array: u32, lanes: Lanes) {
     make_room(e, array, 16);
     store_pushed(e, array, lanes);
 }
@@ -190,9 +190,7 @@ const NORMALISE_HALF: u32 = 0x0101_6248;
 
 const NORMALISE_THREE: u32 = 0x0101_7718;
 
-fn mulps(dest: Lanes, source: Lanes) -> Lanes {
-    std::array::from_fn(|lane| sse_mul(dest[lane], source[lane]))
-}
+use crate::havok::island_solver::solver_output::mulps;
 
 fn normalised(v: Lanes, half: u32, three: u32, zero: u32) -> Lanes {
     let squares = mulps(v, v);
@@ -219,9 +217,7 @@ fn shufps(dest: Lanes, source: Lanes, imm: u8) -> Lanes {
     ]
 }
 
-fn subps(dest: Lanes, source: Lanes) -> Lanes {
-    std::array::from_fn(|lane| sse_sub(dest[lane], source[lane]))
-}
+use crate::havok::island_solver::solver_output::subps;
 
 fn rsqrt_estimate(x: f32) -> f32 {
     engine_core::estimate::rsqrt(x)
@@ -239,16 +235,7 @@ fn sse_sub(dest: u32, source: u32) -> u32 {
     sse_lane(dest, source, |a, b| a - b)
 }
 
-fn sse_lane(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
+use crate::havok::data_objects::sse as sse_lane;
 
 // Typed from 00d51890
 pub fn a_full_array_is_grown_through_the_array_routine_first(

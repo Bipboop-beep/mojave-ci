@@ -31,33 +31,9 @@ fn ftol(e: &mut Engine, value: f64) -> i32 {
     engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,value); registers value).i32()
 }
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 
-fn reserve_at_least(e: &mut Engine, allocator: u32, array: u32, wanted: u32, element: u32) {
-    let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
-    if (capacity as i32) < wanted as i32 {
-        let doubled = capacity.wrapping_add(capacity);
-        let target = if (wanted as i32) < doubled as i32 {
-            doubled
-        } else {
-            wanted
-        };
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                target as i32,
-                element as i32
-            )
-        );
-    }
-}
+use crate::havok::memory_and_packfiles::hkobjectserialize_link::reserve_at_least;
 
 // Typed from 00e0fec0
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.
@@ -484,13 +460,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

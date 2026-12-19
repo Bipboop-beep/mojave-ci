@@ -524,7 +524,7 @@ mod hkgpconvexhull_forward {
         load_vec(e, at)
     }
 
-    fn put_vec(e: &mut Engine, at: u32, v: [f32; 4]) {
+    pub(super) fn put_vec(e: &mut Engine, at: u32, v: [f32; 4]) {
         store_vec(e, at, v);
     }
 
@@ -881,15 +881,9 @@ mod hkgpconvexhull_link {
     use std::rc::Rc;
     type Vec4 = [f32; 4];
 
-    fn put_vec(e: &mut Engine, at: u32, v: [f32; 4]) {
-        store_vec(e, at, v);
-    }
+    use super::hkgpconvexhull_forward::put_vec;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkgpconvexhull_forward::store_vec;
 
     const ALLMUL: u32 = 0x00ec_c300;
 
@@ -1395,9 +1389,7 @@ mod hkgpconvexhull_link {
 
     pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
 
-    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
-    }
+    pub(crate) use super::hkgpconvexhull_forward::load_vec;
 
     pub(crate) fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
         std::array::from_fn(|lane| f(a[lane], b[lane]))

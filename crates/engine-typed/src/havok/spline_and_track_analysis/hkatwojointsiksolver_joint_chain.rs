@@ -8,17 +8,7 @@ const LABEL_INIT: u32 = 0x010c_b674;
 
 const LABEL_SOLVER: u32 = 0x010c_b67c;
 
-fn profile_start_record(e: &mut Engine, first: u32, second: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, first);
-        e.mem.set_u32(cursor + 0xc, second);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 0x10);
-    }
-}
+use crate::havok::collision_builders::hkpbvagent_agent::profile_start_record;
 
 fn solve_in_frame(e: &mut Engine, frame: u32, setup: u32, pose: u32) {
     let identity = load_bits(e, IDENTITY_ROTATION);
@@ -461,9 +451,7 @@ const SIGN_BITS: u32 = 0x010c_44d0;
 
 const SIGN_BITS_XYZ: u32 = 0x010c_4c00;
 
-fn bits_xor(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
+use crate::havok::animation_tracks::xor_bits as bits_xor;
 
 fn clamp_to_lower(value: f64, lower: f64) -> f64 {
     if value < lower {
@@ -559,9 +547,7 @@ const MINUS_HALF_LANES: u32 = 0x010c_71e0;
 
 const ONE_LANES: u32 = 0x010c_7170;
 
-fn bits_and(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() & mask[lane]))
-}
+use crate::havok::animation_tracks::and_bits as bits_and;
 
 fn add4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
@@ -571,33 +557,9 @@ fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
-    let half = rotate_half(e, q, v);
-    add4(add4(half, half), t)
-}
+use crate::havok::animation_tracks::rotate_and_move;
 
-fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
-    let dot = dot3(q, v);
-    let cross = sub4(
-        mul4(rotate_lanes_c9(q), rotate_lanes_d2(v)),
-        mul4(rotate_lanes_d2(q), rotate_lanes_c9(v)),
-    );
-    let w = splat(q[3]);
-    let scaled = mul4(cross, w);
-    let half = mul4(add4(mul4(w, w), load_vec(e, NEG_HALF_LANES)), v);
-    let along = mul4(splat(dot), q);
-    add4(scaled, add4(half, along))
-}
-
-const NEG_HALF_LANES: u32 = 0x010c_71e0;
-
-fn rotate_lanes_c9(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xc9)
-}
-
-fn rotate_lanes_d2(v: Vec4) -> Vec4 {
-    shufps(v, v, 0xd2)
-}
+use crate::havok::animation_and_bounds::hkakeyframehierarchyutility_keyframe_limits::rotate_half;
 
 fn splat(x: f32) -> Vec4 {
     [x; 4]
@@ -607,31 +569,9 @@ fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
+use crate::havok::animation_tracks::normalising_scale;
 
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {
@@ -640,29 +580,11 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 
 type Vec4 = [f32; 4];
 
-fn profile_record(e: &mut Engine, label: u32) {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor < e.mem.u32(stream + 0xc) {
-        e.mem.set_u32(cursor, label);
-        e.mem.set_u32(cursor + 4, time_stamp_low());
-        e.mem.set_u32(stream + 4, cursor + 12);
-    }
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
+use crate::havok::caching_shape_phantom::profile_record;
 
 fn refined_reciprocal(x: f32) -> f32 {
     let r = rcp_estimate(x);
@@ -673,28 +595,11 @@ fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::contacts::shufps;
 
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
@@ -710,13 +615,7 @@ const THREE_F32: u32 = 0x0101_7718;
 
 const ZERO_F32: u32 = 0x0101_1d78;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn dot3(a: Vec4, b: Vec4) -> f32 {
-    sum3(zip_with(a, b, |x, y| x * y))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 // Typed from 00cdbae0
 pub fn hka_two_joints_ik_solver_solve(e: &mut Engine, result: u32, setup: u32, pose: u32) -> u32 {

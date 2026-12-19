@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 use std::cmp::Ordering;
 const PIVOT_A: u32 = 0x50;
 
@@ -20,22 +19,11 @@ fn columns(rows: [Vec4; 3]) -> [Vec4; 3] {
     [first, second, third]
 }
 
-fn combine_columns(columns: &[Vec4; 3], v: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        (v[1] * columns[1][lane] + v[0] * columns[0][lane]) + v[2] * columns[2][lane]
-    })
-}
+use crate::havok::ragdoll::combine_columns;
 
-fn cross_yzx(a: Vec4, b: Vec4) -> Vec4 {
-    let plus = zip_with(shufps(a, a, 0xc9), shufps(b, b, 0xd2), |x, y| x * y);
-    let minus = zip_with(shufps(a, a, 0xd2), shufps(b, b, 0xc9), |x, y| x * y);
-    zip_with(plus, minus, |x, y| x - y)
-}
+use crate::havok::path_and_plane_constraints::hkppointtopathconstraintdata_callback::cross_yzx;
 
-fn normalised(e: &Engine, v: Vec4) -> Vec4 {
-    let factor = inverse_length(e, sum3(zip_with(v, v, |a, b| a * b)));
-    v.map(|lane| factor * lane)
-}
+use crate::havok::command_and_memory_ops::hkdisplaycone_dispatch::normalised;
 
 type Vec4 = [f32; 4];
 
@@ -47,10 +35,7 @@ fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], a[1], b[0], b[1]]
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::contacts::shufps;
 
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
@@ -59,26 +44,6 @@ fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
 fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], b[0], a[1], b[1]]
 }
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
 
 // Typed from 00d4f8f0
 pub fn world_space_setup_builds_a_basis_from_the_axis(
@@ -149,24 +114,6 @@ pub fn world_space_setup_builds_a_basis_from_the_axis(
     );
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

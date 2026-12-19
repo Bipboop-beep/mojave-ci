@@ -24,10 +24,7 @@ fn router_allocator(e: &mut Engine) -> u32 {
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-fn router_allocator_at(e: &mut Engine, offset: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + offset)
-}
+use crate::havok::linear_casting::hkpkdtreeworldmanager_numeric::router_field as router_allocator_at;
 
 fn reserve_at_least(e: &mut Engine, array: u32, wanted: i32, element: u32) {
     let allocator = router_allocator(e);
@@ -138,7 +135,7 @@ fn end_member_array(e: &mut Engine, array: u32, element: u32) {
     e.mem.set_u32(array + 8, NOT_OWNED);
 }
 
-fn report_error(
+pub(in crate::havok) fn report_error(
     e: &mut Engine,
     builder: u32,
     buffer: u32,

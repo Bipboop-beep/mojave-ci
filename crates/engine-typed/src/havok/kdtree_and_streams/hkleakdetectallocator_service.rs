@@ -5,11 +5,7 @@ const DANGER_FORMAT: u32 = 0x010d_1190;
 
 const DANGER_RULE: u32 = 0x010d_1148;
 
-fn print(e: &mut Engine, base: u32, text: u32) {
-    let context = e.mem.u32(base + 0x3c);
-    let function = e.mem.u32(base + 0x38);
-    e.call(function, &args![text, context]);
-}
+use crate::havok::kdtree_and_streams::hkleakdetectallocator_allocation_checks::print;
 
 // Typed from 00d5edc0
 pub fn hk_leak_detect_allocator_danger(

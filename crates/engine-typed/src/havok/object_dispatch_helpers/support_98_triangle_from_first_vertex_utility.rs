@@ -1,15 +1,5 @@
+use crate::havok::object_dispatch_helpers::support_98_closest_segment_points_vertex_match::gather_sums;
 use engine_core::prelude::*;
-fn gather_sums(rows: [Vec4; 4]) -> Vec4 {
-    let [r0, r1, r2, r3] = rows;
-    let high_a = shufps(r0, r1, 0xee);
-    let high_b = shufps(r2, r3, 0xee);
-    let high = shufps(high_a, high_b, 0x88);
-    let low_a = shufps(r0, r1, 0x44);
-    let low_b = shufps(r2, r3, 0x44);
-    let odd = shufps(low_a, low_b, 0xdd);
-    let even = shufps(low_a, low_b, 0x88);
-    addps(high, addps(odd, even))
-}
 
 fn scaled_normal(e: &Engine, normal: Vec4) -> Vec4 {
     let squares = mulps(normal, normal);
@@ -51,135 +41,39 @@ const FLOAT_ZERO: u32 = 0x0101_1d78;
 
 const SIGN_BITS: u32 = 0x010c_44d0;
 
-fn scalar_vec(e: &Engine, address: u32) -> Vec4 {
-    [f32::from_bits(e.mem.u32(address)), 0.0, 0.0, 0.0]
-}
+use crate::havok::object_dispatch_helpers::support_98_a_segment_entry_that_passes_writes_its_output_record_dispatch::scalar_vec;
 
-fn addps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a + b))
-}
+use crate::havok::geometry_support::wavelet_analysis::addps;
 
 type Vec4 = [f32; 4];
 
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
+use crate::havok::geometry_support::corner_weights::addss;
 
-fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
-}
+use crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::andnps;
 
-fn addss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a + b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::cmpeqss;
 
-fn andnps(dest: Vec4, source: Vec4) -> Vec4 {
-    let (d, s) = (lane_bits(dest), lane_bits(source));
-    from_lane_bits(std::array::from_fn(|lane| !d[lane] & s[lane]))
-}
+use crate::havok::counted_block_helpers::support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric::cmpltps;
 
-fn from_lane_bits(bits: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(bits[lane]))
-}
+use crate::havok::geometry_support::shared::load_vec_at as load_vec;
 
-fn lane_bits(v: Vec4) -> [u32; 4] {
-    std::array::from_fn(|lane| v[lane].to_bits())
-}
+use crate::havok::geometry_support::corner_weights::movmskps;
 
-fn cmpeqss(dest: Vec4, source: Vec4) -> Vec4 {
-    let mask = if dest[0] == source[0] { u32::MAX } else { 0 };
-    [f32::from_bits(mask), dest[1], dest[2], dest[3]]
-}
+use crate::havok::geometry_support::shared::mulps;
 
-fn cmpltps(dest: Vec4, source: Vec4) -> Vec4 {
-    from_lane_bits(std::array::from_fn(|lane| {
-        if dest[lane] < source[lane] {
-            u32::MAX
-        } else {
-            0
-        }
-    }))
-}
+use crate::havok::geometry_support::corner_weights::mulss;
 
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::geometry_support::corner_weights::rsqrtss;
 
-fn movmskps(v: Vec4) -> u32 {
-    (0..4).fold(0, |mask, lane| mask | ((v[lane].to_bits() >> 31) << lane))
-}
+use crate::havok::geometry_support::corner_weights::shufps;
 
-fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a * b))
-}
+use crate::havok::geometry_support::shared::store_vec_at as store_vec;
 
-fn mulss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a * b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::subps;
 
-fn rsqrtss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        engine_core::estimate::rsqrt(source[0]),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::subss;
 
-fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
-    [
-        dest[usize::from(selector & 3)],
-        dest[usize::from((selector >> 2) & 3)],
-        source[usize::from((selector >> 4) & 3)],
-        source[usize::from((selector >> 6) & 3)],
-    ]
-}
-
-fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-    for (lane, part) in value.iter().enumerate() {
-        e.mem.set_f32(
-            address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *part,
-        );
-    }
-}
-
-fn subps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
-}
-
-fn subss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a - b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
-
-fn xorps(dest: Vec4, source: Vec4) -> Vec4 {
-    let (d, s) = (lane_bits(dest), lane_bits(source));
-    from_lane_bits(std::array::from_fn(|lane| d[lane] ^ s[lane]))
-}
+use crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::xorps;
 
 // Typed from 00dacf10
 pub fn triangle_from_first_vertex(e: &mut Engine, eax: u32, ecx: u32, out: u32) -> u32 {

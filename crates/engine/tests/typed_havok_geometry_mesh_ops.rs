@@ -385,28 +385,25 @@ args![object, 7u32, 8u32, 1.0f32+case.word(0) as f32].to_vec()
 mod forwarded_words_streaming {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
-    use engine_typed::havok::geometry_mesh_ops::forwarded_words_streaming;
+    use engine_typed::havok::geometry_mesh_ops::forwarded_words_streaming::supporting_vertex;
     #[test]
     fn check_supporting_vertex() {
-        Diff::new((
-            0x00e2_2470,
-            forwarded_words_streaming::supporting_vertex as AbiFn,
-        ))
-        .inputs(&[engine_core::typed::diff::Input::Flag])
-        .setup(|e, case| {
-            let object = e.mem.alloc(64) + 8;
-            let receiver = e.mem.alloc(8);
-            let table = e.mem.alloc(80);
-            e.mem.set_u32(object + 4, receiver);
-            e.mem.set_u32(receiver, table);
-            e.mem.set_u32(table + 8, 0x0900_0004);
-            e.register_double(0x0900_0004, |_, a| Ret {
-                eax: a[1],
-                ..Ret::default()
-            });
-            vec![object, 3, 5, 7, 9 + case.word(0)]
-        })
-        .run()
-        .assert_same();
+        Diff::new((0x00e2_2470, supporting_vertex as AbiFn))
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, case| {
+                let object = e.mem.alloc(64) + 8;
+                let receiver = e.mem.alloc(8);
+                let table = e.mem.alloc(80);
+                e.mem.set_u32(object + 4, receiver);
+                e.mem.set_u32(receiver, table);
+                e.mem.set_u32(table + 8, 0x0900_0004);
+                e.register_double(0x0900_0004, |_, a| Ret {
+                    eax: a[1],
+                    ..Ret::default()
+                });
+                vec![object, 3, 5, 7, 9 + case.word(0)]
+            })
+            .run()
+            .assert_same();
     }
 }

@@ -25,14 +25,9 @@ fn append_slot(e: &mut Engine, array: u32) -> u32 {
     size.wrapping_mul(16).wrapping_add(e.mem.u32(array))
 }
 
-fn read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(this.cast::<()>()),crate::word_as(buffer),crate::word_as(size),crate::word_as(count as i32)));
-}
+use crate::havok::command_and_memory_ops::hkdisplayserializeistream_dispatch::read;
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
 // Typed from 00ddacd0
 pub fn hk_display_serialize_i_stream_read_geometry(e: &mut Engine, this: Ptr, geometry: Ptr) {

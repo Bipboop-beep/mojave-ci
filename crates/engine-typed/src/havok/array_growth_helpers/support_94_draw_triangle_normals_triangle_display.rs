@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 fn draw_entity(e: &mut Engine, this: u32, t: u32, entity: u32) {
     let body = e.mem.u32(entity + 0x10);
     if e.mem.u32(body + 0xc) != 0xa {
@@ -134,11 +133,11 @@ const SIGN_MASK: u32 = 0x010c_4c00;
 
 const THIRD_FLOAT: u32 = 0x0106_c2e0;
 
-fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
     [0usize, 1, 2, 3].map(|lane| a[lane] + b[lane])
 }
 
-fn lanes(e: &Engine, at: u32) -> Lanes {
+pub(in crate::havok) fn lanes(e: &Engine, at: u32) -> Lanes {
     [0u32, 1, 2, 3].map(|lane| e.mem.f32(at.wrapping_add(lane * 4)))
 }
 
@@ -148,7 +147,7 @@ fn line(e: &mut Engine, this: u32, from: u32, to: u32, color: u32, id: u32) {
     e.vcall(display, 0x24, &args![from, to, color, id, tag]);
 }
 
-fn mul(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn mul(a: Lanes, b: Lanes) -> Lanes {
     [0usize, 1, 2, 3].map(|lane| a[lane] * b[lane])
 }
 
@@ -160,7 +159,7 @@ fn normalised(e: &Engine, v: Lanes) -> Lanes {
     mul([scale; 4], v)
 }
 
-fn store(e: &mut Engine, at: u32, value: Lanes) {
+pub(in crate::havok) fn store(e: &mut Engine, at: u32, value: Lanes) {
     for (lane, word) in value.into_iter().enumerate() {
         e.mem.set_u32(
             at.wrapping_add(u32::try_from(lane).expect("index fits in a game word") * 4),
@@ -169,7 +168,7 @@ fn store(e: &mut Engine, at: u32, value: Lanes) {
     }
 }
 
-fn sub(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn sub(a: Lanes, b: Lanes) -> Lanes {
     [0usize, 1, 2, 3].map(|lane| a[lane] - b[lane])
 }
 
@@ -198,15 +197,7 @@ const THREE_FLOAT: u32 = 0x0101_7718;
 
 const ZERO_FLOAT: u32 = 0x0101_1d78;
 
-fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
+use crate::havok::animation_tracks::normalising_scale;
 
 fn sum_of_three(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
@@ -252,13 +243,7 @@ pub fn draw_triangle_normals(e: &mut Engine, this: Ptr, source: u32) {
     crate::havok::hkpworld_k::profile_record(e, 0x010c_41f8);
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

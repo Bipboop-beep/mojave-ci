@@ -27,7 +27,7 @@ fn finish_with_world(e: &mut Engine, world: u32) {
     }
 }
 
-fn queue_or_notify(e: &mut Engine, this: u32, request: u32, flag: u8) {
+pub(in crate::havok) fn queue_or_notify(e: &mut Engine, this: u32, request: u32, flag: u8) {
     let world = e.mem.u32(request);
     let word = e.mem.u32(request + 4);
     if e.mem.u32(world + 0x94) != 0 {
@@ -37,7 +37,13 @@ fn queue_or_notify(e: &mut Engine, this: u32, request: u32, flag: u8) {
     }
 }
 
-fn queue_operation(e: &mut Engine, world: u32, viewer: u32, second_word: u32, flag: u8) {
+pub(in crate::havok) fn queue_operation(
+    e: &mut Engine,
+    world: u32,
+    viewer: u32,
+    second_word: u32,
+    flag: u8,
+) {
     e.with_stack(0x10, |e, record| {
         let record = record.addr();
         e.mem.set_u8(record, 0x23);

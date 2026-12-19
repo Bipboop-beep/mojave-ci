@@ -537,7 +537,6 @@ mod hkdebugdisplay_link {
     use engine_typed::havok::debug_display_ops::HkDebugDisplay;
     use std::cell::RefCell;
     use std::rc::Rc;
-    type Vec4 = [f32; 4];
 
     const DISPLAY_LINE: u32 = 0x00c9_86c0;
 
@@ -594,9 +593,7 @@ mod hkdebugdisplay_link {
 
     const SLOTS: u32 = 0x4a00_0000;
 
-    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
-    }
+    pub(crate) use super::hkdebugdisplay_callback::load_vec;
 
     #[test]
     fn the_box_draws_its_twelve_edges() {
@@ -641,7 +638,6 @@ mod hkdebugdisplay_object {
     use engine_typed::havok::HAVOK;
     use std::cell::RefCell;
     use std::rc::Rc;
-    type Vec4 = [f32; 4];
 
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
@@ -702,15 +698,9 @@ mod hkdebugdisplay_object {
         (e.mem.alloc(size + 16) + 15) & !15
     }
 
-    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
-    }
+    pub(crate) use super::hkdebugdisplay_callback::load_vec;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdebugdisplay_callback::store_vec;
 
     #[test]
     fn the_offset_line_draws_from_the_start_to_the_sum_without_the_lock() {
@@ -742,7 +732,6 @@ mod hkdebugdisplay_record {
     use engine_typed::havok::HAVOK;
     use std::cell::RefCell;
     use std::rc::Rc;
-    type Vec4 = [f32; 4];
 
     const DISPLAY_LINE: u32 = 0x00c9_86c0;
 
@@ -805,15 +794,9 @@ mod hkdebugdisplay_record {
         (e.mem.alloc(size + 16) + 15) & !15
     }
 
-    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
-    }
+    pub(crate) use super::hkdebugdisplay_callback::load_vec;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdebugdisplay_callback::store_vec;
 
     #[test]
     fn the_axes_cross_runs_a_line_through_the_centre_along_each_axis() {

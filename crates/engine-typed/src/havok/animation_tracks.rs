@@ -532,7 +532,7 @@ fn copy_transform(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     let bits = load_bits(e, from);
     store_bits(e, to, bits);
 }
@@ -1053,12 +1053,12 @@ fn locate_block(e: &mut Engine, this: u32, time: f32, slots: u32) {
     );
 }
 
-fn log_message(e: &mut Engine, buffer: u32, line: u32) {
+pub(in crate::havok) fn log_message(e: &mut Engine, buffer: u32, source: u32, line: u32) {
     let logger = e.mem.u32(LOGGER);
     e.vcall(
         logger,
         0xc,
-        &args![0u32, 0xffff_ffffu32, buffer, TEXT_SOURCE_PATH, line],
+        &args![0u32, 0xffff_ffffu32, buffer, source, line],
     );
 }
 
@@ -1383,7 +1383,7 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
             crate::word_as(blocks)
         )
     );
-    log_message(e, buffer, 0x16e);
+    log_message(e, buffer, TEXT_SOURCE_PATH, 0x16e);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_00e0,
@@ -1430,7 +1430,7 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
             crate::word_as(TEXT_BYTES)
         )
     );
-    log_message(e, buffer, 0x16f);
+    log_message(e, buffer, TEXT_SOURCE_PATH, 0x16f);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_00e0,
@@ -1507,7 +1507,7 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
             crate::word_as(TEXT_BYTES)
         )
     );
-    log_message(e, buffer, 0x174);
+    log_message(e, buffer, TEXT_SOURCE_PATH, 0x174);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_00e0,
@@ -1564,7 +1564,7 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
             crate::word_as(TEXT_RATIO_END)
         )
     );
-    log_message(e, buffer, 0x175);
+    log_message(e, buffer, TEXT_SOURCE_PATH, 0x175);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_00e0,
@@ -1778,7 +1778,7 @@ fn swap_float_word(e: &mut Engine, address: u32) {
     e.mem.set_u32(address, x87_quiet_bits(word.swap_bytes()));
 }
 
-fn table_word(e: &Engine, table: u32, index: u32) -> u32 {
+pub(in crate::havok) fn table_word(e: &Engine, table: u32, index: u32) -> u32 {
     e.mem.u32(table.wrapping_add(index.wrapping_mul(4)))
 }
 

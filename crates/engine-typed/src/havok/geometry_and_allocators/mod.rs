@@ -133,14 +133,6 @@ crate::image! {
     }
 }
 
-fn quiet_bits(bits: u32) -> u32 {
-    if f32::from_bits(bits).is_nan() {
-        bits | 0x0040_0000
-    } else {
-        bits
-    }
-}
+use crate::havok::animation_and_bounds::quiet as quiet_bits;
 
-fn quiet(value: f32) -> f32 {
-    f32::from_bits(quiet_bits(value.to_bits()))
-}
+use crate::havok::triangle_and_weapon_shapes::quiet;

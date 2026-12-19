@@ -368,11 +368,7 @@ mod hkgsk_dispatch {
         at
     }
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::hkgeometryprocessing_dispatch::store_vec4;
 
     #[test]
     fn hk_gsk_check_triangle_boundaries_1() {
@@ -949,11 +945,7 @@ mod hkgeometryprocessing_link {
 
     pub(crate) type Vec4 = [f32; 4];
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::hkgeometryprocessing_dispatch::store_vec4;
 
     fn block(e: &mut Engine, at: u32, x: Vec4, y: Vec4, z: Vec4) {
         store_vec4(e, at, x);
@@ -1934,11 +1926,7 @@ mod hkgeometryprocessing_service {
 
     pub(crate) type Vec4 = [f32; 4];
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::hkgeometryprocessing_dispatch::store_vec4;
 
     fn point_array(e: &mut Engine, capacity: u32) -> u32 {
         let array = e.mem.alloc(0xc);
@@ -2161,11 +2149,7 @@ mod hkgeometryprocessing_triangle {
 
     pub(crate) const X87_SQRT: u32 = 0x00ec_6040;
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::hkgeometryprocessing_dispatch::store_vec4;
 
     fn float_setup(e: &mut Engine) {
         constants(e);

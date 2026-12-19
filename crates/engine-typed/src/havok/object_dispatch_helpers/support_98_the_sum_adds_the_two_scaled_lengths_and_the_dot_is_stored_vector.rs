@@ -1,9 +1,7 @@
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
@@ -13,14 +11,7 @@ fn rotate_c9(v: Vec4) -> Vec4 {
     shufps(v, v, 0xc9)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 fn rotate_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
@@ -147,13 +138,7 @@ pub fn the_triple_product_of_the_two_offsets_is_weighted_and_summed(
     x87_quiet(sum3(weighted))
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

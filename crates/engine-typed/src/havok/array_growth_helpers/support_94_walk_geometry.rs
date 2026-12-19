@@ -1,20 +1,5 @@
 use engine_core::prelude::*;
-fn add_costs(e: &mut Engine, scheme: u32, size: u32, a: u32, b: u32) {
-    add_to(e, scheme.wrapping_add(SCHEME_SIZE), size);
-    add_to(e, scheme.wrapping_add(SCHEME_COUNT_A), a);
-    add_to(e, scheme.wrapping_add(SCHEME_COUNT_B), b);
-}
-
-const SCHEME_COUNT_A: u32 = 0x08;
-
-const SCHEME_COUNT_B: u32 = 0x0c;
-
-const SCHEME_SIZE: u32 = 0x04;
-
-fn add_to(e: &mut Engine, address: u32, amount: u32) {
-    let value = e.mem.u32(address);
-    e.mem.set_u32(address, value.wrapping_add(amount));
-}
+use crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::add_costs;
 
 // Typed from 00d51760
 pub fn walk(e: &mut Engine, commands: Ptr, info: Ptr) {

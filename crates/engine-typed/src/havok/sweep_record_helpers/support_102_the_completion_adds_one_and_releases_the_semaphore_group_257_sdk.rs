@@ -4,39 +4,13 @@ const ORIGIN_POINT: u32 = 0x0126_7e30;
 
 type Vec4 = [f32; 4];
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 
-fn negated(e: &Engine, vector: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        let mask = e
-            .mem
-            .u32(SIGN_MASK + 4 * u32::try_from(lane).expect("index fits in a game word"));
-        f32::from_bits(vector[lane].to_bits() ^ mask)
-    })
-}
+use crate::havok::mesh_support::transpose_vertex_pairs::negated;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-const SIGN_MASK: u32 = 0x010c_44d0;
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 
 // Typed from 00df9880
 pub fn splits_a_kind_zero_job_by_eighty_byte_entries(

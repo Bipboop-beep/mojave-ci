@@ -18,32 +18,7 @@ fn skip_empty_slots(e: &Engine, mut index: i32, mut slot: u32, hash_mod: i32) ->
 
 const EMPTY_KEY: u32 = 0xffff_ffff;
 
-fn push_word_with(e: &mut Engine, array: u32, value: u32, allocator_slot: u32) {
-    make_room_with(e, array, 4, allocator_slot);
-    let size = e.mem.u32(array.wrapping_add(4));
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array.wrapping_add(4), size.wrapping_add(1));
-}
-
-fn make_room_with(e: &mut Engine, array: u32, element_size: u32, allocator_slot: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array.wrapping_add(8)) & CAPACITY_MASK;
-    if e.mem.u32(array.wrapping_add(4)) == capacity {
-        let allocator = e.mem.u32(router.wrapping_add(allocator_slot));
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                element_size as i32
-            )
-        );
-    }
-}
+use crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::push_word_with;
 
 // Typed from 00d67e30
 pub fn removes_the_entities_of_the_world_from_the_map(e: &mut Engine, this: Ptr, world: Ptr) {

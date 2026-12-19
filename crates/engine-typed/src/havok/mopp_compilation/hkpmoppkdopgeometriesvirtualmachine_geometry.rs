@@ -9,9 +9,7 @@ const ERROR_FILE: u32 = 0x010e_d034;
 
 const ERROR_REPORTER: u32 = 0x0126_8360;
 
-fn big_endian(e: &Engine, at: u32, count: u32) -> u32 {
-    (0..count).fold(0u32, |acc, i| (acc << 8).wrapping_add(byte(e, at + i)))
-}
+use crate::havok::mopp_queries::subtree::big_endian;
 
 fn byte(e: &Engine, at: u32) -> u32 {
     u32::from(e.mem.u8(at))

@@ -12,34 +12,11 @@ fn copy_vectors(e: &mut Engine, array: u32, source: u32, count: i32) {
     }
 }
 
-fn empty_array(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, 0x8000_0000);
-}
+use crate::havok::convex_hulls::reset_array_header as empty_array;
 
-fn ensure_capacity(e: &mut Engine, allocator: u32, array: u32, wanted: i32, element_size: u32) {
-    let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
-    if capacity < wanted {
-        let doubled = capacity.wrapping_add(capacity);
-        let target = if wanted < doubled { doubled } else { wanted };
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                target,
-                element_size as i32
-            )
-        );
-    }
-}
+use crate::havok::counted_block_helpers::support_97_close_vertices_are_welded_into_the_first_of_their_group_geometry::ensure_capacity;
 
-fn free_block(e: &mut Engine, allocator: u32, data: u32, bytes: u32) {
-    e.vcall(allocator, 0x10, &args![data, bytes]);
-}
+use crate::havok::serialization_and_statistics::hkserializeutil_dispatch::release_storage as free_block;
 
 fn regrow_vectors(e: &mut Engine, allocator: u32, array: u32, needed: i32, size_slot: u32) {
     let capacity_word = e.mem.u32(array + 8);
@@ -58,10 +35,7 @@ fn regrow_vectors(e: &mut Engine, allocator: u32, array: u32, needed: i32, size_
     }
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
 // Typed from 00da12b0
 pub fn weld_rewrites_the_vertices_and_drops_degenerate_triangles(
@@ -229,18 +203,6 @@ pub fn weld_rewrites_the_vertices_and_drops_degenerate_triangles(
     });
 }
 
-type Vec4 = [f32; 4];
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

@@ -6,29 +6,11 @@ fn load_vector(e: &Engine, from: u32) -> [u32; 4] {
     })
 }
 
-fn store_vector(e: &mut Engine, at: u32, v: [u32; 4]) {
-    for (lane, word) in v.iter().enumerate() {
-        e.mem.set_u32(
-            at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *word,
-        );
-    }
-}
+use crate::havok::display_construction_helpers::support_101_the_default_constructor_zeroes_the_parameters_group_244_sdk::store_vector;
 
 const VTABLE: u32 = 0x010d_82a4;
 
-fn start_block(e: &mut Engine, me: u32) {
-    e.mem.set_u16(me.wrapping_add(6), 1);
-    e.mem.set_u32(me.wrapping_add(0x50), 4);
-    e.mem.set_u32(me.wrapping_add(8), 0);
-    for row in [0x10, 0x20, 0x30] {
-        store_vector(e, me.wrapping_add(row), [0; 4]);
-    }
-    e.mem.set_f32(me.wrapping_add(0x10), 1.0);
-    e.mem.set_f32(me.wrapping_add(0x24), 1.0);
-    e.mem.set_f32(me.wrapping_add(0x38), 1.0);
-    store_vector(e, me.wrapping_add(0x40), [0; 4]);
-}
+use crate::havok::display_construction_helpers::support_101_the_default_constructor_zeroes_the_parameters_group_244_sdk::start_block;
 
 // Typed from 00de53b0
 pub fn the_parameter_constructor_builds_the_block_and_copies_the_vectors(

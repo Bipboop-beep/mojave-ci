@@ -31,7 +31,7 @@ const SPHERE_RADIUS: u32 = 0x20;
 
 const TARGET_DISTANCE: u32 = 0x0102_226c;
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(in crate::havok) fn allocate(e: &mut Engine, size: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     e.vcall(allocator, 4, &args![size]).u32()

@@ -3,11 +3,11 @@ type Vec4 = [f32; 4];
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-fn below_zero_mask(v: Vec4) -> u32 {
+pub(in crate::havok) fn below_zero_mask(v: Vec4) -> u32 {
     (0..3).fold(0, |mask, i| mask | (u32::from(v[i] < 0.0) << i))
 }
 
-fn triangle_numerators(p: Vec4, a: Vec4, b: Vec4, c: Vec4) -> (Vec4, Vec4) {
+pub(in crate::havok) fn triangle_numerators(p: Vec4, a: Vec4, b: Vec4, c: Vec4) -> (Vec4, Vec4) {
     let ab = sub4(c, b);
     let ca = sub4(a, c);
     let ba = sub4(b, a);
@@ -18,14 +18,14 @@ fn triangle_numerators(p: Vec4, a: Vec4, b: Vec4, c: Vec4) -> (Vec4, Vec4) {
     (lane_sums(first, second, third), normal)
 }
 
-fn cross(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross(a: Vec4, b: Vec4) -> Vec4 {
     sub4(
         mul4(rotate_c9(a), rotate_d2(b)),
         mul4(rotate_d2(a), rotate_c9(b)),
     )
 }
 
-fn lane_sums(u: Vec4, v: Vec4, w: Vec4) -> Vec4 {
+pub(in crate::havok) fn lane_sums(u: Vec4, v: Vec4, w: Vec4) -> Vec4 {
     let low = unpcklps(u, v);
     let high = unpckhps(u, v);
     let first = movlhps(low, w);
@@ -38,9 +38,7 @@ fn add4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] + b[i])
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 fn movhlps(dst: Vec4, src: Vec4) -> Vec4 {
     [src[2], src[3], dst[2], dst[3]]
@@ -58,27 +56,13 @@ fn rotate_c9(v: Vec4) -> Vec4 {
     shufps(v, v, 0xc9)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 fn rotate_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
 }
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])

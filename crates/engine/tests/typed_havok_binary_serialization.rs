@@ -1919,7 +1919,7 @@ mod hkbinarypackfilewriter_link {
         e.mem.set_u32(array + 8, capacity);
     }
 
-    fn words(e: &mut Engine, words: &[u32]) -> u32 {
+    pub(super) fn words(e: &mut Engine, words: &[u32]) -> u32 {
         let block = e.mem.alloc(words.len() as u32 * 4 + 4);
         for (i, word) in words.iter().enumerate() {
             e.mem.set_u32(block + i as u32 * 4, *word);
@@ -1969,7 +1969,7 @@ mod hkbinarypackfilewriter_link {
 
     const SLOT_WRITE_OBJECT: u32 = 0x0900_0030;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
+    pub(super) fn answer(e: &mut Engine, address: u32, value: u32) {
         e.register_double(address, move |_, _| Ret {
             eax: value,
             ..Ret::default()
@@ -2396,7 +2396,14 @@ mod hkbinarypackfilewriter_link {
             });
             args![this, context].to_vec()
         })
-        .goes_by_address(&[0x00d8_7790, 0x00d8_74d0, 0x00db_c6f0, 0x00d8_7580, 0x00db_dd40, 0x00d6_0940])
+        .goes_by_address(&[
+            0x00d8_7790,
+            0x00d8_74d0,
+            0x00db_c6f0,
+            0x00d8_7580,
+            0x00db_dd40,
+            0x00d6_0940,
+        ])
         .run()
         .assert_same();
     }
@@ -2759,12 +2766,7 @@ mod hkbinarytagfilereader_link {
 
     const TEMP_FREE: u32 = 0x0900_0010;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
-        e.register_double(address, move |_, _| Ret {
-            eax: value,
-            ..Ret::default()
-        });
-    }
+    use super::hkbinarypackfilewriter_link::answer;
 
     fn nothing(e: &mut Engine, addresses: &[u32]) {
         for address in addresses {
@@ -2809,13 +2811,7 @@ mod hkbinarytagfilereader_link {
         e.mem.set_u32(array + 8, capacity);
     }
 
-    fn words(e: &mut Engine, words: &[u32]) -> u32 {
-        let block = e.mem.alloc(words.len() as u32 * 4 + 4);
-        for (i, word) in words.iter().enumerate() {
-            e.mem.set_u32(block + i as u32 * 4, *word);
-        }
-        block
-    }
+    use super::hkbinarypackfilewriter_link::words;
 
     const OBJECT_DELETE: u32 = 0x0900_0500;
 
@@ -3010,7 +3006,20 @@ mod hkbinarytagfilereader_link {
             let out = e.mem.alloc(8);
             args![this, out, -1i32 - case.word(0) as i32].to_vec()
         })
-        .goes_by_address(&[0x00dc_5bd0, 0x00db_a650, 0x00db_a730, 0x00cb_1600, 0x00cc_01c0, 0x00cc_00e0, 0x00c8_5750, 0x00dc_5e10, 0x00db_aed0, 0x00db_a780, 0x00db_a7f0, 0x00db_a660])
+        .goes_by_address(&[
+            0x00dc_5bd0,
+            0x00db_a650,
+            0x00db_a730,
+            0x00cb_1600,
+            0x00cc_01c0,
+            0x00cc_00e0,
+            0x00c8_5750,
+            0x00dc_5e10,
+            0x00db_aed0,
+            0x00db_a780,
+            0x00db_a7f0,
+            0x00db_a660,
+        ])
         .run()
         .assert_same();
     }
@@ -3177,12 +3186,7 @@ mod hkbsdsocket_link {
 
     const MEM_SET: u32 = 0x00cb_1280;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
-        e.register_double(address, move |_, _| Ret {
-            eax: value,
-            ..Ret::default()
-        });
-    }
+    use super::hkbinarypackfilewriter_link::answer;
 
     fn capture(e: &mut Engine, address: u32, index: usize, length: u32, value: u32) -> Seen {
         let seen: Seen = Rc::new(RefCell::new(Vec::new()));
@@ -3344,7 +3348,13 @@ mod hkbsdsocket_link {
             e.mem.set_cstr(host, b"10.0.0.1");
             args![socket, host, 0x1234_0050u32 + case.word(0)].to_vec()
         })
-        .goes_by_address(&[0x00cb_1280, 0x00ee_6d74, 0x00da_2eb0, 0x00ee_6d6e, 0x00ee_6d62])
+        .goes_by_address(&[
+            0x00cb_1280,
+            0x00ee_6d74,
+            0x00da_2eb0,
+            0x00ee_6d6e,
+            0x00ee_6d62,
+        ])
         .run()
         .assert_same();
     }
@@ -3372,7 +3382,17 @@ mod hkbsdsocket_link {
             let socket = socket_object(e, 5 + case.word(0));
             args![socket].to_vec()
         })
-        .goes_by_address(&[0x00ee_6dbc, 0x00ee_6db6, 0x00ee_6db0, 0x00cb_bd80, 0x00ee_6daa, 0x00ee_6da4, 0x00d6_1d00, 0x00ee_6d9e, 0x00cb_bd40])
+        .goes_by_address(&[
+            0x00ee_6dbc,
+            0x00ee_6db6,
+            0x00ee_6db0,
+            0x00cb_bd80,
+            0x00ee_6daa,
+            0x00ee_6da4,
+            0x00d6_1d00,
+            0x00ee_6d9e,
+            0x00cb_bd40,
+        ])
         .run()
         .assert_same();
     }
@@ -3679,12 +3699,7 @@ mod hkbinarytagfilereader_numeric {
 
     const TEMP_FREE: u32 = 0x0900_0010;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
-        e.register_double(address, move |_, _| Ret {
-            eax: value,
-            ..Ret::default()
-        });
-    }
+    use super::hkbinarypackfilewriter_link::answer;
 
     fn nothing(e: &mut Engine, addresses: &[u32]) {
         for address in addresses {
@@ -3858,12 +3873,7 @@ mod hkbsdsocket_sdk {
 
     const TEXT_BUILDER_DESTRUCT: u32 = 0x00cc_00e0;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
-        e.register_double(address, move |_, _| Ret {
-            eax: value,
-            ..Ret::default()
-        });
-    }
+    use super::hkbinarypackfilewriter_link::answer;
 
     fn text_doubles(e: &mut Engine, verdict: u32) {
         answer(e, SINK_SLOT_DOUBLE, verdict);

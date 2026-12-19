@@ -534,7 +534,7 @@ fn case_two_two(e: &Engine, edi: u32, esi: u32) -> Closest {
     Closest { x0, x2, x7, eax: 0 }
 }
 
-fn st0_above(st0: f64, operand: f64) -> bool {
+pub(in crate::havok) fn st0_above(st0: f64, operand: f64) -> bool {
     fcom_status(st0, operand) & 0x41 == 0
 }
 
@@ -557,7 +557,7 @@ fn quad_tail(e: &Engine, x1: Vec4, x3: Vec4, x4: Vec4, v_30: Vec4, v_60: Vec4) -
     (x7, !mask & 7)
 }
 
-fn scalar_vec(e: &Engine, address: u32) -> Vec4 {
+pub(in crate::havok) fn scalar_vec(e: &Engine, address: u32) -> Vec4 {
     [f32::from_bits(e.mem.u32(address)), 0.0, 0.0, 0.0]
 }
 
@@ -567,44 +567,15 @@ fn st0_below(st0: f64, operand: f64) -> bool {
 
 const SIGN_BITS: u32 = 0x010c_44d0;
 
-fn addss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a + b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::addss;
 
-fn andnps(dest: Vec4, source: Vec4) -> Vec4 {
-    let (d, s) = (lane_bits(dest), lane_bits(source));
-    from_lane_bits(std::array::from_fn(|lane| !d[lane] & s[lane]))
-}
+use crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::andnps;
 
-fn from_lane_bits(bits: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(bits[lane]))
-}
+use crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::cmpeqss;
 
-fn lane_bits(v: Vec4) -> [u32; 4] {
-    std::array::from_fn(|lane| v[lane].to_bits())
-}
+use crate::havok::counted_block_helpers::support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric::cmpltps;
 
-fn cmpeqss(dest: Vec4, source: Vec4) -> Vec4 {
-    let mask = if dest[0] == source[0] { u32::MAX } else { 0 };
-    [f32::from_bits(mask), dest[1], dest[2], dest[3]]
-}
-
-fn cmpltps(dest: Vec4, source: Vec4) -> Vec4 {
-    from_lane_bits(std::array::from_fn(|lane| {
-        if dest[lane] < source[lane] {
-            u32::MAX
-        } else {
-            0
-        }
-    }))
-}
-
-fn divss(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn divss(dest: Vec4, source: Vec4) -> Vec4 {
     [
         sse_lane(dest[0], source[0], |a, b| a / b),
         dest[1],
@@ -613,79 +584,29 @@ fn divss(dest: Vec4, source: Vec4) -> Vec4 {
     ]
 }
 
-fn fcom_status(st0: f64, operand: f64) -> u8 {
-    match st0.partial_cmp(&operand) {
-        Some(std::cmp::Ordering::Greater) => 0x00,
-        Some(std::cmp::Ordering::Less) => 0x01,
-        Some(std::cmp::Ordering::Equal) => 0x40,
-        None => 0x45,
-    }
-}
+use crate::havok::geometry_support::shared::fcom_status;
 
-fn movhlps(dest: Vec4, source: Vec4) -> Vec4 {
-    [source[2], source[3], dest[2], dest[3]]
-}
+use crate::havok::counted_block_helpers::support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::movhlps;
 
-fn movlhps(dest: Vec4, source: Vec4) -> Vec4 {
-    [dest[0], dest[1], source[0], source[1]]
-}
+use crate::havok::counted_block_helpers::support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::movlhps;
 
-fn movmskps(v: Vec4) -> u32 {
-    (0..4).fold(0, |mask, lane| mask | ((v[lane].to_bits() >> 31) << lane))
-}
+use crate::havok::geometry_support::corner_weights::movmskps;
 
-fn mulss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a * b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::mulss;
 
-fn rsqrtss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        engine_core::estimate::rsqrt(source[0]),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::rsqrtss;
 
-fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
-    [
-        dest[usize::from(selector & 3)],
-        dest[usize::from((selector >> 2) & 3)],
-        source[usize::from((selector >> 4) & 3)],
-        source[usize::from((selector >> 6) & 3)],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::shufps;
 
-fn subps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
-}
+use crate::havok::geometry_support::corner_weights::subps;
 
-fn subss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a - b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::subss;
 
-fn unpckhps(dest: Vec4, source: Vec4) -> Vec4 {
-    [dest[2], source[2], dest[3], source[3]]
-}
+use crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::unpckhps;
 
-fn unpcklps(dest: Vec4, source: Vec4) -> Vec4 {
-    [dest[0], source[0], dest[1], source[1]]
-}
+use crate::havok::counted_block_helpers::support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_fraction_dispatch::unpcklps;
 
-fn xorps(dest: Vec4, source: Vec4) -> Vec4 {
-    let (d, s) = (lane_bits(dest), lane_bits(source));
-    from_lane_bits(std::array::from_fn(|lane| d[lane] ^ s[lane]))
-}
+use crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::xorps;
 
 // Typed from 00dae3a0
 pub fn a_segment_entry_that_passes_writes_its_output_record(
@@ -794,50 +715,18 @@ pub fn a_segment_entry_that_passes_writes_its_output_record(
     }
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn addps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a + b))
-}
+use crate::havok::geometry_support::wavelet_analysis::addps;
 
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
+use crate::havok::vector_geometry::sse_lane;
 
-fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
-}
-
-fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a * b))
-}
+use crate::havok::geometry_support::shared::mulps;

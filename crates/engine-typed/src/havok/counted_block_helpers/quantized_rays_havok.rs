@@ -1,9 +1,7 @@
+use crate::havok::contact_storage::terrain_cast_havok::stored;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn stored(x: f64) -> f32 {
-    f32::from_bits(engine_core::x87::x87_store32(x))
-}
 
 #[derive(Clone, Copy)]
 struct Segment {
@@ -33,7 +31,7 @@ impl Segment {
 }
 
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.
-fn walk<const N: usize>(
+pub(in crate::havok) fn walk<const N: usize>(
     e: &mut Engine,
     result: u32,
     tree: u32,

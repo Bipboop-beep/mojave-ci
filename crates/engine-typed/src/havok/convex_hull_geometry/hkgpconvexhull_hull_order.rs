@@ -35,12 +35,7 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 
 type Vec4 = [f32; 4];
 
@@ -48,24 +43,11 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 const SORT_NEGATIVE_ONE: u32 = 0x0101_a6b0;
 
-fn assert_indices(e: &mut Engine, implementation: Ptr<HkgpConvexHullImpl>, break_address: u32) {
-    if !e.get(implementation, HkgpConvexHullImpl::indices_valid) {
-        report_with_number(
-            e,
-            MESSAGE_NO_INDEX,
-            implementation.addr() + 0x1b0,
-            0x79f9_d886,
-            0x148,
-            break_address,
-        );
-    }
-}
+use crate::havok::convex_hulls::assert_indices;
 
 fn grid_coordinate(e: &mut Engine, limits: &GridLimits, value: f32) -> i32 {
     let quiet = super::quiet(value);
@@ -88,110 +70,19 @@ fn grid_coordinate(e: &mut Engine, limits: &GridLimits, value: f32) -> i32 {
     engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,sum); registers sum).i32()
 }
 
-fn grid_limits(e: &Engine) -> GridLimits {
-    GridLimits {
-        top_double: e.global(GRID_MAX_DOUBLE),
-        top_float: e.global(GRID_MAX_FLOAT),
-        bottom_double: e.global(GRID_MIN_DOUBLE),
-        bottom_float: e.global(GRID_MIN_FLOAT),
-        round_down: e.global(GRID_ROUND_DOWN),
-    }
-}
+use crate::havok::convex_hulls::grid_limits;
 
 fn product_64(e: &mut Engine, first: i32, second: i32) -> i64 {
-    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_c300, crate::crt::math::allmul(e, first as i64 as u64, second as i64 as u64)) as i64
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_c300,
+        crate::crt::math::allmul(e, first as i64 as u64, second as i64 as u64)
+    ) as i64
 }
 
-const GRID_MAX_DOUBLE: u32 = 0x010d_3698;
-
-const GRID_MAX_FLOAT: u32 = 0x010d_3690;
-
-const GRID_MIN_DOUBLE: u32 = 0x010d_3688;
-
-const GRID_MIN_FLOAT: u32 = 0x010d_3694;
-
-const GRID_ROUND_DOWN: u32 = 0x0102_295c;
-
-struct GridLimits {
-    top_double: f64,
-    top_float: f32,
-    bottom_double: f64,
-    bottom_float: f32,
-    round_down: f32,
-}
+use crate::havok::convex_hulls::GridLimits;
 
 const HALF_FLOAT: u32 = 0x0101_6248;
-
-const MESSAGE_NO_INDEX: u32 = 0x010d_3574;
-
-fn report_with_number(
-    e: &mut Engine,
-    message: u32,
-    number_address: u32,
-    id: u32,
-    line: u32,
-    break_address: u32,
-) {
-    e.with_stack(0x20, |e, builder| {
-        e.with_stack(0x200, |e, buffer| {
-            let (builder, buffer) = (builder.addr(), buffer.addr());
-            typed_call!(
-                FAMILY,
-                0x00cb_1600,
-                crate::havok::methods::hk_err_stream_construct(
-                    e,
-                    Ptr::new(builder),
-                    buffer,
-                    0x200u32
-                )
-            );
-            let number = e.mem.u32(number_address);
-            let text = typed_call!(
-                FAMILY,
-                0x00cc_01c0,
-                crate::havok::operations::hkostream_query_offset(
-                    e,
-                    Ptr::new(builder),
-                    Ptr::new(message)
-                )
-            )
-            .addr();
-            let text = typed_call!(
-                FAMILY,
-                0x00cc_02d0,
-                crate::havok::display_streams::insert_unsigned_word(e, Ptr::new(text), number)
-            )
-            .addr();
-            typed_call!(
-                FAMILY,
-                0x00cc_01c0,
-                crate::havok::operations::hkostream_query_offset(
-                    e,
-                    Ptr::new(text),
-                    Ptr::new(REPORT_CLOSE)
-                )
-            );
-            let sink = e.global::<u32>(REPORT_SINK);
-            let answer = e
-                .vcall(sink, 0xc, &args![3u32, id, buffer, REPORT_FILE, line])
-                .u32();
-            if answer != 0 {
-                panic!("INT3 at {break_address:08x} (assertion break)");
-            }
-            typed_call!(
-                FAMILY,
-                0x00cc_00e0,
-                crate::havok::methods::hk_ostream_destruct(e, Ptr::new(builder))
-            );
-        });
-    });
-}
-
-const REPORT_CLOSE: u32 = 0x0103_d078;
-
-const REPORT_FILE: u32 = 0x010d_3540;
-
-const REPORT_SINK: u32 = 0x0126_8360;
 
 // Typed from 00d7a420
 pub fn sort_node_pointers(e: &mut Engine, data: u32, low: i32, high: i32, centre: Ptr) {

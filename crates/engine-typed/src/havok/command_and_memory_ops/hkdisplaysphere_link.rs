@@ -1,8 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
-type Vec4 = [f32; 4];
 
 const ONE_DOUBLE: u32 = 0x0101_2070;
 
@@ -25,35 +23,9 @@ fn reserve_at_least(e: &mut Engine, array: u32, wanted: i32) {
     }
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
-fn normalised(e: &Engine, v: Vec4) -> Vec4 {
-    let factor = inverse_length(e, sum3(zip_with(v, v, |a, b| a * b)));
-    v.map(|lane| factor * lane)
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
+use crate::havok::command_and_memory_ops::hkdisplaycone_dispatch::normalised;
 
 const FACES: [[u32; 3]; 20] = [
     [1, 4, 0],
@@ -86,21 +58,7 @@ const MINUS_ZERO: u32 = 0x010c_4990;
 
 const START_DEPTH: u32 = 0x0101_62c0;
 
-fn allocate_geometry_block(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![GEOMETRY_BLOCK_SIZE]).u32();
-    if block != 0 {
-        for array in [0, 0xc] {
-            e.mem.set_u32(block + array, 0);
-            e.mem.set_u32(block + array + 4, 0);
-            e.mem.set_u32(block + array + 8, 0x8000_0000);
-        }
-    }
-    block
-}
-
-const GEOMETRY_BLOCK_SIZE: u32 = 0x18;
+use crate::havok::command_and_memory_ops::hkdisplaycone_service::allocate_geometry_block;
 
 // Typed from 00e0afe0
 pub fn subdivide_recursive(e: &mut Engine, block: u32, triangle: u32, radius: f32, depth: f32) {
@@ -244,24 +202,8 @@ pub fn hk_display_sphere_build_geometry(e: &mut Engine, this: Ptr) {
     }
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
+use crate::havok::bv_tree_agent3::zip_with;

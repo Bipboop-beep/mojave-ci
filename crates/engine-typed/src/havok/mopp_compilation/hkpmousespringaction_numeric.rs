@@ -7,12 +7,7 @@ const INVERT_EPSILON: u32 = 0x0106_c288;
 
 const NEGATION_MASK: u32 = 0x010c_44d0;
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::with_aligned_frame;
 
 // Typed from 00cbb1e0
 pub fn hkp_mouse_spring_action_apply_action(e: &mut Engine, this: Ptr, step: Ptr) {
@@ -207,13 +202,7 @@ pub fn hkp_mouse_spring_action_apply_action(e: &mut Engine, this: Ptr, step: Ptr
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
@@ -237,14 +226,8 @@ fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
     }
 }
 
-fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
+use crate::havok::mesh_pools::mul_ps;
 
-fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
+use crate::havok::mesh_pools::add_ps;
 
-fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
+use crate::havok::mesh_pools::sub_ps;

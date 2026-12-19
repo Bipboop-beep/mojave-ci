@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-type Vec4 = [f32; 4];
 
 const PATH: u32 = 0x18;
 
@@ -13,21 +12,9 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    let v = load_bits(e, from);
-    for (lane, word) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            to + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            word,
-        );
-    }
-}
+use crate::havok::path_and_plane_constraints::hkppointtopathconstraintdata_callback::copy_vector;
 
-fn cross_yzx(a: Vec4, b: Vec4) -> Vec4 {
-    let plus = zip_with(shufps(a, a, 0xc9), shufps(b, b, 0xd2), |x, y| x * y);
-    let minus = zip_with(shufps(a, a, 0xd2), shufps(b, b, 0xc9), |x, y| x * y);
-    zip_with(plus, minus, |x, y| x - y)
-}
+use crate::havok::path_and_plane_constraints::hkppointtopathconstraintdata_callback::cross_yzx;
 
 // Typed from 00dee870
 pub fn point_to_path_set_in_world_space(
@@ -165,32 +152,6 @@ pub fn the_body_space_setter_stores_the_path_and_the_pivots(
     copy_vector(e, pivot_b, data + PATH_TRANSFORM + 0x30);
 }
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
-    std::array::from_fn(|lane| {
-        e.mem
-            .u32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;

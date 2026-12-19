@@ -13,7 +13,7 @@ const MESSAGE_NOT_FROM_THIS_ALLOCATOR: u32 = 0x010d_11c8;
 
 const MESSAGE_ZERO_BYTES_FOR_BLOCK: u32 = 0x010d_1224;
 
-fn print(e: &mut Engine, base: u32, text: u32) {
+pub(in crate::havok) fn print(e: &mut Engine, base: u32, text: u32) {
     let context = e.mem.u32(base + 0x3c);
     let function = e.mem.u32(base + 0x38);
     e.call(function, &args![text, context]);

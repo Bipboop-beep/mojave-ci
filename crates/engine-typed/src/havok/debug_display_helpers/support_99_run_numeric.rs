@@ -24,21 +24,9 @@ const LARGEST_FLOAT: u32 = 0x0104_da48;
 
 const SMALLEST_FLOAT: u32 = 0x0104_e148;
 
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::mesh_geometry::compare_flags;
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 type Vec4 = [f32; 4];
 
@@ -55,9 +43,7 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + low
 }
 
-fn test_parity_even(ah: u8, mask: u8) -> bool {
-    (ah & mask).count_ones().is_multiple_of(2)
-}
+use crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::test_parity_even;
 
 // Typed from 00ddd2c0
 pub fn run(

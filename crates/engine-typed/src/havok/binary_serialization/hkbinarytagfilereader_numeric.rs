@@ -3,33 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const PARSE_ERROR_ID: u32 = 0x2ab6_036f;
 
-fn report_error(
-    e: &mut Engine,
-    builder: u32,
-    buffer: u32,
-    text: u32,
-    level: u32,
-    id: u32,
-    line: u32,
-) -> u32 {
-    typed_call!(
-        FAMILY,
-        0x00cb_1600,
-        crate::havok::methods::hk_err_stream_construct(e, Ptr::new(builder), buffer, 0x200u32)
-    );
-    typed_call!(
-        FAMILY,
-        0x00cc_01c0,
-        crate::havok::operations::hkostream_query_offset(e, Ptr::new(builder), Ptr::new(text))
-    );
-    let sink = e.mem.u32(ERROR_SINK);
-    e.vcall(sink, 0xc, &args![level, id, buffer, SOURCE_FILE, line])
-        .u32()
-}
-
-const ERROR_SINK: u32 = 0x0126_8360;
-
-const SOURCE_FILE: u32 = 0x010d_6cf8;
+use crate::havok::binary_serialization::hkbinarytagfilereader_link::report_error;
 
 // Typed from 00dc6e50
 pub fn read_object_tree(e: &mut Engine, this: u32, out: u32) -> u32 {

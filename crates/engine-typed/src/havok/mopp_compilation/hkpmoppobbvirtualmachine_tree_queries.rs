@@ -9,9 +9,7 @@ const ERROR_REPORTER: u32 = 0x0126_8360;
 
 const LICENSE_FLAG: u32 = 0x0126_9cbc;
 
-fn big_endian(e: &Engine, at: u32, count: u32) -> i32 {
-    (0..count).fold(0i32, |acc, i| (acc << 8).wrapping_add(byte(e, at + i)))
-}
+use crate::havok::mopp_compilation::hkpmoppmodifyvirtualmachine_scene::big_endian;
 
 fn byte(e: &Engine, at: u32) -> i32 {
     i32::from(e.mem.u8(at))

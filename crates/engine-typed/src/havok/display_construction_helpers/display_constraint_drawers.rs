@@ -1,14 +1,10 @@
+use crate::havok::sdk::mul4 as mul;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::x87::rsqrt_estimate;
-fn mul(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
 
-fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
+use crate::havok::sdk::add4 as add_lanes;
 
 const MINUS_HALF_DOUBLE: u32 = 0x0101_1598;
 
@@ -237,13 +233,7 @@ pub fn draw_axis_marks(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
@@ -499,9 +489,7 @@ fn rotate_up(v: Lanes) -> Lanes {
     [v[2], v[0], v[1], v[3]]
 }
 
-fn sub(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
+use crate::havok::sdk::sub4 as sub;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 

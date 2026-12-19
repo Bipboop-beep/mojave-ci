@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 const ONES: u32 = 0x010e_c7f0;
 
-fn gather_sums(rows: [Vec4; 4]) -> Vec4 {
+pub(in crate::havok) fn gather_sums(rows: [Vec4; 4]) -> Vec4 {
     let [r0, r1, r2, r3] = rows;
     let high_a = shufps(r0, r1, 0xee);
     let high_b = shufps(r2, r3, 0xee);
@@ -22,94 +22,27 @@ fn vertex_offsets(e: &Engine, record: u32) -> [u32; 4] {
     })
 }
 
-fn addps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a + b))
-}
+use crate::havok::geometry_support::wavelet_analysis::addps;
 
 type Vec4 = [f32; 4];
 
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
+use crate::havok::counted_block_helpers::support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric::cmpltps;
 
-fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
-}
+use crate::havok::object_dispatch_helpers::support_98_a_segment_entry_that_passes_writes_its_output_record_dispatch::divss;
 
-fn cmpltps(dest: Vec4, source: Vec4) -> Vec4 {
-    from_lane_bits(std::array::from_fn(|lane| {
-        if dest[lane] < source[lane] {
-            u32::MAX
-        } else {
-            0
-        }
-    }))
-}
+use crate::havok::geometry_support::shared::load_vec_at as load_vec;
 
-fn from_lane_bits(bits: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(bits[lane]))
-}
+use crate::havok::geometry_support::corner_weights::movmskps;
 
-fn divss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a / b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::shared::mulps;
 
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::geometry_support::corner_weights::shufps;
 
-fn movmskps(v: Vec4) -> u32 {
-    (0..4).fold(0, |mask, lane| mask | ((v[lane].to_bits() >> 31) << lane))
-}
+use crate::havok::geometry_support::shared::store_vec_at as store_vec;
 
-fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a * b))
-}
+use crate::havok::geometry_support::corner_weights::subps;
 
-fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
-    [
-        dest[usize::from(selector & 3)],
-        dest[usize::from((selector >> 2) & 3)],
-        source[usize::from((selector >> 4) & 3)],
-        source[usize::from((selector >> 6) & 3)],
-    ]
-}
-
-fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-    for (lane, part) in value.iter().enumerate() {
-        e.mem.set_f32(
-            address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *part,
-        );
-    }
-}
-
-fn subps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
-}
-
-fn subss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a - b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::subss;
 
 fn table_word(e: &Engine, record: u32, count: u32, at: u32) -> u16 {
     let index = u32::from(e.mem.u8(at)) >> 3;

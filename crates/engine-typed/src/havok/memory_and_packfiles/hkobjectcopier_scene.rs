@@ -3,27 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const OBJECT_COPIER_VTABLE: u32 = 0x010e_a3b0;
 
-fn grow_if_full(e: &mut Engine, array: u32, element_size: u32) {
-    let allocator = heap_allocator(e);
-    let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-    if e.mem.u32(array + 4) == capacity {
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                element_size as i32
-            )
-        );
-    }
-}
-
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::memory_and_packfiles::hkobjectcopier_agent::grow_if_full;
 
 // Typed from 00e03120
 pub fn constructor_and_destructor(

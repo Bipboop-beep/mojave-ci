@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const SUBPART_SIZE: u32 = 0x38;
 
-fn subpart_of(key: u32, bits: u32) -> u32 {
+pub(in crate::havok) fn subpart_of(key: u32, bits: u32) -> u32 {
     key >> (0x20u32.wrapping_sub(bits) & 31)
 }
 
@@ -15,7 +15,7 @@ const SLOT_GET_TRIANGLE: u32 = 0x14;
 
 const SLOT_NEXT_KEY: u32 = 0x0c;
 
-fn triangle_is_degenerate(e: &mut Engine, triangle: u32, flag: u32) -> bool {
+pub(in crate::havok) fn triangle_is_degenerate(e: &mut Engine, triangle: u32, flag: u32) -> bool {
     let tolerance = tolerance_bits(e);
     let at = typed_call!(
         FAMILY,
@@ -33,14 +33,9 @@ fn triangle_is_degenerate(e: &mut Engine, triangle: u32, flag: u32) -> bool {
     e.mem.u8(at) != 0
 }
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::with_aligned_frame;
 
-fn tolerance_bits(e: &Engine) -> u32 {
+pub(in crate::havok) fn tolerance_bits(e: &Engine) -> u32 {
     x87_quiet_bits(e.mem.u32(DEGENERATE_TOLERANCE))
 }
 
@@ -64,20 +59,11 @@ fn min_lane(dst: f32, src: f32) -> f32 {
     }
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 type Vec4 = [f32; 4];
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 const LARGEST_FLOAT: u32 = 0x0104_da48;
 
@@ -386,13 +372,7 @@ pub fn the_child_shape_answers_the_buffer(e: &mut Engine, this: u32, key: u32, r
     target
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

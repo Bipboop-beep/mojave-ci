@@ -41,12 +41,7 @@ const SUPPORT_START: u32 = 0x0104_e148;
 
 type Vec4 = [f32; 4];
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 fn tag_vertex(e: &mut Engine, vertex: u32, child_index: u32) {
     let w = e.mem.u32(vertex + 0xc);
@@ -231,16 +226,6 @@ pub fn aabb_merges_the_childrens_boxes(
     }
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

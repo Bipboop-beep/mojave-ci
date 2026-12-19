@@ -55,17 +55,13 @@ fn project_onto_both(e: &mut Engine, context: Ptr, first: u32, second: u32, poin
     }
 }
 
-fn reciprocal(value: f32) -> f32 {
-    crate::native::to_float(1.0 / f64::from(value))
-}
+use crate::havok::pair_sorting_helpers::support_92_closest_line_points_plane_intersections::reciprocal;
 
 fn scale(s: f32, v: Vec4) -> Vec4 {
     v.map(|x| s * x)
 }
 
-fn square_root(e: &mut Engine, value: f32) -> f32 {
-    crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(value)); registers f64::from(value)).f64())
-}
+use crate::havok::simulation_jobs::hkpcylindershape_geometry::x87_sqrt as square_root;
 
 fn vadd(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
@@ -79,16 +75,7 @@ fn zxy(v: Vec4) -> Vec4 {
     [v[2], v[0], v[1], v[3]]
 }
 
-fn mark_vertex(e: &mut Engine, context: u32, vertex: u32, value: u32) {
-    let input = e.mem.u32(context + 0x38);
-    let output = e.mem.u32(context + 0x3c);
-    let index = (vertex.wrapping_sub(e.mem.u32(input + 0x48)) as i32) >> 6;
-    let slot = (index as u32)
-        .wrapping_shl(4)
-        .wrapping_add(e.mem.u32(output + 0x24))
-        .wrapping_add(0xc);
-    e.mem.set_u32(slot, value);
-}
+use crate::havok::pair_sorting_helpers::support_92_closest_line_points_plane_intersections::mark_vertex;
 
 fn ptr(addr: u32) -> Ptr {
     Ptr::new(addr)
@@ -119,16 +106,9 @@ fn copy_entry(e: &mut Engine, context: u32, from: u32, to: u32) {
     }
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
-fn entry_word(e: &Engine, context: u32, entry: u32, word: u32) -> u32 {
-    e.mem.u32(context + 12 * entry + 4 * word)
-}
+use crate::havok::pair_sorting_helpers::support_92_closest_line_points_plane_intersections::entry_word;
 
 fn solve_three(e: &mut Engine, context: u32, planes: [u32; 3], point: u32, out: u32) {
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_3ca0, crate::havok::pair_sorting_helpers::support_92_closest_line_points_plane_intersections::intersect_three_planes(e,crate::word_as(ptr(context)),crate::word_as(ptr(planes[0])),crate::word_as(ptr(planes[1])),crate::word_as(ptr(planes[2])),crate::word_as(0),crate::word_as(ptr(point)),crate::word_as(ptr(out))));
@@ -232,12 +212,7 @@ fn search(e: &mut Engine, input: u32, output: u32, solver: u32) {
     }
 }
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::with_aligned_frame;
 
 const MARGIN_STEP: u32 = 0x010c_9300;
 
@@ -602,35 +577,17 @@ pub fn query(
     e.mem.set_u32(triangle_out.addr(), triangle);
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])

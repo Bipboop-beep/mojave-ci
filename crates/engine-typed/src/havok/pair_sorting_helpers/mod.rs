@@ -1,6 +1,7 @@
 //! Havok pair sorting helpers in FalloutNV.exe 1.4.0.525.
 use engine_core::prelude::*;
 pub mod forwarded_words_streaming;
+use forwarded_words_streaming::forward_inner_arguments;
 pub mod support_92_adds_the_scaled_square_lengths_link;
 pub mod support_92_answers_the_slot_count_when_the_value_is_not_there_sdk;
 pub mod support_92_asks_the_inner_object_for_a_length_group;
@@ -54,7 +55,7 @@ entry!(0x00d2_4360,support_92_entries_are_sorted_by_key_then_by_length_group::th
 entry!(0x00d2_4670,support_92_entries_are_sorted_by_key_then_by_length_group::query(Ptr, u32, u32, f32, f32, Ptr, Ptr, Ptr)),
 entry!(0x00d2_48a0,support_92_builds_the_height_field_constants_query::builds_the_height_field_constants(Ptr, Ptr, u8) -> Ptr),
 entry!(0x00d2_63f0,support_92_asks_the_inner_object_for_a_length_group::asks_the_inner_object_for_a_length(Ptr, u32, u32) -> i32),
-(0x00d2_7200, forwarded_words_streaming::forward_inner_arguments as AbiFn),
+(0x00d2_7200, forward_inner_arguments as AbiFn),
 entry!(0x00d2_7f70,support_92_constructor_makes_every_node_a_root_collection::constructor_makes_every_node_a_root(Ptr<HkUnionFind>, Ptr, i32)),
 entry!(0x00d2_8030,support_92_constructor_makes_every_node_a_root_collection::join_merges_into_the_smaller_root_and_compresses_paths(Ptr<HkUnionFind>, i32, i32)),
 entry!(0x00d2_80e0,support_92_constructor_makes_every_node_a_root_collection::flatten_points_every_node_at_its_root(Ptr<HkUnionFind>)),

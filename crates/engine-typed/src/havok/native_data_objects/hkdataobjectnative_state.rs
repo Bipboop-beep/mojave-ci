@@ -1,15 +1,10 @@
 use super::HkDataArrayNative;
 use super::HkDataClassNative;
 use super::HkDataObjectNative;
+use crate::havok::native_data_objects::hkdataobjectnative_dispatch::class_has_vtable;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn class_has_vtable(e: &mut Engine, class: u32) -> bool {
-    e.with_stack(4, |e, flag| {
-        let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_70f0, crate::havok::class_metadata::reflection_havok::hk_class_has_vtable(e,crate::word_as(Ptr::<()>::new(class)),crate::word_as(flag)); registers Ptr::<()>::new(class), flag).u32();
-        e.mem.u8(flag) != 0
-    })
-}
 
 // Typed from 00dbb940
 pub fn hk_data_class_native_get_parent(e: &mut Engine, this: Ptr<HkDataClassNative>) -> u32 {

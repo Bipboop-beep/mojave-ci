@@ -32,11 +32,7 @@ const SWEEP_RADIUS: u32 = 0x0101_81bc;
 
 const TARGET_DISTANCE: u32 = 0x0102_226c;
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    e.vcall(allocator, 4, &args![size]).u32()
-}
+use crate::havok::box_contacts::hkpballgun_geometry::allocate;
 
 fn call_objects_forwards(e: &mut Engine, gun: u32, slot: u32, arguments: &[u32]) {
     let mut index = 0;
@@ -52,12 +48,7 @@ fn copy_float_bits(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(addr))
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 type Vec4 = [f32; 4];
 
@@ -180,16 +171,6 @@ pub fn hkp_mounted_ball_gun_fire_gun(e: &mut Engine, this: Ptr, world: u32, matr
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

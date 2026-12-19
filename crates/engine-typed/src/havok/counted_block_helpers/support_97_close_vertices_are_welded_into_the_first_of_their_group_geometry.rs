@@ -3,7 +3,13 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const HALF: u32 = 0x0101_1588;
 
-fn ensure_capacity(e: &mut Engine, allocator: u32, array: u32, wanted: i32, element_size: u32) {
+pub(in crate::havok) fn ensure_capacity(
+    e: &mut Engine,
+    allocator: u32,
+    array: u32,
+    wanted: i32,
+    element_size: u32,
+) {
     let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
     if capacity < wanted {
         let doubled = capacity.wrapping_add(capacity);
@@ -22,69 +28,21 @@ fn ensure_capacity(e: &mut Engine, allocator: u32, array: u32, wanted: i32, elem
     }
 }
 
-fn free_block(e: &mut Engine, allocator: u32, data: u32, bytes: u32) {
-    e.vcall(allocator, 0x10, &args![data, bytes]);
-}
+use crate::havok::serialization_and_statistics::hkserializeutil_dispatch::release_storage as free_block;
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
-fn addps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a + b))
-}
+use crate::havok::geometry_support::wavelet_analysis::addps;
 
-type Vec4 = [f32; 4];
+use crate::havok::geometry_support::corner_weights::addss;
 
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
+use crate::havok::geometry_support::shared::fcom_status;
 
-fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
-}
+use crate::havok::geometry_support::shared::mulps;
 
-fn addss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a + b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::shufps;
 
-fn fcom_status(st0: f64, operand: f64) -> u8 {
-    match st0.partial_cmp(&operand) {
-        Some(std::cmp::Ordering::Greater) => 0x00,
-        Some(std::cmp::Ordering::Less) => 0x01,
-        Some(std::cmp::Ordering::Equal) => 0x40,
-        None => 0x45,
-    }
-}
-
-fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a * b))
-}
-
-fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
-    [
-        dest[usize::from(selector & 3)],
-        dest[usize::from((selector >> 2) & 3)],
-        source[usize::from((selector >> 4) & 3)],
-        source[usize::from((selector >> 6) & 3)],
-    ]
-}
-
-fn subps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
-}
+use crate::havok::geometry_support::corner_weights::subps;
 
 // Typed from 00da0f10
 pub fn close_vertices_are_welded_into_the_first_of_their_group(
@@ -252,28 +210,12 @@ pub fn close_vertices_are_welded_into_the_first_of_their_group(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

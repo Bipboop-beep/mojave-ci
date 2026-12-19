@@ -11,7 +11,13 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn reserve_at_least(e: &mut Engine, allocator: u32, array: u32, wanted: u32, element: u32) {
+pub(in crate::havok) fn reserve_at_least(
+    e: &mut Engine,
+    allocator: u32,
+    array: u32,
+    wanted: u32,
+    element: u32,
+) {
     let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
     if (capacity as i32) < wanted as i32 {
         let doubled = capacity.wrapping_add(capacity);
@@ -34,10 +40,7 @@ fn reserve_at_least(e: &mut Engine, allocator: u32, array: u32, wanted: u32, ele
     }
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
 const HOST_ENDIAN_FLAG: u32 = 0x011b_7b89;
 
@@ -69,62 +72,139 @@ pub fn write_data(
                 swap_flag.to_le_bytes()[0]
             )
         );
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(first_low) | (u64::from(first_high) << 32)); words archive, first_low, first_high);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_09a0,
+            crate::havok::display_streams::hk_oarchive_write64u(
+                e,
+                crate::word_as(archive),
+                u64::from(first_low) | (u64::from(first_high) << 32)
+            )
+        );
         let fail = |e: &mut Engine| -> i32 {
             typed_call!(
                 FAMILY,
                 0x00d6_0590,
-                crate::havok::lifecycle::hk_oarchive_destructor(
-                    e,
-                    Ptr::new(archive)
-                )
+                crate::havok::lifecycle::hk_oarchive_destructor(e, Ptr::new(archive))
             );
             -1
         };
         if !stream_is_ok(e, stream, cell) {
             return fail(e);
         }
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(second_low) | (u64::from(second_high) << 32)); words archive, second_low, second_high);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_09a0,
+            crate::havok::display_streams::hk_oarchive_write64u(
+                e,
+                crate::word_as(archive),
+                u64::from(second_low) | (u64::from(second_high) << 32)
+            )
+        );
         if !stream_is_ok(e, stream, cell) {
             return fail(e);
         }
         let first_count = e.mem.u32(tables + 4);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0960, crate::havok::display_streams::hk_oarchive_write32u(e,crate::word_as(archive),crate::word_as(first_count)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0960,
+            crate::havok::display_streams::hk_oarchive_write32u(
+                e,
+                crate::word_as(archive),
+                crate::word_as(first_count)
+            )
+        );
         let mut written = 0x14u32;
         for index in 0..first_count {
             let entries = e.mem.u32(tables);
             let word = e.mem.u32(entries.wrapping_add(index.wrapping_mul(8)));
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e,crate::word_as(archive),crate::word_as(word)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d6_0940,
+                crate::havok::display_streams::hk_oarchive_write32(
+                    e,
+                    crate::word_as(archive),
+                    crate::word_as(word)
+                )
+            );
             let entries = e.mem.u32(tables);
             let word = e.mem.u32(entries.wrapping_add(index.wrapping_mul(8)) + 4);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e,crate::word_as(archive),crate::word_as(word)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d6_0940,
+                crate::havok::display_streams::hk_oarchive_write32(
+                    e,
+                    crate::word_as(archive),
+                    crate::word_as(word)
+                )
+            );
             if !stream_is_ok(e, stream, cell) {
                 return fail(e);
             }
             written = written.wrapping_add(8);
         }
         let second_count = e.mem.u32(tables + 0x10);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0960, crate::havok::display_streams::hk_oarchive_write32u(e,crate::word_as(archive),crate::word_as(second_count)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0960,
+            crate::havok::display_streams::hk_oarchive_write32u(
+                e,
+                crate::word_as(archive),
+                crate::word_as(second_count)
+            )
+        );
         written = written.wrapping_add(4);
         for index in 0..second_count {
             let entries = e.mem.u32(tables + 0xc);
             let at = entries.wrapping_add(index.wrapping_mul(0x10));
             let word = e.mem.u32(at);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e,crate::word_as(archive),crate::word_as(word)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d6_0940,
+                crate::havok::display_streams::hk_oarchive_write32(
+                    e,
+                    crate::word_as(archive),
+                    crate::word_as(word)
+                )
+            );
             let entries = e.mem.u32(tables + 0xc);
             let at = entries.wrapping_add(index.wrapping_mul(0x10));
             let word = e.mem.u32(at + 4);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(word)); words archive, word, 0u32);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d6_09a0,
+                crate::havok::display_streams::hk_oarchive_write64u(
+                    e,
+                    crate::word_as(archive),
+                    u64::from(word)
+                )
+            );
             let entries = e.mem.u32(tables + 0xc);
             let at = entries.wrapping_add(index.wrapping_mul(0x10));
             let word = e.mem.u32(at + 8);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(word)); words archive, word, 0u32);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d6_09a0,
+                crate::havok::display_streams::hk_oarchive_write64u(
+                    e,
+                    crate::word_as(archive),
+                    u64::from(word)
+                )
+            );
             if !stream_is_ok(e, stream, cell) {
                 return fail(e);
             }
             written = written.wrapping_add(0x14);
         }
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0960, crate::havok::display_streams::hk_oarchive_write32u(e,crate::word_as(archive),crate::word_as(size)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0960,
+            crate::havok::display_streams::hk_oarchive_write32u(
+                e,
+                crate::word_as(archive),
+                crate::word_as(size)
+            )
+        );
         if !stream_is_ok(e, stream, cell) {
             return fail(e);
         }

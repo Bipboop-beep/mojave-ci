@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const FILE_HEADER_CLASS: u32 = 0x0126_c6c8;
 
-fn store_empty_relocation_info(e: &mut Engine, at: u32) {
+pub(in crate::havok) fn store_empty_relocation_info(e: &mut Engine, at: u32) {
     for array in [0u32, 0xc, 0x18, 0x24] {
         e.mem.set_u32(at + array, 0);
         e.mem.set_u32(at + array + 4, 0);

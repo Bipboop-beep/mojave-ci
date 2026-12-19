@@ -1,5 +1,5 @@
 use engine_core::prelude::*;
-fn read_variable_integer(e: &mut Engine, this: u32) -> u64 {
+pub(in crate::havok) fn read_variable_integer(e: &mut Engine, this: u32) -> u64 {
     let first = read_byte(e, this);
     let negative = first & 1 != 0;
     let mut value = u64::from((first >> 1) & 0x3f);
@@ -22,7 +22,7 @@ fn read_variable_integer(e: &mut Engine, this: u32) -> u64 {
 
 const SHIFT_LEFT_64: u32 = 0x00ec_7810;
 
-fn read_byte(e: &mut Engine, this: u32) -> u8 {
+pub(in crate::havok) fn read_byte(e: &mut Engine, this: u32) -> u8 {
     e.with_stack(4, |e, buffer| {
         engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(buffer.addr()),crate::word_as(1u32),crate::word_as(1u32 as i32)));
         e.mem.u8(buffer.addr())

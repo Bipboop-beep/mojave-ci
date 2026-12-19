@@ -72,14 +72,4 @@ entry!(0x00df_67d0,hklocalframe_dispatch::the_destructor_body_releases_the_child
 ]
 }
 
-fn quiet_bits(bits: u32) -> u32 {
-    if f32::from_bits(bits).is_nan() {
-        bits | 0x0040_0000
-    } else {
-        bits
-    }
-}
-
-fn quiet(value: f32) -> f32 {
-    f32::from_bits(quiet_bits(value.to_bits()))
-}
+use crate::havok::triangle_and_weapon_shapes::quiet;

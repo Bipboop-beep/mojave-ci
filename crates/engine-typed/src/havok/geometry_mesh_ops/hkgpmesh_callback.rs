@@ -1,6 +1,4 @@
-use crate::havok::FAMILY;
 use engine_core::prelude::*;
-use engine_core::typed_call;
 fn pool_release_blocks(e: &mut Engine, pool: u32, block_size: u32) {
     let mut index = 0;
     while index < e.mem.i32(pool + 4) {
@@ -19,10 +17,7 @@ const POOL_COUNT: u32 = 0x10;
 
 const POOL_HEAD: u32 = 0x0c;
 
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as memory_allocator;
 
 fn pool_destroy(e: &mut Engine, pool: u32, block_size: u32) {
     let mut index = 0;
@@ -41,14 +36,7 @@ fn pool_destroy(e: &mut Engine, pool: u32, block_size: u32) {
     e.mem.set_u32(pool, 0);
 }
 
-fn array_free_storage(e: &mut Engine, allocator: u32, array: u32, element_bytes: u32) {
-    let capacity = e.mem.u32(array + 8);
-    if (capacity as i32) >= 0 {
-        let data = e.mem.u32(array);
-        let bytes = (capacity & 0x3fff_ffff).wrapping_mul(element_bytes);
-        e.vcall(allocator, 0x10, &args![data, bytes]);
-    }
-}
+use crate::havok::mesh_pools::array_free_storage;
 
 // Typed from 00e234e0
 pub fn releases_the_blocks_of_a_0xa08_pool(e: &mut Engine, this: Ptr) {

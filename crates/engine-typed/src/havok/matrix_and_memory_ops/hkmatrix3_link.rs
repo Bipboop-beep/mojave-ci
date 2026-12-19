@@ -1,23 +1,9 @@
+use crate::havok::convex_geometry::hkpconvexshape_sdk::store_lanes;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            *value,
-        );
-    }
-}
 
-type Lanes = [f32; 4];
-
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes;
 
 // Typed from 00cd56c0
 pub fn diagonalising_a_symmetric_matrix(
@@ -168,13 +154,7 @@ pub fn diagonalising_a_symmetric_matrix(
     })
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

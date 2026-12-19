@@ -242,18 +242,6 @@ pub fn the_first_entry_is_written_with_its_vertices_in_the_tables(
     result
 }
 
-type Vec4 = [f32; 4];
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

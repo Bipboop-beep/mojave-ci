@@ -1,20 +1,11 @@
 use engine_core::prelude::*;
 const EPSILON: u32 = 0x010c_9300;
 
-fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] + b[lane])
-}
+use crate::havok::sdk::add4 as add_lanes;
 
-fn load(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes as load;
 
-fn mul(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] * b[lane])
-}
+use crate::havok::sdk::mul4 as mul;
 
 fn shuffle(first: Lanes, second: Lanes, imm: u8) -> Lanes {
     let pick = |shift: u8| usize::from((imm >> shift) & 3);
@@ -26,18 +17,9 @@ fn shuffle(first: Lanes, second: Lanes, imm: u8) -> Lanes {
     ]
 }
 
-fn store(e: &mut Engine, addr: u32, lanes: Lanes) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::collision_utilities::hkpconstraintatom_contact::store_lanes as store;
 
-fn sub(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|lane| a[lane] - b[lane])
-}
+use crate::havok::sdk::sub4 as sub;
 
 fn through_rows(e: &Engine, body: u32, vector: Lanes) -> Lanes {
     let by_y = mul(splat(vector, 1), load(e, body + 0x60));

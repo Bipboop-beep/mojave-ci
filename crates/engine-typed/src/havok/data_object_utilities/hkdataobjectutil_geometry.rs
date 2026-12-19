@@ -8,10 +8,7 @@ const BASE_CLASS: u32 = 0x0126_8748;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-fn router_allocator(e: &mut Engine, field: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + field)
-}
+use crate::havok::binary_serialization::hkbinarytagfilewriter_agent::router_allocator;
 
 // Typed from 00dc4430
 pub fn copier_find_or_copy(e: &mut Engine, this: Ptr<Copier>, out: Ptr, object: Ptr, flag: u32) {

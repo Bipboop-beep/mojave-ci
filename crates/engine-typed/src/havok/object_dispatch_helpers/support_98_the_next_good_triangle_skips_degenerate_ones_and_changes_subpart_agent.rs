@@ -1,48 +1,17 @@
-use crate::havok::FAMILY;
 use engine_core::prelude::*;
-use engine_core::typed_call;
 const SLOT_GET_TRIANGLE: u32 = 0x14;
 
 const SUBPART_SIZE: u32 = 0x38;
 
-fn subpart_of(key: u32, bits: u32) -> u32 {
-    key >> (0x20u32.wrapping_sub(bits) & 31)
-}
+use crate::havok::object_dispatch_helpers::support_98_runs_the_callee_unless_the_object_is_null_group::subpart_of;
 
 fn triangle_in_subpart(key: u32, bits: u32) -> u32 {
     (0xffff_ffffu32 >> (bits & 31)) & key
 }
 
-fn triangle_is_degenerate(e: &mut Engine, triangle: u32, flag: u32) -> bool {
-    let tolerance = tolerance_bits(e);
-    let at = typed_call!(
-        FAMILY,
-        0x00ce_b8d0,
-        crate::havok::transform_and_triangle::hkptriangleutil_scene::hkp_triangle_util_is_degenerate(
-            e,
-            Ptr::new(flag),
-            Ptr::new(triangle + 0x20),
-            Ptr::new(triangle + 0x30),
-            Ptr::new(triangle + 0x40),
-            f32::from_bits(tolerance)
-        )
-    )
-    .addr();
-    e.mem.u8(at) != 0
-}
+use crate::havok::object_dispatch_helpers::support_98_runs_the_callee_unless_the_object_is_null_group::triangle_is_degenerate;
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
-
-fn tolerance_bits(e: &Engine) -> u32 {
-    x87_quiet_bits(e.mem.u32(DEGENERATE_TOLERANCE))
-}
-
-const DEGENERATE_TOLERANCE: u32 = 0x011b_2e90;
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::with_aligned_frame;
 
 // Typed from 00dccc30
 pub fn the_next_good_triangle_skips_degenerate_ones_and_changes_subpart(

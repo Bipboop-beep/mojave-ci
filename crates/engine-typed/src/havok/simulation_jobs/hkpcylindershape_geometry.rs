@@ -271,7 +271,7 @@ fn shuffle_zxy(v: Vec4) -> Vec4 {
     [v[2], v[0], v[1], v[3]]
 }
 
-pub(super) fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
+pub(in crate::havok) fn x87_sqrt(e: &mut Engine, value: f32) -> f32 {
     crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(value)); registers f64::from(value)).f64())
 }
 

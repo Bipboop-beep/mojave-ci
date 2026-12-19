@@ -19,7 +19,7 @@ mod support_102_appending_a_point_fills_the_three_arrays_callback {
 
     const ZERO: u32 = 0x0101_1d78;
 
-    fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+    pub(super) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
         for (lane, value) in v.into_iter().enumerate() {
             e.mem.set_f32(addr + 4 * lane as u32, value);
         }
@@ -639,11 +639,7 @@ mod support_102_the_completion_adds_one_and_releases_the_semaphore_group_257_sdk
 
     type Vec4 = [f32; 4];
 
-    fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    use super::support_102_appending_a_point_fills_the_three_arrays_callback::store_vec;
 
     fn source_block(e: &mut Engine, kind: u8, step: u32, data: u32, count: u32) -> u32 {
         let source = e.mem.alloc(0x80);
@@ -941,11 +937,7 @@ mod support_102_the_support_point_of_the_difference_uses_both_shapes_vector {
 
     const ZERO: u32 = 0x0101_1d78;
 
-    fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    use super::support_102_appending_a_point_fills_the_three_arrays_callback::store_vec;
 
     fn shapes(e: &mut Engine, this: u32, support_a: Vec4, support_b: Vec4) {
         let table_a = e.mem.alloc(0x40);

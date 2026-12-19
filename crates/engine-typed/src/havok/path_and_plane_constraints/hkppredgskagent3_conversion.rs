@@ -3,23 +3,11 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const SLOT_GET_VERTICES: u32 = 0x3c;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 
 type Vec4 = [f32; 4];
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 
 // Typed from 00d41930
 pub fn hkp_pred_gsk_agent3_sep_normal(
@@ -91,13 +79,7 @@ pub fn hkp_pred_gsk_agent3_sep_normal(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

@@ -1,5 +1,4 @@
 use engine_core::prelude::*;
-type Vec4 = [f32; 4];
 
 const FIRST_ADDEND: u32 = 0x0126_7e30;
 
@@ -17,7 +16,7 @@ fn bisection_result(e: &Engine, hi: u32, lo: u32) -> f32 {
     return_value(store_float(rounded(product - e.mem.f64(OFFSET))))
 }
 
-fn middle(e: &Engine, hi: u32, lo: u32) -> u32 {
+pub(in crate::havok) fn middle(e: &Engine, hi: u32, lo: u32) -> u32 {
     let sum = rounded(x87_load32(hi) + x87_m32(lo));
     store_float(rounded(sum * e.mem.f64(HALF)))
 }
@@ -30,34 +29,11 @@ fn return_value(bits: u32) -> f32 {
     f32::from_bits(x87_quiet_bits(bits))
 }
 
-fn addps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a + b))
-}
+use crate::havok::geometry_support::wavelet_analysis::addps;
 
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
+use crate::havok::geometry_support::shared::load_vec_at as load_vec;
 
-fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
-}
-
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
-
-fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a * b))
-}
+use crate::havok::geometry_support::shared::mulps;
 
 // Typed from 00d97440
 pub fn the_first_bisection_keeps_raising_the_lower_bound_while_the_low_bits_stay_below_0xb(
@@ -89,13 +65,7 @@ pub fn the_first_bisection_keeps_raising_the_lower_bound_while_the_low_bits_stay
     bisection_result(e, hi, lo)
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

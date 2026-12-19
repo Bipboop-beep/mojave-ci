@@ -11,12 +11,7 @@ fn maxps(dest: Xmm, src: Xmm) -> Xmm {
     engine_core::sse::maxps(dest, src)
 }
 
-fn movaps(e: &Engine, at: u32) -> Xmm {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::movaps;
 
 fn movhlps(dest: Xmm, src: Xmm) -> Xmm {
     [src[2], src[3], dest[2], dest[3]]
@@ -34,14 +29,7 @@ fn rcpps(v: Xmm) -> Xmm {
     v.map(engine_core::estimate::rcp)
 }
 
-fn shufps(dest: Xmm, src: Xmm, imm: u8) -> Xmm {
-    [
-        dest[usize::from(imm & 3)],
-        dest[usize::from((imm >> 2) & 3)],
-        src[usize::from((imm >> 4) & 3)],
-        src[usize::from((imm >> 6) & 3)],
-    ]
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::shufps;
 
 fn splat0(v: Xmm) -> Xmm {
     shufps(v, v, 0)
@@ -51,14 +39,7 @@ fn subps(a: Xmm, b: Xmm) -> Xmm {
     engine_core::sse::subps(a, b)
 }
 
-fn sum3(v: Xmm) -> f32 {
-    let one = addss(shufps(v, v, 0x55), v);
-    addss(shufps(v, v, 0xaa), one)[0]
-}
-
-fn addss(dest: Xmm, src: Xmm) -> Xmm {
-    engine_core::sse::addss(dest, src)
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::sum3;
 
 fn unpckhps(dest: Xmm, src: Xmm) -> Xmm {
     [dest[2], src[2], dest[3], src[3]]

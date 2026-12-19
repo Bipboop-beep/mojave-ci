@@ -1,17 +1,7 @@
+use crate::havok::mesh_pools::fcom_ah;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn fcom_ah(st0: f64, st1: f64) -> u8 {
-    if st0.is_nan() || st1.is_nan() {
-        0x45
-    } else if st0 > st1 {
-        0
-    } else if st0 < st1 {
-        0x01
-    } else {
-        0x40
-    }
-}
 
 fn assertion_report(e: &mut Engine, text: u32, hash: u32, file: u32, line: u32, int3_address: u32) {
     e.with_stack(0x20c, |e, frame| {

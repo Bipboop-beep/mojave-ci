@@ -7,9 +7,7 @@ const SLOT_SET_MARK: u32 = 0x1c;
 
 const SLOT_SKIP: u32 = 0x14;
 
-fn is_white_space(byte: u8) -> bool {
-    byte == b' ' || byte == b'\t' || byte == b'\r' || byte == b'\n'
-}
+use crate::havok::object_dispatch_helpers::support_98_read_boolean_callback::is_white_space;
 
 // Typed from 00dcc1b0
 pub fn leading_white_space_is_skipped_up_to_the_first_other_byte(e: &mut Engine, reader: u32) {

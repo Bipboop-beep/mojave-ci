@@ -7,7 +7,7 @@ const ERROR_FILE: u32 = 0x010e_d0ac;
 
 const ERROR_REPORTER: u32 = 0x0126_8360;
 
-fn big_endian(e: &Engine, at: u32, count: u32) -> i32 {
+pub(in crate::havok) fn big_endian(e: &Engine, at: u32, count: u32) -> i32 {
     (0..count).fold(0i32, |acc, i| (acc << 8).wrapping_add(byte(e, at + i)))
 }
 
@@ -108,7 +108,7 @@ fn query_at(
 
 const LICENSE_FLAG: u32 = 0x0126_efbc;
 
-fn fistp(value: f32) -> i32 {
+pub(in crate::havok) fn fistp(value: f32) -> i32 {
     let v = f64::from(value);
     let mut r = v.round();
     if (v - v.trunc()).abs() == 0.5 && r % 2.0 != 0.0 {

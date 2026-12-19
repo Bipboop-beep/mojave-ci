@@ -5,10 +5,7 @@ const NODE_NAME: u32 = 0x4c;
 
 const CHILDREN: u32 = 0x30;
 
-fn child_at(e: &Engine, node: u32, index: u32) -> u32 {
-    let data = e.mem.u32(node + CHILDREN);
-    e.mem.u32(data.wrapping_add(index.wrapping_mul(4)))
-}
+use crate::havok::data_objects::child_at;
 
 fn child_count(e: &Engine, node: u32) -> i32 {
     e.mem.i32(node + CHILDREN + 4)
@@ -16,10 +13,7 @@ fn child_count(e: &Engine, node: u32) -> i32 {
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 

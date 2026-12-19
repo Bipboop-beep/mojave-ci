@@ -2,12 +2,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-fn copy_16(e: &mut Engine, destination: u32, source: u32) {
-    for word in 0..4 {
-        let value = e.mem.u32(source.wrapping_add(4 * word));
-        e.mem.set_u32(destination.wrapping_add(4 * word), value);
-    }
-}
+use crate::havok::kdtree_and_streams::hkkdtreebuildingutils_dispatch::copy_16;
 
 fn copy_bounds_constant(e: &mut Engine, destination: u32) {
     for word in 0..4 {
@@ -144,10 +139,7 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const EMPTY_CAPACITY: u32 = 0x8000_0000;
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router.wrapping_add(0x10))
-}
+use crate::havok::geometry_support::shared::heap_allocator;
 
 // Typed from 00d9d880
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.

@@ -1,33 +1,49 @@
 use super::hkpgenericconstraintdata_forward as steps;
+use crate::havok::agents::copy_float;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn copy_float(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
 
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
-    for word in 0..words {
-        let value = e.mem.u32(from.wrapping_add(4 * word));
-        e.mem.set_u32(to.wrapping_add(4 * word), value);
-    }
-}
+use crate::havok::aabb_tree_ops::hkaabbtree_tree::copy_words;
 
 fn scheme_step(code: u32) -> Option<SchemeStep> {
     let step: SchemeStep = match code {
-        6 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0d00, steps::builds_the_pivots_and_register_block_1(e, cursor, floats, schema, data, info, extra); inline),
-        7 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_03c0, crate::havok::geometry_vectors::hkpgenericconstraintdata_update_linear_bilateral(e, cursor, floats, schema, data, info, extra); inline),
-        0xc => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0d60, steps::builds_two_blocks_the_second_from_the_first_call_1(e, cursor, floats, schema, data, info, extra); inline),
-        0xd => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0e10, crate::havok::geometry_vectors::hkpgenericconstraintdata_update_angular_bilateral(e, cursor, floats, schema, data, info, extra); inline),
-        0xe => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1410, set_angular_motor_w(e, cursor, floats, schema, data, info, extra); inline),
-        0xf => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1270, steps::set_linear_motor_w(e, cursor, floats, schema, data, info, extra); inline),
-        0x10 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1100, steps::set_linear_limit_w(e, cursor, floats, schema, data, info, extra); inline),
-        0x11 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1170, angular_limit(e, cursor, floats, schema, data, info, extra); inline),
-        0x12 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0ec0, steps::scales_the_cross_product_and_adds_the_dot_1(e, cursor, floats, schema, data, info, extra); inline),
-        0x13 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1060, crate::havok::collision_agents::hkpgenericconstraintdata_update_four_vector_build(e, cursor, floats, schema, data, info, extra); inline),
-        0x14 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1390, crate::havok::collision_agents::set_angular_friction_w(e, cursor, floats, schema, data, info, extra); inline),
-        0x15 => |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_05c0, steps::set_linear_friction_w(e, cursor, floats, schema, data, info, extra); inline),
+        6 => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0d00, steps::builds_the_pivots_and_register_block_1(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        7 => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_03c0, crate::havok::geometry_vectors::hkpgenericconstraintdata_update_linear_bilateral(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0xc => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0d60, steps::builds_two_blocks_the_second_from_the_first_call_1(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0xd => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0e10, crate::havok::geometry_vectors::hkpgenericconstraintdata_update_angular_bilateral(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0xe => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1410, set_angular_motor_w(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0xf => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1270, steps::set_linear_motor_w(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0x10 => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1100, steps::set_linear_limit_w(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0x11 => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1170, angular_limit(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0x12 => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0ec0, steps::scales_the_cross_product_and_adds_the_dot_1(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0x13 => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1060, crate::havok::collision_agents::hkpgenericconstraintdata_update_four_vector_build(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0x14 => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1390, crate::havok::collision_agents::set_angular_friction_w(e, cursor, floats, schema, data, info, extra); inline)
+        }
+        0x15 => {
+            |e, cursor, floats, schema, data, info, extra| engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_05c0, steps::set_linear_friction_w(e, cursor, floats, schema, data, info, extra); inline)
+        }
         _ => return None,
     };
     Some(step)
@@ -43,45 +59,19 @@ const ONE: u32 = 0x0101_2070;
 
 const PI: u32 = 0x0101_ff40;
 
-const TABLE_A: u32 = 0x011b_5a90;
-
-const TABLE_B: u32 = 0x011b_5a94;
-
 const TWO_PI: u32 = 0x0101_ff48;
 
 const ZERO: u32 = 0x0101_1d78;
 
-fn add_rows(e: &mut Engine, data: u32, by: u32) {
-    let rows = e.mem.u32(data + 0xb8).wrapping_add(by);
-    e.mem.set_u32(data + 0xb8, rows);
-}
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_forward::add_rows;
 
-fn axis_sums(e: &Engine, data: u32, index: u32) -> (f32, f32) {
-    let a = table_entry(e, TABLE_A, index);
-    let b = table_entry(e, TABLE_B, index);
-    let axis = load_vec(e, slot(data, a, 5));
-    let sum_b = sum3(mul(load_vec(e, slot(data, b, 8)), axis));
-    let sum_a = sum3(mul(load_vec(e, slot(data, a, 8)), axis));
-    (sum_b, sum_a)
-}
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_dispatch::axis_sums;
 
-fn float_to_int(e: &mut Engine, value: f32) -> u32 {
-    engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,f64::from(value)); registers f64::from(value)).u32()
-}
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_forward::float_to_int;
 
-fn next_operand(e: &mut Engine, cursor: u32) -> u32 {
-    let at = e.mem.u32(cursor).wrapping_add(4);
-    e.mem.set_u32(cursor, at);
-    e.mem.u32(at)
-}
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_forward::next_operand;
 
-fn slot(base: u32, index: u32, bias: u32) -> u32 {
-    base.wrapping_add(index.wrapping_add(bias) << 4)
-}
-
-fn table_entry(e: &Engine, base: u32, index: u32) -> u32 {
-    e.mem.u32(base.wrapping_add(index.wrapping_mul(4)))
-}
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_dispatch::slot;
 
 fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
@@ -89,33 +79,15 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::load_vec;
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
-    for (lane, value) in vector.into_iter().enumerate() {
-        e.mem.set_f32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
-
-fn sum3(lanes: Vec4) -> f32 {
-    lanes[2] + (lanes[1] + lanes[0])
-}
+use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::store_vec;
 
 // Typed from 00d50640
 pub fn hatch_scheme(e: &mut Engine, _this: Ptr, schema: Ptr, info: Ptr, extra: u32) {

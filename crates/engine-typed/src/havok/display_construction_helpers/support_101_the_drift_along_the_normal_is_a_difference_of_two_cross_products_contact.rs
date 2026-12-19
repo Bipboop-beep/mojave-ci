@@ -1,21 +1,8 @@
 use engine_core::prelude::*;
-type Xmm = [f32; 4];
 
-fn movaps(e: &Engine, at: u32) -> Xmm {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::movaps;
 
-fn shufps(dest: Xmm, src: Xmm, imm: u8) -> Xmm {
-    [
-        dest[usize::from(imm & 3)],
-        dest[usize::from((imm >> 2) & 3)],
-        src[usize::from((imm >> 4) & 3)],
-        src[usize::from((imm >> 6) & 3)],
-    ]
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::shufps;
 
 // Typed from 00df2510
 pub fn the_drift_along_the_normal_is_a_difference_of_two_cross_products(

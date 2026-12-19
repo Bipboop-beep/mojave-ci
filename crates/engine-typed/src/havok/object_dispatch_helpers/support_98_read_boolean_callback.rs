@@ -13,7 +13,7 @@ const SLOT_SKIP: u32 = 0x14;
 
 const TRUE_TEXT: u32 = 0x0102_fd2c;
 
-fn is_white_space(byte: u8) -> bool {
+pub(in crate::havok) fn is_white_space(byte: u8) -> bool {
     byte == b' ' || byte == b'\t' || byte == b'\r' || byte == b'\n'
 }
 

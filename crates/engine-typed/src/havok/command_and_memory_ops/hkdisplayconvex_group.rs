@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 const CONVEX_VTABLE: u32 = 0x010d_80e8;
 
-fn reset_transform(e: &mut Engine, this: u32) {
+pub(in crate::havok) fn reset_transform(e: &mut Engine, this: u32) {
     for row in [0x10, 0x20, 0x30, 0x40] {
         for lane in 0..4 {
             e.mem.set_u32(this + row + 4 * lane, 0);

@@ -31,13 +31,7 @@ pub fn a_record_of_two_vectors_is_appended_and_its_first_word_tagged(
     e.mem.set_u32(cursor, at.wrapping_add(0x20));
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

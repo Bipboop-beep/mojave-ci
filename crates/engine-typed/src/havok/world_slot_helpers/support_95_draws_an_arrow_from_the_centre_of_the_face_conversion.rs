@@ -3,56 +3,25 @@ const ARROW_DIRECTIONS: u32 = 0x0126_7e30;
 
 const HALF: u32 = 0x0101_6248;
 
-fn load_lanes(e: &Engine, address: u32) -> Lanes {
-    [
-        e.mem.u32(address),
-        e.mem.u32(address.wrapping_add(4)),
-        e.mem.u32(address.wrapping_add(8)),
-        e.mem.u32(address.wrapping_add(12)),
-    ]
-}
+use crate::havok::island_solver::solver_output::load_lanes;
 
 type Lanes = [u32; 4];
 
-fn mulps(dest: Lanes, source: Lanes) -> Lanes {
-    std::array::from_fn(|lane| sse_mul(dest[lane], source[lane]))
-}
+use crate::havok::island_solver::solver_output::mulps;
 
 fn sse_mul(dest: u32, source: u32) -> u32 {
     sse_lane(dest, source, |a, b| a * b)
 }
 
-fn sse_lane(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
+use crate::havok::data_objects::sse as sse_lane;
 
 fn sse_add(dest: u32, source: u32) -> u32 {
     sse_lane(dest, source, |a, b| a + b)
 }
 
-fn store_lanes(e: &mut Engine, address: u32, lanes: Lanes) {
-    for (index, lane) in lanes.into_iter().enumerate() {
-        e.mem.set_u32(
-            address.wrapping_add(4 * u32::try_from(index).expect("index fits in a game word")),
-            lane,
-        );
-    }
-}
+use crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::store_lanes;
 
-fn subps(dest: Lanes, source: Lanes) -> Lanes {
-    std::array::from_fn(|lane| sse_sub(dest[lane], source[lane]))
-}
-
-fn sse_sub(dest: u32, source: u32) -> u32 {
-    sse_lane(dest, source, |a, b| a - b)
-}
+use crate::havok::island_solver::solver_output::subps;
 
 // Typed from 00d67a50
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.
@@ -137,13 +106,7 @@ pub fn draws_an_arrow_from_the_centre_of_the_face(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

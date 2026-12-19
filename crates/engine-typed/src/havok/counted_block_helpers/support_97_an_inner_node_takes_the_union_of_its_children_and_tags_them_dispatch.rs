@@ -3,25 +3,9 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 type Vec4 = [f32; 4];
 
-fn maxps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        if dest[lane] > source[lane] {
-            dest[lane]
-        } else {
-            source[lane]
-        }
-    })
-}
+use crate::havok::geometry_support::shared::maxps;
 
-fn minps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        if dest[lane] < source[lane] {
-            dest[lane]
-        } else {
-            source[lane]
-        }
-    })
-}
+use crate::havok::geometry_support::shared::minps;
 
 // Typed from 00d9af30
 pub fn an_inner_node_takes_the_union_of_its_children_and_tags_them(
@@ -97,16 +81,6 @@ fn visit_an_inner_node_takes_the_union_of_its_children_and_tags_them(
     store_vec(e, node + 0x10, maxps(first_max, second_max));
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

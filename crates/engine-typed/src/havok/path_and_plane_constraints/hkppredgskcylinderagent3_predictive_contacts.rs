@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 use std::cmp::Ordering;
 const CHECK_AGAIN_LIMIT: u32 = 0x0101_ffa0;
 
@@ -147,15 +146,7 @@ fn replace_selected_in_frame(e: &mut Engine, f: u32) {
     );
 }
 
-fn root_of(e: &Engine, mut body: u32) -> u32 {
-    loop {
-        let parent = e.mem.u32(body + 0xc);
-        if parent == 0 {
-            return body;
-        }
-        body = parent;
-    }
-}
+use crate::havok::character_point_collector::root as root_of;
 
 fn selection_cache(e: &mut Engine, f: u32, agent_data: u32) -> u32 {
     let selected_a = e.mem.u32(f + PROCESS_SELECTED);
@@ -230,19 +221,9 @@ fn copy_rows(e: &mut Engine, matrix: u32, to: [u32; 4]) -> [Vec4; 4] {
     to.map(|address| load_vec(e, address))
 }
 
-fn replace_selected_cylinders(e: &mut Engine, flags: u32, saved: u32, slots: u32, records: u32) {
-    for index in 0..2u32 {
-        if e.mem.u32(flags + 4 * index) == 0 {
-            e.mem.set_u32(saved + 4 * index, 0);
-        } else {
-            let cell = e.mem.u32(slots + 4 * index);
-            let body = replace_with_capsule(e, cell, records + 0x10 * index);
-            e.mem.set_u32(saved + 4 * index, body);
-        }
-    }
-}
+use crate::havok::path_and_plane_constraints::hkppredgskcylinderagent3_callback::replace_selected_cylinders;
 
-fn transform_points(e: &mut Engine, base: u32, count: u8, rows: &[Vec4; 4]) {
+pub(in crate::havok) fn transform_points(e: &mut Engine, base: u32, count: u8, rows: &[Vec4; 4]) {
     let mut index = i32::from(count) - 1;
     let mut address = base.wrapping_add((index as u32) << 4);
     loop {
@@ -259,54 +240,7 @@ fn transform_points(e: &mut Engine, base: u32, count: u8, rows: &[Vec4; 4]) {
     }
 }
 
-fn replace_with_capsule(e: &mut Engine, cell: u32, record: u32) -> u32 {
-    let shape = e.mem.u32(e.mem.u32(cell));
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![0x40u32]).u32();
-    e.mem.set_u16(block + 4, 0x40);
-    let radius = x87_quiet(e.mem.f32(shape + 0x10));
-    let cylinder_radius = f64::from(typed_call!(
-        FAMILY,
-        0x00d5_71a0,
-        crate::havok::fields::hkp_cylinder_shape_get_cylinder_radius(e, Ptr::new(shape))
-    ));
-    let margin: f64 = e.global(CAPSULE_MARGIN);
-    let capsule_radius = crate::native::to_float((cylinder_radius + f64::from(radius)) + margin);
-    let capsule = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_2590, crate::havok::hkp_capsule_shape::construct(e,crate::word_as(block),crate::word_as(shape + 0x20),crate::word_as(shape + 0x30),crate::word_as(capsule_radius)); registers block, shape + 0x20, shape + 0x30, capsule_radius)
-        .u32();
-    if record != 0 {
-        let body = e.mem.u32(cell);
-        let word2 = e.mem.u32(body + 8);
-        e.mem.set_u32(record + 0xc, body);
-        e.mem.set_u32(record + 8, word2);
-    }
-    e.mem.set_u32(record, capsule);
-    e.mem.set_u32(record + 4, 0xffff_ffff);
-    let saved = e.mem.u32(cell);
-    e.mem.set_u32(cell, record);
-    saved
-}
-
-const CAPSULE_MARGIN: u32 = 0x010c_f218;
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
+use crate::havok::ragdoll::inverse_length;
 
 const ZERO_F32: u32 = 0x0101_1d78;
 
@@ -317,40 +251,19 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 
 type Vec4 = [f32; 4];
 
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 const PROFILE_END: u32 = 0x010c_41f8;
 

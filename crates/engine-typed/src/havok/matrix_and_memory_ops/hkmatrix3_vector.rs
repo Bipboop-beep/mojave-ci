@@ -1,7 +1,5 @@
+use crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::addps;
 use engine_core::prelude::*;
-fn addps(dst: Lanes, src: Lanes) -> Lanes {
-    engine_core::sse::addps(dst, src)
-}
 
 fn load_columns(e: &Engine, addr: u32) -> [Lanes; 3] {
     [
@@ -11,12 +9,7 @@ fn load_columns(e: &Engine, addr: u32) -> [Lanes; 3] {
     ]
 }
 
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes;
 
 fn movhlps(dst: Lanes, src: Lanes) -> Lanes {
     [src[2], src[3], dst[2], dst[3]]
@@ -26,27 +19,15 @@ fn movlhps(dst: Lanes, src: Lanes) -> Lanes {
     [dst[0], dst[1], src[0], src[1]]
 }
 
-fn mulps(dst: Lanes, src: Lanes) -> Lanes {
-    engine_core::sse::mulps(dst, src)
-}
+use crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::mulps;
 
-fn shufps(dst: Lanes, src: Lanes, imm: u8) -> Lanes {
-    let pick = |v: Lanes, shift: u8| v[usize::from((imm >> shift) & 3)];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::shufps;
 
 fn splat(v: Lanes, lane: usize) -> Lanes {
     [v[lane]; 4]
 }
 
-fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            *value,
-        );
-    }
-}
+use crate::havok::convex_geometry::hkpconvexshape_sdk::store_lanes;
 
 fn unpckhps(dst: Lanes, src: Lanes) -> Lanes {
     [dst[2], src[2], dst[3], src[3]]

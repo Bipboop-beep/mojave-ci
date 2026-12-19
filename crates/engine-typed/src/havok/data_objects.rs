@@ -412,7 +412,7 @@ fn byte_swapped(word: u32) -> u32 {
     word.swap_bytes()
 }
 
-fn child_at(e: &Engine, node: u32, index: u32) -> u32 {
+pub(in crate::havok) fn child_at(e: &Engine, node: u32, index: u32) -> u32 {
     let data = e.mem.u32(node + CHILDREN);
     e.mem.u32(data.wrapping_add(index.wrapping_mul(4)))
 }
@@ -731,7 +731,7 @@ fn put_spaces(e: &mut Engine, stream: u32, count: i32) {
     }
 }
 
-fn quiet_f64(value: f64) -> f64 {
+pub(in crate::havok) fn quiet_f64(value: f64) -> f64 {
     let bits = value.to_bits();
     if value.is_nan() {
         f64::from_bits(bits | 1 << 51)
@@ -753,7 +753,16 @@ fn read_access_make_array(
     let class_name = e.mem.u32(handle + 8);
     let member_class = e.vcall(world, 0x24, &args![class_name]).u32();
     {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7de0, crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(e, array_type, member_class, tuple_size))
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_7de0,
+            crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(
+                e,
+                array_type,
+                member_class,
+                tuple_size
+            )
+        )
     }
 }
 
@@ -1665,7 +1674,13 @@ pub fn hk_data_world_dict_new_array(
     };
     let class = e.mem.u32(description + 0xc);
     let array = {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7de0, crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(e, flags, class, tuple_size))
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_7de0,
+            crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(
+                e, flags, class, tuple_size
+            )
+        )
     };
     e.vcall(array, 0x10, &args![size]);
     let implementation = e.mem.u32(object_handle);
@@ -2363,7 +2378,15 @@ pub fn hk_serialize_multi_map_remove_key(e: &mut Engine, this: u32, key: u32) {
     let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(map),crate::word_as(key)); registers map, key).u32();
     let table = e.mem.u32(map);
     let first = e.mem.i32(table.wrapping_add(found.wrapping_mul(8)) + 4);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_19b0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_remove(e,crate::word_as(map),crate::word_as(found)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_19b0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_remove(
+            e,
+            crate::word_as(map),
+            crate::word_as(found)
+        )
+    );
     if first == -1 {
         return;
     }
@@ -2891,7 +2914,16 @@ pub fn struct_array_implementation_add_member_impl(
     let member_type = e.mem.u32(description + 0x10);
     let extra = e.mem.u32(description + 0x14);
     let new_array = {
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7de0, crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(e, member_type, class_impl, extra))
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_7de0,
+            crate::havok::dictionary_core::hkdataobjectdict_dictionary::hk_data_array_dict_create(
+                e,
+                member_type,
+                class_impl,
+                extra
+            )
+        )
     };
     e.mem.set_u32(record + 4, new_array);
     add_object_reference(e, new_array);
@@ -4351,7 +4383,14 @@ pub fn hkp_mopp_default_assembler_pre_calc_cut_positions(
             f64::from(x87_quiet(e.mem.f32(this_addr + 0x54))),
             f64::from(scale),
         ));
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fef0, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_float_to_int(e,crate::word_as(product.to_bits())));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_fef0,
+            crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_float_to_int(
+                e,
+                crate::word_as(product.to_bits())
+            )
+        );
         e.mem.set_u32(node_addr + 0x44 + 4 * lane, 0);
         e.mem.set_u32(node_addr + 0x50 + 4 * lane, 0x7fff_ffff);
     }

@@ -206,7 +206,7 @@ mod hkpmousespringaction_collection {
 
     type Log = crate::Observations<(u32, Vec<u32>)>;
 
-    fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
+    pub(super) fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
         for &address in addresses {
             let sink = Rc::clone(log);
             e.register_double(address, move |_, a| {
@@ -487,20 +487,12 @@ mod hkpmoppdefaultsplitter_dispatch {
     }
 }
 mod hkpmousepickingviewer_dispatch {
+    use super::hkpmousespringaction_collection::log_callees;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::mopp_compilation::hkpmousepickingviewer_dispatch;
     use std::cell::RefCell;
     use std::rc::Rc;
-    fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
-        for &address in addresses {
-            let sink = Rc::clone(log);
-            e.register_double(address, move |_, a| {
-                sink.borrow_mut().push((address, a.to_vec()));
-                Ret::default()
-            });
-        }
-    }
 
     fn new_log() -> Log {
         Rc::new(RefCell::new(Vec::new()))
@@ -947,15 +939,7 @@ mod hkpmountedballgun_geometry {
         vector.map(f32::to_bits)
     }
 
-    fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
-        for &address in addresses {
-            let sink = Rc::clone(log);
-            e.register_double(address, move |_, a| {
-                sink.borrow_mut().push((address, a.to_vec()));
-                Ret::default()
-            });
-        }
-    }
+    use super::hkpmousespringaction_collection::log_callees;
 
     fn logging_engine(e: &mut Engine) -> (&mut Engine, Log) {
         let e = engine(e);
@@ -1062,15 +1046,7 @@ mod hkpmousespringaction_group {
 
     type Log = crate::Observations<(u32, Vec<u32>)>;
 
-    fn log_callees(e: &mut Engine, log: &Log, addresses: &[u32]) {
-        for &address in addresses {
-            let sink = Rc::clone(log);
-            e.register_double(address, move |_, a| {
-                sink.borrow_mut().push((address, a.to_vec()));
-                Ret::default()
-            });
-        }
-    }
+    use super::hkpmousespringaction_collection::log_callees;
 
     const STRING_ASSIGN: u32 = 0x00cb_0c10;
 

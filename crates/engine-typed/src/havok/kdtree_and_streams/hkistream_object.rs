@@ -5,7 +5,12 @@ const ISTREAM_VTABLE: u32 = 0x010d_7540;
 
 const MEMORY_STREAM_READER_CONSTRUCTOR: u32 = 0x00e0_5b40;
 
-fn make_reader(e: &mut Engine, size: u32, constructor: u32, words: &[u32]) -> u32 {
+pub(in crate::havok) fn make_reader(
+    e: &mut Engine,
+    size: u32,
+    constructor: u32,
+    words: &[u32],
+) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![size]).u32();
@@ -17,7 +22,6 @@ fn make_reader(e: &mut Engine, size: u32, constructor: u32, words: &[u32]) -> u3
     arguments.extend_from_slice(words);
     e.call(constructor, &arguments).u32()
 }
-
 
 fn push_character(e: &mut Engine, array: u32, value: u8) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));

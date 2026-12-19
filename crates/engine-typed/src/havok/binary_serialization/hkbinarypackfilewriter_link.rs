@@ -23,33 +23,17 @@ fn reserve_at_least(e: &mut Engine, array: u32, wanted: i32, element: u32) {
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
 const HOST_ENDIAN_FLAG: u32 = 0x011b_7b89;
-
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
 const SECTION_HEADER_CLASS: u32 = 0x0126_c698;
 
-fn release_owned(e: &mut Engine, allocator: u32, data: u32, capacity: u32, element: u32) {
-    if capacity & NOT_OWNED == 0 {
-        let bytes = (capacity & CAPACITY_MASK).wrapping_mul(element);
-        e.vcall(allocator, 0x10, &args![data, bytes]);
-    }
-}
+use crate::havok::binary_serialization::hkbinarypackfilewriter_dispatch::release_owned;
 
-fn store_empty_relocation_info(e: &mut Engine, at: u32) {
-    for array in [0u32, 0xc, 0x18, 0x24] {
-        e.mem.set_u32(at + array, 0);
-        e.mem.set_u32(at + array + 4, 0);
-        e.mem.set_u32(at + array + 8, NOT_OWNED);
-    }
-    e.mem.set_u32(at + 0x30, 0);
-}
+use crate::havok::binary_serialization::hkbinarypackfilewriter_group::store_empty_relocation_info;
 
 const CLASS_OBJECTS: [u32; 4] = [0x0126_cae8, 0x0126_ca58, 0x0126_cab8, 0x0126_ca88];
 

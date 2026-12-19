@@ -1,5 +1,5 @@
 use engine_core::prelude::*;
-fn find_key_word(e: &mut Engine, map: u32, key: u32, slot_shift: u32) -> u32 {
+pub(in crate::havok) fn find_key_word(e: &mut Engine, map: u32, key: u32, slot_shift: u32) -> u32 {
     let mask = e.mem.i32(map + 8);
     if mask > 0 {
         let slots = e.mem.u32(map);
@@ -19,13 +19,15 @@ fn find_key_word(e: &mut Engine, map: u32, key: u32, slot_shift: u32) -> u32 {
 
 const EMPTY: u32 = 0xffff_ffff;
 
-fn hash(key_low: u32) -> u32 {
-    (key_low >> 4).wrapping_mul(HASH_MULTIPLIER)
-}
+use crate::havok::object_patches::hash;
 
-const HASH_MULTIPLIER: u32 = 0x9e37_79b1;
-
-fn remove_slot(e: &mut Engine, map: u32, index: u32, slot_shift: u32, value_words: u32) {
+pub(in crate::havok) fn remove_slot(
+    e: &mut Engine,
+    map: u32,
+    index: u32,
+    slot_shift: u32,
+    value_words: u32,
+) {
     let offset = |slot: u32| slot.wrapping_shl(slot_shift);
     let count = e.mem.u32(map + 4).wrapping_sub(1);
     e.mem.set_u32(map + 4, count);

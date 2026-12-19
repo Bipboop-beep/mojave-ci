@@ -5,7 +5,6 @@ const INIT_BYTES: u32 = 0x011b_7b88;
 
 const INIT_STRING: u32 = 0x0126_cae8;
 
-
 const BASE_VTABLE: u32 = 0x0102_e388;
 
 const BASE_VTABLE_AT_8: u32 = 0x010d_1508;
@@ -20,17 +19,7 @@ const PROCESS_VTABLE_AT_8: u32 = 0x010d_7dec;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn empty_array(e: &mut Engine, array: u32, element_size: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let capacity = e.mem.u32(array + 8);
-    e.mem.set_u32(array + 4, 0);
-    if (capacity as i32) >= 0 {
-        let bytes = (capacity & CAPACITY_MASK).wrapping_mul(element_size);
-        let data = e.mem.u32(array);
-        e.vcall(allocator, 0x10, &args![data, bytes]);
-    }
-}
+use crate::havok::kdtree_and_streams::hkinspectprocess_dispatch::empty_array;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
@@ -52,13 +41,37 @@ pub fn hk_inspect_process_init(e: &mut Engine, this: Ptr) {
         )
     );
     let archive = e.mem.u32(at + 0xc);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0x20u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_05d0,
+        crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+            e,
+            crate::word_as(archive),
+            crate::word_as(0x20u32)
+        )
+    );
     let archive = e.mem.u32(at + 0xc);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(INIT_STRING)); words archive, INIT_STRING, 0u32);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_09a0,
+        crate::havok::display_streams::hk_oarchive_write64u(
+            e,
+            crate::word_as(archive),
+            u64::from(INIT_STRING)
+        )
+    );
     for offset in 0..4 {
         let byte = u32::from(e.mem.u8(INIT_BYTES + offset));
         let archive = e.mem.u32(at + 0xc);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(byte)));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_05d0,
+            crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+                e,
+                crate::word_as(archive),
+                crate::word_as(byte)
+            )
+        );
     }
     let list = e.mem.u32(at + 0x24) + 0x28;
     let mut index = 0i32;

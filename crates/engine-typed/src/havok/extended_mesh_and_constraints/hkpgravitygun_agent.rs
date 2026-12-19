@@ -81,12 +81,7 @@ const RAY_COLLECTOR_VTABLE: u32 = 0x0103_4ec4;
 
 const TENTH: u32 = 0x0101_ffa0;
 
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
-    for word in 0..words {
-        let value = e.mem.u32(from.wrapping_add(4 * word));
-        e.mem.set_u32(to.wrapping_add(4 * word), value);
-    }
-}
+use crate::havok::aabb_tree_ops::hkaabbtree_tree::copy_words;
 
 fn notify_listeners(e: &mut Engine, gun: u32, first: u32, second: u32) {
     let mut index = 0i32;

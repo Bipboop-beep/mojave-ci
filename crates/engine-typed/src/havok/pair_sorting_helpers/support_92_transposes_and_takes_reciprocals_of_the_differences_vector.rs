@@ -8,14 +8,7 @@ fn shufps(dst: [f32; 4], src: [f32; 4], selector: u8) -> [f32; 4] {
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
-fn store_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
-    for (lane, word) in value.into_iter().enumerate() {
-        e.mem.set_u32(
-            at.wrapping_add(u32::try_from(lane).expect("index fits in a game word") * 4),
-            word.to_bits(),
-        );
-    }
-}
+use crate::havok::pair_sorting_helpers::support_92_run_callback::write_lanes as store_lanes;
 
 fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)

@@ -1,5 +1,5 @@
 use engine_core::prelude::*;
-fn copy_16(e: &mut Engine, destination: u32, source: u32) {
+pub(in crate::havok) fn copy_16(e: &mut Engine, destination: u32, source: u32) {
     for word in 0..4 {
         let value = e.mem.u32(source.wrapping_add(4 * word));
         e.mem.set_u32(destination.wrapping_add(4 * word), value);

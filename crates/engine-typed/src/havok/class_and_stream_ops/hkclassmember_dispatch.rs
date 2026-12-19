@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 const TYPE_PROPERTIES: u32 = 0x011b_6ab0;
 
-fn type_property(e: &Engine, kind: u32, offset: u32) -> i32 {
+pub(in crate::havok) fn type_property(e: &Engine, kind: u32, offset: u32) -> i32 {
     i32::from(e.mem.i16(TYPE_PROPERTIES + kind.wrapping_mul(12) + offset))
 }
 

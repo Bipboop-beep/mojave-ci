@@ -2,10 +2,7 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    let allocator = router_allocator(e);
-    e.vcall(allocator, 4, &args![size]).u32()
-}
+use crate::havok::object_patches::allocate;
 
 fn allocate_object(e: &mut Engine, size: u16) -> u32 {
     let object = allocate(e, u32::from(size));
@@ -30,14 +27,7 @@ fn quiet_float(e: &Engine, address: u32) -> f32 {
     x87_quiet(e.mem.f32(address))
 }
 
-fn read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(this.cast::<()>()),crate::word_as(buffer),crate::word_as(size),crate::word_as(count as i32)));
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::command_and_memory_ops::hkdisplayserializeistream_dispatch::read;
 
 // Typed from 00ddada0
 pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this: Ptr, out: Ptr) {
@@ -162,18 +152,6 @@ pub fn hk_display_serialize_i_stream_read_display_geometry(e: &mut Engine, this:
     });
 }
 
-type Vec4 = [f32; 4];
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

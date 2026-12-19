@@ -3,18 +3,7 @@ const ABS_MASK: u32 = 0x0101_7d10;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
-fn fistp(value: f32) -> i32 {
-    let v = f64::from(value);
-    let mut r = v.round();
-    if (v - v.trunc()).abs() == 0.5 && r % 2.0 != 0.0 {
-        r -= v.signum();
-    }
-    if r.is_nan() || r < f64::from(i32::MIN) || r > f64::from(i32::MAX) {
-        i32::MIN
-    } else {
-        engine_core::x87::fistp_chop(r)
-    }
-}
+use crate::havok::mopp_compilation::hkpmoppmodifyvirtualmachine_scene::fistp;
 
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))

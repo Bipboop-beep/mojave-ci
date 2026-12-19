@@ -1,33 +1,11 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const ONE_AS_DOUBLE: u32 = 0x0101_2070;
 
-fn float_to_x87(value: f32) -> f64 {
-    let bits = x87_quiet_bits(value.to_bits());
-    if f32::from_bits(bits).is_nan() {
-        let sign = u64::from(bits >> 31) << 63;
-        f64::from_bits(sign | 0x7ff0_0000_0000_0000 | (u64::from(bits & 0x007f_ffff) << 29))
-    } else {
-        f64::from(value)
-    }
-}
+use crate::havok::vector_geometry::float_to_x87;
 
-fn x87_to_float(value: f64) -> f32 {
-    if value.is_nan() {
-        let bits = value.to_bits();
-        let sign = u32::from(bits >> 63 != 0) << 31;
-        f32::from_bits(
-            sign | 0x7f80_0000
-                | 0x0040_0000
-                | (u32::from_le_bytes((bits >> 29).to_le_bytes()[..4].try_into().unwrap())
-                    & 0x007f_ffff),
-        )
-    } else {
-        crate::native::to_float(value)
-    }
-}
+use crate::havok::geometry_and_allocators::hkgeometryprocessing_triangle::x87_to_float;
 
 const HALF_FLOAT: u32 = 0x0101_6248;
 
@@ -40,9 +18,7 @@ fn normalised(v: Vec4, zero: f32, half: f32, three: f32) -> Vec4 {
     mul4([inverse; 4], v)
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 type Vec4 = [f32; 4];
 
@@ -50,42 +26,19 @@ fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
 }
 
-fn refined_inverse_length(squared: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(squared);
-    let step = three - (squared * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if squared == zero {
-        0.0
-    } else {
-        value
-    }
-}
+use crate::havok::mesh_geometry::refined_inverse_length;
 
 fn rotate_c9(v: Vec4) -> Vec4 {
     shufps(v, v, 0xc9)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 fn rotate_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
 }
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])

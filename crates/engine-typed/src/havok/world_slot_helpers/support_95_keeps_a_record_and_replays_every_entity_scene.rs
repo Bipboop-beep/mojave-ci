@@ -1,7 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn replay_entities(e: &mut Engine, listener: u32, island: u32, slot: u32) {
+pub(in crate::havok) fn replay_entities(e: &mut Engine, listener: u32, island: u32, slot: u32) {
     let array = island.wrapping_add(0x48);
     if e.mem.i32(array.wrapping_add(4)) <= 0 {
         return;
@@ -18,38 +18,13 @@ fn replay_entities(e: &mut Engine, listener: u32, island: u32, slot: u32) {
     }
 }
 
-fn push_word_with(e: &mut Engine, array: u32, value: u32, allocator_slot: u32) {
-    make_room_with(e, array, 4, allocator_slot);
-    let size = e.mem.u32(array.wrapping_add(4));
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array.wrapping_add(4), size.wrapping_add(1));
-}
-
-fn make_room_with(e: &mut Engine, array: u32, element_size: u32, allocator_slot: u32) {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let capacity = e.mem.u32(array.wrapping_add(8)) & CAPACITY_MASK;
-    if e.mem.u32(array.wrapping_add(4)) == capacity {
-        let allocator = e.mem.u32(router.wrapping_add(allocator_slot));
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                element_size as i32
-            )
-        );
-    }
-}
+use crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::push_word_with;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const TAKE_DOWN_WORLD_RECORD: u32 = 0x00d6_41f0;
 
-fn remove_record(e: &mut Engine, this: Ptr, index: i32, take_down: u32) {
+pub(in crate::havok) fn remove_record(e: &mut Engine, this: Ptr, index: i32, take_down: u32) {
     let at = this.addr();
     let offset = (index as u32).wrapping_mul(4);
     let first = if at != 0 { at.wrapping_add(0x28) } else { 0 };

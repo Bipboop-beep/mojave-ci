@@ -5,15 +5,7 @@ use engine_core::typed_call;
 
 const REGISTRY_SINGLETON: u32 = 0x0126_8b08;
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    let allocator = router_allocator(e);
-    e.vcall(allocator, 4, &args![size]).u32()
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::object_patches::allocate;
 
 // Typed from 00dbb680
 pub fn hk_data_world_native_new_object(

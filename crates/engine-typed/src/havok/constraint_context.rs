@@ -245,7 +245,7 @@ fn component_push_command_pair(e: &mut Engine, kit: Ptr, first: u32, second: u32
     };
 }
 
-fn component_add_to(e: &mut Engine, address: u32, amount: u32) {
+pub(in crate::havok) fn component_add_to(e: &mut Engine, address: u32, amount: u32) {
     let value = e.mem.u32(address);
     e.mem.set_u32(address, value.wrapping_add(amount));
 }
@@ -1103,7 +1103,15 @@ pub fn hk_visual_debugger_write_step(e: &mut Engine, this: Ptr, index: u32, step
             crate::word_as(ARGUMENT)
         )
     );
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_05d0,
+        crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+            e,
+            crate::word_as(archive),
+            crate::word_as(0u32)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d6_09c0,

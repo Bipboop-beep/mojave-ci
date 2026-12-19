@@ -251,7 +251,7 @@ fn append_index(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u16(data + index * 2, value);
 }
 
-fn assert_aligned(address: u32) {
+pub(in crate::havok) fn assert_aligned(address: u32) {
     assert_eq!(
         address & 0xf,
         0,

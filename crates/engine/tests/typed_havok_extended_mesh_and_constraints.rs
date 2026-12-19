@@ -568,13 +568,7 @@ mod hkpextendedmeshshape_dispatch {
 
     const TOLERANCE: u32 = 0x0101_7d00;
 
-    type Vec4 = [f32; 4];
-
-    fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
-        for (lane, value) in vector.into_iter().enumerate() {
-            e.mem.set_f32(address + 4 * lane as u32, value);
-        }
-    }
+    use super::hkpgravitygun_agent::store_vec;
 
     fn new_log() -> CallLog {
         Rc::new(RefCell::new(Vec::new()))
@@ -665,13 +659,13 @@ mod hkpgenericconstraintdata_dispatch {
         Rc::default()
     }
 
-    fn put_floats(e: &mut Engine, address: u32, values: &[f32]) {
+    pub(super) fn put_floats(e: &mut Engine, address: u32, values: &[f32]) {
         for (n, value) in values.iter().enumerate() {
             e.mem.set_f32(address + 4 * n as u32, *value);
         }
     }
 
-    fn put_words(e: &mut Engine, address: u32, values: &[u32]) {
+    pub(super) fn put_words(e: &mut Engine, address: u32, values: &[u32]) {
         for (n, value) in values.iter().enumerate() {
             e.mem.set_u32(address + 4 * n as u32, *value);
         }
@@ -754,17 +748,9 @@ mod hkpgenericconstraintdata_forward {
         Rc::default()
     }
 
-    fn put_floats(e: &mut Engine, address: u32, values: &[f32]) {
-        for (n, value) in values.iter().enumerate() {
-            e.mem.set_f32(address + 4 * n as u32, *value);
-        }
-    }
+    use super::hkpgenericconstraintdata_dispatch::put_floats;
 
-    fn put_words(e: &mut Engine, address: u32, values: &[u32]) {
-        for (n, value) in values.iter().enumerate() {
-            e.mem.set_u32(address + 4 * n as u32, *value);
-        }
-    }
+    use super::hkpgenericconstraintdata_dispatch::put_words;
 
     fn rig(e: &mut Engine, ops: &[u32], floats: &[f32]) -> Rig {
         let ops_address = e.mem.alloc(4 * ops.len() as u32 + 4);
@@ -1205,11 +1191,7 @@ mod hkpgenericconstraintdata_generic_constraints {
 
     const TWO_PI: u32 = 0x0101_ff48;
 
-    fn put_words(e: &mut Engine, address: u32, values: &[u32]) {
-        for (n, value) in values.iter().enumerate() {
-            e.mem.set_u32(address + 4 * n as u32, *value);
-        }
-    }
+    use super::hkpgenericconstraintdata_dispatch::put_words;
 
     fn scheme(e: &mut Engine, ops: &[u32], floats: &[f32], objects: &[u32]) -> Scheme {
         let ops_address = e.mem.alloc(4 * ops.len() as u32 + 4);
@@ -1246,11 +1228,7 @@ mod hkpgenericconstraintdata_generic_constraints {
         info: u32,
     }
 
-    fn put_floats(e: &mut Engine, address: u32, values: &[f32]) {
-        for (n, value) in values.iter().enumerate() {
-            e.mem.set_f32(address + 4 * n as u32, *value);
-        }
-    }
+    use super::hkpgenericconstraintdata_dispatch::put_floats;
 
     const ATAN2: u32 = 0x00cb_ff80;
 
@@ -1396,7 +1374,20 @@ mod hkpgenericconstraintdata_generic_constraints {
             0x00dc_efb0,
             0x00dc_f100,
         ])
-        .goes_by_address(&[0x00d5_0d00, 0x00d5_03c0, 0x00d5_0d60, 0x00d5_0e10, 0x00d5_1410, 0x00d5_1270, 0x00d5_1100, 0x00d5_1170, 0x00d5_0ec0, 0x00d5_1060, 0x00d5_1390, 0x00d5_05c0])
+        .goes_by_address(&[
+            0x00d5_0d00,
+            0x00d5_03c0,
+            0x00d5_0d60,
+            0x00d5_0e10,
+            0x00d5_1410,
+            0x00d5_1270,
+            0x00d5_1100,
+            0x00d5_1170,
+            0x00d5_0ec0,
+            0x00d5_1060,
+            0x00d5_1390,
+            0x00d5_05c0,
+        ])
         .run()
         .assert_same();
     }
@@ -1790,16 +1781,7 @@ mod hkpgravitygun_movement {
         g
     }
 
-    pub(crate) fn log_double(e: &mut Engine, log: &Log, address: u32, eax: u32) {
-        let log = Rc::clone(log);
-        e.register_double(address, move |_, a| {
-            log.borrow_mut().push((address, a.to_vec()));
-            Ret {
-                eax,
-                ..Ret::default()
-            }
-        });
-    }
+    pub(crate) use super::hkpgravitygun_agent::log_double;
 
     pub(crate) fn logging_object(e: &mut Engine, log: &Log, base: u32) -> u32 {
         let vtable = e.mem.alloc(0x40);
@@ -1829,17 +1811,9 @@ mod hkpgravitygun_movement {
 
     pub(crate) type Log = crate::Observations<(u32, Vec<u32>)>;
 
-    pub(crate) fn load_vec(e: &Engine, address: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(address + 4 * lane as u32))
-    }
+    pub(crate) use super::hkpgravitygun_agent::load_vec;
 
-    pub(crate) type Vec4 = [f32; 4];
-
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
-        for (lane, value) in vector.into_iter().enumerate() {
-            e.mem.set_f32(address + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkpgravitygun_agent::store_vec;
 
     fn world(r: &mut Rig, first: &[u32], second: &[u32]) -> u32 {
         let w = r.e.mem.alloc(0x40);
@@ -2919,13 +2893,7 @@ mod hkpextendedmeshshape_query {
 
     const TRIANGLE_RADIUS: u32 = 0x011b_153c;
 
-    fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
-        for (lane, value) in vector.into_iter().enumerate() {
-            e.mem.set_f32(address + 4 * lane as u32, value);
-        }
-    }
-
-    type Vec4 = [f32; 4];
+    use super::hkpgravitygun_agent::store_vec;
 
     fn new_log() -> CallLog {
         Rc::new(RefCell::new(Vec::new()))
@@ -3084,16 +3052,7 @@ mod hkpfirstpersongun_scene {
 
     pub(crate) type Log = crate::Observations<(u32, Vec<u32>)>;
 
-    pub(crate) fn log_double(e: &mut Engine, log: &Log, address: u32, eax: u32) {
-        let log = Rc::clone(log);
-        e.register_double(address, move |_, a| {
-            log.borrow_mut().push((address, a.to_vec()));
-            Ret {
-                eax,
-                ..Ret::default()
-            }
-        });
-    }
+    pub(crate) use super::hkpgravitygun_agent::log_double;
 
     const MEMORY_ROUTER: u32 = 0x00c8_5750;
 
@@ -3167,11 +3126,7 @@ mod hkpgenericconstraintdata_service {
         Rc::default()
     }
 
-    fn put_words(e: &mut Engine, address: u32, values: &[u32]) {
-        for (n, value) in values.iter().enumerate() {
-            e.mem.set_u32(address + 4 * n as u32, *value);
-        }
-    }
+    use super::hkpgenericconstraintdata_dispatch::put_words;
 
     fn router(e: &mut Engine) -> Log {
         let log = new_log();
@@ -3276,11 +3231,7 @@ mod hkpgenericconstraintdata_state {
 
     const TWO_PI: u32 = 0x0101_ff48;
 
-    fn put_words(e: &mut Engine, address: u32, values: &[u32]) {
-        for (n, value) in values.iter().enumerate() {
-            e.mem.set_u32(address + 4 * n as u32, *value);
-        }
-    }
+    use super::hkpgenericconstraintdata_dispatch::put_words;
 
     #[test]
     fn copies_vectors_into_the_slots_from_start() {

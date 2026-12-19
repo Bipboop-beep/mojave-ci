@@ -1,6 +1,4 @@
-use crate::havok::FAMILY;
 use engine_core::prelude::*;
-use engine_core::typed_call;
 const CHILDREN: u32 = 0x30;
 
 const LIMIT_FLOOR_DOUBLE: u32 = 0x010e_a718;
@@ -19,14 +17,7 @@ const START_UNSET: u32 = 0x010e_a720;
 
 const THOUSAND: u32 = 0x0101_7b70;
 
-fn fild_unsigned(e: &Engine, value: u32) -> f64 {
-    let loaded = f64::from(value as i32);
-    if (value as i32) < 0 {
-        rounded(loaded + x87_m32(e.mem.u32(TWO_POW_32)))
-    } else {
-        loaded
-    }
-}
+use crate::havok::memory_and_packfiles::hkmemorysystem_dispatch::fild_unsigned;
 
 fn fistp_truncated_low_word(value: f64) -> u32 {
     if value.is_nan()
@@ -43,50 +34,15 @@ fn fistp_truncated_low_word(value: f64) -> u32 {
     }
 }
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 
-fn quiet_f64(value: f64) -> f64 {
-    let bits = value.to_bits();
-    if value.is_nan() {
-        f64::from_bits(bits | 1 << 51)
-    } else {
-        value
-    }
-}
+use crate::havok::data_objects::quiet_f64;
 
-fn reserve_at_least(e: &mut Engine, allocator: u32, array: u32, wanted: u32, element: u32) {
-    let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
-    if (capacity as i32) < wanted as i32 {
-        let doubled = capacity.wrapping_add(capacity);
-        let target = if (wanted as i32) < doubled as i32 {
-            doubled
-        } else {
-            wanted
-        };
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                target as i32,
-                element as i32
-            )
-        );
-    }
-}
+use crate::havok::memory_and_packfiles::hkobjectserialize_link::reserve_at_least;
 
 fn through_float(value: f64) -> f64 {
     x87_load32(store_float(value))
 }
-
-const CAPACITY_MASK: u32 = 0x3fff_ffff;
-
-const TWO_POW_32: u32 = 0x0109_9378;
 
 // Typed from 00e0dd30
 pub fn hk_monitor_stream_analyzer_get_timer_limits(
@@ -265,13 +221,7 @@ pub fn hk_monitor_stream_analyzer_get_timer_limits(
     e.mem.set_u32(SMOOTH_LIMIT, store_float(x87_load32(limit)));
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

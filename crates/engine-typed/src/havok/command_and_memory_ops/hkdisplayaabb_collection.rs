@@ -29,7 +29,7 @@ const BOX_VERTICES: [[u32; 3]; 8] = [
 
 const FOURTH_LANE: u32 = 0x0101_1d78;
 
-fn append_slot(e: &mut Engine, array: u32) -> u32 {
+pub(in crate::havok) fn append_slot(e: &mut Engine, array: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let size = e.mem.u32(array + 4);
@@ -54,7 +54,7 @@ fn append_slot(e: &mut Engine, array: u32) -> u32 {
     size.wrapping_shl(4).wrapping_add(e.mem.u32(array))
 }
 
-fn store_vector(e: &mut Engine, address: u32, lanes: [u32; 4]) {
+pub(in crate::havok) fn store_vector(e: &mut Engine, address: u32, lanes: [u32; 4]) {
     assert_aligned(address);
     for (index, lane) in lanes.iter().enumerate() {
         e.mem.set_u32(
@@ -64,13 +64,7 @@ fn store_vector(e: &mut Engine, address: u32, lanes: [u32; 4]) {
     }
 }
 
-fn assert_aligned(address: u32) {
-    assert_eq!(
-        address & 0xf,
-        0,
-        "MOVAPS address {address:#010x} is not 16-byte aligned"
-    );
-}
+use crate::havok::shape_resources::assert_aligned;
 
 // Typed from 00de15c0
 pub fn hk_display_aabb_build_geometry(e: &mut Engine, this: Ptr) {

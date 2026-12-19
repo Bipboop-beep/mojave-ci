@@ -5,10 +5,7 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const NODE_SIZE: u32 = 0x58;
 
-fn object_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x14)
-}
+use crate::havok::debug_display_helpers::support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::heap_allocator as object_allocator;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 

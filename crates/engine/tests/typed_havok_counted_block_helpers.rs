@@ -231,11 +231,7 @@ mod support_97_the_ray_query_with_a_collector_calls_slot_0x24_and_keeps_its_frac
         store_vec(e, address, vector);
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::store_vec;
 
     fn dispatch_fixture(e: &mut Engine) -> (u32, u32, u32) {
         let dispatcher = e.mem.alloc(0xc00);
@@ -328,7 +324,7 @@ mod support_97_the_tracer_cleans_up_the_library_and_restores_the_base_vtable_dis
 
     const TEXT_STAR: u32 = 0x0101_ffbc;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
+    pub(super) fn answer(e: &mut Engine, address: u32, value: u32) {
         e.register_double(address, move |_, _| Ret {
             eax: value,
             ..Ret::default()
@@ -507,11 +503,7 @@ mod support_97_close_vertices_are_welded_into_the_first_of_their_group_geometry 
         store_vec(e, address, vector);
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::store_vec;
 
     pub(crate) type Vec4 = [f32; 4];
 
@@ -605,11 +597,7 @@ mod support_97_the_sign_test_wants_each_difference_all_negative_zero_or_positive
     use std::rc::Rc;
     type Vec4 = [f32; 4];
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::store_vec;
 
     const AXIS_MASKS: u32 = 0x010c_92e0;
 
@@ -892,11 +880,7 @@ mod support_97_weld_rewrites_the_vertices_and_drops_degenerate_triangles_link {
         store_vec(e, address, vector);
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::store_vec;
 
     #[test]
     fn weld_rewrites_the_vertices_and_drops_degenerate_triangles() {
@@ -1584,12 +1568,7 @@ mod support_97_a_directory_is_listed_with_files_timed_in_seconds_and_dots_skippe
 
     const ALLOCATOR_FREE: u32 = 0x0900_0010;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
-        e.register_double(address, move |_, _| Ret {
-            eax: value,
-            ..Ret::default()
-        });
-    }
+    use super::support_97_the_tracer_cleans_up_the_library_and_restores_the_base_vtable_dispatch::answer;
 
     fn deliver(e: &mut Engine, find: u32, item: &Item) {
         e.mem.set_u32(find, item.1);
@@ -2052,11 +2031,7 @@ mod support_97_the_first_cast_records_the_query_and_hands_the_box_utility {
 
     pub(crate) type Vec4 = [f32; 4];
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::store_vec;
 
     #[test]
     fn the_first_cast_records_the_query_and_hands_the_box() {
@@ -2093,11 +2068,7 @@ mod support_97_the_triple_product_of_three_vectors_vector {
         store_vec(e, address, vector);
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_97_an_inner_node_takes_the_union_of_its_children_and_tags_them_dispatch::store_vec;
 
     const SIX: u32 = 0x0103_4208;
 

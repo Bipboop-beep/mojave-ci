@@ -8,7 +8,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const MEMBER_INFO_SIZE: u32 = 0x14;
 
-fn member_info_array_free(e: &mut Engine, array: Ptr<HkArrayBase>) {
+pub(in crate::havok) fn member_info_array_free(e: &mut Engine, array: Ptr<HkArrayBase>) {
     let allocator = router_allocator(e, 0xc);
     let capacity = e.get(array, HkArrayBase::m_capacityAndFlags);
     e.set(array, HkArrayBase::m_size, 0);
@@ -25,7 +25,11 @@ fn member_info_array_free(e: &mut Engine, array: Ptr<HkArrayBase>) {
     }
 }
 
-fn member_info_array_new(e: &mut Engine, array: Ptr<HkArrayBase>, count: i32) -> i32 {
+pub(in crate::havok) fn member_info_array_new(
+    e: &mut Engine,
+    array: Ptr<HkArrayBase>,
+    count: i32,
+) -> i32 {
     e.set(array, HkArrayBase::m_data, Ptr::NULL);
     e.set(array, HkArrayBase::m_size, 0);
     e.set(array, HkArrayBase::m_capacityAndFlags, NOT_OWNED);
@@ -63,14 +67,14 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn router_allocator(e: &mut Engine, field: u32) -> u32 {
+pub(in crate::havok) fn router_allocator(e: &mut Engine, field: u32) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.u32(router + field)
 }
 
 const DEFAULT_OBJECT_RECORD: u32 = 0x010d_6848;
 
-fn flag_byte_count(count: i32) -> i32 {
+pub(in crate::havok) fn flag_byte_count(count: i32) -> i32 {
     let rounded = count.wrapping_add(7) & !7;
     rounded.wrapping_add((rounded >> 31) & 7) >> 3
 }
@@ -115,7 +119,11 @@ fn visit_writer_write_class(e: &mut Engine, this: Ptr<TagfileWriter>, class: Ptr
             0x00db_a6a0,
             crate::havok::hkdataobject_a::hk_data_class_get_parent(e, class, parent)
         );
-        let number = typed_call!(FAMILY, 0x00db_f1a0, writer_write_class(e, this, parent_class));
+        let number = typed_call!(
+            FAMILY,
+            0x00db_f1a0,
+            writer_write_class(e, this, parent_class)
+        );
         typed_call!(
             FAMILY,
             0x00db_a660,

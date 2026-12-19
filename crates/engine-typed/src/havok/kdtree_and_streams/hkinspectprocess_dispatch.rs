@@ -24,7 +24,7 @@ fn resolve_class(e: &mut Engine, process: u32, object: u32, class: u32) -> u32 {
     }
 }
 
-fn find_entry(e: &Engine, array: u32, object: u32) -> i32 {
+pub(in crate::havok) fn find_entry(e: &Engine, array: u32, object: u32) -> i32 {
     let size = e.mem.i32(array + 4);
     let mut index = 0i32;
     if size > 0 {
@@ -43,7 +43,7 @@ fn find_entry(e: &Engine, array: u32, object: u32) -> i32 {
     index
 }
 
-fn swap_remove_entry(e: &mut Engine, array: u32, index: i32) {
+pub(in crate::havok) fn swap_remove_entry(e: &mut Engine, array: u32, index: i32) {
     let size = e.mem.u32(array + 4).wrapping_sub(1);
     e.mem.set_u32(array + 4, size);
     if size as i32 != index {
@@ -61,8 +61,7 @@ const LAYOUT_RULES: u32 = 0x010d_6ae8;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-
-fn empty_array(e: &mut Engine, array: u32, element_size: u32) {
+pub(in crate::havok) fn empty_array(e: &mut Engine, array: u32, element_size: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let capacity = e.mem.u32(array + 8);
@@ -74,7 +73,7 @@ fn empty_array(e: &mut Engine, array: u32, element_size: u32) {
     }
 }
 
-fn push_entry(e: &mut Engine, array: u32, object: u32, class: u32) {
+pub(in crate::havok) fn push_entry(e: &mut Engine, array: u32, object: u32, class: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
     if e.mem.u32(array + 4) == capacity {
@@ -115,13 +114,45 @@ pub fn hk_inspect_process_add_top_level_object(
     );
     let resolved = resolve_class(e, at, object, class);
     let archive = e.mem.u32(at + 0x14);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0x21u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_05d0,
+        crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+            e,
+            crate::word_as(archive),
+            crate::word_as(0x21u32)
+        )
+    );
     let archive = e.mem.u32(at + 0x14);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(object)); words archive, object, 0u32);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_09a0,
+        crate::havok::display_streams::hk_oarchive_write64u(
+            e,
+            crate::word_as(archive),
+            u64::from(object)
+        )
+    );
     let archive = e.mem.u32(at + 0x14);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(resolved)); words archive, resolved, 0u32);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_09a0,
+        crate::havok::display_streams::hk_oarchive_write64u(
+            e,
+            crate::word_as(archive),
+            u64::from(resolved)
+        )
+    );
     let archive = e.mem.u32(at + 0x14);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(extra)); words archive, extra, 0u32);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_09a0,
+        crate::havok::display_streams::hk_oarchive_write64u(
+            e,
+            crate::word_as(archive),
+            u64::from(extra)
+        )
+    );
     0x19
 }
 
@@ -210,9 +241,25 @@ pub fn hk_inspect_process_remove_top_level_object(e: &mut Engine, this: Ptr, obj
         )
     );
     let archive = e.mem.u32(at + 0x14);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0x22u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_05d0,
+        crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(
+            e,
+            crate::word_as(archive),
+            crate::word_as(0x22u32)
+        )
+    );
     let archive = e.mem.u32(at + 0x14);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(object)); words archive, object, 0u32);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_09a0,
+        crate::havok::display_streams::hk_oarchive_write64u(
+            e,
+            crate::word_as(archive),
+            u64::from(object)
+        )
+    );
     let size = e.mem.i32(at + 0x24);
     if size > 0 {
         let index = find_entry(e, at + 0x20, object);

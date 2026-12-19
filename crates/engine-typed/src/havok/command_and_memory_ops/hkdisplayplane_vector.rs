@@ -1,23 +1,9 @@
+use crate::havok::capsule_triangle_agent::copy_vec;
 use engine_core::prelude::*;
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 const PLANE_VTABLE: u32 = 0x010d_828c;
 
-fn reset_transform(e: &mut Engine, this: u32) {
-    for row in [0x10, 0x20, 0x30, 0x40] {
-        for lane in 0..4 {
-            e.mem.set_u32(this + row + 4 * lane, 0);
-        }
-    }
-    for diagonal in [0x10, 0x24, 0x38] {
-        e.mem.set_f32(this + diagonal, 1.0);
-    }
-}
+use crate::havok::command_and_memory_ops::hkdisplayconvex_group::reset_transform;
 
 // Typed from 00de4f20
 pub fn builds_the_header_and_copies_the_vectors(
@@ -55,11 +41,4 @@ pub fn builds_the_header_and_zeroes_the_vectors(e: &mut Engine, this: Ptr) -> Pt
     this
 }
 
-type Vec4 = [f32; 4];
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

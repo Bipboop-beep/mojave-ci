@@ -341,7 +341,7 @@ fn int_float_bits(value: u32) -> u32 {
     (value as i32 as f32).to_bits()
 }
 
-fn ld(e: &Engine, address: u32) -> Lanes {
+pub(in crate::havok) fn ld(e: &Engine, address: u32) -> Lanes {
     std::array::from_fn(|lane| {
         e.mem
             .u32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
@@ -401,7 +401,7 @@ fn scale_command(e: &mut Engine, w: &Walk, state: u32, op: u32, v30: Lanes) -> u
     s + 0x70
 }
 
-fn shufps(v: Lanes, imm: u32) -> Lanes {
+pub(in crate::havok) fn shufps(v: Lanes, imm: u32) -> Lanes {
     std::array::from_fn(|i| v[((imm >> (2 * i)) & 3) as usize])
 }
 
@@ -551,7 +551,7 @@ fn slab(
     Some(next)
 }
 
-fn st(e: &mut Engine, address: u32, v: Lanes) {
+pub(in crate::havok) fn st(e: &mut Engine, address: u32, v: Lanes) {
     for (lane, word) in v.iter().enumerate() {
         e.mem.set_u32(
             address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
@@ -657,7 +657,7 @@ const SOURCE_FILE_TEXT: u32 = 0x010d_7b64;
 
 const ZERO_FLOAT: u32 = 0x0101_1d78;
 
-fn andnps(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn andnps(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|i| !a[i] & b[i])
 }
 
@@ -685,7 +685,7 @@ fn clip_block(
     }
 }
 
-fn cmpleps(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn cmpleps(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|i| {
         if f32::from_bits(a[i]) <= f32::from_bits(b[i]) {
             u32::MAX
@@ -695,7 +695,7 @@ fn cmpleps(a: Lanes, b: Lanes) -> Lanes {
     })
 }
 
-fn cmpltps(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn cmpltps(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|i| {
         if f32::from_bits(a[i]) < f32::from_bits(b[i]) {
             u32::MAX
@@ -705,7 +705,7 @@ fn cmpltps(a: Lanes, b: Lanes) -> Lanes {
     })
 }
 
-fn lanewise(a: Lanes, b: Lanes, f: impl Fn(f32, f32) -> f32) -> Lanes {
+pub(in crate::havok) fn lanewise(a: Lanes, b: Lanes, f: impl Fn(f32, f32) -> f32) -> Lanes {
     std::array::from_fn(|i| f(f32::from_bits(a[i]), f32::from_bits(b[i])).to_bits())
 }
 
@@ -721,7 +721,7 @@ fn orps(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|i| a[i] | b[i])
 }
 
-fn refined_reciprocal(d: Lanes) -> Lanes {
+pub(in crate::havok) fn refined_reciprocal(d: Lanes) -> Lanes {
     let r = rcpps(d);
     let correction = mulps(mulps(r, d), r);
     subps(addps(r, r), correction)
@@ -747,7 +747,7 @@ fn xorps(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|i| a[i] ^ b[i])
 }
 
-fn rcpps(v: Lanes) -> Lanes {
+pub(in crate::havok) fn rcpps(v: Lanes) -> Lanes {
     std::array::from_fn(|i| rcp_estimate(f32::from_bits(v[i])).to_bits())
 }
 

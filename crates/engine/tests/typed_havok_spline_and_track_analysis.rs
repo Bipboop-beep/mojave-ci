@@ -349,11 +349,7 @@ mod hkatwojointsiksolver_joint_chain {
         }
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkatwojointsiksolver_dispatch::store_vec;
 
     pub(crate) const HALF_F32: u32 = 0x0101_6248;
 
@@ -863,7 +859,13 @@ mod hkatrackanalysis_sdk {
             e.mem.set_f32(stats + 0x34, 2.5 + case.word(0) as f32);
             args![stats].to_vec()
         })
-        .goes_by_address(&[0x00cb_1600, 0x00cc_01c0, 0x00cc_02d0, 0x00cc_00e0, 0x00cc_0320])
+        .goes_by_address(&[
+            0x00cb_1600,
+            0x00cc_01c0,
+            0x00cc_02d0,
+            0x00cc_00e0,
+            0x00cc_0320,
+        ])
         .run()
         .assert_same();
     }
@@ -907,7 +909,6 @@ mod hkasplinecompressedanimation_vector {
     use engine_typed::havok::HAVOK;
     use std::cell::RefCell;
     use std::rc::Rc;
-    type Vec4 = [f32; 4];
 
     const ALIGNMENTS: u32 = 0x010e_b3b8;
 
@@ -943,11 +944,7 @@ mod hkasplinecompressedanimation_vector {
         }
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkatwojointsiksolver_dispatch::store_vec;
 
     const DECODERS: u32 = 0x011b_e4b8;
 

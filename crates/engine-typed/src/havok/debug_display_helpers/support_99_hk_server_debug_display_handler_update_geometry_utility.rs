@@ -11,39 +11,11 @@ const ARCHIVE_WRITE_COMMAND: u32 = 0x00d6_05d0;
 
 const WRITE_TRANSFORM: u32 = 0x00dd_a740;
 
-fn begin_commands(e: &mut Engine, this: u32) {
-    let section = e.mem.u32(this + 8);
-    e.call(ENTER_CRITICAL_SECTION, &args![section]);
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::begin_commands;
 
-fn emit(e: &mut Engine, this: u32, function: u32, words: &[u32]) {
-    let archive = e.mem.u32(this + 4);
-    let mut all = vec![archive];
-    all.extend_from_slice(words);
-    e.call(function, &all);
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::emit;
 
-fn end_commands(e: &mut Engine, this: u32) -> u32 {
-    let archive = e.mem.u32(this + 4);
-    let mut ok = false;
-    if archive != 0 {
-        let scratch = e.mem.alloc(8);
-        let answer = typed_call!(
-            FAMILY,
-            0x00d6_07e0,
-            crate::havok::methods::hk_oarchive_is_ok(e, Ptr::new(archive), scratch)
-        );
-        ok = e.mem.u8(answer) != 0;
-        e.mem.free(scratch);
-    }
-    let section = e.mem.u32(this + 8);
-    e.call(LEAVE_CRITICAL_SECTION, &args![section]);
-    u32::from(!ok)
-}
-
-const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
-
-const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::end_commands;
 
 const WRITE_VECTOR: u32 = 0x00dd_a730;
 
@@ -55,18 +27,7 @@ const ARCHIVE_WRITE_RAW: u32 = 0x00d6_07b0;
 
 const ARCHIVE_WRITE_16U: u32 = 0x00d6_0920;
 
-fn clamped_length(e: &mut Engine, text: u32) -> u32 {
-    let length = typed_call!(
-        FAMILY,
-        0x00cb_10d0,
-        crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e, Ptr::new(text))
-    );
-    if length < 0xffff {
-        length as u32
-    } else {
-        0xffff
-    }
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::clamped_length;
 
 // Typed from 00dd98c0
 pub fn hk_server_debug_display_handler_update_geometry(

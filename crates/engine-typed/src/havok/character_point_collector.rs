@@ -89,7 +89,7 @@ fn dot(a: [f32; 4], b: [f32; 4]) -> f32 {
 }
 
 /// The root of an `hkpCdBody` (parents at +0x0C until null).
-fn root(e: &Engine, mut body: u32) -> u32 {
+pub(in crate::havok) fn root(e: &Engine, mut body: u32) -> u32 {
     loop {
         let parent = e.mem.u32(body + 0xc);
         if parent == 0 {

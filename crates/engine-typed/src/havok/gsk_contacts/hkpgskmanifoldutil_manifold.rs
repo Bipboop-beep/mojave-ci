@@ -88,13 +88,13 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
 
-fn cross(x: Vec4, y: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross(x: Vec4, y: Vec4) -> Vec4 {
     let (x_c9, x_d2) = (shufps(x, x, 0xc9), shufps(x, x, 0xd2));
     let (y_c9, y_d2) = (shufps(y, y, 0xc9), shufps(y, y, 0xd2));
     sub(mul(x_c9, y_d2), mul(x_d2, y_c9))
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let imm = usize::from(imm);
     [
         dst[imm & 3],

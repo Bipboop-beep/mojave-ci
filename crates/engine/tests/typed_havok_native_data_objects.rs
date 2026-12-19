@@ -23,7 +23,7 @@ mod hkdataobjectnative_dispatch {
 
     const SLOT_DOUBLE: u32 = 0x0910_0006;
 
-    fn answer(eax: u32) -> Ret {
+    pub(super) fn answer(eax: u32) -> Ret {
         Ret {
             eax,
             ..Ret::default()
@@ -331,12 +331,7 @@ mod hkdataobjectnative_query {
     use engine_typed::havok::native_data_objects::HkDataWorldNative;
     const TYPE_FROM_MEMBER_TYPE: u32 = 0x00dc_1c50;
 
-    fn answer(eax: u32) -> Ret {
-        Ret {
-            eax,
-            ..Ret::default()
-        }
-    }
+    use super::hkdataobjectnative_dispatch::answer;
 
     #[test]
     fn hk_data_array_native_constructor() {
@@ -475,12 +470,7 @@ mod hkdataobjectnative_service {
 
     const REPORT_DOUBLE: u32 = 0x0910_0004;
 
-    fn answer(eax: u32) -> Ret {
-        Ret {
-            eax,
-            ..Ret::default()
-        }
-    }
+    use super::hkdataobjectnative_dispatch::answer;
 
     fn stub(e: &mut Engine, address: u32, eax: u32) {
         e.register_double(address, move |_, _| answer(eax));
@@ -571,12 +561,7 @@ mod hkdataobjectnative_state {
         object
     }
 
-    fn answer(eax: u32) -> Ret {
-        Ret {
-            eax,
-            ..Ret::default()
-        }
-    }
+    use super::hkdataobjectnative_dispatch::answer;
 
     const CLASS_GET_NAME: u32 = 0x00d4_6d40;
 

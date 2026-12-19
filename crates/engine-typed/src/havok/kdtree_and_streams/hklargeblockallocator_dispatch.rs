@@ -3,7 +3,7 @@ const BASE_VTABLE: u32 = 0x010d_7c10;
 
 const VTABLE: u32 = 0x010d_7c34;
 
-fn free_segments(e: &mut Engine, base: u32) {
+pub(in crate::havok) fn free_segments(e: &mut Engine, base: u32) {
     let sentinel = base + 0xa4;
     let mut segment = word(e, base + 0xa8);
     if segment != sentinel {
@@ -24,13 +24,11 @@ fn word(e: &Engine, address: u32) -> u32 {
     e.mem.u32(address)
 }
 
-fn bin_address(base: u32, index: u32) -> u32 {
+pub(in crate::havok) fn bin_address(base: u32, index: u32) -> u32 {
     base.wrapping_add(0x18).wrapping_add(index.wrapping_mul(4))
 }
 
-fn put(e: &mut Engine, address: u32, value: u32) {
-    e.mem.set_u32(address, value);
-}
+use crate::havok::kdtree_and_streams::hklargeblockallocator_allocation_checks::put;
 
 // Typed from 00dd7e00
 pub fn hk_large_block_allocator_compute_tree_index(_e: &mut Engine, size: u32) -> i32 {

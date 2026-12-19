@@ -4,7 +4,7 @@ use engine_core::typed_call;
 
 const THREAD_COUNT: u32 = 0x130;
 
-fn record(this: u32, index: u32) -> u32 {
+pub(in crate::havok) fn record(this: u32, index: u32) -> u32 {
     this.wrapping_add(RECORDS)
         .wrapping_add(index.wrapping_mul(RECORD_SIZE))
 }

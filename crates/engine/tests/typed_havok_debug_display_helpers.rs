@@ -10,7 +10,6 @@ mod support_99_entries_are_found_by_text_with_null_matching_the_empty_one_conver
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-
     fn table(e: &mut Engine) -> (u32, Log) {
         let this = e.mem.alloc(0x40);
         let entries = e.mem.alloc(0x30);
@@ -116,7 +115,6 @@ mod support_99_a_block_with_all_its_elements_free_is_taken_whole_dispatch {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-
     fn free_list(e: &mut Engine, count: u32) -> (u32, u32, u32) {
         let this = e.mem.alloc(0x40);
         let block = e.mem.alloc(0x10);
@@ -166,7 +164,6 @@ mod support_99_the_archive_destructor_releases_its_reader_dispatch {
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-
 
     fn table(e: &mut Engine) -> (u32, Log) {
         let this = e.mem.alloc(0x40);
@@ -229,25 +226,11 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
     use std::cell::Cell;
     use std::rc::Rc;
 
-
-
-
-
-
-
-
-
-
     const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
-
 
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-
-
-
-
 
     const WRITE_VECTOR: u32 = 0x00dd_a730;
 
@@ -268,7 +251,6 @@ mod support_99_the_constructor_builds_the_section_and_the_destructor_deletes_it_
     const FREE_BLOCK: u32 = 0x007b_0200;
 
     type Log = crate::Observations<(&'static str, Vec<u32>)>;
-
 
     #[test]
     fn the_geometry_array_size_is_four_plus_the_element_sizes_and_empty_arrays_count_four() {
@@ -449,7 +431,6 @@ mod support_99_the_normal_of_a_triangle_has_unit_length_group {
         at
     }
 
-
     #[test]
     fn matching_corners_are_noted_and_new_ones_appended() {
         Diff::new(entry!(0x00dd_d6f0, support_99_the_normal_of_a_triangle_has_unit_length_group::matching_corners_are_noted_and_new_ones_appended(u32, u32, i32, u32, u32) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
@@ -511,7 +492,6 @@ mod support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its
     use engine_typed::havok::debug_display_helpers::support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group;
     use std::rc::Rc;
 
-
     const DETERMINANT_TOLERANCE: u32 = 0x0104_da4c;
 
     const FACING_LIMIT: u32 = 0x0109_afc4;
@@ -520,11 +500,9 @@ mod support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its
 
     const LARGEST_FLOAT: u32 = 0x0104_da48;
 
-
     const NEGATIVE_ZERO: u32 = 0x010c_4990;
 
     const PAIR_DOT_LIMIT: u32 = 0x0106_b9e8;
-
 
     const SIDE_TOLERANCE: u32 = 0x010c_8440;
 
@@ -562,11 +540,7 @@ mod support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its
         array(e, data, planes.len() as u32, planes.len() as u32)
     }
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::support_99_the_normal_of_a_triangle_has_unit_length_group::store_vec4;
 
     pub(crate) type Vec4 = [f32; 4];
 
@@ -1414,10 +1388,6 @@ mod support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group {
     use engine_typed::havok::debug_display_helpers::support_99_the_two_lists_are_written_as_vectors_then_as_three_words_group;
     use std::rc::Rc;
 
-
-
-
-
     const WRITE_VECTOR: u32 = 0x00dd_a730;
 
     type Log = crate::Observations<(&'static str, Vec<u32>)>;
@@ -1469,25 +1439,11 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
     use std::cell::Cell;
     use std::rc::Rc;
 
-
-
-
-
-
-
-
-
-
     const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
-
 
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-
-
-
-
 
     const WRITE_VECTOR: u32 = 0x00dd_a730;
 
@@ -1525,7 +1481,6 @@ mod support_99_hk_server_debug_display_handler_add_geometry_instance_movement {
     fn c(name: &'static str, words: &[u32]) -> (&'static str, Vec<u32>) {
         (name, words.to_vec())
     }
-
 
     fn element_array(e: &mut Engine, elements: &[u32]) -> u32 {
         let data = e.mem.alloc(4 * elements.len().max(1) as u32);
@@ -2348,8 +2303,6 @@ mod support_99_every_byte_is_added_in_order_sdk {
     use std::cell::RefCell;
     use std::rc::Rc;
 
-
-
     fn setup(e: &mut Engine, bytes: Option<&[u8]>) -> (u32, Rc<RefCell<Vec<Vec<u32>>>>) {
         e.put_vtable(0x007a_0000, &[0, 0, SOURCE_DOUBLE]);
         let source = e.mem.alloc(8);
@@ -2412,103 +2365,94 @@ args![crate::byte_table(e, case.word(0)), source].to_vec()
 mod forwarded_words_streaming {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
-    use engine_typed::havok::debug_display_helpers::forwarded_words_streaming;
+    use engine_typed::havok::debug_display_helpers::forwarded_words_streaming::{
+        forward_handler_arguments, forward_handler_slot_seventeen, forward_handler_slot_sixteen,
+        forward_with_process_id,
+    };
     #[test]
     fn check_forward_handler_arguments() {
-        Diff::new((
-            0x00dd_ca00,
-            forwarded_words_streaming::forward_handler_arguments as AbiFn,
-        ))
-        .inputs(&[engine_core::typed::diff::Input::Flag])
-        .setup(|e, case| {
-            let object = e.mem.alloc(64) + 8;
-            let receiver = e.mem.alloc(8);
-            let table = e.mem.alloc(80);
-            e.mem.set_u32(object - 8, receiver);
-            e.mem.set_u32(receiver, table);
-            e.mem.set_u32(table + 28, 0x0900_0004);
-            e.register_double(0x0900_0004, |_, a| Ret {
-                eax: a[1],
-                ..Ret::default()
-            });
-            vec![object, 3, 5, 7, 9 + case.word(0)]
-        })
-        .run()
-        .assert_same();
+        Diff::new((0x00dd_ca00, forward_handler_arguments as AbiFn))
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, case| {
+                let object = e.mem.alloc(64) + 8;
+                let receiver = e.mem.alloc(8);
+                let table = e.mem.alloc(80);
+                e.mem.set_u32(object - 8, receiver);
+                e.mem.set_u32(receiver, table);
+                e.mem.set_u32(table + 28, 0x0900_0004);
+                e.register_double(0x0900_0004, |_, a| Ret {
+                    eax: a[1],
+                    ..Ret::default()
+                });
+                vec![object, 3, 5, 7, 9 + case.word(0)]
+            })
+            .run()
+            .assert_same();
     }
 
     #[test]
     fn check_forward_with_process_id() {
-        Diff::new((
-            0x00dd_cab0,
-            forwarded_words_streaming::forward_with_process_id as AbiFn,
-        ))
-        .inputs(&[engine_core::typed::diff::Input::Flag])
-        .setup(|e, case| {
-            let object = e.mem.alloc(64) + 8;
-            let receiver = e.mem.alloc(8);
-            let table = e.mem.alloc(80);
-            e.mem.set_u32(object - 8, receiver);
-            e.mem.set_u32(receiver, table);
-            e.mem.set_u32(table + 52, 0x0900_0004);
-            e.register_double(0x0900_0004, |_, a| Ret {
-                eax: a[1],
-                ..Ret::default()
-            });
-            e.map(0x0126_9000, 0x1000);
-            e.set_global(0x0126_9cdc, 1234u32);
-            vec![object, 3, 5, 7, 9 + case.word(0)]
-        })
-        .run()
-        .assert_same();
+        Diff::new((0x00dd_cab0, forward_with_process_id as AbiFn))
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, case| {
+                let object = e.mem.alloc(64) + 8;
+                let receiver = e.mem.alloc(8);
+                let table = e.mem.alloc(80);
+                e.mem.set_u32(object - 8, receiver);
+                e.mem.set_u32(receiver, table);
+                e.mem.set_u32(table + 52, 0x0900_0004);
+                e.register_double(0x0900_0004, |_, a| Ret {
+                    eax: a[1],
+                    ..Ret::default()
+                });
+                e.map(0x0126_9000, 0x1000);
+                e.set_global(0x0126_9cdc, 1234u32);
+                vec![object, 3, 5, 7, 9 + case.word(0)]
+            })
+            .run()
+            .assert_same();
     }
 
     #[test]
     fn check_forward_handler_slot_sixteen() {
-        Diff::new((
-            0x00dd_cad0,
-            forwarded_words_streaming::forward_handler_slot_sixteen as AbiFn,
-        ))
-        .inputs(&[engine_core::typed::diff::Input::Flag])
-        .setup(|e, case| {
-            let object = e.mem.alloc(64) + 8;
-            let receiver = e.mem.alloc(8);
-            let table = e.mem.alloc(80);
-            e.mem.set_u32(object - 8, receiver);
-            e.mem.set_u32(receiver, table);
-            e.mem.set_u32(table + 64, 0x0900_0004);
-            e.register_double(0x0900_0004, |_, a| Ret {
-                eax: a[1],
-                ..Ret::default()
-            });
-            vec![object, 3, 5, 7, 9 + case.word(0)]
-        })
-        .run()
-        .assert_same();
+        Diff::new((0x00dd_cad0, forward_handler_slot_sixteen as AbiFn))
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, case| {
+                let object = e.mem.alloc(64) + 8;
+                let receiver = e.mem.alloc(8);
+                let table = e.mem.alloc(80);
+                e.mem.set_u32(object - 8, receiver);
+                e.mem.set_u32(receiver, table);
+                e.mem.set_u32(table + 64, 0x0900_0004);
+                e.register_double(0x0900_0004, |_, a| Ret {
+                    eax: a[1],
+                    ..Ret::default()
+                });
+                vec![object, 3, 5, 7, 9 + case.word(0)]
+            })
+            .run()
+            .assert_same();
     }
 
     #[test]
     fn check_forward_handler_slot_seventeen() {
-        Diff::new((
-            0x00dd_cae0,
-            forwarded_words_streaming::forward_handler_slot_seventeen as AbiFn,
-        ))
-        .inputs(&[engine_core::typed::diff::Input::Flag])
-        .setup(|e, case| {
-            let object = e.mem.alloc(64) + 8;
-            let receiver = e.mem.alloc(8);
-            let table = e.mem.alloc(80);
-            e.mem.set_u32(object - 8, receiver);
-            e.mem.set_u32(receiver, table);
-            e.mem.set_u32(table + 68, 0x0900_0004);
-            e.register_double(0x0900_0004, |_, a| Ret {
-                eax: a[1],
-                ..Ret::default()
-            });
-            vec![object, 3, 5, 7, 9 + case.word(0)]
-        })
-        .run()
-        .assert_same();
+        Diff::new((0x00dd_cae0, forward_handler_slot_seventeen as AbiFn))
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, case| {
+                let object = e.mem.alloc(64) + 8;
+                let receiver = e.mem.alloc(8);
+                let table = e.mem.alloc(80);
+                e.mem.set_u32(object - 8, receiver);
+                e.mem.set_u32(receiver, table);
+                e.mem.set_u32(table + 68, 0x0900_0004);
+                e.register_double(0x0900_0004, |_, a| Ret {
+                    eax: a[1],
+                    ..Ret::default()
+                });
+                vec![object, 3, 5, 7, 9 + case.word(0)]
+            })
+            .run()
+            .assert_same();
     }
 }
 mod support_99_hk_server_debug_display_handler_update_geometry_utility {
@@ -2518,25 +2462,11 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
     use std::cell::Cell;
     use std::rc::Rc;
 
-
-
-
-
-
-
-
-
-
     const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
-
 
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-
-
-
-
 
     const WRITE_VECTOR: u32 = 0x00dd_a730;
 
@@ -2568,7 +2498,6 @@ mod support_99_hk_server_debug_display_handler_update_geometry_utility {
     fn c(name: &'static str, words: &[u32]) -> (&'static str, Vec<u32>) {
         (name, words.to_vec())
     }
-
 
     fn text(e: &mut Engine, s: &[u8]) -> u32 {
         let at = e.mem.alloc(s.len() as u32 + 8);
@@ -3310,29 +3239,33 @@ fn geometry_list(e: &mut engine_core::Engine, values: &[u32]) -> u32 {
         let shape = e.mem.alloc(0xa0);
         e.mem.set_u32(shape + 0x50, 1);
         e.mem.set_f32(shape + 0x60, v as f32);
-        e.mem.set_u32(data + 4*i as u32, shape);
+        e.mem.set_u32(data + 4 * i as u32, shape);
     }
     e.mem.set_u32(list, data);
-    e.mem.set_u32(list+4, values.len() as u32);
-    e.mem.set_u32(list+8, values.len() as u32);
+    e.mem.set_u32(list + 4, values.len() as u32);
+    e.mem.set_u32(list + 8, values.len() as u32);
     list
 }
 fn byte_table(e: &mut engine_core::Engine, variant: u32) -> u32 {
     let object = e.mem.alloc(0x20);
     let slots = e.mem.alloc(64);
-    e.mem.write(slots, &[0xff;64]);
-    e.mem.set_u32(object+8, slots);
-    e.mem.set_u32(object+16, if variant == 0 {3} else {7});
+    e.mem.write(slots, &[0xff; 64]);
+    e.mem.set_u32(object + 8, slots);
+    e.mem.set_u32(object + 16, if variant == 0 { 3 } else { 7 });
     object
 }
 
 fn install_array_allocator(e: &mut engine_core::Engine) {
     use engine_core::prelude::*;
-        e.register_double(0x0900_7614, |e, a| e.mem.alloc(e.mem.u32(a[1])).into_ret());
-        e.register_double(0x0900_7618, |e, a| {
-            let bytes = e.mem.u32(a[3]);
-            let result = e.mem.alloc(bytes);
-            if a[2] != 0 { let mut data = vec![0; a[2].min(bytes) as usize]; e.mem.read(a[1], &mut data); e.mem.write(result, &data); }
-            result.into_ret()
-        });
+    e.register_double(0x0900_7614, |e, a| e.mem.alloc(e.mem.u32(a[1])).into_ret());
+    e.register_double(0x0900_7618, |e, a| {
+        let bytes = e.mem.u32(a[3]);
+        let result = e.mem.alloc(bytes);
+        if a[2] != 0 {
+            let mut data = vec![0; a[2].min(bytes) as usize];
+            e.mem.read(a[1], &mut data);
+            e.mem.write(result, &data);
+        }
+        result.into_ret()
+    });
 }

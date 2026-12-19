@@ -3,54 +3,11 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 type Vec4 = [f32; 4];
 
-fn allocate_geometry_block(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![GEOMETRY_BLOCK_SIZE]).u32();
-    if block != 0 {
-        for array in [0, 0xc] {
-            e.mem.set_u32(block + array, 0);
-            e.mem.set_u32(block + array + 4, 0);
-            e.mem.set_u32(block + array + 8, 0x8000_0000);
-        }
-    }
-    block
-}
+use crate::havok::command_and_memory_ops::hkdisplaycone_service::allocate_geometry_block;
 
-const GEOMETRY_BLOCK_SIZE: u32 = 0x18;
+use crate::havok::capsule_triangle_agent::copy_vec;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
-
-fn push_back_slot(e: &mut Engine, array: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let size = e.mem.u32(array + 4);
-    let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-    let wanted = size.wrapping_add(1);
-    if (capacity as i32) < (wanted as i32) {
-        let doubled = capacity.wrapping_add(capacity);
-        let new_capacity = (wanted as i32).max(doubled as i32) as u32;
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                new_capacity as i32,
-                0x10u32 as i32
-            )
-        );
-    }
-    let counted = e.mem.u32(array + 4).wrapping_add(1);
-    e.mem.set_u32(array + 4, counted);
-    size.wrapping_mul(16).wrapping_add(e.mem.u32(array))
-}
+use crate::havok::command_and_memory_ops::hkdisplaycylinder_state::push_back_slot;
 
 // Typed from 00de5050
 pub fn hk_display_plane_get_wireframe_geometry(
@@ -139,16 +96,6 @@ pub fn hk_display_plane_build_geometry(e: &mut Engine, this: Ptr) {
     }
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

@@ -29,16 +29,7 @@ const NAME_SOLVER: u32 = 0x010c_90a4;
 
 const PRINTF: u32 = 0x00cc_0410;
 
-fn fild_unsigned(e: &Engine, value: u32) -> f64 {
-    let loaded = f64::from(value as i32);
-    if (value as i32) < 0 {
-        rounded(loaded + x87_m32(e.mem.u32(TWO_POW_32)))
-    } else {
-        loaded
-    }
-}
-
-const TWO_POW_32: u32 = 0x0109_9378;
+use crate::havok::memory_and_packfiles::hkmemorysystem_dispatch::fild_unsigned;
 
 // Typed from 00cbc220
 pub fn hk_memory_system_print_statistics(e: &mut Engine, stream: u32, system: Ptr) {
@@ -139,10 +130,4 @@ pub fn hk_memory_system_print_statistics(e: &mut Engine, stream: u32, system: Pt
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;

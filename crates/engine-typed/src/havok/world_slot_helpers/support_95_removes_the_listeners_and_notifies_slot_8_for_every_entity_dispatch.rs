@@ -22,22 +22,7 @@ fn visit_islands(e: &mut Engine, listener: u32, world: u32, slot: u32) {
     }
 }
 
-fn replay_entities(e: &mut Engine, listener: u32, island: u32, slot: u32) {
-    let array = island.wrapping_add(0x48);
-    if e.mem.i32(array.wrapping_add(4)) <= 0 {
-        return;
-    }
-    let mut index = 0u32;
-    loop {
-        let data = e.mem.u32(array);
-        let entity = e.mem.u32(data.wrapping_add(index.wrapping_mul(4)));
-        e.vcall(listener, slot, &args![entity]);
-        index = index.wrapping_add(1);
-        if (index as i32) >= e.mem.i32(array.wrapping_add(4)) {
-            break;
-        }
-    }
-}
+use crate::havok::world_slot_helpers::support_95_keeps_a_record_and_replays_every_entity_scene::replay_entities;
 
 // Typed from 00d66f30
 pub fn removes_the_listeners_and_notifies_slot_8_for_every_entity(

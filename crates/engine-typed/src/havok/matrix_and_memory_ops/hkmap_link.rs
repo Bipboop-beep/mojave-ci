@@ -8,15 +8,9 @@ fn is_empty(low: u32, high: u32) -> bool {
     low & high == EMPTY
 }
 
-fn make_empty(e: &mut Engine, address: u32) {
-    e.mem.set_u32(address, EMPTY);
-    e.mem.set_u32(address + 4, EMPTY);
-}
+use crate::havok::matrix_and_memory_ops::hkmap_dispatch::make_empty;
 
-fn slot_address(e: &Engine, this: Ptr<HkMapBase>, slot: u32) -> u32 {
-    e.get(this, HkMapBase::m_elem)
-        .wrapping_add(slot.wrapping_mul(SLOT_SIZE))
-}
+use crate::havok::matrix_and_memory_ops::hkmap_dispatch::slot_address;
 
 const EMPTY: u32 = 0xffff_ffff;
 

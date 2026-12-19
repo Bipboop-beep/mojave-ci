@@ -1,7 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn allocate_geometry_block(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn allocate_geometry_block(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     let block = e.vcall(allocator, 4, &args![GEOMETRY_BLOCK_SIZE]).u32();
@@ -17,12 +17,7 @@ fn allocate_geometry_block(e: &mut Engine) -> u32 {
 
 const GEOMETRY_BLOCK_SIZE: u32 = 0x18;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 // Typed from 00de57a0
 pub fn hk_display_cone_build_geometry(e: &mut Engine, this: Ptr) {

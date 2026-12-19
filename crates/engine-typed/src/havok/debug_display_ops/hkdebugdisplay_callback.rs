@@ -13,23 +13,9 @@ const ARROW_MINIMUM_LENGTH_SQUARED: u32 = 0x0104_da4c;
 
 const ONES_VECTOR: u32 = 0x010e_c7f0;
 
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
+use crate::havok::ragdoll::inverse_length;
 
 const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
 
 const ZERO_F32: u32 = 0x0101_1d78;
 
@@ -41,7 +27,7 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x + y)
 }
 
-fn cross_rows(first: Vec4, second: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross_rows(first: Vec4, second: Vec4) -> Vec4 {
     sub_lanes(
         mul_lanes(shufps(first, first, 0xd2), shufps(second, second, 0xc9)),
         mul_lanes(shufps(first, first, 0xc9), shufps(second, second, 0xd2)),
@@ -92,7 +78,7 @@ fn minps(dst: f32, src: f32) -> f32 {
     }
 }
 
-fn rotate_vector(e: &Engine, q: Vec4, vector: Vec4) -> Vec4 {
+pub(in crate::havok) fn rotate_vector(e: &Engine, q: Vec4, vector: Vec4) -> Vec4 {
     let bias = load_vec(e, ROTATION_BIAS);
     let dot = sum3(mul_lanes(q, vector));
     let w = [q[3]; 4];
@@ -115,12 +101,7 @@ const BONE_LENGTH_FLOOR: u32 = 0x0101_ffa0;
 
 const BONE_LENGTH_LIMIT: u32 = 0x0101_7b78;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 const IDENTITY_TRANSFORM: u32 = 0x0126_8700;
 
@@ -727,23 +708,11 @@ pub fn compose(
     e.mem.set_u32(router, base);
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
@@ -756,7 +725,4 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::contacts::shufps;

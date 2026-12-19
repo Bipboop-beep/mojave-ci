@@ -1,5 +1,4 @@
 use engine_core::prelude::*;
-use engine_core::x87::rsqrt_estimate;
 const PIVOT_A: u32 = 0x50;
 
 const PIVOT_B: u32 = 0x90;
@@ -8,16 +7,7 @@ const ROTATION_A: u32 = 0x20;
 
 const ROTATION_B: u32 = 0x60;
 
-fn cross_yzx_sse(a: Vec4, b: Vec4, a_first: bool) -> Vec4 {
-    use engine_core::sse::{mulps, subps};
-    let (a_yzx, a_zxy) = (shufps(a, a, 0xc9), shufps(a, a, 0xd2));
-    let (b_yzx, b_zxy) = (shufps(b, b, 0xc9), shufps(b, b, 0xd2));
-    if a_first {
-        subps(mulps(a_yzx, b_zxy), mulps(a_zxy, b_yzx))
-    } else {
-        subps(mulps(b_zxy, a_yzx), mulps(b_yzx, a_zxy))
-    }
-}
+use crate::havok::linear_casting::hkplimitedhingeconstraintdata_scene::cross_yzx_sse;
 
 fn normalised_sse(e: &Engine, v: Vec4) -> Vec4 {
     use engine_core::sse::{add as add_lanes, mulps};
@@ -28,30 +18,7 @@ fn normalised_sse(e: &Engine, v: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
+use crate::havok::ragdoll::inverse_length;
 
 // Typed from 00d4fba0
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.
@@ -88,16 +55,6 @@ pub fn prismatic_set_in_body_space(
     }
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

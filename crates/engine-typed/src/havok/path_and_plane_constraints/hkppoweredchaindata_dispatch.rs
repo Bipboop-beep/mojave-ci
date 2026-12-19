@@ -1,13 +1,8 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-type Vec4 = [f32; 4];
 
-fn cross_yzx(a: Vec4, b: Vec4) -> Vec4 {
-    let plus = zip_with(shufps(a, a, 0xc9), shufps(b, b, 0xd2), |x, y| x * y);
-    let minus = zip_with(shufps(a, a, 0xd2), shufps(b, b, 0xc9), |x, y| x * y);
-    zip_with(plus, minus, |x, y| x - y)
-}
+use crate::havok::path_and_plane_constraints::hkppointtopathconstraintdata_callback::cross_yzx;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
@@ -21,10 +16,7 @@ const DONT_DEALLOCATE: u32 = 0x8000_0000;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 
 // Typed from 00e3b680
 pub fn quaternion_difference_flips_when_the_dot_product_is_negative(
@@ -128,23 +120,11 @@ pub fn destructor_releases_every_motor_and_frees_the_array(e: &mut Engine, this:
     e.mem.set_u32(data, BASE_VTABLE);
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {
@@ -153,14 +133,6 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_u32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::store_bits;
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::contacts::shufps;

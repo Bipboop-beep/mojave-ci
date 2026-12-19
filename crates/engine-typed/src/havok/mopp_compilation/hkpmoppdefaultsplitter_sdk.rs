@@ -1,8 +1,5 @@
+use crate::havok::vehicle_meshes::component_add_word as add_word;
 use engine_core::prelude::*;
-fn add_word(e: &mut Engine, at: u32, delta: u32) {
-    let value = e.mem.u32(at).wrapping_add(delta);
-    e.mem.set_u32(at, value);
-}
 
 // Typed from 00e0a070
 pub fn hkp_mopp_default_splitter_release_node(e: &mut Engine, this: Ptr, node: Ptr) {

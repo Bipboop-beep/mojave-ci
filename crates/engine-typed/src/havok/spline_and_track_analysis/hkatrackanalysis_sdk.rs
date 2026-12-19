@@ -37,14 +37,7 @@ const TEXT_STATIC_SCALE: u32 = 0x010e_c6e0;
 
 const TEXT_TOTAL: u32 = 0x010e_c74c;
 
-fn report_line(e: &mut Engine, buffer: u32, line: u32) {
-    let logger = e.mem.u32(LOGGER);
-    e.vcall(
-        logger,
-        0xc,
-        &args![0u32, 0xffff_ffffu32, buffer, TEXT_SOURCE_PATH, line],
-    );
-}
+use crate::havok::animation_tracks::log_message as report_line;
 
 const TEXT_SOURCE_PATH: u32 = 0x010e_c724;
 
@@ -105,7 +98,7 @@ pub fn analysis_stats_display_report(e: &mut Engine, this: Ptr) {
             engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1600, crate::havok::methods::hk_err_stream_construct(e,crate::word_as(stream),crate::word_as(buffer),crate::word_as(REPORT_BUFFER_SIZE)));
             let label = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e,crate::word_as(stream),crate::word_as(text)); registers stream, text).u32();
             engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_02d0, crate::havok::display_streams::insert_unsigned_word(e,crate::word_as(label),crate::word_as(value)));
-            report_line(e, buffer, line);
+            report_line(e, buffer, TEXT_SOURCE_PATH, line);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_00e0, crate::havok::methods::hk_ostream_destruct(e,crate::word_as(stream)));
         }
 
@@ -113,7 +106,7 @@ pub fn analysis_stats_display_report(e: &mut Engine, this: Ptr) {
         let redundancy = x87_quiet(e.mem.f32(this + 0x34));
         let label = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e,crate::word_as(stream),crate::word_as(TEXT_REDUNDANCY)); registers stream, TEXT_REDUNDANCY).u32();
         engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_0320, crate::havok::display_streams::insert_float(e,crate::word_as(label),crate::word_as(redundancy)));
-        report_line(e, buffer, 0x3b);
+        report_line(e, buffer, TEXT_SOURCE_PATH, 0x3b);
         engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_00e0, crate::havok::methods::hk_ostream_destruct(e,crate::word_as(stream)));
 
         let logger = e.mem.u32(LOGGER);

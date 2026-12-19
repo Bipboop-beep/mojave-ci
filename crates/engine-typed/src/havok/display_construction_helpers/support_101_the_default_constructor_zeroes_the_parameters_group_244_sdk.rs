@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 const VTABLE: u32 = 0x010d_82a4;
 
-fn start_block(e: &mut Engine, me: u32) {
+pub(in crate::havok) fn start_block(e: &mut Engine, me: u32) {
     e.mem.set_u16(me.wrapping_add(6), 1);
     e.mem.set_u32(me.wrapping_add(0x50), 4);
     e.mem.set_u32(me.wrapping_add(8), 0);
@@ -14,7 +14,7 @@ fn start_block(e: &mut Engine, me: u32) {
     store_vector(e, me.wrapping_add(0x40), [0; 4]);
 }
 
-fn store_vector(e: &mut Engine, at: u32, v: [u32; 4]) {
+pub(in crate::havok) fn store_vector(e: &mut Engine, at: u32, v: [u32; 4]) {
     for (lane, word) in v.iter().enumerate() {
         e.mem.set_u32(
             at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),

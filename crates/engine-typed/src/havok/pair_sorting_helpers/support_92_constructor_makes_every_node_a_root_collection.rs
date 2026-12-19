@@ -11,9 +11,7 @@ fn write(e: &mut Engine, base: u32, index: i32, value: i32) {
     e.mem.set_i32(word(base, index), value);
 }
 
-fn word(base: u32, index: i32) -> u32 {
-    base.wrapping_add((index as u32).wrapping_mul(4))
-}
+use crate::havok::springs_and_storage::hkpswepttransformdisplayviewer_scene::element as word;
 
 fn read(e: &Engine, base: u32, index: i32) -> i32 {
     e.mem.i32(word(base, index))

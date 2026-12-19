@@ -9,7 +9,7 @@ fn new_server_segment(e: &mut Engine, base: u32, wanted: u32, granted_cell: u32)
     e.vcall(server, 0xc, &args![rounded, granted_cell]).u32()
 }
 
-fn put(e: &mut Engine, address: u32, value: u32) {
+pub(in crate::havok) fn put(e: &mut Engine, address: u32, value: u32) {
     e.mem.set_u32(address, value);
 }
 

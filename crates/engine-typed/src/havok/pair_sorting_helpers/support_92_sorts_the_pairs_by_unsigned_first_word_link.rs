@@ -81,32 +81,7 @@ fn stack_words(e: &Engine, tree: u32) -> u32 {
     }
 }
 
-fn profile_record(e: &mut Engine, label: u32) -> Option<u32> {
-    let slot: u32 = e.global(PROFILE_SLOT);
-    let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
-    let cursor = e.mem.u32(stream + 4);
-    if cursor >= e.mem.u32(stream + 0xc) {
-        return None;
-    }
-    let stamp = time_stamp_low();
-    e.mem.set_u32(cursor, label);
-    e.mem.set_u32(cursor + 4, stamp);
-    e.mem.set_u32(stream + 4, cursor + 12);
-    Some(stamp)
-}
-
-const PROFILE_SLOT: u32 = 0x0126_835c;
-
-const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| {
-            u32::from_le_bytes((elapsed.as_nanos()).to_le_bytes()[..4].try_into().unwrap())
-        })
-        .unwrap_or(0)
-}
+use crate::havok::animation_and_bounds::hkainterleaveduncompressedanimation_group::profile_record;
 
 // Typed from 00d1b1d0
 pub fn sorts_the_pairs_by_unsigned_first_word(
@@ -414,13 +389,7 @@ pub fn queries_through_the_callback_between_two_records(
     profile_record(e, 0x010c_41f8);
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

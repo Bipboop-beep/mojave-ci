@@ -3,12 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const QUARTER: u32 = 0x0101_622c;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 // Typed from 00de7020
 pub fn hkp_point_to_path_drawer_draw_constraint(

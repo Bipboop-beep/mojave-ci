@@ -1,21 +1,8 @@
 use engine_core::prelude::*;
-type Xmm = [f32; 4];
 
-fn movaps(e: &Engine, at: u32) -> Xmm {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::movaps;
 
-fn store_xmm(e: &mut Engine, at: u32, v: Xmm) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::store_xmm;
 
 // Typed from 00df30f0
 pub fn a_vector_is_stored_at_the_indexed_slot(e: &mut Engine, vector: Ptr, index: u32, base: Ptr) {

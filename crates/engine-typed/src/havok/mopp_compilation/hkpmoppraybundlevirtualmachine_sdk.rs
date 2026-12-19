@@ -1,21 +1,7 @@
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::ld;
 use engine_core::prelude::*;
-fn ld(e: &Engine, address: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .u32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
 
-fn st(e: &mut Engine, address: u32, v: Lanes) {
-    for (lane, word) in v.iter().enumerate() {
-        e.mem.set_u32(
-            address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *word,
-        );
-    }
-}
-
-type Lanes = [u32; 4];
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::st;
 
 // Typed from 00dd4a50
 pub fn copies_of_the_state_and_the_block(e: &mut Engine, dest: u32, source: u32) {

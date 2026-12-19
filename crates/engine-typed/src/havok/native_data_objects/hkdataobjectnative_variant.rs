@@ -1,13 +1,9 @@
 use super::HkDataArrayNative;
 use super::HkDataObjectNative;
+use crate::havok::object_patches::element_address;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn element_address(e: &Engine, this: Ptr<HkDataArrayNative>, index: u32) -> u32 {
-    let stride = e.get(this, HkDataArrayNative::stride);
-    let data = e.get(this, HkDataArrayNative::data).addr();
-    stride.wrapping_mul(index).wrapping_add(data)
-}
 
 fn new_object_array(
     e: &mut Engine,
@@ -24,36 +20,9 @@ fn new_object_array(
     engine_core::typed_call!(crate::havok::FAMILY, 0x00db_bb90, crate::havok::native_data_objects::hkdataobjectnative_query::hk_data_array_native_constructor(e,crate::word_as(array),crate::word_as(world),crate::word_as(data),crate::word_as(count),crate::word_as(stride),crate::word_as(member_type),crate::word_as(class),crate::word_as(0)))
 }
 
-fn with_member_accessor<R>(
-    e: &mut Engine,
-    owner: u32,
-    name: u32,
-    f: impl FnOnce(&mut Engine, u32) -> R,
-) -> R {
-    e.with_stack(8, |e, accessor| {
-        typed_call!(
-            FAMILY,
-            0x00d8_71a0,
-            crate::havok::operations::hk_class_member_accessor_construct_ov2(
-                e,
-                accessor,
-                Ptr::new(owner + 0xc),
-                name
-            )
-        );
-        f(e, accessor.addr())
-    })
-}
+use crate::havok::native_data_objects::hkdataobjectnative_native_data::with_member_accessor;
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    let allocator = router_allocator(e);
-    e.vcall(allocator, 4, &args![size]).u32()
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::object_patches::allocate;
 
 // Typed from 00dbc000
 pub fn hk_data_array_native_as_object(

@@ -522,11 +522,7 @@ mod support_98_a_segment_entry_that_passes_writes_its_output_record_dispatch {
 
     const OFFSETS: [u32; 6] = [0x10, 0x20, 0x30, 0x40, 0x50, 0x60];
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_98_drop_index_callback::store_vec;
 
     #[test]
     fn a_segment_entry_that_passes_writes_its_output_record() {
@@ -937,11 +933,7 @@ mod support_98_runs_the_callee_unless_the_object_is_null_group {
 
     pub(crate) type Vec4 = [f32; 4];
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::support_98_run_group_36_callback::store_vec4;
 
     fn triangle_mesh(e: &mut Engine, wide: bool) -> (u32, u32) {
         let this = e.mem.alloc(0x60);
@@ -1738,11 +1730,7 @@ mod support_98_triangle_from_first_vertex_utility {
         out: u32,
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_98_drop_index_callback::store_vec;
 
     pub(crate) type Vec4 = [f32; 4];
 
@@ -1833,13 +1821,8 @@ mod support_98_a_lane_is_all_ones_only_when_the_product_is_negative_vector {
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::object_dispatch_helpers::support_98_a_lane_is_all_ones_only_when_the_product_is_negative_vector;
     use engine_typed::havok::HAVOK;
-    type Vec4 = [f32; 4];
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::support_98_run_group_36_callback::store_vec4;
 
     #[test]
     fn a_lane_is_all_ones_only_when_the_product_is_negative() {
@@ -1884,11 +1867,7 @@ mod support_98_each_output_takes_the_new_value_only_in_the_masked_lanes_vector {
         at
     }
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::support_98_run_group_36_callback::store_vec4;
 
     #[test]
     fn each_output_takes_the_new_value_only_in_the_masked_lanes() {
@@ -1935,11 +1914,7 @@ mod support_98_the_sum_adds_the_two_scaled_lengths_and_the_dot_is_stored_vector 
         at
     }
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::support_98_run_group_36_callback::store_vec4;
 
     fn mover(e: &mut Engine, time: f32, scale: f32, low: [f32; 3], high: [f32; 3]) -> u32 {
         let at = e.mem.alloc(0x70);
@@ -2012,7 +1987,6 @@ mod support_98_two_blocks_carry_the_coupling_into_the_second_vector {
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::object_dispatch_helpers::support_98_two_blocks_carry_the_coupling_into_the_second_vector;
     use engine_typed::havok::HAVOK;
-    type Vec4 = [f32; 4];
 
     const FLOOR_FLOAT: u32 = 0x0104_da4c;
 
@@ -2045,11 +2019,7 @@ mod support_98_two_blocks_carry_the_coupling_into_the_second_vector {
         blocks
     }
 
-    pub(crate) fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-        for (i, lane) in v.into_iter().enumerate() {
-            e.mem.set_u32(at + 4 * i as u32, lane.to_bits());
-        }
-    }
+    pub(crate) use super::support_98_run_group_36_callback::store_vec4;
 
     fn record_area(e: &mut Engine) -> (u32, u32, u32) {
         let record = e.mem.alloc(0x100);

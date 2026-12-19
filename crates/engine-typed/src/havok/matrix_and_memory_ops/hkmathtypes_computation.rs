@@ -97,13 +97,7 @@ pub fn hk_math_atan2f_approximation(e: &mut Engine, y: f32, x: f32) -> f32 {
     crate::native::to_float(result)
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

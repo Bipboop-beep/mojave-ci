@@ -21,7 +21,7 @@ const HUNDRED: u32 = 0x0101_7a40;
 
 const PRINTF: u32 = 0x00cc_0410;
 
-fn fild_unsigned(e: &Engine, value: u32) -> f64 {
+pub(in crate::havok) fn fild_unsigned(e: &Engine, value: u32) -> f64 {
     let loaded = f64::from(value as i32);
     if (value as i32) < 0 {
         rounded(loaded + x87_m32(e.mem.u32(TWO_POW_32)))
@@ -30,13 +30,7 @@ fn fild_unsigned(e: &Engine, value: u32) -> f64 {
     }
 }
 
-fn fistp_truncated_low_word(value: f64) -> u32 {
-    u32::from_le_bytes(
-        engine_core::x87::fistp_chop64(value).to_le_bytes()[..4]
-            .try_into()
-            .unwrap(),
-    )
-}
+use crate::havok::axis_selection_helpers::support_96_nothing_beyond_the_record_is_written_sdk::fistp_truncate_low as fistp_truncated_low_word;
 
 const TWO_POW_32: u32 = 0x0109_9378;
 
@@ -97,13 +91,7 @@ pub fn print_detailed_statistics(
     }
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

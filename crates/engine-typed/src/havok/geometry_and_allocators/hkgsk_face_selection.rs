@@ -15,35 +15,15 @@ fn add4(a: Vec4, b: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::mesh_geometry::compare_flags;
 
-fn float_to_x87(value: f32) -> f64 {
-    let bits = super::quiet_bits(value.to_bits());
-    if f32::from_bits(bits).is_nan() {
-        let sign = u64::from(bits >> 31) << 63;
-        f64::from_bits(sign | 0x7ff0_0000_0000_0000 | (u64::from(bits & 0x007f_ffff) << 29))
-    } else {
-        f64::from(value)
-    }
-}
+use crate::havok::geometry_and_allocators::hkgeometryprocessing_face_selection::float_to_x87;
 
 fn load_bits(e: &Engine, at: u32) -> [u32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.u32(at + 4 * i))
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 fn movhlps(dst: Vec4, src: Vec4) -> Vec4 {
     [src[2], src[3], dst[2], dst[3]]
@@ -61,14 +41,7 @@ fn rotate_c9(v: Vec4) -> Vec4 {
     shufps(v, v, 0xc9)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 fn rotate_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
@@ -83,9 +56,7 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + low
 }
 
-fn test_parity_even(ah: u8, mask: u8) -> bool {
-    (ah & mask).count_ones().is_multiple_of(2)
-}
+use crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::test_parity_even;
 
 fn unpckhps(dst: Vec4, src: Vec4) -> Vec4 {
     [dst[2], src[2], dst[3], src[3]]

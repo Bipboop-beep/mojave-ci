@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const MINIMUM: u32 = 0x0104_da4c;
 
-fn compare_ah(left: f64, right: f64) -> u8 {
+pub(in crate::havok) fn compare_ah(left: f64, right: f64) -> u8 {
     if left.is_nan() || right.is_nan() {
         0x45
     } else if left > right {
@@ -15,14 +15,14 @@ fn compare_ah(left: f64, right: f64) -> u8 {
     }
 }
 
-fn movaps(e: &Engine, at: u32) -> Xmm {
+pub(in crate::havok) fn movaps(e: &Engine, at: u32) -> Xmm {
     std::array::from_fn(|lane| {
         e.mem
             .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
     })
 }
 
-fn store_xmm(e: &mut Engine, at: u32, v: Xmm) {
+pub(in crate::havok) fn store_xmm(e: &mut Engine, at: u32, v: Xmm) {
     for (lane, value) in v.iter().enumerate() {
         e.mem.set_f32(
             at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
@@ -57,7 +57,7 @@ fn subps(a: Xmm, b: Xmm) -> Xmm {
     engine_core::sse::subps(a, b)
 }
 
-fn sum3(v: Xmm) -> f32 {
+pub(in crate::havok) fn sum3(v: Xmm) -> f32 {
     let one = addss(shufps(v, v, 0x55), v);
     addss(shufps(v, v, 0xaa), one)[0]
 }
@@ -66,7 +66,7 @@ fn addss(dest: Xmm, src: Xmm) -> Xmm {
     engine_core::sse::addss(dest, src)
 }
 
-fn shufps(dest: Xmm, src: Xmm, imm: u8) -> Xmm {
+pub(in crate::havok) fn shufps(dest: Xmm, src: Xmm, imm: u8) -> Xmm {
     [
         dest[usize::from(imm & 3)],
         dest[usize::from((imm >> 2) & 3)],
@@ -271,13 +271,7 @@ pub fn a_single_row_value_matches_the_second_row_of_the_full_pass(
     e.mem.set_u32(at, x87_quiet_bits(value));
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

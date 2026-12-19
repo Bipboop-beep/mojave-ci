@@ -1,11 +1,6 @@
-use crate::havok::FAMILY;
 use engine_core::prelude::*;
-use engine_core::typed_call;
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 
 // Typed from 00e0cd20
 pub fn the_tag_collector_inserts_each_command_word_and_the_names_inside_commands(

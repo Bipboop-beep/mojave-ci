@@ -11,10 +11,7 @@ fn notify_each_entity(e: &mut Engine, listener: u32, entity_array: u32) {
     }
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
 // Typed from 00d68e60
 pub fn add_world_registers_listeners_keeps_a_record_and_announces_every_entity(

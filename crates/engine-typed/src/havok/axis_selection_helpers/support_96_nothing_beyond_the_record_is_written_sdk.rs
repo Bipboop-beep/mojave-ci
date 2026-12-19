@@ -5,7 +5,7 @@ const MINUS_SIXTH_TENTHS: u32 = 0x010d_3d58;
 
 const ONE_SIXTY_FOURTH: u32 = 0x010d_3d50;
 
-fn fistp_truncate_low(value: f64) -> u32 {
+pub(in crate::havok) fn fistp_truncate_low(value: f64) -> u32 {
     u32::from_le_bytes(
         engine_core::x87::fistp_chop64(value).to_le_bytes()[..4]
             .try_into()
@@ -66,10 +66,4 @@ pub fn nothing_beyond_the_record_is_written(
     e.mem.set_u32(out + 0x3c, stored_d);
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;

@@ -273,13 +273,7 @@ mod hkppredgskcylinderagent3_callback {
         shape
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
-
-    pub(crate) type Vec4 = [f32; 4];
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
 
@@ -468,11 +462,7 @@ mod hkpprismaticconstraintdata_contact {
         at
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     pub(crate) type Vec4 = [f32; 4];
 
@@ -612,11 +602,7 @@ mod hkppoweredchaindata_conversion {
 
     pub(crate) type Vec4 = [f32; 4];
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     pub(crate) const SIGN_MASK: u32 = 0x010c_44d0;
 
@@ -882,11 +868,7 @@ mod hkppredgskagent3_conversion {
         });
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     pub(crate) type Vec4 = [f32; 4];
 
@@ -957,17 +939,12 @@ mod hkppoweredchaindata_dispatch {
     use engine_typed::havok::HAVOK;
     use std::cell::RefCell;
     use std::rc::Rc;
-    type Vec4 = [f32; 4];
 
     const NEGATE_XYZ: u32 = 0x010c_4c00;
 
     pub(crate) const SIGN_MASK: u32 = 0x010c_44d0;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     const ATOM_INIT: u32 = 0x00d2_1ce0;
 
@@ -1138,11 +1115,7 @@ mod hkpprismaticconstraintdata_geometry {
         at
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     pub(crate) type Vec4 = [f32; 4];
 
@@ -1411,15 +1384,9 @@ mod hkpprimitivedrawer_link {
 
     pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
 
-    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
-    }
+    pub(crate) use super::hkppoweredchaindata_conversion::load_vec;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     pub(crate) fn sum3(v: Vec4) -> f32 {
         v[2] + (v[1] + v[0])
@@ -2116,9 +2083,7 @@ mod hkpprojectilegun_link {
 
     pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
 
-    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
-    }
+    pub(crate) use super::hkppoweredchaindata_conversion::load_vec;
 
     fn gun_with(e: &mut Engine, projectiles: &[(u8, f32)]) -> (u32, Vec<u32>) {
         let gun = e.mem.alloc(0x60);
@@ -2273,7 +2238,6 @@ mod hkppredgskcylinderagent3_object {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::path_and_plane_constraints::hkppredgskcylinderagent3_object;
-    type Vec4 = [f32; 4];
 
     const CAPSULE_CONSTRUCT: u32 = 0x00d2_2590;
 
@@ -2317,11 +2281,7 @@ mod hkppredgskcylinderagent3_object {
 
     pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     #[test]
     fn replace_cylinders_with_capsules_in_cd_bodies() {
@@ -2617,13 +2577,7 @@ mod hkppredgskcylinderagent3_predictive_contacts {
         }
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
-
-    pub(crate) type Vec4 = [f32; 4];
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     pub(crate) const ZERO_F32: u32 = 0x0101_1d78;
 
@@ -2813,13 +2767,7 @@ mod hkppredgskfagent_predictive_contacts {
 
     const UNQUIET_NAN: u32 = 0x7f80_0001;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
-
-    pub(crate) type Vec4 = [f32; 4];
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     #[test]
     fn pred_gskf_agent_process_collision() {
@@ -3205,7 +3153,6 @@ mod hkppointtopathconstraintdata_vector {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::path_and_plane_constraints::hkppointtopathconstraintdata_vector;
-    type Vec4 = [f32; 4];
 
     fn data_object(e: &mut Engine) -> u32 {
         e.mem.alloc(0xb0)
@@ -3255,11 +3202,7 @@ mod hkppointtopathconstraintdata_vector {
 
     const SLOT_28: u32 = 0x0900_0528;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkppointtopathconstraintdata_callback::store_vec;
 
     #[test]
     fn point_to_path_set_in_world_space() {

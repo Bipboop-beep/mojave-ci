@@ -1,9 +1,7 @@
+use crate::havok::geometry_and_allocators::hkgsk_dispatch::below_zero_mask;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn below_zero_mask(v: Vec4) -> u32 {
-    (0..3).fold(0, |mask, i| mask | (u32::from(v[i] < 0.0) << i))
-}
 
 fn copy_vec4(e: &mut Engine, from: u32, to: u32) {
     let v = load_vec4(e, from);
@@ -23,34 +21,9 @@ fn swap_vec4(e: &mut Engine, first: u32, second: u32) {
     store_vec4(e, second, a);
 }
 
-fn triangle_numerators(p: Vec4, a: Vec4, b: Vec4, c: Vec4) -> (Vec4, Vec4) {
-    let ab = sub4(c, b);
-    let ca = sub4(a, c);
-    let ba = sub4(b, a);
-    let normal = cross(ab, ca);
-    let first = mul4(cross(sub4(p, b), ab), normal);
-    let second = mul4(cross(sub4(p, c), ca), normal);
-    let third = mul4(cross(sub4(p, a), ba), normal);
-    (lane_sums(first, second, third), normal)
-}
+use crate::havok::geometry_and_allocators::hkgsk_dispatch::triangle_numerators;
 
 const ONES: u32 = 0x010e_c7f0;
-
-fn cross(a: Vec4, b: Vec4) -> Vec4 {
-    sub4(
-        mul4(rotate_c9(a), rotate_d2(b)),
-        mul4(rotate_d2(a), rotate_c9(b)),
-    )
-}
-
-fn lane_sums(u: Vec4, v: Vec4, w: Vec4) -> Vec4 {
-    let low = unpcklps(u, v);
-    let high = unpckhps(u, v);
-    let first = movlhps(low, w);
-    let second = shufps(movhlps(first, low), w, 0xd4);
-    let third = shufps(high, w, 0xe4);
-    add4(third, add4(second, first))
-}
 
 fn add4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] + b[i])
@@ -58,39 +31,11 @@ fn add4(a: Vec4, b: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::mesh_geometry::compare_flags;
 
-fn float_to_x87(value: f32) -> f64 {
-    let bits = super::quiet_bits(value.to_bits());
-    if f32::from_bits(bits).is_nan() {
-        let sign = u64::from(bits >> 31) << 63;
-        f64::from_bits(sign | 0x7ff0_0000_0000_0000 | (u64::from(bits & 0x007f_ffff) << 29))
-    } else {
-        f64::from(value)
-    }
-}
+use crate::havok::geometry_and_allocators::hkgeometryprocessing_face_selection::float_to_x87;
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
-
-fn movhlps(dst: Vec4, src: Vec4) -> Vec4 {
-    [src[2], src[3], dst[2], dst[3]]
-}
-
-fn movlhps(dst: Vec4, src: Vec4) -> Vec4 {
-    [dst[0], dst[1], src[0], src[1]]
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
@@ -100,27 +45,13 @@ fn rotate_c9(v: Vec4) -> Vec4 {
     shufps(v, v, 0xc9)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 fn rotate_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
 }
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
@@ -131,17 +62,7 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + low
 }
 
-fn test_parity_even(ah: u8, mask: u8) -> bool {
-    (ah & mask).count_ones().is_multiple_of(2)
-}
-
-fn unpckhps(dst: Vec4, src: Vec4) -> Vec4 {
-    [dst[2], src[2], dst[3], src[3]]
-}
-
-fn unpcklps(dst: Vec4, src: Vec4) -> Vec4 {
-    [dst[0], src[0], dst[1], src[1]]
-}
+use crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::test_parity_even;
 
 const PENETRATION_FLOAT: u32 = 0x010d_bb58;
 

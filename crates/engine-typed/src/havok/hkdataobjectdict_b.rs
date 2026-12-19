@@ -25,7 +25,7 @@ fn array_grow_if_full(e: &mut Engine, array: u32, element_size: i32) {
 }
 
 /// `hkArray<void*>::pushBack` as the exe inlines it.
-pub(crate) fn array_push_word(e: &mut Engine, array: u32, value: u32) {
+pub(in crate::havok) fn array_push_word(e: &mut Engine, array: u32, value: u32) {
     array_grow_if_full(e, array, 4);
     let size = e.mem.u32(array + 4);
     let data = e.mem.u32(array);
@@ -72,7 +72,7 @@ fn string_map_for_each(e: &mut Engine, map: u32, mut body: impl FnMut(&mut Engin
 
 /// The shared body of the int array's `setAll`s: reserve `count` 8-byte elements, store the
 /// count and convert the `count` bytes at `source`.
-fn int_array_set_all_with(
+pub(in crate::havok) fn int_array_set_all_with(
     e: &mut Engine,
     this: u32,
     source: u32,

@@ -281,8 +281,6 @@ const TEXT_PARENT_TO: u32 = 0x010e_b24c;
 const THREAD_INDEX_SLOT: u32 = 0x0126_87c8;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TLS_SET_VALUE: u32 = 0x00fd_f04c;
-const U64_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1cb0;
-const U64_MAP_INSERT: u32 = 0x00cb_1bc0;
 const U64_MAP_RESERVE: u32 = 0x00cb_2030;
 const UTILITY_ADD_REFERENCE: u32 = 0x00c9_0510;
 const UTILITY_CLASS_GET_DECLARED_MEMBER: u32 = 0x00d4_6f80;
@@ -314,7 +312,7 @@ fn alloc_elements(e: &mut Engine, dest: Ptr<HkArrayBase>, array: Ptr, element_si
     e.set(dest, HkArrayBase::m_data, Ptr::new(block));
 }
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(in crate::havok) fn allocate(e: &mut Engine, size: u32) -> u32 {
     let allocator = router_allocator(e);
     e.vcall(allocator, 4, &args![size]).u32()
 }
@@ -474,7 +472,11 @@ fn decrement_u16(e: &mut Engine, address: u32) {
     e.mem.set_u16(address, value);
 }
 
-fn element_address(e: &Engine, this: Ptr<HkDataArrayNative>, index: u32) -> u32 {
+pub(in crate::havok) fn element_address(
+    e: &Engine,
+    this: Ptr<HkDataArrayNative>,
+    index: u32,
+) -> u32 {
     let stride = e.get(this, HkDataArrayNative::stride);
     let data = e.get(this, HkDataArrayNative::data).addr();
     stride.wrapping_mul(index).wrapping_add(data)
@@ -732,7 +734,7 @@ fn grown_capacity(capacity: i32) -> i32 {
     }
 }
 
-fn hash(key_low: u32) -> u32 {
+pub(in crate::havok) fn hash(key_low: u32) -> u32 {
     (key_low >> 4).wrapping_mul(HASH_MULTIPLIER)
 }
 
@@ -960,7 +962,10 @@ fn prepare_collected_record(
         }
     }
     let allocator = patch_router_allocator(e);
-    { let native_words = args![states, allocator, uid, u64::from(state)]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_INSERT, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5]) };
+    {
+        let native_words = args![states, allocator, uid, u64::from(state)];
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1bc0, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5])
+    };
     if index >= 0 {
         let patches = e.mem.u32(manager + 0xc);
         let patch = e
@@ -1473,7 +1478,10 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             }
             let allocator = patch_router_allocator(e);
             let value = i64::from(index) as u64;
-            { let native_words = args![map_a, allocator, uid, value]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_INSERT, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5]) };
+            {
+                let native_words = args![map_a, allocator, uid, value];
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1bc0, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5])
+            };
         } else {
             let current = e.mem.u32(manager + 8);
             let old_name = e.mem.u32(patch);
@@ -1494,7 +1502,10 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             }
             let allocator = patch_router_allocator(e);
             let value = i64::from(index) as u64;
-            { let native_words = args![uid_map, allocator, uid, value]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_INSERT, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5]) };
+            {
+                let native_words = args![uid_map, allocator, uid, value];
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1bc0, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5])
+            };
             let new_version = e.mem.u32(patch + 0xc);
             let new_name = e.mem.u32(patch + 4);
             if new_version == 0xffff_ffff
@@ -1575,11 +1586,11 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
             e.mem.set_u32(s + 0xcc, (uid & 0xffff_ffff) as u32);
             e.mem.set_u32(s + 0xd0, (uid >> 32) as u32);
             if e.mem.u32(patch + 8) == 0xffff_ffff {
-                let found = { let native_words = args![map_a, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+                let found = { let native_words = args![map_a, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
                     .i32();
                 e.mem.set_i32(own_index, found);
             } else {
-                let found = { let native_words = args![uid_map, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+                let found = { let native_words = args![uid_map, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
                     .i32();
                 e.mem.set_i32(own_index, found);
                 let mut link = typed_call!(crate::havok::FAMILY, 0x00db_a210, crate::havok::object_patches::patch_chain_head(e, Ptr::new(multimap_u64), uid); inline);
@@ -1610,7 +1621,7 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                         let dependency_name = e.mem.u32(dependency);
                         let dependency_version = e.mem.u32(dependency + 4);
                         let depended = uid_get(e, cache, dependency_name, dependency_version);
-                        let depended_index = { let native_words = args![uid_map, depended, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+                        let depended_index = { let native_words = args![uid_map, depended, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
                             .i32();
                         if depended_index != -1 {
                             engine_core::typed_call!(
@@ -1741,7 +1752,16 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
             e.mem.set_u32(visited + 4, 0);
             e.mem.set_u32(visited + 8, 0xffff_ffff);
             let allocator = patch_router_allocator(e);
-            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(visited),crate::word_as(allocator),crate::word_as(0u32)));
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_1fe0,
+                crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+                    e,
+                    crate::word_as(visited),
+                    crate::word_as(allocator),
+                    crate::word_as(0u32)
+                )
+            );
             let value = multimap_entry(e, multimap_late, link, 0);
             e.mem.set_u32(late_value_slot, value);
             let reached = typed_call!(
@@ -1925,7 +1945,10 @@ fn recompute_third_pass(e: &mut Engine, this: Ptr, s: u32) -> u32 {
                 let uid = uid_get(e, current, name, version);
                 let allocator = patch_router_allocator(e);
                 let value = i64::from(index) as u64;
-                { let native_words = args![uid_map, allocator, uid, value]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_INSERT, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5]) };
+                {
+                    let native_words = args![uid_map, allocator, uid, value];
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1bc0, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5])
+                };
             }
             index += 1;
             if index >= e.mem.i32(manager + 0x10) {
@@ -3730,7 +3753,7 @@ pub fn hk_job_queue_hw_setup_operator_(e: &mut Engine, this: Ptr, other: Ptr) ->
 pub fn last_patch_index(e: &mut Engine, this: Ptr, mut uid: u64, follow_renames: u32) -> i32 {
     let base = this.addr();
     loop {
-        let index = { let native_words = args![base + 0x18, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+        let index = { let native_words = args![base + 0x18, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
             .i32();
         if index == -1 {
             return -1;
@@ -3775,7 +3798,17 @@ pub fn patch_reachable(e: &mut Engine, target: u32, node: u32, multimap: Ptr, vi
         return 0;
     }
     let allocator = router_allocator(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(node),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1870,
+        crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(node),
+            crate::word_as(0u32)
+        )
+    );
     let mut link = typed_call!(
         crate::havok::FAMILY,
         0x00dc_8e30,
@@ -4271,13 +4304,13 @@ pub fn collect_referenced_classes(
     let class = e.vcall(world.addr(), 0x24, &args![name]).u32();
     let mut index = -1;
     if class == 0 || e.vcall(class, 0xc, &args![]).u32() != version {
-        index = { let native_words = args![new_classes, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+        index = { let native_words = args![new_classes, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
             .i32();
     }
-    let state = { let native_words = args![states, uid, 0u64]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+    let state = { let native_words = args![states, uid, 0u64]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
         .i32();
     if index == -1 || state == 1 {
-        index = { let native_words = args![manager.addr() + 0x18, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+        index = { let native_words = args![manager.addr() + 0x18, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
             .i32();
     }
     if state != 2 {
@@ -4395,7 +4428,7 @@ pub fn hk_version_patch_manager_prepare_patches(
                     }
                     let allocator = patch_router_allocator(e);
                     let value = i64::from(index) as u64;
-                    { let native_words = args![new_classes, allocator, uid, value]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_INSERT, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5]) };
+                    { let native_words = args![new_classes, allocator, uid, value]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1bc0, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5]) };
                 }
                 index += 1;
                 if index >= e.mem.i32(manager + 0x10) {
@@ -4486,7 +4519,7 @@ pub fn hk_version_patch_manager_apply_patches(
 
 // Typed from 00dba210
 pub fn patch_chain_head(e: &mut Engine, this: Ptr, uid: u64) -> i32 {
-    { let native_words = args![this.addr() + 0xc, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+    { let native_words = args![this.addr() + 0xc, uid, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
     .i32()
 }
 
@@ -4513,7 +4546,7 @@ pub fn find_patch_record(e: &mut Engine, this: Ptr, key: Ptr) -> bool {
 // Typed from 00dba360
 pub fn hk_serialize_multi_map_u64_insert(e: &mut Engine, this: Ptr, key: u64, value: Ptr) {
     let base = this.addr();
-    let head = { let native_words = args![base + 0xc, key, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_GET_WITH_DEFAULT, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
+    let head = { let native_words = args![base + 0xc, key, u64::MAX]; engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4]) }
         .u32();
     let index = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -4528,7 +4561,10 @@ pub fn hk_serialize_multi_map_u64_insert(e: &mut Engine, this: Ptr, key: u64, va
     e.mem.set_u32(entry, item);
     e.mem.set_u32(entry + 4, head);
     let allocator = patch_router_allocator(e);
-    { let native_words = args![base + 0xc, allocator, key, i64::from(index) as u64]; engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_INSERT, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5]) };
+    {
+        let native_words = args![base + 0xc, allocator, key, i64::from(index) as u64];
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1bc0, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e, crate::word_as(native_words[0]), crate::word_as(native_words[1]), crate::word_as(native_words[2]), crate::word_as(native_words[3]), crate::word_as(native_words[4]), crate::word_as(native_words[5])); registers native_words[0], native_words[1], native_words[2], native_words[3], native_words[4], native_words[5])
+    };
 }
 
 // Typed from 00dba4d0

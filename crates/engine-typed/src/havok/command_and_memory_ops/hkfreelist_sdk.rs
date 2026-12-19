@@ -1,15 +1,7 @@
 use engine_core::prelude::*;
 const COMPARE_ADDRESSES: u32 = 0x00dd_70f0;
 
-fn chain_length(e: &Engine, head: u32) -> u32 {
-    let mut count = 0u32;
-    let mut element = head;
-    while element != 0 {
-        element = e.mem.u32(element);
-        count = count.wrapping_add(1);
-    }
-    count
-}
+use crate::havok::command_and_memory_ops::hkfreelist_link::chain_length;
 
 fn free_element_addresses(e: &mut Engine, this: Ptr, entries: u32, clear_run: bool) -> (u32, u32) {
     let base = this.addr();

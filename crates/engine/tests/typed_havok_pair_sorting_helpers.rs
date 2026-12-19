@@ -423,7 +423,7 @@ mod support_92_entries_are_sorted_by_key_then_by_length_group {
         e.mem.u32(context + 12 * entry + 4 * word)
     }
 
-    fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
+    pub(super) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
         for (lane, value) in v.into_iter().enumerate() {
             e.mem.set_f32(addr + 4 * lane as u32, value);
         }
@@ -1362,11 +1362,7 @@ mod support_92_closest_line_points_plane_intersections {
 
     const ZERO: u32 = 0x0101_2060;
 
-    fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    use super::support_92_entries_are_sorted_by_key_then_by_length_group::store_vec;
 
     fn vec_at(e: &mut Engine, v: Vec4) -> u32 {
         let addr = e.mem.alloc(16);
@@ -1831,29 +1827,26 @@ args![s.this, 0u32, 0u32, s.body_a, s.pair_a, s.body_b, if case.word(0)==0 {s.pa
 mod forwarded_words_streaming {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
-    use engine_typed::havok::pair_sorting_helpers::forwarded_words_streaming;
+    use engine_typed::havok::pair_sorting_helpers::forwarded_words_streaming::forward_inner_arguments;
     #[test]
     fn check_forward_inner_arguments() {
-        Diff::new((
-            0x00d2_7200,
-            forwarded_words_streaming::forward_inner_arguments as AbiFn,
-        ))
-        .inputs(&[engine_core::typed::diff::Input::Flag])
-        .setup(|e, case| {
-            let object = e.mem.alloc(64) + 8;
-            let receiver = e.mem.alloc(8);
-            let table = e.mem.alloc(80);
-            e.mem.set_u32(object + 24, receiver);
-            e.mem.set_u32(receiver, table);
-            e.mem.set_u32(table + 16, 0x0900_0004);
-            e.register_double(0x0900_0004, |_, a| Ret {
-                eax: a[1],
-                ..Ret::default()
-            });
-            vec![object, 3, 5, 7, 9 + case.word(0)]
-        })
-        .run()
-        .assert_same();
+        Diff::new((0x00d2_7200, forward_inner_arguments as AbiFn))
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, case| {
+                let object = e.mem.alloc(64) + 8;
+                let receiver = e.mem.alloc(8);
+                let table = e.mem.alloc(80);
+                e.mem.set_u32(object + 24, receiver);
+                e.mem.set_u32(receiver, table);
+                e.mem.set_u32(table + 16, 0x0900_0004);
+                e.register_double(0x0900_0004, |_, a| Ret {
+                    eax: a[1],
+                    ..Ret::default()
+                });
+                vec![object, 3, 5, 7, 9 + case.word(0)]
+            })
+            .run()
+            .assert_same();
     }
 }
 mod support_92_builds_the_records_and_calls_utility {

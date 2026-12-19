@@ -10,86 +10,15 @@ const MEMBER_INFO_SIZE: u32 = 0x14;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn array_ensure_capacity(e: &mut Engine, array: Ptr<HkArrayBase>, wanted: i32, element_size: i32) {
-    let allocator = router_allocator(e, 0xc);
-    let capacity = (e.get(array, HkArrayBase::m_capacityAndFlags) & CAPACITY_MASK) as i32;
-    if capacity < wanted {
-        let doubled = capacity.wrapping_add(capacity);
-        let new_capacity = if wanted < doubled { doubled } else { wanted };
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                array.cast(),
-                new_capacity,
-                element_size
-            )
-        );
-    }
-}
+use crate::havok::binary_serialization::hkbinarytagfilewriter_dispatch::array_ensure_capacity;
 
-fn flag_byte_count(count: i32) -> i32 {
-    let rounded = count.wrapping_add(7) & !7;
-    rounded.wrapping_add((rounded >> 31) & 7) >> 3
-}
+use crate::havok::binary_serialization::hkbinarytagfilewriter_agent::flag_byte_count;
 
-fn member_info_array_free(e: &mut Engine, array: Ptr<HkArrayBase>) {
-    let allocator = router_allocator(e, 0xc);
-    let capacity = e.get(array, HkArrayBase::m_capacityAndFlags);
-    e.set(array, HkArrayBase::m_size, 0);
-    if capacity as i32 >= 0 {
-        let data = e.get(array, HkArrayBase::m_data);
-        e.vcall(
-            allocator,
-            0x10,
-            &args![
-                data,
-                (capacity & CAPACITY_MASK).wrapping_mul(MEMBER_INFO_SIZE)
-            ],
-        );
-    }
-}
+use crate::havok::binary_serialization::hkbinarytagfilewriter_agent::member_info_array_free;
 
-fn member_info_array_new(e: &mut Engine, array: Ptr<HkArrayBase>, count: i32) -> i32 {
-    e.set(array, HkArrayBase::m_data, Ptr::NULL);
-    e.set(array, HkArrayBase::m_size, 0);
-    e.set(array, HkArrayBase::m_capacityAndFlags, NOT_OWNED);
-    let allocator = router_allocator(e, 0xc);
-    let mut size = 0i32;
-    let mut data = 0u32;
-    let mut capacity = NOT_OWNED;
-    if count != 0 {
-        let granted = e.with_stack(4, |e, request| {
-            e.mem
-                .set_i32(request.addr(), count.wrapping_mul(MEMBER_INFO_SIZE as i32));
-            let block = e.vcall(allocator, 0xc, &args![request]).u32();
-            (block, e.mem.i32(request.addr()))
-        });
-        data = granted.0;
-        size = granted.1 / MEMBER_INFO_SIZE as i32;
-        capacity = if size == 0 { NOT_OWNED } else { size as u32 };
-    }
-    e.set(array, HkArrayBase::m_data, Ptr::new(data));
-    e.set(array, HkArrayBase::m_size, size);
-    e.set(array, HkArrayBase::m_capacityAndFlags, capacity);
+use crate::havok::binary_serialization::hkbinarytagfilewriter_agent::member_info_array_new;
 
-    for index in 0..size.max(0) as u32 {
-        let record = data.wrapping_add(index.wrapping_mul(MEMBER_INFO_SIZE));
-        if record != 0 {
-            for word in 0..5 {
-                e.mem.set_u32(record + 4 * word, 0);
-            }
-        }
-    }
-    size
-}
-
-fn router_allocator(e: &mut Engine, field: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + field)
-}
+use crate::havok::binary_serialization::hkbinarytagfilewriter_agent::router_allocator;
 
 // Typed from 00dbf930
 pub fn writer_write_array_items(e: &mut Engine, this: Ptr<TagfileWriter>, array: Ptr, count: i32) {

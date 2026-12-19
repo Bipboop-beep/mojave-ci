@@ -1,7 +1,6 @@
 use engine_core::prelude::*;
-type Vec4 = [f32; 4];
 
-fn copy_entries(e: &mut Engine, from: u32, to: u32, entries: u32) {
+pub(in crate::havok) fn copy_entries(e: &mut Engine, from: u32, to: u32, entries: u32) {
     let dwords = (entries & 0x0fff_ffff).wrapping_mul(4);
     for dword in 0..dwords {
         let value = e.mem.u32(from.wrapping_add(4 * dword));
@@ -9,18 +8,9 @@ fn copy_entries(e: &mut Engine, from: u32, to: u32, entries: u32) {
     }
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 // Typed from 00df3250
 pub fn the_leading_zero_trick_counts_sixteen_bit_zeros(_e: &mut Engine, value: u32) -> u32 {

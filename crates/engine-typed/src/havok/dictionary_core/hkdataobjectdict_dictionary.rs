@@ -1,15 +1,9 @@
+use crate::havok::data_objects::add_object_reference;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn add_object_reference(e: &mut Engine, object: u32) {
-    let count = e.mem.u32(object + 8).wrapping_add(1);
-    e.mem.set_u32(object + 8, count);
-}
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
 fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
     let mut interned = typed_call!(
@@ -59,7 +53,11 @@ fn visit_hk_data_array_dict_create(
     tuple_size: u32,
 ) -> u32 {
     if array_type & 0x20 != 0 {
-        let inner = engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7de0, hk_data_array_dict_create(e, array_type & 0xffff_ffdf, class, 0));
+        let inner = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_7de0,
+            hk_data_array_dict_create(e, array_type & 0xffff_ffdf, class, 0)
+        );
         let allocator = router_allocator(e);
         let object = e.vcall(allocator, 4, &args![0x28u32]).u32();
         e.mem.set_u16(object + 4, 0x28);

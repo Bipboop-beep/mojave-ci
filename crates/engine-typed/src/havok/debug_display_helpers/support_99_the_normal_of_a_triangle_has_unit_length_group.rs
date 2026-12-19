@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 fn inverse_length(e: &Engine, squared: f32) -> f32 {
     let zero = f32::from_bits(e.mem.u32(ZERO));
     let half = f32::from_bits(e.mem.u32(HALF));
@@ -15,9 +14,7 @@ const THREE: u32 = 0x0101_7718;
 
 const ZERO: u32 = 0x0101_1d78;
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 type Vec4 = [f32; 4];
 
@@ -25,42 +22,19 @@ fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
 }
 
-fn refined_inverse_length(squared: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(squared);
-    let step = three - (squared * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if squared == zero {
-        0.0
-    } else {
-        value
-    }
-}
+use crate::havok::mesh_geometry::refined_inverse_length;
 
 fn rotate_c9(v: Vec4) -> Vec4 {
     shufps(v, v, 0xc9)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 fn rotate_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
 }
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
@@ -71,28 +45,11 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + low
 }
 
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::mesh_geometry::compare_flags;
 
-fn test_parity_even(ah: u8, mask: u8) -> bool {
-    (ah & mask).count_ones().is_multiple_of(2)
-}
+use crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::test_parity_even;
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::with_aligned_frame;
 
 // Typed from 00ddd6f0
 pub fn matching_corners_are_noted_and_new_ones_appended(

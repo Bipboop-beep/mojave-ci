@@ -63,34 +63,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
     ]
 }
 
-crate::image! {
-    pub struct HkgpConvexHullImpl / HkgpConvexHullImplImage: 0x1c0 {
-        0x0 reserved_0: [u8; 4],
-        0x04 index_argument: f32,
-        0x8 reserved_8: [u8; 28],
-        0x24 vertex_list: Ptr = u32,
-        0x28 vertex_count: i32,
-        0x2c reserved_2c: [u8; 40],
-        0x54 planes: Ptr = u32,
-        0x58 plane_count: i32,
-        0x5c reserved_5c: [u8; 332],
-        0x1a8 dimensions: i32,
-        0x1ac reserved_1ac: [u8; 4],
-        0x1b0 report_value: u32,
-        0x1b4 mass_properties_valid: bool,
-        0x1b5 indices_valid: bool,
-        0x1b6 reserved_1b6: [u8; 10],
-    }
-}
+pub use super::convex_hulls::HkgpConvexHullImpl;
 
-fn quiet_bits(bits: u32) -> u32 {
-    if f32::from_bits(bits).is_nan() {
-        bits | 0x0040_0000
-    } else {
-        bits
-    }
-}
+use crate::havok::animation_and_bounds::quiet as quiet_bits;
 
-fn quiet(value: f32) -> f32 {
-    f32::from_bits(quiet_bits(value.to_bits()))
-}
+use crate::havok::triangle_and_weapon_shapes::quiet;

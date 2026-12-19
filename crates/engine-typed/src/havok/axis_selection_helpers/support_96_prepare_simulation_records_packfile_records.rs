@@ -1,11 +1,5 @@
-use crate::havok::FAMILY;
+use crate::havok::box_contacts::hkpballgun_geometry::allocate as router_allocate;
 use engine_core::prelude::*;
-use engine_core::typed_call;
-fn router_allocate(e: &mut Engine, size: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    e.vcall(allocator, 4, &args![size]).u32()
-}
 
 // Typed from 00d94ec0
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.

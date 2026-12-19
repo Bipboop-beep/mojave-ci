@@ -24,12 +24,7 @@ fn append_vertex(e: &mut Engine, out: u32, allocator: u32, source: u32) {
     e.mem.set_u32(out + 4, counted);
 }
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 // Typed from 00de1d70
 pub fn hk_display_convex_get_wireframe_geometry(

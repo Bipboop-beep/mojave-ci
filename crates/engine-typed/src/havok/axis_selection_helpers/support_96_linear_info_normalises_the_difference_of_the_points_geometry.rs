@@ -5,56 +5,17 @@ const DEFAULT_VECTOR: u32 = 0x0126_8370;
 
 const SAME_POINT_DISTANCE: u32 = 0x0104_da4c;
 
-fn addss(dest: Vec4, source: Vec4) -> Vec4 {
-    [
-        sse_lane(dest[0], source[0], |a, b| a + b),
-        dest[1],
-        dest[2],
-        dest[3],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::addss;
 
-fn fcom_status(st0: f64, operand: f64) -> u8 {
-    match st0.partial_cmp(&operand) {
-        Some(std::cmp::Ordering::Greater) => 0x00,
-        Some(std::cmp::Ordering::Less) => 0x01,
-        Some(std::cmp::Ordering::Equal) => 0x40,
-        None => 0x45,
-    }
-}
+use crate::havok::geometry_support::shared::fcom_status;
 
-fn mulps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a * b))
-}
+use crate::havok::geometry_support::shared::mulps;
 
-fn shufps(dest: Vec4, source: Vec4, selector: u8) -> Vec4 {
-    [
-        dest[usize::from(selector & 3)],
-        dest[usize::from((selector >> 2) & 3)],
-        source[usize::from((selector >> 4) & 3)],
-        source[usize::from((selector >> 6) & 3)],
-    ]
-}
+use crate::havok::geometry_support::corner_weights::shufps;
 
-fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
-}
+use crate::havok::vector_geometry::sse_quiet;
 
-fn subps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
-}
-
-type Vec4 = [f32; 4];
-
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
+use crate::havok::geometry_support::corner_weights::subps;
 
 // Typed from 00d6bf60
 pub fn linear_info_normalises_the_difference_of_the_points(
@@ -109,28 +70,12 @@ pub fn linear_info_normalises_the_difference_of_the_points(
     });
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

@@ -1,5 +1,4 @@
 use super::HkgpConvexHull;
-use super::HkgpConvexHullImpl;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
@@ -17,24 +16,7 @@ fn fld(value: f32) -> f64 {
     f64::from(x87_quiet(value))
 }
 
-fn guard_mass_properties(
-    e: &mut Engine,
-    this: Ptr<HkgpConvexHull>,
-    break_address: u32,
-) -> Ptr<HkgpConvexHullImpl> {
-    let implementation = e.get(this, HkgpConvexHull::implementation);
-    if !e.get(implementation, HkgpConvexHullImpl::mass_properties_valid) {
-        report_with_number(
-            e,
-            MESSAGE_NO_MASS_PROPERTIES,
-            implementation.addr() + 0x1b0,
-            0x79f9_d887,
-            0x14e,
-            break_address,
-        );
-    }
-    e.get(this, HkgpConvexHull::implementation)
-}
+use crate::havok::convex_hulls::guard_mass_properties;
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
@@ -44,52 +26,13 @@ fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-const MESSAGE_NO_MASS_PROPERTIES: u32 = 0x010d_358c;
-
-fn report_with_number(
-    e: &mut Engine,
-    message: u32,
-    number_address: u32,
-    id: u32,
-    line: u32,
-    break_address: u32,
-) {
-    e.with_stack(0x20, |e, builder| {
-        e.with_stack(0x200, |e, buffer| {
-            let (builder, buffer) = (builder.addr(), buffer.addr());
-            typed_call!(FAMILY,0x00cb_1600, crate::havok::methods::hk_err_stream_construct(e, Ptr::new(builder), buffer, 0x200u32));
-            let number = e.mem.u32(number_address);
-            let text = typed_call!(FAMILY,0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e, Ptr::new(builder), Ptr::new(message))).addr();
-            let text = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_02d0, crate::havok::display_streams::insert_unsigned_word(e,crate::word_as(text),crate::word_as(number)); registers text, number).u32();
-            typed_call!(FAMILY,0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e, Ptr::new(text), Ptr::new(REPORT_CLOSE)));
-            let sink = e.global::<u32>(REPORT_SINK);
-            let answer = e
-                .vcall(sink, 0xc, &args![3u32, id, buffer, REPORT_FILE, line])
-                .u32();
-            if answer != 0 {
-                panic!("INT3 at {break_address:08x} (assertion break)");
-            }
-            typed_call!(FAMILY,0x00cc_00e0, crate::havok::methods::hk_ostream_destruct(e, Ptr::new(builder)));
-        });
-    });
-}
-
-const REPORT_CLOSE: u32 = 0x0103_d078;
-
-const REPORT_FILE: u32 = 0x010d_3540;
-
-const REPORT_SINK: u32 = 0x0126_8360;
-
 type Vec4 = [f32; 4];
 
 fn rcp_estimate(x: f32) -> f32 {
     engine_core::estimate::rcp(x)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::contacts::shufps;
 
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
@@ -147,23 +90,11 @@ pub fn picks_the_row_of_the_largest_reciprocal(
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {

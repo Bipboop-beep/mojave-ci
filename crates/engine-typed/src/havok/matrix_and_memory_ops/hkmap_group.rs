@@ -22,81 +22,11 @@ const EMPTY: u32 = 0xffff_ffff;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn find_key_word(e: &mut Engine, map: u32, key: u32, slot_shift: u32) -> u32 {
-    let mask = e.mem.i32(map + 8);
-    if mask > 0 {
-        let slots = e.mem.u32(map);
-        let mask = mask as u32;
-        let mut slot = hash(key) & mask;
-        let mut found = e.mem.u32(slots.wrapping_add(slot.wrapping_shl(slot_shift)));
-        while found != EMPTY {
-            if found == key {
-                return slot;
-            }
-            slot = slot.wrapping_add(1) & mask;
-            found = e.mem.u32(slots.wrapping_add(slot.wrapping_shl(slot_shift)));
-        }
-    }
-    (mask as u32).wrapping_add(1)
-}
+use crate::havok::kdtree_and_streams::hkleakdetectallocator_dispatch::find_key_word;
 
-fn hash(key_low: u32) -> u32 {
-    (key_low >> 4).wrapping_mul(HASH_MULTIPLIER)
-}
+use crate::havok::object_patches::hash;
 
-const HASH_MULTIPLIER: u32 = 0x9e37_79b1;
-
-fn remove_slot(e: &mut Engine, map: u32, index: u32, slot_shift: u32, value_words: u32) {
-    let offset = |slot: u32| slot.wrapping_shl(slot_shift);
-    let count = e.mem.u32(map + 4).wrapping_sub(1);
-    e.mem.set_u32(map + 4, count);
-    let slots = e.mem.u32(map);
-    e.mem.set_u32(slots.wrapping_add(offset(index)), EMPTY);
-    let slots = e.mem.u32(map);
-    let mask = e.mem.u32(map + 8);
-
-    let mut probe = mask.wrapping_add(index) & mask;
-    if e.mem.u32(slots.wrapping_add(offset(probe))) != EMPTY {
-        loop {
-            probe = probe.wrapping_add(mask) & mask;
-            if e.mem.u32(slots.wrapping_add(offset(probe))) == EMPTY {
-                break;
-            }
-        }
-    }
-    let first_after = probe.wrapping_add(1) & mask;
-    let mut hole = index;
-    let mut current = index.wrapping_add(1) & mask;
-    if e.mem.u32(slots.wrapping_add(offset(current))) == EMPTY {
-        return;
-    }
-    loop {
-        let slots = e.mem.u32(map);
-        let key = e.mem.u32(slots.wrapping_add(offset(current)));
-        let home = hash(key) & mask;
-        let moves = (current < first_after || home <= hole)
-            && (hole <= current || (home <= hole && current < home))
-            && (home <= hole || first_after <= home);
-        if moves {
-            e.mem.set_u32(slots.wrapping_add(offset(hole)), key);
-            let slots = e.mem.u32(map);
-            for word in 1..=value_words {
-                let value = e.mem.u32(slots.wrapping_add(offset(current)) + 4 * word);
-                e.mem
-                    .set_u32(slots.wrapping_add(offset(hole)) + 4 * word, value);
-            }
-            let slots = e.mem.u32(map);
-            e.mem.set_u32(slots.wrapping_add(offset(current)), EMPTY);
-            hole = current;
-        }
-        let mask = e.mem.u32(map + 8);
-        current = current.wrapping_add(1) & mask;
-        let slots = e.mem.u32(map);
-        if e.mem.u32(slots.wrapping_add(offset(current))) == EMPTY {
-            break;
-        }
-    }
-}
+use crate::havok::kdtree_and_streams::hkleakdetectallocator_dispatch::remove_slot;
 
 const SLOT_SIZE: u32 = 0x10;
 

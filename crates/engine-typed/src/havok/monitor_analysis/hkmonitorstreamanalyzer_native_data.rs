@@ -23,10 +23,7 @@ fn allocate_node(e: &mut Engine, parent: u32, name: u32, kind: u32) -> u32 {
     .addr()
 }
 
-fn child_at(e: &Engine, node: u32, index: u32) -> u32 {
-    let data = e.mem.u32(node + CHILDREN);
-    e.mem.u32(data.wrapping_add(index.wrapping_mul(4)))
-}
+use crate::havok::data_objects::child_at;
 
 fn child_count(e: &Engine, node: u32) -> i32 {
     e.mem.i32(node + CHILDREN + 4)
@@ -36,10 +33,7 @@ const CHILDREN: u32 = 0x30;
 
 const NODE_SIZE: u32 = 0x58;
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as heap_allocator;
 
 // Typed from 00e0d100
 pub fn create_new_node(e: &mut Engine, parent: u32, name: u32, kind: u32, search: u8) -> u32 {

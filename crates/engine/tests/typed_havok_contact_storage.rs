@@ -2785,9 +2785,6 @@ mod hkpshapedisplayviewer_scene {
 
     const DIAGNOSTIC_SINK: u32 = 0x0126_8360;
 
-
-
-
     fn added_body(e: &mut Engine, props: &[(u32, u32)], shape: u32) -> u32 {
         let body = body_with(e, props);
         e.mem.set_u32(body + 8, WORLD);
@@ -2826,12 +2823,7 @@ mod hkpshapedisplayviewer_scene {
             e.mem.set_u32(map, slots);
             e.mem.set_u32(map + 8, 7);
         }
-        for address in [
-            BUILDER_ENVIRONMENT,
-            BUILDER_CONSTRUCTOR,
-            REMOVE_PROPERTY,
-            REMOVE_REFERENCE,
-        ] {
+        for address in [BUILDER_ENVIRONMENT, BUILDER_CONSTRUCTOR] {
             log_double(e, log, address, 0);
         }
         Rig { listener }
@@ -2846,8 +2838,6 @@ mod hkpshapedisplayviewer_scene {
     const SINK: u32 = 0x0a50_0000;
 
     const WORLD: u32 = 0x4444;
-
-
 
     #[test]
     fn hkp_shape_display_viewer_synchronize_transforms() {
@@ -3400,9 +3390,6 @@ mod hkpshapedisplayviewer_utility {
 
     const DIAGNOSTIC_SINK: u32 = 0x0126_8360;
 
-
-
-
     const ROUTER: u32 = 0x00c8_5750;
 
     fn added_body(e: &mut Engine, props: &[(u32, u32)], shape: u32) -> u32 {
@@ -3443,12 +3430,7 @@ mod hkpshapedisplayviewer_utility {
             e.mem.set_u32(map, slots);
             e.mem.set_u32(map + 8, 7);
         }
-        for address in [
-            BUILDER_ENVIRONMENT,
-            BUILDER_CONSTRUCTOR,
-            REMOVE_PROPERTY,
-            REMOVE_REFERENCE,
-        ] {
+        for address in [BUILDER_ENVIRONMENT, BUILDER_CONSTRUCTOR] {
             log_double(e, log, address, 0);
         }
         Rig {
@@ -3469,7 +3451,6 @@ mod hkpshapedisplayviewer_utility {
     const SINK: u32 = 0x0a50_0000;
 
     const WORLD: u32 = 0x4444;
-
 
     fn memory(e: &mut Engine, log: &Log) -> u32 {
         let vtable = e.mem.alloc(0x20);
@@ -3495,7 +3476,6 @@ mod hkpshapedisplayviewer_utility {
     const ALLOCATE: u32 = 0x0a20_0004;
 
     const DEALLOCATE: u32 = 0x0a20_0010;
-
 
     const ADD_ENTITY_LISTENER: u32 = 0x00c9_3820;
 

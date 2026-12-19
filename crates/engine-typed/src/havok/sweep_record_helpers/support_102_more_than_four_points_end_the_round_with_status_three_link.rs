@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 
 const ONES: u32 = 0x010e_c7f0;
 
@@ -13,12 +12,7 @@ type Vec4 = [f32; 4];
 
 const ZERO_VECTOR: u32 = 0x0126_8380;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
 fn cross(first: Vec4, second: Vec4) -> Vec4 {
     let plus = [
@@ -36,28 +30,9 @@ fn cross(first: Vec4, second: Vec4) -> Vec4 {
     zip_with(plus, minus, |a, b| a - b)
 }
 
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO);
-    let three: f32 = e.global(THREE);
-    let half: f32 = e.global(HALF);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
+use crate::havok::capsule_shape::inverse_length;
 
-fn negated(e: &Engine, vector: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        let mask = e
-            .mem
-            .u32(SIGN_MASK + 4 * u32::try_from(lane).expect("index fits in a game word"));
-        f32::from_bits(vector[lane].to_bits() ^ mask)
-    })
-}
+use crate::havok::mesh_support::transpose_vertex_pairs::negated;
 
 fn perpendicular_axes(edge: Vec4) -> (usize, usize) {
     let mut first = 1usize;
@@ -78,14 +53,6 @@ fn perpendicular_axes(edge: Vec4) -> (usize, usize) {
 fn x87_negated(value: f32) -> f32 {
     f32::from_bits(x87_quiet_bits(value.to_bits()) ^ 0x8000_0000)
 }
-
-const HALF: u32 = 0x0101_6248;
-
-const SIGN_MASK: u32 = 0x010c_44d0;
-
-const THREE: u32 = 0x0101_7718;
-
-const ZERO: u32 = 0x0101_1d78;
 
 // Typed from 00df9fe0
 pub fn more_than_four_points_end_the_round_with_status_three(
@@ -366,23 +333,11 @@ enum Step {
     Tetrahedron,
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])

@@ -4,21 +4,13 @@ use engine_core::typed_call;
 
 const THREAD_COUNT: u32 = 0x130;
 
-fn record(this: u32, index: u32) -> u32 {
-    this.wrapping_add(RECORDS)
-        .wrapping_add(index.wrapping_mul(RECORD_SIZE))
-}
-
-const RECORDS: u32 = 8;
-
-const RECORD_SIZE: u32 = 0x30;
+use crate::havok::command_and_memory_ops::hkcpujobthreadpool_dispatch::record;
 
 const API_GET_CURRENT_THREAD: u32 = 0x00fd_f120;
 
 const API_SET_THREAD_IDEAL_PROCESSOR: u32 = 0x00fd_f12c;
 
 const API_TLS_SET_VALUE: u32 = 0x00fd_f04c;
-
 
 const THREAD_NUMBER_TLS_INDEX: u32 = 0x0126_87c8;
 

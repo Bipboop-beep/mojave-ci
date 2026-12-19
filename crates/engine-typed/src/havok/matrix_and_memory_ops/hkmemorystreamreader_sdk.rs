@@ -5,12 +5,7 @@ const SIZE: u32 = 0x10;
 
 const BUFFER: u32 = 0x08;
 
-fn stream_is_ok(e: &mut Engine, this: Ptr) -> bool {
-    e.with_stack(4, |e, local| {
-        let answer = e.vcall(this.addr(), 0xc, &args![local.addr() + 3]).u32();
-        e.mem.u8(answer) != 0
-    })
-}
+use crate::havok::matrix_and_memory_ops::hkmemorystreamreader_object::stream_is_ok;
 
 // Typed from 00e05a80
 pub fn hk_memory_stream_reader_read(e: &mut Engine, this: Ptr, buffer: Ptr, count: i32) -> i32 {

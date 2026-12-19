@@ -1,23 +1,9 @@
 use engine_core::prelude::*;
 const CYLINDER_VTABLE: u32 = 0x010d_0f84;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
-fn reset_transform(e: &mut Engine, this: u32) {
-    for row in [0x10, 0x20, 0x30, 0x40] {
-        for lane in 0..4 {
-            e.mem.set_u32(this + row + 4 * lane, 0);
-        }
-    }
-    for diagonal in [0x10, 0x24, 0x38] {
-        e.mem.set_f32(this + diagonal, 1.0);
-    }
-}
+use crate::havok::command_and_memory_ops::hkdisplayconvex_group::reset_transform;
 
 // Typed from 00d58510
 pub fn hk_display_cylinder_constructor(

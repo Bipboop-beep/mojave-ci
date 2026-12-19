@@ -168,7 +168,7 @@ const HALF: u32 = 0x0101_6248;
 
 const THREE: u32 = 0x0101_7718;
 
-fn andnps(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn andnps(dest: Vec4, source: Vec4) -> Vec4 {
     let (d, s) = (lane_bits(dest), lane_bits(source));
     from_lane_bits(std::array::from_fn(|lane| !d[lane] & s[lane]))
 }
@@ -177,12 +177,12 @@ fn lane_bits(v: Vec4) -> [u32; 4] {
     std::array::from_fn(|lane| v[lane].to_bits())
 }
 
-fn cmpeqss(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn cmpeqss(dest: Vec4, source: Vec4) -> Vec4 {
     let mask = if dest[0] == source[0] { u32::MAX } else { 0 };
     [f32::from_bits(mask), dest[1], dest[2], dest[3]]
 }
 
-fn sqrtss(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn sqrtss(dest: Vec4, source: Vec4) -> Vec4 {
     let root = if source[0].is_nan() {
         sse_quiet(source[0])
     } else {
@@ -191,11 +191,11 @@ fn sqrtss(dest: Vec4, source: Vec4) -> Vec4 {
     [root, dest[1], dest[2], dest[3]]
 }
 
-fn unpckhps(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn unpckhps(dest: Vec4, source: Vec4) -> Vec4 {
     [dest[2], source[2], dest[3], source[3]]
 }
 
-fn xorps(dest: Vec4, source: Vec4) -> Vec4 {
+pub(in crate::havok) fn xorps(dest: Vec4, source: Vec4) -> Vec4 {
     let (d, s) = (lane_bits(dest), lane_bits(source));
     from_lane_bits(std::array::from_fn(|lane| d[lane] ^ s[lane]))
 }

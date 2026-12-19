@@ -9,7 +9,12 @@ const SLOT_SIZE: u32 = 12;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn array_ensure_capacity(e: &mut Engine, array: Ptr<HkArrayBase>, wanted: i32, element_size: i32) {
+pub(in crate::havok) fn array_ensure_capacity(
+    e: &mut Engine,
+    array: Ptr<HkArrayBase>,
+    wanted: i32,
+    element_size: i32,
+) {
     let allocator = router_allocator(e, 0xc);
     let capacity = (e.get(array, HkArrayBase::m_capacityAndFlags) & CAPACITY_MASK) as i32;
     if capacity < wanted {
@@ -31,10 +36,7 @@ fn array_ensure_capacity(e: &mut Engine, array: Ptr<HkArrayBase>, wanted: i32, e
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-fn router_allocator(e: &mut Engine, field: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + field)
-}
+use crate::havok::binary_serialization::hkbinarytagfilewriter_agent::router_allocator;
 
 // Typed from 00dbe8c0
 pub fn hk_map_base_get_with_default(

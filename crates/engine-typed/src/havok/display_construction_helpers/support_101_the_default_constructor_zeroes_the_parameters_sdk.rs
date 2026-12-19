@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 const VTABLE: u32 = 0x010d_8274;
 
-fn start_block(e: &mut Engine, me: u32) {
+pub(in crate::havok) fn start_block(e: &mut Engine, me: u32) {
     e.mem.set_u16(me.wrapping_add(6), 1);
     e.mem.set_u32(me.wrapping_add(0x50), 5);
     e.mem.set_u32(me.wrapping_add(8), 0);
@@ -14,14 +14,7 @@ fn start_block(e: &mut Engine, me: u32) {
     store_vector(e, me.wrapping_add(0x40), [0; 4]);
 }
 
-fn store_vector(e: &mut Engine, at: u32, v: [u32; 4]) {
-    for (lane, word) in v.iter().enumerate() {
-        e.mem.set_u32(
-            at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *word,
-        );
-    }
-}
+use crate::havok::display_construction_helpers::support_101_the_default_constructor_zeroes_the_parameters_group_244_sdk::store_vector;
 
 // Typed from 00de4a80
 pub fn the_default_constructor_zeroes_the_parameters(e: &mut Engine, this: Ptr) -> Ptr {

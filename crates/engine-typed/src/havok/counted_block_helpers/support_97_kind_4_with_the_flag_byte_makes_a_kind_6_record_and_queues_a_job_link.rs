@@ -118,7 +118,14 @@ fn queue_job(e: &mut Engine, queue: u32, second: u32, source: u32) {
     });
 }
 
-fn start_record(e: &mut Engine, out: u32, ty: u8, flag: u8, size: u16, source: u32) -> u32 {
+pub(in crate::havok) fn start_record(
+    e: &mut Engine,
+    out: u32,
+    ty: u8,
+    flag: u8,
+    size: u16,
+    source: u32,
+) -> u32 {
     let record = out.wrapping_add(0x10);
     if record == 0 {
         return 0;

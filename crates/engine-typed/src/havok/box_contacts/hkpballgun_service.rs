@@ -5,12 +5,11 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const BALL_GUN_VTABLE: u32 = 0x010e_c174;
 
-
 const QUEUE: u32 = 0x50;
 
 const RELEASE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn deallocate(e: &mut Engine, block: u32, size: u32) {
+pub(in crate::havok) fn deallocate(e: &mut Engine, block: u32, size: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
     e.vcall(allocator, 8, &args![block, size]);

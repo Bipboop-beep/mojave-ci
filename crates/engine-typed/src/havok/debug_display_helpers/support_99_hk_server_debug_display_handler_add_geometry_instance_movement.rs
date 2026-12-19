@@ -1,12 +1,12 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn begin_commands(e: &mut Engine, this: u32) {
+pub(in crate::havok) fn begin_commands(e: &mut Engine, this: u32) {
     let section = e.mem.u32(this + 8);
     e.call(ENTER_CRITICAL_SECTION, &args![section]);
 }
 
-fn end_commands(e: &mut Engine, this: u32) -> u32 {
+pub(in crate::havok) fn end_commands(e: &mut Engine, this: u32) -> u32 {
     let archive = e.mem.u32(this + 4);
     let mut ok = false;
     if archive != 0 {
@@ -36,7 +36,7 @@ const ARCHIVE_WRITE_64U: u32 = 0x00d6_09a0;
 
 const ARCHIVE_WRITE_COMMAND: u32 = 0x00d6_05d0;
 
-fn emit(e: &mut Engine, this: u32, function: u32, words: &[u32]) {
+pub(in crate::havok) fn emit(e: &mut Engine, this: u32, function: u32, words: &[u32]) {
     let archive = e.mem.u32(this + 4);
     let mut all = vec![archive];
     all.extend_from_slice(words);
@@ -59,14 +59,9 @@ const WRITE_TRANSFORM: u32 = 0x00dd_a740;
 
 const TRIANGLE_FRAME_BELOW: u32 = 0x60;
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
+pub(in crate::havok) use crate::havok::wind_listener::with_aligned_frame;
 
-fn clamped_length(e: &mut Engine, text: u32) -> u32 {
+pub(in crate::havok) fn clamped_length(e: &mut Engine, text: u32) -> u32 {
     let length = typed_call!(
         FAMILY,
         0x00cb_10d0,

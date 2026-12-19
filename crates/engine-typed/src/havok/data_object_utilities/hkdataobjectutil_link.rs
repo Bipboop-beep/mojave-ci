@@ -1,10 +1,6 @@
+use crate::havok::object_patches::hash;
 use crate::havok::object_patches::HkMapBase;
 use engine_core::prelude::*;
-fn hash(key_low: u32) -> u32 {
-    (key_low >> 4).wrapping_mul(HASH_MULTIPLIER)
-}
-
-const HASH_MULTIPLIER: u32 = 0x9e37_79b1;
 
 const LARGE_SLOT_SIZE: u32 = 16;
 

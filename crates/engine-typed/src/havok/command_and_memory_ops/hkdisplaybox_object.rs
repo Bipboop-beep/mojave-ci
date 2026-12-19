@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const EXTENT_SCALE: u32 = 0x0101_a6b0;
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     assert_aligned(from);
     assert_aligned(to);
     for word in 0..4 {
@@ -16,13 +16,7 @@ fn scaled_component(bits: u32, scale: f64) -> u32 {
     crate::native::to_float(f64::from(x87_quiet(f32::from_bits(bits))) * scale).to_bits()
 }
 
-fn assert_aligned(address: u32) {
-    assert_eq!(
-        address & 0xf,
-        0,
-        "MOVAPS address {address:#010x} is not 16-byte aligned"
-    );
-}
+use crate::havok::shape_resources::assert_aligned;
 
 // Typed from 00de2050
 pub fn hk_display_box_get_wireframe_geometry(

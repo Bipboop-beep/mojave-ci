@@ -1,16 +1,7 @@
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
-fn negated(e: &Engine, vector: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| {
-        let mask = e
-            .mem
-            .u32(SIGN_MASK + 4 * u32::try_from(lane).expect("index fits in a game word"));
-        f32::from_bits(vector[lane].to_bits() ^ mask)
-    })
-}
-
-const SIGN_MASK: u32 = 0x010c_44d0;
+use crate::havok::mesh_support::transpose_vertex_pairs::negated;
 
 // Typed from 00df9b50
 pub fn the_support_point_of_the_difference_uses_both_shapes(
@@ -46,20 +37,8 @@ pub fn the_support_point_of_the_difference_uses_both_shapes(
     store_vec(e, out.addr(), zip_with(a, moved, |x, y| x - y));
 }
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;

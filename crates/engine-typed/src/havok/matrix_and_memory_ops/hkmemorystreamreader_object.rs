@@ -3,7 +3,7 @@ const POSITION: u32 = 0x0c;
 
 const SIZE: u32 = 0x10;
 
-fn stream_is_ok(e: &mut Engine, this: Ptr) -> bool {
+pub(in crate::havok) fn stream_is_ok(e: &mut Engine, this: Ptr) -> bool {
     e.with_stack(4, |e, local| {
         let answer = e.vcall(this.addr(), 0xc, &args![local.addr() + 3]).u32();
         e.mem.u8(answer) != 0

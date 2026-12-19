@@ -1,27 +1,10 @@
 use super::HkDisplaySemiCircle;
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
-fn allocate_geometry_block(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    let allocator = e.mem.u32(router + 0x10);
-    let block = e.vcall(allocator, 4, &args![GEOMETRY_BLOCK_SIZE]).u32();
-    if block != 0 {
-        for array in [0, 0xc] {
-            e.mem.set_u32(block + array, 0);
-            e.mem.set_u32(block + array + 4, 0);
-            e.mem.set_u32(block + array + 8, 0x8000_0000);
-        }
-    }
-    block
-}
-
-const GEOMETRY_BLOCK_SIZE: u32 = 0x18;
+use crate::havok::command_and_memory_ops::hkdisplaycone_service::allocate_geometry_block;
 
 // Typed from 00de4c40
 pub fn hk_display_semi_circle_get_wireframe_geometry(
@@ -149,18 +132,6 @@ pub fn hk_display_semi_circle_build_geometry(e: &mut Engine, this: Ptr<HkDisplay
     }
 }
 
-type Vec4 = [f32; 4];
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;

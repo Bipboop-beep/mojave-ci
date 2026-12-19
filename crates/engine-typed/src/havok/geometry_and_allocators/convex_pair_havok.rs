@@ -8,12 +8,7 @@ fn get(e: &Engine, p: u32) -> V {
     [0, 4, 8, 12].map(|i| e.mem.f32(p + i))
 }
 
-fn put(e: &mut Engine, p: u32, v: V) {
-    for (i, x) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(p + 4 * u32::try_from(i).expect("bounded index"), x);
-    }
-}
+use crate::havok::geometry_support::shared::put;
 
 fn sub(a: V, b: V) -> V {
     [0, 1, 2, 3].map(|i| a[i] - b[i])

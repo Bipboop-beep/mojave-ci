@@ -1,41 +1,9 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
-fn assign_words(e: &mut Engine, action: u32, allocator: u32, count: i32, source: u32) {
-    let flags = e.mem.u32(action + 0x5c);
-    let capacity = (flags & 0x3fff_ffff) as i32;
-    if capacity < count {
-        if (flags as i32) >= 0 {
-            let data = e.mem.u32(action + 0x54);
-            e.vcall(
-                allocator,
-                0x10,
-                &args![data, (capacity as u32).wrapping_mul(4)],
-            );
-        }
-        e.with_stack(4, |e, request| {
-            e.mem.set_i32(request.addr(), count.wrapping_mul(4));
-            let block = e.vcall(allocator, 0xc, &args![request]).u32();
-            e.mem.set_u32(action + 0x54, block);
-            let granted = e.mem.i32(request.addr());
-            e.mem.set_i32(
-                action + 0x5c,
-                granted.wrapping_add((granted >> 31) & 3) >> 2,
-            );
-        });
-    }
-    let data = e.mem.u32(action + 0x54);
-    e.mem.set_i32(action + 0x58, count);
-    for index in 0..count.max(0) as u32 {
-        let word = e.mem.u32(source + 4 * index);
-        e.mem.set_u32(data + 4 * index, word);
-    }
-}
+use crate::havok::mopp_compilation::hkpmousespringaction_collection::assign_words;
 
 // Typed from 00cbb790
 pub fn hkp_mouse_spring_action_clone(

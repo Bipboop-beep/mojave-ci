@@ -3,31 +3,11 @@ const EDGE_SUM_THRESHOLD: u32 = 0x0104_da4c;
 
 const THREE_DOUBLE: u32 = 0x0102_1928;
 
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::mesh_geometry::compare_flags;
 
-fn float_to_x87(value: f32) -> f64 {
-    let bits = x87_quiet_bits(value.to_bits());
-    if f32::from_bits(bits).is_nan() {
-        let sign = u64::from(bits >> 31) << 63;
-        f64::from_bits(sign | 0x7ff0_0000_0000_0000 | (u64::from(bits & 0x007f_ffff) << 29))
-    } else {
-        f64::from(value)
-    }
-}
+use crate::havok::vector_geometry::float_to_x87;
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
@@ -46,14 +26,9 @@ fn test_parity_even(ah: u8, mask: u8) -> bool {
     (ah & mask).count_ones() & 1 == 0
 }
 
-fn triangle_normal(ab: Vec4, ac: Vec4) -> Vec4 {
-    sub4(
-        mul4(rotate_d2(ac), rotate_c9(ab)),
-        mul4(rotate_c9(ac), rotate_d2(ab)),
-    )
-}
+use crate::havok::geometry_and_allocators::hkgeometryprocessing_face_selection::triangle_normal;
 
-fn x87_to_float(value: f64) -> f32 {
+pub(in crate::havok) fn x87_to_float(value: f64) -> f32 {
     if value.is_nan() {
         let bits = value.to_bits();
         let sign = u32::from(bits >> 63 != 0) << 31;
@@ -78,14 +53,7 @@ fn rotate_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 fn axis_from_edges(p: Vec4, q: Vec4) -> Vec4 {
     sub4(

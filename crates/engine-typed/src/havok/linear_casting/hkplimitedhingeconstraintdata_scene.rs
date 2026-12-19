@@ -17,7 +17,7 @@ fn normalised_sse(e: &Engine, v: Vec4) -> Vec4 {
     mulps([factor; 4], v)
 }
 
-fn cross_yzx_sse(a: Vec4, b: Vec4, a_first: bool) -> Vec4 {
+pub(in crate::havok) fn cross_yzx_sse(a: Vec4, b: Vec4, a_first: bool) -> Vec4 {
     use engine_core::sse::{mulps, subps};
     let (a_yzx, a_zxy) = (shufps(a, a, 0xc9), shufps(a, a, 0xd2));
     let (b_yzx, b_zxy) = (shufps(b, b, 0xc9), shufps(b, b, 0xd2));

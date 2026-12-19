@@ -1,11 +1,7 @@
+use crate::havok::class_and_stream_ops::hkclassmember_dispatch::type_property;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn type_property(e: &Engine, kind: u32, offset: u32) -> i32 {
-    i32::from(e.mem.i16(TYPE_PROPERTIES + kind.wrapping_mul(12) + offset))
-}
-
-const TYPE_PROPERTIES: u32 = 0x011b_6ab0;
 
 // Typed from 00d86980
 pub fn hk_class_member_get_size_in_bytes(e: &mut Engine, this: Ptr) -> i32 {

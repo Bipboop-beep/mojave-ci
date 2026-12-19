@@ -11,40 +11,26 @@ fn load_columns(e: &Engine, addr: u32) -> [Lanes; 3] {
     ]
 }
 
-fn mulps(dst: Lanes, src: Lanes) -> Lanes {
+pub(in crate::havok) fn mulps(dst: Lanes, src: Lanes) -> Lanes {
     engine_core::sse::mulps(dst, src)
 }
 
-fn shufps(dst: Lanes, src: Lanes, imm: u8) -> Lanes {
+pub(in crate::havok) fn shufps(dst: Lanes, src: Lanes, imm: u8) -> Lanes {
     let pick = |v: Lanes, shift: u8| v[usize::from((imm >> shift) & 3)];
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 
-fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            *value,
-        );
-    }
-}
+use crate::havok::convex_geometry::hkpconvexshape_sdk::store_lanes;
 
-fn subps(dst: Lanes, src: Lanes) -> Lanes {
+pub(in crate::havok) fn subps(dst: Lanes, src: Lanes) -> Lanes {
     engine_core::sse::subps(dst, src)
 }
 
-fn sum_of_products(p: Lanes) -> f32 {
-    engine_core::sse::add(p[2], engine_core::sse::add(p[1], p[0]))
-}
+use crate::havok::vector_geometry::sum_of_products;
 
 type Lanes = [f32; 4];
 
-fn load_lanes(e: &Engine, addr: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::collision_utilities::hkpconstraintatom_contact::load_lanes;
 
 const ONE_F64: u32 = 0x0101_2070;
 
@@ -172,13 +158,7 @@ pub fn hk_matrix3_set_mul_ov2(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr) {
     }
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

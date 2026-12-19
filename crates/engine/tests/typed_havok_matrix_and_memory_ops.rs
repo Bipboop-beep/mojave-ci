@@ -425,7 +425,7 @@ mod hkmatrix3_dispatch {
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::matrix_and_memory_ops::hkmatrix3_dispatch;
     use engine_typed::havok::HAVOK;
-    fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
+    pub(super) fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
         for (lane, value) in v.iter().enumerate() {
             e.mem.set_f32(addr + 4 * lane as u32, *value);
         }
@@ -1130,13 +1130,7 @@ mod hkmatrix3_link {
 
     const ONE_F64: u32 = 0x0101_2070;
 
-    fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-        for (lane, value) in v.iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, *value);
-        }
-    }
-
-    type Lanes = [f32; 4];
+    use super::hkmatrix3_dispatch::store_lanes;
 
     fn matrix(e: &mut Engine, columns: [[f32; 3]; 3]) -> u32 {
         let m = e.mem.alloc(0x30);
@@ -1248,17 +1242,11 @@ mod hkmap_map_storage {
     }
 }
 mod hkmatrix3_numeric {
+    use super::hkmatrix3_dispatch::store_lanes;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::matrix_and_memory_ops::hkmatrix3_numeric;
     use engine_typed::havok::HAVOK;
-    fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-        for (lane, value) in v.iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, *value);
-        }
-    }
-
-    type Lanes = [f32; 4];
 
     fn matrix(e: &mut Engine, columns: [[f32; 3]; 3]) -> u32 {
         let m = e.mem.alloc(0x30);
@@ -1525,17 +1513,11 @@ mod hkmemorystreamreader_object {
     }
 }
 mod hkmatrix3_sdk {
+    use super::hkmatrix3_dispatch::store_lanes;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::matrix_and_memory_ops::hkmatrix3_sdk;
     use engine_typed::havok::HAVOK;
-    fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-        for (lane, value) in v.iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, *value);
-        }
-    }
-
-    type Lanes = [f32; 4];
 
     const SAMPLE: [[f32; 3]; 3] = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0], [7.0, 8.0, 9.0]];
 
@@ -1775,13 +1757,7 @@ mod hkmatrix3_service {
 
     const ONE_F64: u32 = 0x0101_2070;
 
-    fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-        for (lane, value) in v.iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, *value);
-        }
-    }
-
-    type Lanes = [f32; 4];
+    use super::hkmatrix3_dispatch::store_lanes;
 
     fn matrix(e: &mut Engine, columns: [[f32; 3]; 3]) -> u32 {
         let m = e.mem.alloc(0x30);
@@ -1835,11 +1811,7 @@ mod hkmatrix3_state {
         std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
     }
 
-    fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-        for (lane, value) in v.iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, *value);
-        }
-    }
+    use super::hkmatrix3_dispatch::store_lanes;
 
     type Lanes = [f32; 4];
 
@@ -1906,17 +1878,11 @@ mod hkmathtypes_streaming {
     }
 }
 mod hkmatrix3_vector {
+    use super::hkmatrix3_dispatch::store_lanes;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::matrix_and_memory_ops::hkmatrix3_vector;
     use engine_typed::havok::HAVOK;
-    fn store_lanes(e: &mut Engine, addr: u32, v: Lanes) {
-        for (lane, value) in v.iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, *value);
-        }
-    }
-
-    type Lanes = [f32; 4];
 
     const IDENTITY: [[f32; 3]; 3] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 

@@ -14,7 +14,7 @@ enum Kind {
     Nothing,
 }
 
-fn locate_part(
+pub(in crate::havok) fn locate_part(
     e: &mut Engine,
     mut data: u32,
     translation_offset: u32,
@@ -45,7 +45,7 @@ fn locate_part(
 
 const DEFAULT_PIVOT: u32 = 0x0126_7e30;
 
-fn constraint_type(e: &mut Engine, data: u32) -> u32 {
+pub(in crate::havok) fn constraint_type(e: &mut Engine, data: u32) -> u32 {
     e.vcall(data, 0x20, &args![]).u32()
 }
 

@@ -4,11 +4,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const EMPTY: u32 = 0xffff_ffff;
 
-fn hash(key_low: u32) -> u32 {
-    (key_low >> 4).wrapping_mul(HASH_MULTIPLIER)
-}
-
-const HASH_MULTIPLIER: u32 = 0x9e37_79b1;
+use crate::havok::object_patches::hash;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 

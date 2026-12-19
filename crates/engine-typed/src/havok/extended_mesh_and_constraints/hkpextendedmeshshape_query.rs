@@ -5,54 +5,9 @@ const IDENTITY_TRANSFORM: u32 = 0x0126_8370;
 
 const TOLERANCE: u32 = 0x0101_7d00;
 
-fn append_child_shapes(e: &mut Engine, this: u32, shapes: u32, count: i32) {
-    let array = this + 0x14;
-    let allocator = router_allocator(e);
-    let old_size = e.mem.i32(array + 4);
-    reserve_for(e, allocator, array, old_size.wrapping_add(count), 4);
-    let mut slot = e
-        .mem
-        .u32(array)
-        .wrapping_add(e.mem.u32(array + 4).wrapping_mul(4));
-    for _ in 0..count.max(0) {
-        if slot != 0 {
-            e.mem.set_u32(slot, 0);
-        }
-        slot = slot.wrapping_add(4);
-    }
-    let size = e.mem.i32(array + 4);
-    e.mem.set_i32(array + 4, size.wrapping_add(count));
-    let mut slot = e
-        .mem
-        .u32(array)
-        .wrapping_add((old_size as u32).wrapping_mul(4));
-    for index in 0..count.max(0) as u32 {
-        let shape = e.mem.u32(shapes + 4 * index);
-        if shape != 0 {
-            e.call(REFERENCED_OBJECT_ADD, &args![shape]);
-        }
-        let old = e.mem.u32(slot);
-        if old != 0 {
-            e.call(REFERENCED_OBJECT_RELEASE, &args![old]);
-        }
-        e.mem.set_u32(slot, shape);
-        slot = slot.wrapping_add(4);
-    }
-}
+use crate::havok::mesh_geometry::append_child_shapes;
 
-fn init_shapes_subpart(e: &mut Engine, this: u32) {
-    e.mem.set_u8(this, 1);
-    e.mem.set_u8(this + 1, 1);
-    e.mem.set_u16(this + 8, 0);
-    e.mem.set_u32(this + 0xc, 0);
-    e.mem.set_u32(this + 4, 0);
-    e.mem.set_u32(this + 0x10, 0);
-    e.mem.set_u16(this + 2, 0);
-    e.mem.set_u16(this + 0xa, 1);
-    e.mem.set_u32(this + 0x14, 0);
-    e.mem.set_u32(this + 0x18, 0);
-    e.mem.set_u32(this + 0x1c, 0x8000_0000);
-}
+use crate::havok::mesh_geometry::init_shapes_subpart;
 
 fn translation_differs(e: &Engine, vector: u32) -> bool {
     let tolerance = e.mem.f32(TOLERANCE);
@@ -68,35 +23,7 @@ fn translation_differs(e: &Engine, vector: u32) -> bool {
 
 const ABS_MASK: u32 = 0x0101_7d10;
 
-const REFERENCED_OBJECT_ADD: u32 = 0x00c9_0510;
-
-const REFERENCED_OBJECT_RELEASE: u32 = 0x00c9_05b0;
-
 const ZERO_TRANSLATION: u32 = 0x0126_7e30;
-
-fn reserve_for(e: &mut Engine, allocator: u32, array: u32, wanted: i32, element_size: u32) {
-    let capacity = (e.mem.u32(array + 8) & 0x3fff_ffff) as i32;
-    if capacity < wanted {
-        let doubled = capacity.wrapping_mul(2);
-        let grown = if wanted < doubled { doubled } else { wanted };
-        typed_call!(
-            FAMILY,
-            0x00c9_08c0,
-            crate::havok::world::reserve(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                grown,
-                element_size as i32
-            )
-        );
-    }
-}
-
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
 // Typed from 00d56660
 pub fn shapes_subpart_construct(

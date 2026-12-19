@@ -1,14 +1,5 @@
 use engine_core::prelude::*;
-fn store_xmm(e: &mut Engine, at: u32, v: Xmm) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
-
-type Xmm = [f32; 4];
+use crate::havok::display_construction_helpers::support_101_a_block_step_runs_the_helpers_in_order_and_clamps_six_floats_scene::store_xmm;
 
 // Typed from 00df07c0
 pub fn the_vector_clearer_takes_the_axes_of_the_flag_byte(e: &mut Engine, flags: Ptr, block: Ptr) {

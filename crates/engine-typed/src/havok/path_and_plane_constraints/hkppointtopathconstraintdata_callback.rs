@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 
 const MAX_FRICTION: u32 = 0x1c;
 
@@ -13,7 +12,7 @@ const PATH_TRANSFORM: u32 = 0x70;
 
 const PIVOT_TRANSFORM: u32 = 0x30;
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     let v = load_bits(e, from);
     for (lane, word) in v.into_iter().enumerate() {
         e.mem.set_u32(
@@ -23,31 +22,13 @@ fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-fn cross_yzx(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross_yzx(a: Vec4, b: Vec4) -> Vec4 {
     let plus = zip_with(shufps(a, a, 0xc9), shufps(b, b, 0xd2), |x, y| x * y);
     let minus = zip_with(shufps(a, a, 0xd2), shufps(b, b, 0xc9), |x, y| x * y);
     zip_with(plus, minus, |x, y| x - y)
 }
 
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
+use crate::havok::ragdoll::inverse_length;
 
 type Vec4 = [f32; 4];
 
@@ -186,23 +167,11 @@ pub fn point_to_path_build_jacobian(e: &mut Engine, this: Ptr, input: u32, outpu
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
@@ -215,7 +184,4 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::contacts::shufps;

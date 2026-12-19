@@ -1,13 +1,9 @@
+use crate::havok::kdtree_and_streams::hklargeblockallocator_dispatch::bin_address;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn bin_address(base: u32, index: u32) -> u32 {
-    base.wrapping_add(0x18).wrapping_add(index.wrapping_mul(4))
-}
 
-fn put(e: &mut Engine, address: u32, value: u32) {
-    e.mem.set_u32(address, value);
-}
+use crate::havok::kdtree_and_streams::hklargeblockallocator_allocation_checks::put;
 
 fn word(e: &Engine, address: u32) -> u32 {
     e.mem.u32(address)

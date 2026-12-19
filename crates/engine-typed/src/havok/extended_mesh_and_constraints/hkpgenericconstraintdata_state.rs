@@ -1,10 +1,5 @@
+use crate::havok::aabb_tree_ops::hkaabbtree_tree::copy_words;
 use engine_core::prelude::*;
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
-    for word in 0..words {
-        let value = e.mem.u32(from.wrapping_add(4 * word));
-        e.mem.set_u32(to.wrapping_add(4 * word), value);
-    }
-}
 
 // Typed from 00d50570
 pub fn copies_vectors_into_the_slots_from_start(

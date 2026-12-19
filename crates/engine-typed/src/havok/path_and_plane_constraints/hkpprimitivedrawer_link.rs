@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 type Vec4 = [f32; 4];
 
 const SEMI_CURRENT: u32 = esp(0x10);
@@ -23,44 +22,13 @@ const fn esp(offset: u32) -> u32 {
     offset - 0xc
 }
 
-fn normalised(e: &Engine, v: Vec4) -> Vec4 {
-    let factor = inverse_length(e, sum3(zip_with(v, v, |a, b| a * b)));
-    v.map(|lane| factor * lane)
-}
+use crate::havok::command_and_memory_ops::hkdisplaycone_dispatch::normalised;
 
 const LINE_SLOT: u32 = 0x24;
 
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
+use crate::havok::capsule_triangle_agent::copy_vec;
 
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_F32);
-    let three: f32 = e.global(THREE_F32);
-    let half: f32 = e.global(HALF_F32);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const HALF_F32: u32 = 0x0101_6248;
-
-const THREE_F32: u32 = 0x0101_7718;
-
-const ZERO_F32: u32 = 0x0101_1d78;
-
-fn copy_quiet(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
+use crate::havok::agents::copy_float as copy_quiet;
 
 const ARROW_HEAD_SCALE: u32 = 0x010c_4ab0;
 
@@ -72,20 +40,7 @@ fn angle_constant(e: &Engine, address: u32) -> f32 {
     x87_quiet(e.global::<f32>(address))
 }
 
-fn rotate_by_quaternion(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
-    let bias = load_vec(e, ROTATION_BIAS);
-    let dot = sum3(zip_with(q, v, |a, b| a * b));
-    let forward = zip_with(shufps(q, q, 0xc9), shufps(v, v, 0xd2), |a, b| a * b);
-    let backward = zip_with(shufps(q, q, 0xd2), shufps(v, v, 0xc9), |a, b| a * b);
-    let w = q[3];
-    let cross = zip_with(forward, backward, |a, b| a - b).map(|lane| lane * w);
-    let ww = w * w;
-    let rest: Vec4 = std::array::from_fn(|lane| (ww + bias[lane]) * v[lane] + dot * q[lane]);
-    let sum = zip_with(cross, rest, |a, b| a + b);
-    sum.map(|lane| lane + lane)
-}
-
-const ROTATION_BIAS: u32 = 0x010c_71e0;
+use crate::havok::command_and_memory_ops::hkdisplaycone_dispatch::rotate_by_quaternion;
 
 const FULL_TURN: u32 = 0x0101_ff48;
 
@@ -460,29 +415,8 @@ pub fn hkp_primitive_drawer_display_plane(
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
-fn sum3(v: Vec4) -> f32 {
-    v[2] + (v[1] + v[0])
-}
-
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::bv_tree_agent3::zip_with;

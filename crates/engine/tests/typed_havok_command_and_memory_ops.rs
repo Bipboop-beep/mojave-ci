@@ -275,7 +275,7 @@ mod hkdisplaybox_collection {
         this
     }
 
-    fn words(e: &Engine, address: u32, count: u32) -> Vec<u32> {
+    pub(super) fn words(e: &Engine, address: u32, count: u32) -> Vec<u32> {
         (0..count).map(|i| e.mem.u32(address + 4 * i)).collect()
     }
 
@@ -717,11 +717,7 @@ mod hkdisplaycone_dispatch {
         std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdisplayplane_contact::store_vec;
 
     #[test]
     fn hk_display_cone_generate_cone_vertices() {
@@ -936,7 +932,7 @@ mod hkdisplayserializeistream_dispatch {
 
     type Stream = Rc<RefCell<std::collections::VecDeque<u8>>>;
 
-    fn floats(values: &[f32]) -> Vec<u8> {
+    pub(super) fn floats(values: &[f32]) -> Vec<u8> {
         values
             .iter()
             .flat_map(|v| v.to_bits().to_le_bytes())
@@ -1369,11 +1365,7 @@ mod hkdisplayplane_link {
 
     const D: Vec4 = [2.0, 3.0, 5.0, 6.0];
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdisplayplane_contact::store_vec;
 
     #[test]
     fn hk_display_plane_get_wireframe_geometry() {
@@ -2172,7 +2164,13 @@ mod hkcpujobthreadpool_object {
             });
             args![r].to_vec()
         })
-        .goes_by_address(&[0x00cb_b930, 0x00d0_4380, 0x00d0_51b0, 0x00d0_4390, 0x00cb_b990])
+        .goes_by_address(&[
+            0x00cb_b930,
+            0x00d0_4380,
+            0x00d0_51b0,
+            0x00d0_4390,
+            0x00cb_b990,
+        ])
         .run()
         .assert_same();
     }
@@ -2389,9 +2387,7 @@ mod hkdisplaybox_object {
         this
     }
 
-    fn words(e: &Engine, address: u32, count: u32) -> Vec<u32> {
-        (0..count).map(|i| e.mem.u32(address + 4 * i)).collect()
-    }
+    use super::hkdisplaybox_collection::words;
 
     type TransformCall = (u32, u32, u32, Vec<u32>);
 
@@ -3215,15 +3211,9 @@ mod hkdisplaycone_service {
 
     const APEX: Vec4 = [1.0, 2.0, 3.0, 0.0];
 
-    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
-    }
+    pub(crate) use super::hkdisplaycone_dispatch::load_vec;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdisplayplane_contact::store_vec;
 
     #[test]
     fn hk_display_cone_build_geometry() {
@@ -3534,12 +3524,7 @@ mod hkdisplayserializeistream_service {
 
     const READ_ARRAY_GENERIC: u32 = 0x00dd_8fe0;
 
-    fn floats(values: &[f32]) -> Vec<u8> {
-        values
-            .iter()
-            .flat_map(|v| v.to_bits().to_le_bytes())
-            .collect()
-    }
+    use super::hkdisplayserializeistream_dispatch::floats;
 
     fn install_arrays(e: &mut Engine) {
         let vtable = e.mem.alloc(0x20);
@@ -3723,15 +3708,9 @@ mod hkdisplaycylinder_state {
 
     pub(crate) const HALF_F32: u32 = 0x0101_6248;
 
-    pub(crate) fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(addr + 4 * lane as u32))
-    }
+    pub(crate) use super::hkdisplaycone_dispatch::load_vec;
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdisplayplane_contact::store_vec;
 
     #[test]
     fn hk_display_cylinder_build_geometry() {
@@ -3869,11 +3848,7 @@ mod hkdisplayconvex_vector {
         (this, vertices)
     }
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdisplayplane_contact::store_vec;
 
     #[test]
     fn hk_display_convex_get_wireframe_geometry() {
@@ -3901,13 +3876,8 @@ mod hkdisplaycylinder_vector {
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::command_and_memory_ops::hkdisplaycylinder_vector;
     use engine_typed::havok::HAVOK;
-    type Vec4 = [f32; 4];
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdisplayplane_contact::store_vec;
 
     #[test]
     fn hk_display_cylinder_constructor() {
@@ -3949,11 +3919,7 @@ mod hkdisplayplane_vector {
 
     const D: Vec4 = [2.0, 3.0, 5.0, 6.0];
 
-    pub(crate) fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-        for (lane, value) in v.into_iter().enumerate() {
-            e.mem.set_f32(addr + 4 * lane as u32, value);
-        }
-    }
+    pub(crate) use super::hkdisplayplane_contact::store_vec;
 
     #[test]
     fn builds_the_header_and_copies_the_vectors() {

@@ -709,7 +709,7 @@ mod hkbuiltintyperegistry_sdk {
 
     const RESERVE_MORE: u32 = 0x00c9_0940;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
+    pub(super) fn answer(e: &mut Engine, address: u32, value: u32) {
         e.register_double(address, move |_, _| Ret {
             eax: value,
             ..Ret::default()
@@ -838,7 +838,14 @@ args![this, 0x4444u32, 0x8888u32+case.word(0)].to_vec()
             let other = e.mem.alloc(0x20);
             args![this, other].to_vec()
         })
-        .goes_by_address(&[0x00d8_7410, 0x00d8_74b0, 0x00d8_7440, 0x00d8_7430, 0x00d8_74d0, 0x00d8_7480])
+        .goes_by_address(&[
+            0x00d8_7410,
+            0x00d8_74b0,
+            0x00d8_7440,
+            0x00d8_7430,
+            0x00d8_74d0,
+            0x00d8_7480,
+        ])
         .run()
         .assert_same();
     }
@@ -965,12 +972,7 @@ mod hkbufferedstreamreader_service {
 
     const SLOT_READ: u32 = 0x0900_0010;
 
-    fn answer(e: &mut Engine, address: u32, value: u32) {
-        e.register_double(address, move |_, _| Ret {
-            eax: value,
-            ..Ret::default()
-        });
-    }
+    use super::hkbuiltintyperegistry_sdk::answer;
 
     fn inner_stream(e: &mut Engine) -> u32 {
         let vtable = e.mem.alloc(0x40);

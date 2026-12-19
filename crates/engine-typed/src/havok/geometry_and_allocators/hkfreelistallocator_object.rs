@@ -3,7 +3,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
-
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
 const LIST_COUNT: u32 = 0x234;
@@ -20,15 +19,7 @@ fn size_table_entry(base: u32, size: u32) -> u32 {
 
 const SIZE_TABLE: u32 = 0xec;
 
-fn add_freed_bytes(e: &mut Engine, base: u32, list: u32, before: u32) {
-    let bytes = e
-        .mem
-        .u32(list + 0x28)
-        .wrapping_sub(before)
-        .wrapping_mul(e.mem.u32(list + 4));
-    let freed = e.mem.u32(base + 0x1c).wrapping_add(bytes);
-    e.mem.set_u32(base + 0x1c, freed);
-}
+use crate::havok::geometry_and_allocators::hkfreelistallocator_link::add_freed_bytes;
 
 fn note_memory_in_use(e: &mut Engine, base: u32) {
     let in_use = e.mem.u32(base + 0xe8).wrapping_sub(e.mem.u32(base + 0x1c));

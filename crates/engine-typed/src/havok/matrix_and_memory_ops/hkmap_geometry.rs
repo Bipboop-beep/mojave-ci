@@ -1,25 +1,16 @@
 use super::HkMapBase;
+use crate::havok::object_patches::hash;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn hash(key_low: u32) -> u32 {
-    (key_low >> 4).wrapping_mul(HASH_MULTIPLIER)
-}
 
 fn is_empty(low: u32, high: u32) -> bool {
     low & high == EMPTY
 }
 
-fn slot_address(e: &Engine, this: Ptr<HkMapBase>, slot: u32) -> u32 {
-    e.get(this, HkMapBase::m_elem)
-        .wrapping_add(slot.wrapping_mul(SLOT_SIZE))
-}
+use crate::havok::matrix_and_memory_ops::hkmap_dispatch::slot_address;
 
 const EMPTY: u32 = 0xffff_ffff;
-
-const HASH_MULTIPLIER: u32 = 0x9e37_79b1;
-
-const SLOT_SIZE: u32 = 0x10;
 
 // Typed from 00cb1bc0
 pub fn hk_map_base_insert(

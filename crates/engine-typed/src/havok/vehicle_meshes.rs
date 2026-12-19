@@ -28,7 +28,7 @@ fn component_release_array(e: &mut Engine, array: u32, element_size: u32) {
     e.mem.set_u32(array + FIELD_8, EMPTY_CAPACITY);
 }
 
-fn component_add_word(e: &mut Engine, at: u32, delta: u32) {
+pub(in crate::havok) fn component_add_word(e: &mut Engine, at: u32, delta: u32) {
     let value = e.mem.u32(at).wrapping_add(delta);
     e.mem.set_u32(at, value);
 }

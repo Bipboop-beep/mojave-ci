@@ -3,17 +3,20 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const NOT_OWNED: u32 = 0x8000_0000;
 
-fn release_owned(e: &mut Engine, allocator: u32, data: u32, capacity: u32, element: u32) {
+pub(in crate::havok) fn release_owned(
+    e: &mut Engine,
+    allocator: u32,
+    data: u32,
+    capacity: u32,
+    element: u32,
+) {
     if capacity & NOT_OWNED == 0 {
         let bytes = (capacity & CAPACITY_MASK).wrapping_mul(element);
         e.vcall(allocator, 0x10, &args![data, bytes]);
     }
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 

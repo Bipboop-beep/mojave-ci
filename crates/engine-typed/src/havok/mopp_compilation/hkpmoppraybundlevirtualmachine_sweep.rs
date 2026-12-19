@@ -6,33 +6,19 @@ const SCALE_DOUBLE: u32 = 0x010d_5198;
 
 const ZERO_VECTOR: u32 = 0x0126_8460;
 
-fn ld(e: &Engine, address: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .u32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::ld;
 
 fn mulps(a: Lanes, b: Lanes) -> Lanes {
     lanewise(a, b, |x, y| x * y)
 }
 
-fn shufps(v: Lanes, imm: u32) -> Lanes {
-    std::array::from_fn(|i| v[((imm >> (2 * i)) & 3) as usize])
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::shufps;
 
 fn splat(word: u32) -> Lanes {
     [word; 4]
 }
 
-fn st(e: &mut Engine, address: u32, v: Lanes) {
-    for (lane, word) in v.iter().enumerate() {
-        e.mem.set_u32(
-            address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *word,
-        );
-    }
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::st;
 
 fn subps(a: Lanes, b: Lanes) -> Lanes {
     lanewise(a, b, |x, y| x - y)
@@ -40,9 +26,7 @@ fn subps(a: Lanes, b: Lanes) -> Lanes {
 
 type Lanes = [u32; 4];
 
-fn lanewise(a: Lanes, b: Lanes, f: impl Fn(f32, f32) -> f32) -> Lanes {
-    std::array::from_fn(|i| f(f32::from_bits(a[i]), f32::from_bits(b[i])).to_bits())
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::lanewise;
 
 // Typed from 00dd4870
 #[allow(clippy::too_many_arguments)] // Preserve the upstream calling convention.

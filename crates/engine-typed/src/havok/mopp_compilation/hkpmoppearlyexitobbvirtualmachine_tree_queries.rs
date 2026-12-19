@@ -1,13 +1,7 @@
+use crate::havok::mesh_agents::hkpmoppaabbcastvirtualmachine_box_casts::big_endian;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn big_endian(e: &Engine, at: u32, count: u32) -> u32 {
-    let mut value = 0u32;
-    for i in 0..count {
-        value = (value << 8) | byte(e, at + i);
-    }
-    value
-}
 
 fn byte(e: &Engine, at: u32) -> u32 {
     u32::from(e.mem.u8(at))

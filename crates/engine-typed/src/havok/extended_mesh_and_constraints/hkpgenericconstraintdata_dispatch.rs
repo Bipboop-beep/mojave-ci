@@ -1,7 +1,7 @@
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
-fn axis_sums(e: &Engine, data: u32, index: u32) -> (f32, f32) {
+pub(in crate::havok) fn axis_sums(e: &Engine, data: u32, index: u32) -> (f32, f32) {
     let a = table_entry(e, TABLE_A, index);
     let b = table_entry(e, TABLE_B, index);
     let axis = load_vec(e, slot(data, a, 5));
@@ -14,20 +14,15 @@ const TABLE_A: u32 = 0x011b_5a90;
 
 const TABLE_B: u32 = 0x011b_5a94;
 
-fn slot(base: u32, index: u32, bias: u32) -> u32 {
+pub(in crate::havok) fn slot(base: u32, index: u32, bias: u32) -> u32 {
     base.wrapping_add(index.wrapping_add(bias) << 4)
 }
 
-fn table_entry(e: &Engine, base: u32, index: u32) -> u32 {
+pub(in crate::havok) fn table_entry(e: &Engine, base: u32, index: u32) -> u32 {
     e.mem.u32(base.wrapping_add(index.wrapping_mul(4)))
 }
 
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::load_vec;
 
 fn sum3(lanes: Vec4) -> f32 {
     lanes[2] + (lanes[1] + lanes[0])
@@ -40,9 +35,7 @@ pub fn passes_the_two_axis_sums_to_the_arc_tangent(e: &mut Engine, base: Ptr, in
         .f64()
 }
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)

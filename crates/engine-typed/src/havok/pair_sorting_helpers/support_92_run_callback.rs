@@ -15,7 +15,7 @@ fn transform(v: [f32; 4], m: [[f32; 4]; 4]) -> [f32; 4] {
     })
 }
 
-fn write_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
+pub(in crate::havok) fn write_lanes(e: &mut Engine, at: u32, value: [f32; 4]) {
     for (lane, word) in value.into_iter().enumerate() {
         e.mem.set_u32(
             at.wrapping_add(u32::try_from(lane).expect("index fits in a game word") * 4),

@@ -1,34 +1,15 @@
+use crate::havok::kdtree_and_streams::hklargeblockallocator_dispatch::free_segments;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn free_segments(e: &mut Engine, base: u32) {
-    let sentinel = base + 0xa4;
-    let mut segment = word(e, base + 0xa8);
-    if segment != sentinel {
-        loop {
-            let size = word(e, segment + 0xc);
-            let server = word(e, base + 0x98);
-            let next = word(e, segment + 4);
-            e.vcall(server, 0x10, &args![segment, size]);
-            segment = next;
-            if next == sentinel {
-                break;
-            }
-        }
-    }
-}
 
 fn word(e: &Engine, address: u32) -> u32 {
     e.mem.u32(address)
 }
 
-fn bin_address(base: u32, index: u32) -> u32 {
-    base.wrapping_add(0x18).wrapping_add(index.wrapping_mul(4))
-}
+use crate::havok::kdtree_and_streams::hklargeblockallocator_dispatch::bin_address;
 
-fn put(e: &mut Engine, address: u32, value: u32) {
-    e.mem.set_u32(address, value);
-}
+use crate::havok::kdtree_and_streams::hklargeblockallocator_allocation_checks::put;
 
 // Typed from 00dd7fc0
 pub fn gives_the_segments_back_and_resets_the_state(e: &mut Engine, this: Ptr) {

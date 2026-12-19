@@ -17,13 +17,7 @@ pub fn adds_the_scaled_square_lengths(e: &mut Engine, base: Ptr, x: f32) -> f32 
     f32::from_bits(x87_quiet_bits(store_float(total)))
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

@@ -73,7 +73,7 @@ pub(super) fn cross(a: Lanes, b: Lanes) -> Lanes {
     )
 }
 
-pub(super) fn load(e: &Engine, at: u32) -> Lanes {
+pub(in crate::havok) fn load(e: &Engine, at: u32) -> Lanes {
     std::array::from_fn(|lane| {
         e.mem
             .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
@@ -121,7 +121,7 @@ fn splat(value: f32) -> Lanes {
     [value; 4]
 }
 
-pub(super) fn store(e: &mut Engine, at: u32, v: Lanes) {
+pub(in crate::havok) fn store(e: &mut Engine, at: u32, v: Lanes) {
     for (lane, value) in v.iter().enumerate() {
         e.mem.set_f32(
             at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
@@ -134,7 +134,7 @@ fn sub(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::subps(a, b)
 }
 
-pub(super) fn sum3(v: Lanes) -> f32 {
+pub(in crate::havok) fn sum3(v: Lanes) -> f32 {
     engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
 }
 

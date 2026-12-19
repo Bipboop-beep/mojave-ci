@@ -100,7 +100,7 @@ fn columns(rows: [Vec4; 3]) -> [Vec4; 3] {
 }
 
 /// `x * columns[0] + y * columns[1] + z * columns[2]` in the order `(y + x) + z`.
-fn combine_columns(columns: &[Vec4; 3], v: Vec4) -> Vec4 {
+pub(in crate::havok) fn combine_columns(columns: &[Vec4; 3], v: Vec4) -> Vec4 {
     std::array::from_fn(|lane| {
         (v[1] * columns[1][lane] + v[0] * columns[0][lane]) + v[2] * columns[2][lane]
     })
@@ -525,7 +525,16 @@ pub fn ragdoll_destructor_body(e: &mut Engine, this: Ptr) {
 // Typed from 00cdf230
 pub fn ragdoll_set_target(e: &mut Engine, this: Ptr, matrix: u32) {
     let data = this.addr();
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(data.wrapping_add(0xb0)),crate::word_as(data.wrapping_add(0x60)),crate::word_as(matrix)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_55b0,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(
+            e,
+            crate::word_as(data.wrapping_add(0xb0)),
+            crate::word_as(data.wrapping_add(0x60)),
+            crate::word_as(matrix)
+        )
+    );
 }
 
 // Typed from 00cdf290
@@ -625,7 +634,15 @@ pub fn ragdoll_atoms_construct(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u16(atoms.wrapping_add(0x114), 0x10);
         e.mem.set_u8(atoms.wrapping_add(0x12a), 0);
         e.mem.set_u16(atoms.wrapping_add(0x128), 5);
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_9360, crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(e,crate::word_as(atoms.wrapping_add(0x12b)),crate::word_as(one.addr())));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_9360,
+            crate::havok::binary_serialization::hkbasetypes_geometry::hk_ufloat8_operator_assign(
+                e,
+                crate::word_as(atoms.wrapping_add(0x12b)),
+                crate::word_as(one.addr())
+            )
+        );
     });
     copy_quiet(e, ATOMS_FLOAT_12C, atoms.wrapping_add(0x12c));
     this

@@ -7,40 +7,17 @@ fn addps(a: Lanes, b: Lanes) -> Lanes {
     lanewise(a, b, |x, y| x + y)
 }
 
-fn andnps(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|i| !a[i] & b[i])
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::andnps;
 
 fn andps(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|i| a[i] & b[i])
 }
 
-fn cmpleps(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|i| {
-        if f32::from_bits(a[i]) <= f32::from_bits(b[i]) {
-            u32::MAX
-        } else {
-            0
-        }
-    })
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::cmpleps;
 
-fn cmpltps(a: Lanes, b: Lanes) -> Lanes {
-    std::array::from_fn(|i| {
-        if f32::from_bits(a[i]) < f32::from_bits(b[i]) {
-            u32::MAX
-        } else {
-            0
-        }
-    })
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::cmpltps;
 
-fn ld(e: &Engine, address: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .u32(address.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::ld;
 
 fn movmskps(v: Lanes) -> u32 {
     (0..4).fold(0, |mask, i| mask | ((v[i] >> 31) << i))
@@ -54,13 +31,9 @@ fn orps(a: Lanes, b: Lanes) -> Lanes {
     std::array::from_fn(|i| a[i] | b[i])
 }
 
-fn shufps(v: Lanes, imm: u32) -> Lanes {
-    std::array::from_fn(|i| v[((imm >> (2 * i)) & 3) as usize])
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::shufps;
 
-fn lanewise(a: Lanes, b: Lanes, f: impl Fn(f32, f32) -> f32) -> Lanes {
-    std::array::from_fn(|i| f(f32::from_bits(a[i]), f32::from_bits(b[i])).to_bits())
-}
+use crate::havok::mopp_compilation::hkpmoppraybundlevirtualmachine_bundle_walk::lanewise;
 
 // Typed from 00dd3120
 pub fn ascending_count_needs_half_of_the_active_rays(

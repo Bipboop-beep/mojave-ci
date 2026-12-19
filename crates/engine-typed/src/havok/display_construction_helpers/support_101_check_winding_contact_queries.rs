@@ -7,12 +7,7 @@ const BOX_W: u32 = 0x0101_1d78;
 
 const MARGIN: u32 = 0x0101_41cc;
 
-fn load(e: &Engine, at: u32) -> Lanes {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")))
-    })
-}
+use crate::havok::mesh_agents::hkpmeshweldingutility_convex_pairs::load;
 
 fn report_winding_assert(e: &mut Engine, frame: u32, skip_key: u32, key: u32) {
     let stream = frame + 0x20;
@@ -74,18 +69,9 @@ fn report_winding_assert(e: &mut Engine, frame: u32, skip_key: u32, key: u32) {
     );
 }
 
-fn store(e: &mut Engine, at: u32, v: Lanes) {
-    for (lane, value) in v.iter().enumerate() {
-        e.mem.set_f32(
-            at.wrapping_add(4 * u32::try_from(lane).expect("index fits in a game word")),
-            *value,
-        );
-    }
-}
+use crate::havok::mesh_agents::hkpmeshweldingutility_convex_pairs::store;
 
 const ERROR_HANDLER: u32 = 0x0126_8360;
-
-type Lanes = [f32; 4];
 
 const WINDING_ASSERT_FILE: u32 = 0x010d_7f50;
 

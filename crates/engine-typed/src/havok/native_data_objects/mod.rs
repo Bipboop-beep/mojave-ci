@@ -114,61 +114,12 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
     ]
 }
 
-crate::image! {
-    pub struct ClassMap / ClassMapImage: 0x10 {
-        0x0 reserved_0: [u8; 16],
-    }
-}
+pub use super::object_patches::ClassMap;
 
-crate::image! {
-    pub struct HkDataArrayNative / HkDataArrayNativeImage: 0x2c {
-        0x0 reserved_0: [u8; 4],
-        0x04 memory_size: u16,
-        0x06 external_count: u16,
-        0x08 reference_count: u32,
-        0x0c world: Ptr<HkDataWorldNative> = u32,
-        0x10 data: Ptr = u32,
-        0x14 count: u32,
-        0x18 stride: u32,
-        0x1c member_type: u32,
-        0x20 class: Ptr = u32,
-        0x24 element_type: u32,
-        0x28 tuple_size: u32,
-    }
-}
+pub use super::object_patches::HkDataArrayNative;
 
-crate::image! {
-    pub struct HkDataClassNative / HkDataClassNativeImage: 0x14 {
-        0x0 reserved_0: [u8; 4],
-        0x04 memory_size: u16,
-        0x06 external_count: u16,
-        0x08 reference_count: u32,
-        0x0c class: Ptr = u32,
-        0x10 world: Ptr<HkDataWorldNative> = u32,
-    }
-}
+pub use super::object_patches::HkDataClassNative;
 
-crate::image! {
-    pub struct HkDataObjectNative / HkDataObjectNativeImage: 0x18 {
-        0x0 reserved_0: [u8; 4],
-        0x04 memory_size: u16,
-        0x06 external_count: u16,
-        0x08 reference_count: u32,
-        0x0c object: Ptr = u32,
-        0x10 class: Ptr = u32,
-        0x14 world: Ptr<HkDataWorldNative> = u32,
-    }
-}
+pub use super::object_patches::HkDataObjectNative;
 
-crate::image! {
-    pub struct HkDataWorldNative / HkDataWorldNativeImage: 0x28 {
-        0x0 reserved_0: [u8; 4],
-        0x04 memory_size: u16,
-        0x06 reference_count: u16,
-        0x08 class_registry: Ptr = u32,
-        0x0c instance_registry: Ptr = u32,
-        0x10 classes: Inline<ClassMap> = [u8; 16],
-        0x20 contents: Ptr = u32,
-        0x24 contents_class: Ptr = u32,
-    }
-}
+pub use super::object_patches::HkDataWorldNative;

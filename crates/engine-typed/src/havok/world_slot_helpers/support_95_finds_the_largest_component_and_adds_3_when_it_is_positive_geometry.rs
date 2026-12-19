@@ -1,35 +1,11 @@
 use engine_core::prelude::*;
 const ABS_MASK: u32 = 0x0101_7d10;
 
-fn load_lanes(e: &Engine, address: u32) -> Lanes {
-    [
-        e.mem.u32(address),
-        e.mem.u32(address.wrapping_add(4)),
-        e.mem.u32(address.wrapping_add(8)),
-        e.mem.u32(address.wrapping_add(12)),
-    ]
-}
+use crate::havok::island_solver::solver_output::load_lanes;
 
-type Lanes = [u32; 4];
+use crate::havok::island_solver::solver_output::mulps;
 
-fn mulps(dest: Lanes, source: Lanes) -> Lanes {
-    std::array::from_fn(|lane| sse_mul(dest[lane], source[lane]))
-}
-
-fn sse_mul(dest: u32, source: u32) -> u32 {
-    sse_lane(dest, source, |a, b| a * b)
-}
-
-fn sse_lane(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
-    let quiet = 0x0040_0000;
-    if f32::from_bits(dest).is_nan() {
-        dest | quiet
-    } else if f32::from_bits(source).is_nan() {
-        source | quiet
-    } else {
-        op(f32::from_bits(dest), f32::from_bits(source)).to_bits()
-    }
-}
+use crate::havok::data_objects::sse as sse_lane;
 
 // Typed from 00d679c0
 pub fn finds_the_largest_component_and_adds_3_when_it_is_positive(

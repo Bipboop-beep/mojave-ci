@@ -1,33 +1,13 @@
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
 
-fn array_init_empty(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, 0x8000_0000);
-}
+use crate::havok::convex_hulls::reset_array_header as array_init_empty;
 
-fn array_push_word(e: &mut Engine, array: u32, value: u32) {
-    array_grow_if_full(e, array, 4);
-    let size = e.mem.u32(array + 4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
-}
+use crate::havok::hkdataobjectdict_b::array_push_word;
 
-fn release_object(e: &mut Engine, object: u32) {
-    let count = e.mem.u32(object + 8).wrapping_sub(1);
-    e.mem.set_u32(object + 8, count);
-    if count == 0 {
-        e.vcall(object, 0, &args![1u32]);
-    }
-}
+use crate::havok::data_objects::release_object;
 
 fn tracker_report_referenced_object(e: &mut Engine, object: u32, id: u32, line: u32) {
     e.with_stack(0x20c, |e, block| {
@@ -114,23 +94,6 @@ pub const TEXT_SOURCE_FILE: u32 = 0x010d_72d4;
 
 pub const TEXT_THE_OBJECT_OF_CLASS: u32 = 0x010d_72f8;
 
-fn array_grow_if_full(e: &mut Engine, array: u32, element_size: u32) {
-    let allocator = router_allocator(e);
-    let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
-    if e.mem.u32(array + 4) == capacity {
-        typed_call!(
-            FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                Ptr::new(allocator),
-                Ptr::new(array),
-                element_size as i32
-            )
-        );
-    }
-}
-
 // Typed from 00dca890
 pub fn remove_empty_class_tree(e: &mut Engine, this: u32, class: u32) {
     visit_remove_empty_class_tree(e, this, class)
@@ -163,7 +126,11 @@ fn visit_remove_empty_class_tree(e: &mut Engine, this: u32, class: u32) {
         let child = e
             .mem
             .u32(entries.wrapping_add((index as u32).wrapping_mul(8)));
-        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_a890, remove_empty_class_tree(e, this, child));
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_a890,
+            remove_empty_class_tree(e, this, child)
+        );
         let entries = e.mem.u32(derived_map);
         index = e
             .mem

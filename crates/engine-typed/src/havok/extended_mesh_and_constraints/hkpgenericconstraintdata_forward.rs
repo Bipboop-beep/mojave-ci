@@ -1,25 +1,16 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
-fn add_rows(e: &mut Engine, data: u32, by: u32) {
+pub(in crate::havok) fn add_rows(e: &mut Engine, data: u32, by: u32) {
     let rows = e.mem.u32(data + 0xb8).wrapping_add(by);
     e.mem.set_u32(data + 0xb8, rows);
 }
 
-fn copy_words(e: &mut Engine, from: u32, to: u32, words: u32) {
-    for word in 0..words {
-        let value = e.mem.u32(from.wrapping_add(4 * word));
-        e.mem.set_u32(to.wrapping_add(4 * word), value);
-    }
-}
+use crate::havok::aabb_tree_ops::hkaabbtree_tree::copy_words;
 
-fn copy_float(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
+use crate::havok::agents::copy_float;
 
-fn next_operand(e: &mut Engine, cursor: u32) -> u32 {
+pub(in crate::havok) fn next_operand(e: &mut Engine, cursor: u32) -> u32 {
     let at = e.mem.u32(cursor).wrapping_add(4);
     e.mem.set_u32(cursor, at);
     e.mem.u32(at)
@@ -29,35 +20,19 @@ fn register(data: u32, index: u32) -> u32 {
     slot(data, index, 2)
 }
 
-fn slot(base: u32, index: u32, bias: u32) -> u32 {
-    base.wrapping_add(index.wrapping_add(bias) << 4)
-}
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_dispatch::slot;
 
-fn load_vec(e: &Engine, address: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(address + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::load_vec;
 
 type Vec4 = [f32; 4];
 
-fn store_vec(e: &mut Engine, address: u32, vector: Vec4) {
-    for (lane, value) in vector.into_iter().enumerate() {
-        e.mem.set_f32(
-            address + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::gsk_contacts::hkpgskagentutil_contact_queries::store_vec;
 
 fn sub(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x - y)
 }
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 const SIGN_MASK: u32 = 0x010c_44d0;
 
@@ -65,57 +40,25 @@ const TABLE_A: u32 = 0x011b_5a90;
 
 const TABLE_B: u32 = 0x011b_5a94;
 
-fn table_entry(e: &Engine, base: u32, index: u32) -> u32 {
-    e.mem.u32(base.wrapping_add(index.wrapping_mul(4)))
-}
+use crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_dispatch::table_entry;
 
 const EPSILON: u32 = 0x0104_da4c;
 
 const HALF: u32 = 0x0101_6248;
 
-fn cross(x: Vec4, y: Vec4) -> Vec4 {
-    let (x_c9, x_d2) = (shufps(x, x, 0xc9), shufps(x, x, 0xd2));
-    let (y_c9, y_d2) = (shufps(y, y, 0xc9), shufps(y, y, 0xd2));
-    sub(mul(x_c9, y_d2), mul(x_d2, y_c9))
-}
+use crate::havok::gsk_contacts::hkpgskmanifoldutil_manifold::cross;
 
 fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let imm = usize::from(imm);
-    [
-        dst[imm & 3],
-        dst[(imm >> 2) & 3],
-        src[(imm >> 4) & 3],
-        src[(imm >> 6) & 3],
-    ]
-}
-
-fn inverse_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO);
-    let three: f32 = e.global(THREE);
-    let half: f32 = e.global(HALF);
-    let estimate = rsqrt_estimate(sum);
-    let step = three - (sum * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-const THREE: u32 = 0x0101_7718;
-
-const ZERO: u32 = 0x0101_1d78;
+use crate::havok::capsule_shape::inverse_length;
 
 fn sum3(lanes: Vec4) -> f32 {
     lanes[2] + (lanes[1] + lanes[0])
 }
 
-fn float_to_int(e: &mut Engine, value: f32) -> u32 {
+pub(in crate::havok) fn float_to_int(e: &mut Engine, value: f32) -> u32 {
     engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,f64::from(value)); registers f64::from(value)).u32()
 }
 

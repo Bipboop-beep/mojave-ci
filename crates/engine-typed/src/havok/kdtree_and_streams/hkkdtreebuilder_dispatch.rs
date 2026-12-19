@@ -1,10 +1,5 @@
+use crate::havok::capsule_triangle_agent::copy_vec as copy_vector;
 use engine_core::prelude::*;
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
-}
 
 // Typed from 00df3210
 pub fn eight_vectors_are_zeroed(e: &mut Engine, target: u32) -> u32 {

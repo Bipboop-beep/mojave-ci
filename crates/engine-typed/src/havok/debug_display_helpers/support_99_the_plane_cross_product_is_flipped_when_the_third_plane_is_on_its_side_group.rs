@@ -8,25 +8,13 @@ fn plane_at(e: &Engine, planes: u32, index: u32) -> Vec4 {
     load_vec4(e, data.wrapping_add(index << 4))
 }
 
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::mesh_geometry::compare_flags;
 
 fn load_bits(e: &Engine, at: u32) -> [u32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.u32(at + 4 * i))
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 type Vec4 = [f32; 4];
 
@@ -38,27 +26,13 @@ fn rotate_c9(v: Vec4) -> Vec4 {
     shufps(v, v, 0xc9)
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 fn rotate_d2(v: Vec4) -> Vec4 {
     shufps(v, v, 0xd2)
 }
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])
@@ -69,9 +43,7 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + low
 }
 
-fn test_parity_even(ah: u8, mask: u8) -> bool {
-    (ah & mask).count_ones().is_multiple_of(2)
-}
+use crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::test_parity_even;
 
 const DETERMINANT_TOLERANCE: u32 = 0x0104_da4c;
 
@@ -94,12 +66,7 @@ const FAR_DISTANCE: u32 = 0x010b_9be8;
 
 const SIDE_TOLERANCE: u32 = 0x010c_8440;
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::with_aligned_frame;
 
 const FACING_LIMIT: u32 = 0x0109_afc4;
 
@@ -148,10 +115,7 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const WINDOW: u32 = 0x0101_6408;
 
-fn container_allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as container_allocator;
 
 fn release_storage(e: &mut Engine, array: u32, unit_shift: u32) {
     let allocator = container_allocator(e);
@@ -168,7 +132,7 @@ const PAIR_DOT_LIMIT: u32 = 0x0106_b9e8;
 
 const SMALLEST_FLOAT: u32 = 0x0104_e148;
 
-fn heap_allocator(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn heap_allocator(e: &mut Engine) -> u32 {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     e.mem.u32(router + 0x14)
 }
@@ -916,13 +880,7 @@ pub fn a_chain_of_aligned_elements_in_a_block_is_accepted(
     out
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

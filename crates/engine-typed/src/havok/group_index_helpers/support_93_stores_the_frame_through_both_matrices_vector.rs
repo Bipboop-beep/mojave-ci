@@ -1,14 +1,11 @@
 use engine_core::prelude::*;
-use engine_core::x87::rsqrt_estimate;
 fn cross(a: Lanes, b: Lanes) -> Lanes {
     let minuend = mul(zxy(b), yzx(a));
     let subtrahend = mul(yzx(b), zxy(a));
     engine_core::sse::subps(minuend, subtrahend)
 }
 
-fn lanes(e: &Engine, at: u32) -> Lanes {
-    [0u32, 1, 2, 3].map(|lane| e.mem.f32(at.wrapping_add(lane * 4)))
-}
+use crate::havok::array_growth_helpers::support_94_draw_triangle_normals_triangle_display::lanes;
 
 fn normalised(e: &Engine, v: Lanes) -> Lanes {
     let zero = e.mem.f32(ZERO_F32);
@@ -29,14 +26,7 @@ fn packed_rows(e: &Engine, at: u32) -> [Lanes; 3] {
     ]
 }
 
-fn store(e: &mut Engine, at: u32, value: Lanes) {
-    for (lane, word) in value.into_iter().enumerate() {
-        e.mem.set_u32(
-            at.wrapping_add(u32::try_from(lane).expect("index fits in a game word") * 4),
-            word.to_bits(),
-        );
-    }
-}
+use crate::havok::array_growth_helpers::support_94_draw_triangle_normals_triangle_display::store;
 
 fn transformed(v: Lanes, packed: [Lanes; 3]) -> Lanes {
     let by_y = mul([v[1]; 4], packed[1]);
@@ -57,9 +47,7 @@ fn mul(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::mulps(a, b)
 }
 
-fn sum_of_three(v: Lanes) -> f32 {
-    engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
-}
+use crate::havok::mesh_agents::hkpmeshweldingutility_convex_pairs::sum3 as sum_of_three;
 
 fn yzx(v: Lanes) -> Lanes {
     [v[1], v[2], v[0], v[3]]
@@ -69,15 +57,7 @@ fn zxy(v: Lanes) -> Lanes {
     [v[2], v[0], v[1], v[3]]
 }
 
-fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
+use crate::havok::animation_tracks::normalising_scale;
 
 // Typed from 00d4f3d0
 pub fn stores_the_frame_through_both_matrices(

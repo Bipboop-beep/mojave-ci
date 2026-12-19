@@ -5,10 +5,7 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 
 const NO_OWNED_MEMORY: u32 = 0x8000_0000;
 
@@ -476,12 +473,7 @@ fn run_record(e: &mut Engine, queue: u32, record: u32, frame: u32) {
     }
 }
 
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
+use crate::havok::debug_display_helpers::support_99_hk_server_debug_display_handler_add_geometry_instance_movement::with_aligned_frame;
 
 const COMPARE_MERGES: u32 = 0x00cf_74e0;
 

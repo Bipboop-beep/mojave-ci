@@ -1,8 +1,18 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-fn read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8fe0, crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(e,crate::word_as(this.cast::<()>()),crate::word_as(buffer),crate::word_as(size),crate::word_as(count as i32)));
+pub(in crate::havok) fn read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_8fe0,
+        crate::havok::geometry_and_allocators::hkiarchive_record::hk_i_archive_read_array_generic(
+            e,
+            crate::word_as(this.cast::<()>()),
+            crate::word_as(buffer),
+            crate::word_as(size),
+            crate::word_as(count as i32)
+        )
+    );
 }
 
 // Typed from 00ddac80
@@ -22,18 +32,6 @@ pub fn hk_display_serialize_i_stream_read_transform(e: &mut Engine, this: Ptr, o
     });
 }
 
-type Vec4 = [f32; 4];
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
-
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

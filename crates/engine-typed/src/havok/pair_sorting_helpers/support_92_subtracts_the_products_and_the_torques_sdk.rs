@@ -3,27 +3,16 @@ fn cross(a: Lanes, b: Lanes) -> Lanes {
     sub(mul(yzx(a), zxy(b)), mul(zxy(a), yzx(b)))
 }
 
-fn lanes(e: &Engine, at: u32) -> Lanes {
-    [0u32, 1, 2, 3].map(|lane| e.mem.f32(at.wrapping_add(lane * 4)))
-}
+use crate::havok::array_growth_helpers::support_94_draw_triangle_normals_triangle_display::lanes;
 
 fn matrix_rows(e: &Engine, body: u32) -> [Lanes; 3] {
     let matrix = e.mem.u32(body.wrapping_add(0x50));
     [0u32, 0x10, 0x20].map(|offset| lanes(e, matrix.wrapping_add(offset)))
 }
 
-fn store_lanes(e: &mut Engine, at: u32, value: Lanes) {
-    for (lane, word) in value.into_iter().enumerate() {
-        e.mem.set_u32(
-            at.wrapping_add(u32::try_from(lane).expect("index fits in a game word") * 4),
-            word.to_bits(),
-        );
-    }
-}
+use crate::havok::array_growth_helpers::support_94_draw_triangle_normals_triangle_display::store as store_lanes;
 
-fn sub(a: Lanes, b: Lanes) -> Lanes {
-    [0usize, 1, 2, 3].map(|lane| a[lane] - b[lane])
-}
+use crate::havok::array_growth_helpers::support_94_draw_triangle_normals_triangle_display::sub;
 
 fn times_matrix(vector: Lanes, rows: [Lanes; 3]) -> Lanes {
     let by_y = mul(splat(vector, 1), rows[1]);
@@ -34,13 +23,9 @@ fn times_matrix(vector: Lanes, rows: [Lanes; 3]) -> Lanes {
 
 type Lanes = [f32; 4];
 
-fn add(a: Lanes, b: Lanes) -> Lanes {
-    [0usize, 1, 2, 3].map(|lane| a[lane] + b[lane])
-}
+use crate::havok::array_growth_helpers::support_94_draw_triangle_normals_triangle_display::add_lanes as add;
 
-fn mul(a: Lanes, b: Lanes) -> Lanes {
-    [0usize, 1, 2, 3].map(|lane| a[lane] * b[lane])
-}
+use crate::havok::array_growth_helpers::support_94_draw_triangle_normals_triangle_display::mul;
 
 fn splat(v: Lanes, lane: usize) -> Lanes {
     [v[lane]; 4]

@@ -333,22 +333,7 @@ fn copy_rows(e: &mut Engine, matrix: u32, to: [u32; 4]) -> [Vec4; 4] {
     to.map(|address| load_vec(e, address))
 }
 
-fn transform_points(e: &mut Engine, base: u32, count: u8, rows: &[Vec4; 4]) {
-    let mut index = i32::from(count) - 1;
-    let mut address = base.wrapping_add((index as u32) << 4);
-    loop {
-        let v = load_vec(e, address);
-        let point: Vec4 = std::array::from_fn(|lane| {
-            (v[1] * rows[1][lane] + v[0] * rows[0][lane]) + (v[2] * rows[2][lane] + rows[3][lane])
-        });
-        store_vec(e, address, point);
-        index -= 1;
-        address = address.wrapping_sub(0x10);
-        if index < 0 {
-            break;
-        }
-    }
-}
+use crate::havok::path_and_plane_constraints::hkppredgskcylinderagent3_predictive_contacts::transform_points;
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| {
@@ -357,40 +342,19 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 
 type Vec4 = [f32; 4];
 
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 
 fn sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 const PROFILE_END: u32 = 0x010c_41f8;
 

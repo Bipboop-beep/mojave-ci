@@ -16,10 +16,7 @@ fn free_array_buffer(e: &mut Engine, allocator: u32, data: u32, capacity: u32, e
     }
 }
 
-fn router_allocator(e: &mut Engine, offset: u32) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + offset)
-}
+use crate::havok::linear_casting::hkpkdtreeworldmanager_numeric::router_field as router_allocator;
 
 const INITIALISED: u32 = 0x0126_8414;
 

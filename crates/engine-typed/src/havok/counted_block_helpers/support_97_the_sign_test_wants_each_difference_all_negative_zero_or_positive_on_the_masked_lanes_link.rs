@@ -1,37 +1,13 @@
 use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
-fn cmpeqps(dest: Vec4, source: Vec4) -> Vec4 {
-    from_lane_bits(std::array::from_fn(|lane| {
-        if dest[lane] == source[lane] {
-            u32::MAX
-        } else {
-            0
-        }
-    }))
-}
+use crate::havok::counted_block_helpers::support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric::cmpeqps;
 
-fn from_lane_bits(bits: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(bits[lane]))
-}
+use crate::havok::counted_block_helpers::support_97_the_loop_walk_finds_what_the_recursive_walk_finds_numeric::cmpltps;
 
-fn cmpltps(dest: Vec4, source: Vec4) -> Vec4 {
-    from_lane_bits(std::array::from_fn(|lane| {
-        if dest[lane] < source[lane] {
-            u32::MAX
-        } else {
-            0
-        }
-    }))
-}
+use crate::havok::geometry_support::corner_weights::movmskps;
 
-fn movmskps(v: Vec4) -> u32 {
-    (0..4).fold(0, |mask, lane| mask | ((v[lane].to_bits() >> 31) << lane))
-}
-
-fn subps(dest: Vec4, source: Vec4) -> Vec4 {
-    std::array::from_fn(|lane| sse_lane(dest[lane], source[lane], |a, b| a - b))
-}
+use crate::havok::geometry_support::corner_weights::subps;
 
 // Typed from 00d98630
 pub fn the_sign_test_wants_each_difference_all_negative_zero_or_positive_on_the_masked_lanes(
@@ -89,30 +65,6 @@ pub fn the_wrapper_scans_with_the_bounds_of_its_object(
     });
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("four lanes"))
-    })
-}
+use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem
-            .set_f32(addr + 4 * u32::try_from(lane).expect("four lanes"), value);
-    }
-}
-
-fn sse_lane(dest: f32, source: f32, op: fn(f32, f32) -> f32) -> f32 {
-    if dest.is_nan() {
-        sse_quiet(dest)
-    } else if source.is_nan() {
-        sse_quiet(source)
-    } else {
-        op(dest, source)
-    }
-}
-
-fn sse_quiet(value: f32) -> f32 {
-    f32::from_bits(value.to_bits() | 0x0040_0000)
-}
+use crate::havok::box_contacts::hkpballgun_geometry::store_vec;

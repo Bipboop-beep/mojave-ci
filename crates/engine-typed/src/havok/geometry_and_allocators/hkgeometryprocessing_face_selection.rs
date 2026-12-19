@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
 const HALF_PI_DOUBLE: u32 = 0x0103_0f38;
 
 const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
@@ -45,17 +44,7 @@ fn add4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] + b[i])
 }
 
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::mesh_geometry::compare_flags;
 
 fn edge_term(x: Vec4, y: Vec4, normal: Vec4) -> f32 {
     sum3(mul4(
@@ -67,7 +56,7 @@ fn edge_term(x: Vec4, y: Vec4, normal: Vec4) -> f32 {
     ))
 }
 
-fn float_to_x87(value: f32) -> f64 {
+pub(in crate::havok) fn float_to_x87(value: f32) -> f64 {
     let bits = super::quiet_bits(value.to_bits());
     if f32::from_bits(bits).is_nan() {
         let sign = u64::from(bits >> 31) << 63;
@@ -77,24 +66,13 @@ fn float_to_x87(value: f32) -> f64 {
     }
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
 }
 
-fn refined_inverse_length(squared: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(squared);
-    let step = three - (squared * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if squared == zero {
-        0.0
-    } else {
-        value
-    }
-}
+use crate::havok::mesh_geometry::refined_inverse_length;
 
 fn rotate_c9(v: Vec4) -> Vec4 {
     shufps(v, v, 0xc9)
@@ -113,25 +91,16 @@ fn sum3(v: Vec4) -> f32 {
     v[2] + low
 }
 
-fn test_parity_even(ah: u8, mask: u8) -> bool {
-    (ah & mask).count_ones().is_multiple_of(2)
-}
+use crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::test_parity_even;
 
-fn triangle_normal(ab: Vec4, ac: Vec4) -> Vec4 {
+pub(in crate::havok) fn triangle_normal(ab: Vec4, ac: Vec4) -> Vec4 {
     sub4(
         mul4(rotate_d2(ac), rotate_c9(ab)),
         mul4(rotate_c9(ac), rotate_d2(ab)),
     )
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u32) -> Vec4 {
-    [
-        dst[(imm & 3) as usize],
-        dst[((imm >> 2) & 3) as usize],
-        src[((imm >> 4) & 3) as usize],
-        src[((imm >> 6) & 3) as usize],
-    ]
-}
+use crate::havok::mesh_geometry::geometry_shufps as shufps;
 
 const LARGEST_DISTANCE: u32 = 0x0104_da48;
 

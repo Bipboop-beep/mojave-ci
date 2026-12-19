@@ -157,7 +157,12 @@ pub(crate) fn apply_edge_flip(e: &mut Engine, triangle: u32, corner: u32) {
     }
 }
 
-pub(crate) fn array_free_storage(e: &mut Engine, allocator: u32, array: u32, element_bytes: u32) {
+pub(in crate::havok) fn array_free_storage(
+    e: &mut Engine,
+    allocator: u32,
+    array: u32,
+    element_bytes: u32,
+) {
     let capacity = e.mem.u32(array + 8);
     if (capacity as i32) >= 0 {
         let data = e.mem.u32(array);
@@ -391,7 +396,7 @@ fn edge_table_bucket(e: &Engine, table: u32, hash: u32) -> u32 {
     e.mem.u32(table).wrapping_add(bucket.wrapping_mul(12))
 }
 
-pub(crate) fn fcom_ah(st0: f64, st1: f64) -> u8 {
+pub(in crate::havok) fn fcom_ah(st0: f64, st1: f64) -> u8 {
     if st0.is_nan() || st1.is_nan() {
         0x45
     } else if st0 > st1 {
@@ -600,7 +605,16 @@ pub(crate) fn link_to_static_pair(e: &mut Engine, triangle: u32, edge: u32) {
 pub(crate) fn local_hk_map(e: &mut Engine, map: u32) {
     hk_map_init(e, map);
     let allocator = memory_allocator(e);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 fn locate_walk(e: &mut Engine, this: u32, first: (u32, u32), x: i32, y: i32) -> Option<Located> {

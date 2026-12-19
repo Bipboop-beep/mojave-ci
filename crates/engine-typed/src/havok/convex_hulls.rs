@@ -51,12 +51,12 @@ layout! {
         0x1b5 indices_valid: bool,
     }
 }
-struct GridLimits {
-    top_double: f64,
-    top_float: f32,
-    bottom_double: f64,
-    bottom_float: f32,
-    round_down: f32,
+pub(in crate::havok) struct GridLimits {
+    pub(in crate::havok) top_double: f64,
+    pub(in crate::havok) top_float: f32,
+    pub(in crate::havok) bottom_double: f64,
+    pub(in crate::havok) bottom_float: f32,
+    pub(in crate::havok) round_down: f32,
 }
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| e.mem.u32(addr + 4 * crate::crt::small(lane)))
@@ -238,7 +238,7 @@ fn array_push_vector(e: &mut Engine, array: u32, vector: Vec4, allocator_offset:
     e.mem.set_u32(array + 4, size.wrapping_add(1));
 }
 
-fn array_push_word(e: &mut Engine, array: u32, value: u32) {
+pub(in crate::havok) fn array_push_word(e: &mut Engine, array: u32, value: u32) {
     array_prepare_word(e, array);
     let size = e.mem.u32(array + 4);
     let data = e.mem.u32(array);
@@ -332,7 +332,11 @@ fn array_take_slot(e: &mut Engine, array: u32, element_size: u32, allocator_offs
     slot
 }
 
-fn assert_indices(e: &mut Engine, implementation: Ptr<HkgpConvexHullImpl>, break_address: u32) {
+pub(in crate::havok) fn assert_indices(
+    e: &mut Engine,
+    implementation: Ptr<HkgpConvexHullImpl>,
+    break_address: u32,
+) {
     if !e.get(implementation, HkgpConvexHullImpl::indices_valid) {
         report_with_number(
             e,
@@ -826,7 +830,7 @@ fn grid_from_integers(e: &Engine, implementation: u32, p: [i32; 3]) -> Vec4 {
     add(mul(coordinates, scale), offset)
 }
 
-fn grid_limits(e: &Engine) -> GridLimits {
+pub(in crate::havok) fn grid_limits(e: &Engine) -> GridLimits {
     GridLimits {
         top_double: e.global(GRID_MAX_DOUBLE),
         top_float: e.global(GRID_MAX_FLOAT),
@@ -858,7 +862,7 @@ fn guard_indices(
     e.get(this, HkgpConvexHull::implementation)
 }
 
-fn guard_mass_properties(
+pub(in crate::havok) fn guard_mass_properties(
     e: &mut Engine,
     this: Ptr<HkgpConvexHull>,
     break_address: u32,
@@ -1019,7 +1023,16 @@ fn map_reserve(e: &mut Engine, map: u32, count: u32) {
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + 0x10);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(count)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(count)
+        )
+    );
 }
 
 fn map_start(e: &mut Engine, map: u32) {
@@ -1032,7 +1045,16 @@ fn map_start(e: &mut Engine, map: u32) {
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + 0x10);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 fn mark_fan(e: &mut Engine, start: u32, start_corner: u32) -> bool {
@@ -1327,17 +1349,52 @@ fn mass_properties_solid(e: &mut Engine, implementation: u32, frame: u32) {
             crate::word_as(ZERO_VECTOR_GLOBAL)
         )
     );
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(frame + 0x1b0),crate::word_as(frame + 0x180),crate::word_as(frame + 0x180)));
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(frame + 0x150),crate::word_as(frame + 0x120),crate::word_as(frame + 0x120)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_55b0,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(
+            e,
+            crate::word_as(frame + 0x1b0),
+            crate::word_as(frame + 0x180),
+            crate::word_as(frame + 0x180)
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_55b0,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(
+            e,
+            crate::word_as(frame + 0x150),
+            crate::word_as(frame + 0x120),
+            crate::word_as(frame + 0x120)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cd_4b60,
         crate::havok::constraint_context::hk_matrix3_transpose(e, crate::word_as(frame + 0x150))
     );
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5180, crate::havok::matrix_and_memory_ops::hkmatrix3_state::hk_matrix3_sub(e,crate::word_as(frame + 0x1b0),crate::word_as(frame + 0x150)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_5180,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_state::hk_matrix3_sub(
+            e,
+            crate::word_as(frame + 0x1b0),
+            crate::word_as(frame + 0x150)
+        )
+    );
     let one = e.mem.f32(ONE_FLOAT);
     store_vec(e, frame + 0xa0, [one, 0.0, 0.0, 0.0]);
-    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4d90, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::add_mul_adds_the_scaled_columns(e,crate::word_as(frame + 0x40),crate::word_as(frame + 0xa0),crate::word_as(frame + 0x1b0)));
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_4d90,
+        crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::add_mul_adds_the_scaled_columns(
+            e,
+            crate::word_as(frame + 0x40),
+            crate::word_as(frame + 0xa0),
+            crate::word_as(frame + 0x1b0)
+        )
+    );
     let epsilon = x87_quiet_bits(e.mem.u32(TOLERANCE_FLOAT));
     let status = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_56c0, crate::havok::matrix_and_memory_ops::hkmatrix3_link::diagonalising_a_symmetric_matrix(e,crate::word_as(frame + 0x40),crate::word_as(frame + 0xf0),crate::word_as(frame + 0xd0),crate::word_as(0x80u32),crate::word_as(epsilon)); registers frame + 0x40, frame + 0xf0, frame + 0xd0, 0x80u32, epsilon)
         .u32();
@@ -1733,7 +1790,7 @@ fn report_with_number(
     });
 }
 
-pub(crate) fn reset_array_header(e: &mut Engine, array: u32) {
+pub(in crate::havok) fn reset_array_header(e: &mut Engine, array: u32) {
     e.mem.set_u32(array, 0);
     e.mem.set_u32(array + 4, 0);
     e.mem.set_u32(array + 8, 0x8000_0000);

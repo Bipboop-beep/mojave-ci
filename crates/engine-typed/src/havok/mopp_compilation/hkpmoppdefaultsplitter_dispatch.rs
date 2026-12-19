@@ -1,8 +1,5 @@
+use crate::havok::vehicle_meshes::component_add_word as add_word;
 use engine_core::prelude::*;
-fn add_word(e: &mut Engine, at: u32, delta: u32) {
-    let value = e.mem.u32(at).wrapping_add(delta);
-    e.mem.set_u32(at, value);
-}
 
 const WEIGHT: f64 = 0.6600000262260437;
 
@@ -15,11 +12,11 @@ fn axis_weight(top: f32, extent: f32) -> f32 {
     crate::native::to_float(FALLOFF * f64::from(scaled))
 }
 
-fn mul_f32(a: f32, factor: f64) -> f32 {
+pub(in crate::havok) fn mul_f32(a: f32, factor: f64) -> f32 {
     crate::native::to_float(f64::from(a) * factor)
 }
 
-fn sub_f32(a: f32, b: f32) -> f32 {
+pub(in crate::havok) fn sub_f32(a: f32, b: f32) -> f32 {
     crate::native::to_float(f64::from(a) - f64::from(b))
 }
 

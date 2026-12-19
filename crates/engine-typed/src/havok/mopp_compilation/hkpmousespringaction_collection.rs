@@ -11,12 +11,15 @@ const MAX_FORCE_DEFAULT: u32 = 0x0101_b2d0;
 
 const MOUSE_SPRING_VTABLE: u32 = 0x010c_8e94;
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 
-fn assign_words(e: &mut Engine, action: u32, allocator: u32, count: i32, source: u32) {
+pub(in crate::havok) fn assign_words(
+    e: &mut Engine,
+    action: u32,
+    allocator: u32,
+    count: i32,
+    source: u32,
+) {
     let flags = e.mem.u32(action + 0x5c);
     let capacity = (flags & 0x3fff_ffff) as i32;
     if capacity < count {

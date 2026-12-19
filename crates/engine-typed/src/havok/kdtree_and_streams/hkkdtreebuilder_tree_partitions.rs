@@ -13,13 +13,7 @@ fn abs_difference(left: i32, right: i32) -> f32 {
     narrow(f64::from(left.wrapping_sub(right)).abs())
 }
 
-fn copy_entries(e: &mut Engine, from: u32, to: u32, entries: u32) {
-    let dwords = (entries & 0x0fff_ffff).wrapping_mul(4);
-    for dword in 0..dwords {
-        let value = e.mem.u32(from.wrapping_add(4 * dword));
-        e.mem.set_u32(to.wrapping_add(4 * dword), value);
-    }
-}
+use crate::havok::kdtree_and_streams::hkkdtreebuilder_link::copy_entries;
 
 fn load_words(e: &Engine, at: u32) -> [u32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.u32(at + 4 * i))
@@ -34,30 +28,9 @@ fn store_words(e: &mut Engine, at: u32, words: [u32; 4]) {
     }
 }
 
-fn widen(value: f32) -> f64 {
-    let bits = super::quiet_bits(value.to_bits());
-    if f32::from_bits(bits).is_nan() {
-        let sign = u64::from(bits >> 31) << 63;
-        f64::from_bits(sign | 0x7ff0_0000_0000_0000 | (u64::from(bits & 0x007f_ffff) << 29))
-    } else {
-        f64::from(value)
-    }
-}
+use crate::havok::geometry_and_allocators::hkgeometryprocessing_face_selection::float_to_x87 as widen;
 
-fn narrow(value: f64) -> f32 {
-    if value.is_nan() {
-        let bits = value.to_bits();
-        let sign = u32::from(bits >> 63 != 0) << 31;
-        f32::from_bits(
-            sign | 0x7f80_0000
-                | 0x0040_0000
-                | (u32::from_le_bytes((bits >> 29).to_le_bytes()[..4].try_into().unwrap())
-                    & 0x007f_ffff),
-        )
-    } else {
-        crate::native::to_float(value)
-    }
-}
+use crate::havok::geometry_and_allocators::hkgeometryprocessing_triangle::x87_to_float as narrow;
 
 const AREA_STEP: u32 = 0x0102_40b0;
 
@@ -75,22 +48,13 @@ fn load_bits(e: &Engine, at: u32) -> [u32; 4] {
     [0, 1, 2, 3].map(|i| e.mem.u32(at + 4 * i))
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
 }
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 const AXIS_MASK_TABLE: u32 = 0x0126_8460;
 

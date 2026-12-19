@@ -1,19 +1,9 @@
 use engine_core::prelude::*;
 const SAME_DISTANCE: u32 = 0x0101_7d00;
 
-fn compare_flags(a: f64, b: f64) -> u8 {
-    if a.is_nan() || b.is_nan() {
-        0x45
-    } else if a > b {
-        0
-    } else if a < b {
-        0x01
-    } else {
-        0x40
-    }
-}
+use crate::havok::mesh_geometry::compare_flags;
 
-fn test_parity_even(ah: u8, mask: u8) -> bool {
+pub(in crate::havok) fn test_parity_even(ah: u8, mask: u8) -> bool {
     (ah & mask).count_ones().is_multiple_of(2)
 }
 
@@ -34,13 +24,7 @@ pub fn a_difference_exactly_at_the_limit_counts_as_different(
     out
 }
 
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
+use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 
 fn store_float(v: f64) -> u32 {
     crate::native::to_float(v).to_bits()

@@ -76,7 +76,7 @@ pub fn hk_class_enum_write_signature(e: &mut Engine, this: Ptr<HkClassEnum>, wri
                 e,
                 Ptr::new(archive),
                 Ptr::new(writer),
-                0u8
+                crate::word_as(this.addr() & 0xffff_ff00)
             ); words archive, writer, this.addr() & 0xffff_ff00
         );
         let name = e.get(this, HkClassEnum::m_name).addr();

@@ -1,11 +1,5 @@
+use crate::havok::shape_resources::assert_aligned;
 use engine_core::prelude::*;
-fn assert_aligned(address: u32) {
-    assert_eq!(
-        address & 0xf,
-        0,
-        "MOVAPS address {address:#010x} is not 16-byte aligned"
-    );
-}
 
 fn initialise(e: &mut Engine, this: u32) {
     assert_aligned(this);
@@ -24,15 +18,7 @@ fn initialise(e: &mut Engine, this: u32) {
 
 const VTABLE: u32 = 0x010d_80d0;
 
-fn store_vector(e: &mut Engine, address: u32, lanes: [u32; 4]) {
-    assert_aligned(address);
-    for (index, lane) in lanes.iter().enumerate() {
-        e.mem.set_u32(
-            address + 4 * u32::try_from(index).expect("index fits in a game word"),
-            *lane,
-        );
-    }
-}
+use crate::havok::command_and_memory_ops::hkdisplayaabb_collection::store_vector;
 
 // Typed from 00de1170
 pub fn hk_display_aabb_set_extents(e: &mut Engine, this: Ptr, minimum: Ptr, maximum: Ptr) {

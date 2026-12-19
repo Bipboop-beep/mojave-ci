@@ -2,7 +2,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-
 const BOX_TREE_VTABLE: u32 = 0x010d_40a4;
 
 const CONST_FUNCTION_GUARD: u32 = 0x0126_a428;
@@ -25,9 +24,7 @@ fn add4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] + b[i])
 }
 
-fn load_vec4(e: &Engine, at: u32) -> Vec4 {
-    [0, 1, 2, 3].map(|i| e.mem.f32(at + 4 * i))
-}
+use crate::havok::gsk_contacts::hkpgsk_dispatch::ld as load_vec4;
 
 fn mul4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] * b[i])
@@ -47,7 +44,7 @@ fn release_array(e: &mut Engine, array: u32, element_shift: u32) {
     e.mem.set_u32(array + 8, 0x8000_0000);
 }
 
-fn reserve_one_more(e: &mut Engine, array: u32, element_size: u32) {
+pub(in crate::havok) fn reserve_one_more(e: &mut Engine, array: u32, element_size: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
     if e.mem.u32(array + 4) == capacity {
@@ -65,14 +62,7 @@ fn reserve_one_more(e: &mut Engine, array: u32, element_size: u32) {
     }
 }
 
-fn store_vec4(e: &mut Engine, at: u32, v: Vec4) {
-    for (i, lane) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            at + 4 * u32::try_from(i).expect("index fits in a game word"),
-            lane.to_bits(),
-        );
-    }
-}
+use crate::havok::geometry_support::shared::store_vec4;
 
 fn sub4(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| a[i] - b[i])

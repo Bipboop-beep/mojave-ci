@@ -51,20 +51,14 @@ const FRAME_SWAP: u32 = 0x84;
 
 const NEGATE_XYZ: u32 = 0x010c_4c00;
 
-fn allocator(e: &mut Engine) -> u32 {
-    let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
-    e.mem.u32(router + 0x10)
-}
+use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator;
 
 fn copy_bits(e: &mut Engine, from: u32, to: u32) {
     let v = load_bits(e, from);
     store_bits(e, to, v);
 }
 
-fn copy_float(e: &mut Engine, from: u32, to: u32) {
-    let value = x87_quiet(e.mem.f32(from));
-    e.mem.set_f32(to, value);
-}
+use crate::havok::hkpworld_h::copy_float;
 
 fn push_index(e: &mut Engine, array: u32, word: u32) {
     let allocator = allocator(e);
@@ -117,41 +111,17 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-fn load_vec(e: &Engine, addr: u32) -> Vec4 {
-    std::array::from_fn(|lane| {
-        e.mem
-            .f32(addr + 4 * u32::try_from(lane).expect("index fits in a game word"))
-    })
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::load_vec;
 
 type Vec4 = [f32; 4];
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
+use crate::havok::contacts::shufps;
 
-fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::store_bits;
 
-fn store_vec(e: &mut Engine, addr: u32, v: Vec4) {
-    for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_f32(
-            addr + 4 * u32::try_from(lane).expect("index fits in a game word"),
-            value,
-        );
-    }
-}
+use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec;
 
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
+use crate::havok::bv_tree_agent3::zip_with;
 
 // Typed from 00e3ba40
 pub fn powered_chain_build_jacobian(e: &mut Engine, this: Ptr, input: u32, output: u32) {

@@ -3,7 +3,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const COMPARE_ADDRESSES: u32 = 0x00dd_70f0;
 
-fn chain_length(e: &Engine, head: u32) -> u32 {
+pub(in crate::havok) fn chain_length(e: &Engine, head: u32) -> u32 {
     let mut count = 0u32;
     let mut element = head;
     while element != 0 {

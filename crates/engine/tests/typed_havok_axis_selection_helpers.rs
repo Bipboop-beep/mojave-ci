@@ -75,7 +75,6 @@ mod support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_
 
     const FREE_SLOT: u32 = 0x0900_0002;
 
-
     const WORLD_REMOVE_LISTENER_FIRST: u32 = 0x00c9_17a0;
 
     const WORLD_REMOVE_LISTENER_SECOND: u32 = 0x00c9_18e0;
@@ -1408,15 +1407,9 @@ mod support_96_axis_info_takes_the_pivots_and_the_axis_the_index_byte_picks_vect
 
     pub(crate) type Vec4 = [f32; 4];
 
-    pub(crate) fn load_vec(e: &Engine, address: u32) -> Vec4 {
-        std::array::from_fn(|lane| e.mem.f32(address.wrapping_add(4 * lane as u32)))
-    }
+    pub(crate) use super::support_96_linear_info_normalises_the_difference_of_the_points_geometry::load_vec;
 
-    pub(crate) fn store_vec(e: &mut Engine, address: u32, value: Vec4) {
-        for (lane, part) in value.iter().enumerate() {
-            e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
-        }
-    }
+    pub(crate) use super::support_96_linear_info_normalises_the_difference_of_the_points_geometry::store_vec;
 
     fn block(e: &mut Engine, vectors: u32, contents: &[Vec4]) -> u32 {
         let address = e.mem.alloc(vectors * 16);

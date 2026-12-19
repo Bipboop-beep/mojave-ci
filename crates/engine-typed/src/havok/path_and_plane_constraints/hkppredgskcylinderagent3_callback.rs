@@ -19,7 +19,13 @@ const DISTANCE_VECTOR: u32 = 0x34;
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-fn replace_selected_cylinders(e: &mut Engine, flags: u32, saved: u32, slots: u32, records: u32) {
+pub(in crate::havok) fn replace_selected_cylinders(
+    e: &mut Engine,
+    flags: u32,
+    saved: u32,
+    slots: u32,
+    records: u32,
+) {
     for index in 0..2u32 {
         if e.mem.u32(flags + 4 * index) == 0 {
             e.mem.set_u32(saved + 4 * index, 0);
@@ -31,7 +37,7 @@ fn replace_selected_cylinders(e: &mut Engine, flags: u32, saved: u32, slots: u32
     }
 }
 
-fn replace_with_capsule(e: &mut Engine, cell: u32, record: u32) -> u32 {
+pub(in crate::havok) fn replace_with_capsule(e: &mut Engine, cell: u32, record: u32) -> u32 {
     let shape = e.mem.u32(e.mem.u32(cell));
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);

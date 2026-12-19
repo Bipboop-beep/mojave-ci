@@ -1,32 +1,11 @@
 use engine_core::prelude::*;
 const VTABLE: u32 = 0x010c_e2cc;
 
-fn assert_aligned(address: u32) {
-    assert_eq!(
-        address & 0xf,
-        0,
-        "MOVAPS address {address:#010x} is not 16-byte aligned"
-    );
-}
+use crate::havok::shape_resources::assert_aligned;
 
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    assert_aligned(from);
-    assert_aligned(to);
-    for word in 0..4 {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
-}
+use crate::havok::command_and_memory_ops::hkdisplaybox_object::copy_vector;
 
-fn store_vector(e: &mut Engine, address: u32, lanes: [u32; 4]) {
-    assert_aligned(address);
-    for (index, lane) in lanes.iter().enumerate() {
-        e.mem.set_u32(
-            address + 4 * u32::try_from(index).expect("index fits in a game word"),
-            *lane,
-        );
-    }
-}
+use crate::havok::command_and_memory_ops::hkdisplayaabb_collection::store_vector;
 
 // Typed from 00d22dc0
 pub fn hk_display_capsule_construct(
