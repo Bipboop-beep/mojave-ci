@@ -72,14 +72,14 @@ mod d3d_texture_data_and_lights;
 mod d3d_vb_blocks_and_helpers;
 #[path = "typed_shader/d3d_xenon_misc.rs"]
 mod d3d_xenon_misc;
+#[path = "typed_shader/decal.rs"]
+mod decal;
 #[path = "typed_shader/distant_tree.rs"]
 mod distant_tree;
 #[path = "typed_shader/dx9_renderer.rs"]
 mod dx9_renderer;
 #[path = "typed_shader/dx9_renderer_ops.rs"]
 mod dx9_renderer_ops;
-#[path = "typed_shader/decal.rs"]
-mod decal;
 #[path = "typed_shader/effects.rs"]
 mod effects;
 #[path = "typed_shader/image_space.rs"]

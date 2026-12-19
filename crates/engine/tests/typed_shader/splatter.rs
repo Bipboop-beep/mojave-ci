@@ -61,86 +61,30 @@ fn create() {
 
 #[test]
 fn load_and_reload() {
-    for entry in [
-        entry!(0x00b8_0090, splatter::load_shaders(Ptr)),
-        entry!(0x00b8_07d0,splatter::load_passes(Ptr)->bool),
-        entry!(0x00b8_0b20,splatter::reload(Ptr)->bool),
-    ] {
-        Diff::new(entry)
-            .common()
-            .goes_by_address(&[0x00ec_61c0, 0x00e7_ecd0, 0x00ec_658f])
-            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 2])])
-            .setup(|e, c| {
-                world(e);
-                loaders::stand_ins(e);
-                tile::pass_pool(e, 4, c.word(1));
-                let shader = e.mem.alloc(0x84);
-                if c.word(0) != 0 {
-                    for offset in [0x74, 0x78, 0x7c, 0x80] {
-                        let program = loaders::counted(e, c.word(0));
-                        set(e, shader + offset, program);
-                    }
-                }
-                vec![shader]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00b8_0090, splatter::load_shaders(Ptr)))
+        .with_load_and_reload()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_07d0,splatter::load_passes(Ptr)->bool))
+        .with_load_and_reload()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_0b20,splatter::reload(Ptr)->bool))
+        .with_load_and_reload()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn destroy() {
-    for entry in [
-        entry!(0x00b8_0650, splatter::destroy(Ptr)),
-        entry!(0x00b8_0e40,splatter::delete(Ptr,u32)->Ptr),
-    ] {
-        Diff::new(entry)
-            .common()
-            .family(&crt::CRT)
-            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
-            .setup(move |e, c| {
-                world(e);
-                loaders::counted_objects(e);
-                gamebryo_heap(
-                    e,
-                    |_, _| Ret::default(),
-                    |_, a| {
-                        assert_eq!(a[3], 0x84);
-                        Ret::default()
-                    },
-                );
-                for address in [0x00be_0f10, 0x00b7_9930, 0x00b6_6f20, VT_FN] {
-                    e.register(address, |_, _| Ret::default());
-                }
-                let shader = e.mem.alloc(0x84);
-                let count = c.word(0);
-                if count != 0 {
-                    let vt = vtable(e, &[]);
-                    for offset in [0x6c, 0x70] {
-                        let pass = obj(e, 0x68, vt);
-                        set(e, pass + 0x64, count);
-                        set(e, shader + offset, pass);
-                    }
-                    for slot in [
-                        shader + 0x74,
-                        shader + 0x78,
-                        shader + 0x7c,
-                        shader + 0x80,
-                        0x011f_edc4,
-                    ] {
-                        let program = loaders::counted(e, count);
-                        set(e, slot, program);
-                    }
-                }
-                let mut args = vec![shader];
-                if entry.0 == 0x00b8_0e40 {
-                    args.push(c.word(1));
-                }
-                args
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00b8_0650, splatter::destroy(Ptr)))
+        .with_destroy(0x00b8_0650)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_0e40,splatter::delete(Ptr,u32)->Ptr))
+        .with_destroy(0x00b8_0e40)
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -172,30 +116,22 @@ fn replace_pixel_shader() {
 
 #[test]
 fn select_and_publish() {
-    for entry in [
-        entry!(0x00b8_0380, splatter::publish(Ptr)),
-        entry!(0x00b8_05d0, splatter::select_pass(Ptr, u32)),
-        entry!(0x00b8_07b0,splatter::record(Ptr)->u32),
-        entry!(0x00b8_07c0,splatter::declaration(Ptr,u32,u32)->u32),
-    ] {
-        Diff::new(entry)
-            .common()
-            .inputs(&[Input::Of(&[0x2f0, 0x2f1, 0x2f2])])
-            .setup(move |e, c| {
-                let w = world(e);
-                e.register(VT_FN + 0x128, |_, _| Ret::default());
-                set(e, w.shader + 0x28, 0xd00d);
-                set(e, w.shader + 0x6c, 0xaaa1);
-                set(e, w.shader + 0x70, 0xbbb2);
-                match entry.0 {
-                    0x00b8_05d0 => vec![w.shader, c.word(0)],
-                    0x00b8_07c0 => vec![w.shader, 77, 33],
-                    _ => vec![w.shader],
-                }
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00b8_0380, splatter::publish(Ptr)))
+        .with_select_and_publish(0x00b8_0380)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_05d0, splatter::select_pass(Ptr, u32)))
+        .with_select_and_publish(0x00b8_05d0)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_07b0,splatter::splatter_record(Ptr)->u32))
+        .with_select_and_publish(0x00b8_07b0)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_07c0,splatter::declaration(Ptr,u32,u32)->u32))
+        .with_select_and_publish(0x00b8_07c0)
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -336,4 +272,91 @@ pub(super) fn constants_world(e: &mut Engine, c: &engine_core::typed::diff::Case
     }
     e.register(VT_FN + 0x78, |_, _| ret(1));
     w
+}
+
+trait Fixtures {
+    fn with_load_and_reload(self) -> Diff;
+    fn with_destroy(self, address: u32) -> Diff;
+    fn with_select_and_publish(self, address: u32) -> Diff;
+}
+impl Fixtures for Diff {
+    fn with_load_and_reload(self) -> Diff {
+        self.common()
+            .goes_by_address(&[0x00ec_61c0, 0x00e7_ecd0, 0x00ec_658f])
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 2])])
+            .setup(|e, c| {
+                world(e);
+                loaders::stand_ins(e);
+                tile::pass_pool(e, 4, c.word(1));
+                let shader = e.mem.alloc(0x84);
+                if c.word(0) != 0 {
+                    for offset in [0x74, 0x78, 0x7c, 0x80] {
+                        let program = loaders::counted(e, c.word(0));
+                        set(e, shader + offset, program);
+                    }
+                }
+                vec![shader]
+            })
+    }
+    fn with_destroy(self, address: u32) -> Diff {
+        self.common()
+            .family(&crt::CRT)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
+            .setup(move |e, c| {
+                world(e);
+                loaders::counted_objects(e);
+                gamebryo_heap(
+                    e,
+                    |_, _| Ret::default(),
+                    |_, a| {
+                        assert_eq!(a[3], 0x84);
+                        Ret::default()
+                    },
+                );
+                for address in [0x00be_0f10, 0x00b7_9930, 0x00b6_6f20, VT_FN] {
+                    e.register(address, |_, _| Ret::default());
+                }
+                let shader = e.mem.alloc(0x84);
+                let count = c.word(0);
+                if count != 0 {
+                    let vt = vtable(e, &[]);
+                    for offset in [0x6c, 0x70] {
+                        let pass = obj(e, 0x68, vt);
+                        set(e, pass + 0x64, count);
+                        set(e, shader + offset, pass);
+                    }
+                    for slot in [
+                        shader + 0x74,
+                        shader + 0x78,
+                        shader + 0x7c,
+                        shader + 0x80,
+                        0x011f_edc4,
+                    ] {
+                        let program = loaders::counted(e, count);
+                        set(e, slot, program);
+                    }
+                }
+                let mut args = vec![shader];
+                if address == 0x00b8_0e40 {
+                    args.push(c.word(1));
+                }
+                args
+            })
+    }
+    fn with_select_and_publish(self, address: u32) -> Diff {
+        self.common()
+            .inputs(&[Input::Of(&[0x2f0, 0x2f1, 0x2f2])])
+            .setup(move |e, c| {
+                let w = world(e);
+                e.register(VT_FN + 0x128, |_, _| Ret::default());
+                set(e, w.shader + 0x28, 0xd00d);
+                set(e, w.shader + 0x6c, 0xaaa1);
+                set(e, w.shader + 0x70, 0xbbb2);
+                match address {
+                    0x00b8_05d0 => vec![w.shader, c.word(0)],
+                    0x00b8_07c0 => vec![w.shader, 77, 33],
+                    _ => vec![w.shader],
+                }
+            })
+    }
 }

@@ -18,9 +18,9 @@ const PARENT_CHILD_FORMAT: u32 = 0x010b_c5f4;
 /// `"Parent:%s"`.
 const PARENT_FORMAT: u32 = 0x010b_c5e8;
 /// The one-string format at `01019f08` the code uses for the geometry's own name.
-const NAME_FORMAT_01019F08: u32 = 0x0101_9f08;
+const NAME_FORMAT: u32 = 0x0101_9f08;
 /// The format without arguments at `010250cc` the code uses when there is no name.
-const NO_NAME_FORMAT_010250CC: u32 = 0x0102_50cc;
+const NO_NAME_FORMAT: u32 = 0x0102_50cc;
 /// `"SHADER ERROR (%s)(%08X) : no shader to handle TEXTURE_SFgVc ( texture skinned facegen
 /// vertexcolors )"`.
 const SKINNED_FACEGEN_ERROR_FORMAT: u32 = 0x010b_c580;
@@ -133,10 +133,7 @@ pub fn add_texture(
             let description = buffers.addr();
             let message = description + 0x80;
             if geometry == 0 {
-                e.call(
-                    FORMAT,
-                    &args![description, 0x80u32, NO_NAME_FORMAT_010250CC],
-                );
+                e.call(FORMAT, &args![description, 0x80u32, NO_NAME_FORMAT]);
             } else {
                 // NiAVObject::m_pkParent (Xbox PDB) +0x18, m_kName +0x08.
                 let parent = e.mem.u32(geometry + 0x18);
@@ -159,15 +156,9 @@ pub fn add_texture(
                         );
                     }
                 } else if name != 0 {
-                    e.call(
-                        FORMAT,
-                        &args![description, 0x80u32, NAME_FORMAT_01019F08, name],
-                    );
+                    e.call(FORMAT, &args![description, 0x80u32, NAME_FORMAT, name]);
                 } else {
-                    e.call(
-                        FORMAT,
-                        &args![description, 0x80u32, NO_NAME_FORMAT_010250CC],
-                    );
+                    e.call(FORMAT, &args![description, 0x80u32, NO_NAME_FORMAT]);
                 }
             }
             e.call(
@@ -193,7 +184,7 @@ pub fn add_texture(
 const RENDER_PASS_CONSTRUCT: u32 = 0x00ba_8ec0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const COLOR_011F4998: u32 = 0x011f_4998;
+const COLOR: u32 = 0x011f_4998;
 
 /// The `Add` call with the first-pass flag 1 and the given lights (count, then up to four).
 fn add_pass_lit(e: &mut Engine, list: u32, geometry: u32, pass: u32, first: u32, lights: [u32; 5]) {
@@ -521,11 +512,7 @@ pub fn add_emittance(
         typed_call!(
             cell_refs::FAMILY,
             0x0043_9090,
-            cell_refs::operations::multi_bound_marker_data_differs(
-                e,
-                color,
-                Ptr::new(COLOR_011F4998)
-            )
+            cell_refs::operations::multi_bound_marker_data_differs(e, color, Ptr::new(COLOR))
         )
     });
     if !differs {
@@ -561,8 +548,8 @@ pub fn add_emittance(
 
 /// The landscape globals: the shader level (`011f91c0`), the most layers drawn (`011ad828`)
 /// and the byte that selects the simple landscape passes (`011f91a7`).
-const SHADER_LEVEL_011F91C0: u32 = 0x011f_91c0;
-const LANDSCAPE_LAYERS_011AD828: u32 = 0x011a_d828;
+const SHADER_LEVEL: u32 = 0x011f_91c0;
+const LANDSCAPE_LAYERS: u32 = 0x011a_d828;
 
 /// The landscape builders' `Add`: then the new last pass of the render-pass list gets the
 /// layer number plus one in its `ucExtraParam` (`+0xb`).
@@ -606,8 +593,8 @@ pub fn add_landscape(
         0x00a5_9d30,
         cell_refs::scenegraph::get_property(e, geometry, 3)
     );
-    let low_level = e.mem.i32(SHADER_LEVEL_011F91C0) <= 1;
-    let setting = e.mem.u32(LANDSCAPE_LAYERS_011AD828);
+    let low_level = e.mem.i32(SHADER_LEVEL) <= 1;
+    let setting = e.mem.u32(LANDSCAPE_LAYERS);
     let own = u32::from(e.mem.u16(this.addr() + 0xc8));
     let layers = low_half(own.min(setting));
     let count_one = |e: &mut Engine| {
@@ -618,7 +605,7 @@ pub fn add_landscape(
         let array = e.mem.u32(property.wrapping_add(offset));
         e.mem.u32(array.wrapping_add(u32::from(layer) * 4 + 4)) != 0
     };
-    if e.mem.u8(SWITCH_011F91A7) != 0 {
+    if e.mem.u8(ALLOW_EXTRA_PASSES) != 0 {
         if pass_count == 1 {
             let first = u32::from(e.mem.u8(first_pass.addr()));
             let list = e.mem.u32(this.addr() + 0x3c);
@@ -959,18 +946,18 @@ pub fn add_unlit(
     0
 }
 
-const RTTI_01200788: u32 = 0x0120_0788;
-const RTTI_012024C8: u32 = 0x0120_24c8;
-const RTTI_012007A0: u32 = 0x0120_07a0;
+const PROPERTY_TYPE_A: u32 = 0x0120_0788;
+const PROPERTY_TYPE_B: u32 = 0x0120_24c8;
+const PROPERTY_TYPE_C: u32 = 0x0120_07a0;
 /// The globals `GetRenderPasses_1x` reads: a byte (`011f91a7`) and one (`011f9422`), the
 /// flag word it compares its second word with (`010a91d4`) and the three fade distances
 /// (`011f9468`, `011f9460`, `011f9458`, `float`s).
-const SWITCH_011F91A7: u32 = 0x011f_91a7;
-const SWITCH_011F9422: u32 = 0x011f_9422;
-const PASS_FLAGS_010A91D4: u32 = 0x010a_91d4;
-const FADE_011F9468: u32 = 0x011f_9468;
-const FADE_011F9460: u32 = 0x011f_9460;
-const FADE_011F9458: u32 = 0x011f_9458;
+const ALLOW_EXTRA_PASSES: u32 = 0x011f_91a7;
+const ENABLE_EMITTANCE: u32 = 0x011f_9422;
+const PASS_FLAGS: u32 = 0x010a_91d4;
+const FAR_FADE_LIMIT: u32 = 0x011f_9468;
+const MID_FADE_LIMIT: u32 = 0x011f_9460;
+const NEAR_FADE_LIMIT: u32 = 0x011f_9458;
 
 /// Whether the colour at `light`'s `+0xf8` object plus `offset` compares as different from
 /// the colour at `011f4998` (`00439090`).
@@ -979,11 +966,7 @@ fn light_color_differs(e: &mut Engine, light: u32, offset: u32) -> bool {
     typed_call!(
         cell_refs::FAMILY,
         0x0043_9090,
-        cell_refs::operations::multi_bound_marker_data_differs(
-            e,
-            Ptr::new(color),
-            Ptr::new(COLOR_011F4998)
-        )
+        cell_refs::operations::multi_bound_marker_data_differs(e, Ptr::new(color), Ptr::new(COLOR))
     )
 }
 
@@ -1020,19 +1003,19 @@ pub fn get_render_passes(
     let f2c = !typed_call!(
         dispatch::FAMILY,
         0x0065_3290,
-        dispatch::scene::cast(e, this, RTTI_01200788)
+        dispatch::scene::cast(e, this, PROPERTY_TYPE_A)
     )
     .is_null();
     let f2e = !typed_call!(
         dispatch::FAMILY,
         0x0065_3290,
-        dispatch::scene::cast(e, this, RTTI_012024C8)
+        dispatch::scene::cast(e, this, PROPERTY_TYPE_B)
     )
     .is_null();
     let f2d = !typed_call!(
         dispatch::FAMILY,
         0x0065_3290,
-        dispatch::scene::cast(e, this, RTTI_012007A0)
+        dispatch::scene::cast(e, this, PROPERTY_TYPE_C)
     )
     .is_null();
     let flags0 = e.mem.u32(base + 0x20);
@@ -1040,7 +1023,7 @@ pub fn get_render_passes(
     let f2f = flags0 & 0x8000 != 0;
     let f4 = flags0 & 0x10000 != 0;
     let mode_byte = flags0 & 0x200 != 0;
-    let f32 = flags0 & 0x10_0000 == 0 || e.mem.u8(SWITCH_011F91A7) != 0;
+    let f32 = flags0 & 0x10_0000 == 0 || e.mem.u8(ALLOW_EXTRA_PASSES) != 0;
     let f8 = flags0 & 0x4_0000 != 0;
     let f30 = flags0 & 0x400_0000 != 0 || flags0 & 0x800_0000 != 0;
     let skin = e.mem.u32(geometry.wrapping_add(0x9c));
@@ -1066,17 +1049,17 @@ pub fn get_render_passes(
     let mut bl = spec;
     let distance = e.mem.f32(base + 0x34);
     if e.mem.u32(base + 0x20) & 0x2_0000 != 0 {
-        let c = e.mem.f32(FADE_011F9468);
+        let c = e.mem.f32(FAR_FADE_LIMIT);
         bl = false;
         env = within_fade(c, distance);
         spec = false;
     } else {
-        let c = e.mem.f32(FADE_011F9460);
+        let c = e.mem.f32(MID_FADE_LIMIT);
         if !within_fade(c, distance) {
             env = false;
         }
     }
-    let c = e.mem.f32(FADE_011F9458);
+    let c = e.mem.f32(NEAR_FADE_LIMIT);
     if !within_fade(c, distance) {
         bl = false;
         spec = false;
@@ -1092,7 +1075,6 @@ pub fn get_render_passes(
             .wrapping_add(0xe0),
     );
     let sun_specular = bl && light_color_differs(e, sun, 0xe0);
-    let fc = u32::from(alpha_flag);
     let b = |v: bool| u32::from(v);
     e.with_stack(0xc, |e, slots| {
         let alpha_first = Ptr::<u8>::new(slots.addr());
@@ -1147,7 +1129,7 @@ pub fn get_render_passes(
             draw::lights::active_non_shadow_light_count(e, this)
         ));
         // Same order as the exe: the pass-flags word is read only when f32 is set and f35 is not.
-        let unlit_or_lit = f32 && (f35 || pass_flags == e.mem.u32(PASS_FLAGS_010A91D4));
+        let unlit_or_lit = f32 && (f35 || pass_flags == e.mem.u32(PASS_FLAGS));
         if unlit_or_lit && !f35 && f33 {
             // Straight to the landscape passes.
             landscape_and_rest(
@@ -1184,32 +1166,36 @@ pub fn get_render_passes(
                         typed_call!(
                             FAMILY, 0x00bd_9540,
                             add_primary(
-                                e, this, geometry, sun, counter_ptr, count, first, alpha_flag, f24, f18,
-                                f2c
+                                e, this, geometry, sun, Ptr::new(counter),
+                                crate::word_as(pass_count), first, alpha_flag, f24, f18, f2c
                             );
-                            words this, geometry, sun, counter, pass_count, first, fc, b(f24), b(f18),
-                            b(f2c)
+                            words this, geometry, sun, counter, pass_count, first,
+                                u32::from(alpha_flag), u32::from(f24), u32::from(f18),
+                                u32::from(f2c)
                         );
                     }
                     if light_color_differs(e, sun, 0xd4) {
                         typed_call!(
                             FAMILY, 0x00bd_9840,
                             add_secondary(
-                                e, this, geometry, sun, counter_ptr, count, first, alpha_flag, false,
-                                0u32, f2c
+                                e, this, geometry, sun, Ptr::new(counter),
+                                crate::word_as(pass_count), first, alpha_flag,
+                                crate::word_as(0u32), 0u32, f2c
                             );
-                            words this, geometry, sun, counter, pass_count, first, fc, 0u32, 0u32, b(f2c)
+                            words this, geometry, sun, counter, pass_count, first,
+                                u32::from(alpha_flag), 0u32, 0u32, u32::from(f2c)
                         );
                     }
                     if light_color_differs(e, light, 0xd4) {
                         typed_call!(
                             FAMILY, 0x00bd_9840,
                             add_secondary(
-                                e, this, geometry, light, counter_ptr, count, first, alpha_flag, true,
-                                0u32, f2c
+                                e, this, geometry, light, Ptr::new(counter),
+                                crate::word_as(pass_count), first, alpha_flag,
+                                crate::word_as(1u32), 0u32, f2c
                             );
-                            words this, geometry, light, counter, pass_count, first, fc, 1u32, 0u32,
-                            b(f2c)
+                            words this, geometry, light, counter, pass_count, first,
+                                u32::from(alpha_flag), 1u32, 0u32, u32::from(f2c)
                         );
                     }
                 }
@@ -1223,11 +1209,12 @@ pub fn get_render_passes(
                         typed_call!(
                             FAMILY, 0x00bd_9840,
                             add_secondary(
-                                e, this, geometry, light, counter_ptr, count, first, alpha_flag, true,
-                                0u32, f2c
+                                e, this, geometry, light, Ptr::new(counter),
+                                crate::word_as(pass_count), first, alpha_flag,
+                                crate::word_as(1u32), 0u32, f2c
                             );
-                            words this, geometry, light, counter, pass_count, first, fc, 1u32, 0u32,
-                            b(f2c)
+                            words this, geometry, light, counter, pass_count, first,
+                                u32::from(alpha_flag), 1u32, 0u32, u32::from(f2c)
                         );
                     }
                     light = typed_call!(
@@ -1443,9 +1430,11 @@ pub fn get_render_passes(
                 typed_call!(
                     FAMILY, 0x00bd_9540,
                     add_primary(
-                        e, this, geometry, sun, counter_ptr, count, first, alpha_flag, f24, f18, f2c
+                        e, this, geometry, sun, Ptr::new(counter), crate::word_as(pass_count),
+                        first, alpha_flag, f24, f18, f2c
                     );
-                    words this, geometry, sun, counter, pass_count, first, fc, b(f24), b(f18), b(f2c)
+                    words this, geometry, sun, counter, pass_count, first, u32::from(alpha_flag),
+                        u32::from(f24), u32::from(f18), u32::from(f2c)
                 );
             }
             if pass_flags & 2 != 0 {
@@ -1453,10 +1442,12 @@ pub fn get_render_passes(
                     typed_call!(
                         FAMILY, 0x00bd_9840,
                         add_secondary(
-                            e, this, geometry, sun, counter_ptr, count, first, alpha_flag, false, 0u32,
-                            f2c
+                            e, this, geometry, sun, Ptr::new(counter),
+                            crate::word_as(pass_count), first, alpha_flag, crate::word_as(0u32),
+                            0u32, f2c
                         );
-                        words this, geometry, sun, counter, pass_count, first, fc, 0u32, 0u32, b(f2c)
+                        words this, geometry, sun, counter, pass_count, first,
+                            u32::from(alpha_flag), 0u32, 0u32, u32::from(f2c)
                     );
                 }
                 e.mem.set_u32(iterator, 0);
@@ -1470,11 +1461,12 @@ pub fn get_render_passes(
                         typed_call!(
                             FAMILY, 0x00bd_9840,
                             add_secondary(
-                                e, this, geometry, light, counter_ptr, count, first, alpha_flag, true,
-                                0u32, f2c
+                                e, this, geometry, light, Ptr::new(counter),
+                                crate::word_as(pass_count), first, alpha_flag,
+                                crate::word_as(1u32), 0u32, f2c
                             );
-                            words this, geometry, light, counter, pass_count, first, fc, 1u32, 0u32,
-                            b(f2c)
+                            words this, geometry, light, counter, pass_count, first,
+                                u32::from(alpha_flag), 1u32, 0u32, u32::from(f2c)
                         );
                     }
                     light = typed_call!(
@@ -1696,14 +1688,15 @@ fn rest_passes(
 ) {
     let counter_ptr = Ptr::<u16>::new(counter);
     let count = low8(pass_count);
-    if pass_flags == e.mem.u32(PASS_FLAGS_010A91D4) && !f35 {
+    if pass_flags == e.mem.u32(PASS_FLAGS) && !f35 {
         typed_call!(
             FAMILY, 0x00bd_9bc0,
             add_final(
-                e, this, geometry, counter_ptr, count, first, alpha_flag, f2c, f10
+                e, this, geometry, Ptr::new(counter), crate::word_as(pass_count), first,
+                alpha_flag, f2c, f10
             );
-            words this, geometry, counter, pass_count, first, u32::from(alpha_flag), u32::from(f2c),
-            u32::from(f10)
+            words this, geometry, counter, pass_count, first, u32::from(alpha_flag),
+                u32::from(f2c), u32::from(f10)
         );
     }
     let data = e.mem.u32(this.addr() + 0xdc);
@@ -1723,7 +1716,7 @@ fn rest_passes(
         );
         e.mem.set_u8(r.wrapping_add(6), 1);
     }
-    if e.mem.u8(SWITCH_011F9422) != 0 && pass_flags & 1 != 0 {
+    if e.mem.u8(ENABLE_EMITTANCE) != 0 && pass_flags & 1 != 0 {
         typed_call!(
             FAMILY,
             0x00bd_b380,

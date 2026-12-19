@@ -118,21 +118,14 @@ fn programs(e: &mut Engine, count: u32) -> u32 {
 
 #[test]
 fn compile_all_variants() {
-    for entry in [
-        entry!(0x00bc_a0d0, tile::load_vertex(Ptr)),
-        entry!(0x00bc_a240, tile::load_pixel(Ptr)),
-    ] {
-        Diff::new(entry)
-            .common()
-            .goes_by_address(&[0x00ec_61c0])
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                loaders::stand_ins(e);
-                vec![programs(e, c.word(0))]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bc_a0d0, tile::load_vertex(Ptr)))
+        .with_compile_all_variants()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_a240, tile::load_pixel(Ptr)))
+        .with_compile_all_variants()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -159,38 +152,18 @@ fn update_populated_slots() {
 
 #[test]
 fn release_and_delete() {
-    for entry in [
-        entry!(0x00bc_a510, tile::destroy(Ptr)),
-        entry!(0x00bc_a6c0,tile::release(Ptr) -> bool),
-        entry!(0x00bc_ae60,tile::delete(Ptr,u32) -> Ptr),
-    ] {
-        Diff::new(entry)
-            .common()
-            .family(&crt::CRT)
-            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
-            .setup(move |e, c| {
-                loaders::counted_objects(e);
-                let shader = programs(e, c.word(0));
-                gamebryo_heap(
-                    e,
-                    |_, _| Ret::default(),
-                    |_, a| {
-                        assert_eq!(a[3], 0x90);
-                        Ret::default()
-                    },
-                );
-                for addr in [0x00be_0870, 0x00be_0f10, 0x00b7_9930, 0x00b6_6f20] {
-                    e.register(addr, |_, _| Ret::default());
-                }
-                let mut args = vec![shader];
-                if entry.0 == 0x00bc_ae60 {
-                    args.push(c.word(1));
-                }
-                args
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bc_a510, tile::destroy(Ptr)))
+        .with_release_and_delete(0x00bc_a510)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_a6c0,tile::release(Ptr) -> bool))
+        .with_release_and_delete(0x00bc_a6c0)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_ae60,tile::delete(Ptr,u32) -> Ptr))
+        .with_release_and_delete(0x00bc_ae60)
+        .run()
+        .assert_same();
 }
 
 pub(super) fn stages(e: &mut Engine, count: u32) -> u32 {
@@ -312,12 +285,58 @@ fn select_programs_and_bind_textures() {
 
 #[test]
 fn set_and_clear_scissor_and_stencil() {
-    for entry in [
-        entry!(0x00bc_a980, tile::set_constants(Ptr, Ptr)),
-        entry!(0x00bc_ac60, tile::restore(Ptr, Ptr)),
-    ] {
-        Diff::new(entry)
-            .common()
+    Diff::new(entry!(0x00bc_a980, tile::set_constants(Ptr, Ptr)))
+        .with_set_and_clear_scissor_and_stencil()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_ac60, tile::restore(Ptr, Ptr)))
+        .with_set_and_clear_scissor_and_stencil()
+        .run()
+        .assert_same();
+}
+
+trait Fixtures {
+    fn with_compile_all_variants(self) -> Diff;
+    fn with_release_and_delete(self, address: u32) -> Diff;
+    fn with_set_and_clear_scissor_and_stencil(self) -> Diff;
+}
+impl Fixtures for Diff {
+    fn with_compile_all_variants(self) -> Diff {
+        self.common()
+            .goes_by_address(&[0x00ec_61c0])
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
+                loaders::stand_ins(e);
+                vec![programs(e, c.word(0))]
+            })
+    }
+    fn with_release_and_delete(self, address: u32) -> Diff {
+        self.common()
+            .family(&crt::CRT)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
+            .setup(move |e, c| {
+                loaders::counted_objects(e);
+                let shader = programs(e, c.word(0));
+                gamebryo_heap(
+                    e,
+                    |_, _| Ret::default(),
+                    |_, a| {
+                        assert_eq!(a[3], 0x90);
+                        Ret::default()
+                    },
+                );
+                for addr in [0x00be_0870, 0x00be_0f10, 0x00b7_9930, 0x00b6_6f20] {
+                    e.register(addr, |_, _| Ret::default());
+                }
+                let mut args = vec![shader];
+                if address == 0x00bc_ae60 {
+                    args.push(c.word(1));
+                }
+                args
+            })
+    }
+    fn with_set_and_clear_scissor_and_stencil(self) -> Diff {
+        self.common()
             .family(&crt::CRT)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[
@@ -388,7 +407,5 @@ fn set_and_clear_scissor_and_stencil() {
                 set(e, flags + 0x20, 0xf3);
                 vec![w.shader, w.geometry]
             })
-            .run()
-            .assert_same();
     }
 }

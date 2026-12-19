@@ -409,14 +409,42 @@ fn property_take_texture_12e0() {
 fn property_create_constant_maps() {
     // The pixel map (+0x30) and the vertex map (+0x34): none or an old object; the allocation
     // succeeds or fails.
-    for entry in [
-        entry!(0x00bb_0a80, shader::property::create_constant_maps(Ptr<_>)),
-        entry!(0x00b8_0f50, shader::splatter::create_constant_maps(Ptr)),
-        entry!(0x00bc_c2b0, shader::decal::create_constant_maps(Ptr)),
-        entry!(0x00bc_9cc0, shader::unlit_shader::create_constant_maps(Ptr)),
-    ] {
-        Diff::new(entry)
-            .common()
+    Diff::new(entry!(
+        0x00bb_0a80,
+        shader::property::create_constant_maps(Ptr<_>)
+    ))
+    .with_property_create_constant_maps()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00b8_0f50,
+        shader::splatter::create_constant_maps(Ptr)
+    ))
+    .with_property_create_constant_maps()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00bc_c2b0,
+        shader::decal::create_constant_maps(Ptr)
+    ))
+    .with_property_create_constant_maps()
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00bc_9cc0,
+        shader::unlit_shader::create_constant_maps(Ptr)
+    ))
+    .with_property_create_constant_maps()
+    .run()
+    .assert_same();
+}
+
+trait Fixtures {
+    fn with_property_create_constant_maps(self) -> Diff;
+}
+impl Fixtures for Diff {
+    fn with_property_create_constant_maps(self) -> Diff {
+        self.common()
             .goes_by_address(&[0x00a9_be80, 0x00aa_13e0])
             .inputs(&[Input::Flag, Input::Flag, Input::Flag])
             .setup(|e, case| {
@@ -454,7 +482,5 @@ fn property_create_constant_maps() {
                 }
                 vec![this]
             })
-            .run()
-            .assert_same();
     }
 }

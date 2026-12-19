@@ -320,15 +320,15 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
     true
 }
 
-const UNSET_01012054: u32 = 0x0101_2054;
+const UNSET: u32 = 0x0101_2054;
 
 const SLOT_IS_TRI_BASED_GEOM: u32 = 0x1c;
 const SLOT_IS_NODE: u32 = 0x0c;
 
-const RENDERER_011F4748: u32 = 0x011f_4748;
+const SCENE_RENDERER: u32 = 0x011f_4748;
 
-const BASE_SAVE_BINARY_00BA9380: u32 = 0x00ba_9380;
-const STREAM_SAVE_STRING_00A64160: u32 = 0x00a6_4160;
+const BASE_SAVE_BINARY: u32 = 0x00ba_9380;
+const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
 
 const SHADER_PROPERTY_GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
 const GET_TEXTURE_NAME: u32 = 0x00c4_bb40;
@@ -336,7 +336,7 @@ const LABEL_BASE_TEXTURE: u32 = 0x010a_e79c;
 const FALLOFF_LABELS: [u32; 4] = [0x010a_e788, 0x010a_e774, 0x010a_e75c, 0x010a_e744];
 
 fn differs_from_unset(e: &Engine, field: u32) -> bool {
-    let unset = e.mem.f32(UNSET_01012054);
+    let unset = e.mem.f32(UNSET);
     let value = e.mem.f32(field);
     unset != value
 }
@@ -362,7 +362,7 @@ pub fn preload(e: &mut Engine, this: Ptr) {
     if texture == 0 {
         return;
     }
-    let renderer = e.mem.u32(RENDERER_011F4748);
+    let renderer = e.mem.u32(SCENE_RENDERER);
     e.vcall(renderer, 0xe0, &args![texture, 0u32, 0u32]);
 }
 
@@ -418,11 +418,11 @@ pub fn falloff_tree(e: &mut Engine, object: u32, values: u32) {
 
 // Typed from 00b6fc20
 pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(BASE_SAVE_BINARY_00BA9380, &args![this, stream]);
+    e.call(BASE_SAVE_BINARY, &args![this, stream]);
     stream_write(e, stream, this.addr() + 0x6c, 4);
 
     let name = e.mem.u32(this.addr() + 0x64);
-    e.call(STREAM_SAVE_STRING_00A64160, &args![stream, name]);
+    e.call(STREAM_SAVE_STRING, &args![stream, name]);
     stream_write(e, stream, this.addr() + 0x70, 0x10);
 }
 
@@ -497,7 +497,9 @@ pub fn lighting_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let count_string = |e: &mut Engine, label: u32, count: u32| {
         let text = typed_call!(
             nimain::FAMILY, 0x00a7_d490,
-            nimain::viewer_strings::u16_value(e, Ptr::new(label), crate::crt::low_half(count));
+            nimain::viewer_strings::u16_value(
+                e, Ptr::new(label), crate::word_as(count)
+            );
             words label, count
         );
         e.with_stack(4, |e, slot| {

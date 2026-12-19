@@ -186,57 +186,38 @@ fn texture_formats_and_flags() {
 
 #[test]
 fn names_clamps_and_falloff() {
-    for entry in [
-        entry!(0x00ba_fd50, data::sky(Ptr, u32)),
-        entry!(0x00ba_faf0, data::unlit(Ptr, u32)),
-        entry!(0x00ba_fc00, data::tile(Ptr, u32)),
-        entry!(0x00ba_fcb0, data::water(Ptr, u32)),
-        entry!(0x00ba_fa80, data::texture_set(Ptr, u32)),
-    ] {
-        Diff::new(entry)
-            .common()
-            .goes_by_address(EXTERNAL)
-            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                let (base, geom, prop) = world(e, 0);
-                let set_obj = textures(e, base, c.word(0));
-                set(e, geom + 4, 1);
-                set(e, prop + 0xa4, [0, geom, set_obj][c.word(1) as usize]);
-                vec![base, prop]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00ba_fd50, data::sky(Ptr, u32)))
+        .with_names_clamps_and_falloff()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ba_faf0, data::set_unlit_values(Ptr, u32)))
+        .with_names_clamps_and_falloff()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ba_fc00, data::tile(Ptr, u32)))
+        .with_names_clamps_and_falloff()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ba_fcb0, data::water(Ptr, u32)))
+        .with_names_clamps_and_falloff()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ba_fa80, data::texture_set(Ptr, u32)))
+        .with_names_clamps_and_falloff()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn lighting_and_material_controllers() {
-    for entry in [
-        entry!(0x00ba_f520, data::lighting(Ptr, u32)),
-        entry!(0x00ba_fe10, data::add_material(Ptr, u32)),
-    ] {
-        Diff::new(entry)
-            .common()
-            .goes_by_address(EXTERNAL)
-            .inputs(&[Input::Flag, Input::Flag])
-            .setup(|e, c| {
-                let (base, geom, prop) = world(e, 0);
-                for i in (4..=0x24).step_by(4) {
-                    set(e, base + i, 0x7f80_0041 + i);
-                }
-                for i in [0x58, 0x60, 0x70, 0x74] {
-                    set(e, base + i, 0x7f80_0081 + i);
-                }
-                for (i, off) in [0x28, 0x2c, 0x30, 0x34, 0x64, 0x68].into_iter().enumerate() {
-                    if c.word(i % 2) != 0 {
-                        set(e, base + off, geom);
-                    }
-                }
-                vec![base, prop]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00ba_f520, data::lighting(Ptr, u32)))
+        .with_lighting_and_material_controllers()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ba_fe10, data::add_material(Ptr, u32)))
+        .with_lighting_and_material_controllers()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -268,7 +249,7 @@ fn alpha_and_conversion() {
         })
         .run()
         .assert_same();
-    Diff::new(entry!(0x00bb_0180, data::convert(Ptr, u32, u8)))
+    Diff::new(entry!(0x00bb_0180, data::convert_geometry(Ptr, u32, u8)))
         .common()
         .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0x80])])
@@ -280,4 +261,43 @@ fn alpha_and_conversion() {
         })
         .run()
         .assert_same();
+}
+
+trait Fixtures {
+    fn with_names_clamps_and_falloff(self) -> Diff;
+    fn with_lighting_and_material_controllers(self) -> Diff;
+}
+impl Fixtures for Diff {
+    fn with_names_clamps_and_falloff(self) -> Diff {
+        self.common()
+            .goes_by_address(EXTERNAL)
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
+                let (base, geom, prop) = world(e, 0);
+                let set_obj = textures(e, base, c.word(0));
+                set(e, geom + 4, 1);
+                set(e, prop + 0xa4, [0, geom, set_obj][c.word(1) as usize]);
+                vec![base, prop]
+            })
+    }
+    fn with_lighting_and_material_controllers(self) -> Diff {
+        self.common()
+            .goes_by_address(EXTERNAL)
+            .inputs(&[Input::Flag, Input::Flag])
+            .setup(|e, c| {
+                let (base, geom, prop) = world(e, 0);
+                for i in (4..=0x24).step_by(4) {
+                    set(e, base + i, 0x7f80_0041 + i);
+                }
+                for i in [0x58, 0x60, 0x70, 0x74] {
+                    set(e, base + i, 0x7f80_0081 + i);
+                }
+                for (i, off) in [0x28, 0x2c, 0x30, 0x34, 0x64, 0x68].into_iter().enumerate() {
+                    if c.word(i % 2) != 0 {
+                        set(e, base + off, geom);
+                    }
+                }
+                vec![base, prop]
+            })
+    }
 }

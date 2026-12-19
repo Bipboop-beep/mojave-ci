@@ -261,7 +261,7 @@ pub fn add_shader(e: &mut Engine, this: Ptr, geometry: u32) {
         typed_call!(FAMILY, 0x00ba_f520, lighting(e, this, property));
     }
     if e.mem.u32(property + 0x1c) == 0x15 {
-        typed_call!(FAMILY, 0x00ba_faf0, unlit(e, this, property));
+        typed_call!(FAMILY, 0x00ba_faf0, set_unlit_values(e, this, property));
     }
     if e.mem.u32(property + 0x1c) == 0x16 {
         for word in 0..4 {
@@ -291,7 +291,7 @@ pub fn add_shader(e: &mut Engine, this: Ptr, geometry: u32) {
 }
 
 // Typed from 00bb0180
-pub fn convert(e: &mut Engine, this: Ptr, geometry: u32, flags: u8) {
+pub fn convert_geometry(e: &mut Engine, this: Ptr, geometry: u32, flags: u8) {
     if flags & 1 != 0 {
         typed_call!(FAMILY, 0x00bb_0040, add_shader(e, this, geometry));
     }
@@ -331,7 +331,7 @@ pub fn texture_set(e: &mut Engine, this: Ptr, property: u32) {
 }
 
 // Typed from 00bafaf0
-pub fn unlit(e: &mut Engine, this: Ptr, property: u32) {
+pub fn set_unlit_values(e: &mut Engine, this: Ptr, property: u32) {
     if e.mem.u32(this.addr() + 0xa8) != 0 {
         set_file_name(e, this, property, 0x64);
         let clamp = e.mem.u32(this.addr() + 0xb4);
@@ -461,10 +461,10 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ba_f640, flags(Ptr, u32, u32)),
         entry!(0x00ba_fd50, sky(Ptr, u32)),
         entry!(0x00bb_0040, add_shader(Ptr, u32)),
-        entry!(0x00bb_0180, convert(Ptr, u32, u8)),
+        entry!(0x00bb_0180, convert_geometry(Ptr, u32, u8)),
         entry!(0x00ba_f520, lighting(Ptr, u32)),
         entry!(0x00ba_fa80, texture_set(Ptr, u32)),
-        entry!(0x00ba_faf0, unlit(Ptr, u32)),
+        entry!(0x00ba_faf0, set_unlit_values(Ptr, u32)),
         entry!(0x00ba_fc00, tile(Ptr, u32)),
         entry!(0x00ba_fcb0, water(Ptr, u32)),
         entry!(0x00ba_fe10, add_material(Ptr, u32)),

@@ -11,7 +11,7 @@ use super::{
 };
 use crate::crt;
 use engine_core::prelude::*;
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
 const DECLARATIONS: [(u32, &[[u32; 5]]); 12] = [
     (2, &[[0, 0, 0, 2, 0], [1, 7, 5, 1, 0]]),
@@ -92,7 +92,7 @@ const DECLARATIONS: [(u32, &[[u32; 5]]); 12] = [
 // Typed from 00bc93c0
 pub fn create(e: &mut Engine) -> Ptr {
     let made = DECLARATIONS.map(|(count, _)| {
-        let renderer = e.global::<u32>(RENDERER_011F9508);
+        let renderer = e.global::<u32>(RENDERER);
         typed_call!(
             FAMILY,
             0x00e7_6700,
@@ -140,9 +140,9 @@ pub fn create(e: &mut Engine) -> Ptr {
     Ptr::new(shader)
 }
 
-const NO_LIGHTING_VTABLE_010BB230: u32 = 0x010b_b230;
-const COLOR_011A9BE0: u32 = 0x011a_9be0;
-const COLOR_01202010: u32 = 0x0120_2010;
+const NO_LIGHTING_VTABLE: u32 = 0x010b_b230;
+const DEFAULT_COLOUR: u32 = 0x011a_9be0;
+const MATERIAL_COLOUR: u32 = 0x0120_2010;
 
 // Typed from 00bc8f80
 #[allow(clippy::too_many_arguments)]
@@ -178,7 +178,7 @@ pub fn construct(
     ];
     let base = this.addr();
     e.call(0x00be_2200, &args![base]);
-    e.mem.set_u32(base, NO_LIGHTING_VTABLE_010BB230);
+    e.mem.set_u32(base, NO_LIGHTING_VTABLE);
     for (offset, count, destructor) in [
         (0x6c, 30u32, 0x00b7_9930u32),
         (0xe4, 28, 0x00b6_6f20),
@@ -197,31 +197,31 @@ pub fn construct(
         assign_pointer(e, base + 0x184 + 4 * index, declaration.addr());
     }
     for word in [0u32, 8, 4, 0xc] {
-        let value = e.global::<u32>(COLOR_011A9BE0 + word);
-        e.set_global::<u32>(COLOR_01202010 + word, value);
+        let value = e.global::<u32>(DEFAULT_COLOUR + word);
+        e.set_global::<u32>(MATERIAL_COLOUR + word, value);
     }
     e.mem.set_u32(base + 0x170, 0);
     this
 }
 
-const NL_VERTEX_SOURCE_010BB20C: u32 = 0x010b_b20c;
-const PARTICLE_VERTEX_SOURCE_010BB1E0: u32 = 0x010b_b1e0;
-const WATERFOG_VERTEX_SOURCE_010BB1A8: u32 = 0x010b_b1a8;
-const NL_PIXEL_SOURCE_010BB178: u32 = 0x010b_b178;
-const WATERFOG_PIXEL_SOURCE_010BB148: u32 = 0x010b_b148;
-const MACRO_TEX_010AECAC: u32 = 0x010a_ecac;
-const MACRO_VC_010AED64: u32 = 0x010a_ed64;
-const MACRO_FALLOFF_010BB204: u32 = 0x010b_b204;
-const MACRO_SKIN_010AEC10: u32 = 0x010a_ec10;
-const MACRO_PSYS_SUBTEX_010BB1D4: u32 = 0x010b_b1d4;
-const MACRO_PSYS_STRIP_010BB1C8: u32 = 0x010b_b1c8;
-const MACRO_TEXCOORD_010AE930: u32 = 0x010a_e930;
-const MACRO_PREMULT_ALPHA_010BB168: u32 = 0x010b_b168;
-const MACRO_ALPHATESTING_010AEF00: u32 = 0x010a_ef00;
-const NL_EMPTY_STRING_01011584: u32 = 0x0101_1584;
-const VERTEX_NAME_FORMAT_010BB198: u32 = 0x010b_b198;
-const PROFILE_VS_2_0_010A93E4: u32 = 0x010a_93e4;
-const NL_PROFILE_PS_2_A_010A93C4: u32 = 0x010a_93c4;
+const NL_VERTEX_SOURCE: u32 = 0x010b_b20c;
+const PARTICLE_VERTEX_SOURCE: u32 = 0x010b_b1e0;
+const WATERFOG_VERTEX_SOURCE: u32 = 0x010b_b1a8;
+const NL_PIXEL_SOURCE: u32 = 0x010b_b178;
+const WATERFOG_PIXEL_SOURCE: u32 = 0x010b_b148;
+const MACRO_TEX: u32 = 0x010a_ecac;
+const MACRO_VC: u32 = 0x010a_ed64;
+const MACRO_FALLOFF: u32 = 0x010b_b204;
+const MACRO_SKIN: u32 = 0x010a_ec10;
+const MACRO_PSYS_SUBTEX: u32 = 0x010b_b1d4;
+const MACRO_PSYS_STRIP: u32 = 0x010b_b1c8;
+const MACRO_TEXCOORD: u32 = 0x010a_e930;
+const MACRO_PREMULT_ALPHA: u32 = 0x010b_b168;
+const MACRO_ALPHATESTING: u32 = 0x010a_ef00;
+const NL_EMPTY_STRING: u32 = 0x0101_1584;
+const VERTEX_NAME_FORMAT: u32 = 0x010b_b198;
+const PROFILE_VS_2_0: u32 = 0x010a_93e4;
+const NL_PROFILE_PS_2_A: u32 = 0x010a_93c4;
 const PIXEL_OUTPUTS: [u32; 7] = [
     0x010b_b138,
     0x010b_b124,
@@ -239,49 +239,39 @@ const NL_BUFFERS: ShaderBuffers = ShaderBuffers {
 const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x19c,
-        words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[NL_VERTEX_SOURCE, MACRO_TEX, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x1e8,
-        words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[NL_VERTEX_SOURCE, MACRO_VC, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x234,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_VC,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x280,
-        words: &[NL_VERTEX_SOURCE_010BB20C, 0],
+        words: &[NL_VERTEX_SOURCE, 0],
         cleared: 0x44,
     },
     ShaderSource {
         offset: 0x2cc,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_FALLOFF_010BB204,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_FALLOFF,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
@@ -289,11 +279,11 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x318,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_FALLOFF_010BB204,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_FALLOFF,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
@@ -301,35 +291,30 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x364,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_FALLOFF_010BB204,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_FALLOFF,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x2c,
     },
     ShaderSource {
         offset: 0x3b0,
-        words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_FALLOFF_010BB204,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[NL_VERTEX_SOURCE, MACRO_FALLOFF, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x3fc,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
@@ -337,11 +322,11 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x448,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
@@ -349,37 +334,32 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x494,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x2c,
     },
     ShaderSource {
         offset: 0x4e0,
-        words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[NL_VERTEX_SOURCE, MACRO_SKIN, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x52c,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_FALLOFF_010BB204,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_FALLOFF,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x2c,
@@ -387,13 +367,13 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x578,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_FALLOFF_010BB204,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_FALLOFF,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x2c,
@@ -401,15 +381,15 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x5c4,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_FALLOFF_010BB204,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_FALLOFF,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
             0,
             0,
@@ -426,107 +406,87 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x610,
         words: &[
-            NL_VERTEX_SOURCE_010BB20C,
-            MACRO_FALLOFF_010BB204,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            NL_VERTEX_SOURCE,
+            MACRO_FALLOFF,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x65c,
-        words: &[PARTICLE_VERTEX_SOURCE_010BB1E0, 0],
+        words: &[PARTICLE_VERTEX_SOURCE, 0],
         cleared: 0x44,
     },
     ShaderSource {
         offset: 0x6a8,
         words: &[
-            PARTICLE_VERTEX_SOURCE_010BB1E0,
-            MACRO_PSYS_SUBTEX_010BB1D4,
-            NL_EMPTY_STRING_01011584,
+            PARTICLE_VERTEX_SOURCE,
+            MACRO_PSYS_SUBTEX,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x6f4,
-        words: &[
-            PARTICLE_VERTEX_SOURCE_010BB1E0,
-            MACRO_PSYS_STRIP_010BB1C8,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[PARTICLE_VERTEX_SOURCE, MACRO_PSYS_STRIP, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x740,
         words: &[
-            PARTICLE_VERTEX_SOURCE_010BB1E0,
-            MACRO_PSYS_STRIP_010BB1C8,
-            NL_EMPTY_STRING_01011584,
-            MACRO_PSYS_SUBTEX_010BB1D4,
-            NL_EMPTY_STRING_01011584,
+            PARTICLE_VERTEX_SOURCE,
+            MACRO_PSYS_STRIP,
+            NL_EMPTY_STRING,
+            MACRO_PSYS_SUBTEX,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x78c,
-        words: &[WATERFOG_VERTEX_SOURCE_010BB1A8, 0],
+        words: &[WATERFOG_VERTEX_SOURCE, 0],
         cleared: 0x44,
     },
     ShaderSource {
         offset: 0x7d8,
-        words: &[
-            WATERFOG_VERTEX_SOURCE_010BB1A8,
-            MACRO_TEXCOORD_010AE930,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[WATERFOG_VERTEX_SOURCE, MACRO_TEXCOORD, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x824,
-        words: &[
-            WATERFOG_VERTEX_SOURCE_010BB1A8,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[WATERFOG_VERTEX_SOURCE, MACRO_VC, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x870,
         words: &[
-            WATERFOG_VERTEX_SOURCE_010BB1A8,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_TEXCOORD_010AE930,
-            NL_EMPTY_STRING_01011584,
+            WATERFOG_VERTEX_SOURCE,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_TEXCOORD,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x8bc,
-        words: &[
-            WATERFOG_VERTEX_SOURCE_010BB1A8,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[WATERFOG_VERTEX_SOURCE, MACRO_SKIN, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x908,
         words: &[
-            WATERFOG_VERTEX_SOURCE_010BB1A8,
-            MACRO_TEXCOORD_010AE930,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            WATERFOG_VERTEX_SOURCE,
+            MACRO_TEXCOORD,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
@@ -534,11 +494,11 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x954,
         words: &[
-            WATERFOG_VERTEX_SOURCE_010BB1A8,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            WATERFOG_VERTEX_SOURCE,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
@@ -546,13 +506,13 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
     ShaderSource {
         offset: 0x9a0,
         words: &[
-            WATERFOG_VERTEX_SOURCE_010BB1A8,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            MACRO_TEXCOORD_010AE930,
-            NL_EMPTY_STRING_01011584,
-            MACRO_SKIN_010AEC10,
-            NL_EMPTY_STRING_01011584,
+            WATERFOG_VERTEX_SOURCE,
+            MACRO_VC,
+            NL_EMPTY_STRING,
+            MACRO_TEXCOORD,
+            NL_EMPTY_STRING,
+            MACRO_SKIN,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x2c,
@@ -561,32 +521,22 @@ const NL_VERTEX_BLOCKS: [ShaderSource; 28] = [
 const NL_PIXEL_BLOCKS: [ShaderSource; 7] = [
     ShaderSource {
         offset: 0xb8,
-        words: &[
-            NL_PIXEL_SOURCE_010BB178,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[NL_PIXEL_SOURCE, MACRO_TEX, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x150,
-        words: &[
-            NL_PIXEL_SOURCE_010BB178,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[NL_PIXEL_SOURCE, MACRO_VC, NL_EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x6c,
         words: &[
-            NL_PIXEL_SOURCE_010BB178,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
+            NL_PIXEL_SOURCE,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_VC,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
@@ -594,33 +544,33 @@ const NL_PIXEL_BLOCKS: [ShaderSource; 7] = [
     ShaderSource {
         offset: 0x20,
         words: &[
-            NL_PIXEL_SOURCE_010BB178,
-            MACRO_PREMULT_ALPHA_010BB168,
-            NL_EMPTY_STRING_01011584,
-            MACRO_TEX_010AECAC,
-            NL_EMPTY_STRING_01011584,
-            MACRO_VC_010AED64,
-            NL_EMPTY_STRING_01011584,
+            NL_PIXEL_SOURCE,
+            MACRO_PREMULT_ALPHA,
+            NL_EMPTY_STRING,
+            MACRO_TEX,
+            NL_EMPTY_STRING,
+            MACRO_VC,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x2c,
     },
     ShaderSource {
         offset: 0xa38,
-        words: &[NL_PIXEL_SOURCE_010BB178, 0],
+        words: &[NL_PIXEL_SOURCE, 0],
         cleared: 0x44,
     },
     ShaderSource {
         offset: 0x9ec,
-        words: &[WATERFOG_PIXEL_SOURCE_010BB148, 0],
+        words: &[WATERFOG_PIXEL_SOURCE, 0],
         cleared: 0x44,
     },
     ShaderSource {
         offset: 0x104,
         words: &[
-            WATERFOG_PIXEL_SOURCE_010BB148,
-            MACRO_ALPHATESTING_010AEF00,
-            NL_EMPTY_STRING_01011584,
+            WATERFOG_PIXEL_SOURCE,
+            MACRO_ALPHATESTING,
+            NL_EMPTY_STRING,
             0,
         ],
         cleared: 0x3c,
@@ -644,9 +594,9 @@ pub fn load_shaders(e: &mut Engine, this: Ptr) {
                 frame,
                 &NL_BUFFERS,
                 source,
-                VERTEX_NAME_FORMAT_010BB198,
+                VERTEX_NAME_FORMAT,
                 Some(index),
-                PROFILE_VS_2_0_010A93E4,
+                PROFILE_VS_2_0,
                 false,
             );
             assign_pointer(e, base + 0xe4 + 4 * index, shader);
@@ -662,7 +612,7 @@ pub fn load_shaders(e: &mut Engine, this: Ptr) {
                 frame + block.offset,
                 output,
                 None,
-                NL_PROFILE_PS_2_A_010A93C4,
+                NL_PROFILE_PS_2_A,
                 true,
             );
             assign_pointer(e, base + 0x154 + 4 * index, shader);
@@ -745,14 +695,14 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
     true
 }
 
-const FOG_01202148: u32 = 0x0120_2148;
-const SUBTEX_01202048: u32 = 0x0120_2048;
+const FOG: u32 = 0x0120_2148;
+const SUBTEX: u32 = 0x0120_2048;
 const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
 
 // Typed from 00bc7220
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, NO_LIGHTING_VTABLE_010BB230);
+    e.mem.set_u32(base, NO_LIGHTING_VTABLE);
     for index in 0..0x1eu32 {
         clear_pass(e, base + 0x6c + 4 * index);
     }
@@ -793,7 +743,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00bc7710
-pub fn record(_e: &mut Engine, _this: Ptr) -> u32 {
+pub fn unlit_record(_e: &mut Engine, _this: Ptr) -> u32 {
     0x0120_2040
 }
 
@@ -814,7 +764,7 @@ pub fn declaration(e: &mut Engine, this: Ptr, _unused_1: u32, property: Ptr) -> 
     let offset = 0x184 + half + colour + texture;
     e.mem.u32(base + offset)
 }
-const TEXTURE_MATRIX_01201FE0: u32 = 0x0120_1fe0;
+const TEXTURE_MATRIX: u32 = 0x0120_1fe0;
 // Typed from 00bc9390
 pub fn delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x00bc_7220, destroy(e, this));
@@ -827,22 +777,22 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     }
     this
 }
-const FALLOFF_CONSTANT_01202030: u32 = 0x0120_2030;
-const ALPHA_FLAGS_01202020: u32 = 0x0120_2020;
-const NAME_MATCOLOR_010BB390: u32 = 0x010b_b390;
-const NAME_MATALPHA_010BA2BC: u32 = 0x010b_a2bc;
-const NAME_FOGCOLOR_010B8C48: u32 = 0x010b_8c48;
-const NAME_WATERFOG_010BA288: u32 = 0x010b_a288;
-const NAME_WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
-const NAME_WORLD_VIEW_TRANSPOSE_010A1EE0: u32 = 0x010a_1ee0;
-const NAME_WORLD_TRANSPOSE_010A1F08: u32 = 0x010a_1f08;
-const NAME_EYE_DIR_010A189C: u32 = 0x010a_189c;
-const NAME_TEXTURE_TRANSFORM_010BB37C: u32 = 0x010b_b37c;
-const NAME_FOG_0103BFC8: u32 = 0x0103_bfc8;
-const NAME_FALLOFF_STRING_010BB374: u32 = 0x010b_b374;
-const NAME_SUBTEX_010BB36C: u32 = 0x010b_b36c;
-const NAME_BONE_MATRIX3_010A1CAC: u32 = 0x010a_1cac;
-const WATERFOG_01202168: u32 = 0x0120_2168;
+const FALLOFF_CONSTANT: u32 = 0x0120_2030;
+const ALPHA_FLAGS: u32 = 0x0120_2020;
+const NAME_MATCOLOR: u32 = 0x010b_b390;
+const NAME_MATALPHA: u32 = 0x010b_a2bc;
+const NAME_FOGCOLOR: u32 = 0x010b_8c48;
+const NAME_WATERFOG: u32 = 0x010b_a288;
+const NAME_WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
+const NAME_WORLD_VIEW_TRANSPOSE: u32 = 0x010a_1ee0;
+const NAME_WORLD_TRANSPOSE: u32 = 0x010a_1f08;
+const NAME_EYE_DIR: u32 = 0x010a_189c;
+const NAME_TEXTURE_TRANSFORM: u32 = 0x010b_b37c;
+const NAME_FOG: u32 = 0x0103_bfc8;
+const NAME_FALLOFF_STRING: u32 = 0x010b_b374;
+const NAME_SUBTEX: u32 = 0x010b_b36c;
+const NAME_BONE_MATRIX3: u32 = 0x010a_1cac;
+const WATERFOG: u32 = 0x0120_2168;
 
 fn data_entry(e: &mut Engine, slot: u32, name: u32, kind: u32, layout: [u32; 3], data: u32) {
     let [register, registers, bytes] = layout;
@@ -856,7 +806,7 @@ fn data_entry(e: &mut Engine, slot: u32, name: u32, kind: u32, layout: [u32; 3],
             0,
             register,
             registers,
-            NL_EMPTY_STRING_01011584,
+            NL_EMPTY_STRING,
             bytes,
             4,
             data,
@@ -887,19 +837,19 @@ pub fn create_constant_maps(e: &mut Engine, this: Ptr) {
     if e.mem.u32(pixel_map) == 0 {
         make_constant_map(e, base, 0x30, 2);
         for (name, register, data) in [
-            (NAME_MATCOLOR_010BB390, 0u32, COLOR_01202010),
-            (NAME_MATALPHA_010BA2BC, 1, ALPHA_FLAGS_01202020),
-            (NAME_FOGCOLOR_010B8C48, 2, FOG_01202148 + 0x10),
+            (NAME_MATCOLOR, 0u32, MATERIAL_COLOUR),
+            (NAME_MATALPHA, 1, ALPHA_FLAGS),
+            (NAME_FOGCOLOR, 2, FOG + 0x10),
         ] {
             data_entry(e, pixel_map, name, 0x1000_0007, [register, 1, 0x10], data);
         }
         data_entry(
             e,
             pixel_map,
-            NAME_WATERFOG_010BA288,
+            NAME_WATERFOG,
             0x1000_0009,
             [5, 2, 0x20],
-            WATERFOG_01202168,
+            WATERFOG,
         );
     }
     let vertex_map = base + 0x34;
@@ -908,70 +858,63 @@ pub fn create_constant_maps(e: &mut Engine, this: Ptr) {
         matrix_entry(
             e,
             vertex_map,
-            NAME_WORLD_VIEW_PROJ_TRANSPOSE_010A1E50,
+            NAME_WORLD_VIEW_PROJ_TRANSPOSE,
             [0, 0, 4],
             None,
         );
         matrix_entry(
             e,
             vertex_map,
-            NAME_WORLD_VIEW_TRANSPOSE_010A1EE0,
+            NAME_WORLD_VIEW_TRANSPOSE,
             [0, 0x24, 4],
             Some(base + 0x178),
         );
         matrix_entry(
             e,
             vertex_map,
-            NAME_WORLD_TRANSPOSE_010A1F08,
+            NAME_WORLD_TRANSPOSE,
             [0, 8, 4],
             Some(base + 0x174),
         );
         matrix_entry(
             e,
             vertex_map,
-            NAME_EYE_DIR_010A189C,
+            NAME_EYE_DIR,
             [0, 0x29, 4],
             Some(base + 0x17c),
         );
         data_entry(
             e,
             vertex_map,
-            NAME_TEXTURE_TRANSFORM_010BB37C,
+            NAME_TEXTURE_TRANSFORM,
             0x1000_0008,
             [4, 3, 0x30],
-            TEXTURE_MATRIX_01201FE0,
+            TEXTURE_MATRIX,
         );
+        data_entry(e, vertex_map, NAME_FOG, 0x1000_0009, [0xd, 2, 0x20], FOG);
         data_entry(
             e,
             vertex_map,
-            NAME_FOG_0103BFC8,
-            0x1000_0009,
-            [0xd, 2, 0x20],
-            FOG_01202148,
-        );
-        data_entry(
-            e,
-            vertex_map,
-            NAME_FALLOFF_STRING_010BB374,
+            NAME_FALLOFF_STRING,
             0x1000_0007,
             [0x28, 1, 0x10],
-            FALLOFF_CONSTANT_01202030,
+            FALLOFF_CONSTANT,
         );
         data_entry(
             e,
             vertex_map,
-            NAME_SUBTEX_010BB36C,
+            NAME_SUBTEX,
             0x1000_0009,
             [0xf, 0x10, 0x100],
-            SUBTEX_01202048,
+            SUBTEX,
         );
         let map = e.mem.u32(vertex_map);
-        let entry = e.vcall(map, 0x70, &args![NAME_SUBTEX_010BB36C]).u32();
+        let entry = e.vcall(map, 0x70, &args![NAME_SUBTEX]).u32();
         e.mem.set_u32(base + 0x170, entry);
         matrix_entry(
             e,
             vertex_map,
-            NAME_BONE_MATRIX3_010A1CAC,
+            NAME_BONE_MATRIX3,
             [0x12_0000, 0x40, 0x36],
             Some(base + 0x180),
         );
@@ -1002,7 +945,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00bc_8f80,construct(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr),
         entry!(0x00bc_93c0,create() -> Ptr),
         entry!(0x00bc_7220, destroy(Ptr)),
-        entry!(0x00bc_7710,record(Ptr) -> u32),
+        entry!(0x00bc_7710,unlit_record(Ptr) -> u32),
         entry!(0x00bc_7720,declaration(Ptr, u32, Ptr) -> u32),
         entry!(0x00bc_9390,delete(Ptr, u32) -> Ptr),
         entry!(0x00bc_9cc0, create_constant_maps(Ptr)),

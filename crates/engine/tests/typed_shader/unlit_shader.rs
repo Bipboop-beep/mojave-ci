@@ -68,13 +68,72 @@ fn populated(e: &mut Engine, count: u32) -> u32 {
 
 #[test]
 fn load_and_reload() {
-    for entry in [
-        entry!(0x00bc_5c40, unlit::load_shaders(Ptr)),
-        entry!(0x00bc_77e0,unlit::load_passes(Ptr)->bool),
-        entry!(0x00bc_8d30,unlit::reload(Ptr)->bool),
-    ] {
-        Diff::new(entry)
-            .common()
+    Diff::new(entry!(0x00bc_5c40, unlit::load_shaders(Ptr)))
+        .with_load_and_reload()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_77e0,unlit::load_passes(Ptr)->bool))
+        .with_load_and_reload()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_8d30,unlit::reload(Ptr)->bool))
+        .with_load_and_reload()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn publish_and_destroy() {
+    Diff::new(entry!(0x00bc_6940, unlit::publish(Ptr)))
+        .with_publish_and_destroy(0x00bc_6940)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_7220, unlit::destroy(Ptr)))
+        .with_publish_and_destroy(0x00bc_7220)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_9390,unlit::delete(Ptr,u32)->Ptr))
+        .with_publish_and_destroy(0x00bc_9390)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn declarations() {
+    Diff::new(entry!(0x00bc_7710,unlit::unlit_record(Ptr)->u32))
+        .common()
+        .setup(|e, _| vec![e.mem.alloc(0x1b4)])
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_7720,unlit::declaration(Ptr,u32,Ptr)->u32))
+        .common()
+        .inputs(&[
+            Input::Of(&[0, 2, 0x40, 0x42]),
+            Input::Of(&[0, 0x20]),
+            Input::Flag,
+        ])
+        .setup(|e, c| {
+            let shader = e.mem.alloc(0x1b4);
+            let property = e.mem.alloc(0x64);
+            for i in 0..12 {
+                set(e, shader + 0x184 + 4 * i, 0x5700 + i);
+            }
+            set(e, property + 0x20, c.word(0));
+            set(e, property + 0x24, c.word(1));
+            set(e, property + 0x60, c.word(2));
+            vec![shader, 77, property]
+        })
+        .run()
+        .assert_same();
+}
+
+trait Fixtures {
+    fn with_load_and_reload(self) -> Diff;
+    fn with_publish_and_destroy(self, address: u32) -> Diff;
+}
+impl Fixtures for Diff {
+    fn with_load_and_reload(self) -> Diff {
+        self.common()
             .goes_by_address(&[
                 0x00ec_61c0,
                 0x00e7_ecd0,
@@ -89,20 +148,9 @@ fn load_and_reload() {
                 tile::pass_pool(e, 30, 2);
                 vec![populated(e, c.word(0))]
             })
-            .run()
-            .assert_same();
     }
-}
-
-#[test]
-fn publish_and_destroy() {
-    for entry in [
-        entry!(0x00bc_6940, unlit::publish(Ptr)),
-        entry!(0x00bc_7220, unlit::destroy(Ptr)),
-        entry!(0x00bc_9390,unlit::delete(Ptr,u32)->Ptr),
-    ] {
-        Diff::new(entry)
-            .common()
+    fn with_publish_and_destroy(self, address: u32) -> Diff {
+        self.common()
             .family(&crt::CRT)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
@@ -135,41 +183,10 @@ fn publish_and_destroy() {
                     }
                 }
                 let mut args = vec![shader];
-                if entry.0 == 0x00bc_9390 {
+                if address == 0x00bc_9390 {
                     args.push(c.word(1));
                 }
                 args
             })
-            .run()
-            .assert_same();
     }
-}
-
-#[test]
-fn declarations() {
-    Diff::new(entry!(0x00bc_7710,unlit::record(Ptr)->u32))
-        .common()
-        .setup(|e, _| vec![e.mem.alloc(0x1b4)])
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x00bc_7720,unlit::declaration(Ptr,u32,Ptr)->u32))
-        .common()
-        .inputs(&[
-            Input::Of(&[0, 2, 0x40, 0x42]),
-            Input::Of(&[0, 0x20]),
-            Input::Flag,
-        ])
-        .setup(|e, c| {
-            let shader = e.mem.alloc(0x1b4);
-            let property = e.mem.alloc(0x64);
-            for i in 0..12 {
-                set(e, shader + 0x184 + 4 * i, 0x5700 + i);
-            }
-            set(e, property + 0x20, c.word(0));
-            set(e, property + 0x24, c.word(1));
-            set(e, property + 0x60, c.word(2));
-            vec![shader, 77, property]
-        })
-        .run()
-        .assert_same();
 }

@@ -199,7 +199,14 @@ pub fn render_passes(
             if e.mem.u32(array.wrapping_add(0x10)) == 0 && low8(flag_word) != 0 && properties != 0 {
                 flag_word = depth_flag(e, geometry, flag_word);
                 let has_skin = u32::from(e.mem.u32(geometry.wrapping_add(0xbc)) != 0);
-                typed_call!(crate::shader::FAMILY,0x00bd_a060,crate::shader::passes_1x::add_constant_alpha(e,Ptr::new(base), geometry, low8(has_skin), low8(flag_word)); words base, geometry, has_skin, flag_word);
+                typed_call!(
+                    crate::shader::FAMILY, 0x00bd_a060,
+                    crate::shader::passes_1x::add_constant_alpha(
+                        e, Ptr::new(base), geometry, crate::word_as(has_skin),
+                        crate::word_as(flag_word)
+                    );
+                    words base, geometry, has_skin, flag_word
+                );
             }
         }
         return e.mem.u32(base.wrapping_add(0x44));

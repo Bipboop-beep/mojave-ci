@@ -20,29 +20,29 @@ const DECLARATIONS: [u32; 2] = [0x0120_21e0, 0x0120_21e4];
 const CURRENT_PASS: u32 = 0x0126_f74c;
 const VTABLE: u32 = 0x010b_b588;
 
-const DECAL_VERTEX_SOURCE_010BB728: u32 = 0x010b_b728;
-const DECAL_PIXEL_SOURCE_010BB6D4: u32 = 0x010b_b6d4;
-const MACRO_DECAL_010BB720: u32 = 0x010b_b720;
-const MACRO_GEOMDECAL_010BB714: u32 = 0x010b_b714;
-const MACRO_MAXDECALS_010BB708: u32 = 0x010b_b708;
-const MACRO_SKIN_010AEC10: u32 = 0x010a_ec10;
-const DECAL_EMPTY_STRING_01011584: u32 = 0x0101_1584;
-const DECAL_ONE_STRING_01063F48: u32 = 0x0106_3f48;
-const OUTPUT_GDECAL_VSO_010BB6FC: u32 = 0x010b_b6fc;
-const OUTPUT_GDECALS_VSO_010BB6F0: u32 = 0x010b_b6f0;
-const OUTPUT_GDECAL_PSO_010BB6C8: u32 = 0x010b_b6c8;
-const DECAL_PROFILE_VS_1_1_010A93EC: u32 = 0x010a_93ec;
-const DECAL_STATE_VALUE_01200458: u32 = 0x0120_0458;
-const DECAL_OFFSET_010BB750: u32 = 0x010b_b750;
-const WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
-const SKIN_WORLD_VIEW_PROJ_TRANSPOSE_010A1D20: u32 = 0x010a_1d20;
-const BONE_MATRIX3_010A1CAC: u32 = 0x010a_1cac;
-const DECAL_FADE_010BB744: u32 = 0x010b_b744;
-const DECAL_FADE_012021C0: u32 = 0x0120_21c0;
-const HALF_01016248: u32 = 0x0101_6248;
-const DECAL_ALPHA_012021C4: u32 = 0x0120_21c4;
-const RTTI_01202228: u32 = 0x0120_2228;
-const STATE_OBJECT_011F9508: u32 = 0x011f_9508;
+const DECAL_VERTEX_SOURCE: u32 = 0x010b_b728;
+const DECAL_PIXEL_SOURCE: u32 = 0x010b_b6d4;
+const MACRO_DECAL: u32 = 0x010b_b720;
+const MACRO_GEOMDECAL: u32 = 0x010b_b714;
+const MACRO_MAXDECALS: u32 = 0x010b_b708;
+const MACRO_SKIN: u32 = 0x010a_ec10;
+const DECAL_EMPTY_STRING: u32 = 0x0101_1584;
+const DECAL_ONE_STRING: u32 = 0x0106_3f48;
+const OUTPUT_GDECAL_VSO: u32 = 0x010b_b6fc;
+const OUTPUT_GDECALS_VSO: u32 = 0x010b_b6f0;
+const OUTPUT_GDECAL_PSO: u32 = 0x010b_b6c8;
+const DECAL_PROFILE_VS_1_1: u32 = 0x010a_93ec;
+const DECAL_STATE_VALUE: u32 = 0x0120_0458;
+const DECAL_OFFSET_NAME: u32 = 0x010b_b750;
+const WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
+const SKIN_WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1d20;
+const BONE_MATRIX3: u32 = 0x010a_1cac;
+const DECAL_FADE_NAME: u32 = 0x010b_b744;
+const DECAL_FADE_DATA: u32 = 0x0120_21c0;
+const HALF: u32 = 0x0101_6248;
+const DECAL_ALPHA: u32 = 0x0120_21c4;
+const RTTI: u32 = 0x0120_2228;
+const RENDERER: u32 = 0x011f_9508;
 const DECAL_OFFSET: u32 = 0x0120_21d0;
 
 fn fade<R: Real>(bits: u32) -> u32 {
@@ -65,13 +65,13 @@ fn fade<R: Real>(bits: u32) -> u32 {
 const DECAL_VERTEX_BLOCK: ShaderSource = ShaderSource {
     offset: 0xa8,
     words: &[
-        DECAL_VERTEX_SOURCE_010BB728,
-        MACRO_DECAL_010BB720,
-        DECAL_EMPTY_STRING_01011584,
-        MACRO_GEOMDECAL_010BB714,
-        DECAL_EMPTY_STRING_01011584,
-        MACRO_MAXDECALS_010BB708,
-        DECAL_ONE_STRING_01063F48,
+        DECAL_VERTEX_SOURCE,
+        MACRO_DECAL,
+        DECAL_EMPTY_STRING,
+        MACRO_GEOMDECAL,
+        DECAL_EMPTY_STRING,
+        MACRO_MAXDECALS,
+        DECAL_ONE_STRING,
         0,
     ],
     cleared: 0x2c,
@@ -80,15 +80,15 @@ const DECAL_VERTEX_BLOCK: ShaderSource = ShaderSource {
 const DECAL_SKINNED_VERTEX_BLOCK: ShaderSource = ShaderSource {
     offset: 0x10,
     words: &[
-        DECAL_VERTEX_SOURCE_010BB728,
-        MACRO_DECAL_010BB720,
-        DECAL_EMPTY_STRING_01011584,
-        MACRO_GEOMDECAL_010BB714,
-        DECAL_EMPTY_STRING_01011584,
-        MACRO_MAXDECALS_010BB708,
-        DECAL_ONE_STRING_01063F48,
-        MACRO_SKIN_010AEC10,
-        DECAL_EMPTY_STRING_01011584,
+        DECAL_VERTEX_SOURCE,
+        MACRO_DECAL,
+        DECAL_EMPTY_STRING,
+        MACRO_GEOMDECAL,
+        DECAL_EMPTY_STRING,
+        MACRO_MAXDECALS,
+        DECAL_ONE_STRING,
+        MACRO_SKIN,
+        DECAL_EMPTY_STRING,
         0,
         0,
         0,
@@ -105,13 +105,13 @@ const DECAL_SKINNED_VERTEX_BLOCK: ShaderSource = ShaderSource {
 const DECAL_PIXEL_BLOCK: ShaderSource = ShaderSource {
     offset: 0x5c,
     words: &[
-        DECAL_PIXEL_SOURCE_010BB6D4,
-        MACRO_DECAL_010BB720,
-        DECAL_EMPTY_STRING_01011584,
-        MACRO_GEOMDECAL_010BB714,
-        DECAL_EMPTY_STRING_01011584,
-        MACRO_MAXDECALS_010BB708,
-        DECAL_ONE_STRING_01063F48,
+        DECAL_PIXEL_SOURCE,
+        MACRO_DECAL,
+        DECAL_EMPTY_STRING,
+        MACRO_GEOMDECAL,
+        DECAL_EMPTY_STRING,
+        MACRO_MAXDECALS,
+        DECAL_ONE_STRING,
         0,
     ],
     cleared: 0x2c,
@@ -222,7 +222,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bcb450
 pub fn rtti(_e: &mut Engine) -> Ptr {
-    Ptr::new(RTTI_01202228)
+    Ptr::new(RTTI)
 }
 
 // Typed from 00bcb460
@@ -246,7 +246,7 @@ pub fn bones(
     if e.mem.u32(base.wrapping_add(0x38)) != 0 || e.mem.u32(base.wrapping_add(0x8c)) == 0 {
         return 0;
     }
-    let state = e.global::<u32>(STATE_OBJECT_011F9508);
+    let state = e.global::<u32>(RENDERER);
     typed_call!(
         draw::FAMILY,
         0x00e6_fe30,
@@ -269,19 +269,15 @@ pub fn load_shaders(e: &mut Engine, this: Ptr) {
         let frame = frame.addr();
         let buffers = &DECAL_LOAD_SHADERS_BUFFERS;
         for (source, output, slot) in [
-            (DECAL_VERTEX_BLOCK, OUTPUT_GDECAL_VSO_010BB6FC, 0x74),
-            (
-                DECAL_SKINNED_VERTEX_BLOCK,
-                OUTPUT_GDECALS_VSO_010BB6F0,
-                0x78,
-            ),
-            (DECAL_PIXEL_BLOCK, OUTPUT_GDECAL_PSO_010BB6C8, 0x7c),
+            (DECAL_VERTEX_BLOCK, OUTPUT_GDECAL_VSO, 0x74),
+            (DECAL_SKINNED_VERTEX_BLOCK, OUTPUT_GDECALS_VSO, 0x78),
+            (DECAL_PIXEL_BLOCK, OUTPUT_GDECAL_PSO, 0x7c),
         ] {
             let pixel = slot == 0x7c;
             let profile = if pixel {
                 e.call(0x00b4_f380, &args![1u32]).u32()
             } else {
-                DECAL_PROFILE_VS_1_1_010A93EC
+                DECAL_PROFILE_VS_1_1
             };
             let block = frame + source.offset;
             set_up_sources(e, frame, &[source]);
@@ -319,7 +315,7 @@ pub fn load_passes(e: &mut Engine, this: Ptr) {
             pass_render_state(e, pass, state, value);
         }
         pass_render_state(e, pass, 0xe, 0);
-        let value = x87_quiet_bits(e.global::<u32>(DECAL_STATE_VALUE_01200458));
+        let value = x87_quiet_bits(e.global::<u32>(DECAL_STATE_VALUE));
         pass_render_state(e, pass, 0xc3, value);
         let second = e.mem.u32(base + 0x70);
         if pass != second {
@@ -335,7 +331,7 @@ pub fn load_passes(e: &mut Engine, this: Ptr) {
         for (state, value) in common {
             pass_render_state(e, pass, state, value);
         }
-        let value = x87_quiet_bits(e.global::<u32>(DECAL_STATE_VALUE_01200458));
+        let value = x87_quiet_bits(e.global::<u32>(DECAL_STATE_VALUE));
         pass_render_state(e, pass, 0xc3, value);
         pass_render_state(e, pass, 0xe, 0);
         let stage = e.mem.u32(local);
@@ -380,7 +376,7 @@ pub fn set_constants(e: &mut Engine, this: Ptr, geometry: Ptr) {
         0x00e6_fbb0,
         super::accumulator::set_world_transform(e, Ptr::new(member), Ptr::new(scene.list), 0)
     );
-    let half = x87_quiet_bits(e.global::<u32>(HALF_01016248));
+    let half = x87_quiet_bits(e.global::<u32>(HALF));
     let zero = 0u32;
     let words = match e.mem.u8(property + 0xc0) {
         0 => Some([zero, half, zero, half]),
@@ -400,9 +396,9 @@ pub fn set_constants(e: &mut Engine, this: Ptr, geometry: Ptr) {
     } else {
         fade::<f64>(bits)
     };
-    e.set_global(DECAL_FADE_012021C0, opacity);
+    e.set_global(DECAL_FADE_DATA, opacity);
     let alpha = x87_quiet_bits(e.mem.u32(property + 0x28));
-    e.set_global(DECAL_ALPHA_012021C4, alpha);
+    e.set_global(DECAL_ALPHA, alpha);
     scene.apply(e, base, geometry);
 }
 
@@ -494,7 +490,7 @@ pub fn create_constant_maps(e: &mut Engine, this: Ptr) {
             base,
             0x30,
             [
-                DECAL_OFFSET_010BB750,
+                DECAL_OFFSET_NAME,
                 0x1000_0007,
                 0,
                 0xf,
@@ -516,7 +512,7 @@ pub fn create_constant_maps(e: &mut Engine, this: Ptr) {
         base,
         0x34,
         [
-            WORLD_VIEW_PROJ_TRANSPOSE_010A1E50,
+            WORLD_VIEW_PROJ_TRANSPOSE,
             0x2000_0009,
             0,
             0,
@@ -528,13 +524,13 @@ pub fn create_constant_maps(e: &mut Engine, this: Ptr) {
             0,
         ],
     );
-    keep_entry(e, base, WORLD_VIEW_PROJ_TRANSPOSE_010A1E50, 0x84);
+    keep_entry(e, base, WORLD_VIEW_PROJ_TRANSPOSE, 0x84);
     let map = e.mem.u32(base + 0x34);
     e.vcall(
         map,
         0x68,
         &args![
-            SKIN_WORLD_VIEW_PROJ_TRANSPOSE_010A1D20,
+            SKIN_WORLD_VIEW_PROJ_TRANSPOSE,
             0x2000_0009u32,
             1u32,
             empty,
@@ -544,13 +540,13 @@ pub fn create_constant_maps(e: &mut Engine, this: Ptr) {
             0u32
         ],
     );
-    keep_entry(e, base, SKIN_WORLD_VIEW_PROJ_TRANSPOSE_010A1D20, 0x88);
+    keep_entry(e, base, SKIN_WORLD_VIEW_PROJ_TRANSPOSE, 0x88);
     add_constant_entry(
         e,
         base,
         0x34,
         [
-            BONE_MATRIX3_010A1CAC,
+            BONE_MATRIX3,
             0x2000_0009,
             0x12_0000,
             0x2c,
@@ -562,13 +558,13 @@ pub fn create_constant_maps(e: &mut Engine, this: Ptr) {
             0,
         ],
     );
-    keep_entry(e, base, BONE_MATRIX3_010A1CAC, 0x8c);
+    keep_entry(e, base, BONE_MATRIX3, 0x8c);
     add_constant_entry(
         e,
         base,
         0x34,
         [
-            DECAL_FADE_010BB744,
+            DECAL_FADE_NAME,
             0x1000_0007,
             0,
             0x1f,
@@ -576,7 +572,7 @@ pub fn create_constant_maps(e: &mut Engine, this: Ptr) {
             empty,
             0x10,
             4,
-            DECAL_FADE_012021C0,
+            DECAL_FADE_DATA,
             0,
         ],
     );

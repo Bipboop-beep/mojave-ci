@@ -393,14 +393,30 @@ fn shader_initialization() {
 
 #[test]
 fn viewer_strings() {
-    for entry in [
-        entry!(0x00b6_ff20, unlit::viewer_strings(Ptr, u32)),
-        entry!(0x00b8_1520, unlit::splatter_strings(Ptr, u32)),
-        entry!(0x00b7_1450, unlit::lighting_strings(Ptr, u32)),
-        entry!(0x00bb_44a0, unlit::decal_strings(Ptr, u32)),
-    ] {
-        Diff::new(entry)
-            .common()
+    Diff::new(entry!(0x00b6_ff20, unlit::viewer_strings(Ptr, u32)))
+        .with_viewer_strings(0x00b6_ff20)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_1520, unlit::splatter_strings(Ptr, u32)))
+        .with_viewer_strings(0x00b8_1520)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b7_1450, unlit::lighting_strings(Ptr, u32)))
+        .with_viewer_strings(0x00b7_1450)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_44a0, unlit::decal_strings(Ptr, u32)))
+        .with_viewer_strings(0x00bb_44a0)
+        .run()
+        .assert_same();
+}
+
+trait Fixtures {
+    fn with_viewer_strings(self, address: u32) -> Diff;
+}
+impl Fixtures for Diff {
+    fn with_viewer_strings(self, address: u32) -> Diff {
+        self.common()
             .family(&draw::DRAW)
             .goes_by_address(&[
                 0x00a7_d330,
@@ -424,7 +440,7 @@ fn viewer_strings() {
                 set(e, array + 4, elements);
                 e.mem.set_u16(array + 14, 3);
                 set(e, o + 0x20, c.word(0) * 64);
-                if matches!(entry.0, 0x00b7_1450 | 0x00bb_44a0) {
+                if matches!(address, 0x00b7_1450 | 0x00bb_44a0) {
                     let light = e.mem.alloc(0x120);
                     let data = e.mem.alloc(0x40);
                     set(e, light + 0xf8, data);
@@ -462,7 +478,5 @@ fn viewer_strings() {
                 });
                 vec![o, array]
             })
-            .run()
-            .assert_same();
     }
 }

@@ -17,12 +17,12 @@ const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 const PASSES: u32 = 0x3c;
 const DEPTH_PASSES: u32 = 0x40;
 /// The RGB equality test.
-const COLOUR_COMPARE_004390C0: u32 = 0x0043_90c0;
+const COLOUR_COMPARE: u32 = 0x0043_90c0;
 /// The black colour (`011f4998`: three `float`s) the light colours are
 /// compared with, and the byte at `011ad80d` that enables the material
 /// variants.
 const BLACK: u32 = 0x011f_4998;
-const MATERIAL_VARIANTS_011AD80D: u32 = 0x011a_d80d;
+const MATERIAL_VARIANTS: u32 = 0x011a_d80d;
 /// The pass's light-array helpers (`00ba8c30` frees, `00ba8c00` allocates
 /// for a count).
 const PASS_FREE_LIGHTS: u32 = 0x00ba_8c30;
@@ -100,7 +100,7 @@ pub(super) fn is_black(e: &Engine, light: u32) -> bool {
 /// (`011ad80d`), the geometry's material (+0xA4) absent or its colour (+0x34,
 /// or the material's own colour at +0x28) equal to black (`004390c0`).
 fn material_is_black(e: &mut Engine, geometry: u32) -> bool {
-    if e.global::<u8>(MATERIAL_VARIANTS_011AD80D) == 0 {
+    if e.global::<u8>(MATERIAL_VARIANTS) == 0 {
         return false;
     }
     let material = e.mem.u32(geometry + 0xa4);
@@ -111,8 +111,7 @@ fn material_is_black(e: &mut Engine, geometry: u32) -> bool {
     if colour == 0 {
         colour = material + 0x28;
     }
-    e.call(COLOUR_COMPARE_004390C0, &args![colour, BLACK])
-        .bool()
+    e.call(COLOUR_COMPARE, &args![colour, BLACK]).bool()
 }
 
 /// `1.0 > value` as `FLD1; FCOMP [value]; TEST AH,0x41; JZ` tests it.
@@ -674,11 +673,12 @@ pub fn add_texture_pass(
         return typed_call!(
             FAMILY, 0x00bd_ac00,
             super::passes_1x::add_texture(
-                e,this, geometry, word2, Ptr::new(count), low8(one), Ptr::new(first_pass), low8(skip) !=
-                0, word7, low8(word8) != 0, low8(word9) != 0, low8(word10) != 0, low8(word13) != 0
+                e, this, geometry, word2, Ptr::new(count), crate::word_as(one),
+                Ptr::new(first_pass), crate::word_as(skip), word7, crate::word_as(word8),
+                crate::word_as(word9), crate::word_as(word10), crate::word_as(word13)
             );
-            words this, geometry, word2, count, one, first_pass, skip, word7, word8, word9, word10,
-            word13
+            words this, geometry, word2, count, one, first_pass, skip, word7, word8, word9,
+                word10, word13
         );
     }
     if on(skip) {
@@ -1283,24 +1283,24 @@ pub fn add_depth_map_pass(
     );
 }
 
-const RTTI_01200788: u32 = 0x0120_0788;
-const RTTI_012024C8: u32 = 0x0120_24c8;
-const RTTI_012007A0: u32 = 0x0120_07a0;
+const PROPERTY_TYPE_A: u32 = 0x0120_0788;
+const PROPERTY_TYPE_B: u32 = 0x0120_24c8;
+const PROPERTY_TYPE_C: u32 = 0x0120_07a0;
 /// The render settings `GetRenderPasses_2x` reads: bytes `011f9427`,
 /// `011f91a7` and `011f9422`, the word `011f95e4`, the byte `011f91d8`, the
 /// shader level `011f91c0`, the `float` `011fd890`, the fade distances
 /// `011f9458`/`011f9460`/`011f9468`, and the pass mask `010a91d4`.
-const SETTING_011F9427: u32 = 0x011f_9427;
-const SETTING_011F95E4: u32 = 0x011f_95e4;
-const SETTING_011F91D8: u32 = 0x011f_91d8;
-const SHADER_LEVEL_011F91C0: u32 = 0x011f_91c0;
-const SETTING_011FD890: u32 = 0x011f_d890;
-const PASSES_FORCED_011F91A7: u32 = 0x011f_91a7;
-const SETTING_011F9422: u32 = 0x011f_9422;
-const FADE_FAR_011F9458: u32 = 0x011f_9458;
-const FADE_FAR_011F9460: u32 = 0x011f_9460;
-const FADE_FAR_011F9468: u32 = 0x011f_9468;
-const PASS_MASK_010A91D4: u32 = 0x010a_91d4;
+const NO_EXTRA_SCALE: u32 = 0x011f_9427;
+const ACTIVE_RENDERER: u32 = 0x011f_95e4;
+const RENDER_FLAGS: u32 = 0x011f_91d8;
+const SHADER_LEVEL: u32 = 0x011f_91c0;
+const PASS_SETTING: u32 = 0x011f_d890;
+const ALLOW_EXTRA_PASSES: u32 = 0x011f_91a7;
+const ENABLE_EMITTANCE: u32 = 0x011f_9422;
+const NEAR_FADE_LIMIT: u32 = 0x011f_9458;
+const MID_FADE_LIMIT: u32 = 0x011f_9460;
+const FAR_FADE_LIMIT: u32 = 0x011f_9468;
+const PASS_MASK: u32 = 0x010a_91d4;
 
 /// The call words of the pass helpers, built as the exe pushes them (each a
 /// 32-bit read of the frame; the helpers read the low byte).
@@ -1365,35 +1365,58 @@ pub fn get_render_passes(
         let colours = e.mem.u32(data + 0x28) != 0 || e.mem.u8(base + 0x24) & 0x20 != 0;
         f.set(e, 0x74, colours);
         let mut shadows = false;
-        if e.global::<u8>(SETTING_011F9427) == 0
-            && e.global::<u32>(SETTING_011F95E4) != 0
-            && e.global::<u8>(SETTING_011F91D8) & 0x20 != 0
-            && e.global::<i32>(SHADER_LEVEL_011F91C0) >= 2
+        if e.global::<u8>(NO_EXTRA_SCALE) == 0
+            && e.global::<u32>(ACTIVE_RENDERER) != 0
+            && e.global::<u8>(RENDER_FLAGS) & 0x20 != 0
+            && e.global::<i32>(SHADER_LEVEL) >= 2
             && flags0 & 0x2000 == 0
         {
             // `FNSTCW`, the word with rounding toward zero, `FISTP qword`.
             let control = x87::control_word();
             e.mem.set_u16(f.at(0x54), control);
             f.set_w(e, 0x6c, u32::from(control) | 0xc00);
-            let value = f64::from(e.global::<f32>(SETTING_011FD890));
-            let whole = x87::fistp_chop64(value) as u64;
+            let value = f64::from(e.global::<f32>(PASS_SETTING));
+            let whole = x87::fistp_chop64(value).cast_unsigned();
             e.mem.set_u64(f.at(0x84), whole);
             if whole & 0xffff_ffff != 0 {
-                let accumulator_now = typed_call!(render::FAMILY, 0x00b4_f5c0, render::passes::shader_accumulator(e));
+                let accumulator_now = typed_call!(
+                    render::FAMILY,
+                    0x00b4_f5c0,
+                    render::passes::shader_accumulator(e)
+                );
                 let object = e.mem.u32(accumulator_now + 0x194);
                 if e.mem.u8(object + 0x120) != 1 {
-                    let accumulator_now = typed_call!(render::FAMILY, 0x00b4_f5c0, render::passes::shader_accumulator(e));
+                    let accumulator_now = typed_call!(
+                        render::FAMILY,
+                        0x00b4_f5c0,
+                        render::passes::shader_accumulator(e)
+                    );
                     let object = e.mem.u32(accumulator_now + 0x194);
                     shadows = e.mem.u8(object + 0x120) != 3;
                 }
             }
         }
         f.set(e, 0x33, shadows);
-        let kind_a = typed_call!(dispatch::FAMILY, 0x0065_3290, dispatch::scene::cast(e, this, RTTI_01200788)).addr();
+        let kind_a = typed_call!(
+            dispatch::FAMILY,
+            0x0065_3290,
+            dispatch::scene::cast(e, this, PROPERTY_TYPE_A)
+        )
+        .addr();
         f.set(e, 0x64, kind_a != 0);
-        let kind_b = typed_call!(dispatch::FAMILY, 0x0065_3290, dispatch::scene::cast(e, this, RTTI_012024C8)).addr();
+        let kind_b = typed_call!(
+            dispatch::FAMILY,
+            0x0065_3290,
+            dispatch::scene::cast(e, this, PROPERTY_TYPE_B)
+        )
+        .addr();
         f.set(e, 0x5d, kind_b != 0);
-        let kind_c = typed_call!(dispatch::FAMILY, 0x0065_3290, dispatch::scene::cast(e, this, RTTI_012007A0)).addr();
+        let kind_c = typed_call!(
+            dispatch::FAMILY,
+            0x0065_3290,
+            dispatch::scene::cast(e, this, PROPERTY_TYPE_C)
+        )
+        .addr();
         f.set(e, 0x5e, kind_c != 0);
         let flags0 = e.mem.u32(base + 0x20);
         f.set(e, 0x70, flags0 & 0x0040_0000 != 0);
@@ -1406,7 +1429,7 @@ pub fn get_render_passes(
         f.set(
             e,
             0x46,
-            flags0 & 0x0010_0000 == 0 || e.global::<u8>(PASSES_FORCED_011F91A7) != 0,
+            flags0 & 0x0010_0000 == 0 || e.global::<u8>(ALLOW_EXTRA_PASSES) != 0,
         );
         f.set(e, 0x38, flags0 & 0x0004_0000 != 0);
         f.set(
@@ -1418,12 +1441,14 @@ pub fn get_render_passes(
         let property_state = e.mem.u32(geometry + 0x9c);
         let flags1 = e.mem.u32(base + 0x24);
         let blend_hint = e.mem.u8(property_state + 0x18) & 1 == 0
-            && (e.mem.u32(accumulator + 0x34) == 2
-                || flags1 & 4 != 0
-                || flags1 & 2 != 0);
+            && (e.mem.u32(accumulator + 0x34) == 2 || flags1 & 4 != 0 || flags1 & 2 != 0);
         f.set(e, 0x30, blend_hint);
 
-        let mut property = typed_call!(cell_refs::FAMILY, 0x00a5_9d30, cell_refs::scenegraph::get_property(e, geometry, 0i32));
+        let mut property = typed_call!(
+            cell_refs::FAMILY,
+            0x00a5_9d30,
+            cell_refs::scenegraph::get_property(e, geometry, 0i32)
+        );
         if property == 0 {
             property = if state_slot == 0 {
                 0
@@ -1445,28 +1470,40 @@ pub fn get_render_passes(
         if e.mem.u32(base + 0x24) & 0x0080_0000 == 0 {
             let distance = e.mem.f32(base + 0x34);
             if f.b(e, 0x7c) {
-                let limit = e.global::<f32>(FADE_FAR_011F9468);
+                let limit = e.global::<f32>(FAR_FADE_LIMIT);
                 let near = super::passes_1x::within_fade(limit, distance);
                 f.set(e, 0x13, near);
                 f.set(e, 0x59, false);
             } else {
-                let limit = e.global::<f32>(FADE_FAR_011F9460);
+                let limit = e.global::<f32>(MID_FADE_LIMIT);
                 if limit != 0.0 && distance >= limit {
                     f.set(e, 0x13, false);
                 }
             }
-            let limit = e.global::<f32>(FADE_FAR_011F9458);
+            let limit = e.global::<f32>(NEAR_FADE_LIMIT);
             if limit != 0.0 && distance >= limit {
                 f.set(e, 0x59, false);
             }
         }
-        let accumulator_now = typed_call!(render::FAMILY, 0x00b4_f5c0, render::passes::shader_accumulator(e));
+        let accumulator_now = typed_call!(
+            render::FAMILY,
+            0x00b4_f5c0,
+            render::passes::shader_accumulator(e)
+        );
         let object = e.mem.u32(accumulator_now + 0x194);
         let word = e.mem.u32(object + 0xe0);
         f.set_w(e, 0x2c, word);
         let lit = f.b(e, 0x59) && {
             let colour = e.mem.u32(word + 0xf8) + 0xe0;
-            typed_call!(cell_refs::FAMILY, 0x0043_9090, cell_refs::operations::multi_bound_marker_data_differs(e, Ptr::new(colour), Ptr::new(BLACK)))
+            typed_call!(
+                cell_refs::FAMILY,
+                0x0043_9090,
+                cell_refs::operations::multi_bound_marker_data_differs(
+                    e,
+                    Ptr::new(colour),
+                    Ptr::new(BLACK)
+                )
+            )
         };
         f.set(e, 0x31, lit);
         let pass_flag = f.at(0x12);
@@ -1482,8 +1519,8 @@ pub fn get_render_passes(
                 typed_call!(
                     FAMILY, 0x00bd_9f00,
                     super::passes_1x::add_alpha(
-                        e, Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(f.at(0x1a)),
-                        low8(w14) != 0, low8(w40) != 0
+                        e, Ptr::new(base), geometry, Ptr::new(count), crate::word_as(one),
+                        Ptr::new(f.at(0x1a)), crate::word_as(w14), crate::word_as(w40)
                     );
                     words base, geometry, count, one, f.at(0x1a), w14, w40
                 );
@@ -1501,14 +1538,18 @@ pub fn get_render_passes(
             typed_call!(
                 FAMILY, 0x00bd_9f90,
                 super::passes_1x::add_extra(
-                    e, Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag),
-                    low8(w14) != 0
+                    e, Ptr::new(base), geometry, Ptr::new(count), crate::word_as(one),
+                    Ptr::new(pass_flag), crate::word_as(w14)
                 );
                 words base, geometry, count, one, pass_flag, w14
             );
             hint_last(e, this, 0xe);
         }
-        let lights = typed_call!(draw::FAMILY, 0x00b7_07d0, draw::lights::active_non_shadow_light_count(e, this)) & 0xffff;
+        let lights = typed_call!(
+            draw::FAMILY,
+            0x00b7_07d0,
+            draw::lights::active_non_shadow_light_count(e, this)
+        ) & 0xffff;
         f.set(e, 0x54, mask & 1 != 0);
         f.set(e, 0x32, mask & 2 != 0);
         f.set_w(e, 0x84, mask & 1);
@@ -1519,7 +1560,7 @@ pub fn get_render_passes(
         f.set(e, 0x28, lit_specular);
         let envmap = f.b(e, 0x13) && bit3;
         f.set(e, 0x1b, envmap);
-        let wanted = e.global::<u32>(PASS_MASK_010A91D4);
+        let wanted = e.global::<u32>(PASS_MASK);
         f.set(e, 0x13, wanted & mask == wanted);
         f.set(e, 0x1a, true);
         f.set_w(e, 0x6c, lights);
@@ -1530,8 +1571,8 @@ pub fn get_render_passes(
             typed_call!(
                 FAMILY, 0x00bd_9da0,
                 super::passes_1x::add_refraction(
-                    e, Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag),
-                    low8(w14) != 0, low8(w4c) != 0
+                    e, Ptr::new(base), geometry, Ptr::new(count), crate::word_as(one),
+                    Ptr::new(pass_flag), crate::word_as(w14), crate::word_as(w4c)
                 );
                 words base, geometry, count, one, pass_flag, w14, w4c
             );
@@ -1543,8 +1584,8 @@ pub fn get_render_passes(
             typed_call!(
                 FAMILY, 0x00bd_9e60,
                 super::passes_1x::add_flag_pass(
-                    e, Ptr::new(base), geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag),
-                    low8(w14) != 0
+                    e, Ptr::new(base), geometry, Ptr::new(count), crate::word_as(one),
+                    Ptr::new(pass_flag), crate::word_as(w14)
                 );
                 words base, geometry, count, one, pass_flag, w14
             );
@@ -1561,10 +1602,20 @@ pub fn get_render_passes(
         }
         let iterator = f.at(0x24);
         f.set_w(e, 0x24, 0);
-        if typed_call!(scripts::FAMILY, 0x005b_f7b0, scripts::methods::tesscriptfunctions_read_global_2(e)) && !f.b(e, 0x30) && !f.b(e, 0x60) {
+        if typed_call!(
+            scripts::FAMILY,
+            0x005b_f7b0,
+            scripts::methods::tesscriptfunctions_read_global_2(e)
+        ) && !f.b(e, 0x30)
+            && !f.b(e, 0x60)
+        {
             let shadow_iterator = f.at(0x4c);
             f.set_w(e, 0x4c, 0);
-            let mut light = typed_call!(draw::FAMILY, 0x00b7_0590, draw::lights::first_active_light(e, this, Ptr::new(shadow_iterator)));
+            let mut light = typed_call!(
+                draw::FAMILY,
+                0x00b7_0590,
+                draw::lights::first_active_light(e, this, Ptr::new(shadow_iterator))
+            );
             while light != 0 {
                 if e.mem.u8(light + 0xec) != 0 {
                     add_pass(e, this, [geometry, 0, 1, 1, light, 0, 0, 0]);
@@ -1581,7 +1632,11 @@ pub fn get_render_passes(
                     e.mem.set_u16(pass + 4, pass_enum);
                     e.mem.set_u8(pass + 8, 1);
                 }
-                light = typed_call!(draw::FAMILY, 0x00b7_0680, draw::lights::next_active_light(e, this, Ptr::new(shadow_iterator)));
+                light = typed_call!(
+                    draw::FAMILY,
+                    0x00b7_0680,
+                    draw::lights::next_active_light(e, this, Ptr::new(shadow_iterator))
+                );
             }
         }
         let w64 = f.w(e, 0x64);
@@ -1617,23 +1672,59 @@ pub fn get_render_passes(
                 let [w14, w3c, w1c, w33, w20, w38] = words(e);
                 if specular {
                     if n16 != 0 {
-                        let light = typed_call!(draw::FAMILY, 0x00b7_0600, draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator)));
-                        typed_call!(FAMILY, 0x00bd_d520, add_amb_diff_tex_specular2_pass(e, this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
-                            0u32, w33, w20, w64, w38));
+                        let light = typed_call!(
+                            draw::FAMILY,
+                            0x00b7_0600,
+                            draw::lights::first_active_non_shadow_light(
+                                e,
+                                this,
+                                Ptr::new(iterator)
+                            )
+                        );
+                        typed_call!(
+                            FAMILY,
+                            0x00bd_d520,
+                            add_amb_diff_tex_specular2_pass(
+                                e, this, geometry, word, light, count, one, pass_flag, w14, w3c,
+                                w1c, 0u32, w33, w20, w64, w38
+                            )
+                        );
                     } else {
-                        typed_call!(FAMILY, 0x00bd_d050, add_amb_diff_tex_specular_pass(e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32,
-                            w33, w20, w64, w38));
+                        typed_call!(
+                            FAMILY,
+                            0x00bd_d050,
+                            add_amb_diff_tex_specular_pass(
+                                e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c,
+                                0u32, w33, w20, w64, w38
+                            )
+                        );
                     }
                 } else if n16 == 0 {
                     let w60 = f.w(e, 0x60);
                     let w70 = f.w(e, 0x70);
                     let w40 = f.w(e, 0x40);
-                    typed_call!(FAMILY, 0x00bd_e1d0, add_amb_diff_tex_pass(e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32, w33,
-                        w20, w60, w64, w70, w38, w40));
+                    typed_call!(
+                        FAMILY,
+                        0x00bd_e1d0,
+                        add_amb_diff_tex_pass(
+                            e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32,
+                            w33, w20, w60, w64, w70, w38, w40
+                        )
+                    );
                 } else {
-                    let light = typed_call!(draw::FAMILY, 0x00b7_0600, draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator)));
-                    typed_call!(FAMILY, 0x00bd_ca60, add_amb_diff_tex2_pass(e, this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c, 0u32,
-                        w33, w20, w64, w38));
+                    let light = typed_call!(
+                        draw::FAMILY,
+                        0x00b7_0600,
+                        draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator))
+                    );
+                    typed_call!(
+                        FAMILY,
+                        0x00bd_ca60,
+                        add_amb_diff_tex2_pass(
+                            e, this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
+                            0u32, w33, w20, w64, w38
+                        )
+                    );
                 }
                 f.set(e, 0x13, false);
                 return Some(false);
@@ -1644,20 +1735,52 @@ pub fn get_render_passes(
             let variant = material_black
                 && {
                     let colour = e.mem.u32(word + 0xf8) + 0xd4;
-                    !typed_call!(cell_refs::FAMILY, 0x0043_9090, cell_refs::operations::multi_bound_marker_data_differs(e, Ptr::new(colour), Ptr::new(BLACK)))
+                    !typed_call!(
+                        cell_refs::FAMILY,
+                        0x0043_9090,
+                        cell_refs::operations::multi_bound_marker_data_differs(
+                            e,
+                            Ptr::new(colour),
+                            Ptr::new(BLACK)
+                        )
+                    )
                 }
-                && typed_call!(render::FAMILY, 0x004a_2020, render::passes::has_flag(e, base, 0x25u32))
+                && typed_call!(
+                    render::FAMILY,
+                    0x004a_2020,
+                    render::passes::has_flag(e, base, 0x25u32)
+                )
                 && {
                     let property = f.w(e, 0x78);
                     property == 0
                         || (e.mem.u16(property + 0x18) >> 9) & 1 == 0
                         || !below_one(e, base + 0x2c)
                 }
-                && !typed_call!(render::FAMILY, 0x004a_2020, render::passes::has_flag(e, base, 0x1au32))
-                && !typed_call!(render::FAMILY, 0x004a_2020, render::passes::has_flag(e, base, 0x1bu32))
-                && !typed_call!(render::FAMILY, 0x004a_2020, render::passes::has_flag(e, base, 7u32))
-                && !typed_call!(render::FAMILY, 0x004a_2020, render::passes::has_flag(e, base, 0x15u32))
-                && !typed_call!(render::FAMILY, 0x004a_2020, render::passes::has_flag(e, base, 0x11u32))
+                && !typed_call!(
+                    render::FAMILY,
+                    0x004a_2020,
+                    render::passes::has_flag(e, base, 0x1au32)
+                )
+                && !typed_call!(
+                    render::FAMILY,
+                    0x004a_2020,
+                    render::passes::has_flag(e, base, 0x1bu32)
+                )
+                && !typed_call!(
+                    render::FAMILY,
+                    0x004a_2020,
+                    render::passes::has_flag(e, base, 7u32)
+                )
+                && !typed_call!(
+                    render::FAMILY,
+                    0x004a_2020,
+                    render::passes::has_flag(e, base, 0x15u32)
+                )
+                && !typed_call!(
+                    render::FAMILY,
+                    0x004a_2020,
+                    render::passes::has_flag(e, base, 0x11u32)
+                )
                 && e.mem.u32(geometry + 0xbc) == 0;
             if !variant {
                 f.set_w(e, 0x54, 0);
@@ -1683,7 +1806,13 @@ pub fn get_render_passes(
                 let ten = u32::from(f.w(e, 0x54) != 0);
                 let [w14, w3c, w1c, _, _, _] = words(e);
                 let w28 = f.w(e, 0x28);
-                typed_call!(FAMILY, 0x00bd_e9b0, add_amb_diff_tex_specular10_pass(e, this, geometry, word, count, one, pass_flag, w14, w3c, w28, w1c, ten));
+                typed_call!(
+                    FAMILY,
+                    0x00bd_e9b0,
+                    add_amb_diff_tex_specular10_pass(
+                        e, this, geometry, word, count, one, pass_flag, w14, w3c, w28, w1c, ten
+                    )
+                );
                 f.set(e, 0x13, false);
                 return Some(false);
             }
@@ -1696,7 +1825,10 @@ pub fn get_render_passes(
             // `00be0660`: the landscape passes.
             let w33 = f.w(e, 0x33);
             let w59 = f.w(e, 0x59);
-            e.call(0x00bd_f3e0, &args![this, geometry, word, count, one, pass_flag, w59, w33]);
+            e.call(
+                0x00bd_f3e0,
+                &args![this, geometry, word, count, one, pass_flag, w59, w33],
+            );
             done = true;
         } else if !f.b(e, 0x46) {
             done = true;
@@ -1705,7 +1837,7 @@ pub fn get_render_passes(
         if stage == 0 {
             if !f.b(e, 0x54) {
                 stage = 2;
-            } else if e.global::<u8>(SETTING_011F9422) != 0 {
+            } else if e.global::<u8>(ENABLE_EMITTANCE) != 0 {
                 stage = 1;
             } else if !f.b(e, 0x18) && !f.b(e, 0x68) {
                 if !f.b(e, 0x32) {
@@ -1726,7 +1858,7 @@ pub fn get_render_passes(
             if !f.b(e, 0x32) {
                 stage = 4;
             } else {
-                let byte_9427 = e.global::<u8>(SETTING_011F9427) != 0;
+                let byte_9427 = e.global::<u8>(NO_EXTRA_SCALE) != 0;
                 let ambient = f.b(e, 0x37)
                     && !(f.b(e, 0x1c) && byte_9427)
                     && (e.mem.u16(f.at(0x50)) <= 1 || f.b(e, 0x18));
@@ -1742,12 +1874,32 @@ pub fn get_render_passes(
                         let w60 = f.w(e, 0x60);
                         let w70 = f.w(e, 0x70);
                         let w40 = f.w(e, 0x40);
-                        typed_call!(FAMILY, 0x00bd_e1d0, add_amb_diff_tex_pass(e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c, 0u32,
-                            w33, w20, w60, w64, w70, w38, w40));
+                        typed_call!(
+                            FAMILY,
+                            0x00bd_e1d0,
+                            add_amb_diff_tex_pass(
+                                e, this, geometry, word, count, one, pass_flag, w14, w3c, w1c,
+                                0u32, w33, w20, w60, w64, w70, w38, w40
+                            )
+                        );
                     } else {
-                        let light = typed_call!(draw::FAMILY, 0x00b7_0600, draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator)));
-                        typed_call!(FAMILY, 0x00bd_ca60, add_amb_diff_tex2_pass(e, this, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
-                            0u32, w33, w20, w64, w38));
+                        let light = typed_call!(
+                            draw::FAMILY,
+                            0x00b7_0600,
+                            draw::lights::first_active_non_shadow_light(
+                                e,
+                                this,
+                                Ptr::new(iterator)
+                            )
+                        );
+                        typed_call!(
+                            FAMILY,
+                            0x00bd_ca60,
+                            add_amb_diff_tex2_pass(
+                                e, this, geometry, word, light, count, one, pass_flag, w14, w3c,
+                                w1c, 0u32, w33, w20, w64, w38
+                            )
+                        );
                     }
                     if f.b(e, 0x28) {
                         to_specular_tail = true;
@@ -1760,7 +1912,11 @@ pub fn get_render_passes(
                     stage = 4;
                 } else {
                     // `00be0279`.
-                    let light = typed_call!(draw::FAMILY, 0x00b7_0600, draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                    let light = typed_call!(
+                        draw::FAMILY,
+                        0x00b7_0600,
+                        draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator))
+                    );
                     let w14 = f.w(e, 0x14);
                     let w3c = f.w(e, 0x3c);
                     let w1c = f.w(e, 0x1c);
@@ -1770,19 +1926,30 @@ pub fn get_render_passes(
                         typed_call!(
                             FAMILY, 0x00bd_c0d0,
                             add_two_lights(
-                                e, this, geometry, word, light, Ptr::new(count), low8(one),
-                                Ptr::new(pass_flag), low8(w14), low8(w3c), low8(w1c), 0u32, low8(w33),
-                                low8(w20), low8(w64)
+                                e, Ptr::new(base), geometry, word, light, Ptr::new(count),
+                                crate::word_as(one), Ptr::new(pass_flag), crate::word_as(w14),
+                                crate::word_as(w3c), crate::word_as(w1c), 0u32,
+                                crate::word_as(w33), crate::word_as(w20), crate::word_as(w64)
                             );
-                            words base, geometry, word, light, count, one, pass_flag, w14, w3c, w1c,
-                            0u32, w33, w20, w64
+                            words base, geometry, word, light, count, one, pass_flag, w14, w3c,
+                                w1c, 0u32, w33, w20, w64
                         );
                         f.set_w(e, 0x48, 0);
                     } else {
                         f.set_w(e, 0x4c, light);
-                        let second = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
-                        typed_call!(FAMILY, 0x00bd_c530, add_three_lights(e, this, geometry, word, light, second, count, one, pass_flag, w14,
-                            w3c, w1c, 0u32, w33, w20, w64));
+                        let second = typed_call!(
+                            draw::FAMILY,
+                            0x00b7_0700,
+                            draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                        );
+                        typed_call!(
+                            FAMILY,
+                            0x00bd_c530,
+                            add_three_lights(
+                                e, this, geometry, word, light, second, count, one, pass_flag, w14,
+                                w3c, w1c, 0u32, w33, w20, w64
+                            )
+                        );
                         let left = f.w(e, 0x48).wrapping_sub(2);
                         f.set_w(e, 0x48, left);
                     }
@@ -1799,8 +1966,9 @@ pub fn get_render_passes(
             typed_call!(
                 FAMILY, 0x00bd_9540,
                 super::passes_1x::add_primary(
-                    e, this, geometry, word, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14)
-                    != 0, low8(w40) != 0, low8(w3c) != 0, low8(w64) != 0
+                    e, Ptr::new(base), geometry, word, Ptr::new(count), crate::word_as(one),
+                    Ptr::new(pass_flag), crate::word_as(w14), crate::word_as(w40),
+                    crate::word_as(w3c), crate::word_as(w64)
                 );
                 words base, geometry, word, count, one, pass_flag, w14, w40, w3c, w64
             );
@@ -1814,14 +1982,23 @@ pub fn get_render_passes(
                     typed_call!(
                         FAMILY, 0x00bd_9840,
                         super::passes_1x::add_secondary(
-                            e, this, geometry, word, Ptr::new(count), low8(one), Ptr::new(pass_flag),
-                            low8(w14) != 0, false, 0u32, low8(w64) != 0
+                            e, Ptr::new(base), geometry, word, Ptr::new(count),
+                            crate::word_as(one), Ptr::new(pass_flag), crate::word_as(w14),
+                            crate::word_as(0u32), 0u32, crate::word_as(w64)
                         );
                         words base, geometry, word, count, one, pass_flag, w14, 0u32, 0u32, w64
                     );
-                    typed_call!(draw::FAMILY, 0x00b7_0600, draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator)))
+                    typed_call!(
+                        draw::FAMILY,
+                        0x00b7_0600,
+                        draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator))
+                    )
                 } else {
-                    typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)))
+                    typed_call!(
+                        draw::FAMILY,
+                        0x00b7_0700,
+                        draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                    )
                 };
                 f.set_w(e, 0x40, light);
                 let mut light = light;
@@ -1830,24 +2007,52 @@ pub fn get_render_passes(
                     let w1c = f.w(e, 0x1c);
                     let w20 = f.w(e, 0x20);
                     if f.w(e, 0x48) <= 2 {
-                        let second = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                        let second = typed_call!(
+                            draw::FAMILY,
+                            0x00b7_0700,
+                            draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                        );
                         let first = f.w(e, 0x40);
-                        typed_call!(FAMILY, 0x00bd_da20, add_diffuse_pt2_pass(e, this, geometry, first, second, count, one, pass_flag, w14, w1c,
-                            0u32, w20, w64));
+                        typed_call!(
+                            FAMILY,
+                            0x00bd_da20,
+                            add_diffuse_pt2_pass(
+                                e, this, geometry, first, second, count, one, pass_flag, w14, w1c,
+                                0u32, w20, w64
+                            )
+                        );
                         let left = f.w(e, 0x48);
                         f.set_w(e, 0x48, if left <= 1 { 0 } else { left - 2 });
                     } else {
-                        let second = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                        let second = typed_call!(
+                            draw::FAMILY,
+                            0x00b7_0700,
+                            draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                        );
                         f.set_w(e, 0x4c, second);
-                        let third = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                        let third = typed_call!(
+                            draw::FAMILY,
+                            0x00b7_0700,
+                            draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                        );
                         let first = f.w(e, 0x40);
                         let second = f.w(e, 0x4c);
-                        typed_call!(FAMILY, 0x00bd_dbc0, add_diffuse_pt3_pass(e, this, geometry, first, second, third, count, one, pass_flag, w14,
-                            w1c, 0u32, w20, w64));
+                        typed_call!(
+                            FAMILY,
+                            0x00bd_dbc0,
+                            add_diffuse_pt3_pass(
+                                e, this, geometry, first, second, third, count, one, pass_flag,
+                                w14, w1c, 0u32, w20, w64
+                            )
+                        );
                         let left = f.w(e, 0x48).wrapping_sub(3);
                         f.set_w(e, 0x48, left);
                     }
-                    light = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                    light = typed_call!(
+                        draw::FAMILY,
+                        0x00b7_0700,
+                        draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                    );
                     f.set_w(e, 0x40, light);
                 }
             }
@@ -1858,8 +2063,14 @@ pub fn get_render_passes(
                 let w74 = f.w(e, 0x74);
                 let w1c = f.w(e, 0x1c);
                 let w14 = f.w(e, 0x14);
-                typed_call!(FAMILY, 0x00bd_dd80, add_texture_pass(e, this, geometry, word, count, one, pass_flag, w14, 0u32, w1c, w74, w64, 0u32,
-                    w20, w38));
+                typed_call!(
+                    FAMILY,
+                    0x00bd_dd80,
+                    add_texture_pass(
+                        e, this, geometry, word, count, one, pass_flag, w14, 0u32, w1c, w74, w64,
+                        0u32, w20, w38
+                    )
+                );
             }
             if f.b(e, 0x28) {
                 to_specular_tail = true;
@@ -1876,9 +2087,20 @@ pub fn get_render_passes(
                 let w14 = f.w(e, 0x14);
                 let w20 = f.w(e, 0x20);
                 let w33 = f.w(e, 0x33);
-                typed_call!(FAMILY, 0x00bd_ef40, add_specular_pass(e, this, geometry, word, count, one, pass_flag, w14, 0u32, w33, w20, w64, w38));
+                typed_call!(
+                    FAMILY,
+                    0x00bd_ef40,
+                    add_specular_pass(
+                        e, this, geometry, word, count, one, pass_flag, w14, 0u32, w33, w20, w64,
+                        w38
+                    )
+                );
             }
-            let mut light = typed_call!(draw::FAMILY, 0x00b7_0600, draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator)));
+            let mut light = typed_call!(
+                draw::FAMILY,
+                0x00b7_0600,
+                draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator))
+            );
             f.set_w(e, 0x50, light);
             while light != 0 {
                 let left = f.w(e, 0x28) as i32;
@@ -1886,27 +2108,62 @@ pub fn get_render_passes(
                 let w14 = f.w(e, 0x14);
                 let w20 = f.w(e, 0x20);
                 if left > 2 {
-                    let second = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                    let second = typed_call!(
+                        draw::FAMILY,
+                        0x00b7_0700,
+                        draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                    );
                     f.set_w(e, 0x74, second);
-                    let third = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                    let third = typed_call!(
+                        draw::FAMILY,
+                        0x00b7_0700,
+                        draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                    );
                     let first = f.w(e, 0x50);
                     let second = f.w(e, 0x74);
-                    typed_call!(FAMILY, 0x00bd_dfb0, add_specular_pt3_pass(e, this, geometry, first, second, third, count, one, pass_flag, w14, w20,
-                        w64, w38));
+                    typed_call!(
+                        FAMILY,
+                        0x00bd_dfb0,
+                        add_specular_pt3_pass(
+                            e, this, geometry, first, second, third, count, one, pass_flag, w14,
+                            w20, w64, w38
+                        )
+                    );
                     f.set_w(e, 0x28, (left - 3) as u32);
                 } else if left > 1 {
-                    let second = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                    let second = typed_call!(
+                        draw::FAMILY,
+                        0x00b7_0700,
+                        draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                    );
                     let first = f.w(e, 0x50);
-                    typed_call!(FAMILY, 0x00bd_de10, add_specular_pt2_pass(e, this, geometry, first, second, count, one, pass_flag, w14, w20, w64, w38));
+                    typed_call!(
+                        FAMILY,
+                        0x00bd_de10,
+                        add_specular_pt2_pass(
+                            e, this, geometry, first, second, count, one, pass_flag, w14, w20, w64,
+                            w38
+                        )
+                    );
                     f.set_w(e, 0x28, (left - 2) as u32);
                 } else if left > 0 {
                     let w33 = f.w(e, 0x33);
                     let first = f.w(e, 0x50);
-                    typed_call!(FAMILY, 0x00bd_ef40, add_specular_pass(e, this, geometry, first, count, one, pass_flag, w14, 0u32, w33, w20, w64,
-                        w38));
+                    typed_call!(
+                        FAMILY,
+                        0x00bd_ef40,
+                        add_specular_pass(
+                            e, this, geometry, first, count, one, pass_flag, w14, 0u32, w33, w20,
+                            w64, w38
+                        )
+                    );
                     f.set_w(e, 0x28, (left - 1) as u32);
                 }
-                light = typed_call!(draw::FAMILY, 0x00b7_0700, draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                light = typed_call!(
+                    draw::FAMILY,
+                    0x00b7_0700,
+                    draw::lights::next_active_non_shadow_light(e, this, Ptr::new(iterator))
+                );
                 f.set_w(e, 0x50, light);
             }
             stage = 6;
@@ -1915,11 +2172,21 @@ pub fn get_render_passes(
         if stage == 6 {
             // `00be061d`: the envmap pass.
             if f.b(e, 0x1b) {
-                let light = typed_call!(draw::FAMILY, 0x00b7_0600, draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator)));
+                let light = typed_call!(
+                    draw::FAMILY,
+                    0x00b7_0600,
+                    draw::lights::first_active_non_shadow_light(e, this, Ptr::new(iterator))
+                );
                 let w80 = f.w(e, 0x80);
                 let w7c = f.w(e, 0x7c);
                 let w14 = f.w(e, 0x14);
-                typed_call!(FAMILY, 0x00bd_bf60, add_envmap_pass(e, this, geometry, word, light, count, one, pass_flag, w14, w7c, w80));
+                typed_call!(
+                    FAMILY,
+                    0x00bd_bf60,
+                    add_envmap_pass(
+                        e, this, geometry, word, light, count, one, pass_flag, w14, w7c, w80
+                    )
+                );
                 mark_last = false;
             }
         }
@@ -1946,8 +2213,9 @@ pub fn get_render_passes(
             typed_call!(
                 FAMILY, 0x00bd_9bc0,
                 super::passes_1x::add_final(
-                    e, this, geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14) != 0,
-                    low8(w64) != 0, low8(w68) != 0
+                    e, Ptr::new(base), geometry, Ptr::new(count), crate::word_as(one),
+                    Ptr::new(pass_flag), crate::word_as(w14), crate::word_as(w64),
+                    crate::word_as(w68)
                 );
                 words base, geometry, count, one, pass_flag, w14, w64, w68
             );
@@ -1957,20 +2225,22 @@ pub fn get_render_passes(
             typed_call!(
                 FAMILY, 0x00bd_c030,
                 add_extra_pass(
-                    e, this, geometry, Ptr::new(count), low8(one), Ptr::new(pass_flag), low8(w14)
+                    e, Ptr::new(base), geometry, Ptr::new(count), crate::word_as(one),
+                    Ptr::new(pass_flag), crate::word_as(w14)
                 );
                 words base, geometry, count, one, pass_flag, w14
             );
             hint_last(e, this, 1);
         }
-        if e.global::<u8>(SETTING_011F9422) != 0 {
+        if e.global::<u8>(ENABLE_EMITTANCE) != 0 {
             if f.w(e, 0x84) != 0 {
                 let w3c = f.w(e, 0x3c);
                 let w14 = f.w(e, 0x14);
                 typed_call!(
                     FAMILY, 0x00bd_b380,
                     super::passes_1x::add_emittance(
-                        e, Ptr::new(base), geometry, Ptr::new(count), low8(one), low8(w14), w3c
+                        e, Ptr::new(base), geometry, Ptr::new(count), crate::word_as(one),
+                        crate::word_as(w14), w3c
                     );
                     words base, geometry, count, one, w14, w3c
                 );
@@ -1986,7 +2256,8 @@ pub fn get_render_passes(
                 typed_call!(
                     FAMILY, 0x00bd_a030,
                     super::passes_1x::add_si_block(
-                        e, Ptr::new(base), geometry, count, low8(one), low8(w14) != 0
+                        e, Ptr::new(base), geometry, count, crate::word_as(one),
+                        crate::word_as(w14)
                     );
                     words base, geometry, count, one, w14
                 );

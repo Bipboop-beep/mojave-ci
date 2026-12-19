@@ -7,7 +7,7 @@ use crate::{dispatch, magic, nimain, scene, word_as};
 use engine_core::prelude::*;
 
 // Typed from 00ba87f0
-pub fn get(e: &mut Engine, this: Ptr, slot: u32, result: Ptr) {
+pub fn resolve_texture(e: &mut Engine, this: Ptr, slot: u32, result: Ptr) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), 0);
         let name = e.vcall(this.addr(), 0x8c, &args![slot]).u32();
@@ -102,7 +102,7 @@ pub fn save(e: &mut Engine, this: Ptr, stream: u32) {
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
-        entry!(0x00ba_87f0, get(Ptr, u32, Ptr)),
+        entry!(0x00ba_87f0, resolve_texture(Ptr, u32, Ptr)),
         entry!(0x00ba_88d0, load(Ptr, Ptr)),
         entry!(0x00ba_89e0, set_filename(Ptr, u32, u32)),
         entry!(0x00ba_8970, save(Ptr, u32)),

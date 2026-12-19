@@ -21,34 +21,14 @@ fn select() {
         .common()
         .run()
         .assert_same();
-    for entry in [
-        entry!(0x00bc_b180, decal::select_pass(Ptr, u32)),
-        entry!(0x00bc_b1d0,decal::select_matrices(Ptr,u32)->u32),
-    ] {
-        Diff::new(entry)
-            .common()
-            .goes_by_address(&[0x00a5_f860])
-            .inputs(&[Input::Of(&[0x24b, 0x24c, 0x24d, 0x24e])])
-            .setup(|e, c| {
-                let s = shader(e);
-                set(e, s + 0x6c, 0x1357);
-                set(e, s + 0x70, 0x2468);
-                for offset in [0x84, 0x88, 0x8c] {
-                    let entry = e.mem.alloc(12);
-                    set(e, entry + 8, 0x6b6b_6b6b);
-                    set(e, s + offset, entry);
-                }
-                set(e, s + 0x34, s);
-                e.register(VT_FN + 0x24, |_, _| ret(0x9876));
-                e.register(0x00a5_f860, |e, a| {
-                    set(e, a[0], a[1]);
-                    ret(a[0])
-                });
-                vec![s, c.word(0)]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bc_b180, decal::select_pass(Ptr, u32)))
+        .with_select()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_b1d0,decal::select_matrices(Ptr,u32)->u32))
+        .with_select()
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00bc_bc90,decal::declaration(Ptr,Ptr,u32)->u32))
         .common()
         .inputs(&[Input::Flag])
@@ -153,35 +133,14 @@ fn create_and_compile() {
         })
         .run()
         .assert_same();
-    for entry in [
-        entry!(0x00bc_b4d0, decal::load_shaders(Ptr)),
-        entry!(0x00bc_bc70,decal::reload(Ptr)->Ret),
-    ] {
-        Diff::new(entry)
-            .common()
-            .goes_by_address(&[0x00ec_61c0])
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                let s = shader(e);
-                loaders::stand_ins(e);
-                e.register(VT_FN + 0x13c, |_, _| Ret {
-                    eax: 0x1357,
-                    edx: 0x2468,
-                    ..Ret::default()
-                });
-                for offset in [0x74, 0x78, 0x7c, 0x80] {
-                    let program = if c.word(0) == 0 {
-                        0
-                    } else {
-                        loaders::counted(e, c.word(0))
-                    };
-                    set(e, s + offset, program);
-                }
-                vec![s]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bc_b4d0, decal::load_shaders(Ptr)))
+        .with_create_and_compile()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_bc70,decal::reload(Ptr)->Ret))
+        .with_create_and_compile()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -217,12 +176,93 @@ fn load_passes() {
 
 #[test]
 fn destroy() {
-    for entry in [
-        entry!(0x00bc_b210, decal::destroy(Ptr)),
-        entry!(0x00bc_c070,decal::delete(Ptr,u32)->Ptr),
-    ] {
-        Diff::new(entry)
-            .common()
+    Diff::new(entry!(0x00bc_b210, decal::destroy(Ptr)))
+        .with_destroy(0x00bc_b210)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bc_c070,decal::delete(Ptr,u32)->Ptr))
+        .with_destroy(0x00bc_c070)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn constants() {
+    Diff::new(entry!(0x00bc_bce0, decal::set_constants(Ptr, Ptr)))
+        .common()
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4]),
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 1, 2, 3]),
+        ])
+        .setup(|e, c| {
+            let w = super::splatter::constants_world(e, c);
+            e.map(0x0120_2000, 0x1000);
+            e.map(0x0101_6000, 0x1000);
+            set(e, 0x0101_6248, 0.5f32.to_bits());
+            set(e, w.property + 0xbc, 0.923_457f32.to_bits());
+            set(e, w.property + 0x28, 0x7f80_0001);
+            e.mem.set_u8(w.property + 0xc0, c.word(0) as u8);
+            vec![w.shader, w.geometry]
+        })
+        .run()
+        .assert_same();
+}
+
+trait Fixtures {
+    fn with_select(self) -> Diff;
+    fn with_create_and_compile(self) -> Diff;
+    fn with_destroy(self, address: u32) -> Diff;
+}
+impl Fixtures for Diff {
+    fn with_select(self) -> Diff {
+        self.common()
+            .goes_by_address(&[0x00a5_f860])
+            .inputs(&[Input::Of(&[0x24b, 0x24c, 0x24d, 0x24e])])
+            .setup(|e, c| {
+                let s = shader(e);
+                set(e, s + 0x6c, 0x1357);
+                set(e, s + 0x70, 0x2468);
+                for offset in [0x84, 0x88, 0x8c] {
+                    let entry = e.mem.alloc(12);
+                    set(e, entry + 8, 0x6b6b_6b6b);
+                    set(e, s + offset, entry);
+                }
+                set(e, s + 0x34, s);
+                e.register(VT_FN + 0x24, |_, _| ret(0x9876));
+                e.register(0x00a5_f860, |e, a| {
+                    set(e, a[0], a[1]);
+                    ret(a[0])
+                });
+                vec![s, c.word(0)]
+            })
+    }
+    fn with_create_and_compile(self) -> Diff {
+        self.common()
+            .goes_by_address(&[0x00ec_61c0])
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
+                let s = shader(e);
+                loaders::stand_ins(e);
+                e.register(VT_FN + 0x13c, |_, _| Ret {
+                    eax: 0x1357,
+                    edx: 0x2468,
+                    ..Ret::default()
+                });
+                for offset in [0x74, 0x78, 0x7c, 0x80] {
+                    let program = if c.word(0) == 0 {
+                        0
+                    } else {
+                        loaders::counted(e, c.word(0))
+                    };
+                    set(e, s + offset, program);
+                }
+                vec![s]
+            })
+    }
+    fn with_destroy(self, address: u32) -> Diff {
+        self.common()
             .family(&engine_typed::crt::CRT)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
@@ -264,37 +304,11 @@ fn destroy() {
                         set(e, slot, program);
                     }
                 }
-                if entry.0 == 0x00bc_c070 {
+                if address == 0x00bc_c070 {
                     vec![s, c.word(1)]
                 } else {
                     vec![s]
                 }
             })
-            .run()
-            .assert_same();
     }
-}
-
-#[test]
-fn constants() {
-    Diff::new(entry!(0x00bc_bce0, decal::set_constants(Ptr, Ptr)))
-        .common()
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[
-            Input::Of(&[0, 1, 2, 3, 4]),
-            Input::Of(&[0, 1, 2, 3]),
-            Input::Of(&[0, 1, 2, 3]),
-        ])
-        .setup(|e, c| {
-            let w = super::splatter::constants_world(e, c);
-            e.map(0x0120_2000, 0x1000);
-            e.map(0x0101_6000, 0x1000);
-            set(e, 0x0101_6248, 0.5f32.to_bits());
-            set(e, w.property + 0xbc, 0.923_457f32.to_bits());
-            set(e, w.property + 0x28, 0x7f80_0001);
-            e.mem.set_u8(w.property + 0xc0, c.word(0) as u8);
-            vec![w.shader, w.geometry]
-        })
-        .run()
-        .assert_same();
 }

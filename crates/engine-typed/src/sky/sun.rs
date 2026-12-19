@@ -563,14 +563,14 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
         typed_call!(
             crate::shader::FAMILY,
             0x00bb_0180,
-            crate::shader::shader_data::convert(e, data, shape, 1u8)
+            crate::shader::shader_data::convert_geometry(e, data, shape, 1u8)
         );
         e.mem.set_u32(data.addr() + 0x90, 1);
         let shape = pointer_get(e, base + 0x14);
         typed_call!(
             crate::shader::FAMILY,
             0x00bb_0180,
-            crate::shader::shader_data::convert(e, data, shape, 1u8)
+            crate::shader::shader_data::convert_geometry(e, data, shape, 1u8)
         );
     });
 }

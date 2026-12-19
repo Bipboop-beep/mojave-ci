@@ -578,10 +578,10 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
             e.mem.set_u32(data.addr(), 6);
             e.mem.set_u32(data.addr() + 0x90, 6);
             let mesh = pointer_get(e, t + 0x10);
-            typed_call!(crate::shader::FAMILY, 0x00bb_0180, crate::shader::shader_data::convert(e, data, mesh, 1u8));
+            typed_call!(crate::shader::FAMILY, 0x00bb_0180, crate::shader::shader_data::convert_geometry(e, data, mesh, 1u8));
             e.mem.set_u32(data.addr() + 0x90, 7);
             let mesh = pointer_get(e, t + 0x14);
-            typed_call!(crate::shader::FAMILY, 0x00bb_0180, crate::shader::shader_data::convert(e, data, mesh, 1u8));
+            typed_call!(crate::shader::FAMILY, 0x00bb_0180, crate::shader::shader_data::convert_geometry(e, data, mesh, 1u8));
         });
 
         let sky = typed_call!(
