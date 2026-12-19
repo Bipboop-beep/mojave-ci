@@ -2357,6 +2357,67 @@ args![this, cuboid, sphere, close, out].to_vec()
 }).run().assert_same();
     }
 }
+fn solver_rows(
+    e: &mut engine_core::prelude::Engine,
+    [info, schema, bodies, impulses, out, ..]: [u32; 8],
+    kind: u8,
+    skip: bool,
+) {
+    e.mem.set_u8(0x0126_9204, 1);
+    e.mem.set_f64(0x0106_d508, 0.9900000095367432);
+    e.mem.set_f64(0x0101_6ff0, 1.5);
+    let sizes = [
+        16u8, 16, 16, 16, 255, 48, 48, 64, 64, 64, 80, 64, 32, 48, 48, 64, 48, 48, 48, 48, 112,
+        112, 112, 144, 80, 32, 32, 96,
+    ];
+    let counts = [
+        255u8, 255, 255, 255, 255, 1, 1, 1, 1, 2, 3, 1, 1, 1, 2, 3, 1, 1, 1, 1, 2, 2, 3, 4, 3, 0,
+        0, 0,
+    ];
+    for (i, (size, count)) in (0u32..).zip(sizes.into_iter().zip(counts)) {
+        e.mem.set_u8(0x011b_9414 + i, size);
+        e.mem.set_u8(0x011b_9434 + i, count);
+    }
+    for base in [info, bodies, impulses] {
+        for i in 0..80 {
+            e.mem.set_f32(base + 4 * i, (i as f32 - 23.5) / 71.);
+        }
+    }
+    e.mem.set_u32(info + 0x114, 3);
+    if kind == 0 {
+        return;
+    }
+    e.mem.set_u8(schema, 1);
+    e.mem.set_u8(schema + 1, 12);
+    e.mem.set_u16(schema + 6, 1);
+    if !skip {
+        e.mem.set_u32(schema + 8, out);
+    }
+    let mut row = schema + 16;
+    for command in [kind, 5] {
+        let size = u32::from(sizes[usize::from(command)]);
+        for i in 0..size / 4 {
+            e.mem.set_f32(row + i * 4, (i as f32 + 1.) / 41.);
+        }
+        e.mem.set_u8(row, command);
+        match command {
+            2 => e.mem.set_u32(row + 4, size),
+            3 => e.mem.set_u32(row + 4, 2),
+            22 => e.mem.set_u32(row + 0x68, out + 256),
+            23 => e.mem.set_u32(row + 0x8c, out + 256),
+            24 => e.mem.set_u32(row + 0x44, out + 256),
+            26 => e.mem.set_u32(row + 16, u32::from(skip)),
+            _ => (),
+        }
+        row += size;
+    }
+    e.mem.set_u32(row, 0);
+}
+
+const ROW_KINDS: &[u32] = &[
+    0, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
+];
+
 mod solver {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -2405,18 +2466,22 @@ mod solver {
             solver::solve_step_jacobians(u32, u32, u32, u32)
         ))
         .family(&HAVOK)
-        .ignore_calls(&[0x005d_bf20, 0x00c7_f750])
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .ignore_calls(&[
+            0x005d_bf20,
+            0x00c7_f750,
+            0x00c6_ccc0,
+            0x00c6_cce0,
+            0x0089_1060,
+            0x0068_15c0,
+            0x004a_3c90,
+            0x00d9_21d0,
+        ])
+        .control_words(&[0x007f, 0x027f])
+        .inputs(&[engine_core::typed::diff::Input::Of(super::ROW_KINDS)])
         .setup(|e, case| {
-            let [a, b, c, d, _, _, _, _] = buffers(e);
-            e.mem.set_u8(0x0126_9204, 1);
-            e.mem.set_u8(b, 1);
-            e.mem.set_u16(b + 6, 1);
-            e.mem.set_u8(b + 16, 26);
-            e.mem.set_f32(b + 20, 2.);
-            e.mem.set_f32(a + 48, 0.25 + case.word(0) as f32);
+            let buf = buffers(e);
+            let [a, b, c, d, ..] = buf;
+            super::solver_rows(e, buf, case.word(0) as u8, false);
             args![a, b, c, d].to_vec()
         })
         .run()
@@ -2427,19 +2492,26 @@ mod solver {
     fn solver_solve_by_steps() {
         Diff::new(entry!(0x00d8_fb70,solver::solve_by_steps(u32, u32, u32, u32, u32, u32) -> u32))
             .family(&HAVOK)
-            .ignore_calls(&[0x005d_bf20, 0x00c7_f750])
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .ignore_calls(&[
+                0x005d_bf20,
+                0x00c7_f750,
+                0x00c6_ccc0,
+                0x00c6_cce0,
+                0x0089_1060,
+                0x0068_15c0,
+                0x004a_3c90,
+                0x00d9_21d0,
+            ])
+            .control_words(&[0x007f, 0x027f])
+            .inputs(&[
+                engine_core::typed::diff::Input::Of(super::ROW_KINDS),
+                engine_core::typed::diff::Input::Flag,
+            ])
             .setup(|e, case| {
-                let [a, b, c, d, _, _, _, _] = buffers(e);
-                e.mem.set_u8(0x0126_9204, 1);
-                e.mem.set_u8(b, 1);
-                e.mem.set_u16(b + 6, 1);
-                e.mem.set_u8(b + 16, 26);
-                e.mem.set_f32(b + 20, 2.);
-                e.mem.set_f32(a + 48, 0.25 + case.word(0) as f32);
-                args![a, 2u32, 0u32, b, c, d].to_vec()
+                let buf = buffers(e);
+                let [a, b, c, d, ..] = buf;
+                super::solver_rows(e, buf, case.word(0) as u8, case.word(1) != 0);
+                args![a, 2u32, case.word(1), b, c, d].to_vec()
             })
             .run()
             .assert_same();
@@ -2493,14 +2565,16 @@ mod solver_output {
             solver_output::export_rows(u32, u32, u32, u32)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .control_words(&[0x007f, 0x027f])
+        .inputs(&[
+            engine_core::typed::diff::Input::Of(super::ROW_KINDS),
+            engine_core::typed::diff::Input::Flag,
+        ])
         .setup(|e, case| {
-            let [a, b, c, d, _, _, _, _] = buffers(e);
-            e.mem.set_f32(a, 0.25 + case.word(0) as f32);
-            e.mem.set_u8(c, 3);
-            args![a, b, c, d].to_vec()
+            let buf = buffers(e);
+            let [a, b, c, d, ..] = buf;
+            super::solver_rows(e, buf, case.word(0) as u8, case.word(1) != 0);
+            args![a, d, b, c].to_vec()
         })
         .run()
         .assert_same();
