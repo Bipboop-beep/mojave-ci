@@ -379,6 +379,12 @@ fn bsninode_get_rtti() {
         .assert_same();
 }
 
+fn base_node(e: &mut Engine) {
+    for body in [0x00a5_c200, 0x004a_ff00] {
+        e.register(body, |_, a| ret(a[0]));
+    }
+}
+
 fn value_node_block(e: &mut Engine) -> u32 {
     let this = object(e, 0xb8, VT_THIS);
     e.mem.set_u32(this + 0xac, 0x9876_54a2);
@@ -395,28 +401,28 @@ fn value_node_lifetime() {
             assert_eq!(a[0], 0xb8);
             ret(if ok { value_node_block(e) } else { 0 })
         });
-        e.register(0x00a5_ecb0, |_, a| ret(a[0]));
+        base_node(e);
         vec![]
     };
     Diff::new(entry!(0x00c4_3660, value_node::construct(Ptr) -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x00a5_ecb0])
+        .goes_by_address(&[0x00a5_c200, 0x004a_ff00])
         .setup(|e, _| {
-            e.register(0x00a5_ecb0, |_, a| ret(a[0]));
+            base_node(e);
             vec![value_node_block(e)]
         })
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3a30, value_node::create() -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x00a5_ecb0, 0x00aa_13e0])
+        .goes_by_address(&[0x00a5_c200, 0x004a_ff00, 0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(allocation)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_37c0, value_node::create_clone(Ptr, u32) -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x00a5_ecb0, 0x00aa_13e0, 0x00a5_dc80])
+        .goes_by_address(&[0x00a5_c200, 0x004a_ff00, 0x00aa_13e0, 0x00a5_dc80])
         .inputs(&[Input::Flag])
         .setup(move |e, c| {
             allocation(e, c);
@@ -445,10 +451,12 @@ fn value_node_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c4_3cb0, value_node::delete(Ptr, u32) -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x00a5_e930, 0x00aa_1460])
+        .goes_by_address(&[0x004b_0220, 0x004a_4650, 0x00a5_c240, 0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
-            e.register(0x00a5_e930, |_, _| Ret::default());
+            for body in [0x004b_0220, 0x004a_4650, 0x00a5_c240] {
+                e.register(body, |_, _| Ret::default());
+            }
             e.register(0x00aa_1460, |e, a| {
                 assert_eq!(a[1], 0xb8);
                 e.mem.set_u32(a[0], 0xdead_beef);
@@ -464,13 +472,29 @@ fn value_node_lifetime() {
 fn value_node_billboard_rotation() {
     Diff::new(entry!(0x00c4_36a0, value_node::from_source(Ptr, Ptr) -> Ptr))
         .family(&SCENE)
-        .goes_by_address(&[0x00c5_f680])
+        .goes_by_address(&[
+            0x00a5_c200,
+            0x004a_ff00,
+            0x00a5_b950,
+            0x00a5_bba0,
+            0x00a5_e2d0,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[4, 5, 0xfffd])])
         .setup(|e, c| {
-            e.register_double(0x00c5_f680, |_, a| {
-                assert_eq!(a[2], 0);
-                ret(a[0])
-            });
+            base_node(e);
+            if c.word(0) == 0 {
+                e.map(0, 0x1000);
+            }
+            for body in [
+                0x00a5_b950,
+                0x00a5_bba0,
+                0x00a5_e2d0,
+                0x0062_bc90,
+                0x00fd_f05c,
+                0x00fd_f100,
+            ] {
+                e.register(body, |_, _| Ret::default());
+            }
             vtable(e, VT_CHILD, 12, &[(8, SLOT_GET_RTTI)]);
             let base = 0x011f_4aa0;
             let rtti = match c.word(0) {
