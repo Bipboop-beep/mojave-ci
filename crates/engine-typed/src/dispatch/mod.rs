@@ -87,6 +87,7 @@ pub mod methods;
 pub mod misc_018;
 pub mod object_callbacks;
 pub mod operations;
+pub mod platform;
 pub mod ray;
 pub mod refs;
 pub mod runtime_objects;
@@ -127,6 +128,36 @@ pub(crate) fn copy_words(e: &mut engine_core::Engine, from: u32, to: u32, count:
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = vec![
+        entry!(0x00af_22d0, platform::awards() -> u32),
+        entry!(0x00af_2360, platform::start_awards() -> u32),
+        entry!(0x00af_2370, platform::stop_awards()),
+        entry!(0x00af_2420, platform::unlock(u32, u32) -> u8),
+        entry!(0x00af_2480, platform::submit_awards(u32)),
+        entry!(0x00af_25b0, platform::add_tail(Ptr, u32)),
+        entry!(0x00af_26c0, platform::dlc() -> u32),
+        entry!(0x00af_2750, platform::start_dlc() -> u32),
+        entry!(0x00af_2760, platform::stop_dlc()),
+        entry!(0x00af_27c0, platform::init_dlc(u32) -> u32),
+        entry!(0x00af_2850, platform::destroy_dlc(u32)),
+        entry!(0x00af_28f0, platform::open_store(u32, u32)),
+        entry!(0x00af_2940, platform::scan_packages(Ptr, u32, u32) -> u32),
+        entry!(0x00af_2a60, platform::clear_packages(u32, u32)),
+        entry!(0x00af_2b10, platform::report_packages(Ptr, u32, u32) -> u32),
+        entry!(0x00af_2db0, platform::update_network(u32)),
+        entry!(0x00af_2f80, platform::save_name(u32, u32) -> u8),
+        entry!(0x00af_3140, platform::start_system(u32, u32, u32, u32) -> u32),
+        entry!(0x00af_3250, platform::stop_system(u32)),
+        entry!(0x00af_3340, platform::update_system(u32)),
+        entry!(0x00af_3370, platform::change_state(u32, u32)),
+        entry!(0x00af_3470, platform::cache_drive() -> u32),
+        entry!(0x00af_34f0, platform::game_data() -> u32),
+        entry!(0x00af_35e0, platform::strings() -> u32),
+        entry!(0x00af_37d0, platform::disc_boot() -> u32),
+        entry!(0x00af_3850, platform::system_info() -> u32),
+        entry!(0x00af_3570, platform::init_strings(u32) -> u32),
+        entry!(0x00af_3680, platform::free_strings(u32)),
+        entry!(0x00af_36e0, platform::set_string(u32, u32, u32)),
+        entry!(0x00af_3aa0, platform::start_disc_boot(u32, u32, u32) -> u32),
         entry!(0x004e_e050, decal_node::construct(u32) -> u32),
         entry!(0x004e_e0d0, decal_node::get_rtti(u32) -> u32),
         entry!(0x004e_e0e0, decal_node::scalar_deleting_destructor(u32, u32) -> u32),

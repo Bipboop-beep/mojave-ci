@@ -159,7 +159,11 @@ pub fn add_template(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
     let template = make_template(e, this, name.addr());
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), template.addr());
-        e.call(0x00af_25b0, &args![this.addr() + 4, slot]);
+        typed_call!(
+            FAMILY,
+            0x00af_25b0,
+            super::platform::add_tail(e, Ptr::new(this.addr() + 4), slot.addr())
+        );
         Ptr::new(e.mem.u32(slot.addr()))
     })
 }

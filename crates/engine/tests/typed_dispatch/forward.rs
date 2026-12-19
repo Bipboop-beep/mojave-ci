@@ -1386,7 +1386,19 @@ fn forward_from_0058eb10() {
         .with_forward(1, 0x004f_d420, false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x005d_fa10, forward::tesscriptfunctions_forward_dlc_system_utility_instance(Ptr) -> u32)).with_forward(1, 0x00af_26c0, false).run().assert_same();
+    Diff::new(entry!(
+        0x005d_fa10,
+        forward::tesscriptfunctions_forward_dlc_system_utility_instance(Ptr) -> u32
+    ))
+    .family(&DISPATCH)
+    .inputs(&[Input::Of(WORDS)])
+    .setup(|e, c| {
+        e.map(0x011f_7244, 4);
+        e.set_global(0x011f_7244, 0x3456u32);
+        vec![c.word(0)]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x005e_6490,
         forward::bgs_entry_point_function_data_forward(Ptr)

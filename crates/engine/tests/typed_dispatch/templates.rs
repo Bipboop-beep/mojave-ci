@@ -332,11 +332,6 @@ fn build_templates() {
             let b = build(e, c)[0];
             e.mem.set_u32(b + 4, 0);
             e.mem.set_u32(b + 8, 0);
-            e.register(0x00af_25b0, |e, a| {
-                let value = e.mem.u32(a[1]);
-                e.mem.set_u32(a[0], value);
-                ret(0)
-            });
             vec![b, handle(e, b"subtitle")]
         })
         .run()

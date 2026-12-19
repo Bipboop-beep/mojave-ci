@@ -3007,7 +3007,7 @@ fn av_flag(e: &Engine, value: u32, flag: u32) -> bool {
 }
 
 /// `005ae380` on a list (in place): its nodes with an item, counted.
-fn list_count(e: &Engine, list: u32) -> u32 {
+pub(crate) fn list_count(e: &Engine, list: u32) -> u32 {
     let mut count = 0u32;
     let mut node = list;
     while node != 0 {
