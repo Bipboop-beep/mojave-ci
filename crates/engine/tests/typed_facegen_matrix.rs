@@ -51,6 +51,10 @@ const BATCH_NATIVES: &[u32] = &[
     0x005c_a4f0,
     0x004b_0460,
     0x00ec_7c56,
+    0x0044_abd0,
+    0x0048_3710,
+    0x006e_6da0,
+    0x008c_71b0,
 ];
 
 /// `FR2MatrixVTC<float>`'s constructor (`thiscall`) and resize (`thiscall`: rows, columns).

@@ -37,8 +37,6 @@ const ITERATOR_END: u32 = 0x0065_f550;
 /// The elements' destruction (`thiscall (vector, from, to)`).
 const DESTROY_ELEMENTS: u32 = 0x0065_f2b0;
 /// The base's constructor (`thiscall`, the allocator by value) and destructor, and `_Tidy`.
-const BASE_CONSTRUCT: u32 = 0x0065_d3a0;
-const BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const TIDY: u32 = 0x0065_f240;
 /// `_Xlen` of the vector (throws `length_error`).
 const LENGTH_ERROR: u32 = 0x0065_f640;
@@ -56,7 +54,11 @@ fn set_word_at(e: &mut Engine, this: u32, offset: u32, value: u32) {
 /// answers its own slot, which holds `this`, so that is the word passed), then `_Buy(0)`. Answers
 /// `this`.
 pub fn word_vector_construct(e: &mut Engine, this: u32) -> u32 {
-    e.call(BASE_CONSTRUCT, &args![this, this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_d3a0,
+        crate::facegen::vectors::make_vector_base(e, crate::word_as(this), crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0044_a240, word_vector_buy(e, this, 0));
     this
 }
@@ -65,7 +67,11 @@ pub fn word_vector_construct(e: &mut Engine, this: u32) -> u32 {
 /// The destructor: `_Tidy`, then the base's destructor.
 pub fn word_vector_destruct(e: &mut Engine, this: u32) {
     e.call(TIDY, &args![this]);
-    e.call(BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_cfb0,
+        crate::facegen::vectors::drop_vector_base(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0044a0a0

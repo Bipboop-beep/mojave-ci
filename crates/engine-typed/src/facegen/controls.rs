@@ -65,7 +65,6 @@ const STRING_NPOS: u32 = 0x0101_73f0;
 const VECTOR_CONSTRUCT: u32 = 0x0044_9fd0;
 const CONTROL_MATRIX_INIT: u32 = 0x0044_a0a0;
 const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
-const VECTOR_FREE_PROXY: u32 = 0x0065_d6e0;
 /// `run_006586c0`'s matrix helpers: the element-wise `+=` (`006586c0`: the other), the transpose
 /// (`006587a0`: the result; answers it) and the norm (`006588a0`; `ST0`), all `thiscall`.
 const MATRIX_ADD_ASSIGN: u32 = 0x0065_86c0;
@@ -174,7 +173,11 @@ fn free_temporary(e: &mut Engine, matrix: u32) {
 /// Frees a temporary matrix through its floats (`0065f240`) and its proxy (`0065d6e0`).
 fn release_temporary(e: &mut Engine, matrix: u32) {
     e.call(FLOAT_VECTOR_TIDY, &args![matrix]);
-    e.call(VECTOR_FREE_PROXY, &args![matrix]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_d6e0,
+        crate::facegen::vectors::drop_proxy(e, crate::word_as(matrix))
+    );
 }
 
 /// The matrix product `this * other` into `result` ([`matrix::product`]), answering `result`.
@@ -378,7 +381,11 @@ pub fn read_from_file(e: &mut Engine, this: Ptr, file: Ptr, table: u32) -> bool 
                 );
                 assign(e, basis, divided);
                 e.call(FLOAT_VECTOR_TIDY, &args![first_temporary]);
-                e.call(VECTOR_FREE_PROXY, &args![first_temporary]);
+                engine_core::typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0065_d6e0,
+                    crate::facegen::vectors::drop_proxy(e, crate::word_as(first_temporary))
+                );
                 let transposed = e
                     .call(MATRIX_TRANSPOSE, &args![basis, second_temporary])
                     .u32();

@@ -332,7 +332,7 @@ fn scripts_quest_fill_templates() {
 fn scripts_quest_copy_entries() {
     Diff::new(entry!(0x0060_c320, quest::fn_0060c320(u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0065_fe40])
+        .goes_by_address(&[0x0065_fe40, 0x0065_e750])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x104]),
             Input::Of(&[0x100, 0x0, 0x10c]),
@@ -340,7 +340,6 @@ fn scripts_quest_copy_entries() {
             Input::Of(&[0, 9]),
         ])
         .setup(|e, case| {
-            e.register(0x0065_e750, |_, _| ret(7));
             e.register(0x0065_fe40, |e, a| ret(e.mem.u32(a[0])));
             e.register(0x00ec_7ce3, |_, _| ret(0));
             vec![case.word(0), case.word(1), case.word(2), case.word(3)]
@@ -349,7 +348,7 @@ fn scripts_quest_copy_entries() {
         .assert_same();
     Diff::new(entry!(0x0060_c270, quest::fn_0060c270(u32, u32, u32, u32, u32, u32) -> u32))
         .family(&scripts::SCRIPTS)
-        .goes_by_address(&[0x0065_fe40])
+        .goes_by_address(&[0x0065_fe40, 0x0065_e750])
         .inputs(&[
             Input::Of(&[0x100, 0x108, 0x110, 0x104]),
             Input::Of(&[0x100, 0x0, 0x10c]),
@@ -359,7 +358,6 @@ fn scripts_quest_copy_entries() {
             Input::Of(&[0]),
         ])
         .setup(|e, case| {
-            e.register(0x0065_e750, |_, _| ret(7));
             e.register(0x0065_fe40, |e, a| ret(e.mem.u32(a[0])));
             e.register(0x00ec_7ce3, |_, _| ret(0));
             vec![

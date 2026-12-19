@@ -4162,6 +4162,7 @@ fn library_traits_copy_s() {
             let (to, from) = buffers(e);
             vec![to, case.word(0), from, case.word(1)]
         })
+        .goes_by_address(&[0x0065_e750])
         .run()
         .assert_same();
 }
@@ -4179,6 +4180,7 @@ fn library_traits_move_s() {
             let (to, from) = buffers(e);
             vec![case.word(0), to, case.word(1), from, case.word(2)]
         })
+        .goes_by_address(&[0x0065_e750])
         .run()
         .assert_same();
 }
@@ -4192,6 +4194,7 @@ fn library_copy_range() {
             let (to, from) = buffers(e);
             vec![from, from + case.word(0), to]
         })
+        .goes_by_address(&[0x0065_e750])
         .run()
         .assert_same();
 }

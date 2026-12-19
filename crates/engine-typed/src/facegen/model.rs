@@ -150,8 +150,6 @@ const COLOUR_VECTOR_CONSTRUCT: u32 = 0x0065_c750;
 const VERTEX_VECTOR_DESTRUCT: u32 = 0x0065_c6a0;
 const COLOUR_VECTOR_DESTRUCT: u32 = 0x0065_c7c0;
 /// Constructor and destructor of the vector base shared by all five members.
-const VECTOR_BASE_CONSTRUCT: u32 = 0x0065_d3a0;
-const VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
 
 /// The texture data's size and its load's timer kind and line; `LoadModelMesh`'s.
 const TEXTURE_DATA_SIZE: u32 = 0xc;
@@ -844,7 +842,15 @@ fn vector_new(e: &mut Engine, this: u32, buy: impl FnOnce(&mut Engine, Ptr) -> b
         e.mem.set_u32(slot, this);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, slot));
         let allocator = e.mem.u32(slot);
-        e.call(VECTOR_BASE_CONSTRUCT, &args![this, allocator]);
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_d3a0,
+            crate::facegen::vectors::make_vector_base(
+                e,
+                crate::word_as(this),
+                crate::word_as(allocator)
+            )
+        );
     });
     buy(e, Ptr::new(this));
     this
@@ -853,7 +859,11 @@ fn vector_new(e: &mut Engine, this: u32, buy: impl FnOnce(&mut Engine, Ptr) -> b
 /// A member vector's destructor: `_Tidy`, then the base's destructor.
 fn vector_drop(e: &mut Engine, this: u32, tidy_storage: fn(&mut Engine, Ptr)) {
     tidy_storage(e, Ptr::new(this));
-    e.call(VECTOR_BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_cfb0,
+        crate::facegen::vectors::drop_vector_base(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0065a4c0

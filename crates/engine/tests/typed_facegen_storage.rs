@@ -363,7 +363,7 @@ impl DestroyFixture for Diff {
             })
     }
     fn tagged_range(self, inner: u32) -> Diff {
-        self.goes_by_address(&[inner])
+        self.goes_by_address(&[inner, 0x0065_e750])
             .inputs(&[Input::Word, Input::Word, Input::Of(&[0, 1])])
             .setup(move |e, c| {
                 let change = c.word(2) != 0;
@@ -1150,4 +1150,141 @@ fn iterator_fixture(e: &mut Engine, c: &engine_core::typed::diff::Case) -> (u32,
     let compatible = c.word(1) == 1;
     e.register_double(0x004b_0460, move |_, _| ret(u32::from(compatible)));
     (v, it, other, owner)
+}
+
+#[test]
+fn iterator_tag() {
+    Diff::new((0x0065_e750, vectors::iterator_tag as engine_core::AbiFn))
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 0x7fff_ffff, 0x8000_0000, 0xffff_ffff]),
+        ])
+        .setup(|_, c| vec![c.word(1), 5, 7][..c.word(0) as usize].to_vec())
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn drop_vector_base() {
+    Diff::new(entry!(0x0065_cfb0, vectors::drop_vector_base(Ptr)))
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0044_abd0,
+            0x006e_6da0,
+            0x008c_71b0,
+            0x0048_3710,
+            0x0040_1030,
+        ])
+        .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
+        .setup(|e, c| {
+            let v = e.mem.alloc(24);
+            let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
+            e.mem.set_u32(v, proxy);
+            e.register_double(0x0044_abd0, move |_, _| ret(proxy));
+            e.register_double(0x0040_1030, |_, _| ret(0));
+            vec![v]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn drop_proxy() {
+    Diff::new(entry!(0x0065_d6e0, vectors::drop_proxy(Ptr)))
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0044_abd0,
+            0x006e_6da0,
+            0x008c_71b0,
+            0x0048_3710,
+            0x0040_1030,
+        ])
+        .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
+        .setup(|e, c| {
+            let v = e.mem.alloc(24);
+            let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
+            e.mem.set_u32(v, proxy);
+            e.register_double(0x0044_abd0, move |_, _| ret(proxy));
+            e.register_double(0x0040_1030, |_, _| ret(0));
+            vec![v]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn copy_allocator() {
+    Diff::new(entry!(0x0065_de30,vectors::copy_allocator(Ptr,u32)->Ptr))
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0044_abd0,
+            0x006e_6da0,
+            0x008c_71b0,
+            0x0048_3710,
+            0x0040_1030,
+        ])
+        .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
+        .setup(|e, c| {
+            let v = e.mem.alloc(24);
+            let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
+            e.mem.set_u32(v, proxy);
+            e.register_double(0x0044_abd0, move |_, _| ret(proxy));
+            e.register_double(0x0040_1030, |_, _| ret(0));
+            vec![v, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn make_proxy() {
+    Diff::new(entry!(0x0065_dc90,vectors::make_proxy(Ptr,u32)->Ptr))
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0044_abd0,
+            0x006e_6da0,
+            0x008c_71b0,
+            0x0048_3710,
+            0x0040_1030,
+        ])
+        .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
+        .setup(|e, c| {
+            let v = e.mem.alloc(24);
+            let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
+            e.mem.set_u32(v, proxy);
+            e.register_double(0x0044_abd0, move |_, _| ret(proxy));
+            e.register_double(0x0040_1030, |_, _| ret(0));
+            vec![v, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn make_vector_base() {
+    Diff::new(entry!(0x0065_d3a0,vectors::make_vector_base(Ptr,u32)->Ptr))
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0044_abd0,
+            0x006e_6da0,
+            0x008c_71b0,
+            0x0048_3710,
+            0x0040_1030,
+        ])
+        .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
+        .setup(|e, c| {
+            let v = e.mem.alloc(24);
+            let proxy = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
+            e.mem.set_u32(v, proxy);
+            e.register_double(0x0044_abd0, move |_, _| ret(proxy));
+            e.register_double(0x0040_1030, |_, _| ret(0));
+            vec![v, c.word(1)]
+        })
+        .run()
+        .assert_same();
 }

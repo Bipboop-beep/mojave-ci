@@ -42189,6 +42189,7 @@ fn nm_pov_map_release_item() {
         }
         vec![e.mem.alloc(0x10), item]
     })
+    .goes_by_address(&[0x0065_de30])
     .run()
     .assert_same();
 }

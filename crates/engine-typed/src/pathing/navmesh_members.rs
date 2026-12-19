@@ -36,7 +36,6 @@ const POINTER_RELEASE: u32 = 0x0045_cec0;
 /// `00438af0` (thiscall, map): removes every item; `00aa10f0` (cdecl): frees the bucket table.
 const REMOVE_ALL: u32 = 0x0043_8af0;
 /// `0065de30` (one word, 0) and `006b8310`: the POV item's value reset and free.
-const POV_RESET_VALUE: u32 = 0x0065_de30;
 const POV_FREE_ITEM: u32 = 0x006b_8310;
 /// `00691a00` (thiscall, map): the obstacle map's destructor body.
 const OBSTACLE_MAP_BASE_DTOR: u32 = 0x0069_1a00;
@@ -146,7 +145,15 @@ pub fn pov_map_base_drop(e: &mut Engine, this: Ptr<Counter>) {
 /// The POV map's item release (`thiscall(map, item)`): the value at `item + 6` reset (`0065de30`
 /// with 0), then the item handed to the map's allocator (`006b8310` on `map + 0xc`).
 pub fn pov_map_release_item(e: &mut Engine, this: Ptr<Counter>, item: Ptr) {
-    e.call(POV_RESET_VALUE, &args![item.byte_add(6), 0u32]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_de30,
+        crate::facegen::vectors::copy_allocator(
+            e,
+            crate::word_as(item.byte_add(6)),
+            crate::word_as(0u32)
+        )
+    );
     e.call(POV_FREE_ITEM, &args![this.byte_add(0xc), item]);
 }
 

@@ -36,7 +36,6 @@ const VSPRINTF: u32 = 0x00ec_6cc4;
 const FLOAT_VECTOR_PUSH: u32 = 0x0065_78e0;
 const FLOAT_VECTOR_AT: u32 = 0x0065_78b0;
 const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
-const FLOAT_VECTOR_RELEASE: u32 = 0x0065_d6e0;
 /// The constants the file reads (all by address, as the exe does): `1.0` and `0.0` (`double`s),
 /// `0.5` (`float`), the `double` the length and radius are scaled by (`01011588`), `180.0`-style
 /// divisor base (`double`), the mirroring factor (`double`), the minimum normal length (`float`),
@@ -2050,9 +2049,17 @@ pub fn build_blade_geometry(e: &mut Engine, this: Ptr, guide: Ptr) {
                     .set_u16(geometry.addr().wrapping_add(0x22), counter.wrapping_add(1));
             }
             e.call(FLOAT_VECTOR_TIDY, &args![right_lengths]);
-            e.call(FLOAT_VECTOR_RELEASE, &args![right_lengths]);
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_d6e0,
+                crate::facegen::vectors::drop_proxy(e, crate::word_as(right_lengths))
+            );
             e.call(FLOAT_VECTOR_TIDY, &args![left_lengths]);
-            e.call(FLOAT_VECTOR_RELEASE, &args![left_lengths]);
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_d6e0,
+                crate::facegen::vectors::drop_proxy(e, crate::word_as(left_lengths))
+            );
             typed_call!(
                 FAMILY,
                 0x00b1_fca0,
@@ -2510,7 +2517,11 @@ pub fn build_cross_section_geometry(e: &mut Engine, this: Ptr, guide: Ptr) {
             );
             e.call(FLOAT_VECTOR_PUSH, &args![column_totals, accumulated]);
             e.call(FLOAT_VECTOR_TIDY, &args![column]);
-            e.call(FLOAT_VECTOR_RELEASE, &args![column]);
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_d6e0,
+                crate::facegen::vectors::drop_proxy(e, crate::word_as(column))
+            );
             c += 1;
         }
         let mut c = 0u32;
@@ -2577,7 +2588,11 @@ pub fn build_cross_section_geometry(e: &mut Engine, this: Ptr, guide: Ptr) {
             spline::fn_00b39460(e, Ptr::new(column_lengths))
         );
         e.call(FLOAT_VECTOR_TIDY, &args![column_totals]);
-        e.call(FLOAT_VECTOR_RELEASE, &args![column_totals]);
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_d6e0,
+            crate::facegen::vectors::drop_proxy(e, crate::word_as(column_totals))
+        );
         typed_call!(
             FAMILY,
             0x00b1_fca0,

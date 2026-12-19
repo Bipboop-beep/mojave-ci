@@ -3572,6 +3572,7 @@ fn abd_apply_template() {
         apply_template_world(e, [case.word(0), case.word(1), case.word(2), case.word(3)])
     })
     .goes_by_address(&[0x0046_2480])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }
@@ -3799,6 +3800,7 @@ fn abd_create_template_actor_base() {
         vec![form(e, 0x2a, 0, 0x600), 0x4321]
     })
     .goes_by_address(&[0x0046_2480])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
     .run()
     .assert_same();
 }
@@ -10760,6 +10762,7 @@ fn wv_vector_construct() {
             wv_world(e);
             vec![ob_garbage(e, 0x18)]
         })
+        .goes_by_address(&[0x0065_d3a0])
         .run()
         .assert_same();
 }
@@ -10769,6 +10772,7 @@ fn wv_vector_destruct() {
     Diff::new(entry!(0x0044_a040, word_vector::word_vector_destruct(u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .wv_vector()
+        .goes_by_address(&[0x0065_cfb0])
         .run()
         .assert_same();
 }

@@ -132,7 +132,6 @@ const SECOND_TEXTURE_NAME: u32 = 0x0106_56ac;
 /// two vectors of the first part (`0065f060`, `0065cfb0`), the statistics vector's constructor
 /// and destructor (`00657960`, `006579d0`).
 const BYTE_VECTOR_CONSTRUCT: u32 = 0x0065_7b50;
-const PART_VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const STATISTICS_CONSTRUCT: u32 = 0x0065_7960;
 const STATISTICS_DESTRUCT: u32 = 0x0065_79d0;
 /// The model map's teardown (`00650a30`, one word) and its debug update (`006503b0`).
@@ -141,12 +140,8 @@ const MODEL_MAP_UPDATE: u32 = 0x0065_03b0;
 
 /// The vector's allocator made on a stack word (`006815c0`), handed to `0065d3a0`; the length
 /// error; the deallocation (allocator: block, count).
-const VECTOR_ALLOCATOR_INIT: u32 = 0x0065_d3a0;
 const LENGTH_ERROR: u32 = 0x0065_f640;
 const VECTOR_DEALLOCATE: u32 = 0x0064_df10;
-/// The iterator category tag (`ECX` first, then the stack words) and `std::bad_alloc`'s
-/// constructor, `_CxxThrowException` and its type information.
-const ITERATOR_TAG: u32 = 0x0065_e750;
 const BAD_ALLOC_TYPE: u32 = 0x0114_0ef8;
 
 /// The string map's item constructor (`006c63e0`) and the C string helpers its `SetValue` uses
@@ -1163,7 +1158,15 @@ pub fn part_vector_construct(e: &mut Engine, this: Ptr) -> Ptr {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, slot));
         e.mem.u32(slot.addr())
     });
-    e.call(VECTOR_ALLOCATOR_INIT, &args![this, allocator]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_d3a0,
+        crate::facegen::vectors::make_vector_base(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator)
+        )
+    );
     typed_call!(super::FAMILY, 0x0065_7dd0, part_vector_reserve(e, this, 0));
     this
 }
@@ -1172,7 +1175,11 @@ pub fn part_vector_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// The vector of parts' destructor (`thiscall`): the release (`00657e60`), then `0065cfb0`.
 pub fn part_vector_destruct(e: &mut Engine, this: Ptr) {
     typed_call!(super::FAMILY, 0x0065_7e60, part_vector_release(e, this));
-    e.call(PART_VECTOR_BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_cfb0,
+        crate::facegen::vectors::drop_vector_base(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00657dd0
@@ -1274,7 +1281,7 @@ pub fn part_destroy_range(e: &mut Engine, first: u32, last: u32, allocator: u32)
         let words = words.addr();
         e.mem.set_u32(words, first);
         e.mem.set_u32(words + 4, last);
-        let category = e.call(ITERATOR_TAG, &args![words, words + 4]).u8();
+        let category = engine_core::typed_call!(crate::facegen::FAMILY,0x0065_e750,crate::facegen::vectors::iterator_tag(e,&args![words, words + 4]); words words, words + 4).u8();
         let first = e.mem.u32(words);
         let last = e.mem.u32(words + 4);
         typed_call!(

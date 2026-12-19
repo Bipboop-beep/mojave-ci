@@ -26,11 +26,9 @@ const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
 const BAD_ALLOC_VTABLE: u32 = 0x0101_76f8;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
 const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
-const FLOAT_VECTOR_RELEASE: u32 = 0x0065_d6e0;
 /// The float vector's own helpers used by its copy constructor: the proxy construction
 /// (`0065dc90`, `thiscall`, `RET 4`), the reserve (`0044a240`, `RET 4`) and the copy of words
 /// (`00b24960`: two iterators as proxy and address, the destination, the allocator).
-const FLOAT_VECTOR_CONSTRUCT_PROXY: u32 = 0x0065_dc90;
 
 /// The capacity, in elements, of the `std::vector` at `vector` whose elements are `size` bytes:
 /// zero without storage, else `(end - first) / size` as the compiler's signed `IDIV`.
@@ -1088,7 +1086,11 @@ pub fn insert_float_vectors(
                         element = element.wrapping_add(0x18);
                     }
                     e.call(FLOAT_VECTOR_TIDY, &args![temp]);
-                    e.call(FLOAT_VECTOR_RELEASE, &args![temp]);
+                    engine_core::typed_call!(
+                        crate::facegen::FAMILY,
+                        0x0065_d6e0,
+                        crate::facegen::vectors::drop_proxy(e, crate::word_as(temp))
+                    );
                 } else {
                     let old_last = e.mem.u32(t + 0x10);
                     let tail = old_last.wrapping_sub(count.wrapping_mul(0x18));
@@ -1162,7 +1164,11 @@ pub fn copy_texture(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
 /// into its new storage. The copied float words retain their bits. Returns `this`.
 pub fn copy_float_vector(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
     let (t, o) = (this.addr(), other.addr());
-    e.call(FLOAT_VECTOR_CONSTRUCT_PROXY, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_dc90,
+        crate::facegen::vectors::make_proxy(e, crate::word_as(this), crate::word_as(0u32))
+    );
     let count = (e.mem.u32(o + 0x10).wrapping_sub(e.mem.u32(o + 0x0C)) as i32 >> 2) as u32;
     if typed_call!(
         forms::FAMILY,

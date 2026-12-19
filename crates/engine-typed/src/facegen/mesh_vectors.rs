@@ -52,7 +52,6 @@ const ALLOCATE_BYTES: u32 = 0x0065_fa30;
 const ALLOCATE_QUADS: u32 = 0x0064_e430;
 /// The triples' and the words' vector bases (`thiscall`: the allocator's word, which the exe
 /// pushes as `this`) and the triples' buy (`thiscall`: the count; answers `AL`).
-const TRIPLES_BASE: u32 = 0x0065_dc90;
 const WORDS_BASE: u32 = 0x00ad_33c0;
 /// The length error of the triples, pairs and quads (no words; it throws in the game).
 const LENGTH_ERROR: u32 = 0x0065_f640;
@@ -1721,7 +1720,11 @@ fn source_range(e: &mut Engine, source: u32) -> (u32, u32, u32, u32) {
 /// new first pointer ([`construct_triples`]), which sets the last pointer. Answers `this`.
 pub fn copy_triples_vector(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     let vector = this.addr();
-    e.call(TRIPLES_BASE, &args![vector, vector]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_dc90,
+        crate::facegen::vectors::make_proxy(e, crate::word_as(vector), crate::word_as(vector))
+    );
     let count = size_of(e, source.addr(), TRIPLES);
     if !engine_core::typed_call!(
         crate::facegen::FAMILY,

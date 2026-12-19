@@ -221,10 +221,13 @@ pub fn fn_0065d3a0(e: &mut Engine, this: Ptr, allocator: u32) -> Ptr {
         let pushed = frame.addr() + 4;
         e.mem.set_u32(argument, allocator);
         e.mem.set_u32(pushed, this.addr());
-        fn_0065de30(e, Ptr::new(pushed), argument);
+        e.call(0x0065_de30, &args![pushed, argument]);
         let word = e.mem.u32(pushed);
-        fn_0065dc90(e, this, word);
-        fn_0065de30(e, this.byte_add(VECTOR_ALLOCATOR), argument);
+        e.call(0x0065_dc90, &args![this, word]);
+        e.call(
+            0x0065_de30,
+            &args![this.byte_add(VECTOR_ALLOCATOR), argument],
+        );
     });
     this
 }
@@ -362,7 +365,7 @@ pub fn fn_0065d740(
         first,
         last_base,
         last,
-        fn_0065e1f0,
+        |e, a, b, c| e.call(0x0065_e1f0, &args![a, b, c]).u32(),
         0x0065_df10,
     )
 }
@@ -407,7 +410,7 @@ pub fn fn_0065d8e0(
         first,
         last_base,
         last,
-        fn_0065e260,
+        |e, a, b, c| e.call(0x0065_e260, &args![a, b, c]).u32(),
         0x0065_df80,
     )
 }
@@ -528,7 +531,7 @@ pub fn fn_0065dc90(e: &mut Engine, this: Ptr, allocator: u32) -> Ptr {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), allocator);
-        fn_0065de30(e, this.byte_add(4), argument.addr());
+        e.call(0x0065_de30, &args![this.byte_add(4), argument.addr()]);
     });
     let count = e
         .call(ALLOCATOR_0044ABD0, &args![this.addr() + 4, 1u32])
@@ -657,7 +660,12 @@ fn checked_copy(
         e.mem.set_u32(last_at, last);
         e.mem.set_u32(destination_at, destination);
         e.mem.set_u8(ebp - 1, 0);
-        let tag = fn_0065e750(e, destination_at, first_at, destination_at);
+        let tag = e
+            .call(
+                0x0065_e750,
+                &args![destination_at, first_at, destination_at],
+            )
+            .u8();
         e.mem.set_u8(ebp - 2, tag);
         let zero = e.mem.u8(ebp - 1) as u32;
         let tag = e.mem.u8(ebp - 2) as u32;
@@ -678,13 +686,17 @@ fn checked_copy(
 // Translated from 0065e1f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::copy` for 0x1c-byte elements (`0065e760`); see [`checked_copy`].
 pub fn fn_0065e1f0(e: &mut Engine, first: u32, last: u32, destination: u32) -> u32 {
-    checked_copy(e, first, last, destination, fn_0065e760)
+    checked_copy(e, first, last, destination, |e, a, b, c, d, f, g| {
+        e.call(0x0065_e760, &args![a, b, c, d, f, g]).u32()
+    })
 }
 
 // Translated from 0065e260 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::copy` for 0x58-byte elements (`0065e7c0`); see [`checked_copy`].
 pub fn fn_0065e260(e: &mut Engine, first: u32, last: u32, destination: u32) -> u32 {
-    checked_copy(e, first, last, destination, fn_0065e7c0)
+    checked_copy(e, first, last, destination, |e, a, b, c, d, f, g| {
+        e.call(0x0065_e7c0, &args![a, b, c, d, f, g]).u32()
+    })
 }
 
 /// `std::_Destroy_range(first, last, allocator)` for one element size (cdecl, three words):
@@ -864,7 +876,9 @@ pub fn fn_0065e760(
     _unused_5: u32,
     _unused_6: u32,
 ) -> u32 {
-    copy_elements(e, first, last, destination, 0x1c, fn_0065ea80)
+    copy_elements(e, first, last, destination, 0x1c, |e, a, b, c, d, f, g| {
+        e.call(0x0065_ea80, &args![a, b, c, d, f, g]).u32()
+    })
 }
 
 // Translated from 0065e7c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -878,7 +892,9 @@ pub fn fn_0065e7c0(
     _unused_5: u32,
     _unused_6: u32,
 ) -> u32 {
-    copy_elements(e, first, last, destination, 0x58, fn_0065eac0)
+    copy_elements(e, first, last, destination, 0x58, |e, a, b, c, d, f, g| {
+        e.call(0x0065_eac0, &args![a, b, c, d, f, g]).u32()
+    })
 }
 
 /// The range destructor's loop for one element size (cdecl, four words: first, last, the
@@ -1408,7 +1424,7 @@ pub fn fn_0065ed50(e: &mut Engine, this: Ptr) {
 pub fn fn_0065eb60(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
     let value = x87_quiet_bits(e.mem.u32(other.addr()));
     e.mem.set_u32(this.addr(), value);
-    fn_0065eed0(e, this.byte_add(4), other.byte_add(4));
+    e.call(0x0065_eed0, &args![this.byte_add(4), other.byte_add(4)]);
     this
 }
 
@@ -1427,10 +1443,9 @@ pub fn fn_0065eb90(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
     }
     for i in 0..3u32 {
         let offset = i * 0x18 + 0x10;
-        fn_0065f0c0(
-            e,
-            Ptr::new(to.wrapping_add(offset)),
-            Ptr::new(from.wrapping_add(offset)),
+        e.call(
+            0x0065_f0c0,
+            &args![to.wrapping_add(offset), from.wrapping_add(offset)],
         );
     }
     this

@@ -401,6 +401,7 @@ fn construct_and_destruct() {
             }
             vec![block(e, 0x84, &[0x6b6b_6b6b; 33])]
         })
+        .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_81b0, frondengine::destruct(Ptr)))
@@ -526,6 +527,7 @@ fn parse_settings_and_textures() {
         })
         .goes_by_address(&[0x00ec_78e0])
         .goes_by_address(&[0x00ec_7894])
+        .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -742,6 +744,7 @@ fn blade_geometry_reaches_first_interior_and_last_pairs() {
     // An empty guide's unsigned length minus one enters the edge pass without coordinates.
     .expect_stops(|case| case.word(0) == 2)
     .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0065_f550, 0x0066_2820])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_d6e0])
     .run()
     .assert_same();
 }
@@ -764,6 +767,7 @@ fn cross_section_rings_and_length_corrected_uvs() {
         args
     })
     .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0065_f550, 0x0066_2820])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_e000, 0x0065_dc90, 0x0065_d6e0])
     .run()
     .assert_same();
 }
@@ -960,6 +964,7 @@ fn spline_assignment_copies_each_vector() {
             }
             vec![target, source]
         })
+        .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -1041,6 +1046,7 @@ fn vector_assign_covers_self_clear_overwrite_extend_reallocate() {
         .frond()
         .inputs(inputs)
         .setup(|e, c| assign_args(e, c, 4))
+        .goes_by_address(&[0x0065_e000, 0x0065_ded0, 0x0065_dfd0])
         .run()
         .assert_same();
 }
@@ -1238,6 +1244,7 @@ fn push_back_with_and_without_spare_capacity() {
     .frond()
     .inputs(inputs)
     .setup(|e, c| push_args(e, c, Element::FloatVector))
+    .goes_by_address(&[0x0065_dc90, 0x0065_d3a0])
     .run()
     .assert_same();
 }

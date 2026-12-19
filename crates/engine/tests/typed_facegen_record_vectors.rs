@@ -38,6 +38,10 @@ const BATCH_NATIVES: &[u32] = &[
     0x0044_a040,
     0x0044_d670,
     0x00ec_7894,
+    0x0044_abd0,
+    0x0048_3710,
+    0x006e_6da0,
+    0x008c_71b0,
 ];
 
 /// The test's counters: `_invalid_parameter_noinfo` and `_CxxThrowException`.

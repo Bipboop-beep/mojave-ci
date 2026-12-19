@@ -136,6 +136,7 @@ fn facegen_image_construct() {
             };
             vec![this, texture]
         })
+        .goes_by_address(&[0x0044_abd0, 0x006e_6da0, 0x008c_71b0])
         .run()
         .assert_same();
 }
@@ -174,6 +175,15 @@ fn facegen_image_destructors() {
             stand_ins(e);
             vec![an_image(e, case.word(0))]
         })
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x004b_0460,
+            0x0044_abd0,
+            0x0048_3710,
+            0x006e_6da0,
+            0x008c_71b0,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -189,6 +199,7 @@ fn facegen_image_destructors() {
         stand_ins(e);
         vec![an_image(e, case.word(0)), case.word(1)]
     })
+    .goes_by_address(&[0x0044_ac20, 0x005c_a4f0, 0x004b_0460, 0x0048_3710])
     .run()
     .assert_same();
 }
@@ -304,6 +315,15 @@ fn facegen_image_colour_vector() {
             e.register(0x004b_70d0, |e, a| ret(e.mem.u32(a[0])));
             vec![this]
         })
+        .goes_by_address(&[
+            0x0044_ac20,
+            0x005c_a4f0,
+            0x004b_0460,
+            0x0044_abd0,
+            0x0048_3710,
+            0x006e_6da0,
+            0x008c_71b0,
+        ])
         .run()
         .assert_same();
 }

@@ -96,11 +96,8 @@ const HEAD_PART_TEXTURE: u32 = 0x0060_4310;
 /// The vector's base constructor (`thiscall`: the allocator word) and destructor; the length
 /// error (none); the allocator's deallocation (`thiscall`: block, count); the iterator category
 /// (`thiscall` on the first word: the two words); `_invalid_parameter_noinfo`.
-const VECTOR_BASE_CONSTRUCT: u32 = 0x0065_d3a0;
-const VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const LENGTH_ERROR: u32 = 0x0065_f640;
 const DEALLOCATE: u32 = 0x0064_df10;
-const ITERATOR_CATEGORY: u32 = 0x0065_e750;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// `operator new` and `operator delete` (cdecl, one word); `std::bad_alloc`'s constructor
 /// (`thiscall`: 0), `_CxxThrowException` (stdcall: the object, its throw info `01140ef8`).
@@ -1101,7 +1098,15 @@ pub fn statistics_construct(e: &mut Engine, this: Ptr) -> Ptr {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, slot));
         e.mem.u32(slot.addr())
     });
-    e.call(VECTOR_BASE_CONSTRUCT, &args![this, allocator]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_d3a0,
+        crate::facegen::vectors::make_vector_base(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator)
+        )
+    );
     typed_call!(super::FAMILY, 0x0065_7cd0, statistics_reserve(e, this, 0));
     this
 }
@@ -1111,7 +1116,11 @@ pub fn statistics_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// the base destructor (`0065cfb0`).
 pub fn statistics_destruct(e: &mut Engine, this: Ptr) {
     typed_call!(super::FAMILY, 0x0065_7d50, statistics_release(e, this));
-    e.call(VECTOR_BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_cfb0,
+        crate::facegen::vectors::drop_vector_base(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00657a30
@@ -1248,8 +1257,7 @@ pub fn destroy_range(e: &mut Engine, first: u32, last: u32, allocator: u32) {
         let words = words.addr();
         e.mem.set_u32(words, first);
         e.mem.set_u32(words + 4, last);
-        let category = e
-            .call(ITERATOR_CATEGORY, &args![words, words, words + 4])
+        let category = engine_core::typed_call!(crate::facegen::FAMILY,0x0065_e750,crate::facegen::vectors::iterator_tag(e,&args![words, words, words + 4]); words words, words, words + 4)
             .u8();
         let first = e.mem.u32(words);
         let last = e.mem.u32(words + 4);

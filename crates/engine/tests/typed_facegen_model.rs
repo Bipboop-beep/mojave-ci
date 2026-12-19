@@ -61,6 +61,8 @@ const BATCH_NATIVES: &[u32] = &[
     0x004a_ddc0,
     0x0065_dae0,
     0x0065_db40,
+    0x0065_cfb0,
+    0x0065_d3a0,
 ];
 
 /// This module's functions, under the face family's id.
@@ -332,11 +334,6 @@ fn world(e: &mut Engine) {
     mark!(e, 0x0065_c750, 0, 0x0c75_0000);
     mark!(e, 0x0065_c6a0, 0, 0);
     mark!(e, 0x0065_c7c0, 0, 1);
-    e.register(0x0065_d3a0, |e, a| {
-        put(e, a[0].wrapping_add(4), a[1]);
-        ret(a[0])
-    });
-    mark!(e, 0x0065_cfb0, 4, 0);
     mark!(e, 0x0065_d1c0, 8, 0x0065_d1c0);
     mark!(e, 0x0065_d2b0, 8, 0x0065_d2b0);
     mark!(e, 0x0065_d3e0, 8, 0x0065_d3e0);

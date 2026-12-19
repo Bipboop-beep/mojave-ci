@@ -633,6 +633,7 @@ fn rebuild_edge_pairs() {
         let (vertices, triangles) = mesh(case.word(0));
         vec![build_mesh(e, &vertices, &triangles)]
     })
+    .goes_by_address(&[0x0065_de30, 0x0062_40d0])
     .goes_by_address(&[0x004b_3800])
     .run()
     .assert_same();
@@ -871,6 +872,15 @@ fn real_navmeshes() {
         let (_, v, t) = &small[case.word(0) as usize];
         vec![build_mesh(e, v, t)]
     })
+    .goes_by_address(&[
+        0x0065_de30,
+        0x0072_ba80,
+        0x0097_8bc0,
+        0x0062_40d0,
+        0x004b_3800,
+        0x005e_f650,
+        0x0042_f5d0,
+    ])
     .run()
     .assert_same();
     eprintln!("{count} small real navmeshes compared call for call");

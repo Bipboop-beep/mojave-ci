@@ -313,6 +313,7 @@ fn copy_float_vector() {
             };
             vec![target, source]
         })
+        .goes_by_address(&[0x0065_dc90])
         .run()
         .assert_same();
 }
@@ -647,6 +648,7 @@ fn insert_float_vectors() {
         ]
     })
     .goes_by_address(&[0x00ec_7894])
+    .goes_by_address(&[0x0065_d3a0, 0x0065_dc90, 0x0065_d6e0])
     .run()
     .assert_same();
 }
