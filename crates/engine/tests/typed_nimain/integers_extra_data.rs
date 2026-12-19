@@ -131,12 +131,11 @@ fn tag_world(e: &mut Engine) {
 #[test]
 fn array_tags_and_factory() {
     use engine_typed::particles::{array_tags, PARTICLES};
-    for entry in [
-        entry!(0x00c6_16c0, array_tags::init_weights()),
-        entry!(0x00c6_18f0, array_tags::init_points()),
+    for diff in [
+        Diff::new(entry!(0x00c6_16c0, array_tags::init_weights())),
+        Diff::new(entry!(0x00c6_18f0, array_tags::init_points())),
     ] {
-        Diff::new(entry)
-            .family(&PARTICLES)
+        diff.family(&PARTICLES)
             .inputs(&[Input::Flag])
             .setup(|e, c| {
                 tag_world(e);
@@ -150,12 +149,11 @@ fn array_tags_and_factory() {
             .run()
             .assert_same();
     }
-    for entry in [
-        entry!(0x00c6_1760, array_tags::release_weights()),
-        entry!(0x00c6_1990, array_tags::release_points()),
+    for diff in [
+        Diff::new(entry!(0x00c6_1760, array_tags::release_weights())),
+        Diff::new(entry!(0x00c6_1990, array_tags::release_points())),
     ] {
-        Diff::new(entry)
-            .family(&PARTICLES)
+        diff.family(&PARTICLES)
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 tag_world(e);
@@ -175,12 +173,11 @@ fn array_tags_and_factory() {
             .run()
             .assert_same();
     }
-    for entry in [
-        entry!(0x00c6_1510, array_tags::create_weights() -> u32),
-        entry!(0x00c6_1850, array_tags::create_point_marker() -> Ptr),
+    for diff in [
+        Diff::new(entry!(0x00c6_1510, array_tags::create_weights() -> u32)),
+        Diff::new(entry!(0x00c6_1850, array_tags::create_point_marker() -> Ptr)),
     ] {
-        Diff::new(entry)
-            .family(&PARTICLES)
+        diff.family(&PARTICLES)
             .family(&NIMAIN)
             .goes_by_address(&[NI_NEW])
             .inputs(&[Input::Flag])
@@ -198,12 +195,11 @@ fn array_tags_and_factory() {
             .run()
             .assert_same();
     }
-    for entry in [
-        entry!(0x00c6_12b0, array_tags::construct(Ptr) -> Ptr),
-        entry!(0x00c6_1610, array_tags::name_weights(Ptr)),
+    for diff in [
+        Diff::new(entry!(0x00c6_12b0, array_tags::construct(Ptr) -> Ptr)),
+        Diff::new(entry!(0x00c6_1610, array_tags::name_weights(Ptr))),
     ] {
-        Diff::new(entry)
-            .family(&PARTICLES)
+        diff.family(&PARTICLES)
             .family(&NIMAIN)
             .inputs(&[Input::Flag])
             .setup(|e, c| {
@@ -259,12 +255,14 @@ fn array_data() {
         particles::{array_tags, PARTICLES},
         scene::SCENE,
     };
-    for entry in [
-        entry!(0x00c6_1430, array_tags::copy_weights(Ptr, Ptr, Ptr)),
-        entry!(0x00c6_1830, array_tags::copy_point_marker(Ptr, Ptr, u32)),
+    for diff in [
+        Diff::new(entry!(0x00c6_1430, array_tags::copy_weights(Ptr, Ptr, Ptr))),
+        Diff::new(entry!(
+            0x00c6_1830,
+            array_tags::copy_point_marker(Ptr, Ptr, u32)
+        )),
     ] {
-        Diff::new(entry)
-            .family(&PARTICLES)
+        diff.family(&PARTICLES)
             .family(&NIMAIN)
             .goes_by_address(&[CLONE_MAP_SET_AT, NI_ALLOC])
             .inputs(&[Input::Of(&[0, 3])])
@@ -293,13 +291,12 @@ fn array_data() {
         })
         .run()
         .assert_same();
-    for entry in [
-        entry!(0x00c6_1470, array_tags::link(Ptr, Ptr)),
-        entry!(0x00c6_1490, array_tags::register(Ptr, Ptr) -> bool),
-        entry!(0x00c6_14c0, array_tags::save(Ptr, Ptr)),
+    for diff in [
+        Diff::new(entry!(0x00c6_1470, array_tags::link(Ptr, Ptr))),
+        Diff::new(entry!(0x00c6_1490, array_tags::register(Ptr, Ptr) -> bool)),
+        Diff::new(entry!(0x00c6_14c0, array_tags::save(Ptr, Ptr))),
     ] {
-        Diff::new(entry)
-            .family(&PARTICLES)
+        diff.family(&PARTICLES)
             .family(&NIMAIN)
             .family(&ANIMATION)
             .family(&SCENE)
