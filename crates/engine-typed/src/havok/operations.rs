@@ -4467,7 +4467,7 @@ pub fn hk_class_update_metadata_inplace(e: &mut Engine, class: u32, map: u32, ve
     const ARGUMENT_3_2: u32 = 8;
     const SECOND_STEP_CALLBACK: u32 = 0x00e0_4a80;
     if version == 1 {
-        e.call(0x00e0_4bb0, &args![class, map]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_4bb0, crate::havok::class_and_stream_ops::hkclassupdate_dispatch::update_class_version1_inplace(e,crate::word_as(class),crate::word_as(map)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00e0_4cc0,
@@ -4479,16 +4479,10 @@ pub fn hk_class_update_metadata_inplace(e: &mut Engine, class: u32, map: u32, ve
         );
     }
     if version < LIMIT {
-        e.call(
-            0x00e0_4af0,
-            &args![class, map, ARGUMENT_3, FIRST_STEP_CALLBACK],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_4af0, crate::havok::class_and_stream_ops::hkclassupdate_dispatch::walk_members(e,crate::word_as(class),crate::word_as(map),crate::word_as(ARGUMENT_3),crate::word_as(FIRST_STEP_CALLBACK)));
     }
     if version < LIMIT_2 {
-        e.call(
-            0x00e0_4af0,
-            &args![class, map, ARGUMENT_3_2, SECOND_STEP_CALLBACK],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_4af0, crate::havok::class_and_stream_ops::hkclassupdate_dispatch::walk_members(e,crate::word_as(class),crate::word_as(map),crate::word_as(ARGUMENT_3_2),crate::word_as(SECOND_STEP_CALLBACK)));
     }
 }
 

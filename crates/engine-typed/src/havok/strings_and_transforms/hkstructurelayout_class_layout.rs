@@ -104,7 +104,7 @@ fn round_up(value: i32, alignment: i32) -> i32 {
 // Typed from 00dc1690
 pub fn compute_member_size(e: &mut Engine, member: Ptr, rules: Ptr, kind: u32) -> u32 {
     match kind {
-        1..=0x12 | 0x18 | 0x1f | 0x20 => e.call(0x00d8_6980, &args![member]).i32() as u32,
+        1..=0x12 | 0x18 | 0x1f | 0x20 => engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_6980, crate::havok::class_and_stream_ops::hkclassmember_service::hk_class_member_get_size_in_bytes(e,crate::word_as(member)); registers member).i32() as u32,
         0x13 => {
             let sub_type = u32::from(e.mem.u8(member.addr() + 0xd));
             typed_call!(FAMILY, 0x00dc_1690, crate::havok::strings_and_transforms::hkstructurelayout_class_layout::compute_member_size(e, member, rules, sub_type))
@@ -146,7 +146,7 @@ pub fn get_layout_alignment(
     if member_type <= 0x21 {
         match member_type {
             0..=0x12 | 0x18 | 0x1f | 0x20 => {
-                alignment = e.call(0x00d8_6a90, &args![member]).i32();
+                alignment = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_6a90, crate::havok::class_and_stream_ops::hkclassmember_dispatch::hk_class_member_get_alignment(e,crate::word_as(member)); registers member).i32();
             }
             0x13 => {
                 let sub_type = u32::from(e.mem.u8(member.addr() + 0xd));

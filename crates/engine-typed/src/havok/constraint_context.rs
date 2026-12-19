@@ -3402,7 +3402,7 @@ pub fn hk_class_get_default(e: &mut Engine, this: Ptr, index: i32, writer: Ptr) 
         }
         let member = e.mem.u32(member_slot.addr());
         let default_address = e.mem.u32(default_slot.addr());
-        let size = e.call(0x00d8_6980, &args![member]).u32();
+        let size = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_6980, crate::havok::class_and_stream_ops::hkclassmember_service::hk_class_member_get_size_in_bytes(e,crate::word_as(member)); registers member).u32();
         e.vcall(writer.addr(), SLOT, &args![default_address, size]);
         0
     })

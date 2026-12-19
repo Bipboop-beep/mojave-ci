@@ -234,7 +234,6 @@ const LABEL_UNKNOWN_JOBS: u32 = 0x010c_cda0;
 const LARGE_SLOT_SIZE: u32 = 16;
 const LOGGER_GLOBAL: u32 = 0x0126_8360;
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
-const MEMBER_GET_SIZE_IN_BYTES: u32 = 0x00d8_6980;
 const MEMBER_INFO_SIZE: u32 = 0x14;
 const MEMBER_TYPE_TABLE: u32 = 0x010d_6b98;
 const MEMORY_CONTAINER_VTABLE: u32 = 0x010e_b2c4;
@@ -5252,7 +5251,7 @@ pub fn copier_fill_native_members(
                             array_size = 1;
                         }
                         let element_size =
-                            e.call(MEMBER_GET_SIZE_IN_BYTES, &args![member]).i32() / array_size;
+                            engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_6980, crate::havok::class_and_stream_ops::hkclassmember_service::hk_class_member_get_size_in_bytes(e,crate::word_as(member)); registers member).i32() / array_size;
                         let flag = u32::from((!e.get(member_ptr, HkClassMember::m_flags) >> 9) & 1);
                         match member_type {
                             1..=0x12 | 0x19 | 0x1c | 0x1d | 0x1e | 0x20 | 0x21 => {

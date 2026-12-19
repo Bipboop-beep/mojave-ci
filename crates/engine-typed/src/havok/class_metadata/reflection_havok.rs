@@ -39,7 +39,6 @@ pub fn initialize_class(
     this
 }
 
-const CLASS_ENUM_WRITE_SIGNATURE: u32 = 0x00db_7600;
 
 // Typed from 00d46cf0
 pub fn hk_custom_attributes_get_attribute(e: &mut Engine, this: Ptr, name: u32) -> u32 {
@@ -368,7 +367,7 @@ pub fn hk_class_write_signature(e: &mut Engine, this: Ptr, stream: u32) {
             loop {
                 let enums = e.mem.u32(t + 0x10);
                 let record = enums.wrapping_add((index as u32).wrapping_mul(0x14));
-                e.call(CLASS_ENUM_WRITE_SIGNATURE, &args![record, stream]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00db_7600, crate::havok::class_and_stream_ops::hkclassenum_group::hk_class_enum_write_signature(e,crate::word_as(record),crate::word_as(stream)));
                 index += 1;
                 if index >= e.mem.i32(t + 0x14) {
                     break;
@@ -437,7 +436,7 @@ pub fn hk_class_write_signature(e: &mut Engine, this: Ptr, stream: u32) {
                         0x00d8_6930,
                         crate::havok::fields::hkclassmember_read_u32_at_8(e, Ptr::new(member))
                     );
-                    e.call(CLASS_ENUM_WRITE_SIGNATURE, &args![enum_record, stream]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_7600, crate::havok::class_and_stream_ops::hkclassenum_group::hk_class_enum_write_signature(e,crate::word_as(enum_record),crate::word_as(stream)));
                 }
                 let length = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_10d0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_len(e,crate::word_as(name)); registers name).u32();
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_07b0, crate::havok::methods::hk_oarchive_write_raw(e,crate::word_as(archive),crate::word_as(name),crate::word_as(length)));

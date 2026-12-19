@@ -20,9 +20,14 @@ fn load_new_packfile_in_frame(
     e.mem.set_u32(local_registry, TYPE_INFO_REGISTRY_VTABLE);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7790, crate::havok::components::hk_cached_hash_map_hk_cached_hash_map(e, crate::word_as(local_registry + 8), crate::word_as(0u32)); words local_registry + 8, 0u32);
     e.mem.set_u32(local_registry + 0x18, 0);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d4_7970,
-        &args![Ptr::<()>::new(local_registry), type_info_registry],
+        crate::havok::class_and_stream_ops::hkbuiltintyperegistry_sdk::hk_type_info_registry_merge(
+            e,
+            crate::word_as(Ptr::<()>::new(local_registry)),
+            crate::word_as(type_info_registry)
+        )
     );
     let resource = typed_call!(
         FAMILY,

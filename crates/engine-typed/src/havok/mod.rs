@@ -282,6 +282,7 @@ pub mod zone_target;
 pub mod spline_and_track_analysis;
 pub mod binary_serialization;
 pub mod class_metadata;
+pub mod class_and_stream_ops;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1770,5 +1771,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(spline_and_track_analysis::funcs());
     all.extend(binary_serialization::funcs());
     all.extend(class_metadata::funcs());
+    all.extend(class_and_stream_ops::funcs());
     all
 }
