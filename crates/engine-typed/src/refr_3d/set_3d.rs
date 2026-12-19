@@ -284,7 +284,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
             }
             if actor == 0 || actor == e.global::<u32>(GLOBAL_PLAYER) {
                 let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
-                e.call(0x00c4_5830, &args![node]);
+                engine_core::typed_call!(
+                    crate::garbage::FAMILY,
+                    0x00c4_5830,
+                    crate::garbage::deferred::enqueue(e, crate::word_as(node))
+                );
             } else {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                 if process != 0

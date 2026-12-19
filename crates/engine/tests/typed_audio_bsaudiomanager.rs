@@ -811,24 +811,26 @@ trait ManagerWorld {
 
 impl ManagerWorld for Diff {
     fn manager_world(self) -> Self {
-        self.family(&audio::AUDIO).goes_by_address(&[
-            0x0045_cec0,
-            0x0066_b0d0,
-            0x006e_5cc0,
-            0x00a0_c6c0,
-            0x00a1_1db0,
-            0x00a1_b940,
-            0x00a1_e240,
-            0x00a1_e380,
-            0x00aa_2740,
-            0x00ae_7f90,
-            0x00ec_5fce,
-            0x00ec_61c0,
-            0x00ec_62c0,
-            0x00ec_658f,
-            0x00ec_65a6,
-            0x00ec_6cde,
-        ])
+        self.family(&audio::AUDIO)
+            .goes_by_address(&[0x00c4_5830])
+            .goes_by_address(&[
+                0x0045_cec0,
+                0x0066_b0d0,
+                0x006e_5cc0,
+                0x00a0_c6c0,
+                0x00a1_1db0,
+                0x00a1_b940,
+                0x00a1_e240,
+                0x00a1_e380,
+                0x00aa_2740,
+                0x00ae_7f90,
+                0x00ec_5fce,
+                0x00ec_61c0,
+                0x00ec_62c0,
+                0x00ec_658f,
+                0x00ec_65a6,
+                0x00ec_6cde,
+            ])
     }
 }
 

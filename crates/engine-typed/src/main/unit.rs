@@ -6265,7 +6265,11 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
     }
     // The present notification xNVSE patches in (I-8): the seam is kept here.
     e.site(0x0087_055e, &[]);
-    e.call(0x00c4_58f0, &args![]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x00c4_58f0,
+        crate::garbage::deferred::trim(e)
+    );
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x004e_9530,

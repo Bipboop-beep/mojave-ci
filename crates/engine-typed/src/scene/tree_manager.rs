@@ -64,8 +64,6 @@ const SLOT_REMOVE: u32 = 0x14;
 const SLOT_CREATE_ART: u32 = 0x0c;
 /// Whether a tree form's `TESModel` has a model, and a reference's tree seed and scale.
 const REFERENCE_TREE_SEED: u32 = 0x0056_92d0;
-/// Deletes a tree node a loader thread made.
-const RELEASE_TREE: u32 = 0x00c4_5830;
 
 image! {
     /// `BSTreeManager` (Xbox PDB).
@@ -860,7 +858,11 @@ pub fn add_background_loaded_tree(
 pub fn remove_background_loaded_tree(e: &mut Engine, this: Ptr<BSTreeManager>, reference: u32) {
     if let Some(tree) = take_background_loaded(e, this, reference) {
         if tree != 0 {
-            e.call(RELEASE_TREE, &args![tree]);
+            engine_core::typed_call!(
+                crate::garbage::FAMILY,
+                0x00c4_5830,
+                crate::garbage::deferred::enqueue(e, crate::word_as(tree))
+            );
         }
     }
 }

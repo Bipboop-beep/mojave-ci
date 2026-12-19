@@ -526,6 +526,7 @@ fn global_from_00fda000() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_d640, static_exit::destroy_three()))
+        .goes_by_address(&[0x00c4_6420])
         .with_global(0x0120_2e20)
         .goes_by_address(&[0x00aa_10f0])
         .run()

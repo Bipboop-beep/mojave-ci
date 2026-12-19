@@ -94,6 +94,7 @@ impl Managers for Diff {
 
 fn manager_families(d: Diff) -> Diff {
     d.family(&pathing::PATHING)
+        .goes_by_address(&[0x00c4_5830])
         .goes_by_address(&[0x0045_1520])
         .family(&ai::AI)
         .family(&ai_queries::AI_QUERIES)

@@ -4519,7 +4519,11 @@ pub fn fn_008774a0(e: &mut Engine, this: Ptr, call_interface_step: u8) {
         crate::pathing::obstacle_manager::clear_all_obstacles(e, crate::word_as(manager))
     );
     e.call(0x0086_8d70, &args![0u32]);
-    e.call(0x00c4_59d0, &args![0u32]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x00c4_59d0,
+        crate::garbage::deferred::flush(e, false)
+    );
     let player = e.mem.u32(PLAYER_OBJECT);
     e.vcall(player, 0x1cc, &args![0u32, 0u32]);
     let object: u32 = e.global(0x011d_df38);

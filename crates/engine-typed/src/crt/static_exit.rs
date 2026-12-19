@@ -1231,7 +1231,11 @@ pub fn destroy_three(e: &mut Engine) {
     e.mem.set_u32(GLOBAL, VTABLE);
     let block = e.mem.u32(GLOBAL + FIRST);
     if block != 0 {
-        e.call(DESTROY, &args![block, COUNT]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            DESTROY,
+            crate::garbage::deferred::destroy_slots(e, Ptr::new(block), COUNT)
+        );
     }
 }
 

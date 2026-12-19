@@ -6,6 +6,8 @@
 //! the calls the producers make (the unpacker, the queue's slot +4, the addref the producers call
 //! on their object, the failure path) and the arrays' vtables and allocator helpers.
 
+#[path = "typed_task_queue/parallel.rs"]
+mod parallel;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};

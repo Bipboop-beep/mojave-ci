@@ -150,7 +150,7 @@ pub fn fn_00c45830(e: &mut Engine, object: Ptr) {
         if !object.is_null() {
             add_ref(e, object.addr());
         }
-        fn_00c45e00(e, Ptr::new(GLOBAL_ARRAY), holder);
+        e.call(0x00c4_5e00, &args![GLOBAL_ARRAY, holder]).u32();
         let held = e.mem.u32(holder.addr());
         if held != 0 {
             release(e, held);
@@ -178,7 +178,7 @@ pub fn fn_00c458f0(e: &mut Engine) {
     }
     while remaining != 0 && now < deadline {
         e.with_stack(4, |e, removed| {
-            fn_00c45e50(e, array, removed, remaining - 1);
+            e.call(0x00c4_5e50, &args![array, removed, remaining - 1]);
             let object = e.mem.u32(removed.addr());
             if object != 0 {
                 release(e, object);
@@ -188,7 +188,7 @@ pub fn fn_00c458f0(e: &mut Engine) {
         remaining -= 1;
     }
     if remaining == 0 {
-        fn_00c45a80(e);
+        e.call(0x00c4_5a80, &[]);
     }
     guard_leave(e);
 }
@@ -214,8 +214,8 @@ pub fn fn_00c459d0(e: &mut Engine, try_only: bool) {
             .u32()
             != 0;
         if entered {
-            fn_00c46080(e, Ptr::new(GLOBAL_ARRAY));
-            fn_00c45a80(e);
+            e.call(0x00c4_6080, &args![GLOBAL_ARRAY]);
+            e.call(0x00c4_5a80, &[]);
             e.call(LEAVE_CRITICAL_SECTION, &args![CRITICAL_SECTION]);
         }
         guard_leave(e);
@@ -228,7 +228,7 @@ pub fn fn_00c459d0(e: &mut Engine, try_only: bool) {
 pub fn fn_00c45a80(e: &mut Engine) {
     let array = Ptr::new(GLOBAL_ARRAY);
     if e.get(array, NiTArray::m_usSize) > 100 {
-        fn_00c45b20(e, array, 100);
+        e.call(0x00c4_5b20, &args![array, 100u32]);
     }
 }
 
@@ -251,7 +251,7 @@ pub fn fn_00c45ad0(e: &mut Engine) -> u16 {
 pub fn fn_00c45ae0(e: &mut Engine, size: u32) {
     let array = Ptr::new(GLOBAL_ARRAY);
     if (e.get(array, NiTArray::m_usSize) as u32) < size {
-        fn_00c45b20(e, array, size);
+        e.call(0x00c4_5b20, &args![array, size]);
     }
 }
 
@@ -298,8 +298,8 @@ pub fn fn_00c45b20(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
     e.set(this, NiTArray::m_usMaxSize, new_max as u16);
     if new_max != 0 {
         let capacity = e.get(this, NiTArray::m_usMaxSize) as u32;
-        let fresh = fn_00c46170(e, capacity);
-        e.set(this, NiTArray::m_pBase, fresh.addr());
+        let fresh = e.call(0x00c4_6170, &args![capacity]).u32();
+        e.set(this, NiTArray::m_pBase, fresh);
         let mut index = 0u16;
         while (index as u32) < e.get(this, NiTArray::m_usSize) as u32 {
             let destination = slot_address(e, this, index as u32);
@@ -316,7 +316,7 @@ pub fn fn_00c45b20(e: &mut Engine, this: Ptr<NiTArray>, new_max: u32) {
         e.set(this, NiTArray::m_pBase, 0);
     }
     if old_base != 0 {
-        fn_00c46420(e, Ptr::new(old_base), 3);
+        e.call(0x00c4_6420, &args![old_base, 3u32]);
     }
 }
 
@@ -330,9 +330,9 @@ pub fn fn_00c45e00(e: &mut Engine, this: Ptr<NiTArray>, holder: Ptr) -> u32 {
     let index = e.get(this, NiTArray::m_usSize) as u32;
     if index >= e.get(this, NiTArray::m_usMaxSize) as u32 {
         let grow_by = e.get(this, NiTArray::m_usGrowBy) as u32;
-        fn_00c45b20(e, this, grow_by.wrapping_add(index));
+        e.call(0x00c4_5b20, &args![this, grow_by.wrapping_add(index)]);
     }
-    fn_00c462f0(e, this, index, holder);
+    e.call(0x00c4_62f0, &args![this, index, holder]);
     index
 }
 

@@ -6,6 +6,7 @@
 //! floats. The family says [`Threads::Both`](engine_core::typed::Threads).
 
 pub mod collector;
+pub mod deferred;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: engine_core::typed::FamilyId = engine_core::typed::FamilyId::new(36);
@@ -21,5 +22,7 @@ pub static GARBAGE: engine_core::typed::Family = engine_core::typed::Family {
 };
 
 fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
-    collector::funcs()
+    let mut entries = collector::funcs();
+    entries.extend(deferred::funcs());
+    entries
 }
