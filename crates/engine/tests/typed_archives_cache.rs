@@ -175,7 +175,10 @@ fn cache_objects() {
             e.put_vtable(0x0300_0000, &[0; 12]);
             e.mem.set_u32(0x0300_002c, 0x0300_1000);
             e.mem.set_u32(cache, 0x0300_0000);
-            e.register(0x0300_1000, |_, a| a[2].into_ret());
+            e.register(0x0300_1000, |e, a| {
+                assert_eq!(&a[1..], &[0, e.mem.u32(a[0] + 0x38), 1, 0]);
+                a[2].into_ret()
+            });
             vec![cache]
         })
         .run()
