@@ -144,6 +144,102 @@ pub fn add_setting_2(e: &mut Engine) {
     );
 }
 
+// Typed from 00fb37f0
+pub fn font_filename_1(e: &mut Engine) {
+    add(
+        e,
+        INI,
+        0x011f_3414,
+        0x0109_52b0,
+        Word(0x0109_528c),
+        0x00fd_a3c0,
+    );
+}
+
+// Typed from 00fb3890
+pub fn font_filename_2(e: &mut Engine) {
+    add(
+        e,
+        INI,
+        0x011f_3420,
+        0x0109_52e4,
+        Word(0x0109_52c4),
+        0x00fd_a440,
+    );
+}
+
+// Typed from 00fb3930
+pub fn font_filename_3(e: &mut Engine) {
+    add(
+        e,
+        INI,
+        0x011f_342c,
+        0x0109_5320,
+        Word(0x0109_52f8),
+        0x00fd_a4c0,
+    );
+}
+
+// Typed from 00fb39d0
+pub fn font_filename_4(e: &mut Engine) {
+    add(
+        e,
+        INI,
+        0x011f_3438,
+        0x0109_5364,
+        Word(0x0109_5334),
+        0x00fd_a540,
+    );
+}
+
+// Typed from 00fb3a70
+pub fn font_filename_5(e: &mut Engine) {
+    add(
+        e,
+        INI,
+        0x011f_3444,
+        0x0109_53a4,
+        Word(0x0109_5378),
+        0x00fd_a5c0,
+    );
+}
+
+// Typed from 00fb3b10
+pub fn font_filename_6(e: &mut Engine) {
+    add(
+        e,
+        INI,
+        0x011f_3450,
+        0x0109_53e4,
+        Word(0x0109_53b8),
+        0x00fd_a640,
+    );
+}
+
+// Typed from 00fb3bb0
+pub fn font_filename_7(e: &mut Engine) {
+    add(
+        e,
+        INI,
+        0x011f_345c,
+        0x0109_5420,
+        Word(0x0109_53f8),
+        0x00fd_a6c0,
+    );
+}
+
+// Typed from 00fb3c50
+pub fn font_filename_8(e: &mut Engine) {
+    add(
+        e,
+        INI,
+        0x011f_3468,
+        0x0109_545c,
+        Word(0x0109_5434),
+        0x00fd_a740,
+    );
+}
+
 // Typed from 00fb4390
 pub fn add_setting_3(e: &mut Engine) {
     add(e, INI, 0x011f_35d0, 0x0109_589c, Byte(1), 0x00fd_a830);
@@ -930,6 +1026,14 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00f8_bd80, renderer_setting_6()),
         entry!(0x00fb_3560, add_setting_1()),
         entry!(0x00fb_3640, add_setting_2()),
+        entry!(0x00fb_37f0, font_filename_1()),
+        entry!(0x00fb_3890, font_filename_2()),
+        entry!(0x00fb_3930, font_filename_3()),
+        entry!(0x00fb_39d0, font_filename_4()),
+        entry!(0x00fb_3a70, font_filename_5()),
+        entry!(0x00fb_3b10, font_filename_6()),
+        entry!(0x00fb_3bb0, font_filename_7()),
+        entry!(0x00fb_3c50, font_filename_8()),
         entry!(0x00fb_4390, add_setting_3()),
         entry!(0x00fb_4430, add_setting_4()),
         entry!(0x00fb_44d0, add_setting_5()),
