@@ -38,7 +38,6 @@ const ALLOCATE: u32 = 0x00aa_3e40;
 /// A hash array (0x10 bytes, constructor `00afcce0`), a name hash (8 bytes, [`construct_hash`])
 /// and the array's append (`00a11d20`, the element's address).
 const HASH_ARRAY_SIZE: u32 = 0x10;
-const HASH_ARRAY_CONSTRUCTOR: u32 = 0x00af_cce0;
 const HASH_SIZE: u32 = 8;
 /// `00afac20` (thiscall on an `Archive`: directory hash, file hash, path): invalidates the file.
 /// Overridable.
@@ -114,7 +113,12 @@ pub fn read_file(e: &mut Engine, path: Ptr) {
                 let array = if block == 0 {
                     0
                 } else {
-                    e.call(HASH_ARRAY_CONSTRUCTOR, &args![block]).u32()
+                    engine_core::typed_call!(
+                        crate::archives::FAMILY,
+                        0x00af_cce0,
+                        crate::archives::records::init_hash_array(e, crate::word_as(block))
+                    )
+                    .addr()
                 };
                 e.mem.set_u32(holder, array);
             }

@@ -62,12 +62,7 @@ const ARCHIVE_REF_OBJECT_VTABLE: u32 = 0x010a_459c;
 /// The run-time id counter (`011f81d8`) and the byte that turns the invalidation on (`011acdf9`).
 const NEXT_RUNTIME_ID: u32 = 0x011f_81d8;
 const INVALIDATE_ON_OPEN: u32 = 0x011a_cdf9;
-/// Callees by address: the header's constructor, `Open` (overridable), whether the name tables are
-/// kept, the invalidation, `_stat64i32`, `InitializeCriticalSection`, `GetTickCount`; `GetSize`'s
-/// slot. `BSFile`'s constructor, `SetEndianSwap` and `SetBufferSize` are the family's.
-const HEADER_CONSTRUCTOR: u32 = 0x00af_d8b0;
 const BSFILE_OPEN: u32 = 0x00af_f300;
-const KEEPS_NAMES: u32 = 0x00af_d020;
 const INVALIDATE_AT_OPEN: u32 = 0x00af_ad00;
 const INITIALIZE_CRITICAL_SECTION: u32 = 0x00fd_f054;
 const GET_TICK_COUNT: u32 = 0x00fd_f060;
@@ -136,7 +131,11 @@ fn set_flag(e: &mut Engine, this: u32, bit: u8) {
 }
 
 fn keeps_names(e: &mut Engine, this: u32) -> bool {
-    e.call(KEEPS_NAMES, &args![this]).bool()
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00af_d020,
+        crate::archives::records::keeps_names(e, crate::word_as(this))
+    )
 }
 
 /// The `iDirectories` word and directory `index`'s entry.
@@ -295,7 +294,11 @@ pub fn construct(
 ) -> Ptr {
     let this = this.addr();
     let header = this.wrapping_add(HEADER);
-    e.call(HEADER_CONSTRUCTOR, &args![header]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00af_d8b0,
+        crate::archives::records::init_header(e, crate::word_as(header))
+    );
     e.mem.set_u32(this.wrapping_add(DIRECTORIES), 0);
     typed_call!(
         FAMILY,
