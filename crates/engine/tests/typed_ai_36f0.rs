@@ -795,6 +795,7 @@ fn contact_callback() {
     .goes_by_address(&[ARRAY_COUNT, NODE_ITEM, NODE_NEXT])
     .goes_by_address(&[0x0043_9180, 0x0045_8620, 0x0046_0140, 0x0056_f930])
     .goes_by_address(&[0x004b_59f0, 0x004b_5a20])
+    .goes_by_address(&[0x0062_4020])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         constants(e);

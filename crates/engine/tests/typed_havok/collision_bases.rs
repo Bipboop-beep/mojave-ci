@@ -86,3 +86,35 @@ fn construct_cell_listener_base() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn collidable_root() {
+    Diff::new(entry!(0x0062_4020,collision_listener::collidable_root(u32)->u32))
+        .family(&HAVOK)
+        .inputs(&[Input::Of(&[0, 1, 5])])
+        .setup(|e, c| {
+            let mut root = 0;
+            for _ in 0..=c.word(0) {
+                let child = e.mem.alloc(16);
+                e.mem.set_u32(child + 12, root);
+                root = child;
+            }
+            vec![root]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn filter_kind() {
+    Diff::new(entry!(0x0062_40b0,collision_listener::filter_kind(Ptr)->u32))
+        .family(&HAVOK)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .inputs(&[Input::Of(&[0, 0x1100, 0x201f, 0xffff_ffff])])
+        .setup(|e, c| {
+            let flags = e.mem.alloc(4);
+            e.mem.set_u32(flags, c.word(0));
+            vec![flags]
+        })
+        .run()
+        .assert_same();
+}

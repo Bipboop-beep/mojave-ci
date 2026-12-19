@@ -300,7 +300,6 @@ const LAST_RENDER_FAILURE_CELL: u32 = 0x011c_a218;
 const LIGHTING_TEMPLATE_ID: u32 = u32::from_le_bytes(*b"LTMP");
 const LIGHTING_TEMPLATE_MISSING: u32 = 0x0102_eb10;
 const LINE_FORMAT: u32 = 0x0102_f204;
-const LISTENER_OBJECT_CONSTRUCT: u32 = 0x0062_a460;
 const LISTENER_REGISTER: u32 = 0x0062_42a0;
 const LISTENER_SINGLETON: u32 = 0x011c_a088;
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -4788,7 +4787,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 let listener = if block == 0 {
                     0
                 } else {
-                    e.call(LISTENER_OBJECT_CONSTRUCT, &args![block]).u32()
+                    typed_call!(crate::havok::FAMILY,0x0062_a460,crate::havok::ray_collector::construct_listener(e,crate::word_as(block))).addr()
                 };
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005533f0, crate::cell_refs::reference_lifecycle::tesobjectcell_update_holder_get_world(e, crate::word_as(world), crate::word_as(listener)); registers world, listener);
                 if e.global::<u32>(LISTENER_SINGLETON) == 0 {
@@ -5019,7 +5018,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             let listener = if block == 0 {
                 0
             } else {
-                e.call(LISTENER_OBJECT_CONSTRUCT, &args![block]).u32()
+                typed_call!(crate::havok::FAMILY,0x0062_a460,crate::havok::ray_collector::construct_listener(e,crate::word_as(block))).addr()
             };
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005533f0, crate::cell_refs::reference_lifecycle::tesobjectcell_update_holder_get_world(e, crate::word_as(world), crate::word_as(listener)); registers world, listener);
             if e.global::<u32>(LISTENER_SINGLETON) == 0 {

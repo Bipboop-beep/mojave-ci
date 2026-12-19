@@ -24985,12 +24985,13 @@ fn havok_env_contact_point_added() {
     ])
     .goes_by_address(&[0x0045_0410, 0x004a_3a20])
     .goes_by_address(&[0x004b_5980, 0x004b_59f0])
+    .goes_by_address(&[0x004d_9da0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_cases(10)
     .setup(|e, c| {
         let event = block(e, 0x30, &[0; 0xc]);
-        let first_entity = block(e, 8, &[0; 2]);
-        let second_entity = block(e, 8, &[0; 2]);
+        let first_entity = block(e, 16, &[0; 4]);
+        let second_entity = block(e, 16, &[0; 4]);
         contact_world(e, event, first_entity, second_entity);
         let point = block(e, 8, &[0; 2]);
         e.mem.set_u32(event + 0x10, point);
@@ -25006,20 +25007,15 @@ fn havok_env_contact_point_added() {
         } else {
             (0, 0)
         };
-        e.register_double(0x0062_4020, move |_, a| {
-            if a[0] == first_entity {
-                r1.into_ret()
-            } else {
-                r2.into_ret()
-            }
-        });
+        e.mem.set_u32(first_entity + 12, r1);
+        e.mem.set_u32(second_entity + 12, r2);
         e.register(0x0043_b540, |_, _| 7u32.into_ret());
         e.register(0x008c_71b0, |e, a| {
             e.mem.set_u32(a[0], a[1]);
             a[0].into_ret()
         });
         e.register(0x004a_3a20, |e, a| e.mem.u32(a[0]).into_ret());
-        e.register(0x0062_40b0, |_, _| 3u32.into_ret());
+        e.register(0x004d_9da0, |_, _| 3u32.into_ret());
         vec![block(e, 0x10, &[0x5555_5555; 4]), event]
     })
     .goes_by_address(&[0x0057_7bf0])
@@ -28253,3 +28249,6 @@ mod decal_cache;
 
 #[path = "typed_havok/collision_bases.rs"]
 mod collision_bases;
+
+#[path = "typed_havok/ray_collector.rs"]
+mod ray_collector;

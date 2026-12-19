@@ -138,8 +138,6 @@ const TWO_FLOAT: u32 = 0x0101_62c0;
 /// `00525340` (unnamed, `tesobjectweap`): `cdecl`, one word; normalizes the point.
 /// `00621a90` (unnamed) then `00460140` (`thiscall`, returns `this + 0x10`).
 const CONTACT_SHAPE: u32 = 0x0062_1a90;
-/// `00624020` (unnamed): `thiscall`; a collidable's word.
-const COLLIDABLE_WORD: u32 = 0x0062_4020;
 
 /// `004a3c20` (unnamed): constructs the ray-cast input local (`ECX` only).
 const RAY_CONSTRUCT: u32 = 0x004a_3c20;
@@ -1532,7 +1530,11 @@ fn by_value_points(e: &mut Engine, words: [u32; 6], f: impl FnOnce(&mut Engine, 
 // Typed from 009b4950
 pub fn contact_callback(e: &mut Engine, this: Ptr, contact: u32) {
     let reference_of = |e: &mut Engine, collidable: u32| -> (u32, u32) {
-        let word = e.call(COLLIDABLE_WORD, &args![collidable]).u32();
+        let word = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_4020,
+            crate::havok::collision_listener::collidable_root(e, crate::word_as(collidable))
+        );
         let object = typed_call!(
             crate::forms::FAMILY,
             0x004b_59f0,
@@ -1606,7 +1608,11 @@ pub fn contact_callback(e: &mut Engine, this: Ptr, contact: u32) {
                 crate::pathing::point::scale_by(e, crate::word_as(two), crate::word_as(minus_one))
             );
             let collidable = e.mem.u32(contact + 0x4);
-            word_a = e.call(COLLIDABLE_WORD, &args![collidable]).u32();
+            word_a = typed_call!(
+                crate::havok::FAMILY,
+                0x0062_4020,
+                crate::havok::collision_listener::collidable_root(e, crate::word_as(collidable))
+            );
             let collidable = e.mem.u32(contact + 0x4);
             word_b = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, collidable));
         } else if second_reference != 0 && e.vcall(second_reference, 0x224, &[]).u8() != 0 {
@@ -1636,7 +1642,11 @@ pub fn contact_callback(e: &mut Engine, this: Ptr, contact: u32) {
                 crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(two), crate::word_as(from))
             );
             let collidable = e.mem.u32(contact);
-            word_a = e.call(COLLIDABLE_WORD, &args![collidable]).u32();
+            word_a = typed_call!(
+                crate::havok::FAMILY,
+                0x0062_4020,
+                crate::havok::collision_listener::collidable_root(e, crate::word_as(collidable))
+            );
             let collidable = e.mem.u32(contact);
             word_b = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, collidable));
         }

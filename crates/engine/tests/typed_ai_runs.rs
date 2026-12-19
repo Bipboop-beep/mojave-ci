@@ -3443,6 +3443,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
     ])
     .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
     .goes_by_address(&[0x004a_3d20, 0x004b_5a20])
+    .goes_by_address(&[0x0062_40b0])
     .inputs(&[Input::Of(&HIT_VARIANTS)])
     .max_cases(32)
     .setup(|e, case| {

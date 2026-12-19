@@ -14,8 +14,6 @@ const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_START: u32 = 0x004a_3da0;
 const PICK_DATA_SET_END: u32 = 0x004a_3eb0;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
-const COLLECTOR_BASE_CONSTRUCT: u32 = 0x0062_a220;
-const COLLECTOR_INIT: u32 = 0x0062_a3b0;
 
 /// Global constants and settings in static memory.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -799,14 +797,22 @@ pub fn calculate_los(
 // Typed from 009a7bc0
 /// Constructs `CalculateLOS`'s ray collector at `this` with vtable `0104e1dc` and `layer`/`filter`.
 pub fn construct_los_collector(e: &mut Engine, this: Ptr, layer: u32, filter: Ptr) -> Ptr {
-    e.call(COLLECTOR_BASE_CONSTRUCT, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a220,
+        crate::havok::ray_collector::construct_collector(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), LOS_COLLECTOR_VTABLE);
     typed_call!(
         dispatch::FAMILY,
         0x008c_71b0,
         dispatch::refs::store_word(e, this.byte_add(0x70), 0)
     );
-    e.call(COLLECTOR_INIT, &args![this, layer, filter]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a3b0,
+        crate::havok::ray_collector::configure_layer(e, this, layer as i32, filter)
+    );
     this
 }
 

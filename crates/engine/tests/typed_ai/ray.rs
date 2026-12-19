@@ -10,6 +10,7 @@ pub(super) const CALLEES: &[u32] = &[
     0x004a_3e00,
     0x004a_e6a0,
     0x004a_e750,
+    0x0062_40b0,
     0x006f_a820,
 ];
 

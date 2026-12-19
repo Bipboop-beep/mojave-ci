@@ -15,7 +15,6 @@ const COLLISION: u32 = 0x88;
 const COLLISION_COLLIDEE: u32 = 0x28;
 /// The three-float vector at `011f426c` (zero in the file's data).
 const ZERO_POINT: u32 = 0x011f_426c;
-const FILTER_PART: u32 = 0x0062_40b0;
 
 // Typed from 008d0270
 /// Base constructor of the object `00906dc0` builds: stores the vtable `01085e2c`, runs
@@ -161,7 +160,12 @@ pub fn ray(
             crate::dispatch::scene::loaded_3d(e, crate::word_as(body), crate::word_as(local(0x20)))
         )
         .addr();
-        if e.call(FILTER_PART, &args![filter]).u32() == 0x12 {
+        if typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40b0,
+            crate::havok::collision_listener::filter_kind(e, crate::word_as(filter))
+        ) == 0x12
+        {
             return false;
         }
         let filter = typed_call!(
@@ -170,7 +174,12 @@ pub fn ray(
             crate::dispatch::scene::loaded_3d(e, crate::word_as(body), crate::word_as(local(0x24)))
         )
         .addr();
-        if e.call(FILTER_PART, &args![filter]).u32() == 0x13 {
+        if typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40b0,
+            crate::havok::collision_listener::filter_kind(e, crate::word_as(filter))
+        ) == 0x13
+        {
             return false;
         }
         if skip_1 {
@@ -184,7 +193,12 @@ pub fn ray(
                 )
             )
             .addr();
-            if e.call(FILTER_PART, &args![filter]).u32() == 1 {
+            if typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40b0,
+                crate::havok::collision_listener::filter_kind(e, crate::word_as(filter))
+            ) == 1
+            {
                 return false;
             }
         }

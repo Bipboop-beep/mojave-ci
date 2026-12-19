@@ -23395,7 +23395,14 @@ fn rc_build_path() {
             0x00ec_62c0,
         ])
         .plain(0x006e_6320)
-        .goes_by_address(&[0x0045_7910, 0x0059_ce80, 0x0059_ceb0])
+        .goes_by_address(&[
+            0x0045_7910,
+            0x0059_ce80,
+            0x0059_ceb0,
+            0x0062_a220,
+            0x0062_a2b0,
+            0x0062_a290,
+        ])
         .goes_by_address(&[
             0x0043_7c10,
             0x0046_4ff0,
@@ -23540,6 +23547,7 @@ fn rc_init_ray_casts() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
+    .goes_by_address(&[0x0062_a220])
     .goes_by_address(&[0x008c_71b0, 0x004a_3e00])
     .plain(0x006e_6c00)
     .goes_by_address(&[0x0059_ce80, 0x0059_ceb0])
@@ -23668,6 +23676,7 @@ fn rc_single_cast() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
+    .goes_by_address(&[0x0062_a2b0, 0x0062_a290])
     .plain(0x006e_7190)
     .inputs(&[Input::Word, Input::Flag])
     .setup(|e, case| {

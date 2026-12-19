@@ -211,6 +211,7 @@ pub mod phantom;
 pub mod proxy_integration;
 pub mod ragdoll;
 pub mod ragdoll_motion;
+pub mod ray_collector;
 pub mod raycast_jobs;
 pub mod records;
 pub mod reorient_action;
@@ -690,9 +691,21 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_00e0, zone_target::listener_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0062_01c0, zone_target::clear_targets(Ptr)),
         entry!(0x0062_6d20, hit_caster::hit_caster_add(Ptr, u32)),
+        entry!(0x0062_4020, collision_listener::collidable_root(u32) -> u32),
+        entry!(0x0062_40b0, collision_listener::filter_kind(Ptr) -> u32),
         entry!(0x0062_4150, collision_listener::construct_cell_listener(Ptr) -> Ptr),
         entry!(0x0062_4190, collision_listener::delete_cell_listener(Ptr, u32) -> Ptr),
         entry!(0x0062_41c0, collision_listener::construct_cell_listener_base(Ptr) -> Ptr),
+        entry!(0x0062_a290, ray_collector::reset_collector(Ptr)),
+        entry!(0x0062_a2b0, ray_collector::reset_pick(Ptr)),
+        entry!(0x0062_a2d0, ray_collector::reset_hit(Ptr)),
+        entry!(0x0062_a2f0, ray_collector::delete_collector(Ptr,u32)->Ptr),
+        entry!(0x0062_a3b0, ray_collector::configure_layer(Ptr,i32,Ptr)),
+        entry!(0x0062_a430, ray_collector::store_layer_mask(i32,u32,u32)),
+        entry!(0x0062_a460, ray_collector::construct_listener(Ptr)->Ptr),
+        entry!(0x0062_a480, ray_collector::construct_base(Ptr)->Ptr),
+        entry!(0x0062_a4b0, ray_collector::delete_listener(Ptr,u32)->Ptr),
+        entry!(0x0062_a220, ray_collector::construct_collector(Ptr)->Ptr),
         entry!(0x0062_41e0, island_activation::island_activation_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0061_f5a0, acoustic_space::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0061_f5d0, acoustic_space::destructor_body(Ptr)),

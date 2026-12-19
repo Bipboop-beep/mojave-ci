@@ -2101,7 +2101,12 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
             )
         )
         .addr();
-        if e.call(0x0062_40b0, &args![world]).u32() == 1 {
+        if typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40b0,
+            crate::havok::collision_listener::filter_kind(e, crate::word_as(world))
+        ) == 1
+        {
             return false;
         }
     }

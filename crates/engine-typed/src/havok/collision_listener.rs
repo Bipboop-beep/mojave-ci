@@ -567,9 +567,17 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
         );
         e.mem.set_u32(sound.wrapping_add(0xc), speed);
         let first_entity = e.mem.u32(event);
-        let first_root = e.call(0x0062_4020, &args![first_entity]).u32();
+        let first_root = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_4020,
+            crate::havok::collision_listener::collidable_root(e, crate::word_as(first_entity))
+        );
         let second_entity = e.mem.u32(event.wrapping_add(4));
-        let second_root = e.call(0x0062_4020, &args![second_entity]).u32();
+        let second_root = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_4020,
+            crate::havok::collision_listener::collidable_root(e, crate::word_as(second_entity))
+        );
         let minimum = typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_0410,
@@ -640,14 +648,28 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
                     crate::havok::filter::biped_layer(e, crate::word_as(first_flags))
                 )) != 0
                 {
-                    e.call(0x0062_40b0, &args![first_flags]).u32() != 0x11
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_40b0,
+                        crate::havok::collision_listener::filter_kind(
+                            e,
+                            crate::word_as(first_flags)
+                        )
+                    ) != 0x11
                 } else if u8::from(typed_call!(
                     crate::havok::FAMILY,
                     0x0062_4070,
                     crate::havok::filter::biped_layer(e, crate::word_as(second_flags))
                 )) != 0
                 {
-                    e.call(0x0062_40b0, &args![second_flags]).u32() != 0x11
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x0062_40b0,
+                        crate::havok::collision_listener::filter_kind(
+                            e,
+                            crate::word_as(second_flags)
+                        )
+                    ) != 0x11
                 } else {
                     true
                 }
@@ -843,4 +865,24 @@ pub fn delete_cell_listener(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn construct_cell_listener_base(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), 0x0104_de10);
     this
+}
+
+// Typed from 00624020
+pub fn collidable_root(e: &mut Engine, mut object: u32) -> u32 {
+    loop {
+        let parent = e.mem.u32(object + 0xc);
+        if parent == 0 {
+            return object;
+        }
+        object = parent;
+    }
+}
+
+// Typed from 006240b0
+pub fn filter_kind(e: &mut Engine, this: Ptr) -> u32 {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_9da0,
+        crate::cell_refs::methods::ragdolldata_get_shift(e, this)
+    )
 }
