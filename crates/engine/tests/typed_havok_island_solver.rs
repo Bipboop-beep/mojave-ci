@@ -547,8 +547,9 @@ mod hkpspheresphereagent_dispatch {
         for (i, v) in [0.25f32, 0.5, 0.75, 7.0].into_iter().enumerate() {
             e.set_global(0x0126_8370 + 4 * i as u32, v);
         }
-        let a = body(e, 1.0, z);
-        let b = body(e, 2.0, 0.0);
+        let (ra, rb) = if z == 1.02 { (0.5, 0.52) } else { (1., 2.) };
+        let a = body(e, ra, z);
+        let b = body(e, rb, 0.0);
         let input = e.mem.alloc(32);
         e.mem.set_f32(input + 8, 0.0);
         let collector = e.mem.alloc(4);
@@ -582,12 +583,41 @@ mod hkpspheresphereagent_dispatch {
     }
 
     #[test]
+    fn squared_reach_ties_only_at_single_precision() {
+        use hkpspheresphereagent_dispatch as sphere;
+        for (word, expected) in [(0x007f, 0), (0x027f, 1)] {
+            for kind in 0..4 {
+                let mut e = Engine::new();
+                let args = sphere_args(&mut e, 1.02, true, kind == 1);
+                let [agent, a, b, input, out] = std::array::from_fn(|i| Ptr::new(args[i]));
+                let hits = e.mem.alloc(4);
+                let slot = if kind == 1 { 12 } else { 4 };
+                e.register_double(0x7100_1110 + slot, move |e, _| {
+                    e.mem.set_u32(hits, e.mem.u32(hits) + 1);
+                    11u32.into_ret()
+                });
+                let saved = engine_core::x87::control_word();
+                engine_core::x87::set_control_word(word);
+                match kind {
+                    0 => sphere::static_penetration(&mut e, a, b, 0, out),
+                    1 => sphere::process_contact_pair(&mut e, agent, a, b, input, out),
+                    2 => sphere::closest_pair(&mut e, agent, a, b, input, out),
+                    _ => sphere::static_closest_pair(&mut e, a, b, input, out),
+                }
+                engine_core::x87::set_control_word(saved);
+                assert_eq!(e.mem.u32(hits), expected, "query {kind}, word {word:x}");
+            }
+        }
+    }
+
+    #[test]
     fn static_penetration() {
-        for z in [0.0f32, 2.0, 4.0] {
+        for z in [0.0f32, 1.02, 2.0, 4.0] {
             Diff::new(entry!(
                 0x00d3_f6a0,
                 hkpspheresphereagent_dispatch::static_penetration(Ptr, Ptr, u32, Ptr)
             ))
+            .control_words(&[0x007f, 0x027f])
             .family(&HAVOK)
             .setup(move |e, _| sphere_args(e, z, false, false))
             .run()
@@ -597,11 +627,12 @@ mod hkpspheresphereagent_dispatch {
 
     #[test]
     fn process_contact_pair() {
-        for z in [0.0f32, 2.0, 4.0] {
+        for z in [0.0f32, 1.02, 2.0, 4.0] {
             Diff::new(entry!(
                 0x00d3_f780,
                 hkpspheresphereagent_dispatch::process_contact_pair(Ptr, Ptr, Ptr, Ptr, Ptr)
             ))
+            .control_words(&[0x007f, 0x027f])
             .family(&HAVOK)
             .goes_by_address(&[0x00ec_6040])
             .setup(move |e, _| sphere_args(e, z, true, true))
@@ -612,11 +643,12 @@ mod hkpspheresphereagent_dispatch {
 
     #[test]
     fn closest_pair() {
-        for z in [0.0f32, 2.0, 4.0] {
+        for z in [0.0f32, 1.02, 2.0, 4.0] {
             Diff::new(entry!(
                 0x00d3_f980,
                 hkpspheresphereagent_dispatch::closest_pair(Ptr, Ptr, Ptr, Ptr, Ptr)
             ))
+            .control_words(&[0x007f, 0x027f])
             .family(&HAVOK)
             .goes_by_address(&[0x00ec_6040])
             .setup(move |e, _| sphere_args(e, z, true, false))
@@ -627,11 +659,12 @@ mod hkpspheresphereagent_dispatch {
 
     #[test]
     fn static_closest_pair() {
-        for z in [0.0f32, 2.0, 4.0] {
+        for z in [0.0f32, 1.02, 2.0, 4.0] {
             Diff::new(entry!(
                 0x00d3_fb20,
                 hkpspheresphereagent_dispatch::static_closest_pair(Ptr, Ptr, Ptr, Ptr)
             ))
+            .control_words(&[0x007f, 0x027f])
             .family(&HAVOK)
             .goes_by_address(&[0x00ec_6040])
             .setup(move |e, _| sphere_args(e, z, false, false))
