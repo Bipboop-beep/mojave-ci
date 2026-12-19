@@ -293,6 +293,7 @@ pub mod convex_hull_setup;
 pub mod convex_hull_geometry;
 pub mod geometry_mesh_ops;
 pub mod geometry_and_allocators;
+pub mod job_queue_ops;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1792,5 +1793,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(convex_hull_geometry::funcs());
     all.extend(geometry_mesh_ops::funcs());
     all.extend(geometry_and_allocators::funcs());
+    all.extend(job_queue_ops::funcs());
     all
 }
