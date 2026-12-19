@@ -741,13 +741,8 @@ fn pass_stand_ins(e: &mut Engine) {
     e.register(0x00a5_9d30, |e, _| ret(e.mem.u32(RETS + 0x604)));
     e.register(0x005b_f7b0, |e, _| ret(e.mem.u32(RETS + 0x608)));
     e.register(0x0043_b300, |e, _| ret(e.mem.u32(RETS + 0x60c)));
-    e.register(0x00a7_b850, |e, _| ret(e.mem.u32(RETS + 0x610)));
     e.register(0x00a7_5f10, |e, _| ret(e.mem.u32(RETS + 0x614)));
     e.register(0x00e8_c1e0, |e, _| ret(e.mem.u32(RETS + 0x618)));
-    e.register(0x004b_3ab0, |_, _| Ret {
-        st0: 0.25,
-        ..Ret::default()
-    });
 }
 
 /// A lighting property with its pass arrays, a geometry, an accumulator with a camera: (property,
@@ -1129,7 +1124,7 @@ fn pack_geometry_buffer() {
         set(e, RETS + 0x60c, u32::from(c.word(2) == 1));
         set(e, RETS + 0x90, 12);
         set(e, RETS + 0xa8, 4);
-        set(e, RETS + 0x610, ib_list);
+        set(e, data + 0x48, ib_list);
         set(e, RETS + 0x614, ib_list);
         set(e, RETS + 0x600, u32::from(c.word(5) == 1));
         let group = e.mem.u32(renderer + 0x8bc);
