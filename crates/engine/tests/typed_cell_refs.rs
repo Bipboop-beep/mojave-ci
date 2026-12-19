@@ -22298,93 +22298,121 @@ mod sound_extras {
             .family(&dispatch::DISPATCH)
             .family(&cell_refs::CELL_REFS)
     }
-    fn construct(diff: Diff) {
-        sound_case(diff)
-            .inputs(&[
-                Input::Of(&[0, 1, u32::MAX]),
-                Input::Of(&[0, 1, 0x1234_ab80, 0xffff_ff00]),
-                Input::Of(&[0, 0x8765_4321]),
-            ])
-            .max_cases(24)
-            .setup(|e, c| vec![junk(e, 0x18), c.word(0), c.word(1), c.word(2)])
-            .run()
-            .assert_same();
+
+    trait Cases {
+        fn construct(self) -> Diff;
+        fn destroy(self) -> Diff;
     }
-    fn destroy(diff: Diff) {
-        sound_case(diff)
-            .setup(|e, _| vec![junk(e, 0x18)])
-            .run()
-            .assert_same();
+    impl Cases for Diff {
+        fn construct(self) -> Diff {
+            sound_case(self)
+                .inputs(&[
+                    Input::Of(&[0, 1, u32::MAX]),
+                    Input::Of(&[0, 1, 0x1234_ab80, 0xffff_ff00]),
+                    Input::Of(&[0, 0x8765_4321]),
+                ])
+                .max_cases(24)
+                .setup(|e, c| vec![junk(e, 0x18), c.word(0), c.word(1), c.word(2)])
+        }
+        fn destroy(self) -> Diff {
+            sound_case(self).setup(|e, _| vec![junk(e, 0x18)])
+        }
     }
     #[test]
     fn new_sound_extra() {
-        construct(Diff::new(
-            entry!(0x0043_60c0, access::new_sound_extra(u32,u32,u32,u32) -> u32),
-        ));
+        Diff::new(entry!(0x0043_60c0, access::new_sound_extra(u32,u32,u32,u32) -> u32))
+            .construct()
+            .run()
+            .assert_same();
     }
     #[test]
     fn drop_sound_extra() {
-        destroy(Diff::new(entry!(
-            0x0043_6180,
-            access::drop_sound_extra(u32)
-        )));
+        Diff::new(entry!(0x0043_6180, access::drop_sound_extra(u32)))
+            .destroy()
+            .run()
+            .assert_same();
     }
     #[test]
     fn new_creature_awake_sound_extra() {
-        construct(Diff::new(
+        Diff::new(
             entry!(0x0043_61e0, access::new_creature_awake_sound_extra(u32,u32,u32,u32) -> u32),
-        ));
+        )
+        .construct()
+        .run()
+        .assert_same();
     }
     #[test]
     fn drop_creature_awake_sound_extra() {
-        destroy(Diff::new(entry!(
+        Diff::new(entry!(
             0x0043_62a0,
             access::drop_creature_awake_sound_extra(u32)
-        )));
+        ))
+        .destroy()
+        .run()
+        .assert_same();
     }
     #[test]
     fn new_creature_movement_sound_extra() {
-        construct(Diff::new(
+        Diff::new(
             entry!(0x0043_6300, access::new_creature_movement_sound_extra(u32,u32,u32,u32) -> u32),
-        ));
+        )
+        .construct()
+        .run()
+        .assert_same();
     }
     #[test]
     fn drop_creature_movement_sound_extra() {
-        destroy(Diff::new(entry!(
+        Diff::new(entry!(
             0x0043_63c0,
             access::drop_creature_movement_sound_extra(u32)
-        )));
+        ))
+        .destroy()
+        .run()
+        .assert_same();
     }
     #[test]
     fn new_weapon_idle_sound_extra() {
-        construct(Diff::new(
-            entry!(0x0043_6420, access::new_weapon_idle_sound_extra(u32,u32,u32,u32) -> u32),
-        ));
+        Diff::new(entry!(0x0043_6420, access::new_weapon_idle_sound_extra(u32,u32,u32,u32) -> u32))
+            .construct()
+            .run()
+            .assert_same();
     }
     #[test]
     fn drop_weapon_idle_sound_extra() {
-        destroy(Diff::new(entry!(
+        Diff::new(entry!(
             0x0043_64e0,
             access::drop_weapon_idle_sound_extra(u32)
-        )));
+        ))
+        .destroy()
+        .run()
+        .assert_same();
     }
     #[test]
     fn new_weapon_attack_sound_extra() {
-        construct(Diff::new(
+        Diff::new(
             entry!(0x0043_6540, access::new_weapon_attack_sound_extra(u32,u32,u32,u32) -> u32),
-        ));
+        )
+        .construct()
+        .run()
+        .assert_same();
     }
     #[test]
     fn drop_weapon_attack_sound_extra() {
-        destroy(Diff::new(entry!(
+        Diff::new(entry!(
             0x0043_6600,
             access::drop_weapon_attack_sound_extra(u32)
-        )));
+        ))
+        .destroy()
+        .run()
+        .assert_same();
     }
     #[test]
     fn new_activate_loop_sound_extra() {
-        construct(Diff::new(
+        Diff::new(
             entry!(0x0043_6660, access::new_activate_loop_sound_extra(u32,u32,u32,u32) -> u32),
-        ));
+        )
+        .construct()
+        .run()
+        .assert_same();
     }
 }

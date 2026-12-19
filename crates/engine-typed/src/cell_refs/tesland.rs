@@ -118,7 +118,6 @@ const DATA_HANDLER_ADD_TEXTURE_SET: u32 = 0x0051_0130;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
-const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
 const SWAP_WORD: u32 = 0x0050_3210;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
@@ -3064,7 +3063,7 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
             let cell = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
             typed_call!(
                 super::FAMILY,
-                CELL_QUADRANT_TEST,
+                0x0054_4590,
                 super::cell_lighting::hides_land(e, cell, quadrant)
             )
         };

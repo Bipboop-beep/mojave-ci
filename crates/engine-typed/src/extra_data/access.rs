@@ -87,10 +87,6 @@ const EXTRA_SCRIPT_INIT: u32 = 0x0043_2000;
 const EXTRA_SCALE_INIT: u32 = 0x0043_2220;
 const EXTRA_POISON_INIT: u32 = 0x0043_5150;
 const EXTRA_ITEM_DROPPER_INIT: u32 = 0x0043_5ec0;
-const EXTRA_CREATURE_AWAKE_SOUND_INIT: u32 = 0x0043_61e0;
-const EXTRA_CREATURE_MOVEMENT_SOUND_INIT: u32 = 0x0043_6300;
-const EXTRA_WEAPON_IDLE_SOUND_INIT: u32 = 0x0043_6420;
-const EXTRA_WEAPON_ATTACK_SOUND_INIT: u32 = 0x0043_6540;
 /// `ExtraLight`'s constructor (`thiscall(block, light)`) and the store of an extra data's type
 /// (`004f15a0`, `thiscall(extra, type)`).
 const EXTRA_LIGHT_INIT: u32 = 0x0043_08f0;
@@ -259,7 +255,7 @@ pub(super) fn sound_setter(
     e: &mut Engine,
     list: u32,
     kind: u8,
-    construct: impl FnOnce(&mut Engine, u32, u32, u32, u32) -> u32,
+    build_record: impl FnOnce(&mut Engine, u32, u32, u32, u32) -> u32,
     sound: u32,
 ) {
     let extra = first_of_kind(e, list, kind);
@@ -282,7 +278,7 @@ pub(super) fn sound_setter(
         let id = e.mem.u32(sound);
         let assume_success = u32::from(e.mem.u8(sound.wrapping_add(4)));
         let state = e.mem.u32(sound.wrapping_add(8));
-        construct(e, block, id, assume_success, state)
+        build_record(e, block, id, assume_success, state)
     };
     list_add(e, list, created);
 }
@@ -1059,7 +1055,7 @@ pub fn set_creature_awake_sound(e: &mut Engine, this: u32, sound: u32) {
         |e, block, id, success, state| {
             typed_call!(
                 FAMILY,
-                EXTRA_CREATURE_AWAKE_SOUND_INIT,
+                0x0043_61e0,
                 new_creature_awake_sound_extra(e, block, id, success, state)
             )
         },
@@ -1099,7 +1095,7 @@ pub fn set_creature_movement_sound(e: &mut Engine, this: u32, sound: u32) {
         |e, block, id, success, state| {
             typed_call!(
                 FAMILY,
-                EXTRA_CREATURE_MOVEMENT_SOUND_INIT,
+                0x0043_6300,
                 new_creature_movement_sound_extra(e, block, id, success, state)
             )
         },
@@ -1118,7 +1114,7 @@ pub fn set_weapon_idle_sound(e: &mut Engine, this: u32, sound: u32) {
         |e, block, id, success, state| {
             typed_call!(
                 FAMILY,
-                EXTRA_WEAPON_IDLE_SOUND_INIT,
+                0x0043_6420,
                 new_weapon_idle_sound_extra(e, block, id, success, state)
             )
         },
@@ -1137,7 +1133,7 @@ pub fn set_weapon_attack_sound(e: &mut Engine, this: u32, sound: u32) {
         |e, block, id, success, state| {
             typed_call!(
                 FAMILY,
-                EXTRA_WEAPON_ATTACK_SOUND_INIT,
+                0x0043_6540,
                 new_weapon_attack_sound_extra(e, block, id, success, state)
             )
         },
