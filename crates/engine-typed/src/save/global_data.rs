@@ -31,7 +31,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 
 /// The data-type save handlers of `0084bcd0`.
 const MISC_STATS_SAVE: u32 = 0x004d_5fa0;
-const SKY_SAVE_GAME: u32 = 0x0063_eb70;
 /// `0059bb30` (`thiscall`): the word at +0x24.
 const TES_WORD_24: u32 = 0x0059_bb30;
 /// `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
@@ -130,7 +129,11 @@ pub fn bgs_save_load_global_data_save_global_data(e: &mut Engine, kind: u32, buf
                 0x0046_dd00,
                 crate::game_update::cell_frame::sky_instance(e)
             );
-            e.call(SKY_SAVE_GAME, &args![sky, buffer]);
+            engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_eb70,
+                crate::sky::state::save_to_buffer(e, sky, buffer)
+            );
         }
         9 => {
             typed_call!(

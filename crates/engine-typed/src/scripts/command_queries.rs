@@ -92,7 +92,6 @@ const CONTAINER_SET_HEALTH: u32 = 0x0048_2090;
 const LOADED_AREA_TEXTURE_BYTES: u32 = 0x004a_8bb0;
 const ACTOR_IS_ITEM_EQUIPPED: u32 = 0x0057_5400;
 const NPC_UPDATE_BIPED: u32 = 0x0060_6540;
-const SKY_ACCELERATE_WEATHER_BLEND: u32 = 0x0063_e860;
 const INTERFACE_SET_TIMED_OBJECT: u32 = 0x0080_0ac0;
 const INTERFACE_SELECT_OBJECT: u32 = 0x0080_0d50;
 const INTERFACE_UPDATE_OBJECT: u32 = 0x0080_0e50;
@@ -2755,7 +2754,11 @@ pub fn set_weather(e: &mut Engine, a: ScriptArgs) -> bool {
             );
         }
         if !echo_enabled(e) {
-            e.call(SKY_ACCELERATE_WEATHER_BLEND, &args![sky, 1u32]);
+            engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_e860,
+                crate::sky::state::accelerate(e, sky, true)
+            );
         }
     } else {
         e.call(SKY_FORCE_WEATHER, &args![sky, weather, override_flag != 0]);

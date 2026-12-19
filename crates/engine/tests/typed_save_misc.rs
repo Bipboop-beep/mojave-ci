@@ -1647,6 +1647,7 @@ const DISPATCH_HANDLERS: &[u32] = &[
 #[test]
 fn global_data_0084bcd0() {
     Diff::new(entry!(0x0084bcd0, global_data::bgs_save_load_global_data_save_global_data(u32, u32) -> bool))
+        .goes_by_address(&[0x0063_eb70])
         .goes_by_address(&[0x0045_34f0, 0x0045_9490, 0x0046_dd00, 0x0066_e6d0, 0x0070_66d0, 0x0083_66e0, 0x0097_5840])
         .goes_by_address(&[0x0082_ec40])
         .goes_by_address(&[0x0099_32d0])

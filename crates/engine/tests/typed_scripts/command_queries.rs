@@ -6664,6 +6664,7 @@ fn command_script_output_archive_profile() {
 #[test]
 fn command_set_weather() {
     Diff::new(entry!(0x005b_7590, command_queries::set_weather(ScriptArgs) -> bool))
+        .goes_by_address(&[0x0063_e860])
         .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)

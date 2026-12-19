@@ -47,8 +47,6 @@ const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 /// A bound object's name.
 /// `"UNKNOWN"`.
 const UNKNOWN_TEXT: u32 = 0x0101_5890;
-/// True skips placing the player.
-const GAME_PLAYER_TEST: u32 = 0x0063_ef00;
 /// `TESObjectREFR::MoveRefToNewSpace(reference, cell, world)`.
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 /// Creates a reference and sets its object and persistence.
@@ -1301,7 +1299,11 @@ fn load_moved_reference(
     let player: u32 = e.global(PLAYER_CHARACTER);
     if reference == player {
         let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
-        if !e.call(GAME_PLAYER_TEST, &args![game]).bool() {
+        if !engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_ef00,
+            crate::sky::state::skip_restore(e, game)
+        ) {
             set_angle_then_location(e, reference, data.addr());
         }
     } else {

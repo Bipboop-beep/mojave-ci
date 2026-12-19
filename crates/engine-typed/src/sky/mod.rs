@@ -25,6 +25,7 @@ pub mod runs;
 pub mod skyobject;
 pub mod skytexturemanager;
 pub mod stars;
+pub mod state;
 pub mod sun;
 pub mod weather_fields;
 
@@ -52,6 +53,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(precipitation::funcs());
     all.extend(sun::funcs());
     all.extend(stars::funcs());
+    all.extend(state::funcs());
     all.extend(weather_fields::funcs());
     all
 }

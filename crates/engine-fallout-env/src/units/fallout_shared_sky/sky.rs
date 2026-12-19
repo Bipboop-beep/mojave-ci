@@ -694,7 +694,7 @@ pub fn fn_0063a0b0(e: &mut Engine, this: Ptr<Sky>) {
             .ptr();
         let item: Ptr<SkySound> = Ptr::new(e.mem.u32(item_slot.addr()));
         if !item.is_null() {
-            fn_0063a3c0(e, item, 1);
+            e.call(0x0063_a3c0, &args![item, 1u32]);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
             .into_ret()
@@ -767,7 +767,7 @@ pub fn sky_set_mode(e: &mut Engine, this: Ptr<Sky>, mode: u32) {
                 .ptr();
             let sound: Ptr<SkySound> = Ptr::new(e.mem.u32(slot.addr()));
             if !sound.is_null() {
-                fn_0063a3c0(e, sound, 1);
+                e.call(0x0063_a3c0, &args![sound, 1u32]);
             }
             e.call(LIST_REMOVE_HEAD, &args![list]);
         }
@@ -1629,7 +1629,7 @@ fn fog_from_water(e: &mut Engine, this: Ptr<Sky>, water: u32, camera_height: f32
         let layers = e.call(CLOUDS_LAYER_COUNT, &args![clouds]).i32();
         for layer in 0..layers {
             let clouds = ni_pointer_get_clouds(e, this);
-            let node = fn_0063c440(e, clouds, layer);
+            let node = e.call(0x0063_c440, &args![clouds, layer]).ptr::<()>();
             e.call(SET_NODE_HIDDEN, &args![node, hide as u32]);
         }
         let atmosphere: Ptr = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this))
@@ -2270,7 +2270,7 @@ pub fn sky_reset_weather(e: &mut Engine, this: Ptr<Sky>) {
     e.set(this, Sky::pOverrideWeather, Ptr::NULL);
     e.set(this, Sky::pLastWeather, Ptr::NULL);
     e.set(this, Sky::pCurrentWeather, Ptr::NULL);
-    fn_0063e860(e, this, false);
+    e.call(0x0063_e860, &args![this, false]);
     clear_cloud_transitions(e, this);
     flush_precipitation(e, this);
     sky_update_hdr_values(e, this);
@@ -2296,7 +2296,7 @@ pub fn sky_force_weather(e: &mut Engine, this: Ptr<Sky>, weather: Ptr, override_
         e.set(this, Sky::pOverrideWeather, Ptr::NULL);
     }
     e.set(this, Sky::pLastWeather, Ptr::NULL);
-    fn_0063e860(e, this, false);
+    e.call(0x0063_e860, &args![this, false]);
     e.set(this, Sky::fCurrentWeatherPct, 1.0);
     let hour = e.get(this, Sky::fCurrentGameHour);
     e.set(this, Sky::fLastWeatherUpdate, hour);
@@ -2508,7 +2508,7 @@ fn finish_transition(e: &mut Engine, this: Ptr<Sky>) {
     if e.get(this, Sky::fCurrentWeatherPct) as f64 > one {
         e.set(this, Sky::pLastWeather, Ptr::NULL);
         e.set(this, Sky::fCurrentWeatherPct, 1.0);
-        fn_0063e860(e, this, false);
+        e.call(0x0063_e860, &args![this, false]);
     }
     sky_update_hdr_values(e, this);
 }
@@ -2549,7 +2549,7 @@ fn rebuild_sound_list(e: &mut Engine, this: Ptr<Sky>) -> u32 {
                     e.set_global(SOUND_TYPE_3_COUNT, count.wrapping_sub(1));
                 }
                 e.call(SOUND_HANDLE_RELEASE, &args![sound]);
-                fn_0063a3c0(e, Ptr::new(sound), 1);
+                e.call(0x0063_a3c0, &args![sound, 1u32]);
             } else {
                 list_insert(e, new_list, sound);
             }
@@ -2578,10 +2578,10 @@ fn rebuild_sound_list(e: &mut Engine, this: Ptr<Sky>) -> u32 {
                 }
                 if !found {
                     e.call(SOUND_HANDLE_RELEASE, &args![sound]);
-                    fn_0063a3c0(e, Ptr::new(sound), 1);
+                    e.call(0x0063_a3c0, &args![sound, 1u32]);
                 }
             } else {
-                fn_0063a3c0(e, Ptr::new(sound), 1);
+                e.call(0x0063_a3c0, &args![sound, 1u32]);
             }
         }
         e.call(LIST_CLEAR, &args![scratch]);
@@ -2684,7 +2684,8 @@ pub fn fn_0063d5e0(e: &mut Engine, this: Ptr<Sky>) {
 /// `1 / (weather byte at +0xea * count)` per call, at a volume from the blend,
 /// and records the flash volume and time.
 fn random_weather_sound(e: &mut Engine, this: Ptr<Sky>, sound: Ptr<SkySound>) {
-    if e.call(SOUND_HANDLE_IS_PLAYING, &args![sound]).bool() || !fn_00639c90(e, sound.cast(), 0x1e)
+    if e.call(SOUND_HANDLE_IS_PLAYING, &args![sound]).bool()
+        || !e.call(0x0063_9c90, &args![sound, 0x1eu32]).bool()
     {
         return;
     }
@@ -2963,7 +2964,7 @@ pub fn sky_sound_play(e: &mut Engine, this: Ptr<SkySound>, volume: f32) {
         if !e.call(SOUND_HANDLE_IS_PLAYING, &args![this]).bool() {
             e.call(SOUND_HANDLE_PLAY, &args![this, 0u32]);
         }
-    } else if fn_00639c90(e, this.cast(), 1000)
+    } else if e.call(0x0063_9c90, &args![this, 1000u32]).bool()
         && !e.call(SOUND_HANDLE_IS_PLAYING, &args![this]).bool()
     {
         e.call(SOUND_HANDLE_PLAY, &args![this, 1u32]);
@@ -3001,7 +3002,7 @@ pub fn sky_unload_all_textures(e: &mut Engine, this: Ptr<Sky>) {
     }
     let stars = e.get(this, Sky::pStars);
     if !stars.is_null() {
-        fn_0063e290(e, stars);
+        e.call(0x0063_e290, &args![stars]);
     }
 }
 
@@ -3051,7 +3052,7 @@ fn load_cloud_layer(e: &mut Engine, this: Ptr<Sky>, layer: i32) {
             != 0
         {
             let clouds = e.get(this, Sky::pClouds);
-            let node = fn_0063c440(e, clouds, layer);
+            let node = e.call(0x0063_c440, &args![clouds, layer]).ptr::<()>();
             let property: Ptr = e.call(NODE_GET_PROPERTY, &args![node, 5u32]).ptr();
             if !property.is_null() {
                 e.with_stack(4, |e, holder| {
@@ -3060,7 +3061,7 @@ fn load_cloud_layer(e: &mut Engine, this: Ptr<Sky>, layer: i32) {
                     e.call(TEXTURE_LOAD, &args![path, 1u32, holder, 1u32, 0u32]);
                     let texture = ni_pointer_get(e, holder.addr());
                     let clouds = e.get(this, Sky::pClouds);
-                    let node = fn_0063c440(e, clouds, layer);
+                    let node = e.call(0x0063_c440, &args![clouds, layer]).ptr::<()>();
                     let property: Ptr = e.call(NODE_GET_PROPERTY, &args![node, 3u32]).ptr();
                     e.call(PROPERTY_SET_TEXTURE, &args![property, texture]);
                     e.call(NI_POINTER_DESTRUCTOR, &args![holder]);
@@ -3375,7 +3376,7 @@ fn load_weather(e: &mut Engine, buffer: Ptr) -> Ptr {
 /// `Sky::UpdateHDRValues`.
 pub fn sky_load_game(e: &mut Engine, this: Ptr<Sky>, buffer: Ptr) {
     let state: u32 = e.global(WORLD_STATE_POINTER);
-    if fn_0063ef00(e, Ptr::new(state)) {
+    if e.call(0x0063_ef00, &args![state]).bool() {
         return;
     }
     flush_precipitation(e, this);
@@ -5672,9 +5673,10 @@ mod tests {
         assert!(e.get(sky, Sky::pOverrideWeather).is_null());
         let log = e.call_log.take().unwrap();
         assert_eq!(
-            addresses(&log)[..3],
+            addresses(&log)[..4],
             [
                 0x0063_d060,
+                0x0063_e860,
                 CLOUDS_CLEAR_TRANS_TEXTURES,
                 PRECIPITATION_FLUSH_ALL
             ]
@@ -6535,6 +6537,7 @@ mod tests {
                 MOON_UNLOAD_TEXTURES,
                 MOON_UNLOAD_TEXTURES,
                 SUN_UNLOAD_TEXTURES,
+                0x0063_e290,
                 NI_POINTER_GET,
                 NI_POINTER_GET,
                 NI_POINTER_GET,
@@ -6924,7 +6927,10 @@ mod tests {
         e.mem.set_u32(state + 0x244, 0x40);
         e.call_log = Some(vec![]);
         e.call(0x0063_ecb0, &args![sky, buffer]);
-        assert_eq!(e.call_log.take().unwrap().len(), 1);
+        assert_eq!(
+            addresses(&e.call_log.take().unwrap()),
+            [0x0063_ecb0, 0x0063_ef00]
+        );
     }
 
     #[test]

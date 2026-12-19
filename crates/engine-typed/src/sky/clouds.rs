@@ -46,7 +46,7 @@ const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
 const EMPTY_FIXED_STRING_OBJECT: u32 = 0x011f_49e0;
 
 /// The address of `spClouds[layer]`.
-fn cloud_slot(this: u32, layer: i32) -> u32 {
+pub(super) fn cloud_slot(this: u32, layer: i32) -> u32 {
     this.wrapping_add((layer as u32).wrapping_mul(4))
         .wrapping_add(8)
 }

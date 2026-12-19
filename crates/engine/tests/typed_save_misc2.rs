@@ -2622,6 +2622,7 @@ fn initial_0084f330_loads_the_initial_data() {
         0x0084f330,
         initial_data::bgs_save_load_initial_data_load_initial_data(Ptr, Ptr, u32) -> u32
     ))
+    .goes_by_address(&[0x0063_ef00])
     .goes_by_address(&[
         0x0084_e700,
         0x0084_f860,
