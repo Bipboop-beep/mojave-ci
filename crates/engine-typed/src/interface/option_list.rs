@@ -224,6 +224,8 @@ fn position_remaining(e: &mut Engine, list: u32, cursor: u32) {
             0x00a0_12d0,
             dispatch::tile::set_float(e, Ptr::new(widget), 0xfa2, y, 1)
         );
+        let updated = e.mem.u32(item);
+        e.call(0x00a0_4640, &args![updated, 0u32]);
     }
 }
 

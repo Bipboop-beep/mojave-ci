@@ -54,6 +54,7 @@ fn options_fixture(e: &mut Engine, n: u32) -> u32 {
         ..Ret::default()
     });
     for addr in [
+        0x00a0_4640,
         0x0130_0080,
         0x004e_d900,
         0x0048_3710,
@@ -73,9 +74,8 @@ fn options_fixture(e: &mut Engine, n: u32) -> u32 {
 #[test]
 fn navigate() {
     Diff::new(entry!(0x007b_4260,options::navigate(u32,i32)->bool))
-        .family(&interface::INTERFACE)
+        .goes_by_address(&[0x0070_6ff0, 0x0073_ac90, 0x0049_c680])
         .family(&engine_core::typed::leaf::LEAVES)
-        .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::multibound::MULTIBOUND)
         .inputs(&[Input::Of(&[0, 1, 2, 15, 16]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -102,7 +102,15 @@ fn navigate() {
             e.mem.set_u32(menu, vt);
             e.mem.set_u32(vt + 12, 0x0130_00c0);
             e.register(0x0130_00c0, |_, _| Ret::default());
-            e.register(0x0071_5860, |_, _| Ret::default());
+            e.register(0x0070_6ff0, |_, _| Ret::default());
+            e.register(0x0073_ac90, |e, a| Ret {
+                eax: e.mem.u32(a[0]) + 8,
+                ..Ret::default()
+            });
+            e.register_double(0x0049_c680, move |_, _| Ret {
+                eax: [0, middle, first, last][case as usize],
+                ..Ret::default()
+            });
             e.register(0x007b_5300, |e, a| Ret {
                 eax: e.mem.u32(a[1] + 4),
                 ..Ret::default()
@@ -313,7 +321,7 @@ fn add_submenu() {
 #[test]
 fn remove_option() {
     Diff::new(entry!(0x007b_3dd0, options::remove_option(u32, u32)))
-        .family(&interface::INTERFACE)
+        .goes_by_address(&[0x0070_6ff0, 0x007b_3fa0])
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::scene::SCENE)
         .family(&engine_typed::multibound::MULTIBOUND)
@@ -350,7 +358,7 @@ fn remove_option() {
                 eax: e.mem.u32(a[0] + 4) + 8,
                 ..Ret::default()
             });
-            for addr in [0x0071_5860, 0x0057_c730, 0x007b_5300] {
+            for addr in [0x0070_6ff0, 0x007b_3fa0, 0x0057_c730, 0x007b_5300] {
                 e.register(addr, |_, _| Ret::default());
             }
             vec![list, case]
