@@ -611,6 +611,7 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
         0x008b_a470,
     ])
     .goes_by_address(&[
+        0x0062_33c0,
         0x0062_2a70,
         0x0045_1010,
         0x0062_3090,

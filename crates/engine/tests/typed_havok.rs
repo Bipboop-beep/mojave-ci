@@ -24395,7 +24395,6 @@ fn havok_env_decal_cast_target() {
         let this = object(e, 0x400, &[], &[]);
         e.mem.set_u32(this + 0x3a0, held);
         e.mem.set_u32(this + 0x14, 7);
-        e.register(0x0062_33c0, |_, _| Ret::default());
         e.register(0x004a_3e00, |_, _| Ret::default());
         e.register(0x0062_2570, |_, _| Ret::default());
         e.register(0x0056_09f0, |_, _| Ret::default());

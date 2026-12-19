@@ -95,7 +95,6 @@ const RANDOM_ANGLE: u32 = 0x004a_4240;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
 const DECAL_SCALE_MIN: u32 = 0x004a_40a0;
 const DECAL_SCALE_MAX: u32 = 0x004a_40c0;
-const DECAL_SET_FLAG: u32 = 0x0062_33c0;
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
 const COLLECTOR_DESTROY: u32 = 0x0062_d4b0;
 const LIST_ENTRY: u32 = 0x0062_e150;
@@ -703,7 +702,11 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
             0x0062_2a70,
             crate::havok::decal_caster::cached_caster(e, scale, 1u8)
         );
-        e.call(DECAL_SET_FLAG, &args![decal, 1u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_33c0,
+            crate::havok::decal_caster::choose_layers(e, crate::word_as(decal), 1)
+        );
         let cell = parent_cell(e, actor);
         let cell_object = cell_object(e, cell);
         if cell_object != 0 {
@@ -983,7 +986,11 @@ fn second_hit_decal(
         0x0062_2a70,
         crate::havok::decal_caster::cached_caster(e, decal_scale, 1u8)
     );
-    e.call(DECAL_SET_FLAG, &args![second_decal, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_33c0,
+        crate::havok::decal_caster::choose_layers(e, crate::word_as(second_decal), 0)
+    );
     let cell = parent_cell(e, actor);
     let cell_object = cell_object(e, cell);
     if cell_object == 0 {

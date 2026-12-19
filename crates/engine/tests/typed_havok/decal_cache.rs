@@ -127,3 +127,96 @@ fn large_radius() {
         .run()
         .assert_same();
 }
+
+fn hit_data(e: &mut Engine, n: u32) -> Vec<u32> {
+    let caster = e.mem.alloc(32);
+    let records = e.mem.alloc(336);
+    let property = e.mem.alloc(12);
+    e.mem.set_u32(caster + 16, records);
+    e.mem.set_u32(property + 8, 0x9123);
+    if n != 0 {
+        e.mem.set_u32(records + 112 * n + 72, property);
+    }
+    e.register(0x004b_59d0, |_, a| Ret {
+        eax: a[0],
+        ..Ret::default()
+    });
+    e.register_double(0x004b_5a50, move |_, a| Ret {
+        eax: if n == 1 { 0 } else { a[0] },
+        ..Ret::default()
+    });
+    vec![caster, n]
+}
+#[test]
+fn hit_object() {
+    Diff::new(entry!(0x0062_3290,decal::hit_object(Ptr,u32)->u32))
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::magic::MAGIC)
+        .goes_by_address(&[0x004b_59d0, 0x004b_5a50])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| hit_data(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn hit_record() {
+    Diff::new(entry!(0x0062_32f0,decal::hit_record(Ptr,u32)->u32))
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::magic::MAGIC)
+        .inputs(&[Input::Of(&[0, 1, 2, u32::MAX])])
+        .setup(|e, c| {
+            let caster = e.mem.alloc(32);
+            e.mem.set_u32(caster + 16, 0x2000);
+            vec![caster, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn copy_hit_vectors() {
+    Diff::new(entry!(
+        0x0062_3370,
+        decal::copy_hit_vectors(Ptr, u32, u32, u32)
+    ))
+    .family(&engine_typed::havok::HAVOK)
+    .family(&engine_core::typed::leaf::LEAVES)
+    .family(&engine_typed::dispatch::DISPATCH)
+    .family(&engine_typed::magic::MAGIC)
+    .goes_by_address(&[0x0045_8620])
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        let mut args = hit_data(e, c.word(0));
+        let base = e.mem.u32(args[0] + 16) + 112 * args[1];
+        for i in 0..8 {
+            e.mem.set_u32(base + 4 * i, i + 1);
+        }
+        e.register(0x0045_8620, |e, a| {
+            for off in [0, 4, 8] {
+                let value = e.mem.u32(a[1] + off);
+                e.mem.set_u32(a[0] + off, value);
+            }
+            Ret {
+                eax: a[0],
+                ..Ret::default()
+            }
+        });
+        args.extend([e.mem.alloc(12), e.mem.alloc(12)]);
+        args
+    })
+    .run()
+    .assert_same();
+}
+#[test]
+fn choose_layers() {
+    Diff::new(entry!(0x0062_33c0, decal::choose_layers(Ptr, u32)))
+        .family(&engine_typed::havok::HAVOK)
+        .inputs(&[Input::Of(&[0, 1, 2, u32::MAX])])
+        .setup(|e, c| {
+            e.map(0x0126_7000, 8192);
+            vec![0, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}

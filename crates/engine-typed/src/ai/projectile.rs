@@ -9234,7 +9234,11 @@ fn add_impact_decals(
         0x0062_2a70,
         crate::havok::decal_caster::cached_caster(e, size, 1u8)
     );
-    e.call(0x0062_33c0, &args![caster, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_33c0,
+        crate::havok::decal_caster::choose_layers(e, crate::word_as(caster), 0)
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x004a_1a10,

@@ -30,7 +30,6 @@ const FIRST_OF: u32 = 0x0062_1480;
 /// `00621b20` (unnamed in the engine map): `thiscall`, `RET 4`; takes a `float`.
 const OWNER_SET_VALUE: u32 = 0x0062_1b20;
 /// `006233c0` (`run_00623370.rs`): `thiscall`, `RET 4`.
-const CASTER_RESET: u32 = 0x0062_33c0;
 
 // Typed from 00622d60
 /// `DecalCaster::Init` (engine map name). `thiscall`, `RET 8` (a `float` and a word), the stack
@@ -217,7 +216,7 @@ pub fn cast_target(e: &mut Engine, this: Ptr, first: u32, second: u32, value: f3
         if f64::from(x87_quiet(value)) != zero {
             typed_call!(FAMILY, 0x0062_3310, owner_set_value(e, this, value));
         }
-        e.call(CASTER_RESET, &args![this, 0u32]);
+        typed_call!(FAMILY, 0x0062_33c0, choose_layers(e, this, 0));
         e.vcall(this.addr(), 8, &args![]);
         let holder = this.addr().wrapping_add(PHANTOM_OFFSET);
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder)) != 0 {
@@ -502,4 +501,76 @@ pub fn clear_cached_casters(e: &mut Engine) {
         }
         e.mem.set_u32(slot, 0);
     }
+}
+
+// Typed from 006232f0
+pub fn hit_record(e: &mut Engine, caster: Ptr, index: u32) -> u32 {
+    let array = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, caster)
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0080_7770,
+        crate::magic::telekinesis::element_at(e, array, index)
+    )
+}
+
+// Typed from 00623290
+pub fn hit_object(e: &mut Engine, caster: Ptr, index: u32) -> u32 {
+    let record = typed_call!(FAMILY, 0x0062_32f0, hit_record(e, caster, index));
+    let body = Ptr::new(e.mem.u32(record + 72));
+    if body.is_null() {
+        return 0;
+    }
+    let owner = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_59d0,
+        crate::forms::methods::globalfunc_get_step_2(e, body)
+    );
+    let property = typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5a50,
+        crate::forms::file_records::globalfunc_query_world_object_get_property(e, Ptr::new(owner))
+    );
+    match property {
+        0 => 0,
+        address => typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, address)),
+    }
+}
+
+// Typed from 00623370
+pub fn copy_hit_vectors(e: &mut Engine, caster: Ptr, index: u32, position: u32, normal: u32) {
+    let record = typed_call!(FAMILY, 0x0062_32f0, hit_record(e, caster, index));
+    let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, record));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8620,
+        crate::cell_refs::tes_p2::fn_00458620(e, Ptr::new(position), Ptr::new(point))
+    );
+    let direction = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0046_0140,
+        crate::dispatch::refs::at_10(e, Ptr::new(record))
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_8620,
+        crate::cell_refs::tes_p2::fn_00458620(e, Ptr::new(normal), direction)
+    );
+}
+
+// Typed from 006233c0
+pub fn choose_layers(e: &mut Engine, _caster: Ptr, kind: u32) {
+    let layers = match kind {
+        0 => 0x26636,
+        1 => 0x20000100,
+        _ => return,
+    };
+    typed_call!(
+        FAMILY,
+        0x00c8_2870,
+        super::collision_filter::bhk_collision_filter_set_multi_layer_collision(e, 39, layers, 0)
+    );
 }

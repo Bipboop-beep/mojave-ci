@@ -1111,7 +1111,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 let low = stored(typed_call!(crate::cell_refs::FAMILY, 0x004a_40a0, crate::cell_refs::operations::query_offset(e, crate::word_as(impact)); registers impact).f64());
                 let size = stored(typed_call!(crate::forms::FAMILY, 0x0047_6b70, crate::forms::operations::random_float(e, crate::word_as(low), crate::word_as(high)); registers low, high).f64());
                 let decal = engine_core::typed_call!(crate::havok::FAMILY,0x0062_2a70,crate::havok::decal_caster::cached_caster(e,size,1u8));
-                e.call(0x0062_33c0, &args![decal, 0u32]);
+                engine_core::typed_call!(crate::havok::FAMILY,0x0062_33c0,crate::havok::decal_caster::choose_layers(e,crate::word_as(decal),0));
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x004a_1a10,
