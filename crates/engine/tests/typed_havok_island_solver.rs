@@ -2451,12 +2451,6 @@ const ROW_KINDS: &[u32] = &[
     0, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27,
 ];
 
-// Motor rows (10, 15), contact pairs (20, 21) and 2D friction (22) differ from the translation at
-// 24-bit precision in the step walks; they stay out until that is settled against the executable.
-const STEP_KINDS: &[u32] = &[
-    0, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 16, 17, 18, 19, 23, 24, 25, 26, 27,
-];
-
 mod solver {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -2524,7 +2518,7 @@ mod solver {
             0x00d9_21c0,
         ])
         .control_words(&[0x007f, 0x027f])
-        .inputs(&[engine_core::typed::diff::Input::Of(super::STEP_KINDS)])
+        .inputs(&[engine_core::typed::diff::Input::Of(super::ROW_KINDS)])
         .setup(|e, case| {
             let buf = buffers(e);
             let [a, b, c, d, ..] = buf;
@@ -2559,7 +2553,7 @@ mod solver {
             ])
             .control_words(&[0x007f, 0x027f])
             .inputs(&[
-                engine_core::typed::diff::Input::Of(super::STEP_KINDS),
+                engine_core::typed::diff::Input::Of(super::ROW_KINDS),
                 engine_core::typed::diff::Input::Flag,
             ])
             .setup(|e, case| {
