@@ -8,9 +8,9 @@
 //! which follows the preset. A part that is off registers nothing and sets nothing, so the game's
 //! code runs as the original. A part that is on registers its own functions at the exe addresses
 //! in [`Part::addresses`] only (each listed in `crates/engine-core/data/overridable.tsv`), or,
-//! where the function it fixes is native code, turns on that code's guard for the run and
-//! registers nothing (its addresses none: a body registered over a native function would send
-//! its whole family by address). The translations do what they did; where one called a part's
+//! for native functions outside the `wrapped` fallback family, turns on a guard and registers
+//! nothing. The texture hooks replace `wrapped` fallbacks without disabling direct calls in
+//! the render family. The translations do what they did; where one called a part's
 //! function directly, it calls it by its address, so the part is reached on every path (a ratchet
 //! in `overridable.tsv` holds the direct calls left).
 //!
@@ -130,22 +130,40 @@ mod tests {
         assert_eq!(row, parts);
     }
 
-    /// A part registers only over the game's translated functions: a body registered over a
-    /// native family's function would run in place of the native code and send that whole family
-    /// by address. A part whose function went native turns on a guard in that code instead.
+    /// Only the two texture hooks replace native fallbacks. No ordinary family can lose its
+    /// direct calls when a crash fix is installed.
     #[test]
-    fn no_part_registers_over_a_native_function() {
-        drop(Engine::new()); // the typed crates provide their families
-        let native: std::collections::BTreeSet<u32> = engine::typed::all_families()
-            .iter()
-            .flat_map(|f| (f.funcs)())
-            .map(|(address, _)| address)
-            .collect();
-        assert!(native.contains(&0x0071_9ef0), "the list's fill is native");
-        for part in PARTS {
-            for address in part.addresses {
-                assert!(!native.contains(address), "{} at {address:08x}", part.name);
+    fn only_texture_hooks_replace_native_fallbacks() {
+        let mut e = Engine::new();
+        let families = engine::typed::all_families();
+        let mut hooks = Vec::new();
+        for family in &families {
+            for (address, _) in (family.funcs)() {
+                if ADDRESSES.contains(&address) {
+                    hooks.push((family.name, address));
+                }
             }
+        }
+        hooks.sort_unstable();
+        assert_eq!(
+            hooks,
+            [
+                ("wrapped", textures::TEX_MAP_REMOVE),
+                ("wrapped", textures::ENTRY_MAP_FIND)
+            ]
+        );
+        let direct: Vec<_> = families
+            .iter()
+            .filter(|f| f.name != "wrapped" && e.typed_family_direct(f.id))
+            .collect();
+        assert!(!direct.is_empty());
+        install_every_part(&mut e);
+        for family in direct {
+            assert!(
+                e.typed_family_direct(family.id),
+                "{} lost direct calls",
+                family.name
+            );
         }
     }
 
