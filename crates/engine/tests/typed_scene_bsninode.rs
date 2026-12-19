@@ -421,6 +421,7 @@ fn value_node_lifetime() {
         .goes_by_address(&[0x00a5_c200, 0x004a_ff00, 0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(allocation)
+        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_37c0, value_node::create_clone(Ptr, u32) -> Ptr))

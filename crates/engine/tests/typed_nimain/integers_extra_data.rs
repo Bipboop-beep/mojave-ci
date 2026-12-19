@@ -801,6 +801,8 @@ fn texture_lifetime() {
             e.map(0x010c_3000, 0x1000);
             e.mem.set_u32(0x0120_4378, 0x5151_0040);
             e.mem.set_u32(0x011f_4a80, 0x5151_0044);
+            // The links' texture names (`texture` points them at 51500020 on).
+            e.map(0x5150_0000, 0x1000);
             vec![texture(e, c.word(0), 3), make_viewer_strings(e, 8, 3)]
         })
         .run()
