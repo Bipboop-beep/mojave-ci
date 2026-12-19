@@ -121,29 +121,29 @@ const EIGHT_ENTRIES: [[u32; 5]; 8] = [
     [6, 0xe, 0xd, 2, 0],
     [7, 0xf, 0xe, 2, 0],
 ];
-const VTABLE_010BB7A8: u32 = 0x010b_b7a8;
-const VTABLE_010BB980: u32 = 0x010b_b980;
-const VTABLE_010BBB50: u32 = 0x010b_bb50;
-const SHADER_LEVEL_011F91C0: u32 = 0x011f_91c0;
-const SHADER_BASE_DESTRUCT_00B79DE0: u32 = 0x00b7_9de0;
-const SHADER_REINITIALIZE_00BE0870: u32 = 0x00be_0870;
+const PARALLAX_VTABLE: u32 = 0x010b_b7a8;
+const SKIN_VTABLE: u32 = 0x010b_b980;
+const HAIR_VTABLE: u32 = 0x010b_bb50;
+const SHADER_LEVEL: u32 = 0x011f_91c0;
+const DESTROY_BASE: u32 = 0x00b7_9de0;
+const RESET_BASE: u32 = 0x00be_0870;
 const GET_SHADER: u32 = 0x00b5_5560;
-const STAGES_00BD0AE0: [(u32, [u32; 3]); 5] = [
+const HAIR_STAGES: [(u32, [u32; 3]); 5] = [
     (0, [1, 2, 1]),
     (1, [1, 2, 1]),
     (2, [1, 2, 1]),
     (3, [3, 2, 1]),
     (4, [1, 2, 1]),
 ];
-const GLOBALS_00BD0AE0: [(u32, u32); 4] = [
+const HAIR_GLOBALS: [(u32, u32); 4] = [
     (0x011f_cf84, 0x482),
     (0x011f_cf88, 0x482),
     (0x011f_c3a4, 0x2c),
     (0x011f_c3a8, 0x3c),
 ];
-const ARRAYS_00BD12C0: [(u32, u32); 4] = [(0x94, 7), (0xbc, 7), (0xb0, 3), (0xd8, 3)];
-const RTTI_01202330: u32 = 0x0120_2330;
-const SHADER_00B71B90: u32 = 0x00b7_1b90;
+const HAIR_ARRAYS: [(u32, u32); 4] = [(0x94, 7), (0xbc, 7), (0xb0, 3), (0xd8, 3)];
+const HAIR_RTTI: u32 = 0x0120_2330;
+const VISIT_BASE: u32 = 0x00b7_1b90;
 fn clear_pointer_arrays(e: &mut Engine, arrays: &[(u32, u32)]) {
     for (array, count) in arrays {
         for index in 0..*count {
@@ -174,7 +174,7 @@ fn destroy_two_array_shader(
     clear_pass_table(e, table.0, table.1);
     destroy_array(e, this + second.0, second.1, PROGRAM_DELETE);
     destroy_array(e, this + 0x8c, first_count, PROGRAM_DELETE);
-    e.call(SHADER_BASE_DESTRUCT_00B79DE0, &args![this]);
+    e.call(DESTROY_BASE, &args![this]);
 }
 fn call_each(e: &mut Engine, this: u32, offset: u32, count: u32, slot: u32) {
     for index in 0..count {
@@ -223,7 +223,7 @@ pub fn reload_parallax(e: &mut Engine, this: Ptr) {
 pub fn visit_parallax(e: &mut Engine, this: Ptr) {
     call_each(e, this.addr(), 0x8c, 0x14, 0xa0);
     call_each(e, this.addr(), 0xdc, 0x21, 0x88);
-    e.call(SHADER_00B71B90, &args![this]);
+    e.call(VISIT_BASE, &args![this]);
 }
 const PARALLAX_VERTICES: [ShaderSource; 20] = [
     ShaderSource {
@@ -480,7 +480,7 @@ pub fn parallax_vertices(e: &mut Engine, this: Ptr) {
     e.with_stack(0x818, |e, frame| {
         let frame = frame.addr();
         set_up_sources(e, frame, &PARALLAX_VERTICES);
-        if e.global::<i32>(SHADER_LEVEL_011F91C0) >= 2 {
+        if e.global::<i32>(SHADER_LEVEL) >= 2 {
             let step = NumberedCompile {
                 first_file: 0x1c,
                 slot: 0x8c,
@@ -521,7 +521,7 @@ pub fn construct_parallax(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
             Ptr::NULL
         )
     );
-    e.mem.set_u32(base, VTABLE_010BB7A8);
+    e.mem.set_u32(base, PARALLAX_VTABLE);
     construct_pointer_array(e, base + 0x8c, 0x14, PROGRAM_DELETE);
     construct_pointer_array(e, base + 0xdc, 0x21, PROGRAM_DELETE);
     e.mem.set_u32(base + 0x68, 3);
@@ -537,7 +537,7 @@ pub fn destroy_parallax(e: &mut Engine, this: Ptr) {
     destroy_two_array_shader(
         e,
         this.addr(),
-        VTABLE_010BB7A8,
+        PARALLAX_VTABLE,
         (0xdc, 0x21),
         (0x0120_2230, 0x0120_22b4),
         0x14,
@@ -547,7 +547,7 @@ pub fn destroy_parallax(e: &mut Engine, this: Ptr) {
 // Typed from 00bcd5d0
 pub fn reset_parallax(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(SHADER_REINITIALIZE_00BE0870, &args![base]);
+    e.call(RESET_BASE, &args![base]);
     clear_pointer_arrays(e, &[(base + 0x8c, 0x14), (base + 0xdc, 0x21)]);
     clear_pass_table(e, 0x0120_2230, 0x0120_22b4);
     true
@@ -1068,7 +1068,7 @@ pub fn parallax_pixels(e: &mut Engine, this: Ptr) {
     e.with_stack(0xbf8, |e, frame| {
         let frame = frame.addr();
         set_up_sources(e, frame, &PARALLAX_PIXELS);
-        let level = e.global::<i32>(SHADER_LEVEL_011F91C0);
+        let level = e.global::<i32>(SHADER_LEVEL);
         if level < 2 {
             return;
         }
@@ -1102,7 +1102,7 @@ pub fn delete_parallax(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn visit_skin(e: &mut Engine, this: Ptr) {
     call_each(e, this.addr(), 0x8c, 0x1a, 0xa0);
     call_each(e, this.addr(), 0xf4, 0xd, 0x88);
-    e.call(SHADER_00B71B90, &args![this]);
+    e.call(VISIT_BASE, &args![this]);
 }
 const SKIN_VERTICES: [ShaderSource; 26] = [
     ShaderSource {
@@ -1494,7 +1494,7 @@ pub fn skin_vertices(e: &mut Engine, this: Ptr) {
     e.with_stack(0x9e0, |e, frame| {
         let frame = frame.addr();
         set_up_sources(e, frame, &SKIN_VERTICES);
-        if e.global::<i32>(SHADER_LEVEL_011F91C0) >= 2 {
+        if e.global::<i32>(SHADER_LEVEL) >= 2 {
             let step = NumberedCompile {
                 first_file: 0x1c,
                 slot: 0x8c,
@@ -1661,7 +1661,7 @@ pub fn skin_pixels(e: &mut Engine, this: Ptr) {
     e.with_stack(0x604, |e, frame| {
         let frame = frame.addr();
         set_up_sources(e, frame, &SKIN_PIXELS);
-        if e.global::<i32>(SHADER_LEVEL_011F91C0) >= 2 {
+        if e.global::<i32>(SHADER_LEVEL) >= 2 {
             let step = NumberedCompile {
                 first_file: 0x1c,
                 slot: 0xf4,
@@ -1697,7 +1697,7 @@ pub fn construct_skin(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) -> Ptr
             Ptr::NULL
         )
     );
-    e.mem.set_u32(base, VTABLE_010BB980);
+    e.mem.set_u32(base, SKIN_VTABLE);
     construct_pointer_array(e, base + 0x8c, 0x1a, PROGRAM_DELETE);
     construct_pointer_array(e, base + 0xf4, 0xd, PROGRAM_DELETE);
     e.mem.set_u32(base + 0x68, 4);
@@ -1713,7 +1713,7 @@ pub fn destroy_skin(e: &mut Engine, this: Ptr) {
     destroy_two_array_shader(
         e,
         this.addr(),
-        VTABLE_010BB980,
+        SKIN_VTABLE,
         (0xf4, 0xd),
         (0x0120_22c0, 0x0120_2328),
         0x1a,
@@ -1723,7 +1723,7 @@ pub fn destroy_skin(e: &mut Engine, this: Ptr) {
 // Typed from 00bcfa50
 pub fn reset_skin(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(SHADER_REINITIALIZE_00BE0870, &args![base]);
+    e.call(RESET_BASE, &args![base]);
     clear_pointer_arrays(e, &[(base + 0x8c, 0x1a), (base + 0xf4, 0xd)]);
     clear_pass_table(e, 0x0120_22c0, 0x0120_2328);
     true
@@ -1790,7 +1790,7 @@ pub fn visit_hair(e: &mut Engine, this: Ptr) {
         call_each(e, base, 0xb0 + 4 * index, 1, 0x88);
         call_each(e, base, 0xd8 + 4 * index, 1, 0x88);
     }
-    e.call(SHADER_00B71B90, &args![this]);
+    e.call(VISIT_BASE, &args![this]);
 }
 const HAIR_VERTICES: [ShaderSource; 14] = [
     ShaderSource {
@@ -1978,7 +1978,7 @@ pub fn hair_vertices(e: &mut Engine, this: Ptr) {
             skip_null: true,
         };
         compile_numbered(e, base, frame, &first, 0..7);
-        if e.global::<i32>(SHADER_LEVEL_011F91C0) >= 2 {
+        if e.global::<i32>(SHADER_LEVEL) >= 2 {
             let second = NumberedCompile {
                 first_file: 0x1c,
                 slot: 0xbc,
@@ -2003,7 +2003,7 @@ pub fn hair_stages(e: &mut Engine, this: Ptr) -> bool {
             let pass_slot = base + 0x8c + pass_index * 4;
             e.call(0x00e8_04d0, &args![pass_slot]);
             e.mem.set_u32(local, 0);
-            for (index, setup) in STAGES_00BD0AE0 {
+            for (index, setup) in HAIR_STAGES {
                 add_stage(e, pass_slot, local, index, setup);
             }
             if typed_call!(
@@ -2018,7 +2018,7 @@ pub fn hair_stages(e: &mut Engine, this: Ptr) -> bool {
             stage_release(e, stage);
         }
     });
-    for (address, value) in GLOBALS_00BD0AE0 {
+    for (address, value) in HAIR_GLOBALS {
         e.mem.set_u32(address, value);
     }
     true
@@ -2032,8 +2032,8 @@ pub fn hair_passes(e: &mut Engine, this: Ptr) {
 // Typed from 00bd0ce0
 pub fn destroy_hair(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010BBB50);
-    let arrays = ARRAYS_00BD12C0.map(|(offset, count)| (base + offset, count));
+    e.mem.set_u32(base, HAIR_VTABLE);
+    let arrays = HAIR_ARRAYS.map(|(offset, count)| (base + offset, count));
     clear_pointer_arrays(e, &arrays);
     clear_pass_table(e, base + 0x8c, base + 0x94);
     ni_pointer_clear(e, base + 0xe4);
@@ -2049,19 +2049,19 @@ pub fn destroy_hair(e: &mut Engine, this: Ptr) {
         destroy_array(e, base + offset, count, PROGRAM_DELETE);
     }
     destroy_array(e, base + 0x8c, 2u32, PASS_DELETE);
-    e.call(SHADER_BASE_DESTRUCT_00B79DE0, &args![base]);
+    e.call(DESTROY_BASE, &args![base]);
 }
 
 // Typed from 00bd0f60
 pub fn hair_rtti(_e: &mut Engine) -> Ptr {
-    Ptr::new(RTTI_01202330)
+    Ptr::new(HAIR_RTTI)
 }
 
 // Typed from 00bd0f70
 pub fn reset_hair(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(SHADER_REINITIALIZE_00BE0870, &args![base]);
-    let arrays = ARRAYS_00BD12C0.map(|(offset, count)| (base + offset, count));
+    e.call(RESET_BASE, &args![base]);
+    let arrays = HAIR_ARRAYS.map(|(offset, count)| (base + offset, count));
     clear_pointer_arrays(e, &arrays);
     clear_pass_table(e, base + 0x8c, base + 0x94);
     true
@@ -2108,7 +2108,7 @@ pub fn construct_hair(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) -> Ptr
             Ptr::NULL
         )
     );
-    e.mem.set_u32(base, VTABLE_010BBB50);
+    e.mem.set_u32(base, HAIR_VTABLE);
     construct_pointer_array(e, base + 0x8c, 2, PASS_DELETE);
     construct_pointer_array(e, base + 0x94, 7, PROGRAM_DELETE);
     construct_pointer_array(e, base + 0xb0, 3, PROGRAM_DELETE);

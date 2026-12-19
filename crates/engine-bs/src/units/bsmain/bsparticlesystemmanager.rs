@@ -290,7 +290,7 @@ pub fn bs_particle_system_manager_attach_child(e: &mut Engine, this: Ptr, child:
         e.mem.set_u32(base + INDEX_COUNT, new_length);
     }
     e.call(NI_NODE_ATTACH_CHILD, &args![this, child, flag & 0xff]);
-    let child_index = bs_particle_system_manager_find_child_index(e, this, child.addr());
+    let child_index = e.call(0x00c5_0ec0, &args![this, child]).u32();
     let entry = e.mem.u32(base + INDEX_TABLE).wrapping_add(4 * index);
     e.mem.set_u32(entry, child_index);
 }

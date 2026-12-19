@@ -27,7 +27,11 @@ const LIST_ADD_TAIL: u32 = 0x00af_25b0;
 pub fn bs_awards_system_utility_q_instance(e: &mut Engine) -> u32 {
     if e.global::<u32>(INSTANCE) == 0 {
         let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 8u32]).u32();
-        let object = if block != 0 { fn_00af23d0(e, block) } else { 0 };
+        let object = if block != 0 {
+            e.call(0x00af_23d0, &args![block]).u32()
+        } else {
+            0
+        };
         e.set_global::<u32>(INSTANCE, object);
     }
     e.global::<u32>(INSTANCE)

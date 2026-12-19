@@ -70,6 +70,7 @@ pub mod answers;
 pub mod components;
 pub mod decal_node;
 pub mod extra;
+pub mod fields;
 pub mod form_words;
 pub mod forward;
 pub mod layout;
@@ -347,6 +348,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(operations::funcs());
     funcs.extend(runtime_objects::funcs());
     funcs.extend(answers::funcs());
+    funcs.extend(fields::funcs());
     funcs.extend(components::funcs());
     funcs
 }

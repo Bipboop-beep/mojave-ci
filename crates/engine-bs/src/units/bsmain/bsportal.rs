@@ -134,7 +134,7 @@ pub fn bs_portal_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
     } else {
         Ptr::NULL
     };
-    bs_portal_copy_members(e, this, clone, cloning);
+    e.call(0x00c4_f420, &args![this, clone, cloning]);
     clone
 }
 
