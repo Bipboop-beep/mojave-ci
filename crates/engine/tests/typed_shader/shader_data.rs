@@ -6,6 +6,7 @@ use engine_typed::shader::shader_data as data;
 
 const KINDS: Input = Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, u32::MAX]);
 const EXTERNAL: &[u32] = &[
+    0x00b7_1720,
     0x00aa_13e0,
     0x00bc_37b0,
     0x00c0_5880,
@@ -17,6 +18,11 @@ const EXTERNAL: &[u32] = &[
 
 fn world(e: &mut Engine, kind: u32) -> (u32, u32, u32) {
     stand_ins(e);
+    e.register(0x00b7_1720, |_, a| ret(a[0]));
+    e.map(0x010a_d000, 0x1000);
+    for slot in [0x98, 0xd0, 0xe4] {
+        set(e, 0x010a_dea8 + slot, VT_FN + slot);
+    }
     for page in [
         0x011f_4000,
         0x0101_7000,
@@ -66,7 +72,6 @@ fn world(e: &mut Engine, kind: u32) -> (u32, u32, u32) {
         (0x00b6_6f50, [8, 12, 7][(kind % 3) as usize]),
         (0x00b6_abb0, 4),
         (0x00bc_37b0, 0x16),
-        (0x00b6_0cb0, 0x17),
         (0x00bb_7c30, 0x13),
         (0x00c0_5880, 11),
     ] {

@@ -56,7 +56,7 @@ fn list(e: &mut Engine, size: u32) -> u32 {
     list
 }
 
-fn static_maps(e: &mut Engine, guard: u32) {
+pub(super) fn static_maps(e: &mut Engine, guard: u32) {
     e.map(0x011f_9000, 4096);
     e.mem.write(0x011f_965c, &[0x6b; 0x28]);
     for slot in [0x011f_966c, 0x011f_9680] {
@@ -74,8 +74,8 @@ fn static_maps(e: &mut Engine, guard: u32) {
     e.register(0x00ec_658f, |_, _| ret(0));
 }
 
-fn map_for_cleanup(e: &mut Engine) -> u32 {
-    let map = e.mem.alloc(16);
+pub(super) fn map_for_cleanup(e: &mut Engine) -> u32 {
+    let map = e.mem.alloc(20);
     let table = e.mem.alloc(12);
     set(e, map + 4, 3);
     set(e, map + 8, table);
@@ -93,7 +93,7 @@ fn map_for_cleanup(e: &mut Engine) -> u32 {
     map
 }
 
-fn shared_items(e: &mut Engine, map: u32, old: u32) {
+pub(super) fn shared_items(e: &mut Engine, map: u32, old: u32) {
     const HASH: u32 = 0x00ff_2500;
     let vt = e.mem.alloc(24);
     for slot in [4, 8, 12, 20] {

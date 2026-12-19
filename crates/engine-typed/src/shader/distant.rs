@@ -34,8 +34,15 @@ fn construct_distant(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-fn static_map(e: &mut Engine, map: u32, base: u32, vtable: u32, cleanup: u32) -> u32 {
-    let guard = map + 0x10;
+pub(super) fn static_map(
+    e: &mut Engine,
+    map: u32,
+    base: u32,
+    vtable: u32,
+    cleanup: u32,
+    owns_keys: bool,
+) -> u32 {
+    let guard = map + if owns_keys { 0x14 } else { 0x10 };
     if e.mem.u32(guard) & 1 == 0 {
         e.mem.set_u32(guard, e.mem.u32(guard) | 1);
         e.mem.set_u32(map, base);
@@ -49,6 +56,9 @@ fn static_map(e: &mut Engine, map: u32, base: u32, vtable: u32, cleanup: u32) ->
             0x00ec_61c0,
             crate::crt::mem::memset(e, table, 0, bytes)
         );
+        if owns_keys {
+            e.mem.set_u8(map + 0x10, 1);
+        }
         e.mem.set_u32(map, vtable);
         typed_call!(
             crate::crt::FAMILY,
@@ -194,12 +204,12 @@ pub fn clear(e: &mut Engine, list: Ptr) {
 
 // Typed from 00b585c0
 pub fn group_map(e: &mut Engine) -> u32 {
-    static_map(e, 0x011f_965c, 0x010a_de18, 0x010a_f6b0, 0x00fd_cc40)
+    static_map(e, 0x011f_965c, 0x010a_de18, 0x010a_f6b0, 0x00fd_cc40, false)
 }
 
 // Typed from 00b58670
 pub fn shared_map(e: &mut Engine) -> u32 {
-    static_map(e, 0x011f_9670, BASE_VTABLE, MAP_VTABLE, 0x00fd_cc30)
+    static_map(e, 0x011f_9670, BASE_VTABLE, MAP_VTABLE, 0x00fd_cc30, false)
 }
 
 // Typed from 00b58720

@@ -95,7 +95,12 @@ pub fn new_property(e: &mut Engine, this: Ptr) -> u32 {
             sky_property::construct(e, word_as(block))
         )
         .addr(),
-        7 => e.call(0x00b6_0cb0, &args![block]).u32(),
+        7 => typed_call!(
+            FAMILY,
+            0x00b6_0cb0,
+            super::grass::construct(e, Ptr::new(block))
+        )
+        .addr(),
         8 => e.call(0x00bb_7c30, &args![block, 0u32]).u32(),
         _ => typed_call!(
             dispatch::FAMILY,

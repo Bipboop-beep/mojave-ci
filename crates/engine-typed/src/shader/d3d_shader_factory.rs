@@ -119,7 +119,16 @@ fn make_slot_table(
 
 fn string_map_destruct(e: &mut Engine, this: Ptr, tables: [u32; 3]) {
     let base = this.addr();
-    e.mem.set_u32(base, tables[0]);
+    free_string_keys(e, this, tables[0]);
+    map_level_down(e, this, tables[1]);
+    map_level_down(e, this, tables[2]);
+    let buckets = e.mem.u32(base.wrapping_add(8));
+    ni_free(e, buckets);
+}
+
+pub(super) fn free_string_keys(e: &mut Engine, this: Ptr, table: u32) {
+    let base = this.addr();
+    e.mem.set_u32(base, table);
     if e.mem.u8(base.wrapping_add(0x10)) != 0 {
         let mut bucket = 0u32;
         while bucket < e.mem.u32(base.wrapping_add(4)) {
@@ -133,12 +142,6 @@ fn string_map_destruct(e: &mut Engine, this: Ptr, tables: [u32; 3]) {
             bucket += 1;
         }
     }
-    e.mem.set_u32(base, tables[1]);
-    map_remove_all(e, base);
-    e.mem.set_u32(base, tables[2]);
-    map_remove_all(e, base);
-    let buckets = e.mem.u32(base.wrapping_add(8));
-    ni_free(e, buckets);
 }
 
 pub(super) fn map_free(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
@@ -764,6 +767,10 @@ pub(super) fn set_counted(e: &mut Engine, this: Ptr, key: u32, value: u32, strin
 
 // Typed from 00e92910
 pub fn string_map_set_value_ref(e: &mut Engine, this: Ptr, item: u32, key: u32, value: u32) {
+    set_string_item(e, this, item, key, value);
+}
+
+pub(super) fn set_string_item(e: &mut Engine, this: Ptr, item: u32, key: u32, value: u32) {
     if e.mem.u8(this.addr().wrapping_add(0x10)) != 0 {
         let size = cstr_len(e, key).wrapping_add(1);
         let copy = ni_alloc(e, size);

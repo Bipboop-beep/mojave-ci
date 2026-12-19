@@ -77,6 +77,7 @@ pub mod dx9_renderer;
 pub mod dx9_renderer_ops;
 pub mod effects;
 pub mod geometry;
+pub mod grass;
 pub mod image_space;
 pub mod layout;
 pub mod lighting;
@@ -1081,6 +1082,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_xenon_decl::funcs());
     all.extend(decal::funcs());
     all.extend(distant::funcs());
+    all.extend(grass::funcs());
     all.extend(image_space::funcs());
     all.extend(materials::funcs());
     all.extend(base_property::funcs());

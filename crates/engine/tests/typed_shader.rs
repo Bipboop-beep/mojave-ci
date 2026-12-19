@@ -85,6 +85,7 @@ mod dx9_renderer;
 mod dx9_renderer_ops;
 #[path = "typed_shader/effects.rs"]
 mod effects;
+mod grass;
 #[path = "typed_shader/image_space.rs"]
 mod image_space;
 #[path = "typed_shader/loaders.rs"]
