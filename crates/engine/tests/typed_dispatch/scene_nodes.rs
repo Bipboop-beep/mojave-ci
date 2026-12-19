@@ -1505,8 +1505,7 @@ fn master_insert_emitter() {
     use engine_typed::scene::master;
     Diff::new(entry!(0x00c5_dcd0, master::add_emitter(Ptr, u32)))
         .master(0x00c5_dcd0)
-        .family(&engine_typed::cell_refs::CELL_REFS)
-        .goes_by_address(&[0x0043_a010])
+        .goes_by_address(&[0x00a5_a310])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let system = master_system(

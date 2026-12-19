@@ -3,10 +3,7 @@ use engine_core::{
     prelude::*,
     typed::diff::{Case, Diff, Input},
 };
-use engine_typed::{
-    dispatch::{debug_text, DISPATCH},
-    interface::INTERFACE,
-};
+use engine_typed::dispatch::{debug_text, DISPATCH};
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
@@ -33,14 +30,14 @@ fn visibility(e: &mut Engine, c: &Case) -> Vec<u32> {
 fn visible_lock() {
     Diff::new(entry!(0x00a1_1820, debug_text::lock_text()))
         .family(&DISPATCH)
-        .family(&INTERFACE)
+        .goes_by_address(&[0x0070_2fc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(visibility)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_1840, debug_text::unlock_text()))
         .family(&DISPATCH)
-        .family(&INTERFACE)
+        .goes_by_address(&[0x0070_2fc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(visibility)
         .run()
@@ -472,7 +469,7 @@ fn release_text() {
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::crt::CRT)
-        .family(&engine_typed::interface::INTERFACE)
+        .goes_by_address(&[0x0070_2fc0, 0x0070_6d10])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             let base = live_text(e, c);
@@ -487,7 +484,7 @@ fn release_text() {
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::crt::CRT)
-        .family(&engine_typed::interface::INTERFACE)
+        .goes_by_address(&[0x0070_2fc0, 0x0070_6d10])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![live_text(e, c)])
         .run()
@@ -498,7 +495,7 @@ fn release_text() {
         .family(&engine_typed::magic::MAGIC)
         .family(&engine_typed::draw_f::DRAW_F)
         .family(&engine_typed::crt::CRT)
-        .family(&engine_typed::interface::INTERFACE)
+        .goes_by_address(&[0x0070_2fc0, 0x0070_6d10])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| vec![live_text(e, c)])
         .run()
