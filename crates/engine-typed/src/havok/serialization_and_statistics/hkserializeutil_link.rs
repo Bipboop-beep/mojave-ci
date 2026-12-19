@@ -277,10 +277,10 @@ fn load_buffer_in_frame(
         }
     }
     let istream = frame + 4;
-    let made = e
-        .call(0x00dc_c6a0, &args![Ptr::<()>::new(istream), buffer, size])
-        .ptr::<()>()
-        .addr();
+    let made = engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_c6a0, crate::havok::kdtree_and_streams::hkistream_object::hk_istream_hk_istream(e,crate::word_as(Ptr::<()>::new(istream)),crate::word_as(buffer),crate::word_as(size)); registers Ptr::<()>::new(istream),
+            buffer,
+            size).ptr::<()>()
+    .addr();
     let reader = e.mem.u32(made + 8);
     let result = typed_call!(
         FAMILY,

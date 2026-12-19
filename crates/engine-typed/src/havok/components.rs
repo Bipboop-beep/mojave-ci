@@ -5010,15 +5010,7 @@ pub fn hk_leak_detect_allocator_buf_realloc(
             crate::word_as(copied)
         )
     );
-    e.call(
-        0x00d5_f150,
-        &args![
-            this,
-            1u32,
-            block,
-            u32::from_ne_bytes(old_bytes.to_ne_bytes())
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_f150, crate::havok::kdtree_and_streams::hkleakdetectallocator_allocation_checks::hk_leak_detect_allocator_checked_free(e,crate::word_as(this),crate::word_as(1u32),crate::word_as(block),crate::word_as(u32::from_ne_bytes(old_bytes.to_ne_bytes()))));
     new_block
 }
 

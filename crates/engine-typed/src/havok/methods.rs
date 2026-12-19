@@ -11957,10 +11957,10 @@ pub fn hkinspectprocess_query_in_order(
     target: Ptr,
 ) -> u32 {
     if flag != 0 {
-        e.call(0x00dd_b310, &args![target, first, second, fourth])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_b310, crate::havok::kdtree_and_streams::hkinspectprocess_dispatch::hk_inspect_process_add_top_level_object(e,crate::word_as(target),crate::word_as(first),crate::word_as(second),crate::word_as(fourth)); registers target, first, second, fourth)
             .u32()
     } else {
-        e.call(0x00dd_b550, &args![target, first]).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_b550, crate::havok::kdtree_and_streams::hkinspectprocess_dispatch::hk_inspect_process_remove_top_level_object(e,crate::word_as(target),crate::word_as(first)); registers target, first).u32()
     }
 }
 

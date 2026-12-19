@@ -408,7 +408,7 @@ pub fn build_tree_single_threaded(e: &mut Engine, this: Ptr, tree_slot: Ptr, col
             )
         );
         let projected = e.mem.u32(buffers);
-        e.call(0x00d9_dab0, &args![mediator, 0u32, count, projected]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_dab0, crate::havok::kdtree_and_streams::hkkdtreebuildingutils_dispatch::hk_kd_tree_building_utils_project_primitives(e,crate::word_as(mediator),crate::word_as(0u32),crate::word_as(count),crate::word_as(projected)));
         let tree = e.mem.u32(slot);
         engine_core::typed_call!(
             crate::havok::FAMILY,

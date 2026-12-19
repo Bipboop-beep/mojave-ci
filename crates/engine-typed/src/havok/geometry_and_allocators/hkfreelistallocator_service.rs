@@ -59,10 +59,7 @@ pub fn hk_free_list_allocator_quit(e: &mut Engine, this: Ptr) {
             }
         }
     }
-    e.call(
-        0x00dd_7fc0,
-        &args![Ptr::<()>::new(base + LARGE_BLOCK_ALLOCATOR)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_7fc0, crate::havok::kdtree_and_streams::hklargeblockallocator_service::gives_the_segments_back_and_resets_the_state(e,crate::word_as(Ptr::<()>::new(base + LARGE_BLOCK_ALLOCATOR))));
 }
 
 // Typed from 00d60270

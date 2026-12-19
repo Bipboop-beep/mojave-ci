@@ -83,16 +83,7 @@ pub fn hk_default_error_show_message(
             let callback = e.mem.u32(handler + 0x20);
             let user = e.mem.u32(handler + 0x24);
             let tracer = e.global::<u32>(STACK_TRACER);
-            e.call(
-                0x00da_2990,
-                &args![
-                    Ptr::<()>::new(tracer),
-                    Ptr::<()>::new(frames.addr() + 8),
-                    count - 2,
-                    callback,
-                    user
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00da_2990, crate::havok::kdtree_and_streams::hkleakdetectallocator_dispatch::prints_a_line_per_address_until_win_main(e,crate::word_as(Ptr::<()>::new(tracer)),crate::word_as(Ptr::<()>::new(frames.addr() + 8)),crate::word_as(count - 2),crate::word_as(callback),crate::word_as(user)));
         }
     });
 }

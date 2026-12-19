@@ -156,7 +156,7 @@ pub fn fn_00df66a0(e: &mut Engine, this: Ptr, out: Ptr) {
             let local = buffers.addr();
             let parents = buffers.addr() + 0x40;
             let parent = e.vcall(this.addr(), 0x20, &args![]).u32();
-            fn_00df66a0(e, Ptr::new(parent), Ptr::new(parents));
+            e.call(0x00df_66a0, &args![parent, parents]);
             e.vcall(this.addr(), 0xc, &args![local]);
             e.call(TRANSFORM_SET_MUL, &args![out, parents, local]);
         });

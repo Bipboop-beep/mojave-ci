@@ -63,7 +63,6 @@ const LABEL_WAIT_FOR_COMPLETION: u32 = 0x010c_d0e0;
 
 const LABEL_WAIT_SEMAPHORE: u32 = 0x010c_d0d0;
 
-const KD_TREE_RESET: u32 = 0x00d9_78d0;
 
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
@@ -235,7 +234,7 @@ fn unsigned_to_float(e: &Engine, value: u32) -> f32 {
 fn create_or_reset_kd_tree(e: &mut Engine, slot: u32, info: u32) {
     let tree = e.mem.u32(slot);
     if tree != 0 {
-        e.call(KD_TREE_RESET, &args![tree, info]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_78d0, crate::havok::kdtree_and_streams::hkkdtree_service::hk_kd_tree_reset(e,crate::word_as(tree),crate::word_as(info)));
     } else {
         let allocator = router_allocator(e);
         let block = e.vcall(allocator, 4, &args![0x50u32]).u32();
@@ -805,7 +804,7 @@ pub fn build_kd_tree(
             e.vcall(world_object, 0x40, &args![b + 0x30, b + 0x40]);
             create_or_reset_kd_tree(e, kd_slot, b + 0x20);
             let words = e.mem.u32(base + 0x30);
-            e.call(0x00d9_dab0, &args![b + 0xc4, 0i32, count as i32, words]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_dab0, crate::havok::kdtree_and_streams::hkkdtreebuildingutils_dispatch::hk_kd_tree_building_utils_project_primitives(e,crate::word_as(b + 0xc4),crate::word_as(0i32),crate::word_as(count as i32),crate::word_as(words)));
             let tree = e.mem.u32(kd_slot);
             typed_call!(
                 FAMILY,

@@ -135,10 +135,7 @@ pub fn hk_free_list_allocator_garbage_collect(e: &mut Engine, this: Ptr) {
             break;
         }
     }
-    e.call(
-        0x00dd_8790,
-        &args![Ptr::<()>::new(base + LARGE_BLOCK_ALLOCATOR)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8790, crate::havok::kdtree_and_streams::hklargeblockallocator_link::hk_large_block_allocator_garbage_collect(e,crate::word_as(Ptr::<()>::new(base + LARGE_BLOCK_ALLOCATOR))));
     e.call(LEAVE_CRITICAL_SECTION, &args![section]);
 }
 
@@ -214,10 +211,7 @@ pub fn hk_free_list_allocator_destructor(e: &mut Engine, this: Ptr) {
             break;
         }
     }
-    e.call(
-        0x00dd_7ec0,
-        &args![Ptr::<()>::new(base + LARGE_BLOCK_ALLOCATOR)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_7ec0, crate::havok::kdtree_and_streams::hklargeblockallocator_dispatch::hk_large_block_allocator_destructor(e,crate::word_as(Ptr::<()>::new(base + LARGE_BLOCK_ALLOCATOR))));
     e.call(DELETE_CRITICAL_SECTION, &args![base + 4]);
     typed_call!(
         FAMILY,

@@ -2552,7 +2552,7 @@ pub fn hk_leak_detect_allocator_block_alloc(e: &mut Engine, this: Ptr, size: u32
 
 // Typed from 00d5f270
 pub fn hk_leak_detect_allocator_block_free(e: &mut Engine, this: Ptr, block: u32, size: u32) {
-    e.call(0x00d5_f150, &args![this, 0u32, block, size]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_f150, crate::havok::kdtree_and_streams::hkleakdetectallocator_allocation_checks::hk_leak_detect_allocator_checked_free(e,crate::word_as(this),crate::word_as(0u32),crate::word_as(block),crate::word_as(size)));
 }
 
 // Typed from 00d5f290
@@ -2572,7 +2572,7 @@ pub fn hk_leak_detect_allocator_buf_alloc(e: &mut Engine, this: Ptr, size_cell: 
 
 // Typed from 00d5f2b0
 pub fn hk_leak_detect_allocator_buf_free(e: &mut Engine, this: Ptr, block: u32, size: u32) {
-    e.call(0x00d5_f150, &args![this, 1u32, block, size]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_f150, crate::havok::kdtree_and_streams::hkleakdetectallocator_allocation_checks::hk_leak_detect_allocator_checked_free(e,crate::word_as(this),crate::word_as(1u32),crate::word_as(block),crate::word_as(size)));
 }
 
 // Typed from 00d603e0
@@ -3254,7 +3254,7 @@ pub fn hk_kd_tree_hk_kd_tree(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
     e.mem.set_u32(at + FIELD_1C, 0);
     e.mem.set_u32(at + FIELD_20, 0);
     e.mem.set_u32(at + FIELD_24, NOT_OWNED);
-    e.call(0x00d9_78d0, &args![this, cinfo]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_78d0, crate::havok::kdtree_and_streams::hkkdtree_service::hk_kd_tree_reset(e,crate::word_as(this),crate::word_as(cinfo)));
     this
 }
 
@@ -3374,18 +3374,7 @@ pub fn hk_kd_tree_building_utils_build_tree_ov2(e: &mut Engine, buffers: Ptr, jo
         let leaf_data = e.mem.u32(j + FIELD_1C);
         let context_word = e.mem.u32(j + FIELD_4);
         let nodes = e.mem.u32(j);
-        e.call(
-            0x00d9_d880,
-            &args![
-                buffers,
-                nodes,
-                leaf_data,
-                context_word,
-                u32::from_ne_bytes(count.to_ne_bytes()),
-                counter,
-                Ptr::<()>::new(j + FIELD_C)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_d880, crate::havok::kdtree_and_streams::hkkdtreebuildingutils_traversal::hk_kd_tree_building_utils_build_tree(e,crate::word_as(buffers),crate::word_as(nodes),crate::word_as(leaf_data),crate::word_as(context_word),crate::word_as(u32::from_ne_bytes(count.to_ne_bytes())),crate::word_as(counter),crate::word_as(Ptr::<()>::new(j + FIELD_C))));
     }
 }
 
@@ -4008,7 +3997,7 @@ pub fn hk_large_block_allocator_underscore_alloc(e: &mut Engine, this: Ptr, size
     const FIELD_14: u32 = 0x14;
     let base = this.addr();
     if e.mem.u32(base + FIELD_8) != 0 {
-        let found = e.call(0x00dd_8180, &args![this, size]).u32();
+        let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_8180, crate::havok::kdtree_and_streams::hklargeblockallocator_link::hk_large_block_allocator_alloc_large(e,crate::word_as(this),crate::word_as(size)); registers this, size).u32();
         if found != 0 {
             return found;
         }
@@ -4131,7 +4120,7 @@ pub fn hk_large_block_allocator_scalar_deleting_destructor(
     this: Ptr,
     _unused_1: u32,
 ) -> Ptr {
-    e.call(0x00dd_7ec0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_7ec0, crate::havok::kdtree_and_streams::hklargeblockallocator_dispatch::hk_large_block_allocator_destructor(e,crate::word_as(this)));
     this
 }
 
