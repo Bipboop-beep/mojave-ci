@@ -93,6 +93,8 @@ pub(super) trait Lighting {
 impl Lighting for Diff {
     fn lighting(self) -> Self {
         self.family(&shader::SHADER)
+            .goes_by_address(&[0x00ba_9ee0])
+            .goes_by_address(&[0x00ba_8c30, 0x00ba_8c00])
             .family(&draw::DRAW)
             .family(&dispatch::DISPATCH)
             .family(&leaf::LEAVES)
@@ -106,6 +108,7 @@ impl Lighting for Diff {
         let mut inputs = vec![Input::Of(&[0x101, 2])];
         inputs.extend(vec![Input::Flag; flags]);
         self.family(&shader::SHADER)
+            .goes_by_address(&[0x00ba_9ee0])
             .inputs(&inputs)
             .max_cases(1 << (flags + 1))
             .setup(move |e, c| {
@@ -151,7 +154,7 @@ fn lighting_tables() {
 #[test]
 fn maps_and_hints() {
     Diff::new(entry!(0x00bd_bf60, passes_2x::add_envmap_pass(Ptr,u32,u32,u32,u32,u32,u32,u32,u32,u32) -> u32))
-        .family(&shader::SHADER)
+        .family(&shader::SHADER).goes_by_address(&[0x00ba_9ee0])
         .inputs(&[Input::Flag; 5])
         .setup(|e, c| {
             let count = e.mem.alloc(8);
@@ -163,6 +166,7 @@ fn maps_and_hints() {
         passes_2x::add_depth_map_pass(Ptr, u32, u32, u32, u32)
     ))
     .family(&shader::SHADER)
+    .goes_by_address(&[0x00ba_9ee0])
     .inputs(&[Input::Flag; 2])
     .setup(|e, c| {
         let acc = e.mem.alloc(0x1a4);
@@ -176,6 +180,7 @@ fn maps_and_hints() {
         passes_2x::add_local_map_pass(Ptr, u32, u8, u8)
     ))
     .family(&shader::SHADER)
+    .goes_by_address(&[0x00ba_9ee0])
     .inputs(&[Input::Flag; 3])
     .setup(|e, c| {
         let this = property(e);
@@ -192,6 +197,7 @@ fn maps_and_hints() {
         passes_2x::add_hinted_pass(Ptr, u32, u8)
     ))
     .family(&shader::SHADER)
+    .goes_by_address(&[0x00ba_9ee0])
     .inputs(&[
         Input::Of(&[0, 0x4000, 0x0400_0000]),
         Input::Of(&[0, 2, 4, 0x20_0000]),
@@ -217,7 +223,7 @@ fn maps_and_hints() {
 #[test]
 fn texture_and_material() {
     Diff::new(entry!(0x00bd_dd80, passes_2x::add_texture_pass(Ptr,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32) -> u32))
-        .family(&shader::SHADER).inputs(&[Input::Flag; 5])
+        .family(&shader::SHADER).goes_by_address(&[0x00ba_9ee0]).inputs(&[Input::Flag; 5])
         .setup(|e,c| {
             let geometry = e.mem.alloc(0xc0);
             let count = e.mem.alloc(8);

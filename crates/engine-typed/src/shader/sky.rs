@@ -13,7 +13,7 @@
 use crate::image;
 use crate::native::{float_precision, round_to_24_bits, to_float};
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::{args, typed_call, Engine};
 
 /// The byte `012005a1`: when set, the HDR effect hands back the texture at `012005a4`.
 const RETURN_TEXTURE_FLAG: u32 = 0x0120_05a1;
@@ -45,7 +45,6 @@ const ONE_BITS: u32 = 0x3f80_0000;
 const GET_TEXTURE: u32 = 0x00b5_5840;
 /// The byte `011f941e`: when set, sky geometry skips the property update and the extra pass.
 const SETTING: u32 = 0x011f_941e;
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// The byte `011ff8c4`: chooses pass 0x23e over 0x23d for sky object type 3.
 const PASS_FLAG: u32 = 0x011f_f8c4;
 
@@ -75,9 +74,10 @@ fn so_type(e: &Engine, this: u32) -> u32 {
 
 /// `RenderPassArray::Add(geometry, pass, 1, 0, 0, 0, 0, 0)` on `passes`.
 fn add_pass(e: &mut Engine, passes: u32, geometry: u32, pass: u32) {
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![passes, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+    typed_call!(
+        super::FAMILY,
+        0x00ba_9ee0,
+        super::pass_list::add(e, passes, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32)
     );
 }
 

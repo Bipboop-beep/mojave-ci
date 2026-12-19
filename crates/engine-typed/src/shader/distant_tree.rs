@@ -12,7 +12,7 @@
 
 use crate::native::Real;
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::{args, typed_call, Engine};
 
 /// The RTTI record (`012007c8`) and the vtable (`010b9c40`).
 const RTTI: u32 = 0x0120_07c8;
@@ -25,8 +25,6 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// member copy (`00ba8b10`).
 const CONSTRUCT: u32 = 0x00bb_7170;
 const SHADER_PROPERTY_COPY_MEMBERS: u32 = 0x00ba_8b10;
-const CHECK_CREATE_SILHOUETTE_PASSES: u32 = 0x00ba_9820;
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// `GetViewerStrings` (`00ba9890`), `NiGetViewerString` (`00a7d330`) and the string array's
 /// grow (`0096ad30`) and set (`0096ae90`).
 const GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
@@ -193,12 +191,19 @@ pub fn get_render_passes(
         );
     }
     if state == 0xf {
-        e.call(CHECK_CREATE_SILHOUETTE_PASSES, &args![this, 1u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_9820,
+            crate::shader::pass_list::ensure_silhouette(e, crate::word_as(this), 1u32)
+        );
         let list = e.mem.u32(base + SILHOUETTE_PASS_LIST);
         if e.mem.u32(list.wrapping_add(0x10)) == 0 {
-            e.call(
-                RENDER_PASS_ARRAY_ADD,
-                &args![list, geometry, 0x237u32, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+            typed_call!(
+                super::FAMILY,
+                0x00ba_9ee0,
+                super::pass_list::add(
+                    e, list, geometry, 0x237u32, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32
+                )
             );
             let list = e.mem.u32(base + SILHOUETTE_PASS_LIST);
             let first = e.mem.u32(e.mem.u32(list.wrapping_add(4)));
@@ -219,9 +224,10 @@ pub fn get_render_passes(
         let list = e.mem.u32(base + RENDER_PASS_LIST);
         e.mem.set_u32(list.wrapping_add(0x10), 0);
         let list = e.mem.u32(base + RENDER_PASS_LIST);
-        e.call(
-            RENDER_PASS_ARRAY_ADD,
-            &args![list, geometry, 0x236u32, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+        typed_call!(
+            super::FAMILY,
+            0x00ba_9ee0,
+            super::pass_list::add(e, list, geometry, 0x236u32, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32)
         );
         let list = e.mem.u32(base + RENDER_PASS_LIST);
         let first = e.mem.u32(e.mem.u32(list.wrapping_add(4)));

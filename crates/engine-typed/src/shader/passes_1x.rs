@@ -8,9 +8,6 @@ use super::{
 };
 use crate::{cell_refs, crt::low_half, dispatch, draw, render};
 use engine_core::prelude::*;
-/// `BSShaderProperty::RenderPassArray::Add` (`thiscall`, eight words: geometry, pass enum,
-/// first-pass flag, light count, four light words).
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// The formatter `00406d00` (`cdecl`: buffer, size, format, arguments).
 const FORMAT: u32 = 0x0040_6d00;
 /// `"Parent:%s,Child:%s"`.
@@ -29,9 +26,10 @@ const SKINNED_FACEGEN_ERROR_FORMAT: u32 = 0x010b_c580;
 fn add_pass(e: &mut Engine, this: Ptr, geometry: u32, pass: u32, first_pass: Ptr<u8>) {
     let first = u32::from(e.mem.u8(first_pass.addr()));
     let list = e.mem.u32(this.addr() + 0x3c);
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![list, geometry, pass, first, 0u32, 0u32, 0u32, 0u32, 0u32],
+    typed_call!(
+        super::FAMILY,
+        0x00ba_9ee0,
+        super::pass_list::add(e, list, geometry, pass, first, 0u32, 0u32, 0u32, 0u32, 0u32)
     );
 }
 
@@ -181,7 +179,6 @@ pub fn add_texture(
 /// enum, first-pass flag, light count, lights), the memory manager's allocation and the
 /// colour compare `00439090` (`thiscall` on a colour, the address of another: answers a
 /// byte) with the colour at `011f4998`.
-const RENDER_PASS_CONSTRUCT: u32 = 0x00ba_8ec0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const COLOR: u32 = 0x011f_4998;
@@ -458,9 +455,10 @@ pub fn add_si_block(
         return 0;
     }
     let pass = 0x14 + u32::from(flag);
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![list, geometry, pass, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+    typed_call!(
+        super::FAMILY,
+        0x00ba_9ee0,
+        super::pass_list::add(e, list, geometry, pass, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32)
     );
     0
 }
@@ -479,11 +477,7 @@ pub fn add_constant_alpha(
     } else {
         6 + u32::from(second_flag != 0)
     };
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![list, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32],
-    )
-    .u32()
+    typed_call!(super::FAMILY, 0x00ba_9ee0, super::pass_list::add(e, list, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32); registers list, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32).u32()
 }
 
 // Typed from 00bdb380
@@ -539,11 +533,7 @@ pub fn add_emittance(
     if block == 0 {
         return 0;
     }
-    e.call(
-        RENDER_PASS_CONSTRUCT,
-        &args![block, geometry, pass, 0u32, 0u32, 0u32],
-    )
-    .u32()
+    typed_call!(super::FAMILY, 0x00ba_8ec0, super::pass_list::construct_pass(e, crate::word_as(block), geometry, crate::word_as(pass), crate::word_as(0u32), 0u8, 0u32); words block, geometry, pass, 0u32, 0u32, 0u32).addr()
 }
 
 /// The landscape globals: the shader level (`011f91c0`), the most layers drawn (`011ad828`)

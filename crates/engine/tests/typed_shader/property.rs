@@ -264,6 +264,8 @@ fn property_rebuild_passes() {
         shader::property::rebuild_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ba_9ee0])
+    .goes_by_address(&[0x00ba_94b0])
     .inputs(&[Input::Of(&[0, 4, 5]), Input::Of(&[0, 2]), Input::Flag])
     .setup(|e, case| {
         stand_ins(e);

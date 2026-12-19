@@ -215,7 +215,6 @@ const LABEL_FLAG: u32 = 0x010a_e344;
 const LABEL_98: u32 = 0x010b_90dc;
 /// `00654640` and `RenderPassArray::Add` (`00ba9ee0`).
 const GEOMETRY_CALL: u32 = 0x0065_4640;
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 
 /// Adds `text` at the end of the viewer-string array, grown first when full.
 fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
@@ -276,9 +275,12 @@ pub fn rebuild_passes(
             let array = e.mem.u32(base + 0x3c);
             e.mem.set_u32(array + 0x10, 0);
             let array = e.mem.u32(base + 0x3c);
-            e.call(
-                RENDER_PASS_ARRAY_ADD,
-                &args![array, geometry, 0x2cfu32, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+            typed_call!(
+                super::FAMILY,
+                0x00ba_9ee0,
+                super::pass_list::add(
+                    e, array, geometry, 0x2cfu32, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32
+                )
             );
             e.mem.set_u32(base + 0x38, (high << 8) | key);
         }

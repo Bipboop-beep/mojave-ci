@@ -26,8 +26,6 @@ const GEOMETRY_SIZE: u32 = 0xc4;
 const GET_SHADER: u32 = 0x00b5_5560;
 const SHADER_BRANCHES: u32 = 4;
 const SHADER_LEAVES: u32 = 6;
-/// `BSShaderProperty::FreeRenderPasses`.
-const FREE_RENDER_PASSES: u32 = 0x00ba_a000;
 /// `"STBranch"`.
 const TEXT_BRANCH: u32 = 0x0106_6830;
 
@@ -196,7 +194,11 @@ fn attach_shader_property(
         return false;
     }
     let property = level_object(e, this, properties, level);
-    e.call(FREE_RENDER_PASSES, &args![property]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a000,
+        crate::shader::pass_list::free_lists(e, crate::word_as(property))
+    );
     let property = level_object(e, this, properties, level);
     e.call(ATTACH_PROPERTY, &args![geometry, property]);
     true

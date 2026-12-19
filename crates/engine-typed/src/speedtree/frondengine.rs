@@ -10,9 +10,10 @@ use super::{
     branch, frond_leaf_geometry, geometry, idv_random, indexedgeometry, run_00b0eca0, speedtreert,
     spline, tree_file, FAMILY,
 };
+use crate::varargs::ArgumentWords;
+pub use crate::varargs::Arguments as FormatArguments;
 use crate::{crt, forms, image, lockfree, scene};
 use engine_core::abi::OneWord;
-use engine_core::abi::{Arg, Words};
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::x87::{
     fistp_chop64, x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_mul_store32, x87_quiet,
@@ -816,70 +817,10 @@ fn parse_textures(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     })
 }
 
-/// The argument words after `IdvFormatString`'s two fixed parameters.
-pub struct FormatArguments(Words);
-
-impl Arg for FormatArguments {
-    const WORDS: usize = 0;
-
-    fn take(words: &[u32], index: &mut usize) -> Self {
-        let arguments = Words::from(&words[*index..]);
-        *index = words.len();
-        Self(arguments)
-    }
-
-    fn put(self, out: &mut Vec<u32>) {
-        out.extend_from_slice(&self.0);
-    }
-}
-
-/// A variadic argument list, provided in calls from a slice or as one word.
-pub trait FormatWords {
-    fn words(&self) -> &[u32];
-}
-
-impl FormatWords for FormatArguments {
-    fn words(&self) -> &[u32] {
-        &self.0
-    }
-}
-
-/// The variadic words a native call supplies after the format string.
-#[derive(Clone, Copy)]
-pub(super) struct FormatCall<const N: usize>(pub(super) [u32; N]);
-
-impl<const N: usize> Arg for FormatCall<N> {
-    const WORDS: usize = N;
-
-    fn take(words: &[u32], index: &mut usize) -> Self {
-        Self(core::array::from_fn(|_| u32::take(words, index)))
-    }
-
-    fn put(self, out: &mut Vec<u32>) {
-        out.extend_from_slice(&self.0);
-    }
-
-    fn put_words(self, out: &mut Words) {
-        out.extend_from_slice(&self.0);
-    }
-}
-
-impl<const N: usize> FormatWords for FormatCall<N> {
-    fn words(&self) -> &[u32] {
-        &self.0
-    }
-}
-
-impl FormatWords for u32 {
-    fn words(&self) -> &[u32] {
-        core::slice::from_ref(self)
-    }
-}
-
 // Typed from 00b18860
 /// `IdvFormatString` (engine map): formats the argument list into a 0x400-byte guest stack buffer
 /// with `vsprintf`, then constructs the result string from the buffer.
-pub fn format_string(e: &mut Engine, out: Ptr, format: Ptr, arguments: impl FormatWords) -> Ptr {
+pub fn format_string(e: &mut Engine, out: Ptr, format: Ptr, arguments: impl ArgumentWords) -> Ptr {
     let words = arguments.words();
     let argument_bytes =
         u32::try_from(words.len().max(1) * 4).expect("argument list fits in guest memory");

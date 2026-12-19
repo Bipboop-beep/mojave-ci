@@ -157,6 +157,8 @@ fn sky_render_passes() {
         shader::sky::get_render_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ba_9ee0])
+    .goes_by_address(&[0x00ba_94b0])
     .inputs(&inputs)
     .setup(|e, case| {
         pages(e);

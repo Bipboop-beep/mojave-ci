@@ -8,10 +8,6 @@ use crate::{cell_refs, dispatch, draw, render};
 use engine_core::prelude::*;
 use engine_core::x87;
 
-/// `BSShaderProperty::RenderPassArray::Add` (`00ba9ee0`, `thiscall` on a
-/// pass list, eight words: geometry, pass enum, first-pass flag, light
-/// count, four lights).
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// `BSShaderProperty::pRenderPassList` (Xbox PDB) +0x3C and
 /// `pDepthMapRenderPassList` +0x40.
 const PASSES: u32 = 0x3c;
@@ -23,10 +19,6 @@ const COLOUR_COMPARE: u32 = 0x0043_90c0;
 /// variants.
 const BLACK: u32 = 0x011f_4998;
 const MATERIAL_VARIANTS: u32 = 0x011a_d80d;
-/// The pass's light-array helpers (`00ba8c30` frees, `00ba8c00` allocates
-/// for a count).
-const PASS_FREE_LIGHTS: u32 = 0x00ba_8c30;
-const PASS_ALLOCATE_LIGHTS: u32 = 0x00ba_8c00;
 
 /// What a pass table chose: a pass enum to add, the skipped-pass count to
 /// raise, or neither (the exe's jump past the count).
@@ -1039,9 +1031,17 @@ pub fn add_amb_diff_tex_specular10_pass(
         .wrapping_add(1);
         e.mem.set_u8(pass + 9, lights);
         e.mem.set_u8(pass + 0xa, lights);
-        e.call(PASS_FREE_LIGHTS, &args![pass]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_8c30,
+            crate::shader::pass_list::free_lights(e, crate::word_as(pass))
+        );
         let lights = u32::from(e.mem.u8(pass + 9));
-        e.call(PASS_ALLOCATE_LIGHTS, &args![pass, lights]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_8c00,
+            crate::shader::pass_list::allocate_lights(e, crate::word_as(pass), lights)
+        );
         let array = e.mem.u32(pass + 0xc);
         e.mem.set_u32(array, light);
         let current = i32::from(e.mem.u8(pass + 9));
@@ -1277,9 +1277,10 @@ pub fn add_depth_map_pass(
         (true, false) => 0x12,
         (true, true) => 0x13,
     };
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![list, geometry, pass, 1u32, 1u32, light, 0u32, 0u32, 0u32],
+    typed_call!(
+        super::FAMILY,
+        0x00ba_9ee0,
+        super::pass_list::add(e, list, geometry, pass, 1u32, 1u32, light, 0u32, 0u32, 0u32)
     );
 }
 
@@ -2295,9 +2296,12 @@ pub fn get_render_passes(
 /// A pass of `kind` added to the array at `array` (`RenderPassArray::Add`: geometry, kind,
 /// then six words).
 pub(super) fn add_pass_to(e: &mut Engine, array: u32, geometry: u32, kind: u32, words: [u32; 6]) {
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![array, geometry, kind, words[0], words[1], words[2], words[3], words[4], words[5]],
+    typed_call!(
+        super::FAMILY,
+        0x00ba_9ee0,
+        super::pass_list::add(
+            e, array, geometry, kind, words[0], words[1], words[2], words[3], words[4], words[5]
+        )
     );
 }
 

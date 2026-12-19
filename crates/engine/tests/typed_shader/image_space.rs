@@ -122,6 +122,8 @@ fn draw_and_restore_target() {
         image_space::render(Ptr, u32, u32, u32, u8)
     ))
     .common()
+    .goes_by_address(&[0x00ba_8ec0])
+    .goes_by_address(&[0x00ba_8cd0])
     .family(&scene::SCENE)
     .translation_calls_plainly(&[0x00b9_8e80, 0x00b9_9110, 0x00b9_9390])
     .inputs(&[

@@ -92,6 +92,7 @@ mod misc;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
 #[path = "typed_shader/passes_1x.rs"]
+mod pass_list;
 mod passes_1x;
 #[path = "typed_shader/passes_2x.rs"]
 mod passes_2x;
@@ -3094,7 +3095,6 @@ fn check_create_pass_array() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 5, u32::MAX]), Input::Of(TWO_WAYS)])
-    .translation_calls_plainly(&[0x00ba_94b0, 0x00ba_8b80, 0x00ba_8d30])
     .float_sweep(0)
     .setup(|e, c| {
         let w = world(e);
@@ -3438,6 +3438,13 @@ fn register_object_typed_render_passes() {
         acc::register_object(Ptr<_>, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[
+        0x00ba_9660,
+        0x00ba_9740,
+        0x00ba_96d0,
+        0x00ba_9820,
+        0x00ba_9ee0,
+    ])
     .family(&render::RENDER)
     .family(&pathing::PATHING)
     .family(&crt::CRT)
@@ -3452,10 +3459,6 @@ fn register_object_typed_render_passes() {
         0x00b9_8e20,
         0x00b6_6760,
         0x0040_19d0,
-        // The pass list's construction, as in `check_create_pass_array`.
-        0x00ba_94b0,
-        0x00ba_8b80,
-        0x00ba_8d30,
     ])
     .float_sweep(0)
     .setup(|e, c| {

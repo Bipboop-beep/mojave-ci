@@ -397,7 +397,6 @@ const RTTI_TES_LAND_TEXTURE: u32 = 0x0118_6350;
 const RTTI_TES_TEXTURE: u32 = 0x0118_3218;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00b6_6f50;
-const SHADER_PROPERTY_FREE_RENDER_PASSES: u32 = 0x00ba_a000;
 const SHADER_PROPERTY_SET_FLAGS: u32 = 0x00b6_6640;
 const SHADER_PROPERTY_SET_TEXTURE_SET: u32 = 0x00b6_8660;
 const SHADER_PROPERTY_SIZE: u32 = 0x104;
@@ -1860,7 +1859,11 @@ fn update_mesh_materials(e: &mut Engine, data: Ptr<LoadedLandData>, mesh: u32, q
             0u32
         ],
     );
-    e.call(SHADER_PROPERTY_FREE_RENDER_PASSES, &args![shader]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a000,
+        crate::shader::pass_list::free_lists(e, crate::word_as(shader))
+    );
 }
 
 fn with_cell_centre<R>(

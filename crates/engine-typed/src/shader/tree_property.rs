@@ -28,7 +28,6 @@ const PP_LIGHTING_DESTRUCTOR: u32 = 0x00b6_7380;
 const PP_LIGHTING_COPY_MEMBERS: u32 = 0x00b6_65d0;
 const LIGHTING_COPY_MEMBERS: u32 = 0x00b7_02b0;
 const ADDITIONAL_DATA_CONSTRUCTOR: u32 = 0x00ba_63e0;
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 const BRANCH_WIND: u32 = 0x104;
 const SHADER_PROPERTY_TYPE: u32 = 0x1c;
 const SHADER: u32 = 0x58;
@@ -509,9 +508,12 @@ pub fn leaf_passes(
         ) as u16;
         if lights == 0 {
             let list = e.mem.u32(this.addr() + RENDER_PASS_LIST);
-            e.call(
-                RENDER_PASS_ARRAY_ADD,
-                &args![list, geometry, 0x3eu32, 1u32, 1u32, word, 0u32, 0u32, 0u32],
+            typed_call!(
+                super::FAMILY,
+                0x00ba_9ee0,
+                super::pass_list::add(
+                    e, list, geometry, 0x3eu32, 1u32, 1u32, word, 0u32, 0u32, 0u32
+                )
             );
         } else {
             let light = e.with_stack(4, |e, iterator| {
@@ -522,9 +524,12 @@ pub fn leaf_passes(
                 )
             });
             let list = e.mem.u32(this.addr() + RENDER_PASS_LIST);
-            e.call(
-                RENDER_PASS_ARRAY_ADD,
-                &args![list, geometry, 0x3fu32, 1u32, 2u32, word, light, 0u32, 0u32],
+            typed_call!(
+                super::FAMILY,
+                0x00ba_9ee0,
+                super::pass_list::add(
+                    e, list, geometry, 0x3fu32, 1u32, 2u32, word, light, 0u32, 0u32
+                )
             );
         }
         e.mem.set_u32(this.addr() + LAST_RENDER_PASS_STATE, state);

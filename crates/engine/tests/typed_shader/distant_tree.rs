@@ -185,6 +185,8 @@ fn distant_tree_render_passes() {
             shader::distant_tree::get_render_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
         ))
         .common()
+        .goes_by_address(&[0x00ba_9ee0])
+        .goes_by_address(&[0x00ba_9820])
         .control_words(&[control])
         .allow_nan_payloads()
         .inputs(&inputs)

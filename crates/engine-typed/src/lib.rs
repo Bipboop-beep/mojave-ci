@@ -66,6 +66,7 @@ pub mod shader;
 pub mod sky;
 pub mod speedtree;
 pub mod task_queue;
+pub mod varargs;
 pub mod wrapped;
 
 /// A word as the typed callee's parameter reads it ([`engine_core::abi::Arg::take`]): what a call by address passes,

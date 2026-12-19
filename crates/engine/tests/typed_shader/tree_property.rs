@@ -594,6 +594,7 @@ fn vertex_streams() {
 fn leaf_light_selection() {
     Diff::new(entry!(0x00bb_3a50,tree::leaf_passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
         .common()
+        .goes_by_address(&[0x00ba_9ee0])
         .goes_by_address(&[0x00b4_f5c0, 0x00b7_07d0, 0x00b7_0600])
         .inputs(&[
             Input::Flag,

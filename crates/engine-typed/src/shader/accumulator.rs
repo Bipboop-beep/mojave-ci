@@ -880,28 +880,22 @@ fn tint_now(e: &mut Engine, owner: Ptr<NiGeometry>, green: u32, source: u32) {
     capture::set_own_at(e, COLOR + 0xc, alpha);
 }
 
-/// The render pass array: the memory manager's allocation and its constructor (`thiscall(array,
-/// size)`).
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const PASS_ARRAY_CONSTRUCT: u32 = 0x00ba_94b0;
-
 // Typed from 00ba95e0
 /// `BSShaderProperty::CheckCreateRenderPassArray` (engine map), `thiscall(property, size)`: makes the
 /// render pass list (size 5 for -1) when there is none.
 pub fn check_create_pass_array(e: &mut Engine, this: Ptr<BSShaderProperty>, size: i32) {
-    if e.get(this, BSShaderProperty::pRenderPassList) != 0 {
+    let existing = e.get(this, BSShaderProperty::pRenderPassList);
+    if existing != 0 {
+        engine_core::pass_check::check(
+            e,
+            existing,
+            "kept by CheckCreateRenderPassArray",
+            this.addr(),
+        );
         return;
     }
     let size = if size == -1 { 5 } else { size };
-    let block = e
-        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x14u32])
-        .u32();
-    let array = if block == 0 {
-        0
-    } else {
-        e.call(PASS_ARRAY_CONSTRUCT, &args![block, size]).u32()
-    };
+    let array = super::pass_list::new_list(e, crate::word_as(size));
     e.set(this, BSShaderProperty::pRenderPassList, array);
 }
 

@@ -185,10 +185,7 @@ pub fn render(e: &mut Engine, effect: Ptr, geometry: u32, _unused: u32, param: u
             e.vcall(renderer, 0x190, &args![target]);
         }
         e.vcall(shader, 0xf4, &args![IMAGE_PASS]);
-        e.call(
-            0x00ba_8ec0,
-            &args![pass, geometry, IMAGE_PASS, 1u32, 0u32, 0u32],
-        );
+        typed_call!(super::FAMILY, 0x00ba_8ec0, super::pass_list::construct_pass(e, crate::word_as(pass), geometry, crate::word_as(IMAGE_PASS), crate::word_as(1u32), 0u8, 0u32); words pass, geometry, IMAGE_PASS, 1u32, 0u32, 0u32);
         typed_call!(
             FAMILY,
             0x00b9_94f0,
@@ -203,7 +200,7 @@ pub fn render(e: &mut Engine, effect: Ptr, geometry: u32, _unused: u32, param: u
         if e.mem.u8(param + 0x28) & 1 != 0 {
             e.vcall(e.global::<u32>(DEVICE), 0xac, &args![saved]);
         }
-        e.call(0x00ba_8cd0, &args![pass]);
+        engine_core::typed_call!(crate::shader::FAMILY,0x00ba_8cd0,crate::shader::pass_list::destroy_pass(e,crate::word_as(pass)));
     });
     if texture != 0 {
         release_reference(e, texture);

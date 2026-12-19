@@ -116,6 +116,8 @@ fn pp_lighting_setup_passes() {
         shader::pp_lighting::setup_passes(Ptr<_>, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ba_9ee0])
+    .goes_by_address(&[0x00ba_97b0])
     .allow_nan_payloads()
     .inputs(&[
         Input::Of(&[0x3f80_0000, 0, 0xbf80_0000, 0x7fc0_0000]),
@@ -215,6 +217,7 @@ fn pp_lighting_more_slots() {
         0x00bb_5dd0,
         shader::pp_lighting::own_pass(Ptr<_>, u32) -> u32
     ))
+    .goes_by_address(&[0x00ba_8ec0])
     .common()
     .inputs(&[
         Input::Of(&[0, 2, 0x0400_0000, 0x0800_0000, 0x0600_0002]),

@@ -82,6 +82,7 @@ pub mod loaders;
 pub mod materials;
 pub mod misc;
 pub mod particle_property;
+pub mod pass_list;
 pub mod passes_1x;
 pub mod passes_2x;
 pub mod pp_lighting;
@@ -1079,6 +1080,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(decal::funcs());
     all.extend(image_space::funcs());
     all.extend(materials::funcs());
+    all.extend(pass_list::funcs());
     all.extend(passes_1x::funcs());
     all.extend(passes_2x::funcs());
     all.extend(shader_data::funcs());
