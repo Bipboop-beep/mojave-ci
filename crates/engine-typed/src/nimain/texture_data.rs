@@ -88,7 +88,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, target: Ptr, cloning: u32) {
 }
 
 // Typed from 00c5f390
-pub fn resize(e: &mut Engine, array: u32, count: u32, shrink: u8) {
+pub fn resize_links(e: &mut Engine, array: u32, count: u32, shrink: u8) {
     if count == 0 {
         typed_call!(
             dispatch::FAMILY,
@@ -147,7 +147,7 @@ fn each_slot(e: &mut Engine, array: u32, mut visit: impl FnMut(&mut Engine, u32,
 // Typed from 00c5f500
 pub fn copy_links(e: &mut Engine, source: u32, target: u32) {
     let size = e.mem.u32(source + SIZE);
-    typed_call!(FAMILY, 0x00c5_f390, resize(e, target, size, 1u8));
+    typed_call!(FAMILY, 0x00c5_f390, resize_links(e, target, size, 1u8));
     each_slot(e, source, |e, slot, i| {
         let dest = e.mem.u32(target + DATA).wrapping_add(i.wrapping_mul(4));
         e.mem.set_u32(dest, e.mem.u32(slot));
@@ -175,7 +175,7 @@ pub fn load(e: &mut Engine, this: Ptr, stream: Ptr) {
     typed_call!(
         FAMILY,
         0x00c5_f390,
-        resize(
+        resize_links(
             e,
             this.addr() + ARRAY,
             u32::from_ne_bytes(count.to_ne_bytes()),
@@ -292,7 +292,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c5_eed0, create() -> Ptr),
         entry!(0x00c5_ee00, create_clone(Ptr, u32) -> Ptr),
         entry!(0x00c5_ee90, copy_members(Ptr, Ptr, u32)),
-        entry!(0x00c5_f390, resize(u32, u32, u8)),
+        entry!(0x00c5_f390, resize_links(u32, u32, u8)),
         entry!(0x00c5_f500, copy_links(u32, u32)),
         entry!(0x00c5_ef50, load(Ptr, Ptr)),
         entry!(0x00c5_efb0, link(Ptr, Ptr)),

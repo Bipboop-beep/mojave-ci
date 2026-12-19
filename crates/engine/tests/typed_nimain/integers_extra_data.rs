@@ -656,26 +656,29 @@ fn texture(e: &mut Engine, count: u32, capacity: u32) -> u32 {
 fn texture_storage() {
     use engine_typed::{dispatch::DISPATCH, extra_data::EXTRA_DATA};
     let array_calls = &[0x0072_ba80, 0x006a_8500, 0x00ec_44d0, 0x00ec_63d0];
-    Diff::new(entry!(0x00c5_f390, texture_data::resize(u32, u32, u8)))
-        .family(&NIMAIN)
-        .family(&DISPATCH)
-        .family(&EXTRA_DATA)
-        .goes_by_address(array_calls)
-        .inputs(&[
-            Input::Of(&[0, 4, 8]),
-            Input::Of(&[0, 1, 2, 3, 4, 5, 9]),
-            Input::Of(&[0, 1, 0x100]),
-        ])
-        .setup(|e, c| {
-            texture_world(e);
-            vec![
-                texture(e, 4.min(c.word(0)), c.word(0)) + 12,
-                c.word(1),
-                c.word(2),
-            ]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00c5_f390,
+        texture_data::resize_links(u32, u32, u8)
+    ))
+    .family(&NIMAIN)
+    .family(&DISPATCH)
+    .family(&EXTRA_DATA)
+    .goes_by_address(array_calls)
+    .inputs(&[
+        Input::Of(&[0, 4, 8]),
+        Input::Of(&[0, 1, 2, 3, 4, 5, 9]),
+        Input::Of(&[0, 1, 0x100]),
+    ])
+    .setup(|e, c| {
+        texture_world(e);
+        vec![
+            texture(e, 4.min(c.word(0)), c.word(0)) + 12,
+            c.word(1),
+            c.word(2),
+        ]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(0x00c5_f500, texture_data::copy_links(u32, u32)))
         .family(&NIMAIN)
         .family(&DISPATCH)
@@ -710,13 +713,7 @@ fn texture_storage() {
 
 #[test]
 fn texture_lifetime() {
-    let base = &[
-        0x0075_3070,
-        0x0075_30a0,
-        CLONE_MAP_SET_AT,
-        NI_NEW,
-        0x0084_54f0,
-    ];
+    let base = &[0x0075_3070, 0x0075_30a0, NI_NEW, 0x0072_ba80, 0x006a_8500];
     Diff::new(entry!(0x00c5_ecf0, texture_data::construct(Ptr) -> Ptr))
         .family(&NIMAIN)
         .goes_by_address(base)
@@ -740,12 +737,15 @@ fn texture_lifetime() {
         .assert_same();
     let clones = |e: &mut Engine, c: &Case| {
         texture_world(e);
-        e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
+        let cloning = e.mem.alloc(0x10);
+        let map = super::math_world::make_pointer_map(e, &[]);
+        e.mem.set_u32(cloning, map);
         e.register(NI_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
-        vec![texture(e, c.word(0), 3), e.mem.alloc(0x10)]
+        vec![texture(e, c.word(0), 3), cloning]
     };
     Diff::new(entry!(0x00c5_ee00, texture_data::create_clone(Ptr, u32) -> Ptr))
         .family(&NIMAIN)
+        .family(&engine_typed::dispatch::DISPATCH)
         .goes_by_address(base)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(clones)
@@ -756,6 +756,7 @@ fn texture_lifetime() {
         texture_data::copy_members(Ptr, Ptr, u32)
     ))
     .family(&NIMAIN)
+    .family(&engine_typed::dispatch::DISPATCH)
     .goes_by_address(base)
     .inputs(&[Input::Of(&[0, 3])])
     .setup(move |e, c| {
