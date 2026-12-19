@@ -188,12 +188,14 @@ pub fn fn_006205e0(e: &mut Engine, this: Ptr, entry: u32) {
     }
     let head = e.mem.u32(this.addr().wrapping_add(4));
     let start = if head == 0 { 0 } else { head.wrapping_add(4) };
-    let rest = fn_006207a0(e, Ptr::new(entry.wrapping_add(4)), start);
+    let rest = e
+        .call(0x0062_07a0, &args![entry.wrapping_add(4), start])
+        .u32();
     let new_head = if rest == 0 { 0 } else { rest.wrapping_sub(4) };
     e.mem.set_u32(this.addr().wrapping_add(4), new_head);
     // The exe tests the entry again before destroying it; it is not null here.
     if entry != 0 {
-        fn_00620230(e, Ptr::new(entry), 1);
+        e.call(0x0062_0230, &args![entry, 1u32]);
     }
 }
 
@@ -206,7 +208,7 @@ pub fn fn_00620680(e: &mut Engine, this: Ptr, key: u32, target: u32) -> u32 {
     if head != 0 {
         let found = e.call(0x0062_0300, &args![head, key]).u32();
         if found != 0 {
-            fn_006206d0(e, this, Ptr::new(found), Ptr::new(target));
+            e.call(0x0062_06d0, &args![this, found, target]);
             return found;
         }
     }

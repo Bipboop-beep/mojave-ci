@@ -11,16 +11,6 @@ use engine_core::{args, typed_call, Engine};
 
 use super::{run_0061fba0, FAMILY};
 
-/// `00620180` (`run_00620180.rs`): the node after a node of the zone target list.
-const ZONE_TARGET_NEXT: u32 = 0x0062_0180;
-/// `006206d0` (`run_00620230.rs`): removes a node's target (`RET 8`).
-const ZONE_TARGET_NODE_REMOVE: u32 = 0x0062_06d0;
-/// `006207a0`: looks one pointer up in the member at the target's +0x10 (`RET 4`).
-const ZONE_TARGET_LIST_FIND: u32 = 0x0062_07a0;
-/// `00620760` (`run_00620230.rs`): sets up the node at `entry + 0x10` (`RET 8`).
-const ZONE_ENTRY_SET: u32 = 0x0062_0760;
-/// `00620230` (`run_00620230.rs`): the scalar deleting destructor of a zone target node (`RET 4`).
-const ZONE_TARGET_NODE_DESTROY: u32 = 0x0062_0230;
 /// The listener's vtable (RTTI `.?AVBGSZoneTargetListener@@`).
 const ZONE_LISTENER_VTABLE: u32 = 0x0104_d9e0;
 /// The derived zone entry's vtable.
@@ -37,8 +27,12 @@ pub fn remove_target(e: &mut Engine, this: Ptr, target: Ptr) {
     }
     let mut node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
     while node != 0 {
-        let next = e.call(ZONE_TARGET_NEXT, &args![node]).u32();
-        e.call(ZONE_TARGET_NODE_REMOVE, &args![this, node, target]);
+        let next = typed_call!(FAMILY, 0x0062_0180, next_target(e, Ptr::new(node)));
+        typed_call!(
+            FAMILY,
+            0x0062_06d0,
+            detach_target(e, this, Ptr::new(node), target)
+        );
         node = next;
     }
 }
@@ -58,12 +52,8 @@ pub fn set_current_target(e: &mut Engine, this: Ptr, target: Ptr) {
     } else {
         current.wrapping_add(0x10)
     };
-    let found = e
-        .call(
-            ZONE_TARGET_LIST_FIND,
-            &args![target.addr().wrapping_add(0x10), key],
-        )
-        .u32();
+    let embedded = Ptr::new(target.addr().wrapping_add(0x10));
+    let found = typed_call!(FAMILY, 0x0062_07a0, unlink_target(e, embedded, key));
     let updated = if found == 0 {
         0
     } else {
@@ -133,9 +123,10 @@ fn zone_entry_add_target_with(
             .addr()
         };
         found = entry;
-        e.call(
-            ZONE_ENTRY_SET,
-            &args![entry.wrapping_add(0x10), third, 1u32],
+        typed_call!(
+            FAMILY,
+            0x0062_0760,
+            update_link_flags(e, Ptr::new(entry.wrapping_add(0x10)), third, true)
         );
         let head = e.mem.u32(this.addr().wrapping_add(0x14));
         let previous = if head == 0 {
@@ -287,10 +278,10 @@ pub fn listener_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32
 pub fn clear_targets(e: &mut Engine, this: Ptr) {
     let mut node = e.mem.u32(this.addr().wrapping_add(4));
     while node != 0 {
-        let next = e.call(ZONE_TARGET_NEXT, &args![node]).u32();
+        let next = typed_call!(FAMILY, 0x0062_0180, next_target(e, Ptr::new(node)));
         // The exe tests the node again before destroying it; it is never null here.
         if node != 0 {
-            e.call(ZONE_TARGET_NODE_DESTROY, &args![node, 1u32]);
+            typed_call!(FAMILY, 0x0062_0230, delete_zone_entry(e, Ptr::new(node), 1));
         }
         node = next;
     }
@@ -363,4 +354,130 @@ pub fn initialize_link(e: &mut Engine, link: Ptr, key: u32, payload: u32) -> Ptr
         e.mem.set_u32(link.addr().wrapping_add(offset), value);
     }
     link
+}
+
+// Typed from 00620760
+pub fn update_link_flags(e: &mut Engine, link: Ptr, mask: u32, enabled: bool) {
+    let current = e.mem.u32(link.addr());
+    let updated = if enabled {
+        current | mask
+    } else {
+        current & !mask
+    };
+    e.mem.set_u32(link.addr(), updated);
+}
+
+fn following_link(e: &mut Engine, address: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, address))
+}
+
+// Typed from 006207a0
+pub fn unlink_target(e: &mut Engine, link: Ptr, head: u32) -> u32 {
+    if head == link.addr() {
+        return following_link(e, head);
+    }
+    let mut previous = head;
+    while previous != 0 {
+        let candidate = following_link(e, previous);
+        if candidate == link.addr() {
+            let successor = following_link(e, candidate);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x006e_cd40,
+                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    e,
+                    Ptr::new(previous),
+                    successor
+                )
+            );
+            break;
+        }
+        previous = candidate;
+    }
+    head
+}
+
+// Typed from 00620180
+pub fn next_target(e: &mut Engine, current: Ptr) -> u32 {
+    entry_from_link(following_link(e, current.addr().wrapping_add(4)))
+}
+
+// Typed from 00620230
+pub fn delete_zone_entry(e: &mut Engine, entry: Ptr, flags: u32) -> Ptr {
+    typed_call!(
+        FAMILY,
+        0x0061_fc50,
+        run_0061fba0::zone_entry_destroy(e, entry)
+    );
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, entry)
+        );
+    }
+    entry
+}
+
+// Typed from 006205e0
+pub fn discard_target(e: &mut Engine, owner: Ptr, entry: u32) {
+    if entry == 0 {
+        return;
+    }
+    let slot = owner.addr().wrapping_add(4);
+    let first = match e.mem.u32(slot) {
+        0 => 0,
+        address => address.wrapping_add(4),
+    };
+    let member = Ptr::new(entry.wrapping_add(4));
+    let remaining = typed_call!(FAMILY, 0x0062_07a0, unlink_target(e, member, first));
+    e.mem.set_u32(slot, entry_from_link(remaining));
+    typed_call!(
+        FAMILY,
+        0x0062_0230,
+        delete_zone_entry(e, Ptr::new(entry), 1)
+    );
+}
+
+fn has_targets(e: &mut Engine, node: Ptr) -> bool {
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0082_5c00,
+        crate::scene::frame::word_at_14(e, node)
+    ) != 0
+}
+
+// Typed from 006206d0
+pub fn detach_target(e: &mut Engine, owner: Ptr, node: Ptr, target: Ptr) {
+    if target.is_null() {
+        return;
+    }
+    if has_targets(e, node) {
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b700,
+            crate::cell_refs::operations::tesobjectrefr_invoke_in_order_3(e, node, target.addr())
+        );
+    }
+    // The notification may have consumed the last target.
+    if !has_targets(e, node) {
+        typed_call!(FAMILY, 0x0062_05e0, discard_target(e, owner, node.addr()));
+    }
+}
+
+// Typed from 00620680
+pub fn detach_by_key(e: &mut Engine, owner: Ptr, key: u32, target: u32) -> u32 {
+    let first = Ptr::new(e.mem.u32(owner.addr().wrapping_add(4)));
+    if first.is_null() {
+        return 0;
+    }
+    let entry = typed_call!(FAMILY, 0x0062_0300, find_target_entry(e, first, key));
+    if entry != 0 {
+        typed_call!(
+            FAMILY,
+            0x0062_06d0,
+            detach_target(e, owner, Ptr::new(entry), Ptr::new(target))
+        );
+    }
+    entry
 }

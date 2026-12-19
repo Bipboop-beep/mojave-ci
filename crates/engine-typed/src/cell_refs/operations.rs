@@ -5198,7 +5198,11 @@ pub fn tesobjectrefr_invoke_in_order(e: &mut Engine, this: Ptr, argument: u32) {
             crate::word_as(argument)
         )
     );
-    e.call(0x0062_05e0, &args![this, found]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_05e0,
+        crate::havok::zone_target::discard_target(e, this, found)
+    );
 }
 
 // Typed from 00577070

@@ -22483,20 +22483,12 @@ fn havok_env_remove_target() {
     Diff::new(entry!(0x0062_0130, zone_target::remove_target(Ptr, Ptr)))
         .hk()
         .family(&leaf::LEAVES)
-        .inputs(&[Input::Word])
-        .max_cases(20)
+        .family(&engine_typed::scene::SCENE)
+        .goes_by_address(&[0x0040_1030, 0x0057_b700, 0x006e_cd40, 0x0087_e9b0])
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
-            let this = block(e, 8, &[0x5555_5555; 2]);
-            let target = block(e, 8, &[c.word(0), 0x7777_7777]);
-            let first = block(e, 8, &[0x1111_1111; 2]);
-            let second = block(e, 8, &[0x2222_2222; 2]);
-            e.mem.set_u32(this + 4, first);
-            e.register_double(0x0062_0180, move |_, a| match a[0] {
-                x if x == first => second.into_ret(),
-                _ => Ret::default(),
-            });
-            e.register(0x0062_06d0, |_, _| Ret::default());
-            vec![this, target]
+            let (owner, _, _) = zone_entries::removal_case(e, c.word(0));
+            vec![owner, if c.word(0) == 0 { 0 } else { 77 }]
         })
         .run()
         .assert_same();
@@ -22509,15 +22501,26 @@ fn havok_env_set_current_target() {
         zone_target::set_current_target(Ptr, Ptr)
     ))
     .hk()
-    .goes_by_address(&[0x0087_e9b0])
-    .inputs(&[Input::Of(&[0, 1])])
-    .max_cases(20)
+    .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0087_e9b0, 0x006e_cd40])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
-        let this = block(e, 0x20, &[0x5555_5555; 8]);
-        e.mem
-            .set_u32(this + 0x14, if c.word(0) == 0 { 0 } else { 0x5000 });
-        let target = block(e, 0x20, &[0x9999_9999; 8]);
-        e.register(0x0062_07a0, |_, a| (a[1] & 0x1000).into_ret());
+        let this = e.mem.alloc(32);
+        let target = e.mem.alloc(32);
+        let first = e.mem.alloc(32);
+        let head = match c.word(0) {
+            0 => 0,
+            1 => target,
+            _ => first,
+        };
+        if c.word(0) == 2 {
+            e.mem.set_u32(first + 20, target + 16);
+        }
+        e.mem.set_u32(this + 20, head);
+        e.register(0x006e_cd40, |e, a| {
+            e.mem.set_u32(a[0] + 4, a[1]);
+            Ret::default()
+        });
         e.register(0x0087_e9b0, |_, _| Ret::default());
         vec![this, target]
     })
@@ -22532,17 +22535,13 @@ fn havok_env_listener_destructor_body() {
         zone_target::listener_destructor_body(Ptr)
     ))
     .hk()
-    .max_cases(1)
-    .setup(|e, _| {
-        let this = block(e, 8, &[0x5555_5555; 2]);
-        let node = block(e, 8, &[0x1111_1111; 2]);
-        e.mem.set_u32(this + 4, node);
-        e.register_double(0x0062_0180, move |_, a| match a[0] {
-            x if x == node => (node + 4).into_ret(),
-            _ => Ret::default(),
-        });
-        e.register(0x0062_0230, |_, _| Ret::default());
-        vec![this]
+    .family(&leaf::LEAVES)
+    .family(&engine_typed::scene::SCENE)
+    .goes_by_address(&[0x0040_1030, 0x0057_b700, 0x006e_cd40, 0x0087_e9b0])
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        let (owner, _, _) = zone_entries::removal_case(e, c.word(0));
+        vec![owner]
     })
     .run()
     .assert_same();
@@ -22574,7 +22573,6 @@ fn havok_env_zone_entry_add_target() {
             ret(if a[1] & 1 == 0 { 0 } else { 0x7000 })
         });
         e.register(0x0055_3300, |e, a| e.mem.alloc(a[0]).into_ret());
-        e.register(0x0062_0760, |_, _| Ret::default());
         e.register(0x006e_cd40, |_, _| Ret::default());
         e.register(0x0053_8f40, |_, _| Ret::default());
         vec![this, c.word(0), c.word(1), c.word(2)]
@@ -22608,7 +22606,6 @@ fn havok_env_zone_entry_add_target_derived() {
             ret(if a[1] & 1 == 0 { 0 } else { 0x7000 })
         });
         e.register(0x0055_3300, |e, a| e.mem.alloc(a[0]).into_ret());
-        e.register(0x0062_0760, |_, _| Ret::default());
         e.register(0x006e_cd40, |_, _| Ret::default());
         e.register(0x0053_8f40, |_, _| Ret::default());
         vec![this, c.word(0), c.word(1), c.word(2)]
@@ -22768,17 +22765,13 @@ fn havok_env_listener_scalar_deleting_destructor() {
 fn havok_env_clear_targets() {
     Diff::new(entry!(0x0062_01c0, zone_target::clear_targets(Ptr)))
         .hk()
-        .max_cases(1)
-        .setup(|e, _| {
-            let this = block(e, 8, &[0x5555_5555; 2]);
-            let node = block(e, 8, &[0x1111_1111; 2]);
-            e.mem.set_u32(this + 4, node);
-            e.register_double(0x0062_0180, move |_, a| match a[0] {
-                x if x == node => (node + 4).into_ret(),
-                _ => Ret::default(),
-            });
-            e.register(0x0062_0230, |_, _| Ret::default());
-            vec![this]
+        .family(&leaf::LEAVES)
+        .family(&engine_typed::scene::SCENE)
+        .goes_by_address(&[0x0040_1030, 0x0057_b700, 0x006e_cd40, 0x0087_e9b0])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let (owner, _, _) = zone_entries::removal_case(e, c.word(0));
+            vec![owner]
         })
         .run()
         .assert_same();

@@ -334,6 +334,7 @@ fn actor_p2_items_trap_vectors_and_flags() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_1130, actor_p2_items::set_flag_1(Ptr, u8)))
+        .family(&engine_typed::havok::HAVOK)
         .family(&AI)
         .control_words(&[OTHER_THREADS])
         .inputs(&[Input::Of(&[0, 1, 0x100]), Input::Of(&[6, 0xffff_ffff])])
