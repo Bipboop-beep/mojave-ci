@@ -133,12 +133,16 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
 }
 
 // Typed from 00a7b3d0
-pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
-    if !typed_call!(super::FAMILY, 0x00a5_d470, object::is_equal(e, this, other)) {
-        return false;
+pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
+    let base = typed_call!(
+        super::FAMILY, 0x00a5_d470, object::is_equal(e, this, other); registers this, other
+    );
+    if !base.bool() {
+        return base.u32();
     }
-    e.mem.u32(this.addr() + EXTRA_DATA_NAME)
-        == e.mem.u32(other.addr().wrapping_add(EXTRA_DATA_NAME))
+    let name = e.mem.u32(this.addr() + EXTRA_DATA_NAME);
+    let equal = name == e.mem.u32(other.addr().wrapping_add(EXTRA_DATA_NAME));
+    (name & 0xffff_ff00) | u32::from(equal)
 }
 
 // Typed from 00a7b400
@@ -228,7 +232,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a7_b330, copy_members(Ptr, Ptr, u32)),
         entry!(0x00a7_b380, create_object() -> Ptr),
         entry!(0x00a7_b3b0, link_object(Ptr, Ptr)),
-        entry!(0x00a7_b3d0, is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00a7_b3d0, is_equal(Ptr, Ptr) -> u32),
         entry!(0x00a7_b400, scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00a7_b440, construct_with_name(Ptr, Ptr) -> Ptr),
         entry!(0x00a7_b4a0, load_binary(Ptr, Ptr)),

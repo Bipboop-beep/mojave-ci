@@ -1216,24 +1216,18 @@ pub fn fn_00a66db0(e: &mut Engine, this: Ptr, first: u32, second: u32, mask: u32
     }
     let normals = e.mem.u32(base + NORMALS);
     if normals != 0 && mask & 2 != 0 {
-        let order = float_order(
-            e,
-            normals.wrapping_add(12 * first),
-            normals.wrapping_add(12 * second),
-            3,
-        );
+        let a = normals.wrapping_add(12 * first);
+        let b = normals.wrapping_add(12 * second);
+        let order = e.call(0x00a6_6970, &args![a, b, 3u32]).i32();
         if order != 0 {
             return order;
         }
     }
     let colors = e.mem.u32(base + COLORS);
     if colors != 0 && mask & 4 != 0 {
-        let order = float_order(
-            e,
-            colors.wrapping_add(16 * first),
-            colors.wrapping_add(16 * second),
-            4,
-        );
+        let a = colors.wrapping_add(16 * first);
+        let b = colors.wrapping_add(16 * second);
+        let order = e.call(0x00a6_6970, &args![a, b, 4u32]).i32();
         if order != 0 {
             return order;
         }
@@ -2760,6 +2754,15 @@ mod n016_tests {
         assert_eq!(order(&mut e, 1, 0, 3), 1);
         assert_eq!(order(&mut e, 0x1_0000, 0x1_0001, 2), -1);
         assert_eq!(order(&mut e, 0, 1, 4), 0);
+        assert_eq!(
+            calls_to(&e, 0x00a6_6970),
+            vec![
+                vec![normals, normals + 12, 3],
+                vec![normals + 12, normals, 3],
+                vec![normals, normals + 12, 3],
+                vec![colors, colors + 16, 4],
+            ]
+        );
         // Texture sets count only with bit 0 of the flags.
         assert_eq!(order(&mut e, 0, 1, 8), 0);
         e.mem.set_u16(this + DATA_FLAGS, 1);

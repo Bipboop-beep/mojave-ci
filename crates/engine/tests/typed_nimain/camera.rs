@@ -543,6 +543,10 @@ fn camera_lifecycle_streaming_equality_and_viewer_strings() {
         .setup(|e, _| {
             setup_camera_constants(e);
             let src = make_camera(e, false);
+            e.mem.set_u32(src + 0x10c, 0x7f80_0001);
+            e.mem.set_u32(src + 0x110, 0xff80_1234);
+            e.mem.set_u32(src + 0xf8, 0x7fa0_0002);
+            e.mem.set_u32(src + 0xfc, 0x7f80_0003);
             let dst = e.mem.alloc(0x114);
             let cloning = e.mem.alloc(0x20);
             let block = e.mem.alloc(0x10);

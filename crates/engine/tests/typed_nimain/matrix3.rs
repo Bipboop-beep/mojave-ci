@@ -32,7 +32,7 @@ fn map_matrix3_constants(e: &mut Engine) {
     }
     e.mem.set_f64(ONE_DOUBLE, 1.0);
     e.mem.set_f64(FOUR_DOUBLE, 4.0);
-    e.mem.set_f64(ANGLE_OFFSET_DOUBLE, 0.25);
+    e.mem.set_f64(ANGLE_OFFSET_DOUBLE, 0.0);
     e.mem.set_f32(PI_FLOAT, std::f32::consts::PI);
     e.mem.set_f32(HALF_PI_FLOAT, std::f32::consts::FRAC_PI_2);
     e.mem.set_f32(AXIS_EPSILON, 1.0e-6);
@@ -321,9 +321,12 @@ fn matrix3_euler_angles() {
     .goes_by_address(&[CRT_ASIN])
     .control_words(ROUNDING_BY_THREAD)
     .allow_nan_payloads()
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         map_matrix3_constants(e);
+        if c.word(1) != 0 {
+            e.mem.set_f64(ANGLE_OFFSET_DOUBLE, 0.25);
+        }
         crt(e);
         let m = e.mem.alloc(0x24);
         let vals: [f32; 9] = match c.word(0) {
@@ -359,9 +362,12 @@ fn matrix3_euler_angles() {
     .goes_by_address(&[CRT_ASIN])
     .control_words(ROUNDING_BY_THREAD)
     .allow_nan_payloads()
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         map_matrix3_constants(e);
+        if c.word(1) != 0 {
+            e.mem.set_f64(ANGLE_OFFSET_DOUBLE, 0.25);
+        }
         crt(e);
         let m = e.mem.alloc(0x24);
         let vals: [f32; 9] = match c.word(0) {

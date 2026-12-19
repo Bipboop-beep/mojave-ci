@@ -1144,11 +1144,11 @@ pub fn fn_00a70f60(e: &mut Engine, this: Ptr<NiCamera>, target: Ptr<NiCamera>, c
     copy_words(e, target.addr() + 0xdc, this.addr() + 0xdc, 7);
     copy_words(e, target.addr() + 0x100, this.addr() + 0x100, 4);
     let lod = e.get(this, NiCamera::m_fLODAdjust);
-    e.set(target, NiCamera::m_fLODAdjust, lod);
+    e.set(target, NiCamera::m_fLODAdjust, x87_quiet(lod));
     let minimum = e.get(this, NiCamera::m_fMinNearPlaneDist);
-    e.set(target, NiCamera::m_fMinNearPlaneDist, minimum);
+    e.set(target, NiCamera::m_fMinNearPlaneDist, x87_quiet(minimum));
     let ratio = e.get(this, NiCamera::m_fMaxFarNearRatio);
-    e.set(target, NiCamera::m_fMaxFarNearRatio, ratio);
+    e.set(target, NiCamera::m_fMaxFarNearRatio, x87_quiet(ratio));
 }
 
 // Translated from 00a71020 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2983,6 +2983,16 @@ mod tests {
             get_f32s(&e, target.addr() + 0x100, 5),
             vec![10.0, 11.0, 12.0, 13.0, 14.0]
         );
+
+        e.mem.set_u32(source.addr() + 0x10c, 0x7f80_0001);
+        e.mem.set_u32(source.addr() + 0x110, 0xff80_1234);
+        e.mem.set_u32(source.addr() + 0xf8, 0x7fa0_0002);
+        e.mem.set_u32(source.addr() + 0xfc, 0x7f80_0003);
+        e.call(0x00a7_0f60, &args![source, target, 0x99u32]);
+        assert_eq!(e.mem.u32(target.addr() + 0x10c), 0x7f80_0001);
+        assert_eq!(e.mem.u32(target.addr() + 0x110), 0xffc0_1234);
+        assert_eq!(e.mem.u32(target.addr() + 0xf8), 0x7fe0_0002);
+        assert_eq!(e.mem.u32(target.addr() + 0xfc), 0x7fc0_0003);
     }
 
     // ---- NiRect<float>::GetViewerString

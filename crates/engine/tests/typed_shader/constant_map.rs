@@ -111,7 +111,7 @@ fn setup_world(e: &mut Engine) -> u32 {
     e.mem.set_u32(ENTRY_KEY_SHIFT, 16);
     e.mem.set_f32(TWO_TO_32, 4_294_967_296.0);
     e.mem.set_u64(FAR_SCALE_DOUBLE, (-1_048_576.0f64).to_bits());
-    e.mem.set_u64(PI_DOUBLE, std::f64::consts::PI.to_bits());
+    e.mem.set_u64(PI_DOUBLE, 0x4009_21fb_6000_0000);
     e.mem.set_u64(HALF_TURN_DOUBLE, 180.0f64.to_bits());
     e.mem.set_f32(MINUS_ONE_FLOAT, -1.0);
     e.mem.set_f32(TWO_FLOAT, 2.0);
@@ -1166,14 +1166,16 @@ fn setup_defined_and_dynamic_effect_data() {
     ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
-        1, 8, 12, 26, 30, 38, 66, 75, 78, 86, 87, 97, 100,
+        1, 4, 5, 8, 9, 12, 14, 15, 18, 19, 22, 23, 26, 30, 33, 38, 42, 47, 52, 53, 57, 62, 66, 73,
+        74, 75, 76, 77, 78, 79, 82, 83, 84, 85, 86, 87, 97, 100,
     ])])
     .setup(|e, c| {
         let empty = setup_world(e);
         let renderer = e.mem.alloc(0xa80);
         for off in [0x940u32, 0x980, 0x9c0, 0xa40] {
             for i in 0..16u32 {
-                e.mem.set_f32(renderer + off + i * 4, 1.0 + 0.1 * i as f32);
+                e.mem
+                    .set_f32(renderer + off + i * 4, off as f32 + 0.1 * i as f32);
             }
         }
         let map = make_map(e, &[], &[]);
@@ -1186,13 +1188,16 @@ fn setup_defined_and_dynamic_effect_data() {
         for i in 0..16u32 {
             e.mem.set_f32(mat_prop + i * 4, 0.5 + 0.1 * i as f32);
         }
+        e.mem.set_u32(mat_prop + 0x34, 0);
         e.mem.set_u32(props + 8, mat_prop);
         let tex_prop = e.mem.alloc(0x24);
         let maps = e.mem.alloc(0x40);
         let tmap = e.mem.alloc(0x14);
         let xform = alloc_floats(e, &[1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
         e.mem.set_u32(tmap + 0x0c, xform);
-        e.mem.set_u32(maps, tmap);
+        for off in [0, 8, 0x10, 0x14, 0x20] {
+            e.mem.set_u32(maps + off, tmap);
+        }
         e.mem.set_u32(tex_prop + 0x20, maps);
         e.mem.set_u32(props + 0x14, tex_prop);
         e.register_double(UPDATE_MATRIX, move |_, _| xform.into_ret());
@@ -1246,15 +1251,22 @@ fn setup_defined_and_dynamic_effect_data() {
         CI_COS,
     ])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[
-        0, 1, 2, 5, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 19, 20, 21, 22, 23, 24, 99,
-    ])])
+    .inputs(&[
+        Input::Of(&[
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+            99,
+        ]),
+        Input::Flag,
+    ])
     .setup(|e, c| {
         setup_world(e);
         let out = e.mem.alloc(0x40);
+        for i in 0..16 {
+            e.mem.set_u32(out + i * 4, 0x6b6b_6b6b);
+        }
         let eye = e.mem.alloc(0x40);
         let other = e.mem.alloc(0x20);
-        let light = if c.word(0) == 0 {
+        let light = if c.word(1) == 0 {
             0
         } else {
             let l = e.mem.alloc(0x160);
@@ -1269,17 +1281,23 @@ fn setup_defined_and_dynamic_effect_data() {
             e.mem.set_f32(l + 0xc4, 0.5);
             for off in [0x68u32, 0x8c, 0xc8, 0xd4, 0xe0, 0xf0, 0xfc, 0x118, 0x14c] {
                 for i in 0..4u32 {
-                    e.mem.set_f32(l + off + i * 4, 0.5 + 0.25 * i as f32);
+                    e.mem.set_f32(l + off + i * 4, off as f32 + 0.25 * i as f32);
                 }
             }
             e.mem.set_f32(l + 0x108, 37.5);
-            e.mem.set_f32(l + 0x10c, 22.5);
+            e.mem.set_f32(l + 0x10c, 2.5);
             e.mem.set_f32(l + 0x110, 1.5);
             e.mem.set_u32(l + 0x134, 2);
             e.mem.set_u8(l + 0x138, 1);
             l
         };
-        e.register(POINT_SCALE, |_, a| a[0].into_ret());
+        e.register(POINT_SCALE, |e, a| {
+            for i in 0..3 {
+                let at = a[0] + i * 4;
+                e.mem.set_f32(at, e.mem.f32(at) * f32::from_bits(a[1]));
+            }
+            a[0].into_ret()
+        });
         e.register(POINT_SUBTRACT, |e, a| {
             for i in 0..3u32 {
                 e.mem.set_f32(a[1] + i * 4, 1.0);
@@ -1314,8 +1332,7 @@ fn setup_defined_and_dynamic_effect_data() {
             st0: 1.5,
             ..Ret::default()
         });
-        let mapping = if c.word(0) == 0 { 1 } else { c.word(0) };
-        vec![out, 0x40, mapping, light, 0, 0, 0, 0, 0, 0, eye, other, 0]
+        vec![out, 0x40, c.word(0), light, 0, 0, 0, 0, 0, 0, eye, other, 0]
     })
     .run()
     .assert_same();
