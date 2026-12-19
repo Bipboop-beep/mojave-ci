@@ -4554,3 +4554,275 @@ fn build_alchemy_components() {
         .run()
         .assert_same();
 }
+
+mod ragdoll_ik {
+    use super::*;
+    use engine_typed::forms::{ragdoll, FORMS};
+
+    fn entries(e: &mut Engine, scenario: u32, size: u32) -> Vec<u32> {
+        let left = e.mem.alloc(size);
+        let right = e.mem.alloc(size);
+        let offset = if size == 0x38 { 8 } else { 4 };
+        match scenario {
+            0 => {}
+            1 => e.mem.set_u16(right, 1),
+            2 => e.mem.set_u16(right + 2, 1),
+            3 => e.mem.set_u16(right + 4, 1),
+            4 => e.mem.set_u8(right + size - 1, 1),
+            5 => e.mem.set_u8(right + 6, 1),
+            6 => e.mem.set_u8(right + 7, 1),
+            7 => e.mem.set_f32(right + offset, -0.0),
+            _ => {
+                for ptr in [left, right] {
+                    e.mem.set_u32(ptr + offset, 0x7f80_1234);
+                }
+            }
+        }
+        vec![left, right]
+    }
+
+    const CALLS: &[u32] = &[
+        0x0084_54f0,
+        0x0040_1030,
+        0x006f_2290,
+        0x0069_1750,
+        0x0069_ccf0,
+        0x0040_8b20,
+        0x0040_1000,
+        0x0040_6d30,
+        0x00ec_6130,
+    ];
+    fn array(e: &mut Engine, header: u32, n: u32, width: u32) -> u32 {
+        let ptr = e.mem.alloc((n * width).max(4));
+        e.mem.set_u32(header + 4, ptr);
+        e.mem.set_u32(header + 8, n);
+        ptr
+    }
+
+    fn array_calls(e: &mut Engine) {
+        e.register(0x0084_54f0, |e, a| {
+            e.mem.set_u32(a[0] + 4, 0);
+            e.mem.set_u32(a[0] + 8, 0);
+            ret(0)
+        });
+        e.register(0x0040_1030, |_, _| ret(0));
+        for (resize, get, width) in [
+            (0x005e_f010, 0x005e_edc0, 56),
+            (0x005e_f1f0, 0x0069_1750, 40),
+            (0x005e_f3d0, 0x0069_ccf0, 6),
+        ] {
+            e.register_double(resize, move |e, a| ret(array(e, a[0], a[1], width)));
+            e.register_double(get, move |e, a| ret(e.mem.u32(a[0] + 4) + width * a[1]));
+        }
+        e.register(0x006f_2290, |e, a| ret(array(e, a[0], a[1], 4)));
+        e.register(0x0040_8b20, |e, a| {
+            ret(u32::from(e.mem.u8(a[0]) != e.mem.u8(a[1])))
+        });
+        e.register(0x00ec_6130, |_, _| ret(1));
+        e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+        e.register(0x0040_6d30, |e, a| {
+            let text = e.mem.u16(a[2]);
+            e.mem.set_u16(a[0], text);
+            ret(0)
+        });
+    }
+
+    fn names(e: &mut Engine, header: u32, n: u32) -> u32 {
+        let slots = array(e, header, n, 4);
+        for i in 0..n {
+            let word = e.mem.alloc(2);
+            e.mem.set_u16(word, 65 + i as u16);
+            e.mem.set_u32(slots + 4 * i, word);
+        }
+        slots
+    }
+    fn groups(e: &mut Engine, scenario: u32, width: u32) -> Vec<u32> {
+        array_calls(e);
+        let names_at = if width == 56 { 32 } else { 4 };
+        let left = e.mem.alloc(0x40);
+        let right = e.mem.alloc(0x40);
+        for side in [left, right] {
+            let source = side == right;
+            let n = if scenario == 0 { 0 } else { 2 };
+            let count = n - u32::from(source && scenario == 1);
+            let rows = array(e, side + names_at + 16, count, width);
+            if count > 0 {
+                e.mem.set_u16(rows, 7);
+                e.mem.set_u16(
+                    rows + width * count - 2,
+                    if source && scenario == 2 { 42 } else { 22 },
+                );
+            }
+            let slots = names(e, side + names_at, n - u32::from(source && scenario == 3));
+            if source && scenario == 4 {
+                let text = e.mem.u32(slots + 4);
+                e.mem.set_u8(text, 90);
+            }
+            if source && scenario == 5 {
+                e.mem.set_u8(side, 1);
+            }
+            if width == 56 && source && scenario == 6 {
+                e.mem.set_u32(side + 28, 0x7f80_0042);
+            }
+        }
+        vec![left, right]
+    }
+
+    fn full_record(e: &mut Engine, n: u32) -> Vec<u32> {
+        array_calls(e);
+        for page in [
+            0x0103_0000,
+            0x0104_7000,
+            0x0101_8000,
+            0x0101_e000,
+            0x0101_7000,
+        ] {
+            e.map(page, 0x1000);
+        }
+        for (index, addr) in [
+            0x0103_0ff0,
+            0x0104_722c,
+            0x0101_81bc,
+            0x0101_8180,
+            0x0101_e2bc,
+            0x0101_7718,
+            0x0101_7870,
+            0x0104_7228,
+            0x0104_7224,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            e.mem.set_u32(addr, 0x7f80_0001 + index as u32);
+        }
+        let base = e.mem.alloc(0x148);
+        for offset in (0..0x148).step_by(4) {
+            e.mem.set_u32(base + offset, 0x5555_5555);
+        }
+        for offset in [0xb0, 0xd4, 0xf8] {
+            names(e, base + offset, n);
+        }
+        vec![base]
+    }
+    #[test]
+    fn same_foot() {
+        Diff::new(entry!(0x005e_c760,ragdoll::same_foot(u32,u32)->bool))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+            .setup(|e, c| entries(e, c.word(0), 56))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn foot_differs() {
+        Diff::new(entry!(0x005e_c920,ragdoll::foot_differs(u32,u32)->bool))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .setup(|e, c| groups(e, c.word(0), 56))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn copy_foot() {
+        Diff::new(entry!(0x005e_cb30, ragdoll::copy_foot(u32, u32)))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .setup(|e, c| groups(e, c.word(0), 56))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn same_look() {
+        Diff::new(entry!(0x005e_cd10,ragdoll::same_look(u32,u32)->bool))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+            .setup(|e, c| entries(e, c.word(0), 40))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn look_differs() {
+        Diff::new(entry!(0x005e_ce50,ragdoll::look_differs(u32,u32)->bool))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .setup(|e, c| groups(e, c.word(0), 40))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn copy_look() {
+        Diff::new(entry!(0x005e_cfd0, ragdoll::copy_look(u32, u32)))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .setup(|e, c| groups(e, c.word(0), 40))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn same_grab() {
+        Diff::new(entry!(0x005e_d160,ragdoll::same_grab(u32,u32)->bool))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(|e, c| entries(e, c.word(0), 6))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn grab_differs() {
+        Diff::new(entry!(0x005e_d1e0,ragdoll::grab_differs(u32,u32)->bool))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .setup(|e, c| groups(e, c.word(0), 6))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn copy_grab() {
+        Diff::new(entry!(0x005e_d360, ragdoll::copy_grab(u32, u32)))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .setup(|e, c| groups(e, c.word(0), 6))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn reset() {
+        Diff::new(entry!(0x005e_dd00, ragdoll::reset(u32)))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(|e, c| full_record(e, c.word(0)))
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn clear_groups() {
+        Diff::new(entry!(0x005e_dfb0, ragdoll::clear_groups(u32)))
+            .family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(CALLS)
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(|e, c| full_record(e, c.word(0)))
+            .run()
+            .assert_same();
+    }
+}

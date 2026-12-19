@@ -6722,7 +6722,11 @@ pub fn create_form_of_type_construct_30(e: &mut Engine, this: Ptr) -> Ptr {
         crate::forms::operations::construct_8(e, crate::word_as(base + OFFSET_118))
     );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    e.call(0x005e_dd00, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_dd00,
+        crate::forms::ragdoll::reset(e, crate::word_as(this))
+    );
     this
 }
 

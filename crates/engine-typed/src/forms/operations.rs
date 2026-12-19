@@ -4491,17 +4491,29 @@ pub fn player_character_update_quest_test(e: &mut Engine, this: Ptr, state: u32)
 
 // Typed from 005ec8f0
 pub fn test_4(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    !e.call(0x005e_c760, &args![this, other]).bool()
+    !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_c760,
+        crate::forms::ragdoll::same_foot(e, this.addr(), other)
+    )
 }
 
 // Typed from 005ece20
 pub fn test_5(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    !e.call(0x005e_cd10, &args![this, other]).bool()
+    !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_cd10,
+        crate::forms::ragdoll::same_look(e, this.addr(), other)
+    )
 }
 
 // Typed from 005ed1b0
 pub fn test_6(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    !e.call(0x005e_d160, &args![this, other]).bool()
+    !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_d160,
+        crate::forms::ragdoll::same_grab(e, this.addr(), other)
+    )
 }
 
 // Typed from 005ed760
@@ -4574,7 +4586,11 @@ pub fn tes_form_destruct_5(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, RECORD);
     e.mem.set_u32(base + FIELD_18, RECORD_2);
-    e.call(0x005e_dfb0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_dfb0,
+        crate::forms::ragdoll::clear_groups(e, this.addr())
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0059_1300,

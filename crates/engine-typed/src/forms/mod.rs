@@ -227,6 +227,7 @@ pub mod package_save;
 pub mod package_target;
 pub mod plugin_loading;
 pub mod queued_maps;
+pub mod ragdoll;
 pub mod record_streams;
 pub mod record_values;
 pub mod records;
@@ -1422,6 +1423,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(bgscamerapathmanager::funcs());
     all.extend(component_queries::funcs());
     all.extend(fallout_shared::funcs());
+    all.extend(ragdoll::funcs());
     all.extend(destroy::funcs());
     all.extend(entry_conditions::funcs());
     all.extend(fields::funcs());
