@@ -121,7 +121,7 @@ pub fn fn_00c42960(e: &mut Engine, this: Ptr<RetiredLists>) {
 /// Repeats the first list's pass (`00c42960`) until its count is 0.
 pub fn fn_00c42b40(e: &mut Engine, this: Ptr<RetiredLists>) {
     while e.get(this, RetiredLists::count_a) != 0 {
-        fn_00c42960(e, this);
+        e.call(0x00c4_2960, &args![this]);
     }
 }
 
@@ -129,7 +129,7 @@ pub fn fn_00c42b40(e: &mut Engine, this: Ptr<RetiredLists>) {
 /// Repeats the second list's pass (`00c42b80`) until its count is 0.
 pub fn fn_00c42b60(e: &mut Engine, this: Ptr<RetiredLists>) {
     while e.get(this, RetiredLists::count_b) != 0 {
-        fn_00c42b80(e, this);
+        e.call(0x00c4_2b80, &args![this]);
     }
 }
 

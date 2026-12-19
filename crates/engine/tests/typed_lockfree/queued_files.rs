@@ -2,7 +2,7 @@
 use super::{ret, COMPARE_EXCHANGE, DECREMENT, INCREMENT, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::lockfree::{queued_files, task_map, LOCKFREE};
+use engine_typed::lockfree::{queued_files, retirement, task_map, LOCKFREE};
 
 const TABLE: u32 = 0x010c_14fc;
 const TASK: u32 = 0x0300_0000;
@@ -649,6 +649,239 @@ fn priority_and_sequence_on_collision() {
                 }
             });
             vec![MANAGER, TASK]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn task_node_release() {
+    Diff::new(entry!(0x00c4_1f40, retirement::retire_map_node(u32, u32)))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x0044_dd60, 0x00c4_2960])
+        .inputs(&[Input::Of(&[0, THIRD]), Input::Of(&[1, 2, 3])])
+        .setup(|e, c| {
+            world(e);
+            e.mem.set_u32(TASK, MANAGER);
+            e.mem.set_u32(MANAGER + 0x10, c.word(1));
+            e.mem.set_u32(TASK + 0x1c, SECOND);
+            e.mem.set_u32(TASK + 0x20, 1);
+            e.mem.set_u32(FIRST + 8, c.word(0));
+            e.register(0x00c4_2960, |e, a| {
+                assert_eq!(e.mem.u32(a[0] + 0x1c), FIRST);
+                ret(0)
+            });
+            vec![TASK, FIRST]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_1fe0, retirement::release_map_node(u32, u32)))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x0044_dd60])
+        .inputs(&[Input::Of(&[0, THIRD])])
+        .setup(|e, c| {
+            world(e);
+            let table = e.mem.u32(MANAGER);
+            e.mem.set_u32(table + 0x28, VT_FN + 0x28);
+            e.mem.set_u32(FIRST, 7);
+            e.mem.set_u32(FIRST + 4, 11);
+            e.mem.set_u32(FIRST + 8, c.word(0));
+            e.register(VT_FN + 0x28, |_, a| {
+                assert_eq!(a, &[MANAGER, 7, 11]);
+                ret(0)
+            });
+            vec![MANAGER, FIRST]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn per_thread_slots() {
+    Diff::new(entry!(0x00c4_2180,retirement::new_slots(u32,u32) -> u32))
+        .family(&LOCKFREE)
+        .inputs(&[Input::Of(&[0, 3, 0x2000_0000, u32::MAX]), Input::Flag])
+        .setup(|e, c| {
+            world(e);
+            e.mem.write(TASK, &[0x6b; 16]);
+            e.mem.write(NAME, &[0x71; 32]);
+            let ok = c.word(1) != 0;
+            e.register_double(0x00aa_3e40, move |e, a| {
+                let context = e.tls() + 0x2b4;
+                assert_eq!(e.mem.u32(context), 6);
+                ret(if ok && a[1] <= 32 { NAME } else { 0 })
+            });
+            e.register(0x00fd_f048, |_, _| ret(13));
+            vec![TASK, c.word(0)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_22d0, retirement::drop_slots(u32)))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x00c4_2b60])
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(|e, c| {
+            world(e);
+            e.mem.set_u32(TASK, c.word(0));
+            e.mem.set_u32(TASK + 4, 17);
+            e.mem.set_u32(TASK + 8, NAME);
+            e.mem.set_u32(NAME + 4, FIRST);
+            e.mem.set_u32(NAME + 20, THIRD);
+            e.register(0x00c4_2b60, |e, a| {
+                e.mem.set_u32(a[0] + 12, 0);
+                ret(0)
+            });
+            e.register(0x00fd_f050, |_, a| {
+                assert_eq!(a[0], 17);
+                ret(1)
+            });
+            vec![TASK]
+        })
+        .run()
+        .assert_same();
+}
+
+fn hazards(e: &mut Engine, map: bool, count: u32, threads: u32) -> Vec<u32> {
+    world(e);
+    let (head, size, link, hazards, width) = if map {
+        (0x1c, 0x20, 8, 4, 3)
+    } else {
+        (0x10, 12, 4, 0x10, 2)
+    };
+    e.mem.set_u32(TASK, MANAGER);
+    e.mem.set_u32(MANAGER + 0x14, PARENTS);
+    e.mem.set_u32(PARENTS, threads);
+    e.mem.set_u32(MANAGER + hazards, NAME);
+    e.mem.set_u32(NAME, FIRST);
+    e.mem.set_u32(NAME + 4 * (2 * width - 1), THIRD);
+    e.mem.set_u32(TASK + size, count);
+    e.mem
+        .set_u32(TASK + head, if count == 0 { 0 } else { FIRST });
+    for (node, next) in [(FIRST, SECOND), (SECOND, THIRD), (THIRD, 0)] {
+        e.mem.set_u32(node + link, next);
+    }
+    e.register(0x00ec_44d0, |e, a| {
+        for offset in (0..a[2]).step_by(4) {
+            e.mem.set_u32(a[0] + offset, e.mem.u32(a[1] + offset));
+        }
+        ret(a[0])
+    });
+    e.register(0x00c4_1fe0, |e, a| {
+        assert_eq!(e.mem.u32(a[1] + 8), 0);
+        ret(0)
+    });
+    vec![TASK]
+}
+
+#[test]
+fn retired_map_nodes() {
+    Diff::new(entry!(0x00c4_2960, retirement::collect_map(u32)))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x00ec_44d0, 0x00c4_1fe0, 0x0044_dd60])
+        .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| hazards(e, true, c.word(0), c.word(1)))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_2b40, retirement::drain_map(u32)))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x00c4_2960])
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            world(e);
+            e.mem.set_u32(TASK + 0x20, c.word(0));
+            e.register(0x00c4_2960, |e, a| {
+                let count = a[0] + 0x20;
+                e.mem.set_u32(count, e.mem.u32(count) - 1);
+                ret(0)
+            });
+            vec![TASK]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn retired_queue_nodes() {
+    Diff::new(entry!(0x00c4_2b80, retirement::collect_queue(u32)))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x00ec_44d0, 0x00c4_1fe0, 0x0044_dd60])
+        .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| hazards(e, false, c.word(0), c.word(1)))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_2b60, retirement::drain_queue(u32)))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x00c4_2b80])
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            world(e);
+            e.mem.set_u32(TASK + 0x0c, c.word(0));
+            e.register(0x00c4_2b80, |e, a| {
+                let count = a[0] + 0x0c;
+                e.mem.set_u32(count, e.mem.u32(count) - 1);
+                ret(0)
+            });
+            vec![TASK]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn task_thread_lifetime() {
+    Diff::new(entry!(0x00c4_2dd0,retirement::new_thread(u32,u32,u32) -> u32))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x00aa_2740])
+        .inputs(&[Input::Of(&[0, NAME])])
+        .setup(|e, c| {
+            world(e);
+            e.mem.write(TASK, &[0x6b; 0x30]);
+            e.register(0x00fd_f0b4, |_, a| ret(42 + a[1]));
+            e.register(0x00fd_f124, |e, a| {
+                e.mem.set_u32(a[5], 21);
+                ret(0x718)
+            });
+            e.register(0x00aa_2740, |e, a| {
+                assert_eq!(a, &[21, NAME]);
+                e.mem.set_u32(TASK + 8, 22);
+                ret(0)
+            });
+            vec![TASK, 9, c.word(0)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_2da0,retirement::run_thread(u32) -> u32))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x00c8_0130])
+        .setup(|e, _| {
+            world(e);
+            let table = e.mem.u32(TASK);
+            e.mem.set_u32(table + 4, VT_FN + 0x54);
+            e.register(0x00c8_0130, |e, a| {
+                e.mem.set_u32(a[0], 37);
+                ret(0)
+            });
+            e.register(VT_FN + 0x54, |e, a| {
+                assert_eq!(e.mem.u32(a[0] + 0x24), 37);
+                ret(13)
+            });
+            vec![TASK]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_2f00, retirement::drop_thread(u32)))
+        .family(&LOCKFREE)
+        .setup(|e, _| {
+            world(e);
+            e.mem.set_u32(TASK + 4, 27);
+            e.mem.set_u32(TASK + 0x10, 31);
+            e.mem.set_u32(TASK + 0x1c, 43);
+            e.register(0x00fd_f15c, |e, _| {
+                e.mem.set_u32(TASK + 4, 28);
+                ret(0)
+            });
+            e.register(0x00fd_f07c, |_, _| ret(1));
+            vec![TASK]
         })
         .run()
         .assert_same();

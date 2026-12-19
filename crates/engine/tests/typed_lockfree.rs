@@ -2734,6 +2734,7 @@ fn task_map_search() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
+    .goes_by_address(&[RETIRE_TASK_NODE])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[
@@ -2767,6 +2768,7 @@ fn task_map_search_meanwhile() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
+    .goes_by_address(&[RETIRE_TASK_NODE])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[
@@ -2801,6 +2803,7 @@ fn task_map_search_next_link_changed() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
+    .goes_by_address(&[RETIRE_TASK_NODE])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[Input::Of(TASK_KEY_PICKS), Input::Of(&[0, 1])])

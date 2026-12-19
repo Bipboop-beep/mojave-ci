@@ -33,6 +33,7 @@ pub mod map;
 pub mod node;
 pub mod queue;
 pub mod queued_files;
+pub mod retirement;
 pub(crate) mod store;
 pub mod string_map;
 pub mod task_map;
@@ -78,6 +79,17 @@ pub(crate) fn field_ptr<S, T>(p: Ptr<S>, f: Field<S, T>) -> Ptr<T> {
 /// The family's functions, by exe address.
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00c4_1f40, retirement::retire_map_node(u32, u32)),
+        entry!(0x00c4_1fe0, retirement::release_map_node(u32, u32)),
+        entry!(0x00c4_2180,retirement::new_slots(u32,u32) -> u32),
+        entry!(0x00c4_22d0, retirement::drop_slots(u32)),
+        entry!(0x00c4_2960, retirement::collect_map(u32)),
+        entry!(0x00c4_2b40, retirement::drain_map(u32)),
+        entry!(0x00c4_2b80, retirement::collect_queue(u32)),
+        entry!(0x00c4_2b60, retirement::drain_queue(u32)),
+        entry!(0x00c4_2da0,retirement::run_thread(u32) -> u32),
+        entry!(0x00c4_2dd0,retirement::new_thread(u32,u32,u32) -> u32),
+        entry!(0x00c4_2f00, retirement::drop_thread(u32)),
         entry!(0x00c3_f160,task_map::find_task(Ptr,u32,u32,u32) -> bool),
         entry!(0x00c3_f1f0,task_map::insert_task(Ptr,u32,u32,u32,u32) -> bool),
         entry!(0x00c3_f2b0,task_map::remove_task(Ptr,u32,u32) -> bool),

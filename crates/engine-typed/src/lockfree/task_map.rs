@@ -40,9 +40,6 @@ const MARK: u32 = 1;
 /// key high)`.
 const KEY_NOT_BELOW_SLOT: u32 = 0x34;
 const FOUND_SLOT: u32 = 0x38;
-/// `00c41f40` (`thiscall(interface, node)`): puts a node this thread unlinked on the interface's
-/// free list.
-const RETIRE: u32 = 0x00c4_1f40;
 
 // Typed from 00c3f6b0
 /// `thiscall(map, a low, a high, b low, b high)`: whether the signed 64-bit `a` is not below `b`
@@ -160,7 +157,11 @@ pub fn search(e: &mut Engine, this: Ptr, bucket: u32, key_low: u32, key_high: u3
                     continue 'restart;
                 }
                 let node = field(e, CURRENT) & !MARK;
-                e.call(RETIRE, &args![this, node]);
+                typed_call!(
+                    FAMILY,
+                    0x00c4_1f40,
+                    super::retirement::retire_map_node(e, this, node)
+                );
             }
             let next = field(e, NEXT);
             e.mem.set_u32(this.wrapping_add(CURRENT), next);
@@ -277,28 +278,24 @@ pub fn find_task_unlocked(e: &mut Engine, this: Ptr, low: u32, high: u32, value:
 
 // Typed from 00c3f530
 pub fn allocate_task_interface(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    let context = e.tls().wrapping_add(0x2b4);
-    let saved = e.mem.u32(context);
-    e.mem.set_u32(context, 6);
-    let block = e.call(0x00aa_3e40, &args![0x011f_6238u32, 0x24u32]).u32();
-    let interface = if block != 0 {
-        let entries = e.mem.u32(this.addr().wrapping_add(4));
-        let triple = entries.wrapping_add(index.wrapping_mul(12));
-        e.call(
-            0x00c3_fe00,
-            &args![
-                block,
-                this,
-                triple,
-                triple.wrapping_add(4),
-                triple.wrapping_add(8)
-            ],
-        )
-        .u32()
-    } else {
-        0
-    };
-    let context = e.tls().wrapping_add(0x2b4);
-    e.mem.set_u32(context, saved);
-    interface
+    super::retirement::in_task_context(e, |e| {
+        let block = e.call(0x00aa_3e40, &args![0x011f_6238u32, 0x24u32]).u32();
+        if block != 0 {
+            let entries = e.mem.u32(this.addr().wrapping_add(4));
+            let triple = entries.wrapping_add(index.wrapping_mul(12));
+            e.call(
+                0x00c3_fe00,
+                &args![
+                    block,
+                    this,
+                    triple,
+                    triple.wrapping_add(4),
+                    triple.wrapping_add(8)
+                ],
+            )
+            .u32()
+        } else {
+            0
+        }
+    })
 }
