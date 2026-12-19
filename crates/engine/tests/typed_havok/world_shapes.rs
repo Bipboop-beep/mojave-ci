@@ -3659,6 +3659,7 @@ fn bhkextradata_update_interlocked_increment_paths() {
         0x00cc_2080,
         world_shapes::bhkextradata_update_interlocked_increment(Ptr, u32)
     ))
+    .goes_by_address(&[0x00cc_1a10])
     .with_paths(
         &[
             &[Arguments(&[Zero, Zero])],

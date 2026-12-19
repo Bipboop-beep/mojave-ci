@@ -1921,7 +1921,16 @@ pub(crate) fn queued_kf_run_in_context(e: &mut Engine, this: Ptr<QueuedKF>) {
         let mut loaded = false;
         if !file.is_null() {
             let name = kf_file_name(e, this);
-            loaded = e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool();
+            loaded = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                BS_STREAM_LOAD,
+                crate::nimain::bs_stream::load(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(name),
+                    crate::word_as(file)
+                )
+            ) != 0;
         }
         if loaded {
             let block = engine_core::typed_call!(
@@ -2063,7 +2072,16 @@ pub(crate) fn queued_model_run_in_context(e: &mut Engine, this: Ptr<QueuedModel>
         let mut create = false;
         if !file.is_null() {
             let name = model_file_name(e, this);
-            create = e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool();
+            create = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                BS_STREAM_LOAD,
+                crate::nimain::bs_stream::load(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(name),
+                    crate::word_as(file)
+                )
+            ) != 0;
         }
         if create
             || engine_core::typed_call!(
@@ -2461,7 +2479,11 @@ pub fn model_init_model(
         crate::cell_refs::methods::modelloader_address_of_offset(e, crate::word_as(stream))
     ) == 0
     {
-        e.call(STREAM_FREE_ALL_OBJECTS, &args![stream]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            STREAM_FREE_ALL_OBJECTS,
+            crate::nimain::bs_stream::free_objects(e, crate::word_as(stream))
+        );
 
         if !e
             .vcall(stream.addr(), 0x60, &args![MARKER_ERROR_NIF, 0u32])

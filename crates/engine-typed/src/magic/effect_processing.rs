@@ -352,7 +352,11 @@ pub fn setting_collection_map_add(e: &mut Engine, this: Ptr, setting: Ptr) {
                         0x0044_ddc0,
                         engine_core::typed::leaf::word_at_8(e, setting)
                     ));
-                    e.call(0x00c3_35a0, &args![RECORD_2, key]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY, 0x00c3_35a0,
+                        crate::dispatch::settings::warning(e, &args![RECORD_2, key]);
+                        words RECORD_2, key
+                    );
                 } else {
                     let key = Ptr::<()>::new(engine_core::typed_call!(
                         engine_core::typed::leaf::FAMILY,

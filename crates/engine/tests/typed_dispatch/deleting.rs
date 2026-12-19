@@ -537,6 +537,7 @@ fn shaders() {
 #[test]
 fn scene_and_tasks() {
     Diff::new(entry!(0x00c3_ba80, deleting::delete_node_references(Ptr, u32) -> Ptr))
+        .goes_by_address(&[0x00c3_bab0])
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)

@@ -1266,6 +1266,7 @@ fn runs_load_task_with_file_lookup_failures_and_both_root_object_types() {
         0x006f_71e0,
         object_block::run_load_task(Ptr<BGSDistantObjectBlockLoadTask>)
     ))
+    .goes_by_address(&[0x00c3_a8a0])
     .family(&DISTANT_TERRAIN)
     .goes_by_address(&[QUEUED_FILE_ENTRY_GET_FILE])
     .goes_by_address(&[FILE_EXISTS])

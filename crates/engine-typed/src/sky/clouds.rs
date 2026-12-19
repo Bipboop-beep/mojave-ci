@@ -184,7 +184,11 @@ pub fn clouds_initialize(e: &mut Engine, this: Ptr, parent: u32) {
         0x0043_cfd0,
         crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
     );
-    let loaded = e.call(STREAM_LOAD, &args![stream, CLOUDS_PATH, 0u32]).u8();
+    let loaded = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        STREAM_LOAD,
+        crate::nimain::bs_stream::load(e, crate::word_as(stream), crate::word_as(CLOUDS_PATH), 0)
+    );
     if loaded != 0 {
         let model = e.mem.alloc(MODEL_SIZE);
         typed_call!(crate::cell_refs::FAMILY, 0x0043_aaf0, crate::cell_refs::operations::model_model(e, crate::word_as(model), crate::word_as(CLOUDS_PATH), crate::word_as(stream), 0u8, 0u8); words model, CLOUDS_PATH, stream, 0u32, 0u32);

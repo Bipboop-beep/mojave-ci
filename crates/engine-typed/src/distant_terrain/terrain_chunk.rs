@@ -203,7 +203,17 @@ pub fn run_chunk_load(e: &mut Engine, this: Ptr<BGSTerrainChunkLoadTask>) {
         );
         e.call(STREAM_CONSTRUCT, &args![stream]);
         let name = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this.addr()));
-        if e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool() {
+        if engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            BS_STREAM_LOAD,
+            crate::nimain::bs_stream::load(
+                e,
+                crate::word_as(stream),
+                crate::word_as(name),
+                crate::word_as(file)
+            )
+        ) != 0
+        {
             load_stream_objects(e, this, stream);
         }
         e.call(BS_STREAM_DESTRUCT, &args![stream]);

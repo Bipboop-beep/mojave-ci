@@ -541,7 +541,7 @@ pub fn fn_00c3a9c0(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
                 let item = e.mem.u32(link.wrapping_add(8));
                 link = e.mem.u32(link);
                 if item != 0 {
-                    fn_00c3a9c0(e, this, item, flags);
+                    e.call(0x00c3_a9c0, &args![this, item, flags]);
                 }
             }
         }
@@ -557,7 +557,7 @@ pub fn fn_00c3a9c0(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
                 let children = e.mem.u32(node.wrapping_add(0xa0));
                 let child = e.mem.u32(children.wrapping_add(count.wrapping_mul(4)));
                 if child != 0 && (flags & 3 == 0 || e.vcall(child, 0xc, &[]).u32() != 0) {
-                    fn_00c3a9c0(e, this, child, flags);
+                    e.call(0x00c3_a9c0, &args![this, child, flags]);
                 }
             }
         }
@@ -596,7 +596,7 @@ pub fn fn_00c3a9c0(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
         0
     };
     if texture != 0 {
-        fn_00c3a9c0(e, this, texture, flags);
+        e.call(0x00c3_a9c0, &args![this, texture, flags]);
     }
 }
 
@@ -663,7 +663,7 @@ pub fn bs_stream_register_save_object(e: &mut Engine, this: Ptr, object: u32) ->
                 e.call(BS_REFERENCE_SET_NAME, &args![block, name]);
                 block
             };
-            ni_pointer_bs_reference_assign(e, Ptr::new(reference), created);
+            e.call(0x00c3_b970, &args![reference, created]);
             saved = e.mem.u32(reference);
         } else {
             let references = stream_field(e, this, NODE_REFERENCES_OFFSET);
@@ -679,9 +679,9 @@ pub fn bs_stream_register_save_object(e: &mut Engine, this: Ptr, object: u32) ->
         let size = e.get(array, NiTLargeArray::m_uiSize);
         if size >= e.get(array, NiTLargeArray::m_uiMaxSize) {
             let grow_by = e.get(array, NiTLargeArray::m_uiGrowBy);
-            ni_t_large_array_set_size(e, array, size.wrapping_add(grow_by));
+            e.call(0x00a6_4fe0, &args![array, size.wrapping_add(grow_by)]);
         }
-        ni_t_large_array_set_at(e, array, size, Ptr::new(temporary));
+        e.call(0x00cc_1a10, &args![array, size, temporary]);
         let temporary_object = e.mem.u32(temporary);
         release_if_held(e, temporary_object);
         let held = e.mem.u32(reference);
@@ -698,7 +698,7 @@ pub fn bs_stream_register_save_object(e: &mut Engine, this: Ptr, object: u32) ->
 /// (`NiStream::InsertObject`). Then `NiStream::SaveStream` runs, the node references are
 /// cleared, and its result is returned.
 pub fn bs_stream_save_stream(e: &mut Engine, this: Ptr) -> u8 {
-    let references = Ptr::new(this.addr().wrapping_add(NODE_REFERENCES_OFFSET));
+    let references = Ptr::<()>::new(this.addr().wrapping_add(NODE_REFERENCES_OFFSET));
     if stream_field(e, this, REFERENCE_MAP_OFFSET) != 0 {
         let block = e.call(NI_ALLOCATE, &args![BS_NODE_REFERENCES_SIZE]).u32();
         let created = if block == 0 {
@@ -711,12 +711,12 @@ pub fn bs_stream_save_stream(e: &mut Engine, this: Ptr) -> u8 {
             e.mem.set_u32(array, NODE_REFERENCES_ARRAY_VTABLE);
             block
         };
-        ni_pointer_bs_reference_assign(e, references, created);
+        e.call(0x00c3_b970, &args![references, created]);
         let current = stream_field(e, this, NODE_REFERENCES_OFFSET);
         e.call(NI_STREAM_INSERT_OBJECT, &args![this, current]);
     }
     let saved = e.call(NI_STREAM_SAVE_STREAM, &args![this]).u8();
-    ni_pointer_bs_reference_assign(e, references, 0);
+    e.call(0x00c3_b970, &args![references, 0u32]);
     saved
 }
 
@@ -787,7 +787,7 @@ pub fn fn_00c3b3f0(e: &mut Engine, path: u32) {
                 )
                 .u32();
             if found != 0 {
-                let loader = fn_00c3b3c0(e, value);
+                let loader = e.call(0x00c3_b3c0, &args![value]).u32();
                 if loader != 0 {
                     let length = e.call(STRLEN, &args![key]).u32();
                     let block = e
@@ -827,7 +827,7 @@ pub fn fn_00c3b5e0(e: &mut Engine, _this: Ptr, path: u32) {
         let mut entry = TEXTURE_SUFFIXES;
         while e.mem.u32(entry) != 0 {
             let suffix = e.mem.u32(entry);
-            fn_00c3b7e0(e, buffer, path, suffix);
+            e.call(0x00c3_b7e0, &args![buffer, path, suffix]);
             e.mem.set_u32(texture, 0);
             let held = e.mem.u32(texture);
             if held != 0 {

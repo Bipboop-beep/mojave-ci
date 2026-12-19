@@ -199,7 +199,7 @@ pub fn reg_setting_collection_read_setting(
             let name_buffer = Ptr::new(size_slot + 0x118);
             let size = e.call(SETTING_VALUE_SIZE, &args![setting]).u32();
             e.mem.set_u32(size_slot, size);
-            let kind = fn_00c5da10(e, setting);
+            let kind = e.call(0x00c5_da10, &args![setting]).u32();
             e.mem.set_u32(type_slot, kind);
             let data = if e.mem.u32(type_slot) == REG_SZ {
                 name = string_value_name(e, name_buffer, name);
