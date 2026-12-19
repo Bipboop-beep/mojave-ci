@@ -5980,7 +5980,7 @@ pub fn hk_data_array_native_swizzle_object_member(e: &mut Engine, this: Ptr, nam
     const COUNT: u32 = 0x14;
     const STRIDE: u32 = 0x18;
     let class = (Ptr::<()>::new(e.mem.u32(this.byte_add(CLASS).addr()))).addr();
-    let member = e.call(0x00d4_6fe0, &args![class, name]).u32();
+    let member = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6fe0, crate::havok::class_metadata::reflection_havok::hk_class_get_member_by_name(e,crate::word_as(class),crate::word_as(name)); registers class, name).u32();
     let offset = u32::from(e.mem.u16(member + FIELD_12));
     let member_type = e.mem.u8(member + FIELD_C);
     let data = offset.wrapping_add((Ptr::<()>::new(e.mem.u32(this.byte_add(DATA).addr()))).addr());
@@ -7632,8 +7632,7 @@ pub fn update_constraint_instance300(e: &mut Engine, class: u32, map: u32) {
             crate::word_as(ARGUMENT)
         )
     );
-    let described = e
-        .call(0x00d4_6f20, &args![MEMBER_RECORD_CLASS, ARGUMENT_2])
+    let described = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f20, crate::havok::class_metadata::reflection_havok::hk_class_get_member(e,crate::word_as(MEMBER_RECORD_CLASS),crate::word_as(ARGUMENT_2)); registers MEMBER_RECORD_CLASS, ARGUMENT_2)
         .u32();
     let offset = u32::from(e.mem.u16(described + FIELD_12));
     e.mem.set_u8(offset.wrapping_add(member), VALUE);

@@ -21,12 +21,8 @@ fn add_object_with_flag(
                 word,
             );
         }
-        let at = e
-            .call(
-                0x00d4_70f0,
-                &args![Ptr::<()>::new(class), Ptr::<()>::new(frame + 0x10)],
-            )
-            .u32();
+        let at = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_70f0, crate::havok::class_metadata::reflection_havok::hk_class_has_vtable(e,crate::word_as(Ptr::<()>::new(class)),crate::word_as(Ptr::<()>::new(frame + 0x10))); registers Ptr::<()>::new(class),
+                Ptr::<()>::new(frame + 0x10)).u32();
         e.mem.u8(at) != 0
     });
     if has_vtable {
@@ -554,7 +550,7 @@ pub fn hk_statistics_collector_util_add_homogeneous_array_contents(
             return None;
         }
         let element_size = typed_call!(FAMILY,0x00d4_70d0, crate::havok::fields::hk_class_get_object_size(e, Ptr::new(class))) as u32;
-        let at = e.call(0x00d4_70f0, &args![ Ptr::<()>::new(class), Ptr::<()>::new(result)]).u32();
+        let at = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_70f0, crate::havok::class_metadata::reflection_havok::hk_class_has_vtable(e,crate::word_as(Ptr::<()>::new(class)),crate::word_as(Ptr::<()>::new(result))); registers Ptr::<()>::new(class), Ptr::<()>::new(result)).u32();
         Some((element_size, e.mem.u8(at) != 0))
     });
     let Some((element_size, has_vtable)) = frame_result else {

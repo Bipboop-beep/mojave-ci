@@ -161,12 +161,11 @@ pub fn get_layout_alignment(
                 );
                 let mut largest = 1i32;
                 let mut index = 0i32;
-                let mut count = e.call(0x00d4_6f00, &args![Ptr::<()>::new(class)]).i32();
+                let mut count = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(Ptr::<()>::new(class))); registers Ptr::<()>::new(class)).i32();
                 if count > 0 {
                     loop {
-                        let inner = e
-                            .call(0x00d4_6f20, &args![Ptr::<()>::new(class), index])
-                            .u32();
+                        let inner = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f20, crate::havok::class_metadata::reflection_havok::hk_class_get_member(e,crate::word_as(Ptr::<()>::new(class)),crate::word_as(index)); registers Ptr::<()>::new(class),
+                                index).u32();
                         let inner_type = type_byte(e, inner);
                         let found = typed_call!(FAMILY, 0x00dc_1850, crate::havok::strings_and_transforms::hkstructurelayout_class_layout::get_layout_alignment(
                             e,
@@ -178,7 +177,7 @@ pub fn get_layout_alignment(
                             largest = found;
                         }
                         index += 1;
-                        count = e.call(0x00d4_6f00, &args![Ptr::<()>::new(class)]).i32();
+                        count = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(Ptr::<()>::new(class))); registers Ptr::<()>::new(class)).i32();
                         if index >= count {
                             break;
                         }
@@ -213,7 +212,7 @@ pub fn retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr, 
         ],
     );
     if recurse != 0 {
-        let count = e.call(0x00d4_6f00, &args![class]).i32();
+        let count = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(class)); registers class).i32();
         for index in 0..count {
             let member = typed_call!(
                 FAMILY,

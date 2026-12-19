@@ -1407,19 +1407,19 @@ pub fn hk_version_util_copy_defaults(e: &mut Engine, buffer: u32, old_class: Ptr
     e.with_stack(FRAME_BYTES, |e, writer| {
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_74c0, crate::havok::methods::hk_buffered_stream_writer_hk_buffered_stream_writer_ov2(e, crate::word_as(writer), crate::word_as(buffer), crate::word_as(size), 0u8); words writer, buffer, size, 0u32);
         let mut index = 0u32;
-        let mut members = e.call(0x00d4_6f00, &args![new_class]).i32();
+        let mut members = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(new_class)); registers new_class).i32();
         if members > 0 {
             loop {
-                let member = e.call(0x00d4_6f20, &args![new_class, index]).u32();
+                let member = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f20, crate::havok::class_metadata::reflection_havok::hk_class_get_member(e,crate::word_as(new_class),crate::word_as(index)); registers new_class, index).u32();
                 let name = e.mem.u32(member);
-                let found = e.call(0x00d4_6fe0, &args![old_class, name]).u32();
+                let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6fe0, crate::havok::class_metadata::reflection_havok::hk_class_get_member_by_name(e,crate::word_as(old_class),crate::word_as(name)); registers old_class, name).u32();
                 if found == 0 {
                     let offset = u32::from(e.mem.u16(member + FIELD_12));
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7380, crate::havok::constraint_context::hk_buffered_stream_writer_seek(e, crate::word_as(writer), crate::word_as(offset), crate::word_as(0u32)));
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_71c0, crate::havok::constraint_context::hk_class_get_default(e, crate::word_as(new_class), crate::word_as(index), crate::word_as(writer)));
                 }
                 index += FIELD_1;
-                members = e.call(0x00d4_6f00, &args![new_class]).i32();
+                members = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(new_class)); registers new_class).i32();
                 if (i32::from_ne_bytes(index.to_ne_bytes())) >= members {
                     break;
                 }

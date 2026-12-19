@@ -5,8 +5,7 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 pub(super) fn class_has_vtable(e: &mut Engine, class: u32) -> bool {
     e.with_stack(4, |e, out| {
-        let result = e
-            .call(0x00d4_70f0, &args![Ptr::<()>::new(class), out])
+        let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_70f0, crate::havok::class_metadata::reflection_havok::hk_class_has_vtable(e,crate::word_as(Ptr::<()>::new(class)),crate::word_as(out)); registers Ptr::<()>::new(class), out)
             .u32();
         e.mem.u8(result) != 0
     })

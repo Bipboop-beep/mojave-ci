@@ -2443,7 +2443,7 @@ pub fn memory_track_stream_writer_clear(e: &mut Engine, this: Ptr) {
 
 // Typed from 00d46f60
 pub fn hk_class_get_member_ov2(e: &mut Engine, this: Ptr, index: i32) -> u32 {
-    e.call(0x00d4_6f20, &args![this, index]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f20, crate::havok::class_metadata::reflection_havok::hk_class_get_member(e,crate::word_as(this),crate::word_as(index)); registers this, index).u32()
 }
 
 // Typed from 00d47260
@@ -2453,7 +2453,7 @@ pub fn hk_class_get_attribute(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     if attributes == 0 {
         return 0;
     }
-    e.call(0x00d4_6cf0, &args![Ptr::<()>::new(attributes), name])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6cf0, crate::havok::class_metadata::reflection_havok::hk_custom_attributes_get_attribute(e,crate::word_as(Ptr::<()>::new(attributes)),crate::word_as(name)); registers Ptr::<()>::new(attributes), name)
         .u32()
 }
 
@@ -3708,7 +3708,7 @@ pub fn hk_data_class_native_get_member_info(
 ) -> u32 {
     const CLASS: u32 = 0xc;
     let class = (Ptr::<()>::new(e.mem.u32(this.byte_add(CLASS).addr()))).addr();
-    let member = e.call(0x00d4_6f20, &args![class, index]).u32();
+    let member = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f20, crate::havok::class_metadata::reflection_havok::hk_class_get_member(e,crate::word_as(class),crate::word_as(index)); registers class, index).u32();
     e.call(0x00db_be80, &args![this, member, out]).u32()
 }
 

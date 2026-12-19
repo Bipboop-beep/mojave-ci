@@ -196,7 +196,6 @@ const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 const BASE_VTABLE: u32 = 0x0102_e388;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CLASS_CHAIN_CONTAINS: u32 = 0x00d4_6d80;
-const CLASS_MEMBER_BY_NAME: u32 = 0x00d4_6fe0;
 const CONVERT_MATRIX_3: u32 = 0x00c6_cd00;
 const CONVERT_MATRIX_3_B: u32 = 0x00c6_cd30;
 const CONVERT_MATRIX_4: u32 = 0x00c6_cd60;
@@ -290,9 +289,6 @@ const U64_MAP_INSERT: u32 = 0x00cb_1bc0;
 const U64_MAP_RESERVE: u32 = 0x00cb_2030;
 const UTILITY_ADD_REFERENCE: u32 = 0x00c9_0510;
 const UTILITY_CLASS_GET_DECLARED_MEMBER: u32 = 0x00d4_6f80;
-const UTILITY_CLASS_GET_MEMBER: u32 = 0x00d4_6f20;
-const UTILITY_CLASS_GET_NUM_MEMBERS: u32 = 0x00d4_6f00;
-const UTILITY_CLASS_HAS_VTABLE: u32 = 0x00d4_70f0;
 const UTILITY_MEMBER_GET_ATTRIBUTE: u32 = 0x00d8_6960;
 const UTILITY_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const WORLD_VTABLE: u32 = 0x010d_6518;
@@ -393,7 +389,7 @@ fn class_derives(e: &mut Engine, class: u32, other: u32) -> u8 {
 
 fn class_has_vtable(e: &mut Engine, class: u32) -> bool {
     e.with_stack(4, |e, flag| {
-        let flag = e.call(UTILITY_CLASS_HAS_VTABLE, &args![class, flag]).u32();
+        let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_70f0, crate::havok::class_metadata::reflection_havok::hk_class_has_vtable(e,crate::word_as(class),crate::word_as(flag)); registers class, flag).u32();
         e.mem.u8(flag) != 0
     })
 }
@@ -4973,17 +4969,17 @@ pub fn hk_data_object_util_get_type_from_member_type(
         } else if sub == 0x19 {
             let mut plain = true;
             let mut index = 0i32;
-            let mut count = e.call(UTILITY_CLASS_GET_NUM_MEMBERS, &args![class]).i32();
+            let mut count = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(class)); registers class).i32();
             if count > 0 {
                 loop {
-                    let member = e.call(UTILITY_CLASS_GET_MEMBER, &args![class, index]).u32();
+                    let member = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f20, crate::havok::class_metadata::reflection_havok::hk_class_get_member(e,crate::word_as(class),crate::word_as(index)); registers class, index).u32();
                     let member_kind = u32::from(e.mem.u8(member + 0xc));
                     if member_kind == 0x16 || (member_kind > 0x19 && member_kind <= 0x1b) {
                         plain = false;
                         break;
                     }
                     index += 1;
-                    count = e.call(UTILITY_CLASS_GET_NUM_MEMBERS, &args![class]).i32();
+                    count = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(class)); registers class).i32();
                     if index >= count {
                         break;
                     }
@@ -6301,8 +6297,7 @@ pub fn copier_to_object(
             let finished = e
                 .vcall(registry_argument.addr(), 0x10, &args![native, name])
                 .u32();
-            let has_vtable = e
-                .call(UTILITY_CLASS_HAS_VTABLE, &args![class, f + BOOL_OUT])
+            let has_vtable = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_70f0, crate::havok::class_metadata::reflection_havok::hk_class_has_vtable(e,crate::word_as(class),crate::word_as(f + BOOL_OUT)); registers class, f + BOOL_OUT)
                 .u32();
             if e.mem.u8(has_vtable) != 0 && finished == 0 {
                 engine_core::typed_call!(
@@ -6717,7 +6712,7 @@ pub fn hk_memory_resource_handle_get_external_links(e: &mut Engine, this: Ptr, o
                 );
                 e.mem.set_u8(component.wrapping_add(length), 0);
                 path = path.wrapping_add(length).wrapping_add(1);
-                let member = e.call(CLASS_MEMBER_BY_NAME, &args![class, component]).u32();
+                let member = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6fe0, crate::havok::class_metadata::reflection_havok::hk_class_get_member_by_name(e,crate::word_as(class),crate::word_as(component)); registers class, component).u32();
                 if member == 0 {
                     failed = true;
                     break;
@@ -6745,7 +6740,7 @@ pub fn hk_memory_resource_handle_get_external_links(e: &mut Engine, this: Ptr, o
                 .addr();
             }
             if !failed {
-                let member = e.call(CLASS_MEMBER_BY_NAME, &args![class, path]).u32();
+                let member = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6fe0, crate::havok::class_metadata::reflection_havok::hk_class_get_member_by_name(e,crate::word_as(class),crate::word_as(path)); registers class, path).u32();
                 if member == 0 {
                     failed = true;
                 } else {
