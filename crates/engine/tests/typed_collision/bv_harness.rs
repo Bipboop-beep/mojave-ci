@@ -346,7 +346,7 @@ pub(super) fn setup_bv(e: &mut Engine) {
     e.mem.set_u32(0x0101_41cc, 0x38d1_b717); // 1e-4
     e.mem.set_u32(0x0101_6248, 0x3f00_0000); // 0.5
     e.mem.set_u64(0x0101_6978, 0x3f50_624d_e000_0000); // 0.001
-    e.mem.set_u64(0x0101_7cf8, 0.001f64.to_bits()); // NiPoint3::Unitize min length
+    e.mem.set_u64(0x0101_7cf8, 0x3eb0_c6f7_a000_0000); // 1e-6
     e.mem.set_u32(0x0101_7d00, 0x3a83_126f); // 0.001
     e.mem.set_u64(0x0101_dae8, 0x3ee4_f8b5_8000_0000); // 1e-5
     e.mem.set_f64(0x0101_db80, 4.0);

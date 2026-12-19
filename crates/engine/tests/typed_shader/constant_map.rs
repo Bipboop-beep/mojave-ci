@@ -111,7 +111,7 @@ fn setup_world(e: &mut Engine) -> u32 {
     e.mem.set_u32(ENTRY_KEY_SHIFT, 16);
     e.mem.set_f32(TWO_TO_32, 4_294_967_296.0);
     e.mem.set_u64(FAR_SCALE_DOUBLE, (-1_048_576.0f64).to_bits());
-    e.mem.set_u64(PI_DOUBLE, std::f64::consts::PI.to_bits());
+    e.mem.set_u64(PI_DOUBLE, 0x4009_21fb_6000_0000);
     e.mem.set_u64(HALF_TURN_DOUBLE, 180.0f64.to_bits());
     e.mem.set_f32(MINUS_ONE_FLOAT, -1.0);
     e.mem.set_f32(TWO_FLOAT, 2.0);
@@ -1273,7 +1273,7 @@ fn setup_defined_and_dynamic_effect_data() {
                 }
             }
             e.mem.set_f32(l + 0x108, 37.5);
-            e.mem.set_f32(l + 0x10c, 22.5);
+            e.mem.set_f32(l + 0x10c, 2.5);
             e.mem.set_f32(l + 0x110, 1.5);
             e.mem.set_u32(l + 0x134, 2);
             e.mem.set_u8(l + 0x138, 1);

@@ -515,7 +515,8 @@ mod tests {
         });
         e.map(0x0101_2000, 0x1000);
         e.map(0x0101_d000, 0x1000);
-        e.mem.set_f64(PARALLEL_FACTOR_0101DAE8, 1e-5);
+        e.mem
+            .set_u64(PARALLEL_FACTOR_0101DAE8, 0x3ee4_f8b5_8000_0000);
         e.mem.set_f64(ONE_01012070, 1.0);
         log
     }
