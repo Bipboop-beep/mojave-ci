@@ -304,7 +304,7 @@ fn parent_motion() {
     .assert_same();
     Diff::new(entry!(0x00c6_3520, motion::parent_update(Ptr, f32, Ptr<_>)))
         .by(motion_diff)
-        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| {
             e.map(0x0101_2000, 0x1000);
             e.map(0x011f_4000, 0x1000);
@@ -340,6 +340,11 @@ fn parent_motion() {
                 2 => 0x3e00_0000,
                 5 => 0xc100_0000,
                 6 => 0x7fc0_1234,
+                7 => {
+                    // 1 - 2^-26 rounds below 1 only toward zero or down at 24 bits.
+                    e.mem.set_u32(this + 0x1c, 0x3280_0000);
+                    ONE
+                }
                 _ => 0x3f80_0001,
             };
             vec![this, time, data(e, c.word(0) as u16)]

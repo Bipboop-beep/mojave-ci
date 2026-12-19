@@ -12,6 +12,7 @@ use crate::{
     nimain::helpers::{append_viewer_text, ni_new, viewer_class_name, viewer_f32_bits},
     pathing, scene,
 };
+use engine_core::x87::{x87_load32, x87_m32, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine, Ptr};
 
 const WIND: u32 = 0x0120_2e68;
@@ -353,7 +354,10 @@ pub fn parent_update(e: &mut Engine, this: Ptr, time: f32, data: Ptr<NiPSysData>
         let velocity = point.addr() + 12;
         let step = point.addr() + 24;
         copy_words(e, point.addr(), parent + 0x8c, 3);
-        let delta = time - e.mem.f32(base + TIME);
+        let delta = f32::from_bits(x87_store32(x87_sub(
+            x87_load32(time.to_bits()),
+            x87_m32(e.mem.u32(base + TIME)),
+        )));
         if f64::from(delta) != e.global::<f64>(0x0101_2060) {
             let diff = typed_call!(
                 pathing::FAMILY,
