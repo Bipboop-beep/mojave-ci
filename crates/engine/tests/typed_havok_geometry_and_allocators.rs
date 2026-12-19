@@ -1339,6 +1339,7 @@ mod hkfreelistallocator_object {
     fn hk_free_list_allocator_is_ok() {
         Diff::new(entry!(0x00d5_f890, hkfreelistallocator_object::hk_free_list_allocator_is_ok(Ptr, Ptr) -> Ptr))
 
+            .goes_by_address(&[0x00dd_7140])
             .allow_nan_payloads()
             .max_calls(2000)
 

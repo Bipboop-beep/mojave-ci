@@ -230,6 +230,7 @@ mod hkclassupdate_dispatch {
             0x00d8_6920,
             0x00d4_6d60,
         ])
+        .goes_by_address(&[0x00cb_1930, 0x00cb_1870])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -328,6 +329,7 @@ mod hkclassupdate_dispatch {
             0x00d4_6f80,
             0x00d8_6910,
         ])
+        .goes_by_address(&[0x00cb_1930, 0x00cb_1870])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

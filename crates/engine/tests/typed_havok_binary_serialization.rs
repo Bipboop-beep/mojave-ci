@@ -2240,6 +2240,7 @@ mod hkbinarypackfilewriter_link {
             0x00d4_6d40,
             0x00d6_0590,
         ])
+        .goes_by_address(&[0x00cb_1930])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -2378,6 +2379,7 @@ mod hkbinarypackfilewriter_link {
             0x00d6_0590,
             0x00e0_28e0,
         ])
+        .goes_by_address(&[0x00cb_1930])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])

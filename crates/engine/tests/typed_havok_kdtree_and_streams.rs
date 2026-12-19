@@ -2691,7 +2691,8 @@ mod hkistream_object {
     fn a_word_is_read_up_to_whitespace_and_terminated() {
         Diff::new(entry!(0x00dc_c8e0, hkistream_object::a_word_is_read_up_to_whitespace_and_terminated(Ptr, u32) -> Ptr))
 
-            .goes_by_address(&[0x00d6_1cc0,0x00cb_1550,0x00c8_5750,0x00c9_0940]).allow_nan_payloads()
+            .goes_by_address(&[0x00d6_1cc0,0x00cb_1550,0x00c8_5750,0x00c9_0940,0x00dc_c1b0])
+            .allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
