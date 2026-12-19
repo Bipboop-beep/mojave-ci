@@ -84,7 +84,7 @@ pub fn fn_006234b0(e: &mut Engine, this: Ptr) -> Ptr {
 /// vtable `0104dd38`, the member at `+4` (`0096a2d0`), `this` kept in `011cc224`, then
 /// `00470470` on the member. Answers `this`.
 pub fn fn_00623430(e: &mut Engine, this: Ptr) -> Ptr {
-    fn_006234b0(e, this);
+    e.call(0x0062_34b0, &args![this]);
     e.mem.set_u32(this.addr(), LISTENER_VTABLE);
     let member = this.addr().wrapping_add(4);
     e.call(MEMBER_CONSTRUCT, &args![member]);

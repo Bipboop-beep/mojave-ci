@@ -448,7 +448,7 @@ fn fn_00453720_finds_or_makes_the_collision_listener() {
         entry!(0x0045_3720, engine_typed::game_update::tes_cells::collision_listener() -> u32),
     )
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0040_1000])
+    .goes_by_address(&[0x0040_1000, 0x0062_3430])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         map_common(e);

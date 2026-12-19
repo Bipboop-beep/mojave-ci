@@ -22,7 +22,6 @@ const GRID_LOADING: u32 = 0x10;
 const EXTERIOR_LOADER: u32 = 0x011c_9618;
 const LISTENER: u32 = 0x011c_c224;
 const LISTENER_SIZE: u32 = 0xc;
-const CONSTRUCT_LISTENER: u32 = 0x0062_3430;
 const CELL_MARKER: u32 = 0x58;
 const WORLD_MARKER: u32 = 0xe0;
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -189,7 +188,12 @@ pub fn collision_listener(e: &mut Engine) -> u32 {
     if block.is_null() {
         return 0;
     }
-    e.call(CONSTRUCT_LISTENER, &args![block]).u32()
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_3430,
+        crate::havok::collision_listener::construct_listener(e, crate::word_as(block))
+    )
+    .addr()
 }
 
 // Typed from 004543a0

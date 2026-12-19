@@ -300,7 +300,6 @@ const LAST_RENDER_FAILURE_CELL: u32 = 0x011c_a218;
 const LIGHTING_TEMPLATE_ID: u32 = u32::from_le_bytes(*b"LTMP");
 const LIGHTING_TEMPLATE_MISSING: u32 = 0x0102_eb10;
 const LINE_FORMAT: u32 = 0x0102_f204;
-const LISTENER_CONSTRUCT: u32 = 0x0062_4150;
 const LISTENER_OBJECT_CONSTRUCT: u32 = 0x0062_a460;
 const LISTENER_REGISTER: u32 = 0x0062_42a0;
 const LISTENER_SINGLETON: u32 = 0x011c_a088;
@@ -4797,7 +4796,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     let singleton = if block == 0 {
                         0
                     } else {
-                        e.call(LISTENER_CONSTRUCT, &args![block]).u32()
+                        typed_call!(crate::havok::FAMILY,0x0062_4150,crate::havok::collision_listener::construct_cell_listener(e,crate::word_as(block))).addr()
                     };
                     e.set_global(LISTENER_SINGLETON, singleton);
                 }
@@ -5028,7 +5027,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
                 let singleton = if block == 0 {
                     0
                 } else {
-                    e.call(LISTENER_CONSTRUCT, &args![block]).u32()
+                    typed_call!(crate::havok::FAMILY,0x0062_4150,crate::havok::collision_listener::construct_cell_listener(e,crate::word_as(block))).addr()
                 };
                 e.set_global(LISTENER_SINGLETON, singleton);
             }

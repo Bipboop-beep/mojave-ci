@@ -43,9 +43,7 @@ const TELEKINESIS_LISTENER_VTABLE_4: u32 = 0x0107_9728;
 const TELEKINESIS_LISTENER_VTABLE_8: u32 = 0x0107_9718;
 /// The base and member constructors `006234b0`, `0061f580`, `006c0100` and `008c71b0`
 /// (`thiscall`, one word), and the destructors `006234d0`, `00554650`, `006c0150`.
-const BASE_CONSTRUCT: u32 = 0x0062_34b0;
 const BASE_4_CONSTRUCT: u32 = 0x0061_f580;
-const BASE_DESTRUCT: u32 = 0x0062_34d0;
 
 // Typed from 00807770
 /// Unnamed (`thiscall`, `RET 4`: an index): the address of element `index` of an array of
@@ -379,7 +377,11 @@ pub fn telekinesis_listener_construct(
     third: u32,
 ) -> Ptr {
     let base = this.addr();
-    e.call(BASE_CONSTRUCT, &args![base]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_34b0,
+        crate::havok::collision_listener::construct_listener_base(e, crate::word_as(base))
+    );
     e.call(BASE_4_CONSTRUCT, &args![base.wrapping_add(4)]);
     engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -458,7 +460,11 @@ fn listener_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_add(4))
         )
     );
-    e.call(BASE_DESTRUCT, &args![base]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_34d0,
+        crate::havok::collision_listener::destroy_listener_base(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00807910

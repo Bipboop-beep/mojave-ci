@@ -24596,7 +24596,6 @@ fn havok_env_contact_listener_scalar_deleting_destructor() {
     .max_cases(20)
     .setup(|e, c| {
         let this = block(e, 0x10, &[0x5555_5555; 4]);
-        e.register(0x0062_34f0, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
@@ -24616,7 +24615,6 @@ fn havok_env_listener_base_scalar_deleting_destructor() {
     .max_cases(20)
     .setup(|e, c| {
         let this = block(e, 0x10, &[0x5555_5555; 4]);
-        e.register(0x0062_34d0, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
@@ -24655,7 +24653,6 @@ fn havok_env_fo_collision_listener_scalar_deleting_destructor() {
         e.map(0x011c_c000, 0x1000);
         let this = block(e, 0x10, &[0x5555_5555, 0, 0, 0]);
         e.register(0x0046_ffb0, |_, _| Ret::default());
-        e.register(0x0062_34d0, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
@@ -24678,7 +24675,6 @@ fn havok_env_fo_collision_listener_destructor() {
         e.set_global(0x011c_c224, 5u32);
         let this = block(e, 0x10, &[0x5555_5555, 0, 0, 0]);
         e.register(0x0046_ffb0, |_, _| Ret::default());
-        e.register(0x0062_34d0, |_, _| Ret::default());
         vec![this]
     })
     .run()
@@ -28254,3 +28250,6 @@ mod hit_storage;
 
 #[path = "typed_havok/decal_cache.rs"]
 mod decal_cache;
+
+#[path = "typed_havok/collision_bases.rs"]
+mod collision_bases;

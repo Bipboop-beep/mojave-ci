@@ -339,6 +339,7 @@ fn collision_listener() {
     const ALLOCATE: u32 = 0x00aa_3e40;
     const CONSTRUCT: u32 = 0x0062_3430;
     Diff::new(entry!(0x0045_3720, cells::collision_listener() -> u32))
+        .goes_by_address(&[CONSTRUCT])
         .pass(compare)
         .family(&crt::CRT)
         .inputs(&[Input::Flag, Input::Flag])
