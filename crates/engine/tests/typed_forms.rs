@@ -17439,7 +17439,13 @@ fn media_controller_update() {
         .family(&PATHING)
         .goes_by_address(NATIVES_BY_ADDRESS)
         .translation_calls_plainly(&[0x0059_5c80])
-        .goes_by_address(&[0x0040_13e0, 0x0045_3a70, 0x008b_8e90, 0x0096_9930])
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x0045_3a70,
+            0x0063_d040,
+            0x008b_8e90,
+            0x0096_9930,
+        ])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1]),

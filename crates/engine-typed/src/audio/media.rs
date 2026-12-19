@@ -491,17 +491,18 @@ pub fn fallout_audio_media_startup(e: &mut Engine) {
     e.call(0x00aa_6550, &args![second, 0u32]);
 }
 
-/// Millisecond clock read from that object (`0063d040`, `thiscall`).
-const AUDIO_CLOCK: u32 = 0x0063_d040;
-
 /// The audio clock: `BSAudio::QInstance()` then `0063d040` on it.
-fn audio_clock(e: &mut Engine) -> u32 {
+pub(crate) fn audio_clock(e: &mut Engine) -> u32 {
     let audio = typed_call!(
         crate::game_update::FAMILY,
         0x0045_3a70,
         crate::game_update::readers::audio(e)
     );
-    e.call(AUDIO_CLOCK, &args![audio]).u32()
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(audio))
+    )
 }
 
 /// `00830680`'s work for one channel.

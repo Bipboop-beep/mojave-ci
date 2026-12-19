@@ -32,7 +32,6 @@ const NO_EXTRA_SCALE: u32 = 0x011f_9427;
 const CELL_FLAGS: u32 = 0x24;
 const SHOW_SKY: u8 = 0x80;
 const TERRAIN_ROOT: u32 = 4;
-const SET_SKY_MODE: u32 = 0x0063_a3f0;
 const INTERIOR: u32 = 1;
 const INTERIOR_SKY: u32 = 2;
 const EXTERIOR: u32 = 3;
@@ -264,7 +263,11 @@ pub fn set_sky_mode(e: &mut Engine, tes: u32, cell: u32) {
         INTERIOR
     };
     let sky = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, tes));
-    e.call(SET_SKY_MODE, &args![sky, mode]);
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_a3f0,
+        crate::sky::state::set_mode(e, sky, mode)
+    );
 }
 
 // Typed from 004567b0

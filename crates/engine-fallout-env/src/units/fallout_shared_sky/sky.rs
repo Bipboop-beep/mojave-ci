@@ -641,7 +641,7 @@ pub fn fn_00639c90(e: &mut Engine, this: Ptr, extra: u32) -> bool {
 /// `Sky::_scalar_deleting_destructor_` (Xbox PDB): runs the destructor and,
 /// when bit 0 of `flags` is set, frees the object. Returns `this`.
 pub fn sky_scalar_deleting_destructor(e: &mut Engine, this: Ptr<Sky>, flags: u32) -> Ptr<Sky> {
-    fn_0063a0b0(e, this);
+    e.call(0x0063_a0b0, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -963,7 +963,7 @@ pub fn sky_update(e: &mut Engine, this: Ptr<Sky>, delta: f32) {
 
         let world_flag: u32 = e.global(WORLD_STATE_POINTER);
         if e.get(this, Sky::eMode) == 1 && !e.call(WORLD_STATE_FLAG, &args![world_flag]).bool() {
-            fn_0063b0a0(e, this, delta);
+            e.call(0x0063_b0a0, &args![this, delta]);
             return;
         }
         fn_0063ca20(e, this);
@@ -1046,8 +1046,8 @@ fn update_component(e: &mut Engine, this: Ptr<Sky>, field: Field<Sky, Ptr>, delt
 /// colours (`0063b120`), fog (`0063bce0`), then the atmosphere and the sun
 /// (virtual slot `0xc`), and `004dce50` on the colour at `+0x48`.
 pub fn fn_0063b0a0(e: &mut Engine, this: Ptr<Sky>, delta: f32) {
-    fn_0063b120(e, this);
-    fn_0063bce0(e, this);
+    e.call(0x0063_b120, &args![this]);
+    e.call(0x0063_bce0, &args![this]);
     for field in [Sky::pAtmosphere, Sky::pSun] {
         update_component(e, this, field, delta);
     }
@@ -1141,14 +1141,16 @@ pub fn fn_0063b120(e: &mut Engine, this: Ptr<Sky>) {
         let sample = e.mem.alloc(0x20);
         let first_index = e.mem.alloc(4);
         let second_index = e.mem.alloc(4);
-        fn_0063b630(
-            e,
-            this,
-            Ptr::new(sample),
-            weather,
-            percent.to_bits(),
-            Ptr::new(first_index),
-            Ptr::new(second_index),
+        e.call(
+            0x0063_b630,
+            &args![
+                this,
+                sample,
+                weather,
+                percent.to_bits(),
+                first_index,
+                second_index
+            ],
         );
         for color in 0..10u32 {
             e.call(
@@ -2059,7 +2061,7 @@ fn load_sun_textures(e: &mut Engine, sun: Ptr, climate: Ptr) {
         let node: Ptr = e.call(HOLDER_NODE, &args![sun]).ptr();
         e.call(NODE_SET_FLAG_BIT_20, &args![node, found]);
 
-        let node = fn_0063d040(e, sun);
+        let node: Ptr = e.call(0x0063_d040, &args![sun]).ptr();
         let property: Ptr = e.call(NODE_GET_PROPERTY, &args![node, 3u32]).ptr();
         let entry = e.call(0x0063_cfa0, &args![climate, 1]).ptr::<()>();
         if !entry.is_null() && e.call(TEXTURE_ENTRY_VALID, &args![entry]).u32() != 0 {
@@ -2282,7 +2284,7 @@ pub fn sky_reset_weather(e: &mut Engine, this: Ptr<Sky>) {
     e.call(0x0063_e860, &args![this, false]);
     clear_cloud_transitions(e, this);
     flush_precipitation(e, this);
-    sky_update_hdr_values(e, this);
+    e.call(SKY_UPDATE_HDR_VALUES, &args![this]);
 }
 
 // Translated from 0063d0e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2315,7 +2317,7 @@ pub fn sky_force_weather(e: &mut Engine, this: Ptr<Sky>, weather: Ptr, override_
     e.set(this, Sky::uiFlags, flags | 2);
     let flags = e.get(this, Sky::uiFlags);
     e.set(this, Sky::uiFlags, flags & !1);
-    sky_update_hdr_values(e, this);
+    e.call(SKY_UPDATE_HDR_VALUES, &args![this]);
     clear_cloud_transitions(e, this);
     flush_precipitation(e, this);
 }
@@ -2650,7 +2652,7 @@ pub fn fn_0063d5e0(e: &mut Engine, this: Ptr<Sky>) {
     }
     if e.call(SOUNDS_APPLY, &args![this]).bool() {
         let weather = e.get(this, Sky::pCurrentWeather);
-        fn_0063ddb0(e, this, weather);
+        e.call(0x0063_ddb0, &args![this, weather]);
     }
     while node != 0 {
         let sound_address = list_item(e, node);
@@ -2700,7 +2702,7 @@ fn random_weather_sound(e: &mut Engine, this: Ptr<Sky>, sound: Ptr<SkySound>) {
     }
     let random = e.call(RANDOM_NUMBER, &[]).u32();
     let weather = e.get(sound, SkySound::pWeather);
-    let byte = fn_0063dd50(e, weather, 10) as u32;
+    let byte = u32::from(e.call(0x0063_dd50, &args![weather, 10i32]).u8());
     let count = e.global::<u8>(SOUND_TYPE_3_COUNT) as u32;
     if random % (byte * count) != 0 {
         return;
@@ -2731,7 +2733,7 @@ fn random_weather_sound(e: &mut Engine, this: Ptr<Sky>, sound: Ptr<SkySound>) {
     };
     let zero: f64 = e.global(DOUBLE_ZERO);
     if volume as f64 != zero {
-        sky_sound_play(e, sound, volume);
+        e.call(0x0063_e0d0, &args![sound, volume]);
         e.set(this, Sky::fFlash, volume);
         let ticks = e.call(TICK_COUNT_GET, &args![TICK_COUNTER]).u32();
         e.set(this, Sky::uiFlashTime, ticks);
@@ -2787,7 +2789,7 @@ fn blended_weather_sound(e: &mut Engine, this: Ptr<Sky>, sound: Ptr<SkySound>) {
     let other = other_weather(e, this, sound);
     let form_id = e.get(sound, SkySound::uiFormID);
     if !e.call(0x0063_e060, &args![this, form_id, other]).bool() || other_volume <= volume {
-        sky_sound_play(e, sound, volume);
+        e.call(0x0063_e0d0, &args![sound, volume]);
     }
 }
 
@@ -2877,16 +2879,11 @@ pub fn fn_0063ddb0(e: &mut Engine, this: Ptr<Sky>, weather: Ptr) {
                         let id = e.mem.u32(copy.addr());
                         let flag = e.mem.u32(copy.addr() + 4);
                         let state = e.mem.u32(copy.addr() + 8);
-                        fn_00639bf0(
-                            e,
-                            block.cast(),
-                            id,
-                            flag,
-                            state,
-                            weather,
-                            sound_type,
-                            form_id,
+                        e.call(
+                            0x0063_9bf0,
+                            &args![block, id, flag, state, weather, sound_type, form_id],
                         )
+                        .ptr()
                     })
                 };
                 let list = e.get(this, Sky::pSkySoundList).addr();
@@ -3194,7 +3191,7 @@ fn load_sun_textures_at_entry_zero(e: &mut Engine, this: Ptr<Sky>, sun: Ptr) {
                 &args![node, (!texture.is_null()) as u32],
             );
 
-            let node = fn_0063d040(e, sun);
+            let node: Ptr = e.call(0x0063_d040, &args![sun]).ptr();
             let property: Ptr = e.call(NODE_GET_PROPERTY, &args![node, 3u32]).ptr();
             let climate = e.get(this, Sky::pCurrentClimate);
             let glare = sun_glare_index(e);
@@ -3424,8 +3421,8 @@ pub fn sky_load_game(e: &mut Engine, this: Ptr<Sky>, buffer: Ptr) {
     for offset in [0xe4u32, 0xe8, 0xf8] {
         e.call(LOAD_DATA, &args![buffer, this.addr() + offset, 4u32]);
     }
-    sky_update(e, this, 0.0);
-    sky_update_hdr_values(e, this);
+    e.call(0x0063_ac70, &args![this, 0.0f32]);
+    e.call(SKY_UPDATE_HDR_VALUES, &args![this]);
 }
 
 // Translated from 0063ef00 (decompiled, FalloutNV.exe 1.4.0.525)

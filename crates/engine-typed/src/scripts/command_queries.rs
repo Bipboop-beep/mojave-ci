@@ -256,9 +256,7 @@ const SET_FALLOFF_RECURSE: u32 = 0x00b6_fa40;
 const SET_REFRACTION_RECURSE: u32 = 0x00b6_8770;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const SKY_DEFAULT_WEATHER: u32 = 0x18;
-const SKY_FORCE_WEATHER: u32 = 0x0063_d0e0;
 const SKY_OVERRIDE_WEATHER: u32 = 0x1c;
-const SKY_SET_CURRENT_CLIMATE: u32 = 0x0063_c8f0;
 const SPRINTF_S: u32 = 0x0040_6d00;
 const START_VECTOR: u32 = 0x011f_426c;
 const STRICMP: u32 = 0x0040_4dc0;
@@ -2701,7 +2699,11 @@ pub fn script_reload_current_climate(e: &mut Engine) -> bool {
             0x0046_dd00,
             crate::game_update::cell_frame::sky_instance(e)
         );
-        e.call(SKY_SET_CURRENT_CLIMATE, &args![sky, climate, 1u32]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_c8f0,
+            crate::sky::state::set_climate(e, crate::word_as(sky), crate::word_as(climate), true)
+        );
     }
     true
 }
@@ -2761,7 +2763,11 @@ pub fn set_weather(e: &mut Engine, a: ScriptArgs) -> bool {
             );
         }
     } else {
-        e.call(SKY_FORCE_WEATHER, &args![sky, weather, override_flag != 0]);
+        engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_d0e0,
+            crate::sky::state::force_weather(e, sky, weather, override_flag != 0)
+        );
     }
     true
 }

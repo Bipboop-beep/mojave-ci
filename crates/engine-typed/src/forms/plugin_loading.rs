@@ -1248,7 +1248,6 @@ const SETTING_PRINT_COLLISION_INFO: u32 = 0x011c_4080;
 const SETTING_SKIP_ICON_CHECK: u32 = 0x011c_3f98;
 const SETTING_SKIP_MODEL_CHECK: u32 = 0x011c_408c;
 const SKILL_TYPE_DESCRIPTOR: u32 = 0x0118_6518;
-const SKY_SET_CURRENT_CLIMATE: u32 = 0x0063_c8f0;
 const SNPRINTF: u32 = 0x0040_6d00;
 const SOURCE_FILE: u32 = 0x0101_86b8;
 const SOURCE_FILE_NAME: u32 = 0x0101_a2e0;
@@ -6961,7 +6960,11 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
         0x0046_dd00,
         crate::game_update::cell_frame::sky_instance(e)
     );
-    e.call(SKY_SET_CURRENT_CLIMATE, &args![sky, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_c8f0,
+        crate::sky::state::set_climate(e, crate::word_as(sky), crate::word_as(0u32), true)
+    );
     make_simple_form(
         e,
         this,

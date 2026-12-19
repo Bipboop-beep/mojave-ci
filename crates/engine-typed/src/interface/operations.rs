@@ -358,7 +358,11 @@ pub fn interface_manager_is_current_rendered_menu_topmost(e: &mut Engine) -> boo
     }
     let manager = Ptr::<()>::new(e.mem.u32(MANAGER_GLOBAL));
     let rendered = Ptr::<()>::new(e.mem.u32(manager.byte_add(P_CURRENT_RENDERED_MENU).addr()));
-    let rendered_node = e.call(0x0063_d040, &args![rendered]).u32();
+    let rendered_node = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(rendered))
+    );
     node == rendered_node
 }
 
@@ -1555,7 +1559,11 @@ pub fn hacking_menu_close(e: &mut Engine) {
             0x0070_7af0,
             crate::interface::interface_cpp_p2::fn_00707af0(e, crate::word_as(manager))
         );
-        let left = e.call(0x0063_d040, &args![reference]).u32();
+        let left = engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_d040,
+            crate::sky::state::word_at_14(e, crate::word_as(reference))
+        );
         let tile = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,

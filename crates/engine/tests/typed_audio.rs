@@ -72,6 +72,7 @@ trait MediaWorld {
 impl MediaWorld for Diff {
     fn media_world(self) -> Self {
         self.family(&audio::AUDIO).goes_by_address(&[
+            0x0063_d040,
             0x0040_1000,
             0x0040_1030,
             0x0040_3e20,

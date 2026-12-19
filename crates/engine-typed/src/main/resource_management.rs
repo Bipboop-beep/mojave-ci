@@ -70,7 +70,6 @@ const ADDED_COUNT: u32 = 0x30;
 const AMBIENT_LOOP: u32 = 0x011d_d0d8;
 const AMBIENT_REPLACED_FLAG: u32 = 0x011d_cfb0;
 const AUDIO_DATA_HANDLER: u32 = 0x011c_3f2c;
-const AUDIO_ELAPSED_TIME: u32 = 0x0063_d040;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const CELLS_MAP_SIZE: u32 = 0x10;
 const CELL_BLOCKS_MAP_SIZE: u32 = 0x18;
@@ -171,7 +170,6 @@ const UI_ACTIVATE_NOTHING: u32 = 0x0107_47e0;
 const UNDERWATER_LOOP: u32 = 0x011d_d0a0;
 const UNDERWATER_LOOP_NAME: u32 = 0x0107_c8a0;
 const UPDATE_ACOUSTIC_SPACE: u32 = 0x011d_cfb1;
-const WEATHER_BYTE: u32 = 0x0063_dd50;
 const WORLD_SPACES_MAP_SIZE: u32 = 0x10;
 
 fn any_value(e: &mut Engine, this: Ptr, test: impl Fn(&mut Engine, u32) -> bool) -> bool {
@@ -515,7 +513,11 @@ fn region_sound_allowed(
             0x0044_edb0,
             crate::facegen::keyframe::word_at_10(e, crate::word_as(sky))
         );
-        let mask = e.call(WEATHER_BYTE, &args![weather, 0xbu32]).u8() as u32;
+        let mask = u32::from(engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_dd50,
+            crate::sky::state::weather_byte(e, weather, 0xbi32)
+        ));
         if flags & 0xffff & mask == 0 && mask != 0 {
             allowed = false;
         }
@@ -1579,8 +1581,7 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
             0u32
         )
     );
-    let audio = audio_instance(e);
-    let now = e.call(AUDIO_ELAPSED_TIME, &args![audio]).u32();
+    let now = crate::audio::media::audio_clock(e);
     let last: u32 = e.global(LAST_REGION_UPDATE);
     let elapsed = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -1635,8 +1636,7 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
     {
         update_region_loops(e, region_sound_list, sky, game_hour);
     }
-    let audio = audio_instance(e);
-    let now = e.call(AUDIO_ELAPSED_TIME, &args![audio]).u32();
+    let now = crate::audio::media::audio_clock(e);
     e.set_global(LAST_REGION_UPDATE, now);
 }
 

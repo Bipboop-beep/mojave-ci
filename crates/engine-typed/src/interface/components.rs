@@ -785,7 +785,11 @@ pub fn computers_menu_close(e: &mut Engine) {
             0x0070_7af0,
             crate::interface::interface_cpp_p2::fn_00707af0(e, crate::word_as(interface))
         );
-        let shown = e.call(0x0063_d040, &args![terminal]).u32();
+        let shown = engine_core::typed_call!(
+            crate::sky::FAMILY,
+            0x0063_d040,
+            crate::sky::state::word_at_14(e, crate::word_as(terminal))
+        );
         let me = e.mem.u32(MENU_SINGLETON);
         let tile = component_word_at_four(e, me);
         let reference = engine_core::typed_call!(

@@ -66,7 +66,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// `BGSTalkingActivator::GetRadioStationsInRangeOfRef` (cdecl: reference,
 /// reference list, float list).
 const STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
-const AUDIO_TIME: u32 = 0x0063_d040;
 /// A setting's value address (`ECX` = the setting).
 const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 /// `TESDataHandler::GetSound_ov2` (`this`, editor id).
@@ -250,16 +249,6 @@ fn delete_conversation(e: &mut Engine, conversation: u32) {
             crate::interface::map_menu_p2::fn_00798450(e, crate::word_as(conversation), 1u32)
         );
     }
-}
-
-/// The audio time (`BSAudio::QInstance()` then `0063d040`).
-fn audio_time(e: &mut Engine) -> u32 {
-    let audio = typed_call!(
-        crate::game_update::FAMILY,
-        0x0045_3a70,
-        crate::game_update::readers::audio(e)
-    );
-    e.call(AUDIO_TIME, &args![audio]).u32()
 }
 
 /// Sets or clears `mask` in `iStationFlags`.
@@ -447,7 +436,7 @@ pub fn fn_00832240(e: &mut Engine, reference: u32, keep: u32) -> bool {
         )
     };
     if typed_call!(FAMILY, 0x0083_2420, fn_00832420(e, state(e))) {
-        let start = audio_time(e).wrapping_add(0x32);
+        let start = super::media::audio_clock(e).wrapping_add(0x32);
         let station = e.global::<u32>(CURRENT_PIPBOY_STATION);
         e.mem.set_u32(station.wrapping_add(0xc), start);
         typed_call!(FAMILY, 0x0083_2490, fn_00832490(e, state(e), 0));
@@ -607,7 +596,7 @@ pub fn fn_008325b0(e: &mut Engine, radio: u32, on: u8) {
             let state = Ptr::new(entry + STATION_STATE);
             typed_call!(FAMILY, 0x0083_2440, fn_00832440(e, state, 1));
             if typed_call!(FAMILY, 0x0083_2420, fn_00832420(e, state)) {
-                let now = audio_time(e);
+                let now = super::media::audio_clock(e);
                 e.mem.set_u32(
                     entry + STATION_STATE + STATE_ITEM_START,
                     now.wrapping_add(0x32),
@@ -994,7 +983,7 @@ pub fn fn_00832cb0(e: &mut Engine, reference: u32, other: u32) -> u32 {
     let state = entry + STATION_STATE;
     e.mem.set_u32(state + STATE_CONVO, 0);
     e.mem.set_u32(state + STATE_NEXT_CONVO, 0);
-    let now = audio_time(e);
+    let now = super::media::audio_clock(e);
     let back = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::ai::FAMILY,
         0x0094_4460,
@@ -1527,7 +1516,8 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                     }
                 }
             }
-            let _elapsed = audio_time(e).wrapping_sub(e.mem.u32(pipboy_station(e) + 0xc));
+            let _elapsed =
+                super::media::audio_clock(e).wrapping_sub(e.mem.u32(pipboy_station(e) + 0xc));
             if music {
                 let response = current_response(e, item);
                 let has_form =
@@ -2083,7 +2073,7 @@ fn start_response(e: &mut Engine, station: u32) {
         0x0083_c7b0,
         crate::interface::dialogue_item::dialogue_item_first_response(e, crate::word_as(response))
     );
-    let now = audio_time(e);
+    let now = super::media::audio_clock(e);
     e.mem.set_u32(station + 0xc, now.wrapping_add(0x32));
     e.mem.set_u32(station + 0x10, 0);
 }
@@ -2248,7 +2238,7 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             }
         }
     }
-    let now = audio_time(e);
+    let now = super::media::audio_clock(e);
     if e.mem.u32(station + 0xc) > now.wrapping_add(100) {
         e.mem.set_u32(station + 0xc, now);
     }
@@ -2404,7 +2394,7 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
                 )
             )
         {
-            let now = audio_time(e);
+            let now = super::media::audio_clock(e);
             e.mem.set_u32(station + 0xc, now.wrapping_add(0x32));
             e.mem.set_u32(station + 0x10, 1);
         }
@@ -2514,7 +2504,7 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
                     crate::word_as(response)
                 )
             ) {
-                let now = audio_time(e);
+                let now = super::media::audio_clock(e);
                 e.mem.set_u32(station + 0xc, now.wrapping_add(0x32));
                 e.mem.set_u32(station + 0x10, 1);
             }
@@ -2759,7 +2749,7 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
             node = next_of(e, node);
             continue;
         }
-        audio_time(e);
+        super::media::audio_clock(e);
         if actor != 0 && voice_match {
             speak_with_actor(e, actor, node, response, path);
         } else {
@@ -3236,7 +3226,7 @@ pub fn fallout_radio_enable_npc_radio(e: &mut Engine, radio: u32, station_refere
         );
         let mut station = typed_call!(FAMILY, 0x0083_2830, fn_00832830(e, form));
         if station != 0 {
-            let _age = audio_time(e).wrapping_sub(e.mem.u32(station + 0xc));
+            let _age = super::media::audio_clock(e).wrapping_sub(e.mem.u32(station + 0xc));
         } else {
             station = typed_call!(
                 FAMILY,
@@ -3508,7 +3498,7 @@ pub fn fallout_radio_start_radio_conversation(e: &mut Engine, station_reference:
     if e.mem.u32(station + 0x10) as i32 > 1 {
         e.mem.set_u32(station + 0x10, 0);
     }
-    let start = audio_time(e).wrapping_add(0x32);
+    let start = super::media::audio_clock(e).wrapping_add(0x32);
     e.mem.set_u32(station + 0xc, start);
     typed_call!(FAMILY, 0x0083_5690, fn_00835690(e, state, 1));
     typed_call!(FAMILY, 0x0083_3100, fn_00833100(e, state, old));
@@ -3601,7 +3591,7 @@ pub fn fn_00836110(e: &mut Engine, this: Ptr, buffer: u32) {
     e.with_stack(8, |e, locals| {
         let elapsed = locals.addr();
         let has_conversation = locals.addr() + 4;
-        let now = audio_time(e);
+        let now = super::media::audio_clock(e);
         let start = e.mem.u32(base + STATE_ITEM_START);
         e.mem.set_u32(elapsed, now.wrapping_sub(start));
         if e.mem.i32(base + STATE_ITEM_DURATION) <= 0 {
@@ -3835,7 +3825,7 @@ pub fn fn_008363a0(e: &mut Engine, this: Ptr, value: u32) {
 // Typed from 00836470
 pub fn fn_00836470(e: &mut Engine, this: Ptr, _unused_1: u32) {
     let base = this.addr();
-    let now = audio_time(e);
+    let now = super::media::audio_clock(e);
     if now < e.mem.u32(base + 8) || e.mem.u32(base + 0xc) as i32 <= 0 {
         e.mem.set_u32(base + 8, 0);
         e.mem.set_u32(base + 0xc, 1);
@@ -3843,7 +3833,7 @@ pub fn fn_00836470(e: &mut Engine, this: Ptr, _unused_1: u32) {
         delete_conversation(e, conversation);
         e.mem.set_u32(base, 0);
     } else {
-        let start = audio_time(e).wrapping_sub(e.mem.u32(base + 8));
+        let start = super::media::audio_clock(e).wrapping_sub(e.mem.u32(base + 8));
         e.mem.set_u32(base + 8, start);
     }
     let mut node = base + 0x18;

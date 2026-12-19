@@ -23,7 +23,11 @@ pub fn script_force_weather(e: &mut Engine, a: ScriptArgs) -> bool {
         0x0046_dd00,
         crate::game_update::cell_frame::sky_instance(e)
     );
-    e.call(0x0063_d0e0, &args![sky, weather, flag != 0]);
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d0e0,
+        crate::sky::state::force_weather(e, sky, weather, flag != 0)
+    );
     true
 }
 

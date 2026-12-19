@@ -7437,6 +7437,10 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x009b_ad76, "ai"),
         (0x006b_10a3, "pathing"),
         (0x0063_4b30, "sky"),
+        // Wind sampling keeps both FIXES sites and SetCurrentClimate checks INSTALLED.
+        (0x0063_c4d6, "sky"),
+        (0x0063_c52c, "sky"),
+        (0x0063_c918, "sky"),
         (0x0040_f9d7, "cell_refs"),
         (0x0045_234e, "cell_refs"),
         (0x0054_e2a4, "cell_refs"),

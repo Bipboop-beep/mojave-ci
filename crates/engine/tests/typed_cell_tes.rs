@@ -923,7 +923,7 @@ fn fn_00455400_chooses_the_sky_mode() {
         engine_typed::game_update::tes_cells::set_sky_mode(u32, u32)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x008d_8520])
+    .goes_by_address(&[0x0063_a3f0, 0x008d_8520])
     .goes_by_address(&[0x0042_5fd0, 0x0045_4b10, 0x0047_6c90])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000])])
     .setup(|e, case| {
@@ -2002,6 +2002,7 @@ fn fn_00454450_leaves_the_interior() {
         .goes_by_address(&[0x0052_d3b0])
         .goes_by_address(&[0x00c6_6300, 0x00ec_7d40])
         .inputs(&[Input::Flag])
+        .goes_by_address(&[0x0063_ddb0])
         .setup(|e, _| {
             const SPACE: u32 = 0x7200_0000;
             const EXTENT: u32 = 0x100;

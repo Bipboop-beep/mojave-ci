@@ -6451,7 +6451,11 @@ pub fn forenderedterminal_invoke_menu_root(
     _unused_3: u32,
 ) {
     const FIELD_D8: u32 = 0xd8;
-    let root = e.call(0x0063_d040, &args![this]).u32();
+    let root = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(this))
+    );
     if root != 0 {
         engine_core::typed_call!(
             crate::animation::FAMILY,
@@ -6470,7 +6474,11 @@ pub fn forenderedterminal_invoke_menu_root(
 // Typed from 007ff900
 pub fn forenderedterminal_invoke_menu_root_2(e: &mut Engine, this: Ptr) {
     const ROOT_OFFSET: u32 = 0x0107_8bb0;
-    let root = e.call(0x0063_d040, &args![this]).u32();
+    let root = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(this))
+    );
     if root == 0 {
         return;
     }
@@ -6490,7 +6498,11 @@ pub fn forenderedterminal_invoke_menu_root_2(e: &mut Engine, this: Ptr) {
 // Typed from 007ffdb0
 pub fn forenderedterminal_invoke_menu_root_3(e: &mut Engine, this: Ptr) {
     const FIELD_D8: u32 = 0xd8;
-    let root = e.call(0x0063_d040, &args![this]).u32();
+    let root = engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(this))
+    );
     if root == 0 {
         return;
     }

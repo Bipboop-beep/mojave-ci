@@ -1881,7 +1881,7 @@ fn global_data_0084c270() {
 #[test]
 fn global_data_0084be40() {
     Diff::new(entry!(0x0084be40, global_data::bgs_save_load_global_data_load_global_data(u32, u32) -> bool))
-        .goes_by_address(&[0x0045_34f0, 0x0045_95e0, 0x0046_dd00, 0x0066_e750, 0x0070_6860, 0x0083_68b0, 0x0097_5930])
+        .goes_by_address(&[0x0045_34f0, 0x0045_95e0, 0x0046_dd00, 0x0063_ecb0, 0x0066_e750, 0x0070_6860, 0x0083_68b0, 0x0097_5930])
         .goes_by_address(&[0x0082_ec60])
         .inputs(&[Input::Of(&[0, 2, 4, 5, 6, 8, 9, 10, 11, 12, 1000])])
         .setup(|e, c| {

@@ -202,8 +202,105 @@ pub fn flash_color(e: &mut Engine, sky: u32, dest: u32, source: u32, lightning: 
     );
 }
 
+fn twilight(
+    e: &mut Engine,
+    start: f32,
+    end: f32,
+    hour: f32,
+    second: u32,
+    before: u32,
+    after: u32,
+) -> f32 {
+    let half = to_float((f64::from(end) - f64::from(start)) * e.global::<f64>(0x0101_1588));
+    let middle = to_float(f64::from(start) + f64::from(half));
+    let (distance, index) = if middle > hour {
+        (f64::from(middle) - f64::from(hour), before)
+    } else {
+        (f64::from(hour) - f64::from(middle), after)
+    };
+    let weight = to_float(1.0 - distance / f64::from(half));
+    e.mem.set_u32(second, index);
+    weight
+}
+
+fn daylight(start: f32, end: f32, hour: f32) -> f32 {
+    let span = to_float(f64::from(end) - f64::from(start));
+    to_float(1.0 - (f64::from(end) - f64::from(hour)) / f64::from(span))
+}
+
+// Typed from 0063b630
+/// Select adjacent time-of-day colors and split their weights between the two weathers.
+pub fn color_weights(
+    e: &mut Engine,
+    sky: u32,
+    sample: u32,
+    weather: u32,
+    _unused: u32,
+    first: u32,
+    second: u32,
+) {
+    if weather == 0 {
+        return;
+    }
+    let start = typed_call!(FAMILY, 0x0063_b9b0, dawn(e, sky));
+    let morning = typed_call!(
+        forms::FAMILY,
+        0x0059_5f50,
+        forms::media::level_1(e, Ptr::new(sky))
+    );
+    let evening = typed_call!(
+        forms::FAMILY,
+        0x0059_5fc0,
+        forms::media::level_2(e, Ptr::new(sky))
+    );
+    let end = typed_call!(FAMILY, 0x0063_ba30, dusk(e, sky));
+    let hour = e.mem.f32(sky + 0xec);
+    let noon = e.mem.f32(sky + 0x12c);
+    let blend = if start < hour && hour < morning {
+        e.mem.set_u32(first, 0);
+        twilight(e, start, morning, hour, second, 3, 1)
+    } else if morning <= hour && hour <= noon {
+        e.mem.set_u32(second, 1);
+        e.mem.set_u32(first, 4);
+        daylight(morning, noon, hour)
+    } else if noon <= hour && hour <= evening {
+        e.mem.set_u32(second, 4);
+        e.mem.set_u32(first, 1);
+        daylight(noon, evening, hour)
+    } else if evening < hour && hour < end {
+        e.mem.set_u32(first, 2);
+        twilight(e, evening, end, hour, second, 1, 3)
+    } else {
+        let index = if end <= hour || hour <= start {
+            3u32
+        } else {
+            e.call(0x005b_5e40, &args![0x0104_ee38u32]);
+            1
+        };
+        e.mem.set_u32(second, index);
+        e.mem.set_u32(first, index);
+        1.0
+    };
+    let current = f64::from(e.mem.f32(sky + 0xf4));
+    let remainder = to_float(1.0 - f64::from(blend));
+    for (offset, weight) in [(16, blend), (20, remainder), (24, blend), (28, remainder)] {
+        e.mem.set_f32(sample + offset, weight);
+    }
+    for (offset, ratio) in [
+        (16, current),
+        (20, current),
+        (24, 1.0 - current),
+        (28, 1.0 - current),
+    ] {
+        let weight = e.mem.f32(sample + offset);
+        e.mem
+            .set_f32(sample + offset, to_float(ratio * f64::from(weight)));
+    }
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0063_b630, color_weights(u32, u32, u32, u32, u32, u32)),
         entry!(0x0063_c690, flash_color(u32, u32, u32, f32)),
         entry!(0x0063_b9b0,dawn(u32)->f32),
         entry!(0x0063_ba30,dusk(u32)->f32),

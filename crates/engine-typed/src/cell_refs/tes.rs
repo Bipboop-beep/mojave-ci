@@ -2589,7 +2589,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             0x0044_edb0,
             crate::facegen::keyframe::word_at_10(e, crate::word_as(sky))
         );
-        e.call(0x0063_ddb0, &args![sky, first]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_ddb0,
+            crate::sky::state::add_sounds(e, sky, crate::word_as(first))
+        );
         let sky = e.get(this, TES::pSky).addr();
         let second = typed_call!(
             crate::scene::FAMILY,
@@ -2597,7 +2601,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             crate::scene::frame::word_at_14(e, crate::word_as(sky))
         );
         let sky = e.get(this, TES::pSky).addr();
-        e.call(0x0063_ddb0, &args![sky, second]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_ddb0,
+            crate::sky::state::add_sounds(e, sky, crate::word_as(second))
+        );
     }
     typed_call!(
         crate::cell_refs::FAMILY,

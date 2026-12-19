@@ -46,7 +46,6 @@ const GRID_CELL_ARRAY_GET_ATTACHED: u32 = 0x004b_a5a0;
 const WORLD_SPACE_LOAD_CELL: u32 = 0x0058_5b30;
 const DATA_HANDLER_CREATE_CELL: u32 = 0x0046_1c20;
 const HUD_MODE_SET: u32 = 0x0077_1700;
-const SKY_SET: u32 = 0x0063_e010;
 const FORM_SLOT_NAME: u32 = 0x130;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
@@ -350,7 +349,11 @@ pub fn fn_00457d70(e: &mut Engine, this: Ptr<TES>, show: u8, form: Ptr, force_cl
         return false;
     }
     let sky = e.get(this, TES::pSky);
-    e.call(SKY_SET, &args![sky]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_e010,
+        crate::sky::state::stop_sounds(e, crate::word_as(sky))
+    );
     // `BSAudio::QInstance` takes no argument; the 0x14 is the sound type that
     // `BSAudio::EndAllSoundsOfType` (`00ad8780`) takes.
     let audio = typed_call!(

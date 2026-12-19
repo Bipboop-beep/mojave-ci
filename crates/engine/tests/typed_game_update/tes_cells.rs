@@ -444,6 +444,7 @@ fn sky_mode() {
     const BUILT: u32 = 0xf8;
     const NO_CELL: u32 = u32::MAX;
     Diff::new(entry!(0x0045_5400, cells::set_sky_mode(u32, u32)))
+        .goes_by_address(&[SET_MODE])
         .pass(compare)
         .family(&scene::SCENE)
         .inputs(&[Input::Flag, Input::Of(&[NO_CELL, 0, 1, 0x80, 0x81])])

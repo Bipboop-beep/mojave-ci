@@ -178,6 +178,90 @@ pub fn delete_sound(e: &mut Engine, sound: Ptr, flags: u32) -> Ptr {
     sound
 }
 
+// Typed from 00639bf0
+/// Copy the handle through a stack temporary, then attach the weather and sound metadata.
+#[allow(clippy::too_many_arguments)]
+pub fn init_sound(
+    e: &mut Engine,
+    sound: u32,
+    id: u32,
+    flag: u32,
+    status: u32,
+    weather: u32,
+    kind: u32,
+    form: u32,
+) -> u32 {
+    typed_call!(
+        extra_data::FAMILY,
+        0x0041_a250,
+        extra_data::access::sound_handle_init(e, sound)
+    );
+    e.with_stack(12, |e, temp| {
+        let temp = temp.addr();
+        e.mem.set_u32(temp, id);
+        e.mem.set_u32(temp + 4, flag);
+        e.mem.set_u32(temp + 8, status);
+        typed_call!(
+            extra_data::FAMILY,
+            0x0041_8900,
+            extra_data::access::sound_handle_copy(e, sound, temp)
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, temp)
+        );
+    });
+    e.mem.set_u32(sound + 12, weather);
+    e.mem.set_u32(sound + 16, kind);
+    e.mem.set_u32(sound + 20, form);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_3d30,
+        crate::crt::mem::memset_wrapper(e, Ptr::new(sound + 24), 0i32, 4u32)
+    );
+    sound
+}
+
+// Typed from 0063b0a0
+/// Refresh colors and fog in the short update, then tick the atmosphere and sun in order.
+pub fn short_update(e: &mut Engine, sky: u32, delta: f32) {
+    e.call(0x0063_b120, &args![sky]);
+    e.call(0x0063_bce0, &args![sky]);
+    for offset in [0x20, 0x28] {
+        let component = e.mem.u32(sky + offset);
+        if component != 0 {
+            e.vcall(component, 12, &args![sky, delta]);
+        }
+    }
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_ce50,
+        crate::cell_refs::reference_lifecycle::renderer_test_renderer_getter(
+            e,
+            Ptr::new(sky + 0x48)
+        )
+    );
+}
+
+// Typed from 0063dd50
+/// Read the weather byte at a signed displacement from the start of its data block.
+pub fn weather_byte(e: &mut Engine, weather: u32, index: i32) -> u8 {
+    e.mem
+        .u8(weather.wrapping_add(0xe0).wrapping_add_signed(index))
+}
+
+// Typed from 0063e010
+/// Stop each sky sound up to the first empty node, following links after playback stops.
+pub fn stop_sounds(e: &mut Engine, sky: u32) {
+    let mut node = e.mem.u32(sky + 0xfc);
+    while node != 0 && sound_item(e, node) != 0 {
+        let handle = sound_item(e, node);
+        e.call(0x00ad_88f0, &args![handle]);
+        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+    }
+}
+
 fn sound_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
@@ -200,8 +284,613 @@ pub fn has_sound(e: &mut Engine, sky: u32, form: u32, weather: u32) -> bool {
     false
 }
 
+fn clear_effects(e: &mut Engine, sky: u32) {
+    let layers = e.mem.u32(sky + 0x2c);
+    if layers != 0 {
+        typed_call!(
+            FAMILY,
+            0x0063_4930,
+            clouds::clouds_clear_trans_textures(e, Ptr::new(layers))
+        );
+    }
+    let precipitation = e.mem.u32(sky + 0x38);
+    if precipitation != 0 {
+        typed_call!(
+            FAMILY,
+            0x0063_7800,
+            super::precipitation::precipitation_flush_all(e, Ptr::new(precipitation))
+        );
+    }
+}
+
+// Typed from 0063d060
+/// Drop the active and override weather, then refresh lighting after clearing sky effects.
+pub fn reset_weather(e: &mut Engine, sky: u32) {
+    let flags = e.mem.u32(sky + 0x118);
+    e.mem.set_u32(sky + 0x118, flags | 1);
+    for offset in [0x1c, 0x14, 0x10] {
+        e.mem.set_u32(sky + offset, 0);
+    }
+    typed_call!(FAMILY, 0x0063_e860, accelerate(e, sky, false));
+    clear_effects(e, sky);
+    e.call(0x0063_ef20, &args![sky]);
+}
+
+// Typed from 0063d0e0
+/// Finish a weather change immediately and invalidate the player's cached region.
+pub fn force_weather(e: &mut Engine, sky: u32, weather: u32, override_active: bool) {
+    let (selected, other) = if override_active {
+        (0x1c, 0x18)
+    } else {
+        (0x18, 0x1c)
+    };
+    e.mem.set_u32(sky + selected, weather);
+    e.mem.set_u32(sky + 0x10, weather);
+    e.mem.set_u32(sky + other, 0);
+    e.mem.set_u32(sky + 0x14, 0);
+    typed_call!(FAMILY, 0x0063_e860, accelerate(e, sky, false));
+    e.mem.set_f32(sky + 0xf4, 1.0);
+    let hour = e.mem.f32(sky + 0xec);
+    e.mem.set_f32(sky + 0xf0, hour);
+    let player = e.global::<u32>(0x011d_ea3c);
+    typed_call!(
+        ai::FAMILY,
+        0x0093_a7a0,
+        ai::records::set_player_character_p_occupied_region(e, Ptr::new(player), Ptr::NULL)
+    );
+    let flags = e.mem.u32(sky + 0x118);
+    e.mem.set_u32(sky + 0x118, flags | 2);
+    let updated = e.mem.u32(sky + 0x118);
+    e.mem.set_u32(sky + 0x118, updated & !1);
+    e.call(0x0063_ef20, &args![sky]);
+    clear_effects(e, sky);
+}
+
+// Typed from 0063e210
+/// Release each installed sky component in draw-resource order.
+pub fn unload_textures(e: &mut Engine, sky: u32) {
+    let layers = e.mem.u32(sky + 0x2c);
+    if layers != 0 {
+        typed_call!(
+            FAMILY,
+            0x0063_49e0,
+            clouds::clouds_remove_textures(e, Ptr::new(layers))
+        );
+        let current = e.mem.u32(sky + 0x2c);
+        typed_call!(
+            FAMILY,
+            0x0063_4930,
+            clouds::clouds_clear_trans_textures(e, Ptr::new(current))
+        );
+    }
+    for offset in [0x30, 0x34] {
+        let moon = e.mem.u32(sky + offset);
+        if moon != 0 {
+            typed_call!(
+                FAMILY,
+                0x0063_69a0,
+                super::run_006368f0::unload_moon_textures(e, moon)
+            );
+        }
+    }
+    let sun = e.mem.u32(sky + 0x28);
+    if sun != 0 {
+        e.call(0x0064_2940, &args![sun]);
+    }
+    let stars = e.mem.u32(sky + 0x24);
+    if stars != 0 {
+        typed_call!(FAMILY, 0x0063_e290, detach_stars(e, stars));
+    }
+}
+
+// Typed from 0063e0d0
+/// Start a weather sound when due and suppress volume changes within the tolerance.
+pub fn play_sound(e: &mut Engine, sound: u32, volume: f32) {
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x0070_2360,
+        crate::interface::interface_cpp::interface_is_in_menu_mode(e)
+    ) || typed_call!(
+        crate::interface::FAMILY,
+        0x0070_5ea0,
+        crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
+    ) {
+        return;
+    }
+    if !e.call(0x00ad_8ce0, &args![sound]).bool() {
+        let id = pointer_get(e, sound);
+        e.with_stack(12, |e, request| {
+            let audio = typed_call!(
+                game_update::FAMILY,
+                0x0045_3a70,
+                game_update::readers::audio(e)
+            );
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_73b0,
+                crate::audio::bsaudio::bs_audio_get_sound_handle_by_numeric_id(
+                    e,
+                    Ptr::new(audio),
+                    request,
+                    id,
+                    0x20
+                )
+            );
+            typed_call!(
+                extra_data::FAMILY,
+                0x0041_8900,
+                extra_data::access::sound_handle_copy(e, sound, request.addr())
+            );
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, request.addr())
+            );
+        });
+    }
+    let timed = e.mem.u32(sound + 0x10) != 3;
+    if (!timed || typed_call!(FAMILY, 0x0063_9c90, advance_sound(e, Ptr::new(sound), 1000)))
+        && !e.call(0x00ad_8930, &args![sound]).bool()
+    {
+        e.call(0x00ad_8830, &args![sound, u32::from(timed)]);
+    }
+    let current = e.call(0x00ad_8a20, &args![sound]).f32();
+    let delta = (f64::from(current) - f64::from(volume)) as f32;
+    let distance = typed_call!(
+        crate::pathing::FAMILY,
+        0x0040_8840,
+        crate::pathing::point::abs(e, delta)
+    )
+    .into_ret()
+    .f64();
+    if distance > e.global::<f64>(0x0101_6408) {
+        e.call(0x00ad_89e0, &args![sound, volume]);
+    }
+}
+
+// Typed from 0063a080
+/// Run the complete teardown even when the caller owns the allocation.
+pub fn delete_sky(e: &mut Engine, sky: u32, flags: u32) -> u32 {
+    typed_call!(FAMILY, 0x0063_a0b0, destroy_sky(e, sky));
+    if flags & 1 != 0 {
+        typed_call!(
+            draw_f::FAMILY,
+            0x0040_1030,
+            draw_f::memory::operator_delete(e, Ptr::new(sky))
+        );
+    }
+    sky
+}
+
+fn root_scene(e: &mut Engine, slot: u32) -> u32 {
+    let root = pointer_get(e, slot);
+    typed_call!(
+        ai::FAMILY,
+        0x0096_11e0,
+        ai::actor_frame::word_at_18(e, Ptr::new(root))
+    )
+}
+
+// Typed from 0063a0b0
+/// Detach the root after deleting the component objects, then drain the sound list.
+pub fn destroy_sky(e: &mut Engine, sky: u32) {
+    e.mem.set_u32(sky, 0x0104_edec);
+    for offset in [0x20, 0x24, 0x2c, 0x28, 0x30, 0x34, 0x38] {
+        let part = e.mem.u32(sky + offset);
+        if part != 0 {
+            e.vcall(part, 0, &args![1u32]);
+        }
+    }
+    pointer_set(e, sky + 8, 0);
+    let slot = sky + 4;
+    if typed_call!(
+        forms::FAMILY,
+        0x0052_aa80,
+        forms::fallout_shared::word_differs(e, slot, 0)
+    ) && root_scene(e, slot) != 0
+    {
+        let scene = root_scene(e, slot);
+        let root = pointer_get(e, slot);
+        e.vcall(scene, 0xe8, &args![root]);
+    }
+    pointer_set(e, slot, 0);
+    let mut node = e.mem.u32(sky + 0xfc);
+    while node != 0 && sound_item(e, node) != 0 {
+        let item = sound_item(e, node);
+        if item != 0 {
+            typed_call!(FAMILY, 0x0063_a3c0, delete_sound(e, Ptr::new(item), 1));
+        }
+        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+    }
+    let head = e.mem.u32(sky + 0xfc);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, Ptr::new(head))
+    );
+    let list = e.mem.u32(sky + 0xfc);
+    if list != 0 {
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0047_02f0,
+            crate::scene::containers::list_delete(e, Ptr::new(list), 1)
+        );
+    }
+    for offset in [8, 4] {
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_cec0,
+            crate::dispatch::refs::release_held(e, Ptr::new(sky + offset))
+        );
+    }
+}
+
+fn matching_sound(e: &mut Engine, mut node: u32, weather: u32, form: u32, kind: u32) -> bool {
+    while node != 0 {
+        let item = sound_item(e, node);
+        if item == 0 {
+            break;
+        }
+        let matches = e.mem.u32(item + 20) == form
+            && e.mem.u32(item + 12) == weather
+            && e.mem.u32(item + 16) == kind;
+        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+        if matches {
+            return true;
+        }
+    }
+    false
+}
+
+fn new_weather_sound(e: &mut Engine, handle: u32, weather: u32, kind: u32, form: u32) -> u32 {
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x1c)
+    );
+    if block.is_null() {
+        return 0;
+    }
+    e.with_stack(12, |e, slot| {
+        let p = slot.addr();
+        typed_call!(
+            extra_data::FAMILY,
+            0x0041_8900,
+            extra_data::access::sound_handle_copy(e, p, handle)
+        );
+        let id = e.mem.u32(p);
+        let flag = e.mem.u32(p + 4);
+        let status = e.mem.u32(p + 8);
+        typed_call!(
+            FAMILY,
+            0x0063_9bf0,
+            init_sound(e, block.addr(), id, flag, status, weather, kind, form)
+        )
+    })
+}
+
+// Typed from 0063ddb0
+/// Attach each distinct weather description, releasing temporary duplicate handles.
+pub fn add_sounds(e: &mut Engine, sky: u32, weather: u32) {
+    if weather == 0 {
+        return;
+    }
+    let mut node = typed_call!(
+        FAMILY,
+        0x0063_dff0,
+        super::weather_fields::weather_sounds(e, weather)
+    )
+    .addr();
+    while node != 0 {
+        let desc = sound_item(e, node);
+        if desc == 0 {
+            break;
+        }
+        e.with_stack(12, |e, handle| {
+            let h = handle.addr();
+            typed_call!(
+                extra_data::FAMILY,
+                0x0041_a250,
+                extra_data::access::sound_handle_init(e, h)
+            );
+            let setting = typed_call!(
+                game_update::FAMILY,
+                0x0040_8d60,
+                game_update::readers::setting_byte(e, 0x011c_cb8c)
+            );
+            let kind = e.mem.u32(desc + 4);
+            if e.mem.u8(setting) != 0 || kind != 1 {
+                let flags = if kind == 3 { 0x21 } else { 0x31 };
+                e.with_stack(12, |e, result| {
+                    let audio = typed_call!(
+                        game_update::FAMILY,
+                        0x0045_3a70,
+                        game_update::readers::audio(e)
+                    );
+                    let id = e.mem.u32(desc);
+                    let filled = typed_call!(
+                        crate::audio::FAMILY,
+                        0x00ad_73b0,
+                        crate::audio::bsaudio::bs_audio_get_sound_handle_by_numeric_id(
+                            e,
+                            Ptr::new(audio),
+                            result,
+                            id,
+                            flags
+                        )
+                    );
+                    typed_call!(
+                        extra_data::FAMILY,
+                        0x0041_8900,
+                        extra_data::access::sound_handle_copy(e, h, filled.addr())
+                    );
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0048_3710,
+                        crate::dispatch::refs::nothing_1(e, result.addr())
+                    );
+                });
+            }
+            let form = e.mem.u32(desc);
+            let head = e.mem.u32(sky + 0xfc);
+            if matching_sound(e, head, weather, form, kind) {
+                e.call(0x00ad_8d10, &args![h]);
+            } else {
+                let item = new_weather_sound(e, h, weather, kind, form);
+                let list = e.mem.u32(sky + 0xfc);
+                e.with_stack(4, |e, slot| {
+                    e.mem.set_u32(slot.addr(), item);
+                    e.call(0x005a_e3d0, &args![list, slot]);
+                });
+                if kind == 3 {
+                    let count = e.global::<u8>(0x011c_cb74);
+                    e.set_global(0x011c_cb74, count.wrapping_add(1));
+                }
+            }
+            node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x0048_3710,
+                crate::dispatch::refs::nothing_1(e, h)
+            );
+        });
+    }
+}
+
+// Typed from 0063d040
+/// The same slot holds a sun node, menu reference or audio clock depending on the caller.
+pub fn word_at_14(e: &mut Engine, base: u32) -> u32 {
+    pointer_get(e, base + 0x14)
+}
+
+fn hide_nodes(e: &mut Engine, sky: u32, hidden: u8) {
+    if pointer_get(e, sky + 4) != 0 {
+        let root = pointer_get(e, sky + 4);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0045_0f90,
+            crate::scene::trees::set_app_culled(e, Ptr::new(root), hidden)
+        );
+    }
+    let sun = e.mem.u32(sky + 0x28);
+    if sun != 0 {
+        let node = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0043_b230,
+            crate::dispatch::scene::first_controller(e, Ptr::new(sun))
+        );
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0045_0f90,
+            crate::scene::trees::set_app_culled(e, node, hidden)
+        );
+    }
+}
+
+fn drain_sounds(e: &mut Engine, head: u32) {
+    while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
+        let handle = sound_item(e, head);
+        if e.call(0x00ad_8930, &args![handle]).bool() {
+            let active = sound_item(e, head);
+            e.call(0x00ad_88f0, &args![active]);
+        }
+        let current = sound_item(e, head);
+        e.call(0x00ad_8d10, &args![current]);
+        let item = sound_item(e, head);
+        if item != 0 {
+            typed_call!(FAMILY, 0x0063_a3c0, delete_sound(e, Ptr::new(item), 1));
+        }
+        typed_call!(
+            FAMILY,
+            0x0063_f7b0,
+            super::runs::pop_first_node(e, Ptr::new(head))
+        );
+    }
+}
+
+// Typed from 0063a3f0
+/// Apply visibility and sound changes only when crossing a sky mode boundary.
+pub fn set_mode(e: &mut Engine, sky: u32, mode: u32) {
+    let old = e.mem.u32(sky + 0xf8);
+    match (old, mode) {
+        (0 | 1 | 4, 2 | 3) => {
+            e.call(0x0063_e2f0, &args![sky]);
+            let clouds = e.mem.u32(sky + 0x2c);
+            if clouds != 0 {
+                typed_call!(
+                    FAMILY,
+                    0x0063_a610,
+                    super::weather_fields::mark_clouds(e, clouds)
+                );
+            }
+            hide_nodes(e, sky, 0);
+        }
+        (2..=4, 0 | 1) => {
+            typed_call!(FAMILY, 0x0063_e210, unload_textures(e, sky));
+            hide_nodes(e, sky, 1);
+            let head = e.mem.u32(sky + 0xfc);
+            drain_sounds(e, head);
+            e.set_global(0x011c_cb74, 0u8);
+            e.mem.set_u32(sky + 0xf8, mode);
+            let precip = e.mem.u32(sky + 0x38);
+            if precip != 0 {
+                typed_call!(
+                    FAMILY,
+                    0x0063_6ed0,
+                    super::precipitation::precipitation_update(e, Ptr::new(precip), 0.0f32)
+                );
+            }
+            e.mem.set_f32(sky + 0x100, 0.0);
+        }
+        _ => {}
+    }
+    e.mem.set_u32(sky + 0xf8, mode);
+    e.call(0x0063_ef20, &args![sky]);
+}
+
+fn timed(e: &mut Engine, line: u32, work: impl FnOnce(&mut Engine)) {
+    e.with_stack(8, |e, guard| {
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4eb0,
+            crate::scene::helpers::scope_enter(e, guard, 0x21, 1u8, 0x0104_edf0, line)
+        );
+        work(e);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0040_4ee0,
+            crate::scene::helpers::scope_leave(e, guard)
+        );
+    });
+}
+
+// Typed from 0063c8f0
+/// Resolve the climate override before deciding whether to reload the default form.
+pub fn set_climate(e: &mut Engine, sky: u32, requested: u32, force: bool) {
+    timed(e, 0x5b8, |e| {
+        let mut climate = requested;
+        if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
+            climate = e.site(0x0063_c918, &[requested]).unwrap_or(requested);
+        }
+        if climate == 0 && (e.mem.u32(sky + 12) == 0 || force) {
+            let form = typed_call!(
+                forms::FAMILY,
+                0x0048_39c0,
+                forms::tesform::form_by_id(e, 0x15f)
+            );
+            climate = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_43fb,
+                crate::crt::rtti::rt_dyn_cast(e, form, 0, 0x0118_3028, 0x0118_4170, 0)
+            );
+        }
+        if climate != 0 && (e.mem.u32(sky + 12) != climate || force) {
+            e.mem.set_u32(sky + 12, climate);
+            typed_call!(
+                FAMILY,
+                0x0063_c9f0,
+                super::weather_fields::invalidate_climate_times(e, sky)
+            );
+            typed_call!(FAMILY, 0x0063_d060, reset_weather(e, sky));
+            let flags = e.mem.u32(sky + 0x118);
+            e.mem.set_u32(sky + 0x118, flags | 0x40);
+        }
+    });
+}
+
+fn read_bytes(e: &mut Engine, buffer: u32, destination: u32, size: u32) {
+    typed_call!(
+        save::FAMILY,
+        0x0086_4980,
+        save::load_game_buffer::load_raw(e, Ptr::new(buffer), Ptr::new(destination), size)
+    );
+}
+
+// Typed from 0063ecb0
+/// Restore weather references and blend state. Older buffers store the three fog colour
+/// components together and the saved flags contribute only the acceleration bit.
+pub fn load_sky(e: &mut Engine, sky: u32, buffer: u32) {
+    let game = e.global::<u32>(0x011d_df38);
+    if typed_call!(FAMILY, 0x0063_ef00, skip_restore(e, game)) {
+        return;
+    }
+    let precip = e.mem.u32(sky + 0x38);
+    if precip != 0 {
+        typed_call!(
+            FAMILY,
+            0x0063_7800,
+            super::precipitation::precipitation_flush_all(e, Ptr::new(precip))
+        );
+    }
+    let layers = e.mem.u32(sky + 0x2c);
+    if layers != 0 {
+        typed_call!(
+            FAMILY,
+            0x0063_4930,
+            clouds::clouds_clear_trans_textures(e, Ptr::new(layers))
+        );
+        let current = e.mem.u32(sky + 0x2c);
+        typed_call!(
+            FAMILY,
+            0x0063_a610,
+            super::weather_fields::mark_clouds(e, current)
+        );
+    }
+    for offset in WEATHER_IDS {
+        let id = typed_call!(
+            save::FAMILY,
+            0x0086_48a0,
+            save::load_game_buffer::load_form_id(e, Ptr::new(buffer))
+        );
+        let form = typed_call!(
+            forms::FAMILY,
+            0x0048_39c0,
+            forms::tesform::form_by_id(e, id)
+        );
+        let weather = typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_43fb,
+            crate::crt::rtti::rt_dyn_cast(e, form, 0, 0x0118_3028, 0x0118_629c, 0)
+        );
+        e.mem.set_u32(sky + offset, weather);
+    }
+    for offset in [0xec, 0xf0, 0xf4] {
+        read_bytes(e, buffer, sky + offset, 4);
+    }
+    e.with_stack(4, |e, temp| {
+        read_bytes(e, buffer, temp.addr(), 4);
+        let bit = e.mem.u32(temp.addr()) & 8;
+        let old = e.mem.u32(sky + 0x118);
+        e.mem.set_u32(sky + 0x118, (old & !8) | bit);
+    });
+    read_bytes(e, buffer, sky + 0x110, 4);
+    if e.vcall(buffer, 0, &[]).u8() < 0x12 {
+        read_bytes(e, buffer, sky + 0xb4, 12);
+    } else {
+        for offset in [0xb4, 0xb8, 0xbc] {
+            read_bytes(e, buffer, sky + offset, 4);
+        }
+    }
+    for offset in [0xe4, 0xe8, 0xf8] {
+        read_bytes(e, buffer, sky + offset, 4);
+    }
+    e.call(0x0063_ac70, &args![sky, 0.0f32]);
+    e.call(0x0063_ef20, &args![sky]);
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0063_ecb0, load_sky(u32, u32)),
+        entry!(0x0063_c8f0, set_climate(u32, u32, bool)),
+        entry!(0x0063_a3f0, set_mode(u32, u32)),
+        entry!(0x0063_d040,word_at_14(u32)->u32),
+        entry!(0x0063_ddb0, add_sounds(u32, u32)),
+        entry!(0x0063_a080,delete_sky(u32,u32)->u32),
+        entry!(0x0063_a0b0, destroy_sky(u32)),
+        entry!(0x0063_e210, unload_textures(u32)),
+        entry!(0x0063_e0d0, play_sound(u32, f32)),
+        entry!(0x0063_d060, reset_weather(u32)),
+        entry!(0x0063_d0e0, force_weather(u32, u32, bool)),
         entry!(0x0063_e940,record_size(u32)->u16),
         entry!(0x0063_e9f0, save_legacy(u32)),
         entry!(0x0063_eb70, save_to_buffer(u32, u32)),
@@ -209,6 +898,10 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_e860, accelerate(u32, bool)),
         entry!(0x0063_c440,cloud_node(u32,i32)->Ptr),
         entry!(0x0063_e290, detach_stars(u32)),
+        entry!(0x0063_9bf0,init_sound(u32,u32,u32,u32,u32,u32,u32)->u32),
+        entry!(0x0063_b0a0, short_update(u32, f32)),
+        entry!(0x0063_dd50,weather_byte(u32,i32)->u8),
+        entry!(0x0063_e010, stop_sounds(u32)),
         entry!(0x0063_e060,has_sound(u32,u32,u32)->bool),
         entry!(0x0063_9c90,advance_sound(Ptr,u32)->bool),
         entry!(0x0063_a3c0,delete_sound(Ptr,u32)->Ptr),

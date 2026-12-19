@@ -3934,9 +3934,11 @@ pub fn forenderedmenuracesex_forward(e: &mut Engine, this: Ptr, argument: u32) {
 
 // Typed from 007fe930
 pub fn forenderedmenuracesex_forward_2(e: &mut Engine, this: Ptr) -> u32 {
-    const FORENDEREDMENURACESEX_FORWARD_2_TARGET: u32 = 0x0063_d040;
-    e.call(FORENDEREDMENURACESEX_FORWARD_2_TARGET, &args![this])
-        .u32()
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_d040,
+        crate::sky::state::word_at_14(e, crate::word_as(this))
+    )
 }
 
 // Typed from 007ff8c0

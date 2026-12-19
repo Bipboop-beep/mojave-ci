@@ -39,7 +39,6 @@ const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 
 // ---- The load side's handlers ----------------------------------------------
 const MISC_STATS_LOAD_GAME: u32 = 0x004d_6020;
-const SKY_LOAD_GAME: u32 = 0x0063_ecb0;
 const UNKNOWN_LOAD_TYPE: u32 = 0x0107_f5e0;
 const UNKNOWN_INIT_TYPE: u32 = 0x0107_f61c;
 const UNKNOWN_FINISH_TYPE: u32 = 0x0107_f658;
@@ -600,7 +599,11 @@ pub fn bgs_save_load_global_data_load_global_data(e: &mut Engine, kind: u32, buf
                 0x0046_dd00,
                 crate::game_update::cell_frame::sky_instance(e)
             );
-            e.call(SKY_LOAD_GAME, &args![sky, buffer]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0063_ecb0,
+                crate::sky::state::load_sky(e, sky, buffer)
+            );
         }
         9 => {
             typed_call!(

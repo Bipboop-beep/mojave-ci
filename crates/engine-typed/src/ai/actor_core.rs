@@ -998,7 +998,11 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             crate::sky::runs::pop_first_node(e, crate::word_as(bit_set))
         );
         if typed_call!(FAMILY, 0x0087_e920, node_flag_4(e, Ptr::new(current))) {
-            let part = e.call(0x0063_d040, &args![current]).u32();
+            let part = engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_d040,
+                crate::sky::state::word_at_14(e, crate::word_as(current))
+            );
             e.mem.set_u32(array_word, part);
             typed_call!(
                 FAMILY,
@@ -1024,7 +1028,11 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
                 );
             }
             look_done = true;
-            let part = e.call(0x0063_d040, &args![current]).u32();
+            let part = engine_core::typed_call!(
+                crate::sky::FAMILY,
+                0x0063_d040,
+                crate::sky::state::word_at_14(e, crate::word_as(current))
+            );
             let controller = ragdoll(e, actor);
             typed_call!(
                 crate::havok::FAMILY,

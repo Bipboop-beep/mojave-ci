@@ -526,6 +526,7 @@ const WORLD_SPACE_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 const WRITE_PRIVATE_PROFILE_STRING: u32 = 0x00fd_f0bc;
 const ZERO_FILL: u32 = 0x0040_3d30;
 const COMMAND_CALLS: &[u32] = &[
+    SKY_SET_CURRENT_CLIMATE,
     0x0040_1000,
     0x0040_1020,
     0x0040_1050,
@@ -6664,7 +6665,7 @@ fn command_script_output_archive_profile() {
 #[test]
 fn command_set_weather() {
     Diff::new(entry!(0x005b_7590, command_queries::set_weather(ScriptArgs) -> bool))
-        .goes_by_address(&[0x0063_e860])
+        .goes_by_address(&[0x0063_e860, SKY_FORCE_WEATHER])
         .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
