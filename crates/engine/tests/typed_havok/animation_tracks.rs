@@ -4228,6 +4228,7 @@ fn animation_hka_spline_compressed_animation_initialize() {
     .max_calls(4096)
     .goes_by_address(&[0x00e3_1800, 0x00e3_1850])
     .setup(|e, _| prepare_initialize_compresses_one_block_of_one_track_and_reports(e))
+    .goes_by_address(&[0x00e3_1650])
     .run()
     .assert_same();
 }
@@ -5331,6 +5332,7 @@ fn animation_swap_spline_endian() {
         4 => prepare_the_endian_pass_keeps_its_statistics_at_0x24_of_the_exe_frame(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e4_ebb0])
     .run()
     .assert_same();
 }
@@ -5374,6 +5376,7 @@ fn animation_swap_animation_endian() {
         3 => prepare_the_swap_statistics_sit_at_0x20_of_the_exe_frame(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e4_ebb0])
     .run()
     .assert_same();
 }
@@ -5436,6 +5439,7 @@ fn animation_sample_wavelet_chunks() {
         2 => prepare_sampling_from_chunks_keeps_its_blocks_at_the_exe_frame_offsets(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e4_f640])
     .run()
     .assert_same();
 }
@@ -5458,6 +5462,7 @@ fn animation_sample_partial_tracks() {
         4 => prepare_track_counts_that_differ_are_recounted(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e4_f640])
     .run()
     .assert_same();
 }
@@ -5477,6 +5482,7 @@ fn animation_sample_delta_chunks() {
         1 => prepare_chunk_sampling_blends_inside_a_block_or_adds_the_next_block(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e4_f640])
     .run()
     .assert_same();
 }
@@ -5502,6 +5508,7 @@ fn animation_hka_wavelet_compressed_animation_sample_partial_tracks() {
         5 => prepare_sampling_tracks_keeps_its_slots_at_the_exe_frame_offsets(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e4_f640])
     .run()
     .assert_same();
 }

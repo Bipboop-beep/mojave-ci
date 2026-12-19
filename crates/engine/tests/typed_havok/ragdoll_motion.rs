@@ -6701,6 +6701,7 @@ fn motion_do_grab_ik() {
             5 => prepare_do_grab_ik_only_steps_the_active_entries(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_bae0])
         .run()
         .assert_same();
 }
