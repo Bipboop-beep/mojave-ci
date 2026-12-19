@@ -670,6 +670,7 @@ mod triangle_edges {
             args![this, out].to_vec()
         })
         .goes_by_address(&[0x00c8_5750, 0x00cb_1fe0, 0x00cb_18f0, 0x00cb_1a90])
+        .goes_by_address(&[0x00cb_1870])
         .run()
         .assert_same();
     }
@@ -1362,6 +1363,7 @@ mod wavelet_analysis {
             let out = buffer(e, &[-1.0; 12]);
             args![info, matrix, flags, out, case.word(0).to_le_bytes()[0]].to_vec()
         })
+        .goes_by_address(&[0x00e4_ebb0, 0x00e4_e660])
         .run()
         .assert_same();
     }
