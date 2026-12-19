@@ -216,7 +216,7 @@ fn menu_background() {
         });
         e.register(0x00b8_a9e0, |_, a| ret(a[0]));
         if c.word(2) == 0 {
-            // Only the texture can fail. The two-input array also occupies 16 bytes.
+            // The texture and the two-input array both occupy 16 bytes. Keep the array alive.
             let mut texture = true;
             e.register_double(0x00aa_3e40, move |e, a| {
                 if a[1] == 0x88 || (a[1] == 0x10 && std::mem::take(&mut texture)) {

@@ -122,6 +122,8 @@ mod tile;
 mod unlit;
 #[path = "typed_shader/unlit_shader.rs"]
 mod unlit_shader;
+#[path = "typed_shader/variants.rs"]
+mod variants;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;

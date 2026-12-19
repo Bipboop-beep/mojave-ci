@@ -224,13 +224,20 @@ fn destroy() {
         Diff::new(entry)
             .common()
             .family(&engine_typed::crt::CRT)
-            .goes_by_address(&[0x00aa_1460])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
                 world(e);
                 e.map(0x0120_2000, 0x1000);
                 loaders::counted_objects(e);
-                for a in [0x00be_0f10, 0x00b7_9930, 0x00b6_6f20, 0x00aa_1460, VT_FN] {
+                super::gamebryo_heap(
+                    e,
+                    |_, _| Ret::default(),
+                    |_, a| {
+                        assert_eq!(a[3], 0x90);
+                        Ret::default()
+                    },
+                );
+                for a in [0x00be_0f10, 0x00b7_9930, 0x00b6_6f20, VT_FN] {
                     e.register(a, |_, _| ret(0));
                 }
                 let s = e.mem.alloc(0x90);

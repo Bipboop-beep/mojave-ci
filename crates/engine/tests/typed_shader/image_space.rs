@@ -6,7 +6,6 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::{scene, shader::image_space};
 
 fn loaded(e: &mut Engine, count: u32) -> u32 {
-    loaders::stand_ins(e);
     let shader = e.mem.alloc(0xd0);
     if count != 0 {
         for offset in [0xc4, 0xc8] {
@@ -17,16 +16,19 @@ fn loaded(e: &mut Engine, count: u32) -> u32 {
     shader
 }
 
+pub(super) fn for_release(e: &mut Engine, count: u32) -> u32 {
+    loaders::counted_objects(e);
+    e.register(0x00ba_3d30, |_, _| Ret::default());
+    e.register(0x00be_0f10, |_, _| Ret::default());
+    loaded(e, count)
+}
+
 #[test]
 fn release_programs_and_bases() {
     Diff::new(entry!(0x00c0_3a20, image_space::destroy(Ptr)))
         .common()
         .inputs(&[Input::Of(&[0, 1, 2])])
-        .setup(|e, c| {
-            e.register(0x00ba_3d30, |_, _| Ret::default());
-            e.register(0x00be_0f10, |_, _| Ret::default());
-            vec![loaded(e, c.word(0))]
-        })
+        .setup(|e, c| vec![for_release(e, c.word(0))])
         .run()
         .assert_same();
 }
@@ -40,6 +42,7 @@ fn replace_programs_or_clear_pixel() {
     .common()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x301])])
     .setup(|e, c| {
+        loaders::stand_ins(e);
         let shader = loaded(e, c.word(0));
         let vertex = e.mem.alloc(0x20);
         let pixel = e.mem.alloc(0x20);

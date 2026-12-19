@@ -101,6 +101,7 @@ pub mod textures;
 pub mod tile;
 pub mod unlit;
 pub mod unlit_shader;
+pub mod variants;
 
 use effects::forward_to_effect_0;
 use geometry::{eye_pos_words, lights_words};
@@ -1080,6 +1081,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(tile::funcs());
     all.extend(unlit::funcs());
     all.extend(unlit_shader::funcs());
+    all.extend(variants::funcs());
     all
 }
 
