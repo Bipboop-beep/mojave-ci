@@ -2799,16 +2799,7 @@ pub fn hkgpconvexhull_test_implementation(
 ) -> bool {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    e.call(
-        0x00d7_b330,
-        &args![
-            implementation,
-            point,
-            flag.to_le_bytes()[0],
-            engine_core::x87::x87_quiet(tolerance)
-        ],
-    )
-    .bool()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_b330, crate::havok::convex_hull_geometry::hkgpconvexhull_hull_order::contains_hull_point(e,crate::word_as(implementation),crate::word_as(point),crate::word_as(flag.to_le_bytes()[0]),crate::word_as(engine_core::x87::x87_quiet(tolerance))))
 }
 
 // Typed from 00d762f0
@@ -3037,8 +3028,8 @@ pub fn hkgpconvexhull_query_implementation_2(
 pub fn hkgp_abstract_mesh_reset(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const FIELD_20: u32 = 0x20;
-    e.call(0x00d7_c200, &args![Ptr::<()>::new(this.addr() + FIELD_8)]);
-    e.call(0x00d7_c250, &args![Ptr::<()>::new(this.addr() + FIELD_20)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_c200, crate::havok::convex_hull_geometry::hkgpconvexhull_forward::pool_clearing_frees_the_blocks_and_forgets_the_items_1(e,crate::word_as(Ptr::<()>::new(this.addr() + FIELD_8))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_c250, crate::havok::convex_hull_geometry::hkgpconvexhull_forward::pool_clearing_frees_the_blocks_and_forgets_the_items_2(e,crate::word_as(Ptr::<()>::new(this.addr() + FIELD_20))));
 }
 
 // Typed from 00d7d1c0
@@ -3052,10 +3043,10 @@ pub fn hkgp_abstract_mesh_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
     const SLOT: u32 = 8;
     let at = this.addr();
     e.mem.set_u32(at, MESH_VTABLE);
-    e.call(0x00d7_c250, &args![Ptr::<()>::new(at + FIELD_20)]);
-    e.call(0x00d7_c8d0, &args![Ptr::<()>::new(at + FIELD_20)]);
-    e.call(0x00d7_c200, &args![Ptr::<()>::new(at + FIELD_8)]);
-    e.call(0x00d7_c850, &args![Ptr::<()>::new(at + FIELD_8)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_c250, crate::havok::convex_hull_geometry::hkgpconvexhull_forward::pool_clearing_frees_the_blocks_and_forgets_the_items_2(e,crate::word_as(Ptr::<()>::new(at + FIELD_20))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_c8d0, crate::havok::convex_hull_geometry::hkgpconvexhull_forward::pool_destruction_also_frees_the_block_list_2(e,crate::word_as(Ptr::<()>::new(at + FIELD_20))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_c200, crate::havok::convex_hull_geometry::hkgpconvexhull_forward::pool_clearing_frees_the_blocks_and_forgets_the_items_1(e,crate::word_as(Ptr::<()>::new(at + FIELD_8))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_c850, crate::havok::convex_hull_geometry::hkgpconvexhull_forward::pool_destruction_also_frees_the_block_list_1(e,crate::word_as(Ptr::<()>::new(at + FIELD_8))));
     e.mem.set_u32(at, HULL_BASE_VTABLE);
     if (flags & 1) != 0 {
         let router = engine_core::typed_call!(
