@@ -3,7 +3,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
-const FREE_LIST_IS_OK: u32 = 0x00dd_7140;
 
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
@@ -69,7 +68,7 @@ pub fn hk_free_list_allocator_is_ok(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr 
         let mut index = 0i32;
         e.with_stack(4, |e, flag| loop {
             let list = e.mem.u32(base + LIST_OF_LISTS + (index as u32) * 4);
-            e.call(FREE_LIST_IS_OK, &args![list, flag]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_7140, crate::havok::debug_display_helpers::support_99_the_plane_cross_product_is_flipped_when_the_third_plane_is_on_its_side_group::a_chain_of_aligned_elements_in_a_block_is_accepted(e,crate::word_as(list),crate::word_as(flag)));
             if e.mem.u8(flag.addr()) == 0 {
                 e.mem.set_u8(out.addr(), 0);
                 break;

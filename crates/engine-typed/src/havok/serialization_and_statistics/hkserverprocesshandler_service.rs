@@ -28,7 +28,7 @@ pub fn removes_the_process_by_swapping_in_the_last(e: &mut Engine, this: u32, id
         let last = e.mem.u32(data.wrapping_add(count.wrapping_mul(4)));
         e.mem.set_u32(data.wrapping_add(slot), last);
     }
-    e.call(0x00dd_95b0, &args![this + 0x1c, process]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_95b0, crate::havok::debug_display_helpers::support_99_every_byte_is_added_in_order_sdk::every_byte_is_added_in_order(e,crate::word_as(this + 0x1c),crate::word_as(process)));
     if process != 0 {
         e.vcall(process, 0, &args![1u32]);
     }
@@ -50,7 +50,7 @@ pub fn adds_a_new_process_and_registers_it(e: &mut Engine, this: u32, id: u32) -
         return 0;
     }
     let registry = e.mem.u32(PROCESS_REGISTRY);
-    let process = e.call(0x00dd_92f0, &args![registry, id, this + 0x3c]).u32();
+    let process = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_92f0, crate::havok::debug_display_helpers::support_99_the_archive_destructor_releases_its_reader_dispatch::the_function_of_an_entry_is_called_with_the_argument(e,crate::word_as(registry),crate::word_as(id),crate::word_as(this + 0x3c)); registers registry, id, this + 0x3c).u32();
     if process == 0 {
         return 1;
     }
@@ -80,6 +80,6 @@ pub fn adds_a_new_process_and_registers_it(e: &mut Engine, this: u32, id: u32) -
         .set_u32(data.wrapping_add(size.wrapping_mul(4)), process);
     let size = e.mem.u32(array + 4);
     e.mem.set_u32(array + 4, size.wrapping_add(1));
-    e.call(0x00dd_9600, &args![this + 0x1c, process]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9600, crate::havok::debug_display_helpers::support_99_every_byte_is_added_in_order_sdk::the_allocator_form_passes_the_allocator_and_the_source(e,crate::word_as(this + 0x1c),crate::word_as(process)));
     0
 }

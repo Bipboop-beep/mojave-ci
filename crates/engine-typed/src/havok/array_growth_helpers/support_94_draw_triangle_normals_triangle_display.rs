@@ -68,7 +68,7 @@ fn draw_triangle(e: &mut Engine, this: u32, t: u32, entity: u32, shape: u32, kin
         let delta = sub(to, from);
         let direction = normalised(e, delta);
         store(e, t + 0x100, direction);
-        let index = e.call(0x00dd_cdf0, &args![word, edge]).u32();
+        let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_cdf0, crate::havok::debug_display_helpers::scalar_havok::read_packed_field(e,crate::word_as(word),crate::word_as(edge)); registers word, edge).u32();
         let fraction = e.mem.f32(EDGE_FRACTION);
         let ones = lanes(e, ONES);
         let from = lanes(e, t + 0x50 + edge * 0x10);

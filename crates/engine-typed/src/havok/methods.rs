@@ -8752,7 +8752,7 @@ pub fn hk_server_process_handler_query_factory_find_process(
 ) -> u32 {
     const PROCESS_FACTORY: u32 = 0x0126_9cd0;
     let factory = e.mem.u32(PROCESS_FACTORY);
-    e.call(0x00dd_9270, &args![factory, name]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9270, crate::havok::debug_display_helpers::support_99_entries_are_found_by_text_with_null_matching_the_empty_one_conversion::entries_are_found_by_text_with_null_matching_the_empty_one(e,crate::word_as(factory),crate::word_as(name)); registers factory, name).u32()
 }
 
 // Typed from 00d61250

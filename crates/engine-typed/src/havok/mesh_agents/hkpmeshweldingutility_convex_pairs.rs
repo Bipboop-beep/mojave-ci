@@ -348,7 +348,7 @@ pub fn hkp_mesh_welding_utility_compute_welding_info_multi_shape(
                     }
                     let angle = typed_call!(FAMILY,0x00dd_ed60, crate::havok::mesh_agents::hkpmeshweldingutility_convex_pairs::default_welding_angle(e, Ptr::<()>::new(f + FRAME_RECORDS)));
                     let bucket = typed_call!(FAMILY,0x00dd_ce10, crate::havok::mesh_agents::hkpmeshweldingutility_dispatch::the_angle_quantizer_finds_the_first_index_not_below_the_value(e, angle));
-                    welding = e.call(0x00dd_cdd0, &args![ welding, edge, bucket]).u32() & 0xffff;
+                    welding = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_cdd0, crate::havok::debug_display_helpers::scalar_havok::set_packed_field(e,crate::word_as(welding),crate::word_as(edge),crate::word_as(bucket)); registers welding, edge, bucket).u32() & 0xffff;
                     let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
                     let allocator = e.mem.u32(router + 0x10);
                     let capacity = e.mem.u32(f + FRAME_RECORDS + 0xc);
@@ -398,15 +398,9 @@ pub fn default_welding_angle(e: &mut Engine, this: Ptr) -> f32 {
             loop {
                 let group_ends = if index < count {
                     let data = e.mem.u32(me + 4);
-                    let differs = e
-                        .call(
-                            0x00dd_ce80,
-                            &args![
-                                flag,
+                    let differs = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_ce80, crate::havok::debug_display_helpers::support_99_a_difference_exactly_at_the_limit_counts_as_different_vector::a_difference_exactly_at_the_limit_counts_as_different(e,crate::word_as(flag),crate::word_as(data.wrapping_add(start_offset)),crate::word_as(data.wrapping_add(offset))); registers flag,
                                 data.wrapping_add(start_offset),
-                                data.wrapping_add(offset)
-                            ],
-                        )
+                                data.wrapping_add(offset))
                         .u32();
                     e.mem.u8(differs) != 0
                 } else {

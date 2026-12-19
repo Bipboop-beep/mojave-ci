@@ -4096,16 +4096,12 @@ pub fn query_enter_critical_section(e: &mut Engine, this: u32, name: u32, argume
     const FIELD_18: u32 = 0x18;
     let section = e.mem.u32(this + FIELD_18);
     e.call(0x00fd_f05c, &args![section]);
-    let index = e.call(0x00dd_9270, &args![this, name]).i32();
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9270, crate::havok::debug_display_helpers::support_99_entries_are_found_by_text_with_null_matching_the_empty_one_conversion::entries_are_found_by_text_with_null_matching_the_empty_one(e,crate::word_as(this),crate::word_as(name)); registers this, name).i32();
     if index < 0 {
         e.call(0x00fd_f100, &args![section]);
         return 0;
     }
-    let result = e
-        .call(
-            0x00dd_92f0,
-            &args![this, u32::from_ne_bytes(index.to_ne_bytes()), argument],
-        )
+    let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_92f0, crate::havok::debug_display_helpers::support_99_the_archive_destructor_releases_its_reader_dispatch::the_function_of_an_entry_is_called_with_the_argument(e,crate::word_as(this),crate::word_as(u32::from_ne_bytes(index.to_ne_bytes())),crate::word_as(argument)); registers this, u32::from_ne_bytes(index.to_ne_bytes()), argument)
         .u32();
     e.call(0x00fd_f100, &args![section]);
     result

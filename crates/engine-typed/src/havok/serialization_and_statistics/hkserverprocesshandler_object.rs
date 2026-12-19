@@ -109,7 +109,7 @@ pub fn hk_server_process_handler_constructor(
     e.mem.set_u32(this + 0x44, 0);
     e.mem.set_u32(this + 0x48, 0);
     e.mem.set_u32(this + 0x4c, 0x8000_0000);
-    e.call(0x00dd_9600, &args![router, this + 0xc]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_9600, crate::havok::debug_display_helpers::support_99_every_byte_is_added_in_order_sdk::the_allocator_form_passes_the_allocator_and_the_source(e,crate::word_as(router),crate::word_as(this + 0xc)));
     // The second array takes a copy of `commands` (words).
     let allocator = router_allocator(e);
     let flags = e.mem.u32(this + 0x4c);

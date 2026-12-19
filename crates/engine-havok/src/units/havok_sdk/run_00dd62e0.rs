@@ -567,7 +567,7 @@ pub fn fn_00dd6a10(e: &mut Engine, edge: u32, planes: u32, edges: u32, results: 
                     e.mem.set_i32(first_edge, w4);
                     e.mem.set_i32(first_edge + 4, w6);
                     e.mem.set_u32(first_edge + 8, record);
-                    fn_00dd62e0(e, planes, w4, w6, w5, first_edge + 0x10);
+                    e.call(0x00dd_62e0, &args![planes, w4, w6, w5, first_edge + 0x10]);
                     fn_00dd6a10(e, first_edge, planes, edges, results);
                     let record = e.mem.u32(local).wrapping_add(offset);
                     let w4 = e.mem.i32(record + 0x10);
@@ -577,7 +577,7 @@ pub fn fn_00dd6a10(e: &mut Engine, edge: u32, planes: u32, edges: u32, results: 
                     e.mem.set_i32(second_edge, w5);
                     e.mem.set_i32(second_edge + 4, w6);
                     e.mem.set_u32(second_edge + 8, record);
-                    fn_00dd62e0(e, planes, w5, w6, w4, second_edge + 0x10);
+                    e.call(0x00dd_62e0, &args![planes, w5, w6, w4, second_edge + 0x10]);
                     fn_00dd6a10(e, second_edge, planes, edges, results);
                     index += 1;
                     offset = offset.wrapping_add(0x20);
