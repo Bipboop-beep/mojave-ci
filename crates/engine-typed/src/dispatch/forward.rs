@@ -7393,8 +7393,7 @@ pub fn jmp_forward_to_member_2(e: &mut Engine, object: Ptr) -> u32 {
 
 // Typed from 00dfbca0
 pub fn jmp_forward_3(e: &mut Engine, object: Ptr) -> u32 {
-    const JMP_FORWARD_3_TARGET: u32 = 0x00df_b5a0;
-    e.call(JMP_FORWARD_3_TARGET, &args![object.addr()]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_b5a0, crate::havok::spline_and_track_analysis::hkawaveletcompressedanimationclass_query::hka_annotation_track_destructor(e,crate::word_as(object.addr())); registers object.addr()).u32()
 }
 
 // Typed from 00dfbdd0

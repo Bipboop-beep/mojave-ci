@@ -7225,7 +7225,7 @@ pub fn hka_wavelet_compressed_animation_scalar_deleting_destructor(
     }
     e.mem.set_u32(object + FIELD_64, 0);
     e.mem.set_u32(object + FIELD_6C, NOT_OWNED);
-    e.call(0x00df_b720, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_b720, crate::havok::spline_and_track_analysis::hkawaveletcompressedanimationclass_query::hka_animation_destructor(e,crate::word_as(this)));
     if (flags & 1) != 0 {
         let allocator = component_allocator(e);
         let size = u32::from(e.mem.u16(object + FIELD_4));
@@ -8181,18 +8181,7 @@ pub fn hka_spline_compressed_animation_read_nurbs_quaternion(
     const STEP: u32 = 3;
     const MASK: u32 = 0xffff_fffc;
     let scale = engine_core::x87::x87_quiet(e.mem.f32(this.addr() + FIELD_40));
-    e.call(
-        0x00e3_3960,
-        &args![
-            cursor,
-            key,
-            scale,
-            engine_core::x87::x87_quiet(time),
-            mask,
-            kind,
-            out
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_3960, crate::havok::spline_and_track_analysis::hkasplinecompressedanimation_vector::reads_an_animated_curve_a_static_element_or_the_identity(e,crate::word_as(cursor),crate::word_as(key),crate::word_as(scale),crate::word_as(engine_core::x87::x87_quiet(time)),crate::word_as(mask),crate::word_as(kind),crate::word_as(out)));
     let at = e.mem.u32(cursor);
     e.mem.set_u32(cursor, at.wrapping_add(STEP) & MASK);
 }

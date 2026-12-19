@@ -2131,7 +2131,6 @@ pub fn get_capsule_bone_shape_info(e: &mut Engine, handle: u32) -> u32 {
 
 // Typed from 00c751f0
 pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
-    const SOLVE: u32 = 0x00cd_bae0;
     const RATE: u32 = 0x0126_7dfc;
     const RELEASE_BELOW: u32 = 0x0101_3ea4;
     let base = this.addr();
@@ -2202,7 +2201,7 @@ pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
                 copy_vec(e, result.addr(), r + 0x40);
                 let skeleton = e.mem.u32(base + 0x88);
                 e.with_stack(4, |e, flag| {
-                    e.call(SOLVE, &args![flag, record, skeleton]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_bae0, crate::havok::spline_and_track_analysis::hkatwojointsiksolver_joint_chain::hka_two_joints_ik_solver_solve(e,crate::word_as(flag),crate::word_as(record),crate::word_as(skeleton)));
                 });
             });
         });

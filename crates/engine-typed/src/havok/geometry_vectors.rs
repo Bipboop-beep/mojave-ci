@@ -3337,7 +3337,7 @@ pub fn hka_spline_compressed_animation_destructor(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(this + data_at, 0);
         e.mem.set_u32(this + flags_at, RECORD);
     }
-    e.call(0x00df_b720, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_b720, crate::havok::spline_and_track_analysis::hkawaveletcompressedanimationclass_query::hka_animation_destructor(e,crate::word_as(this)));
 }
 
 // Typed from 00e36900

@@ -231,7 +231,7 @@ pub fn column_ranges_set_flags_and_write_midpoints(
             e.mem.set_u32(stats.wrapping_add(4 * word), 0);
         }
         let start = e.mem.u32(info.wrapping_add(4));
-        e.call(0x00e4_ead0, &args![flags, start, stats]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_ead0, crate::havok::spline_and_track_analysis::hkatrackanalysis_link::transform_statistics_derive_the_static_dofs(e,crate::word_as(flags),crate::word_as(start),crate::word_as(stats)));
         let advance = e
             .mem
             .u32(stats.wrapping_add(8))
@@ -326,17 +326,8 @@ pub fn column_ranges_set_flags_and_write_midpoints(
                 for word in 0..14u32 {
                     e.mem.set_u32(stats.wrapping_add(4 * word), 0);
                 }
-                e.call(
-                    0x00e4_ebb0,
-                    &args![
-                        flags,
-                        flags.wrapping_add(start.wrapping_mul(2)),
-                        start,
-                        columns,
-                        stats
-                    ],
-                );
-                e.call(0x00e4_e660, &args![Ptr::<()>::new(stats)]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_ebb0, crate::havok::spline_and_track_analysis::hkatrackanalysis_link::statistics_with_float_tracks(e,crate::word_as(flags),crate::word_as(flags.wrapping_add(start.wrapping_mul(2))),crate::word_as(start),crate::word_as(columns),crate::word_as(stats)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_e660, crate::havok::spline_and_track_analysis::hkatrackanalysis_sdk::analysis_stats_display_report(e,crate::word_as(Ptr::<()>::new(stats))));
             });
         }
         if saved_maximums == e.mem.u32(maximums) {

@@ -193,7 +193,7 @@ pub fn hka_animation_destructor(e: &mut Engine, this: Ptr) {
     let mut track = e.mem.u32(this + 0x1c);
     if count > 0 {
         for _ in 0..count {
-            hka_annotation_track_destructor(e, Ptr::new(track));
+            e.call(0x00df_b5a0, &args![track]);
             track = track.wrapping_add(0x10);
         }
     }

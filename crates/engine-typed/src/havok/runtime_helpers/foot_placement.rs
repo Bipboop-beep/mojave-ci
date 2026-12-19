@@ -103,7 +103,7 @@ pub fn place(e: &mut Engine, this: Ptr, input: Ptr, out: Ptr, pose: Ptr) {
             }
             let shift = (ground + reference - height).clamp(e.mem.f32(t + 112), e.mem.f32(t + 108));
             write(e, solver + 64, [0, 1, 2, 3].map(|i| ankle[i] + shift * up[i]));
-            e.call(0x00cd_bae0, &args![ f + 26, solver, model]).u32();
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_bae0, crate::havok::spline_and_track_analysis::hkatwojointsiksolver_joint_chain::hka_two_joints_ik_solver_solve(e,crate::word_as(f + 26),crate::word_as(solver),crate::word_as(model)); registers f + 26, solver, model).u32();
             let mut inv = read(e, p + 64);
             inv[..3].iter_mut().for_each(|x| *x = -*x);
             write(e, f + 304, up);

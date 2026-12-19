@@ -39,7 +39,6 @@ const BOX_MAXIMUM_START: u32 = 0x0104_e148;
 const BOX_MINIMUM_START: u32 = 0x0104_da48;
 const BYTES_PER_COMPONENT: u32 = 0x010e_b4d4;
 const BYTE_ARRAY: u32 = 0x40;
-const CALC_TRACK_STATS: u32 = 0x00e4_ebb0;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const COMPONENT_COUNTS: u32 = 0x010e_b73c;
 const COMPRESSION_CAPACITY_MASK: u32 = 0x3fff_ffff;
@@ -110,7 +109,6 @@ const PROFILE_END: u32 = 0x010c_41f8;
 const PROFILE_LABEL: u32 = 0x010e_b75c;
 const QUANTISATION_BYTE_0: u32 = 0x30;
 const QUANTISATION_BYTE_1: u32 = 0x31;
-const RAMP: u32 = 0x00e3_1650;
 const RECOMPOSE_DYNAMIC_RANGE: u32 = 0x60;
 const RECOMPOSE_STATIC_RANGE: u32 = 0x5c;
 const REFERENCES: u32 = 0x140;
@@ -161,7 +159,6 @@ const WAVELET_LABEL_SAMPLE: u32 = 0x010e_b3a8;
 const WAVELET_LABEL_SAMPLE_CHUNK: u32 = 0x010e_b344;
 const WAVELET_LABEL_STATIC: u32 = 0x010e_b338;
 const WAVELET_PROFILE_END: u32 = 0x010c_41f8;
-const WAVELET_RECOMPOSE: u32 = 0x00e4_f640;
 const XYZ_MASK: u32 = 0x010c_4c10;
 const ZERO_F32: u32 = 0x0101_1d78;
 
@@ -809,7 +806,7 @@ fn initialize_in_frame(
                             let knots = frame + KNOT_ARRAYS + 12 * lane;
                             reserve_for(e, knots, frames_in_block, 4);
                             e.mem.set_u32(knots + 4, frames_in_block as u32);
-                            e.call(RAMP, &args![last_frame as u32, knots, 0.0f32, ramp_end]);
+                            engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_1650, crate::havok::spline_and_track_analysis::hkasplinecompressedanimationctor_sdk::fills_the_ramp_between_start_and_end(e,crate::word_as(last_frame as u32),crate::word_as(knots),crate::word_as(0.0f32),crate::word_as(ramp_end)));
                         }
                         let mut degrees = [0u32; 3];
                         let mut tolerances = [0u32; 3];
@@ -2863,16 +2860,7 @@ pub fn swap_spline_endian(e: &mut Engine, this: Ptr) {
 
     e.with_stack(ENDIAN_FRAME_SIZE, |e, frame| {
         let stats = frame.addr() + 0x24;
-        e.call(
-            CALC_TRACK_STATS,
-            &args![
-                halfwords,
-                halfwords.wrapping_add(transforms.wrapping_mul(2)),
-                transforms,
-                floats,
-                stats
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_ebb0, crate::havok::spline_and_track_analysis::hkatrackanalysis_link::statistics_with_float_tracks(e,crate::word_as(halfwords),crate::word_as(halfwords.wrapping_add(transforms.wrapping_mul(2))),crate::word_as(transforms),crate::word_as(floats),crate::word_as(stats)));
         let stat = |e: &Engine, index: u32| e.mem.i32(stats + 4 * index);
         let first_count = stat(e, 2)
             .wrapping_add(stat(e, 3))
@@ -3111,7 +3099,7 @@ pub fn sample_wavelet_chunks(
             analysis + 0x1c,
             result.wrapping_add(float_static.wrapping_mul(4)),
         );
-        e.call(WAVELET_RECOMPOSE, &args![analysis, transforms, floats]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_f640, crate::havok::spline_and_track_analysis::hkatrackanalysis_dispatch::track_analysis_recompose(e,crate::word_as(analysis),crate::word_as(transforms),crate::word_as(floats)));
         release(e, result);
         release(e, table);
         profile_record(e, WAVELET_LABEL_END);
@@ -3394,7 +3382,7 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             analysis + 0x1c,
             result.wrapping_add(e.mem.u32(t + 0x50).wrapping_mul(4)),
         );
-        e.call(WAVELET_RECOMPOSE, &args![analysis, transforms, floats]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_f640, crate::havok::spline_and_track_analysis::hkatrackanalysis_dispatch::track_analysis_recompose(e,crate::word_as(analysis),crate::word_as(transforms),crate::word_as(floats)));
         profile_record(e, WAVELET_LABEL_END);
         release(e, result);
         release(e, table);
@@ -4868,16 +4856,7 @@ pub fn swap_animation_endian(e: &mut Engine, this: Ptr) {
         for word in 0..14 {
             e.mem.set_u32(stats + 4 * word, 0);
         }
-        e.call(
-            CALC_TRACK_STATS,
-            &args![
-                values,
-                values.wrapping_add(tracks.wrapping_mul(2)),
-                tracks,
-                floats,
-                stats
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_ebb0, crate::havok::spline_and_track_analysis::hkatrackanalysis_link::statistics_with_float_tracks(e,crate::word_as(values),crate::word_as(values.wrapping_add(tracks.wrapping_mul(2))),crate::word_as(tracks),crate::word_as(floats),crate::word_as(stats)));
         let stat = |e: &Engine, index: u32| e.mem.u32(stats + 4 * index);
         let static_total = stat(e, 2)
             .wrapping_add(stat(e, 3))
@@ -5064,10 +5043,7 @@ pub fn sample_delta_chunks(
         dynamic_range: e.mem.u32(anim + RECOMPOSE_DYNAMIC_RANGE),
     };
     let description = recompose_description(e, &input);
-    e.call(
-        WAVELET_RECOMPOSE,
-        &args![description, transforms_out, floats_out],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_f640, crate::havok::spline_and_track_analysis::hkatrackanalysis_dispatch::track_analysis_recompose(e,crate::word_as(description),crate::word_as(transforms_out),crate::word_as(floats_out)));
     e.mem.free(description);
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -5199,10 +5175,7 @@ pub fn sample_partial_tracks(
         dynamic_range: e.mem.u32(a + RECOMPOSE_DYNAMIC_RANGE),
     };
     let description = recompose_description(e, &input);
-    e.call(
-        WAVELET_RECOMPOSE,
-        &args![description, transforms_out, floats_out],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_f640, crate::havok::spline_and_track_analysis::hkatrackanalysis_dispatch::track_analysis_recompose(e,crate::word_as(description),crate::word_as(transforms_out),crate::word_as(floats_out)));
     e.mem.free(description);
     profile_record_stamp(e, LABEL_SAMPLE_END);
     local_array_release(e, block_array, true);

@@ -2875,7 +2875,7 @@ pub fn hka_delta_compressed_animation_scalar_deleting_destructor(
     const SLOT: u32 = 8;
     let me = this.addr();
     component_release_array_2(e, me + FIELD_6C, 1);
-    e.call(0x00df_b720, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_b720, crate::havok::spline_and_track_analysis::hkawaveletcompressedanimationclass_query::hka_animation_destructor(e,crate::word_as(this)));
     if (flags & 1) != 0 {
         let alloc = component_allocator(e);
         let size = u32::from(e.mem.u16(me + FIELD_4));
@@ -2959,7 +2959,7 @@ pub fn hka_interleaved_uncompressed_animation_destructor(e: &mut Engine, this: P
     let me = this.addr();
     component_release_array_2(e, me + FIELD_34, ARGUMENT);
     component_release_array_2(e, me + FIELD_28, ARGUMENT_2);
-    e.call(0x00df_b720, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00df_b720, crate::havok::spline_and_track_analysis::hkawaveletcompressedanimationclass_query::hka_animation_destructor(e,crate::word_as(this)));
 }
 
 // Typed from 00dfe520

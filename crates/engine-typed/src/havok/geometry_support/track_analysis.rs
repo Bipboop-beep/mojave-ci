@@ -153,8 +153,8 @@ pub fn analyze(e: &mut Engine, block: u32, flags: u32, out: u32, report: u8) {
             for i in 0..14 {
                 e.mem.set_u32(stats + i * 4, 0);
             }
-            e.call(0x00e4_ead0, &args![flags, n, stats]);
-            e.call(0x00e4_e660, &args![Ptr::<()>::new(stats)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_ead0, crate::havok::spline_and_track_analysis::hkatrackanalysis_link::transform_statistics_derive_the_static_dofs(e,crate::word_as(flags),crate::word_as(n),crate::word_as(stats)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_e660, crate::havok::spline_and_track_analysis::hkatrackanalysis_sdk::analysis_stats_display_report(e,crate::word_as(Ptr::<()>::new(stats))));
         }
         let r = router(e);
         e.mem.set_u32(r, table);

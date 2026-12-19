@@ -54,7 +54,7 @@ pub fn hka_animation_hka_animation(e: &mut Engine, this: Ptr, source: Ptr) -> Pt
     let data = e.mem.u32(header);
     let mut surplus_at = data.wrapping_add((new_size as u32) << 4);
     for _ in 0..(old_size.wrapping_sub(new_size)).max(0) {
-        e.call(0x00df_b5a0, &args![Ptr::<()>::new(surplus_at)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_b5a0, crate::havok::spline_and_track_analysis::hkawaveletcompressedanimationclass_query::hka_annotation_track_destructor(e,crate::word_as(Ptr::<()>::new(surplus_at))); registers Ptr::<()>::new(surplus_at))
             .u32();
         surplus_at = surplus_at.wrapping_add(0x10);
     }
