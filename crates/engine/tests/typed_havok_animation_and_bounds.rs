@@ -728,8 +728,24 @@ args![anim].to_vec()
                 1,
                 Ptr::new(out),
             );
+            let chunk_anim = animation(&mut e, 1, 1);
+            let chunks = chunk_records(&mut e, chunk_anim, 0, &[2.3, 0.03, 2.3, 0.03, 2.3, 0.03]);
+            let values = output(&mut e, 5);
+            hkainterleaveduncompressedanimation_group::sample_partial_with_data_chunks(
+                &mut e,
+                0,
+                0.3,
+                0,
+                0,
+                5,
+                values,
+                Ptr::new(chunks),
+                3,
+            );
             engine_core::x87::set_control_word(saved);
             assert_eq!(e.mem.u32(out), expected);
+            assert_eq!(e.mem.u32(values), expected);
+            assert_eq!(e.mem.u32(values + 16), expected);
         }
     }
 
@@ -809,6 +825,7 @@ args![anim].to_vec()
                 u32, f32, u32, u32, u32, u32, Ptr, u32
             )
         ))
+        .control_words(&[0x007f, 0x027f])
         .goes_by_address(&[0x0056_11c0])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -828,13 +845,13 @@ args![anim].to_vec()
                 e,
                 anim,
                 transform_array,
-                &[10.0, 20.0, 30.0, 14.0, 24.0, 34.0, 40.0, 50.0],
+                &[2.3, 20.0, 30.0, 0.03, 24.0, 34.0, 40.0, 50.0],
             );
             let transforms_out = output(e, 24);
             let floats_out = output(e, 6);
             args![
                 7u32,
-                0.25f32 + case.word(0) as f32 * 0.5,
+                if case.word(0) == 0 { 0.25f32 } else { 0.3f32 },
                 2u32,
                 transforms_out,
                 5u32,
