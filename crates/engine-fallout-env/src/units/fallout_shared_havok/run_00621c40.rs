@@ -55,7 +55,7 @@ pub fn fn_00621c90(e: &mut Engine, this: Ptr, allocator: Ptr) {
     if e.mem.u32(this.addr().wrapping_add(8)) & 0x8000_0000 == 0 {
         let reserved = e.call(ARRAY_RESERVED, &args![this]).u32();
         let block = e.mem.u32(this.addr());
-        fn_00621ce0(e, allocator, block, reserved);
+        e.call(0x0062_1ce0, &args![allocator, block, reserved]);
     }
     e.mem.set_u32(this.addr(), 0);
     e.mem.set_u32(this.addr().wrapping_add(8), 0x8000_0000);
@@ -71,7 +71,7 @@ pub fn fn_00621c60(e: &mut Engine, this: Ptr) {
         let byte = frame.addr() + 7;
         e.mem.set_u8(byte, 0);
         let allocator = e.call(BYTE_HOLDER_OF, &args![byte, this]).u32();
-        fn_00621c90(e, this, Ptr::new(allocator));
+        e.call(0x0062_1c90, &args![this, allocator]);
     });
 }
 

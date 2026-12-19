@@ -695,7 +695,11 @@ pub fn character_proxy_hk_position(e: &mut Engine, this: u32) -> u32 {
 // Typed from 00621b40
 /// The hit array's destructor: `00621b60`.
 pub fn hit_array_destructor(e: &mut Engine, this: u32) {
-    e.call(0x0062_1b60, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x0062_1b60,
+        destroy_hit_container(e, Ptr::new(this))
+    );
 }
 
 // Typed from 00621bc0
@@ -746,4 +750,56 @@ pub fn world_linear_cast(
     e.vcall(world, 0x38, &args![start, input, collector, extra]);
     typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     e.call(LEAVE_CRITICAL_SECTION, &args![WORLD_LOCK]);
+}
+
+// Typed from 00621ce0
+pub fn free_hit_storage(e: &mut Engine, allocator: Ptr, storage: u32, capacity: u32) {
+    let bytes = capacity.wrapping_mul(112);
+    e.vcall(allocator.addr(), 16, &args![storage, bytes]);
+}
+
+// Typed from 00621c90
+pub fn release_hit_array(e: &mut Engine, array: Ptr, allocator: Ptr) {
+    const BORROWED: u32 = 1 << 31;
+    typed_call!(FAMILY, 0x0062_6870, bodies::clear_count(e, array));
+    let flags = array.addr().wrapping_add(8);
+    if e.mem.u32(flags) & BORROWED == 0 {
+        let capacity = e.call(0x0062_a100, &args![array]).u32();
+        let storage = e.mem.u32(array.addr());
+        typed_call!(
+            FAMILY,
+            0x0062_1ce0,
+            free_hit_storage(e, allocator, storage, capacity)
+        );
+    }
+    e.mem.set_u32(array.addr(), 0);
+    e.mem.set_u32(flags, BORROWED);
+}
+
+// Typed from 00621c60
+pub fn destroy_hit_array(e: &mut Engine, array: Ptr) {
+    e.with_stack(8, |e, scratch| {
+        let marker = Ptr::new(scratch.addr() + 7);
+        e.mem.set_u8(marker.addr(), 0);
+        let router = typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4840,
+            crate::forms::lifecycle::query_thread_memory_router(e, marker, array.addr())
+        );
+        typed_call!(
+            FAMILY,
+            0x0062_1c90,
+            release_hit_array(e, array, Ptr::new(router))
+        );
+    });
+}
+
+// Typed from 00621b60
+pub fn destroy_hit_container(e: &mut Engine, array: Ptr) {
+    typed_call!(FAMILY, 0x0062_1c60, destroy_hit_array(e, array));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, array.addr())
+    );
 }

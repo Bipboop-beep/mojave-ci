@@ -226,7 +226,7 @@ pub fn fn_00622c80(e: &mut Engine, this: Ptr, radius: f32, source: u32) -> Ptr {
 /// and constructs a caster in them (`00622c80`, with the `00622bb0` or `00622ba0` size rounded to
 /// a `float` and what `005dbe10` answers), or stores 0 when the allocation fails.
 pub fn fn_00622a70(e: &mut Engine, size: f32, create: u8) -> u32 {
-    let limit = fn_00622ba0(e);
+    let limit = e.call(0x0062_2ba0, &[]).f64();
     let value = f64::from(x87_quiet(size));
     let (cache, large) = if value > limit {
         (LARGE_CASTER, true)
@@ -240,12 +240,12 @@ pub fn fn_00622a70(e: &mut Engine, size: f32, create: u8) -> u32 {
         } else {
             let source = e.call(CASTER_SOURCE, &args![]).u32();
             let radius = if large {
-                fn_00622bb0(e)
+                e.call(0x0062_2bb0, &[]).f64()
             } else {
-                fn_00622ba0(e)
+                e.call(0x0062_2ba0, &[]).f64()
             };
             let radius = f32::from_bits(x87_store32(radius));
-            fn_00622c80(e, Ptr::new(block), radius, source).addr()
+            e.call(0x0062_2c80, &args![block, radius, source]).u32()
         };
         e.mem.set_u32(cache, caster);
     }
@@ -266,7 +266,7 @@ pub fn fn_00622d00(e: &mut Engine, this: Ptr) {
 /// Unnamed in the engine map. `thiscall`, `RET 4`. The decal caster's deleting destructor:
 /// `00622d00`, then with bit 0 of `flags` the delete `0087e9b0`. Answers `this`.
 pub fn fn_00622c50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00622d00(e, this);
+    e.call(0x0062_2d00, &args![this]);
     if flags & 1 != 0 {
         e.call(CASTER_DELETE, &args![this]);
     }
@@ -280,7 +280,7 @@ pub fn fn_00622bc0(e: &mut Engine) {
     for cache in [LARGE_CASTER, SMALL_CASTER] {
         let caster = e.mem.u32(cache);
         if caster != 0 {
-            fn_00622c50(e, Ptr::new(caster), 1);
+            e.call(0x0062_2c50, &args![caster, 1u32]);
         }
         e.mem.set_u32(cache, 0);
     }

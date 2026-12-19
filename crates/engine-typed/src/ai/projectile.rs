@@ -9229,7 +9229,11 @@ fn add_impact_decals(
         e.set(this, Projectile::fDecalSize, size);
     }
     let size = x87_quiet(e.get(this, Projectile::fDecalSize));
-    let caster = e.call(0x0062_2a70, &args![size, 1u32]).u32();
+    let caster = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2a70,
+        crate::havok::decal_caster::cached_caster(e, size, 1u8)
+    );
     e.call(0x0062_33c0, &args![caster, 0u32]);
     typed_call!(
         crate::dispatch::FAMILY,

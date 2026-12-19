@@ -2682,7 +2682,11 @@ pub fn bgs_decal_manager_destruct(e: &mut Engine, this: Ptr) {
     const FIELD_20: u32 = 0x20;
     const FIELD_24: u32 = 0x24;
     let base = this.addr();
-    e.call(0x0062_2bc0, &args![]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_2bc0,
+        crate::havok::decal_caster::clear_cached_casters(e)
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

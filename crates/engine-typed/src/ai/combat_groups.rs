@@ -2330,7 +2330,11 @@ pub fn explosion_release(e: &mut Engine, this: Ptr) {
         0x005e_0b60,
         crate::forms::run_005e::hand_block_to_router(e, crate::word_as(allocation))
     );
-    e.call(0x0062_1b60, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1b60,
+        crate::havok::camera_caster::destroy_hit_container(e, this)
+    );
 }
 
 // Typed from 009b2e90

@@ -23365,6 +23365,7 @@ fn havok_env_camera_caster_pick() {
         camera_caster::camera_caster_pick(Ptr, u32, u32, u32) -> bool
     ))
     .hk()
+    .goes_by_address(&[0x0048_3710])
     .goes_by_address(&[0x0055_9450, 0x0068_15c0, 0x0072_6070, 0x0044_ddc0])
     .ignore_calls(&[0x0062_6790])
     .goes_by_address(&[
@@ -23444,7 +23445,7 @@ fn havok_env_camera_caster_pick() {
         e.register(0x0093_06d0, |_, _| CONTROLLER.into_ret());
         e.register(0x0045_6610, |_, a| ret(a[0] & 1));
         e.register(0x0045_8620, |_, _| Ret::default());
-        e.register(0x0062_1b60, |_, _| Ret::default());
+        hit_storage::allocator_fixture(e);
         e.register(0x009b_2ed0, |_, _| Ret::default());
         e.register(0x0062_e230, |_, _| Ret::default());
         e.register(0x0040_1050, |_, _| Ret::default());
@@ -23595,6 +23596,7 @@ fn havok_env_camera_all_collector_deleting_destructor() {
         camera_caster::all_cd_point_collector_scalar_deleting_destructor(u32, u32) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x0048_3710])
     .goes_by_address(&[0x0044_edb0])
     .inputs(&[Input::Word])
     .max_cases(20)
@@ -23602,7 +23604,7 @@ fn havok_env_camera_all_collector_deleting_destructor() {
         camera_constants(e);
         camera_allocator(e);
         let this = block(e, 0x3b0, &[0x5555_5555; 0xec]);
-        e.register(0x0062_1b60, |_, _| Ret::default());
+        hit_storage::allocator_fixture(e);
         vec![this, c.word(0)]
     })
     .run()
@@ -23635,10 +23637,11 @@ fn havok_env_camera_all_collector_destructor() {
         camera_caster::all_cd_point_collector_destructor(u32)
     ))
     .hk()
+    .goes_by_address(&[0x0048_3710])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 0x3b0, &[0x5555_5555; 0xec]);
-        e.register(0x0062_1b60, |_, _| Ret::default());
+        hit_storage::allocator_fixture(e);
         vec![this]
     })
     .run()
@@ -23755,10 +23758,11 @@ fn havok_env_camera_hit_array_destructor() {
         camera_caster::hit_array_destructor(u32)
     ))
     .hk()
+    .goes_by_address(&[0x0048_3710])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 0x10, &[0x5555_5555; 4]);
-        e.register(0x0062_1b60, |_, _| Ret::default());
+        hit_storage::allocator_fixture(e);
         vec![this]
     })
     .run()
@@ -28245,3 +28249,9 @@ mod world_shapes;
 
 #[path = "typed_havok/zone_entries.rs"]
 mod zone_entries;
+
+#[path = "typed_havok/hit_storage.rs"]
+mod hit_storage;
+
+#[path = "typed_havok/decal_cache.rs"]
+mod decal_cache;

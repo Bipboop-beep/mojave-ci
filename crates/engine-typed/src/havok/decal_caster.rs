@@ -386,3 +386,120 @@ pub fn owner_set_value(e: &mut Engine, this: Ptr, value: f32) {
         }
     }
 }
+
+const SMALL_SLOT: u32 = 0x011c_c1fc;
+const LARGE_SLOT: u32 = 0x011c_c200;
+
+// Typed from 00622ba0
+pub fn small_radius(e: &mut Engine) -> f64 {
+    engine_core::x87::x87_load32(e.mem.u32(0x0101_e340))
+}
+
+// Typed from 00622bb0
+pub fn large_radius(e: &mut Engine) -> f64 {
+    engine_core::x87::x87_load32(e.mem.u32(0x0103_2adc))
+}
+
+// Typed from 00622c80
+pub fn construct_caster(e: &mut Engine, caster: Ptr, radius: f32, source: u32) -> Ptr {
+    typed_call!(
+        FAMILY,
+        0x0062_0ff0,
+        camera_caster::all_cd_point_collector_construct(e, caster.addr())
+    );
+    let phantom = Ptr::new(caster.addr().wrapping_add(PHANTOM_OFFSET));
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0063_3c90,
+        crate::animation::queued::pointer_init(e, phantom, Ptr::NULL)
+    );
+    let radius = x87_quiet(radius);
+    typed_call!(
+        FAMILY,
+        0x0062_2d60,
+        decal_caster_init(e, caster, radius, source)
+    );
+    caster
+}
+
+fn new_caster(e: &mut Engine, large: bool) -> u32 {
+    let storage = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3300,
+        crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 944)
+    );
+    if storage == 0 {
+        return 0;
+    }
+    let source = typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_be10,
+        crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
+    );
+    // The source query can change the radius, so read it again after allocation.
+    let radius = if large {
+        typed_call!(FAMILY, 0x0062_2bb0, large_radius(e))
+    } else {
+        typed_call!(FAMILY, 0x0062_2ba0, small_radius(e))
+    };
+    let size = f32::from_bits(x87_store32(radius));
+    typed_call!(
+        FAMILY,
+        0x0062_2c80,
+        construct_caster(e, Ptr::new(storage), size, source)
+    )
+    .addr()
+}
+
+// Typed from 00622a70
+pub fn cached_caster(e: &mut Engine, size: f32, create: u8) -> u32 {
+    let threshold = typed_call!(FAMILY, 0x0062_2ba0, small_radius(e));
+    let large = f64::from(x87_quiet(size)) > threshold;
+    let slot = if large { LARGE_SLOT } else { SMALL_SLOT };
+    let previous = e.mem.u32(slot);
+    if previous != 0 || create == 0 {
+        return previous;
+    }
+    let fresh = new_caster(e, large);
+    e.mem.set_u32(slot, fresh);
+    fresh
+}
+
+// Typed from 00622d00
+pub fn destroy_caster(e: &mut Engine, caster: Ptr) {
+    let phantom = Ptr::new(caster.addr().wrapping_add(PHANTOM_OFFSET));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_cec0,
+        crate::dispatch::refs::release_held(e, phantom)
+    );
+    typed_call!(
+        FAMILY,
+        0x0062_11b0,
+        camera_caster::all_cd_point_collector_destructor(e, caster.addr())
+    );
+}
+
+// Typed from 00622c50
+pub fn delete_caster(e: &mut Engine, caster: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x0062_2d00, destroy_caster(e, caster));
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0087_e9b0,
+            crate::ai::actor_core::free_block(e, caster)
+        );
+    }
+    caster
+}
+
+// Typed from 00622bc0
+pub fn clear_cached_casters(e: &mut Engine) {
+    for slot in [LARGE_SLOT, SMALL_SLOT] {
+        let cached = Ptr::new(e.mem.u32(slot));
+        if !cached.is_null() {
+            typed_call!(FAMILY, 0x0062_2c50, delete_caster(e, cached, 1));
+        }
+        e.mem.set_u32(slot, 0);
+    }
+}
