@@ -6370,8 +6370,7 @@ pub fn hkpconvexlistagent3_update_predicate_create(
     const FIELD_B: u32 = 0xb;
     const MASK: u8 = 0xbf;
     const MASK_2: u8 = 0x20;
-    let result = e
-        .call(0x00d4_18d0, &args![input, word_2, entry.addr()])
+    let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_18d0, crate::havok::path_and_plane_constraints::hkppredgskagent3_group::hkp_pred_gsk_agent3_create(e,crate::word_as(input),crate::word_as(word_2),crate::word_as(entry.addr())); registers input, word_2, entry.addr())
         .u32();
     let flags = e.mem.u8(entry.addr() + FIELD_B);
     e.mem
@@ -7003,7 +7002,7 @@ pub fn hkppredgskcylinderagent3_update_offset(
     const MASK_2: u8 = 5;
     const FIELD_4: u32 = 4;
     const MASK_3: u8 = 0xa;
-    let answer = e.call(0x00d4_18d0, &args![bodies, second, result]).u32();
+    let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_18d0, crate::havok::path_and_plane_constraints::hkppredgskagent3_group::hkp_pred_gsk_agent3_create(e,crate::word_as(bodies),crate::word_as(second),crate::word_as(result)); registers bodies, second, result).u32();
     let kept = e.mem.u8(result + FIELD_B) & MASK;
     e.mem.set_u8(result + FIELD_B, kept);
     let first_body = e.mem.u32(bodies);

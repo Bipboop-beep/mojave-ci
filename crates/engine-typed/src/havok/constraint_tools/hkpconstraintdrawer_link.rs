@@ -52,19 +52,7 @@ pub fn draw_body_frames(e: &mut Engine, this: Ptr, first_word: u32, second_word:
             let stored = store_float(product);
             let fifth: f64 = e.global(ARROW_FACTOR);
             let scale = x87_quiet_bits(store_float(rounded(x87_load32(stored) * fifth)));
-            e.call(
-                0x00e1_0d50,
-                &args![
-                    Ptr::<()>::new(at + 0xc0),
-                    Ptr::<()>::new(at + transform),
-                    Ptr::<()>::new(local(from)),
-                    Ptr::<()>::new(local(to)),
-                    colour,
-                    f32::from_bits(scale),
-                    first_word,
-                    second_word
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e1_0d50, crate::havok::path_and_plane_constraints::hkpprimitivedrawer_link::hkp_primitive_drawer_display_arrow(e,crate::word_as(Ptr::<()>::new(at + 0xc0)),crate::word_as(Ptr::<()>::new(at + transform)),crate::word_as(Ptr::<()>::new(local(from))),crate::word_as(Ptr::<()>::new(local(to))),crate::word_as(colour),crate::word_as(f32::from_bits(scale)),crate::word_as(first_word),crate::word_as(second_word)));
         }
     });
 }

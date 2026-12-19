@@ -872,11 +872,7 @@ pub fn hkpconvexlistagent3_update_predicate_sep_normal(
     const VALUE: u32 = 4;
     const FIELD_C: u32 = 0xc;
     if ((e.mem.u8(entry.addr() + FIELD_B)) & MASK) != 0 {
-        return e
-            .call(
-                0x00d4_1930,
-                &args![word_1, word_2, entry.addr(), answer.addr()],
-            )
+        return engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_1930, crate::havok::path_and_plane_constraints::hkppredgskagent3_conversion::hkp_pred_gsk_agent3_sep_normal(e,crate::word_as(word_1),crate::word_as(word_2),crate::word_as(entry.addr()),crate::word_as(answer.addr())); registers word_1, word_2, entry.addr(), answer.addr())
             .u32();
     }
     let time = engine_core::x87::x87_quiet_bits(e.mem.u32(NO_HIT_TIME));

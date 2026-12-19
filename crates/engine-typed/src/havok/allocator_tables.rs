@@ -2590,18 +2590,7 @@ pub fn draw_pivots(e: &mut Engine, this: Ptr, first_word: u32, second_word: u32)
         let (first, second) = (e.mem.u32(at + FIELD_1C), e.mem.u32(at + FIELD_8));
         let product = x87_steps!((R::load(first) * R::load(second)).wide());
         let scale = engine_core::x87::x87_quiet_bits(crate::native::to_float(product).to_bits());
-        e.call(
-            0x00e1_0bf0,
-            &args![
-                at + FIELD_C0,
-                at + from,
-                at + to,
-                scale,
-                colour,
-                first_word,
-                second_word
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e1_0bf0, crate::havok::path_and_plane_constraints::hkpprimitivedrawer_link::crosshair_draws_a_line_along_each_row(e,crate::word_as(at + FIELD_C0),crate::word_as(at + from),crate::word_as(at + to),crate::word_as(scale),crate::word_as(colour),crate::word_as(first_word),crate::word_as(second_word)));
     }
 }
 

@@ -8338,7 +8338,7 @@ pub fn hkp_projectile_gun_on_update(
         0x00e4_4e10,
         crate::havok::allocator_tables::hkpprojectilegun_clear_offset(e, this)
     );
-    e.call(0x00e4_4ef0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_4ef0, crate::havok::path_and_plane_constraints::hkpprojectilegun_link::finished_projectiles_are_released_by_moving_the_last_into_their_place(e,crate::word_as(this)));
 }
 
 // Typed from 00e45460

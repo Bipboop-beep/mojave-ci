@@ -134,7 +134,7 @@ pub fn hkp_convex_list_agent_process_collision(
                     e.mem.set_u32(f + 0x1c, PREDICTIVE_FRAME_VTABLE);
                     e.mem.set_u8(f + 0x2c, 0);
                     e.mem.set_u32(this + 8, f + 0x1c);
-                    e.call(0x00d4_2020, &args![ Ptr::<()>::new(this), Ptr::<()>::new(a), Ptr::<()>::new(b), Ptr::<()>::new(info), Ptr::<()>::new(result)]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_2020, crate::havok::path_and_plane_constraints::hkppredgskfagent_predictive_contacts::pred_gskf_agent_process_collision(e,crate::word_as(Ptr::<()>::new(this)),crate::word_as(Ptr::<()>::new(a)),crate::word_as(Ptr::<()>::new(b)),crate::word_as(Ptr::<()>::new(info)),crate::word_as(Ptr::<()>::new(result))));
                     let restored = e.mem.u32(f + 0x28);
                     let predicted = e.mem.u8(f + 0x2c);
                     e.mem.set_u32(this + 8, restored);
