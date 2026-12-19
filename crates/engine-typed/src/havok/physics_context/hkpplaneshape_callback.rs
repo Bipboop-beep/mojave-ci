@@ -53,7 +53,7 @@ pub fn plane_shape_cast_sphere(e: &mut Engine, this: Ptr, input: u32, body: u32,
     if b >= 0.0 {
         return;
     }
-    let span = f64::from(a) - f64::from(b);
+    let span = x87_sub(f64::from(a), f64::from(b));
     let limit = f64::from(e.mem.f32(input + 0x34));
     if limit > span {
         return;
@@ -61,7 +61,7 @@ pub fn plane_shape_cast_sphere(e: &mut Engine, this: Ptr, input: u32, body: u32,
     let fraction = if a <= 0.0 {
         0.0f32
     } else {
-        crate::native::to_float(f64::from(a) / span)
+        f32::from_bits(x87_store32(x87_div(f64::from(a), span)))
     };
     if !point_inside_box(e, shape, from, to, fraction) {
         return;
@@ -95,7 +95,8 @@ pub fn plane_shape_cast_ray_impl(
     let d2 = plane_distance(plane, to, plane[3]);
     let mut hit = false;
     if d1 >= 0.0 && d2 < 0.0 {
-        let fraction = crate::native::to_float(f64::from(d1) / (f64::from(d1) - f64::from(d2)));
+        let span = x87_sub(f64::from(d1), f64::from(d2));
+        let fraction = f32::from_bits(x87_store32(x87_div(f64::from(d1), span)));
         if point_inside_box(e, shape, from, to, fraction) {
             let index = e.mem.u32(output + 0x40);
             e.mem.set_f32(output + 0x10, x87_quiet(fraction));

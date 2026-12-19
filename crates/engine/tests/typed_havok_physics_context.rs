@@ -239,11 +239,20 @@ mod hkpplaneshape_callback {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .control_words(&[0x007f, 0x027f])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
-            let from: Vec4 = [1.0, 2.0, 0.0, 0.0];
-            let to: Vec4 = [1.0, -1.0, 0.0, 0.0];
-            let limit: f32 = case.word(0) as f32 - 1.;
+            let (x, start, end, radius, limit) = match case.word(0) {
+                0 => (1., 2., -1., 0.5, -1.),
+                1 => (1., 2., -1., 0.5, 3.),
+                2 => (1., 2., 1., 0.5, 0.),
+                3 => (1., 2., -1., 0.5, 4.),
+                4 => (1., 0.25, -1., 0.5, 0.),
+                5 => (11., 2., -1., 0.5, 0.),
+                _ => (1., 0.06, -2.3, 0., 0.),
+            };
+            let from: Vec4 = [x, start, 0.0, 0.0];
+            let to: Vec4 = [x, end, 0.0, 0.0];
             for page in [0x010e_c000, 0x0101_7000, 0x010c_7000, 0x0126_8000] {
                 e.map(page, 0x1000);
             }
@@ -257,13 +266,43 @@ mod hkpplaneshape_callback {
             let input = e.mem.alloc(0x40);
             set_vec(e, input, from);
             set_vec(e, input + 0x10, to);
-            e.mem.set_f32(input + 0x30, 0.5);
+            e.mem.set_f32(input + 0x30, radius);
             e.mem.set_f32(input + 0x34, limit);
             let (collector, _seen) = collector_with_early_out(e, 1.0);
             args![shape, input, 0x1234u32, collector].to_vec()
         })
         .run()
         .assert_same();
+    }
+
+    #[test]
+    fn plane_casts_round_the_span_before_division() {
+        for (word, expected) in [(0x007f, 0x3cd0_456d), (0x027f, 0x3cd0_456c)] {
+            let mut e = Engine::new();
+            e.map(0x0100_0000, 0x0030_0000);
+            for lane in 0..4 {
+                e.mem.set_f32(ONES + 4 * lane, 1.0);
+                e.mem.set_u32(ABSOLUTE_MASK + 4 * lane, 0x7fff_ffff);
+            }
+            let stream = e.mem.alloc(0x40);
+            e.register_double(TLS_GET_VALUE, move |_, _| stream.into_ret());
+            let shape = Ptr::new(plane_shape(&mut e));
+            let input = e.mem.alloc(0x40);
+            let output = e.mem.alloc(0x50);
+            let flag = e.mem.alloc(4);
+            let (collector, seen) = collector_with_early_out(&mut e, 1.0);
+            set_vec(&mut e, input, [1., 0.06, 0., 0.]);
+            set_vec(&mut e, input + 16, [1., -2.3, 0., 0.]);
+            let saved = engine_core::x87::control_word();
+            engine_core::x87::set_control_word(word);
+            hkpplaneshape_callback::plane_shape_cast_sphere(
+                &mut e, shape, input, 0x1234, collector,
+            );
+            hkpplaneshape_callback::plane_shape_cast_ray_impl(&mut e, shape, flag, input, output);
+            engine_core::x87::set_control_word(saved);
+            assert_eq!(e.mem.u32(seen + 16), expected);
+            assert_eq!(e.mem.u32(output + 16), expected);
+        }
     }
 
     #[test]
@@ -275,10 +314,12 @@ mod hkpplaneshape_callback {
         .family(&HAVOK)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .control_words(&[0x007f, 0x027f])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
-            let from: Vec4 = [1.0, if case.word(0) == 0 { 3. } else { -3. }, 0.0, 0.0];
-            let to: Vec4 = [1.0, -1.0, 0.0, 0.0];
+            let (start, end) = [(3., -1.), (-3., -1.), (0.06, -2.3)][case.word(0) as usize];
+            let from: Vec4 = [1.0, start, 0.0, 0.0];
+            let to: Vec4 = [1.0, end, 0.0, 0.0];
 
             for page in [0x010e_c000, 0x0101_7000, 0x010c_7000, 0x0126_8000] {
                 e.map(page, 0x1000);

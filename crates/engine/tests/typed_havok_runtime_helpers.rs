@@ -565,11 +565,31 @@ mod foot_placement {
             0x00cd_8d90,
             foot_placement::place(Ptr, Ptr, Ptr, Ptr)
         ))
-        .family(&HAVOK)
+        .family_with_doubles(&HAVOK)
+        .control_words(&[0x007f, 0x027f])
         .allow_nan_payloads()
         .max_calls(2000)
-        .setup(|e, _| {
-            let [a, b, c, d, u, v, _, _] = buffers(e);
+        .local_at(0x00cd_8a50, 2, 16)
+        .local_at(0x00cd_8a50, 3, 16)
+        .local_at(0x00cd_8a50, 4, 0)
+        .local_at(0x00cd_8a50, 5, 0)
+        .local_at(0x00cd_bae0, 0, 0)
+        .local_at(0x00cd_9d10, 0, 0)
+        .local_at(0x00cd_9d10, 1, 16)
+        .local_at(0x00cd_9d10, 2, 16)
+        .local_at(0x00c6_6320, 0, 0)
+        .local_at(0x00c6_6320, 1, 16)
+        .local_at(0x0056_11c0, 0, 16)
+        .ignore_calls(&[0x0056_11e0])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+        ])])
+        .setup(|e, case| {
+            let [a, b, c, d, u, v, track, _] = buffers(e);
+            let mode = case.word(0);
+            for lane in 0..3 {
+                e.mem.set_u32(0x010c_4c00 + 4 * lane, 0x8000_0000);
+            }
             values(e, 0x010c_71e0, &[-0.5; 4]);
             values(e, 0x010c_71c0, &[3.; 4]);
             values(e, 0x010c_71d0, &[0.5; 4]);
@@ -603,6 +623,64 @@ mod foot_placement {
             values(e, b + 48, &[1., 2., 3., 0.]);
             values(e, bone, &[1., 1., 1., 0.]);
             e.mem.set_f32(bone + 28, 1.);
+            e.mem.set_u8(b + 96, u8::from(mode != 0));
+            e.mem.set_f32(
+                b + 104,
+                match mode {
+                    0..=2 => 0.,
+                    3 => 0.005,
+                    4 => 0.01,
+                    _ => 0.5,
+                },
+            );
+            values(e, a + 48, &[0., 0.5, 0., 0.]);
+            values(e, a + 160, &[9., 8., 7., 6.]);
+            if mode == 6 {
+                e.mem.set_f32(a + 108, 1.25);
+            }
+            if mode == 7 {
+                e.mem.set_f32(a + 112, 2.5);
+            }
+            if mode >= 8 {
+                e.mem.set_u8(a + 132, 1);
+                e.mem.set_u8(a + 180, u8::from(mode != 8));
+                e.mem.set_f32(a + 100, if mode < 10 { 2. } else { 0. });
+                values(e, a + 192, &[2.5, 3., 4., 0.]);
+                values(e, a + 208, &[2.5, 3.5, 4., 0.]);
+                values(e, a + 224, &[0.5, 0., 0., 0.]);
+                e.mem.set_f32(b + 124, 0.25);
+            }
+            if mode == 11 {
+                values(e, a + 144, &[0.25, 3.]);
+                values(e, b + 108, &[0.5, 0.25, 0.75, 0.25]);
+                e.mem.set_u8(v + 4, 2);
+            }
+            e.register_double(0x00cd_a180, move |_, _| bone.into_ret());
+            e.register_double(0x00cd_8a50, move |e, args| {
+                if mode == 1 {
+                    return false.into_ret();
+                }
+                values(e, args[4], &[2., 3., 3.5, 0.]);
+                values(e, args[5], &[0., 0., 1., 0.]);
+                true.into_ret()
+            });
+            e.register_double(0x00cd_bae0, move |e, args| {
+                assert_eq!(args[2], d);
+                assert_eq!(
+                    e.mem.u32(args[1] + 40),
+                    match mode {
+                        4 => 0x3c23_d70a,
+                        11 => 0x3f20_0000,
+                        _ => 0x3f00_0000,
+                    }
+                );
+                for i in 0..4 {
+                    e.mem
+                        .set_u32(c + 16 + i * 4, e.mem.u32(args[1] + 64 + i * 4));
+                }
+                Ret::default()
+            });
+            e.register_double(0x00cd_ad80, move |_, _| track.into_ret());
             args![a, b, c, d].to_vec()
         })
         .run()

@@ -145,7 +145,8 @@ pub fn fn_00d6b3c0(e: &mut Engine, vector: Ptr, inner: f32, outer: f32) -> f32 {
             let quotient = (f64::from(inner_squared) / f64::from(squared)) as f32;
             e.call(X87_SQRT, &args![f64::from(quotient)]).f64() as f32
         } else {
-            ((f64::from(inner) * f64::from(outer)) / f64::from(squared)) as f32
+            let product = x87_mul(f64::from(inner), f64::from(outer));
+            f32::from_bits(x87_store32(x87_div(product, f64::from(squared))))
         };
         store_vec(e, vector.addr(), mul4(splat(factor), v));
     }

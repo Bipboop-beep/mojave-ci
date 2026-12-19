@@ -100,7 +100,8 @@ pub fn calculate_limit_ratio(e: &mut Engine, vector: Ptr, inner: f32, outer: f32
             let quotient = crate::native::to_float(f64::from(inner_squared) / f64::from(squared));
             crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(quotient)); registers f64::from(quotient)).f64())
         } else {
-            crate::native::to_float((f64::from(inner) * f64::from(outer)) / f64::from(squared))
+            let product = x87_mul(f64::from(inner), f64::from(outer));
+            f32::from_bits(x87_store32(x87_div(product, f64::from(squared))))
         };
         store_vec(e, vector.addr(), mul4(splat(factor), v));
     }

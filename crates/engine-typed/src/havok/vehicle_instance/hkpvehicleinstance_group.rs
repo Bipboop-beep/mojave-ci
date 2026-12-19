@@ -331,7 +331,10 @@ pub fn hkp_vehicle_instance_calc_kmph(e: &mut Engine, this: Ptr) -> f32 {
     let speed = chassis_speed(e, this.addr());
     let divisor = e.mem.f64(0x0101_7b70);
     let factor = e.mem.f64(0x0101_2640);
-    crate::native::to_float((f64::from(speed) / divisor) * factor)
+    f32::from_bits(x87_store32(x87_mul(
+        x87_div(f64::from(speed), divisor),
+        factor,
+    )))
 }
 
 // Typed from 00e37880
@@ -339,7 +342,10 @@ pub fn hkp_vehicle_instance_calc_mph(e: &mut Engine, this: Ptr) -> f32 {
     let speed = chassis_speed(e, this.addr());
     let divisor = e.mem.f64(0x010e_b828);
     let factor = e.mem.f64(0x0101_2640);
-    crate::native::to_float((f64::from(speed) / divisor) * factor)
+    f32::from_bits(x87_store32(x87_mul(
+        x87_div(f64::from(speed), divisor),
+        factor,
+    )))
 }
 
 // Typed from 00e37940

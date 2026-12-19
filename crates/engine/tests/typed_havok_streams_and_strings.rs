@@ -2698,10 +2698,10 @@ mod formatting_text_replace {
         b
     }
 
-    fn formatter(e: &mut Engine) -> u32 {
+    fn formatter(e: &mut Engine, address: u32) -> u32 {
         let fmt = e.mem.alloc(12);
         e.mem.set_cstr(fmt, b"%u:%u");
-        e.register_double(0x00cb_0f50, |e, a| {
+        e.register_double(address, |e, a| {
             let output = format!("{}:{}", e.mem.u32(a[3]), e.mem.u32(a[3] + 4));
             let n = u32::try_from(output.len()).unwrap();
             if n < a[1] {
@@ -2717,10 +2717,10 @@ mod formatting_text_replace {
         Diff::new((0x00cb_0f60, format_into_array as AbiFn))
             .inputs(&[engine_core::typed::diff::Input::Flag])
             .setup(|e, case| {
-                let fmt = formatter(e);
+                let fmt = formatter(e, 0x00ec_ddf1);
                 vec![e.mem.alloc(32), 32, fmt, 11 + case.word(0), 22]
             })
-            .goes_by_address(&[0x00cb_0f50])
+            .goes_by_address(&[0x00ec_ddf1])
             .run()
             .assert_same();
     }
@@ -2730,7 +2730,7 @@ mod formatting_text_replace {
         Diff::new((0x00d6_1d00, format_string_buffer as AbiFn))
             .inputs(&[engine_core::typed::diff::Input::Flag])
             .setup(|e, case| {
-                let fmt = formatter(e);
+                let fmt = formatter(e, 0x00cb_0f50);
                 vec![buffer(e, 3), fmt, 11 + case.word(0), 22]
             })
             .goes_by_address(&[0x00cb_0f50, 0x00c8_5750, 0x00c9_08c0])

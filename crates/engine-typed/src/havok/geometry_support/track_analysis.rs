@@ -1,4 +1,4 @@
-use super::shared::router;
+use super::shared::{maxps, minps, router};
 
 use engine_core::prelude::*;
 
@@ -24,11 +24,11 @@ pub fn analyze(e: &mut Engine, block: u32, flags: u32, out: u32, report: u8) {
         router(e);
         let mut lo = [e.mem.f32(0x0104_da48); 4];
         let mut hi = [e.mem.f32(0x0104_e148); 4];
-        for i in 0..n * m {
-            let v = read(e, base + 48 * i);
-            for k in 0..4 {
-                lo[k] = lo[k].min(v[k]);
-                hi[k] = hi[k].max(v[k]);
+        for track in 0..n {
+            for sample in 0..m {
+                let v = read(e, base + 48 * (sample * n + track));
+                lo = minps(lo, v);
+                hi = maxps(hi, v);
             }
         }
         let mut cursor = out;
