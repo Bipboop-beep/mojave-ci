@@ -1,7 +1,7 @@
 //! Leaf methods for Bethesda engine objects, including their fixed vtable answers.
 use engine_core::prelude::*;
 
-fn line_address(this: Ptr, column: i32) -> u32 {
+pub(super) fn line_address(this: Ptr, column: i32) -> u32 {
     this.addr()
         .wrapping_add(0x2284)
         .wrapping_add(u32::from_le_bytes(column.to_le_bytes()).wrapping_mul(4))

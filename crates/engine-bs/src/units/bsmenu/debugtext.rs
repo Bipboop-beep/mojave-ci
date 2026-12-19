@@ -615,7 +615,7 @@ pub fn debug_text_destructor(e: &mut Engine, this: Ptr<DebugText>) {
     debug_text_delete_all_debug_text(e, this);
     let list = this.at(DebugText::xFloatingTextList);
     let mut cursor = e.get(list, NiTPointerList::m_pkHead);
-    debug_text_lock(e);
+    e.call(0x00a1_1820, &[]);
     while cursor != 0 {
         let element_slot = cursor + 8;
         cursor = e.mem.u32(cursor);
@@ -635,7 +635,7 @@ pub fn debug_text_destructor(e: &mut Engine, this: Ptr<DebugText>) {
             free_block(e, removed);
         }
     }
-    debug_text_unlock(e);
+    e.call(0x00a1_1840, &[]);
     e.call(0x00a1_1d00, &args![this.at(DebugText::xPrintData)]);
     e.call(0x00a1_c2d0, &args![list]);
     e.call(
@@ -653,14 +653,14 @@ pub fn debug_text_destructor(e: &mut Engine, this: Ptr<DebugText>) {
 /// `DebugText::DeleteAllDebugText` (Xbox PDB): under the lock, takes every
 /// entry that has a node out of the debug text root and clears the entry.
 pub fn debug_text_delete_all_debug_text(e: &mut Engine, this: Ptr<DebugText>) {
-    debug_text_lock(e);
+    e.call(0x00a1_1820, &[]);
     for index in 0..ENTRY_COUNT {
         let entry = entry_at(this, index);
         if !e.get(entry, DebugTextData::spNode).is_null() {
             release_entry(e, entry);
         }
     }
-    debug_text_unlock(e);
+    e.call(0x00a1_1840, &[]);
 }
 
 // Translated from 00a0df80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -686,9 +686,9 @@ pub fn fn_00a0df80(e: &mut Engine) {
             // too (NaN skips). The floating texts below use `TEST AH,0x5`
             // (00a0e1dd), a strict `<`.
             if (left as f64) <= zero && !e.get(entry, DebugTextData::spNode).is_null() {
-                debug_text_lock(e);
+                e.call(0x00a1_1820, &[]);
                 release_entry(e, entry);
-                debug_text_unlock(e);
+                e.call(0x00a1_1840, &[]);
             }
         }
     }
@@ -706,11 +706,11 @@ pub fn fn_00a0df80(e: &mut Engine) {
             let left = (e.get(element, DebugTextData::fDie) as f64 - frame as f64) as f32;
             e.set(element, DebugTextData::fDie, left);
             if (left as f64) < zero {
-                debug_text_lock(e);
+                e.call(0x00a1_1820, &[]);
                 let parent = e.mem.u32(node.addr() + 0x18);
                 remove_from_root(e, parent, node.addr());
                 set_node(e, element.addr() + DebugTextData::spNode.off, 0);
-                debug_text_unlock(e);
+                e.call(0x00a1_1840, &[]);
                 remove_floating_text(e, list, element);
             }
         }
@@ -1142,9 +1142,9 @@ fn handle_text_update(e: &mut Engine, this: Ptr<DebugText>, print_data: Ptr<SPri
     let entry = entry_at(this, index as u32);
     let data = e.get(print_data, SPrintData::pTextData);
     if !e.get(entry, DebugTextData::spNode).is_null() {
-        debug_text_lock(e);
+        e.call(0x00a1_1820, &[]);
         release_entry(e, entry);
-        debug_text_unlock(e);
+        e.call(0x00a1_1840, &[]);
     }
     let mut same_text = false;
     if !e.get(entry, DebugTextData::spNode).is_null() {
@@ -1153,14 +1153,14 @@ fn handle_text_update(e: &mut Engine, this: Ptr<DebugText>, print_data: Ptr<SPri
         same_text = e.call(STRCMP, &args![shown, wanted]).i32() == 0;
     }
     if !same_text {
-        debug_text_lock(e);
+        e.call(0x00a1_1820, &[]);
         let text = e.get(data.at(DebugTextData::pText), BSStringT::pString);
         let x = e.get(entry, DebugTextData::fX);
         let y = e.get(entry, DebugTextData::fY);
         let justify = e.get(entry, DebugTextData::iJustify);
         let node = debug_text_create_debug_text(e, this, text, x, y, justify, 0, Ptr::NULL);
         set_node(e, entry.addr() + DebugTextData::spNode.off, node.addr());
-        debug_text_unlock(e);
+        e.call(0x00a1_1840, &[]);
     }
 }
 
@@ -1296,18 +1296,18 @@ fn handle_print_item(
             have_same = false;
         }
         if !have_same && !e.get(entry, DebugTextData::spNode).is_null() {
-            debug_text_lock(e);
+            e.call(0x00a1_1820, &[]);
             let root = debug_text_root(e);
             let node = e.get(entry, DebugTextData::spNode);
             remove_from_root(e, root, node.addr());
             set_node(e, entry.addr() + DebugTextData::spNode.off, 0);
-            debug_text_unlock(e);
+            e.call(0x00a1_1840, &[]);
         }
     }
 
     if !have_same {
         let entry = entry_at(this, slot);
-        debug_text_lock(e);
+        e.call(0x00a1_1820, &[]);
         if !is_empty {
             let text_pointer = e.get(text, BSStringT::pString);
             let x = e.get(data, DebugTextData::fX);
@@ -1356,7 +1356,7 @@ fn handle_print_item(
                     .set_u32(entry.at(DebugTextData::Color).addr() + 4 * lane, word);
             }
         }
-        debug_text_unlock(e);
+        e.call(0x00a1_1840, &[]);
     }
     true
 }
@@ -1580,7 +1580,7 @@ pub fn debug_text_create_debug_text(
             }
             let flags = e.mem.u32(node + 0x30);
             e.mem.set_u32(node + 0x30, flags & !1);
-            debug_text_lock(e);
+            e.call(0x00a1_1820, &[]);
             if debug_text_root(e) != 0 {
                 let root = debug_text_root(e);
                 attach_child(e, root, node);
@@ -1593,7 +1593,7 @@ pub fn debug_text_create_debug_text(
             e.with_stack(12, |e, update_data| {
                 e.call(UPDATE, &args![node, update_data]);
             });
-            debug_text_unlock(e);
+            e.call(0x00a1_1840, &[]);
             string_set(e, string, 0);
             Ptr::new(node)
         })
