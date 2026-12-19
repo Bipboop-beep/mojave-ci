@@ -1376,7 +1376,7 @@ pub fn get_render_passes(
             e.mem.set_u16(f.at(0x54), control);
             f.set_w(e, 0x6c, u32::from(control) | 0xc00);
             let value = f64::from(e.global::<f32>(PASS_SETTING));
-            let whole = x87::fistp_chop64(value).cast_unsigned();
+            let whole = u64::from_le_bytes(x87::fistp_chop64(value).to_le_bytes());
             e.mem.set_u64(f.at(0x84), whole);
             if whole & 0xffff_ffff != 0 {
                 let accumulator_now = typed_call!(
