@@ -613,7 +613,10 @@ pub fn hkp_vehicle_instance_calc_kmph(e: &mut Engine, this: Ptr) -> f32 {
     let speed = chassis_speed(e, this.addr());
     let divisor = e.mem.f64(0x0101_7b70);
     let factor = e.mem.f64(0x0101_2640);
-    ((f64::from(speed) / divisor) * factor) as f32
+    f32::from_bits(x87_store32(x87_mul(
+        x87_div(f64::from(speed), divisor),
+        factor,
+    )))
 }
 
 // Translated from 00e37880 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -623,7 +626,10 @@ pub fn hkp_vehicle_instance_calc_mph(e: &mut Engine, this: Ptr) -> f32 {
     let speed = chassis_speed(e, this.addr());
     let divisor = e.mem.f64(0x010e_b828);
     let factor = e.mem.f64(0x0101_2640);
-    ((f64::from(speed) / divisor) * factor) as f32
+    f32::from_bits(x87_store32(x87_mul(
+        x87_div(f64::from(speed), divisor),
+        factor,
+    )))
 }
 
 // Translated from 00e378e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2458,11 +2464,11 @@ mod tests {
         store_vec(&mut e, body + 0x1b0, [3.0, 4.0, 0.0, 0.0]);
         e.mem.set_f64(0x0101_7b70, 1000.0);
         e.mem.set_f64(0x0101_2640, 3600.0);
-        e.mem.set_f64(0x010e_b828, 1609.344);
+        e.mem.set_f64(0x010e_b828, f64::from(1609.3f32));
         let kmph = e.call(0x00e3_7820, &args![this]).f32();
-        assert_eq!(kmph, ((5.0f64 / 1000.0) * 3600.0) as f32);
+        assert_eq!(kmph.to_bits(), 0x4190_0000);
         let mph = e.call(0x00e3_7880, &args![this]).f32();
-        assert_eq!(mph, ((5.0f64 / 1609.344) * 3600.0) as f32);
+        assert_eq!(mph.to_bits(), 0x4132_f5b5);
     }
 
     #[test]

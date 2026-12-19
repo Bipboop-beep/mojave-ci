@@ -276,9 +276,14 @@ pub fn sample_individual_float_tracks(
         let next = e
             .mem
             .f32(base.wrapping_add(total.wrapping_add(track as u32).wrapping_mul(4)));
-        let value = f64::from(next) * f64::from(delta) + f64::from(current) * f64::from(rest);
-        e.mem
-            .set_f32(out.addr().wrapping_add(index.wrapping_mul(4)), value as f32);
+        let value = x87_add(
+            x87_mul(f64::from(next), f64::from(delta)),
+            x87_mul(f64::from(current), f64::from(rest)),
+        );
+        e.mem.set_u32(
+            out.addr().wrapping_add(index.wrapping_mul(4)),
+            x87_store32(value),
+        );
     }
 }
 

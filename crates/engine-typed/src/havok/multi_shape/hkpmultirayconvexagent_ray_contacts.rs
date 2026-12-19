@@ -4,6 +4,11 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const DOUBLE_ONE: u32 = 0x0101_2070;
 
+pub(super) fn ray_distance(e: &Engine, fraction: f32, length: f64, margin: f64) -> u32 {
+    let offset = x87_sub(f64::from(fraction), e.mem.f64(DOUBLE_ONE));
+    x87_store32(x87_add(x87_mul(offset, length), margin))
+}
+
 const LABEL_END: u32 = 0x010c_41f8;
 
 const LABEL_RAY_CONVEX: u32 = 0x010c_eda8;
@@ -138,10 +143,8 @@ pub fn hkp_multi_ray_convex_agent_process_collision(
                 let length = f64::from(x87_quiet(e.mem.f32(ray + 0xc)));
                 let margin = f64::from(x87_quiet(e.mem.f32(shape_a + 0x1c)));
                 let stored = x87_quiet(e.mem.f32(s + 0xb0));
-                let distance = crate::native::to_float(
-                    (f64::from(stored) - e.mem.f64(DOUBLE_ONE)) * length + margin,
-                );
-                e.mem.set_f32(contact + 0x1c, distance);
+                let distance = ray_distance(e, stored, length, margin);
+                e.mem.set_u32(contact + 0x1c, distance);
                 let ids = e.mem.u32(t + 0xc);
                 if e.mem.u16(ids + 2 * index) == 0xffff {
                     let owner = e.mem.u32(t + 8);

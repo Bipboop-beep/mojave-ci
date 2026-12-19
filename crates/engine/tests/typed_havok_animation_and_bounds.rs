@@ -710,6 +710,30 @@ args![anim].to_vec()
     }
 
     #[test]
+    fn track_products_round_before_the_sum() {
+        for (word, expected) in [(0x007f, 0x3fcf_3b63), (0x027f, 0x3fcf_3b64)] {
+            let mut e = Engine::new();
+            answer_frame(&mut e, &Rc::default(), 0, 0.3);
+            let anim = animation(&mut e, 0, 1);
+            samples(&mut e, anim, &[], &[2.3, 0.03]);
+            let tracks = track_list(&mut e, &[0]);
+            let out = output(&mut e, 1);
+            let saved = engine_core::x87::control_word();
+            engine_core::x87::set_control_word(word);
+            hkainterleaveduncompressedanimation_group::sample_individual_float_tracks(
+                &mut e,
+                Ptr::new(anim),
+                0.3,
+                Ptr::new(tracks),
+                1,
+                Ptr::new(out),
+            );
+            engine_core::x87::set_control_word(saved);
+            assert_eq!(e.mem.u32(out), expected);
+        }
+    }
+
+    #[test]
     fn sample_individual_float_tracks() {
         Diff::new(entry!(
             0x00e3_fb60,
@@ -717,6 +741,7 @@ args![anim].to_vec()
                 Ptr, f32, Ptr, u32, Ptr
             )
         ))
+        .control_words(&[0x007f, 0x027f])
         .goes_by_address(&[0x00e2_f7c0])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -729,13 +754,13 @@ args![anim].to_vec()
             }
 
             let calls: Calls = Rc::default();
-            answer_frame(e, &calls, 1, 0.25);
+            answer_frame(e, &calls, 1, if case.word(0) == 0 { 0.25 } else { 0.3 });
             let anim = animation(e, 0, 3);
             samples(
                 e,
                 anim,
                 &[],
-                &[1.0, 2.0, 3.0, 10.0, 20.0, 30.0, 14.0, 24.0, 34.0],
+                &[1.0, 2.0, 3.0, 2.3, 20.0, 30.0, 0.03, 24.0, 34.0],
             );
 
             let tracks = track_list(e, &[1, 0, 0xffff, 7, 2]);
@@ -1036,13 +1061,32 @@ mod hkakeyframehierarchyutility_keyframe_limits {
     }
 
     #[test]
+    fn outer_limit_rounds_the_product_before_division() {
+        for (word, expected) in [(0x007f, 0x3b34_e11c), (0x027f, 0x3b34_e11d)] {
+            let mut e = Engine::new();
+            let v = e.mem.alloc(16);
+            store_vec(&mut e, v, [3., 4., 0., 0.]);
+            let saved = engine_core::x87::control_word();
+            engine_core::x87::set_control_word(word);
+            hkakeyframehierarchyutility_keyframe_limits::calculate_limit_ratio(
+                &mut e,
+                Ptr::new(v),
+                0.01,
+                2.3,
+            );
+            engine_core::x87::set_control_word(saved);
+            assert_eq!(e.mem.u32(v), expected);
+        }
+    }
+
+    #[test]
     fn calculate_limit_ratio() {
         Diff::new(entry!(0x00d6_b3c0, hkakeyframehierarchyutility_keyframe_limits::calculate_limit_ratio(Ptr, f32, f32) -> f32))
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .control_words(&[0x007f, 0x027f])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.register_double(X87_SQRT, |_, a| {
                     let value = f64::from_bits((u64::from(a[1]) << 32) | u64::from(a[0]));
@@ -1059,7 +1103,8 @@ mod hkakeyframehierarchyutility_keyframe_limits {
                 store_bits(e, ABS_MASK, [0x7fff_ffff; 4]);
                 let v = e.mem.alloc(16);
                 store_vec(e, v, [3.0, 4.0, 0.0, 0.0]);
-                args![v, 2.0f32, 8.0f32+case.word(0) as f32].to_vec()
+                let (inner, outer) = [(2f32, 8f32), (5., 8.), (0.01, 2.3), (2., 5.)][case.word(0) as usize];
+                args![v, inner, outer].to_vec()
             })
             .goes_by_address(&[0x00ec_6040])
             .run()
