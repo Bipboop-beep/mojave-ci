@@ -3,7 +3,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as router_allocator;
 
 use crate::havok::hkdataobjectdict_b::int_array_set_all_with;
 

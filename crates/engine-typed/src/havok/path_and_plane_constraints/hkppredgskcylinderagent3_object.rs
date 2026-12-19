@@ -1,7 +1,5 @@
 use crate::havok::path_and_plane_constraints::hkppredgskcylinderagent3_callback::replace_selected_cylinders;
-use crate::havok::FAMILY;
 use engine_core::prelude::*;
-use engine_core::typed_call;
 
 // Typed from 00d40a10
 pub fn replace_cylinders_with_capsules_in_cd_bodies(
