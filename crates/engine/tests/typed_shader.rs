@@ -3404,10 +3404,6 @@ fn append_virtual_registers_through_the_typed_slot() {
 /// for the two tests below: each answers 0 and leaves a mark.
 fn render_stand_ins(e: &mut Engine) {
     for addr in [
-        0x00ba_9660u32,
-        0x00ba_9740,
-        0x00ba_96d0,
-        0x00ba_9820,
         0x00b7_0390,
         0x00a5_9d30,
         0x005b_f7b0,
@@ -3438,13 +3434,6 @@ fn register_object_typed_render_passes() {
         acc::register_object(Ptr<_>, Ptr<_>) -> bool
     ))
     .common()
-    .goes_by_address(&[
-        0x00ba_9660,
-        0x00ba_9740,
-        0x00ba_96d0,
-        0x00ba_9820,
-        0x00ba_9ee0,
-    ])
     .family(&render::RENDER)
     .family(&pathing::PATHING)
     .family(&crt::CRT)

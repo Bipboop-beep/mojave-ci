@@ -116,8 +116,7 @@ fn pp_lighting_setup_passes() {
         shader::pp_lighting::setup_passes(Ptr<_>, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ba_9ee0])
-    .goes_by_address(&[0x00ba_97b0])
+    .family(&engine_typed::scene::SCENE)
     .allow_nan_payloads()
     .inputs(&[
         Input::Of(&[0x3f80_0000, 0, 0xbf80_0000, 0x7fc0_0000]),
@@ -127,13 +126,12 @@ fn pp_lighting_setup_passes() {
         Input::Flag,
     ])
     .setup(|e, case| {
-        e.register(0x00ba_97b0, |_, _| Ret::default());
-        e.register(0x00ba_9ee0, |_, _| Ret::default());
         let this = e.mem.alloc(0x108);
         e.mem.write(this, &[0xcc; 0x108]);
         set(e, this + 0xe0, case.word(0));
         e.mem.set_u8(this + 0x20, case.word(3) as u8);
-        let list = e.mem.alloc(0x20);
+        super::pass_list::heap(e, false);
+        let list = super::pass_list::empty(e, 4);
         if case.word(4) != 0 {
             set(e, list + 0x10, 1);
         }
@@ -217,7 +215,6 @@ fn pp_lighting_more_slots() {
         0x00bb_5dd0,
         shader::pp_lighting::own_pass(Ptr<_>, u32) -> u32
     ))
-    .goes_by_address(&[0x00ba_8ec0])
     .common()
     .inputs(&[
         Input::Of(&[0, 2, 0x0400_0000, 0x0800_0000, 0x0600_0002]),
@@ -226,7 +223,6 @@ fn pp_lighting_more_slots() {
         Input::Flag,
     ])
     .setup(|e, case| {
-        e.register(0x00ba_8ec0, |_, a| ret(a[0] + 0x10));
         let fail = case.word(3) != 0;
         e.register_double(0x00aa_3e40, move |e, a| {
             ret(if fail { 0 } else { e.mem.alloc(a[1].max(4)) })

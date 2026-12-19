@@ -264,21 +264,18 @@ fn property_rebuild_passes() {
         shader::property::rebuild_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x00ba_9ee0])
-    .goes_by_address(&[0x00ba_94b0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[Input::Of(&[0, 4, 5]), Input::Of(&[0, 2]), Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
         e.map(0x011f_6000, 0x1000);
         let tls = e.tls();
         set(e, tls + 0x2b4, 7);
-        e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(4))));
-        e.register(0x00ba_94b0, |_, a| ret(a[0]));
-        e.register(0x00ba_9ee0, |_, _| Ret::default());
+        super::pass_list::heap(e, false);
         let this = property(e);
         set(e, this + 0x38, case.word(0));
         if case.word(2) != 0 {
-            let array = e.mem.alloc(0x20);
+            let array = super::pass_list::empty(e, 4);
             set(e, array + 0x10, 1);
             set(e, this + 0x3c, array);
         }

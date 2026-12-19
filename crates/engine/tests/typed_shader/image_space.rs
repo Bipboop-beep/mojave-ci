@@ -122,8 +122,6 @@ fn draw_and_restore_target() {
         image_space::render(Ptr, u32, u32, u32, u8)
     ))
     .common()
-    .goes_by_address(&[0x00ba_8ec0])
-    .goes_by_address(&[0x00ba_8cd0])
     .family(&scene::SCENE)
     .translation_calls_plainly(&[0x00b9_8e80, 0x00b9_9110, 0x00b9_9390])
     .inputs(&[
@@ -173,15 +171,9 @@ fn draw_and_restore_target() {
         e.register(VT_FN + 0xc8, |_, _| ret(0));
         let previous = c.word(2) & 1;
         e.register_double(0x00b6_b100, move |_, _| ret(previous));
-        for address in [0x00b6_b790, 0x00b6_b890, 0x00b6_b8d0, 0x00ba_8cd0] {
+        for address in [0x00b6_b790, 0x00b6_b890, 0x00b6_b8d0] {
             e.register(address, |_, _| Ret::default());
         }
-        e.register(0x00ba_8ec0, |e, a| {
-            set(e, a[0], a[1]);
-            e.mem.set_u16(a[0] + 4, a[2] as u16);
-            e.mem.set_u8(a[0] + 6, a[3] as u8);
-            ret(a[0])
-        });
         vec![shader + 0x6c, w.geometry, 0x55, param, c.word(3)]
     })
     .run()

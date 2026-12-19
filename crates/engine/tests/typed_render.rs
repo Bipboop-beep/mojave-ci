@@ -726,23 +726,9 @@ fn construct_array() {
 /// The untyped callees of `GetRenderPasses` and of the geometry packing: stand-ins answering from the
 /// table (`RETS + 0x600` on), each leaving a mark so a call moved shows in memory.
 fn pass_stand_ins(e: &mut Engine) {
-    e.register(0x00ba_9ee0, |e, a| {
-        let n = e.mem.u32(a[0] + 0x10);
-        let slot = e.mem.u32(a[0] + 4) + 4 * n;
-        let pass = e.mem.u32(slot);
-        e.mem.set_u16(pass + 4, a[2] as u16);
-        e.mem.set_u8(pass + 9, a[4] as u8);
-        set(e, a[0] + 0x10, n + 1);
-        ret(pass)
-    });
-    for addr in [
-        0x00ba_9660u32,
-        0x00ba_9740,
-        0x00ba_96d0,
-        0x00ba_9820,
-        0x00b7_0390,
-        0x00e6_d780,
-    ] {
+    e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(4))));
+    e.register(0x00aa_4060, |_, _| ret(0));
+    for addr in [0x00b7_0390, 0x00e6_d780] {
         e.register(addr, |e, a| {
             let n = e.mem.u32(RETS + 0x500);
             e.mem.set_u32(
@@ -779,9 +765,14 @@ fn property_world(e: &mut Engine) -> (u32, u32, u32) {
             e.mem.set_u16(pass + 4, [0xfc, 0x10, 0x102][i as usize]);
             let target = e.mem.alloc(4);
             set(e, pass + 0xc, target);
+            e.mem.set_u8(pass + 10, 1);
             set(e, list + 4 * i, pass);
         }
         set(e, array + 4, list);
+        e.mem.set_u16(array + 8, 4);
+        e.mem.set_u16(array + 10, 3);
+        e.mem.set_u16(array + 12, 3);
+        e.mem.set_u16(array + 14, 2);
         set(e, array + 0x10, 3);
         set(e, property + at, array);
     }
@@ -830,13 +821,7 @@ fn render_passes() {
         passes::render_passes(u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common(true)
-    .goes_by_address(&[
-        0x00ba_9660,
-        0x00ba_9740,
-        0x00ba_96d0,
-        0x00ba_9820,
-        0x00ba_9ee0,
-    ])
+    .family(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x005b_f7b0])
     .inputs(&[
         Input::Of(&[0x10, 7, 8, 9, 0xf]),

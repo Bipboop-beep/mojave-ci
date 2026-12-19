@@ -14,6 +14,8 @@ pub(super) fn append(e: &mut Engine, list: u32, kind: u32, n: u32) -> u32 {
     assert!(size < 32);
     let items = e.mem.u32(list + 4);
     set(e, items + 4 * size, pass);
+    e.mem.set_u16(list + 10, (size + 1) as u16);
+    e.mem.set_u16(list + 12, (size + 1) as u16);
     set(e, list + 0x10, size + 1);
     pass
 }
@@ -21,12 +23,10 @@ pub(super) fn append(e: &mut Engine, list: u32, kind: u32, n: u32) -> u32 {
 pub(super) fn property(e: &mut Engine) -> u32 {
     let this = e.mem.alloc(0x108);
     for at in [0x3c, 0x40, 0x44, 0x48, 0x4c, 0x54] {
-        let list = e.mem.alloc(0x14);
-        let items = e.mem.alloc(32 * 4);
-        set(e, list + 4, items);
+        let list = super::pass_list::empty(e, 32);
         set(e, this + at, list);
     }
-    e.register(0x00ba_9ee0, |e, a| ret(append(e, a[0], a[2], a[4])));
+    super::pass_list::heap(e, false);
     e.register(0x0040_6d00, |e, a| {
         set(e, a[0], a[2]);
         ret(0)
@@ -73,15 +73,6 @@ pub(super) fn scene(e: &mut Engine, this: u32, n: u32) -> (u32, u32) {
         let same = (0..3).all(|i| e.mem.f32(a[0] + i * 4) == e.mem.f32(a[1] + i * 4));
         ret(u32::from(same))
     });
-    e.register(0x00ba_8c30, |e, a| {
-        set(e, a[0] + 0xc, 0);
-        Ret::default()
-    });
-    e.register(0x00ba_8c00, |e, a| {
-        let slots = e.mem.alloc(4 * a[1]);
-        set(e, a[0] + 0xc, slots);
-        Ret::default()
-    });
     (geometry, primary)
 }
 
@@ -93,8 +84,7 @@ pub(super) trait Lighting {
 impl Lighting for Diff {
     fn lighting(self) -> Self {
         self.family(&shader::SHADER)
-            .goes_by_address(&[0x00ba_9ee0])
-            .goes_by_address(&[0x00ba_8c30, 0x00ba_8c00])
+            .family(&engine_typed::scene::SCENE)
             .family(&draw::DRAW)
             .family(&dispatch::DISPATCH)
             .family(&leaf::LEAVES)
@@ -108,7 +98,7 @@ impl Lighting for Diff {
         let mut inputs = vec![Input::Of(&[0x101, 2])];
         inputs.extend(vec![Input::Flag; flags]);
         self.family(&shader::SHADER)
-            .goes_by_address(&[0x00ba_9ee0])
+            .family(&engine_typed::scene::SCENE)
             .inputs(&inputs)
             .max_cases(1 << (flags + 1))
             .setup(move |e, c| {
@@ -154,7 +144,7 @@ fn lighting_tables() {
 #[test]
 fn maps_and_hints() {
     Diff::new(entry!(0x00bd_bf60, passes_2x::add_envmap_pass(Ptr,u32,u32,u32,u32,u32,u32,u32,u32,u32) -> u32))
-        .family(&shader::SHADER).goes_by_address(&[0x00ba_9ee0])
+        .family(&shader::SHADER).family(&engine_typed::scene::SCENE)
         .inputs(&[Input::Flag; 5])
         .setup(|e, c| {
             let count = e.mem.alloc(8);
@@ -166,7 +156,7 @@ fn maps_and_hints() {
         passes_2x::add_depth_map_pass(Ptr, u32, u32, u32, u32)
     ))
     .family(&shader::SHADER)
-    .goes_by_address(&[0x00ba_9ee0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[Input::Flag; 2])
     .setup(|e, c| {
         let acc = e.mem.alloc(0x1a4);
@@ -180,7 +170,7 @@ fn maps_and_hints() {
         passes_2x::add_local_map_pass(Ptr, u32, u8, u8)
     ))
     .family(&shader::SHADER)
-    .goes_by_address(&[0x00ba_9ee0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[Input::Flag; 3])
     .setup(|e, c| {
         let this = property(e);
@@ -197,7 +187,7 @@ fn maps_and_hints() {
         passes_2x::add_hinted_pass(Ptr, u32, u8)
     ))
     .family(&shader::SHADER)
-    .goes_by_address(&[0x00ba_9ee0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[
         Input::Of(&[0, 0x4000, 0x0400_0000]),
         Input::Of(&[0, 2, 4, 0x20_0000]),
@@ -223,7 +213,7 @@ fn maps_and_hints() {
 #[test]
 fn texture_and_material() {
     Diff::new(entry!(0x00bd_dd80, passes_2x::add_texture_pass(Ptr,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32) -> u32))
-        .family(&shader::SHADER).goes_by_address(&[0x00ba_9ee0]).inputs(&[Input::Flag; 5])
+        .family(&shader::SHADER).family(&engine_typed::scene::SCENE).inputs(&[Input::Flag; 5])
         .setup(|e,c| {
             let geometry = e.mem.alloc(0xc0);
             let count = e.mem.alloc(8);

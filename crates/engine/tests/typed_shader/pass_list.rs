@@ -6,7 +6,7 @@ use engine_core::{
 };
 use engine_typed::shader::pass_list;
 
-fn heap(e: &mut Engine, fail: bool) {
+pub(super) fn heap(e: &mut Engine, fail: bool) {
     e.register_double(0x00aa_3e40, move |e, a| {
         assert_eq!(a[0], 0x011f_6238);
         if fail {
@@ -28,14 +28,20 @@ fn pass(e: &mut Engine, light: bool) -> u32 {
     set(e, p + 12, lights);
     p
 }
+pub(super) fn empty(e: &mut Engine, capacity: u16) -> u32 {
+    let array = e.mem.alloc(20);
+    let items = e.mem.alloc(4 * u32::from(capacity));
+    set(e, array, 0x010b_8480);
+    set(e, array + 4, items);
+    e.mem.set_u16(array + 8, capacity);
+    e.mem.set_u16(array + 14, 2);
+    array
+}
 fn list(e: &mut Engine, used: u16) -> u32 {
-    let p = e.mem.alloc(20);
-    let items = e.mem.alloc(16);
-    set(e, p + 4, items);
-    e.mem.set_u16(p + 8, 4);
+    let p = empty(e, 4);
+    let items = e.mem.u32(p + 4);
     e.mem.set_u16(p + 10, used);
     e.mem.set_u16(p + 12, used);
-    e.mem.set_u16(p + 14, 2);
     set(e, p + 16, 1);
     for i in 0..u32::from(used) {
         if i != 1 {

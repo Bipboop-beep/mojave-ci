@@ -126,7 +126,7 @@ fn pass_tables() {
 fn special_lists() {
     Diff::new(entry!(0x00bd_a030, single::add_si_block(Ptr,u32,u32,u8,bool) -> u32))
         .family(&shader::SHADER)
-        .goes_by_address(&[0x00ba_9ee0])
+        .family(&engine_typed::scene::SCENE)
         .inputs(&[Input::Flag; 3])
         .setup(|e, c| {
             let this = property(e);
@@ -139,7 +139,7 @@ fn special_lists() {
         .assert_same();
     Diff::new(entry!(0x00bd_a060, single::add_constant_alpha(Ptr,u32,u8,u8) -> u32))
         .family(&shader::SHADER)
-        .goes_by_address(&[0x00ba_9ee0])
+        .family(&engine_typed::scene::SCENE)
         .inputs(&[Input::Flag; 2])
         .setup(|e, c| vec![property(e), 0x3100, c.word(0), c.word(1)])
         .run()
@@ -166,7 +166,7 @@ fn texture_variants_and_error_names() {
         ) -> u32
     ))
     .family(&shader::SHADER)
-    .goes_by_address(&[0x00ba_9ee0])
+    .family(&engine_typed::scene::SCENE)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4]),
         Input::Flag,
@@ -215,7 +215,6 @@ fn coloured_emittance() {
         single::add_emittance(Ptr, u32, Ptr<u16>, u8, u8, u32) -> u32
     ))
     .lighting()
-    .goes_by_address(&[0x00ba_8ec0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Flag,
@@ -247,11 +246,6 @@ fn coloured_emittance() {
         let fail = c.word(2) == 0;
         e.register_double(0x00aa_3e40, move |e, a| {
             ret(if fail { 0 } else { e.mem.alloc(a[1]) })
-        });
-        e.register(0x00ba_8ec0, |e, a| {
-            set(e, a[0], a[1]);
-            set(e, a[0] + 4, a[2]);
-            ret(a[0])
         });
         vec![this, geom, e.mem.alloc(4), c.word(3), c.word(4), 0x1234]
     })

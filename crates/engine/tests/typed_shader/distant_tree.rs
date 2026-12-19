@@ -18,23 +18,13 @@ use engine_typed::shader;
 const OBJECT: u32 = 0x0800_0000;
 const INSTANCES: u32 = 0x0801_0000;
 const LIST: u32 = 0x0802_0000;
-const PASSES: u32 = 0x0803_0000;
 const STRINGS: u32 = 0x0804_0000;
 const EXTRA: u32 = 0x0805_0000;
 /// Where the stand-ins record what they were asked.
 const RECORD: u32 = 0x0806_0000;
 
 fn world(e: &mut Engine) {
-    for page in [
-        0x011f_a000,
-        OBJECT,
-        INSTANCES,
-        LIST,
-        PASSES,
-        STRINGS,
-        EXTRA,
-        RECORD,
-    ] {
+    for page in [0x011f_a000, OBJECT, INSTANCES, LIST, STRINGS, EXTRA, RECORD] {
         e.map(page, 0x1000);
     }
 }
@@ -185,8 +175,7 @@ fn distant_tree_render_passes() {
             shader::distant_tree::get_render_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
         ))
         .common()
-        .goes_by_address(&[0x00ba_9ee0])
-        .goes_by_address(&[0x00ba_9820])
+        .family(&engine_typed::scene::SCENE)
         .control_words(&[control])
         .allow_nan_payloads()
         .inputs(&inputs)
@@ -194,23 +183,11 @@ fn distant_tree_render_passes() {
         .setup(|e, case| {
             world(e);
             pages(e, 8);
-            e.register(0x00ba_9820, |_, _| Ret::default());
-            e.register(0x00ba_9ee0, |e, a| {
-                // The array's element block gets a pass, and the count grows.
-                let first = e.mem.u32(a[0] + 4);
-                set(e, first, PASSES);
-                let size = e.mem.u32(a[0] + 0x10);
-                set(e, a[0] + 0x10, size + 1);
-                Ret::default()
-            });
+            super::pass_list::heap(e, false);
             let this = e.mem.alloc(0x68);
             set(e, this + 0x2c, case.f32(2).to_bits());
-            let list = e.mem.alloc(0x14);
-            let passes = e.mem.alloc(4);
-            set(e, list + 4, passes);
-            let silhouette = e.mem.alloc(0x14);
-            let silhouette_passes = e.mem.alloc(4);
-            set(e, silhouette + 4, silhouette_passes);
+            let list = super::pass_list::empty(e, 2);
+            let silhouette = super::pass_list::empty(e, 2);
             if case.word(4) != 0 {
                 set(e, list + 0x10, 1);
                 set(e, silhouette + 0x10, 1);
