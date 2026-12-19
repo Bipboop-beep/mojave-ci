@@ -2882,7 +2882,6 @@ mod hkpstiffspringdrawer_vector {
     const DRAW_PIVOTS: u32 = 0x00de_44c0;
     const DRAW_ARROW: u32 = 0x00e1_0d50;
 
-    const RGB_FROM_FLOATS: u32 = 0x00ca_bb30;
 
     const SET_DISPLAY_HANDLER: u32 = 0x00e1_0a10;
 
@@ -2914,7 +2913,6 @@ mod hkpstiffspringdrawer_vector {
             UPDATE_COMMON_PARAMETERS,
             DRAW_PIVOTS,
             DRAW_ARROW,
-            RGB_FROM_FLOATS,
         ] {
             let double_log = Rc::clone(&log);
             e.register_double(address, move |_, a| {
@@ -2997,6 +2995,7 @@ mod hkpstiffspringdrawer_vector {
             let (drawer, constraint, display) = scene(e, 2.6, a, b);
             args![drawer, constraint, display, 77u32, 88u32].to_vec()
         })
+        .goes_by_address(&[0x00ca_bb30])
         .run()
         .assert_same();
     }

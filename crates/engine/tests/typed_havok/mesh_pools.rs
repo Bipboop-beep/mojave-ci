@@ -4005,6 +4005,7 @@ fn mesh_convex_overlap_impl_distance() {
         ),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00e4_c730])
     .run()
     .assert_same();
 }
@@ -4290,6 +4291,7 @@ fn mesh_mesh_enumerate_triangle_overlaps() {
     .max_calls(4096)
     .setup(|e, _| prepare_mesh_enumerate_triangle_overlaps_collects_the_triangles_that_overlap(e))
     .goes_by_address(&[0x00cb_eb70])
+    .goes_by_address(&[0x00de_ab10])
     .run()
     .assert_same();
 }
@@ -4608,6 +4610,7 @@ fn mesh_mesh_check_consistency() {
             8 => prepare_mesh_check_consistency_finds_each_inconsistency(e, 8),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cb_1fe0, 0x00cb_18f0, 0x00cb_1870])
         .run()
         .assert_same();
 }
@@ -4637,6 +4640,7 @@ fn mesh_fit_plane() {
         .max_calls(4096)
         .setup(|e, _| prepare_fit_plane_searches_the_best_plane_over_seven_refinements(e))
         .goes_by_address(&[0x00d7_5600])
+        .goes_by_address(&[0x00de_9650])
         .run()
         .assert_same();
 }
@@ -4685,6 +4689,7 @@ fn mesh_mesh_append() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_mesh_append_copies_the_vertices_and_triangles_with_their_links(e))
+        .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_1930])
         .run()
         .assert_same();
 }
@@ -4749,6 +4754,7 @@ fn mesh_mesh_append_to_geometry() {
         2 => prepare_mesh_append_to_geometry_appends_positions_and_vertex_indices(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_1930])
     .run()
     .assert_same();
 }
@@ -4761,6 +4767,7 @@ fn mesh_mesh_clone() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_mesh_clone_copies_the_mesh_with_its_links(e))
+        .goes_by_address(&[0x00cb_1fe0, 0x00cb_1870, 0x00cb_1930])
         .run()
         .assert_same();
 }

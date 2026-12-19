@@ -4907,6 +4907,7 @@ fn patch_patch_chain_head() {
             1 => prepare_patch_chain_head_reads_the_chain_head(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cb_1cb0])
         .run()
         .assert_same();
 }
@@ -5146,6 +5147,7 @@ fn patch_hk_serialize_multi_map_u64_insert() {
         1 => prepare_hk_serialize_multi_map_u64_insert_chains_the_entries(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_1cb0, 0x00cb_1bc0])
     .run()
     .assert_same();
 }
@@ -5166,6 +5168,7 @@ fn patch_hk_version_patch_manager_recompute_patch_dependencies() {
 4=>prepare_recompute_relates_a_creating_patch_to_the_patches_that_retire_its_name(e),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00cb_1bc0, 0x00cb_1cb0])
        .run().assert_same();
 }
 
@@ -5622,6 +5625,7 @@ fn patch_collect_referenced_classes() {
         3 => prepare_collecting_a_class_reaches_what_it_depends_on(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_1cb0])
     .run()
     .assert_same();
 }
@@ -5771,6 +5775,7 @@ fn patch_hk_data_object_util_to_resource_with_registry() {
 2=>prepare_a_resource_is_not_made_of_a_null_object_or_a_failed_copy(e, 1),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00cb_1870])
        .run().assert_same();
 }
 
@@ -5791,6 +5796,7 @@ fn patch_hk_version_patch_manager_prepare_patches() {
 _=>unreachable!(),
 })
        .goes_by_address(&[0x00dc_7d20, 0x00dc_80c0, 0x00dc_8270, 0x00dc_85a0, 0x00cb_1c60, 0x00cc_0280, 0x00dc_8870, 0x00d8_74d0, 0x00d8_7480])
+       .goes_by_address(&[0x00cb_1bc0])
        .run().assert_same();
 }
 
@@ -5910,6 +5916,7 @@ fn patch_copier_to_object() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00d4_70f0])
+    .goes_by_address(&[0x00cb_1930])
     .run()
     .assert_same();
 }
@@ -6076,6 +6083,7 @@ fn patch_last_index_stops_at_rename_or_terminal_version() {
             };
             args![manager, uid, c.word(1)].to_vec()
         })
+        .goes_by_address(&[0x00cb_1cb0])
         .run()
         .assert_same();
 }
@@ -6099,6 +6107,7 @@ fn patch_reachability_checks_branches_cycles_and_visited_nodes() {
             }
             args![c.word(0), 1u32, map, seen].to_vec()
         })
+        .goes_by_address(&[0x00cb_18f0, 0x00cb_1870])
         .run()
         .assert_same();
 }
