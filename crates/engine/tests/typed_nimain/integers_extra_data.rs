@@ -2,7 +2,7 @@
 
 use super::math_world::{all_viewer_doubles, make_viewer_strings, object_world};
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input};
+use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::nimain::{integers_extra_data, NIMAIN};
 
@@ -131,88 +131,103 @@ fn tag_world(e: &mut Engine) {
 #[test]
 fn array_tags_and_factory() {
     use engine_typed::particles::{array_tags, PARTICLES};
-    for diff in [
-        Diff::new(entry!(0x00c6_16c0, array_tags::init_weights())),
-        Diff::new(entry!(0x00c6_18f0, array_tags::init_points())),
-    ] {
-        diff.family(&PARTICLES)
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                tag_world(e);
-                let ok = c.word(0) != 0;
-                e.register_double(0x00aa_3e40, move |e, a| {
-                    if ok { e.mem.alloc(a[1]) } else { 0 }.into_ret()
-                });
-                e.register(0x00a5_b690, |_, a| a[0].into_ret());
-                vec![]
-            })
-            .run()
-            .assert_same();
-    }
-    for diff in [
-        Diff::new(entry!(0x00c6_1760, array_tags::release_weights())),
-        Diff::new(entry!(0x00c6_1990, array_tags::release_points())),
-    ] {
-        diff.family(&PARTICLES)
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                tag_world(e);
-                for g in [0x0120_43a0, 0x0120_43ac] {
-                    match c.word(0) {
-                        0 => e.mem.set_u32(g, 0),
-                        1 => e.mem.set_u32(e.mem.u32(g), 0),
-                        _ => {}
-                    }
-                }
-                e.register(0x00aa_4060, |e, a| {
-                    e.mem.set_u32(a[1], 0xdead_beef);
-                    Ret::default()
-                });
-                vec![]
-            })
-            .run()
-            .assert_same();
-    }
-    for diff in [
-        Diff::new(entry!(0x00c6_1510, array_tags::create_weights() -> u32)),
-        Diff::new(entry!(0x00c6_1850, array_tags::create_point_marker() -> Ptr)),
-    ] {
-        diff.family(&PARTICLES)
-            .family(&NIMAIN)
-            .goes_by_address(&[NI_NEW])
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                tag_world(e);
-                let ok = c.word(0) != 0;
-                if !ok {
-                    e.map(0, 0x1000);
-                }
-                e.register_double(NI_NEW, move |e, a| {
-                    if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
-                });
-                vec![]
-            })
-            .run()
-            .assert_same();
-    }
-    for diff in [
-        Diff::new(entry!(0x00c6_12b0, array_tags::construct(Ptr) -> Ptr)),
-        Diff::new(entry!(0x00c6_1610, array_tags::name_weights(Ptr))),
-    ] {
-        diff.family(&PARTICLES)
-            .family(&NIMAIN)
-            .inputs(&[Input::Flag])
-            .setup(|e, c| {
-                tag_world(e);
-                let obj = make_integers(e, Some(&[9]), 1);
-                if c.word(0) != 0 {
-                    e.mem.set_u32(obj + 8, e.mem.u32(e.mem.u32(0x0120_43a0)));
-                }
-                vec![obj]
-            })
-            .run()
-            .assert_same();
-    }
+    let init_tag = |e: &mut Engine, c: &Case| {
+        tag_world(e);
+        let ok = c.word(0) != 0;
+        e.register_double(0x00aa_3e40, move |e, a| {
+            if ok { e.mem.alloc(a[1]) } else { 0 }.into_ret()
+        });
+        e.register(0x00a5_b690, |_, a| a[0].into_ret());
+        vec![]
+    };
+    Diff::new(entry!(0x00c6_16c0, array_tags::init_weights()))
+        .family(&PARTICLES)
+        .inputs(&[Input::Flag])
+        .setup(init_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c6_18f0, array_tags::init_points()))
+        .family(&PARTICLES)
+        .inputs(&[Input::Flag])
+        .setup(init_tag)
+        .run()
+        .assert_same();
+    let release_tag = |e: &mut Engine, c: &Case| {
+        tag_world(e);
+        for g in [0x0120_43a0, 0x0120_43ac] {
+            match c.word(0) {
+                0 => e.mem.set_u32(g, 0),
+                1 => e.mem.set_u32(e.mem.u32(g), 0),
+                _ => {}
+            }
+        }
+        e.register(0x00aa_4060, |e, a| {
+            e.mem.set_u32(a[1], 0xdead_beef);
+            Ret::default()
+        });
+        vec![]
+    };
+    Diff::new(entry!(0x00c6_1760, array_tags::release_weights()))
+        .family(&PARTICLES)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(release_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c6_1990, array_tags::release_points()))
+        .family(&PARTICLES)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(release_tag)
+        .run()
+        .assert_same();
+    let new_tag = |e: &mut Engine, c: &Case| {
+        tag_world(e);
+        let ok = c.word(0) != 0;
+        if !ok {
+            e.map(0, 0x1000);
+        }
+        e.register_double(NI_NEW, move |e, a| {
+            if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
+        });
+        vec![]
+    };
+    Diff::new(entry!(0x00c6_1510, array_tags::create_weights() -> u32))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .goes_by_address(&[NI_NEW])
+        .inputs(&[Input::Flag])
+        .setup(new_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c6_1850, array_tags::create_point_marker() -> Ptr))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .goes_by_address(&[NI_NEW])
+        .inputs(&[Input::Flag])
+        .setup(new_tag)
+        .run()
+        .assert_same();
+    let name_tag = |e: &mut Engine, c: &Case| {
+        tag_world(e);
+        let obj = make_integers(e, Some(&[9]), 1);
+        if c.word(0) != 0 {
+            e.mem.set_u32(obj + 8, e.mem.u32(e.mem.u32(0x0120_43a0)));
+        }
+        vec![obj]
+    };
+    Diff::new(entry!(0x00c6_12b0, array_tags::construct(Ptr) -> Ptr))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .inputs(&[Input::Flag])
+        .setup(name_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c6_1610, array_tags::name_weights(Ptr)))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .inputs(&[Input::Flag])
+        .setup(name_tag)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c6_1330, array_tags::construct_with_values(Ptr, u32, u32) -> Ptr))
         .family(&PARTICLES)
         .family(&NIMAIN)
@@ -255,28 +270,33 @@ fn array_data() {
         particles::{array_tags, PARTICLES},
         scene::SCENE,
     };
-    for diff in [
-        Diff::new(entry!(0x00c6_1430, array_tags::copy_weights(Ptr, Ptr, Ptr))),
-        Diff::new(entry!(
-            0x00c6_1830,
-            array_tags::copy_point_marker(Ptr, Ptr, u32)
-        )),
-    ] {
-        diff.family(&PARTICLES)
-            .family(&NIMAIN)
-            .goes_by_address(&[CLONE_MAP_SET_AT, NI_ALLOC])
-            .inputs(&[Input::Of(&[0, 3])])
-            .setup(|e, c| {
-                tag_world(e);
-                e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
-                e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0]).into_ret());
-                let obj = make_integers(e, Some(&[2, 5, 11]), c.word(0));
-                e.mem.set_u32(obj + 8, e.mem.u32(e.mem.u32(0x0120_43ac)));
-                vec![obj, make_integers(e, Some(&[9]), 1), e.mem.alloc(0x10)]
-            })
-            .run()
-            .assert_same();
-    }
+    let copy_tag = |e: &mut Engine, c: &Case| {
+        tag_world(e);
+        e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
+        e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0]).into_ret());
+        let obj = make_integers(e, Some(&[2, 5, 11]), c.word(0));
+        e.mem.set_u32(obj + 8, e.mem.u32(e.mem.u32(0x0120_43ac)));
+        vec![obj, make_integers(e, Some(&[9]), 1), e.mem.alloc(0x10)]
+    };
+    Diff::new(entry!(0x00c6_1430, array_tags::copy_weights(Ptr, Ptr, Ptr)))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .goes_by_address(&[CLONE_MAP_SET_AT, NI_ALLOC])
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(copy_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c6_1830,
+        array_tags::copy_point_marker(Ptr, Ptr, u32)
+    ))
+    .family(&PARTICLES)
+    .family(&NIMAIN)
+    .goes_by_address(&[CLONE_MAP_SET_AT, NI_ALLOC])
+    .inputs(&[Input::Of(&[0, 3])])
+    .setup(copy_tag)
+    .run()
+    .assert_same();
     Diff::new(entry!(0x00c6_14e0, array_tags::equal(Ptr, Ptr) -> u8))
         .family(&PARTICLES)
         .family(&NIMAIN)
@@ -291,33 +311,47 @@ fn array_data() {
         })
         .run()
         .assert_same();
-    for diff in [
-        Diff::new(entry!(0x00c6_1470, array_tags::link(Ptr, Ptr))),
-        Diff::new(entry!(0x00c6_1490, array_tags::register(Ptr, Ptr) -> bool)),
-        Diff::new(entry!(0x00c6_14c0, array_tags::save(Ptr, Ptr))),
-    ] {
-        diff.family(&PARTICLES)
-            .family(&NIMAIN)
-            .family(&ANIMATION)
-            .family(&SCENE)
-            .inputs(&[Input::Of(&[0, 0x1401_0001]), Input::Flag, Input::Flag])
-            .setup(|e, c| {
-                tag_world(e);
-                register_stream_doubles(e);
-                let stream = make_stream(e, c.word(0), 0, 0x0341_1020, 0);
-                e.register(0x0341_1020, |_, a| a[2].into_ret());
-                e.register(0x00a6_3430, |_, _| 0x1600u32.into_ret());
-                for (slot, result) in [
-                    (FAKE_STREAM_REG_OBJ, c.word(1)),
-                    (FAKE_STREAM_REG_STR, c.word(2)),
-                ] {
-                    e.register_double(slot, move |_, _| result.into_ret());
-                }
-                vec![make_integers(e, Some(&[0x7f80_0001, 5, 8]), 3), stream]
-            })
-            .run()
-            .assert_same();
-    }
+    let stream_tag = |e: &mut Engine, c: &Case| {
+        tag_world(e);
+        register_stream_doubles(e);
+        let stream = make_stream(e, c.word(0), 0, 0x0341_1020, 0);
+        e.register(0x0341_1020, |_, a| a[2].into_ret());
+        e.register(0x00a6_3430, |_, _| 0x1600u32.into_ret());
+        for (slot, result) in [
+            (FAKE_STREAM_REG_OBJ, c.word(1)),
+            (FAKE_STREAM_REG_STR, c.word(2)),
+        ] {
+            e.register_double(slot, move |_, _| result.into_ret());
+        }
+        vec![make_integers(e, Some(&[0x7f80_0001, 5, 8]), 3), stream]
+    };
+    Diff::new(entry!(0x00c6_1470, array_tags::link(Ptr, Ptr)))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .family(&ANIMATION)
+        .family(&SCENE)
+        .inputs(&[Input::Of(&[0, 0x1401_0001]), Input::Flag, Input::Flag])
+        .setup(stream_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c6_1490, array_tags::register(Ptr, Ptr) -> bool))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .family(&ANIMATION)
+        .family(&SCENE)
+        .inputs(&[Input::Of(&[0, 0x1401_0001]), Input::Flag, Input::Flag])
+        .setup(stream_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c6_14c0, array_tags::save(Ptr, Ptr)))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .family(&ANIMATION)
+        .family(&SCENE)
+        .inputs(&[Input::Of(&[0, 0x1401_0001]), Input::Flag, Input::Flag])
+        .setup(stream_tag)
+        .run()
+        .assert_same();
 }
 
 #[test]
