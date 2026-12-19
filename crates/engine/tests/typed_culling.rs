@@ -3941,6 +3941,7 @@ fn scene_graph_game_far_distance() {
         culling::scene_graph::game_far_distance(Ptr<_>) -> f32
     ))
     .scene_graph()
+    .goes_by_address(&[0x0054_4bd0])
     .ignore_calls(&[
         0x004f_d3e0,
         0x0045_4b70,

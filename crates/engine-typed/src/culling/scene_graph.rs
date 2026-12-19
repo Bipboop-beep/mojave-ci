@@ -488,7 +488,11 @@ fn interior_distance(e: &mut Engine, tes: u32) -> Option<f32> {
         return None;
     }
     let cell = word(e, tes + TES_INTERIOR);
-    Some(e.call(CELL_DISTANCE, &args![cell]).f32())
+    Some(typed_call!(
+        crate::cell_refs::FAMILY,
+        CELL_DISTANCE,
+        crate::cell_refs::cell_lighting::clip_distance(e, cell)
+    ))
 }
 
 /// A setting's value as the exe copies it.

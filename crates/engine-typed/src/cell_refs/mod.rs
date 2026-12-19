@@ -63,6 +63,7 @@
 
 pub mod attach;
 pub mod cell_file;
+pub mod cell_lighting;
 pub mod cell_members;
 pub mod cell_state;
 pub mod cell_walks;
@@ -457,6 +458,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(cell_walks::funcs());
     all.extend(local_map::funcs());
     all.extend(cell_file::funcs());
+    all.extend(cell_lighting::funcs());
     all.extend(cell_members::funcs());
     all.extend(cell_state::funcs());
     all.extend(refr_lifecycle::funcs());

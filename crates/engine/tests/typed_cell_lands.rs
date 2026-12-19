@@ -2356,6 +2356,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
         .family(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
+            0x0054_45d0,
             0x0040_1000,
             0x0040_1050,
             0x0040_1460,
@@ -2475,12 +2476,16 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x0043_d410, nothing);
             e.register(0x00a5_9c60, nothing);
             e.register(0x00a5_a040, nothing);
-            e.register(0x0054_4590, one);
+
             e.register(0x0045_2dc0, point2_construct);
             e.register(0x00ec_43fb, first_word);
             let this = land(e);
             let cell = e.mem.alloc(0x100);
             e.mem.set_u32(this + 0x20, cell);
+            let exterior = e.mem.alloc(12);
+            e.mem.set_u8(cell + 0x24, 0);
+            e.mem.set_u32(cell + 0x48, exterior);
+            e.mem.set_u8(exterior + 8, 0xf);
             e.mem.set_u32(cell + 0xac, case.word(0) & 1);
             e.mem.set_u32(cell + 0xb0, case.word(0) >> 1);
             let data = loaded(e);

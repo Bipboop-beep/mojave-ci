@@ -3062,7 +3062,11 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
             true
         } else {
             let cell = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, this));
-            e.call(CELL_QUADRANT_TEST, &args![cell, quadrant]).bool()
+            typed_call!(
+                super::FAMILY,
+                CELL_QUADRANT_TEST,
+                super::cell_lighting::hides_land(e, cell, quadrant)
+            )
         };
         let node = element(e, meshes, quadrant);
         typed_call!(
