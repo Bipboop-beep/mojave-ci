@@ -51,9 +51,9 @@ def pick(d, keys):
 
 
 def claims():
-    """Open `Native: <batch>` claims on upstream, with the branch each names."""
+    """Open `Native: <batch>` claims on upstream and on the fork, with the branch each names."""
     found = []
-    for i in api(f"repos/{UPSTREAM}/issues?state=open&per_page=100"):
+    for i in api(f"repos/{UPSTREAM}/issues?state=open&per_page=100") + api(f"repos/{FORK}/issues?state=open&per_page=100"):
         if "pull_request" in i or not re.match(r"(?i)native:", i["title"]):
             continue
         branch = re.search(r"(?i)(?:claiming this on\s+|branch(?:es)?:?\s+)`([^`<>]+)`", i.get("body") or "")

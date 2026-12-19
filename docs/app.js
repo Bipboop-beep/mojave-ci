@@ -78,7 +78,7 @@ function derive(data, config) {
   const firstTranslated = pts.find((p) => p.tr > 0);
   const allTranslated = pts.find((p) => p.tr >= total);
   const firstNative = pts.find((p) => p.n > 0);
-  const upcoming = config.upcoming || [];
+  const upcoming = data.upcoming || [];
   let running = data.native;
   const next = upcoming.map((u) => ({ ...u, after: (running += u.adds) }));
   const weekAgo = data.commit_time - 7 * DAY;
@@ -929,15 +929,15 @@ function badgeWall(badges) {
 
 // The board has two sources. live.json on the site-data branch, which .github/workflows/site-data.yml
 // rewrites every 15 minutes, holds every fact it shows. The visitor's browser also asks GitHub's API
-// for the open pull requests and the Actions runs, which arrive in the same shape. GitHub allows 60
-// such requests an hour per network, so the browser asks two at a time at most every LIVE_EVERY,
+// for the open pull requests, the Actions runs and the fork's claims, in the same shape. GitHub allows
+// 60 such requests an hour per network, so the browser asks three at a time at most every LIVE_EVERY,
 // shares answers between tabs, and shows the snapshot when the limit runs out.
 const REPO = "phase-1ne/nv-rs";
 const SITE_DATA = `https://raw.githubusercontent.com/${REPO}/site-data/`;
 const API = `https://api.github.com/repos/${REPO}/`;
 // The workflows that check the code; scripts/live-status.py keeps the same list.
 const CHECKS = [".github/workflows/ci.yml", ".github/workflows/other-systems.yml", ".github/workflows/play-sh.yml"];
-const LIVE_EVERY = 180e3;
+const LIVE_EVERY = 240e3;
 const SNAPSHOT_EVERY = 300e3;
 const SAVED = "nv-rs-live";
 // The label on the pull request whose bundle is being checked for main.
@@ -970,6 +970,13 @@ const trimRun = (r) => ({
   head_commit: { message: ((r.head_commit && r.head_commit.message) || "").split("\n")[0], timestamp: r.head_commit && r.head_commit.timestamp },
 });
 
+const CLAIM_BRANCH = /(?:claiming this on\s+|branch(?:es)?:?\s+)`([^`<>]+)`/i;
+const trimClaim = (i) => ({
+  number: i.number, title: i.title, html_url: i.html_url, created_at: i.created_at, updated_at: i.updated_at,
+  user: i.user && { login: i.user.login, avatar_url: i.user.avatar_url }, branch: ((i.body || "").match(CLAIM_BRANCH) || [])[1] || null,
+});
+const isClaim = (i) => !i.pull_request && /^native:/i.test(i.title);
+
 function savedLive() {
   try { return JSON.parse(localStorage.getItem(SAVED)) || {}; } catch { return {}; }
 }
@@ -996,11 +1003,12 @@ async function askGitHub() {
     return { body: await r.json(), left, reset };
   };
   try {
-    const [pulls, runs] = await Promise.all([get("pulls?state=open&per_page=50"), get("actions/runs?per_page=50")]);
-    live.api = { pulls: pulls.body.map(trimPull), runs: runs.body.workflow_runs.map(trimRun) };
+    const [pulls, runs, issues] = await Promise.all([get("pulls?state=open&per_page=50"), get("actions/runs?per_page=50"),
+      get("issues?state=open&per_page=100")]);
+    live.api = { pulls: pulls.body.map(trimPull), runs: runs.body.workflow_runs.map(trimRun), claims: issues.body.filter(isClaim).map(trimClaim) };
     live.apiAt = Date.now();
     // Stop before the last few requests, so a reload still gets an answer.
-    if (Math.min(pulls.left, runs.left) < 4) live.limitedUntil = Math.max(pulls.reset, runs.reset);
+    if (Math.min(pulls.left, runs.left, issues.left) < 5) live.limitedUntil = Math.max(pulls.reset, runs.reset, issues.reset);
   } catch (e) {
     if (e.reset) live.limitedUntil = e.reset;
   }
@@ -1066,12 +1074,15 @@ function liveBoard(data) {
   const runs = (useApi ? live.api.runs : s.runs || []).filter((r) => CHECKS.includes(r.path));
   const notes = s.pull_notes || {};
   const now = Date.now();
+  // Upstream's claims come from the snapshot; the fork's from the browser when it asked last.
+  const forkClaim = (c) => c.html_url.includes(`/${REPO}/`);
+  const claims = useApi && live.api.claims ? [...(s.claims || []).filter((c) => !forkClaim(c)), ...live.api.claims] : s.claims || [];
 
   const landingPulls = pulls.filter((p) => p.labels.some((l) => l.name === LANDING_LABEL));
   const open = pulls.filter((p) => !landingPulls.includes(p));
   const inPulls = new Set(pulls.map((p) => `${p.title} ${p.head.ref}`).join(" ").match(BATCH) || []);
   const work = [
-    ...(s.claims || []).filter((c) => !(c.title.match(BATCH) || []).some((b) => inPulls.has(b)))
+    ...claims.filter((c) => !(c.title.match(BATCH) || []).some((b) => inPulls.has(b)))
       .map((c) => ({ kind: "claim", t: toMs(c.updated_at), item: c })),
     ...open.filter((p) => p.draft).map((p) => ({ kind: "draft", t: toMs(p.updated_at), item: p })),
     ...(s.branches || []).filter((b) => !pulls.some((p) => p.head.ref === b.name) && now - toMs(b.t) < 7 * DAY * 1000)

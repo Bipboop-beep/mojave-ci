@@ -15,8 +15,8 @@ function is a `// Translated from <address>` comment in `crates/*/src` (not nvin
 `crates/engine-typed/src`, an `entry!(0x..`. Each function's system is the crate that holds it at
 REF, so the per-system history stays continuous across the split of the old `engine` crate.
 
-Hand-written inputs live in docs/config.json: links, the landings expected next, milestones, and
-which commit names belong to one person. The file is published with the page, so a name someone
+The landings expected next come from the open fork pull requests into main. Hand-written inputs
+live in docs/config.json: links, milestones, and which commit names belong to one person. The file is published with the page, so a name someone
 does not want shown is keyed by its hash (`sha256:` and the hex digest of the lowercased name):
 the page then shows only the name it maps to, and commit subjects get that name in its place.
 """
@@ -451,20 +451,46 @@ def code_size(ref):
             "crates": len(git("ls-tree", "-d", "--name-only", ref, "crates/").split())}
 
 
+def github(repo_url, path):
+    import urllib.request
+    repo = repo_url.removeprefix("https://github.com/")
+    headers = {"Accept": "application/vnd.github+json"}
+    # A runner shares its address with other jobs, so it asks with the workflow's token.
+    if os.environ.get("GITHUB_TOKEN"):
+        headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
+    request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}", headers=headers)
+    with urllib.request.urlopen(request, timeout=30) as response:
+        return json.load(response)
+
+
+def upcoming(repo_url, blobs, head_state, system_of, names):
+    """What each open fork pull request into main would add: the functions native at its head that
+    are translated and not native at REF. Bundles carrying the `landing` label come first. Also returns
+    the heads it read, so the site-data workflow knows when to read them again."""
+    found, heads = [], []
+    for p in github(repo_url, "pulls?state=open&per_page=50"):
+        if p["draft"] or p["base"]["ref"] != "main":
+            continue
+        heads.append(p["head"]["sha"][:9])
+        subprocess.run(["git", "fetch", "--quiet", "origin", f"refs/pull/{p['number']}/head"], check=True)
+        adds = scan_tree(blobs, p["head"]["sha"]).native_set() & head_state.translated_set()
+        adds -= head_state.native_set()
+        if not adds:
+            continue
+        what = re.sub(r"\s*\([\d,]+ functions\)$", "", re.sub(r"(?i)^native:\s*", "", p["title"]))
+        landing = any(l["name"] == "landing" for l in p["labels"])
+        found.append({"what": f"{what} (#{p['number']})", "who": names.get(p["user"]["login"], p["user"]["login"]),
+                      "adds": len(adds), "system": Counter(map(system_of, adds)).most_common(1)[0][0],
+                      "status": "Landing" if landing else "In review", "url": p["html_url"],
+                      "head": p["head"]["sha"][:9]})
+    found.sort(key=lambda u: (u["status"] != "Landing", int(u["url"].rsplit("/", 1)[1])))
+    return found, sorted(heads)
+
+
 def latest_release(repo_url, blobs):
     """The fork's newest playtest release on GitHub: its tag, name, date, assets, and the commit it
     was built from with that commit's native count. None when the fork has published none."""
-    import urllib.request
-    repo = repo_url.removeprefix("https://github.com/")
-
-    def get(path):
-        headers = {"Accept": "application/vnd.github+json"}
-        # A runner shares its address with other jobs, so it asks with the workflow's token.
-        if os.environ.get("GITHUB_TOKEN"):
-            headers["Authorization"] = "Bearer " + os.environ["GITHUB_TOKEN"]
-        request = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}", headers=headers)
-        with urllib.request.urlopen(request, timeout=30) as response:
-            return json.load(response)
+    get = lambda path: github(repo_url, path)
     # Not releases/latest: GitHub leaves pre-releases out of it, and playtest builds are pre-releases.
     release = next((r for r in get("releases?per_page=20") if not r["draft"]), None)
     if release is None:
@@ -595,6 +621,8 @@ def main():
         "upstream_code": code_size(upstream_head),
         "release": latest_release(config["links"]["repo"], blobs),
     }
+    data["upcoming"], data["pull_heads"] = upcoming(config["links"]["repo"], blobs, head_state, system_of,
+                                                    config.get("github_names", {}))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(data, separators=(",", ":")) + "\n")
     blobs.save()

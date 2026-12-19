@@ -6,14 +6,22 @@ name: Site data
 # commit, so it never grows.
 #
 # - live.json (scripts/live-status.py): claims, branches, pull requests and CI. Every run.
-# - progress.json (scripts/progress-page.py): the native counts and their history, the credits and
-#   the newest release. Only when main, upstream's main or the newest release moved since the last.
+# - progress.json (scripts/progress-page.py): the native counts and their history, the credits, the
+#   newest release and what each open pull request would add. Only when main, upstream's main, the
+#   newest release or an open pull request's head moved since the last.
 #
-# It runs every 15 minutes, after each push to main, when a release is published, and by hand. The
-# page asks GitHub for pull requests itself, so it needs no run per pull request event.
+# GitHub runs schedules late or skips them when it is busy (once in four hours on 18 December), so
+# it also runs when a check workflow starts or ends, which follows every push to a pull request,
+# when an issue such as a claim opens or changes, after each push to main, when a release is
+# published, and by hand. None of these check out a pull request's code.
 on:
   schedule:
     - cron: '4,19,34,49 * * * *'
+  workflow_run:
+    workflows: [CI, Other systems]
+    types: [requested, completed]
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
   push:
     branches: [main]
   release:
@@ -55,26 +63,34 @@ jobs:
           main=$(git rev-parse HEAD | cut -c1-9)
           upstream=$(git ls-remote https://github.com/slaterain/nv-rs.git refs/heads/main | cut -c1-9)
           release=$(gh api "repos/$REPO/releases?per_page=20" --jq '[.[] | select(.draft | not)][0].tag_name // ""')
+          heads=$(gh api "repos/$REPO/pulls?state=open&per_page=50" \
+            --jq '[.[] | select((.draft | not) and .base.ref == "main") | .head.sha[0:9]] | sort | join(",")')
           last="$RUNNER_TEMP/site/progress.json"
-          have=$( [ -f "$last" ] && jq -r '[.commit, .upstream.commit, (.release.tag // "")] | join(" ")' "$last" || true)
-          echo "now: $main $upstream $release; published: $have"
-          [ "$have" = "$main $upstream $release" ] || echo "refresh=yes" >> "$GITHUB_OUTPUT"
+          have=$( [ -f "$last" ] && jq -r '[.commit, .upstream.commit, (.release.tag // ""), ((.pull_heads // ["none"]) | join(","))] | join(" ")' "$last" || true)
+          echo "now: $main $upstream $release $heads; published: $have"
+          [ "$have" = "$main $upstream $release $heads" ] || echo "refresh=yes" >> "$GITHUB_OUTPUT"
+      # The runners lose their network now and then; a fetch that hangs is retried, and a failed one
+      # skips only the progress data, so live.json is still published.
       - name: Fetch the history of main and upstream's main
+        id: history
         if: steps.stale.outputs.refresh == 'yes'
+        continue-on-error: true
         run: |
-          git fetch --quiet --unshallow origin main
+          retry() { for i in 1 2 3; do timeout 180 "$@" && return; sleep 10; done; return 1; }
+          retry git fetch --quiet --unshallow origin main || retry git fetch --quiet origin main
           git remote add upstream https://github.com/slaterain/nv-rs.git
-          git fetch --quiet upstream main
+          retry git fetch --quiet upstream main
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: steps.stale.outputs.refresh == 'yes'
+        if: steps.history.outcome == 'success'
         with:
           path: .git/progress-page-cache.json
           key: progress-blobs-${{ github.run_id }}
           restore-keys: progress-blobs-
       - name: Progress (progress.json)
         id: progress
-        if: steps.stale.outputs.refresh == 'yes'
+        if: steps.history.outcome == 'success'
         continue-on-error: true
+        timeout-minutes: 15
         run: |
           python3 -I scripts/progress-page.py origin/main
           cp docs/data/progress.json "$RUNNER_TEMP/site/progress.json"
