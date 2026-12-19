@@ -223,7 +223,7 @@ fn visit(
     e: &mut Engine,
     object: u32,
     kind: u32,
-    apply: impl FnOnce(&mut Engine, Ptr),
+    visit_property: impl FnOnce(&mut Engine, Ptr),
     mut recurse: impl FnMut(&mut Engine, u32),
 ) {
     if object == 0 {
@@ -236,7 +236,7 @@ fn visit(
             crate::cell_refs::scenegraph::get_property(e, object, 3i32)
         );
         if property != 0 {
-            apply(e, Ptr::new(property));
+            visit_property(e, Ptr::new(property));
         }
         return;
     }
@@ -292,7 +292,13 @@ pub fn set_tree_flag(e: &mut Engine, object: u32, flag: u32, value: u32) {
         object,
         0x18,
         |e, property| {
-            typed_call!(crate::cell_refs::FAMILY,0x0044_1130,crate::cell_refs::model_requests::bs_shader_property_set_flag(e,property,flag,super::low8(value)); words property,flag,value);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_1130,
+                crate::cell_refs::model_requests::bs_shader_property_set_flag(
+                    e, property, flag, crate::word_as(value)
+                ); words property, flag, value
+            );
         },
         |e, child| typed_call!(FAMILY, 0x00ba_91a0, set_tree_flag(e, child, flag, value)),
     );

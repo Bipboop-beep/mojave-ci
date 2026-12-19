@@ -118,7 +118,7 @@ fn destroy_pass() {
 
 #[test]
 fn resize() {
-    Diff::new(entry!(0x00ba_8d30, pass_list::resize(Ptr, u32)))
+    Diff::new(entry!(0x00ba_8d30, pass_list::resize_pass_list(Ptr, u32)))
         .common()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 8, 0x10005]), Input::Of(&[0, 3])])
         .setup(|e, c| {

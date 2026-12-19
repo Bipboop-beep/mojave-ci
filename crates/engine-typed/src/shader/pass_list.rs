@@ -59,7 +59,7 @@ pub fn destroy_pass(e: &mut Engine, pass: Ptr) {
 }
 
 // Typed from 00ba8d30
-pub fn resize(e: &mut Engine, this: Ptr, size: u32) {
+pub fn resize_pass_list(e: &mut Engine, this: Ptr, size: u32) {
     let array = this.cast::<NiTArray>();
     if size == u32::from(e.get(array, NiTArray::m_usMaxSize)) {
         return;
@@ -128,7 +128,7 @@ pub fn construct(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     );
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
     e.mem.set_u32(this.addr() + 0x10, 0);
-    typed_call!(FAMILY, 0x00ba_8d30, resize(e, this, size));
+    typed_call!(FAMILY, 0x00ba_8d30, resize_pass_list(e, this, size));
     this
 }
 
@@ -309,7 +309,11 @@ pub fn add(
         let used = u32::from(e.mem.u16(list + 10));
         if used >= u32::from(e.mem.u16(list + 8)) {
             let grow = u32::from(e.mem.u16(list + 14));
-            typed_call!(FAMILY, 0x00ba_8d30, resize(e, Ptr::new(list), grow + used));
+            typed_call!(
+                FAMILY,
+                0x00ba_8d30,
+                resize_pass_list(e, Ptr::new(list), grow + used)
+            );
         }
         e.with_stack(4, |e, item| {
             e.mem.set_u32(item.addr(), pass);
@@ -335,9 +339,9 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ba_8c00, allocate_lights(Ptr, u32)),
         entry!(0x00ba_8c30, free_lights(Ptr)),
         entry!(0x00ba_8cd0, destroy_pass(Ptr)),
-        entry!(0x00ba_8d30, resize(Ptr, u32)),
-        entry!(0x00ba_8e20,delete_storage(Ptr,u32)->Ptr),
-        entry!(0x00ba_94b0,construct(Ptr,u32)->Ptr),
+        entry!(0x00ba_8d30, resize_pass_list(Ptr, u32)),
+        entry!(0x00ba_8e20, delete_storage(Ptr, u32) -> Ptr),
+        entry!(0x00ba_94b0, construct(Ptr, u32) -> Ptr),
         entry!(0x00ba_9520, destroy(Ptr)),
         entry!(0x00ba_9660, ensure_depth_map(Ptr, u32)),
         entry!(0x00ba_96d0, ensure_local_map(Ptr, u32)),
