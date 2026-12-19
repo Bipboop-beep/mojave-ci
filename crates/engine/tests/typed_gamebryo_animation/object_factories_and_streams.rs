@@ -362,13 +362,7 @@ fn pointer_map_get_at_and_byte_map_get_next() {
     .run()
     .assert_same();
 
-    Diff::new(entry!(
-        0x00a5_3c90,
-        sequence_map::byte_map_get_next(Ptr<NiTPointerMap>, Ptr, Ptr, Ptr)
-    ))
-    .family(&ANIMATION)
-    .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(|e, case| {
+    let iteration = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         e.register(HASH, |_, a| (a[1] % 4).into_ret());
         let vt = e.mem.alloc(12);
         e.mem.set_u32(vt + 4, HASH);
@@ -377,7 +371,7 @@ fn pointer_map_get_at_and_byte_map_get_next() {
             let item = e.mem.alloc(12);
             e.mem.set_u32(item, next);
             e.mem.set_u32(item + 4, key);
-            e.mem.set_u8(item + 8, val);
+            e.mem.set_u32(item + 8, 0x7654_3200 | u32::from(val));
             item
         };
         let nine = make_item(e, 0, 9, 0x19);
@@ -392,6 +386,7 @@ fn pointer_map_get_at_and_byte_map_get_next() {
         let pos = e.mem.alloc(4);
         let key = e.mem.alloc(4);
         let val = e.mem.alloc(4);
+        e.mem.set_u32(val, 0xbade_fade);
         let start = match case.word(0) {
             0 => five,
             1 => nine,
@@ -399,7 +394,23 @@ fn pointer_map_get_at_and_byte_map_get_next() {
         };
         e.mem.set_u32(pos, start);
         vec![map, pos, key, val]
-    })
+    };
+    Diff::new(entry!(
+        0x00a5_3c90,
+        sequence_map::byte_map_get_next(Ptr<NiTPointerMap>, Ptr, Ptr, Ptr)
+    ))
+    .family(&ANIMATION)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(iteration)
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00b5_7f20,
+        engine_typed::misc_arrays::arrays::next_word(u32, u32, u32, u32)
+    ))
+    .family(&engine_typed::misc_arrays::MISC_ARRAYS)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(iteration)
     .run()
     .assert_same();
 }

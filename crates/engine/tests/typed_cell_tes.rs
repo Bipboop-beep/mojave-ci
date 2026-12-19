@@ -2068,6 +2068,7 @@ fn fn_00454450_leaves_the_interior() {
         .goes_by_address(&[0x00c6_a640])
         .goes_by_address(&[0x0045_0ff0, 0x0058_eeb0])
         .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
+        .goes_by_address(&[0x00b5_8070])
         .run()
         .assert_same();
 }

@@ -9,7 +9,7 @@ use super::FAMILY;
 use crate::nimain::helpers::{ni_alloc, ni_free};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::types::NiTArray;
+use engine_core::types::{NiTArray, NiTPointerMap};
 use engine_core::{args, entry, typed_call, Engine};
 
 const REFERENCE_OBJECT_VTABLE: u32 = 0x0108_27e8;
@@ -359,6 +359,62 @@ pub fn fn_00869c90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
         );
     }
     this
+}
+
+// Typed from 00b57f20
+pub fn next_word(e: &mut Engine, map: u32, position: u32, key: u32, value: u32) {
+    next_map_item(
+        e,
+        Ptr::new(map),
+        Ptr::new(position),
+        Ptr::new(key),
+        Ptr::new(value),
+        false,
+    );
+}
+
+pub(crate) fn next_map_item(
+    e: &mut Engine,
+    this: Ptr<NiTPointerMap>,
+    position: Ptr,
+    key: Ptr,
+    value: Ptr,
+    byte_value: bool,
+) {
+    const SLOT_HASH: u32 = 0x04;
+    let item = e.mem.u32(position.addr());
+    let item_key = e.mem.u32(item.wrapping_add(4));
+    e.mem.set_u32(key.addr(), item_key);
+    if byte_value {
+        e.mem.set_u8(value.addr(), e.mem.u8(item.wrapping_add(8)));
+    } else {
+        e.mem.set_u32(value.addr(), e.mem.u32(item.wrapping_add(8)));
+    }
+    let next = e.mem.u32(item);
+    if next != 0 {
+        e.mem.set_u32(position.addr(), next);
+        return;
+    }
+    let item_key = e.mem.u32(item.wrapping_add(4));
+    let mut bucket = e
+        .vcall(this.addr(), SLOT_HASH, &args![item_key])
+        .u32()
+        .wrapping_add(1);
+    let size = e.get(this, NiTPointerMap::m_uiHashSize);
+    if bucket < size {
+        let table = e.get(this, NiTPointerMap::m_ppkHashTable);
+        let mut slot = table.wrapping_add(bucket.wrapping_mul(4));
+        while bucket < size {
+            let first = e.mem.u32(slot);
+            if first != 0 {
+                e.mem.set_u32(position.addr(), first);
+                return;
+            }
+            bucket += 1;
+            slot = slot.wrapping_add(4);
+        }
+    }
+    e.mem.set_u32(position.addr(), 0);
 }
 
 // Typed from 00a311e0
@@ -950,6 +1006,7 @@ fn deactivate(e: &mut Engine) {
 /// The family's functions in this file, by exe address.
 pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
     vec![
+        entry!(0x00b5_7f20, next_word(u32, u32, u32, u32)),
         entry!(0x00a3_11e0, resize_word_set(u32, u32)),
         entry!(0x0086_99f0, fn_008699f0(Ptr, u32) -> Ptr),
         entry!(0x0086_9a70, fn_00869a70(Ptr, u32) -> Ptr),

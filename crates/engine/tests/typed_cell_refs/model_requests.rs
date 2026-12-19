@@ -6510,6 +6510,7 @@ fn loader_queued_tree_billboard_create_billboard() {
         1 => prepare_tree_billboard_creates_the_distant_node_and_deletes_it_again(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[ZERO_THREE_WORDS])
     .run()
     .assert_same();
 }

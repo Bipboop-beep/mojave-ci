@@ -722,7 +722,11 @@ pub fn initialize(e: &mut Engine, this: Ptr, root: Ptr) -> bool {
         }
         e.mem.set_u32(position, first_entry(e, nodes));
         while e.mem.u32(position) != 0 {
-            e.call(0x00b5_7f20, &args![nodes, position, node, node_lod]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00b5_7f20,
+                crate::misc_arrays::arrays::next_word(e, nodes.addr(), position, node, node_lod)
+            );
             let lod = e.mem.u32(node_lod);
             let mut set = array_item(e, array.addr(), lod);
             e.mem.set_u32(slot, set);

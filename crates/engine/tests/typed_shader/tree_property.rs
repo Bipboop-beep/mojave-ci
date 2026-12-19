@@ -9,7 +9,7 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::tree_property as tree;
 
-fn property(e: &mut Engine, mode: u32) -> u32 {
+pub(super) fn property(e: &mut Engine, mode: u32) -> u32 {
     interlocked(e);
     let vt = vtable(e, &[]);
     let this = obj(e, 0x108, vt);
@@ -62,7 +62,7 @@ fn property(e: &mut Engine, mode: u32) -> u32 {
     this
 }
 
-trait Property {
+pub(super) trait Property {
     fn tree(self) -> Self;
     fn with_members(self) -> Self;
     fn with_branch_viewer_strings(self) -> Self;

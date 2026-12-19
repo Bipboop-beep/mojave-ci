@@ -577,6 +577,7 @@ fn vb_manager_layout_packers_and_lifecycle() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00b5_7f20])
     .run()
     .assert_same();
 

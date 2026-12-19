@@ -1535,6 +1535,7 @@ fn controller_manager_is_equal_compares_the_map_and_the_sequences() {
     .local_at(0x00b5_7f20, 3, 4)
     .local_at(0x0085_3130, 2, 4)
     .goes_by_address(&[0x00a6_cc80])
+    .goes_by_address(&[0x00b5_7f20])
     .run()
     .assert_same();
 }

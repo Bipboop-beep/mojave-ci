@@ -76,6 +76,7 @@ mod d3d_vb_blocks_and_helpers;
 mod d3d_xenon_misc;
 #[path = "typed_shader/decal.rs"]
 mod decal;
+mod distant;
 #[path = "typed_shader/distant_tree.rs"]
 mod distant_tree;
 #[path = "typed_shader/dx9_renderer.rs"]

@@ -687,6 +687,7 @@ fn unregister_and_get_and_destroy_shader_creator_map() {
             }
             vec![0x9001]
         })
+        .goes_by_address(&[0x00b5_7f20])
         .run()
         .assert_same();
 

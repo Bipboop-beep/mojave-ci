@@ -805,6 +805,7 @@ fn retrieve_release_restore_and_library_ops() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00b5_7f20])
     .run()
     .assert_same();
 

@@ -339,11 +339,20 @@ pub fn move_before(e: &mut Engine, this: Ptr, item: u32, before: u32) {
 pub fn add_tail(e: &mut Engine, this: Ptr, element: Ptr) {
     let list = this.addr();
     let item = new_item(e, list);
+    link_word(e, list, item, element, false);
+}
+
+pub(crate) fn link_word(e: &mut Engine, list: u32, item: u32, element: Ptr, reload_tail: bool) {
     let value = e.mem.u32(element.addr());
     e.mem.set_u32(item + ITEM_ELEMENT, value);
     e.mem.set_u32(item + ITEM_NEXT, 0);
     let tail = e.mem.u32(list + LIST_TAIL);
     e.mem.set_u32(item + ITEM_PREVIOUS, tail);
+    let tail = if reload_tail {
+        e.mem.u32(list + LIST_TAIL)
+    } else {
+        tail
+    };
     let count = e.mem.u32(list + LIST_COUNT).wrapping_add(1);
     if tail != 0 {
         e.mem.set_u32(tail + ITEM_NEXT, item);

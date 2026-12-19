@@ -549,7 +549,6 @@ const RTTI_CONTROLLER_MANAGER: u32 = 0x011f_36ac;
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 const VISUAL_DISTANCE_SCALE_SETTING: u32 = 0x011c_3be4;
 const ZERO: u32 = 0x0101_2060;
-const ZERO_THREE_WORDS: u32 = 0x00b5_7e70;
 
 struct FaceGenQueue {
     this: Ptr,
@@ -3012,7 +3011,11 @@ pub fn queued_tree_billboard_create_billboard(e: &mut Engine, this: Ptr<QueuedTr
     }
 
     e.with_stack(12, |e, record| {
-        e.call(ZERO_THREE_WORDS, &args![record]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_7e70,
+            crate::shader::distant::init_list(e, record)
+        );
         let tree = e.get(data, TreeBillboardData::pTree);
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, tree));
         e.mem.set_u32(record.addr() + 8, count);

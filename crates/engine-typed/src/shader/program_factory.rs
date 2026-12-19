@@ -32,7 +32,6 @@ const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// Non-native callees kept as `e.call`.
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 pub(crate) const REPORT_ERROR: u32 = 0x00aa_0020;
-const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 
 /// String constants in `.rdata`.
 pub(crate) const EMPTY_STRING: u32 = 0x0101_1584;
@@ -626,7 +625,11 @@ pub fn unregister_shader_creator(e: &mut Engine, creator: u32) {
             let map = e.mem.u32(CREATOR_MAP_SLOT);
             e.mem.set_u32(key_slot, 0);
             e.mem.set_u32(value_slot, 0);
-            e.call(MAP_GET_NEXT, &args![map, position, key_slot, value_slot]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00b5_7f20,
+                crate::misc_arrays::arrays::next_word(e, map, position, key_slot, value_slot)
+            );
             if e.mem.u32(value_slot) == creator {
                 let key = e.mem.u32(key_slot);
                 let map = e.mem.u32(CREATOR_MAP_SLOT);

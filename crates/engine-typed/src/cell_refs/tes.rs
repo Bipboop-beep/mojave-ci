@@ -2220,7 +2220,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             crate::forms::actor_forms::bgsimpactdataset_update_set_impact(e, crate::word_as(value))
         );
     }
-    e.call(0x00b5_8070, &args![0u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_8070,
+        crate::shader::distant::set_hidden(e, 0)
+    );
     let world = havok_world(e);
     typed_call!(
         crate::game_update::FAMILY,

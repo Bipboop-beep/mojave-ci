@@ -48,7 +48,6 @@ const IMPORT_INITIALIZE_CRITICAL_SECTION: u32 = 0x00fd_f054;
 const IMPORT_DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const IMPORT_LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
 
-const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 const TEXTURE_SET_LIMIT_GLOBAL: u32 = 0x011b_f558;
 const COLOUR_SCALE_255: u32 = 0x0101_e568;
 const WEIGHT_TOLERANCE_GLOBAL: u32 = 0x0107_18c0;
@@ -893,7 +892,11 @@ pub fn vb_manager_clear_primary_map(e: &mut Engine, this: Ptr) {
         let value = iterator + 8;
         e.mem.set_u32(iterator, first);
         while e.mem.u32(iterator) != 0 {
-            e.call(MAP_GET_NEXT, &args![map, iterator, key, value]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00b5_7f20,
+                crate::misc_arrays::arrays::next_word(e, map, iterator, key, value)
+            );
             let record = e.mem.u32(value);
             if record != 0 {
                 free_vb_record(e, record);

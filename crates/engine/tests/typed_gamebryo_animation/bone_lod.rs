@@ -1323,6 +1323,7 @@ fn bs_bone_hierarchy() {
             let root = bone_tree(e, true);
             vec![bs_controller(e, c.word(0)), root]
         })
+        .goes_by_address(&[0x00b5_7f20])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_2a80,bs_bone_lod::attach(Ptr)->bool))
@@ -1330,6 +1331,7 @@ fn bs_bone_hierarchy() {
         .goes_by_address(TREE_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| vec![bone_tree(e, c.word(0) != 0)])
+        .goes_by_address(&[0x00b5_7f20])
         .run()
         .assert_same();
 }
