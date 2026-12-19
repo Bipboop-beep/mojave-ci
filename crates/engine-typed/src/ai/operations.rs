@@ -3231,7 +3231,11 @@ pub fn combat_group_strategy_ambush_can_execute(
 // Typed from 00990ff0
 pub fn destruct(e: &mut Engine) {
     const COMBAT_MANAGER: u32 = 0x011f_1958;
-    e.call(0x0097_aa40, &args![]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_aa40,
+        super::combat_actions::release_actions(e)
+    );
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0098_4a90,

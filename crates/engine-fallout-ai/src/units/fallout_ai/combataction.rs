@@ -112,7 +112,7 @@ pub fn combat_action_create_combat_action(e: &mut Engine, kind: u32) -> Ptr {
 pub fn fn_0097a990(e: &mut Engine) {
     e.call(MEMSET, &args![ACTION_LISTS, 0u32, 0x50u32]);
     for kind in 0..ACTION_KINDS {
-        let action = combat_action_create_combat_action(e, kind).addr();
+        let action = e.call(0x0097_9f90, &args![kind]).u32();
         e.set_global(ACTIONS + 4 * kind, action);
         if action == 0 {
             continue;
