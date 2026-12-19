@@ -150,14 +150,9 @@ const COLOUR_VECTOR_CONSTRUCT: u32 = 0x0065_c750;
 const VERTEX_VECTOR_DESTRUCT: u32 = 0x0065_c6a0;
 const COLOUR_VECTOR_DESTRUCT: u32 = 0x0065_c7c0;
 /// A member vector's base (constructor with the allocator by value, destructor), and the five
-/// vectors' `_Buy`s and `_Tidy`s.
+/// vectors' `_Tidy`s.
 const VECTOR_BASE_CONSTRUCT: u32 = 0x0065_d3a0;
 const VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
-const VECTOR_48_BUY: u32 = 0x0065_d1c0;
-const VECTOR_90_BUY: u32 = 0x0065_d2b0;
-const VECTOR_A8_BUY: u32 = 0x0065_d3e0;
-const VECTOR_C0_BUY: u32 = 0x0065_d4e0;
-const MORPHS_BUY: u32 = 0x0065_d5e0;
 const VECTOR_48_TIDY: u32 = 0x0065_d240;
 const VECTOR_90_TIDY: u32 = 0x0065_d330;
 const VECTOR_A8_TIDY: u32 = 0x0065_d460;
@@ -851,7 +846,7 @@ fn keep_additional_vertices(e: &mut Engine, this: Ptr, tri: u32) {
 
 /// A member vector's constructor as compiled here: the allocator built in a pushed stack word
 /// (which holds `this` from the `PUSH ECX`) handed to the vector base by value, then `_Buy(0)`.
-fn vector_new(e: &mut Engine, this: u32, buy: u32) -> u32 {
+fn vector_new(e: &mut Engine, this: u32, buy: impl FnOnce(&mut Engine, Ptr) -> bool) -> u32 {
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         e.mem.set_u32(slot, this);
@@ -859,7 +854,7 @@ fn vector_new(e: &mut Engine, this: u32, buy: u32) -> u32 {
         let allocator = e.mem.u32(slot);
         e.call(VECTOR_BASE_CONSTRUCT, &args![this, allocator]);
     });
-    e.call(buy, &args![this, 0u32]);
+    buy(e, Ptr::new(this));
     this
 }
 
@@ -1225,7 +1220,13 @@ pub fn extra_data_new(e: &mut Engine, this: Ptr, model: u32) -> Ptr {
 /// The tri data's vector at +0x48: its constructor (unnamed in the engine map; `thiscall`): the
 /// base, then `_Buy(0)` (`0065d1c0`). Answers `this`.
 pub fn vector_48_new(e: &mut Engine, this: u32) -> u32 {
-    vector_new(e, this, VECTOR_48_BUY)
+    vector_new(e, this, |e, vector| {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_d1c0,
+            crate::facegen::vectors::buy_pairs(e, vector, 0u32)
+        )
+    })
 }
 
 // Typed from 0065c890
@@ -1239,7 +1240,13 @@ pub fn vector_48_drop(e: &mut Engine, this: u32) {
 /// The tri data's vector at +0x90: its constructor (unnamed in the engine map): the base, then
 /// `_Buy(0)` (`0065d2b0`). Answers `this`.
 pub fn vector_90_new(e: &mut Engine, this: u32) -> u32 {
-    vector_new(e, this, VECTOR_90_BUY)
+    vector_new(e, this, |e, vector| {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_d2b0,
+            crate::facegen::vectors::buy_records_20(e, vector, 0u32)
+        )
+    })
 }
 
 // Typed from 0065c960
@@ -1253,7 +1260,13 @@ pub fn vector_90_drop(e: &mut Engine, this: u32) {
 /// The tri data's vector at +0xa8: its constructor (unnamed in the engine map): the base, then
 /// `_Buy(0)` (`0065d3e0`). Answers `this`.
 pub fn vector_a8_new(e: &mut Engine, this: u32) -> u32 {
-    vector_new(e, this, VECTOR_A8_BUY)
+    vector_new(e, this, |e, vector| {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_d3e0,
+            crate::facegen::vectors::buy_records_2c(e, vector, 0u32)
+        )
+    })
 }
 
 // Typed from 0065ca30
@@ -1267,7 +1280,13 @@ pub fn vector_a8_drop(e: &mut Engine, this: u32) {
 /// The tri data's vector at +0xc0: its constructor (unnamed in the engine map): the base, then
 /// `_Buy(0)` (`0065d4e0`). Answers `this`.
 pub fn vector_c0_new(e: &mut Engine, this: u32) -> u32 {
-    vector_new(e, this, VECTOR_C0_BUY)
+    vector_new(e, this, |e, vector| {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_d4e0,
+            crate::facegen::vectors::buy_records_34(e, vector, 0u32)
+        )
+    })
 }
 
 // Typed from 0065cb00
@@ -1281,7 +1300,13 @@ pub fn vector_c0_drop(e: &mut Engine, this: u32) {
 /// The tri data's morph vector (+0xd8): its constructor (unnamed in the engine map): the base, then
 /// `_Buy(0)` (`0065d5e0`). Answers `this`.
 pub fn morphs_new(e: &mut Engine, this: u32) -> u32 {
-    vector_new(e, this, MORPHS_BUY)
+    vector_new(e, this, |e, vector| {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_d5e0,
+            crate::facegen::vectors::buy_records_38(e, vector, 0u32)
+        )
+    })
 }
 
 // Typed from 0065cbd0

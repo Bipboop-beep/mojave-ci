@@ -48,7 +48,6 @@ const ITERATOR_TAG: u32 = 0x0065_e750;
 /// `operator new` (`cdecl`: the size), `std::bad_alloc`'s constructor (`0044d6c0`, `thiscall`:
 /// the message), `_CxxThrowException` (`00ec7894`: the object and its throw information) and
 /// `std::bad_alloc`'s throw information.
-const OPERATOR_NEW: u32 = 0x0040_1000;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
 /// The string from a C string (`0044a4c0`, `thiscall`), `std::length_error`'s constructor
 /// (`0044a2e0`, `thiscall`: the string), the text `vector<T> too long` and `std::length_error`'s
@@ -91,8 +90,6 @@ const ALLOCATE_BYTE_ELEMENTS: u32 = 0x0065_fa30;
 /// The face-gen memory manager's free (`00aa4060`, `thiscall` on `011f6238`: the block).
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-/// The 6-byte vector's element `destroy` (`0065e9a0`, `thiscall` on the allocator: the element).
-const DESTROY_SIX: u32 = 0x0065_e9a0;
 /// The 0x1c-byte morph's 6-byte vector: assignment (`0065eed0`, `thiscall`: the source) and the
 /// proxy's free (`0065d6e0`, `thiscall`).
 const SIX_VECTOR_ASSIGN: u32 = 0x0065_eed0;
@@ -100,8 +97,6 @@ const SIX_VECTOR_FREE_PROXY: u32 = 0x0065_d6e0;
 /// The 0x1c-byte morph vector's allocation (`0065e670`, `cdecl`: count, hint), its element
 /// destructor (`0065eb40`, `cdecl`), its iterator `+=` (`00ad35e0`, `thiscall`: the count) and
 /// erase (`0065d740`, `thiscall`: the result and both iterators).
-const ALLOCATE_1C: u32 = 0x0065_e670;
-const DESTRUCT_1C: u32 = 0x0065_eb40;
 const ADVANCE_1C: u32 = 0x00ad_35e0;
 const ERASE_1C: u32 = 0x0065_d740;
 /// The byte vector's fill (`00ac3300`, `cdecl`: destination, count, value address), its fill past
@@ -112,8 +107,6 @@ const FILL_BYTES_TAIL: u32 = 0x00ad_1740;
 const COPY_BYTES_TAIL: u32 = 0x00ad_5e20;
 /// The 0x58-byte morph vector's allocation (`0065e700`), element destructor (`0065eb50`,
 /// `cdecl`), element assignment (`0065eb90`, `thiscall`: the source) and erase (`0065d8e0`).
-const ALLOCATE_58: u32 = 0x0065_e700;
-const DESTRUCT_58: u32 = 0x0065_eb50;
 const ASSIGN_58: u32 = 0x0065_eb90;
 const ERASE_58: u32 = 0x0065_d8e0;
 /// An EGT morph's three byte vectors: from +0x10, 0x18 bytes each.
@@ -614,7 +607,11 @@ pub fn destroy_range_b(e: &mut Engine, first: u32, last: u32, allocator: u32) {
 /// message 0) is made and thrown (which does not come back in the game); then `operator new` of
 /// `count * 6` bytes.
 pub fn allocate_six_elements(e: &mut Engine, count: u32, _hint: u32) -> u32 {
-    if count != 0 && u32::MAX / count < 6 {
+    allocate_elements(e, count, 6)
+}
+
+fn allocate_elements(e: &mut Engine, count: u32, stride: u32) -> u32 {
+    if count != 0 && u32::MAX / count < stride {
         e.with_stack(0xc, |e, exception| {
             let _: Ptr = typed_call!(
                 crate::lockfree::FAMILY,
@@ -632,7 +629,13 @@ pub fn allocate_six_elements(e: &mut Engine, count: u32, _hint: u32) -> u32 {
             );
         });
     }
-    e.call(OPERATOR_NEW, &args![count.wrapping_mul(6)]).u32()
+    let bytes = count.wrapping_mul(stride);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, bytes)
+    )
+    .addr()
 }
 
 // Typed from 0065fa80
@@ -916,7 +919,11 @@ pub fn uninitialized_copy_b(
 pub fn destroy_each_b(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
     let mut element = first;
     while element != last {
-        e.call(DESTROY_SIX, &args![allocator, element]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_e9a0,
+            destroy_trivial(e, Ptr::new(allocator), element)
+        );
         element = element.wrapping_add(6);
     }
 }
@@ -1862,7 +1869,13 @@ pub fn insert_six(e: &mut Engine, this: Ptr, _proxy: u32, place: u32, count: u32
 const REALLOCATE_MORPHS: Reallocate = Reallocate {
     size: 0x1c,
     maximum: 0x0924_9249,
-    allocate: |e, count| e.call(ALLOCATE_1C, &args![count, 0u32]).u32(),
+    allocate: |e, count| {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_e670,
+            crate::facegen::vectors::storage_egm(e, count, 0u32)
+        )
+    },
     copy_before: |e, first, last, destination, allocator| {
         typed_call!(
             super::FAMILY,
@@ -1883,7 +1896,7 @@ const REALLOCATE_MORPHS: Reallocate = Reallocate {
 
 /// The 0x1c-byte morph's destructor (`0065eb40`), on an old element of a reallocation.
 fn destruct_morph(e: &mut Engine, element: u32) {
-    e.call(DESTRUCT_1C, &args![element]);
+    typed_call!(super::FAMILY, 0x0065_eb40, end_lifetime_egm(e, element));
 }
 
 /// The 0x1c-byte morphs' uninitialized copy after the place (`0065ff90`).
@@ -2344,7 +2357,13 @@ pub fn insert_bytes(e: &mut Engine, this: Ptr, _proxy: u32, place: u32, count: u
 const REALLOCATE_TEXTURE_MORPHS: Reallocate = Reallocate {
     size: 0x58,
     maximum: 0x02e8_ba2e,
-    allocate: |e, count| e.call(ALLOCATE_58, &args![count, 0u32]).u32(),
+    allocate: |e, count| {
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_e700,
+            crate::facegen::vectors::storage_egt(e, count, 0u32)
+        )
+    },
     copy_before: copy_texture_morphs_before,
     fill: |e, destination, count, value, allocator| {
         typed_call!(
@@ -2359,7 +2378,7 @@ const REALLOCATE_TEXTURE_MORPHS: Reallocate = Reallocate {
 
 /// The 0x58-byte morph's destructor (`0065eb50`), on an old element of a reallocation.
 fn destruct_texture_morph(e: &mut Engine, element: u32) {
-    e.call(DESTRUCT_58, &args![element]);
+    typed_call!(super::FAMILY, 0x0065_eb50, end_lifetime_egt(e, element));
 }
 
 /// The 0x58-byte morphs' uninitialized copies before (`006603a0`) and after (`0065ffe0`) the place.
@@ -2531,10 +2550,872 @@ pub fn fill_texture_morphs(
     }
 }
 
+/// Empty all three pointers before consulting the allocator. A zero request
+/// is the only false return, even if a test double lets the length error return.
+fn reserve_empty(
+    e: &mut Engine,
+    this: Ptr,
+    count: u32,
+    stride: u32,
+    limit: impl FnOnce(&mut Engine, Ptr) -> u32,
+    allocate_block: impl FnOnce(&mut Engine, Ptr, u32) -> u32,
+) -> bool {
+    let base = this.addr();
+    clear_pointers(e, base);
+    if count == 0 {
+        return false;
+    }
+    if count > limit(e, this) {
+        typed_call!(super::FAMILY, 0x0065_f640, length_error(e));
+    } else {
+        let block = allocate_block(e, Ptr::new(base + ALLOCATOR), count);
+        e.mem.set_u32(base + FIRST, block);
+        e.mem.set_u32(base + LAST, block);
+        e.mem
+            .set_u32(base + END, block.wrapping_add(count.wrapping_mul(stride)));
+    }
+    true
+}
+
+// Typed from 0065cfd0
+/// Reserve space for 12-byte elements without constructing any of them.
+pub fn buy_triples(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        12,
+        |e, v| typed_call!(super::FAMILY, 0x0065_db90, max_triples(e, v)),
+        |e, a, n| typed_call!(super::FAMILY, 0x0065_dbb0, allocate_triples(e, a, n)),
+    )
+}
+
+// Typed from 0065db90
+/// Ask the embedded allocator for its 12-byte element limit.
+pub fn max_triples(e: &mut Engine, this: Ptr) -> u32 {
+    let allocator = Ptr::new(this.addr() + ALLOCATOR);
+    typed_call!(super::FAMILY, 0x0065_e020, limit_triples(e, allocator))
+}
+
+// Typed from 0065e020
+/// Largest count that fits a 32-bit byte size at stride 12.
+pub fn limit_triples(_e: &mut Engine, _this: Ptr) -> u32 {
+    u32::MAX / 12
+}
+
+// Typed from 0065dbb0
+/// Forward the count of 12-byte elements with a null allocation hint.
+pub fn allocate_triples(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
+    typed_call!(super::FAMILY, 0x0065_e310, storage_triples(e, count, 0u32))
+}
+
+// Typed from 0065e310
+/// Check for overflow before requesting 12 bytes per element.
+pub fn storage_triples(e: &mut Engine, count: u32, _hint: u32) -> u32 {
+    allocate_elements(e, count, 12)
+}
+
+// Typed from 0065d1c0
+/// Reserve space for 8-byte elements without constructing any of them.
+pub fn buy_pairs(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        8,
+        |e, v| typed_call!(super::FAMILY, 0x0065_dbd0, max_pairs(e, v)),
+        |e, a, n| typed_call!(super::FAMILY, 0x0065_dc20, allocate_pairs(e, a, n)),
+    )
+}
+
+// Typed from 0065dbd0
+/// Ask the embedded allocator for its 8-byte element limit.
+pub fn max_pairs(e: &mut Engine, this: Ptr) -> u32 {
+    let allocator = Ptr::new(this.addr() + ALLOCATOR);
+    typed_call!(super::FAMILY, 0x0065_e050, limit_pairs(e, allocator))
+}
+
+// Typed from 0065e050
+/// Largest count that fits a 32-bit byte size at stride 8.
+pub fn limit_pairs(_e: &mut Engine, _this: Ptr) -> u32 {
+    u32::MAX / 8
+}
+
+// Typed from 0065dc20
+/// Forward the count of 8-byte elements with a null allocation hint.
+pub fn allocate_pairs(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
+    typed_call!(super::FAMILY, 0x0065_e3a0, storage_pairs(e, count, 0u32))
+}
+
+// Typed from 0065e3a0
+/// Check for overflow before requesting 8 bytes per element.
+pub fn storage_pairs(e: &mut Engine, count: u32, _hint: u32) -> u32 {
+    allocate_elements(e, count, 8)
+}
+
+// Typed from 0065d2b0
+/// Reserve space for 32-byte elements without constructing any of them.
+pub fn buy_records_20(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        32,
+        |e, v| typed_call!(super::FAMILY, 0x0065_dc40, max_records_20(e, v)),
+        |e, a, n| typed_call!(super::FAMILY, 0x0065_dd50, allocate_records_20(e, a, n)),
+    )
+}
+
+// Typed from 0065dc40
+/// Ask the embedded allocator for its 32-byte element limit.
+pub fn max_records_20(e: &mut Engine, this: Ptr) -> u32 {
+    let allocator = Ptr::new(this.addr() + ALLOCATOR);
+    typed_call!(super::FAMILY, 0x0065_e080, limit_records_20(e, allocator))
+}
+
+// Typed from 0065e080
+/// Largest count that fits a 32-bit byte size at stride 32.
+pub fn limit_records_20(_e: &mut Engine, _this: Ptr) -> u32 {
+    u32::MAX / 32
+}
+
+// Typed from 0065dd50
+/// Forward the count of 32-byte elements with a null allocation hint.
+pub fn allocate_records_20(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0065_e430,
+        storage_records_20(e, count, 0u32)
+    )
+}
+
+// Typed from 0065e430
+/// Check for overflow before requesting 32 bytes per element.
+pub fn storage_records_20(e: &mut Engine, count: u32, _hint: u32) -> u32 {
+    allocate_elements(e, count, 32)
+}
+
+// Typed from 0065d3e0
+/// Reserve space for 44-byte elements without constructing any of them.
+pub fn buy_records_2c(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        44,
+        |e, v| typed_call!(super::FAMILY, 0x0065_dd70, max_records_2c(e, v)),
+        |e, a, n| typed_call!(super::FAMILY, 0x0065_ddc0, allocate_records_2c(e, a, n)),
+    )
+}
+
+// Typed from 0065dd70
+/// Ask the embedded allocator for its 44-byte element limit.
+pub fn max_records_2c(e: &mut Engine, this: Ptr) -> u32 {
+    let allocator = Ptr::new(this.addr() + ALLOCATOR);
+    typed_call!(super::FAMILY, 0x0065_e0b0, limit_records_2c(e, allocator))
+}
+
+// Typed from 0065e0b0
+/// Largest count that fits a 32-bit byte size at stride 44.
+pub fn limit_records_2c(_e: &mut Engine, _this: Ptr) -> u32 {
+    u32::MAX / 44
+}
+
+// Typed from 0065ddc0
+/// Forward the count of 44-byte elements with a null allocation hint.
+pub fn allocate_records_2c(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0065_e4c0,
+        storage_records_2c(e, count, 0u32)
+    )
+}
+
+// Typed from 0065e4c0
+/// Check for overflow before requesting 44 bytes per element.
+pub fn storage_records_2c(e: &mut Engine, count: u32, _hint: u32) -> u32 {
+    allocate_elements(e, count, 44)
+}
+
+// Typed from 0065d4e0
+/// Reserve space for 52-byte elements without constructing any of them.
+pub fn buy_records_34(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        52,
+        |e, v| typed_call!(super::FAMILY, 0x0065_dde0, max_records_34(e, v)),
+        |e, a, n| typed_call!(super::FAMILY, 0x0065_de40, allocate_records_34(e, a, n)),
+    )
+}
+
+// Typed from 0065dde0
+/// Ask the embedded allocator for its 52-byte element limit.
+pub fn max_records_34(e: &mut Engine, this: Ptr) -> u32 {
+    let allocator = Ptr::new(this.addr() + ALLOCATOR);
+    typed_call!(super::FAMILY, 0x0065_e0e0, limit_records_34(e, allocator))
+}
+
+// Typed from 0065e0e0
+/// Largest count that fits a 32-bit byte size at stride 52.
+pub fn limit_records_34(_e: &mut Engine, _this: Ptr) -> u32 {
+    u32::MAX / 52
+}
+
+// Typed from 0065de40
+/// Forward the count of 52-byte elements with a null allocation hint.
+pub fn allocate_records_34(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0065_e550,
+        storage_records_34(e, count, 0u32)
+    )
+}
+
+// Typed from 0065e550
+/// Check for overflow before requesting 52 bytes per element.
+pub fn storage_records_34(e: &mut Engine, count: u32, _hint: u32) -> u32 {
+    allocate_elements(e, count, 52)
+}
+
+// Typed from 0065d5e0
+/// Reserve space for 56-byte elements without constructing any of them.
+pub fn buy_records_38(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        56,
+        |e, v| typed_call!(super::FAMILY, 0x0065_de60, max_records_38(e, v)),
+        |e, a, n| typed_call!(super::FAMILY, 0x0065_deb0, allocate_records_38(e, a, n)),
+    )
+}
+
+// Typed from 0065de60
+/// Ask the embedded allocator for its 56-byte element limit.
+pub fn max_records_38(e: &mut Engine, this: Ptr) -> u32 {
+    let allocator = Ptr::new(this.addr() + ALLOCATOR);
+    typed_call!(super::FAMILY, 0x0065_e110, limit_records_38(e, allocator))
+}
+
+// Typed from 0065e110
+/// Largest count that fits a 32-bit byte size at stride 56.
+pub fn limit_records_38(_e: &mut Engine, _this: Ptr) -> u32 {
+    u32::MAX / 56
+}
+
+// Typed from 0065deb0
+/// Forward the count of 56-byte elements with a null allocation hint.
+pub fn allocate_records_38(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0065_e5e0,
+        storage_records_38(e, count, 0u32)
+    )
+}
+
+// Typed from 0065e5e0
+/// Check for overflow before requesting 56 bytes per element.
+pub fn storage_records_38(e: &mut Engine, count: u32, _hint: u32) -> u32 {
+    allocate_elements(e, count, 56)
+}
+
+// Typed from 0065d7e0
+/// Reserve space for 28-byte elements without constructing any of them.
+pub fn buy_egm(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        28,
+        |e, v| typed_call!(super::FAMILY, 0x0065_def0, max_egm(e, v)),
+        |e, a, n| typed_call!(super::FAMILY, 0x0065_df40, allocate_egm(e, a, n)),
+    )
+}
+
+// Typed from 0065def0
+/// Ask the embedded allocator for its 28-byte element limit.
+pub fn max_egm(e: &mut Engine, this: Ptr) -> u32 {
+    let allocator = Ptr::new(this.addr() + ALLOCATOR);
+    typed_call!(super::FAMILY, 0x0065_e140, limit_egm(e, allocator))
+}
+
+// Typed from 0065e140
+/// Largest count that fits a 32-bit byte size at stride 28.
+pub fn limit_egm(_e: &mut Engine, _this: Ptr) -> u32 {
+    u32::MAX / 28
+}
+
+// Typed from 0065df40
+/// Forward the count of 28-byte elements with a null allocation hint.
+pub fn allocate_egm(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
+    typed_call!(super::FAMILY, 0x0065_e670, storage_egm(e, count, 0u32))
+}
+
+// Typed from 0065e670
+/// Check for overflow before requesting 28 bytes per element.
+pub fn storage_egm(e: &mut Engine, count: u32, _hint: u32) -> u32 {
+    allocate_elements(e, count, 28)
+}
+
+// Typed from 0065d980
+/// Reserve space for 88-byte elements without constructing any of them.
+pub fn buy_egt(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        88,
+        |e, v| typed_call!(super::FAMILY, 0x0065_df60, max_egt(e, v)),
+        |e, a, n| typed_call!(super::FAMILY, 0x0065_dfb0, allocate_egt(e, a, n)),
+    )
+}
+
+// Typed from 0065df60
+/// Ask the embedded allocator for its 88-byte element limit.
+pub fn max_egt(e: &mut Engine, this: Ptr) -> u32 {
+    let allocator = Ptr::new(this.addr() + ALLOCATOR);
+    typed_call!(super::FAMILY, 0x0065_e170, limit_egt(e, allocator))
+}
+
+// Typed from 0065e170
+/// Largest count that fits a 32-bit byte size at stride 88.
+pub fn limit_egt(_e: &mut Engine, _this: Ptr) -> u32 {
+    u32::MAX / 88
+}
+
+// Typed from 0065dfb0
+/// Forward the count of 88-byte elements with a null allocation hint.
+pub fn allocate_egt(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
+    typed_call!(super::FAMILY, 0x0065_e700, storage_egt(e, count, 0u32))
+}
+
+// Typed from 0065e700
+/// Check for overflow before requesting 88 bytes per element.
+pub fn storage_egt(e: &mut Engine, count: u32, _hint: u32) -> u32 {
+    allocate_elements(e, count, 88)
+}
+
+/// Dispatch each destruction in address order, including spans crossing the
+/// end of the guest address space. The category byte is unused by this path.
+fn walk_elements(
+    e: &mut Engine,
+    mut first: u32,
+    last: u32,
+    allocator: u32,
+    stride: u32,
+    destroy_one: fn(&mut Engine, Ptr, u32),
+) {
+    while first != last {
+        destroy_one(e, Ptr::new(allocator), first);
+        first = first.wrapping_add(stride);
+    }
+}
+
+// Typed from 0065db60
+/// Pass the vector’s own allocator with the range of 12-byte elements.
+pub fn destroy_triples(e: &mut Engine, this: Ptr, first: u32, last: u32) {
+    let allocator = this.addr() + ALLOCATOR;
+    typed_call!(
+        super::FAMILY,
+        0x0065_e2d0,
+        range_triples(e, first, last, allocator)
+    );
+}
+
+// Typed from 0065e2d0
+/// Reload both iterators after determining the category of the 12-byte range.
+pub fn range_triples(e: &mut Engine, first: u32, last: u32, allocator: u32) {
+    destroy_range_with(e, first, last, allocator, |e, start, end, owner, tag| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e820,
+            walk_triples(e, start, end, owner, tag)
+        )
+    });
+}
+
+// Typed from 0065e820
+/// Visit the half-open interval at a stride of 12 bytes.
+pub fn walk_triples(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
+    walk_elements(e, first, last, allocator, 12, |e, a, p| {
+        typed_call!(super::FAMILY, 0x0065_e9a0, destroy_trivial(e, a, p))
+    });
+}
+
+// Typed from 0065dbf0
+/// Pass the vector’s own allocator with the range of 8-byte elements.
+pub fn destroy_pairs(e: &mut Engine, this: Ptr, first: u32, last: u32) {
+    let allocator = this.addr() + ALLOCATOR;
+    typed_call!(
+        super::FAMILY,
+        0x0065_e360,
+        range_pairs(e, first, last, allocator)
+    );
+}
+
+// Typed from 0065e360
+/// Reload both iterators after determining the category of the 8-byte range.
+pub fn range_pairs(e: &mut Engine, first: u32, last: u32, allocator: u32) {
+    destroy_range_with(e, first, last, allocator, |e, start, end, owner, tag| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e850,
+            walk_pairs(e, start, end, owner, tag)
+        )
+    });
+}
+
+// Typed from 0065e850
+/// Visit the half-open interval at a stride of 8 bytes.
+pub fn walk_pairs(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
+    walk_elements(e, first, last, allocator, 8, |e, a, p| {
+        typed_call!(super::FAMILY, 0x0065_e9a0, destroy_trivial(e, a, p))
+    });
+}
+
+// Typed from 0065dc60
+/// Pass the vector’s own allocator with the range of 32-byte elements.
+pub fn destroy_records_20(e: &mut Engine, this: Ptr, first: u32, last: u32) {
+    let allocator = this.addr() + ALLOCATOR;
+    typed_call!(
+        super::FAMILY,
+        0x0065_e3f0,
+        range_records_20(e, first, last, allocator)
+    );
+}
+
+// Typed from 0065e3f0
+/// Reload both iterators after determining the category of the 32-byte range.
+pub fn range_records_20(e: &mut Engine, first: u32, last: u32, allocator: u32) {
+    destroy_range_with(e, first, last, allocator, |e, start, end, owner, tag| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e880,
+            walk_records_20(e, start, end, owner, tag)
+        )
+    });
+}
+
+// Typed from 0065e880
+/// Visit the half-open interval at a stride of 32 bytes.
+pub fn walk_records_20(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
+    walk_elements(e, first, last, allocator, 32, |e, a, p| {
+        typed_call!(super::FAMILY, 0x0065_e9c0, destroy_one_records_20(e, a, p))
+    });
+}
+
+// Typed from 0065dd90
+/// Pass the vector’s own allocator with the range of 44-byte elements.
+pub fn destroy_records_2c(e: &mut Engine, this: Ptr, first: u32, last: u32) {
+    let allocator = this.addr() + ALLOCATOR;
+    typed_call!(
+        super::FAMILY,
+        0x0065_e480,
+        range_records_2c(e, first, last, allocator)
+    );
+}
+
+// Typed from 0065e480
+/// Reload both iterators after determining the category of the 44-byte range.
+pub fn range_records_2c(e: &mut Engine, first: u32, last: u32, allocator: u32) {
+    destroy_range_with(e, first, last, allocator, |e, start, end, owner, tag| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e8b0,
+            walk_records_2c(e, start, end, owner, tag)
+        )
+    });
+}
+
+// Typed from 0065e8b0
+/// Visit the half-open interval at a stride of 44 bytes.
+pub fn walk_records_2c(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
+    walk_elements(e, first, last, allocator, 44, |e, a, p| {
+        typed_call!(super::FAMILY, 0x0065_e9e0, destroy_one_records_2c(e, a, p))
+    });
+}
+
+// Typed from 0065de00
+/// Pass the vector’s own allocator with the range of 52-byte elements.
+pub fn destroy_records_34(e: &mut Engine, this: Ptr, first: u32, last: u32) {
+    let allocator = this.addr() + ALLOCATOR;
+    typed_call!(
+        super::FAMILY,
+        0x0065_e510,
+        range_records_34(e, first, last, allocator)
+    );
+}
+
+// Typed from 0065e510
+/// Reload both iterators after determining the category of the 52-byte range.
+pub fn range_records_34(e: &mut Engine, first: u32, last: u32, allocator: u32) {
+    destroy_range_with(e, first, last, allocator, |e, start, end, owner, tag| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e8e0,
+            walk_records_34(e, start, end, owner, tag)
+        )
+    });
+}
+
+// Typed from 0065e8e0
+/// Visit the half-open interval at a stride of 52 bytes.
+pub fn walk_records_34(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
+    walk_elements(e, first, last, allocator, 52, |e, a, p| {
+        typed_call!(super::FAMILY, 0x0065_ea00, destroy_one_records_34(e, a, p))
+    });
+}
+
+// Typed from 0065de80
+/// Pass the vector’s own allocator with the range of 56-byte elements.
+pub fn destroy_records_38(e: &mut Engine, this: Ptr, first: u32, last: u32) {
+    let allocator = this.addr() + ALLOCATOR;
+    typed_call!(
+        super::FAMILY,
+        0x0065_e5a0,
+        range_records_38(e, first, last, allocator)
+    );
+}
+
+// Typed from 0065e5a0
+/// Reload both iterators after determining the category of the 56-byte range.
+pub fn range_records_38(e: &mut Engine, first: u32, last: u32, allocator: u32) {
+    destroy_range_with(e, first, last, allocator, |e, start, end, owner, tag| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e910,
+            walk_records_38(e, start, end, owner, tag)
+        )
+    });
+}
+
+// Typed from 0065e910
+/// Visit the half-open interval at a stride of 56 bytes.
+pub fn walk_records_38(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
+    walk_elements(e, first, last, allocator, 56, |e, a, p| {
+        typed_call!(super::FAMILY, 0x0065_ea20, destroy_one_records_38(e, a, p))
+    });
+}
+
+// Typed from 0065df10
+/// Pass the vector’s own allocator with the range of 28-byte elements.
+pub fn destroy_egm(e: &mut Engine, this: Ptr, first: u32, last: u32) {
+    let allocator = this.addr() + ALLOCATOR;
+    typed_call!(
+        super::FAMILY,
+        0x0065_e630,
+        range_egm(e, first, last, allocator)
+    );
+}
+
+// Typed from 0065e630
+/// Reload both iterators after determining the category of the 28-byte range.
+pub fn range_egm(e: &mut Engine, first: u32, last: u32, allocator: u32) {
+    destroy_range_with(e, first, last, allocator, |e, start, end, owner, tag| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e940,
+            walk_egm(e, start, end, owner, tag)
+        )
+    });
+}
+
+// Typed from 0065e940
+/// Visit the half-open interval at a stride of 28 bytes.
+pub fn walk_egm(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
+    walk_elements(e, first, last, allocator, 28, |e, a, p| {
+        typed_call!(super::FAMILY, 0x0065_ea40, destroy_one_egm(e, a, p))
+    });
+}
+
+// Typed from 0065df80
+/// Pass the vector’s own allocator with the range of 88-byte elements.
+pub fn destroy_egt(e: &mut Engine, this: Ptr, first: u32, last: u32) {
+    let allocator = this.addr() + ALLOCATOR;
+    typed_call!(
+        super::FAMILY,
+        0x0065_e6c0,
+        range_egt(e, first, last, allocator)
+    );
+}
+
+// Typed from 0065e6c0
+/// Reload both iterators after determining the category of the 88-byte range.
+pub fn range_egt(e: &mut Engine, first: u32, last: u32, allocator: u32) {
+    destroy_range_with(e, first, last, allocator, |e, start, end, owner, tag| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e970,
+            walk_egt(e, start, end, owner, tag)
+        )
+    });
+}
+
+// Typed from 0065e970
+/// Visit the half-open interval at a stride of 88 bytes.
+pub fn walk_egt(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
+    walk_elements(e, first, last, allocator, 88, |e, a, p| {
+        typed_call!(super::FAMILY, 0x0065_ea60, destroy_one_egt(e, a, p))
+    });
+}
+
+/// Scalar deleting destructors always return the original element address.
+/// Only the low flag bit permits freeing the storage after destruction.
+fn delete_after(e: &mut Engine, this: Ptr, flags: u32, body: u32) -> Ptr {
+    e.call(body, &args![this]);
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, this)
+        );
+    }
+    this
+}
+
+// Typed from 0065e9a0
+/// Trivial elements still reach the empty destructor with their address.
+pub fn destroy_trivial(e: &mut Engine, _allocator: Ptr, element: u32) {
+    typed_call!(leaf::FAMILY,0x0040_fbe0,leaf::nothing(e);words element);
+}
+
+// Typed from 0065e9c0
+/// The allocator forwards a single element to the records 20 destructor.
+pub fn destroy_one_records_20(e: &mut Engine, _allocator: Ptr, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_eb00,
+        end_lifetime_records_20(e, element)
+    );
+}
+
+// Typed from 0065eb00
+/// The vector owns the enclosing storage, so destroy in place with zero flags.
+pub fn end_lifetime_records_20(e: &mut Engine, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_ec10,
+        delete_records_20(e, Ptr::new(element), 0u32)
+    );
+}
+
+// Typed from 0065ec10
+/// Run the element destructor at `0065ed30` before the optional free.
+pub fn delete_records_20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    delete_after(e, this, flags, 0x0065_ed30)
+}
+
+// Typed from 0065e9e0
+/// The allocator forwards a single element to the records 2c destructor.
+pub fn destroy_one_records_2c(e: &mut Engine, _allocator: Ptr, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_eb10,
+        end_lifetime_records_2c(e, element)
+    );
+}
+
+// Typed from 0065eb10
+/// The vector owns the enclosing storage, so destroy in place with zero flags.
+pub fn end_lifetime_records_2c(e: &mut Engine, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_ec40,
+        delete_records_2c(e, Ptr::new(element), 0u32)
+    );
+}
+
+// Typed from 0065ec40
+/// Run the element destructor at `0065ed50` before the optional free.
+pub fn delete_records_2c(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    delete_after(e, this, flags, 0x0065_ed50)
+}
+
+// Typed from 0065ea00
+/// The allocator forwards a single element to the records 34 destructor.
+pub fn destroy_one_records_34(e: &mut Engine, _allocator: Ptr, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_eb20,
+        end_lifetime_records_34(e, element)
+    );
+}
+
+// Typed from 0065eb20
+/// The vector owns the enclosing storage, so destroy in place with zero flags.
+pub fn end_lifetime_records_34(e: &mut Engine, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_ec70,
+        delete_records_34(e, Ptr::new(element), 0u32)
+    );
+}
+
+// Typed from 0065ec70
+/// Run the element destructor at `0065ed70` before the optional free.
+pub fn delete_records_34(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    delete_after(e, this, flags, 0x0065_ed70)
+}
+
+// Typed from 0065ea20
+/// The allocator forwards a single element to the records 38 destructor.
+pub fn destroy_one_records_38(e: &mut Engine, _allocator: Ptr, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_eb30,
+        end_lifetime_records_38(e, element)
+    );
+}
+
+// Typed from 0065eb30
+/// The vector owns the enclosing storage, so destroy in place with zero flags.
+pub fn end_lifetime_records_38(e: &mut Engine, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_eca0,
+        delete_records_38(e, Ptr::new(element), 0u32)
+    );
+}
+
+// Typed from 0065eca0
+/// Run the element destructor at `0065edd0` before the optional free.
+pub fn delete_records_38(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    delete_after(e, this, flags, 0x0065_edd0)
+}
+
+// Typed from 0065ea40
+/// The allocator forwards a single element to the egm destructor.
+pub fn destroy_one_egm(e: &mut Engine, _allocator: Ptr, element: u32) {
+    typed_call!(super::FAMILY, 0x0065_eb40, end_lifetime_egm(e, element));
+}
+
+// Typed from 0065eb40
+/// The vector owns the enclosing storage, so destroy in place with zero flags.
+pub fn end_lifetime_egm(e: &mut Engine, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_ecd0,
+        delete_egm(e, Ptr::new(element), 0u32)
+    );
+}
+
+// Typed from 0065ecd0
+/// Run the element destructor at `0065ee30` before the optional free.
+pub fn delete_egm(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    delete_after(e, this, flags, 0x0065_ee30)
+}
+
+// Typed from 0065ea60
+/// The allocator forwards a single element to the egt destructor.
+pub fn destroy_one_egt(e: &mut Engine, _allocator: Ptr, element: u32) {
+    typed_call!(super::FAMILY, 0x0065_eb50, end_lifetime_egt(e, element));
+}
+
+// Typed from 0065eb50
+/// The vector owns the enclosing storage, so destroy in place with zero flags.
+pub fn end_lifetime_egt(e: &mut Engine, element: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0065_ed00,
+        delete_egt(e, Ptr::new(element), 0u32)
+    );
+}
+
+// Typed from 0065ed00
+/// Run the element destructor at `0065ee50` before the optional free.
+pub fn delete_egt(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    delete_after(e, this, flags, 0x0065_ee50)
+}
+
 /// This module's functions, by exe address.
 #[rustfmt::skip]
 pub(super) fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
     vec![
+        entry!(0x0065_e9a0, destroy_trivial(Ptr,u32)),
+        entry!(0x0065_e9c0, destroy_one_records_20(Ptr,u32)),
+        entry!(0x0065_e9e0, destroy_one_records_2c(Ptr,u32)),
+        entry!(0x0065_ea00, destroy_one_records_34(Ptr,u32)),
+        entry!(0x0065_ea20, destroy_one_records_38(Ptr,u32)),
+        entry!(0x0065_ea40, destroy_one_egm(Ptr,u32)),
+        entry!(0x0065_ea60, destroy_one_egt(Ptr,u32)),
+        entry!(0x0065_eb00, end_lifetime_records_20(u32)),
+        entry!(0x0065_eb10, end_lifetime_records_2c(u32)),
+        entry!(0x0065_eb20, end_lifetime_records_34(u32)),
+        entry!(0x0065_eb30, end_lifetime_records_38(u32)),
+        entry!(0x0065_eb40, end_lifetime_egm(u32)),
+        entry!(0x0065_eb50, end_lifetime_egt(u32)),
+        entry!(0x0065_ec10, delete_records_20(Ptr,u32) -> Ptr),
+        entry!(0x0065_ec40, delete_records_2c(Ptr,u32) -> Ptr),
+        entry!(0x0065_ec70, delete_records_34(Ptr,u32) -> Ptr),
+        entry!(0x0065_eca0, delete_records_38(Ptr,u32) -> Ptr),
+        entry!(0x0065_ecd0, delete_egm(Ptr,u32) -> Ptr),
+        entry!(0x0065_ed00, delete_egt(Ptr,u32) -> Ptr),
+        entry!(0x0065_db60, destroy_triples(Ptr,u32,u32)),
+        entry!(0x0065_dbf0, destroy_pairs(Ptr,u32,u32)),
+        entry!(0x0065_dc60, destroy_records_20(Ptr,u32,u32)),
+        entry!(0x0065_dd90, destroy_records_2c(Ptr,u32,u32)),
+        entry!(0x0065_de00, destroy_records_34(Ptr,u32,u32)),
+        entry!(0x0065_de80, destroy_records_38(Ptr,u32,u32)),
+        entry!(0x0065_df10, destroy_egm(Ptr,u32,u32)),
+        entry!(0x0065_df80, destroy_egt(Ptr,u32,u32)),
+        entry!(0x0065_e2d0, range_triples(u32,u32,u32)),
+        entry!(0x0065_e360, range_pairs(u32,u32,u32)),
+        entry!(0x0065_e3f0, range_records_20(u32,u32,u32)),
+        entry!(0x0065_e480, range_records_2c(u32,u32,u32)),
+        entry!(0x0065_e510, range_records_34(u32,u32,u32)),
+        entry!(0x0065_e5a0, range_records_38(u32,u32,u32)),
+        entry!(0x0065_e630, range_egm(u32,u32,u32)),
+        entry!(0x0065_e6c0, range_egt(u32,u32,u32)),
+        entry!(0x0065_e820, walk_triples(u32,u32,u32,u32)),
+        entry!(0x0065_e850, walk_pairs(u32,u32,u32,u32)),
+        entry!(0x0065_e880, walk_records_20(u32,u32,u32,u32)),
+        entry!(0x0065_e8b0, walk_records_2c(u32,u32,u32,u32)),
+        entry!(0x0065_e8e0, walk_records_34(u32,u32,u32,u32)),
+        entry!(0x0065_e910, walk_records_38(u32,u32,u32,u32)),
+        entry!(0x0065_e940, walk_egm(u32,u32,u32,u32)),
+        entry!(0x0065_e970, walk_egt(u32,u32,u32,u32)),
+        entry!(0x0065_cfd0, buy_triples(Ptr,u32) -> bool),
+        entry!(0x0065_d1c0, buy_pairs(Ptr,u32) -> bool),
+        entry!(0x0065_d2b0, buy_records_20(Ptr,u32) -> bool),
+        entry!(0x0065_d3e0, buy_records_2c(Ptr,u32) -> bool),
+        entry!(0x0065_d4e0, buy_records_34(Ptr,u32) -> bool),
+        entry!(0x0065_d5e0, buy_records_38(Ptr,u32) -> bool),
+        entry!(0x0065_d7e0, buy_egm(Ptr,u32) -> bool),
+        entry!(0x0065_d980, buy_egt(Ptr,u32) -> bool),
+        entry!(0x0065_db90, max_triples(Ptr) -> u32),
+        entry!(0x0065_dbb0, allocate_triples(Ptr,u32) -> u32),
+        entry!(0x0065_dbd0, max_pairs(Ptr) -> u32),
+        entry!(0x0065_dc20, allocate_pairs(Ptr,u32) -> u32),
+        entry!(0x0065_dc40, max_records_20(Ptr) -> u32),
+        entry!(0x0065_dd50, allocate_records_20(Ptr,u32) -> u32),
+        entry!(0x0065_dd70, max_records_2c(Ptr) -> u32),
+        entry!(0x0065_ddc0, allocate_records_2c(Ptr,u32) -> u32),
+        entry!(0x0065_dde0, max_records_34(Ptr) -> u32),
+        entry!(0x0065_de40, allocate_records_34(Ptr,u32) -> u32),
+        entry!(0x0065_de60, max_records_38(Ptr) -> u32),
+        entry!(0x0065_deb0, allocate_records_38(Ptr,u32) -> u32),
+        entry!(0x0065_def0, max_egm(Ptr) -> u32),
+        entry!(0x0065_df40, allocate_egm(Ptr,u32) -> u32),
+        entry!(0x0065_df60, max_egt(Ptr) -> u32),
+        entry!(0x0065_dfb0, allocate_egt(Ptr,u32) -> u32),
+        entry!(0x0065_e020, limit_triples(Ptr) -> u32),
+        entry!(0x0065_e050, limit_pairs(Ptr) -> u32),
+        entry!(0x0065_e080, limit_records_20(Ptr) -> u32),
+        entry!(0x0065_e0b0, limit_records_2c(Ptr) -> u32),
+        entry!(0x0065_e0e0, limit_records_34(Ptr) -> u32),
+        entry!(0x0065_e110, limit_records_38(Ptr) -> u32),
+        entry!(0x0065_e140, limit_egm(Ptr) -> u32),
+        entry!(0x0065_e170, limit_egt(Ptr) -> u32),
+        entry!(0x0065_e310, storage_triples(u32,u32) -> u32),
+        entry!(0x0065_e3a0, storage_pairs(u32,u32) -> u32),
+        entry!(0x0065_e430, storage_records_20(u32,u32) -> u32),
+        entry!(0x0065_e4c0, storage_records_2c(u32,u32) -> u32),
+        entry!(0x0065_e550, storage_records_34(u32,u32) -> u32),
+        entry!(0x0065_e5e0, storage_records_38(u32,u32) -> u32),
+        entry!(0x0065_e670, storage_egm(u32,u32) -> u32),
+        entry!(0x0065_e700, storage_egt(u32,u32) -> u32),
         entry!(0x0065_f2b0, destroy_a(Ptr, u32, u32)),
         entry!(0x0065_f2e0, capacity_six(Ptr) -> u32),
         entry!(0x0065_f320, clear_b(Ptr)),
@@ -2624,6 +3505,9 @@ pub(super) fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
         entry!(0x00ab_43d0, advance_bytes(Ptr, u32) -> Ptr),
         entry!(0x00ab_4490, move_back_bytes(u32, u32, u32) -> u32),
         entry!(0x00ab_4520, copy_back_texture_morphs(u32, u32, u32, u32, u32, u32) -> u32),
-        entry!(0x00ab_45f0, fill_texture_morphs(u32, u32, u32, u32, u32, u32)),
+        entry!(
+            0x00ab_45f0,
+            fill_texture_morphs(u32, u32, u32, u32, u32, u32)
+        ),
     ]
 }

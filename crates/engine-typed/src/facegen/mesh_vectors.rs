@@ -49,14 +49,11 @@ const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 /// The allocations of the bytes, triples, pairs and quads (`cdecl`: the count and a hint).
 const ALLOCATE_BYTES: u32 = 0x0065_fa30;
-const ALLOCATE_TRIPLES: u32 = 0x0065_e310;
-const ALLOCATE_PAIRS: u32 = 0x0065_e3a0;
 const ALLOCATE_QUADS: u32 = 0x0064_e430;
 /// The triples' and the words' vector bases (`thiscall`: the allocator's word, which the exe
 /// pushes as `this`) and the triples' buy (`thiscall`: the count; answers `AL`).
 const TRIPLES_BASE: u32 = 0x0065_dc90;
 const WORDS_BASE: u32 = 0x00ad_33c0;
-const BUY_TRIPLES: u32 = 0x0065_cfd0;
 /// The length error of the triples, pairs and quads (no words; it throws in the game).
 const LENGTH_ERROR: u32 = 0x0065_f640;
 /// `memmove_s` (`cdecl`: the destination, its size, the source, the count).
@@ -1271,7 +1268,13 @@ pub fn insert_triples(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: u3
         too_long: |e| {
             e.call(LENGTH_ERROR, &[]);
         },
-        allocate: |e, count| e.call(ALLOCATE_TRIPLES, &args![count, 0u32]).u32(),
+        allocate: |e, count| {
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_e310,
+                crate::facegen::vectors::storage_triples(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, destination, allocator| {
             typed_call!(
                 FAMILY,
@@ -1383,7 +1386,13 @@ pub fn insert_pairs(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: u32,
         too_long: |e| {
             e.call(LENGTH_ERROR, &[]);
         },
-        allocate: |e, count| e.call(ALLOCATE_PAIRS, &args![count, 0u32]).u32(),
+        allocate: |e, count| {
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_e3a0,
+                crate::facegen::vectors::storage_pairs(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, destination, allocator| {
             typed_call!(
                 FAMILY,
@@ -1714,7 +1723,11 @@ pub fn copy_triples_vector(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     let vector = this.addr();
     e.call(TRIPLES_BASE, &args![vector, vector]);
     let count = size_of(e, source.addr(), TRIPLES);
-    if e.call(BUY_TRIPLES, &args![vector, count]).u8() == 0 {
+    if !engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_cfd0,
+        crate::facegen::vectors::buy_triples(e, Ptr::new(vector), count)
+    ) {
         return this;
     }
     let (_, begin, _, end) = source_range(e, source.addr());
@@ -1814,7 +1827,11 @@ pub fn assign_triples(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER, first]);
     }
     let wanted = size_of(e, source, TRIPLES);
-    if e.call(BUY_TRIPLES, &args![vector, wanted]).u8() == 0 {
+    if !engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_cfd0,
+        crate::facegen::vectors::buy_triples(e, Ptr::new(vector), wanted)
+    ) {
         return this;
     }
     let first = field(e, vector, FIRST);

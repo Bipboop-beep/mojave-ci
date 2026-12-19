@@ -64,17 +64,9 @@ const ASSIGN_TRIPLES: u32 = 0x00ac_27c0;
 const ASSIGN_WORDS: u32 = 0x00ac_2ca0;
 /// The 0x38-byte element iterator's `+=` (`00ad3750`, `thiscall`: the count).
 const ADVANCE_38: u32 = 0x00ad_3750;
-/// The range destructions of the 0x20- and 0x2C-byte elements (`thiscall` on the vector: from,
-/// to) and the destructors of the 0x34- and 0x38-byte elements (`thiscall`).
-const DESTROY_RANGE_20: u32 = 0x0065_dc60;
-const DESTROY_RANGE_2C: u32 = 0x0065_dd90;
+/// Destructors of the 0x34- and 0x38-byte elements.
 const DESTRUCT_34: u32 = 0x0065_ed70;
 const DESTRUCT_38: u32 = 0x0065_edd0;
-/// The elements' allocations (`cdecl`: the count and a hint).
-const ALLOCATE_20: u32 = 0x0065_e430;
-const ALLOCATE_2C: u32 = 0x0065_e4c0;
-const ALLOCATE_34: u32 = 0x0065_e550;
-const ALLOCATE_38: u32 = 0x0065_e5e0;
 
 /// An element passed by value: its words on the stack, in memory order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -422,19 +414,19 @@ fn erase_range(
 
 /// The string elements' erase tail: the elements from `last` to the end assigned down to `first`
 /// (`mover`: first, last, destination), the ones left over destroyed as a range
-/// (`destroy_range`) and the last pointer the end of the moved block.
+/// (`destroy_span`) and the last pointer the end of the moved block.
 fn erase_strings_tail(
     e: &mut Engine,
     vector: u32,
     first: u32,
     last: u32,
     mover: fn(&mut Engine, u32, u32, u32) -> u32,
-    destroy_range: u32,
+    destroy_span: fn(&mut Engine, u32, u32, u32),
 ) {
     let old_last = e.mem.u32(vector.wrapping_add(LAST));
     let moved = mover(e, last, old_last, first);
     let end = e.mem.u32(vector.wrapping_add(LAST));
-    e.call(destroy_range, &args![vector, moved, end]);
+    destroy_span(e, vector, moved, end);
     e.mem.set_u32(vector.wrapping_add(LAST), moved);
 }
 
@@ -487,7 +479,13 @@ pub fn erase_20(
                     assign_forward_20(e, from, to, at, 0, 0, 0)
                 )
             },
-            DESTROY_RANGE_20,
+            |e, vector, first, last| {
+                engine_core::typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0065_dc60,
+                    crate::facegen::vectors::destroy_records_20(e, Ptr::new(vector), first, last)
+                )
+            },
         );
     })
 }
@@ -517,7 +515,13 @@ pub fn erase_2c(
                     assign_forward_2c(e, from, to, at, 0, 0, 0)
                 )
             },
-            DESTROY_RANGE_2C,
+            |e, vector, first, last| {
+                engine_core::typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0065_dd90,
+                    crate::facegen::vectors::destroy_records_2c(e, Ptr::new(vector), first, last)
+                )
+            },
         );
     })
 }
@@ -597,7 +601,7 @@ type FillFn = fn(&mut Engine, u32, u32, u32, u32);
 struct Insert {
     span: Size,
     maximum: u32,
-    allocate: u32,
+    allocate: fn(&mut Engine, u32) -> u32,
     copy: CopyFn,
     copy_rest: CopyFn,
     copy_tail: CopyFn,
@@ -612,7 +616,7 @@ struct Insert {
 /// destructor, the temporary made by their copy constructor (temporary, value).
 enum Elements {
     Strings {
-        destroy_range: u32,
+        destroy_span: fn(&mut Engine, u32, u32, u32),
         make_temporary: fn(&mut Engine, u32, u32),
         destroy_temporary: fn(&mut Engine, u32),
     },
@@ -651,7 +655,7 @@ fn insert_n(
     if capacity < size_of(e, vector, span).wrapping_add(count) {
         let needed = size_of(e, vector, span).wrapping_add(count);
         let new_capacity = grown_capacity(capacity, shape.maximum, needed);
-        let block = e.call(shape.allocate, &args![new_capacity, 0u32]).u32();
+        let block = (shape.allocate)(e, new_capacity);
         let first = e.mem.u32(vector.wrapping_add(FIRST));
         let cursor = (shape.copy)(e, first, at, block, allocator);
         (shape.fill)(e, cursor, count, value, allocator);
@@ -730,8 +734,8 @@ fn destroy_old(e: &mut Engine, vector: u32, bytes: u32, elements: &Elements) {
     }
     let last = e.mem.u32(vector.wrapping_add(LAST));
     match elements {
-        Elements::Strings { destroy_range, .. } => {
-            e.call(*destroy_range, &args![vector, first, last]);
+        Elements::Strings { destroy_span, .. } => {
+            destroy_span(e, vector, first, last);
         }
         Elements::Objects { destruct, .. } => {
             let mut element = first;
@@ -755,7 +759,13 @@ pub fn insert_20(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
     let shape = Insert {
         span: SIZE_20,
         maximum: 0x07ff_ffff,
-        allocate: ALLOCATE_20,
+        allocate: |e, count| {
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_e430,
+                crate::facegen::vectors::storage_records_20(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, to, allocator| {
             typed_call!(
                 FAMILY,
@@ -798,7 +808,13 @@ pub fn insert_20(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
         },
     };
     let elements = Elements::Strings {
-        destroy_range: DESTROY_RANGE_20,
+        destroy_span: |e, vector, first, last| {
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_dc60,
+                crate::facegen::vectors::destroy_records_20(e, Ptr::new(vector), first, last)
+            )
+        },
         make_temporary: |e, temporary, value| {
             let word = e.mem.u32(value);
             e.mem.set_u32(temporary, word);
@@ -821,7 +837,13 @@ pub fn insert_2c(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
     let shape = Insert {
         span: SIZE_2C,
         maximum: 0x05d1_745d,
-        allocate: ALLOCATE_2C,
+        allocate: |e, count| {
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_e4c0,
+                crate::facegen::vectors::storage_records_2c(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, to, allocator| {
             typed_call!(
                 FAMILY,
@@ -866,7 +888,13 @@ pub fn insert_2c(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
         },
     };
     let elements = Elements::Strings {
-        destroy_range: DESTROY_RANGE_2C,
+        destroy_span: |e, vector, first, last| {
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_dd90,
+                crate::facegen::vectors::destroy_records_2c(e, Ptr::new(vector), first, last)
+            )
+        },
         make_temporary: |e, temporary, value| {
             typed_call!(
                 FAMILY,
@@ -897,7 +925,13 @@ pub fn insert_34(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
     let shape = Insert {
         span: SIZE_34,
         maximum: 0x04ec_4ec4,
-        allocate: ALLOCATE_34,
+        allocate: |e, count| {
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_e550,
+                crate::facegen::vectors::storage_records_34(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, to, allocator| {
             typed_call!(
                 FAMILY,
@@ -958,7 +992,13 @@ pub fn insert_38(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
     let shape = Insert {
         span: SIZE_38,
         maximum: 0x0492_4924,
-        allocate: ALLOCATE_38,
+        allocate: |e, count| {
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_e5e0,
+                crate::facegen::vectors::storage_records_38(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, to, allocator| {
             typed_call!(
                 FAMILY,
