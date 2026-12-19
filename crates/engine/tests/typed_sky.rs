@@ -3989,3 +3989,248 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
     .run()
     .assert_same();
 }
+
+mod weather_fields {
+    use super::*;
+    use engine_typed::sky::weather_fields as fields;
+
+    trait Cases {
+        fn field(self, offset: u32) -> Diff;
+        fn global(self, address: u32, inputs: &[Input]) -> Diff;
+        fn samples(self, times: &'static [u32]) -> Diff;
+    }
+    impl Cases for Diff {
+        fn field(self, offset: u32) -> Diff {
+            self.family(&SKY)
+                .inputs(&[Input::Of(&[
+                    0,
+                    1,
+                    0x40,
+                    0x80,
+                    0xc0,
+                    0x7fff_ffff,
+                    0x8000_0000,
+                    0xffff_ffff,
+                ])])
+                .setup(move |e, c| {
+                    let at = e.mem.alloc(0x250);
+                    e.mem.set_u32(at + offset, c.word(0));
+                    vec![at]
+                })
+        }
+        fn global(self, address: u32, inputs: &[Input]) -> Diff {
+            let getter = inputs.is_empty();
+            self.family(&SKY)
+                .inputs(if getter { &[Input::Word] } else { inputs })
+                .setup(move |e, c| {
+                    e.map(address & !0xfff, 0x1000);
+                    e.mem
+                        .set_u32(address, if getter { c.word(0) } else { 0x4156_78ab });
+                    e.mem.set_u32(address + 4, 0x8023_4567);
+                    if getter {
+                        vec![]
+                    } else {
+                        c.words()
+                    }
+                })
+        }
+        fn samples(self, times: &'static [u32]) -> Diff {
+            self.family(&SKY)
+                .inputs(&[Input::Of(&[u32::MAX, 0, 1, 2, 3]), Input::Of(times)])
+                .setup(move |e, c| {
+                    let weather = e.mem.alloc(0x200);
+                    for offset in (0..0x200).step_by(4) {
+                        e.mem.set_u32(weather + offset, 0x3f80_0000 + offset);
+                    }
+                    let mut args = vec![weather, c.word(0)];
+                    if c.word(1) != u32::MAX {
+                        args.push(c.word(1));
+                    }
+                    args
+                })
+        }
+    }
+    #[test]
+    fn water_flag() {
+        Diff::new(entry!(0x0063_c460, fields::water_flag() -> u8))
+            .global(0x0119_f188, &[])
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn water_volume() {
+        Diff::new(entry!(0x0063_c470, fields::water_volume() -> u32))
+            .global(0x011c_7a3c, &[])
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn water_surface() {
+        Diff::new(entry!(0x0063_c480, fields::water_surface() -> f32))
+            .global(0x011c_7a5c, &[])
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn store_wind_words() {
+        Diff::new(entry!(0x0063_c640, fields::store_wind_words(u32, u32)))
+            .global(0x011f_95dc, &[Input::Word, Input::Word])
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn store_wind_speed() {
+        Diff::new(entry!(0x0063_c660, fields::store_wind_speed(f32)))
+            .global(0x011a_d824, &[Input::F32])
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn store_wind_vector() {
+        Diff::new(entry!(0x0063_c670, fields::store_wind_vector(f32, f32)))
+            .global(0x011f_d884, &[Input::F32, Input::F32])
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn mark_clouds() {
+        Diff::new(entry!(0x0063_a610, fields::mark_clouds(u32)))
+            .field(0x5a)
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn invalidate_climate_times() {
+        Diff::new(entry!(0x0063_c9f0, fields::invalidate_climate_times(u32)))
+            .field(0x118)
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn has_masser() {
+        Diff::new(entry!(0x0063_d000, fields::has_masser(u32) -> bool))
+            .field(0x55)
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn has_secunda() {
+        Diff::new(entry!(0x0063_d020, fields::has_secunda(u32) -> bool))
+            .field(0x55)
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn sound_pending_removal() {
+        Diff::new(entry!(0x0063_dd70, fields::sound_pending_removal(u32) -> bool))
+            .field(0x18)
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn mark_sound_for_removal() {
+        Diff::new(entry!(0x0063_dd90, fields::mark_sound_for_removal(u32)))
+            .field(0x18)
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn weather_sounds() {
+        Diff::new(entry!(0x0063_dff0, fields::weather_sounds(u32) -> Ptr))
+            .field(0x1f8)
+            .run()
+            .assert_same()
+    }
+    #[test]
+    fn climate_geometry() {
+        Diff::new(entry!(0x0063_cfe0, fields::climate_geometry(u32) -> u32))
+            .family(&SKY)
+            .inputs(&[Input::Word])
+            .setup(|e, c| {
+                let model = e.mem.alloc(0x40);
+                let vt = e.mem.alloc(0x18);
+                e.mem.set_u32(model + 0x18, vt);
+                e.mem.set_u32(model + 0x1c, c.word(0));
+                e.mem.set_u32(vt + 0x14, 0x00ff_a540);
+                e.register(0x00ff_a540, |e, a| e.mem.u32(a[0] + 4).into_ret());
+                vec![model]
+            })
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn pick_weather() {
+        Diff::new(entry!(0x0063_d5c0, fields::pick_weather(u32) -> Ptr))
+            .family(&SKY)
+            .inputs(&[Input::Word])
+            .setup(|e, c| {
+                let climate = e.mem.alloc(0x40);
+                e.mem.set_u32(climate + 0x30, c.word(0));
+                e.register(0x0058_27d0, |e, a| e.mem.u32(a[0]).into_ret());
+                vec![climate]
+            })
+            .run()
+            .assert_same();
+    }
+
+    #[test]
+    fn cloud_color_including_overlap() {
+        Diff::new(entry!(0x0063_b600, fields::set_cloud_color(Ptr, i32, u32)))
+            .family(&SKY)
+            .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
+                let base = e.mem.alloc(0x60);
+                let dst = base + 0x28 + 12 * c.word(0);
+                let source = match c.word(1) {
+                    0 => base,
+                    1 => dst - 4,
+                    _ => dst,
+                };
+                for i in 0..3 {
+                    e.mem.set_u32(source + i * 4, 0x7f80_0001 + i);
+                }
+                vec![base, c.word(0), source]
+            })
+            .run()
+            .assert_same();
+    }
+
+    #[test]
+    fn packed_weather_color() {
+        Diff::new(entry!(0x0063_bb40,fields::color_sample(u32,i32,i32)->u32))
+            .samples(&[0, 1, 5])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn weather_fog() {
+        Diff::new(entry!(0x0063_c420,fields::fog_parameter(u32,i32)->f32))
+            .samples(&[u32::MAX])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn climate_entry_bounds() {
+        Diff::new(entry!(0x0063_cfa0,fields::climate_entry(u32,i32)->Ptr))
+            .samples(&[u32::MAX])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn fast_travel_preserves_unrelated_flags() {
+        Diff::new(entry!(0x0063_e8f0, fields::set_fast_travel(u32, bool)))
+            .family(&SKY)
+            .inputs(&[
+                Input::Of(&[0, 0x10, 0x1234_5678, u32::MAX]),
+                Input::Of(&[0, 1]),
+            ])
+            .setup(|e, c| {
+                let sky = e.mem.alloc(0x138);
+                e.mem.set_u32(sky + 0x118, c.word(0));
+                e.mem.set_u32(sky + 0x1c, 0x9876_5432);
+                vec![sky, c.word(1)]
+            })
+            .run()
+            .assert_same();
+    }
+}

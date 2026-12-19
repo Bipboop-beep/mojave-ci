@@ -26,6 +26,7 @@ pub mod skyobject;
 pub mod skytexturemanager;
 pub mod stars;
 pub mod sun;
+pub mod weather_fields;
 
 pub const FAMILY: FamilyId = FamilyId::new(41);
 
@@ -51,6 +52,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(precipitation::funcs());
     all.extend(sun::funcs());
     all.extend(stars::funcs());
+    all.extend(weather_fields::funcs());
     all
 }
 
