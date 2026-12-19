@@ -107,7 +107,6 @@ const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
-const SHADER_PROPERTY_SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const TEST_OBJECTS_CREATE_BOX: u32 = 0x00c5_5d50;
 const TEST_OBJECTS_CREATE_SPHERE: u32 = 0x00c5_6680;
@@ -731,9 +730,10 @@ pub fn set_transparent_overlay(e: &mut Engine, this: Ptr<NavMeshRender>, enable:
         );
     }
     let root = deref(e, ROOT_DRAW_NODE);
-    e.call(
-        SHADER_PROPERTY_SET_FLAG_RECURSE,
-        &args![root, 0x1fu32, !enable],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_91a0,
+        crate::shader::base_property::set_tree_flag(e, root, 0x1fu32, u32::from(!enable))
     );
 }
 

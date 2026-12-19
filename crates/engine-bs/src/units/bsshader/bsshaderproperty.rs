@@ -49,7 +49,7 @@ pub fn bs_shader_property_set_flag_recurse(e: &mut Engine, object: Ptr, flag: u3
                 let buffer = e.mem.u32(node.wrapping_add(0xa0));
                 let child = e.mem.u32(buffer.wrapping_add(index.wrapping_mul(4)));
                 if child != 0 {
-                    bs_shader_property_set_flag_recurse(e, Ptr::new(child), flag, value);
+                    e.call(0x00ba_91a0, &args![child, flag, value]);
                 }
                 index = index.wrapping_add(1);
                 if index >= count {
@@ -670,7 +670,7 @@ pub fn bs_shader_property_set_motion_blur_recurse(e: &mut Engine, object: Ptr, v
         let buffer = e.mem.u32(node.wrapping_add(0xa0));
         let child = e.mem.u32(buffer.wrapping_add(index.wrapping_mul(4)));
         if child != 0 {
-            bs_shader_property_set_motion_blur_recurse(e, Ptr::new(child), value);
+            e.call(0x00ba_9120, &args![child, value]);
         }
         index = index.wrapping_add(1);
         if index >= count {
@@ -1183,7 +1183,7 @@ pub fn bs_shader_property_toggle_motion_blur_recurse(e: &mut Engine, object: Ptr
         let buffer = e.mem.u32(node.wrapping_add(0xa0));
         let child = e.mem.u32(buffer.wrapping_add(index.wrapping_mul(4)));
         if child != 0 {
-            bs_shader_property_toggle_motion_blur_recurse(e, Ptr::new(child));
+            e.call(0x00ba_90a0, &args![child]);
         }
         index = index.wrapping_add(1);
     }

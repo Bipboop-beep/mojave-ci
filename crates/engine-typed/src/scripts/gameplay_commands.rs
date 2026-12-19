@@ -245,7 +245,11 @@ pub fn script_toggle_motion_blur(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
         let property = e.vcall(a.this_obj.addr(), GET_PROPERTY, &args![]).u32();
         if property != 0 {
-            e.call(0x00ba_90a0, &args![property]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_90a0,
+                crate::shader::base_property::toggle_motion(e, property)
+            );
         }
     }
     true

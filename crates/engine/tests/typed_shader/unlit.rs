@@ -435,6 +435,7 @@ pub(super) trait Fixtures {
 impl Fixtures for Diff {
     fn with_viewer_strings(self, address: u32) -> Diff {
         self.common()
+            .goes_by_address(super::base_property::VIEWER)
             .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
             .family(&draw::DRAW)
             .goes_by_address(&[
@@ -449,8 +450,9 @@ impl Fixtures for Diff {
             .inputs(&[Input::Flag; 2])
             .setup(move |e, c| {
                 let o = property(e);
+                super::base_property::labels(e);
                 let array = e.mem.alloc(0x10);
-                let elements = e.mem.alloc(24);
+                let elements = e.mem.alloc(128);
                 set(e, 0x011f_a05c, 0x500);
                 e.map(0x011f_f000, 0x1000);
                 set(e, 0x011f_f0f4, 0x600);

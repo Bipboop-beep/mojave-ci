@@ -1637,7 +1637,11 @@ pub fn volumetric_fog_shader_property_update_shader_property_viewer_strings(
     const FOG_RTTI: u32 = 0x0120_1fb0;
     const FIELD_60: u32 = 0x60;
     const FOG_COLOR_LABEL: u32 = 0x010b_abec;
-    e.call(0x00ba_9890, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9890,
+        crate::shader::base_property::viewer_strings(e, crate::word_as(this), strings)
+    );
     let name = e.mem.u32(FOG_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     component_append_viewer_string(e, strings, text);

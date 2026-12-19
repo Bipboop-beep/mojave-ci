@@ -25,7 +25,6 @@ const DEFAULT_VERTEX_COLOR: u32 = 0x011a_9be0;
 /// `BSShaderProperty`'s constructor (`00ba8e50`), destructor body (`00baa0e0`), `LoadBinary`
 /// (`00ba92c0`), member copy (`00ba8b10`), `SaveBinary` (`00ba9380`) and `GetViewerStrings`
 /// (`00ba9890`).
-const BASE_GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
 /// The stream's string read (`00a64ce0`) and write (`00a64160`), and the `BSStringT` set
 /// (`004037f0`).
 const STREAM_READ_STRING: u32 = 0x00a6_4ce0;
@@ -417,7 +416,11 @@ fn channel(e: &Engine, at: u32, scale: f64) -> f64 {
 /// `"%d %d %d %d"` into a 0x100-byte stack buffer.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let base = this.addr();
-    e.call(BASE_GET_VIEWER_STRINGS, &args![base, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9890,
+        crate::shader::base_property::viewer_strings(e, crate::word_as(base), strings)
+    );
     e.with_stack(0x104, |e, frame| {
         let element = frame.addr();
         let buffer = frame.addr() + 4;

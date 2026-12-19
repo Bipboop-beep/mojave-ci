@@ -264,7 +264,7 @@ pub(super) fn viewer_i32(e: &mut Engine, label: u32, value: i32) -> u32 {
 }
 
 /// Formats a raw 32-bit word as signed `int` via `NiGetViewerString(const char*, int)` (`00a7d4d0`).
-pub(super) fn viewer_i32_word(e: &mut Engine, label: u32, word: u32) -> u32 {
+pub(crate) fn viewer_i32_word(e: &mut Engine, label: u32, word: u32) -> u32 {
     viewer_i32(e, label, i32::from_ne_bytes(word.to_ne_bytes()))
 }
 

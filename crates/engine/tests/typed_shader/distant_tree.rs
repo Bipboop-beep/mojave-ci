@@ -223,13 +223,14 @@ fn distant_tree_viewer_strings() {
         shader::distant_tree::get_viewer_strings(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(super::base_property::VIEWER)
     .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
         set(e, 0x011f_a05c, 0x0102_0000);
-        e.register(0x00ba_9890, |_, _| Ret::default());
+        super::base_property::labels(e);
         e.register(0x00a7_d330, |_, a| ret(a[0] + 1));
         e.register(0x0096_ad30, |e, a| {
             e.mem.set_u16(a[0] + 8, a[1] as u16);
@@ -247,7 +248,7 @@ fn distant_tree_viewer_strings() {
             .set_u16(strings + 0xa, if case.word(0) != 0 { 4 } else { 1 });
         e.mem.set_u16(strings + 0xe, 4);
         set(e, strings + 4, STRINGS);
-        vec![0x900, strings]
+        vec![OBJECT, strings]
     })
     .goes_by_address(&[0x00a7_d330])
     .run()

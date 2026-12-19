@@ -292,3 +292,147 @@ fn capture_transforms() {
         .run()
         .assert_same();
 }
+
+fn branch(e: &mut Engine, kind: u32) -> u32 {
+    let p = e.mem.alloc(0xb0);
+    let vt = vtable(e, &[]);
+    set(e, p, vt);
+    set(e, p + 0x30, kind);
+    p
+}
+fn tree(e: &mut Engine, mode: u32) -> u32 {
+    for slot in [0x18, 0x1c] {
+        e.register(VT_FN + slot, |e, a| {
+            ret(u32::from(e.mem.u32(a[0] + 0x30) == 1))
+        });
+    }
+    e.register(VT_FN + 12, |e, a| {
+        ret(if e.mem.u32(a[0] + 0x30) == 2 { a[0] } else { 0 })
+    });
+    e.register(VT_FN + 0x8c, |_, _| ret(3));
+    if mode == 0 {
+        return 0;
+    }
+    let root = branch(e, 2);
+    if mode == 1 {
+        return root;
+    }
+    let children = e.mem.alloc(20);
+    set(e, root + 0xa0, children);
+    e.mem.set_u16(root + 0xa6, 5);
+    for (i, kind) in [(0, 1), (2, 0), (3, 1), (4, 1)] {
+        let child = branch(e, kind);
+        set(e, children + 4 * i, child);
+        if i < 3 {
+            continue;
+        }
+        let list = e.mem.alloc(12);
+        let property = property(e);
+        let vt = vtable(e, &[]);
+        set(e, property, vt);
+        set(e, property + 0x20, if i == 3 { 0x10 } else { 0 });
+        set(e, property + 0x24, if i == 3 { 0x20 } else { 0 });
+        set(e, child + 0x24, list);
+        set(e, list + 8, property);
+    }
+    root
+}
+#[test]
+fn toggle_motion() {
+    Diff::new(entry!(0x00ba_90a0, base::toggle_motion(u32)))
+        .common()
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| vec![tree(e, c.word(0))])
+        .run()
+        .assert_same();
+}
+#[test]
+fn set_motion() {
+    Diff::new(entry!(0x00ba_9120, base::set_motion(u32, u32)))
+        .common()
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 0x100])])
+        .setup(|e, c| vec![tree(e, c.word(0)), c.word(1)])
+        .run()
+        .assert_same();
+}
+#[test]
+fn set_tree_flag() {
+    Diff::new(entry!(0x00ba_91a0, base::set_tree_flag(u32, u32, u32)))
+        .common()
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[4, 37]),
+            Input::Of(&[0, 1, 0x100]),
+        ])
+        .setup(|e, c| vec![tree(e, c.word(0)), c.word(1), c.word(2)])
+        .run()
+        .assert_same();
+}
+
+pub(super) const VIEWER: &[u32] = &[
+    0x00a8_1600,
+    0x00a7_d330,
+    0x00a7_d370,
+    0x00a7_d4d0,
+    0x00a7_d510,
+    0x00a7_d550,
+    0x00a7_d5e0,
+];
+pub(super) fn labels(e: &mut Engine) {
+    e.map(0x0120_0000, 0x1000);
+    set(e, 0x0120_0464, 0x1234);
+    e.register(0x00a8_1600, |_, _| Ret::default());
+    for &addr in &VIEWER[1..] {
+        e.register(addr, |_, a| ret(a[0]));
+    }
+    e.register(0x00b4_f9d0, |_, a| ret(0x9900 + a[0]));
+}
+#[test]
+fn viewer_strings() {
+    Diff::new(entry!(0x00ba_9890, base::viewer_strings(Ptr, u32)))
+        .common()
+        .family(&engine_typed::process::PROCESS)
+        .goes_by_address(VIEWER)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Flag,
+            Input::Of(&[0, 0x3f80_0000, 0x7f80_0021, 0xbf80_0000]),
+        ])
+        .setup(|e, c| {
+            labels(e);
+            let p = property(e);
+            let flags = if c.word(1) == 0 { 0 } else { u32::MAX };
+            set(e, p + 0x20, flags);
+            set(e, p + 0x24, flags);
+            set(e, p + 0x28, c.word(2));
+            set(e, p + 0x2c, c.word(2));
+            set(e, p + 0x5c, c.word(2));
+            set(e, p + 0x30, 0x7f80_0042);
+            let strings = super::pass_list::empty(e, 80);
+            e.mem.set_u16(strings + 8, 1);
+            e.register(0x0096_ad30, |e, a| {
+                assert!(a[1] <= 80);
+                e.mem.set_u16(a[0] + 8, a[1] as u16);
+                Ret::default()
+            });
+            let list = if c.word(0) == 0 {
+                0
+            } else {
+                super::pass_list::empty(e, 3)
+            };
+            set(e, p + 0x3c, list);
+            if c.word(0) == 2 {
+                for kind in [0x2f6, 0x2f7, 0x271] {
+                    let item = super::passes_2x::append(e, list, kind, 0);
+                    e.mem.set_u8(item + 7, u8::from(kind == 0x271));
+                }
+            }
+            vec![p, strings]
+        })
+        .run()
+        .assert_same();
+}

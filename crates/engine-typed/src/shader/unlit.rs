@@ -340,7 +340,6 @@ const SCENE_RENDERER: u32 = 0x011f_4748;
 
 const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
 
-const SHADER_PROPERTY_GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
 const GET_TEXTURE_NAME: u32 = 0x00c4_bb40;
 const LABEL_BASE_TEXTURE: u32 = 0x010a_e79c;
 const FALLOFF_LABELS: [u32; 4] = [0x010a_e788, 0x010a_e774, 0x010a_e75c, 0x010a_e744];
@@ -446,7 +445,11 @@ pub fn set_clamp(e: &mut Engine, this: Ptr, mode: u32) {
 }
 
 fn class_string(e: &mut Engine, this: Ptr, strings: u32, rtti: u32) {
-    e.call(SHADER_PROPERTY_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9890,
+        crate::shader::base_property::viewer_strings(e, crate::word_as(this), strings)
+    );
     append_class(e, strings, rtti);
 }
 

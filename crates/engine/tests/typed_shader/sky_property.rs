@@ -75,7 +75,6 @@ pub(super) fn stand_ins(e: &mut Engine) {
         0x00a9_5190,
         0x00a8_15c0,
         0x00a5_d7a0,
-        0x00ba_9890,
         0x00aa_10f0,
         0x00aa_1460,
         0x00aa_4060,
@@ -467,6 +466,7 @@ fn sky_property_viewer_strings() {
             shader::sky_property::get_viewer_strings(Ptr<_>, u32)
         ))
         .common()
+        .goes_by_address(super::base_property::VIEWER)
         .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x0096_ae90, 0x00ec_62c0])
         .control_words(&[control])
@@ -474,6 +474,7 @@ fn sky_property_viewer_strings() {
         .inputs(&inputs)
         .setup(|e, case| {
             stand_ins(e);
+            super::base_property::labels(e);
             set(e, 0x0101_e568, f64::to_bits(255.0) as u32);
             e.mem.set_f64(0x0101_e568, 255.0);
             set(e, 0x0120_05b8, 0x010b_0000);

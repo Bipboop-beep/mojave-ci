@@ -216,7 +216,6 @@ const TLS_CONTEXT: u32 = 0x2b4;
 /// (a name), `00a7d4d0` (a label and an int), `00a7d550` (a float), `00a7d5a0` (a pointer),
 /// `00a7d5e0` (a text), `00a7d370` (a label and a flag) and `00a7db60` (a label and a word);
 /// the array's grow (`0096ad30`) and set (`0096ae90`); the texture name (`00c4bb40`).
-const GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const TEXTURE_NAME: u32 = 0x00c4_bb40;
 /// The labels: the word at +0x60's, the reference's, the flag's and the +0x98's.
@@ -228,7 +227,7 @@ const LABEL_98: u32 = 0x010b_90dc;
 const GEOMETRY_CALL: u32 = 0x0065_4640;
 
 /// Adds `text` at the end of the viewer-string array, grown first when full.
-fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
+pub(super) fn add_viewer_string(e: &mut Engine, strings: u32, text: u32) {
     let index = u32::from(e.mem.u16(strings + 0xa));
     if index >= u32::from(e.mem.u16(strings + 8)) {
         let grow = u32::from(e.mem.u16(strings + 0xe));
@@ -336,7 +335,11 @@ pub fn create_clone(e: &mut Engine, this: Ptr, word: u32) -> u32 {
 /// the reference as a pointer), a flag when the vtable +0xcc answers 0, and the word at +0x98.
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let base = this.addr();
-    e.call(GET_VIEWER_STRINGS, &args![base, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9890,
+        crate::shader::base_property::viewer_strings(e, crate::word_as(base), strings)
+    );
     let rtti = e.mem.u32(PROPERTY_RTTI);
     let string = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(rtti)); registers rtti).u32();
     add_viewer_string(e, strings, string);

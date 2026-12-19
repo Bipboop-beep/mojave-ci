@@ -331,13 +331,14 @@ fn property_viewer_strings_1160() {
         shader::property::get_viewer_strings(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(super::base_property::VIEWER)
     .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
         stand_ins(e);
         set(e, 0x0120_05fc, 0x5fc);
-        e.register(0x00ba_9890, |_, _| Ret::default());
+        super::base_property::labels(e);
         e.register(0x00a7_d330, |_, _| ret(0x1001));
         e.register(0x00a7_d4d0, |_, _| ret(0x1002));
         e.register(0x00a7_d5e0, |_, _| ret(0x1003));

@@ -217,8 +217,92 @@ pub fn capture_transforms(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(0x0120_04f0 + 4 * i, x87_quiet_bits(value));
     }
 }
+
+// The child count is a snapshot. A visitor may replace the backing array.
+fn visit(
+    e: &mut Engine,
+    object: u32,
+    kind: u32,
+    apply: impl FnOnce(&mut Engine, Ptr),
+    mut recurse: impl FnMut(&mut Engine, u32),
+) {
+    if object == 0 {
+        return;
+    }
+    if e.vcall(object, kind, &args![]).u32() != 0 {
+        let property = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_9d30,
+            crate::cell_refs::scenegraph::get_property(e, object, 3i32)
+        );
+        if property != 0 {
+            apply(e, Ptr::new(property));
+        }
+        return;
+    }
+    let node = e.vcall(object, 0xc, &args![]).u32();
+    if node == 0 {
+        return;
+    }
+    let count = u32::from(e.mem.u16(node + 0xa6));
+    for index in 0..count {
+        let buffer = e.mem.u32(node + 0xa0);
+        let child = e.mem.u32(buffer.wrapping_add(4 * index));
+        if child != 0 {
+            recurse(e, child);
+        }
+    }
+}
+
+// Typed from 00ba90a0
+pub fn toggle_motion(e: &mut Engine, object: u32) {
+    visit(
+        e,
+        object,
+        0x1c,
+        |e, property| {
+            let next = u8::from(e.mem.u8(property.addr() + 0x20) & 0x10 == 0);
+            typed_call!(FAMILY, 0x00ba_8d00, motion_blur(e, property, next));
+        },
+        |e, child| typed_call!(FAMILY, 0x00ba_90a0, toggle_motion(e, child)),
+    );
+}
+
+// Typed from 00ba9120
+pub fn set_motion(e: &mut Engine, object: u32, value: u32) {
+    visit(
+        e,
+        object,
+        0x1c,
+        |e, property| {
+            typed_call!(
+                FAMILY,
+                0x00ba_8d00,
+                motion_blur(e, property, super::low8(value))
+            )
+        },
+        |e, child| typed_call!(FAMILY, 0x00ba_9120, set_motion(e, child, value)),
+    );
+}
+
+// Typed from 00ba91a0
+pub fn set_tree_flag(e: &mut Engine, object: u32, flag: u32, value: u32) {
+    visit(
+        e,
+        object,
+        0x18,
+        |e, property| {
+            typed_call!(crate::cell_refs::FAMILY,0x0044_1130,crate::cell_refs::model_requests::bs_shader_property_set_flag(e,property,flag,super::low8(value)); words property,flag,value);
+        },
+        |e, child| typed_call!(FAMILY, 0x00ba_91a0, set_tree_flag(e, child, flag, value)),
+    );
+}
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00ba_90a0, toggle_motion(u32)),
+        entry!(0x00ba_9120, set_motion(u32, u32)),
+        entry!(0x00ba_91a0, set_tree_flag(u32, u32, u32)),
+        entry!(0x00ba_9890, viewer_strings(Ptr, u32)),
         entry!(0x00a8_1430, copy_shade(Ptr, u32, u32)),
         entry!(0x00a8_1460, delete_shade(Ptr,u32)->Ptr),
         entry!(0x00ba_8b10, copy_members(Ptr, u32, u32)),
@@ -234,4 +318,138 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ba_9380, save(Ptr, u32)),
         entry!(0x00ba_9420, capture_transforms(Ptr)),
     ]
+}
+
+const FLAG_NAMES: [u32; 56] = [
+    0x010b_8950,
+    0x010b_8948,
+    0x010b_893c,
+    0x010b_892c,
+    0x010b_8920,
+    0x010b_8914,
+    0x010b_890c,
+    0x010b_88f8,
+    0x010b_88e8,
+    0x010b_88dc,
+    0x010b_88d4,
+    0x010b_88c8,
+    0x010b_88b4,
+    0x010b_889c,
+    0x010b_8890,
+    0x010b_8884,
+    0x010b_8874,
+    0x010b_885c,
+    0x010b_8854,
+    0x010b_8844,
+    0x010b_882c,
+    0x010b_8810,
+    0x010b_8800,
+    0x010b_87f0,
+    0x010b_87dc,
+    0x010b_87c8,
+    0x010b_87c0,
+    0x010b_87b0,
+    0x010b_879c,
+    0x010b_8788,
+    0x010b_877c,
+    0x010b_876c,
+    0x010b_875c,
+    0x010b_874c,
+    0x010b_873c,
+    0x010b_8734,
+    0x010b_8724,
+    0x010b_8714,
+    0x010b_8708,
+    0x010b_86ec,
+    0x010b_86e0,
+    0x010b_86d4,
+    0x010b_86c4,
+    0x010b_86b4,
+    0x010b_86a8,
+    0x010b_869c,
+    0x010b_8688,
+    0x010b_8674,
+    0x010b_8668,
+    0x010b_8658,
+    0x010b_8644,
+    0x010b_8634,
+    0x010b_8620,
+    0x010b_8614,
+    0x010b_85f4,
+    0x010b_85e4,
+];
+
+// Typed from 00ba9890
+pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
+    use super::property::add_viewer_string as append;
+    use nimain::helpers::{
+        store_viewer_string_inline as store, viewer_bool, viewer_class_name, viewer_f32_bits,
+        viewer_i32_word, viewer_str, viewer_u32,
+    };
+    typed_call!(
+        nimain::FAMILY,
+        0x00a8_1600,
+        nimain::shade_property::get_viewer_strings(e, this, Ptr::new(strings))
+    );
+    let base = this.addr();
+    let class = e.mem.u32(0x0120_0464);
+    let title = viewer_class_name(e, Ptr::new(class));
+    append(e, strings, title);
+    for (i, &name) in (0u32..).zip(&FLAG_NAMES) {
+        let flags = e.mem.u32(base + 0x20 + 4 * (i / 32));
+        if flags & (1 << (i % 32)) != 0 && name != 0 {
+            let text = viewer_bool(e, name, true);
+            append(e, strings, text);
+        }
+    }
+    for (offset, label) in [
+        (0x28, 0x010b_85dc),
+        (0x2c, 0x010b_85d0),
+        (0x5c, 0x010b_85c4),
+    ] {
+        let value = e.mem.f32(base + offset);
+        if if offset == 0x5c {
+            value > 0.0
+        } else {
+            value < 1.0
+        } {
+            let text = viewer_f32_bits(e, label, x87_quiet_bits(value.to_bits()));
+            append(e, strings, text);
+        }
+    }
+    if e.mem.u32(base + 0x20) & 0x80 != 0 {
+        let scale = x87_quiet_bits(e.mem.u32(base + 0x30));
+        let text = viewer_f32_bits(e, 0x010b_85b4, scale);
+        append(e, strings, text);
+    }
+    for (offset, label) in [(0x58, 0x010b_85a4), (0x38, 0x010b_858c)] {
+        let v = e.mem.u32(base + offset);
+        let text = viewer_i32_word(e, label, v);
+        store(e, strings, text);
+    }
+    let list = e.mem.u32(base + 0x3c);
+    if list == 0 {
+        let text = viewer_class_name(e, Ptr::new(0x010b_8570));
+        append(e, strings, text);
+        return;
+    }
+    let count = e.mem.u32(list + 16);
+    let text = viewer_u32(e, 0x010b_855c, count);
+    append(e, strings, text);
+    for i in 0..count {
+        let list = e.mem.u32(base + 0x3c);
+        let items = e.mem.u32(list + 4);
+        let pass = e.mem.u32(items.wrapping_add(i.wrapping_mul(4)));
+        let kind = e.mem.u16(pass + 4);
+        if kind < 0x2f7 {
+            let label = if e.mem.u8(pass + 7) != 0 {
+                0x010b_8554
+            } else {
+                0x010b_854c
+            };
+            let name = e.call(0x00b4_f9d0, &args![u32::from(kind)]).u32();
+            let text = viewer_str(e, label, Ptr::new(name));
+            store(e, strings, text);
+        }
+    }
 }
