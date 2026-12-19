@@ -14,6 +14,8 @@
 mod allocator;
 #[path = "typed_dispatch/answers.rs"]
 mod answers;
+#[path = "typed_dispatch/callbacks.rs"]
+mod callbacks;
 #[path = "typed_dispatch/deleting.rs"]
 mod deleting;
 #[path = "typed_dispatch/fields.rs"]

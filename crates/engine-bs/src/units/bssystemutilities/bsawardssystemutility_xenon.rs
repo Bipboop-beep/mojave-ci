@@ -54,7 +54,7 @@ pub fn fn_00af2370(e: &mut Engine) {
     if e.global::<u32>(INSTANCE) != 0 {
         let object = e.global::<u32>(INSTANCE);
         if object != 0 {
-            fn_00af2400(e, object);
+            e.call(0x00af_2400, &args![object]);
             e.call(DEALLOCATE, &args![MEMORY_MANAGER, object]);
         }
         e.set_global::<u32>(INSTANCE, 0);

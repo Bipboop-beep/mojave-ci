@@ -543,7 +543,6 @@ const TASK_NEEDS_POST_PROCESS_SLOT: u32 = 0x38;
 const TASK_QUEUE: u32 = 0x0120_2d98;
 const TEXTURE_FORMAT_PREFERENCES: u32 = 0x011a_9598;
 const TEXTURE_MAP_CONSTRUCT: u32 = 0x0044_c760;
-const THREAD_START: u32 = 0x00c4_2f50;
 const TREE_QUEUE_MODELS_SOURCE_LINE: u32 = 0x847;
 const RTTI_ANIM_GROUP_SEQUENCE: u32 = 0x011c_7d74;
 const RTTI_CONTROLLER_MANAGER: u32 = 0x011f_36ac;
@@ -3981,7 +3980,11 @@ pub fn model_loader_model_loader(e: &mut Engine, this: Ptr<ModelLoader>) -> Ptr<
         Ptr::NULL
     };
     e.set(this, ModelLoader::pBackgroundCloneThread, thread);
-    e.call(THREAD_START, &args![thread]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c4_2f50,
+        crate::dispatch::callbacks::resume_worker(e, thread.cast())
+    );
     e.set(this, ModelLoader::bHasDelayedFree, 0);
     if e.global::<u32>(JOB_TASK_QUEUE) != 0 {
         let manager = e.global::<u32>(JOB_TASK_QUEUE);

@@ -499,6 +499,7 @@ const YES: u32 = 0x0ff0_0001;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_THREE_WORDS: u32 = 0x00b5_7e70;
 const LOADER_CALLS: &[u32] = &[
+    THREAD_START,
     0x0043_baf0,
     0x0043_bd10,
     0x0043_ef10,

@@ -161,7 +161,6 @@ const CELL_VTABLE: u32 = 0x0102_e9b4;
 const CINFO_SET_GRAVITY: u32 = 0x004a_3f10;
 const CINFO_SIZE: u32 = 0xf0;
 const COLLISION_WORLD_CONSTRUCT: u32 = 0x0062_1d10;
-const CREATE_DIRECTORY: u32 = 0x00b0_0800;
 const DATA: u32 = u32::from_le_bytes(*b"DATA");
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const DEBUG_PRINT_LINE: u32 = 0x005b_5e40;
@@ -6583,7 +6582,11 @@ pub fn tes_object_cell_save_render_failure_data(e: &mut Engine, record: Ptr) {
         e.set_global(LAST_RENDER_FAILURE_CELL, 0u32);
         return;
     }
-    e.call(CREATE_DIRECTORY, &args![RTF_DIRECTORY_NAME]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b0_0800,
+        crate::dispatch::callbacks::create_game_directory(e, RTF_DIRECTORY_NAME)
+    );
 
     e.with_stack(2 * PATH_BUFFER_SIZE + 12, |e, frame| {
         let path = frame.addr();

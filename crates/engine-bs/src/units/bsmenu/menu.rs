@@ -787,7 +787,7 @@ pub fn fn_00a1d280(e: &mut Engine) -> bool {
                     &args![entry, entry + PACKED_ENTRY_HEADER, length],
                 )
                 .u32();
-            fn_00a1cb60(e, Ptr::new(entry), Ptr::new(storage));
+            e.call(0x00a1_cb60, &args![entry, storage]);
             let length = e.mem.u32(entry + 0x80);
             entry = entry.wrapping_add(length).wrapping_add(PACKED_ENTRY_HEADER);
             index += 1;

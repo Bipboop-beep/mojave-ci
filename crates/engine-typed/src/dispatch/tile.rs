@@ -73,11 +73,11 @@ fn leave(e: &mut Engine) {
     engine_core::sync_direct::leave_critical_section(e, TILE_CRITICAL_SECTION);
 }
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn allocate(e: &mut Engine, size: u32) -> u32 {
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
 }
 
-fn deallocate(e: &mut Engine, block: u32) {
+pub(super) fn deallocate(e: &mut Engine, block: u32) {
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
 }
 

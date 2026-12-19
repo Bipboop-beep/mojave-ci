@@ -252,7 +252,7 @@ pub fn fn_00b01d50(e: &mut Engine, this: Ptr, threads: u32) -> Ptr {
 /// resumes the workers (`00b02420`) and ends with `ExitThread(0)`.
 pub fn fn_00b023b0(e: &mut Engine, manager: u32) -> u32 {
     wait_counted(e, manager + 8);
-    fn_00b02420(e, Ptr::new(manager));
+    e.call(0x00b0_2420, &args![manager]);
     e.call(EXIT_THREAD, &args![0u32]);
     // `ExitThread` does not come back on a game thread.
     0

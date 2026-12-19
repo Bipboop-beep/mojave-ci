@@ -56,7 +56,7 @@ fn forwarding(diff: Diff, count: usize, target: u32) -> Diff {
         parameters(count, c.word(0))
     })
 }
-trait ForwardDiff {
+pub(super) trait ForwardDiff {
     fn with_forward(self, count: usize, target: u32, float: bool) -> Self;
     fn with_set_forward(self, count: usize) -> Self;
     fn with_bool_forward(self, count: usize, target: u32) -> Self;
