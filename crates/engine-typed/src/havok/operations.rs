@@ -4654,28 +4654,16 @@ pub fn hkgpmesh_query_triangle_vertex_0(
 pub fn reset_mesh_pools(e: &mut Engine, this: Ptr) {
     const MESH_VERTEX_POOL: u32 = 8;
     const MESH_TRIANGLE_POOL: u32 = 0x20;
-    e.call(
-        0x00e2_34e0,
-        &args![Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL)],
-    );
-    e.call(
-        0x00e2_34e0,
-        &args![Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_34e0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_34e0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL))));
 }
 
 // Typed from 00e24a80
 pub fn reset_triangulator_pools(e: &mut Engine, this: Ptr) {
     const MESH_VERTEX_POOL: u32 = 8;
     const MESH_TRIANGLE_POOL: u32 = 0x20;
-    e.call(
-        0x00e2_39c0,
-        &args![Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL)],
-    );
-    e.call(
-        0x00e2_3a10,
-        &args![Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL)],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_39c0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x288_pool(e,crate::word_as(Ptr::<()>::new(this.addr() + MESH_VERTEX_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3a10, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x488_pool(e,crate::word_as(Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL))));
 }
 
 // Typed from 00e298f0

@@ -7724,10 +7724,10 @@ pub fn hkgp_mesh_destructor(e: &mut Engine, this: Ptr) {
         )
     );
     e.mem.set_u32(t, RECORD_3);
-    e.call(0x00e2_34e0, &args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)]);
-    e.call(0x00e2_3860, &args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)]);
-    e.call(0x00e2_34e0, &args![Ptr::<()>::new(t + MESH_VERTEX_POOL)]);
-    e.call(0x00e2_3860, &args![Ptr::<()>::new(t + MESH_VERTEX_POOL)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_34e0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_TRIANGLE_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3860, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_TRIANGLE_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_34e0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_VERTEX_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3860, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_VERTEX_POOL))));
     e.mem.set_u32(t, RECORD_4);
 }
 
@@ -7876,10 +7876,10 @@ pub fn hkgp_abstract_mesh_scalar_deleting_destructor(e: &mut Engine, this: Ptr, 
     const SLOT: u32 = 8;
     let t = this.addr();
     e.mem.set_u32(t, RECORD);
-    e.call(0x00e2_34e0, &args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)]);
-    e.call(0x00e2_3860, &args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)]);
-    e.call(0x00e2_34e0, &args![Ptr::<()>::new(t + MESH_VERTEX_POOL)]);
-    e.call(0x00e2_3860, &args![Ptr::<()>::new(t + MESH_VERTEX_POOL)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_34e0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_TRIANGLE_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3860, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_TRIANGLE_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_34e0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_VERTEX_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3860, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0xa08_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_VERTEX_POOL))));
     e.mem.set_u32(t, RECORD_2);
     if (flags & 1) != 0 {
         let allocator = component_allocator(e);
@@ -7925,10 +7925,10 @@ pub fn hkgp_abstract_mesh_triangulator_scalar_deleting_destructor(
     const SLOT: u32 = 8;
     let t = this.addr();
     e.mem.set_u32(t, RECORD);
-    e.call(0x00e2_3a10, &args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)]);
-    e.call(0x00e2_3d70, &args![Ptr::<()>::new(t + MESH_TRIANGLE_POOL)]);
-    e.call(0x00e2_39c0, &args![Ptr::<()>::new(t + MESH_VERTEX_POOL)]);
-    e.call(0x00e2_3cf0, &args![Ptr::<()>::new(t + MESH_VERTEX_POOL)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3a10, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x488_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_TRIANGLE_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3d70, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0x488_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_TRIANGLE_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_39c0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x288_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_VERTEX_POOL))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3cf0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0x288_pool(e,crate::word_as(Ptr::<()>::new(t + MESH_VERTEX_POOL))));
     e.mem.set_u32(t, RECORD_2);
     if (flags & 1) != 0 {
         let allocator = component_allocator(e);
@@ -7984,7 +7984,7 @@ pub fn hkgp_triangulator_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
         0x00e2_75d0,
         crate::havok::mesh_pools::triangulator_reset(e, this, 1u8)
     );
-    e.call(0x00e2_3c70, &args![Ptr::<()>::new(t + FIELD_250)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3c70, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0x388_pool(e,crate::word_as(Ptr::<()>::new(t + FIELD_250))));
     let allocator = component_allocator(e);
     let capacity = e.mem.u32(t + FIELD_48);
     e.mem.set_u32(t + FIELD_44, 0);
@@ -7996,10 +7996,10 @@ pub fn hkgp_triangulator_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
     e.mem.set_u32(t + FIELD_40, 0);
     e.mem.set_u32(t + FIELD_48, RECORD_2);
     e.mem.set_u32(t + FIELD_8, RECORD_3);
-    e.call(0x00e2_3a10, &args![Ptr::<()>::new(t + FIELD_28)]);
-    e.call(0x00e2_3d70, &args![Ptr::<()>::new(t + FIELD_28)]);
-    e.call(0x00e2_39c0, &args![Ptr::<()>::new(t + FIELD_10)]);
-    e.call(0x00e2_3cf0, &args![Ptr::<()>::new(t + FIELD_10)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3a10, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x488_pool(e,crate::word_as(Ptr::<()>::new(t + FIELD_28))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3d70, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0x488_pool(e,crate::word_as(Ptr::<()>::new(t + FIELD_28))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_39c0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::releases_the_blocks_of_a_0x288_pool(e,crate::word_as(Ptr::<()>::new(t + FIELD_10))));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e2_3cf0, crate::havok::geometry_mesh_ops::hkgpmesh_callback::destroys_a_0x288_pool(e,crate::word_as(Ptr::<()>::new(t + FIELD_10))));
     e.mem.set_u32(t + FIELD_8, RECORD_4);
     e.mem.set_u32(t, RECORD_4);
     if (flags & 1) != 0 {
