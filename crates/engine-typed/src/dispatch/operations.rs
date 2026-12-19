@@ -2230,7 +2230,11 @@ pub fn volumetric_fog_shader_property_query_ni_allocate(e: &mut Engine) -> u32 {
 // Typed from 00bc3d80
 pub fn hair_shader_property_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const HAIR_SIZE: u32 = 0x180;
-    e.call(0x00bc_39f0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_39f0,
+        crate::shader::controllers::destroy_hair(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

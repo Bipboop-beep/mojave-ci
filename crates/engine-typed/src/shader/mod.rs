@@ -40,6 +40,7 @@ pub mod batch;
 pub mod bs_shader;
 pub mod constant_map;
 pub mod constants;
+pub mod controllers;
 pub mod creators;
 pub mod d3d_default_shader;
 pub mod d3d_dx9_render_state;
@@ -1046,6 +1047,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_vb_blocks::funcs());
     all.extend(d3d_vertex_packers::funcs());
     all.extend(d3d_xenon_decl::funcs());
+    all.extend(controllers::funcs());
     all
 }
 

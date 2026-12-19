@@ -953,6 +953,7 @@ fn conditions_from_009fe0c0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00bc_3d80, operations::hair_shader_property_destruct(Ptr, u32) -> Ptr))
+        .goes_by_address(&[0x00bc_39f0])
         .with_paths(
             &[
                 &[

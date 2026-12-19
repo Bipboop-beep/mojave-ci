@@ -40,6 +40,8 @@ use engine_typed::{crt, culling, pathing, render};
 mod bs_shader;
 #[path = "typed_shader/constant_map.rs"]
 mod constant_map;
+#[path = "typed_shader/controllers.rs"]
+mod controllers;
 #[path = "typed_shader/creators.rs"]
 mod creators;
 #[path = "typed_shader/d3d_creators_buffers.rs"]
