@@ -131,6 +131,7 @@ pub mod tree_model;
 pub mod tree_node;
 pub mod tree_wind;
 pub mod trees;
+pub mod value_node;
 pub mod walk;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -307,6 +308,22 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a5_c000, node::set_controllers(Ptr, u32)),
         // BSNiNode: its constructor, clone and destructor, and the constructor that rebuilds it from
         // another node.
+        entry!(0x00a2_9550, value_node::write_byte(Ptr, Ptr)),
+        entry!(0x00a6_43b0, value_node::read_byte(Ptr, Ptr)),
+        entry!(0x00c4_3660, value_node::construct(Ptr) -> Ptr),
+        entry!(0x00c4_36a0, value_node::from_source(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_37c0, value_node::create_clone(Ptr, u32) -> Ptr),
+        entry!(0x00c4_3850, value_node::copy_members(Ptr, Ptr, u32)),
+        entry!(0x00c4_38a0, value_node::load(Ptr, Ptr)),
+        entry!(0x00c4_3900, value_node::link(Ptr, Ptr)),
+        entry!(0x00c4_3920, value_node::register(Ptr, Ptr) -> bool),
+        entry!(0x00c4_3950, value_node::save(Ptr, Ptr)),
+        entry!(0x00c4_39b0, value_node::equal(Ptr, Ptr) -> bool),
+        entry!(0x00c4_3a30, value_node::create() -> Ptr),
+        entry!(0x00c4_3ab0, value_node::viewer(Ptr, Ptr)),
+        entry!(0x00c4_3b90, value_node::update_world_data(Ptr, u32)),
+        entry!(0x00c4_3be0, value_node::parse_name(Ptr) -> bool),
+        entry!(0x00c4_3cb0, value_node::delete(Ptr, u32) -> Ptr),
         entry!(0x00c5_f570, bsninode::construct(Ptr<NiNode>) -> Ptr),
         entry!(0x00c5_f5a0, bsninode::reparent_skin_instances(Ptr<NiNode>, Ptr, Ptr)),
         entry!(0x00c5_f680, bsninode::build_from_source(Ptr<NiNode>, Ptr, bool) -> Ptr),

@@ -11,7 +11,7 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::MAIN_THREAD;
 use engine_typed::cell_refs::CELL_REFS;
 use engine_typed::nimain::{node, NIMAIN};
-use engine_typed::scene::SCENE;
+use engine_typed::scene::{value_node, SCENE};
 
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_TRANSPOSE_TIMES: u32 = 0x00a5_88a0;
@@ -573,6 +573,158 @@ fn node_link_viewer_insert_and_create_clone() {
             });
             e.register(AV_CONSTRUCT, |_, a| a[0].into_ret());
             vec![]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn value_node_streams() {
+    use engine_core::typed::diff::Case;
+    use engine_typed::anim_keys::ANIM_KEYS;
+    let byte = |e: &mut Engine, c: &Case| {
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+        let buffer = e.mem.alloc(4);
+        e.mem.set_u32(buffer, 0x5566_77ab);
+        for (callback, offset) in [(FAKE_READ, 0x24c), (FAKE_WRITE, 0x250)] {
+            let channel = e.mem.u32(stream + offset);
+            let done = c.word(0);
+            e.register_double(callback, move |e, a| {
+                assert_eq!(
+                    [a[0], a[1], a[2], e.mem.u32(a[3]), a[4]],
+                    [channel, buffer, 1, 1, 1]
+                );
+                if callback == FAKE_READ && done != 0 {
+                    e.mem.set_u8(buffer, 0x19);
+                }
+                e.mem.set_u32(channel + 4, u32::MAX);
+                done.into_ret()
+            });
+        }
+        vec![stream, buffer]
+    };
+    Diff::new(entry!(0x00a2_9550, value_node::write_byte(Ptr, Ptr)))
+        .family(&SCENE)
+        .inputs(&[Input::Flag])
+        .setup(byte)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a6_43b0, value_node::read_byte(Ptr, Ptr)))
+        .family(&SCENE)
+        .inputs(&[Input::Flag])
+        .setup(byte)
+        .run()
+        .assert_same();
+    let channels = |e: &mut Engine, c: &Case| {
+        object_world(e);
+        register_stream_doubles(e);
+        let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_STREAM_SAVE_LINK);
+        e.mem.set_u32(stream + 4, c.word(0));
+        e.register(FAKE_READ, |e, a| {
+            if a[2] == 1 {
+                e.mem.set_u8(a[1], 0x15);
+            } else if a[2] == 4 {
+                e.mem.set_u32(a[1], 0x1234);
+            }
+            a[2].into_ret()
+        });
+        e.register(FAKE_WRITE, |_, a| a[2].into_ret());
+        e.register(FAKE_STREAM_SAVE_LINK, |_, _| Ret::default());
+        e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
+        e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
+        let ok = c.word(1);
+        e.register_double(FAKE_STREAM_REG_OBJ, move |_, _| ok.into_ret());
+        let this = e.mem.alloc(0xb8);
+        e.mem.set_u32(this + 0xac, 0x7f80_0001);
+        e.mem.set_u32(this + 0xb0, 0x8000_0042);
+        vec![this, stream]
+    };
+    Diff::new(entry!(0x00c4_38a0, value_node::load(Ptr, Ptr)))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .family(&ANIM_KEYS)
+        .goes_by_address(&[CLONE_MAP_LOOKUP])
+        .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
+        .setup(channels)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3900, value_node::link(Ptr, Ptr)))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .family(&ANIM_KEYS)
+        .goes_by_address(&[CLONE_MAP_LOOKUP])
+        .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
+        .setup(channels)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3920, value_node::register(Ptr, Ptr) -> bool))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .family(&ANIM_KEYS)
+        .goes_by_address(&[CLONE_MAP_LOOKUP])
+        .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
+        .setup(channels)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3950, value_node::save(Ptr, Ptr)))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .family(&ANIM_KEYS)
+        .goes_by_address(&[CLONE_MAP_LOOKUP])
+        .inputs(&[Input::Of(&[0x18, 0x19, 0x22]), Input::Flag])
+        .setup(channels)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn value_node_equality_and_viewer() {
+    Diff::new(entry!(0x00c4_39b0, value_node::equal(Ptr, Ptr) -> bool))
+        .family(&SCENE)
+        .family(&NIMAIN)
+        .goes_by_address(&[MATRIX_EQ, POINT_DIFFERS])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            object_world(e);
+            let rtti = make_rtti(e, b"BSValueNode", 0);
+            let vt = make_child_vtable(e);
+            e.mem.set_u32(vt + 8, FAKE_RTTI_NODE);
+            e.register_double(FAKE_RTTI_NODE, move |_, _| rtti.into_ret());
+            let match_base = c.word(0) != 0;
+            e.register_double(MATRIX_EQ, move |_, _| u32::from(match_base).into_ret());
+            e.register(POINT_DIFFERS, |_, _| 0u32.into_ret());
+            let this = e.mem.alloc(0xb8);
+            let other = e.mem.alloc(0xb8);
+            for n in [this, other] {
+                e.mem.set_u32(n, vt);
+                e.mem.set_u32(n + 0xb0, 0x8123_4567);
+                e.mem.set_u8(n + 0xac, 0xa2);
+            }
+            match c.word(0) {
+                1 => e.mem.set_u32(other + 0xb0, 0x8123_4566),
+                2 => e.mem.set_u8(other + 0xac, 0x22),
+                _ => {}
+            }
+            vec![this, other]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3ab0, value_node::viewer(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&SCENE)
+        .goes_by_address(&[STRINGS_SET_AT, 0x00aa_1070, 0x0096_a610])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            object_world(e);
+            all_viewer_doubles(e);
+            for page in [0x0120_2000, 0x010c_1000, 0x0102_f000] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_u32(0x0120_2de8, 0x5151_0010);
+            let this = e.mem.alloc(0xb8);
+            e.mem.set_u32(this + 0xb0, 0x8000_0002);
+            e.mem.set_u32(this + 0xac, c.word(0));
+            vec![this, make_viewer_strings(e, 8, 2)]
         })
         .run()
         .assert_same();

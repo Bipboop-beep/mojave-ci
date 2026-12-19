@@ -163,7 +163,8 @@ pub fn viewer(e: &mut Engine, this: Ptr, strings: Ptr) {
         0x00a9_9d70,
         integer_extra_data::get_viewer_strings(e, this, strings)
     );
-    let heading = viewer_class_name(e, Ptr::new(e.mem.u32(RTTI)));
+    let name = e.mem.u32(RTTI);
+    let heading = viewer_class_name(e, Ptr::new(name));
     grow(e, strings, heading);
     for (bit, label) in LABELS.into_iter().enumerate() {
         let set = e.mem.u32(this.addr() + 0xc) & (1 << bit) != 0;

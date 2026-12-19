@@ -561,6 +561,7 @@ mod b004_tests {
             log_of(&mut e, 0x00c4_2f70),
             vec![
                 (EXTRA_DATA_DEFAULT_CONSTRUCTOR, vec![this]),
+                (0x00c4_3470, vec![this]),
                 (SET_NAME, vec![this, 0x4321]),
             ]
         );
