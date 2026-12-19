@@ -102,7 +102,7 @@ pub fn camera_caster_release(e: &mut Engine, this: Ptr) {
 /// `info + 0`, the sphere's `004ae750` at `info + 4`, `0056e120` on `info + 0x20`), allocates
 /// 0x18 bytes, builds the phantom (null when the allocation failed) and assigns it to the
 /// `NiPointer` at `slot`.
-fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: u32) {
+pub(super) fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: u32) {
     let shape_filter = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, filter_info));
     e.mem.set_u32(info, shape_filter);
     // `bhkCharacterProxy::operatorP` (Xbox PDB name of `004ae750`).
@@ -154,17 +154,7 @@ fn make_phantom(e: &mut Engine, filter_info: u32, sphere: u32, info: u32, slot: 
 /// `0056ea90`; the filter words with `008c71b0(0)`, `004a39f0(0x23)` and `0059ce80`. The FS:[0]
 /// exception frame is not modelled.
 pub fn make_camera_phantoms(e: &mut Engine, this: Ptr, radius: f32, filter: u32) {
-    let block = typed_call!(
-        crate::crt::FAMILY,
-        0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, 0x14u32)
-    );
-    let sphere = if block == 0 {
-        0
-    } else {
-        // `bhkSphereShape::bhkSphereShape` (Xbox PDB).
-        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(x87_quiet_bits(radius.to_bits())), 1u8); words block, x87_quiet_bits(radius.to_bits()), 1u32).addr()
-    };
+    let sphere = allocate_sphere(e, radius);
     e.with_stack(0xc8, |e, frame| {
         let player_info = frame.addr();
         let horse_info = frame.addr().wrapping_add(0x60);
@@ -806,4 +796,18 @@ pub fn destroy_hit_container(e: &mut Engine, array: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, array.addr())
     );
+}
+
+pub(super) fn allocate_sphere(e: &mut Engine, radius: f32) -> u32 {
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0x14u32)
+    );
+    if block == 0 {
+        0
+    } else {
+        // `bhkSphereShape::bhkSphereShape` (Xbox PDB).
+        typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(x87_quiet_bits(radius.to_bits())), 1u8); words block, x87_quiet_bits(radius.to_bits()), 1u32).addr()
+    }
 }

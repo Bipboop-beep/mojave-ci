@@ -229,7 +229,7 @@ pub fn fn_006268b0(e: &mut Engine, this: Ptr, radius: f32, filter: u32) -> Ptr {
         POINTER_CONSTRUCT,
         &args![this.addr().wrapping_add(POINTER_OFFSET), 0u32],
     );
-    fn_006269a0(e, this, x87_quiet(radius), filter);
+    e.call(0x0062_69a0, &args![this, x87_quiet(radius), filter]);
     this
 }
 
