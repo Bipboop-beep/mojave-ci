@@ -3389,7 +3389,7 @@ pub fn hk_debug_display_process_dtor(e: &mut Engine, this: Ptr) {
         .set_u32(base.wrapping_add(OFFSET_8), PROCESS_VTABLE_OBJECT);
     e.mem.set_u32(handler, PROCESS_VTABLE_HANDLER);
     let display = e.mem.u32(DEBUG_DISPLAY);
-    e.call(0x00c9_9590, &args![display, handler]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_9590, crate::havok::debug_display_ops::hkdebugdisplay_record::removing_the_last_handler_just_lowers_the_count(e,crate::word_as(display),crate::word_as(handler)));
     e.mem.set_u32(handler, HANDLER_VTABLE);
     e.mem
         .set_u32(base.wrapping_add(OFFSET_8), PROCESS_BASE_VTABLE);

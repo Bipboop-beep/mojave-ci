@@ -1099,17 +1099,7 @@ pub fn hkdebugdisplay_invoke_transform_point(
                 crate::word_as(point)
             )
         );
-        e.call(
-            0x00c9_8b60,
-            &args![
-                this,
-                local,
-                engine_core::x87::x87_quiet(size),
-                colour,
-                id_a,
-                id_b
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_8b60, crate::havok::debug_display_ops::hkdebugdisplay_record::the_axes_cross_runs_a_line_through_the_centre_along_each_axis(e,crate::word_as(this),crate::word_as(local),crate::word_as(engine_core::x87::x87_quiet(size)),crate::word_as(colour),crate::word_as(id_a),crate::word_as(id_b)));
     });
 }
 
@@ -1140,17 +1130,7 @@ pub fn hkdebugdisplay_invoke_transform_point_by_rows(
                 crate::word_as(point)
             )
         );
-        e.call(
-            0x00c9_8b60,
-            &args![
-                this,
-                local,
-                engine_core::x87::x87_quiet(size),
-                colour,
-                id_a,
-                id_b
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_8b60, crate::havok::debug_display_ops::hkdebugdisplay_record::the_axes_cross_runs_a_line_through_the_centre_along_each_axis(e,crate::word_as(this),crate::word_as(local),crate::word_as(engine_core::x87::x87_quiet(size)),crate::word_as(colour),crate::word_as(id_a),crate::word_as(id_b)));
     });
 }
 
@@ -1180,10 +1160,7 @@ pub fn hkdebugdisplay_invoke_qs_transform_from_transform_2(
                 crate::word_as(transform)
             )
         );
-        e.call(
-            0x00c9_9610,
-            &args![this, local, point, vector, colour, id_a, id_b],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_9610, crate::havok::debug_display_ops::hkdebugdisplay_callback::rotated_line(e,crate::word_as(this),crate::word_as(local),crate::word_as(point),crate::word_as(vector),crate::word_as(colour),crate::word_as(id_a),crate::word_as(id_b)));
     });
 }
 
@@ -1210,10 +1187,7 @@ pub fn hkdebugdisplay_invoke_qs_transform_from_transform_3(
                 crate::word_as(transform)
             )
         );
-        e.call(
-            0x00c9_9720,
-            &args![this, local, engine_core::x87::x87_quiet(size), id_a, id_b],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_9720, crate::havok::debug_display_ops::hkdebugdisplay_callback::axis_arrows(e,crate::word_as(this),crate::word_as(local),crate::word_as(engine_core::x87::x87_quiet(size)),crate::word_as(id_a),crate::word_as(id_b)));
     });
 }
 
