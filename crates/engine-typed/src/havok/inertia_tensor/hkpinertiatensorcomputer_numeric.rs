@@ -16,7 +16,7 @@ fn load(e: &Engine, addr: u32) -> f64 {
 fn scale_rows(e: &mut Engine, matrix: u32, factor: f32) {
     e.with_stack(0x10, |e, vector| {
         store_vec(e, vector.addr(), [factor, 0.0, 0.0, 0.0]);
-        e.call(0x00cd_4c70, &args![Ptr::<()>::new(matrix), vector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4c70, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::columns_scaled_by_lane_zero_of_a_vector(e,crate::word_as(Ptr::<()>::new(matrix)),crate::word_as(vector)));
     });
 }
 

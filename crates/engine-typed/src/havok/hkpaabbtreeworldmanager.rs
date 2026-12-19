@@ -63,9 +63,6 @@ const LABEL_WAIT_FOR_COMPLETION: u32 = 0x010c_d0e0;
 
 const LABEL_WAIT_SEMAPHORE: u32 = 0x010c_d0d0;
 
-
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 const LABEL_ACTIVE_TREE: u32 = 0x010c_d224;
 
 const LABEL_CLEAR: u32 = 0x010c_d14c;
@@ -77,8 +74,6 @@ const LABEL_INACTIVE_TREE: u32 = 0x010c_d214;
 const LABEL_REBUILD: u32 = 0x010c_d140;
 
 const LABEL_TREE_BUILD_TOTAL: u32 = 0x010c_d234;
-
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 const LABEL_ADDED_NODES: u32 = 0x010c_d1ac;
 
@@ -283,7 +278,17 @@ fn pending_insert_if_absent(e: &mut Engine, manager: u32, key: u32, value: u32) 
     });
     if missing != 0 {
         let allocator = router_allocator(e);
-        e.call(MAP_INSERT, &args![map, allocator, key, value]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1870,
+            crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+                e,
+                crate::word_as(map),
+                crate::word_as(allocator),
+                crate::word_as(key),
+                crate::word_as(value)
+            )
+        );
     }
 }
 
@@ -958,7 +963,16 @@ pub fn hkp_aabb_tree_world_manager_construct(
     e.mem.set_u32(base + 0x54, 0);
     e.mem.set_u32(base + 0x58, 0xffff_ffff);
     let allocator = router_allocator(e);
-    e.call(MAP_RESERVE, &args![base + 0x50, allocator, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(base + 0x50),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(base + 0x30, 0);
     e.mem.set_u32(base + 0x34, 0);
     let allocator = router_allocator(e);

@@ -15,7 +15,6 @@ const LAYOUT_IN_AND_COUNTER: u32 = 0x28;
 
 const LAYOUT_OUT_AND_SCRATCH: u32 = 0x48;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 const OFFSET_MAP: u32 = 0x3c;
 
@@ -160,7 +159,7 @@ pub fn hk_deep_copier_deep_copy(
         e.mem.set_u32(f + OFFSET_MAP + 4, 0);
         e.mem.set_u32(f + OFFSET_MAP_LIMIT, 0xffff_ffff);
         let pool = allocator(e);
-        e.call(0x00cb_1fe0, &args![ Ptr::<()>::new(f + OFFSET_MAP), Ptr::<()>::new(pool), 0u32 as i32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(Ptr::<()>::new(f + OFFSET_MAP)),crate::word_as(Ptr::<()>::new(pool)),crate::word_as(0u32 as i32)));
         // The pair array, the two layouts and the object copier.
         e.mem.set_u32(f + PAIRS, 0);
         e.mem.set_u32(f + PAIRS + 4, 0);
@@ -179,10 +178,7 @@ pub fn hk_deep_copier_deep_copy(
                 let mut item_class = e.mem.u32(item + 4);
                 let offset = e.mem.u32(f + BYTES + 4);
                 let pool = allocator(e);
-                e.call(
-                    MAP_INSERT,
-                    &args![f + OFFSET_MAP, pool, item_object, offset],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(f + OFFSET_MAP),crate::word_as(pool),crate::word_as(item_object),crate::word_as(offset)));
                 let first_reference = e.mem.u32(f + REFERENCES + 4);
                 let flag = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_70f0, crate::havok::class_metadata::reflection_havok::hk_class_has_vtable(e,crate::word_as(Ptr::<()>::new(item_class)),crate::word_as(Ptr::<()>::new(f + HAS_VTABLE_OUT))); registers Ptr::<()>::new(item_class), Ptr::<()>::new(f + HAS_VTABLE_OUT)).u32();
                 if e.mem.u8(flag) != 0 {
@@ -207,14 +203,14 @@ pub fn hk_deep_copier_deep_copy(
                         if key != 0 && value != 0 {
                             let mut existing = 0;
                             if !copy_map.is_null() {
-                                existing = e.call(0x00cb_1930, &args![ copy_map.cast::<()>(), key, 0u32]).u32();
+                                existing = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(copy_map.cast::<()>()),crate::word_as(key),crate::word_as(0u32)); registers copy_map.cast::<()>(), key, 0u32).u32();
                             }
                             if existing != 0 {
                                 let records = e.mem.u32(f + REFERENCES);
                                 e.mem
                                     .set_u32(records.wrapping_add(at).wrapping_add(4), existing);
                             } else {
-                                let slot = e.call(0x00cb_18f0, &args![ Ptr::<()>::new(f + OFFSET_MAP), key]).u32() as i32;
+                                let slot = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(Ptr::<()>::new(f + OFFSET_MAP)),crate::word_as(key)); registers Ptr::<()>::new(f + OFFSET_MAP), key).u32() as i32;
                                 if slot > e.mem.u32(f + OFFSET_MAP_LIMIT) as i32 {
                                     push_work_item(e, f + WORK_LIST, key, value);
                                 }
@@ -268,7 +264,7 @@ pub fn hk_deep_copier_deep_copy(
                 let at = index.wrapping_mul(0x10);
                 let records = e.mem.u32(f + REFERENCES);
                 let mut stored = e.mem.u32(records.wrapping_add(at).wrapping_add(4));
-                let found = e.call(0x00cb_1930, &args![ Ptr::<()>::new(f + OFFSET_MAP), stored, 0xffff_ffffu32]).u32();
+                let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(Ptr::<()>::new(f + OFFSET_MAP)),crate::word_as(stored),crate::word_as(0xffff_ffffu32)); registers Ptr::<()>::new(f + OFFSET_MAP), stored, 0xffff_ffffu32).u32();
                 if found != 0xffff_ffff {
                     stored = found.wrapping_add(block);
                 }
@@ -293,7 +289,7 @@ pub fn hk_deep_copier_deep_copy(
                 e.mem.set_u32(f + LAYOUT_OUT_AND_SCRATCH, pair_object);
                 let pool = allocator(e);
                 let key = e.mem.u32(f + LAYOUT_OUT_AND_SCRATCH);
-                e.call(MAP_INSERT, &args![copy_map, pool, key, address]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(copy_map),crate::word_as(pool),crate::word_as(key),crate::word_as(address)));
                 index = index.wrapping_add(1);
                 if index as i32 >= e.mem.u32(f + PAIRS + 4) as i32 {
                     break;

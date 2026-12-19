@@ -27,7 +27,7 @@ fn edges_are_paired(e: &mut Engine, this: u32, map: u32) -> bool {
                 ((current << 16) | previous, 1)
             };
             let key = key.wrapping_add(1);
-            let index = e.call(0x00cb_18f0, &args![Ptr::<()>::new(map), key]).u32() as i32;
+            let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(key)); registers Ptr::<()>::new(map), key).u32() as i32;
             if index <= e.mem.i32(map.wrapping_add(8)) {
                 let cell = e.mem.u32(map).wrapping_add((index as u32).wrapping_mul(8));
                 let value = e.mem.u32(cell.wrapping_add(4));
@@ -37,7 +37,7 @@ fn edges_are_paired(e: &mut Engine, this: u32, map: u32) -> bool {
                 e.mem.set_u32(cell.wrapping_add(4), value | direction);
             } else {
                 let allocator = heap_allocator(e);
-                e.call(MAP_INSERT, &args![map, allocator, key, direction]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(key),crate::word_as(direction)));
             }
             previous = current;
         }
@@ -69,7 +69,6 @@ fn edges_are_paired(e: &mut Engine, this: u32, map: u32) -> bool {
     }
 }
 
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 // Typed from 00e48e80
 pub fn two_sided_triangle_pairs_every_edge(e: &mut Engine, this: Ptr, out: u32) -> u32 {
@@ -80,10 +79,7 @@ pub fn two_sided_triangle_pairs_every_edge(e: &mut Engine, this: Ptr, out: u32) 
         e.mem.set_u32(map.wrapping_add(4), 0);
         e.mem.set_u32(map.wrapping_add(8), u32::MAX);
         let allocator = heap_allocator(e);
-        e.call(
-            0x00cb_1fe0,
-            &args![Ptr::<()>::new(map), Ptr::<()>::new(allocator), 0u32 as i32],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(0u32 as i32)));
         let paired = edges_are_paired(e, this, map);
         e.mem.set_u8(out, u8::from(paired));
         let allocator = heap_allocator(e);

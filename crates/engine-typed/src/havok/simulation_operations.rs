@@ -1491,8 +1491,7 @@ pub fn step_vehicles_synchronously(
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + FIELD_10);
-    let semaphore = e
-        .call(0x00c8_5620, &args![allocator, ARGUMENT, ARGUMENT_2])
+    let semaphore = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_5620, crate::havok::matrix_and_memory_ops::hkmemoryrouter_sdk::hk_memory_router_aligned_alloc(e,crate::word_as(allocator),crate::word_as(ARGUMENT),crate::word_as(ARGUMENT_2)); registers allocator, ARGUMENT, ARGUMENT_2)
         .u32();
     if semaphore != 0 {
         engine_core::typed_call!(

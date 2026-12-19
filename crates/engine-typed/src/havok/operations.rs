@@ -729,7 +729,7 @@ pub fn hk_map_base_u32_clear_and_deallocate(e: &mut Engine, this: Ptr, allocator
     const M_NUM_ELEMS: u32 = 4;
     const NOT_OWNED: u32 = 0x8000_0000;
     const SLOT: u32 = 8;
-    e.call(0x00cb_1a60, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this)));
     if (e.mem.u32(this.byte_add(M_NUM_ELEMS).addr()) & NOT_OWNED) == 0 {
         let bytes = engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -768,9 +768,9 @@ pub fn hk_map_base_clear_and_deallocate(e: &mut Engine, this: Ptr, allocator: Pt
 // Typed from 00cb1fb0
 pub fn hkmap_query_m_hash_mod(e: &mut Engine, this: Ptr, key: u32) -> u32 {
     const M_HASH_MOD: u32 = 8;
-    let slot = e.call(0x00cb_18f0, &args![this, key]).u32();
+    let slot = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(this),crate::word_as(key)); registers this, key).u32();
     if (i32::from_ne_bytes(slot.to_ne_bytes())) <= e.mem.i32(this.byte_add(M_HASH_MOD).addr()) {
-        e.call(0x00cb_19b0, &args![this, slot]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_19b0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_remove(e,crate::word_as(this),crate::word_as(slot)));
         return 0;
     }
     1
@@ -790,7 +790,7 @@ pub fn hkmap_query_m_hash_mod_2(e: &mut Engine, this: Ptr, key_low: u32, key_hig
         )
     );
     if (i32::from_ne_bytes(slot.to_ne_bytes())) <= e.mem.i32(this.byte_add(M_HASH_MOD).addr()) {
-        e.call(0x00cb_1d20, &args![this, slot]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1d20, crate::havok::matrix_and_memory_ops::hkmap_dispatch::remove_moves_displaced_elements_back(e,crate::word_as(this),crate::word_as(slot)));
         return 0;
     }
     1
@@ -951,12 +951,12 @@ pub fn hkvisualdebugger_invoke(
 
 // Typed from 00cd5530
 pub fn hk_matrix3_set_mul_mat3_mat3(e: &mut Engine, destination: Ptr, a: Ptr, b: Ptr) {
-    e.call(0x00cd_55b0, &args![destination, a, b]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(destination),crate::word_as(a),crate::word_as(b)));
 }
 
 // Typed from 00cd55a0
 pub fn hkmatrix3_invoke(e: &mut Engine, matrix: Ptr) {
-    e.call(0x00cd_5050, &args![matrix]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5050, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_invert_symmetric(e,crate::word_as(matrix)));
 }
 
 // Typed from 00cde920

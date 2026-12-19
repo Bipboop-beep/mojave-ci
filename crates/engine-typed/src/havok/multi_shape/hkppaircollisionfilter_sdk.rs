@@ -6,8 +6,7 @@ const MAP: u32 = 0x30;
 
 fn count_of(e: &mut Engine, map: u32, key: u64) -> u64 {
     let (low, high) = halves(key);
-    let value = e.call(MAP_GET_WITH_DEFAULT, &args![map, low, high, 0u32, 0u32]);
-    (u64::from(value.edx) << 32) | u64::from(value.eax)
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e,crate::word_as(map),crate::word_as(low),crate::word_as(high),crate::word_as(0u32),crate::word_as(0u32)))
 }
 
 fn halves(value: u64) -> (u32, u32) {
@@ -22,15 +21,10 @@ fn store_count(e: &mut Engine, map: u32, key: u64, value: u64) {
     let allocator = e.mem.u32(router + 0x10);
     let (low, high) = halves(key);
     let (value_low, value_high) = halves(value);
-    e.call(
-        MAP_INSERT,
-        &args![map, allocator, low, high, value_low, value_high],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1bc0, crate::havok::matrix_and_memory_ops::hkmap_geometry::hk_map_base_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(low),crate::word_as(high),crate::word_as(value_low),crate::word_as(value_high)));
 }
 
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1cb0;
 
-const MAP_INSERT: u32 = 0x00cb_1bc0;
 
 // Typed from 00def1e0
 pub fn counters_keep_their_high_half(e: &mut Engine, this: Ptr, a: u32, b: u32) -> u32 {

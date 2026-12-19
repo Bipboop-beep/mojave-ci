@@ -626,10 +626,7 @@ fn atom_centre_of_mass(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
             copy_vec(e, matrix + 0x10 * row, scaled + 0x10 * row);
         }
         store_bits(e, factor, [minus_one, 0, 0, 0]);
-        e.call(
-            0x00cd_4c70,
-            &args![Ptr::<()>::new(scaled), Ptr::<()>::new(factor)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4c70, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::columns_scaled_by_lane_zero_of_a_vector(e,crate::word_as(Ptr::<()>::new(scaled)),crate::word_as(Ptr::<()>::new(factor))));
     }
     let (product_a, product_b) = (fp + 0x4a0, fp + 0x430);
     typed_call!(
@@ -1167,7 +1164,7 @@ fn atan2_of(e: &mut Engine, first: f32, second: f32) -> f64 {
         x87_quiet_bits(first.to_bits()),
         x87_quiet_bits(second.to_bits()),
     ];
-    e.call(ATAN2_APPROXIMATION, &args![words[0], words[1]])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(words[0]),crate::word_as(words[1])); registers words[0], words[1])
         .f64()
 }
 
@@ -1482,7 +1479,6 @@ fn wrap_turns(e: &mut Engine, angle_at: u32, limit: f64) -> f64 {
     angle
 }
 
-const ATAN2_APPROXIMATION: u32 = 0x00cb_ff80;
 
 const LIMIT_SCALE: u32 = 0x0103_c7c8;
 

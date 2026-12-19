@@ -172,7 +172,7 @@ fn component_subtract_record(e: &mut Engine, outer: u32, hollow: u32, out: u32) 
             crate::word_as(outer + INERTIA)
         )
     );
-    e.call(0x00cd_5180, &args![out + INERTIA, hollow + INERTIA]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5180, crate::havok::matrix_and_memory_ops::hkmatrix3_state::hk_matrix3_sub(e,crate::word_as(out + INERTIA),crate::word_as(hollow + INERTIA)));
     {
         let addr = out + MASS;
         let value = ({
@@ -2462,7 +2462,7 @@ pub fn hk_matrix3_update_build_matrix(e: &mut Engine, this: Ptr, out: Ptr) {
                     .set_u32((scale.addr() + VALUE_2 * row) + VALUE_3 * row, bits);
             }
             e.with_stack(FRAME_BYTES, |e, product| {
-                e.call(0x00cd_55b0, &args![product, rotation, scale]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(product),crate::word_as(rotation),crate::word_as(scale)));
                 e.with_stack(FRAME_BYTES_2, |e, transform| {
                     for row in 0..COUNT_2 {
                         super::capsule_triangle_agent::copy_vec(
@@ -2487,7 +2487,7 @@ pub fn hk_math_util_initialize(e: &mut Engine, this: Ptr, out: Ptr, input: Ptr) 
     const FIELD_31: u32 = 0x31;
     let base = this.addr();
     e.with_stack(FRAME_BYTES, |e, result| {
-        e.call(0x00d7_2e90, &args![input, result]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2e90, crate::havok::matrix_and_memory_ops::hkmathutil_callback::hk_math_util_decompose_4x4_col_transform(e,crate::word_as(input),crate::word_as(result)));
         for row in 0..COUNT {
             super::capsule_triangle_agent::copy_vec(
                 e,

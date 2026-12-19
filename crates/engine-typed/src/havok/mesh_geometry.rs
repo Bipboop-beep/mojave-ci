@@ -267,9 +267,6 @@ const HALF_F32: u32 = 0x0101_6248;
 const HALF_FACTORS: u32 = 0x010c_71d0;
 const HALF_FLOAT: u32 = 0x0101_6248;
 const HALVES: u32 = 0x010c_71d0;
-const HK_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
-const HK_MAP_INSERT: u32 = 0x00cb_1870;
-const HK_MAP_RESERVE: u32 = 0x00cb_1fe0;
 const HULL_POINT_QUERY: u32 = 0x00d7_6100;
 const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
 const IDENTITY_ROWS: [Vec4; 3] = [
@@ -290,10 +287,6 @@ const LARGE_FLOAT: u32 = 0x0104_da48;
 const LINE_SHAPE_VTABLE: u32 = 0x010e_ad94;
 const MARGIN_SEED: u32 = 0x011b_153c;
 const MASS: u32 = 4;
-const MATRIX_ADD: u32 = 0x00cd_5140;
-const MATRIX_SCALE: u32 = 0x00cd_4c70;
-const MATRIX_SET_MUL: u32 = 0x00cd_55b0;
-const MATRIX_SUB: u32 = 0x00cd_5180;
 const MESH_DIRTY_FLAG: u32 = 0x101;
 const MESH_REGION_PLANES: u32 = 0xcc;
 const MESH_REGION_SEEDS: u32 = 0xd8;
@@ -340,7 +333,6 @@ const REFERENCED_OBJECT_ADD: u32 = 0x00c9_0510;
 const REFERENCED_OBJECT_RELEASE: u32 = 0x00c9_05b0;
 const REMOVING_TEXT: u32 = 0x010e_b098;
 const RETRY_PARAMETER: u32 = 0x0101_3ea4;
-const ROTATION_FIX: u32 = 0x00cd_4f10;
 const SIGN_MASK: u32 = 0x010c_44d0;
 const SLAB_TRIANGLES: [[u32; 3]; 8] = [
     [0, 2, 4],
@@ -2282,7 +2274,7 @@ fn rounded(value: f64) -> f64 {
 fn scale_rows(e: &mut Engine, matrix: u32, factor: f32) {
     e.with_stack(0x10, |e, vector| {
         store4(e, vector.addr(), [factor, 0.0, 0.0, 0.0]);
-        e.call(MATRIX_SCALE, &args![matrix, vector]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4c70, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::columns_scaled_by_lane_zero_of_a_vector(e,crate::word_as(matrix),crate::word_as(vector)));
     });
 }
 
@@ -2432,7 +2424,7 @@ fn subtract_record(e: &mut Engine, outer: u32, hollow: u32, out: u32) {
             crate::word_as(outer + INERTIA)
         )
     );
-    e.call(MATRIX_SUB, &args![out + INERTIA, hollow + INERTIA]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5180, crate::havok::matrix_and_memory_ops::hkmatrix3_state::hk_matrix3_sub(e,crate::word_as(out + INERTIA),crate::word_as(hollow + INERTIA)));
     store(
         e,
         out + MASS,
@@ -2781,7 +2773,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
         if 0.0 < total && 0.0 < surplus {
             let factor = to_float(f64::from(surplus) / f64::from(total) + e.mem.f64(ONE_D));
             store4(e, vector, [factor, 0.0, 0.0, 0.0]);
-            e.call(MATRIX_SCALE, &args![out + INERTIA, vector]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4c70, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::columns_scaled_by_lane_zero_of_a_vector(e,crate::word_as(out + INERTIA),crate::word_as(vector)));
         }
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -3104,11 +3096,11 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
             store(e, g + q * 20, cosine);
             store(e, g + (q * 4 + p) * 4, -sine);
             store(e, g + (p * 4 + q) * 4, sine);
-            e.call(MATRIX_SET_MUL, &args![h, g, m]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(h),crate::word_as(g),crate::word_as(m)));
             store(e, g + (q * 4 + p) * 4, sine);
             store(e, g + (p * 4 + q) * 4, -sine);
-            e.call(MATRIX_SET_MUL, &args![m, h, g]);
-            e.call(MATRIX_SET_MUL, &args![h, o, g]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(m),crate::word_as(h),crate::word_as(g)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(h),crate::word_as(o),crate::word_as(g)));
             for row in 0..3 {
                 inertia_copy_vec(e, h + 0x10 * row, o + 0x10 * row);
             }
@@ -3218,7 +3210,7 @@ pub fn hkp_inertia_tensor_computer_combine_mass_properties(
                 Ptr::new(offset),
                 x87_quiet(e.mem.f32(item + MASS)),
                 Ptr::new(rows)); inline);
-            e.call(MATRIX_ADD, &args![out + INERTIA, rows]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5140, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::hk_matrix3_add(e,crate::word_as(out + INERTIA),crate::word_as(rows)));
         }
         0
     })
@@ -3975,7 +3967,7 @@ pub fn plate_mass(
             );
             inertia_copy_vec(e, record + CENTRE, offset);
             typed_call!(crate::havok::FAMILY, 0x00ce_bf30, crate::havok::mesh_geometry::apply_parallel_axis_shift(e, Ptr::new(offset), part, Ptr::new(rows)); inline);
-            e.call(MATRIX_ADD, &args![out + INERTIA, rows]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_5140, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::hk_matrix3_add(e,crate::word_as(out + INERTIA),crate::word_as(rows)));
         }
         e.mem.set_f32(out + MASS, mass_q);
         let inverse = to_float(1.0 / f64::from(mass_q));
@@ -6431,7 +6423,7 @@ pub fn get_is_box_geometry(
         store4(e, rows + 0x10, mul4([inverse2; 4], e02));
         store4(e, rows + 0x20, mul4([inverse3; 4], normal));
         let small = x87_quiet(e.mem.f32(JITTER_SCALE));
-        e.call(ROTATION_FIX, &args![rows, small]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4f10, crate::havok::matrix_and_memory_ops::hkmatrix3_service::hk_matrix3_invert(e,crate::word_as(rows),crate::word_as(small)));
         for k in 0..8u32 {
             let vertex = block + 0x10 * k;
             engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f700, crate::havok::maths::set_rotated_dir(e, crate::word_as(vertex), crate::word_as(rows), crate::word_as(vertex)));
@@ -8306,14 +8298,13 @@ pub fn mesh_segregate_vertices_based_on_part_id(e: &mut Engine, this: Ptr) -> u3
         e.mem.set_u32(map + 4, 0);
         e.mem.set_u32(map + 8, 0xffff_ffff);
         let allocator = memory_allocator(e);
-        e.call(HK_MAP_RESERVE, &args![map, allocator, 0u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
         let mut triangle = e.mem.u32(t + MESH_TRIANGLE_HEAD);
         while triangle != 0 {
             for corner in 0..3u32 {
                 let slot = triangle + TRIANGLE_VERTEX_0 + 4 * corner;
                 let vertex = e.mem.u32(slot);
-                let mut array = e
-                    .call(HK_MAP_GET_WITH_DEFAULT, &args![map, vertex, 0u32])
+                let mut array = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(vertex),crate::word_as(0u32)); registers map, vertex, 0u32)
                     .u32();
                 if array == 0 {
                     let allocator = memory_allocator(e);
@@ -8339,7 +8330,7 @@ pub fn mesh_segregate_vertices_based_on_part_id(e: &mut Engine, this: Ptr) -> u3
                     e.mem.set_i32(array + 4, parts);
                     let key = e.mem.u32(slot);
                     let allocator = memory_allocator(e);
-                    e.call(HK_MAP_INSERT, &args![map, allocator, key, array]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(key),crate::word_as(array)));
                 }
                 let vertex = e.mem.u32(slot);
                 let part = e.mem.u32(triangle + TRIANGLE_INDEX);
@@ -8386,8 +8377,7 @@ pub fn mesh_segregate_vertices_based_on_part_id(e: &mut Engine, this: Ptr) -> u3
             for corner in 0..3u32 {
                 let slot = triangle + TRIANGLE_VERTEX_0 + 4 * corner;
                 let vertex = e.mem.u32(slot);
-                let array = e
-                    .call(HK_MAP_GET_WITH_DEFAULT, &args![map, vertex, 0u32])
+                let array = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(vertex),crate::word_as(0u32)); registers map, vertex, 0u32)
                     .u32();
                 let part = e.mem.u32(triangle + TRIANGLE_INDEX);
                 let data = e.mem.u32(array);
@@ -9434,10 +9424,7 @@ pub fn mesh_explode_parts(
         let triangle_count = e.mem.u32(t + 0x30);
         let slots = e.mem.u32(array).wrapping_add(old_size.wrapping_mul(4));
         let allocator = memory_allocator(e);
-        e.call(
-            HK_MAP_RESERVE,
-            &args![link_map, allocator, triangle_count.wrapping_mul(3)],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(link_map),crate::word_as(allocator),crate::word_as(triangle_count.wrapping_mul(3))));
         let allocator = memory_allocator(e);
         array_reserve_for_append(e, allocator, maps, parts, 4);
         e.mem.set_u32(maps + 4, parts as u32);
@@ -9480,8 +9467,7 @@ pub fn mesh_explode_parts(
                 let delta = source.wrapping_sub(element);
                 for corner in 0..3u32 {
                     let old = e.mem.u32(source + TRIANGLE_VERTEX_0 + 4 * corner);
-                    let mut vertex = e
-                        .call(HK_MAP_GET_WITH_DEFAULT, &args![part_map, old, 0u32])
+                    let mut vertex = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(part_map),crate::word_as(old),crate::word_as(0u32)); registers part_map, old, 0u32)
                         .u32();
                     if vertex == 0 {
                         let owner = e.mem.u32(slots.wrapping_add(part.wrapping_mul(4)));
@@ -9495,7 +9481,7 @@ pub fn mesh_explode_parts(
                         }
                         pool_link_front(e, vertex_pool, vertex);
                         let allocator = memory_allocator(e);
-                        e.call(HK_MAP_INSERT, &args![part_map, allocator, old, vertex]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(part_map),crate::word_as(allocator),crate::word_as(old),crate::word_as(vertex)));
                     }
                     e.mem
                         .set_u32(element + TRIANGLE_VERTEX_0 + 4 * corner, vertex);
@@ -9511,8 +9497,7 @@ pub fn mesh_explode_parts(
                         continue;
                     }
                     let old = (link & 3).wrapping_add(neighbour);
-                    let mapped = e
-                        .call(HK_MAP_GET_WITH_DEFAULT, &args![link_map, old, 0u32])
+                    let mapped = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(link_map),crate::word_as(old),crate::word_as(0u32)); registers link_map, old, 0u32)
                         .u32();
                     let mapped_edge = mapped & 3;
                     let mapped_triangle = mapped & 0xffff_fffc;
@@ -9527,15 +9512,7 @@ pub fn mesh_explode_parts(
                         engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fb0, crate::havok::operations::hkmap_query_m_hash_mod(e, crate::word_as(link_map), crate::word_as(old)));
                     } else {
                         let allocator = memory_allocator(e);
-                        e.call(
-                            HK_MAP_INSERT,
-                            &args![
-                                link_map,
-                                allocator,
-                                element.wrapping_add(edge).wrapping_add(delta),
-                                element.wrapping_add(edge)
-                            ],
-                        );
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(link_map),crate::word_as(allocator),crate::word_as(element.wrapping_add(edge).wrapping_add(delta)),crate::word_as(element.wrapping_add(edge))));
                         e.mem.set_u32(link_slot, old);
                     }
                 }
@@ -10712,10 +10689,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                             .wrapping_add(corner.wrapping_mul(4)),
                                     );
                                     let allocator = memory_allocator(e);
-                                    e.call(
-                                        HK_MAP_INSERT,
-                                        &args![map_vertices, allocator, vertex, value],
-                                    );
+                                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map_vertices),crate::word_as(allocator),crate::word_as(vertex),crate::word_as(value)));
                                     entry_index += 1;
                                     if entry_index >= e.mem.i32(ring + 4) {
                                         break;
@@ -10789,7 +10763,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                     let key =
                                         e.mem.u32(found_out + 4).wrapping_add(e.mem.u32(found_out));
                                     let value = entry_edge.wrapping_add(entry_triangle);
-                                    e.call(HK_MAP_INSERT, &args![map_links, allocator, key, value]);
+                                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map_links),crate::word_as(allocator),crate::word_as(key),crate::word_as(value)));
                                     size = e.mem.i32(ring + 4);
                                     entry_index = next_index;
                                     if entry_index >= size {
@@ -10823,11 +10797,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                 for (corner, found) in corners.iter_mut().enumerate() {
                                     let key =
                                         e.mem.u32(local + TRIANGLE_VERTEX_0 + 4 * u32::try_from(corner).unwrap());
-                                    *found = e
-                                        .call(
-                                            HK_MAP_GET_WITH_DEFAULT,
-                                            &args![map_vertices, key, 0u32],
-                                        )
+                                    *found = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map_vertices),crate::word_as(key),crate::word_as(0u32)); registers map_vertices, key, 0u32)
                                         .u32();
                                 }
                                 for (corner, found) in corners.into_iter().enumerate() {
@@ -10847,8 +10817,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                 for k in 0..3u32 {
                                     let link = e.mem.u32(local + TRIANGLE_LINK_0 + 4 * k);
                                     let key = (link & 3).wrapping_add(link & 0xffff_fffc);
-                                    let found = e
-                                        .call(HK_MAP_GET_WITH_DEFAULT, &args![map_links, key, 0u32])
+                                    let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map_links),crate::word_as(key),crate::word_as(0u32)); registers map_links, key, 0u32)
                                         .u32();
                                     let found_edge = found & 3;
                                     let found_triangle = found & 0xffff_fffc;
@@ -10856,15 +10825,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                     if found_triangle == 0 {
                                         let allocator = memory_allocator(e);
                                         let value = element.wrapping_add(k);
-                                        e.call(
-                                            HK_MAP_INSERT,
-                                            &args![
-                                                map_links,
-                                                allocator,
-                                                value.wrapping_add(delta),
-                                                value
-                                            ],
-                                        );
+                                        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map_links),crate::word_as(allocator),crate::word_as(value.wrapping_add(delta)),crate::word_as(value)));
                                         e.mem.set_u32(slot, 0);
                                     } else {
                                         e.mem

@@ -89,7 +89,7 @@ fn component_map_construct(e: &mut Engine, map: u32) {
     e.mem.set_u32(map + FIELD_4, 0);
     e.mem.set_u32(map + FIELD_8, u32::MAX);
     let allocator = component_allocator(e);
-    e.call(0x00cb_1fe0, &args![map, allocator, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
 }
 
 fn component_array_ensure_capacity(e: &mut Engine, array: Ptr, wanted: i32, element_size: i32) {
@@ -2781,7 +2781,7 @@ pub fn hkppaircollisionfilter_destruct_2(e: &mut Engine, this: Ptr, object: u32)
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + FIELD_10);
-    e.call(0x00cb_2030, &args![map, allocator, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2030, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
     e.mem.set_u32(me + REFERENCED, object);
     e.mem.set_u32(me + FIELD_20, VALUE);
     if object != 0 {
@@ -3472,7 +3472,7 @@ pub fn hkp_mopp_assembler_node_info_update_extents(
         let product = f32::from_bits(x87_steps!(((R::load(bound) - R::load(start))
             * R::load(scale.to_bits()))
         .store()));
-        let low = e.call(0x00cb_fe20, &args![product.to_bits()]).u32();
+        let low = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fe20, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_floor_to_int(e,crate::word_as(product.to_bits())); registers product.to_bits()).u32();
         e.mem.set_u32((this + FIELD_C) + VALUE * lane, low);
         let scale = engine_core::x87::x87_quiet(e.mem.f32(origin + FIELD_C));
         let bound = e.mem.u32((node + FIELD_10) + VALUE * lane);
@@ -3480,8 +3480,7 @@ pub fn hkp_mopp_assembler_node_info_update_extents(
         let product = f32::from_bits(x87_steps!(((R::load(bound) - R::load(start))
             * R::load(scale.to_bits()))
         .store()));
-        let high = e
-            .call(0x00cb_fe20, &args![product.to_bits()])
+        let high = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fe20, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_floor_to_int(e,crate::word_as(product.to_bits())); registers product.to_bits())
             .u32()
             .wrapping_add(1);
         e.mem.set_u32((this + FIELD_10) + VALUE * lane, high);

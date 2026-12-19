@@ -1344,7 +1344,7 @@ pub fn hkpaabbtreeworldmanager_clear(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_69: u32 = 0x69;
     const OFFSET_50: u32 = 0x50;
     e.mem.set_u8(this.addr() + OFFSET_69, 0);
-    e.call(0x00cb_1a60, &args![this.addr() + OFFSET_50]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this.addr() + OFFSET_50)); registers this.addr() + OFFSET_50).u32()
 }
 
 // Typed from 00d08560
@@ -2097,7 +2097,7 @@ pub fn hk_vtable_class_registry_get_class_from_virtual_instance(
 ) -> u32 {
     const OFFSET_8: u32 = 8;
     let vtable = e.mem.u32(instance);
-    e.call(0x00cb_1930, &args![this.addr() + OFFSET_8, vtable, 0u32])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(this.addr() + OFFSET_8),crate::word_as(vtable),crate::word_as(0u32)); registers this.addr() + OFFSET_8, vtable, 0u32)
         .u32()
 }
 
@@ -3400,7 +3400,7 @@ pub fn hk_debug_display_process_dtor(e: &mut Engine, this: Ptr) {
 pub fn hkstreamstatisticscollector_clear(e: &mut Engine, this: Ptr) {
     const OFFSET_20: u32 = 0x20;
     const M_SIZE: u32 = 0x18;
-    e.call(0x00cb_1a60, &args![this.addr().wrapping_add(OFFSET_20)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(this.addr().wrapping_add(OFFSET_20))));
     e.mem.set_i32(this.addr() + M_SIZE, 0);
 }
 

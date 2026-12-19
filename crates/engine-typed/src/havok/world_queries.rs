@@ -1979,7 +1979,7 @@ pub fn bhk_world_scale_solver_info(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(world + 0x1e4, x87_quiet_bits(tau_new_bits));
     e.mem
         .set_u32(world + 0x1e8, x87_quiet_bits(damping_new_bits));
-    let step_count = e.call(0x00cb_fef0, &args![x87_store32(scale)]).i32();
+    let step_count = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fef0, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_float_to_int(e,crate::word_as(x87_store32(scale))); registers x87_store32(scale)).i32();
     e.mem.set_i32(world + 0x2f4, step_count);
     e.mem.set_u32(
         world + 0x300,

@@ -122,7 +122,6 @@ fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     })
 }
 
-const ATAN2_APPROXIMATION: u32 = 0x00cb_ff80;
 
 const MINUS_ONE: u32 = 0x0101_a6b0;
 
@@ -189,11 +188,7 @@ fn axis_angle_record(
         0x00ec_6040,
         crate::crt::math::ci_sqrt(e, f64::from(x87_quiet(squared)))
     ));
-    let angle = e
-        .call(
-            ATAN2_APPROXIMATION,
-            &args![x87_quiet(length).to_bits(), x87_quiet(dot).to_bits()],
-        )
+    let angle = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(x87_quiet(length).to_bits()),crate::word_as(x87_quiet(dot).to_bits())); registers x87_quiet(length).to_bits(), x87_quiet(dot).to_bits())
         .f64();
     let scale = f64::from(e.global::<f32>(ANGLE_SCALE_TABLE + 4 * index));
     let offset = f64::from(e.global::<f32>(ANGLE_OFFSET_TABLE + 4 * index));
@@ -286,10 +281,7 @@ fn angle_about(e: &mut Engine, axis: Vec4, w: Vec4, v: Vec4) -> f32 {
     let binormal = cross(tangent, axis);
     let along = sum3(mul(tangent, v));
     let across = sum3(mul(binormal, v));
-    e.call(
-        ATAN2_APPROXIMATION,
-        &args![x87_quiet(along).to_bits(), x87_quiet(across).to_bits()],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(x87_quiet(along).to_bits()),crate::word_as(x87_quiet(across).to_bits())); registers x87_quiet(along).to_bits(), x87_quiet(across).to_bits())
     .f32()
 }
 
@@ -499,11 +491,7 @@ pub fn the_angular_limit_record_wraps_the_angle_into_the_limit(
     e.mem.set_f32(record + 0x14, limit_value);
     let dot = sum3(mul(other_b, other_a));
     let turned = sum3(mul(cross(other_b, axis_b), other_a));
-    let angle = e
-        .call(
-            ATAN2_APPROXIMATION,
-            &args![x87_quiet(dot).to_bits(), x87_quiet(turned).to_bits()],
-        )
+    let angle = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(x87_quiet(dot).to_bits()),crate::word_as(x87_quiet(turned).to_bits())); registers x87_quiet(dot).to_bits(), x87_quiet(turned).to_bits())
         .f32();
     let limits = e.mem.u32(info + 0x64);
     let scale: f64 = e.global(MINUS_ONE);
@@ -557,11 +545,7 @@ pub fn the_summed_axis_record_normalises_the_sum_or_keeps_the_second_axis(
     let other_a = load_vec(e, base_a + other_row);
     let along = sum3(mul(other_a, tangent));
     let across = sum3(mul(other_a, binormal));
-    let angle = e
-        .call(
-            ATAN2_APPROXIMATION,
-            &args![x87_quiet(along).to_bits(), x87_quiet(across).to_bits()],
-        )
+    let angle = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(x87_quiet(along).to_bits()),crate::word_as(x87_quiet(across).to_bits())); registers x87_quiet(along).to_bits(), x87_quiet(across).to_bits())
         .f32();
     e.mem.set_f32(record + 0x18, angle);
     store_vec(e, record, normal);
@@ -699,11 +683,7 @@ pub fn build_jacobian_from_ang_motor_atom(
     let dot = sum3(mul(a, b));
     let c = load_vec(e, (axis << 4) + rows_b.addr());
     let turned = sum3(mul(cross(b, c), a));
-    let mut angle = e
-        .call(
-            ATAN2_APPROXIMATION,
-            &args![x87_quiet(dot).to_bits(), x87_quiet(turned).to_bits()],
-        )
+    let mut angle = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(x87_quiet(dot).to_bits()),crate::word_as(x87_quiet(turned).to_bits())); registers x87_quiet(dot).to_bits(), x87_quiet(turned).to_bits())
         .f32();
     let offset = e.mem.u16(atom + 8);
     if offset != 0 {
@@ -1038,7 +1018,7 @@ pub fn build_jacobian_from_center_of_mass_changer_modifier(
                 copy_vec(e, matrix + 0x10 * row, scaled + 0x10 * row);
             }
             store_bits(e, scale, [minus_one, 0, 0, 0]);
-            e.call(0x00cd_4c70, &args![ Ptr::<()>::new(scaled), Ptr::<()>::new(scale)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4c70, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::columns_scaled_by_lane_zero_of_a_vector(e,crate::word_as(Ptr::<()>::new(scaled)),crate::word_as(Ptr::<()>::new(scale))));
         }
         typed_call!(FAMILY,0x00c7_f750, crate::havok::maths::set_mul3(e, Ptr::new(product_1), Ptr::new(scaled_1), Ptr::new(copy_a + 0x20)));
         typed_call!(FAMILY,0x00c7_f750, crate::havok::maths::set_mul3(e, Ptr::new(product_2), Ptr::new(scaled_2), Ptr::new(copy_b + 0x20)));

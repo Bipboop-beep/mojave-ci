@@ -204,7 +204,7 @@ pub fn direction_to_square(e: &mut Engine, input: u32, out: u32) {
     let minus_one = e.mem.f32(MINUS_ONE_FLOAT);
     let y = super::quiet(e.mem.f32(input + 4));
     let x_coordinate = super::quiet(e.mem.f32(input));
-    let angle = f64::from(e.call(0x00cb_ff80, &args![y, x_coordinate]).f32());
+    let angle = f64::from(engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(y),crate::word_as(x_coordinate)); registers y, x_coordinate).f32());
     let round = crate::native::to_float;
     let a = f64::from(round((angle + angle) / e.mem.f64(ANGLE_DIVISOR_DOUBLE)));
     let z = f64::from(e.mem.f32(input + 8));

@@ -40,17 +40,11 @@ fn check_tagfile_world_in_frame(
                 let uid = e
                     .call(PATCH_MANAGER_GET_UID, &args![patch_manager, name, version])
                     .u64();
-                let patch = e
-                    .call(
-                        MAP_GET_WITH_DEFAULT,
-                        &args![
-                            patch_manager + 0x18,
+                let patch = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1cb0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u64_get_with_default(e,crate::word_as(patch_manager + 0x18),crate::word_as(u32::from_le_bytes(uid.to_le_bytes()[..4].try_into().unwrap())),crate::word_as((uid >> 32) as u32),crate::word_as(0xffff_ffffu32),crate::word_as(0xffff_ffffu32)); registers patch_manager + 0x18,
                             u32::from_le_bytes(uid.to_le_bytes()[..4].try_into().unwrap()),
                             (uid >> 32) as u32,
                             0xffff_ffffu32,
-                            0xffff_ffffu32
-                        ],
-                    )
+                            0xffff_ffffu32)
                     .u32();
                 if patch == 0xffff_ffff {
                     e.mem.set_u32(error_details, 4);
@@ -90,7 +84,6 @@ fn check_tagfile_world_in_frame(
 
 const FORMAT_UNABLE_TO_VERSION: u32 = 0x010c_f9f4;
 
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1cb0;
 
 pub(in crate::havok) fn release_storage(e: &mut Engine, allocator: u32, data: u32, bytes: u32) {
     e.vcall(allocator, 0x10, &args![data, bytes]);

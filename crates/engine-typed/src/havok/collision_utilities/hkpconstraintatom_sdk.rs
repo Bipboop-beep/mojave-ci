@@ -43,15 +43,15 @@ pub fn hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callba
                         word,
                     );
                 }
-                e.call(0x00cd_4c70, &args![Ptr::<()>::new(basis), copy]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4c70, crate::havok::matrix_and_memory_ops::hkmatrix3_sdk::columns_scaled_by_lane_zero_of_a_vector(e,crate::word_as(Ptr::<()>::new(basis)),crate::word_as(copy)));
             });
         } else {
             let matrix_source = e.mem.u32(body + 0x50);
             e.with_stack(0x60, |e, frame| {
                 let first = frame.addr();
                 let second = frame.addr() + 0x30;
-                e.call(0x00cd_4bf0, &args![second, matrix_source, basis]);
-                e.call(0x00cd_55b0, &args![first, second, matrix_source]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_4bf0, crate::havok::matrix_and_memory_ops::hkmatrix3_vector::matrix_transpose_times_matrix(e,crate::word_as(second),crate::word_as(matrix_source),crate::word_as(basis)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(first),crate::word_as(second),crate::word_as(matrix_source)));
                 for (offset, word) in [(0u32, words[0]), (0x14, words[1]), (0x28, words[2])] {
                     let diagonal = e.mem.u32(first + offset);
                     e.mem.set_u32(first + offset, x87_mul_bits(diagonal, word));
@@ -66,7 +66,7 @@ pub fn hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callba
                         crate::word_as(matrix_source)
                     )
                 );
-                e.call(0x00cd_55b0, &args![basis, matrix_source, second]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(basis),crate::word_as(matrix_source),crate::word_as(second)));
             });
         }
         factor_at = this.addr() + 0x30;

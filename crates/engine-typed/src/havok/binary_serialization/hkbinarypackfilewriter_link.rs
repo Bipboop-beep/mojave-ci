@@ -30,7 +30,6 @@ fn router_allocator(e: &mut Engine) -> u32 {
 
 const HOST_ENDIAN_FLAG: u32 = 0x011b_7b89;
 
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
@@ -164,8 +163,7 @@ pub fn do_deferred_writes(e: &mut Engine, this: Ptr, context: u32, position: u32
                     loop {
                         let items = e.mem.u32(item_array);
                         let key = e.mem.u32(items.wrapping_add(offset) + 4);
-                        let index = e
-                            .call(MAP_GET_WITH_DEFAULT, &args![t + 0x14, key, -3i32])
+                        let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(t + 0x14),crate::word_as(key),crate::word_as(-3i32)); registers t + 0x14, key, -3i32)
                             .i32();
                         if index >= 0 {
                             let entries = e.mem.u32(context + 0x10);
@@ -590,8 +588,7 @@ pub fn write_all_objects(e: &mut Engine, this: Ptr, context: u32) {
                     loop {
                         let data = e.mem.u32(info + 0xc);
                         let key = e.mem.u32(data.wrapping_add(offset) + 4);
-                        let value = e
-                            .call(MAP_GET_WITH_DEFAULT, &args![t + 0x20, key, 0u32])
+                        let value = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(t + 0x20),crate::word_as(key),crate::word_as(0u32)); registers t + 0x20, key, 0u32)
                             .u32();
                         if value != 0 {
                             let item = e.mem.u32(info + 0xc).wrapping_add(offset);
@@ -739,8 +736,7 @@ pub fn write_all_objects(e: &mut Engine, this: Ptr, context: u32) {
                     loop {
                         let exports = e.mem.u32(t + 0x2c);
                         let key = e.mem.u32(exports.wrapping_add((slot as u32) << 3));
-                        let index = e
-                            .call(MAP_GET_WITH_DEFAULT, &args![t + 0x14, key, -1i32])
+                        let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(t + 0x14),crate::word_as(key),crate::word_as(-1i32)); registers t + 0x14, key, -1i32)
                             .i32();
                         if index >= 0 {
                             let pending = e.mem.u32(t + 8);

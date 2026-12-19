@@ -1,15 +1,13 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 
 fn map_insert(e: &mut Engine, map: u32, class: u32, bits: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let allocator = e.mem.u32(router + 0x10);
-    e.call(MAP_INSERT, &args![map, allocator, class, bits]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(class),crate::word_as(bits)));
 }
 
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 const CLASS_RECORD_CLASS: u32 = 0x0126_ed90;
 
@@ -24,7 +22,7 @@ pub fn walk_members(e: &mut Engine, class: u32, map: u32, flag: u32, callback: u
 
 fn visit_walk_members(e: &mut Engine, class: u32, map: u32, flag: u32, callback: u32) {
     let mut class = class;
-    let mut bits = e.call(MAP_GET_WITH_DEFAULT, &args![map, class, 0u32]).u32();
+    let mut bits = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(class),crate::word_as(0u32)); registers map, class, 0u32).u32();
     if flag & bits != 0 {
         return;
     }
@@ -77,7 +75,7 @@ fn visit_walk_members(e: &mut Engine, class: u32, map: u32, flag: u32, callback:
             0x00d4_6d60,
             crate::havok::fields::hk_class_get_parent_ov2(e, Ptr::new(class))
         );
-        bits = e.call(MAP_GET_WITH_DEFAULT, &args![map, class, 0u32]).u32();
+        bits = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(class),crate::word_as(0u32)); registers map, class, 0u32).u32();
         if flag & bits != 0 {
             return;
         }
@@ -91,7 +89,7 @@ pub fn update_class_version1_inplace(e: &mut Engine, class: u32, map: u32) {
 
 fn visit_update_class_version1_inplace(e: &mut Engine, class: u32, map: u32) {
     let mut class = class;
-    let mut bits = e.call(MAP_GET_WITH_DEFAULT, &args![map, class, 0u32]).u32();
+    let mut bits = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(class),crate::word_as(0u32)); registers map, class, 0u32).u32();
     while bits & 1 == 0 {
         map_insert(e, map, class, bits | 1);
         let has_vtable = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6fe0, crate::havok::class_metadata::reflection_havok::hk_class_get_member_by_name(e,crate::word_as(Ptr::<()>::new(CLASS_RECORD_CLASS)),crate::word_as(NAME_HAS_VTABLE)); registers Ptr::<()>::new(CLASS_RECORD_CLASS),
@@ -175,6 +173,6 @@ fn visit_update_class_version1_inplace(e: &mut Engine, class: u32, map: u32) {
             0x00d4_6d60,
             crate::havok::fields::hk_class_get_parent_ov2(e, Ptr::new(class))
         );
-        bits = e.call(MAP_GET_WITH_DEFAULT, &args![map, class, 0u32]).u32();
+        bits = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(class),crate::word_as(0u32)); registers map, class, 0u32).u32();
     }
 }

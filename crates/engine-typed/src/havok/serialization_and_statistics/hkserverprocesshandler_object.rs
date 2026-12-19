@@ -8,8 +8,6 @@ const OARCHIVE_WRITE_BYTE: u32 = 0x00d6_05d0;
 
 const COMMAND_ROUTER_VTABLE: u32 = 0x010d_1548;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
-
 const PROCESS_HANDLER_VTABLE: u32 = 0x010d_1528;
 
 const PROCESS_VTABLE: u32 = 0x010d_1508;
@@ -96,7 +94,16 @@ pub fn hk_server_process_handler_constructor(
     e.mem.set_u32(map + 4, 0);
     e.mem.set_u32(map + 8, 0xffff_ffff);
     let allocator = router_allocator(e);
-    e.call(MAP_RESERVE, &args![map, allocator, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1fe0,
+        crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(
+            e,
+            crate::word_as(map),
+            crate::word_as(allocator),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this + 0x38, 0);
     e.mem.set_u32(this + 0x3c, 0);
     e.mem.set_u32(this + 0x40, 0x8000_0000);

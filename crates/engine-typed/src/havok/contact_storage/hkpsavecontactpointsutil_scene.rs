@@ -116,11 +116,8 @@ fn convert_contact_group_in_frame(
 
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const MAP_FIND_KEY: u32 = 0x00cb_18f0;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
 fn serialize_1n_track_in_frame(
     e: &mut Engine,
@@ -363,14 +360,14 @@ pub fn hkp_save_contact_points_util_save_contact_points(
         e.mem.set_u32(map + 4, 0);
         e.mem.set_u32(map + 8, u32::MAX);
         let allocator_object = allocator(e);
-        e.call(MAP_RESERVE, &args![map, allocator_object, count]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator_object),crate::word_as(count)));
         let list = frame.addr() + 0x14;
         if count > 0 {
             let mut body_index: u32 = 0;
             loop {
                 let collidable = e.mem.u32(bodies.wrapping_add(body_index.wrapping_mul(4))) + 0x10;
                 let allocator_object = allocator(e);
-                e.call(MAP_INSERT, &args![map, allocator_object, collidable, 0u32]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator_object),crate::word_as(collidable),crate::word_as(0u32)));
                 init_empty_array(e, list);
                 let collidable = e.mem.u32(bodies.wrapping_add(body_index.wrapping_mul(4))) + 0x10;
                 typed_call!(FAMILY,0x00d0_8260, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_get_collision_entries_sorted(e, Ptr::new(collidable), Ptr::new(list)));
@@ -380,7 +377,7 @@ pub fn hkp_save_contact_points_util_save_contact_points(
                         let pairs = e.mem.u32(list);
                         let pair = pairs.wrapping_add(pair_index.wrapping_mul(8));
                         let other = e.mem.u32(pair.wrapping_add(4));
-                        let found = e.call(MAP_FIND_KEY, &args![map, other]).i32();
+                        let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(map),crate::word_as(other)); registers map, other).i32();
                         if found > e.mem.i32(map + 8) {
                             let fresh = allocate(e, 0x140);
                             e.mem.set_u16(fresh + 4, 0x140);

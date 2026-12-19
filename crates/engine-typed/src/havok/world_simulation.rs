@@ -128,11 +128,6 @@ const ISLAND_SECTORS: u32 = 0x5c;
 const ISLAND_SECTOR_COUNT: u32 = 0x60;
 const ISLAND_TIME: u32 = 0x44;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-const MAP_CLEAR: u32 = 0x00cb_1a60;
-const MAP_FIND_KEY: u32 = 0x00cb_18f0;
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
-const MAP_INSERT: u32 = 0x00cb_1870;
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
 const MOTION_BYTES: u32 = 0x120;
 const MOTION_COPY_VTABLE: u32 = 0x010c_6c64;
 const MOTION_DEACTIVATION_ARGUMENT: u32 = 0x0126_7e30;
@@ -2900,20 +2895,20 @@ pub fn cancel_body_events(
         e.mem.set_u32(map + 4, 0);
         e.mem.set_u32(map + 8, 0xffff_ffff);
         let allocator = heap_allocator(e);
-        e.call(MAP_RESERVE, &args![map, allocator, count]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(count)));
         for i in 0..count {
             let key = e.mem.u32(entities + 4 * i as u32);
             let allocator = heap_allocator(e);
-            e.call(MAP_INSERT, &args![map, allocator, key, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(key),crate::word_as(0u32)));
         }
         let mut i = 0;
         while i < e.get(this, HkpContinuousSimulation::event_count) {
             let event =
                 e.get(this, HkpContinuousSimulation::event_data) + i as u32 * TOI_EVENT_SIZE;
             let first_key = e.mem.u32(event + EVENT_ENTITY_A);
-            let first = e.call(MAP_FIND_KEY, &args![map, first_key]).i32();
+            let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(map),crate::word_as(first_key)); registers map, first_key).i32();
             let second_key = e.mem.u32(event + EVENT_ENTITY_B);
-            let second = e.call(MAP_FIND_KEY, &args![map, second_key]).i32();
+            let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(map),crate::word_as(second_key)); registers map, second_key).i32();
             let hash_mod = e.mem.i32(map + 8);
             if first <= hash_mod || second <= hash_mod {
                 notify_event_island(e, event);
@@ -3340,7 +3335,7 @@ pub fn new(
     e.mem.set_u32(map + 4, 0);
     e.mem.set_u32(map + 8, 0xffff_ffff);
     let allocator = heap_allocator(e);
-    e.call(MAP_RESERVE, &args![map, allocator, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
     e.set(this, HkpContinuousSimulation::byte_10, 1);
     let allocator = heap_allocator(e);
     let manager = e.vcall(allocator, 4, &args![0x10u32]).u32();
@@ -3856,12 +3851,12 @@ pub fn collide_entities_of_one_island_narrow_phase_continuous_toi_only(
                         }
                     } else {
                         let uid = e.mem.u32(body + ENTITY_UID);
-                        let known = e.call(MAP_GET_WITH_DEFAULT, &args![map, uid, 0u32]).u32();
+                        let known = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(uid),crate::word_as(0u32)); registers map, uid, 0u32).u32();
                         if known == 0 {
                             e.call(CONTINUOUS_ADD_REFERENCE, &args![body]);
                             let uid = e.mem.u32(body + ENTITY_UID);
                             let allocator = heap_allocator(e);
-                            e.call(MAP_INSERT, &args![map, allocator, uid, body]);
+                            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(uid),crate::word_as(body)));
                         }
                     }
                 }
@@ -3894,7 +3889,7 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
     e.mem.set_u32(visited + 4, 0);
     e.mem.set_u32(visited + 8, 0xffff_ffff);
     let allocator = heap_allocator(e);
-    e.call(MAP_RESERVE, &args![visited, allocator, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(visited),crate::word_as(allocator),crate::word_as(0u32)));
     let pairs = e.mem.alloc(12);
     e.mem.set_u32(pairs, 0);
     e.mem.set_u32(pairs + 4, 0);
@@ -3912,8 +3907,7 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
         let mut j = 0;
         while j < entry_count {
             let entry = e.mem.u32(e.mem.u32(entries) + 8 * j as u32);
-            let seen = e
-                .call(MAP_GET_WITH_DEFAULT, &args![visited, entry, 0u32])
+            let seen = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(visited),crate::word_as(entry),crate::word_as(0u32)); registers visited, entry, 0u32)
                 .u32();
             if seen == 0 {
                 let quality = (e.mem.i8(entry + ENTRY_QUALITY_INDEX) as i32) << 6;
@@ -3937,7 +3931,7 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
                         island = e.mem.u32(other + ENTITY_SIMULATION_ISLAND);
                     }
                     let allocator = heap_allocator(e);
-                    e.call(MAP_INSERT, &args![visited, allocator, entry, 0u32]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(visited),crate::word_as(allocator),crate::word_as(entry),crate::word_as(0u32)));
                     push_pair_grow(e, pairs, entry, island);
                 }
             }
@@ -3946,7 +3940,7 @@ pub fn collide_entities_needing_psi_collision_detection_narrow_phase_toi_only(
         e.call(CONTINUOUS_REMOVE_REFERENCE, &args![body]);
         slot = map_next_used(e, map, slot);
     }
-    e.call(MAP_CLEAR, &args![map]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(map)));
     let pair_count = e.mem.i32(pairs + 4);
     if pair_count > 0 {
         e.with_stack(0x30c8, |e, output| {

@@ -25,7 +25,6 @@ fn mul(a: Lanes, b: Lanes) -> Lanes {
     engine_core::sse::mulps(a, b)
 }
 
-const ATAN2_APPROXIMATION: u32 = 0x00cb_ff80;
 
 // Typed from 00ddce10
 pub fn the_angle_quantizer_finds_the_first_index_not_below_the_value(
@@ -97,10 +96,7 @@ pub fn the_angle_helper_passes_the_two_dot_products_to_the_atan2_approximation(
     let z = load(e, z.addr());
     let along_y = dot3(load(e, y.addr()), z);
     let along_x = dot3(load(e, x.addr()), z);
-    e.call(
-        ATAN2_APPROXIMATION,
-        &args![x87_quiet(along_y), x87_quiet(along_x)],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(x87_quiet(along_y)),crate::word_as(x87_quiet(along_x))); registers x87_quiet(along_y), x87_quiet(along_x))
     .f32()
 }
 

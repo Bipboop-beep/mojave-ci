@@ -113,7 +113,7 @@ pub fn copier_find_or_copy(e: &mut Engine, this: Ptr<Copier>, out: Ptr, object: 
                 if e.mem.u8(derived) != 0 {
                     let allocator = router_allocator(e, 0x10);
                     let references = this.at(Copier::native_references);
-                    let index = e.call(0x00cb_1f40, &args![ references, Ptr::<()>::new(allocator), native, 0u32]).u32();
+                    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1f40, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_or_insert_key(e,crate::word_as(references),crate::word_as(Ptr::<()>::new(allocator)),crate::word_as(native),crate::word_as(0u32)); registers references, Ptr::<()>::new(allocator), native, 0u32).u32();
                     let table = e.get(references, HkMapBase::m_elem);
                     let slot = table.wrapping_add(index.wrapping_mul(8)).wrapping_add(4);
                     let count = e.mem.u32(slot);

@@ -159,10 +159,7 @@ pub fn hk_simple_collision_response_solve_single_contact2(
             store_vec(e, base + 0xd0, mul(splat(factors[0]), transposed_a));
             store_vec(e, base + 0xe0, mul(splat(factors[1]), transposed_b));
             store_vec(e, base + 0xf0, mul(splat(factors[2]), transposed_c));
-            e.call(0x00cd_55b0, &args![
-                    Ptr::<()>::new(block + 0x10),
-                    Ptr::<()>::new(base + 0xd0),
-                    Ptr::<()>::new(record + 0x50)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(Ptr::<()>::new(block + 0x10)),crate::word_as(Ptr::<()>::new(base + 0xd0)),crate::word_as(Ptr::<()>::new(record + 0x50))));
             e.mem.set_u32(block + 0x50, body + 0xf0);
         }
         store_contact_basis(e, contact + 0x10, base + 0x70);

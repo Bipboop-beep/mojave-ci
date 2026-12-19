@@ -11,11 +11,7 @@ const TEXT_CONFLICTING: u32 = 0x010d_666c;
 const TEXT_PERHAPS: u32 = 0x010d_6698;
 
 fn merge_into_earlier(e: &mut Engine, base: u32, object: u32, existing: u32) {
-    let index = e
-        .call(
-            0x00cb_1930,
-            &args![Ptr::<()>::new(base + 0x14), existing, 0xffff_ffffu32],
-        )
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(Ptr::<()>::new(base + 0x14)),crate::word_as(existing),crate::word_as(0xffff_ffffu32)); registers Ptr::<()>::new(base + 0x14), existing, 0xffff_ffffu32)
         .u32();
     map_insert(e, base + 0x14, object, index);
     map_insert(e, base + 0x58, object, existing);
@@ -86,10 +82,9 @@ const SOURCE_FILE_NAME: u32 = 0x010d_664c;
 
 fn map_insert(e: &mut Engine, map: u32, key: u32, value: u32) {
     let allocator = router_allocator(e);
-    e.call(MAP_INSERT, &args![map, allocator, key, value]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(key),crate::word_as(value)));
 }
 
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 fn array_push(e: &mut Engine, array: u32, element: u32, write_slot: impl FnOnce(&mut Engine, u32)) {
     let allocator = router_allocator(e);
@@ -128,7 +123,7 @@ const TEXT_UNREGISTERED: u32 = 0x010d_6734;
 const TYPES_TAG_POINTER: u32 = 0x011b_7aec;
 
 fn key_absent(e: &mut Engine, map: u32, key: u32) -> bool {
-    let index = e.call(0x00cb_18f0, &args![Ptr::<()>::new(map), key]).i32();
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(key)); registers Ptr::<()>::new(map), key).i32();
     index > e.mem.i32(map + 8)
 }
 
@@ -418,7 +413,7 @@ fn visit_hkp_packfile_writer_add_object(
                                 let default =
                                     typed_call!(FAMILY,0x00db_dd40, crate::havok::packfile_agents::hkpackfilewriter_agent::hkp_packfile_writer_section_tag_to_index(e, this, tag));
                                 let written = e.mem.u32(object_cell);
-                                let section = e.call(0x00cb_1930, &args![ Ptr::<()>::new(sections), written, default]).u32();
+                                let section = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(Ptr::<()>::new(sections)),crate::word_as(written),crate::word_as(default)); registers Ptr::<()>::new(sections), written, default).u32();
                                 map_insert(e, sections, target, section);
                             }
                         }
@@ -433,7 +428,7 @@ fn visit_hkp_packfile_writer_add_object(
                         );
                         let written = e.mem.u32(object_cell);
                         if written != target {
-                            let write_index = e.call(0x00cb_1930, &args![ Ptr::<()>::new(objects), target, 0xffff_ffffu32]).u32();
+                            let write_index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(Ptr::<()>::new(objects)),crate::word_as(target),crate::word_as(0xffff_ffffu32)); registers Ptr::<()>::new(objects), target, 0xffff_ffffu32).u32();
                             e.mem.set_u32(index_cell, write_index);
                             if write_index != 0xffff_ffff {
                                 engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_9ec0, crate::havok::components::hk_serialize_multi_map_char_ptr_insert(e,crate::word_as(base + 0xb8),crate::word_as(written),crate::word_as(index_cell)));

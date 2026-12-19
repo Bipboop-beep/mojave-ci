@@ -202,14 +202,16 @@ pub fn get_layout_alignment(
 // Typed from 00dc1960
 pub fn retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr, recurse: u32) {
     let (heap_allocator, _) = allocators(e);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00cb_1870,
-        &args![
-            map.cast::<()>(),
-            Ptr::<()>::new(heap_allocator),
-            class.addr(),
-            0u32
-        ],
+        crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(
+            e,
+            crate::word_as(map.cast::<()>()),
+            crate::word_as(Ptr::<()>::new(heap_allocator)),
+            crate::word_as(class.addr()),
+            crate::word_as(0u32)
+        )
     );
     if recurse != 0 {
         let count = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f00, crate::havok::class_metadata::reflection_havok::hk_class_get_num_members(e,crate::word_as(class)); registers class).i32();
@@ -225,9 +227,8 @@ pub fn retarget_class_inplace(e: &mut Engine, class: Ptr, rules: Ptr, map: Ptr, 
                     0x00d8_6910,
                     crate::havok::fields::hk_class_member_get_struct_class(e, Ptr::new(member))
                 );
-                let slot = e
-                    .call(0x00cb_18f0, &args![map.cast::<()>(), struct_class])
-                    .u32() as i32;
+                let slot = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(map.cast::<()>()),crate::word_as(struct_class)); registers map.cast::<()>(),
+                        struct_class).u32() as i32;
                 if slot > e.mem.i32(map.addr() + 8) {
                     let struct_class = typed_call!(
                         FAMILY,

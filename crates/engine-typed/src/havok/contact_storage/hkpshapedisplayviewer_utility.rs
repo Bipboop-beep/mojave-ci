@@ -6,7 +6,6 @@ use engine_core::prelude::*;
 use engine_core::typed_call;
 const PROCESS_ID: u32 = 0x0126_8fe0;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 fn announce_island(e: &mut Engine, listener: u32, island: u32) {
     let mut index = 0;
@@ -86,8 +85,7 @@ pub fn entity_removed_drops_the_display_id_from_the_list(e: &mut Engine, this: P
     e.vcall(display, 0x14, &args![id, process_id, shape]);
     if e.mem.u8(this + 0x39) != 0 && shape != 0 {
         let map = this + 0x20;
-        let count = e
-            .call(0x00cb_1930, &args![Ptr::<()>::new(map), shape, 0u32])
+        let count = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(Ptr::<()>::new(map)),crate::word_as(shape),crate::word_as(0u32)); registers Ptr::<()>::new(map), shape, 0u32)
             .u32();
         let remaining = count.wrapping_sub(1);
         if remaining == 0 {
@@ -103,7 +101,7 @@ pub fn entity_removed_drops_the_display_id_from_the_list(e: &mut Engine, this: P
             );
         } else {
             let allocator = router_allocator(e);
-            e.call(MAP_INSERT, &args![map, allocator, shape, remaining]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(shape),crate::word_as(remaining)));
         }
     }
     let size = e.mem.i32(list + 8);

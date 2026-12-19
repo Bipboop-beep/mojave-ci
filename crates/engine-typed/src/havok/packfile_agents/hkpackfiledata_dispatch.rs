@@ -1,5 +1,4 @@
 use engine_core::prelude::*;
-const MAP_CLEAR: u32 = 0x00cb_1a60;
 
 // Typed from 00e05370
 pub fn hkp_packfile_data_call_destructors(e: &mut Engine, this: Ptr) {
@@ -64,7 +63,7 @@ pub fn hkp_packfile_data_call_destructors(e: &mut Engine, this: Ptr) {
         }
     }
     e.mem.set_u32(base + 8, 0);
-    e.call(MAP_CLEAR, &args![base + 0x10]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1a60, crate::havok::matrix_and_memory_ops::hkmap_group::clear_empties_the_slots_and_keeps_the_ownership_flag(e,crate::word_as(base + 0x10)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d8_7760,

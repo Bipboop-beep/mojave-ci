@@ -44,11 +44,8 @@ impl AgentPass {
     }
 }
 
-const MAP_FIND_KEY: u32 = 0x00cb_18f0;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
 
-const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
 const OUTPUT_INITIAL_FLOAT: u32 = 0x0104_da48;
 
@@ -265,7 +262,7 @@ pub fn collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_sto
         e.mem.set_u32(map + 8, u32::MAX);
         let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
         let allocator = e.mem.u32(router + 0x10);
-        e.call(MAP_RESERVE, &args![map, allocator, count as u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(count as u32)));
         let bias_bits = x87_quiet_bits(e.mem.u32(OUTPUT_INITIAL_FLOAT));
         e.mem.set_u32(base + 0x31b0, bias_bits);
         e.mem.set_u32(output + 4, 0);
@@ -278,14 +275,14 @@ pub fn collision_pass_calls_the_callback_for_unseen_entries_and_releases_its_sto
             let body = e.mem.u32(bodies + 4 * index);
             let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
             let allocator = e.mem.u32(router + 0x10);
-            e.call(MAP_INSERT, &args![map, allocator, body + 0x10, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(body + 0x10),crate::word_as(0u32)));
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_8260, crate::havok::linear_casting::hkplinkedcollidable_dispatch::hkp_linked_collidable_get_collision_entries_sorted(e,crate::word_as(body + 0x10),crate::word_as(list)));
             let mut position = 0u32;
             while (position as i32) < e.mem.i32(list + 4) {
                 let slot = e.mem.u32(list) + position * 8;
                 position += 1;
                 let key = e.mem.u32(slot + 4);
-                let found = e.call(MAP_FIND_KEY, &args![map, key]).i32();
+                let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(map),crate::word_as(key)); registers map, key).i32();
                 if found <= e.mem.i32(map + 8) {
                     continue;
                 }

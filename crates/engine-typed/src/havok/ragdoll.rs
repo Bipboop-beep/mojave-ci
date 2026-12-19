@@ -134,7 +134,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `hkRotation::isOrthonormal` (`00cb2e70`, `this` = the rotation, `(result byte, epsilon)`,
 /// `RET 8`).
 /// `hkMatrix3::setMul` (`00cd55b0`, `this` = the result, `(first, second)`, `RET 8`).
-const MATRIX_SET_MUL: u32 = 0x00cd_55b0;
 /// `hkUFloat8::operator=` (`00ca9360`, `this` = the value, a pointer to the float, `RET 4`).
 
 /// The `float` tolerance `isValid` passes to `isOrthonormal` (`01017d00`).
@@ -526,10 +525,7 @@ pub fn ragdoll_destructor_body(e: &mut Engine, this: Ptr) {
 // Typed from 00cdf230
 pub fn ragdoll_set_target(e: &mut Engine, this: Ptr, matrix: u32) {
     let data = this.addr();
-    e.call(
-        MATRIX_SET_MUL,
-        &args![data.wrapping_add(0xb0), data.wrapping_add(0x60), matrix],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_55b0, crate::havok::matrix_and_memory_ops::hkmatrix3_dispatch::hk_matrix3_set_mul_ov2(e,crate::word_as(data.wrapping_add(0xb0)),crate::word_as(data.wrapping_add(0x60)),crate::word_as(matrix)));
 }
 
 // Typed from 00cdf290

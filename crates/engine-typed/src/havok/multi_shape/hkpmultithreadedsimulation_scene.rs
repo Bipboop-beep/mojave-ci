@@ -156,9 +156,7 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 
 const DONT_DEALLOCATE_FLAG: u32 = 0x8000_0000;
 
-const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 
-const MAP_INSERT: u32 = 0x00cb_1870;
 
 const SIM_JOB_QUEUE: u32 = 0xc0;
 
@@ -333,15 +331,14 @@ pub fn collide_entities_of_one_island_narrow_phase_continuous_toi_only(
                     e.mem.set_u32(list + 4, used.wrapping_add(1));
                 } else {
                     let key = e.mem.u32(entity + 0xd4);
-                    let present = e
-                        .call(MAP_GET_WITH_DEFAULT, &args![references, key, 0u32])
+                    let present = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(references),crate::word_as(key),crate::word_as(0u32)); registers references, key, 0u32)
                         .u32();
                     if present == 0 {
                         e.call(ADD_REFERENCE, &args![entity]);
                         let key = e.mem.u32(entity + 0xd4);
                         let router = typed_call!(FAMILY,0x00c8_5750, crate::havok::agents::memory_router(e));
                         let allocator = e.mem.u32(router + 0x10);
-                        e.call(MAP_INSERT, &args![references, allocator, key, entity]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(references),crate::word_as(allocator),crate::word_as(key),crate::word_as(entity)));
                     }
                 }
             }

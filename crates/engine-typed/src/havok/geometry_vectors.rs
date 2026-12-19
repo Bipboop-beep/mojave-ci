@@ -2060,8 +2060,7 @@ pub fn hkp_packfile_data_get_contents_pointer(
     if contents == 0 {
         return 0;
     }
-    let type_name = e
-        .call(0x00cb_1930, &args![base + FIELD_10, contents, 0u32])
+    let type_name = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(base + FIELD_10),crate::word_as(contents),crate::word_as(0u32)); registers base + FIELD_10, contents, 0u32)
         .u32();
     if requested != 0 {
         let lookup = e.mem.u32(base + FIELD_2C);

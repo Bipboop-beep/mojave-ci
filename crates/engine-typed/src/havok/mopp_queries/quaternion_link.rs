@@ -4,7 +4,6 @@ use engine_core::x87::rsqrt_estimate;
 const ACOS_LIMIT_FLOAT: u32 = 0x0101_2068;
 const ACOS_OF_MINUS_ONE_FLOAT: u32 = 0x0102_b3c8;
 const ANGLE_UNIT_DOUBLE: u32 = 0x0101_ff40;
-const ATAN2_APPROXIMATION: u32 = 0x00cb_ff80;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const HALF_FLOAT: u32 = 0x0101_6248;
 const POLAR_ANGLE_STEPS_DOUBLE: u32 = 0x010e_c938;
@@ -117,7 +116,7 @@ pub fn pack_32_writes_the_sign_bits_alone_when_xyz_are_zero(e: &mut Engine, quat
     let first = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e,radius); registers radius).i32();
     let y = x87_quiet(normalized[1]);
     let x = x87_quiet(normalized[0]);
-    let azimuth = e.call(ATAN2_APPROXIMATION, &args![y, x]).f64();
+    let azimuth = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ff80, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_atan2f_approximation(e,crate::word_as(y),crate::word_as(x)); registers y, x).f64();
     let first_twice = first.wrapping_add(first);
     let ratio = rounded(
         rounded(rounded(rounded(azimuth + azimuth) / angle_unit) * f64::from(first_twice))

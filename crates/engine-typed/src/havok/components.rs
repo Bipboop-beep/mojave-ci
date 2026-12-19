@@ -1222,7 +1222,7 @@ pub(super) fn component_element_address(e: &mut Engine, this: Ptr, index: u32) -
 
 pub(super) fn component_map_insert(e: &mut Engine, map: u32, key: u32, value: u32) {
     let allocator = component_allocator(e);
-    e.call(0x00cb_1870, &args![map, allocator, key, value]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(key),crate::word_as(value)));
 }
 
 pub(super) fn component_router_allocator_2(e: &mut Engine, field: u32) -> u32 {
@@ -1443,7 +1443,7 @@ fn component_map_insert_2(e: &mut Engine, map: u32, class: u32, bits: u32) {
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + FIELD_10);
-    e.call(0x00cb_1870, &args![map, allocator, class, bits]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(class),crate::word_as(bits)));
 }
 
 fn component_set_reference(e: &mut Engine, this: Ptr, offset: u32, value: Ptr) {
@@ -2584,7 +2584,7 @@ pub fn hk_map_base_u32_get(e: &mut Engine, this: Ptr, key: u32, out: Ptr) -> u32
     const M_HASH_MOD: u32 = 8;
     const STRIDE: u32 = 8;
     const FIELD_4: u32 = 4;
-    let slot = e.call(0x00cb_18f0, &args![this, key]).u32();
+    let slot = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_18f0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_find_key(e,crate::word_as(this),crate::word_as(key)); registers this, key).u32();
     if (i32::from_ne_bytes(slot.to_ne_bytes())) <= e.mem.i32(this.byte_add(M_HASH_MOD).addr()) {
         let slots = e.mem.u32(this.addr());
         let value = e
@@ -4787,10 +4787,7 @@ pub fn hk_vtable_class_registry_register_vtable(
 ) {
     const FIELD_8: u32 = 8;
     let allocator = component_allocator(e);
-    e.call(
-        0x00cb_1870,
-        &args![this.addr() + FIELD_8, allocator, vtable, class],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(this.addr() + FIELD_8),crate::word_as(allocator),crate::word_as(vtable),crate::word_as(class)));
 }
 
 // Typed from 00d47c90
@@ -4887,7 +4884,7 @@ pub fn hk_default_builtin_type_registry_reinitialize(e: &mut Engine, this: Ptr) 
     e.mem.set_u32(map + FIELD_4, 0);
     e.mem.set_u32(map + FIELD_8, u32::MAX);
     let allocator = component_allocator(e);
-    e.call(0x00cb_1fe0, &args![map, allocator, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(map),crate::word_as(allocator),crate::word_as(0u32)));
     component_replace_registry(e, VTABLE_CLASS_REGISTRY, vtable_classes);
     engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -5556,7 +5553,7 @@ pub fn hk_array_install_table_and_call(e: &mut Engine) -> u32 {
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router.wrapping_add(STEP_4));
-    e.call(0x00cb_1fe0, &args![array, allocator, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(array),crate::word_as(allocator),crate::word_as(0u32)));
     object
 }
 
@@ -6007,8 +6004,7 @@ pub fn hkp_packfile_writer_add_import(e: &mut Engine, this: Ptr, object: u32, na
     const RECORD: u32 = 0xffff_fffe;
     const FIELD_20: u32 = 0x20;
     let base = this.addr();
-    let index = e
-        .call(0x00cb_1930, &args![base + FIELD_14, object, u32::MAX])
+    let index = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(base + FIELD_14),crate::word_as(object),crate::word_as(u32::MAX)); registers base + FIELD_14, object, u32::MAX)
         .i32();
     if index >= 0 {
         let writes = e.mem.u32(base + FIELD_8);
@@ -6412,7 +6408,7 @@ pub fn copier_constructor(e: &mut Engine, this: Ptr, registry: Ptr, flag: u32) -
     e.mem.set_u32(references.byte_add(M_NUM_ELEMS).addr(), 0);
     e.mem.set_i32(references.byte_add(M_HASH_MOD).addr(), -1);
     let allocator = component_router_allocator_2(e, ARGUMENT);
-    e.call(0x00cb_1fe0, &args![references, allocator, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1fe0, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_reserve(e,crate::word_as(references),crate::word_as(allocator),crate::word_as(0u32)));
     let objects = this.byte_add(OBJECTS);
     e.mem.set_u32(objects.addr(), 0);
     e.mem.set_u32(objects.byte_add(M_NUM_ELEMS).addr(), 0);
@@ -6558,8 +6554,7 @@ pub fn hk_serialize_multi_map_char_ptr_insert(e: &mut Engine, this: Ptr, key: u3
     const STRIDE: u32 = 8;
     const FIELD_4: u32 = 4;
     let base = this.addr();
-    let head = e
-        .call(0x00cb_1930, &args![base + FIELD_C, key, u32::MAX])
+    let head = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(base + FIELD_C),crate::word_as(key),crate::word_as(u32::MAX)); registers base + FIELD_C, key, u32::MAX)
         .u32();
     let index = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -6577,7 +6572,7 @@ pub fn hk_serialize_multi_map_char_ptr_insert(e: &mut Engine, this: Ptr, key: u3
     e.mem.set_u32(entry, item);
     e.mem.set_u32(entry + FIELD_4, head);
     let allocator = component_allocator(e);
-    e.call(0x00cb_1870, &args![base + FIELD_C, allocator, key, index]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1870, crate::havok::matrix_and_memory_ops::hkmap_map_storage::hk_map_base_u32_insert(e,crate::word_as(base + FIELD_C),crate::word_as(allocator),crate::word_as(key),crate::word_as(index)));
 }
 
 // Typed from 00dc9f20
@@ -7584,7 +7579,7 @@ pub fn update_constraint_instance300(e: &mut Engine, class: u32, map: u32) {
     const ARGUMENT_2: i32 = 4;
     const FIELD_12: u32 = 0x12;
     const VALUE: u8 = 0x19;
-    let bits = e.call(0x00cb_1930, &args![map, class, 0u32]).u32();
+    let bits = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1930, crate::havok::matrix_and_memory_ops::hkmap_group::hk_map_base_u32_get_with_default(e,crate::word_as(map),crate::word_as(class),crate::word_as(0u32)); registers map, class, 0u32).u32();
     if (bits & MASK) != 0 {
         return;
     }

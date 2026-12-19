@@ -23,7 +23,7 @@ fn blend_tangent(e: &mut Engine, result: Ptr, d: Lanes, weight: f32) {
 }
 
 pub(super) fn float_to_int(e: &mut Engine, value: f32) -> i32 {
-    e.call(FLOAT_TO_INT, &args![x87_quiet(value)]).i32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_fef0, crate::havok::matrix_and_memory_ops::hkmathtypes_computation::hk_math_hk_float_to_int(e,crate::word_as(x87_quiet(value))); registers x87_quiet(value)).i32()
 }
 
 pub(super) fn point(e: &Engine, this: Ptr<HkpLinearParametricCurve>, index: i32) -> Lanes {
@@ -38,7 +38,6 @@ fn sum_xyz(v: Lanes) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-const FLOAT_TO_INT: u32 = 0x00cb_fef0;
 
 type Lanes = [f32; 4];
 
