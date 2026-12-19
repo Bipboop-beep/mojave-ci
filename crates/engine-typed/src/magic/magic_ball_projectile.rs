@@ -86,7 +86,6 @@ const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
 /// The controller's `0057b1d0` (`RET 4`, a `float`), `00621ad0` (its world),
 /// `bhkCharacterController::SetWorld` (`00c70c90`, `RET 4`), `SetNiObject` (`00c6d7a0`,
 /// `RET 4`), `SetPosition` (`005620e0`, `RET 4`), `0070c440` (`RET 4`, fills a word).
-const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
@@ -676,7 +675,11 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    let old_world = e.call(CONTROLLER_WORLD, &args![controller]).u32();
+    let old_world = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1ad0,
+        crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c7_0c90,

@@ -849,6 +849,7 @@ fn contact_report() {
     ))
     .goes_by_address(&[0x0046_0140, 0x0056_f930, 0x0081_0660])
     .inputs(&[Input::Of(&[0, 1])])
+    .goes_by_address(&[0x0062_1a90])
     .setup(|e, case| {
         let argument = case.word(0);
         e.register(CONTACT_NODE, |_, a| ret(a[0] + 1));

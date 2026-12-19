@@ -67,7 +67,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// `00810570`, `00810610`, `008105e0`, `00810640`, `00810660`.
 const RUNNING_TOTAL_ADD: u32 = 0x0080_fae0;
 const RUNNING_TOTAL_TAKE: u32 = 0x0080_fc90;
-const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
@@ -688,7 +687,11 @@ pub fn fn_00819ca0(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    let old_world = e.call(CONTROLLER_WORLD, &args![controller]).u32();
+    let old_world = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1ad0,
+        crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c7_0c90,

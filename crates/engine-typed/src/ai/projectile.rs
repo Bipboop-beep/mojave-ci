@@ -2441,7 +2441,11 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
     };
     let current;
     if controller != 0 {
-        current = e.call(0x0062_1ad0, &args![controller]).u32();
+        current = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1ad0,
+            crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+        );
         if cell_world != current {
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -6097,7 +6101,11 @@ fn add_character_controller(
             )
         );
     }
-    let old_world = e.call(0x0062_1ad0, &args![controller]).u32();
+    let old_world = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1ad0,
+        crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c7_0c90,

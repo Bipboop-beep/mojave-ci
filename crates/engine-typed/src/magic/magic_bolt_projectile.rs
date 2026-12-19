@@ -66,7 +66,6 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
 const BSX_FLAGS_CONSTRUCTOR: u32 = 0x00c4_2f70;
@@ -2339,7 +2338,11 @@ pub fn fn_00813f30(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    let old_world = e.call(CONTROLLER_WORLD, &args![controller]).u32();
+    let old_world = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1ad0,
+        crate::havok::camera_caster::controller_world(e, crate::word_as(controller))
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c7_0c90,

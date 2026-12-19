@@ -26,7 +26,6 @@ const COLLECTOR_DESTRUCT: u32 = 0x0062_d4b0;
 const HIT: u32 = 0x0062_e150;
 /// `bhkCharacterController::FindBSReference` (`cdecl(property, object)`).
 /// `hkpRootCdPoint`'s constructor and the collision sound record's.
-const CONTACT_CONSTRUCT: u32 = 0x0062_1c40;
 const SOUND_CONSTRUCT: u32 = 0x0062_40d0;
 /// `ImpactMixer::PlayCollisionSound` (`cdecl(record)`).
 const PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
@@ -306,7 +305,11 @@ impl Contact {
     fn touch_character(self, e: &mut Engine, phantom: u32, controller: u32) {
         let [contact, direction, position] =
             [CONTACT, DIRECTION, POSITION].map(|local| self.frame + local);
-        e.call(CONTACT_CONSTRUCT, &args![contact]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1c40,
+            crate::havok::camera_caster::construct_contact(e, crate::word_as(contact))
+        );
         let [z, y, x] = [(); 3].map(|()| x87_store32(random_float(e, RANDOM_FRACTION)));
         construct_vector(e, direction, [x, y, z, 0]);
         typed_call!(FAMILY, 0x0066_c930, normalize(e, Ptr::new(direction)));

@@ -683,3 +683,21 @@ pub fn assign_slot(e: &mut Engine, this: Ptr, index: u32, value: u32) {
         crate::ai::movement::ni_pointer_assign(e, destination, Ptr::new(value))
     );
 }
+
+// Typed from 00621d10
+pub fn construct_cell_mopp(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        dispatch::FAMILY,
+        0x0049_68b0,
+        dispatch::refs::ref_object_new(e, this.cast())
+    );
+    e.mem.set_u32(this.addr(), CELL_MOPP_VTABLE);
+    typed_call!(
+        FAMILY,
+        0x0062_27e0,
+        construct_list(e, Ptr::new(this.addr().wrapping_add(8)), 0, 1)
+    );
+    let count = e.mem.u32(CELL_MOPP_COUNT);
+    e.mem.set_u32(CELL_MOPP_COUNT, count.wrapping_add(1));
+    this
+}

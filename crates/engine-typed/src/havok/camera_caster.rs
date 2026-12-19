@@ -811,3 +811,37 @@ pub(super) fn allocate_sphere(e: &mut Engine, radius: f32) -> u32 {
         typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(block), crate::word_as(x87_quiet_bits(radius.to_bits())), 1u8); words block, x87_quiet_bits(radius.to_bits()), 1u32).addr()
     }
 }
+
+// Typed from 00621a90
+pub fn contact_shape(e: &mut Engine, this: Ptr) -> u32 {
+    let proxy = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0062_0b80,
+        crate::dispatch::scene::word_8(e, this.addr())
+    );
+    if proxy == 0 {
+        return 0;
+    }
+    typed_call!(
+        FAMILY,
+        0x00ca_c980,
+        super::bodies::proxy_phantom(e, Ptr::new(proxy))
+    )
+}
+
+// Typed from 00621ad0
+pub fn controller_world(e: &mut Engine, this: Ptr) -> u32 {
+    let shape = typed_call!(FAMILY, 0x0062_1a90, contact_shape(e, this));
+    let world = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, shape));
+    e.call(0x0062_1480, &args![world]).u32()
+}
+
+// Typed from 00621c40
+pub fn construct_contact(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7c10,
+        crate::cell_refs::methods::extradataobjects_construct_2(e, this)
+    );
+    this
+}

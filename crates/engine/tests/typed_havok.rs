@@ -28334,3 +28334,69 @@ fn mopp_initialize_extents() {
 
 #[path = "typed_havok/mopp_list.rs"]
 mod mopp_list;
+
+#[test]
+fn contact_shape() {
+    Diff::new(entry!(0x0062_1a90,camera_caster::contact_shape(Ptr)->u32))
+        .hk()
+        .goes_by_address(&[0x0062_0b80])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let proxy = e.mem.alloc(0x34);
+            e.mem.set_u32(proxy + 0x30, 0x1234);
+            let field = c.word(0) * proxy;
+            e.register_double(0x0062_0b80, move |_, _| ret(field));
+            vec![e.mem.alloc(12)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn controller_world() {
+    Diff::new(entry!(0x0062_1ad0,camera_caster::controller_world(Ptr)->u32))
+        .hk()
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0062_0b80])
+        .inputs(&[Input::Word])
+        .setup(|e, c| {
+            let proxy = e.mem.alloc(0x34);
+            let shape = e.mem.alloc(12);
+            e.mem.set_u32(proxy + 0x30, shape);
+            e.mem.set_u32(shape + 8, c.word(0));
+            e.register_double(0x0062_0b80, move |_, _| ret(proxy));
+            e.register(0x0062_1480, |_, a| ret(a[0].wrapping_add(4)));
+            vec![e.mem.alloc(12)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn construct_contact() {
+    Diff::new(entry!(0x0062_1c40,camera_caster::construct_contact(Ptr)->Ptr))
+        .hk()
+        .goes_by_address(&[0x0043_7c10])
+        .setup(|e, _| {
+            e.register(0x0043_7c10, |e, a| {
+                e.mem.set_u32(a[0], 0x123);
+                ret(0)
+            });
+            vec![e.mem.alloc(0x70)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn construct_cell_mopp() {
+    Diff::new(entry!(0x0062_1d10,cell_mopp::construct_cell_mopp(Ptr)->Ptr))
+        .hk()
+        .goes_by_address(&[0x0049_68b0])
+        .inputs(&[Input::Of(&[0, 1, u32::MAX])])
+        .setup(|e, c| {
+            e.map(0x011c_c000, 4096);
+            e.mem.set_u32(0x011c_c1c8, c.word(0));
+            e.register(0x0049_68b0, |_, a| ret(a[0]));
+            vec![block(e, 0x20, &[0x5555_5555; 8])]
+        })
+        .run()
+        .assert_same();
+}

@@ -556,6 +556,7 @@ fn controller_setup_asks_the_reference_first() {
         .goes_by_address(&[0x004a_3a20, 0x005d_be10])
         .goes_by_address(&[0x0055_3300, 0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag])
+        .goes_by_address(&[0x0062_1ad0])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
             let save_flag = case.word(1) != 0;

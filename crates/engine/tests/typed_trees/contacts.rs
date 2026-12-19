@@ -451,11 +451,6 @@ fn update_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     e.mem.write(text, TAGS[case.word(3) as usize]);
     let tag = if case.word(3) == 0 { 0 } else { text };
     stand_in(e, 0x00ec_7750, 2, move |_, _| tag.into_ret());
-    // Each fills its record: the exe sets only some of its members.
-    stand_in(e, 0x0062_1c40, 0, |e, a| {
-        e.mem.write(a[0], &[0x3c; 0x70]);
-        a[0].into_ret()
-    });
     stand_in(e, 0x0062_40d0, 0, |e, a| {
         e.mem.write(a[0], &[0x3d; 0x24]);
         a[0].into_ret()
@@ -525,6 +520,7 @@ const UPDATE_LOCALS: &[(u32, usize, u32)] = &[
     (0x0062_d4b0, 0, 0x114),
     // A character's contact.
     (0x0062_1c40, 0, 0),
+    (0x0043_7c10, 0, 0),
     (0x0066_c9c0, 0, 0x70),
     (0x0066_c9c0, 1, 0x10),
     (0x0066_c9c0, 2, 0x10),

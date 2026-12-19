@@ -137,7 +137,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 const TWO_FLOAT: u32 = 0x0101_62c0;
 /// `00525340` (unnamed, `tesobjectweap`): `cdecl`, one word; normalizes the point.
 /// `00621a90` (unnamed) then `00460140` (`thiscall`, returns `this + 0x10`).
-const CONTACT_SHAPE: u32 = 0x0062_1a90;
 
 /// `004a3c20` (unnamed): constructs the ray-cast input local (`ECX` only).
 const RAY_CONSTRUCT: u32 = 0x004a_3c20;
@@ -1694,7 +1693,11 @@ pub fn contact_report(
         0x0056_f930,
         crate::scene::helpers::reference_for_3d(e, crate::word_as(node))
     );
-    let shape = e.call(CONTACT_SHAPE, &args![object]).u32();
+    let shape = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1a90,
+        crate::havok::camera_caster::contact_shape(e, crate::word_as(object))
+    );
     let word = typed_call!(
         crate::dispatch::FAMILY,
         0x0046_0140,

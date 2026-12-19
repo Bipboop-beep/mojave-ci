@@ -823,6 +823,7 @@ fn controller_setup_reuses_or_builds_one() {
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
         ])])
+        .goes_by_address(&[0x0062_1ad0])
         .setup(|e, case| {
             const CONTROLLER_CONSTRUCT: u32 = 0x00c7_41e0;
             e.register(CONTROLLER_CONSTRUCT, |_, a| ret(a[0]));

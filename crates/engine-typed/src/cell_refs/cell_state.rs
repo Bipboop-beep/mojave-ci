@@ -160,7 +160,6 @@ const CELL_SET_STATE: u32 = 0x0045_12a0;
 const CELL_VTABLE: u32 = 0x0102_e9b4;
 const CINFO_SET_GRAVITY: u32 = 0x004a_3f10;
 const CINFO_SIZE: u32 = 0xf0;
-const COLLISION_WORLD_CONSTRUCT: u32 = 0x0062_1d10;
 const CREATE_DIRECTORY: u32 = 0x00b0_0800;
 const DATA: u32 = u32::from_le_bytes(*b"DATA");
 const DEBUG_PRINT: u32 = 0x005b_5e40;
@@ -4833,7 +4832,12 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             let collision = if block == 0 {
                 0
             } else {
-                e.call(COLLISION_WORLD_CONSTRUCT, &args![block]).u32()
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x0062_1d10,
+                    crate::havok::cell_mopp::construct_cell_mopp(e, crate::word_as(block))
+                )
+                .addr()
             };
             engine_core::typed_call!(
                 crate::extra_data::FAMILY,

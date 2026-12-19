@@ -784,6 +784,7 @@ impl InWorld for Diff {
             .family(&ANIMATION)
             .goes_by_address(&BY_ADDRESS)
             .goes_by_address(&BY_ADDRESS_BELOW)
+            .goes_by_address(&[0x0062_1ad0])
             .inputs(&inputs)
             .setup(move |e, case| {
                 let w = world(e, case.word(0));

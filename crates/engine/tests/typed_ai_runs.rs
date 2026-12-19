@@ -3007,6 +3007,7 @@ fn place_controller_builds_or_places_the_controller() {
     .goes_by_address(&[0x004a_3a20, 0x0057_b1d0])
     .goes_by_address(&[0x0055_3300, 0x0056_e950])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1]), Input::F32])
+    .goes_by_address(&[0x0062_1ad0])
     .setup(|e, case| {
         map_controller_data(e);
         let variant = case.word(0);
