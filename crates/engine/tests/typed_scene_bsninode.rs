@@ -413,6 +413,7 @@ fn value_node_lifetime() {
             base_node(e);
             vec![value_node_block(e)]
         })
+        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3a30, value_node::create() -> Ptr))
@@ -509,6 +510,7 @@ fn value_node_billboard_rotation() {
             e.mem.set_u16(src + 0xac, c.word(1) as u16);
             vec![value_node_block(e), if c.word(0) == 0 { 0 } else { src }]
         })
+        .goes_by_address(&[0x00a8_6bf0, 0x00ec_6cde, 0x00ed_5abb])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3b90, value_node::update_world_data(Ptr, u32)))

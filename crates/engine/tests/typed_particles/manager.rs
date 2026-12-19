@@ -224,6 +224,7 @@ fn child_ownership() {
             });
             args
         })
+        .goes_by_address(&[0x0040_1970, 0x0040_f6e0])
         .run()
         .assert_same();
 }

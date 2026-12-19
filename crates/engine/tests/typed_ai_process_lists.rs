@@ -933,6 +933,7 @@ fn process_lists_update_high() {
     ))
     .level_0(&SEEDS[..16], 48)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x00b4_e030])
     .run()
     .assert_same();
 }

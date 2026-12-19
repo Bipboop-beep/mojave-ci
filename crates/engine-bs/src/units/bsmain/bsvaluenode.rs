@@ -736,6 +736,7 @@ mod n068_tests {
                 0x00c4_3950,
                 NI_NODE_SAVE_BINARY,
                 STREAM_SAVE_WORD,
+                0x00a2_9550,
                 0x00aa_2f10
             ]
         );

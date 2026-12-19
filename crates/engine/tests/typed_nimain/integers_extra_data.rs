@@ -459,6 +459,7 @@ fn named_data_lookup() {
         .family(&engine_typed::cell_refs::CELL_REFS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[4, 0x8000_000a])])
         .setup(move |e, c| vec![object(e, c, 0x0120_2ddc), c.word(1)])
+        .goes_by_address(&[0x00a6_2660])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_1630, array_tags::find_weights(Ptr) -> Ptr))
@@ -529,7 +530,7 @@ fn flag_values() {
     Diff::new(entry!(0x00c4_3220, flags::viewer(Ptr, Ptr)))
         .family(&NIMAIN)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC, 0x0096_a610])
         .inputs(&[Input::Of(&[0x15a, 0xa5])])
         .setup(|e, c| {
@@ -791,7 +792,7 @@ fn texture_lifetime() {
     Diff::new(entry!(0x00c5_f190, texture_data::viewer(Ptr, Ptr)))
         .family(&NIMAIN)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
-        .family(&engine_typed::ai::AI)
+        .family_with_doubles(&engine_typed::ai::AI)
         .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC, 0x0096_a610])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {

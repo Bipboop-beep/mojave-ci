@@ -1065,6 +1065,7 @@ fn tile_setters_diff() {
         Input::Flag,
     ])
     .setup(|e, case| setter_case(e, case, case.word(2)))
+    .family(&crt::CRT)
     .run()
     .assert_same();
 }

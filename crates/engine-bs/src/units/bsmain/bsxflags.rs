@@ -585,7 +585,13 @@ mod b004_tests {
         for (addr, flags) in [(0x00c4_3620u32, 1u32), (0x00a9_9d00, 1), (0x00c4_3620, 0)] {
             e.call_log = Some(vec![]);
             assert_eq!(e.call(addr, &args![this, flags]).u32(), this);
-            let mut want = vec![(EXTRA_DATA_DESTRUCTOR, vec![this])];
+            // `BSXFlags`' deleting destructor calls its destructor (`00c43070`) by address.
+            let mut want = if addr == 0x00c4_3620 {
+                vec![(0x00c4_3070, vec![this])]
+            } else {
+                vec![]
+            };
+            want.push((EXTRA_DATA_DESTRUCTOR, vec![this]));
             if flags & 1 != 0 {
                 want.push((NI_DELETE, vec![this, 0x10]));
             }

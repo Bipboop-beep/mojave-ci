@@ -4525,6 +4525,7 @@ fn main_p2_draw() {
                 vec![e.mem.alloc(0x100), c.word(1), c.word(2)]
             })
             .goes_by_address(&[0x00bc_5c20])
+            .goes_by_address(&[0x00ba_9420])
             .run()
             .assert_same();
     }
@@ -4983,6 +4984,7 @@ fn main_p2_setup() {
             e.register(0x00ec_bf05, |_: &mut Engine, _: &[u32]| ret(u32::MAX));
             vec![e.mem.alloc(0x104)]
         })
+        .goes_by_address(&[0x00c3_bb80, 0x00c3_bbd0, 0x00c3_bc20])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_6d20, main_p2::main_init_archive()))

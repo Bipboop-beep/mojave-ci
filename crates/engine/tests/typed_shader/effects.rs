@@ -43,7 +43,6 @@ fn world(e: &mut Engine) {
     slots(e, &[0, 0x18, 0x94, 0x98, 0x128]);
     for addr in [
         0x00ba_4080,
-        0x00ba_a000,
         0x00a5_c240,
         0x00ba_3d30,
         0x00aa_4060,
@@ -324,7 +323,6 @@ fn effects_life() {
         world(e);
         vec![effect(e, 0x60)]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     // The destructor: the pass list none or one, the render-pass list none or one.
@@ -344,7 +342,6 @@ fn effects_life() {
         vec![o]
     })
     .goes_by_address(&[0x00a5_c240])
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     // The effect's destructor: the parameter list none, an empty element, an element with a
@@ -368,7 +365,6 @@ fn effects_life() {
             }
             vec![o]
         })
-        .family_with_doubles(&engine_typed::shader::SHADER)
         .run()
         .assert_same();
     // The deleting destructors: the flag word's bit 0 clear or set.
@@ -387,7 +383,6 @@ fn effects_life() {
             set(e, o + 0x1c, list);
             vec![o, case.word(0)]
         })
-        .family_with_doubles(&engine_typed::shader::SHADER)
         .run()
         .assert_same();
         Diff::new(entry!(
@@ -403,7 +398,6 @@ fn effects_life() {
             vec![o, case.word(0)]
         })
         .goes_by_address(&[0x00a5_c240])
-        .family_with_doubles(&engine_typed::shader::SHADER)
         .run()
         .assert_same();
     }
@@ -433,7 +427,6 @@ fn effects_setup() {
         set(e, manager + 8, effects);
         vec![o, manager, 0]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
@@ -453,7 +446,6 @@ fn effects_forward_to_effect_0() {
             set(e, o + 0xc, list);
             vec![o]
         })
-        .family_with_doubles(&engine_typed::shader::SHADER)
         .run()
         .assert_same();
 }
@@ -492,7 +484,6 @@ fn effects_update_params() {
             set(e, o + 0x2c, textures);
             vec![o, 0]
         })
-        .family_with_doubles(&engine_typed::shader::SHADER)
         .run()
         .assert_same();
     }
@@ -511,7 +502,6 @@ fn effects_pass_each() {
             }
             vec![o]
         })
-        .family_with_doubles(&engine_typed::shader::SHADER)
         .run()
         .assert_same();
 }
@@ -543,7 +533,6 @@ fn effects_set_inputs() {
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&inputs)
     .setup(|e, case| set_inputs_world(e, case, 1))
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -554,7 +543,6 @@ fn effects_set_inputs() {
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&inputs)
     .setup(|e, case| set_inputs_world(e, case, 2))
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -565,7 +553,6 @@ fn effects_set_inputs() {
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&inputs)
     .setup(|e, case| set_inputs_world(e, case, 3))
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -576,7 +563,6 @@ fn effects_set_inputs() {
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&inputs)
     .setup(|e, case| set_inputs_world(e, case, 4))
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     // Three arrays, each with index and the three stack words.
@@ -598,7 +584,6 @@ fn effects_set_inputs() {
             case.word(1) + 2,
         ]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }

@@ -15712,6 +15712,11 @@ mod tests {
     #[test]
     fn deleting_an_xml_storage_frees_its_data() {
         let mut e = tile_engine();
+        // The deleting destructor calls `~XMLStorage` by address: the real one.
+        e.register(XML_STORAGE_DESTROY, |e, a| {
+            xml_storage_destructor(e, Ptr::new(a[0]));
+            Ret::default()
+        });
         let storage: Ptr<XmlStorage> = e.new_object();
         let data = e.mem.alloc(16);
         e.set(storage, XmlStorage::pXMLData, Ptr::new(data));

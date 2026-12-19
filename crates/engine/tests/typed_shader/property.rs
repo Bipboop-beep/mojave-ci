@@ -41,7 +41,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00a5_c200, |_, _| Ret::default());
     e.register(0x00a5_d7a0, |_, _| Ret::default());
     e.register(0x00aa_1460, |_, _| Ret::default());
-    e.register(0x00ba_a000, |_, _| Ret::default());
     e.register(0x00a5_c240, |_, _| Ret::default());
 }
 
@@ -52,6 +51,10 @@ fn property(e: &mut Engine) -> u32 {
     let vt = vtable(e, &[]);
     set(e, o, vt);
     set(e, o + 0x90, 0);
+    // The pass lists the base destructor frees (`00baa000`) start empty.
+    for at in (0x3cu32..=0x54).step_by(4) {
+        set(e, o + at, 0);
+    }
     o
 }
 
@@ -77,7 +80,6 @@ fn property_small_slots() {
             let this = property(e);
             vec![this]
         })
-        .family_with_doubles(&engine_typed::shader::SHADER)
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -90,7 +92,6 @@ fn property_small_slots() {
         let this = e.mem.alloc(0x10);
         vec![this]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -103,7 +104,6 @@ fn property_small_slots() {
         let this = e.mem.alloc(0x10);
         vec![this]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     // The word at +0x94: set, then read back.
@@ -119,7 +119,6 @@ fn property_small_slots() {
         set(e, this + 0x94, 0x55);
         vec![this, case.word(0)]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -134,7 +133,6 @@ fn property_small_slots() {
         set(e, this + 0x94, case.word(0));
         vec![this]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -149,7 +147,6 @@ fn property_small_slots() {
         e.mem.write(this, &[0xcc; 0xa0]);
         vec![this, case.word(0)]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -164,7 +161,6 @@ fn property_small_slots() {
         set(e, this + 0x90, case.word(0));
         vec![this]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
@@ -202,7 +198,6 @@ fn property_construct() {
             case.word(1),
         ]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
@@ -224,7 +219,6 @@ fn property_destroy_and_copy() {
             vec![this]
         })
         .goes_by_address(&[0x00a5_c240])
-        .family_with_doubles(&engine_typed::shader::SHADER)
         .run()
         .assert_same();
     // The deleting destructor: the flag word.
@@ -241,7 +235,6 @@ fn property_destroy_and_copy() {
         vec![property(e), case.word(0)]
     })
     .goes_by_address(&[0x00a5_c240])
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     // The copy: the target's reference none / the same / another, the source's none / set.
@@ -273,7 +266,6 @@ fn property_destroy_and_copy() {
         set(e, this + 0x94, 0x5678);
         vec![this, target, 0x99]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
@@ -304,7 +296,6 @@ fn property_rebuild_passes() {
         }
         vec![this, 0x900, case.word(0), 0, case.word(1), 0, 0]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
@@ -331,7 +322,6 @@ fn property_create_clone_1080() {
         set(e, this + 0x90, 0);
         vec![this, case.word(1)]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
@@ -384,7 +374,6 @@ fn property_viewer_strings_1160() {
         0x00a7_d5a0,
         0x00a7_d5e0,
     ])
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
@@ -430,7 +419,6 @@ fn property_take_texture_12e0() {
         }
         vec![this, geometry]
     })
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
@@ -444,7 +432,6 @@ fn property_create_constant_maps() {
         shader::property::create_constant_maps(Ptr<_>)
     ))
     .with_property_create_constant_maps()
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -452,7 +439,6 @@ fn property_create_constant_maps() {
         shader::splatter::create_constant_maps(Ptr)
     ))
     .with_property_create_constant_maps()
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -460,7 +446,6 @@ fn property_create_constant_maps() {
         shader::decal::create_constant_maps(Ptr)
     ))
     .with_property_create_constant_maps()
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -468,7 +453,6 @@ fn property_create_constant_maps() {
         shader::unlit_shader::create_constant_maps(Ptr)
     ))
     .with_property_create_constant_maps()
-    .family_with_doubles(&engine_typed::shader::SHADER)
     .run()
     .assert_same();
 }
