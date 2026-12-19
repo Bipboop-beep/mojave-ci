@@ -289,6 +289,7 @@ pub mod native_data_objects;
 pub mod data_object_utilities;
 pub mod debug_display_ops;
 pub mod command_and_memory_ops;
+pub mod convex_hull_setup;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1784,5 +1785,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(data_object_utilities::funcs());
     all.extend(debug_display_ops::funcs());
     all.extend(command_and_memory_ops::funcs());
+    all.extend(convex_hull_setup::funcs());
     all
 }
