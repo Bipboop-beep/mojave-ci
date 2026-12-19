@@ -296,3 +296,71 @@ pub fn clear_targets(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u32(this.addr().wrapping_add(4), 0);
 }
+
+// The embedded list starts one word into each entry. A null link stays null
+// when translating between the two representations.
+fn entry_from_link(link: u32) -> u32 {
+    match link {
+        0 => 0,
+        address => address.wrapping_sub(4),
+    }
+}
+
+// Typed from 00620810
+pub fn find_link(e: &mut Engine, start: Ptr, key: u32) -> u32 {
+    let mut at = start.addr();
+    while at != 0 {
+        let current = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, at));
+        if current == key {
+            return at;
+        }
+        at = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, at));
+    }
+    0
+}
+
+// Typed from 00620300
+pub fn find_target_entry(e: &mut Engine, entry: Ptr, key: u32) -> u32 {
+    let link = Ptr::new(entry.addr().wrapping_add(4));
+    entry_from_link(typed_call!(FAMILY, 0x0062_0810, find_link(e, link, key)))
+}
+
+// Typed from 00620260
+pub fn ensure_target_entry(e: &mut Engine, listener: Ptr, source: u32, key: u32) -> u32 {
+    let slot = listener.addr().wrapping_add(4);
+    let initial = Ptr::new(e.mem.u32(slot));
+    if !initial.is_null() {
+        let existing = typed_call!(FAMILY, 0x0062_0300, find_target_entry(e, initial, key));
+        if existing != 0 {
+            return existing;
+        }
+    }
+    let entry = e.vcall(listener.addr(), 4, &args![source, key]).u32();
+    // Creation can change the head, so link against the current list.
+    let previous = match e.mem.u32(slot) {
+        0 => 0,
+        head => head.wrapping_add(4),
+    };
+    let member = Ptr::new(entry.wrapping_add(4));
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_cd40,
+        crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, member, previous)
+    );
+    e.mem.set_u32(slot, entry);
+    entry
+}
+
+// Typed from 006205c0
+pub fn assign_target_member(e: &mut Engine, entry: Ptr, value: u32) {
+    let member = entry.addr().wrapping_add(32);
+    e.call(0x004a_3f10, &args![member, value]);
+}
+
+// Typed from 00620720
+pub fn initialize_link(e: &mut Engine, link: Ptr, key: u32, payload: u32) -> Ptr {
+    for (offset, value) in [(12, key), (8, payload), (0, 0), (4, 0)] {
+        e.mem.set_u32(link.addr().wrapping_add(offset), value);
+    }
+    link
+}

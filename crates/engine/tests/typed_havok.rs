@@ -22439,7 +22439,6 @@ fn havok_env_target_entry_construct() {
     .max_cases(40)
     .setup(|e, c| {
         let this = block(e, 0x50, &[0x5555_5555; 20]);
-        e.register(0x0062_0720, |_, _| Ret::default());
         e.register(0x0053_8f40, |_, _| Ret::default());
         vec![this, c.word(0), c.word(1)]
     })
@@ -22458,7 +22457,6 @@ fn havok_env_zone_entry_construct() {
     .max_cases(40)
     .setup(|e, c| {
         let this = block(e, 0x20, &[0x5555_5555; 8]);
-        e.register(0x0062_0720, |_, _| Ret::default());
         vec![this, c.word(0), c.word(1)]
     })
     .run()
@@ -22578,7 +22576,6 @@ fn havok_env_zone_entry_add_target() {
         e.register(0x0055_3300, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(0x0062_0760, |_, _| Ret::default());
         e.register(0x006e_cd40, |_, _| Ret::default());
-        e.register(0x0062_0720, |_, _| Ret::default());
         e.register(0x0053_8f40, |_, _| Ret::default());
         vec![this, c.word(0), c.word(1), c.word(2)]
     })
@@ -22613,7 +22610,6 @@ fn havok_env_zone_entry_add_target_derived() {
         e.register(0x0055_3300, |e, a| e.mem.alloc(a[0]).into_ret());
         e.register(0x0062_0760, |_, _| Ret::default());
         e.register(0x006e_cd40, |_, _| Ret::default());
-        e.register(0x0062_0720, |_, _| Ret::default());
         e.register(0x0053_8f40, |_, _| Ret::default());
         vec![this, c.word(0), c.word(1), c.word(2)]
     })
@@ -22634,7 +22630,6 @@ fn havok_env_zone_entry_derived_construct() {
     .max_cases(40)
     .setup(|e, c| {
         let this = block(e, 0x20, &[0x5555_5555; 8]);
-        e.register(0x0062_0720, |_, _| Ret::default());
         e.register(0x0053_8f40, |_, _| Ret::default());
         vec![this, c.word(0), c.word(1)]
     })
@@ -22714,7 +22709,6 @@ fn havok_env_small_entry_create() {
                 Ret::default()
             }
         });
-        e.register(0x0062_0720, |_, _| Ret::default());
         vec![this, c.word(0), c.word(0) + 3]
     })
     .run()
@@ -22743,7 +22737,6 @@ fn havok_env_create_target_entry() {
                 Ret::default()
             }
         });
-        e.register(0x0062_0720, |_, _| Ret::default());
         e.register(0x0053_8f40, |_, _| Ret::default());
         vec![this, c.word(0), c.word(0) + 3]
     })
@@ -28256,3 +28249,6 @@ mod symmetric_agents;
 mod vector_geometry;
 #[path = "typed_havok/world_shapes.rs"]
 mod world_shapes;
+
+#[path = "typed_havok/zone_entries.rs"]
+mod zone_entries;

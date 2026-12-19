@@ -102,7 +102,9 @@ pub fn fn_00620810(e: &mut Engine, this: Ptr, key: u32) -> u32 {
 /// Unnamed in the engine map. `thiscall`, `RET 4`. Looks `key` up from the node at `this + 4`
 /// (`00620810`) and answers the node found minus 4, or null when there is none.
 pub fn fn_00620300(e: &mut Engine, this: Ptr, key: u32) -> u32 {
-    let found = fn_00620810(e, Ptr::new(this.addr().wrapping_add(4)), key);
+    let found = e
+        .call(0x0062_0810, &args![this.addr().wrapping_add(4), key])
+        .u32();
     if found == 0 {
         0
     } else {
@@ -120,7 +122,7 @@ pub fn fn_00620260(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
     let mut found = if head == 0 {
         0
     } else {
-        fn_00620300(e, Ptr::new(head), second)
+        e.call(0x0062_0300, &args![head, second]).u32()
     };
     if found == 0 {
         found = e
@@ -202,7 +204,7 @@ pub fn fn_006205e0(e: &mut Engine, this: Ptr, entry: u32) {
 pub fn fn_00620680(e: &mut Engine, this: Ptr, key: u32, target: u32) -> u32 {
     let head = e.mem.u32(this.addr().wrapping_add(4));
     if head != 0 {
-        let found = fn_00620300(e, Ptr::new(head), key);
+        let found = e.call(0x0062_0300, &args![head, key]).u32();
         if found != 0 {
             fn_006206d0(e, this, Ptr::new(found), Ptr::new(target));
             return found;
@@ -284,7 +286,7 @@ pub fn fn_00620340(
     let collidable_a = pick(ref_a);
     let collidable_b = pick(ref_b);
 
-    let made = fn_00620260(e, this, ref_a, collidable_a);
+    let made = e.call(0x0062_0260, &args![this, ref_a, collidable_a]).u32();
     if made != 0 {
         let created = if flag {
             e.call(
@@ -297,7 +299,7 @@ pub fn fn_00620340(
         };
         if created != 0 {
             let setup = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, pair));
-            fn_006205c0(e, Ptr::new(created), setup);
+            e.call(0x0062_05c0, &args![created, setup]);
             let key = typed_call!(
                 leaf::FAMILY,
                 0x0044_ddc0,
