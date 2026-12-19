@@ -102,7 +102,7 @@ pub fn fn_00622870(e: &mut Engine, this: Ptr, capacity: u16, grow_by: u16) -> Pt
 /// Unnamed in the engine map. `thiscall`, `RET 8`. Runs the base constructor `00622870` with
 /// both words and stores the vtable `0104dc9c`. Answers `this`.
 pub fn fn_006227e0(e: &mut Engine, this: Ptr, capacity: u32, grow_by: u32) -> Ptr {
-    fn_00622870(e, this, capacity as u16, grow_by as u16);
+    e.call(0x0062_2870, &args![this, capacity, grow_by]);
     e.mem.set_u32(this.addr(), ARRAY_VTABLE);
     this
 }
@@ -185,7 +185,7 @@ pub fn fn_006228e0(e: &mut Engine, this: Ptr, index: u32, value: u32) -> u32 {
         let grow_by = u32::from(e.mem.u16(this.addr().wrapping_add(0xe)));
         e.call(ARRAY_SET_SIZE, &args![this, grow_by.wrapping_add(index)]);
     }
-    fn_00622920(e, this, index, value);
+    e.call(0x0062_2920, &args![this, index, value]);
     index
 }
 

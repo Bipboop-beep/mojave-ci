@@ -44,17 +44,8 @@ const CINFO_SET_SECOND_FLOAT: u32 = 0x0050_76c0;
 const SET_AV_OBJECT_ARGUMENT: u32 = 0x011f_4a20;
 /// Stores four `float`s at `this[0..4]`; the arguments are in memory order.
 const SET_VECTOR4: u32 = 0x004b_4d50;
-/// Heightfield cinfo helpers: the constructor of the 0x10-byte object `Init` takes, and the
-/// routine that works out the minimum and maximum height of the extents object.
-const SHAPE_CINFO_CONSTRUCT: u32 = 0x0062_2490;
 const EXTENTS_UPDATE_RANGE: u32 = 0x00ca_fef0;
-/// `00622470`: nonzero when the array at `this + 8` has entries.
-const HAS_ENTRIES: u32 = 0x0062_2470;
 const REMOVE_BODY: u32 = 0x0053_80d0;
-/// Destructor of the array object at +8.
-const LIST_DESTRUCT: u32 = 0x0062_2780;
-/// Array insert used by `fn_006227b0`.
-const LIST_SET_AT: u32 = 0x0062_28e0;
 /// `00621480`: what the owner lookup returns for the first body's +0x94 value.
 const OWNER_LOOKUP: u32 = 0x0062_1480;
 
@@ -92,7 +83,7 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
 /// Runs the destructor of the array object at +8 (`00622780`: it sets vtable `0104dc94` and
 /// frees the buffer at +4).
 pub fn list_destructor(e: &mut Engine, this: Ptr) {
-    e.call(LIST_DESTRUCT, &args![this]);
+    typed_call!(FAMILY, 0x0062_2780, release_list(e, this));
 }
 
 // Typed from 00621e60
@@ -185,7 +176,7 @@ pub fn cell_mopp_create(
     count: u32,
     scale: f32,
 ) -> bool {
-    if e.call(HAS_ENTRIES, &args![this]).bool() {
+    if typed_call!(FAMILY, 0x0062_2470, has_entries(e, this)) {
         return false;
     }
     if av_objects == 0 {
@@ -237,7 +228,11 @@ pub fn cell_mopp_create(
             if object == 0 {
                 continue;
             }
-            e.call(SHAPE_CINFO_CONSTRUCT, &args![shape_cinfo]);
+            typed_call!(
+                FAMILY,
+                0x0062_2490,
+                construct_shape_info(e, crate::word_as(shape_cinfo))
+            );
             e.mem.set_u32(ebp.wrapping_sub(0x13c), 0x11);
             e.mem.set_u32(ebp.wrapping_sub(0x140), 0x11);
             let base = x87_quiet_bits(e.mem.u32(EXTENT_BASE));
@@ -484,5 +479,207 @@ pub fn tri_sampled_height_field_bv_tree_shape_scalar_deleting_destructor(
 // Typed from 006227b0
 pub fn list_push(e: &mut Engine, this: Ptr, value: u32) -> u32 {
     let index = u32::from(e.mem.u16(this.addr().wrapping_add(0xa)));
-    e.call(LIST_SET_AT, &args![this, index, value]).u32()
+    typed_call!(FAMILY, 0x0062_28e0, set_at(e, this, index, value))
+}
+
+// Typed from 00622470
+pub fn has_entries(e: &mut Engine, this: Ptr) -> bool {
+    let entries = Ptr::new(this.addr().wrapping_add(8));
+    typed_call!(
+        dispatch::FAMILY,
+        0x0099_38b0,
+        dispatch::scene::esize(e, entries)
+    ) != 0
+}
+
+// Typed from 00622490
+pub fn construct_shape_info(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_7bb0,
+        crate::cell_refs::tesland::fn_00537bb0(e, this.addr())
+    );
+    typed_call!(
+        FAMILY,
+        0x0062_24c0,
+        construct_height_info(e, Ptr::new(this.addr().wrapping_add(0x10)))
+    );
+    this
+}
+
+// Typed from 006224c0
+pub fn construct_height_info(e: &mut Engine, this: Ptr) -> Ptr {
+    typed_call!(FAMILY, 0x0062_24f0, initialize_extents(e, this));
+    e.mem.set_u32(this.addr().wrapping_add(0x30), 0);
+    e.mem.set_f32(this.addr().wrapping_add(0x34), 0.0);
+    this
+}
+
+// Typed from 006224f0
+pub fn initialize_extents(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    let flag = base.wrapping_add(0x20);
+    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, base));
+    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, flag));
+    e.call(SET_VECTOR4, &args![this, 1f32, 1f32, 1f32, 0f32]);
+    e.mem.set_u32(base.wrapping_add(0x10), 2);
+    e.mem.set_u32(base.wrapping_add(0x14), 2);
+    e.mem.set_f32(base.wrapping_add(0x18), 0.0);
+    let scale = x87_quiet_bits(e.mem.u32(0x0101_2054));
+    e.mem.set_u32(base.wrapping_add(0x1c), scale);
+    e.call(0x0062_2570, &args![flag, 0u32]);
+    this
+}
+
+// Typed from 00622730
+pub fn set_rotation(e: &mut Engine, this: Ptr, angle: f32) {
+    use engine_core::x87::{x87_mul, x87_quiet, x87_store32};
+    let half = e.global::<f64>(0x0101_1588);
+    let scaled = f32::from_bits(x87_store32(x87_mul(f64::from(x87_quiet(angle)), half)));
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_69a0,
+        crate::extra_data::records::sincos(e, scaled, this.addr().wrapping_add(4), this.addr())
+    );
+    e.mem.set_f32(this.addr().wrapping_add(12), 0.0);
+    e.mem.set_f32(this.addr().wrapping_add(8), 0.0);
+}
+
+const POINTER_LIST_BASE: u32 = 0x0104_dc94;
+
+// Typed from 00622780
+pub fn release_list(e: &mut Engine, this: Ptr) {
+    e.mem.set_u32(this.addr(), POINTER_LIST_BASE);
+    let held = e.mem.u32(this.addr().wrapping_add(4));
+    typed_call!(
+        crate::garbage::FAMILY,
+        0x004b_0220,
+        crate::garbage::collector::fn_004b0220(e, Ptr::new(held))
+    );
+}
+
+// Typed from 006227e0
+pub fn construct_list(e: &mut Engine, this: Ptr, capacity: u32, grow_by: u32) -> Ptr {
+    typed_call!(FAMILY,0x0062_2870,construct_list_base(e, this, crate::word_as(capacity), crate::word_as(grow_by)); words this, capacity, grow_by);
+    e.mem.set_u32(this.addr(), 0x0104_dc9c);
+    this
+}
+
+// Typed from 00622810
+pub fn delete_list_base(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x0062_2780, release_list(e, this));
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
+    }
+    this
+}
+
+// Typed from 00622840
+pub fn delete_list(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x0062_1e40, list_destructor(e, this));
+    if flags & 1 != 0 {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_1030,
+            crate::draw_f::memory::operator_delete(e, crate::word_as(this))
+        );
+    }
+    this
+}
+
+// Typed from 00622870
+pub fn construct_list_base(e: &mut Engine, this: Ptr, capacity: u16, grow_by: u16) -> Ptr {
+    let base = this.addr();
+    e.mem.set_u32(base, POINTER_LIST_BASE);
+    e.mem.set_u16(base.wrapping_add(8), capacity);
+    e.mem.set_u16(base.wrapping_add(14), grow_by);
+    e.mem.set_u16(base.wrapping_add(10), 0);
+    e.mem.set_u16(base.wrapping_add(12), 0);
+    let stored = e.mem.u16(base.wrapping_add(8));
+    let block = if stored == 0 {
+        0
+    } else {
+        e.call(0x005e_0ba0, &args![u32::from(stored)]).u32()
+    };
+    e.mem.set_u32(base.wrapping_add(4), block);
+    this
+}
+
+// Typed from 006228e0
+pub fn set_at(e: &mut Engine, this: Ptr, index: u32, value: u32) -> u32 {
+    let base = this.addr();
+    if index >= u32::from(e.mem.u16(base.wrapping_add(8))) {
+        let size = index.wrapping_add(u32::from(e.mem.u16(base.wrapping_add(14))));
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x0060_bef0,
+            crate::scripts::quest::fn_0060bef0(e, this.cast(), size)
+        );
+    }
+    typed_call!(FAMILY, 0x0062_2920, assign_slot(e, this, index, value));
+    index
+}
+
+// Typed from 00622920
+pub fn assign_slot(e: &mut Engine, this: Ptr, index: u32, value: u32) {
+    const EMPTY: u32 = 0x011c_c1f4;
+    const GUARD: u32 = 0x011c_c1f8;
+    let guard = e.mem.u32(GUARD);
+    if guard & 1 == 0 {
+        e.mem.set_u32(GUARD, guard | 1);
+        typed_call!(
+            crate::animation::FAMILY,
+            0x0063_3c90,
+            crate::animation::queued::pointer_init(e, Ptr::new(EMPTY), Ptr::NULL)
+        );
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_658f,
+            crate::crt::runtime::atexit(e, Ptr::new(0x00fc_b910))
+        );
+    }
+    let base = this.addr();
+    let end = base.wrapping_add(10);
+    let count = base.wrapping_add(12);
+    let slot = |e: &Engine| {
+        e.mem
+            .u32(base.wrapping_add(4))
+            .wrapping_add(index.wrapping_mul(4))
+    };
+    let occupied = |e: &mut Engine, ptr: u32| e.call(0x0063_1820, &args![ptr, EMPTY]).u8() != 0;
+    let delta = if index < u32::from(e.mem.u16(end)) {
+        if occupied(e, value) {
+            let previous = Ptr::new(slot(e));
+            u16::from(typed_call!(
+                crate::scene::FAMILY,
+                0x004b_0460,
+                crate::scene::containers::pointer_equals(e, previous, Ptr::new(EMPTY))
+            ))
+        } else {
+            let previous = slot(e);
+            if occupied(e, previous) {
+                u16::MAX
+            } else {
+                0
+            }
+        }
+    } else {
+        e.mem
+            .set_u16(end, crate::crt::low_half(index.wrapping_add(1)));
+        u16::from(occupied(e, value))
+    };
+    if delta != 0 {
+        let updated = e.mem.u16(count).wrapping_add(delta);
+        e.mem.set_u16(count, updated);
+    }
+    let destination = Ptr::new(slot(e));
+    typed_call!(
+        crate::ai::FAMILY,
+        0x006e_5cc0,
+        crate::ai::movement::ni_pointer_assign(e, destination, Ptr::new(value))
+    );
 }

@@ -20740,8 +20740,6 @@ const HF_COUNT_SHAPE: u32 = 0x0126_80f8;
 
 const HF_COUNT_BV_TREE: u32 = 0x0126_82cc;
 
-const HF_CINFO_CONSTRUCT: u32 = 0x0062_2490;
-
 const HF_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
 const HF_HK_HEIGHT_FIELD_CONSTRUCT: u32 = 0x00d2_48a0;
@@ -21122,6 +21120,8 @@ fn havok_hf_create_cinfo() {
         height_field_bv_tree::create_cinfo(Ptr, Ptr) -> u32
     ))
     .hk()
+    .goes_by_address(&[0x0053_7bb0, 0x0099_38b0])
+    .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         // bit 0: a Havok shape; bit 1: the cinfo already exists; bit 2: the allocation fails.
@@ -21129,7 +21129,8 @@ fn havok_hf_create_cinfo() {
         let existing = c.word(0) & 2 != 0;
         let fail = c.word(0) & 4 != 0;
         hf_allocator(e);
-        e.register_double(HF_CINFO_CONSTRUCT, |_, a| ret(a[0]));
+        e.map(0x0101_2000, 4096);
+        height_info_calls(e);
         if fail {
             e.register_double(HF_ALLOC_SLOT, |_, _| Ret::default());
         }
@@ -23833,6 +23834,7 @@ fn havok_env_cell_mopp_scalar_deleting_destructor() {
         cell_mopp::scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .hk()
+    .goes_by_address(&[0x004b_0220])
     .goes_by_address(&[0x0049_6910, 0x004d_ffa0, 0x0099_38b0, 0x00aa_1460])
     .inputs(&[Input::Word])
     .max_cases(20)
@@ -23840,7 +23842,7 @@ fn havok_env_cell_mopp_scalar_deleting_destructor() {
         mopp_world(e);
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         e.register(0x0099_38b0, |_, _| Ret::default());
-        for addr in [0x004d_ffa0, 0x0062_2780, 0x0049_6910, 0x00aa_1460] {
+        for addr in [0x004d_ffa0, 0x004b_0220, 0x0049_6910, 0x00aa_1460] {
             e.register(addr, |_, _| Ret::default());
         }
         vec![this, c.word(0)]
@@ -23853,6 +23855,7 @@ fn havok_env_cell_mopp_scalar_deleting_destructor() {
 fn havok_env_cell_mopp_destructor_body() {
     Diff::new(entry!(0x0062_1dc0, cell_mopp::destructor_body(Ptr)))
         .hk()
+        .goes_by_address(&[0x004b_0220])
         .goes_by_address(&[0x0049_6910, 0x004d_ffa0, 0x0099_38b0])
         .max_cases(1)
         .setup(|e, _| {
@@ -23860,7 +23863,7 @@ fn havok_env_cell_mopp_destructor_body() {
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             e.mem.set_u32(0x011c_c1c8, 5);
             e.register(0x0099_38b0, |_, _| Ret::default());
-            for addr in [0x004d_ffa0, 0x0062_2780, 0x0049_6910] {
+            for addr in [0x004d_ffa0, 0x004b_0220, 0x0049_6910] {
                 e.register(addr, |_, _| Ret::default());
             }
             vec![this]
@@ -23873,10 +23876,11 @@ fn havok_env_cell_mopp_destructor_body() {
 fn havok_env_cell_mopp_list_destructor() {
     Diff::new(entry!(0x0062_1e40, cell_mopp::list_destructor(Ptr)))
         .hk()
+        .goes_by_address(&[0x004b_0220])
         .max_cases(1)
         .setup(|e, _| {
             let this = block(e, 0x10, &[0x5555_5555; 4]);
-            e.register(0x0062_2780, |_, _| Ret::default());
+            e.register(0x004b_0220, |_, _| Ret::default());
             vec![this]
         })
         .run()
@@ -23968,18 +23972,16 @@ fn havok_env_cell_mopp_owner_of_bodies() {
 /// Everything `Create` calls outside the batch, as doubles.
 fn create_doubles(e: &mut Engine) {
     hf_init_doubles(e);
-    e.register(0x0062_2470, |e, a| ret(e.mem.u32(a[0] + 8)));
+    height_info_calls(e);
+    e.register(0x0099_38b0, |e, a| ret(e.mem.u32(a[0])));
     for addr in [
         0x0056_d730,
         0x0050_7610,
         0x0056_d360,
         0x0050_76c0,
         0x0056_f0f0,
-        0x004b_4d50,
-        0x0062_2490,
         0x00ca_fef0,
         0x0045_cec0,
-        0x0062_28e0,
     ] {
         e.register(addr, |_, _| Ret::default());
     }
@@ -24004,6 +24006,8 @@ fn havok_env_cell_mopp_create() {
         cell_mopp::cell_mopp_create(Ptr, u32, u32, f32) -> bool
     ))
     .hk()
+    .goes_by_address(mopp_list::SLOT_CALLS)
+    .goes_by_address(&[0x0053_7bb0, 0x0099_38b0])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0062_0b80])
     .goes_by_address(&[
@@ -24027,6 +24031,7 @@ fn havok_env_cell_mopp_create() {
         e.mem.set_u32(0x0101_e704, 0x4040_0000);
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         e.mem.set_u32(this + 8, if c.word(0) == 0 { 0 } else { 1 });
+        mopp_list::populate(e, this + 8);
         let objects = block(e, 8, &[0, 0x9000]);
         vec![this, objects, 2, c.f32(1).to_bits()]
     })
@@ -24226,12 +24231,15 @@ crate::serializable::destructor_calls(e);
 fn havok_env_cell_mopp_list_push() {
     Diff::new(entry!(0x0062_27b0, cell_mopp::list_push(Ptr, u32) -> u32))
         .hk()
+        .goes_by_address(mopp_list::SLOT_CALLS)
         .inputs(&[Input::Word])
         .max_cases(20)
         .setup(|e, c| {
             let this = block(e, 0x10, &[0x5555_5555, 0, 0x1234, c.word(0)]);
-            e.register(0x0062_28e0, |_, a| ret(a[1]));
-            vec![this, c.word(0)]
+            e.map(0x011c_c000, 4096);
+            mopp_list::populate(e, this);
+            let value = block(e, 4, &[c.word(0)]);
+            vec![this, value]
         })
         .run()
         .assert_same();
@@ -28257,3 +28265,72 @@ mod report_entries;
 
 #[path = "typed_havok/melee_casters.rs"]
 mod melee_casters;
+
+fn height_info_calls(e: &mut Engine) {
+    e.register(0x0053_7bb0, |_, a| ret(a[0]));
+    e.register(0x004b_4d50, |e, a| {
+        for i in 0..4 {
+            e.mem.set_u32(a[0] + 4 * i, a[1 + i as usize]);
+        }
+        ret(a[0])
+    });
+    e.register(0x0062_2570, |e, a| {
+        e.mem.set_u8(a[0], 0);
+        ret(a[0])
+    });
+}
+fn height_info_fixture(e: &mut Engine, scale: u32) -> Vec<u32> {
+    e.map(0x0101_2000, 4096);
+    e.mem.set_u32(0x0101_2054, scale);
+    height_info_calls(e);
+    vec![block(e, 0x48, &[0xaaaa_aaaa; 18])]
+}
+#[test]
+fn mopp_has_entries() {
+    Diff::new(entry!(0x0062_2470, cell_mopp::has_entries(Ptr) -> bool))
+        .hk()
+        .goes_by_address(&[0x0099_38b0])
+        .inputs(&[Input::Of(&[0, 1, 65535])])
+        .setup(|e, c| {
+            e.register(0x0099_38b0, |e, a| ret(e.mem.u32(a[0])));
+            vec![block(e, 12, &[0, 0, c.word(0)])]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn mopp_construct_shape_info() {
+    Diff::new(entry!(0x0062_2490, cell_mopp::construct_shape_info(Ptr) -> Ptr))
+        .hk()
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0053_7bb0])
+        .inputs(&[Input::Of(&[0x7f80_0001, 0xbf80_0000])])
+        .setup(|e, c| height_info_fixture(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn mopp_construct_height_info() {
+    Diff::new(entry!(0x0062_24c0, cell_mopp::construct_height_info(Ptr) -> Ptr))
+        .hk()
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0053_7bb0])
+        .inputs(&[Input::Of(&[0x7f80_0001, 0xbf80_0000])])
+        .setup(|e, c| height_info_fixture(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn mopp_initialize_extents() {
+    Diff::new(entry!(0x0062_24f0, cell_mopp::initialize_extents(Ptr) -> Ptr))
+        .hk()
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0053_7bb0])
+        .inputs(&[Input::Of(&[0x7f80_0001, 0xbf80_0000])])
+        .setup(|e, c| height_info_fixture(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+
+#[path = "typed_havok/mopp_list.rs"]
+mod mopp_list;
