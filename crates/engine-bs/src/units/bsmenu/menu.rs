@@ -1145,7 +1145,7 @@ pub fn menu_render_template(
         };
         e.set_global(RENDER_BUILD_STORAGE, storage);
         let current = e.global::<u32>(RENDER_BUILD_STORAGE);
-        build_storage_set_template(e, Ptr::new(current), Ptr::new(template));
+        e.call(0x00a1_e1d0, &args![current, template]);
         root = e
             .call(TILE_BUILD_AND_NAME_TREE, &args![parent, template])
             .u32();

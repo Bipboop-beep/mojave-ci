@@ -1039,33 +1039,50 @@ const VA_ONLYIFNOT: i32 = 2022;
 const ACTION_LEFT_PAREN: i32 = 0x7e8;
 const ACTION_RIGHT_PAREN: i32 = 0x7e9;
 
-/// An action's `QFloat` (vtable slot 0): read in place when the slot holds one of the two action
-/// classes' own, else called through the vtable. A float read in place comes back as the call
-/// answers it in `ST0`: loaded into the x87 register, so a signalling NaN comes back quiet (its
-/// quiet bit set, sign and payload kept).
-fn action_float(e: &mut Engine, action: u32) -> f32 {
-    let as_answered = |float: f32| {
-        if float.is_nan() {
-            f32::from_bits(float.to_bits() | 0x0040_0000)
-        } else {
-            float
-        }
-    };
-    match crate::slot_target(e, action, ACTION_SLOT_FLOAT) {
-        FLOAT_ACTION_Q_FLOAT => as_answered(e.mem.f32(action + ACTION_OPERAND)),
-        REF_ACTION_Q_FLOAT => match e.mem.u32(action + ACTION_OPERAND) {
-            0 => 0.0,
-            value => as_answered(e.mem.f32(value + VALUE_FLOAT)),
-        },
-        _ => e.vcall(action, ACTION_SLOT_FLOAT, &[]).f32(),
+// Typed from 00a0c000
+pub fn literal_float(e: &mut Engine, action: Ptr) -> f32 {
+    e.mem.f32(action.addr() + ACTION_OPERAND)
+}
+
+// Typed from 00a0c020
+pub fn referenced_float(e: &mut Engine, action: Ptr) -> f32 {
+    match e.mem.u32(action.addr() + ACTION_OPERAND) {
+        0 => 0.0,
+        value => e.mem.f32(value + VALUE_FLOAT),
     }
 }
 
-/// An action's `QRefValue` (vtable slot 4): read in place when the slot holds one of the two
-/// action classes' own, else called through the vtable.
+// Typed from 00a0c060
+pub fn referenced_trait(e: &mut Engine, action: Ptr) -> Ptr {
+    Ptr::new(e.mem.u32(action.addr() + ACTION_OPERAND))
+}
+
+fn action_float(e: &mut Engine, action: u32) -> f32 {
+    let value = match crate::slot_target(e, action, ACTION_SLOT_FLOAT) {
+        FLOAT_ACTION_Q_FLOAT => typed_call!(
+            super::FAMILY,
+            0x00a0_c000,
+            literal_float(e, Ptr::new(action))
+        ),
+        REF_ACTION_Q_FLOAT => typed_call!(
+            super::FAMILY,
+            0x00a0_c020,
+            referenced_float(e, Ptr::new(action))
+        ),
+        _ => return e.vcall(action, ACTION_SLOT_FLOAT, &[]).f32(),
+    };
+    // Returning through ST0 quiets a signalling NaN.
+    f32::from_bits(engine_core::x87::x87_quiet_bits(value.to_bits()))
+}
+
 fn action_ref_value(e: &mut Engine, action: u32) -> u32 {
     match crate::slot_target(e, action, ACTION_SLOT_REFERENCED) {
-        REF_ACTION_Q_REF_VALUE => e.mem.u32(action + ACTION_OPERAND),
+        REF_ACTION_Q_REF_VALUE => typed_call!(
+            super::FAMILY,
+            0x00a0_c060,
+            referenced_trait(e, Ptr::new(action))
+        )
+        .addr(),
         NO_REF_VALUE => 0,
         _ => e.vcall(action, ACTION_SLOT_REFERENCED, &[]).u32(),
     }

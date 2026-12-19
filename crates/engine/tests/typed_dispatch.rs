@@ -26,6 +26,8 @@ mod forward;
 mod menu_arrays;
 #[path = "typed_dispatch/menu_maps.rs"]
 mod menu_maps;
+#[path = "typed_dispatch/templates.rs"]
+mod templates;
 /// The word the snapshot steps by.
 const WORD: u32 = 4;
 #[path = "typed_lifecycle/snapshot.rs"]

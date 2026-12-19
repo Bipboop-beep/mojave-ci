@@ -91,6 +91,7 @@ pub mod runtime_objects;
 pub mod saveload;
 pub mod scene;
 pub mod string_map;
+pub mod templates;
 pub mod tile;
 
 use layout::{LightLock, RefObject};
@@ -284,6 +285,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0084_b950, saveload::queue_keys_equal(Ptr, u32, u32, u32, u32) -> bool),
         entry!(0x0084_b7c0, saveload::queue_insert(Ptr, u32, u32, u32)),
         // The menus' tile values and their reaction map (Engine Optimizations, item 7).
+        entry!(0x00a0_c000, tile::literal_float(Ptr) -> f32),
+        entry!(0x00a0_c020, tile::referenced_float(Ptr) -> f32),
+        entry!(0x00a0_c060, tile::referenced_trait(Ptr) -> Ptr),
         entry!(0x00a0_1160, tile::compare_values(Ptr, Ptr) -> i32),
         entry!(0x00a0_cb90, tile::sorted_find(Ptr, u32, u32) -> i32),
         entry!(0x00ec_716d, tile::bsearch(u32, u32, u32, u32, u32) -> u32),
@@ -357,6 +361,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(deleting::funcs());
     funcs.extend(menu_arrays::funcs());
     funcs.extend(menu_maps::funcs());
+    funcs.extend(templates::funcs());
     funcs.extend(components::funcs());
     funcs
 }

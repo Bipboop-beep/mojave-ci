@@ -5718,8 +5718,8 @@ fn template_push_item(e: &mut Engine, this: Ptr<TileTemplate>, item: Ptr<TileTem
 /// pool ([`fn_00a0b8d0`]).
 fn template_drop_last_item(e: &mut Engine, this: Ptr<TileTemplate>) {
     let list = this.at(TileTemplate::xList).addr();
-    let last = e.call(TEMPLATE_LIST_POP_TAIL, &args![list]).ptr();
-    fn_00a0b8d0(e, last);
+    let last = e.call(TEMPLATE_LIST_POP_TAIL, &args![list]).u32();
+    e.call(0x00a0_b8d0, &args![last]);
 }
 
 /// Reads a number from `text` with `sscanf("%f")` into `value` (left
@@ -5818,24 +5818,24 @@ pub fn template_add_pair(
         // The start of a template definition: `<name="...">` after the
         // marker.
         if e.get(storage, BuildStorage::pCurrentTemplate).is_null() {
-            let found = fn_00a0af10(e, storage, text);
+            let found: Ptr<TileTemplate> = e.call(0x00a0_af10, &args![storage, text]).ptr();
             e.set(storage, BuildStorage::pCurrentTemplate, found);
             if found.is_null() {
-                let made = fn_00a0ae70(e, storage, text);
+                let made: Ptr<TileTemplate> = e.call(0x00a0_ae70, &args![storage, text]).ptr();
                 e.set(storage, BuildStorage::pCurrentTemplate, made);
             }
         } else {
             e.call(PRINT_ERROR, &args![MSG_NESTED_TEMPLATES]);
         }
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == 1
         && value as f64 == marker
         && !e.get(storage, BuildStorage::pCurrentTemplate).is_null()
     {
         // The end of the template definition.
         e.set(storage, BuildStorage::pCurrentTemplate, Ptr::NULL);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == TAG_NAME
         && last != 0
         && command_of(e, last) == 0
@@ -5845,7 +5845,7 @@ pub fn template_add_pair(
         // A tile type followed by its name: the tile start.
         e.mem.set_i32(last, TI_TILE_START);
         e.call(STRING_SET, &args![last + 8, text, 0u32]);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == TAG_NAME {
         e.set(item, TileTemplateItem::iCmd, TI_SIMPLE_TRAIT);
         e.set(item, TileTemplateItem::u, TAG_NAME as u32);
@@ -5882,7 +5882,7 @@ pub fn template_add_pair(
         e.mem.set_f32(second + 4, value_number);
         e.call(STRING_ASSIGN, &args![second + 8, last + 8]);
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == 1
         && last != 0
         && command_of(e, last) == TAG_TRAIT
@@ -5901,7 +5901,7 @@ pub fn template_add_pair(
         e.call(STRING_ASSIGN, &args![third + 8, second + 8]);
         template_drop_last_item(e, this);
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else {
         let kind = e.mem.i32(item.addr());
         if (TRAIT_ID_FIRST..=TRAIT_ID_LAST).contains(&item_trait)
@@ -6564,7 +6564,7 @@ pub fn xml_storage_scalar_deleting_destructor(
     this: Ptr<XmlStorage>,
     flags: u32,
 ) -> Ptr<XmlStorage> {
-    xml_storage_destructor(e, this);
+    e.inline_helper().call(0x00a0_be70, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -6682,7 +6682,7 @@ pub fn template_construct(
 /// reference of the name (not for the empty string's handle). The C++
 /// exception frame is not translated.
 pub fn template_destructor(e: &mut Engine, this: Ptr<TileTemplate>) {
-    template_clear(e, this);
+    e.call(0x00a0_ab70, &args![this]);
     e.call(LIST_DESTROY, &args![this.addr() + 8]);
     let name = e.get(this, TileTemplate::xName);
     fixed_string_release(e, name);

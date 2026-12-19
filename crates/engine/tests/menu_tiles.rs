@@ -1651,8 +1651,7 @@ fn calculate_words(e: &mut Engine, case: &engine_core::typed::diff::Case) -> Vec
 
 /// `Tile::Value::CalculateValue` (`00a09410`) against its translation: every operation, a reference
 /// action's float and string, the tile's flags (loading, menu deleting, released), the class trait,
-/// `PostParse`'s answers (0 leads to `Tile::FinalPostParse`), with and without the flag. The two
-/// action classes' operand functions are read in place.
+/// `PostParse`'s answers (0 leads to `Tile::FinalPostParse`), with and without the flag.
 #[test]
 fn calculate_value_diff() {
     Diff::new(engine_core::entry!(
@@ -1663,7 +1662,7 @@ fn calculate_value_diff() {
     .family(&crt::CRT)
     // `_ctrlfp` (`00ed5abb`), which `floor`'s x87 body reaches with `typed_call!`.
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x00a0_c000, 0x00a0_c020, 0x00a0_c060, 0x00ad_87c0])
+    .ignore_calls(&[0x00ad_87c0])
     // `Tile::FinalPostParse`: the translation's plain call. And `floor`'s x87 body (`00ed4563`):
     // both sides call `floor` (`00ec6940`) by address; its translation (the translation side) jumps
     // to the body with a plain Rust call, its typed version (the C runtime family, on for the typed
@@ -1917,7 +1916,7 @@ fn calculate_value_scenes_diff() {
     .family(&dispatch::DISPATCH)
     .goes_by_address(&crt_members())
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x00a0_c000, 0x00a0_c020, 0x00a0_c060, 0x00ad_87c0])
+    .ignore_calls(&[0x00ad_87c0])
     .translation_calls_plainly(&[0x00a0_37e0, 0x00ed_4563])
     .goes_by_address(&[0x0072_ba80])
     .inputs(&[
@@ -1988,7 +1987,7 @@ fn calculate_value_float_sweep_diff() {
     .family(&dispatch::DISPATCH)
     .goes_by_address(&crt_members())
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x00a0_c000, 0x00a0_c020, 0x00a0_c060, 0x00ad_87c0])
+    .ignore_calls(&[0x00ad_87c0])
     .translation_calls_plainly(&[0x00a0_37e0, 0x00ed_4563])
     .goes_by_address(&[0x0072_ba80])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32, Input::Flag])
@@ -2090,7 +2089,7 @@ const DESTRUCTOR_INPUTS: &[Input] = &[
 ];
 
 /// `Tile::Value::~Value` (`00a09330`) against its translation: the actions cleared (each class's
-/// `QRefValue`, the two action classes' read in place), the owners' actions that read the value
+/// `QRefValue`), the owners' actions that read the value
 /// blanked and the others kept, the reactions freed and the map's entry erased, the string freed.
 #[test]
 fn value_destructor_diff() {
@@ -2100,7 +2099,7 @@ fn value_destructor_diff() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x00a0_c060, 0x00ad_87c0])
+    .ignore_calls(&[0x00ad_87c0])
     .inputs(DESTRUCTOR_INPUTS)
     .setup(destructor_words)
     .run()
@@ -2116,7 +2115,7 @@ fn clear_actions_in_place_diff() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .ignore_calls(&[0x00a0_c060, 0x00ad_87c0])
+    .ignore_calls(&[0x00ad_87c0])
     .inputs(DESTRUCTOR_INPUTS)
     .setup(destructor_words)
     .run()
