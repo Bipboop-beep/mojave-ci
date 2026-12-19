@@ -1506,7 +1506,7 @@ pub fn font_font(
     e.set(name, BSStringT::sLen, 0);
     e.set(name, BSStringT::sMaxLen, 0);
     let icons = this.at(Font::ButtonIcons);
-    fn_00a1bef0(e, icons);
+    e.call(0x00a1_bef0, &args![icons]);
     with_tls_scope(e, 0x0c, |e| {
         e.set(this, Font::pFontFile, 0);
         e.set(this, Font::iRefCount, 0);
@@ -1542,7 +1542,7 @@ pub fn fn_00a121e0(e: &mut Engine, this: Ptr<Font>) {
     let file = e.get(this, Font::pFontFile);
     e.call(DEALLOCATE, &args![MEMORY_MANAGER, file]);
     let icons = this.at(Font::ButtonIcons);
-    bs_simple_array_button_icon_destructor(e, icons);
+    e.call(0x00a1_bf80, &args![icons]);
     let name = this.at(Font::IconAtlasTextureName);
     e.call(BS_STRING_SET, &args![name, 0u32, 0u32]);
     e.call(
@@ -1957,7 +1957,7 @@ pub fn font_create_text(
             compute_geometry_bound(e, icons);
         }
         let button_icons = this.at(Font::ButtonIcons);
-        bs_simple_array_button_icon_clear(e, button_icons, 1);
+        e.call(0x00a1_bfa0, &args![button_icons, 1u32]);
         e.call(TEXT_DATA_DESTRUCTOR, &args![data_ptr]);
     });
 }
@@ -3776,7 +3776,7 @@ pub fn fn_00a1bef0(e: &mut Engine, this: Ptr<BSSimpleArray>) -> Ptr<BSSimpleArra
 /// vtable and clears the array, freeing the buffer.
 pub fn bs_simple_array_button_icon_destructor(e: &mut Engine, this: Ptr<BSSimpleArray>) {
     e.mem.set_u32(this.addr(), BUTTON_ICON_ARRAY_VTABLE);
-    bs_simple_array_button_icon_clear(e, this, 1);
+    e.call(0x00a1_bfa0, &args![this, 1u32]);
 }
 
 // Translated from 00a1bfa0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4759,7 +4759,7 @@ pub fn font_manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32
             attach_rendered(e, out, shape);
         }
         let first = manager_font(e, 0);
-        bs_simple_array_button_icon_clear(e, Ptr::new(first + 0x44), 1);
+        e.call(0x00a1_bfa0, &args![first + 0x44, 1u32]);
         e.call(POINTER_LIST_REMOVE_ALL, &args![list]);
     });
 }

@@ -191,3 +191,143 @@ fn list(e: &mut Engine, c: &Case) -> u32 {
     e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1])));
     list
 }
+
+const ICON_TABLE: u32 = 0x0109_527c;
+const PRINT_TABLE: u32 = 0x0109_504c;
+
+fn icon_array(e: &mut Engine, size: u32, capacity: u32) -> u32 {
+    for table in [ICON_TABLE, PRINT_TABLE] {
+        e.map(table, 16);
+        e.mem.set_u32(table + 4, 0x0550_1004);
+        e.mem.set_u32(table + 8, 0x0550_1008);
+        e.mem.set_u32(table + 12, 0x0550_100c);
+    }
+    e.register(0x0550_1004, |e, a| ret(e.mem.alloc(32 * a[1])));
+    e.register(0x0550_1008, |e, a| {
+        e.mem.set_u32(a[1], 0xdead_beef);
+        ret(0)
+    });
+    e.register(0x0550_100c, |e, a| {
+        let bytes = e.mem.bytes(a[1], 32 * e.mem.u32(a[0] + 8));
+        let moved = e.mem.alloc(32 * a[2]);
+        e.mem.write(moved, &bytes);
+        ret(moved)
+    });
+    let array = e.mem.alloc(16);
+    e.mem.set_u32(array, ICON_TABLE);
+    if capacity != 0 {
+        let items = e.mem.alloc(32 * capacity);
+        for i in 0..8 * size {
+            e.mem.set_u32(items + 4 * i, 0x3400 + i);
+        }
+        e.mem.set_u32(array + 4, items);
+    }
+    e.mem.set_u32(array + 8, size);
+    e.mem.set_u32(array + 12, capacity);
+    array
+}
+
+fn dirty_array(e: &mut Engine, _: &Case) -> Vec<u32> {
+    let array = e.mem.alloc(16);
+    e.mem.write(array, &[0x6b; 16]);
+    vec![array]
+}
+
+fn destroy_array(e: &mut Engine, c: &Case) -> Vec<u32> {
+    let n = c.word(0);
+    let array = icon_array(e, n, n);
+    e.mem.set_u32(array, 0x6b6b_6b6b);
+    vec![array]
+}
+
+#[test]
+fn print_and_icon_lifetimes() {
+    Diff::new(entry!(0x00a1_1cd0, menu_arrays::init_prints(Ptr) -> Ptr))
+        .family(&DISPATCH)
+        .family(&engine_typed::archives::ARCHIVES)
+        .setup(dirty_array)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_bef0, menu_arrays::init_icons(Ptr) -> Ptr))
+        .family(&DISPATCH)
+        .setup(dirty_array)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_1d00, menu_arrays::destroy_prints(Ptr)))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(destroy_array)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_bf80, menu_arrays::destroy_icons(Ptr)))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(destroy_array)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_bfa0, menu_arrays::clear_icons(Ptr, u8)))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 0x100, 0xff])])
+        .setup(|e, c| {
+            let n = c.word(0);
+            vec![icon_array(e, n, n), c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn icon_storage() {
+    Diff::new(entry!(0x00a1_c130, menu_arrays::reserve_icon(Ptr) -> u32))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 3, 1024, 1025]), Input::Flag])
+        .setup(|e, c| {
+            let size = c.word(0);
+            vec![icon_array(e, size, size + c.word(1))]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a1_c1f0, menu_arrays::reset_icons(Ptr, u32, u32)))
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
+        .setup(|e, c| {
+            let items = e.mem.alloc(96);
+            e.mem.write(items, &[0x6b; 96]);
+            if c.word(1) == 0 {
+                vec![0, items, c.word(0)]
+            } else {
+                vec![0, 0, 1]
+            }
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00a1_c340,
+        menu_arrays::resize_icons(Ptr, u32, u32)
+    ))
+    .family(&DISPATCH)
+    .family(&CRT)
+    .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
+    .setup(|e, c| {
+        let n = c.word(0);
+        vec![icon_array(e, n, n + c.word(1)), 8, n]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00a1_c400,
+        menu_arrays::move_icons(Ptr, u32, u32, u32)
+    ))
+    .family(&DISPATCH)
+    .family(&CRT)
+    .inputs(&[Input::Of(&[0, 1, 4]), Input::Of(&[0, 32, 64])])
+    .setup(|e, c| {
+        let items = e.mem.alloc(192);
+        for i in 0..48 {
+            e.mem.set_u32(items + 4 * i, 0xcc80 + i);
+        }
+        vec![0, items + c.word(1), items + 32, c.word(0)]
+    })
+    .run()
+    .assert_same();
+}

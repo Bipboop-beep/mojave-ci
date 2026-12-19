@@ -130,21 +130,30 @@ pub fn prepend_template(e: &mut Engine, this: Ptr, template: Ptr) {
 
 // Typed from 00a0cf60
 pub fn move_traits(e: &mut Engine, _this: u32, dst: u32, src: u32, count: u32) {
+    move_items(e, dst, src, count, 4);
+}
+
+fn move_items(e: &mut Engine, dst: u32, src: u32, count: u32, stride: u32) {
     if dst == src {
         return;
     }
     for step in 0..count {
         let index = if dst < src { step } else { count - 1 - step };
-        let offset = index.wrapping_mul(4);
+        let offset = index.wrapping_mul(stride);
         typed_call!(
             crate::crt::FAMILY,
             0x00ec_7230,
-            crate::crt::mem::memmove(e, dst.wrapping_add(offset), src.wrapping_add(offset), 4u32)
+            crate::crt::mem::memmove(
+                e,
+                dst.wrapping_add(offset),
+                src.wrapping_add(offset),
+                stride
+            )
         );
     }
 }
 
-fn replace_traits(e: &mut Engine, array: u32, fresh: u32) {
+fn replace_buffer(e: &mut Engine, array: u32, fresh: u32) {
     let old = e.mem.u32(array + 4);
     e.vcall(array, 8, &args![old]);
     e.mem.set_u32(array + 4, 0);
@@ -169,7 +178,7 @@ pub fn resize_traits(e: &mut Engine, this: Ptr, capacity: u32, count: u32) {
             0x00a0_cf60,
             move_traits(e, array, fresh, buffer, count)
         );
-        replace_traits(e, array, fresh);
+        replace_buffer(e, array, fresh);
     }
 }
 
@@ -235,7 +244,7 @@ pub fn insert_trait(e: &mut Engine, this: Ptr, index: u32, item: u32) {
             0x00a0_cf60,
             move_traits(e, array, fresh + offset + 4, old + offset, size - index)
         );
-        replace_traits(e, array, fresh);
+        replace_buffer(e, array, fresh);
         e.mem.set_u32(array + 12, grown);
     } else {
         let at = e.mem.u32(array + 4) + offset;
@@ -250,8 +259,114 @@ pub fn insert_trait(e: &mut Engine, this: Ptr, index: u32, item: u32) {
     write_trait(e, array, index, item);
 }
 
+const ICONS: u32 = 0x0109_527c;
+const PRINTS: u32 = 0x0109_504c;
+
+// Typed from 00a11cd0
+pub fn init_prints(e: &mut Engine, this: Ptr) -> Ptr {
+    e.mem.set_u32(this.addr(), PRINTS);
+    typed_call!(
+        crate::archives::FAMILY,
+        0x00af_cde0,
+        crate::archives::finder::array_construct(e, this, 0u32, 0u32)
+    );
+    this
+}
+
+// Typed from 00a1bef0
+pub fn init_icons(e: &mut Engine, this: Ptr) -> Ptr {
+    let array = this.addr();
+    e.mem.set_u32(array, ICONS);
+    e.mem.set_u32(array + 4, 0);
+    e.mem.set_u32(array + 8, 0);
+    e.mem.set_u32(array + 12, 0);
+    e.mem.set_u32(array + 8, 0);
+    this
+}
+
+fn destroy_array(e: &mut Engine, this: Ptr, table: u32) {
+    e.mem.set_u32(this.addr(), table);
+    typed_call!(FAMILY, 0x00a1_bfa0, clear_icons(e, this, 1u8));
+}
+
+// Typed from 00a11d00
+pub fn destroy_prints(e: &mut Engine, this: Ptr) {
+    destroy_array(e, this, PRINTS);
+}
+
+// Typed from 00a1bf80
+pub fn destroy_icons(e: &mut Engine, this: Ptr) {
+    destroy_array(e, this, ICONS);
+}
+
+// Typed from 00a1bfa0
+pub fn clear_icons(e: &mut Engine, this: Ptr, free: u8) {
+    let array = this.addr();
+    if e.mem.u32(array + 4) == 0 {
+        return;
+    }
+    if free != 0 {
+        replace_buffer(e, array, 0);
+        e.mem.set_u32(array + 12, 0);
+    }
+    e.mem.set_u32(array + 8, 0);
+}
+
+// Typed from 00a1c130
+pub fn reserve_icon(e: &mut Engine, this: Ptr) -> u32 {
+    super::methods::grow_array(e, this, |e, this, grown, size| {
+        typed_call!(FAMILY, 0x00a1_c340, resize_icons(e, this, grown, size));
+    })
+}
+
+// Typed from 00a1c1f0
+pub fn reset_icons(e: &mut Engine, _this: Ptr, items: u32, count: u32) {
+    for i in 0..count {
+        let icon = items.wrapping_add(i << 5);
+        if icon != 0 {
+            for offset in [16, 20, 24, 28] {
+                e.mem.set_u32(icon.wrapping_add(offset), 0);
+            }
+        }
+    }
+}
+
+// Typed from 00a1c340
+pub fn resize_icons(e: &mut Engine, this: Ptr, capacity: u32, count: u32) {
+    let array = this.addr();
+    if e.mem.u32(array + 4) == 0 {
+        let fresh = e.vcall(array, 4, &args![capacity]).u32();
+        e.mem.set_u32(array + 4, fresh);
+        e.mem.set_u32(array + 12, capacity);
+    } else if count == e.mem.u32(array + 12) {
+        let old = e.mem.u32(array + 4);
+        let moved = e.vcall(array, 12, &args![old, capacity]).u32();
+        e.mem.set_u32(array + 4, moved);
+    } else {
+        let fresh = e.vcall(array, 4, &args![capacity]).u32();
+        // Unlike the trait array, this variant reads the source after allocation.
+        let old = e.mem.u32(array + 4);
+        typed_call!(FAMILY, 0x00a1_c400, move_icons(e, this, fresh, old, count));
+        replace_buffer(e, array, fresh);
+    }
+}
+
+// Typed from 00a1c400
+pub fn move_icons(e: &mut Engine, _this: Ptr, dst: u32, src: u32, count: u32) {
+    move_items(e, dst, src, count, 32);
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a1_1cd0, init_prints(Ptr) -> Ptr),
+        entry!(0x00a1_1d00, destroy_prints(Ptr)),
+        entry!(0x00a1_bef0, init_icons(Ptr) -> Ptr),
+        entry!(0x00a1_bf80, destroy_icons(Ptr)),
+        entry!(0x00a1_bfa0, clear_icons(Ptr, u8)),
+        entry!(0x00a1_c130, reserve_icon(Ptr) -> u32),
+        entry!(0x00a1_c1f0, reset_icons(Ptr, u32, u32)),
+        entry!(0x00a1_c340, resize_icons(Ptr, u32, u32)),
+        entry!(0x00a1_c400, move_icons(Ptr, u32, u32, u32)),
         entry!(0x00a0_cf60, move_traits(u32, u32, u32, u32)),
         entry!(0x00a0_d0c0, resize_traits(Ptr, u32, u32)),
         entry!(0x00a0_d000, reserve_trait(Ptr) -> u32),

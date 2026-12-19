@@ -62,14 +62,14 @@ fn menu() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .setup(object(Some(0x00a1_1d00)))
+        .setup(object(None))
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_c100, deleting::delete_button_icon_array(Ptr, u32) -> Ptr))
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .setup(object(Some(0x00a1_bf80)))
+        .setup(object(None))
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_e170, deleting::delete_menu(Ptr, u32) -> Ptr))

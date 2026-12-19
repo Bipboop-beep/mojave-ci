@@ -580,7 +580,7 @@ pub fn fn_00a0db40(e: &mut Engine, this: Ptr<DebugText>) -> Ptr<DebugText> {
     e.set(list, NiTPointerList::m_uiCount, 0);
     e.set(list, NiTPointerList::m_pkHead, 0);
     e.set(list, NiTPointerList::m_pkTail, 0);
-    fn_00a11cd0(e, this.at(DebugText::xPrintData));
+    e.call(0x00a1_1cd0, &args![this.at(DebugText::xPrintData)]);
     for index in 0..ENTRY_COUNT {
         let entry = entry_at(this, index);
         e.set(entry, DebugTextData::fX, 0.0);
@@ -636,7 +636,7 @@ pub fn debug_text_destructor(e: &mut Engine, this: Ptr<DebugText>) {
         }
     }
     debug_text_unlock(e);
-    bs_simple_array_print_data_destructor(e, this.at(DebugText::xPrintData));
+    e.call(0x00a1_1d00, &args![this.at(DebugText::xPrintData)]);
     nitpointerlist_remove_all(e, list.cast());
     e.call(
         VECTOR_DESTRUCTOR_ITERATOR,

@@ -26,13 +26,21 @@ pub fn delete_tile_string_map(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00a11d80
 pub fn delete_print_data_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00a1_1d00, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a1_1d00,
+        super::menu_arrays::destroy_prints(e, this)
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00a1c100
 pub fn delete_button_icon_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00a1_bf80, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00a1_bf80,
+        super::menu_arrays::destroy_icons(e, this)
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

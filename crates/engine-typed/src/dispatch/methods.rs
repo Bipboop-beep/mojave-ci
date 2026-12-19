@@ -487,6 +487,16 @@ pub fn get_step(e: &mut Engine, position: Ptr) -> u32 {
 
 // Typed from 00a11ee0
 pub fn bs_simple_array_update_array_resize(e: &mut Engine, this: Ptr) -> u32 {
+    grow_array(e, this, |e, this, grown, size| {
+        typed_call!(
+            super::FAMILY,
+            0x00a0_d0c0,
+            super::menu_arrays::resize_traits(e, this, grown, size)
+        );
+    })
+}
+
+pub(super) fn grow_array(e: &mut Engine, this: Ptr, resize: fn(&mut Engine, Ptr, u32, u32)) -> u32 {
     const I_SIZE: u32 = 8;
     const I_RESERVED_SIZE: u32 = 0xc;
     const SLOT: u32 = 4;
@@ -508,11 +518,7 @@ pub fn bs_simple_array_update_array_resize(e: &mut Engine, this: Ptr) -> u32 {
                 reserved << 1
             };
             let size = e.mem.u32(this.byte_add(I_SIZE).addr());
-            typed_call!(
-                super::FAMILY,
-                0x00a0_d0c0,
-                super::menu_arrays::resize_traits(e, this, grown, size)
-            );
+            resize(e, this, grown, size);
             e.mem.set_u32(this.byte_add(I_RESERVED_SIZE).addr(), grown);
         }
     }
