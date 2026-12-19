@@ -152,8 +152,10 @@ pub fn place(e: &mut Engine, this: Ptr, input: Ptr, out: Ptr, pose: Ptr) {
         if hit {
             let at = read(e, f + 64);
             if e.mem.u8(t + 180) != 0 {
+                // A locked foot takes the hit as its ankle, for the toe, the fallback and the height.
+                ankle = local(at);
                 write(e, t + 192, at);
-                write(e, t + 208, toe_at(e, local(at)));
+                write(e, t + 208, toe_at(e, ankle));
             }
             normal = read(e, f + 96);
             normal[3] = 0.;
@@ -185,7 +187,7 @@ pub fn place(e: &mut Engine, this: Ptr, input: Ptr, out: Ptr, pose: Ptr) {
             if high < height { position = shifted(position, high - height, up); }
             if e.mem.f32(t + 112) > height {
                 hit = false;
-                position = fallback;
+                position = shifted(ankle, e.mem.f32(t + 176), local_direction);
                 normal = read(e, t + 160);
                 e.mem.set_f32(result, 0.);
                 ground = fallback_ground;

@@ -569,6 +569,18 @@ mod foot_placement {
         .control_words(&[0x007f, 0x027f])
         .allow_nan_payloads()
         .max_calls(2000)
+        .local_at(0x00cd_8a50, 2, 16)
+        .local_at(0x00cd_8a50, 3, 16)
+        .local_at(0x00cd_8a50, 4, 0)
+        .local_at(0x00cd_8a50, 5, 0)
+        .local_at(0x00cd_bae0, 0, 0)
+        .local_at(0x00cd_9d10, 0, 0)
+        .local_at(0x00cd_9d10, 1, 16)
+        .local_at(0x00cd_9d10, 2, 16)
+        .local_at(0x00c6_6320, 0, 0)
+        .local_at(0x00c6_6320, 1, 16)
+        .local_at(0x0056_11c0, 0, 16)
+        .ignore_calls(&[0x0056_11e0])
         .inputs(&[engine_core::typed::diff::Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
         ])])
