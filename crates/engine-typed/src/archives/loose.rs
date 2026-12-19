@@ -59,7 +59,7 @@ pub fn allow_search(_e: &mut Engine, _this: Ptr, flags: u32, _unused_2: u32) -> 
 // Typed from 00b01590
 pub fn count_newer(e: &mut Engine, this: u32, root: u32, folder: u32, time: u32) -> u32 {
     e.with_stack(0x380, |e, frame| {
-        let at = |offset| frame.addr().wrapping_add(0x380 - offset);
+        let at = |offset: u32| frame.addr().wrapping_add(0x380 - offset);
         let path = at(0x110);
         let find = at(0x370);
         let folder_copy = at(0x218);
