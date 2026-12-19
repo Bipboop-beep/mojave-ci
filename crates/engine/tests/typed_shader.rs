@@ -36,7 +36,7 @@ use engine_typed::shader::{
 };
 use engine_typed::{crt, culling, pathing, render};
 
-#[path = "typed_shader/passes_1x.rs"]
+#[path = "typed_shader/base_property.rs"]
 mod base_property;
 #[path = "typed_shader/bs_shader.rs"]
 mod bs_shader;
@@ -76,6 +76,7 @@ mod d3d_vb_blocks_and_helpers;
 mod d3d_xenon_misc;
 #[path = "typed_shader/decal.rs"]
 mod decal;
+#[path = "typed_shader/distant.rs"]
 mod distant;
 #[path = "typed_shader/distant_tree.rs"]
 mod distant_tree;
@@ -85,17 +86,21 @@ mod dx9_renderer;
 mod dx9_renderer_ops;
 #[path = "typed_shader/effects.rs"]
 mod effects;
+#[path = "typed_shader/grass.rs"]
 mod grass;
 #[path = "typed_shader/image_space.rs"]
 mod image_space;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
+#[path = "typed_shader/materials.rs"]
 mod materials;
 #[path = "typed_shader/misc.rs"]
 mod misc;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
+#[path = "typed_shader/pass_list.rs"]
 mod pass_list;
+#[path = "typed_shader/passes_1x.rs"]
 mod passes_1x;
 #[path = "typed_shader/passes_2x.rs"]
 mod passes_2x;
@@ -117,6 +122,7 @@ mod sky;
 mod sky_property;
 #[path = "typed_shader/splatter.rs"]
 mod splatter;
+#[path = "typed_shader/static_pass.rs"]
 mod static_pass;
 #[path = "typed_shader/tall_grass.rs"]
 mod tall_grass;
@@ -126,6 +132,7 @@ mod tasks;
 mod texture_set;
 #[path = "typed_shader/tile.rs"]
 mod tile;
+#[path = "typed_shader/tree_property.rs"]
 mod tree_property;
 #[path = "typed_shader/unlit.rs"]
 mod unlit;

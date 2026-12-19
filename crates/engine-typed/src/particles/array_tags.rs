@@ -9,7 +9,7 @@ use crate::{
     },
     scene,
 };
-use engine_core::{args, typed_call, Engine, Ptr};
+use engine_core::{typed_call, Engine, Ptr};
 
 const WEIGHTS: u32 = 0x0120_43a0;
 const WEIGHTS_RTTI: u32 = 0x0120_43a4;
