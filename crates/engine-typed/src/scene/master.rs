@@ -311,6 +311,78 @@ const ARRAY_SIZE: u32 = 0xa;
 const ARRAY_USED: u32 = 0xc;
 const ARRAY_GROW: u32 = 0xe;
 
+fn reset_emitters(e: &mut Engine, base: u32) {
+    e.mem.set_u16(base + ACTIVE, 0);
+    e.mem.set_u32(base + CURSOR, 0);
+    typed_call!(
+        crate::scene_node::FAMILY,
+        0x00e7_4d40,
+        crate::scene_node::lists::remove_all(e, Ptr::new(base + EMITTERS))
+    );
+}
+
+// Typed from 00c5da70
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    typed_call!(FAMILY, 0x00a5_ecb0, super::node::node_new(e, this, 0u32));
+    e.mem.set_u32(base, MASTER_VTABLE);
+    e.mem.set_u32(base + EMITTER_COUNT, 0);
+    e.mem.set_u32(base + EMITTERS, 0);
+    e.mem.set_u32(base + EMITTERS + 4, 0);
+    let children = base + CHILDREN;
+    typed_call!(
+        FAMILY,
+        0x00c5_ec10,
+        array_new(e, Ptr::new(children), 0u16, 1u16)
+    );
+    e.mem.set_u32(children, 0x010c_2fa8);
+    e.mem.set_u32(base + 0xc4, u32::MAX);
+    e.mem.set_u32(base + 0xc8, u32::MAX);
+    e.mem.set_u16(base + MAXIMUM, 20);
+    e.mem.set_u16(base + 0xbc, 0);
+    reset_emitters(e, base);
+    e.mem.set_u32(base + TIME, 0);
+    this
+}
+
+// Typed from 00c5de30
+pub fn clear_emitters(e: &mut Engine, this: Ptr) {
+    reset_emitters(e, this.addr());
+}
+
+// Typed from 00c5dcd0
+pub fn add_emitter(e: &mut Engine, this: Ptr, emitter: u32) {
+    use crate::nimain::helpers::{add_ref, release_ref};
+    let list = this.addr() + EMITTERS;
+    if emitter != 0 {
+        add_ref(e, emitter);
+    }
+    let mut cursor = e.mem.u32(list);
+    while cursor != 0 {
+        let item = e.mem.u32(cursor + 8);
+        let next = e.mem.u32(cursor);
+        if item == emitter {
+            release_ref(e, emitter);
+            return;
+        }
+        cursor = next;
+    }
+    release_ref(e, emitter);
+    e.with_stack(4, |e, local| {
+        e.mem.set_u32(local.addr(), emitter);
+        if emitter != 0 {
+            add_ref(e, emitter);
+        }
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x00a5_a310,
+            crate::cell_refs::lighting::list_add_tail(e, list, local.addr())
+        );
+        let held = e.mem.u32(local.addr());
+        release_ref(e, held);
+    });
+}
+
 // Typed from 00c5ec10
 /// The child array's constructor (`thiscall(this, max_size, grow_by)`, 16-bit words): the vtable,
 /// the most and the growth, the size and used count cleared, and `max_size` elements allocated

@@ -9,6 +9,20 @@ use engine_typed::{
     particles::{manager, PARTICLES},
 };
 
+#[path = "../typed_lifecycle/allocator.rs"]
+mod allocator;
+
+fn allocate_system(e: &mut Engine, ok: bool) {
+    if ok {
+        allocator::install(e, |e, a| {
+            let size = allocator::size(e, a);
+            ret(object(e, size))
+        });
+    } else {
+        allocator::install(e, |_, _| ret(0));
+    }
+}
+
 fn world(e: &mut Engine) {
     stand_ins(e);
     e.register(0x005b_5e40, logged::<0x5e40>);
@@ -62,11 +76,14 @@ fn emitter_ids() {
         .assert_same();
     Diff::new(entry!(0x00c5_05c0, manager::add_emitter(Ptr, u32, Ptr)))
         .family(&PARTICLES)
+        .family(&engine_typed::scene::SCENE)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .goes_by_address(&[0x0043_a010])
         .inputs(ids)
         .setup(|e, c| {
             let this = indexed(e);
-            e.register(0x00c5_dcd0, logged::<0xdcd0>);
-            vec![this, c.word(0), block(e, 12, &[0, 0, 0x1234])]
+            e.register(0x0043_a010, |e, _| ret(e.mem.alloc(12)));
+            vec![this, c.word(0), block(e, 12, &[0, 1, 0x1234])]
         })
         .run()
         .assert_same();
@@ -313,15 +330,13 @@ fn emitter_graph() {
         .assert_same();
     Diff::new(entry!(0x00c5_13f0, manager::make_master(Ptr) -> u32))
         .family(&PARTICLES)
-        .goes_by_address(&[0x00aa_13e0, 0x00c5_de70])
+        .family(&CRT)
+        .goes_by_address(&[0x00c5_da70, 0x00c5_de70])
         .inputs(&[Input::Of(&[4, 9]), Input::Flag])
         .expect_stops(|c| c.word(0) == 9 && c.word(1) == 0)
         .setup(|e, c| {
             let root = graph(e, c.word(0));
-            let ok = c.word(1) != 0;
-            e.register_double(0x00aa_13e0, move |e, a| {
-                ret(if ok { object(e, a[0]) } else { 0 })
-            });
+            allocate_system(e, c.word(1) != 0);
             e.register(0x00c5_da70, |_, a| ret(a[0]));
             e.register(0x00c5_de70, logged::<0xde70>);
             vec![root]
@@ -399,7 +414,6 @@ fn lifetime() {
         0x00b0_0a80,
         0x00b0_0c20,
         0x00a5_dc80,
-        0x00aa_13e0,
     ];
     Diff::new(entry!(0x00c5_03d0, manager::construct(Ptr) -> Ptr))
         .family(&PARTICLES)
@@ -432,14 +446,12 @@ fn lifetime() {
         .assert_same();
     Diff::new(entry!(0x00c5_14c0, manager::create_clone(Ptr, Ptr) -> Ptr))
         .family(&PARTICLES)
+        .family(&CRT)
         .goes_by_address(bases)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             groups(e, false);
-            let ok = c.word(0) != 0;
-            e.register_double(0x00aa_13e0, move |e, a| {
-                ret(if ok { e.mem.alloc(a[0]) } else { 0 })
-            });
+            allocate_system(e, c.word(0) != 0);
             vec![object(e, 0xb8), 0x5000]
         })
         .run()

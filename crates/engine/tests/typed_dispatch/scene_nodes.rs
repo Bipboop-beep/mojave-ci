@@ -1144,6 +1144,22 @@ fn scene_object_drop() {
 }
 
 #[test]
+fn master_particle_node() {
+    use engine_typed::scene::master;
+    Diff::new(entry!(0x00c5_da70, master::construct(Ptr) -> Ptr))
+        .nodes(0x00c5_da70)
+        .goes_by_address(&[0x004a_ff00, 0x00a5_c200, 0x00e7_4d40])
+        .setup(|e, _| {
+            world(e);
+            let system = e.mem.alloc(0xe0);
+            e.mem.write(system, &[0x6b; 0xe0]);
+            vec![system]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn scene_node_new() {
     // The initial size.
     Diff::new(entry!(0x00a5_ecb0, node::node_new(Ptr<_>, u32) -> Ptr<_>))

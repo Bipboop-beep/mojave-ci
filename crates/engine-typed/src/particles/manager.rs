@@ -99,7 +99,11 @@ pub fn add_emitter(e: &mut Engine, this: Ptr, index: u32, emitter: Ptr) {
         let name = e.mem.u32(emitter.addr() + 8);
         e.call(PRINT, &args![0x010c_2500u32, name, index]);
     } else {
-        e.call(0x00c5_dcd0, &args![system, emitter]);
+        typed_call!(
+            scene::FAMILY,
+            0x00c5_dcd0,
+            scene::master::add_emitter(e, Ptr::new(system), emitter.addr())
+        );
     }
 }
 
@@ -382,7 +386,12 @@ pub fn make_master(e: &mut Engine, node: Ptr) -> u32 {
     let system = if block == 0 {
         0
     } else {
-        e.call(0x00c5_da70, &args![block]).u32()
+        typed_call!(
+            scene::FAMILY,
+            0x00c5_da70,
+            scene::master::construct(e, Ptr::new(block))
+        )
+        .addr()
     };
     typed_call!(FAMILY, 0x00c5_1250, link_emitter(e, node, system));
     e.vcall(system, 0xdc, &args![node, 1u32]);

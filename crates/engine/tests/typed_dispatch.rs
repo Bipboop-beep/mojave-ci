@@ -4745,6 +4745,58 @@ fn logged_free<const TAG: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 #[test]
+fn master_emitter_list() {
+    use engine_typed::scene::master;
+    Diff::new(entry!(0x00c5_de30, master::clear_emitters(Ptr)))
+        .master(0x00c5_de30)
+        .inputs(&EMITTERS[..1])
+        .setup(|e, c| {
+            let system = master_system(
+                e,
+                Master {
+                    emitters: c.word(0),
+                    cursor: 1,
+                    ..Master::default()
+                },
+            );
+            e.map(0x011c_5000, 0x1000);
+            e.mem.set_u32(0x011c_5f84, c.word(0));
+            e.register(0x0040_fbf0, logged_free::<0xfbf0>);
+            vec![system]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_dcd0, master::add_emitter(Ptr, u32)))
+        .master(0x00c5_dcd0)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .goes_by_address(&[0x0043_a010])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, c| {
+            let system = master_system(
+                e,
+                Master {
+                    emitters: 2,
+                    ..Master::default()
+                },
+            );
+            e.register(0x0043_a010, |e, _| ret(e.mem.alloc(12)));
+            let item = match c.word(0) {
+                0 => 0,
+                1 => e.mem.u32(e.mem.u32(system + 0xac) + 8),
+                2 => e.mem.u32(e.mem.u32(system + 0xb0) + 8),
+                _ => {
+                    let other = object(e, 0x40);
+                    e.mem.set_u32(other + 4, c.word(0) - 3);
+                    other
+                }
+            };
+            vec![system, item]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn master_child_array() {
     // The constructor's most and growth (none, some, the top bit), the destructors' flags.
     Diff::new(entry!(
