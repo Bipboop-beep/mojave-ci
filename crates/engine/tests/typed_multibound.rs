@@ -2449,7 +2449,13 @@ fn multibound_room_members() {
             e.mem.set_u32(r + 0xcc, case.word(0) * 0x9000);
             vec![r]
         })
-        .goes_by_address(&[0x00b5_af80, 0x0066_b0d0, 0x00c5_faa0, 0x00fd_f1c4])
+        .goes_by_address(&[
+            0x00c3_a2e0,
+            0x00b5_af80,
+            0x0066_b0d0,
+            0x00c5_faa0,
+            0x00fd_f1c4,
+        ])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
@@ -2489,6 +2495,7 @@ fn multibound_room_members() {
         .inputs(&[Input::Flag])
         .setup(occluder_list)
         .local_at(0x00c3_a250, 1, 4)
+        .goes_by_address(&[0x00c3_a250])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
@@ -2497,6 +2504,7 @@ fn multibound_room_members() {
         .inputs(&[Input::Flag])
         .setup(occluder_list)
         .local_at(0x00c3_a250, 1, 4)
+        .goes_by_address(&[0x00c3_a250])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
@@ -2674,6 +2682,7 @@ fn multibound_room_members() {
         vec![block(e, 0xec, &[]), case.word(0)]
     })
     .goes_by_address(&[
+        0x00c3_a2e0,
         0x00b5_af80,
         0x0066_b0d0,
         0x00c5_faa0,

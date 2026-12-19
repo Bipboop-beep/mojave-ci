@@ -42,7 +42,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 /// Members' callees.
 const OCCLUDER_LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const JOINED_LIST_REMOVE_ALL: u32 = 0x00c3_a2e0;
 const COMPOUND_FRUSTUM_PRETHREAD: u32 = 0x00c4_9850;
 const OCCLUDER_NODE_ALLOCATE: u32 = 0x0043_a010;
 const OCCLUDER_NODE_INSERT: u32 = 0x0055_9a70;
@@ -106,9 +105,13 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         OCCLUDER_LIST_REMOVE_ALL,
         &args![base.wrapping_add(OCCLUDER_LIST)],
     );
-    e.call(
-        JOINED_LIST_REMOVE_ALL,
-        &args![base.wrapping_add(JOINED_MULTI_BOUND_LIST)],
+    typed_call!(
+        scene_node::FAMILY,
+        0x00c3_a2e0,
+        scene_node::pointer_list::clear_room_list(
+            e,
+            Ptr::new(base.wrapping_add(JOINED_MULTI_BOUND_LIST))
+        )
     );
     typed_call!(
         scene_node::FAMILY,
@@ -127,9 +130,13 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         0x00c3_a620,
         light_array_destruct(e, Ptr::new(base.wrapping_add(LIGHTS)))
     );
-    e.call(
-        JOINED_LIST_REMOVE_ALL,
-        &args![base.wrapping_add(JOINED_MULTI_BOUND_LIST)],
+    typed_call!(
+        scene_node::FAMILY,
+        0x00c3_a2e0,
+        scene_node::pointer_list::clear_room_list(
+            e,
+            Ptr::new(base.wrapping_add(JOINED_MULTI_BOUND_LIST))
+        )
     );
     e.call(
         OCCLUDER_LIST_REMOVE_ALL,
@@ -237,9 +244,10 @@ pub fn remove_occluder(e: &mut Engine, this: Ptr, occluder: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), occluder);
-        e.call(
+        let _: u32 = typed_call!(
+            scene_node::FAMILY,
             0x00c3_a250,
-            &args![this.addr().wrapping_add(OCCLUDER_LIST), slot],
+            scene_node::pointer_list::remove_room_element(e, this.byte_add(OCCLUDER_LIST), slot)
         );
     });
 }

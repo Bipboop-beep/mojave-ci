@@ -136,6 +136,12 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b5_e870, visible::pre_on_visible(Ptr, u32)),
         entry!(0x00e6_e8a0, pointer_list::free_item(Ptr, Ptr)),
         entry!(0x00b6_02d0, pointer_list::remove_head(Ptr) -> u32),
+        entry!(0x00c3_a4b0, pointer_list::remove_room_head(Ptr) -> u32),
+        entry!(0x00c3_a530, pointer_list::remove_room_tail(Ptr) -> u32),
+        entry!(0x00c3_a3f0, pointer_list::remove_room_at(Ptr, Ptr) -> u32),
+        entry!(0x00c3_a250, pointer_list::remove_room_element(Ptr, Ptr) -> u32),
+        entry!(0x00c3_a2e0, pointer_list::clear_room_list(Ptr)),
+
         entry!(0x00e7_d5b0, pointer_list::remove_tail(Ptr) -> u32),
         entry!(0x00e7_d7f0, pointer_list::remove_at(Ptr, Ptr) -> u32),
         entry!(0x00e7_db70, pointer_list::remove_element(Ptr, Ptr) -> u32),
