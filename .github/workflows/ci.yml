@@ -100,6 +100,9 @@ jobs:
       # as the workspace does.
       - name: Test every crate but the engine's integration suites
         if: ${{ !cancelled() }}
+        # Building engine-typed's library and test binary alongside jip exhausted the runner's memory.
+        env:
+          CARGO_BUILD_JOBS: 2
         run: |
           cargo test --locked --no-fail-fast --workspace --exclude engine
           $failed = $LASTEXITCODE
