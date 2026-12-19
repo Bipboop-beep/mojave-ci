@@ -68,6 +68,7 @@ fn formatted(
 }
 
 // Typed from 00a0e4f0
+#[allow(clippy::too_many_arguments)]
 pub fn va_print_x(
     e: &mut Engine,
     this: Ptr,

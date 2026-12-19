@@ -1,6 +1,13 @@
 //! Leaf methods for Bethesda engine objects, including their fixed vtable answers.
 use engine_core::prelude::*;
 
+/// The low byte of a word, as the exe stores a `BYTE`.
+#[allow(clippy::cast_possible_truncation)]
+#[inline]
+fn low8(value: u32) -> u8 {
+    value as u8
+}
+
 pub(super) fn line_address(this: Ptr, column: i32) -> u32 {
     this.addr()
         .wrapping_add(0x2284)
@@ -313,13 +320,13 @@ pub fn set_texture_word(e: &mut Engine, this: Ptr, value: u32, _unused_2: u32, _
 // Typed from 00bc4980
 pub fn set_beam_state(e: &mut Engine, this: Ptr, word: u32, flag: u32) {
     e.mem.set_u32(this.addr() + 0x6c, word);
-    e.mem.set_u8(this.addr() + 0x64, flag as u8);
+    e.mem.set_u8(this.addr() + 0x64, low8(flag));
 }
 
 // Typed from 00bd5470
 pub fn set_shader_state(e: &mut Engine, this: Ptr, word: u32, flag: u32) {
     e.mem.set_u32(this.addr() + 0x74, word);
-    e.mem.set_u8(this.addr() + 0x78, flag as u8);
+    e.mem.set_u8(this.addr() + 0x78, low8(flag));
 }
 
 // Typed from 00c03340

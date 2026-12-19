@@ -170,10 +170,17 @@ pub fn branch_count(e: &mut Engine, this: Ptr) -> u32 {
     count_in(e, object)
 }
 
+/// The low half of a word, as the exe stores a `WORD`.
+#[allow(clippy::cast_possible_truncation)]
+#[inline]
+fn low16(value: u32) -> u16 {
+    value as u16
+}
+
 fn set_block_pair(e: &mut Engine, block: u32, word: u32, half: u32) {
     if block != 0 {
         e.mem.set_u32(block + 8, word);
-        e.mem.set_u16(block + 0xc, half as u16);
+        e.mem.set_u16(block + 0xc, low16(half));
     }
 }
 
@@ -501,11 +508,11 @@ pub fn leaf_passes(
         );
         let object = e.mem.u32(accumulator + 0x194);
         let word = e.mem.u32(object + 0xe0);
-        let lights = typed_call!(
+        let lights = low16(typed_call!(
             crate::draw::FAMILY,
             0x00b7_07d0,
             crate::draw::lights::active_non_shadow_light_count(e, this)
-        ) as u16;
+        ));
         if lights == 0 {
             let list = e.mem.u32(this.addr() + RENDER_PASS_LIST);
             typed_call!(

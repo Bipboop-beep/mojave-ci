@@ -255,6 +255,7 @@ fn wind() {
     Diff::new(entry!(0x00c4_68c0, motion::set_wind(f32, f32)))
         .family(&particles::PARTICLES)
         .family(&SCENE)
+        .goes_by_address(&[0x0041_6870])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[VALUES, VALUES])
         .setup(|e, c| {

@@ -698,8 +698,8 @@ pub fn check_radius(e: &mut Engine, this: Ptr, camera: Ptr, _unused_2: u32) -> b
         if multiplier > 0.0 {
             let adjust = x87_store32(x87_div(x87_m32(adjust), multiplier));
             let length = e.with_stack(0xc, |e, vector| {
-                for (i, word) in [dx, dy, dz].iter().enumerate() {
-                    e.mem.set_u32(vector.addr() + 4 * i as u32, *word);
+                for (i, word) in (0u32..).zip([dx, dy, dz]) {
+                    e.mem.set_u32(vector.addr() + 4 * i, word);
                 }
                 f64::from(typed_call!(
                     crate::pathing::FAMILY,
