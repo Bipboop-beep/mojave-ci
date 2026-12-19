@@ -184,7 +184,7 @@ pub fn bs_portal_shared_node_create_clone(e: &mut Engine, this: Ptr, cloning: Pt
     } else {
         Ptr::NULL
     };
-    fn_00c4f6c0(e, this, clone, cloning);
+    e.call(0x00c4_f6c0, &args![this, clone, cloning]);
     clone
 }
 

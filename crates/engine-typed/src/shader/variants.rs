@@ -1,7 +1,8 @@
 //! Image-space shader subclasses pair a BSShader vtable with an effect vtable at +0x6c.
 //! The effect names follow the manager's effect array, including variants sharing a destructor.
+use super::bs_shader::{assign_pointer, release_reference};
 use super::{image_space, FAMILY};
-use crate::{crt, nimain};
+use crate::{crt, nimain, scene};
 use engine_core::prelude::*;
 
 fn set_tables(e: &mut Engine, this: Ptr, tables: [u32; 2]) {
@@ -27,11 +28,15 @@ fn delete(e: &mut Engine, this: Ptr, flags: u32, tables: [u32; 2]) -> Ptr {
 
 fn delete_base(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     typed_call!(FAMILY, 0x00c0_3a20, image_space::destroy(e, this));
+    free_shader(e, this, flags, 0xd0)
+}
+
+fn free_shader(e: &mut Engine, this: Ptr, flags: u32, size: u32) -> Ptr {
     if flags & 1 != 0 {
         typed_call!(
             crt::FAMILY,
             0x00aa_1460,
-            crt::ni_file::free_sized(e, this.addr(), 0xd0)
+            crt::ni_file::free_sized(e, this.addr(), size)
         );
     }
     this
@@ -1645,8 +1650,94 @@ pub fn release_effect_water_fft_display_water_height(
     )
 }
 
+const MASK_TABLES: [u32; 2] = [0x010b_5978, 0x010b_5954];
+
+// Typed from 00b922d0
+pub fn construct_mask(e: &mut Engine, this: Ptr) -> Ptr {
+    e.call(0x00c0_4570, &args![this]);
+    set_tables(e, this, MASK_TABLES);
+    let slot = this.addr() + 0xd0;
+    e.mem.set_u32(slot, 0);
+    typed_call!(
+        nimain::FAMILY,
+        0x00a9_0180,
+        nimain::old_screen_space::element_array_set_size(e, this.byte_add(0x94), 2)
+    );
+    let object = e.global::<u32>(0x011f_9520);
+    assign_pointer(e, slot, object);
+    this
+}
+
+// Typed from 00b92450
+pub fn destroy_mask(e: &mut Engine, this: Ptr) {
+    set_tables(e, this, MASK_TABLES);
+    let held = e.mem.u32(this.addr() + 0xd0);
+    if held != 0 {
+        release_reference(e, held);
+    }
+    typed_call!(FAMILY, 0x00c0_3a20, image_space::destroy(e, this));
+}
+
+// Typed from 00b8d4d0
+pub fn destroy_volumetric_fog(e: &mut Engine, this: Ptr) {
+    set_tables(e, this, [0x010b_0518, 0x010b_04f4]);
+    e.call(0x00b6_3d10, &args![this]);
+    let textures = e.mem.u32(this.addr() + 0x98);
+    if e.mem.u32(textures + 8) != 0 {
+        let third = e.mem.u32(textures + 8);
+        if third != 0 {
+            typed_call!(
+                scene::FAMILY,
+                0x00ba_3a00,
+                scene::frame::image_space_texture_destruct(e, Ptr::new(third))
+            );
+            e.call(0x00aa_4060, &args![0x011f_6238u32, third]);
+        }
+        e.with_stack(4, |e, empty| {
+            e.mem.set_u32(empty.addr(), 0);
+            typed_call!(
+                scene::FAMILY,
+                0x00ba_3aa0,
+                scene::frame::texture_array_set_at(e, this.byte_add(0x94), 2, empty)
+            );
+        });
+    }
+    typed_call!(FAMILY, 0x00c0_3a20, image_space::destroy(e, this));
+}
+
+// Typed from 00b924d0
+pub fn delete_mask(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x00b9_2450, destroy_mask(e, this));
+    free_shader(e, this, flags, 0xd4)
+}
+
+// Typed from 00b92440
+pub fn release_effect_mask(e: &mut Engine, effect: Ptr, flags: u32) -> Ptr {
+    let shader = Ptr::new(effect.addr().wrapping_sub(0x6c));
+    typed_call!(FAMILY, 0x00b9_24d0, delete_mask(e, shader, flags))
+}
+
+// Typed from 00b8d580
+pub fn delete_volumetric_fog(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
+    typed_call!(FAMILY, 0x00b8_d4d0, destroy_volumetric_fog(e, this));
+    free_shader(e, this, flags, 0xd0)
+}
+
+// Typed from 00b8d430
+pub fn release_effect_volumetric_fog(e: &mut Engine, effect: Ptr, flags: u32) -> Ptr {
+    let shader = Ptr::new(effect.addr().wrapping_sub(0x6c));
+    typed_call!(FAMILY, 0x00b8_d580, delete_volumetric_fog(e, shader, flags))
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00b9_22d0,construct_mask(Ptr)->Ptr),
+        entry!(0x00b9_2450, destroy_mask(Ptr)),
+        entry!(0x00b9_24d0,delete_mask(Ptr,u32)->Ptr),
+        entry!(0x00b9_2440,release_effect_mask(Ptr,u32)->Ptr),
+        entry!(0x00b8_d4d0, destroy_volumetric_fog(Ptr)),
+        entry!(0x00b8_d580,delete_volumetric_fog(Ptr,u32)->Ptr),
+        entry!(0x00b8_d430,release_effect_volumetric_fog(Ptr,u32)->Ptr),
         entry!(0x00b9_1b40, release_effect_shared(Ptr, u32) -> Ptr),
         entry!(0x00b8_bd80, release_effect_interface_vats_scanlines_blend(Ptr, u32) -> Ptr),
         entry!(0x00b8_bfd0, release_effect_sunbeams(Ptr, u32) -> Ptr),

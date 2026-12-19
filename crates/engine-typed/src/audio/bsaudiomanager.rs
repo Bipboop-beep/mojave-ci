@@ -128,8 +128,6 @@ const MAP_CONSTRUCTOR_SOUND_STATES: u32 = 0x00ae_7bc0;
 const MAP_CONSTRUCTOR_MOVING_REFERENCES: u32 = 0x00ae_7c40;
 /// `GetNext`: `(map, position slot, key out, value out)`.
 const MAP_GET_NEXT: u32 = 0x00a0_c850;
-/// `RemoveKey`: `(map, key)`.
-const MAP_REMOVE: u32 = 0x00a1_e240;
 
 /// The function `FreeMessage` calls with the pointer a message was holding.
 const RELEASE_MESSAGE_POINTER: u32 = 0x00c4_5830;
@@ -1094,7 +1092,11 @@ pub fn bs_audio_manager_shutdown(e: &mut Engine, this: Ptr<BSAudioManager>) {
     while position != 0 {
         let (_key, sound) = map_next(e, sounds.addr(), &mut position);
         let id = e.mem.u32(sound + SOUND_ID);
-        e.call(MAP_REMOVE, &args![sounds.addr(), id]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_e240,
+            crate::dispatch::object_callbacks::remove_key(e, Ptr::new(sounds.addr()), id)
+        );
         let id = e.mem.u32(sound + SOUND_ID);
         typed_call!(
             FAMILY,
@@ -1119,7 +1121,11 @@ pub fn bs_audio_manager_shutdown(e: &mut Engine, this: Ptr<BSAudioManager>) {
             if !found {
                 break;
             }
-            while e.call(MAP_REMOVE, &args![states.addr(), key]).bool() {}
+            while typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_e240,
+                crate::dispatch::object_callbacks::remove_key(e, Ptr::new(states.addr()), key)
+            ) {}
             destroy_object(e, SOUND_INFO_DESTRUCTOR, old);
         }
         destroy_object(e, SOUND_INFO_DESTRUCTOR, update);
@@ -1298,7 +1304,11 @@ pub fn bs_audio_manager_synch_voice_states(e: &mut Engine, this: Ptr<BSAudioMana
             let (found, record) = map_get(e, states.addr(), key, old);
             old = record;
             if found {
-                while e.call(MAP_REMOVE, &args![states.addr(), key]).bool() {}
+                while typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_e240,
+                    crate::dispatch::object_callbacks::remove_key(e, Ptr::new(states.addr()), key)
+                ) {}
                 destroy_object(e, SOUND_INFO_DESTRUCTOR, old);
             }
             if e.mem.u32(update) != 0 {
@@ -2728,7 +2738,11 @@ fn finish_sound(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32, id: u32, 
         let context = e.mem.u32(sound + SOUND_COMPLETION_CONTEXT);
         e.call(callback, &args![context, prepared]);
     }
-    e.call(MAP_REMOVE, &args![this.addr() + 0x54, id]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_e240,
+        crate::dispatch::object_callbacks::remove_key(e, Ptr::new(this.addr() + 0x54), id)
+    );
     e.call(
         0x00ae_7e60,
         &args![
@@ -2737,7 +2751,11 @@ fn finish_sound(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32, id: u32, 
             object_slot
         ],
     );
-    e.call(MAP_REMOVE, &args![this.addr() + 0x84, id]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_e240,
+        crate::dispatch::object_callbacks::remove_key(e, Ptr::new(this.addr() + 0x84), id)
+    );
     let object = e.mem.u32(object_slot);
     if object != 0 {
         e.call(RELEASE_MESSAGE_POINTER, &args![object]);
@@ -2822,7 +2840,11 @@ pub fn fn_00adea90(e: &mut Engine, this: Ptr<BSAudioManager>) {
                 }
                 e.vcall(sound, SOUND_SLOT_SET_EMITTER_POSITION, &args![x, y, z]);
             } else if sound == 0 {
-                e.call(MAP_REMOVE, &args![moving.addr(), key]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_e240,
+                    crate::dispatch::object_callbacks::remove_key(e, Ptr::new(moving.addr()), key)
+                );
                 release_followed_object(e, object_slot, object);
             } else if object == 0 {
                 let id = e.mem.u32(sound + SOUND_ID);
@@ -2832,7 +2854,11 @@ pub fn fn_00adea90(e: &mut Engine, this: Ptr<BSAudioManager>) {
                     0x00ad_b1a0,
                     fn_00adb1a0(e, this, 9, id, 0, 0x3e8, 0, fade_x, 0.0, 0.0)
                 );
-                e.call(MAP_REMOVE, &args![moving.addr(), key]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_e240,
+                    crate::dispatch::object_callbacks::remove_key(e, Ptr::new(moving.addr()), key)
+                );
                 release_followed_object(e, object_slot, object);
             }
         }

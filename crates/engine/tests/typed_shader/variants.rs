@@ -1,333 +1,333 @@
 //! Exercise each pair of vtables with a real texture array and with live program references.
-use super::{gamebryo_heap, image_space::for_release, ret, Common};
+use super::{gamebryo_heap, image_space::for_release, loaders, ret, Common};
 use engine_core::{
     prelude::*,
     typed::diff::{Diff, Input},
 };
-use engine_typed::{crt, dispatch, nimain, shader::variants};
+use engine_typed::{crt, dispatch, nimain, scene, shader::variants};
 
 #[test]
 fn construct() {
     Diff::new(entry!(0x00b8_bce0, variants::construct_interface_vats_scanlines_blend(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_bea0, variants::construct_sunbeams(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_c070, variants::construct_tv(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_d330, variants::construct_volumetric_fog(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_d5b0, variants::construct_alphamult(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_d700, variants::construct_blend(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_d850, variants::construct_blur(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_d990, variants::construct_blur3(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_dae0, variants::construct_blur5(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_dc30, variants::construct_blur7(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_dd80, variants::construct_blur9(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_ded0, variants::construct_blur11(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_e020, variants::construct_blur13(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_e170, variants::construct_blur15(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_e2c0, variants::construct_brightpass_blur3(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_e460, variants::construct_brightpass_blur5(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_e600, variants::construct_brightpass_blur7(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_e7a0, variants::construct_brightpass_blur9(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_e940, variants::construct_brightpass_blur11(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_eae0, variants::construct_brightpass_blur13(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_ec80, variants::construct_brightpass_blur15(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_ee20, variants::construct_cinematic(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_efa0, variants::construct_copy(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_f010, variants::construct_copy_render_target1(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_f1b0, variants::construct_stencilcopy(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_f360, variants::construct_stencilcopy_notex_nodepth(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_f520, variants::construct_null(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_f660, variants::construct_restore_edram(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_f7e0, variants::construct_depth_of_field(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_f930, variants::construct_radial_blur(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_fa80, variants::construct_radial_blur_med(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_fbe0, variants::construct_radial_blur_high(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_fd40, variants::construct_depth_of_field_mask(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_fea0, variants::construct_doublevis(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_fff0, variants::construct_hdr_blendinshader(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_0190, variants::construct_hdr_blendinshader_cinematic(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00b9_0330, variants::construct_hdr_blendinshader_cinematic_alphamask(Ptr) -> Ptr),
     )
-    .with_construct()
+    .with_construct(false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00b9_0520, variants::construct_hdr_blur(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_06b0, variants::construct_hdr_brightpassfilter(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_0830, variants::construct_hdr_downsample16(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_09c0, variants::construct_hdr_downsample9(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_0b50, variants::construct_hdr_downsample4(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_0ce0, variants::construct_hdr_lightadapt(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_0e70, variants::construct_hdr_lumclamp(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_1000, variants::construct_hdr_downsample4_lightadapt(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_11a0, variants::construct_hdr_downsample4_lumclamp(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_1340, variants::construct_hdr_downsample16_lightadapt(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_14e0, variants::construct_hdr_downsample16_lumclamp(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_1680, variants::construct_interface_scanlines_blend(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_17c0, variants::construct_map(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_1900, variants::construct_menubg(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_1a40, variants::construct_interface_menuunpack(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_1b80, variants::construct_motion_blur(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_1cf0, variants::construct_noise_scroll_and_blend(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_1e40, variants::construct_noise_normalmap(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_2180, variants::construct_refraction(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_2500, variants::construct_interface_vats_scan(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00b9_2690, variants::construct_water_displacement_clear_simulation(Ptr) -> Ptr),
     )
-    .with_construct()
+    .with_construct(false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00b9_27e0, variants::construct_water_displacement_tex_offset(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00b9_2930, variants::construct_water_displacement_wading_ripple(Ptr) -> Ptr),
     )
-    .with_construct()
+    .with_construct(false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00b9_2a80, variants::construct_water_displacement_rain_ripple(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00b9_2bd0, variants::construct_water_displacement_wading_heightmap(Ptr) -> Ptr),
     )
-    .with_construct()
+    .with_construct(false)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00b9_2d90, variants::construct_water_displacement_rain_heightmap(Ptr) -> Ptr),
     )
-    .with_construct()
+    .with_construct(false)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00b9_2ee0, variants::construct_water_displacement_blend_heightmaps(Ptr) -> Ptr),
     )
-    .with_construct()
+    .with_construct(false)
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00b9_3030, variants::construct_water_displacement_smooth_heightmap(Ptr) -> Ptr),
     )
-    .with_construct()
+    .with_construct(false)
     .run()
     .assert_same();
     Diff::new(entry!(0x00b9_3180, variants::construct_water_displacement_normals(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_32d0, variants::construct_water_fft_water_spectrum(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_3600, variants::construct_water_fft_horizontal_butterfly(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_3950, variants::construct_water_fft_vertical_butterfly(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_3aa0, variants::construct_water_fft_horizontal_scramble(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_3bf0, variants::construct_water_fft_vertical_scramble(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_3d40, variants::construct_water_fft_normals(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_3e90, variants::construct_water_fft_filter(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_3fe0, variants::construct_water_fft_display_normals(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_4130, variants::construct_water_fft_display_highw(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_4280, variants::construct_water_fft_display_amplitude(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b9_43d0, variants::construct_water_fft_display_water_height(Ptr) -> Ptr))
-        .with_construct()
+        .with_construct(false)
         .run()
         .assert_same();
 }
@@ -944,16 +944,102 @@ fn delete() {
     Diff::new(entry!(0x00b9_4510, variants::release_effect_water_fft_display_water_height(Ptr, u32) -> Ptr)).with_delete(0x6c).run().assert_same();
 }
 
+#[test]
+fn special_textures() {
+    Diff::new(entry!(0x00b9_22d0,variants::construct_mask(Ptr)->Ptr))
+        .with_construct(true)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b9_2450, variants::destroy_mask(Ptr)))
+        .with_special(0xd4, 0, false)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b9_24d0,variants::delete_mask(Ptr,u32)->Ptr))
+        .with_special(0xd4, 0, true)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b9_2440,variants::release_effect_mask(Ptr,u32)->Ptr))
+        .with_special(0xd4, 0x6c, true)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_d4d0, variants::destroy_volumetric_fog(Ptr)))
+        .with_special(0xd0, 0, false)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_d580,variants::delete_volumetric_fog(Ptr,u32)->Ptr))
+        .with_special(0xd0, 0, true)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00b8_d430,variants::release_effect_volumetric_fog(Ptr,u32)->Ptr))
+        .with_special(0xd0, 0x6c, true)
+        .run()
+        .assert_same();
+}
+
 trait Fixtures {
-    fn with_construct(self) -> Diff;
+    fn with_special(self, size: u32, offset: u32, deleting: bool) -> Diff;
+    fn with_construct(self, mask: bool) -> Diff;
     fn with_delete(self, offset: u32) -> Diff;
 }
 impl Fixtures for Diff {
-    fn with_construct(self) -> Diff {
+    fn with_special(self, size: u32, offset: u32, deleting: bool) -> Diff {
+        self.common()
+            .family(&crt::CRT)
+            .family(&scene::SCENE)
+            .inputs(&[Input::Of(&[2, 3]), Input::Of(&[0, 1, 2])])
+            .setup(move |e, c| {
+                gamebryo_heap(
+                    e,
+                    |_, _| Ret::default(),
+                    |_, a| {
+                        assert!(matches!(a[3], 0xd0 | 0xd4));
+                        Ret::default()
+                    },
+                );
+                loaders::counted_objects(e);
+                let shader = e.mem.alloc(size);
+                e.mem.set_u32(shader, 0x6b6b_6b6b);
+                e.mem.set_u32(shader + 0x6c, 0x8787_8787);
+                e.register(0x00ba_3d30, |_, _| Ret::default());
+                e.register(0x00be_0f10, |_, _| Ret::default());
+                let count = c.word(1);
+                let held = if count == 0 {
+                    0
+                } else {
+                    loaders::counted(e, count)
+                };
+                if size == 0xd4 {
+                    e.mem.set_u32(shader + 0xd0, held);
+                } else {
+                    let array = e.mem.alloc(12);
+                    e.mem.set_u32(shader + 0x98, array);
+                    e.mem.set_u16(shader + 0x9e, 3);
+                    if held != 0 {
+                        let texture = e.mem.alloc(16);
+                        e.mem.set_u32(texture + 4, held);
+                        e.mem.set_u32(array + 8, texture);
+                        e.mem.set_u16(shader + 0xa0, 1);
+                    }
+                    e.register(0x00b6_3d10, |_, _| Ret::default());
+                    e.register(0x00aa_4060, |_, a| {
+                        assert_eq!(a[0], 0x011f_6238);
+                        Ret::default()
+                    });
+                }
+                if deleting {
+                    vec![shader + offset, c.word(0)]
+                } else {
+                    vec![shader]
+                }
+            })
+    }
+
+    fn with_construct(self, mask: bool) -> Diff {
         self.common()
             .family(&nimain::NIMAIN)
             .family(&dispatch::DISPATCH)
-            .setup(|e, _| {
+            .inputs(if mask { &[Input::Flag] } else { &[] })
+            .setup(move |e, c| {
                 gamebryo_heap(
                     e,
                     |e, a| {
@@ -966,8 +1052,18 @@ impl Fixtures for Diff {
                     e.mem.write(a[0] + 0x94, &[0; 16]);
                     ret(a[0])
                 });
-                let shader = e.mem.alloc(0xd0);
-                e.mem.write(shader, &[0x6b; 0xd0]);
+                if mask {
+                    loaders::counted_objects(e);
+                    e.map(0x011f_9000, 0x1000);
+                    let held = if c.word(0) == 0 {
+                        0
+                    } else {
+                        loaders::counted(e, 3)
+                    };
+                    e.mem.set_u32(0x011f_9520, held);
+                }
+                let shader = e.mem.alloc(0xd4);
+                e.mem.write(shader, &[0x6b; 0xd4]);
                 vec![shader]
             })
     }

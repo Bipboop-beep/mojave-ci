@@ -840,6 +840,24 @@ pub fn fn_0087cee0(e: &mut Engine, object: Ptr) -> bool {
     ) != 0
 }
 
+// Typed from 00c44d90
+/// Each runner claims one index at a time. The callback may replace the work or shrink it.
+pub fn split_task(e: &mut Engine, work: Ptr) {
+    let base = work.addr();
+    let mut index = 0;
+    while index < e.mem.u32(base + 8) {
+        index = e
+            .call(0x00fd_f1c0, &args![base + 0xc])
+            .u32()
+            .wrapping_sub(1);
+        if index < e.mem.u32(base + 8) {
+            let data = e.mem.u32(base + 4);
+            let callback = e.mem.u32(base);
+            e.call(callback, &args![data, index]);
+        }
+    }
+}
+
 // Typed from 0087cfb0
 pub fn actor_havok_sync_parallel_array_task_func(e: &mut Engine, array: Ptr, index: u32) {
     let entry = typed_call!(
@@ -1006,6 +1024,7 @@ pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
             0x0087_cfb0,
             actor_havok_sync_parallel_array_task_func(Ptr, u32)
         ),
+        entry!(0x00c4_4d90, split_task(Ptr)),
         entry!(0x0087_d030, fn_0087d030(Ptr)),
         entry!(0x0087_ce50, fn_0087ce50(Ptr) -> f64),
         entry!(0x0087_cea0, fn_0087cea0(Ptr)),

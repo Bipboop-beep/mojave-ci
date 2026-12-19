@@ -87,6 +87,7 @@ pub mod pp_lighting;
 pub mod program_creator_hlsl;
 pub mod program_factory;
 pub mod property;
+pub mod reloads;
 pub mod shader_data;
 mod shader_inline;
 pub mod shadow_maps;
@@ -290,6 +291,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b9_9bc0, batch::clear_renderer(Ptr<_>, u32)),
         entry!(0x00b6_3e90, batch::release_spare(Ptr<_>) -> u32),
         entry!(0x00b9_9c90, batch::add_to_group(Ptr<_>, Ptr<_>, u32)),
+        entry!(0x00b9_88a0, batch::compare_pass_types(u32, u32) -> i32),
         entry!(0x00b9_9770, batch::insert_active(Ptr<_>, u32, u32)),
         entry!(0x00b9_9a90, batch::group_prepend(Ptr<_>, u32, Ptr<_>)),
         entry!(0x00b9_9b00, batch::group_append(Ptr<_>, u32, Ptr<_>)),
@@ -1081,6 +1083,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(tile::funcs());
     all.extend(unlit::funcs());
     all.extend(unlit_shader::funcs());
+    all.extend(reloads::funcs());
     all.extend(variants::funcs());
     all
 }

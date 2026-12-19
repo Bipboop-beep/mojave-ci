@@ -3118,8 +3118,17 @@ pub fn is_equal_test_base_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> boo
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a9_82f0, crate::nimain::persistent_src_texture_renderer_data::is_equal(e, crate::word_as(this), crate::word_as(other)); registers this, other).u8() != 0
 }
 
+// Typed from 00a1e240
+pub fn remove_key(e: &mut Engine, this: Ptr, key: u32) -> bool {
+    unlink_key(e, this, key)
+}
+
 // Typed from 00e91fd0
 pub fn remove_at_get_slot(e: &mut Engine, this: Ptr, key: u32) -> bool {
+    unlink_key(e, this, key)
+}
+
+fn unlink_key(e: &mut Engine, this: Ptr, key: u32) -> bool {
     const SLOT: u32 = 4;
     const BUCKETS: u32 = 8;
     const STRIDE: u32 = 4;
@@ -3853,6 +3862,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00e7_4f40, test_device_check(Ptr) -> bool),
         entry!(0x00e7_e8d0, release_initialize_renderer(Ptr)),
         entry!(0x00e9_1790, is_equal_test_base_is_equal(Ptr, Ptr) -> bool),
+        entry!(0x00a1_e240, remove_key(Ptr, u32) -> bool),
         entry!(0x00e9_1fd0, remove_at_get_slot(Ptr, u32) -> bool),
         entry!(0x00ec_3147, ios_base_tidy(Ptr)),
         entry!(0x00ec_3564, fac_tidy()),

@@ -550,7 +550,7 @@ pub fn menu_remove_from_xml_archive(e: &mut Engine, path: Ptr, menu: Ptr<Menu>) 
             &args![storage, 1u32],
         );
     }
-    fn_00a1e240(e, Ptr::new(XML_HASH), name);
+    e.call(0x00a1_e240, &args![XML_HASH, name]);
     let parsed: Ptr<BuildStorage> = Ptr::new(archive_lookup(e, XML_PARSED_HASH, name));
     if !parsed.is_null() {
         if !menu.is_null() && e.get(parsed, BuildStorage::bDeleteTemplates) {
@@ -559,7 +559,7 @@ pub fn menu_remove_from_xml_archive(e: &mut Engine, path: Ptr, menu: Ptr<Menu>) 
         }
         delete_build_storage(e, parsed.addr());
     }
-    fn_00a1e240(e, Ptr::new(XML_PARSED_HASH), name);
+    e.call(0x00a1_e240, &args![XML_PARSED_HASH, name]);
 }
 
 // Translated from 00a1cb30 (decompiled, FalloutNV.exe 1.4.0.525)

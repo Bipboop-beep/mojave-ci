@@ -1259,6 +1259,24 @@ fn geometry_word(e: &mut Engine, geometry: u32, slot: u32) -> u32 {
     }
 }
 
+// Typed from 00b988a0
+/// Equal pass types sort after existing entries, including when their high words differ.
+pub fn compare_pass_types(_e: &mut Engine, first: u32, second: u32) -> i32 {
+    if low16(first) < low16(second) {
+        -1
+    } else {
+        1
+    }
+}
+
+fn compare_pass(e: &mut Engine, compare: u32, a: u32, b: u32) -> i32 {
+    if compare == PASS_TYPE_COMPARE {
+        typed_call!(FAMILY, 0x00b9_88a0, compare_pass_types(e, a, b))
+    } else {
+        e.call(compare, &args![a, b]).i32()
+    }
+}
+
 /// The comparison of two nodes' items: the alpha sort's by a Rust call when it is the one asked for.
 #[inline(always)]
 fn compare_items(e: &mut Engine, compare: u32, p: u32, q: u32) -> i32 {
@@ -1266,7 +1284,7 @@ fn compare_items(e: &mut Engine, compare: u32, p: u32, q: u32) -> i32 {
     if compare == COMPARE_BY_DEPTH {
         typed_call!(FAMILY, 0x00b9_8b20, compare_by_depth(e, a, b))
     } else {
-        e.call(compare, &args![a, b]).i32()
+        compare_pass(e, compare, a, b)
     }
 }
 
@@ -1766,7 +1784,7 @@ pub fn insert_active(e: &mut Engine, this: Ptr<ActivePass>, item: u32, compare: 
             vset16(e, entry, ActivePass::usItem, low16(value));
             break;
         }
-        if e.call(compare, &args![item, u32::from(current)]).i32() > 0 {
+        if compare_pass(e, compare, item, u32::from(current)) > 0 {
             if vget(e, entry, ActivePass::pNext) == 0 {
                 let added = new_entry(e, value);
                 vset(e, entry, ActivePass::pNext, added);

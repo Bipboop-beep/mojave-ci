@@ -147,10 +147,10 @@ pub fn fn_00c3bd30(e: &mut Engine, first: u8, second: u8, third: u8, fourth: u8,
 pub fn fn_00c3bda0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_00C3BCF0);
     e.with_stack(8, |e, info| {
-        let path = fn_00c3bb80(e);
+        let path = e.call(0x00c3_bb80, &args![]).u32();
         let result = e.call(FILE_INFO, &args![path, info]).u32();
         if result == 0 && e.mem.u32(info.addr()) == 0x46 && e.mem.u32(info.addr() + 4) == 0 {
-            let path = fn_00c3bb80(e);
+            let path = e.call(0x00c3_bb80, &args![]).u32();
             e.call(DELETE_FILE, &args![path]);
         }
     });

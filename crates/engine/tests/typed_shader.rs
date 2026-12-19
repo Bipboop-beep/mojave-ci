@@ -102,6 +102,8 @@ mod program_creator_hlsl;
 mod program_factory;
 #[path = "typed_shader/property.rs"]
 mod property;
+#[path = "typed_shader/reloads.rs"]
+mod reloads;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
 #[path = "typed_shader/sky.rs"]
@@ -451,10 +453,6 @@ fn stand_ins_all(e: &mut Engine, render: bool, dispatch: bool, draw: bool) {
     });
     // Its key compare: equal keys.
     e.register(MAP_EQUAL, |_, a| ret(u32::from(a[1] == a[2])));
-    // The active list's pass-type comparison.
-    e.register(0x00b9_88a0, |_, a| {
-        ret((a[0].wrapping_sub(a[1]) as i32).signum() as u32)
-    });
     for (addr, len) in [
         (0x0101_0000, 0x10000),
         (0x0106_b000, 0x3000),
@@ -2524,6 +2522,19 @@ fn add_to_group() {
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn compare_pass_types() {
+    Diff::new(entry!(0x00b9_88a0, batch::compare_pass_types(u32, u32) -> i32))
+        .common()
+        .inputs(&[
+            Input::Of(&[0, 1, 0xffff, 0xabcd_0001]),
+            Input::Of(&[1, 0x8000, 0xffff_0000]),
+        ])
+        .setup(|_, c| vec![c.word(0), c.word(1)])
+        .run()
+        .assert_same();
 }
 
 #[test]

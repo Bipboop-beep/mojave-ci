@@ -12,6 +12,8 @@
 
 #[path = "typed_lifecycle/allocator.rs"]
 mod allocator;
+#[path = "typed_dispatch/answers.rs"]
+mod answers;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
 /// The word the snapshot steps by.

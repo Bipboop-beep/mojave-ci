@@ -40,9 +40,8 @@ const GET_OR_CREATE_KEY_DESTROY: u32 = 0x00fd_a2a0;
 /// An unset trait id (`eNone`).
 const TRAIT_NONE: u32 = 0x8000_0000;
 
-/// The reaction map (`NiTPointerMap<Tile::Value *, Tile::Reaction *>`) and its remove.
+/// The reaction map (`NiTPointerMap<Tile::Value *, Tile::Reaction *>`) for tile reactions.
 const REACTION_MAP: u32 = 0x011f_3358;
-const MAP_REMOVE: u32 = 0x00a1_e240;
 /// A pointer map's vtable slots: hash, key compare, node fill, new node.
 const MAP_SLOT_HASH: u32 = 0x4;
 const MAP_SLOT_KEYS_EQUAL: u32 = 0x8;
@@ -719,7 +718,15 @@ pub fn clear_actions(e: &mut Engine, this: Ptr) {
                 let first_after = e.mem.u32(at);
                 if first_after == 0 {
                     let referenced = action_ref_value(e, action);
-                    e.call(MAP_REMOVE, &args![REACTION_MAP, referenced]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a1_e240,
+                        crate::dispatch::object_callbacks::remove_key(
+                            e,
+                            Ptr::new(REACTION_MAP),
+                            referenced
+                        )
+                    );
                 } else if first_after != first_before {
                     let referenced = action_ref_value(e, action);
                     set_reactions(e, referenced, first_after);
@@ -763,7 +770,11 @@ pub fn value_destructor(e: &mut Engine, this: Ptr) {
             reaction = e.mem.u32(reaction + 4);
             deallocate(e, node);
         }
-        e.call(MAP_REMOVE, &args![REACTION_MAP, me]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_e240,
+            crate::dispatch::object_callbacks::remove_key(e, Ptr::new(REACTION_MAP), me)
+        );
     });
     let text = e.mem.u32(me + VALUE_STRING);
     if text != 0 {
