@@ -710,6 +710,7 @@ fn actor_p2_trap_do_trap() {
         0x0089_0610,
         actor_p2_trap::do_trap(Ptr<_>, Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(&[
         0x0045_86d0,
         0x0080_7080,

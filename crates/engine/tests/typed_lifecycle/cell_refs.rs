@@ -457,6 +457,7 @@ fn callbacks_from_004edc90() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0054_6890, lifecycle::tesobjectcell_construct(Ptr, u32, u32) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .family(&CELL_REFS)
         .with_method(&[Word, Word, Word], &[], &[0x0062_40d0], false)
         .run()

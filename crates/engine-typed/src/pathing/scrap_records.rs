@@ -14,7 +14,6 @@ use crate::animation;
 const SCRAP_HEAP_ALLOCATE: u32 = 0x00aa_54a0;
 const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
 const PLACE: u32 = 0x006e_6da0;
-const MEMBER_CONSTRUCTOR: u32 = 0x0062_40d0;
 
 /// A `size`-byte block from the scrap heap at `this + 0xC` and the placement step on it:
 /// (block, placed).
@@ -91,7 +90,11 @@ pub fn edge_new(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u32) 
         0x0063_3c90,
         animation::queued::pointer_init(e, Ptr::new(at + 0x1c), Ptr::NULL)
     );
-    e.call(MEMBER_CONSTRUCTOR, &args![at + 0x20]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(at + 0x20))
+    );
     e.mem.set_u32(at, first);
     e.mem.set_u32(at + 4, second);
     for offset in [8u32, 0xa, 0xc, 0xe] {

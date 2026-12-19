@@ -259,6 +259,70 @@ fn component_remove_at(e: &mut Engine, array: u32, index: u32) {
     e.call(0x0061_bdc0, &args![array]);
 }
 
+fn with_setting_context<R>(e: &mut Engine, line: u32, work: impl FnOnce(&mut Engine) -> R) -> R {
+    e.with_stack(4,|e,guard|{
+        engine_core::typed_call!(crate::scene::FAMILY,0x0040_4eb0,crate::scene::helpers::scope_enter(e,guard,9,1,0x0101_608c,line); words guard,9u32,1u32,0x0101_608cu32,line);
+        let result=work(e);
+        engine_core::typed_call!(crate::scene::FAMILY,0x0040_4ee0,crate::scene::helpers::scope_leave(e,guard));
+        result
+    })
+}
+
+// Typed from 0044f770
+/// Reject a duplicate key before inserting the pointer at the head of the collection.
+pub fn add_setting(e: &mut Engine, this: Ptr, setting: u32) {
+    use engine_core::{typed::leaf, typed_call};
+    with_setting_context(e, 0x2fd, |e| {
+        let head = this.addr().wrapping_add(0x10c);
+        if !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
+            let mut cursor = head;
+            while cursor != 0 {
+                let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cursor));
+                let item = e.mem.u32(slot);
+                let key = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, setting));
+                let prior = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+                if e.call(0x0040_4dc0, &args![prior, key]).i32() == 0 {
+                    let duplicate =
+                        typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, setting));
+                    e.call(0x00c3_35a0, &args![0x0101_7780u32, duplicate]);
+                    return;
+                }
+                cursor = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, cursor));
+            }
+        }
+        e.with_stack(4, |e, value| {
+            e.mem.set_u32(value.addr(), setting);
+            e.call(0x005a_e3d0, &args![head, value]);
+        });
+    });
+}
+
+// Typed from 0044f890
+/// Send the viewer argument to each setting, counting the visited nodes.
+pub fn setting_viewer_strings(e: &mut Engine, this: Ptr, argument: u32) -> i32 {
+    use engine_core::{typed::leaf, typed_call};
+    with_setting_context(e, 0x326, |e| {
+        let mut cursor = typed_call!(
+            crate::forms::FAMILY,
+            0x0044_faa0,
+            super::fields::member_address_at_10c(e, this)
+        );
+        let mut visited = 0;
+        while cursor != 0 {
+            let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cursor));
+            let item = e.mem.u32(slot);
+            e.call(0x00c3_3280, &args![item, argument]);
+            visited += 1;
+            cursor = typed_call!(
+                crate::forms::FAMILY,
+                0x0044_fac0,
+                super::methods::object_get(e, this, cursor)
+            );
+        }
+        visited
+    })
+}
+
 // Typed from 0044f950
 pub fn query_object_check(e: &mut Engine, this: Ptr) -> u8 {
     const SLOT: u32 = 0x10;
@@ -4914,6 +4978,8 @@ pub fn tessaveloadgame_get_slot(e: &mut Engine, this: Ptr, key: u8, value_out: P
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0044_f770, add_setting(Ptr, u32)),
+        entry!(0x0044_f890, setting_viewer_strings(Ptr,u32)->i32),
         entry!(0x0044_f950, query_object_check(Ptr) -> u8),
         entry!(0x0044_f9c0, query_context_guard_enter(Ptr) -> u8),
         entry!(0x0046_0360, tesdatahandler_close_tes(Ptr)),

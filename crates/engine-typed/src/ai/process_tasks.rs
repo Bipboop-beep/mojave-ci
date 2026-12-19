@@ -1984,7 +1984,16 @@ pub fn ni_pointer_update_iterator_at_end(e: &mut Engine, this: Ptr) {
                             engine_core::typed::leaf::word_at_0(e, task)
                         );
                         let manager = e.mem.u32(TASK_MANAGER_POINTER);
-                        e.call(0x0044_ac40, &args![manager, raw, 0u32]);
+                        engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0044_ac40,
+                            crate::cell_refs::queue::cancel_task(
+                                e,
+                                crate::word_as(manager),
+                                crate::word_as(raw),
+                                0
+                            )
+                        );
                     }
                     engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
@@ -2074,7 +2083,16 @@ pub fn lip_sync_background_manager_cancel_lip_file(e: &mut Engine, this: Ptr, mo
                 engine_core::typed::leaf::word_at_0(e, task)
             );
             let manager = e.mem.u32(TASK_MANAGER_POINTER);
-            e.call(0x0044_ac40, &args![manager, raw, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_ac40,
+                crate::cell_refs::queue::cancel_task(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(raw),
+                    0
+                )
+            );
         }
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,

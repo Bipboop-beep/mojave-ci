@@ -829,7 +829,7 @@ impl ReferenceDiff for Diff {
             .family(&engine_typed::pathing::PATHING)
             .translation_calls_plainly(&[0x0040_19d0])
             // The cell references' biped weapon removal, queued reference test and animation set.
-            .goes_by_address(&[0x004a_b5b0, 0x0044_5750, 0x0057_2e50])
+            .goes_by_address(&[0x0062_40d0, 0x004a_b5b0, 0x0044_5750, 0x0057_2e50])
             .goes_by_address(&[
                 0x0040_ab30,
                 0x004a_ae30,

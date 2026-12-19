@@ -145,7 +145,6 @@ const POINT_SET: u32 = 0x0069_85f0;
 const POINT_MINUS_2D: u32 = 0x0069_8620;
 const QUADRANT: u32 = 0x0069_8680;
 const BASE_SET: u32 = 0x006c_4350;
-const BASE_CTOR: u32 = 0x0062_40d0;
 const ARRAY_FULL: u32 = 0x0043_8b90;
 const GROWN_CAPACITY: u32 = 0x009a_3910;
 const RECORD_COPY: u32 = 0x006c_f900;
@@ -798,7 +797,11 @@ pub fn check_segment_against_navmesh(
             let edge_index = e.mem.u32(crossing + 4);
             e.call(EDGE_HANDLE, &args![edge, navmesh, triangle, edge_index]);
             let matching = ebp - 0x6c;
-            e.call(BASE_CTOR, &args![matching]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(matching))
+            );
             let edge_navmesh = e.mem.u32(edge);
             let found = e
                 .call(GET_MATCHING_EDGE, &args![edge_navmesh, edge, matching])

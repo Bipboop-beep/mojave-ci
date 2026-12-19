@@ -451,10 +451,6 @@ fn update_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     e.mem.write(text, TAGS[case.word(3) as usize]);
     let tag = if case.word(3) == 0 { 0 } else { text };
     stand_in(e, 0x00ec_7750, 2, move |_, _| tag.into_ret());
-    stand_in(e, 0x0062_40d0, 0, |e, a| {
-        e.mem.write(a[0], &[0x3d; 0x24]);
-        a[0].into_ret()
-    });
     stand_in(e, CONTACT_ADDED, 2, |e, a| {
         log_words(e, CONTACT_ADDED, a[2], 0x1c);
         Ret::default()

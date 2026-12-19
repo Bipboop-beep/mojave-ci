@@ -53,7 +53,6 @@ const TASK_STATE: u32 = 0xc;
 const Q_MANAGER: u32 = 0x14;
 const Q_NEXT: u32 = 0x30;
 const Q_COUNT: u32 = 0x34;
-const Q_TASKS: u32 = 0x38;
 /// An interface manager's TLS slot (`+4`).
 const MANAGER_TLS_INDEX: u32 = 4;
 /// A task's words the stand-ins read: the second queue its finish points the loader at (or none),
@@ -70,7 +69,7 @@ const M_OBJECT: u32 = 0x48;
 const GET_TIMER: u32 = 0x00aa_4d80;
 const TIMER_SCALE: u32 = 0x011a_c39c;
 const LIVE_TASKS: u32 = 0x011c_3b38;
-const INTERFACE_POP: u32 = 0x0044_cec0;
+const ON_POP: u32 = 0x00ff_e200;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const LOCK_ENTER: u32 = 0x0040_fbf0;
 const LOCK_LEAVE: u32 = 0x0040_fba0;
@@ -159,25 +158,14 @@ fn stand_ins(e: &mut Engine) {
     });
 }
 
-/// Under the queue's pop (`00449280`, which runs): its lock, the thread's interface, whose TLS slot
-/// is the interface's own address, and the interface's pop (`0044cec0`), which hands the queue's
-/// next task into the pointer, or 0 once none is left; the byte says which. An interface's first
-/// word is its queue.
+/// The TLS index identifies the interface. Count successful removals in the queue callback.
 fn queue_pop(e: &mut Engine) {
     e.register(LOCK_ENTER, |_, _| ret(0));
     e.register(LOCK_LEAVE, |_, _| ret(0));
     e.register(TLS_GET_VALUE, |_, a| ret(a[0]));
-    e.register(INTERFACE_POP, |e, a| {
-        let queue = e.mem.u32(a[0]);
-        let next = e.mem.u32(queue + Q_NEXT);
-        let task = if next < e.mem.u32(queue + Q_COUNT) {
-            e.mem.set_u32(queue + Q_NEXT, next + 1);
-            e.mem.u32(queue + Q_TASKS + 4 * next)
-        } else {
-            0
-        };
-        e.mem.set_u32(a[1], task);
-        ret(u32::from(task != 0))
+    e.register(ON_POP, |e, a| {
+        bump(e, a[0] + Q_NEXT);
+        ret(0)
     });
 }
 
@@ -210,9 +198,20 @@ fn counted(e: &mut Engine, vt: u32, count: u32) -> u32 {
 
 /// A queue of `n` tasks of the loader, the `switch`th (if any) pointing it at `other`.
 fn queue(e: &mut Engine, vt: u32, loader: u32, n: u32, switch: u32, other: u32) -> u32 {
-    let q = block(e, Q_TASKS + 4 * 4);
+    let q = block(e, 0x38);
     let face = block(e, 0x24);
     e.mem.set_u32(face, q);
+    let links = e.mem.alloc(8);
+    e.mem.set_u32(face + 4, links);
+    e.mem.set_u32(face + 8, links + 4);
+    e.mem.set_u32(face + 12, 0);
+    e.mem.set_u32(face + 16, 0);
+    let table = e.mem.alloc(16);
+    e.mem.set_u32(table + 12, ON_POP);
+    e.mem.set_u32(q, table);
+    let mut tail = e.mem.alloc(8);
+    e.mem.set_u32(q + 4, tail);
+    e.mem.set_u32(q + 12, 0x20);
     let manager = block(e, 0x10);
     e.mem.set_u32(manager + MANAGER_TLS_INDEX, face);
     e.mem.set_u32(q + Q_MANAGER, manager);
@@ -224,8 +223,12 @@ fn queue(e: &mut Engine, vt: u32, loader: u32, n: u32, switch: u32, other: u32) 
         if i + 1 == switch {
             e.mem.set_u32(task + T_SWITCH_TO, other);
         }
-        e.mem.set_u32(q + Q_TASKS + 4 * i, task);
+        let node = e.mem.alloc(8);
+        e.mem.set_u32(node + 4, task);
+        e.mem.set_u32(tail, node);
+        tail = node;
     }
+    e.mem.set_u32(q + 8, tail);
     q
 }
 
@@ -337,6 +340,8 @@ fn addon_flag_0() {
 fn drain_finished() {
     Diff::new(entry!(0x0044_8c10, loader_members::drain_finished(u32) -> bool))
         .on_loader()
+        // retire writes the retired list link inline.
+        .ignore_calls(&[0x006e_cd40])
         .goes_by_address(&[0x0052_8cb0])
         .run()
         .assert_same();

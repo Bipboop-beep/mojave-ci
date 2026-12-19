@@ -511,3 +511,173 @@ pub fn release_first_when_clear(e: &mut Engine, this: u32) {
         e.call(SEMAPHORE_RELEASE, &args![semaphore]);
     }
 }
+
+// Typed from 0044adb0
+/// Wake each waiting worker. A release can change both the count and the array.
+pub fn wake_workers(e: &mut Engine, manager: Ptr) {
+    let count = manager.addr().wrapping_add(0x4c);
+    let workers = manager.addr().wrapping_add(0x50);
+    let mut index = 0u32;
+    while index < e.mem.u32(count) {
+        let slot = e.mem.u32(workers).wrapping_add(index.wrapping_mul(4));
+        let worker = e.mem.u32(slot);
+        typed_call!(FAMILY, 0x0044_2600, release_first_when_clear(e, worker));
+        index = index.wrapping_add(1);
+    }
+}
+
+// Typed from 0044ac40
+/// Take a queued task off the manager before notifying it. The temporary
+/// reference keeps the task alive through its cancellation callback.
+pub fn cancel_task(e: &mut Engine, manager: Ptr, task: Ptr, argument: u32) {
+    typed_call!(
+        FAMILY,
+        0x0044_ada0,
+        super::fields::modelloader_write_task_manager_flag(e, 0)
+    );
+    let state_word = task.addr().wrapping_add(0xc);
+    loop {
+        let state = e.mem.u32(state_word);
+        match state {
+            0 | 1 | 5 => {
+                if !typed_call!(
+                    FAMILY,
+                    0x0044_9190,
+                    super::loader_members::task_change_state(e, task.addr(), state, 6)
+                ) {
+                    continue;
+                }
+                if state == 1 {
+                    typed_call!(FAMILY, 0x0092_c870, add_ref(e, task.addr()));
+                    typed_call!(
+                        lockfree::FAMILY,
+                        0x0044_e050,
+                        lockfree::library::uncount_item(e, manager, task)
+                    );
+                }
+                e.vcall(task.addr(), 0xc, &args![state, argument]);
+                if state == 1 {
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x0044_dd60,
+                        crate::forms::queued_maps::release_task(e, task.addr())
+                    );
+                }
+                return;
+            }
+            2..=4 => {
+                let waiting = if state == 4 { 4 } else { 3 };
+                while e.mem.u32(state_word) == waiting {
+                    typed_call!(
+                        dispatch::FAMILY,
+                        0x0040_fca0,
+                        dispatch::forward::forward_sleep_import(e, 0)
+                    );
+                }
+            }
+            _ => return,
+        }
+    }
+}
+
+fn published_node(e: &mut Engine, interface: u32, queue_offset: u32) -> u32 {
+    let queue = e.mem.u32(interface);
+    e.mem.u32(queue.wrapping_add(queue_offset))
+}
+
+fn publish(e: &mut Engine, interface: u32, offset: u32, value: u32) {
+    let slot = e.mem.u32(interface.wrapping_add(offset));
+    e.mem.set_u32(slot, value);
+}
+
+fn swap_link(e: &mut Engine, link: u32, replacement: u32, expected: u32) -> bool {
+    typed_call!(
+        lockfree::FAMILY,
+        0x0044_91c0,
+        lockfree::node::compare_and_swap(e, Ptr::new(link), replacement, expected)
+    )
+}
+
+fn copy_task_slot(e: &mut Engine, to: u32, from: u32) {
+    typed_call!(
+        lockfree::FAMILY,
+        0x0092_c820,
+        lockfree::holder::assign(e, Ptr::new(to), Ptr::new(from))
+    );
+}
+
+// Typed from 0044cd40
+/// Publish the observed tail before reading its link. If another producer already
+/// linked a node, help advance the tail and retry with a fresh observation.
+pub fn enqueue_task(e: &mut Engine, this: Ptr, source: u32) {
+    let interface = this.addr();
+    e.with_stack(4,|e,guard|{
+        typed_call!(crate::scene::FAMILY,0x0040_4eb0,crate::scene::helpers::scope_enter(e,guard,6,1,0x0101_73f8,0x76); words guard,6u32,1u32,0x0101_73f8u32,0x76u32);
+        let block=typed_call!(crate::crt::FAMILY,0x0040_1000,crate::crt::crt_a::operator_new(e,8));
+        let node=if block.is_null(){0}else{typed_call!(lockfree::FAMILY,0x0044_dfc0,lockfree::queue::construct_node(e,block.cast())).addr()};
+        copy_task_slot(e,node.wrapping_add(4),source);
+        let previous=loop {
+            let tail=published_node(e,interface,8);
+            publish(e,interface,4,tail);
+            if tail!=published_node(e,interface,8){continue;}
+            let next=e.mem.u32(tail);
+            if tail!=published_node(e,interface,8){continue;}
+            let queue=e.mem.u32(interface);
+            if next!=0 {
+                swap_link(e,queue.wrapping_add(8),next,tail);
+            } else if swap_link(e,tail,node,0){
+                e.vcall(queue,8,&args![]);
+                break tail;
+            }
+        };
+        let queue=e.mem.u32(interface);
+        swap_link(e,queue.wrapping_add(8),node,previous);
+        publish(e,interface,4,0);
+        typed_call!(crate::scene::FAMILY,0x0040_4ee0,crate::scene::helpers::scope_leave(e,guard));
+    });
+}
+
+// Typed from 0044cec0
+/// Protect both the sentinel and its successor while transferring a counted task.
+/// A successful exchange makes the successor the new sentinel.
+pub fn dequeue_task(e: &mut Engine, this: Ptr, out: Ptr) -> bool {
+    let interface = this.addr();
+    loop {
+        let head = published_node(e, interface, 4);
+        publish(e, interface, 4, head);
+        if head != published_node(e, interface, 4) {
+            continue;
+        }
+        let tail = published_node(e, interface, 8);
+        let next = e.mem.u32(head);
+        publish(e, interface, 8, next);
+        if head != published_node(e, interface, 4) {
+            continue;
+        }
+        if next == 0 {
+            publish(e, interface, 4, 0);
+            assign(e, out.addr(), 0);
+            return false;
+        }
+        let queue = e.mem.u32(interface);
+        if tail == head {
+            swap_link(e, queue.wrapping_add(8), next, tail);
+            continue;
+        }
+        let value = next.wrapping_add(4);
+        copy_task_slot(e, out.addr(), value);
+        if !swap_link(e, queue.wrapping_add(4), next, head) {
+            continue;
+        }
+        e.vcall(queue, 0xc, &args![]);
+        assign(e, value, 0);
+        publish(e, interface, 4, 0);
+        publish(e, interface, 8, 0);
+        typed_call!(
+            lockfree::FAMILY,
+            0x0044_e4f0,
+            lockfree::queue::retire(e, this.cast(), Ptr::new(head))
+        );
+        return true;
+    }
+}

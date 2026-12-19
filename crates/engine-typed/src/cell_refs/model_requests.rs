@@ -395,7 +395,6 @@ const ADDON_NODE_TYPE: u32 = 0x0120_2de8;
 const ADD_ROOT_IDLE_ARRAY: u32 = 0x0060_0170;
 const ANIMATION_TYPE: u32 = 0x0118_584c;
 const ANIM_IDLE_MAP_CONSTRUCT: u32 = 0x0044_ba10;
-const ATTACH_TASK_QUEUE_CONSTRUCT: u32 = 0x0044_b500;
 const BACKGROUND_CLONE_SOURCE_LINE: u32 = 0x7ea;
 const BACKSLASH: u32 = 0x5c;
 const BIPED_ANIM_ATTACH_HELMET: u32 = 0x004a_eb20;
@@ -451,7 +450,6 @@ const HOLSTER_PREFIX_TABLE: u32 = 0x0119_77a4;
 const HURT_DIRECTORY: u32 = 0x0101_70f8;
 const IDLE_ANIMS_WORD: u32 = 0x0101_70ec;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
-const IO_MANAGER_WAKE: u32 = 0x0044_adb0;
 const JOB_FADE_NODE_SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
 const JOB_MODEL_LOADER_SOURCE: u32 = 0x0101_6840;
 const JOB_QUEUED_FILE_ENTRY_GET_FILE: u32 = 0x00c3_cff0;
@@ -3957,7 +3955,20 @@ pub fn model_loader_model_loader(e: &mut Engine, this: Ptr<ModelLoader>) -> Ptr<
     e.set(this, ModelLoader::pQueuedReplacementKFListMap, map);
     let map = new_loader_member(e, 0x40, HELMET_MAP_CONSTRUCT, &[10, 0xfb, 0xc]);
     e.set(this, ModelLoader::pQueuedHelmetMap, map);
-    let queue = new_loader_member(e, 0x40, ATTACH_TASK_QUEUE_CONSTRUCT, &[10, 8]);
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x40)
+    );
+    let queue = if block.is_null() {
+        Ptr::NULL
+    } else {
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x0044_b500,
+            crate::lockfree::queue::attachment_queue(e, block, 10, 8)
+        )
+    };
     e.set(this, ModelLoader::pAttachDistant3DTaskQueue, queue);
     let map = new_loader_member(e, 0x40, TEXTURE_MAP_CONSTRUCT, &[10, 0x3f1, 0xc]);
     e.set(this, ModelLoader::pQueuedTextureMap, map);
@@ -4253,7 +4264,11 @@ pub fn take_over_task(
             e.vcall(task, 0x1c, &args![priority]);
         } else {
             let manager = e.global::<u32>(JOB_TASK_QUEUE);
-            e.call(IO_MANAGER_WAKE, &args![manager]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_adb0,
+                crate::cell_refs::queue::wake_workers(e, Ptr::new(manager))
+            );
         }
         true
     })

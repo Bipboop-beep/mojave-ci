@@ -105,7 +105,6 @@ const SL_POINT_SEARCH_VTABLE: u32 = 0x0106_b96c;
 /// (`006e2080`) and array constructor (`0042f800`).
 const LOS_MAP_VTABLE: u32 = 0x0106_cf5c;
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
-const SMOOTHER_EDGE_NEW: u32 = 0x006a_eb70;
 /// The hash table clean-up (`00438af0`) and the block release (`00aa10f0`).
 const TABLE_CLEAN_UP: u32 = 0x0043_8af0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
@@ -788,13 +787,13 @@ pub(crate) fn construct_elements(
     elements: u32,
     count: u32,
     stride: u32,
-    constructor: u32,
+    init_placed: impl Fn(&mut Engine, u32),
 ) {
     for index in 0..count {
         let at = elements.wrapping_add(index.wrapping_mul(stride));
         let placed = e.call(PLACEMENT_NEW, &args![stride, at]).u32();
         if placed != 0 {
-            e.call(constructor, &args![placed]);
+            init_placed(e, placed);
         }
     }
 }
@@ -820,7 +819,13 @@ pub fn construct_16s(e: &mut Engine, _this: Ptr, first: u32, count: u32) {
 /// Constructs `count` 0x20-byte path-smoother edges (`thiscall(array, elements, count)`): each
 /// placement that isn't null runs the constructor `006aeb70`.
 pub fn construct_32s(e: &mut Engine, _this: Ptr, elements: u32, count: u32) {
-    construct_elements(e, elements, count, 0x20, SMOOTHER_EDGE_NEW);
+    construct_elements(e, elements, count, 0x20, |e, placed| {
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_eb70,
+            super::smoother_pov::edge_vert_ctor(e, Ptr::new(placed))
+        );
+    });
 }
 
 // Typed from 006e95d0
@@ -1359,7 +1364,11 @@ pub fn construct_elements_10(e: &mut Engine, _unused: Ptr, first: u32, count: u3
             )
             .u32();
         if place != 0 {
-            e.call(0x0062_40d0, &args![place]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(place))
+            );
         }
     }
 }

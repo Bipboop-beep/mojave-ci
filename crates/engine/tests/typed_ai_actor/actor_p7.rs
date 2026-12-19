@@ -1418,6 +1418,7 @@ fn actor_p7_fake_weapon_hit_sound() {
         0x008c_fad0,
         actor_p7::fake_weapon_hit_sound(Ptr<_>, f32, u32, u32, u32, u32, u8)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(&[0x0062_05a0])
     .on_world(SIX, |e, w, case| {
         if case >= 1 {

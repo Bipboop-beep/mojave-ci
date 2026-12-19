@@ -2105,7 +2105,16 @@ pub fn exteriorcellloader_invoke_frame_bytes(e: &mut Engine, this: Ptr) {
                         engine_core::typed::leaf::word_at_0(e, item)
                     );
                     let manager = e.mem.u32(GLOBAL);
-                    e.call(0x0044_ac40, &args![manager, task, 0u32]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_ac40,
+                        crate::cell_refs::queue::cancel_task(
+                            e,
+                            crate::word_as(manager),
+                            crate::word_as(task),
+                            0
+                        )
+                    );
                 }
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
@@ -2883,7 +2892,11 @@ pub fn bhk_rigid_body_get_rotation(e: &mut Engine, this: Ptr, result: Ptr) {
     const FRAME_BYTES: u32 = 0x18;
     const SLOT: u32 = 0xd8;
     e.with_stack(FRAME_BYTES, |e, quaternion| {
-        e.call(0x0062_40d0, &args![quaternion]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(quaternion))
+        );
         let rotation = e.vcall(this.addr(), SLOT, &args![quaternion]).u32();
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -2902,7 +2915,11 @@ pub fn ni_quaternion_invoke_quaternion_construct(e: &mut Engine, this: Ptr, quat
     const FRAME_BYTES: u32 = 0x18;
     const SLOT: u32 = 0xe0;
     e.with_stack(FRAME_BYTES, |e, scratch| {
-        e.call(0x0062_40d0, &args![scratch]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(scratch))
+        );
         e.call(0x0056_1500, &args![scratch, quaternion]);
         engine_core::typed_call!(
             crate::havok::FAMILY,

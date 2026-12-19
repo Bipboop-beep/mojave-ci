@@ -27,7 +27,7 @@ use engine_typed::distant_terrain::calls::{
     QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_GET_FILE, QUEUED_FILE_ENTRY_SET_FILE_NAME,
     REMOVE_DISTANT_WATER, RENDERER_AFTER_QUEUE, SHADER_MANAGER_PREPARE_OBJECT,
     SHAPE_ENABLE_ALL_SEGMENTS, SPRINTF, STREAM_CONSTRUCT, STREAM_ROOT, STREAM_ROOT_COUNT,
-    TASK_MANAGER_CANCEL_TASK, TASK_POINTER_CONSTRUCT, TASK_PRIORITY, TEXTURE_PALETTE_PURGE_UNUSED,
+    TASK_POINTER_CONSTRUCT, TASK_PRIORITY, TEXTURE_PALETTE_PURGE_UNUSED,
 };
 
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
@@ -750,10 +750,17 @@ fn drops_loaded_and_loading_chunks_including_the_texture_purge() {
         let purge = storage(e, 8);
         e.mem.set_u8(purge + 6, case.word(1) as u8);
         e.set_global(0x011d_ea0c, purge);
-        e.register(TASK_MANAGER_CANCEL_TASK, |e, a| {
-            e.mem.set_u8(a[1] + 0x58, 1);
-            Ret::default()
-        });
+        let pending = task(e, chunk);
+        if !pending.is_null() {
+            let table = storage(e, 16);
+            e.mem.set_u32(pending.addr(), table);
+            e.mem.set_u32(pending.addr() + 12, 5);
+            e.mem.set_u32(table + 12, 0x0301_7040);
+            e.register(0x0301_7040, |e, a| {
+                e.mem.set_u8(a[0] + 0x58, 1);
+                Ret::default()
+            });
+        }
         e.register(DEFER_RELEASE, |e, a| {
             if a[0] != 0 {
                 let count = e.mem.u32(a[0] + 4);
@@ -768,6 +775,7 @@ fn drops_loaded_and_loading_chunks_including_the_texture_purge() {
         vec![chunk.addr()]
     })
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0044_91c0])
     .run()
     .assert_same();
 }

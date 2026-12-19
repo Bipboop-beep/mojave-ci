@@ -2367,7 +2367,6 @@ const SETTING_KEEP_CHANCE: u32 = 0x011c_f510;
 const HIT_ACTOR: u32 = 0x005a_c750;
 const ANGLE_SET: u32 = 0x004a_0c90;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
-const PICK_CONSTRUCT: u32 = 0x0062_40d0;
 
 const RELEASE_FORCE: u32 = 0x00cb_9650;
 const PUSH_BODY: u32 = 0x0062_b660;
@@ -2679,7 +2678,11 @@ fn actor_hit(
     if !found || blocked {
         let pick = local(0x240);
         let from = local(0x250);
-        e.call(PICK_CONSTRUCT, &args![pick]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(pick))
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, from));
         typed_call!(
             crate::dispatch::FAMILY,

@@ -1643,6 +1643,7 @@ fn bs_packed_additional_geometry_data_scalar_deleting_destructor_frees() {
 #[test]
 fn fn_00538d70_constructs_the_mopp_code() {
     Diff::new(entry!(0x0053_8d70, tesland::fn_00538d70(u32) -> u32))
+        .goes_by_address(&[0x0062_40d0])
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0062_99a0])
@@ -2028,6 +2029,7 @@ fn fn_00538c00_builds_a_mopp_object() {
         0x0053_8c00,
         tesland::fn_00538c00(u32, u32, u32, u32) -> bool
     ))
+    .goes_by_address(&[0x0062_40d0])
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .translation_calls_plainly(&[0x0054_0bc0])

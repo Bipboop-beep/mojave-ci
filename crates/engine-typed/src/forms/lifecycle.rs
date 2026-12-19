@@ -4857,7 +4857,11 @@ pub fn tesimagespacemodifier_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 0052d200
 pub fn tesimagespacemodifier_construct_3(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x0062_40d0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(this))
+    );
     this
 }
 

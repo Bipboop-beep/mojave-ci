@@ -2577,8 +2577,37 @@ pub fn modelloader_destruct_11(e: &mut Engine, this: Ptr) {
 // Typed from 0044f560
 pub fn modelloader_read_global_5(e: &mut Engine) -> Ptr {
     const SETTINGS_INSTANCE: u32 = 0x011f_96a0;
-    e.call(0x0044_f570, &[]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f570,
+        crate::cell_refs::operations::ensure_ini_collection(e)
+    );
     Ptr::<()>::new(e.mem.u32(SETTINGS_INSTANCE))
+}
+
+// Typed from 0044f570
+/// Lazily construct the INI setting collection. A failed allocation permits a retry.
+pub fn ensure_ini_collection(e: &mut Engine) {
+    const INSTANCE: u32 = 0x011f_96a0;
+    if e.global::<u32>(INSTANCE) != 0 {
+        return;
+    }
+    let block = typed_call!(
+        crate::crt::FAMILY,
+        0x0040_1000,
+        crate::crt::crt_a::operator_new(e, 0x114)
+    );
+    let created = if block.is_null() {
+        0
+    } else {
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_f600,
+            modelloader_construct_17(e, block)
+        )
+        .addr()
+    };
+    e.set_global(INSTANCE, created);
 }
 
 // Typed from 0044f600
@@ -5838,6 +5867,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0044_b300, modelloader_initialize_3(Ptr, Ptr) -> Ptr),
         entry!(0x0044_f4f0, modelloader_destruct_11(Ptr)),
         entry!(0x0044_f560, modelloader_read_global_5() -> Ptr),
+        entry!(0x0044_f570, ensure_ini_collection()),
         entry!(0x0044_f600, modelloader_construct_17(Ptr) -> Ptr),
         entry!(0x0045_0d00, tes_destruct(Ptr)),
         entry!(0x0049_ec80, bgsautowater_construct(Ptr) -> Ptr),

@@ -61,7 +61,6 @@ const MOTION_FIXED: u32 = 5;
 const WATER_FILTER_INFO: u32 = 0x0005_0000 | 0xb;
 /// A quaternion's constructor (`thiscall(this)`) and one from a node's quaternion (`cdecl(out,
 /// quaternion)`).
-const QUATERNION_NEW: u32 = 0x0062_40d0;
 const QUATERNION_FROM_NODE: u32 = 0x0056_1500;
 /// The cell's water height (`thiscall(cell)`, `ST0`).
 /// The box's half extents: 2048 across (`01018bfc`) and 500 high (`01013d84`), both in `.rdata`,
@@ -326,7 +325,11 @@ fn cell_box(e: &mut Engine, ebp: u32, me: u32, world: u32) {
     let position_vector = ebp - BOX_POSITION_VECTOR;
     vector_new(e, position_vector);
     let rotation = ebp - BOX_ROTATION;
-    e.call(QUATERNION_NEW, &args![rotation]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(rotation))
+    );
     typed_call!(
         FAMILY,
         0x0056_d250,
@@ -416,7 +419,11 @@ fn own_shape(e: &mut Engine, ebp: u32, me: u32, world: u32) {
     let local_rotation = ebp - OWN_LOCAL_ROTATION;
     vector_new(e, local_rotation);
     let rotation = ebp - OWN_ROTATION;
-    e.call(QUATERNION_NEW, &args![rotation]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(rotation))
+    );
     let node = slot_3d(e, me);
     typed_call!(
         FAMILY,

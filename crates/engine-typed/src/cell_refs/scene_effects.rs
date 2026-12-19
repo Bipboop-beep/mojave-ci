@@ -276,7 +276,6 @@ const AUDIO_SPAWN_AT: u32 = 0x00ad_7620;
 const BASE_PREFIX: u32 = 0x0103_0f08;
 const BASE_VTABLE: u32 = 0x0102_d1cc;
 const BLEND_FORMAT: u32 = 0x0102_d28c;
-const CONSTRUCT_MULTI_BOUND: u32 = 0x0062_40d0;
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const CANOPY_DISABLED_FLAG: u32 = 0x011c_a090;
 const CANOPY_RANDOM_RANGE: u32 = 0x0102_edc0;
@@ -4621,7 +4620,7 @@ pub fn bgs_primitive_plane_set_radii(e: &mut Engine, this: Ptr, size: Ptr) {
         {
             radius = reloaded(e.mem.u32(s + 8));
         }
-        e.call(CONSTRUCT_MULTI_BOUND, &args![bound]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(bound)));
         typed_call!(crate::culling::FAMILY,0x004a_51d0,crate::culling::update::set_center_and_radius(e,
             Ptr::new(bound),
             Ptr::new(WORLD_ORIGIN),
@@ -4835,7 +4834,7 @@ pub fn build_box_geometry(e: &mut Engine, this: Ptr, size: Ptr) {
         {
             radius = x87_quiet_bits(e.mem.u32(s + 8));
         }
-        e.call(CONSTRUCT_MULTI_BOUND, &args![bound]);
+        engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(bound)));
         typed_call!(crate::culling::FAMILY,0x004a_51d0,crate::culling::update::set_center_and_radius(e,
             Ptr::new(bound),
             Ptr::new(WORLD_ORIGIN),

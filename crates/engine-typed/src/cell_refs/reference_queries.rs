@@ -122,7 +122,16 @@ fn component_cancel_mapped_task(e: &mut Engine, map: Ptr, key: u32) {
                 engine_core::typed::leaf::word_at_0(e, guard_cell)
             );
             let manager = e.mem.u32(TASK_QUEUE);
-            e.call(0x0044_ac40, &args![manager, task, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_ac40,
+                crate::cell_refs::queue::cancel_task(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(task),
+                    0
+                )
+            );
         }
     });
 }
@@ -140,7 +149,7 @@ super::queue::with_task_pointer(e, 0, |e, task| {
 if engine_core::typed_call!(crate::lockfree::FAMILY, 0x0090_6570, crate::lockfree::map::iterate_lip_task_map(e, crate::word_as(map), crate::word_as(iterator), crate::word_as(key), crate::word_as(task), 1u8); words map, iterator, key, task, 1u32) {
 let manager = e.mem.u32(TASK_MANAGER);
 let queued = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0055_9450, engine_core::typed::leaf::word_at_0(e, task));
-e.call(0x0044_ac40, &args![manager, queued, 0u32]);
+engine_core::typed_call!(crate::cell_refs::FAMILY,0x0044_ac40,crate::cell_refs::queue::cancel_task(e,crate::word_as(manager),crate::word_as(queued),0));
 }
 });
 });
@@ -1248,7 +1257,16 @@ pub fn model_loader_cancel_reference(e: &mut Engine, this: Ptr, reference: Ptr) 
                 engine_core::typed::leaf::word_at_0(e, holder)
             );
             let manager = e.mem.u32(TASK_QUEUE);
-            e.call(0x0044_ac40, &args![manager, task, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_ac40,
+                crate::cell_refs::queue::cancel_task(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(task),
+                    0
+                )
+            );
             let later_map =
                 Ptr::<()>::new(e.mem.u32(this.byte_add(P_REFERENCES_TO_QUEUE_MAP).addr()));
             e.vcall(later_map.addr(), SLOT, &args![reference]);

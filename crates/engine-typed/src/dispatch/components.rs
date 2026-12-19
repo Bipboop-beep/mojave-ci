@@ -1620,7 +1620,11 @@ pub fn initialize_globals_2(e: &mut Engine) {
     e.mem.set_u32(GLOBAL_2, RECORD_2);
     e.mem.set_u32(GLOBAL_3, RECORD_3);
     e.mem.set_u32(GLOBAL, RECORD_4);
-    e.call(0x0044_f570, &args![]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_f570,
+        crate::cell_refs::operations::ensure_ini_collection(e)
+    );
     let collection = e.mem.u32(SETTINGS_COLLECTION);
     e.vcall(collection, SLOT, &args![RECORD_5]);
     component_register_at_exit(e, ARGUMENT);

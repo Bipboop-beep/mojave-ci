@@ -809,6 +809,7 @@ fn script_get_los_condition_function_is_the_translation() {
         0x0059_c990,
         conditions::script_get_los_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x0062_40d0])
     .common()
     .goes_by_address(&[0x0062_a190, 0x0063_f790])
     .goes_by_address(&[0x0044_4ed0, 0x004a_39f0, 0x004a_3a20])

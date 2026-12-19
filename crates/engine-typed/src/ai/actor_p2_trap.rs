@@ -973,7 +973,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 set_vector_words(e, at(0x19c), reach);
                 let number = typed_call!(crate::forms::FAMILY, 0x004b_5a80, crate::forms::operations::globalfunc_query_3(e, crate::word_as(body)));
                 let record = at(0x1c4);
-                e.call(0x0062_40d0, &args![record]);
+                engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(record)));
                 e.mem
                     .set_u32(record + 0x10, x87_quiet_bits(e.mem.u32(FIXED_FLOAT)));
                 e.mem.set_u32(record + 0x1c, 0);

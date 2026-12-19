@@ -464,6 +464,7 @@ fn skip_update_stores_the_flag() {
 #[test]
 fn special_idle_auto_builds_the_setting() {
     Diff::new(entry!(0x00f3_9c20, bs_group::animation_special_idle_auto()))
+        .goes_by_address(&[0x0044_f570])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {

@@ -154,8 +154,6 @@ const MATRIX_TO_EULER: u32 = 0x00a5_92c0;
 const UPDATE_DATA_CONSTRUCTOR: u32 = 0x0043_d410;
 /// Constructor of the local pair (matrix + vector) at `ebp-0xc0` (`00476a80`).
 const MATRIX_CONSTRUCTOR: u32 = 0x0047_6a80;
-/// Constructor of the 16-byte local (`006240d0`).
-const QUATERNION_CONSTRUCTOR: u32 = 0x0062_40d0;
 /// Converts the `NiPoint3` at the source into Havok units (`004a3e00`).
 const CONVERT_VECTOR: u32 = 0x004a_3e00;
 /// Copies the four components of the source into the destination (`00561500`).

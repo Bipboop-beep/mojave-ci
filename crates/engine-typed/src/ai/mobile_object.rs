@@ -707,7 +707,11 @@ fn warp_to_navmesh(
             crate::havok::character_controller::fn_00c70060(e, crate::word_as(controller))
         );
         let pitch = quiet(e.mem.f32(object.wrapping_add(0x2c)));
-        e.call(0x0062_40d0, &args![at(0x1e0)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(at(0x1e0)))
+        );
         e.call(
             0x00cb_2450,
             &args![at(0x1e0), controller.wrapping_add(0x4c0), -pitch],

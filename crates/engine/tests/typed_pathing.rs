@@ -1188,6 +1188,7 @@ const PLAIN: &[(u32, &[u32])] = &[
 /// The other families' natives the pathing code calls with `typed_call!` and these tests stand in
 /// for: the form type (`dispatch`) and the C runtime's byte swap and `floor` wrappers.
 const OTHER_FAMILIES: &[u32] = &[
+    0x0062_40d0,
     0x0040_1080,
     0x0040_1170,
     0x0040_6cc0,
@@ -4685,6 +4686,7 @@ fn arc_assign() {
 #[test]
 fn vertex_new() {
     Diff::new(entry!(0x006a_0480, pov::vertex_new(Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_0480)
@@ -16047,6 +16049,7 @@ fn scrap_block(e: &mut Engine, this: u32, null: u32) {
 #[test]
 fn obstacle_vertex_new() {
     Diff::new(entry!(0x006b_f480, scrap_records::vertex_new(Ptr, u16, u8, u8, u8) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_f480)
@@ -16099,6 +16102,7 @@ fn vertex_alloc() {
 #[test]
 fn edge_new() {
     Diff::new(entry!(0x006b_f570, scrap_records::edge_new(Ptr, u32, u32, u32) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_f570)
@@ -17253,6 +17257,7 @@ fn entry_array_init() {
         0x0069_ba70,
         navmesh_arrays::entry_array_init(Ptr<_>, u32, u32)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .inputs(&[Input::Of(&[0, 1, 4]), Input::Of(&[0, 2, 5])])
@@ -17267,6 +17272,7 @@ fn construct_entries() {
         0x0069_b9d0,
         navmesh_arrays::construct_entries(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .inputs(&[Input::Of(&[0, 1, 4])])
@@ -18488,6 +18494,7 @@ fn cache_new() {
 #[test]
 fn queue_pair_new() {
     Diff::new(entry!(0x006b_c8b0, pov::queue_pair_new(Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_c8b0)
@@ -18740,6 +18747,7 @@ fn construct_elements_10() {
         0x006f_3280,
         search::construct_elements_10(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006f_3280)
@@ -28516,6 +28524,7 @@ fn r6f5_distant_block_new() {
 #[test]
 fn r6f5_distant_block_dtor() {
     Diff::new(entry!(0x006f_5370, virtual_node::distant_block_dtor(Ptr)))
+        .goes_by_address(&[0x0044_ac40])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .family(&DISTANT_TERRAIN)
@@ -33857,6 +33866,7 @@ fn find_point_for_location() {
         0x006d_4570,
         pathfind_points::fn_006d4570(Ptr<_>, f32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .family(&EXTRA_DATA)
@@ -51595,6 +51605,7 @@ fn oc_cutter_add_obstacle() {
             0x006b_d040,
             obstacle_cutter::cutter_add_obstacle(Ptr)
         ))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .goes_by_address(&[0x0040_1050, 0x004b_4500])
@@ -52665,6 +52676,7 @@ fn oc_collect_outer_portals() {
         0x006b_e950,
         obstacle_cutter::collect_outer_portals(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .goes_by_address(&[0x00ec_7230])
@@ -52911,6 +52923,7 @@ fn oc_fill_cut() {
 fn oc_split_edges() {
     for base in BY_THREAD {
         Diff::new(entry!(0x006b_d540, obstacle_cutter::split_edges(Ptr)))
+            .goes_by_address(&[0x0062_40d0])
             .goes_by_address(LOCKFREE_HELPERS)
             .common()
             .by(base)
@@ -53794,6 +53807,7 @@ fn b28_check_segment() {
             0x006a_0ef0,
             pov_search::check_segment_against_navmesh(Ptr, Ptr, Ptr, Ptr) -> bool
         ))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .by(base)
@@ -54223,6 +54237,7 @@ fn b28_pov(e: &mut Engine, kind: u32, center: [u32; 3], radius: u32) -> u32 {
 #[test]
 fn b28_pov_ctor() {
     Diff::new(entry!(0x0069_e2c0, pov_search::pov_ctor(Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x0069_e2c0)
@@ -55831,6 +55846,7 @@ fn pov29_check_segment() {
         0x006b_2060,
         smoother_pov::check_segment(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_2060)
@@ -55914,6 +55930,7 @@ fn pov29_corner_pov() {
 #[test]
 fn pov29_edge_vert_ctor() {
     Diff::new(entry!(0x006a_eb70, smoother_pov::edge_vert_ctor(Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_eb70)
@@ -56405,6 +56422,7 @@ fn pov29_pov(e: &mut Engine, kind: u32, center: [u32; 3], radius: u32, cost: u32
 #[test]
 fn pov29_pov_ctor() {
     Diff::new(entry!(0x006a_e120, smoother_pov::pov_ctor(Ptr) -> Ptr))
+        .goes_by_address(&[0x0062_40d0])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_e120)
@@ -57119,6 +57137,7 @@ fn pov29_walk_segment() {
         0x006b_05f0,
         smoother_pov::walk_segment(Ptr, u32, u16, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_05f0)

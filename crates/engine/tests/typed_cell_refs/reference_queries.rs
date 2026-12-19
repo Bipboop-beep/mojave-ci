@@ -1785,6 +1785,7 @@ fn model_loader_cancel_replacement_kf_list_paths() {
         0x0044_5430,
         reference_queries::model_loader_cancel_replacement_kf_list(Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1821,6 +1822,7 @@ fn modelloader_invoke_p_queued_anim_idle_map_paths() {
         0x0044_54d0,
         reference_queries::modelloader_invoke_p_queued_anim_idle_map(Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1857,6 +1859,7 @@ fn model_loader_cancel_reference_paths() {
         0x0044_5570,
         reference_queries::model_loader_cancel_reference(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -1937,6 +1940,7 @@ fn modelloader_invoke_task_manager_before_cancel_paths() {
         0x0044_8420,
         reference_queries::modelloader_invoke_task_manager_before_cancel(Ptr)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[

@@ -846,8 +846,16 @@ pub fn background_clone_thread_background_clone_thread(
     )
     .addr();
     let queue = if block != 0 {
-        e.call(0x0044_b350, &args![block, queue_size, ARGUMENT_3])
-            .ptr::<()>()
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x0044_b350,
+            crate::lockfree::queue::clone_queue(
+                e,
+                Ptr::new(block),
+                crate::word_as(queue_size),
+                crate::word_as(ARGUMENT_3)
+            )
+        )
     } else {
         Ptr::<()>::NULL
     };

@@ -25,8 +25,6 @@ const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
 const COLLECTOR_DESTRUCT: u32 = 0x0062_d4b0;
 const HIT: u32 = 0x0062_e150;
 /// `bhkCharacterController::FindBSReference` (`cdecl(property, object)`).
-/// `hkpRootCdPoint`'s constructor and the collision sound record's.
-const SOUND_CONSTRUCT: u32 = 0x0062_40d0;
 /// `ImpactMixer::PlayCollisionSound` (`cdecl(record)`).
 const PLAY_COLLISION_SOUND: u32 = 0x0083_7550;
 /// Random numbers (`cdecl`): a float in [0, 1), a float in [-1, 1), and an integer between two bounds.
@@ -370,7 +368,11 @@ impl Contact {
     ) {
         let sound = self.frame + local;
         let point = sound + SOUND_POINT;
-        e.call(SOUND_CONSTRUCT, &args![sound]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(sound))
+        );
         e.mem.set_u8(sound + SOUND_MATERIALS, MATERIAL_LEAVES);
         e.mem.set_f32(sound + SOUND_VOLUME, 1.0);
         e.mem

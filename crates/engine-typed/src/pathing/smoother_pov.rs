@@ -166,7 +166,6 @@ const NODE_ARRAY_DTOR: u32 = 0x006b_35f0;
 const POV_ARRAY_DTOR: u32 = 0x006b_35a0;
 const POV_CTOR: u32 = 0x006a_e120;
 const SEARCH_DTOR_BODY: u32 = 0x006a_d690;
-const EDGE_HANDLE_CONSTRUCT: u32 = 0x0062_40d0;
 const EDGE_VERT_CTOR: u32 = 0x006a_eb70;
 const VERT_HANDLE_COPY: u32 = 0x0069_a690;
 const EDGE_HANDLE_COPY: u32 = 0x006b_c870;
@@ -278,7 +277,11 @@ pub fn pov_ctor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(p, 0xffff_ffff);
     copy3(e, p + POV_CENTER, ZERO_POINT);
     e.mem.set_f32(p + POV_RADIUS, 0.0);
-    e.call(EDGE_HANDLE_CONSTRUCT, &args![p + POV_EDGE_HANDLE]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(p + POV_EDGE_HANDLE))
+    );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, p + POV_EDGE1));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, p + POV_EDGE2));
     e.mem.set_f32(p + POV_COST, 1.0);
@@ -358,7 +361,11 @@ pub fn add_right_vert(e: &mut Engine, this: Ptr, vert: Ptr, edge: Ptr) {
 /// handle (+8). Returns `this`.
 pub fn edge_vert_ctor(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
-    e.call(EDGE_HANDLE_CONSTRUCT, &args![this.addr() + 8]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(this.addr() + 8))
+    );
     this
 }
 
@@ -2028,7 +2035,11 @@ pub fn walk_segment(e: &mut Engine, this: Ptr, navmesh: u32, triangle: u16, from
             let tri = u32::from(e.mem.u16(current + 4));
             let mesh = e.mem.u32(current);
             e.call(EDGE_HANDLE_SET, &args![l.at(0x5c), mesh, tri, exit]);
-            e.call(EDGE_HANDLE_CONSTRUCT, &args![l.at(0x6c)]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(l.at(0x6c)))
+            );
             let mesh = e.mem.u32(l.at(0x5c));
             let matched = e
                 .call(
@@ -2996,7 +3007,11 @@ pub fn check_segment(
             let tri = u32::from(e.mem.u16(l.at(0x8)));
             let navmesh = e.mem.u32(l.at(0xc));
             e.call(EDGE_HANDLE_SET, &args![l.at(0x58), navmesh, tri, exit]);
-            e.call(EDGE_HANDLE_CONSTRUCT, &args![l.at(0x68)]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(l.at(0x68)))
+            );
             let mesh = e.mem.u32(l.at(0x58));
             let mut passable = e
                 .call(

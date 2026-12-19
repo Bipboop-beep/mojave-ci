@@ -50,9 +50,6 @@ pub fn allocate_interface(e: &mut Engine, this: Ptr<LockFreeQueue>, index: u32) 
     })
 }
 
-/// The queue interface's push and pop of a counted pointer (`thiscall(interface, slot)`).
-const INTERFACE_PUSH: u32 = 0x0044_cd40;
-const INTERFACE_POP: u32 = 0x0044_cec0;
 /// The queue array's slot run after a push.
 const AFTER_PUSH_SLOT: u32 = 4;
 
@@ -71,7 +68,11 @@ pub fn push_at(e: &mut Engine, this: u32, index: u32, value: u32) {
 /// interface pushes it (`0044cd40`).
 pub fn push(e: &mut Engine, this: Ptr<LockFreeQueue>, value: u32) {
     map::locked(e, this.cast(), |e, face| {
-        e.call(INTERFACE_PUSH, &args![face, value]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_cd40,
+            crate::cell_refs::queue::enqueue_task(e, face.cast(), value)
+        );
     });
 }
 
@@ -80,7 +81,11 @@ pub fn push(e: &mut Engine, this: Ptr<LockFreeQueue>, value: u32) {
 /// queue's lock, the current thread's interface pops (`0044cec0`).
 pub fn pop(e: &mut Engine, this: Ptr<LockFreeQueue>, out: u32) -> u8 {
     map::locked(e, this.cast(), |e, face| {
-        e.call(INTERFACE_POP, &args![face, out]).u8()
+        u8::from(typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_cec0,
+            crate::cell_refs::queue::dequeue_task(e, face.cast(), Ptr::new(out))
+        ))
     })
 }
 
@@ -333,4 +338,52 @@ pub fn clear(e: &mut Engine, this: Ptr<LockFreeQueue>, keep_empty: bool) {
         );
         e.call(SCOPE_END, &args![scope]);
     });
+}
+
+fn make_queue(e: &mut Engine, this: Ptr, capacity: u32, extra: u32, table: u32) -> Ptr {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_d7f0,
+        crate::cell_refs::fields::modelloader_write_interfaced_class_vtable_2(e, this)
+    );
+    let base = this.addr();
+    e.mem.set_u32(base, table);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a2d0,
+        crate::ai::playercharacter_p4::fn_0096a2d0(e, this.byte_add(0x20))
+    );
+    e.with_stack(4,|e,scope|{
+        typed_call!(crate::scene::FAMILY,0x0040_4eb0,crate::scene::helpers::scope_enter(e,scope,6,1,0x0101_73f8,0xfd); words scope,6u32,1u32,0x0101_73f8u32,0xfdu32);
+        e.mem.set_u32(base+0x18,0);
+        let mut node=typed_call!(crate::crt::FAMILY,0x0040_1000,crate::crt::crt_a::operator_new(e,8));
+        if !node.is_null(){
+            node=typed_call!(FAMILY,0x0044_dfc0,construct_node(e,node.cast())).cast();
+        }
+        e.mem.set_u32(base+4,node.addr());
+        e.mem.set_u32(base+8,e.mem.u32(base+4));
+        e.mem.set_u32(base+0xc,extra);
+        let bytes=capacity.wrapping_mul(SLOTS_PER_THREAD).saturating_mul(4);
+        let slots=typed_call!(crate::crt::FAMILY,0x0040_1000,crate::crt::crt_a::operator_new(e,bytes));
+        e.mem.set_u32(base+0x10,slots.addr());
+        let manager=typed_call!(crate::crt::FAMILY,0x0040_1000,crate::crt::crt_a::operator_new(e,0x10));
+        let counter=if manager.is_null(){0}else{
+            typed_call!(FAMILY,0x006c_73b0,super::manager::construct(e,manager.cast(),capacity)).addr()
+        };
+        e.mem.set_u32(base+0x14,counter);
+        typed_call!(crate::scene::FAMILY,0x0040_4ee0,crate::scene::helpers::scope_leave(e,scope));
+    });
+    this
+}
+
+// Typed from 0044b350
+/// Initialize the background thread's clone queue with a shared sentinel node.
+pub fn clone_queue(e: &mut Engine, this: Ptr, capacity: u32, extra: u32) -> Ptr {
+    make_queue(e, this, capacity, extra, 0x0101_7440)
+}
+
+// Typed from 0044b500
+/// Initialize the model loader's distant 3D attachment queue.
+pub fn attachment_queue(e: &mut Engine, this: Ptr, capacity: u32, extra: u32) -> Ptr {
+    make_queue(e, this, capacity, extra, 0x0101_7464)
 }

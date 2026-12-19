@@ -859,7 +859,11 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
     {
         // A 16-byte bound (centre and radius) built on the stack.
         e.with_stack(0x10, |e, bound| {
-            e.call(0x0062_40d0, &args![bound]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x0062_40d0,
+                crate::havok::collision_listener::construct_record(e, crate::word_as(bound))
+            );
             let position = e.vcall(target.addr(), VSLOT_GET_POSITION, &args![]).u32();
             engine_core::typed_call!(
                 crate::ai::FAMILY,

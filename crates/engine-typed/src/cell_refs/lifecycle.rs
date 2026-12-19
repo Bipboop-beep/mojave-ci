@@ -1280,7 +1280,11 @@ pub fn nav_mesh_array_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00546890
 pub fn tesobjectcell_construct(e: &mut Engine, this: Ptr, _unused_1: u32, _unused_2: u32) -> Ptr {
-    e.call(0x0062_40d0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(this))
+    );
     this
 }
 

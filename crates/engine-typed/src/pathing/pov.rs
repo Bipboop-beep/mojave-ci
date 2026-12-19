@@ -15,7 +15,6 @@ const NEAR_ZERO: u32 = 0x0101_6978;
 
 /// Callees.
 const ARC_INSIDE: u32 = 0x006a_06f0;
-const DECAL_VERTEX_NEW: u32 = 0x0062_40d0;
 const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 const ARC_NEW: u32 = 0x0058_8c50;
 const POINT2_SCALED: u32 = 0x0053_2fd0;
@@ -223,7 +222,11 @@ pub fn arc_assign(e: &mut Engine, this: Ptr<Arc>, other: Ptr<Arc>) -> Ptr<Arc> {
 /// A search vertex's constructor (`thiscall(this)`): the point part (`006240d0`), then `ReturnThis` on
 /// the part at +0xc.
 pub fn vertex_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(DECAL_VERTEX_NEW, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(this))
+    );
     return_this(e, this.byte_add(0xc));
     this
 }
@@ -264,15 +267,20 @@ pub fn mesh_edge_copy(e: &mut Engine, this: Ptr<MeshEdge>, other: Ptr<MeshEdge>)
     this
 }
 
-/// `006240d0` (`thiscall`): run on both halves by [`queue_pair_new`].
-const HALF_CONSTRUCT: u32 = 0x0062_40d0;
-
 // Typed from 006bc8b0
 /// Runs `006240d0` on `this` and on `this + 0xc` (a queue-pair constructor; `thiscall`, plain
 /// `RET`); returns `this`.
 pub fn queue_pair_new(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(HALF_CONSTRUCT, &args![this]);
-    e.call(HALF_CONSTRUCT, &args![this.addr() + 0xc]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(e, crate::word_as(this.addr() + 0xc))
+    );
     this
 }
 

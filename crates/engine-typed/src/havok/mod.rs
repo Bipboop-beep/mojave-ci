@@ -631,6 +631,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_1d10, cell_mopp::construct_cell_mopp(Ptr) -> Ptr),
         entry!(0x0062_1370, cell_mopp::set_caster_world(Ptr, u32)),
         entry!(0x0062_2570, cell_mopp::construct_bool(Ptr, u8) -> Ptr),
+        entry!(0x0062_40d0, collision_listener::construct_record(Ptr) -> Ptr),
         entry!(0x0062_2590, cell_mopp::place_grid(Ptr, u32, Ptr, u32) -> bool),
         entry!(0x0062_2470, cell_mopp::has_entries(Ptr) -> bool),
         entry!(0x0062_2490, cell_mopp::construct_shape_info(Ptr) -> Ptr),

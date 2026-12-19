@@ -547,7 +547,11 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
     e.with_stack(0x24, |e, sound| {
         // The 0x24 bytes at [EBP-0x24]: the sound record.
         let sound = sound.addr();
-        e.call(0x0062_40d0, &args![sound]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(sound))
+        );
         let approach = x87_quiet_bits(e.mem.u32(event.wrapping_add(0x1c)));
         let scaled = x87_store32(
             engine_core::abi::RetVal::into_ret(typed_call!(
@@ -885,4 +889,15 @@ pub fn filter_kind(e: &mut Engine, this: Ptr) -> u32 {
         0x004d_9da0,
         crate::cell_refs::methods::ragdolldata_get_shift(e, this)
     )
+}
+
+// Typed from 006240d0
+/// Construct the shared record base without initializing its payload.
+pub fn construct_record(e: &mut Engine, this: Ptr) -> Ptr {
+    engine_core::typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0068_15c0,
+        engine_core::typed::leaf::same_word(e, this)
+    );
+    this
 }

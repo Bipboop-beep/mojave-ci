@@ -147,7 +147,6 @@ const MEMBER_CONSTRUCT_AGAIN: u32 = 0x005e_03d0;
 const HAVOK_BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
 const HAVOK_MOPP_CODE_VTABLE: u32 = 0x0102_e368;
-const MOPP_MEMBER_CONSTRUCT_A: u32 = 0x0062_40d0;
 
 const PHYSICS_OBJECT_ADD_BODY: u32 = 0x0053_80d0;
 const NODE_DETACH_SLOT: u32 = 0xf0;
@@ -3777,7 +3776,14 @@ pub fn fn_00538c00(e: &mut Engine, _unused_0: u32, data: u32, size: u32, out: u3
 pub fn fn_00538d70(e: &mut Engine, this: u32) -> u32 {
     typed_call!(FAMILY, 0x0053_8ef0, fn_00538ef0(e, this));
     e.mem.set_u32(this, HAVOK_MOPP_CODE_VTABLE);
-    e.call(MOPP_MEMBER_CONSTRUCT_A, &args![this.wrapping_add(0x10)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_40d0,
+        crate::havok::collision_listener::construct_record(
+            e,
+            crate::word_as(this.wrapping_add(0x10))
+        )
+    );
     typed_call!(
         crate::env::FAMILY,
         0x0062_99a0,

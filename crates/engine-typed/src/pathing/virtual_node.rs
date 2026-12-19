@@ -65,7 +65,6 @@ const ATTACHED_BLOCKS: u32 = 0x011d_8514;
 const SLOT_DETACH_CHILD: u32 = 0xe8;
 /// The task manager (`01202d98`) and `BSTaskManager<__int64>::CancelTask` (`0044ac40`).
 const TASK_MANAGER: u32 = 0x0120_2d98;
-const CANCEL_TASK: u32 = 0x0044_ac40;
 const RELEASE_NODE: u32 = 0x00c4_5830;
 /// The object `005bb4d0` asks whether textures are purged; `00a61cd0` purges them.
 const PURGE_SETTING_OWNER: u32 = 0x011d_ea0c;
@@ -450,7 +449,16 @@ pub fn distant_block_dtor(e: &mut Engine, this: Ptr) {
         if e.call(FIRST_WORD, &args![at]).u32() != 0 {
             let task = e.call(FIRST_WORD, &args![at]).u32();
             let manager: u32 = e.global(TASK_MANAGER);
-            e.call(CANCEL_TASK, &args![manager, task, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_ac40,
+                crate::cell_refs::queue::cancel_task(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(task),
+                    0
+                )
+            );
         }
     }
     for field in [

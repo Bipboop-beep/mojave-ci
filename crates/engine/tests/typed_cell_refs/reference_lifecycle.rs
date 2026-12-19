@@ -1715,6 +1715,7 @@ fn exteriorcellloader_invoke_frame_bytes_paths() {
         0x0052_7fc0,
         reference_lifecycle::exteriorcellloader_invoke_frame_bytes(Ptr)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -3094,6 +3095,7 @@ fn bhk_rigid_body_get_rotation_paths() {
         0x0056_0c20,
         reference_lifecycle::bhk_rigid_body_get_rotation(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .with_paths(
         &[&[
             Arguments(&[At(0), Sample(1)]),
@@ -3114,6 +3116,7 @@ fn ni_quaternion_invoke_quaternion_construct_paths() {
         0x0056_1150,
         reference_lifecycle::ni_quaternion_invoke_quaternion_construct(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .with_paths(
         &[&[
             Arguments(&[At(0), Sample(1)]),

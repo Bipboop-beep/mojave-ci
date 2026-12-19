@@ -8972,6 +8972,7 @@ fn scene_bgs_primitive_plane_set_radii() {
         0x004a_55a0,
         scene_effects::bgs_primitive_plane_set_radii(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x004a_51d0])
     .control_words(ROUNDING_BY_THREAD)
@@ -8992,6 +8993,7 @@ fn scene_build_box_geometry() {
         0x004a_6640,
         scene_effects::build_box_geometry(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x004a_51d0])
     .control_words(ROUNDING_BY_THREAD)

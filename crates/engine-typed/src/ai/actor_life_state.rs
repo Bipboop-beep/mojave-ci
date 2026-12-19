@@ -737,7 +737,11 @@ pub fn play_collision_sound(
     }
     e.with_stack(0x28, |e, record| {
         let at = record.addr();
-        e.call(0x0062_40d0, &args![at]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_40d0,
+            crate::havok::collision_listener::construct_record(e, crate::word_as(at))
+        );
         let half = x87_quiet_bits(e.mem.u32(COLLISION_HALF));
         e.mem.set_u32(at.wrapping_add(0x10), half);
         e.mem.set_u32(at.wrapping_add(0x1c), 0);

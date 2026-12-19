@@ -443,3 +443,206 @@ impl Semaphore for Diff {
         })
     }
 }
+
+#[test]
+fn wake_waiting_workers() {
+    Diff::new(entry!(0x0044_adb0, cell_refs::queue::wake_workers(Ptr)))
+        .family(&CELL_REFS)
+        .family(&leaf::LEAVES)
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            let manager = e.mem.alloc(0x54);
+            let slots = e.mem.alloc(12);
+            e.mem.set_u32(manager + 0x4c, case.word(0));
+            e.mem.set_u32(manager + 0x50, slots);
+            for index in 0..3 {
+                let worker = e.mem.alloc(0x40);
+                e.mem.set_u32(slots + index * 4, worker);
+                e.mem.set_u32(worker + 0xc, index & 1);
+            }
+            let shrink = case.word(1) != 0;
+            e.register_double(0x0044_2550, move |e, a| {
+                e.mem.set_u32(a[0], 1);
+                if shrink {
+                    e.mem.set_u32(manager + 0x4c, 1);
+                }
+                Ret::default()
+            });
+            vec![manager]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn ensure_ini_collection() {
+    Diff::new(entry!(
+        0x0044_f570,
+        cell_refs::operations::ensure_ini_collection()
+    ))
+    .family(&CELL_REFS)
+    .goes_by_address(&[0x0040_1000, 0x0040_4d00, 0x0096_a2d0])
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        e.map(0x011f_9000, 0x1000);
+        e.mem
+            .set_u32(0x011f_96a0, if c.word(0) == 2 { 0x1234 } else { 0 });
+        let fail = c.word(0) == 1;
+        e.register_double(0x0040_1000, move |e, a| {
+            let address = if fail { 0 } else { e.mem.alloc(a[0]) };
+            address.into_ret()
+        });
+        e.register(0x0040_4d00, answers);
+        e.register(0x0096_a2d0, answers);
+        vec![]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn cancel_manager_task() {
+    Diff::new(entry!(
+        0x0044_ac40,
+        cell_refs::queue::cancel_task(Ptr, Ptr, u32)
+    ))
+    .family(&CELL_REFS)
+    .goes_by_address(&[
+        0x0044_91c0,
+        0x0044_e050,
+        0x0040_b460,
+        0x0040_fca0,
+        0x0044_dd60,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 3, 4, 5, 6, 9]), Input::Of(&[0, 1])])
+    .setup(|e, c| {
+        e.map(0x0120_2000, 0x1000);
+        e.mem.set_u8(0x0120_2df0, 1);
+        let task = e.mem.alloc(16);
+        let vt = e.mem.alloc(16);
+        e.mem.set_u32(task, vt);
+        e.mem.set_u32(vt + 12, 0x00ff_a100);
+        e.mem.set_u32(task + 12, c.word(0));
+        let mut retry = c.word(1) != 0;
+        e.register_double(0x0044_91c0, move |e, a| {
+            if retry {
+                retry = false;
+                e.mem.set_u32(a[0], 5);
+                return 0u32.into_ret();
+            }
+            e.mem.set_u32(a[0], a[1]);
+            1u32.into_ret()
+        });
+        e.register_double(0x0040_fca0, move |e, _| {
+            e.mem.set_u32(task + 12, 1);
+            Ret::default()
+        });
+        for addr in [0x0044_e050, 0x0040_b460, 0x0044_dd60, 0x00ff_a100] {
+            e.register(addr, answers);
+        }
+        vec![e.mem.alloc(12), task, 0x1234]
+    })
+    .max_calls(100)
+    .run()
+    .assert_same();
+}
+
+/// An empty queue, a queue with one item, or the same queue with its tail
+/// still pointing at the sentinel. Force one failed exchange on selected runs.
+fn task_interface(e: &mut Engine, state: u32, mut retry: bool) -> u32 {
+    let queue = e.mem.alloc(0x20);
+    let table = e.mem.alloc(16);
+    e.mem.set_u32(queue, table);
+    for offset in [8, 12] {
+        e.mem.set_u32(table + offset, 0x00ff_a100 + offset);
+        e.register(0x00ff_a100 + offset, answers);
+    }
+    let head = e.mem.alloc(8);
+    let mut tail = head;
+    if state != 0 {
+        let item = e.mem.alloc(8);
+        e.mem.set_u32(head, item);
+        e.mem.set_u32(item + 4, 0x1234);
+        if state == 1 {
+            tail = item;
+        }
+    }
+    e.mem.set_u32(queue + 4, head);
+    e.mem.set_u32(queue + 8, tail);
+    let interface = e.mem.alloc(0x14);
+    e.mem.set_u32(interface, queue);
+    let slots = e.mem.alloc(8);
+    e.mem.set_u32(interface + 4, slots);
+    e.mem.set_u32(interface + 8, slots + 4);
+    e.register_double(0x0044_91c0, move |e, a| {
+        if retry {
+            retry = false;
+            return ret(0);
+        }
+        if e.mem.u32(a[0]) != a[2] {
+            return ret(0);
+        }
+        e.mem.set_u32(a[0], a[1]);
+        ret(1)
+    });
+    e.register(0x0092_c820, |e, a| {
+        let v = e.mem.u32(a[1]);
+        e.mem.set_u32(a[0], v);
+        ret(a[0])
+    });
+    interface
+}
+
+#[test]
+fn enqueue_task() {
+    Diff::new(entry!(
+        0x0044_cd40,
+        cell_refs::queue::enqueue_task(Ptr, u32)
+    ))
+    .family(&CELL_REFS)
+    .goes_by_address(&[
+        0x0044_91c0,
+        0x0092_c820,
+        0x0040_4eb0,
+        0x0040_4ee0,
+        0x0040_1000,
+        0x0044_dfc0,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1]), Input::Word])
+    .setup(|e, c| {
+        let interface = task_interface(e, c.word(0), c.word(1) != 0);
+        e.register(0x0040_4eb0, answers);
+        e.register(0x0040_4ee0, answers);
+        e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+        e.register(0x0044_dfc0, |_, a| ret(a[0]));
+        let slot = e.mem.alloc(4);
+        e.mem.set_u32(slot, c.word(2));
+        vec![interface, slot]
+    })
+    .max_calls(100)
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn dequeue_task() {
+    Diff::new(entry!(0x0044_cec0,cell_refs::queue::dequeue_task(Ptr,Ptr)->bool))
+        .family(&CELL_REFS)
+        .goes_by_address(&[0x0044_91c0, 0x0092_c820, 0x0044_e4f0, 0x0044_dd60])
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[0, 1]),
+            Input::Of(&[0, 0x4567]),
+        ])
+        .setup(|e, c| {
+            let interface = task_interface(e, c.word(0), c.word(1) != 0);
+            e.register(0x0044_e4f0, answers);
+            e.register(0x0044_dd60, answers);
+            let slot = e.mem.alloc(4);
+            e.mem.set_u32(slot, c.word(2));
+            vec![interface, slot]
+        })
+        .max_calls(100)
+        .run()
+        .assert_same();
+}

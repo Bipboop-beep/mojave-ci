@@ -6421,3 +6421,63 @@ fn update_offset_paths() {
         .run()
         .assert_same();
 }
+
+fn collection_fixture(e: &mut Engine, count: u32) -> u32 {
+    e.register(0x0040_4eb0, |_, _| Ret::default());
+    e.register(0x0040_4ee0, |_, _| Ret::default());
+    let collection = e.mem.alloc(0x114);
+    let mut node = collection + 0x10c;
+    for index in 0..count {
+        let item = e.mem.alloc(12);
+        e.mem.set_u32(item + 8, 0x100 + index);
+        let next = if index + 1 < count { e.mem.alloc(8) } else { 0 };
+        e.mem.set_u32(node, item);
+        e.mem.set_u32(node + 4, next);
+        node = next;
+    }
+    collection
+}
+
+#[test]
+fn setting_list_add() {
+    use engine_core::prelude::*;
+    Diff::new(entry!(0x0044_f770, record_values::add_setting(Ptr, u32)))
+        .family(&FORMS)
+        .family(&LEAVES)
+        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
+        .local_at(0x005a_e3d0, 1, 4)
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0x100, 0x102, 0x110])])
+        .setup(|e, c| {
+            let collection = collection_fixture(e, c.word(0));
+            let incoming = e.mem.alloc(12);
+            e.mem.set_u32(incoming + 8, c.word(1));
+            e.register(0x0040_4dc0, |_, a| u32::from(a[0] != a[1]).into_ret());
+            e.register(0x00c3_35a0, |_, _| Ret::default());
+            e.register(0x005a_e3d0, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[1]));
+                Ret::default()
+            });
+            vec![collection, incoming]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn setting_list_viewer_strings() {
+    Diff::new(entry!(0x0044_f890,record_values::setting_viewer_strings(Ptr,u32)->i32))
+        .family(&FORMS)
+        .family(&LEAVES)
+        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
+        .inputs(&[Input::Of(&[1, 2, 4]), Input::Word])
+        .setup(|e, c| {
+            let collection = collection_fixture(e, c.word(0));
+            e.register(0x00c3_3280, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                Ret::default()
+            });
+            vec![collection, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}

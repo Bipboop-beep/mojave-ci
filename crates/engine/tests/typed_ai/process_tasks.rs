@@ -851,6 +851,7 @@ fn lip_sync_background_manager_cancel_lip_file_paths() {
         0x0090_6050,
         process_tasks::lip_sync_background_manager_cancel_lip_file(Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&AI)
     .family(&LEAVES)
     .with_paths(
@@ -3064,6 +3065,7 @@ fn ni_pointer_update_iterator_at_end_paths() {
         0x0090_5e50,
         process_tasks::ni_pointer_update_iterator_at_end(Ptr)
     ))
+    .goes_by_address(&[0x0044_ac40])
     .family(&LEAVES)
     .with_paths(
         &[

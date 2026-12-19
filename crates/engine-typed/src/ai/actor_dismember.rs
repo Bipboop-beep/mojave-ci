@@ -228,7 +228,7 @@ pub fn ray_hit_value(
         )
         .addr();
         if found == 0 {
-            e.call(0x0062_40d0, &args![query]);
+            engine_core::typed_call!(crate::havok::FAMILY,0x0062_40d0,crate::havok::collision_listener::construct_record(e,crate::word_as(query)));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point_copy));
             typed_call!(
                 dispatch::FAMILY,

@@ -152,7 +152,6 @@ const IO_MANAGER_REGISTER_FIRST: u32 = 0x0057_bd60;
 const IO_MANAGER_REGISTER_FOURTH: u32 = 0x004f_bf00;
 const IO_MANAGER_REGISTER_SECOND: u32 = 0x004f_ebb0;
 const IO_MANAGER_REGISTER_SIXTH: u32 = 0x008a_c890;
-const IO_MANAGER_WAKE: u32 = 0x0044_adb0;
 const IS_KIND_OF: u32 = 0x0065_32c0;
 const JOB_FADE_NODE_SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
 const JOB_FORM_TYPE: u32 = 0x0040_1170;
@@ -1122,6 +1121,9 @@ fn text(e: &mut Engine, s: &str) -> u32 {
 }
 
 fn takeover_setup(e: &mut Engine, state: u32) -> (Ptr<ModelLoader>, u32) {
+    let manager = e.mem.alloc(0x54);
+    e.mem.set_u32(manager + 0x4c, 0);
+    e.set_global(JOB_TASK_QUEUE, manager);
     let task = q_task(e, 5);
     answer(e, LOADER_QUEUED_TEXTURE, task);
     answer(e, TASK_GET_STATE, state);
@@ -1130,11 +1132,7 @@ fn takeover_setup(e: &mut Engine, state: u32) -> (Ptr<ModelLoader>, u32) {
     answer(e, THREAD_QUEUED_FLAG_TEST, 0);
     noop(
         e,
-        &[
-            QUEUED_TEXTURE_FLAG_SET,
-            QUEUED_FILE_ADD_ADDITIONAL_PARENT,
-            IO_MANAGER_WAKE,
-        ],
+        &[QUEUED_TEXTURE_FLAG_SET, QUEUED_FILE_ADD_ADDITIONAL_PARENT],
     );
     let this = e.new_object::<ModelLoader>();
     (this, task)
@@ -2761,6 +2759,9 @@ fn texture_setup(
     entry: u32,
 ) -> (Ptr<ModelLoader>, u32, Ptr) {
     qe(e);
+    let manager = e.mem.alloc(0x54);
+    e.mem.set_u32(manager + 0x4c, 0);
+    e.set_global(JOB_TASK_QUEUE, manager);
     let task = q_task(e, 5);
     for palette in [
         TEXTURE_PALETTE_GET_TEXTURE_BY_NAME,
@@ -2784,7 +2785,6 @@ fn texture_setup(
             QUEUED_FILE_ADD_CHILD,
             QUEUED_FILE_ADD_ADDITIONAL_PARENT,
             QUEUED_TEXTURE_FLAG_SET,
-            IO_MANAGER_WAKE,
         ],
     );
     answer(e, QUEUED_TEXTURE_FLAG_TEST, 0);
@@ -6684,7 +6684,7 @@ fn loader_take_over_task() {
         0x0044_3540,
         model_requests::take_over_task(Ptr<ModelLoader>, u32, i32, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0043_c130])
+    .goes_by_address(&[0x0043_c130, 0x0044_adb0])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6918,6 +6918,7 @@ fn loader_model_loader_model_loader() {
         0x0044_2650,
         model_requests::model_loader_model_loader(Ptr<ModelLoader>) -> Ptr<ModelLoader>
     ))
+    .goes_by_address(&[ATTACH_TASK_QUEUE_CONSTRUCT])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)

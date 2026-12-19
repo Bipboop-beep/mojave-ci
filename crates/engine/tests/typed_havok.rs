@@ -24913,7 +24913,6 @@ fn contact_world(e: &mut Engine, event: u32, first_entity: u32, second_entity: u
     e.mem.set_u32(event, first_entity);
     e.mem.set_u32(event + 4, second_entity);
     e.mem.set_f32(event + 0x1c, 3.0);
-    e.register(0x0062_40d0, |_, a| a[0].into_ret());
     e.register(0x0045_87d0, |_, a| Ret {
         st0: f64::from(f32::from_bits(a[0])),
         ..Ret::default()
@@ -28411,6 +28410,21 @@ fn set_float_at_10() {
         .hk()
         .inputs(&[Input::F32])
         .setup(|e, c| vec![e.mem.alloc(0x14), c.f32(0).to_bits()])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn construct_record() {
+    Diff::new(entry!(0x0062_40d0, collision_listener::construct_record(Ptr) -> Ptr))
+        .hk()
+        .family(&engine_core::typed::leaf::LEAVES)
+        .inputs(&[Input::Word])
+        .setup(|e, c| {
+            let at = e.mem.alloc(0x24);
+            e.mem.set_u32(at, c.word(0));
+            vec![at]
+        })
         .run()
         .assert_same();
 }

@@ -597,6 +597,7 @@ fn queries_from_00446f10() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0044_f560, operations::modelloader_read_global_5() -> Ptr))
+        .goes_by_address(&[0x0044_f570])
         .with_paths(
             &[&[
                 Arguments(&[]),

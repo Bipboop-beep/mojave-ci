@@ -670,6 +670,7 @@ fn actor_p5_dismember_ray_and_node() {
         0x008b_3d70,
         actor_dismember::ray_hit_value(Ptr, f32, f32, f32, f32, f32, f32) -> u32
     ))
+    .goes_by_address(&[0x0062_40d0])
     .goes_by_address(ray::CALLEES)
     .on_world(&[], |e, w, case| {
         let variant = if answer_of(e, REFERENCE_3D) == 0 {
