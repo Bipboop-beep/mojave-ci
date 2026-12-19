@@ -397,7 +397,7 @@ pub fn tesdatahandler_invoke_warnings_file_name(e: &mut Engine, _this: Ptr, code
     const HANDLER_UNRECOGNIZED_FORM_FORMAT: u32 = 0x0101_8c68;
     const HANDLER_ERROR_MESSAGE: u32 = 0x0101_8c4c;
     if code == LIMIT {
-        let file_name = typed_call!(
+        let file_name = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00c3_bb80,
             crate::dispatch::answers::handler_path(e)
