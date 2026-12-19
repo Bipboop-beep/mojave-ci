@@ -74,6 +74,7 @@ pub mod decal_node;
 pub mod deleting;
 pub mod extra;
 pub mod fields;
+pub mod font;
 pub mod form_words;
 pub mod forward;
 pub mod layout;
@@ -359,6 +360,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(answers::funcs());
     funcs.extend(callbacks::funcs());
     funcs.extend(debug_text::funcs());
+    funcs.extend(font::funcs());
     funcs.extend(fields::funcs());
     funcs.extend(deleting::funcs());
     funcs.extend(menu_arrays::funcs());

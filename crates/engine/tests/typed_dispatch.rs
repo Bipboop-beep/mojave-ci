@@ -22,6 +22,8 @@ mod debug_text;
 mod deleting;
 #[path = "typed_dispatch/fields.rs"]
 mod fields;
+#[path = "typed_dispatch/font.rs"]
+mod font;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
 #[path = "typed_dispatch/menu_arrays.rs"]

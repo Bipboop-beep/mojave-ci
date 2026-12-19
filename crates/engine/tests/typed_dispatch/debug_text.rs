@@ -93,7 +93,7 @@ fn column_positions() {
     )
     .family(&DISPATCH)
     .goes_by_address(&[0x00ec_ddf1])
-    .control_words(&ROUNDING_BY_THREAD)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mut args = columns(e, c);
@@ -105,7 +105,7 @@ fn column_positions() {
     Diff::new(entry!(0x00a0_e5c0, debug_text::va_print_line(Ptr, i32, i32, u32, u32, u32) -> u32))
         .family(&DISPATCH)
         .goes_by_address(&[0x00ec_ddf1])
-        .control_words(&ROUNDING_BY_THREAD)
+        .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(columns)
         .run()
@@ -236,7 +236,7 @@ fn floating_text() {
     let heights = Input::Of(&[u32::MAX, 0, 1, 2, 3, 4]);
     Diff::new(entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool))
         .family(&DISPATCH)
-        .control_words(&ROUNDING_BY_THREAD)
+        .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {
             let answer = c.word(1);
@@ -334,10 +334,13 @@ fn label_storage() {
     Diff::new(entry!(0x00a1_1a80, debug_text::init_text_extra(Ptr, Ptr, u32, i32, i32) -> Ptr))
         .family(&DISPATCH)
         .family(&engine_typed::nimain::NIMAIN)
-        .goes_by_address(&[0x0040_37f0])
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::crt::CRT)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let label = labels(e);
+            e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1])));
             let text = e.mem.alloc(6);
             e.mem.set_cstr(text, b"label");
             vec![label, 0x1234, text * c.word(0), 19, 0xffff_ffee]
