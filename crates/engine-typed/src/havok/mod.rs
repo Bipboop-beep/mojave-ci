@@ -296,6 +296,7 @@ pub mod geometry_and_allocators;
 pub mod job_queue_ops;
 pub mod kdtree_and_streams;
 pub mod matrix_and_memory_ops;
+pub mod monitor_analysis;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1798,5 +1799,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(job_queue_ops::funcs());
     all.extend(kdtree_and_streams::funcs());
     all.extend(matrix_and_memory_ops::funcs());
+    all.extend(monitor_analysis::funcs());
     all
 }

@@ -5923,7 +5923,7 @@ pub fn merge_child_values(
             let name = e.mem.u32(child + NODE_NAME);
             let found = {
                 let parameters = args![dest, name, hint];
-                e.call(0x00e0_c690, &parameters).bool()
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_c690, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::the_child_search_tries_the_hint_first_and_then_every_child(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2])); registers parameters[0], parameters[1], parameters[2]).bool()
             };
             let index = e.mem.u32(hint.addr());
             let target = if found {
@@ -6209,7 +6209,7 @@ pub fn add_tree_values(e: &mut Engine, dest: u32, source: u32) {
         let name = e.mem.u32(child + NODE_NAME);
         let mut target = {
             let parameters = args![dest, name, 0];
-            e.call(0x00e0_cb80, &parameters).u32()
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_cb80, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::the_named_child_lookup_can_fall_back_to_the_first_child(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2])); registers parameters[0], parameters[1], parameters[2]).u32()
         };
         if target == 0 {
             let kind = e.mem.u32(child + NODE_KIND);
@@ -6462,7 +6462,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_texture(
         e.mem.set_u32(starts, 0);
         e.mem.set_u32(starts + 4, 0);
         e.mem.set_u32(starts + 8, NOT_OWNED);
-        {let parameters=args![trees, layout, analyzer, limit, starts]; e.call(0x00e0_dd30,&parameters);};
+        {let parameters=args![trees, layout, analyzer, limit, starts]; engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_dd30, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_monitoring::hk_monitor_stream_analyzer_get_timer_limits(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3]), crate::word_as(parameters[4])); registers parameters[0], parameters[1], parameters[2], parameters[3], parameters[4]);};
         let available = e
             .mem
             .i32(e.mem.u32(analyzer) + 4)
@@ -6753,7 +6753,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                 b'T' => {
                     node = {
                         let parameters = args![node, word + 2, 0, search];
-                        e.call(0x00e0_d100, &parameters).u32()
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d100, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_native_data::create_new_node(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3])); registers parameters[0], parameters[1], parameters[2], parameters[3]).u32()
                     };
                     push_copy(e, stack_b, at);
                     push_copy(e, stack_a, at);
@@ -6791,7 +6791,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                     push_copy(e, stack_a, at);
                     let first = {
                         let parameters = args![node, word + 2, 0, search];
-                        e.call(0x00e0_d100, &parameters).u32()
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d100, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_native_data::create_new_node(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3])); registers parameters[0], parameters[1], parameters[2], parameters[3]).u32()
                     };
                     let (word1, word2, word3) =
                         (e.mem.u32(at + 4), e.mem.u32(at + 8), e.mem.u32(at + 0xc));
@@ -6800,7 +6800,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                     push_words(e, stack_a, [word3, word1, word2]);
                     node = {
                         let parameters = args![first, word3 + 2, 0, search];
-                        e.call(0x00e0_d100, &parameters).u32()
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d100, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_native_data::create_new_node(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3])); registers parameters[0], parameters[1], parameters[2], parameters[3]).u32()
                     };
                     at = at.wrapping_add(0x10);
                 }
@@ -6809,7 +6809,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                     let name = e.mem.u32(at + 0xc);
                     node = {
                         let parameters = args![node, name, 0, search];
-                        e.call(0x00e0_d100, &parameters).u32()
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d100, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_native_data::create_new_node(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3])); registers parameters[0], parameters[1], parameters[2], parameters[3]).u32()
                     };
                     push_copy(e, stack_a, at);
                     at = at.wrapping_add(0x10);
@@ -6817,7 +6817,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                 b'M' => {
                     let value = {
                         let parameters = args![node, word + 2, 2, search];
-                        e.call(0x00e0_d100, &parameters).u32()
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d100, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_native_data::create_new_node(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3])); registers parameters[0], parameters[1], parameters[2], parameters[3]).u32()
                     };
                     let sum = x87_add(x87_load32(e.mem.u32(at + 4)), x87_m32(e.mem.u32(value)));
                     let count = e.mem.u16(value + COUNTS);
@@ -6844,7 +6844,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                     node = e.mem.u32(node + 0x48);
                     node = {
                         let parameters = args![node, word + 2, 0, search];
-                        e.call(0x00e0_d100, &parameters).u32()
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d100, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_native_data::create_new_node(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3])); registers parameters[0], parameters[1], parameters[2], parameters[3]).u32()
                     };
                     for slot in 0..3u32 {
                         let copied = e.mem.u32(at + 4 * slot);
@@ -6892,7 +6892,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                 b'P' => {
                     node = {
                         let parameters = args![node, word + 2, 1, search];
-                        e.call(0x00e0_d100, &parameters).u32()
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d100, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_native_data::create_new_node(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3])); registers parameters[0], parameters[1], parameters[2], parameters[3]).u32()
                     };
                     at = at.wrapping_add(4);
                 }
@@ -7215,7 +7215,7 @@ pub fn write_tga(e: &mut Engine, this: Ptr, a: u32, b: u32) {
                 .mem
                 .u32(slots.wrapping_add((index as u32).wrapping_mul(4)));
             if tree != 0 {
-                {let parameters=args![Ptr::<()>::new(tree)]; e.call(0x00e0_d0a0,&parameters);};
+                {let parameters=args![Ptr::<()>::new(tree)]; engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d0a0, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::hk_monitor_stream_analyzer_node_destructor(e, crate::word_as(parameters[0])); registers parameters[0]);};
                 let allocator = heap_allocator(e);
                 e.vcall(allocator, 8, &args![tree, NODE_SIZE]);
             }
@@ -7485,7 +7485,7 @@ pub fn print_statistics_by_type(e: &mut Engine, stream: u32, node: Ptr, threshol
                 }
                 {
                     let parameters = args![Ptr::<()>::new(entry)];
-                    e.call(0x00e1_0930, &parameters);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00e1_0930, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_service::hk_monitor_stream_analyzer_print_by_type_info_destructor(e, crate::word_as(parameters[0])); registers parameters[0]);
                 };
                 let allocator = object_allocator(e);
                 e.vcall(allocator, 8, &args![entry, 0x70u32]);
@@ -7541,13 +7541,13 @@ pub fn hk_monitor_stream_analyzer_write_statistics(e: &mut Engine, this: Ptr, a:
             spus as i32,
             b,
             name,
-            1]; e.call(0x00e0_fec0,&parameters);};
+            1]; engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_fec0, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_geometry::hk_monitor_stream_analyzer_write_statistics_details(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3]), crate::word_as(parameters[4]), crate::word_as(parameters[5]), crate::word_as(parameters[6])); registers parameters[0], parameters[1], parameters[2], parameters[3], parameters[4], parameters[5], parameters[6]);};
         let mut index = 0u32;
         while (index as i32) < e.mem.i32(array + 4) {
             let slots = e.mem.u32(array);
             let tree = e.mem.u32(slots.wrapping_add(index.wrapping_mul(4)));
             if tree != 0 {
-                {let parameters=args![Ptr::<()>::new(tree)]; e.call(0x00e0_d0a0,&parameters);};
+                {let parameters=args![Ptr::<()>::new(tree)]; engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d0a0, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::hk_monitor_stream_analyzer_node_destructor(e, crate::word_as(parameters[0])); registers parameters[0]);};
                 let allocator = heap_allocator(e);
                 e.vcall(allocator, 8, &args![tree, NODE_SIZE]);
             }

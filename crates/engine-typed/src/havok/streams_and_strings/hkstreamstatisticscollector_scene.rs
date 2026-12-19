@@ -102,7 +102,7 @@ const ROOT_NODE_NAME: u32 = 0x0106_3cbc;
 
 fn destroy_node(e: &mut Engine, node: u32) {
     if node != 0 {
-        e.call(0x00e0_d0a0, &args![Ptr::<()>::new(node)]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d0a0, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::hk_monitor_stream_analyzer_node_destructor(e,crate::word_as(Ptr::<()>::new(node))));
         let allocator = heap_allocator(e);
         e.vcall(allocator, SLOT_FREE, &args![node, NODE_SIZE]);
     }

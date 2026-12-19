@@ -81,7 +81,7 @@ fn step_write(e: &mut Engine, this: u32, frame: u32) {
         loop {
             let start = e.mem.u32(e.mem.u32(a).wrapping_add(4 * index));
             let end = e.mem.u32(e.mem.u32(b).wrapping_add(4 * index));
-            e.call(0x00e0_cd20, &args![start, end, map]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_cd20, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_object::the_tag_collector_inserts_each_command_word_and_the_names_inside_commands(e,crate::word_as(start),crate::word_as(end),crate::word_as(map)));
             let end = e.mem.u32(e.mem.u32(b).wrapping_add(4 * index));
             let start = e.mem.u32(e.mem.u32(a).wrapping_add(4 * index));
             index += 1;

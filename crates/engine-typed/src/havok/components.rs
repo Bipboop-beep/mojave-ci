@@ -6978,7 +6978,7 @@ pub fn hk_monitor_stream_analyzer_node_scalar_deleting_destructor(
 ) -> Ptr {
     const SLOT: u32 = 8;
     const NODE_SIZE: u32 = 0x58;
-    e.call(0x00e0_d0a0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_d0a0, crate::havok::monitor_analysis::hkmonitorstreamanalyzer_dispatch::hk_monitor_stream_analyzer_node_destructor(e,crate::word_as(this)));
     if ((flags & 1) != 0) && (!this.is_null()) {
         let allocator = component_allocator(e);
         e.vcall(allocator, SLOT, &args![this, NODE_SIZE]);
