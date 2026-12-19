@@ -2473,7 +2473,7 @@ pub fn construct_default_registry(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00d47fd0
 pub fn hk_type_info_release(e: &mut Engine, object: Ptr) -> Ptr {
-    e.call(0x00d4_7fe0, &args![object, 0u32]).ptr::<()>()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_7fe0, crate::havok::group_index_helpers::support_93_destructs_the_elements_then_frees_the_block_dispatch::destructs_the_elements_then_frees_the_block(e,crate::word_as(object),crate::word_as(0u32)); registers object, 0u32).ptr::<()>()
 }
 
 // Typed from 00d50bd0

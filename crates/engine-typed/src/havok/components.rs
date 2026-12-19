@@ -4591,10 +4591,7 @@ pub fn hkp_multi_ray_convex_agent_scalar_deleting_destructor(
 pub fn update_argument(e: &mut Engine, first: u32, second: u32, third: u32, fourth: u32) -> u32 {
     const ARGUMENT: u32 = 0x38;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d4_40f0,
-        &args![Ptr::<()>::new(agent), first, second, third, fourth],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_40f0, crate::havok::group_index_helpers::support_93_with_no_keys_returns_this_without_checking_dispatch::with_no_keys_returns_this_without_checking(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(first),crate::word_as(second),crate::word_as(third),crate::word_as(fourth)); registers Ptr::<()>::new(agent), first, second, third, fourth)
     .ptr::<()>()
     .addr()
 }
@@ -4610,10 +4607,7 @@ pub fn install_table_and_call(
     const ARGUMENT: u32 = 0x38;
     const RECORD: u32 = 0x010c_e8b0;
     let agent = component_allocate_agent_block(e, ARGUMENT);
-    e.call(
-        0x00d4_40f0,
-        &args![Ptr::<()>::new(agent), second, first, third, fourth],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_40f0, crate::havok::group_index_helpers::support_93_with_no_keys_returns_this_without_checking_dispatch::with_no_keys_returns_this_without_checking(e,crate::word_as(Ptr::<()>::new(agent)),crate::word_as(second),crate::word_as(first),crate::word_as(third),crate::word_as(fourth)));
     e.mem.set_u32(agent, RECORD);
     agent
 }

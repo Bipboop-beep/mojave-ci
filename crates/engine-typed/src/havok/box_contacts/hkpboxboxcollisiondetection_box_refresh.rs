@@ -26,7 +26,7 @@ struct Calc {
 
 fn calc_manifold_frame(e: &mut Engine, c: Calc) {
     let Calc { f, t, .. } = c;
-    e.call(0x00d4_0940, &args![Ptr::<()>::new(t)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_0940, crate::havok::group_index_helpers::support_93_builds_the_packed_product_contact::builds_the_packed_product(e,crate::word_as(Ptr::<()>::new(t))));
     let cell = e.mem.u32(t + 0x10);
     let records = e.mem.u32(cell);
     e.mem.set_u32(f + 0x10, records);

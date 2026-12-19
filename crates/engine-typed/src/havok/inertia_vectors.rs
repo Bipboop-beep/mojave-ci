@@ -1683,7 +1683,7 @@ pub fn hkp_havok_snapshot_convert_listener_add_object_callback(
         {
             let object = e.mem.u32(object_slot);
             let block = super::constraint_context::component_havok_allocate(e, ARGUMENT);
-            let copy = e.call(0x00d4_bab0, &args![block, object]).u32();
+            let copy = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_bab0, crate::havok::group_index_helpers::support_93_copies_the_object_and_its_records_sdk::copies_the_object_and_its_records(e,crate::word_as(block),crate::word_as(object)); registers block, object).u32();
             component_push_back_pointer(e, list, copy);
             e.mem.set_u32(object_slot, copy);
             e.mem.set_u32(class_slot, REPLACED_A);

@@ -6411,7 +6411,7 @@ pub fn hkpconvexlistagent3_query_predicate_slot_0_c(
     if ((e.mem.u8(entry.addr() + FIELD_B)) & MASK) == 0 {
         return entry.addr();
     }
-    e.call(0x00d4_17b0, &args![word_1, entry.addr(), word_3])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_17b0, crate::havok::group_index_helpers::support_93_finds_the_entry_and_calls_utility::finds_the_entry_and_calls(e,crate::word_as(word_1),crate::word_as(entry.addr()),crate::word_as(word_3)); registers word_1, entry.addr(), word_3)
         .u32()
 }
 
@@ -6427,7 +6427,7 @@ pub fn hkpconvexlistagent3_query_predicate_slot_10(
     if ((e.mem.u8(entry.addr() + FIELD_B)) & MASK) == 0 {
         return entry.addr();
     }
-    e.call(0x00d4_17f0, &args![word_1, entry.addr(), word_3])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_17f0, crate::havok::group_index_helpers::support_93_registers_the_group_twice_sdk::stores_into_the_first_free_entry(e,crate::word_as(word_1),crate::word_as(entry.addr()),crate::word_as(word_3)); registers word_1, entry.addr(), word_3)
         .u32()
 }
 
@@ -6443,7 +6443,7 @@ pub fn hkpconvexlistagent3_query_predicate_slot_14(
     if ((e.mem.u8(entry.addr() + FIELD_B)) & MASK) == 0 {
         return entry.addr();
     }
-    e.call(0x00d4_1830, &args![word_1, entry.addr(), word_3])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_1830, crate::havok::group_index_helpers::support_93_registers_the_group_twice_sdk::clears_the_first_entry_with_the_id(e,crate::word_as(word_1),crate::word_as(entry.addr()),crate::word_as(word_3)); registers word_1, entry.addr(), word_3)
         .u32()
 }
 
