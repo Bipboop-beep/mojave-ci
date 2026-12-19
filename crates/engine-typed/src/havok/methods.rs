@@ -5393,23 +5393,9 @@ pub fn update_small_array_grow(e: &mut Engine, this: Ptr, index: u32, source: Pt
     let data = e.mem.u32(this.addr());
     let offset = index.wrapping_mul(STRIDE);
     let moved_to = data.wrapping_add(index.wrapping_add(count).wrapping_mul(STRIDE));
-    e.call(
-        0x00d2_cb70,
-        &args![
-            moved_to,
-            data.wrapping_add(offset),
-            tail.wrapping_mul(STRIDE)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_cb70, crate::havok::memory_and_packfiles::hkmemutil_query::backward_copy_overlaps_correctly_at_every_unit_size(e,crate::word_as(moved_to),crate::word_as(data.wrapping_add(offset)),crate::word_as(tail.wrapping_mul(STRIDE))));
     let data = e.mem.u32(this.addr());
-    e.call(
-        0x00d2_cb70,
-        &args![
-            data.wrapping_add(offset),
-            source,
-            count.wrapping_mul(STRIDE)
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_cb70, crate::havok::memory_and_packfiles::hkmemutil_query::backward_copy_overlaps_correctly_at_every_unit_size(e,crate::word_as(data.wrapping_add(offset)),crate::word_as(source),crate::word_as(count.wrapping_mul(STRIDE))));
     e.mem.set_u16(
         this.addr() + FIELD_4,
         u16::from_le_bytes([new_size.to_le_bytes()[0], new_size.to_le_bytes()[1]]),

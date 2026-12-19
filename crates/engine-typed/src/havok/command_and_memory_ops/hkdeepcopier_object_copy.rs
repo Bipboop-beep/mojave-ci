@@ -166,7 +166,7 @@ pub fn hk_deep_copier_deep_copy(
         e.mem.set_u32(f + PAIRS + 8, 0x8000_0000);
         engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_1680, crate::havok::lifecycle::hk_structure_layout_hk_structure_layout_ov2(e,crate::word_as(f + LAYOUT_IN_AND_COUNTER),crate::word_as(HOST_LAYOUT_RULES)));
         engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_1680, crate::havok::lifecycle::hk_structure_layout_hk_structure_layout_ov2(e,crate::word_as(f + LAYOUT_OUT_AND_SCRATCH),crate::word_as(HOST_LAYOUT_RULES)));
-        e.call(0x00e0_3120, &args![ Ptr::<()>::new(f + COPIER), Ptr::<()>::new(f + LAYOUT_OUT_AND_SCRATCH), Ptr::<()>::new(f + LAYOUT_IN_AND_COUNTER), copier_argument]).ptr::<()>();
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_3120, crate::havok::memory_and_packfiles::hkobjectcopier_scene::constructor_and_destructor(e,crate::word_as(Ptr::<()>::new(f + COPIER)),crate::word_as(Ptr::<()>::new(f + LAYOUT_OUT_AND_SCRATCH)),crate::word_as(Ptr::<()>::new(f + LAYOUT_IN_AND_COUNTER)),crate::word_as(copier_argument)); registers Ptr::<()>::new(f + COPIER), Ptr::<()>::new(f + LAYOUT_OUT_AND_SCRATCH), Ptr::<()>::new(f + LAYOUT_IN_AND_COUNTER), copier_argument).ptr::<()>();
         // The work list loop; the counter lives in the (dead) input layout slot.
         e.mem.set_u32(f + LAYOUT_IN_AND_COUNTER, 0);
         if (e.mem.u32(f + WORK_LIST + 4) as i32) > 0 {

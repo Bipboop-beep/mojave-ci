@@ -56,7 +56,7 @@ pub fn hk_version_reporter_send_version_information(e: &mut Engine, writer: Ptr)
         e.mem.set_u32(array_address + 8, EMPTY_ARRAY_CAPACITY);
         e.with_stack(ARCHIVE_SIZE, |e, report| {
             engine_core::typed_call!(crate::havok::FAMILY, 0x00dd_a690, crate::havok::methods::hk_o_archive_construct(e,crate::word_as(report),crate::word_as(array)));
-            e.call(0x00d6_05d0, &args![ report, REPORT_MARKER.to_le_bytes()[0]]).u32();
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(report),crate::word_as(REPORT_MARKER.to_le_bytes()[0])); registers report, REPORT_MARKER.to_le_bytes()[0]).u32();
             let first: u32 = e.global(VERSION_WORD_FIRST);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e,crate::word_as(report),crate::word_as(first)));
             let second: u32 = e.global(VERSION_WORD_SECOND);

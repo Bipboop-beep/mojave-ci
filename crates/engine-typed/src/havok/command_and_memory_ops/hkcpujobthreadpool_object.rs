@@ -19,7 +19,6 @@ const API_SET_THREAD_IDEAL_PROCESSOR: u32 = 0x00fd_f12c;
 
 const API_TLS_SET_VALUE: u32 = 0x00fd_f04c;
 
-const MONITOR_RESIZE: u32 = 0x00cb_0e50;
 
 const THREAD_NUMBER_TLS_INDEX: u32 = 0x0126_87c8;
 
@@ -84,7 +83,7 @@ pub fn hk_worker_thread_func(e: &mut Engine, thread: Ptr) -> u32 {
         if e.mem.i32(shared + 0x10) > 0 {
             let stream = monitor_stream(e);
             let size = e.mem.u32(shared + 0x10);
-            e.call(MONITOR_RESIZE, &args![stream, size]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0e50, crate::havok::memory_and_packfiles::hkmonitorstream_service::hk_monitor_stream_resize(e,crate::word_as(stream),crate::word_as(size)));
         }
         let stream = monitor_stream(e);
         let begin = e.mem.u32(stream);

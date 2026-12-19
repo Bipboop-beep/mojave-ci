@@ -5,7 +5,6 @@ const INIT_BYTES: u32 = 0x011b_7b88;
 
 const INIT_STRING: u32 = 0x0126_cae8;
 
-const WRITE_BYTE: u32 = 0x00d6_05d0;
 
 const BASE_VTABLE: u32 = 0x0102_e388;
 
@@ -53,13 +52,13 @@ pub fn hk_inspect_process_init(e: &mut Engine, this: Ptr) {
         )
     );
     let archive = e.mem.u32(at + 0xc);
-    e.call(WRITE_BYTE, &args![archive, 0x20u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0x20u32)));
     let archive = e.mem.u32(at + 0xc);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(INIT_STRING)); words archive, INIT_STRING, 0u32);
     for offset in 0..4 {
         let byte = u32::from(e.mem.u8(INIT_BYTES + offset));
         let archive = e.mem.u32(at + 0xc);
-        e.call(WRITE_BYTE, &args![archive, byte]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(byte)));
     }
     let list = e.mem.u32(at + 0x24) + 0x28;
     let mut index = 0i32;

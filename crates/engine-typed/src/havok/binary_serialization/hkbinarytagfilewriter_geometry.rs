@@ -134,7 +134,7 @@ pub fn writer_write_binary_value(
                     0x00db_a990,
                     crate::havok::hkdataobject_b::hk_data_object_value_as_int(e, value)
                 );
-                e.call(0x00d6_05d0, &args![this, number]).u32();
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(this),crate::word_as(number)); registers this, number).u32();
             }
             2 => {
                 let number = typed_call!(

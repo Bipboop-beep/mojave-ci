@@ -130,7 +130,7 @@ fn visit_writer_write_array_items(
                 for index in 0..count.max(0) {
                     let element = typed_call!(FAMILY,0x00db_abb0, crate::havok::hkdataobject_c::hk_data_array_operator_ov2(e, array, Ptr::new(frame + VALUE), index as u32)).addr();
                     let number = typed_call!(FAMILY,0x00db_ac90, crate::havok::hkdataobject_c::hk_data_array_value_as_int(e, Ptr::new(element)));
-                    e.call(0x00d6_05d0, &args![ this.cast::<()>(), number.to_le_bytes()[0]]).u32();
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(this.cast::<()>()),crate::word_as(number.to_le_bytes()[0])); registers this.cast::<()>(), number.to_le_bytes()[0]).u32();
                 }
             }
             2 => {

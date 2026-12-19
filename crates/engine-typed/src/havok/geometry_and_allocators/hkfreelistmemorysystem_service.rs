@@ -5,7 +5,6 @@ const ARRAY_CAPACITY_MASK: u32 = 0x3fff_ffff;
 
 const ARRAY_NOT_OWNED: u32 = 0x8000_0000;
 
-const MEMORY_SYSTEM_PRINT: u32 = 0x00cb_c220;
 
 const STATISTICS_TEXT_FIRST: u32 = 0x010c_ade0;
 
@@ -72,7 +71,7 @@ pub fn hk_free_list_memory_system_print_statistics(e: &mut Engine, this: Ptr, st
         }
         // 00cd0c37: `00cbc220` is stdcall (RET 8) and does not read the ECX (this) the
         // caller sets.
-        e.call(MEMORY_SYSTEM_PRINT, &args![stream, input]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_c220, crate::havok::memory_and_packfiles::hkmemorysystem_link::hk_memory_system_print_statistics(e,crate::word_as(stream),crate::word_as(input)));
         typed_call!(FAMILY,0x00cd_0c80, crate::havok::geometry_and_allocators::hkfreelistmemorysystem_dispatch::hk_memory_system_print_statistics_input_destructor(e, input));
     });
 }

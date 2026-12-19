@@ -7539,7 +7539,7 @@ pub fn save_cstring(e: &mut Engine, archive: Ptr, array: Ptr, text: Ptr, offset:
         0x00d6_0800,
         crate::havok::fields::hk_oarchive_get_stream_writer(e, crate::word_as(archive))
     );
-    e.call(0x00e0_3360, &args![ARGUMENT_1, Ptr::<()>::new(writer)]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_3360, crate::havok::memory_and_packfiles::hkobjectcopier_agent::pad_up(e,crate::word_as(ARGUMENT_1),crate::word_as(Ptr::<()>::new(writer))));
     let writer = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d6_0800,

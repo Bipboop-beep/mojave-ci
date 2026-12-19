@@ -269,10 +269,9 @@ fn load_buffer_in_frame(
                 Ptr::<()>::new(version)).i32() as u32
             == 0
         {
-            return e.call(0x00dc_0cd0, &args![
-                    Ptr::<()>::new(buffer),
+            return engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_0cd0, crate::havok::memory_and_packfiles::hknativepackfileutils_link::hk_native_packfile_utils_load_ov2(e,crate::word_as(Ptr::<()>::new(buffer)),crate::word_as(size),crate::word_as(0u32)); registers Ptr::<()>::new(buffer),
                     size,
-                    0u32]).ptr::<()>()
+                    0u32).ptr::<()>()
             .addr();
         }
     }

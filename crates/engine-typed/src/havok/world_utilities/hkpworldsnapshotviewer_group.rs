@@ -83,16 +83,13 @@ fn snapshot_worlds(e: &mut Engine, t: u32, frame: u32) {
                 let archive = e.mem.u32(t + 0xc);
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0960, crate::havok::display_streams::hk_oarchive_write32u(e, crate::word_as(archive), crate::word_as(size.wrapping_add(9))); words archive, size.wrapping_add(9));
                 let archive = e.mem.u32(t + 0xc);
-                e.call(0x00d6_05d0, &args![Ptr::<()>::new(archive), 0xd0u8])
-                    .u32();
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(Ptr::<()>::new(archive)),crate::word_as(0xd0u8)); registers Ptr::<()>::new(archive),
+                        0xd0u8).u32();
                 for byte in 0..4 {
                     let value = e.mem.u8(tag + byte) as u32;
                     let archive = e.mem.u32(t + 0xc);
-                    e.call(
-                        0x00d6_05d0,
-                        &args![Ptr::<()>::new(archive), value.to_le_bytes()[0]],
-                    )
-                    .u32();
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(Ptr::<()>::new(archive)),crate::word_as(value.to_le_bytes()[0])); registers Ptr::<()>::new(archive),
+                            value.to_le_bytes()[0]).u32();
                 }
                 let archive = e.mem.u32(t + 0xc);
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_0940, crate::havok::display_streams::hk_oarchive_write32(e, crate::word_as(archive), crate::word_as(size)); words archive, size);

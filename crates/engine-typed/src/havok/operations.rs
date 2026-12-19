@@ -3790,7 +3790,7 @@ pub fn writer_write_string(e: &mut Engine, this: Ptr, string: u32) {
 pub fn hk_native_resource_get_imports_exports(e: &mut Engine, this: Ptr, first: u32, second: u32) {
     const FIELD_8: u32 = 8;
     let buffer = e.mem.u32(this.addr() + FIELD_8);
-    e.call(0x00dc_08f0, &args![Ptr::<()>::new(buffer), second, first]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_08f0, crate::havok::memory_and_packfiles::hknativepackfileutils_dispatch::hk_native_packfile_utils_get_imports_exports(e,crate::word_as(Ptr::<()>::new(buffer)),crate::word_as(second),crate::word_as(first)));
 }
 
 // Typed from 00dc0ef0
@@ -3802,7 +3802,7 @@ pub fn hk_native_resource_call_destructors(e: &mut Engine, this: Ptr) {
     if (e.mem.u32(this.addr() + FIELD_14)) != 0 {
         let buffer = e.mem.u32(this.addr() + FIELD_8);
         let size = e.mem.u32(this.addr() + FIELD_C);
-        e.call(0x00dc_0de0, &args![Ptr::<()>::new(buffer), size]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_0de0, crate::havok::memory_and_packfiles::hknativepackfileutils_dispatch::hk_native_packfile_utils_unload(e,crate::word_as(Ptr::<()>::new(buffer)),crate::word_as(size)));
         e.mem.set_u32(this.addr() + FIELD_14, 0);
         e.mem.set_u32(this.addr() + FIELD_18, 0);
     }
@@ -3825,7 +3825,7 @@ pub fn hk_native_resource_destructor(e: &mut Engine, this: Ptr) {
     if e.mem.u32(base + FIELD_14) != 0 {
         let buffer = e.mem.u32(base + FIELD_8);
         let size = e.mem.u32(base + FIELD_C);
-        e.call(0x00dc_0de0, &args![Ptr::<()>::new(buffer), size]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_0de0, crate::havok::memory_and_packfiles::hknativepackfileutils_dispatch::hk_native_packfile_utils_unload(e,crate::word_as(Ptr::<()>::new(buffer)),crate::word_as(size)));
         e.mem.set_u32(base + FIELD_14, 0);
         e.mem.set_u32(base + FIELD_18, 0);
     }

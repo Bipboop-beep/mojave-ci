@@ -28,10 +28,7 @@ pub fn hk_platform_object_writer_construct(e: &mut Engine, this: Ptr, rules: Ptr
                 crate::word_as(HOST_RULES)
             )
         );
-        e.call(
-            0x00e0_3120,
-            &args![Ptr::<()>::new(converter), copy, rules, 2u32],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_3120, crate::havok::memory_and_packfiles::hkobjectcopier_scene::constructor_and_destructor(e,crate::word_as(Ptr::<()>::new(converter)),crate::word_as(copy),crate::word_as(rules),crate::word_as(2u32)); registers Ptr::<()>::new(converter), copy, rules, 2u32)
         .ptr::<()>()
         .addr()
     });

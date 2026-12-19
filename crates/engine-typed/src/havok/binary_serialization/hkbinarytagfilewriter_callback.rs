@@ -11,13 +11,10 @@ pub fn varint_bytes(e: &mut Engine, this: Ptr, low: u32, high: i32) {
     let mut byte = (value.to_le_bytes()[0]) & 0x7f;
     value >>= 7;
     while value != 0 {
-        e.call(0x00d6_05d0, &args![this, byte | 0x80]).u32();
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(this),crate::word_as(byte | 0x80)); registers this, byte | 0x80).u32();
         byte = (value.to_le_bytes()[0]) & 0x7f;
         value >>= 7;
     }
-    e.call(
-        0x00d6_05d0,
-        &args![this, (low & 0xffff_ff00) | u32::from(byte)],
-    )
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(this),crate::word_as((low & 0xffff_ff00) | u32::from(byte))); registers this, (low & 0xffff_ff00) | u32::from(byte))
     .u32();
 }

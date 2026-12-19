@@ -1,7 +1,6 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-const WRITE_BYTE: u32 = 0x00d6_05d0;
 
 fn resolve_class(e: &mut Engine, process: u32, object: u32, class: u32) -> u32 {
     let context = e.mem.u32(process + 0x2c);
@@ -62,7 +61,6 @@ const LAYOUT_RULES: u32 = 0x010d_6ae8;
 
 const NOT_OWNED: u32 = 0x8000_0000;
 
-const SERIALIZE_WRITE_OBJECT: u32 = 0x00e0_bd40;
 
 fn empty_array(e: &mut Engine, array: u32, element_size: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
@@ -117,7 +115,7 @@ pub fn hk_inspect_process_add_top_level_object(
     );
     let resolved = resolve_class(e, at, object, class);
     let archive = e.mem.u32(at + 0x14);
-    e.call(WRITE_BYTE, &args![archive, 0x21u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0x21u32)));
     let archive = e.mem.u32(at + 0x14);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(object)); words archive, object, 0u32);
     let archive = e.mem.u32(at + 0x14);
@@ -212,7 +210,7 @@ pub fn hk_inspect_process_remove_top_level_object(e: &mut Engine, this: Ptr, obj
         )
     );
     let archive = e.mem.u32(at + 0x14);
-    e.call(WRITE_BYTE, &args![archive, 0x22u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0x22u32)));
     let archive = e.mem.u32(at + 0x14);
     engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_09a0, crate::havok::display_streams::hk_oarchive_write64u(e,crate::word_as(archive),u64::from(object)); words archive, object, 0u32);
     let size = e.mem.i32(at + 0x24);
@@ -290,11 +288,7 @@ fn visit_hk_inspect_process_write_object(
                             1u32
                         )
                     );
-                    let written = e
-                        .call(
-                            SERIALIZE_WRITE_OBJECT,
-                            &args![writer, layout, object, 0u32, object, resolved, children],
-                        )
+                    let written = engine_core::typed_call!(crate::havok::FAMILY, 0x00e0_bd40, crate::havok::memory_and_packfiles::hkobjectserialize_link::write_object(e,crate::word_as(writer),crate::word_as(layout),crate::word_as(object),crate::word_as(0u32),crate::word_as(object),crate::word_as(resolved),crate::word_as(children)); registers writer, layout, object, 0u32, object, resolved, children)
                         .i32();
                     let text_size = e.mem.i32(characters + 4);
                     let result = if written == text_size && written >= 1 {
@@ -310,7 +304,7 @@ fn visit_hk_inspect_process_write_object(
                             )
                         );
                         let archive = e.mem.u32(at + 0x14);
-                        e.call(WRITE_BYTE, &args![archive, 0x24u32]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0x24u32)));
                         let data = e.mem.u32(characters);
                         let archive = e.mem.u32(at + 0x14);
                         typed_call!(

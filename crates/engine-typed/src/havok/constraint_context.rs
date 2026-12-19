@@ -1103,7 +1103,7 @@ pub fn hk_visual_debugger_write_step(e: &mut Engine, this: Ptr, index: u32, step
             crate::word_as(ARGUMENT)
         )
     );
-    e.call(0x00d6_05d0, &args![archive, 0u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_05d0, crate::havok::memory_and_packfiles::hkoarchive_callback::writes_the_low_byte(e,crate::word_as(archive),crate::word_as(0u32)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d6_09c0,
