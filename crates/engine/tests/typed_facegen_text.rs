@@ -7,8 +7,8 @@
 //! family's native code where it has some): the string library, the vectors' and the tree's
 //! library helpers, the stream library, `futSetLastError` (its globals mapped) and `operator new`
 //! and `operator delete`. The doubles are the C runtime's and the library's leaves:
-//! `_invalid_parameter_noinfo`, `_Xlen` and `_Xran` (`00ec30b0`, `00ec30e8`), the exception
-//! constructors and `_CxxThrowException` (counters: the throws do not return in the game, the code
+//! the invalid parameter handler, `_Xlen` and `_Xran` (`00ec30b0`, `00ec30e8`), the length error
+//! constructor and `_CxxThrowException` (counters: the throws do not return in the game, the code
 //! after them goes on here), the print `fr2Assert` reaches (`005b5e40`), and the stream world's
 //! mutexes, locale and `FILE` functions (`fopen`, `getc`, `ungetc`, `fputc`, `fflush`, `fclose`,
 //! `memcpy_s`) over the test's own models.
@@ -66,12 +66,12 @@ const MAP_INSERT: u32 = 0x00ac_af50;
 const BUFFER_RESET: u32 = 0x00ad_0720;
 
 /// The C runtime's and the library's leaves the test counts.
-const INVALID_PARAMETER: u32 = 0x00ec_7c56;
+const INVALID_PARAMETER_HANDLER: u32 = 0x0126_fd9c;
+const COUNT_INVALID: u32 = 0x0e7f_0010;
 const STRING_TOO_LONG: u32 = 0x00ec_30b0;
 const STRING_OUT_OF_RANGE: u32 = 0x00ec_30e8;
 const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const LENGTH_ERROR_CONSTRUCT: u32 = 0x0044_a310;
-const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
 const PRINT: u32 = 0x005b_5e40;
 /// The counters: `_invalid_parameter_noinfo`, `_Xlen`, `_Xran`, the throws.
 const COUNTERS: u32 = 0x0500_0000;
@@ -127,12 +127,13 @@ fn quiet(_: &mut Engine, _: &[u32]) -> Ret {
 /// The doubles and the exe's data every test has.
 fn world(e: &mut Engine) {
     e.map(COUNTERS, 0x20);
-    e.register(INVALID_PARAMETER, |e, _| counted(e, COUNTERS));
+    e.map(INVALID_PARAMETER_HANDLER, 4);
+    e.set_global(INVALID_PARAMETER_HANDLER, COUNT_INVALID);
+    e.register(COUNT_INVALID, |e, _| counted(e, COUNTERS));
     e.register(STRING_TOO_LONG, |e, _| counted(e, COUNTERS + 4));
     e.register(STRING_OUT_OF_RANGE, |e, _| counted(e, COUNTERS + 8));
     e.register(CXX_THROW_EXCEPTION, |e, _| counted(e, COUNTERS + 0xc));
     e.register(LENGTH_ERROR_CONSTRUCT, |_, a| a[0].into_ret());
-    e.register(EXCEPTION_FROM_MESSAGE, |_, a| a[0].into_ret());
     e.register(PRINT, quiet);
     e.register(GET_LAST_ERROR, quiet);
     e.register(SET_LAST_ERROR, quiet);
