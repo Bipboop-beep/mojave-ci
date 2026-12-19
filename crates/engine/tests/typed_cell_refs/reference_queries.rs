@@ -1476,6 +1476,7 @@ fn tesobjectcell_update_cell_havok_world_paths() {
         0x0055_35f0,
         reference_queries::tesobjectcell_update_cell_havok_world(Ptr)
     ))
+    .goes_by_address(&[0x0062_2590])
     .with_paths(
         &[
             &[

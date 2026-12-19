@@ -140,3 +140,86 @@ fn assign_slot() {
         .run()
         .assert_same();
 }
+
+fn debug_world(e: &mut Engine) -> u32 {
+    super::camera_constants(e);
+    super::camera_allocator(e);
+    let world = e.mem.alloc(0x90);
+    let data = e.mem.alloc(64);
+    e.mem.set_u32(world + 0x7c, data);
+    e.mem.set_u32(world + 0x80, 0);
+    e.mem.set_u32(world + 0x84, 8);
+    world
+}
+fn body(e: &mut Engine) -> u32 {
+    let object = e.mem.alloc(16);
+    let table = e.mem.alloc(0xa0);
+    e.mem.set_u32(table + 0x9c, 0x0700_009c);
+    e.mem.set_u32(table + 0x94, 0x0700_0094);
+    e.mem.set_u32(object, table);
+    e.mem.set_u32(object + 8, object);
+    object
+}
+#[test]
+fn set_caster_world() {
+    Diff::new(entry!(0x0062_1370, cell_mopp::set_caster_world(Ptr, u32)))
+        .family(&HAVOK)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let world = debug_world(e);
+            e.register(0x0700_009c, |_, _| Ret::default());
+            let caster = e.mem.alloc(8);
+            let first = body(e);
+            let second = body(e);
+            e.mem.set_u32(caster, first * c.word(0));
+            e.mem.set_u32(caster + 4, second * c.word(1));
+            vec![caster, world * c.word(2)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn place_grid() {
+    Diff::new(entry!(0x0062_2590,cell_mopp::place_grid(Ptr,u32,Ptr,u32)->bool))
+        .family(&HAVOK)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0099_38b0, 0x0041_69a0, 0x0056_1150, 0x0056_d2c0])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let world = debug_world(e);
+            e.map(0x0101_6000, 4096);
+            e.map(0x0101_f000, 4096);
+            e.set_global(0x0101_1588, 0.5f64);
+            e.set_global(0x0101_6968, 2048f64);
+            e.mem.set_f32(0x0101_ff38, std::f32::consts::FRAC_PI_2);
+            e.mem.set_f32(0x0104_dc8c, -2048.);
+            let list = e.mem.alloc(24);
+            let entries = e.mem.alloc(16);
+            e.mem.set_u32(list + 12, entries);
+            for i in 0..4 {
+                let item = body(e);
+                e.mem.set_u32(entries + i * 4, item);
+            }
+            let count = if c.word(0) == 1 { 0u32 } else { 4 };
+            let owner = u32::from(c.word(0) == 2);
+            e.register_double(0x0099_38b0, move |_, _| count.into_ret());
+            e.register_double(0x0062_1480, move |_, _| owner.into_ret());
+            for addr in [0x0041_69a0, 0x0056_1150, 0x0056_d2c0, 0x0700_0094] {
+                e.register(addr, |_, _| Ret::default());
+            }
+            e.register(0x0056_10f0, |e, a| {
+                let x = e.mem.u32(a[1]);
+                let y = e.mem.u32(a[1] + 4);
+                e.mem.set_u32(a[0] + 4, x);
+                e.mem.set_u32(a[0] + 12, y);
+                Ret::default()
+            });
+            let pos = e.mem.alloc(12);
+            e.mem.set_f32(pos, 12.5);
+            e.mem.set_f32(pos + 4, -13.75);
+            vec![list, if c.word(0) == 0 { 0 } else { world }, pos, 0]
+        })
+        .run()
+        .assert_same();
+}

@@ -627,6 +627,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0062_1ad0, camera_caster::controller_world(Ptr) -> u32),
         entry!(0x0062_1c40, camera_caster::construct_contact(Ptr) -> Ptr),
         entry!(0x0062_1d10, cell_mopp::construct_cell_mopp(Ptr) -> Ptr),
+        entry!(0x0062_1370, cell_mopp::set_caster_world(Ptr, u32)),
+        entry!(0x0062_2590, cell_mopp::place_grid(Ptr, u32, Ptr, u32) -> bool),
         entry!(0x0062_2470, cell_mopp::has_entries(Ptr) -> bool),
         entry!(0x0062_2490, cell_mopp::construct_shape_info(Ptr) -> Ptr),
         entry!(0x0062_24c0, cell_mopp::construct_height_info(Ptr) -> Ptr),

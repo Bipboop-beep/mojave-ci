@@ -701,3 +701,111 @@ pub fn construct_cell_mopp(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(CELL_MOPP_COUNT, count.wrapping_add(1));
     this
 }
+
+// Typed from 00621370
+pub fn set_caster_world(e: &mut Engine, this: Ptr, world: u32) {
+    for pointer in [this.addr(), this.addr() + 4] {
+        if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer)) == 0 {
+            continue;
+        }
+        let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
+        e.vcall(object, 0x9c, &args![world]);
+        if world != 0 {
+            let color = typed_call!(
+                FAMILY,
+                0x00ca_bb00,
+                super::components::hk_color_rgb_from_chars(e, 0xff, 0x2e, 0x2e, 0x19)
+            );
+            let current = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
+            typed_call!(
+                FAMILY,
+                0x00c6_8e30,
+                super::components::bhk_world_set_debug_object_color(
+                    e,
+                    Ptr::new(world),
+                    Ptr::new(current),
+                    color
+                )
+            );
+        }
+    }
+}
+
+fn grid_object(e: &mut Engine, array: u32, index: u32) -> u32 {
+    let element = typed_call!(
+        leaf::FAMILY,
+        0x0087_7a30,
+        leaf::array_element(e, array, index)
+    );
+    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, element))
+}
+
+// Typed from 00622590
+pub fn place_grid(e: &mut Engine, this: Ptr, world: u32, position: Ptr, _flags: u32) -> bool {
+    use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_store32};
+    if world == 0 || !typed_call!(FAMILY, 0x0062_2470, has_entries(e, this)) {
+        return false;
+    }
+    let array = this.addr().wrapping_add(8);
+    e.with_stack(0x20,|e,frame|{
+ let point=frame.addr();
+ let rotation=point.wrapping_add(0x10);
+ typed_call!(leaf::FAMILY,0x0068_15c0,leaf::same_word(e,rotation));
+ let angle=f32::from_bits(x87_quiet_bits(e.mem.u32(0x0101_ff38)));
+ typed_call!(FAMILY,0x0062_2730,set_rotation(e,Ptr::new(rotation),angle));
+ let step=e.global::<f64>(0x0101_6968);
+ let mut dy=0u32;
+ for row in 0..2 {
+ let mut dx=x87_quiet_bits(e.mem.u32(0x0104_dc8c));
+ for column in 0..2{
+ let object=grid_object(e,array,2*row+column);
+ let x=e.mem.u32(position.addr());
+ let y=e.mem.u32(position.addr().wrapping_add(4));
+ let z=e.mem.u32(position.addr().wrapping_add(8));
+ let px=x87_store32(x87_add(x87_load32(x),x87_m32(dx)));
+ let py=x87_store32(x87_add(x87_load32(y),x87_m32(dy)));
+ e.mem.set_u32(point,px);
+ e.mem.set_u32(point.wrapping_add(4),py);
+ e.mem.set_u32(point.wrapping_add(8),z);
+ e.call(0x0056_10f0,&args![object,point]);
+ typed_call!(crate::cell_refs::FAMILY,0x0056_1150,crate::cell_refs::reference_lifecycle::ni_quaternion_invoke_quaternion_construct(e,Ptr::new(object),Ptr::new(rotation)));
+ dx=x87_store32(x87_add(x87_load32(dx),step));
+ }
+ dy=x87_store32(x87_add(x87_load32(dy),step));
+ }
+ });
+    if typed_call!(FAMILY, 0x0062_1ef0, owner_of_bodies(e, this)) == 0 {
+        let mut index = 0;
+        while index
+            < u32::from(typed_call!(
+                dispatch::FAMILY,
+                0x0099_38b0,
+                dispatch::scene::esize(e, Ptr::new(array))
+            ))
+        {
+            let object = Ptr::new(grid_object(e, array, index));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_d2c0,
+                crate::cell_refs::havok_members::world_add(e, Ptr::new(world), object)
+            );
+            let color = typed_call!(
+                FAMILY,
+                0x00ca_bb00,
+                super::components::hk_color_rgb_from_chars(e, 0xdc, 0x96, 0x28, 0xff)
+            );
+            typed_call!(
+                FAMILY,
+                0x00c6_8e30,
+                super::components::bhk_world_set_debug_object_color(
+                    e,
+                    Ptr::new(world),
+                    object,
+                    color
+                )
+            );
+            index = index.wrapping_add(1);
+        }
+    }
+    false
+}

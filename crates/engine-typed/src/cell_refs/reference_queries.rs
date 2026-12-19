@@ -3028,7 +3028,7 @@ let half = e.mem.f64(HALF_CELL_SIZE);
 e.mem.set_f32(at + FIELD_24, crate::native::to_float(f64::from(cell_x << SHIFT) + half));
 e.mem.set_f32(at + FIELD_28, crate::native::to_float(f64::from(cell_y << SHIFT) + half));
 e.mem.set_f32(at + FIELD_2C, 0.0f32);
-e.call(0x0062_2590, &args![collision, world, at + FIELD_24, TERRAIN_FLAGS]);
+engine_core::typed_call!(crate::havok::FAMILY,0x0062_2590,crate::havok::cell_mopp::place_grid(e,crate::word_as(collision),crate::word_as(world),crate::word_as(at+FIELD_24),crate::word_as(TERRAIN_FLAGS)));
 });
 engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard_cell)));
 });

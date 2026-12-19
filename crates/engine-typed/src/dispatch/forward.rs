@@ -4564,8 +4564,11 @@ pub fn playercharacter_forward(e: &mut Engine) -> u8 {
 
 // Typed from 0094c380
 pub fn playercharacter_forward_2(e: &mut Engine, this: Ptr) {
-    const PLAYERCHARACTER_FORWARD_2_TARGET: u32 = 0x0062_1370;
-    e.call(PLAYERCHARACTER_FORWARD_2_TARGET, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x0062_1370,
+        crate::havok::cell_mopp::set_caster_world(e, this, 0)
+    );
 }
 
 // Typed from 0094c640

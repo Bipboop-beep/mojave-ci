@@ -3505,6 +3505,7 @@ fn conditions_from_009526f0() {
         methods::player_character_setup_3rd_person_camera_caster(Ptr)
     ))
     .family(&AI)
+    .goes_by_address(&[0x0062_1370])
     .with_paths(
         &[
             &[

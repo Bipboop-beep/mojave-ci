@@ -2960,7 +2960,11 @@ pub fn player_character_setup_3rd_person_camera_caster(e: &mut Engine, this: Ptr
             crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(object))
         );
         let caster = Ptr::<()>::new(e.mem.u32(this.byte_add(P_CAMERA_CASTER).addr()));
-        e.call(0x0062_1370, &args![caster, wanted]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_1370,
+            crate::havok::cell_mopp::set_caster_world(e, caster, crate::word_as(wanted))
+        );
     }
 }
 

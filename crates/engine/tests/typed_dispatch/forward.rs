@@ -2198,6 +2198,7 @@ fn forward_from_00905ae0() {
         .assert_same();
     Diff::new(entry!(0x0094_c380, forward::playercharacter_forward_2(Ptr)))
         .with_forward(1, 0x0062_1370, false)
+        .goes_by_address(&[0x0062_1370])
         .goes_by_address(&[0x00a6_d2d0])
         .run()
         .assert_same();
