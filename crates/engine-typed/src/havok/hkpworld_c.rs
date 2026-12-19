@@ -26,9 +26,6 @@ const WORLD_CRITICAL_OPERATIONS_LOCK_COUNT: u32 = 0x94;
 const WORLD_IS_LOCKED: u32 = 0xbc;
 
 /// Callees outside this group, by address.
-const QUEUE_FLUSH_PENDING: u32 = 0x00cf_7c10;
-const QUEUE_FLUSH_BODY_PENDING: u32 = 0x00cf_7ae0;
-const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
 const REMOVE_ACTION_IMMEDIATELY: u32 = 0x00c9_7510;
 const RAY_CASTER_DESTRUCTOR_BODY: u32 = 0x00c9_82e0;
 
@@ -74,7 +71,7 @@ pub fn flush_pending_operations(e: &mut Engine, this: Ptr) {
     let queue = e
         .mem
         .u32(this.addr().wrapping_add(WORLD_PENDING_OPERATIONS));
-    e.call(QUEUE_FLUSH_PENDING, &args![queue]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7c10, crate::havok::handle_and_word_helpers::support_91_compares_the_second_words_when_the_first_words_match_group::execute_runs_entity_operations_and_releases_their_objects(e,crate::word_as(queue)));
 }
 
 // Typed from 00c91140
@@ -89,7 +86,7 @@ pub fn flush_body_operations(e: &mut Engine, this: Ptr) {
     let queue = e
         .mem
         .u32(this.addr().wrapping_add(WORLD_PENDING_OPERATIONS));
-    e.call(QUEUE_FLUSH_BODY_PENDING, &args![queue]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7ae0, crate::havok::handle_and_word_helpers::support_91_compares_the_second_words_when_the_first_words_match_group::flush_pairs_sorts_calls_the_listeners_and_releases(e,crate::word_as(queue)));
 }
 
 // Typed from 00c91160
@@ -98,7 +95,7 @@ pub fn enqueue_operation(e: &mut Engine, this: Ptr, operation: Ptr) {
     let queue = e
         .mem
         .u32(this.addr().wrapping_add(WORLD_PENDING_OPERATIONS));
-    e.call(QUEUE_ENQUEUE, &args![queue, operation]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7690, crate::havok::handle_and_word_helpers::support_91_compares_the_second_words_when_the_first_words_match_group::execute_object_calls_collision_updates_and_activation(e,crate::word_as(queue),crate::word_as(operation)));
 }
 
 // Typed from 00c91180

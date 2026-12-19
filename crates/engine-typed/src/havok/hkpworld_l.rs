@@ -43,7 +43,6 @@ const CTOR_SOURCE_FILE: u32 = 0x010c_6864;
 const CTOR_VERSION_MESSAGE_ID: u32 = 0x53c9_4b42;
 const CTOR_VERSION_MESSAGE_LINE: u32 = 0xbb5;
 const CTOR_SOLVER_TABLES: u32 = 0x00d1_0890;
-const CTOR_BROAD_PHASE_DISPATCHER: u32 = 0x00cf_6f90;
 const CTOR_DEFAULT_AGENT_FUNCTION: u32 = 0x00d1_0790;
 const CTOR_PHANTOM_LISTENER_VTABLE: u32 = 0x010c_63f0;
 const CTOR_PHANTOM_LISTENER_TABLE: u32 = 0x010c_63e0;
@@ -523,7 +522,7 @@ pub fn construct(e: &mut Engine, this: Ptr, cinfo: Ptr, version: u32) -> Ptr {
         // m_broadPhaseDispatcher.
         let block = router_alloc(e, 0x10c);
         let dispatcher = if block != 0 {
-            e.call(CTOR_BROAD_PHASE_DISPATCHER, &args![block]).u32()
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_6f90, crate::havok::handle_and_word_helpers::support_91_initialiser_fills_the_pointer_table_and_the_tables_dispatch::initialiser_fills_the_pointer_table_and_the_tables(e,crate::word_as(block)); registers block).u32()
         } else {
             0
         };

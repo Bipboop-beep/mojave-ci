@@ -185,7 +185,6 @@ fn point_velocity(r: Vec4, w: Vec4, linear: Vec4) -> Vec4 {
 }
 
 /// The event constructor (`00cfcba0`, `this` = the event, ten stack words, the last a float).
-const EVENT_CONSTRUCT: u32 = 0x00cf_cba0;
 
 /// The manager's vtable, and its factory's.
 const REPORT_CONTACT_MGR_VTABLE: u32 = 0x010c_c86c;
@@ -255,22 +254,7 @@ pub fn report_contact_mgr_add_contact_point_impl(
     let relative = zip(v_second, v_first, |a, b| a - b);
     let along = sum3(zip(relative, normal, |a, b| a * b));
     e.with_stack(0x40, |e, event| {
-        e.call(
-            EVENT_CONSTRUCT,
-            &args![
-                event,
-                0u32,
-                this,
-                p3,
-                p4,
-                p1,
-                p2,
-                point,
-                p5,
-                0u32,
-                x87_quiet_bits(along.to_bits())
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_cba0, crate::havok::handle_and_word_helpers::support_91_record_is_filled_from_the_stack_words_query::record_is_filled_from_the_stack_words(e,crate::word_as(event),crate::word_as(0u32),crate::word_as(this),crate::word_as(p3),crate::word_as(p4),crate::word_as(p1),crate::word_as(p2),crate::word_as(point),crate::word_as(p5),crate::word_as(0u32),crate::word_as(x87_quiet_bits(along.to_bits()))));
         let world = e.mem.u32(me.wrapping_add(0xc));
         typed_call!(
             FAMILY,

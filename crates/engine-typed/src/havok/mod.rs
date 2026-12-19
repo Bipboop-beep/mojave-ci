@@ -301,6 +301,7 @@ pub mod memory_and_packfiles;
 pub mod extended_mesh_and_constraints;
 pub mod mopp_compilation;
 pub mod path_and_plane_constraints;
+pub mod handle_and_word_helpers;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1808,5 +1809,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(extended_mesh_and_constraints::funcs());
     all.extend(mopp_compilation::funcs());
     all.extend(path_and_plane_constraints::funcs());
+    all.extend(handle_and_word_helpers::funcs());
     all
 }

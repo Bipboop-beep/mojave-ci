@@ -2124,9 +2124,9 @@ pub fn register_world_helpers(e: &mut Engine, world: Ptr, registry: Ptr) {
     e.mem.set_u16(third + FIELD_E, 1);
     e.mem.set_u32(third + FIELD_10, VALUE_3);
     e.mem.set_u32(third + FIELD_8, RECORD_2);
-    e.call(0x00cf_b240, &args![registry, first, 1u32]);
-    e.call(0x00cf_b240, &args![registry, second, ARGUMENT_3]);
-    e.call(0x00cf_b240, &args![registry, third, ARGUMENT_4]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_b240, crate::havok::handle_and_word_helpers::support_91_a_row_and_a_column_are_replaced_dispatch::a_row_and_a_column_are_replaced(e,crate::word_as(registry),crate::word_as(first),crate::word_as(1u32)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_b240, crate::havok::handle_and_word_helpers::support_91_a_row_and_a_column_are_replaced_dispatch::a_row_and_a_column_are_replaced(e,crate::word_as(registry),crate::word_as(second),crate::word_as(ARGUMENT_3)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_b240, crate::havok::handle_and_word_helpers::support_91_a_row_and_a_column_are_replaced_dispatch::a_row_and_a_column_are_replaced(e,crate::word_as(registry),crate::word_as(third),crate::word_as(ARGUMENT_4)));
     e.call(0x00c9_05b0, &args![first]);
     e.call(0x00c9_05b0, &args![second]);
     e.call(0x00c9_05b0, &args![third]);
