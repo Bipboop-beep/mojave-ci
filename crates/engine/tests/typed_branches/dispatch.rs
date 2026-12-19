@@ -357,6 +357,18 @@ fn conditions_from_00a537f0() {
         .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
+    Diff::new(entry!(0x00a5_40a0, methods::destroy_node_map(u32)))
+        .with_paths(
+            &[&[
+                Arguments(&[At(0)]),
+                Region(0, 0x10),
+                Answer(0x00b6_01a0, &[Sample(3), Sample(4)]),
+                Answer(0x00aa_10f0, &[Sample(6)]),
+            ]],
+            false,
+        )
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00a5_4370, methods::remove_all_destruct(u32, u32) -> u32))
         .with_paths(
             &[

@@ -553,7 +553,11 @@ fn relax_bone_lod(e: &mut Engine, process: u32) {
         actor_p3::fn_0089d620(e, Ptr::new(process))
     );
     if bone != 0 && typed_call!(FAMILY, 0x005f_36f0, movement::word_at_34(e, Ptr::new(bone))) != 0 {
-        e.call(0x00c5_2960, &args![bone, 0u32]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00c5_2960,
+            crate::animation::bs_bone_lod::set_bone_lod(e, Ptr::new(bone), 0)
+        );
     }
 }
 

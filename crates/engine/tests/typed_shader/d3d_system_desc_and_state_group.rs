@@ -1133,6 +1133,7 @@ fn render_state_group_and_pools() {
             let pool = e.mem.alloc(0x18);
             vec![pool, 2]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1149,6 +1150,7 @@ fn render_state_group_and_pools() {
             let pool = e.mem.alloc(0x18);
             vec![pool, 2]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1162,6 +1164,7 @@ fn render_state_group_and_pools() {
             }
             vec![]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1266,6 +1269,7 @@ fn render_state_group_and_pools() {
         }
         vec![]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -1310,6 +1314,7 @@ fn render_state_group_and_pools() {
             e.mem.set_u32(grp + 8, ent);
             vec![grp]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 

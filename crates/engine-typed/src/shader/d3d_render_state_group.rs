@@ -10,7 +10,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
-const SET_REALLOC: u32 = 0x00a3_11e0;
 
 const RENDERER_GLOBAL: u32 = 0x0126_f710;
 const RENDER_STATE_GLOBAL: u32 = 0x0126_f714;
@@ -160,7 +159,11 @@ fn add_unique_inline(e: &mut Engine, pool: u32, element: u32) -> u32 {
         } else {
             1
         };
-        e.call(SET_REALLOC, &args![pool, new]);
+        engine_core::typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x00a3_11e0,
+            crate::misc_arrays::arrays::resize_word_set(e, pool, new)
+        );
     }
     let used = e.mem.u32(pool + 8);
     let elements = e.mem.u32(pool);

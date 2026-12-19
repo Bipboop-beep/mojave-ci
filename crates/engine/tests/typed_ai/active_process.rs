@@ -12923,6 +12923,7 @@ fn actor_update_bone_detail() {
         active_process::update_bone_detail(Ptr<HighProcess>, Ptr)
     ))
     .goes_by_address(ACTOR_CALLS)
+    .goes_by_address(&[0x00c5_2960])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)

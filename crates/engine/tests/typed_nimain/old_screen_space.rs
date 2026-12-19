@@ -580,6 +580,7 @@ fn element_array_and_pool_helpers() {
         };
         vec![pool, count]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 

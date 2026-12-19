@@ -722,12 +722,15 @@ pub fn destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
     this
 }
 
-// Typed from 00a54370
-pub fn remove_all_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
+// Typed from 00a540a0
+pub fn destroy_node_map(e: &mut Engine, this: u32) {
+    release_node_buckets(e, this);
+}
+
+fn release_node_buckets(e: &mut Engine, this: u32) {
     const POINTER_MAP_VTABLE: u32 = 0x0109_a284;
     const MAP_BASE_VTABLE: u32 = 0x0109_a264;
     const FIELD_8: u32 = 8;
-    const MEMORY_MANAGER: u32 = 0x011f_6238;
     e.mem.set_u32(this, POINTER_MAP_VTABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -752,6 +755,12 @@ pub fn remove_all_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
         0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
     );
+}
+
+// Typed from 00a54370
+pub fn remove_all_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
+    const MEMORY_MANAGER: u32 = 0x011f_6238;
+    release_node_buckets(e, this);
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -2677,6 +2686,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a4_11f0, ni_float_extra_data_controller_construct() -> Ptr),
         entry!(0x00a5_37f0, ni_bool_data_create_object() -> Ptr),
         entry!(0x00a5_40d0, destruct(u32, u32) -> u32),
+        entry!(0x00a5_40a0, destroy_node_map(u32)),
         entry!(0x00a5_4370, remove_all_destruct(u32, u32) -> u32),
         entry!(0x00a5_4410, ni_t_array_destruct(u32, u32) -> u32),
         entry!(0x00a5_7750, ni_blend_bool_interpolator_construct(Ptr, u32, u32, u32, f32, u32) -> u32),

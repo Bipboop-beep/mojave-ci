@@ -223,6 +223,7 @@ fn table_object_build_and_library_create() {
                 vec![]
             })
             .goes_by_address(&[0x00a8_fce0])
+            .goes_by_address(&[0x00a3_11e0])
             .run()
             .assert_same();
     }
@@ -278,6 +279,7 @@ fn material_library_destruct_and_clear() {
             });
             vec![]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }

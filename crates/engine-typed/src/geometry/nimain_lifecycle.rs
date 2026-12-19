@@ -283,15 +283,16 @@ pub fn material_lookup(e: &mut Engine, name: Ptr) -> u32 {
     0
 }
 
-/// `00a311e0` (`thiscall`, `RET 4`): the library list's reallocation.
-const LIST_REALLOC: u32 = 0x00a3_11e0;
-
 // Typed from 00a8ff30
 /// Empties the global array of material libraries at `011f5e44` (count at `011f5e4c` set to
 /// 0) and gives it capacity 0 (`00a311e0`).
 pub fn material_library_clear(e: &mut Engine) {
     e.mem.set_u32(LIBRARY_LIST + 8, 0);
-    e.call(LIST_REALLOC, &args![LIBRARY_LIST, 0u32]);
+    engine_core::typed_call!(
+        crate::misc_arrays::FAMILY,
+        0x00a3_11e0,
+        crate::misc_arrays::arrays::resize_word_set(e, LIBRARY_LIST, 0u32)
+    );
 }
 
 // Typed from 00a93c00

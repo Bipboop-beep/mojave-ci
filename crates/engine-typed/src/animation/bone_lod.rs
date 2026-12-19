@@ -18,35 +18,35 @@ const RTTI: u32 = 0x011f_405c;
 const VTABLE: u32 = 0x0109_a2d4;
 const OBJECT_SIZE: u32 = 0x68;
 /// The vtables of the two arrays, and those the destructor lowers them to before freeing.
-const BONE_ARRAY_VTABLE: u32 = 0x0109_a2c0;
+pub(super) const BONE_ARRAY_VTABLE: u32 = 0x0109_a2c0;
 const SKIN_ARRAY_VTABLE: u32 = 0x0109_a2c8;
 const BONE_NI_T_ARRAY_VTABLE: u32 = 0x0109_a2a4;
 const SKIN_NI_T_ARRAY_VTABLE: u32 = 0x0109_a2ac;
 /// `NiBoneLODController`'s fields: the LOD, the LOD count, the bone sets, the skin infos and the
 /// skinned geometry.
-const LOD: u32 = 0x34;
-const NUM_LODS: u32 = 0x38;
-const BONE_ARRAY: u32 = 0x3c;
+pub(super) const LOD: u32 = 0x34;
+pub(super) const NUM_LODS: u32 = 0x38;
+pub(super) const BONE_ARRAY: u32 = 0x3c;
 const SKIN_ARRAY: u32 = 0x4c;
 const SKIN_SET: u32 = 0x5c;
 /// `NiTArray`'s fields: the block (+4), capacity (+8), size (+0xa), count (+0xc) and grow-by (+0xe).
 const ARRAY_BASE: u32 = 4;
 const ARRAY_MAX_SIZE: u32 = 8;
-const ARRAY_SIZE: u32 = 0xa;
+pub(super) const ARRAY_SIZE: u32 = 0xa;
 const ARRAY_COUNT: u32 = 0xc;
 const ARRAY_GROW_BY: u32 = 0xe;
 /// `NiTPrimitiveSet`'s fields: the block (+0), capacity (+4) and used count (+8).
 const SET_BASE: u32 = 0;
 const SET_ALLOCED: u32 = 4;
-const SET_USED: u32 = 8;
+pub(super) const SET_USED: u32 = 8;
 /// `NiBoneLODController::SkinInfo` (8 bytes): the geometry (+0) and the skin instance (+4).
 const SKIN_INFO_GEOMETRY: u32 = 0;
 const SKIN_INFO_INSTANCE: u32 = 4;
 /// The geometry's skin-instance `NiPointer` (+0xbc) and `NiAVObject`'s flags (+0x30).
 const GEOMETRY_SKIN_INSTANCE: u32 = 0xbc;
-const AV_FLAGS: u32 = 0x30;
+pub(super) const AV_FLAGS: u32 = 0x30;
 /// `NiTimeController`'s target (+0x2c).
-const TARGET: u32 = 0x2c;
+pub(super) const TARGET: u32 = 0x2c;
 /// `NiNode::ms_RTTI` (`011f4428`) and the LOD every bone LOD controller is asked to show
 /// (`011a90c4`, -1 for none).
 const NI_NODE_RTTI: u32 = 0x011f_4428;
@@ -60,18 +60,17 @@ const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
 const BASE_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`) and the link-id read (`00a645b0`), and the
 /// stream's vtable slot a linked object is saved through.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_SAVE_LINK_SLOT: u32 = 0x30;
+pub(super) const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
+pub(super) const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
+pub(super) const STREAM_SAVE_LINK_SLOT: u32 = 0x30;
 /// `NiTPointerMap::GetAt` (`00a53c30`), the pointer array's `SetSize` (`00a90180`) and `SetAt`
 /// (`00ba3aa0`), and `NiTSet<NiNode*>::Realloc` (`00a311e0`).
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
-const SET_REALLOC: u32 = 0x00a3_11e0;
 /// The allocator at `011f6238` whose `00aa3e40` hands out the sets and skin infos and whose
 /// `00aa4060` takes them back.
-const SMALL_ALLOCATOR: u32 = 0x011f_6238;
-const SMALL_ALLOCATE: u32 = 0x00aa_3e40;
-const SMALL_FREE: u32 = 0x00aa_4060;
+pub(super) const SMALL_ALLOCATOR: u32 = 0x011f_6238;
+pub(super) const SMALL_ALLOCATE: u32 = 0x00aa_3e40;
+pub(super) const SMALL_FREE: u32 = 0x00aa_4060;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -113,19 +112,19 @@ fn assign_pointer(e: &mut Engine, slot: u32, new: u32) {
 }
 
 /// The element `index` of a pointer array.
-fn array_item(e: &Engine, array: u32, index: u32) -> u32 {
+pub(super) fn array_item(e: &Engine, array: u32, index: u32) -> u32 {
     let base = e.mem.u32(array.wrapping_add(ARRAY_BASE));
     e.mem.u32(base.wrapping_add(index.wrapping_mul(4)))
 }
 
 /// The element `index` of a primitive set.
-fn set_item(e: &Engine, set: u32, index: u32) -> u32 {
+pub(super) fn set_item(e: &Engine, set: u32, index: u32) -> u32 {
     let base = e.mem.u32(set.wrapping_add(SET_BASE));
     e.mem.u32(base.wrapping_add(index.wrapping_mul(4)))
 }
 
 /// A zeroed `NiTPrimitiveSet` from the small allocator, null when the allocation fails.
-fn new_set(e: &mut Engine) -> u32 {
+pub(super) fn new_set(e: &mut Engine) -> u32 {
     let set = e
         .call(SMALL_ALLOCATE, &args![SMALL_ALLOCATOR, 0xcu32])
         .u32();
@@ -326,15 +325,7 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: Ptr) -> bool {
     true
 }
 
-// Typed from 00a53d70
-/// `NiBoneLODController::LinkObject` (Xbox PDB; `thiscall`, one word: the stream):
-/// `NiTimeController::LinkObject`, then the linked objects in order
-/// (`NiStream::GetObjectFromLinkID`): each bone of every LOD's set (stored while the index is
-/// below the set's count, as the exe checks), each skin info's geometry and skin instance (a
-/// `NiPointer` assignment), and each skinned geometry.
-pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    let object = this.addr();
+pub(super) fn link_bones(e: &mut Engine, object: u32, stream: Ptr) {
     let bones = object.wrapping_add(BONE_ARRAY);
     let mut index = 0u32;
     while index < u32::from(e.mem.u16(bones.wrapping_add(ARRAY_SIZE))) {
@@ -353,6 +344,18 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         }
         index += 1;
     }
+}
+
+// Typed from 00a53d70
+/// `NiBoneLODController::LinkObject` (Xbox PDB; `thiscall`, one word: the stream):
+/// `NiTimeController::LinkObject`, then the linked objects in order
+/// (`NiStream::GetObjectFromLinkID`): each bone of every LOD's set (stored while the index is
+/// below the set's count, as the exe checks), each skin info's geometry and skin instance (a
+/// `NiPointer` assignment), and each skinned geometry.
+pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
+    engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
+    let object = this.addr();
+    link_bones(e, object, stream);
     let skins = object.wrapping_add(SKIN_ARRAY);
     let mut index = 0u32;
     while index < u32::from(e.mem.u16(skins.wrapping_add(ARRAY_SIZE))) {
@@ -490,6 +493,33 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     true
 }
 
+pub(super) fn flag_bones(e: &mut Engine, object: u32, lod: i32, skip_missing: bool) {
+    let bones = object.wrapping_add(BONE_ARRAY);
+    let mut flagged = false;
+    let mut index = 0u32;
+    while index < u32::from(e.mem.u16(bones.wrapping_add(ARRAY_SIZE))) {
+        let set = array_item(e, bones, index);
+        if set != 0 {
+            if index == lod as u32 {
+                flagged = true;
+            }
+            let mut item = 0u32;
+            while item < e.mem.u32(set.wrapping_add(SET_USED)) {
+                let node = set_item(e, set, item);
+                if skip_missing && node == 0 {
+                    item += 1;
+                    continue;
+                }
+                let flags = e.mem.u32(node.wrapping_add(AV_FLAGS));
+                let flags = if flagged { flags | 2 } else { flags & !2 };
+                e.mem.set_u32(node.wrapping_add(AV_FLAGS), flags);
+                item += 1;
+            }
+        }
+        index += 1;
+    }
+}
+
 // Typed from 00a541f0
 /// `NiBoneLODController::SetBoneLOD` (Xbox PDB; `thiscall`, one word: the LOD). False without
 /// LODs, for the current LOD, or for one that is neither -1 nor in `0..m_uiNumLODs`. Otherwise
@@ -507,26 +537,7 @@ pub fn set_bone_lod(e: &mut Engine, this: Ptr, lod: i32) -> bool {
         return false;
     }
     let object = this.addr();
-    let bones = object.wrapping_add(BONE_ARRAY);
-    let mut flagged = false;
-    let mut index = 0u32;
-    while index < u32::from(e.mem.u16(bones.wrapping_add(ARRAY_SIZE))) {
-        let set = array_item(e, bones, index);
-        if set != 0 {
-            if index == lod as u32 {
-                flagged = true;
-            }
-            let mut item = 0u32;
-            while item < e.mem.u32(set.wrapping_add(SET_USED)) {
-                let node = set_item(e, set, item);
-                let flags = e.mem.u32(node.wrapping_add(AV_FLAGS));
-                let flags = if flagged { flags | 2 } else { flags & !2 };
-                e.mem.set_u32(node.wrapping_add(AV_FLAGS), flags);
-                item += 1;
-            }
-        }
-        index += 1;
-    }
+    flag_bones(e, object, lod, false);
     let geometries = object.wrapping_add(SKIN_SET);
     let mut item = 0u32;
     while item < e.mem.u32(geometries.wrapping_add(SET_USED)) {
@@ -622,7 +633,7 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
                         } else {
                             1
                         };
-                        e.call(SET_REALLOC, &args![new, size]);
+                        engine_core::typed_call!(crate::misc_arrays::FAMILY,0x00a3_11e0,crate::misc_arrays::arrays::resize_word_set(e,new,size));
                     }
                     let used = e.mem.u32(new.wrapping_add(SET_USED));
                     let base = e.mem.u32(new.wrapping_add(SET_BASE));
@@ -918,14 +929,7 @@ pub fn update(e: &mut Engine, this: Ptr, _unused_time: f32) {
     e.call(0x00a5_41f0, &args![this, lod]);
 }
 
-// Typed from 00a55190
-/// Frees the controller's sets (`thiscall`, no words; the engine map gives it no name; the
-/// destructor's first step): each bone set's block (`00aa10f0`) and the set itself (`00aa4060`
-/// on `011f6238`), the bone array cleared (elements nulled, size and count 0); each skin set's
-/// infos (their skin instances released, the infos freed), its block and the set, the skin
-/// array cleared the same way; the skinned-geometry count 0.
-pub fn free_sets(e: &mut Engine, this: Ptr) {
-    let object = this.addr();
+pub(super) fn free_bones(e: &mut Engine, object: u32) {
     let bones = object.wrapping_add(BONE_ARRAY);
     let mut index = 0u32;
     while index < u32::from(e.mem.u16(bones.wrapping_add(ARRAY_SIZE))) {
@@ -949,6 +953,17 @@ pub fn free_sets(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u16(bones.wrapping_add(ARRAY_SIZE), 0);
     e.mem.set_u16(bones.wrapping_add(ARRAY_COUNT), 0);
+}
+
+// Typed from 00a55190
+/// Frees the controller's sets (`thiscall`, no words; the engine map gives it no name; the
+/// destructor's first step): each bone set's block (`00aa10f0`) and the set itself (`00aa4060`
+/// on `011f6238`), the bone array cleared (elements nulled, size and count 0); each skin set's
+/// infos (their skin instances released, the infos freed), its block and the set, the skin
+/// array cleared the same way; the skinned-geometry count 0.
+pub fn free_sets(e: &mut Engine, this: Ptr) {
+    let object = this.addr();
+    free_bones(e, object);
     let skins = object.wrapping_add(SKIN_ARRAY);
     let mut index = 0u32;
     while index < u32::from(e.mem.u16(skins.wrapping_add(ARRAY_SIZE))) {

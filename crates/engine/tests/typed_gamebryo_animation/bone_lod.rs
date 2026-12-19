@@ -11,7 +11,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::animation::{bone_lod, ANIMATION};
+use engine_typed::animation::{bone_lod, bs_bone_lod, ANIMATION};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
@@ -447,6 +447,7 @@ fn bone_lod_process_clone() {
         })
         .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .goes_by_address(&[0x00a6_d0c0, 0x00a6_d220, 0x00a9_0180])
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }
@@ -699,4 +700,636 @@ fn bone_lod_scalar_deleting_destructor() {
     .goes_by_address(&[0x00a6_d290])
     .run()
     .assert_same();
+}
+
+fn bs_controller(e: &mut Engine, mode: u32) -> u32 {
+    let first = object(e);
+    let second = object(e);
+    e.mem.set_u32(first + AV_FLAGS, 0x73);
+    e.mem.set_u32(second + AV_FLAGS, 0x51);
+    let a = set(e, &[first, 0]);
+    let b = set(e, &[second]);
+    match mode {
+        0 => controller(e, 0, u32::MAX, &[], &[], &[]),
+        1 => controller(e, 3, 2, &[a, 0, b], &[], &[]),
+        _ => {
+            let empty = set(e, &[0, 0]);
+            controller(e, 2, 0, &[0, empty], &[], &[])
+        }
+    }
+}
+
+#[test]
+fn bs_bone_storage() {
+    Diff::new(entry!(0x00a5_4060,bs_bone_lod::construct_map(Ptr,u32)->Ptr))
+        .family(&ANIMATION)
+        .goes_by_address(&[ALLOCATE, 0x00ec_61c0])
+        .inputs(&[Input::Of(&[0, 1, 37])])
+        .setup(|e, c| {
+            engine(e);
+            e.register(0x00ec_61c0, |e, a| {
+                e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
+                word(a[0])
+            });
+            let map = e.mem.alloc(16);
+            e.mem.write(map, &[0x6b; 16]);
+            vec![map, c.word(0)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a5_4110,bs_bone_lod::construct_set(Ptr,u32)->Ptr))
+        .family(&ANIMATION)
+        .goes_by_address(&[ALLOCATE])
+        .inputs(&[Input::Of(&[0, 5])])
+        .setup(|e, c| {
+            engine(e);
+            let storage = e.mem.alloc(12);
+            e.mem.write(storage, &[0x6b; 12]);
+            vec![storage, c.word(0)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a5_4160,bs_bone_lod::delete_array(Ptr,u32)->Ptr))
+        .family(&ANIMATION)
+        .goes_by_address(&[FREE])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            engine(e);
+            vec![bs_controller(e, 1) + BONE_ARRAY, c.word(0)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a5_4190,bs_bone_lod::construct_array(Ptr,u16,u16)->Ptr))
+        .family(&ANIMATION)
+        .goes_by_address(&[ALLOCATE])
+        .inputs(&[Input::Of(&[0, 5, 0x10000])])
+        .setup(|e, c| {
+            engine(e);
+            let array = e.mem.alloc(16);
+            e.mem.write(array, &[0x6b; 16]);
+            vec![array, c.word(0), 0x10013]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a5_43b0, bs_bone_lod::append_node(Ptr, Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[SET_REALLOC])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            engine(e);
+            let s = set(e, &[0xaa, 0xbb]);
+            if c.word(0) == 0 {
+                e.mem.set_u32(s + 4, 0);
+            }
+            e.mem.set_u32(s + 8, c.word(0));
+            let item = e.mem.alloc(4);
+            e.mem.set_u32(item, 0xabcd);
+            vec![s, item]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn bs_bone_visibility() {
+    Diff::new(entry!(0x00c5_2960,bs_bone_lod::set_bone_lod(Ptr,i32)->bool))
+        .family(&ANIMATION)
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[u32::MAX - 1, u32::MAX, 0, 1, 2, 3]),
+        ])
+        .setup(|e, c| {
+            engine(e);
+            vec![bs_controller(e, c.word(0)), c.word(1)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_3cf0,bs_bone_lod::has_bone(Ptr)->bool))
+        .family(&ANIMATION)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            engine(e);
+            vec![bs_controller(e, c.word(0))]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_3ed0,bs_bone_lod::accepts_target(Ptr)->bool))
+        .family(&ANIMATION)
+        .inputs(&[Input::Of(&[0, 1, 0x100])])
+        .setup(|e, c| {
+            engine(e);
+            let this = bs_controller(e, 1);
+            let target = object(e);
+            e.mem.set_u32(OBJECT_VTABLE + 12, 0x0001_05a0);
+            let answer = c.word(0);
+            e.register_double(0x0001_05a0, move |_, _| word(answer & !1));
+            if answer != 0 {
+                e.mem.set_u32(this + TARGET, target);
+            }
+            vec![this]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_2880, bs_bone_lod::clear(Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[FREE])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            engine(e);
+            vec![bs_controller(e, c.word(0))]
+        })
+        .run()
+        .assert_same();
+}
+
+fn bs_lifetime(e: &mut Engine) {
+    engine(e);
+    e.register(TIME_CONTROLLER_CONSTRUCT, |_, a| word(a[0]));
+    e.register(TIME_CONTROLLER_COPY_MEMBERS, |e, a| {
+        e.mem.set_u32(a[1] + TARGET, e.mem.u32(a[0] + TARGET));
+        Ret::default()
+    });
+    e.register(TIME_CONTROLLER_DESTRUCT, |_, _| Ret::default());
+    e.register(OPERATOR_NEW, |e, a| {
+        let p = e.mem.alloc(a[0]);
+        e.mem.write(p, &vec![0x6b; a[0] as usize]);
+        word(p)
+    });
+}
+
+#[test]
+fn bs_bone_lifetime() {
+    Diff::new(entry!(0x00c5_3d70,bs_bone_lod::construct(Ptr)->Ptr))
+        .family(&ANIMATION)
+        .goes_by_address(&[TIME_CONTROLLER_CONSTRUCT])
+        .setup(|e, _| {
+            bs_lifetime(e);
+            vec![bs_controller(e, 1)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_3e40, bs_bone_lod::destruct(Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[TIME_CONTROLLER_DESTRUCT, FREE])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            bs_lifetime(e);
+            vec![bs_controller(e, c.word(0))]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_37f0,bs_bone_lod::create()->Ptr))
+        .family(&ANIMATION)
+        .goes_by_address(&[OPERATOR_NEW, TIME_CONTROLLER_CONSTRUCT])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            bs_lifetime(e);
+            if c.word(0) == 0 {
+                e.register(OPERATOR_NEW, |_, _| word(0));
+            }
+            vec![]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_3360,bs_bone_lod::create_clone(Ptr,Ptr)->Ptr))
+        .family(&ANIMATION)
+        .goes_by_address(&[
+            OPERATOR_NEW,
+            TIME_CONTROLLER_CONSTRUCT,
+            TIME_CONTROLLER_COPY_MEMBERS,
+        ])
+        .setup(|e, _| {
+            bs_lifetime(e);
+            vec![bs_controller(e, 1), object(e)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c5_33f0,
+        bs_bone_lod::copy_members(Ptr, Ptr, Ptr)
+    ))
+    .family(&ANIMATION)
+    .goes_by_address(&[TIME_CONTROLLER_COPY_MEMBERS])
+    .setup(|e, _| {
+        bs_lifetime(e);
+        vec![bs_controller(e, 1), bs_controller(e, 0), object(e)]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c5_3430, bs_bone_lod::process_clone(Ptr, Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[
+            TIME_CONTROLLER_PROCESS_CLONE,
+            ARRAY_SET_SIZE,
+            ARRAY_SET_AT,
+            SET_REALLOC,
+        ])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            engine(e);
+            e.register(TIME_CONTROLLER_PROCESS_CLONE, |_, _| Ret::default());
+            let this = bs_controller(e, 1);
+            let clone = bs_controller(e, 0);
+            e.mem.set_u32(clone + LOD, 0);
+            e.mem.set_u32(clone + NUM_LODS, 3);
+            e.mem
+                .set_u16(clone + BONE_ARRAY + 14, if c.word(0) == 0 { 1 } else { 4 });
+            let first = e
+                .mem
+                .u32(e.mem.u32(e.mem.u32(e.mem.u32(this + BONE_ARRAY + 4))));
+            let map = bs_map(e, 0x0109_a284);
+            map_insert(e, map, this, clone);
+            let copied = object(e);
+            map_insert(e, map, first, copied);
+            let cloning = e.mem.alloc(4);
+            e.mem.set_u32(cloning, map);
+            vec![this, cloning]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn bs_bone_streams() {
+    Diff::new(entry!(0x00c5_36a0,bs_bone_lod::register_streamables(Ptr,Ptr)->bool))
+        .family(&ANIMATION)
+        .goes_by_address(&[TIME_CONTROLLER_REGISTER_STREAMABLES])
+        .inputs(&[Input::Of(&[0, 1, 0x100])])
+        .setup(|e, c| {
+            engine(e);
+            let answer = c.word(0);
+            e.register_double(TIME_CONTROLLER_REGISTER_STREAMABLES, move |_, _| {
+                word(answer)
+            });
+            vec![bs_controller(e, 1), save_stream(e)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_36d0, bs_bone_lod::save_binary(Ptr, Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[TIME_CONTROLLER_SAVE_BINARY, 0x00a3_da50, 0x0044_adf0])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            engine(e);
+            e.register(TIME_CONTROLLER_SAVE_BINARY, |_, _| Ret::default());
+            for addr in [0x00a3_da50, 0x0044_adf0] {
+                e.register(addr, |e, a| {
+                    let at = e.mem.u32(a[0] + 4);
+                    e.mem.set_u32(a[0] + 8 + 4 * at, e.mem.u32(a[1]));
+                    e.mem.set_u32(a[0] + 4, at + 1);
+                    Ret::default()
+                });
+            }
+            vec![bs_controller(e, c.word(0)), save_stream(e)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_3870, bs_bone_lod::load_binary(Ptr, Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[
+            TIME_CONTROLLER_LOAD_BINARY,
+            0x00a2_6df0,
+            ARRAY_SET_SIZE,
+            ARRAY_SET_AT,
+            SET_REALLOC,
+        ])
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(|e, c| {
+            engine(e);
+            e.register(TIME_CONTROLLER_LOAD_BINARY, |_, _| Ret::default());
+            let mut data = [1, 4, c.word(0), 0, 1, 3].into_iter();
+            e.register_double(0x00a2_6df0, move |e, a| {
+                e.mem.set_u32(a[1], data.next().unwrap());
+                Ret::default()
+            });
+            e.register(STREAM_READ_LINK_ID, |e, a| {
+                e.mem.set_u32(a[0] + 8, e.mem.u32(a[0] + 8) + 1);
+                Ret::default()
+            });
+            vec![bs_controller(e, 0), save_stream(e)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_3a10, bs_bone_lod::link_object(Ptr, Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[TIME_CONTROLLER_LINK_OBJECT])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            engine(e);
+            e.register(TIME_CONTROLLER_LINK_OBJECT, |_, _| Ret::default());
+            let this = bs_controller(e, 1);
+            let first = e.mem.u32(e.mem.u32(this + BONE_ARRAY + 4));
+            let shrink = c.word(0) != 0;
+            e.register_double(STREAM_GET_OBJECT_FROM_LINK_ID, move |e, _| {
+                if shrink {
+                    e.mem.set_u32(first + 8, 0);
+                }
+                word(object(e))
+            });
+            vec![this, save_stream(e)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_3ab0, bs_bone_lod::post_link(Ptr, Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[BASE_POST_LINK_OBJECT])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            engine(e);
+            e.register(BASE_POST_LINK_OBJECT, |_, _| Ret::default());
+            vec![bs_controller(e, c.word(0)), save_stream(e)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn bs_bone_comparison_and_viewer() {
+    Diff::new(entry!(0x00c5_3af0,bs_bone_lod::is_equal(Ptr,Ptr)->bool))
+        .family(&ANIMATION)
+        .goes_by_address(&[TIME_CONTROLLER_IS_EQUAL])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+        .setup(|e, c| {
+            engine(e);
+            let case = c.word(0);
+            e.register_double(TIME_CONTROLLER_IS_EQUAL, move |_, _| {
+                word(u32::from(case != 1))
+            });
+            let node = object(e);
+            e.mem.set_u32(node + 12, node);
+            let last = object(e);
+            e.mem.set_u32(last + 12, last);
+            let a = set(e, &[node, last]);
+            let b = set(e, &[node, if case == 8 { node } else { last }]);
+            let left = controller(e, 3, 1, &[0, a], &[], &[]);
+            let right = controller(e, 3, 1, &[0, b], &[], &[]);
+            match case {
+                2 => e.mem.set_u32(right + LOD, 2),
+                3 => e.mem.set_u32(right + NUM_LODS, 5),
+                4 => e.mem.set_u16(right + BONE_ARRAY + 10, 1),
+                5 => e.mem.set_u32(e.mem.u32(right + BONE_ARRAY + 4), b),
+                6 => e.mem.set_u32(e.mem.u32(right + BONE_ARRAY + 4) + 4, 0),
+                7 => e.mem.set_u32(b + 8, 1),
+                _ => {}
+            }
+            vec![left, right]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_3c50, bs_bone_lod::viewer_strings(Ptr, Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[
+            NI_GET_VIEWER_STRING,
+            NI_GET_VIEWER_STRING_SIGNED,
+            NI_GET_VIEWER_STRING_UNSIGNED,
+            0x0096_a610,
+        ])
+        .setup(|e, _| {
+            engine(e);
+            e.map(0x0120_31b8, 4);
+            e.mem.set_u32(0x0120_31b8, 0x010c_1318);
+            e.register(NI_GET_VIEWER_STRING, |_, a| word(a[0]));
+            for addr in [NI_GET_VIEWER_STRING_SIGNED, NI_GET_VIEWER_STRING_UNSIGNED] {
+                e.register(addr, |_, a| word(a[0] ^ a[1]));
+            }
+            e.register(0x0096_a610, |e, a| {
+                let n = e.mem.u32(a[0]);
+                e.mem.set_u32(a[0] + 4 + n * 4, e.mem.u32(a[1]));
+                e.mem.set_u32(a[0], n + 1);
+                Ret::default()
+            });
+            vec![bs_controller(e, 1), e.mem.alloc(16)]
+        })
+        .run()
+        .assert_same();
+}
+
+fn bs_map(e: &mut Engine, table: u32) -> u32 {
+    e.register(MAP_HASH, |_, _| word(0));
+    e.register(MAP_EQUAL, |_, a| word(u32::from(a[1] == a[2])));
+    e.put_vtable(table, &[0, MAP_HASH, MAP_EQUAL]);
+    let map = e.mem.alloc(16);
+    let buckets = e.mem.alloc(4);
+    e.mem.set_u32(map, table);
+    e.mem.set_u32(map + 4, 1);
+    e.mem.set_u32(map + 8, buckets);
+    map
+}
+
+fn map_insert(e: &mut Engine, map: u32, key: u32, value: u32) {
+    let bucket = e.mem.u32(map + 8);
+    let item = e.mem.alloc(12);
+    e.mem.set_u32(item, e.mem.u32(bucket));
+    e.mem.set_u32(item + 4, key);
+    e.mem.set_u32(item + 8, value);
+    e.mem.set_u32(bucket, item);
+    e.mem.set_u32(map + 12, e.mem.u32(map + 12) + 1);
+}
+
+fn bone_tree(e: &mut Engine, roots: bool) -> u32 {
+    bs_lifetime(e);
+    e.mem.set_u32(OBJECT_VTABLE + 12, 0x0001_05a0);
+    e.register(0x0001_05a0, |e, a| {
+        word(u32::from(e.mem.u32(a[0] + 4) != 0))
+    });
+    let mut slots = [0u32; 39];
+    slots[38] = 0x0001_05b0;
+    e.put_vtable(0x010c_29cc, &slots);
+    e.register(0x0001_05b0, |e, a| {
+        e.mem.set_u32(a[0] + TARGET, a[1]);
+        Ret::default()
+    });
+    e.register(0x00ec_7750, |e, a| {
+        let text = e.mem.cstr(a[0]);
+        let tag = e.mem.cstr(a[1]);
+        word(
+            text.windows(tag.len())
+                .position(|s| s == tag.as_slice())
+                .map_or(0, |i| a[0] + i as u32),
+        )
+    });
+    e.map(0x010c_2998, 0x30);
+    e.mem.set_cstr(0x010c_2998, b"BSBoneLOD#BoneRoot#");
+    e.mem.set_cstr(0x010c_29ac, b"BSBoneLOD");
+    e.mem.set_cstr(0x010c_29b8, b"BSBoneLOD#Bone#");
+    e.map(0x0109_a2b0, 16);
+    e.mem.set_cstr(0x0109_a2b0, b"Bone");
+    e.mem.set_cstr(0x0109_a2b8, b"#");
+    e.register(0x00ec_6130, |e, a| word(e.mem.cstr(a[0]).len() as u32));
+    e.register(0x00ec_65a6, |e, a| {
+        let text = e.mem.cstr(a[2]);
+        e.mem.set_cstr(a[0], &text);
+        word(0)
+    });
+    e.register(0x00ec_c5f8, |e, a| {
+        let start = if a[0] == 0 { e.mem.u32(a[2]) } else { a[0] };
+        if start == 0 || e.mem.u8(start) == 0 {
+            return word(0);
+        }
+        let mut end = start;
+        while e.mem.u8(end) != 0 && e.mem.u8(end) != e.mem.u8(a[1]) {
+            end += 1;
+        }
+        e.mem
+            .set_u32(a[2], if e.mem.u8(end) == 0 { 0 } else { end + 1 });
+        e.mem.set_u8(end, 0);
+        word(start)
+    });
+    e.register(0x00ec_6da0, |e, a| {
+        word(u32::from(e.mem.cstr(a[0]) != e.mem.cstr(a[1])))
+    });
+    e.register(0x00ec_a6d3, |e, a| word(u32::from(e.mem.u8(a[0]) - b'0')));
+    e.register(0x00ec_61c0, |e, a| {
+        e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
+        word(a[0])
+    });
+    e.register(0x0057_c960, |e, a| {
+        let buckets = e.mem.alloc(a[1] * 4);
+        e.mem.set_u32(a[0] + 4, a[1]);
+        e.mem.set_u32(a[0] + 8, buckets);
+        e.mem.set_u32(a[0] + 12, 0);
+        word(a[0])
+    });
+    for addr in [0x00b5_7ea0, 0x0084_d310] {
+        e.register(addr, |e, a| {
+            map_insert(e, a[0], a[1], a[2]);
+            Ret::default()
+        });
+    }
+    e.register(0x00b5_7f20, |e, a| {
+        let item = e.mem.u32(a[1]);
+        e.mem.set_u32(a[2], e.mem.u32(item + 4));
+        e.mem.set_u32(a[3], e.mem.u32(item + 8));
+        e.mem.set_u32(a[1], e.mem.u32(item));
+        Ret::default()
+    });
+    for addr in [0x00a5_40a0, 0x0057_c9d0] {
+        e.register(addr, |e, a| {
+            e.mem.set_u32(a[0] + 12, 0);
+            Ret::default()
+        });
+    }
+    bs_map(e, 0x0109_a284);
+    bs_map(e, 0x0103_0f8c);
+    let derived = e.mem.alloc(8);
+    e.mem.set_u32(derived + 4, 0x011f_4a38);
+    let node = |e: &mut Engine, text: &[u8], children: &[u32]| {
+        let obj = object(e);
+        let extra = object(e);
+        e.mem.set_u32(extra + 16, derived);
+        let chars = e.mem.alloc(text.len() as u32 + 1);
+        e.mem.set_cstr(chars, text);
+        e.mem.set_u32(extra + 12, chars);
+        let data = e.mem.alloc(12);
+        let other = object(e);
+        e.mem.set_u32(data + 4, other);
+        e.mem.set_u32(data + 8, extra);
+        e.mem.set_u32(obj + 16, data);
+        e.mem.set_u16(obj + 20, 3);
+        fill_array(e, obj + 0x9c, children);
+        obj
+    };
+    let low = node(e, b"BSBoneLOD#Bone#0", &[]);
+    let high = node(e, b"BSBoneLOD#Bone#3", &[]);
+    let peer = node(e, b"BSBoneLOD#Bone#3", &[]);
+    let wrong = node(e, b"X#BSBoneLOD#Bone#1", &[]);
+    let missing = node(e, b"BSBoneLOD#Bone#", &[]);
+    let tag: &[u8] = if roots {
+        b"BSBoneLOD#BoneRoot#"
+    } else {
+        b"other"
+    };
+    let branch = node(e, tag, &[low, high, wrong, peer, missing]);
+    let empty = node(e, tag, &[]);
+    let ignored = object(e);
+    e.mem.set_u32(ignored + 4, 0);
+    node(e, b"other", &[0, ignored, branch, empty])
+}
+
+const TREE_CALLS: &[u32] = &[
+    ALLOCATE,
+    FREE,
+    OPERATOR_NEW,
+    TIME_CONTROLLER_CONSTRUCT,
+    SET_REALLOC,
+    ARRAY_SET_SIZE,
+    ARRAY_SET_AT,
+    0x00ec_61c0,
+    0x00ec_6130,
+    0x00ec_65a6,
+    0x00ec_c5f8,
+    0x00ec_6da0,
+    0x00ec_a6d3,
+    0x0057_c960,
+    0x0057_c9d0,
+    0x00b5_7ea0,
+    0x0084_d310,
+    0x00a5_40a0,
+];
+
+#[test]
+fn bs_bone_hierarchy() {
+    Diff::new(entry!(0x00c5_2c30, bs_bone_lod::collect_roots(Ptr, Ptr)))
+        .family(&ANIMATION)
+        .goes_by_address(&[SET_REALLOC])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            let root = bone_tree(e, c.word(0) != 0);
+            vec![root, set(e, &[])]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(
+        0x00c5_3030,
+        bs_bone_lod::map_bones(Ptr, Ptr, Ptr, Ptr)
+    ))
+    .family(&ANIMATION)
+    .goes_by_address(TREE_CALLS)
+    .setup(|e, _| {
+        let root = bone_tree(e, true);
+        vec![
+            bs_controller(e, 0),
+            root,
+            bs_map(e, 0x0109_a284),
+            bs_map(e, 0x0103_0f8c),
+        ]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(
+        0x00c5_3280,
+        bs_bone_lod::propagate(Ptr, Ptr, Ptr, Ptr)
+    ))
+    .family(&ANIMATION)
+    .goes_by_address(&[0x00b5_7ea0])
+    .inputs(&[Input::Of(&[0, 2, 6])])
+    .setup(|e, c| {
+        let root = bone_tree(e, true);
+        let nodes = bs_map(e, 0x0109_a284);
+        let lod = e.mem.alloc(4);
+        e.mem.set_u32(lod, c.word(0));
+        let branch = e.mem.u32(e.mem.u32(root + 0xa0) + 8);
+        map_insert(e, nodes, branch, 4);
+        map_insert(e, nodes, root, 1);
+        vec![bs_controller(e, 0), root, nodes, lod]
+    })
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00c5_2d80,bs_bone_lod::initialize(Ptr,Ptr)->bool))
+        .family(&ANIMATION)
+        .goes_by_address(TREE_CALLS)
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            let root = bone_tree(e, true);
+            vec![bs_controller(e, c.word(0)), root]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c5_2a80,bs_bone_lod::attach(Ptr)->bool))
+        .family(&ANIMATION)
+        .goes_by_address(TREE_CALLS)
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| vec![bone_tree(e, c.word(0) != 0)])
+        .run()
+        .assert_same();
 }

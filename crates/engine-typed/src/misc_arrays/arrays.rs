@@ -6,6 +6,7 @@
 //! `typed_call!`, the rest by address with `e.call`.
 
 use super::FAMILY;
+use crate::nimain::helpers::{ni_alloc, ni_free};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::types::NiTArray;
@@ -358,6 +359,35 @@ pub fn fn_00869c90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
         );
     }
     this
+}
+
+// Typed from 00a311e0
+pub fn resize_word_set(e: &mut Engine, set: u32, size: u32) {
+    set_realloc(e, set, size, 4);
+}
+
+pub(crate) fn set_realloc(e: &mut Engine, set: u32, size: u32, stride: u32) {
+    if size == e.mem.u32(set + 4) {
+        return;
+    }
+    let array = if size != 0 {
+        let array = ni_alloc(e, size.wrapping_mul(stride));
+        let mut index = 0u32;
+        while index < e.mem.u32(set + 8) {
+            let from = e.mem.u32(set).wrapping_add(index.wrapping_mul(stride));
+            let bytes = e.mem.bytes(from, stride);
+            e.mem
+                .write(array.wrapping_add(index.wrapping_mul(stride)), &bytes);
+            index += 1;
+        }
+        array
+    } else {
+        0
+    };
+    let old = e.mem.u32(set);
+    ni_free(e, old);
+    e.mem.set_u32(set, array);
+    e.mem.set_u32(set + 4, size);
 }
 
 // Typed from 008699f0
@@ -920,6 +950,7 @@ fn deactivate(e: &mut Engine) {
 /// The family's functions in this file, by exe address.
 pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
     vec![
+        entry!(0x00a3_11e0, resize_word_set(u32, u32)),
         entry!(0x0086_99f0, fn_008699f0(Ptr, u32) -> Ptr),
         entry!(0x0086_9a70, fn_00869a70(Ptr, u32) -> Ptr),
         entry!(0x0086_9b40, fn_00869b40(Ptr, u32) -> Ptr),

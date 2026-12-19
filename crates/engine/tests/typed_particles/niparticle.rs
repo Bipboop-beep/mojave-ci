@@ -980,6 +980,7 @@ fn update_task_pool_refill_pushes_new_tasks() {
             e.mem.set_u32(pool + 0xc, 0x0bad_0000);
             vec![pool, case.word(0)]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }
@@ -1064,6 +1065,7 @@ fn update_task_take_from_pool_takes_the_first() {
             e.mem.set_u32(0x011a_eba8, case.word(1));
             vec![]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }

@@ -520,3 +520,27 @@ fn misc_arrays_window_procedure() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn resize_pointer_storage() {
+    Diff::new(entry!(
+        0x00a3_11e0,
+        misc_arrays::arrays::resize_word_set(u32, u32)
+    ))
+    .family(&misc_arrays::MISC_ARRAYS)
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
+    .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 2, 4, 8])])
+    .setup(|e, c| {
+        e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0])));
+        e.register(0x00aa_10f0, |_, _| Ret::default());
+        let capacity = c.word(0);
+        let old = if capacity == 0 {
+            0
+        } else {
+            block(e, 12, &[0x1001, 0x2002, 0x3003])
+        };
+        vec![block(e, 12, &[old, capacity, capacity.min(2)]), c.word(1)]
+    })
+    .run()
+    .assert_same();
+}
