@@ -318,7 +318,6 @@ const MODEL_PATH_SLOT: u32 = 0x14;
 const MOVIE_MUTE_WORD: u32 = 6000;
 const MOVIE_NAME_BUFFER_SIZE: u32 = 0x200;
 const MOVIE_PLAYER: u32 = 0x0126_fac4;
-const MOVIE_PLAYER_PLAY: u32 = 0x00ec_2320;
 const MSG_ADDED_PERK: u32 = 0x0103_c5a4;
 const MSG_ADD_CARD_PARAMETER: u32 = 0x0103_ba88;
 const MSG_ALL_COMBAT_DEBUGGING: u32 = 0x0103_cad4;
@@ -3989,20 +3988,13 @@ pub fn play_movie(e: &mut Engine, a: ScriptArgs) -> bool {
         let io_manager = e.global::<u32>(IO_MANAGER);
         e.call(IO_MANAGER_BEFORE_MOVIE, &args![io_manager]);
         let player = e.global::<u32>(MOVIE_PLAYER);
-        e.call(
-            MOVIE_PLAYER_PLAY,
-            &args![
-                player,
-                buffer,
-                (first != 0) as u32,
-                0u32,
-                0u32,
-                0u32,
-                (fourth != 0) as u32,
-                0u32,
-                (second != 0) as u32,
-                (third != 0) as u32
-            ],
+        engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x00ec_2320,
+            crate::draw::movie::play(
+                e, Ptr::new(player), buffer.addr(), u8::from(first != 0), 0, 0, 0,
+                u8::from(fourth != 0), 0, u8::from(second != 0), u8::from(third != 0)
+            )
         );
         let io_manager = e.global::<u32>(IO_MANAGER);
         e.call(IO_MANAGER_AFTER_MOVIE, &args![io_manager]);

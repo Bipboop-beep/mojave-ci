@@ -4039,27 +4039,33 @@ pub fn update_movie_manager(
     let movie = e.mem.u32(base);
     let (width, height) = (e.mem.u32(movie), e.mem.u32(movie.wrapping_add(STEP)));
     let manager = e.mem.u32(MOVIE_MANAGER);
-    let scale = e
-        .call(0x00ec_2aa0, &args![manager, width, height, flag])
-        .f64();
+    let scale = engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_2aa0,
+        crate::draw::movie::scale(e, Ptr::new(manager), width, height, flag)
+    );
     e.mem
         .set_u32(base + FIELD_14, crate::native::to_float(scale).to_bits());
     let movie = e.mem.u32(base);
     let width = e.mem.u32(movie);
     let scale_bits = engine_core::x87::x87_quiet_bits(e.mem.u32(base + FIELD_14));
     let manager = e.mem.u32(MOVIE_MANAGER);
-    let across = e
-        .call(0x00ec_2b20, &args![manager, scale_bits, width, flag])
-        .f64();
+    let across = engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_2b20,
+        crate::draw::movie::offset_x(e, Ptr::new(manager), scale_bits, width, flag)
+    );
     e.mem
         .set_u32(base + FIELD_18, crate::native::to_float(across).to_bits());
     let movie = e.mem.u32(base);
     let height = e.mem.u32(movie.wrapping_add(STEP));
     let scale_bits = engine_core::x87::x87_quiet_bits(e.mem.u32(base + FIELD_14));
     let manager = e.mem.u32(MOVIE_MANAGER);
-    let down = e
-        .call(0x00ec_2bb0, &args![manager, scale_bits, height, flag])
-        .f64();
+    let down = engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_2bb0,
+        crate::draw::movie::offset_y(e, Ptr::new(manager), scale_bits, height, flag)
+    );
     e.mem
         .set_u32(base + FIELD_1C, crate::native::to_float(down).to_bits());
     let movie = e.mem.u32(base);

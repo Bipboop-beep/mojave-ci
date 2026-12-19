@@ -1589,13 +1589,25 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
             );
         }
         let movie_player = e.mem.u32(0x0126_fac4);
-        if e.call(0x00ec_17c0, &args![movie_player]).bool() {
-            e.call(0x00ec_29b0, &args![movie_player]);
+        if engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x00ec_17c0,
+            crate::draw::movie::sequence_active(e, crate::word_as(movie_player))
+        ) {
+            engine_core::typed_call!(
+                crate::draw::FAMILY,
+                0x00ec_29b0,
+                crate::draw::movie::stop_sequence(e, crate::word_as(movie_player))
+            );
             e.call(0x00ec_1800, &args![movie_player]);
         }
         let movie_player = e.mem.u32(0x0126_fac4);
         if typed_call!(FAMILY, 0x0087_2780, fn_00872780(e, Ptr::new(movie_player))) != 0 {
-            e.call(0x00ec_25e0, &args![movie_player]);
+            engine_core::typed_call!(
+                crate::draw::FAMILY,
+                0x00ec_25e0,
+                crate::draw::movie::stop(e, crate::word_as(movie_player))
+            );
         }
         let accumulator = typed_call!(
             crate::render::FAMILY,

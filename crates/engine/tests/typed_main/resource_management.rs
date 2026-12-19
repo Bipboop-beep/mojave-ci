@@ -3974,6 +3974,7 @@ fn resources_bgs_movie_player_create() {
         0x0086_6ff0,
         resource_management::bgs_movie_player_create()
     ))
+    .goes_by_address(&[PLAYER_CONSTRUCTOR])
     .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0, 1])])

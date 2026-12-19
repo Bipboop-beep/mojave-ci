@@ -276,10 +276,7 @@ fn alloc_string_map(
     map
 }
 
-/// Shared destructor body for the three `NiTStringTemplateMap` instances (`00e93400`, `00e934d0`,
-/// `00e93540`).
-fn string_template_map_destruct(e: &mut Engine, this: Ptr<StringMap>, vtables: [u32; 3]) {
-    e.set(this, StringMap::vtable, vtables[0]);
+pub(crate) fn free_owned_keys(e: &mut Engine, this: Ptr<StringMap>) {
     if e.get(this, StringMap::m_bCopy) != 0 {
         let mut index = 0u32;
         while index < e.get(this, StringMap::m_uiHashSize) {
@@ -296,6 +293,13 @@ fn string_template_map_destruct(e: &mut Engine, this: Ptr<StringMap>, vtables: [
             index = index.wrapping_add(1);
         }
     }
+}
+
+/// Shared destructor body for the three `NiTStringTemplateMap` instances (`00e93400`, `00e934d0`,
+/// `00e93540`).
+fn string_template_map_destruct(e: &mut Engine, this: Ptr<StringMap>, vtables: [u32; 3]) {
+    e.set(this, StringMap::vtable, vtables[0]);
+    free_owned_keys(e, this);
     e.set(this, StringMap::vtable, vtables[1]);
     map_remove_all(e, this.addr());
     e.set(this, StringMap::vtable, vtables[2]);

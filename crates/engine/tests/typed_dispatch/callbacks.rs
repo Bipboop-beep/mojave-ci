@@ -306,6 +306,7 @@ fn scene() {
 #[test]
 fn movies() {
     Diff::new(entry!(0x00ec_16b0, callbacks::play_sequence(u32) -> u32))
+        .goes_by_address(&[0x00ec_2760])
         .family(&DISPATCH)
         .setup(|e, _| {
             e.map(0x0126_f000, 0x1000);

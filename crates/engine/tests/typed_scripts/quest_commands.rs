@@ -9054,6 +9054,7 @@ fn execute_script_equip_item_function() {
 #[test]
 fn execute_play_movie() {
     Diff::new(entry!(0x005d_15d0, quest_commands::play_movie(ScriptArgs) -> bool))
+        .goes_by_address(&[MOVIE_PLAYER_PLAY])
         .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)

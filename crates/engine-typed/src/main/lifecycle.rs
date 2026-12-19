@@ -292,7 +292,11 @@ pub fn bgsreconstructformsinallfilesmap_destruct_4(e: &mut Engine, this: Ptr) {
 pub fn bgsmovieplayer_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0108_2564;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x00ec_15e0, &args![this]);
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_15e0,
+        crate::draw::movie::destroy_player(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00867290

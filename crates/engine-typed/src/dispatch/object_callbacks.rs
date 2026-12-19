@@ -2622,6 +2622,23 @@ pub fn get_step_2(e: &mut Engine, this: Ptr, object: Ptr) -> bool {
 
 // Typed from 00a642a0
 pub fn set_at_update_allocate_node(e: &mut Engine, this: Ptr, key: u32, value: u32) {
+    store_map_value(e, this, key, value, |e, map| {
+        engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0043_a010,
+            crate::draw_f::helpers::allocate_node(e, Ptr::new(map + 0xc))
+        )
+        .addr()
+    })
+}
+
+pub(crate) fn store_map_value(
+    e: &mut Engine,
+    this: Ptr,
+    key: u32,
+    value: u32,
+    allocate: fn(&mut Engine, u32) -> u32,
+) {
     const SLOT: u32 = 4;
     const BUCKETS: u32 = 8;
     const STRIDE: u32 = 4;
@@ -2646,12 +2663,7 @@ pub fn set_at_update_allocate_node(e: &mut Engine, this: Ptr, key: u32, value: u
         }
         node = e.mem.u32(node);
     }
-    let node = engine_core::typed_call!(
-        crate::draw_f::FAMILY,
-        0x0043_a010,
-        crate::draw_f::helpers::allocate_node(e, crate::word_as(map + ALLOCATOR))
-    )
-    .addr();
+    let node = allocate(e, map);
     e.vcall(map, SLOT_3, &args![node, key, value]);
     let table = e.mem.u32(map + BUCKETS);
     let slot = table.wrapping_add(bucket.wrapping_mul(STRIDE));

@@ -1628,7 +1628,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
     ) != 0)
     {
         let movie_player: u32 = e.global(MOVIE_PLAYER);
-        if !e.call(0x00ec_17c0, &args![movie_player]).bool() {
+        if !engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x00ec_17c0,
+            crate::draw::movie::sequence_active(e, crate::word_as(movie_player))
+        ) {
             let main: u32 = e.global(MAIN_OBJECT);
             e.call(0x0086_ff70, &args![main]);
         }
