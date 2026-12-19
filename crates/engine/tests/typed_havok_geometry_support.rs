@@ -3616,7 +3616,7 @@ mod track_analysis {
         ))
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let [a, b, c, d, _, v, _, _] = buffers(e);
             router(e);
@@ -3637,6 +3637,8 @@ mod track_analysis {
             e.mem.set_f64(0x010c_9300, f64::from(f32::EPSILON));
             e.mem.set_u32(0x011b_e718, 0x0c04_0800);
             e.mem.set_u32(0x011b_e71c, 0x0e06_0a02);
+            e.mem.set_u32(0x011b_e720, 0x0d05_0901);
+            e.mem.set_u32(0x011b_e724, 0x0f07_0b03);
             e.mem.set_u32(a, d);
             e.mem.set_u32(a + 4, 1);
             e.mem.set_u32(a + 8, 1);
@@ -3647,6 +3649,20 @@ mod track_analysis {
             }
             e.mem.set_f32(v + 24, 0.);
             e.mem.set_f32(v + 36, 2. + case.word(0) as f32);
+            if case.word(0) == 2 {
+                e.mem.set_u32(a + 4, 2);
+                e.mem.set_u32(a + 8, 2);
+                for (index, x) in (0..).zip([100., 1., f32::NAN, 2.]) {
+                    values(
+                        e,
+                        d + index * 48,
+                        &[x, 0., 0., 0., 0., 0., 0., 1., 1., 1., 1., 0.],
+                    );
+                }
+                e.mem.set_f32(v + 28, 0.6);
+                e.mem.set_f32(v + 40, 0.1);
+                e.mem.set_f32(v + 52, 0.1);
+            }
             values(e, 0x010c_7170, &[1.; 4]);
             e.mem.set_f32(0x010c_71bc, 1.);
             args![a, b, c, 0u8].to_vec()
