@@ -9,6 +9,9 @@
 //! node's candidate, the portal graph's and the queued objects' calls, the list walk. Everything else
 //! runs translated.
 
+#[path = "typed_multibound/portals.rs"]
+mod portals;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};

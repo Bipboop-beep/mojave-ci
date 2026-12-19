@@ -29,9 +29,6 @@ const TIME: u32 = 0xdc;
 /// A child system's data (+0xb8) and its words the counts read: the active particles (+0x50, 16
 /// bits), the vertices (+8, 16 bits); the child's own word at +0xd0 and its byte at +0xd8.
 const CHILD_DATA: u32 = 0xb8;
-/// `00c5bfb0` (`thiscall(list, out, cursor)`): the cursor's node taken out of the list, its item
-/// stored counted at `out`, the cursor moved on.
-const LIST_REMOVE_AT: u32 = 0x00c5_bfb0;
 /// `005e03d0` (`thiscall` on the child array): what the list's refill runs on the array first.
 const ARRAY_RESET: u32 = 0x005e_03d0;
 /// `00c4c8d0` (`thiscall(array, &element)`): an element added.
@@ -97,7 +94,16 @@ pub fn clear_unreferenced_emitters(e: &mut Engine, this: Ptr) {
             let node = e.mem.u32(t + CURSOR);
             let emitter = e.mem.u32(node + 8);
             if e.mem.u32(emitter + 4) == 1 || e.mem.u32(emitter + 0x30) & 1 != 0 {
-                e.call(LIST_REMOVE_AT, &args![t + EMITTERS, removed, t + CURSOR]);
+                engine_core::typed_call!(
+                    crate::multibound::FAMILY,
+                    0x00c5_bfb0,
+                    crate::multibound::portals::take_at(
+                        e,
+                        crate::word_as(t + EMITTERS),
+                        crate::word_as(removed),
+                        crate::word_as(t + CURSOR)
+                    )
+                );
                 let object = e.mem.u32(removed.addr());
                 if object != 0
                     && engine_core::sync_direct::interlocked_decrement(e, object + 4) == 0

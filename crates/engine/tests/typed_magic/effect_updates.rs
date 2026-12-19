@@ -4559,6 +4559,7 @@ fn effects_poll_occlusion_query() {
         effect_updates::poll_occlusion_query(Ptr<Decal>) -> bool
     ))
     .goes_by_address(EFFECTS_CALLS)
+    .goes_by_address(&[OCCLUSION_QUERY_RESULT])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

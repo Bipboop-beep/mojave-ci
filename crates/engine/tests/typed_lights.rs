@@ -1668,7 +1668,7 @@ mod queue {
             ])
             .max_cases(300)
             .setup(|e, case| vec![drain_world(e, case)])
-            .goes_by_address(&[0x00a7_4480])
+            .goes_by_address(&[0x00a7_4480, 0x00c5_b8d0])
             .run()
             .assert_same();
     }
@@ -1704,7 +1704,7 @@ mod queue {
                 }
                 vec![]
             })
-            .goes_by_address(&[0x00a7_4480])
+            .goes_by_address(&[0x00a7_4480, 0x00c5_b8d0])
             .run()
             .assert_same();
     }

@@ -4363,8 +4363,12 @@ trait MasterSystem {
 
 impl MasterSystem for Diff {
     fn master(self, function: u32) -> Diff {
-        self.common(function)
-            .goes_by_address(&[0x00a9_23a0, 0x00a6_69e0, 0x00e7_4d40])
+        self.common(function).goes_by_address(&[
+            LIST_REMOVE_AT,
+            0x00a9_23a0,
+            0x00a6_69e0,
+            0x00e7_4d40,
+        ])
     }
 }
 

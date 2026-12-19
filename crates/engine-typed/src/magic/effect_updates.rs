@@ -312,7 +312,6 @@ const NO_DECAL_MESSAGE: u32 = 0x0106_9efc;
 const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const NO_NORMALS_MESSAGE: u32 = 0x0106_9f58;
 const TARGET_LEVEL_CAP: u32 = 0x011d_1a14;
-const OCCLUSION_QUERY_RESULT: u32 = 0x00c4_edf0;
 const ONE: u32 = 0x0101_2070;
 const ORIGIN_X: u32 = 0x011c_3c08;
 const PARTICLE_CACHE_OWNER: u32 = 0x011d_ea10;
@@ -4675,9 +4674,16 @@ pub fn bstempeffectsimpledecal_clip_polygon_against_plane(
 pub fn poll_occlusion_query(e: &mut Engine, this: Ptr<Decal>) -> bool {
     let query = e.get(this, Decal::pOcclusionQuery);
     let result = this.addr() + Decal::iCurrentOcclusionResult.off;
-    if !e
-        .call(OCCLUSION_QUERY_RESULT, &args![query, result, 0u32])
-        .bool()
+    if engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c4_edf0,
+        crate::multibound::portals::query_status(
+            e,
+            crate::word_as(query),
+            crate::word_as(result),
+            crate::word_as(0u32)
+        )
+    ) == 0
     {
         return false;
     }

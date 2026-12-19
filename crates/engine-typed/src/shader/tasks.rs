@@ -77,8 +77,6 @@ const VOLUME_QUERY: u32 = 0x14;
 const VOLUME_OCCLUDED: u32 = 0x18;
 const VOLUME_WAITING: u32 = 0x19;
 const VOLUME_PIXELS: u32 = 0x1c;
-const QUERY_DESTROY: u32 = 0x00c4_ed40;
-const QUERY_RESULT: u32 = 0x00c4_edf0;
 const VOLUME_QUERY_ENABLED: u32 = 0x011f_9fc3;
 const VOLUME_QUERY_FALLBACK: u32 = 0x011f_9fc4;
 
@@ -513,7 +511,11 @@ pub fn clear_rooms(e: &mut Engine, this: Ptr) {
 fn drop_volume_query(e: &mut Engine, volume: u32) {
     let query = word(e, volume + VOLUME_QUERY);
     if query != 0 {
-        e.call(QUERY_DESTROY, &args![query]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c4_ed40,
+            crate::multibound::portals::release_query(e, crate::word_as(query))
+        );
         e.call(MEMORY_FREE, &args![MEMORY_MANAGER, query]);
     }
     e.mem.set_u32(volume + VOLUME_QUERY, 0);
@@ -529,7 +531,16 @@ fn poll_volume(e: &mut Engine, volume: u32, wait: u32) {
             e.mem.set_u32(slot.addr(), wait);
             let state = loop {
                 let query = word(e, volume + VOLUME_QUERY);
-                let state = e.call(QUERY_RESULT, &args![query, slot.addr(), 1u32]).u8();
+                let state = engine_core::typed_call!(
+                    crate::multibound::FAMILY,
+                    0x00c4_edf0,
+                    crate::multibound::portals::query_status(
+                        e,
+                        crate::word_as(query),
+                        crate::word_as(slot.addr()),
+                        crate::word_as(1u32)
+                    )
+                );
                 if state != 1 {
                     break state;
                 }

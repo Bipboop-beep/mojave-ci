@@ -560,7 +560,11 @@ pub fn delete_extra_flags(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c4f820
 pub fn delete_portal_shared_node(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c4_f550, &args![this]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c4_f550,
+        crate::multibound::portals::destroy_shared(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xc4)
 }
 
@@ -586,7 +590,11 @@ pub fn delete_bone_lod_controller(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 
 // Typed from 00c5bae0
 pub fn delete_portal_graph(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c5_ac00, &args![this]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c5_ac00,
+        crate::multibound::portals::destroy_graph(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x78)
 }
 

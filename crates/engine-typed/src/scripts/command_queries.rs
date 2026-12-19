@@ -96,7 +96,6 @@ const INTERFACE_SELECT_OBJECT: u32 = 0x0080_0d50;
 const INTERFACE_UPDATE_OBJECT: u32 = 0x0080_0e50;
 const PLAYER_SET_MODE: u32 = 0x0096_1e30;
 const SCENE_SET_DEBUG_MARKER: u32 = 0x00b5_a8c0;
-const PORTAL_GRAPH_ADD_MARKER: u32 = 0x00c5_ae70;
 const FORMAT_BYTES: u32 = 0x0103_96d8;
 const FORMAT_IS_CODE_REDEEMED: u32 = 0x0103_d0e0;
 const FORMAT_ITEM: u32 = 0x0103_d07c;
@@ -4035,7 +4034,7 @@ pub fn create_marker(e: &mut Engine, a: ScriptArgs) -> bool {
                     let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, held));
                     let owner = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 0u32));
                     let list = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_4b30, crate::multibound::getters::portal_graph(e, crate::word_as(owner)));
-                    e.call(PORTAL_GRAPH_ADD_MARKER, &args![list, object]);
+                    engine_core::typed_call!(crate::multibound::FAMILY,0x00c5_ae70,crate::multibound::portals::add_occluder(e,crate::word_as(list),crate::word_as(object)));
                     engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(held)));
                 });
             });
