@@ -5126,7 +5126,13 @@ fn read_threshold_record(e: &mut Engine, this: u32, file: u32, record_type: u8) 
                         crate::word_as(file)
                     )
                 );
-                e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
+                // Only the radiation loader models the alignment padding.
+                let capacity = if record_type == 0x5a {
+                    (size.wrapping_add(15) & !15).max(16)
+                } else {
+                    size
+                };
+                e.with_stack(capacity, |e, text| {
                     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text.addr()), crate::word_as(0x200u32)); registers file, text.addr(), 0x200u32);
                     e.vcall(this, 0x134, &args![text.addr()]);
                 });
