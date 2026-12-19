@@ -237,11 +237,20 @@ fn floating_text() {
     Diff::new(entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool))
         .family(&DISPATCH)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 0x100])])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5]),
+            Input::Of(&[0, 1, 0x100]),
+            Input::Of(&[0x3fa0_0000, 0xff80_1234]),
+        ])
         .setup(|e, c| {
             let answer = c.word(1);
-            e.register_double(0x00a1_0c00, move |_, _| ret(answer));
-            vec![billboard(e, c.word(0)), 0x321, 5, 1.25f32.to_bits()]
+            let die = c.word(2);
+            let expected = if die == 0xff80_1234 { 0xffc0_1234 } else { die };
+            e.register_double(0x00a1_0c00, move |_, a| {
+                assert_eq!(a[3], expected);
+                ret(answer)
+            });
+            vec![billboard(e, c.word(0)), 0x321, 5, die]
         })
         .run()
         .assert_same();

@@ -1994,7 +1994,8 @@ pub fn fn_00a11470(e: &mut Engine, object: Ptr, text: u32, height: i32, die: f32
     if node == 0 {
         return false;
     }
-    fn_00a10c00(e, Ptr::new(node), text, height, die)
+    let die = crate::x87::x87_quiet(die);
+    e.call(0x00a1_0c00, &args![node, text, height, die]).bool()
 }
 
 // Translated from 00a11560 (decompiled, FalloutNV.exe 1.4.0.525)

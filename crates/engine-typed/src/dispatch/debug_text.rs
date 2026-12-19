@@ -177,6 +177,7 @@ fn owning_node(e: &mut Engine, object: Ptr) -> u32 {
 // Typed from 00a11470
 pub fn attach_text(e: &mut Engine, object: Ptr, text: u32, height: i32, die: f32) -> bool {
     let node = owning_node(e, object);
+    let die = engine_core::x87::x87_quiet(die);
     node != 0 && e.call(0x00a1_0c00, &args![node, text, height, die]).bool()
 }
 
