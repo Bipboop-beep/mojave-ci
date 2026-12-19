@@ -2514,8 +2514,8 @@ pub fn construct(e: &mut Engine, this: Ptr, source: u32, count: i32) -> Ptr {
     e.mem.set_u32(me + FIELD_48, 0);
     e.mem.set_u32(me + FIELD_4C, RECORD_4);
     e.mem.set_u32(me + FIELD_18, 1.0f32.to_bits());
-    e.call(0x00d5_e6e0, &args![this, source, count]);
-    e.call(0x00d5_e210, &args![this, 1u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_e6e0, crate::havok::array_growth_helpers::support_94_copies_the_pointers_and_adds_a_reference_to_each_dispatch::copies_the_pointers_and_adds_a_reference_to_each(e,crate::word_as(this),crate::word_as(source),crate::word_as(count)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_e210, crate::havok::array_growth_helpers::support_94_slot_10_gives_the_field_address_or_null_record::without_children_or_flag(e,crate::word_as(this),crate::word_as(1u32)));
     this
 }
 

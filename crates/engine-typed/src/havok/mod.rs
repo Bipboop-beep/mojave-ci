@@ -304,6 +304,7 @@ pub mod path_and_plane_constraints;
 pub mod handle_and_word_helpers;
 pub mod pair_sorting_helpers;
 pub mod group_index_helpers;
+pub mod array_growth_helpers;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(49);
@@ -1814,5 +1815,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(handle_and_word_helpers::funcs());
     all.extend(pair_sorting_helpers::funcs());
     all.extend(group_index_helpers::funcs());
+    all.extend(array_growth_helpers::funcs());
     all
 }

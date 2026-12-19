@@ -7171,11 +7171,7 @@ pub fn hkstringbuf_forward_array_splice(
     text: Ptr,
     length: i32,
 ) {
-    const HKSTRINGBUF_FORWARD_ARRAY_SPLICE_TARGET: u32 = 0x00d6_25a0;
-    e.call(
-        HKSTRINGBUF_FORWARD_ARRAY_SPLICE_TARGET,
-        &args![this, allocator, index, 0u32, text, length],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_25a0, crate::havok::array_growth_helpers::support_94_replaces_a_range_within_the_capacity_object::replaces_a_range_within_the_capacity(e,crate::word_as(this),crate::word_as(allocator),crate::word_as(index),crate::word_as(0u32),crate::word_as(text),crate::word_as(length)));
 }
 
 // Typed from 00d65fb0

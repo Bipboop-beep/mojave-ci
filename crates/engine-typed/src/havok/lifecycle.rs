@@ -1659,7 +1659,7 @@ pub fn query_argument_2(e: &mut Engine, source: u32, buffer: Ptr) -> u32 {
             crate::word_as(source)
         )
     );
-    e.call(0x00d6_1840, &args![buffer, ARGUMENT_2, ARGUMENT_3, 1u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1840, crate::havok::array_growth_helpers::support_94_replaces_the_first_or_every_match_object::replaces_the_first_or_every_match(e,crate::word_as(buffer),crate::word_as(ARGUMENT_2),crate::word_as(ARGUMENT_3),crate::word_as(1u32)));
     e.mem.u32(buffer.addr())
 }
 

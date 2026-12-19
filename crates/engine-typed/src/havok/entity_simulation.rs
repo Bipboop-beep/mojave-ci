@@ -2183,11 +2183,11 @@ pub fn hk_fixed_constraint_cinfo_fix(e: &mut Engine, this: Ptr, transform: u32) 
                 crate::word_as(transform)
             )
         );
-        e.call(0x00d5_2000, &args![kit, first + FIELD_30]);
-        e.call(0x00d5_1c30, &args![kit, first]);
-        let answer = e.call(0x00d5_20a0, &args![kit, second + FIELD_30]).u32();
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_2000, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::appends_command_one_and_a_vector(e,crate::word_as(kit),crate::word_as(first + FIELD_30)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1c30, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::appends_command_eight_and_three_vectors(e,crate::word_as(kit),crate::word_as(first)));
+        let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_20a0, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::appends_command_two_and_a_vector(e,crate::word_as(kit),crate::word_as(second + FIELD_30)); registers kit, second + FIELD_30).u32();
         e.mem.set_u32(holder + FIELD_14, answer);
-        let answer = e.call(0x00d5_1d40, &args![kit, second]).u32();
+        let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_1d40, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::appends_command_nine_and_three_vectors(e,crate::word_as(kit),crate::word_as(second)); registers kit, second).u32();
         e.mem.set_u32(holder + FIELD_18, answer);
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -2200,7 +2200,7 @@ pub fn hk_fixed_constraint_cinfo_fix(e: &mut Engine, this: Ptr, transform: u32) 
             crate::havok::constraint_context::update_argument_4(e, crate::word_as(kit))
         );
         let float = engine_core::x87::x87_quiet_bits(e.mem.u32(KIT_FLOAT));
-        e.call(0x00d5_2ae0, &args![kit, float]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_2ae0, crate::havok::array_growth_helpers::support_94_a_full_array_is_grown_through_the_array_routine_first_scene::counts_up_and_pushes_a_float(e,crate::word_as(kit),crate::word_as(float)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d5_2ba0,

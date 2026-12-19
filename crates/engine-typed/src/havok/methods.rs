@@ -5536,10 +5536,10 @@ pub fn query_argument(e: &mut Engine, text: u32, buffer: u32) -> u32 {
             crate::word_as(text)
         )
     );
-    e.call(0x00d6_1840, &args![buffer, ARGUMENT, ARGUMENT_2, 1u32]);
-    e.call(0x00d6_2190, &args![buffer, RECORD, RECORD_2, 1u32]);
-    if e.call(0x00d6_1560, &args![buffer, RECORD_3]).u32() != 0 {
-        e.call(0x00d6_17d0, &args![buffer, ARGUMENT_3]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1840, crate::havok::array_growth_helpers::support_94_replaces_the_first_or_every_match_object::replaces_the_first_or_every_match(e,crate::word_as(buffer),crate::word_as(ARGUMENT),crate::word_as(ARGUMENT_2),crate::word_as(1u32)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_2190, crate::havok::array_growth_helpers::support_94_replace_text_in_buffer_text_replace::replace_text_in_buffer(e,crate::word_as(buffer),crate::word_as(RECORD),crate::word_as(RECORD_2),crate::word_as(1u32)));
+    if engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1560, crate::havok::array_growth_helpers::support_94_answers_minus_one_when_the_search_finds_nothing_sdk::tells_whether_the_other_string_starts_the_text(e,crate::word_as(buffer),crate::word_as(RECORD_3)); registers buffer, RECORD_3).u32() != 0 {
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_17d0, crate::havok::array_growth_helpers::support_94_answers_minus_one_when_the_search_finds_nothing_sdk::removes_bytes_from_the_front(e,crate::word_as(buffer),crate::word_as(ARGUMENT_3)));
     }
     e.mem.u32(buffer)
 }
@@ -8826,7 +8826,7 @@ pub fn hk_process_factory_update_in_order(e: &mut Engine, process_contexts: u32)
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
-    let object = e.call(0x00d6_26b0, &args![block, process_contexts]).u32();
+    let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_26b0, crate::havok::array_growth_helpers::support_94_stores_the_vtables_and_registers_with_each_world_dispatch::stores_the_vtables_and_registers_with_each_world(e,crate::word_as(block),crate::word_as(process_contexts)); registers block, process_contexts).u32();
     if object != 0 {
         object.wrapping_add(STEP)
     } else {
@@ -11382,7 +11382,15 @@ pub fn update_fill_table(e: &mut Engine, this: u32, flag: u32) -> u32 {
         e.mem.set_u32(this + FIELD_8, 0);
         e.mem.set_u32(this + FIELD_C, 0);
         e.mem.set_u32(this + FIELD_4, VALUE);
-        e.call(0x00d5_1760, &args![this + FIELD_1C, this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_1760,
+            crate::havok::array_growth_helpers::support_94_walk_geometry::walk(
+                e,
+                crate::word_as(this + FIELD_1C),
+                crate::word_as(this)
+            )
+        );
         let word = e.mem.u32(this + FIELD_4);
         e.mem.set_u32(this, word);
     }

@@ -3089,7 +3089,7 @@ pub fn hk_leak_detect_allocator_checked_alloc(
     };
     let map = e.mem.u32(base + FIELD_40);
     let word = e.mem.u32(base + FIELD_34);
-    e.call(0x00d5_f480, &args![map, word, block, entry, size, flag]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_f480, crate::havok::array_growth_helpers::support_94_inserts_overwrites_and_probes_sdk::inserts_overwrites_and_probes(e,crate::word_as(map),crate::word_as(word),crate::word_as(block),crate::word_as(entry),crate::word_as(size),crate::word_as(flag)));
     e.call(0x00fd_f100, &args![section]);
     block
 }
