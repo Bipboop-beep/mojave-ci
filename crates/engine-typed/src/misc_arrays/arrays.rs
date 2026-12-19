@@ -559,8 +559,8 @@ pub(crate) fn resize_slots(
     e: &mut Engine,
     this: Ptr<NiTArray>,
     new_max: u32,
-    allocate: fn(&mut Engine, u32) -> u32,
-    free: fn(&mut Engine, u32),
+    make_slots: fn(&mut Engine, u32) -> u32,
+    discard_slots: fn(&mut Engine, u32),
 ) {
     if new_max == u32::from(e.get(this, NiTArray::m_usMaxSize)) {
         return;
@@ -586,7 +586,7 @@ pub(crate) fn resize_slots(
     e.set(this, NiTArray::m_usMaxSize, crate::crt::low_half(new_max));
     if new_max != 0 {
         let max = u32::from(e.get(this, NiTArray::m_usMaxSize));
-        let base = allocate(e, max);
+        let base = make_slots(e, max);
         e.set(this, NiTArray::m_pBase, base);
         let mut index = 0u16;
         while index < e.get(this, NiTArray::m_usSize) {
@@ -606,7 +606,7 @@ pub(crate) fn resize_slots(
     } else {
         e.set(this, NiTArray::m_pBase, 0);
     }
-    free(e, old);
+    discard_slots(e, old);
 }
 
 // Typed from 00869b40
@@ -857,7 +857,7 @@ pub(crate) fn construct_array(
     max_size: u32,
     grow_by: u32,
     vtable: u32,
-    allocate: fn(&mut Engine, u32) -> u32,
+    make_slots: fn(&mut Engine, u32) -> u32,
 ) -> Ptr<NiTArray> {
     e.mem.set_u32(this.addr(), vtable);
     e.set(this, NiTArray::m_usMaxSize, crate::crt::low_half(max_size));
@@ -866,7 +866,7 @@ pub(crate) fn construct_array(
     e.set(this, NiTArray::m_usESize, 0);
     if e.get(this, NiTArray::m_usMaxSize) != 0 {
         let max = u32::from(e.get(this, NiTArray::m_usMaxSize));
-        let base = allocate(e, max);
+        let base = make_slots(e, max);
         e.set(this, NiTArray::m_pBase, base);
     } else {
         e.set(this, NiTArray::m_pBase, 0);

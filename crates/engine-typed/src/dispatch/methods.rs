@@ -508,7 +508,11 @@ pub fn bs_simple_array_update_array_resize(e: &mut Engine, this: Ptr) -> u32 {
                 reserved << 1
             };
             let size = e.mem.u32(this.byte_add(I_SIZE).addr());
-            e.call(0x00a0_d0c0, &args![this, grown, size]);
+            typed_call!(
+                super::FAMILY,
+                0x00a0_d0c0,
+                super::menu_arrays::resize_traits(e, this, grown, size)
+            );
             e.mem.set_u32(this.byte_add(I_RESERVED_SIZE).addr(), grown);
         }
     }

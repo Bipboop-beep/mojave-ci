@@ -128,8 +128,135 @@ pub fn prepend_template(e: &mut Engine, this: Ptr, template: Ptr) {
     }
 }
 
+// Typed from 00a0cf60
+pub fn move_traits(e: &mut Engine, _this: u32, dst: u32, src: u32, count: u32) {
+    if dst == src {
+        return;
+    }
+    for step in 0..count {
+        let index = if dst < src { step } else { count - 1 - step };
+        let offset = index.wrapping_mul(4);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7230,
+            crate::crt::mem::memmove(e, dst.wrapping_add(offset), src.wrapping_add(offset), 4u32)
+        );
+    }
+}
+
+fn replace_traits(e: &mut Engine, array: u32, fresh: u32) {
+    let old = e.mem.u32(array + 4);
+    e.vcall(array, 8, &args![old]);
+    e.mem.set_u32(array + 4, 0);
+    e.mem.set_u32(array + 4, fresh);
+}
+
+// Typed from 00a0d0c0
+pub fn resize_traits(e: &mut Engine, this: Ptr, capacity: u32, count: u32) {
+    let array = this.addr();
+    let buffer = e.mem.u32(array + 4);
+    if buffer == 0 {
+        let fresh = e.vcall(array, 4, &args![capacity]).u32();
+        e.mem.set_u32(array + 4, fresh);
+        e.mem.set_u32(array + 12, capacity);
+    } else if count == e.mem.u32(array + 12) {
+        let moved = e.vcall(array, 12, &args![buffer, capacity]).u32();
+        e.mem.set_u32(array + 4, moved);
+    } else {
+        let fresh = e.vcall(array, 4, &args![capacity]).u32();
+        typed_call!(
+            FAMILY,
+            0x00a0_cf60,
+            move_traits(e, array, fresh, buffer, count)
+        );
+        replace_traits(e, array, fresh);
+    }
+}
+
+fn next_trait_capacity(capacity: u32) -> u32 {
+    capacity.wrapping_add(capacity.min(8))
+}
+
+// Typed from 00a0d000
+pub fn reserve_trait(e: &mut Engine, this: Ptr) -> u32 {
+    let array = this.addr();
+    let size = e.mem.u32(array + 8);
+    let capacity = e.mem.u32(array + 12);
+    if capacity == size {
+        if capacity == 0 {
+            let buffer = e.vcall(array, 4, &args![4u32]).u32();
+            e.mem.set_u32(array + 4, buffer);
+            e.mem.set_u32(array + 12, 4);
+        } else {
+            let grown = next_trait_capacity(capacity);
+            typed_call!(FAMILY, 0x00a0_d0c0, resize_traits(e, this, grown, size));
+            e.mem.set_u32(array + 12, grown);
+        }
+    }
+    let index = e.mem.u32(array + 8);
+    e.mem.set_u32(array + 8, index.wrapping_add(1));
+    index
+}
+
+fn write_trait(e: &mut Engine, array: u32, index: u32, item: u32) {
+    let base = e.mem.u32(array + 4);
+    let value = e.mem.u32(item);
+    e.mem.set_u32(base.wrapping_add(4 * index), value);
+}
+
+// Typed from 00a0cf00
+pub fn append_trait(e: &mut Engine, this: Ptr, item: u32) -> u32 {
+    let index = typed_call!(FAMILY, 0x00a0_d000, reserve_trait(e, this));
+    write_trait(e, this.addr(), index, item);
+    index
+}
+
+// Typed from 00a0cd50
+pub fn insert_trait(e: &mut Engine, this: Ptr, index: u32, item: u32) {
+    let array = this.addr();
+    let size = e.mem.u32(array + 8);
+    if index == size {
+        typed_call!(FAMILY, 0x00a0_cf00, append_trait(e, this, item));
+        return;
+    }
+    let capacity = e.mem.u32(array + 12);
+    let offset = index.wrapping_mul(4);
+    if size == capacity {
+        let grown = next_trait_capacity(capacity);
+        let fresh = e.vcall(array, 4, &args![grown]).u32();
+        let old = e.mem.u32(array + 4);
+        typed_call!(
+            FAMILY,
+            0x00a0_cf60,
+            move_traits(e, array, fresh, old, index)
+        );
+        typed_call!(
+            FAMILY,
+            0x00a0_cf60,
+            move_traits(e, array, fresh + offset + 4, old + offset, size - index)
+        );
+        replace_traits(e, array, fresh);
+        e.mem.set_u32(array + 12, grown);
+    } else {
+        let at = e.mem.u32(array + 4) + offset;
+        typed_call!(
+            FAMILY,
+            0x00a0_cf60,
+            move_traits(e, array, at + 4, at, size - index)
+        );
+    }
+    let size = e.mem.u32(array + 8);
+    e.mem.set_u32(array + 8, size.wrapping_add(1));
+    write_trait(e, array, index, item);
+}
+
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a0_cf60, move_traits(u32, u32, u32, u32)),
+        entry!(0x00a0_d0c0, resize_traits(Ptr, u32, u32)),
+        entry!(0x00a0_d000, reserve_trait(Ptr) -> u32),
+        entry!(0x00a0_cf00, append_trait(Ptr, u32) -> u32),
+        entry!(0x00a0_cd50, insert_trait(Ptr, u32, u32)),
         entry!(0x00a1_e450, init_xml_array(Ptr, u16, u16) -> Ptr),
         entry!(0x00a1_eeb0, init_tile_array(Ptr, u32, u32) -> Ptr),
         entry!(0x00a1_e1a0, destroy_xml_array(Ptr)),

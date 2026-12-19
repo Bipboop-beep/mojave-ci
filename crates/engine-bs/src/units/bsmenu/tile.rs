@@ -7040,7 +7040,7 @@ pub fn fn_00a0caf0(e: &mut Engine, this: Ptr<BSSimpleArray>, value: u32, compare
             other => panic!("comparison answered {other}: the game loops forever"),
         }
     }
-    fn_00a0cd50(e, this, low as u32, value);
+    e.call(0x00a0_cd50, &args![this, low as u32, value]);
 }
 
 // Translated from 00a0cb90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7128,7 +7128,7 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
     let array = this.addr();
     let size = e.get(this, BSSimpleArray::iSize);
     if index == size {
-        fn_00a0cf00(e, this, item);
+        e.call(0x00a0_cf00, &args![this, item]);
         return;
     }
     let capacity = e.get(this, BSSimpleArray::iReservedSize);
@@ -7142,13 +7142,15 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
             .vcall(array, ARRAY_SLOT_ALLOCATE, &args![new_capacity])
             .u32();
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_00a0cf60(e, array, new_buffer, buffer, index);
-        fn_00a0cf60(
-            e,
-            array,
-            new_buffer + index * 4 + 4,
-            buffer + index * 4,
-            size - index,
+        e.call(0x00a0_cf60, &args![array, new_buffer, buffer, index]);
+        e.call(
+            0x00a0_cf60,
+            &args![
+                array,
+                new_buffer + index * 4 + 4,
+                buffer + index * 4,
+                size - index
+            ],
         );
         let buffer = e.get(this, BSSimpleArray::pBuffer);
         e.vcall(array, ARRAY_SLOT_FREE, &args![buffer]);
@@ -7157,12 +7159,14 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
         e.set(this, BSSimpleArray::iReservedSize, new_capacity);
     } else {
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_00a0cf60(
-            e,
-            array,
-            buffer + index * 4 + 4,
-            buffer + index * 4,
-            size - index,
+        e.call(
+            0x00a0_cf60,
+            &args![
+                array,
+                buffer + index * 4 + 4,
+                buffer + index * 4,
+                size - index
+            ],
         );
     }
     let size = e.get(this, BSSimpleArray::iSize);
@@ -7177,7 +7181,7 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
 /// one more element ([`fn_00a0d000`]) and stores `*item` there. Answers the
 /// index. The compiler's empty loop is left out.
 pub fn fn_00a0cf00(e: &mut Engine, this: Ptr<BSSimpleArray>, item: u32) -> u32 {
-    let index = fn_00a0d000(e, this);
+    let index = e.call(0x00a0_d000, &args![this]).u32();
     let buffer = e.get(this, BSSimpleArray::pBuffer);
     let element = e.mem.u32(item);
     e.mem.set_u32(buffer + index * 4, element);
@@ -7231,7 +7235,7 @@ pub fn fn_00a0d000(e: &mut Engine, this: Ptr<BSSimpleArray>) -> u32 {
             } else {
                 capacity << 1
             };
-            fn_00a0d0c0(e, this, new_capacity, size);
+            e.call(0x00a0_d0c0, &args![this, new_capacity, size]);
             e.set(this, BSSimpleArray::iReservedSize, new_capacity);
         }
     }
@@ -7265,7 +7269,7 @@ pub fn fn_00a0d0c0(e: &mut Engine, this: Ptr<BSSimpleArray>, new_capacity: u32, 
         let fresh = e
             .vcall(array, ARRAY_SLOT_ALLOCATE, &args![new_capacity])
             .u32();
-        fn_00a0cf60(e, array, fresh, buffer, count);
+        e.call(0x00a0_cf60, &args![array, fresh, buffer, count]);
         let old = e.get(this, BSSimpleArray::pBuffer);
         e.vcall(array, ARRAY_SLOT_FREE, &args![old]);
         e.set(this, BSSimpleArray::pBuffer, 0);

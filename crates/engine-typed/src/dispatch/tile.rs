@@ -24,8 +24,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// `atexit`, for the search keys' destructors.
 const ATEXIT: u32 = 0x00ec_658f;
-/// `BSSimpleArray<T *>::Insert(index, &item)`.
-const ARRAY_INSERT: u32 = 0x00a0_cd50;
 
 /// The trait compare (`00a01160`), the sorted find and insert's usual compare.
 const COMPARE_VALUES: u32 = 0x00a0_1160;
@@ -218,9 +216,10 @@ pub fn sorted_insert(e: &mut Engine, this: Ptr, value: u32, compare: u32) {
             other => panic!("comparison answered {other}: the game loops forever"),
         }
     }
-    e.call(
-        ARRAY_INSERT,
-        &args![this, u32::from_ne_bytes(low.to_ne_bytes()), value],
+    typed_call!(
+        super::FAMILY,
+        0x00a0_cd50,
+        super::menu_arrays::insert_trait(e, this, u32::from_ne_bytes(low.to_ne_bytes()), value)
     );
 }
 
