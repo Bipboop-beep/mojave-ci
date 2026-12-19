@@ -1702,11 +1702,8 @@ pub fn fn_00b91b50(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `00b91b50` (slot 0 of the vtables `010b0318` and `010b511c`): `SUB ECX,0x6c`, then a jump to
 /// it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b91b40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91b50(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1b50, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b92450 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2428,11 +2425,8 @@ pub fn fn_00b944e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8bd50` (slot 0 of the vtable `010affa0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8bd80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8bd50(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_bd50, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8bfd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2440,11 +2434,8 @@ pub fn fn_00b8bd80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8bfa0` (slot 0 of the vtable `010b0174`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8bfd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8bfa0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_bfa0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8d6f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2452,11 +2443,8 @@ pub fn fn_00b8bfd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8d6c0` (slot 0 of the vtable `010b06a0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8d6f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8d6c0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_d6c0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8d840 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2464,11 +2452,8 @@ pub fn fn_00b8d6f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8d810` (slot 0 of the vtable `010b083c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8d840(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8d810(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_d810, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8d980 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2476,11 +2461,8 @@ pub fn fn_00b8d840(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8d950` (slot 0 of the vtable `010b09dc`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8d980(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8d950(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_d950, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8dad0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2488,11 +2470,8 @@ pub fn fn_00b8d980(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8daa0` (slot 0 of the vtable `010b0b78`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8dad0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8daa0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_daa0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8dc20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2500,11 +2479,8 @@ pub fn fn_00b8dad0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8dbf0` (slot 0 of the vtable `010b0d1c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8dc20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8dbf0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_dbf0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8dd70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2512,11 +2488,8 @@ pub fn fn_00b8dc20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8dd40` (slot 0 of the vtable `010b0e9c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8dd70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8dd40(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_dd40, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8dec0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2524,11 +2497,8 @@ pub fn fn_00b8dd70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8de90` (slot 0 of the vtable `010b101c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8dec0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8de90(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_de90, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8e010 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2536,11 +2506,8 @@ pub fn fn_00b8dec0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8dfe0` (slot 0 of the vtable `010b119c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8e010(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8dfe0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_dfe0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8e160 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2548,11 +2515,8 @@ pub fn fn_00b8e010(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8e130` (slot 0 of the vtable `010b1320`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8e160(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8e130(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_e130, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8e2b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2560,11 +2524,8 @@ pub fn fn_00b8e160(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8e280` (slot 0 of the vtable `010b14a0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8e2b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8e280(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_e280, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8e450 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2572,11 +2533,8 @@ pub fn fn_00b8e2b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8e420` (slot 0 of the vtable `010b1620`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8e450(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8e420(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_e420, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8e5f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2584,11 +2542,8 @@ pub fn fn_00b8e450(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8e5c0` (slot 0 of the vtable `010b17d8`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8e5f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8e5c0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_e5c0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8e790 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2596,11 +2551,8 @@ pub fn fn_00b8e5f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8e760` (slot 0 of the vtable `010b1960`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8e790(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8e760(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_e760, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8e930 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2608,11 +2560,8 @@ pub fn fn_00b8e790(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8e900` (slot 0 of the vtable `010b1ae8`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8e930(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8e900(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_e900, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8ead0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2620,11 +2569,8 @@ pub fn fn_00b8e930(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8eaa0` (slot 0 of the vtable `010b1c70`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8ead0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8eaa0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_eaa0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8ec70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2632,11 +2578,8 @@ pub fn fn_00b8ead0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8ec40` (slot 0 of the vtable `010b1dfc`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8ec70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8ec40(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_ec40, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8ee10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2644,11 +2587,8 @@ pub fn fn_00b8ec70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8ede0` (slot 0 of the vtable `010b1f8c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8ee10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8ede0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_ede0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8ef90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2656,11 +2596,8 @@ pub fn fn_00b8ee10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8ef60` (slot 0 of the vtable `010b211c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8ef90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8ef60(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_ef60, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8f150 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2668,11 +2605,8 @@ pub fn fn_00b8ef90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8f120` (slot 0 of the vtable `010b22e8`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8f150(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8f120(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_f120, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8f2e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2680,11 +2614,8 @@ pub fn fn_00b8f150(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8f2b0` (slot 0 of the vtable `010b2470`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8f2e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8f2b0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_f2b0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8f4a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2692,11 +2623,8 @@ pub fn fn_00b8f2e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8f470` (slot 0 of the vtable `010b25f0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8f4a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8f470(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_f470, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8f650 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2704,11 +2632,8 @@ pub fn fn_00b8f4a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8f620` (slot 0 of the vtable `010b2784`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8f650(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8f620(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_f620, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8f700 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2716,11 +2641,8 @@ pub fn fn_00b8f650(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8f6d0` (slot 0 of the vtable `010b28fc`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8f700(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8f6d0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_f6d0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8f7d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2728,11 +2650,8 @@ pub fn fn_00b8f700(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8f7a0` (slot 0 of the vtable `010b2a74`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8f7d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8f7a0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_f7a0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8f920 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2740,11 +2659,8 @@ pub fn fn_00b8f7d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8f8f0` (slot 0 of the vtable `010b2bec`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8f920(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8f8f0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_f8f0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8fa70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2752,11 +2668,8 @@ pub fn fn_00b8f920(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8fa40` (slot 0 of the vtable `010b2d8c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8fa70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8fa40(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_fa40, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8fbd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2764,11 +2677,8 @@ pub fn fn_00b8fa70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8fba0` (slot 0 of the vtable `010b2f30`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8fbd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8fba0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_fba0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8fd30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2776,11 +2686,8 @@ pub fn fn_00b8fbd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8fd00` (slot 0 of the vtable `010b30c0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8fd30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8fd00(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_fd00, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8fe90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2788,11 +2695,8 @@ pub fn fn_00b8fd30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8fe60` (slot 0 of the vtable `010b3244`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8fe90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8fe60(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_fe60, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b8ffe0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2800,11 +2704,8 @@ pub fn fn_00b8fe90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b8ffb0` (slot 0 of the vtable `010b33cc`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b8ffe0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b8ffb0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b8_ffb0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b90180 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2812,11 +2713,8 @@ pub fn fn_00b8ffe0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b90150` (slot 0 of the vtable `010b3574`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b90180(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b90150(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_0150, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b90320 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2824,11 +2722,8 @@ pub fn fn_00b90180(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b902f0` (slot 0 of the vtable `010b3788`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b90320(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b902f0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_02f0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b90510 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2836,11 +2731,8 @@ pub fn fn_00b90320(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b904e0` (slot 0 of the vtable `010b3934`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b90510(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b904e0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_04e0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b906a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2848,11 +2740,8 @@ pub fn fn_00b90510(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b90670` (slot 0 of the vtable `010b3ad0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b906a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b90670(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_0670, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b90820 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2860,11 +2749,8 @@ pub fn fn_00b906a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b907f0` (slot 0 of the vtable `010b3c58`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b90820(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b907f0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_07f0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b909b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2872,11 +2758,8 @@ pub fn fn_00b90820(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b90980` (slot 0 of the vtable `010b3df4`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b909b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b90980(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_0980, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b90b40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2884,11 +2767,8 @@ pub fn fn_00b909b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b90b10` (slot 0 of the vtable `010b3f88`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b90b40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b90b10(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_0b10, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b90cd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2896,11 +2776,8 @@ pub fn fn_00b90b40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b90ca0` (slot 0 of the vtable `010b4114`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b90cd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b90ca0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_0ca0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b90e60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2908,11 +2785,8 @@ pub fn fn_00b90cd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b90e30` (slot 0 of the vtable `010b42a4`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b90e60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b90e30(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_0e30, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b90ff0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2920,11 +2794,8 @@ pub fn fn_00b90e60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b90fc0` (slot 0 of the vtable `010b443c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b90ff0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b90fc0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_0fc0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b91190 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2932,11 +2803,8 @@ pub fn fn_00b90ff0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b91160` (slot 0 of the vtable `010b45dc`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b91190(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91160(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1160, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b91330 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2944,11 +2812,8 @@ pub fn fn_00b91190(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b91300` (slot 0 of the vtable `010b477c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b91330(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91300(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1300, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b914d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2956,11 +2821,8 @@ pub fn fn_00b91330(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b914a0` (slot 0 of the vtable `010b4914`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b914d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b914a0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_14a0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b91670 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2968,11 +2830,8 @@ pub fn fn_00b914d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b91640` (slot 0 of the vtable `010b4aac`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b91670(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91640(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1640, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b917b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2980,11 +2839,8 @@ pub fn fn_00b91670(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b91780` (slot 0 of the vtable `010b4c48`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b917b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91780(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1780, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b918f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2992,11 +2848,8 @@ pub fn fn_00b917b0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b918c0` (slot 0 of the vtable `010b4dc8`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b918f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b918c0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_18c0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b91a30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3004,11 +2857,8 @@ pub fn fn_00b918f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b91a00` (slot 0 of the vtable `010b4f60`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b91a30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91a00(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1a00, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b91ce0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3016,11 +2866,8 @@ pub fn fn_00b91a30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b91cb0` (slot 0 of the vtable `010b52a0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b91ce0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91cb0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1cb0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b91e30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3028,11 +2875,8 @@ pub fn fn_00b91ce0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b91e00` (slot 0 of the vtable `010b5460`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b91e30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91e00(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1e00, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b91f80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3040,11 +2884,8 @@ pub fn fn_00b91e30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b91f50` (slot 0 of the vtable `010b5620`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b91f80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b91f50(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_1f50, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b922c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3052,11 +2893,8 @@ pub fn fn_00b91f80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b92290` (slot 0 of the vtable `010b57b0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b922c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b92290(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_2290, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b925a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3064,11 +2902,8 @@ pub fn fn_00b922c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b92570` (slot 0 of the vtable `010b5af0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b925a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b92570(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_2570, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b927d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3076,11 +2911,8 @@ pub fn fn_00b925a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b927a0` (slot 0 of the vtable `010b5c94`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b927d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b927a0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_27a0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b92920 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3088,11 +2920,8 @@ pub fn fn_00b927d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b928f0` (slot 0 of the vtable `010b5e84`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b92920(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b928f0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_28f0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b92a70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3100,11 +2929,8 @@ pub fn fn_00b92920(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b92a40` (slot 0 of the vtable `010b6028`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b92a70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b92a40(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_2a40, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b92bc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3112,11 +2938,8 @@ pub fn fn_00b92a70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b92b90` (slot 0 of the vtable `010b61d0`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b92bc0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b92b90(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_2b90, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b92d10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3124,11 +2947,8 @@ pub fn fn_00b92bc0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b92ce0` (slot 0 of the vtable `010b6374`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b92d10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b92ce0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_2ce0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b92ed0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3136,11 +2956,8 @@ pub fn fn_00b92d10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b92ea0` (slot 0 of the vtable `010b6524`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b92ed0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b92ea0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_2ea0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93020 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3148,11 +2965,8 @@ pub fn fn_00b92ed0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b92ff0` (slot 0 of the vtable `010b66cc`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93020(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b92ff0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_2ff0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93170 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3160,11 +2974,8 @@ pub fn fn_00b93020(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b93140` (slot 0 of the vtable `010b687c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93170(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b93140(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_3140, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b932c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3172,11 +2983,8 @@ pub fn fn_00b93170(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b93290` (slot 0 of the vtable `010b6a20`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b932c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b93290(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_3290, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93410 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3184,11 +2992,8 @@ pub fn fn_00b932c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b933e0` (slot 0 of the vtable `010b6bb8`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93410(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b933e0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_33e0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93740 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3196,11 +3001,8 @@ pub fn fn_00b93410(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b93710` (slot 0 of the vtable `010b6d70`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93740(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b93710(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_3710, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93a90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3208,11 +3010,8 @@ pub fn fn_00b93740(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b93a60` (slot 0 of the vtable `010b6f14`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93a90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b93a60(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_3a60, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93be0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3220,11 +3019,8 @@ pub fn fn_00b93a90(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b93bb0` (slot 0 of the vtable `010b70b8`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93be0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b93bb0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_3bb0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93d30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3232,11 +3028,8 @@ pub fn fn_00b93be0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b93d00` (slot 0 of the vtable `010b7258`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93d30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b93d00(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_3d00, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93e80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3244,11 +3037,8 @@ pub fn fn_00b93d30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b93e50` (slot 0 of the vtable `010b73f4`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93e80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b93e50(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_3e50, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b93fd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3256,11 +3046,8 @@ pub fn fn_00b93e80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b93fa0` (slot 0 of the vtable `010b7578`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b93fd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b93fa0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_3fa0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b94120 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3268,11 +3055,8 @@ pub fn fn_00b93fd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b940f0` (slot 0 of the vtable `010b7700`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b94120(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b940f0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_40f0, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b94270 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3280,11 +3064,8 @@ pub fn fn_00b94120(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b94240` (slot 0 of the vtable `010b7898`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b94270(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b94240(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_4240, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b943c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3292,11 +3073,8 @@ pub fn fn_00b94270(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b94390` (slot 0 of the vtable `010b7a2c`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b943c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b94390(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_4390, &args![shader, flags]).ptr()
 }
 
 // Translated from 00b94510 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3304,11 +3082,8 @@ pub fn fn_00b943c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// the deleting destructor `00b944e0` (slot 0 of the vtable `010b7bcc`): `SUB ECX,0x6c`, then a
 /// jump to it with the same stack word (the flags). Answers what it answers.
 pub fn fn_00b94510(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b944e0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(SHADER_EFFECT_BASE)),
-        flags,
-    )
+    let shader = this.addr().wrapping_sub(SHADER_EFFECT_BASE);
+    e.call(0x00b9_44e0, &args![shader, flags]).ptr()
 }
 
 use crate::units::bsshader::geometrydecalshader::shader_inline::pass_render_state;
