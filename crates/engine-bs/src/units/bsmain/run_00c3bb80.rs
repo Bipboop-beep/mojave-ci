@@ -313,13 +313,15 @@ mod b004_tests {
             e.call_log = Some(vec![]);
             e.call(0x00c3_bda0, &args![this]);
             let log = log_of(&mut e, 0x00c3_bda0);
-            assert_eq!(log[0].0, FILE_INFO);
-            assert_eq!(log[0].1[0], PATH_C50);
-            let deletes: Vec<_> = log.iter().filter(|(a, _)| *a == DELETE_FILE).collect();
+            let mut expected = vec![0x00c3_bb80, FILE_INFO];
             if deleted {
-                assert_eq!(deletes, vec![&(DELETE_FILE, vec![PATH_C50])]);
-            } else {
-                assert!(deletes.is_empty());
+                expected.extend([0x00c3_bb80, DELETE_FILE]);
+            }
+            expected.push(BASE_DESTRUCTOR);
+            assert_eq!(log.iter().map(|call| call.0).collect::<Vec<_>>(), expected);
+            assert_eq!(log[1].1[0], PATH_C50);
+            if deleted {
+                assert_eq!(log[3].1, [PATH_C50]);
             }
             assert_eq!(log.last().unwrap(), &(BASE_DESTRUCTOR, vec![this]));
             assert_eq!(e.mem.u32(this), VTABLE_00C3BCF0);
