@@ -4866,7 +4866,12 @@ pub fn fn_007b3bb0(
         let number = e.call(GET_FLOAT_TRAIT, &args![tile, 0x1004u32]).f32();
         let id = fistp_truncate(number as f64) as u32;
         let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
-        let option = menu_option_list_add_menu_option(e, this, name, LIST_ITEM_TEMPLATE, id, 0);
+        let option = e
+            .call(
+                0x007b_4650,
+                &args![this, name, LIST_ITEM_TEMPLATE, id, 0u32],
+            )
+            .ptr::<MenuOption>();
         e.call(STRING_DESTROY, &args![text]);
         option
     })
@@ -5704,7 +5709,7 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
         }
         for index in 0..0x14u32 {
             let list = e.mem.u32(base + 0x28 + 4 * index);
-            menu_option_list_update_current_selection(e, Ptr::new(list));
+            e.call(0x007b_40d0, &args![list]);
         }
         e.call(0x007b_18f0, &args![this, 0x22]);
         e.call(0x007b_18f0, &args![this, 0x23]);

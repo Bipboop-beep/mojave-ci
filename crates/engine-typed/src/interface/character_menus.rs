@@ -548,7 +548,6 @@ const OBJECT_CLEAR: u32 = 0x004d_ef90;
 const ONE: u32 = 0x0101_2070;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const OPTION_LIST_ADD_SLIDER: u32 = 0x007b_3ca0;
-const OPTION_LIST_DO_GAMEPAD: u32 = 0x007b_4260;
 const PADDED_FORMAT: u32 = 0x0102_9ca8;
 const PAGES: u32 = 0x60;
 const PAGE_TEXT_ITEMS: u32 = 0x70;
@@ -1793,7 +1792,11 @@ fn gamepad_to_list(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32) -> bool 
     ))
     .u32();
     let list = option_list(e, this.addr(), index);
-    e.call(OPTION_LIST_DO_GAMEPAD, &args![list, button]).u8() != 0
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_4260,
+        super::option_list::navigate(e, list, button)
+    )
 }
 
 fn hide_message_after_a_second(e: &mut Engine, this: Ptr<SlotMachineMenu>) {

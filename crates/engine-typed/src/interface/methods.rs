@@ -1502,7 +1502,11 @@ pub fn racesexmenu_destruct(e: &mut Engine, this: Ptr) {
         e.vcall(tile, SLOT, &args![1u32]);
     }
     e.mem.set_u32(base + FIELD_14, 0);
-    e.call(0x007b_45b0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_45b0,
+        super::option_list::clear_options(e, this.addr())
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_1a30,

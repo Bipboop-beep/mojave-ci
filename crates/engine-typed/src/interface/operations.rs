@@ -2439,11 +2439,11 @@ pub fn racesexmenu_query_list_item_template(
     id: u32,
 ) -> Ptr {
     const LIST_ITEM_TEMPLATE: u32 = 0x0107_5b10;
-    e.call(
+    engine_core::typed_call!(
+        super::FAMILY,
         0x007b_4650,
-        &args![this, caption, LIST_ITEM_TEMPLATE, id, 0u32],
+        super::option_list::add_option(e, this, caption, LIST_ITEM_TEMPLATE, id, 0)
     )
-    .ptr::<()>()
 }
 
 // Typed from 007c01b0

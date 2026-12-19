@@ -1483,6 +1483,7 @@ fn conditions_from_00716450() {
         0x007a_f300,
         lanes::racesexmenu_invoke_option_list_clear(Ptr)
     ))
+    .goes_by_address(&[0x007a_d860])
     .family(&LEAVES)
     .with_paths(
         &[
@@ -2088,6 +2089,165 @@ fn queries_from_0078a260() {
                 Set32(Global(0x0118_3aa4), Sample(1)),
                 Answer(0x0040_3df0, &[Sample(2)]),
             ]],
+            false,
+        )
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn selected_race() {
+    Diff::new(entry!(0x007a_d7f0,lanes::selected_race(u32)->bool))
+        .family(&INTERFACE)
+        .family(&LEAVES)
+        .goes_by_address(&[0x004a_c110])
+        .with_paths(
+            &[
+                &[Arguments(&[Zero])],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Bits(1)),
+                    Answer(0x004a_c110, &[Bits(9)]),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Bits(1)),
+                    Answer(0x004a_c110, &[Bits(10)]),
+                ],
+            ],
+            false,
+        )
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn selected_hair() {
+    Diff::new(entry!(0x007a_d860,lanes::selected_hair(u32)->bool))
+        .family(&INTERFACE)
+        .family(&LEAVES)
+        .goes_by_address(&[0x0060_3b50])
+        .with_paths(
+            &[
+                &[Arguments(&[Zero])],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Bits(1)),
+                    Answer(0x0060_3b50, &[Bits(9)]),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Bits(1)),
+                    Answer(0x0060_3b50, &[Bits(10)]),
+                ],
+            ],
+            false,
+        )
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn selected_eyes() {
+    Diff::new(entry!(0x007a_d8d0,lanes::selected_eyes(u32)->bool))
+        .family(&INTERFACE)
+        .family(&LEAVES)
+        .goes_by_address(&[0x0060_2150])
+        .with_paths(
+            &[
+                &[Arguments(&[Zero])],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Zero),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Bits(1)),
+                    Answer(0x0060_2150, &[Bits(9)]),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 12),
+                    Set32(Member(0, 8), Bits(9)),
+                    Set32(Global(0x011d_a634), At(1)),
+                    Region(1, 0xdc),
+                    Set32(Member(1, 0xd8), Bits(1)),
+                    Answer(0x0060_2150, &[Bits(10)]),
+                ],
+            ],
             false,
         )
         .run()

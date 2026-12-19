@@ -2544,13 +2544,11 @@ pub fn menu_option_list_add_slider_option(
     if (f64::from(fraction)) > one {
         fraction = 1.0f32;
     }
-    let option = e
-        .inline_helper()
-        .call(
-            0x007b_4650,
-            &args![this, caption, SLIDER_TEMPLATE, id, 0u32],
-        )
-        .ptr::<()>();
+    let option = engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_4650,
+        super::option_list::add_option(e, this, caption, SLIDER_TEMPLATE, id, 0)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007b_3890,

@@ -2412,7 +2412,11 @@ pub fn race_sex_menu_validate_hair_option_list(e: &mut Engine, this: Ptr) {
     } else {
         if has_entry && (!male) {
             let list = e.mem.u32(base + FIELD_34);
-            e.call(0x007b_3dd0, &args![list, ARGUMENT]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x007b_3dd0,
+                super::option_list::remove_option(e, list, ARGUMENT)
+            );
         }
     }
 }
@@ -2498,9 +2502,11 @@ pub fn menu_option_list_insert_menu_option(
         );
         index = index.wrapping_sub(1);
     }
-    e.inline_helper()
-        .call(0x007b_4650, &args![this, caption, template, id, node])
-        .ptr::<()>()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007b_4650,
+        super::option_list::add_option(e, this, caption, template, id, node)
+    )
 }
 
 // Typed from 007b5180

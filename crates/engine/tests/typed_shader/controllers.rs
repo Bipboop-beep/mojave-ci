@@ -168,6 +168,7 @@ fn load_controller() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| legacy(e, c.word(0)))
+        .expect_stops(|c| c.word(0) == 4)
         .run()
         .assert_same();
 }
@@ -179,6 +180,7 @@ fn clone_fog() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| fog(e, c.word(0)))
+        .expect_stops(|c| c.word(0) == 0)
         .run()
         .assert_same();
 }

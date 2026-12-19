@@ -104,6 +104,7 @@ pub mod menu_selection;
 pub mod menutopic;
 pub mod methods;
 pub mod operations;
+pub mod option_list;
 pub mod player_name_entry_menu;
 pub mod quantity_menu;
 pub mod records;
@@ -174,6 +175,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(framed::funcs());
     all.extend(control::funcs());
     all.extend(lanes::funcs());
+    all.extend(option_list::funcs());
     all.extend(streams::funcs());
     all.extend(records::funcs());
     all
