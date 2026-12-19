@@ -5914,38 +5914,28 @@ pub fn hk_data_array_native_as_array(e: &mut Engine, this: Ptr, index: u32) -> P
         e.mem.set_u16(array + FIELD_4, VALUE);
         let member_type = e.mem.u32(this.byte_add(MEMBER_TYPE).addr());
         let class = Ptr::<()>::new(e.mem.u32(this.byte_add(CLASS).addr()));
-        e.call(
-            0x00db_bb90,
-            &args![
-                Ptr::<()>::new(array),
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_bb90, crate::havok::native_data_objects::hkdataobjectnative_query::hk_data_array_native_constructor(e,crate::word_as(Ptr::<()>::new(array)),crate::word_as(world),crate::word_as(Ptr::<()>::new(element)),crate::word_as(tuple_size),crate::word_as(size),crate::word_as(member_type),crate::word_as(class),crate::word_as(0u32)); registers Ptr::<()>::new(array),
                 world,
                 Ptr::<()>::new(element),
                 tuple_size,
                 size,
                 member_type,
                 class,
-                0u32
-            ],
-        )
+                0u32)
         .ptr::<()>()
     } else {
         let array = component_allocate(e, ARGUMENT);
         e.mem.set_u16(array + FIELD_4, VALUE);
         let data = e.mem.u32(element);
         let count = e.mem.u32(element + FIELD_4);
-        e.call(
-            0x00db_bb90,
-            &args![
-                Ptr::<()>::new(array),
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_bb90, crate::havok::native_data_objects::hkdataobjectnative_query::hk_data_array_native_constructor(e,crate::word_as(Ptr::<()>::new(array)),crate::word_as(world),crate::word_as(Ptr::<()>::new(data)),crate::word_as(count),crate::word_as(0u32),crate::word_as(0u32),crate::word_as(Ptr::<()>::NULL),crate::word_as(0u32)); registers Ptr::<()>::new(array),
                 world,
                 Ptr::<()>::new(data),
                 count,
                 0u32,
                 0u32,
                 Ptr::<()>::NULL,
-                0u32
-            ],
-        )
+                0u32)
         .ptr::<()>()
     }
 }
@@ -6005,19 +5995,14 @@ pub fn hk_data_array_native_swizzle_object_member(e: &mut Engine, this: Ptr, nam
     let world = Ptr::<()>::new(e.mem.u32(this.byte_add(WORLD).addr()));
     let count = e.mem.u32(this.byte_add(COUNT).addr());
     let stride = e.mem.u32(this.byte_add(STRIDE).addr());
-    e.call(
-        0x00db_bb90,
-        &args![
-            Ptr::<()>::new(array),
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_bb90, crate::havok::native_data_objects::hkdataobjectnative_query::hk_data_array_native_constructor(e,crate::word_as(Ptr::<()>::new(array)),crate::word_as(world),crate::word_as(Ptr::<()>::new(data)),crate::word_as(count),crate::word_as(stride),crate::word_as(element_type),crate::word_as(Ptr::<()>::new(member_class)),crate::word_as(tuple_size)); registers Ptr::<()>::new(array),
             world,
             Ptr::<()>::new(data),
             count,
             stride,
             element_type,
             Ptr::<()>::new(member_class),
-            tuple_size
-        ],
-    )
+            tuple_size)
     .ptr::<()>()
 }
 

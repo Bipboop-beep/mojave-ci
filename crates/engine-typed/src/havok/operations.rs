@@ -3696,7 +3696,7 @@ pub fn hk_data_class_native_get_declared_member_info(
             crate::word_as(index)
         )
     );
-    e.call(0x00db_be80, &args![this, member, out]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_be80, crate::havok::native_data_objects::hkdataobjectnative_dispatch::hk_data_class_native_fill_member_info(e,crate::word_as(this),crate::word_as(member),crate::word_as(out)); registers this, member, out).u32()
 }
 
 // Typed from 00dbbfd0
@@ -3709,7 +3709,7 @@ pub fn hk_data_class_native_get_member_info(
     const CLASS: u32 = 0xc;
     let class = (Ptr::<()>::new(e.mem.u32(this.byte_add(CLASS).addr()))).addr();
     let member = engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_6f20, crate::havok::class_metadata::reflection_havok::hk_class_get_member(e,crate::word_as(class),crate::word_as(index)); registers class, index).u32();
-    e.call(0x00db_be80, &args![this, member, out]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00db_be80, crate::havok::native_data_objects::hkdataobjectnative_dispatch::hk_data_class_native_fill_member_info(e,crate::word_as(this),crate::word_as(member),crate::word_as(out)); registers this, member, out).u32()
 }
 
 // Typed from 00dbdef0
