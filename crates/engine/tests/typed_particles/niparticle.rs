@@ -2958,6 +2958,50 @@ fn volume_is_equal_needs_both_or_neither_emitter_object() {
 }
 
 #[test]
+fn array_constructor_preserves_color_words_and_quiets_float_fields() {
+    use particles::array_emitter;
+    Diff::new(entry!(
+        0x00c6_1a10,
+        array_emitter::construct_with_settings(
+            Ptr, u32, u32, u32, f32, f32, f32, f32, f32, f32,
+            u32, u32, u32, u32, f32, f32, f32, f32,
+        ) -> Ptr
+    ))
+    .ni_particle()
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
+    .setup(|e, c| {
+        volume_stand_ins(e);
+        e.register(0x0341_2000, |_, _| Ret::default());
+        let obj = if c.word(1) == 0 {
+            0
+        } else {
+            object_with_vtable(e, 0x100, 4, |_| 0x0341_2000)
+        };
+        let mut args = vec![e.mem.alloc(0x6c), 0x9000, obj, c.word(0)];
+        args.extend([
+            0x7f80_0011,
+            0x3f00_0001,
+            2,
+            3,
+            4,
+            5,
+            0x7f80_0001,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            0xff80_0012,
+        ]);
+        args
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn volume_constructor_passes_the_order_and_keeps_the_emitter_object() {
     // The floats (a signalling NaN among them), the emitter object and the colour words.
     Diff::new(entry!(

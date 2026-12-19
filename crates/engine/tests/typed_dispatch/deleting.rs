@@ -618,7 +618,27 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .setup(object(Some(0x00c6_13a0)))
+        .family(&engine_typed::particles::PARTICLES)
+        .goes_by_address(&[0x00a7_b300])
+        .setup(|e, c| {
+            let args = object(None)(e, c);
+            e.register(0x00a7_b300, |e, a| {
+                assert_eq!(e.mem.u32(a[0] + 0x10), 0);
+                Ret::default()
+            });
+            let values = e.mem.alloc(8);
+            e.mem.set_u32(args[0] + 0x10, values);
+            e.register_double(ni_allocator::FREE, move |e, a| {
+                if a[1] == values {
+                    assert_eq!(a[2], 9);
+                } else {
+                    assert_eq!(a[2], 3);
+                    e.mem.set_u32(a[1] + 4, a[3]);
+                }
+                ret(0)
+            });
+            args
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_19d0, deleting::delete_movie_player(Ptr, u32) -> Ptr))

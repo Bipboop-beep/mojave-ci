@@ -115,3 +115,247 @@ fn integers_extra_data_equality_clone_and_viewer_strings() {
     .run()
     .assert_same();
 }
+
+fn tag_world(e: &mut Engine) {
+    object_world(e);
+    e.map(0x0120_4000, 0x1000);
+    for global in [0x0120_43a0, 0x0120_43ac] {
+        let cell = e.mem.alloc(4);
+        let pool = e.mem.alloc(16);
+        e.mem.set_u32(pool, 3);
+        e.mem.set_u32(cell, pool + 8);
+        e.mem.set_u32(global, cell);
+    }
+}
+
+#[test]
+fn array_tags_and_factory() {
+    use engine_typed::particles::{array_tags, PARTICLES};
+    for entry in [
+        entry!(0x00c6_16c0, array_tags::init_weights()),
+        entry!(0x00c6_18f0, array_tags::init_points()),
+    ] {
+        Diff::new(entry)
+            .family(&PARTICLES)
+            .inputs(&[Input::Flag])
+            .setup(|e, c| {
+                tag_world(e);
+                let ok = c.word(0) != 0;
+                e.register_double(0x00aa_3e40, move |e, a| {
+                    if ok { e.mem.alloc(a[1]) } else { 0 }.into_ret()
+                });
+                e.register(0x00a5_b690, |_, a| a[0].into_ret());
+                vec![]
+            })
+            .run()
+            .assert_same();
+    }
+    for entry in [
+        entry!(0x00c6_1760, array_tags::release_weights()),
+        entry!(0x00c6_1990, array_tags::release_points()),
+    ] {
+        Diff::new(entry)
+            .family(&PARTICLES)
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
+                tag_world(e);
+                for g in [0x0120_43a0, 0x0120_43ac] {
+                    match c.word(0) {
+                        0 => e.mem.set_u32(g, 0),
+                        1 => e.mem.set_u32(e.mem.u32(g), 0),
+                        _ => {}
+                    }
+                }
+                e.register(0x00aa_4060, |e, a| {
+                    e.mem.set_u32(a[1], 0xdead_beef);
+                    Ret::default()
+                });
+                vec![]
+            })
+            .run()
+            .assert_same();
+    }
+    for entry in [
+        entry!(0x00c6_1510, array_tags::create_weights() -> u32),
+        entry!(0x00c6_1850, array_tags::create_point_marker() -> Ptr),
+    ] {
+        Diff::new(entry)
+            .family(&PARTICLES)
+            .family(&NIMAIN)
+            .goes_by_address(&[NI_NEW])
+            .inputs(&[Input::Flag])
+            .setup(|e, c| {
+                tag_world(e);
+                let ok = c.word(0) != 0;
+                if !ok {
+                    e.map(0, 0x1000);
+                }
+                e.register_double(NI_NEW, move |e, a| {
+                    if ok { e.mem.alloc(a[0]) } else { 0 }.into_ret()
+                });
+                vec![]
+            })
+            .run()
+            .assert_same();
+    }
+    for entry in [
+        entry!(0x00c6_12b0, array_tags::construct(Ptr) -> Ptr),
+        entry!(0x00c6_1610, array_tags::name_weights(Ptr)),
+    ] {
+        Diff::new(entry)
+            .family(&PARTICLES)
+            .family(&NIMAIN)
+            .inputs(&[Input::Flag])
+            .setup(|e, c| {
+                tag_world(e);
+                let obj = make_integers(e, Some(&[9]), 1);
+                if c.word(0) != 0 {
+                    e.mem.set_u32(obj + 8, e.mem.u32(e.mem.u32(0x0120_43a0)));
+                }
+                vec![obj]
+            })
+            .run()
+            .assert_same();
+    }
+    Diff::new(entry!(0x00c6_1330, array_tags::construct_with_values(Ptr, u32, u32) -> Ptr))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .goes_by_address(&[0x00a9_9980])
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(|e, c| {
+            tag_world(e);
+            let values = make_integers(e, Some(&[3, 9, 8]), 3);
+            e.register(0x00aa_10f0, |_, _| Ret::default());
+            e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0]).into_ret());
+            vec![e.mem.alloc(0x14), c.word(0), e.mem.u32(values + 0x10)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c6_13a0, array_tags::destruct(Ptr)))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .goes_by_address(&[0x00aa_10f0])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            tag_world(e);
+            e.register(0x00aa_10f0, |_, _| Ret::default());
+            vec![if c.word(0) == 0 {
+                make_integers(e, None, 0)
+            } else {
+                make_integers(e, Some(&[7, 19]), 2)
+            }]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn array_data() {
+    use super::math_world::{
+        make_stream, register_stream_doubles, FAKE_STREAM_REG_OBJ, FAKE_STREAM_REG_STR,
+    };
+    use engine_typed::{
+        animation::ANIMATION,
+        particles::{array_tags, PARTICLES},
+        scene::SCENE,
+    };
+    for entry in [
+        entry!(0x00c6_1430, array_tags::copy_weights(Ptr, Ptr, Ptr)),
+        entry!(0x00c6_1830, array_tags::copy_point_marker(Ptr, Ptr, u32)),
+    ] {
+        Diff::new(entry)
+            .family(&PARTICLES)
+            .family(&NIMAIN)
+            .goes_by_address(&[CLONE_MAP_SET_AT, NI_ALLOC])
+            .inputs(&[Input::Of(&[0, 3])])
+            .setup(|e, c| {
+                tag_world(e);
+                e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
+                e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0]).into_ret());
+                let obj = make_integers(e, Some(&[2, 5, 11]), c.word(0));
+                e.mem.set_u32(obj + 8, e.mem.u32(e.mem.u32(0x0120_43ac)));
+                vec![obj, make_integers(e, Some(&[9]), 1), e.mem.alloc(0x10)]
+            })
+            .run()
+            .assert_same();
+    }
+    Diff::new(entry!(0x00c6_14e0, array_tags::equal(Ptr, Ptr) -> u8))
+        .family(&PARTICLES)
+        .family(&NIMAIN)
+        .inputs(&[Input::Of(&[0, 3, 9])])
+        .setup(|e, c| {
+            let other = if c.word(0) == 0 {
+                0
+            } else {
+                make_integers(e, Some(&[1, c.word(0)]), 2)
+            };
+            vec![make_integers(e, Some(&[1, 3]), 2), other]
+        })
+        .run()
+        .assert_same();
+    for entry in [
+        entry!(0x00c6_1470, array_tags::link(Ptr, Ptr)),
+        entry!(0x00c6_1490, array_tags::register(Ptr, Ptr) -> bool),
+        entry!(0x00c6_14c0, array_tags::save(Ptr, Ptr)),
+    ] {
+        Diff::new(entry)
+            .family(&PARTICLES)
+            .family(&NIMAIN)
+            .family(&ANIMATION)
+            .family(&SCENE)
+            .inputs(&[Input::Of(&[0, 0x1401_0001]), Input::Flag, Input::Flag])
+            .setup(|e, c| {
+                tag_world(e);
+                register_stream_doubles(e);
+                let stream = make_stream(e, c.word(0), 0, 0x0341_1020, 0);
+                e.register(0x0341_1020, |_, a| a[2].into_ret());
+                e.register(0x00a6_3430, |_, _| 0x1600u32.into_ret());
+                for (slot, result) in [
+                    (FAKE_STREAM_REG_OBJ, c.word(1)),
+                    (FAKE_STREAM_REG_STR, c.word(2)),
+                ] {
+                    e.register_double(slot, move |_, _| result.into_ret());
+                }
+                vec![make_integers(e, Some(&[0x7f80_0001, 5, 8]), 3), stream]
+            })
+            .run()
+            .assert_same();
+    }
+}
+
+#[test]
+fn weight_lookup() {
+    use engine_typed::{
+        animation::ANIMATION,
+        particles::{array_tags, PARTICLES},
+        scene::SCENE,
+    };
+    Diff::new(entry!(0x00c6_1630, array_tags::find_weights(Ptr) -> Ptr))
+        .family(&PARTICLES)
+        .family(&SCENE)
+        .family(&ANIMATION)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, c| {
+            tag_world(e);
+            let obj = e.mem.alloc(0x18);
+            let extra = e.mem.alloc(0x14);
+            let vt = e.mem.alloc(12);
+            let table = e.mem.alloc(4);
+            e.mem.set_u32(table, extra);
+            e.mem.set_u32(obj + 0x10, table);
+            e.mem.set_u16(obj + 0x14, u16::from(c.word(0) > 1));
+            e.mem.set_u32(extra + 8, e.mem.u32(e.mem.u32(0x0120_43a0)));
+            e.mem.set_u32(extra, vt);
+            e.mem.set_u32(vt + 8, 0x0341_1100);
+            let base = if c.word(0) == 2 { 0 } else { 0x0120_43a4 };
+            let rtti = if c.word(0) == 3 {
+                base
+            } else {
+                super::math_world::make_rtti(e, b"Derived", base)
+            };
+            e.register_double(0x0341_1100, move |_, _| rtti.into_ret());
+            vec![if c.word(0) == 0 { 0 } else { obj }]
+        })
+        .run()
+        .assert_same();
+}

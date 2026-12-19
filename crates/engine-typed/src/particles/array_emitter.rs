@@ -177,6 +177,58 @@ fn scaled_index(fraction: u32, count: f64) -> u32 {
     low_dword(fistp_chop64(value))
 }
 
+// Typed from 00c61a10
+#[allow(clippy::too_many_arguments)]
+pub fn construct_with_settings(
+    e: &mut Engine,
+    this: Ptr,
+    name: u32,
+    object: u32,
+    kind: u32,
+    speed: f32,
+    speed_variation: f32,
+    declination: f32,
+    declination_variation: f32,
+    angle: f32,
+    angle_variation: f32,
+    red: u32,
+    green: u32,
+    blue: u32,
+    alpha: u32,
+    radius: f32,
+    radius_variation: f32,
+    lifespan: f32,
+    lifespan_variation: f32,
+) -> Ptr {
+    typed_call!(
+        FAMILY,
+        0x00c3_1bd0,
+        volume_emitter::constructor(
+            e,
+            this,
+            name,
+            object,
+            quiet(speed.to_bits()),
+            quiet(speed_variation.to_bits()),
+            quiet(declination.to_bits()),
+            quiet(declination_variation.to_bits()),
+            quiet(angle.to_bits()),
+            quiet(angle_variation.to_bits()),
+            red,
+            green,
+            blue,
+            alpha,
+            quiet(radius.to_bits()),
+            quiet(radius_variation.to_bits()),
+            quiet(lifespan.to_bits()),
+            quiet(lifespan_variation.to_bits())
+        )
+    );
+    init_objects(e, this, kind);
+    typed_call!(FAMILY, 0x00c6_2140, setup_array(e, this));
+    this
+}
+
 // Typed from 00c61b10
 /// Install the emitter and embedded array vtables, with a growth step of one.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
@@ -185,12 +237,16 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00c3_1af0,
         super::volume_emitter::construct(e, this)
     );
+    init_objects(e, this, 2);
+    this
+}
+
+fn init_objects(e: &mut Engine, this: Ptr, kind: u32) {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.mem.set_u32(this.addr().wrapping_add(ARRAY_TYPE), 2);
+    e.mem.set_u32(this.addr().wrapping_add(ARRAY_TYPE), kind);
     let array = objects(this);
     typed_call!(FAMILY, 0x00c6_3260, init_array(e, array, 0, 1));
     e.mem.set_u32(array.addr(), OBJECTS_VTABLE);
-    this
 }
 
 // Typed from 00c61ba0

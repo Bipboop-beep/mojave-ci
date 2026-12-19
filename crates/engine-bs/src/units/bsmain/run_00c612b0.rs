@@ -155,7 +155,7 @@ pub fn fn_00c61510(e: &mut Engine) -> u32 {
     let object = if block == 0 {
         0
     } else {
-        fn_00c612b0(e, Ptr::new(block)).addr()
+        e.call(0x00c6_12b0, &args![block]).u32()
     };
     e.call(SET_NAME, &args![object, CREATED_NAME]);
     object

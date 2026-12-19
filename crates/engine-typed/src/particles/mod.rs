@@ -56,6 +56,7 @@ pub mod age_death;
 pub mod air_field;
 pub mod air_field_ctlrs;
 pub mod array_emitter;
+pub mod array_tags;
 pub mod bomb_modifier;
 pub mod bound_update;
 pub mod box_emitter;
@@ -359,6 +360,24 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c6_39a0, motion::parent_equal(Ptr, Ptr) -> bool),
         entry!(0x00c6_3a00, motion::parent_viewer(Ptr, Ptr)),
         entry!(0x00c6_3a70, motion::parent_delete(Ptr, u32) -> Ptr),
+        entry!(0x00c6_12b0, array_tags::construct(Ptr) -> Ptr),
+        entry!(0x00c6_1330, array_tags::construct_with_values(Ptr, u32, u32) -> Ptr),
+        entry!(0x00c6_13a0, array_tags::destruct(Ptr)),
+        entry!(0x00c6_1430, array_tags::copy_weights(Ptr, Ptr, Ptr)),
+        entry!(0x00c6_1470, array_tags::link(Ptr, Ptr)),
+        entry!(0x00c6_1490, array_tags::register(Ptr, Ptr) -> bool),
+        entry!(0x00c6_14c0, array_tags::save(Ptr, Ptr)),
+        entry!(0x00c6_14e0, array_tags::equal(Ptr, Ptr) -> u8),
+        entry!(0x00c6_1510, array_tags::create_weights() -> u32),
+        entry!(0x00c6_1610, array_tags::name_weights(Ptr)),
+        entry!(0x00c6_1630, array_tags::find_weights(Ptr) -> Ptr),
+        entry!(0x00c6_16c0, array_tags::init_weights()),
+        entry!(0x00c6_1760, array_tags::release_weights()),
+        entry!(0x00c6_1830, array_tags::copy_point_marker(Ptr, Ptr, u32)),
+        entry!(0x00c6_1850, array_tags::create_point_marker() -> Ptr),
+        entry!(0x00c6_18f0, array_tags::init_points()),
+        entry!(0x00c6_1990, array_tags::release_points()),
+        entry!(0x00c6_1a10, array_emitter::construct_with_settings(Ptr, u32, u32, u32, f32, f32, f32, f32, f32, f32, u32, u32, u32, u32, f32, f32, f32, f32) -> Ptr),
         entry!(0x00c6_1b10, array_emitter::construct(Ptr) -> Ptr),
         entry!(0x00c6_1ba0, array_emitter::compute_volume_initial_position_and_velocity(Ptr, u32, u32, u32)),
         entry!(0x00c6_1bc0, array_emitter::create_clone(Ptr, u32) -> Ptr),

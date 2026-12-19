@@ -530,7 +530,11 @@ pub fn delete_texture_data(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c617e0
 pub fn delete_word_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c6_13a0, &args![this]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00c6_13a0,
+        crate::particles::array_tags::destruct(e, this)
+    );
     free_sized_if_deleting(e, this, flags, 0x14)
 }
 
