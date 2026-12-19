@@ -9190,8 +9190,340 @@ pub fn delete_highlighted_save(e: &mut Engine) {
     e.call(TILE_ADD_NEEDS_UPDATE, &args![tile, 8u32]);
 }
 
+fn show_options(e: &mut Engine, mode: u32) {
+    let menu = start_menu_global(e);
+    if menu.is_null() {
+        return;
+    }
+    if mode == 0x10 {
+        let tile = e.mem.u32(menu.addr() + 0x50);
+        set_int(e, tile, 4003, 1);
+    }
+    let list = start_menu_global(e).byte_add(0xb4);
+    typed_call!(
+        super::FAMILY,
+        0x007d_74f0,
+        super::menu_lists::option_set_enabled(e, list, 0u8)
+    );
+    if mode == 0x40 {
+        let menu = start_menu_global(e);
+        let tile = e.mem.u32(menu.addr() + 0x64);
+        set_int(e, tile, 4100, 0);
+    }
+    let current = start_menu_global(e);
+    e.call(0x007d_42b0, &args![current, mode]);
+}
+
+fn save_step(e: &mut Engine, option: Ptr, offset: u32, ratio: f64) {
+    let scaled = super::narrow(last_step(e, option) * ratio);
+    let step = slider_step_index(e, scaled);
+    e.mem.set_u32(option.addr() + offset, step);
+}
+
+struct RangeSettings {
+    low: u32,
+    high: u32,
+    current: u32,
+    default: u32,
+    extra: u32,
+    copy: u32,
+}
+
+fn sync_range(e: &mut Engine, option: Ptr, settings: RangeSettings) {
+    let low = setting_float(e, settings.low);
+    let high = setting_float(e, settings.high);
+    if menu_exists_with_flag(e, 0x20) {
+        let value = range_value(low, high, slider_ratio(e, option));
+        let slot = typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3e20,
+            crate::game_update::readers::setting_float(e, settings.current)
+        );
+        e.mem.set_f32(slot, value);
+        e.mem.set_f32(settings.copy, value);
+        let extra = setting_float(e, settings.extra);
+        e.mem.set_f32(
+            settings.copy + 4,
+            super::narrow(f64::from(value) + f64::from(extra)),
+        );
+    } else {
+        for (addr, offset) in [(settings.current, 0x14), (settings.default, 0x18)] {
+            let value = f64::from(setting_float(e, addr));
+            let ratio =
+                super::narrow((value - f64::from(low)) / (f64::from(high) - f64::from(low)));
+            save_step(e, option, offset, f64::from(ratio));
+        }
+    }
+}
+
+fn sync_volume(
+    e: &mut Engine,
+    option: Ptr,
+    setting: u32,
+    default: Option<u32>,
+    read_channel: fn(&mut Engine, u32) -> f32,
+    write_channel: fn(&mut Engine, u32, f32),
+) {
+    let audio = |e: &mut Engine| {
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0045_3a70,
+            crate::game_update::readers::audio(e)
+        )
+    };
+    if !option.is_null() && !menu_exists_with_flag(e, 0x20) {
+        let instance = audio(e);
+        let level = read_channel(e, instance);
+        save_step(e, option, 0x14, f64::from(level));
+        let initial = default.map_or(1.0, |addr| e.global::<f64>(addr));
+        save_step(e, option, 0x18, initial);
+        return;
+    }
+    let object = if option.is_null() {
+        setting
+    } else {
+        let ratio = slider_ratio(e, option);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_d780,
+            crate::cell_refs::lifecycle::teswater_query_setting_store_float(e, setting, ratio)
+        )
+    };
+    let value = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0410,
+        crate::cell_refs::methods::tes_query_setting_value_address_float(e, Ptr::new(object))
+    );
+    let instance = audio(e);
+    write_channel(e, instance, value);
+}
+
+// Typed from 007d0d40
+pub fn options_mode_08(e: &mut Engine) {
+    show_options(e, 8);
+}
+
+// Typed from 007d0d70
+pub fn options_mode_10(e: &mut Engine) {
+    show_options(e, 16);
+}
+
+// Typed from 007d0dc0
+pub fn options_mode_20(e: &mut Engine) {
+    show_options(e, 32);
+}
+
+// Typed from 007d0df0
+pub fn options_mode_40(e: &mut Engine) {
+    show_options(e, 64);
+}
+
+// Typed from 007d20f0
+pub fn range_7568(e: &mut Engine, option: Ptr) {
+    sync_range(
+        e,
+        option,
+        RangeSettings {
+            low: 0x011c_7294,
+            high: 0x011c_71b8,
+            current: 0x011c_7568,
+            default: 0x011c_7278,
+            extra: 0x011c_7400,
+            copy: 0x011f_944c,
+        },
+    );
+}
+
+// Typed from 007d2250
+pub fn range_7740(e: &mut Engine, option: Ptr) {
+    sync_range(
+        e,
+        option,
+        RangeSettings {
+            low: 0x011c_72ac,
+            high: 0x011c_74ec,
+            current: 0x011c_7740,
+            default: 0x011c_744c,
+            extra: 0x011c_76b4,
+            copy: 0x011f_9444,
+        },
+    );
+}
+
+// Typed from 007d23b0
+pub fn range_7598(e: &mut Engine, option: Ptr) {
+    sync_range(
+        e,
+        option,
+        RangeSettings {
+            low: 0x011c_7440,
+            high: 0x011c_71d0,
+            current: 0x011c_7598,
+            default: 0x011c_7494,
+            extra: 0x011c_7634,
+            copy: 0x011f_9454,
+        },
+    );
+}
+
+// Typed from 007d2790
+pub fn volume_6e14(e: &mut Engine, option: Ptr) {
+    sync_volume(
+        e,
+        option,
+        0x011f_6e14,
+        None,
+        |e, audio| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_79f0,
+                crate::audio::bsaudio::fn_00ad79f0(e, Ptr::new(audio))
+            )
+        },
+        |e, audio, value| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7b10,
+                crate::audio::bsaudio::fn_00ad7b10(e, Ptr::new(audio), value)
+            )
+        },
+    );
+}
+
+// Typed from 007d28b0
+pub fn volume_6e20(e: &mut Engine, option: Ptr) {
+    sync_volume(
+        e,
+        option,
+        0x011f_6e20,
+        Some(0x0101_1588),
+        |e, audio| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7a20,
+                crate::audio::bsaudio::fn_00ad7a20(e, Ptr::new(audio))
+            )
+        },
+        |e, audio, value| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7b40,
+                crate::audio::bsaudio::fn_00ad7b40(e, Ptr::new(audio), value)
+            )
+        },
+    );
+}
+
+// Typed from 007d29d0
+pub fn volume_6e44(e: &mut Engine, option: Ptr) {
+    sync_volume(
+        e,
+        option,
+        0x011f_6e44,
+        Some(0x0102_90b8),
+        |e, audio| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7ab0,
+                crate::audio::bsaudio::fn_00ad7ab0(e, Ptr::new(audio))
+            )
+        },
+        |e, audio, value| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7bd0,
+                crate::audio::bsaudio::fn_00ad7bd0(e, Ptr::new(audio), value)
+            )
+        },
+    );
+}
+
+// Typed from 007d2af0
+pub fn volume_6e2c(e: &mut Engine, option: Ptr) {
+    sync_volume(
+        e,
+        option,
+        0x011f_6e2c,
+        Some(0x0102_90b8),
+        |e, audio| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7a50,
+                crate::audio::bsaudio::fn_00ad7a50(e, Ptr::new(audio))
+            )
+        },
+        |e, audio, value| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7b70,
+                crate::audio::bsaudio::fn_00ad7b70(e, Ptr::new(audio), value)
+            )
+        },
+    );
+}
+
+// Typed from 007d2c10
+pub fn volume_6e38(e: &mut Engine, option: Ptr) {
+    sync_volume(
+        e,
+        option,
+        0x011f_6e38,
+        None,
+        |e, audio| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7a80,
+                crate::audio::bsaudio::fn_00ad7a80(e, Ptr::new(audio))
+            )
+        },
+        |e, audio, value| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7ba0,
+                crate::audio::bsaudio::fn_00ad7ba0(e, Ptr::new(audio), value)
+            )
+        },
+    );
+}
+
+// Typed from 007d2d30
+pub fn radio_volume(e: &mut Engine, option: Ptr) {
+    sync_volume(
+        e,
+        option,
+        0x011f_6e50,
+        Some(0x0101_1588),
+        |e, audio| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7ae0,
+                crate::audio::bsaudio::bs_audio_get_radio_volume(e, Ptr::new(audio))
+            )
+        },
+        |e, audio, value| {
+            typed_call!(
+                crate::audio::FAMILY,
+                0x00ad_7c00,
+                crate::audio::bsaudio::bs_audio_set_radio_volume(e, Ptr::new(audio), value)
+            )
+        },
+    );
+}
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x007d_0d40, options_mode_08()),
+        entry!(0x007d_0d70, options_mode_10()),
+        entry!(0x007d_0dc0, options_mode_20()),
+        entry!(0x007d_0df0, options_mode_40()),
+        entry!(0x007d_20f0, range_7568(Ptr)),
+        entry!(0x007d_2250, range_7740(Ptr)),
+        entry!(0x007d_23b0, range_7598(Ptr)),
+        entry!(0x007d_2790, volume_6e14(Ptr)),
+        entry!(0x007d_28b0, volume_6e20(Ptr)),
+        entry!(0x007d_29d0, volume_6e44(Ptr)),
+        entry!(0x007d_2af0, volume_6e2c(Ptr)),
+        entry!(0x007d_2c10, volume_6e38(Ptr)),
+        entry!(0x007d_2d30, radio_volume(Ptr)),
         entry!(0x0072_69d0, list_box_init_tile_position(Ptr<ListBox>, Ptr)),
         entry!(0x0076_58e0, terminal_destructor(Ptr<HackingMenu>)),
         entry!(0x0076_5b80, terminal_create(u32) -> u32),
