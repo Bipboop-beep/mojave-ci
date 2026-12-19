@@ -658,19 +658,15 @@ fn priority_and_sequence_on_collision() {
 fn task_node_release() {
     Diff::new(entry!(0x00c4_1f40, retirement::retire_map_node(u32, u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x0044_dd60, 0x00c4_2960])
+        .goes_by_address(&[0x0044_dd60, 0x00ec_44d0])
         .inputs(&[Input::Of(&[0, THIRD]), Input::Of(&[1, 2, 3])])
         .setup(|e, c| {
-            world(e);
-            e.mem.set_u32(TASK, MANAGER);
+            hazards(e, true, 0, 2);
+            e.mem.set_u32(SECOND + 8, 0);
             e.mem.set_u32(MANAGER + 0x10, c.word(1));
             e.mem.set_u32(TASK + 0x1c, SECOND);
             e.mem.set_u32(TASK + 0x20, 1);
             e.mem.set_u32(FIRST + 8, c.word(0));
-            e.register(0x00c4_2960, |e, a| {
-                assert_eq!(e.mem.u32(a[0] + 0x1c), FIRST);
-                ret(0)
-            });
             vec![TASK, FIRST]
         })
         .run()
@@ -718,7 +714,6 @@ fn per_thread_slots() {
         .assert_same();
     Diff::new(entry!(0x00c4_22d0, retirement::drop_slots(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00c4_2b60])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             world(e);
@@ -727,10 +722,8 @@ fn per_thread_slots() {
             e.mem.set_u32(TASK + 8, NAME);
             e.mem.set_u32(NAME + 4, FIRST);
             e.mem.set_u32(NAME + 20, THIRD);
-            e.register(0x00c4_2b60, |e, a| {
-                e.mem.set_u32(a[0] + 12, 0);
-                ret(0)
-            });
+            e.mem.set_u32(FIRST + 12, 0);
+            e.mem.set_u32(THIRD + 12, 0);
             e.register(0x00fd_f050, |_, a| {
                 assert_eq!(a[0], 17);
                 ret(1)
@@ -764,12 +757,15 @@ fn hazards(e: &mut Engine, map: bool, count: u32, threads: u32) -> Vec<u32> {
         for offset in (0..a[2]).step_by(4) {
             e.mem.set_u32(a[0] + offset, e.mem.u32(a[1] + offset));
         }
+        // The readers leave after the snapshot, so a second pass can free the survivors.
+        for offset in (0..a[2]).step_by(4) {
+            e.mem.set_u32(a[1] + offset, 0);
+        }
         ret(a[0])
     });
-    e.register(0x00c4_1fe0, |e, a| {
-        assert_eq!(e.mem.u32(a[1] + 8), 0);
-        ret(0)
-    });
+    let table = e.mem.u32(MANAGER);
+    e.mem.set_u32(table + 0x28, VT_FN + 0x28);
+    e.register(VT_FN + 0x28, |_, _| ret(0));
     vec![TASK]
 }
 
@@ -777,25 +773,17 @@ fn hazards(e: &mut Engine, map: bool, count: u32, threads: u32) -> Vec<u32> {
 fn retired_map_nodes() {
     Diff::new(entry!(0x00c4_2960, retirement::collect_map(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00ec_44d0, 0x00c4_1fe0, 0x0044_dd60])
+        .goes_by_address(&[0x00ec_44d0, 0x0044_dd60])
         .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| hazards(e, true, c.word(0), c.word(1)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_2b40, retirement::drain_map(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00c4_2960])
-        .inputs(&[Input::Of(&[0, 1, 3])])
-        .setup(|e, c| {
-            world(e);
-            e.mem.set_u32(TASK + 0x20, c.word(0));
-            e.register(0x00c4_2960, |e, a| {
-                let count = a[0] + 0x20;
-                e.mem.set_u32(count, e.mem.u32(count) - 1);
-                ret(0)
-            });
-            vec![TASK]
-        })
+        .goes_by_address(&[0x00ec_44d0, 0x0044_dd60])
+        .max_calls(80)
+        .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| hazards(e, true, c.word(0), c.word(1)))
         .run()
         .assert_same();
 }
@@ -804,25 +792,17 @@ fn retired_map_nodes() {
 fn retired_queue_nodes() {
     Diff::new(entry!(0x00c4_2b80, retirement::collect_queue(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00ec_44d0, 0x00c4_1fe0, 0x0044_dd60])
+        .goes_by_address(&[0x00ec_44d0, 0x0044_dd60])
         .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| hazards(e, false, c.word(0), c.word(1)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_2b60, retirement::drain_queue(u32)))
         .family(&LOCKFREE)
-        .goes_by_address(&[0x00c4_2b80])
-        .inputs(&[Input::Of(&[0, 1, 3])])
-        .setup(|e, c| {
-            world(e);
-            e.mem.set_u32(TASK + 0x0c, c.word(0));
-            e.register(0x00c4_2b80, |e, a| {
-                let count = a[0] + 0x0c;
-                e.mem.set_u32(count, e.mem.u32(count) - 1);
-                ret(0)
-            });
-            vec![TASK]
-        })
+        .goes_by_address(&[0x00ec_44d0, 0x0044_dd60])
+        .max_calls(80)
+        .inputs(&[Input::Of(&[0, 3]), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| hazards(e, false, c.word(0), c.word(1)))
         .run()
         .assert_same();
 }

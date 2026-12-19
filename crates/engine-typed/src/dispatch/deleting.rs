@@ -516,7 +516,11 @@ pub fn delete_queued_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c3f130
 pub fn delete_task_thread(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c4_2f00, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c4_2f00,
+        crate::lockfree::retirement::drop_thread(e, this.addr())
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

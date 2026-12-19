@@ -589,6 +589,7 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .goes_by_address(&[0x00c4_2f00])
         .setup(object(Some(0x00c4_2f00)))
         .run()
         .assert_same();

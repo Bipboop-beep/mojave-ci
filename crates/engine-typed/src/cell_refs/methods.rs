@@ -882,9 +882,15 @@ pub fn background_clone_thread_background_clone_thread(
     const ARGUMENT_2: u32 = 0x40;
     const ARGUMENT_3: u32 = 8;
     const P_CLONE_REFERENCES_QUEUE: u32 = 0x38;
-    e.call(
+    let _: u32 = typed_call!(
+        crate::lockfree::FAMILY,
         0x00c4_2dd0,
-        &args![this, ARGUMENT, BACKGROUND_CLONE_THREAD_NAME],
+        crate::lockfree::retirement::new_thread(
+            e,
+            this.addr(),
+            ARGUMENT,
+            BACKGROUND_CLONE_THREAD_NAME
+        )
     );
     e.mem.set_u32(this.addr(), BACKGROUND_CLONE_THREAD_VTABLE);
     e.mem.set_i32(this.byte_add(I_RUNNING_COUNT).addr(), 0);
@@ -916,7 +922,11 @@ pub fn bs_task_thread_destruct(e: &mut Engine, this: Ptr) {
     if !queue.is_null() {
         e.vcall(queue.addr(), SLOT, &args![1u32]);
     }
-    e.call(0x00c4_2f00, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c4_2f00,
+        crate::lockfree::retirement::drop_thread(e, this.addr())
+    );
 }
 
 // Typed from 00443190
