@@ -18,10 +18,8 @@ const CONSOLE_VISIBLE_LINES: u32 = 0x011d_8cfc;
 const PRINT_FLOAT_ARGUMENT: u32 = 0x0101_2054;
 const CURSOR_TEXT: u32 = 0x0106_fd64;
 const EMPTY_STRING: u32 = 0x0101_1584;
-/// `DebugText::Instance(1)`, `DebugText::Print` and `DebugText::DeleteAllDebugText`.
-const DEBUG_TEXT_INSTANCE: u32 = 0x00a0_d9e0;
+/// `DebugText::Print`.
 const DEBUG_TEXT_PRINT: u32 = 0x00a0_f8b0;
-const DEBUG_TEXT_DELETE_ALL: u32 = 0x00a0_de80;
 /// `MenuConsole::pInstance`.
 const CONSOLE_INSTANCE: u32 = 0x011d_8ce8;
 /// `iConsoleFont:Menu`, `iConsoleTextXPos:Menu` and `iConsoleTextYPos:Menu`.
@@ -73,7 +71,11 @@ fn console_position(e: &Engine, this: Ptr<MenuConsole>) -> (f32, f32) {
 /// `DebugText::Instance(1)->Print(text, x, y, 1, -1, <float>, font, 0)`: writes a line of text
 /// at the console's position.
 fn debug_text_print(e: &mut Engine, text: u32, x: f32, y: f32, font: u32) {
-    let instance = e.call(DEBUG_TEXT_INSTANCE, &args![1u32]).u32();
+    let instance = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_d9e0,
+        crate::dispatch::debug_text::instance(e, 1u8)
+    );
     let argument: f32 = e.global(PRINT_FLOAT_ARGUMENT);
     e.call(
         DEBUG_TEXT_PRINT,
@@ -251,8 +253,16 @@ pub fn fn_0071d620(e: &mut Engine, this: Ptr<MenuConsole>, state: i8) {
             0x0040_fbe0,
             engine_core::typed::leaf::nothing(e)
         );
-        let instance = e.call(DEBUG_TEXT_INSTANCE, &args![1u32]).u32();
-        e.call(DEBUG_TEXT_DELETE_ALL, &args![instance]);
+        let instance = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_d9e0,
+            crate::dispatch::debug_text::instance(e, 1u8)
+        );
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_de80,
+            crate::dispatch::debug_text::clear_entries(e, instance)
+        );
         let interface = in_place::manager(e);
         typed_call!(
             super::FAMILY,
@@ -798,7 +808,11 @@ pub fn menu_console_refresh_lines(e: &mut Engine, this: Ptr<MenuConsole>) {
 
 // Typed from 0071d580
 pub fn menu_console_toggle_visible(e: &mut Engine, this: Ptr<MenuConsole>) -> u8 {
-    e.call(0x00ba_8b70, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b70,
+        crate::shader::base_property::toggle_console(e)
+    );
     let state = e.get(this, MenuConsole::cVisible);
     if state == 0 {
         typed_call!(super::FAMILY, 0x0071_d620, fn_0071d620(e, this, 1));

@@ -726,18 +726,9 @@ fn construct_array() {
 /// The untyped callees of `GetRenderPasses` and of the geometry packing: stand-ins answering from the
 /// table (`RETS + 0x600` on), each leaving a mark so a call moved shows in memory.
 fn pass_stand_ins(e: &mut Engine) {
-    for addr in [
-        0x00ba_9660u32,
-        0x00bd_f650,
-        0x00ba_9740,
-        0x00bd_a060,
-        0x00ba_96d0,
-        0x00bd_e170,
-        0x00ba_9820,
-        0x00bd_f6c0,
-        0x00b7_0390,
-        0x00e6_d780,
-    ] {
+    e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(4))));
+    e.register(0x00aa_4060, |_, _| ret(0));
+    for addr in [0x00b7_0390, 0x00e6_d780] {
         e.register(addr, |e, a| {
             let n = e.mem.u32(RETS + 0x500);
             e.mem.set_u32(
@@ -750,13 +741,8 @@ fn pass_stand_ins(e: &mut Engine) {
     e.register(0x00a5_9d30, |e, _| ret(e.mem.u32(RETS + 0x604)));
     e.register(0x005b_f7b0, |e, _| ret(e.mem.u32(RETS + 0x608)));
     e.register(0x0043_b300, |e, _| ret(e.mem.u32(RETS + 0x60c)));
-    e.register(0x00a7_b850, |e, _| ret(e.mem.u32(RETS + 0x610)));
     e.register(0x00a7_5f10, |e, _| ret(e.mem.u32(RETS + 0x614)));
     e.register(0x00e8_c1e0, |e, _| ret(e.mem.u32(RETS + 0x618)));
-    e.register(0x004b_3ab0, |_, _| Ret {
-        st0: 0.25,
-        ..Ret::default()
-    });
 }
 
 /// A lighting property with its pass arrays, a geometry, an accumulator with a camera: (property,
@@ -774,9 +760,14 @@ fn property_world(e: &mut Engine) -> (u32, u32, u32) {
             e.mem.set_u16(pass + 4, [0xfc, 0x10, 0x102][i as usize]);
             let target = e.mem.alloc(4);
             set(e, pass + 0xc, target);
+            e.mem.set_u8(pass + 10, 1);
             set(e, list + 4 * i, pass);
         }
         set(e, array + 4, list);
+        e.mem.set_u16(array + 8, 4);
+        e.mem.set_u16(array + 10, 3);
+        e.mem.set_u16(array + 12, 3);
+        e.mem.set_u16(array + 14, 2);
         set(e, array + 0x10, 3);
         set(e, property + at, array);
     }
@@ -792,7 +783,8 @@ fn property_world(e: &mut Engine) -> (u32, u32, u32) {
     let geometry_property = e.mem.alloc(0x20);
     e.mem.set_u16(geometry_property + 0x18, 0x201);
     set(e, geometry + 0x9c, geometry_property);
-    let accumulator = e.mem.alloc(0x1a0);
+    let accumulator = e.mem.alloc(0x1a4);
+    set(e, accumulator + 0x1a0, 0x1670_0014);
     let camera = e.mem.alloc(0x200);
     set(e, camera + 0x1f0, 0x3f80_0000);
     set(e, accumulator + 0x194, camera);
@@ -824,6 +816,7 @@ fn render_passes() {
         passes::render_passes(u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common(true)
+    .family(&engine_typed::scene::SCENE)
     .goes_by_address(&[0x005b_f7b0])
     .inputs(&[
         Input::Of(&[0x10, 7, 8, 9, 0xf]),
@@ -852,8 +845,8 @@ fn render_passes() {
         if c.word(5) != 0 {
             set(e, property + 0x38, (c.word(0) << 8) | 3);
         }
-        // The special arrays (depth map, constant alpha, silhouette): first pass's +9 set, or empty.
-        for at in [0x40, 0x44, 0x54] {
+        // Depth, constant alpha, local map and silhouette: first pass's +9 set, or empty.
+        for at in [0x40, 0x44, 0x48, 0x54] {
             let array = e.mem.u32(property + at);
             match c.word(6) {
                 1 => {
@@ -1131,7 +1124,7 @@ fn pack_geometry_buffer() {
         set(e, RETS + 0x60c, u32::from(c.word(2) == 1));
         set(e, RETS + 0x90, 12);
         set(e, RETS + 0xa8, 4);
-        set(e, RETS + 0x610, ib_list);
+        set(e, data + 0x48, ib_list);
         set(e, RETS + 0x614, ib_list);
         set(e, RETS + 0x600, u32::from(c.word(5) == 1));
         let group = e.mem.u32(renderer + 0x8bc);

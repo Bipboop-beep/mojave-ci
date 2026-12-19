@@ -38,7 +38,6 @@ const FORMAT_SIGNED: u32 = 0x0102_0774;
 const FORMAT_UINT64: u32 = 0x010c_9328;
 const FORMAT_UNSIGNED: u32 = 0x010c_1a98;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-const OBJECT_RECORD: u32 = 0x00c4_3490;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const REQUEST_CALLBACK_TABLE: u32 = 0x011a_fe88;
 const SLOT_DISPLAY_3D_TEXT: u32 = 0x30;
@@ -91,8 +90,13 @@ fn send_object_request(
     }))
 }
 
-pub(in crate::havok) fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
-    let record = e.call(OBJECT_RECORD, &args![object]).u32();
+pub(super) fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
+    let record = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00c4_3490,
+        crate::nimain::flags::lookup(e, object)
+    )
+    .addr();
     record != 0 && e.mem.u32(record + 0xc) & 2 != 0
 }
 

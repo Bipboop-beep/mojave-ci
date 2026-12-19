@@ -25,9 +25,7 @@ const PP_LIGHTING_SET_STATE: u32 = 0x00b6_8dc0;
 const PP_LIGHTING_TEST_GEOMETRY: u32 = 0x00b6_67e0;
 const PP_LIGHTING_POST_LINK_OBJECT: u32 = 0x00b6_8fe0;
 /// The pass list's maker (`00ba97b0`) at +0x50, and `RenderPassArray::Add` (`00ba9ee0`).
-const CHECK_CREATE_PASSES: u32 = 0x00ba_97b0;
 const PASSES: u32 = 0x50;
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// The flags word at +0x20 (bit 1 read).
 const FLAGS: u32 = 0x20;
 
@@ -108,7 +106,11 @@ pub fn setup_passes(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
     }
     let data = e.mem.u32(geometry + 0xb8);
     let set = e.mem.u32(data + 0x28) != 0;
-    e.call(CHECK_CREATE_PASSES, &args![base, 1u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_97b0,
+        crate::shader::pass_list::ensure_water_fog(e, crate::word_as(base), 1u32)
+    );
     let list = e.mem.u32(base + PASSES);
     if e.mem.u32(list + 0x10) != 0 {
         return e.mem.u32(base + PASSES);
@@ -124,9 +126,10 @@ pub fn setup_passes(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
         (false, false, true) => 0x2db,
         (false, false, false) => 0x2da,
     };
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![list, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+    typed_call!(
+        super::FAMILY,
+        0x00ba_9ee0,
+        super::pass_list::add(e, list, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32)
     );
     e.mem.u32(base + PASSES)
 }
@@ -138,7 +141,6 @@ pub fn setup_passes(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
 const PP_LIGHTING_COPY_MEMBERS: u32 = 0x00b6_65d0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const RENDER_PASS_CONSTRUCTOR: u32 = 0x00ba_8ec0;
 const PP_LIGHTING_SETUP_GEOMETRY: u32 = 0x00b6_7a40;
 const USE_PROPERTY: u32 = 0x0065_4640;
 /// The thread block's allocation context (+0x2b4).
@@ -235,12 +237,7 @@ pub fn own_pass(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
         e.mem.set_u32(this.addr() + OWN_PASS, 0);
         return e.mem.u32(this.addr() + OWN_PASS);
     }
-    let pass = e
-        .call(
-            RENDER_PASS_CONSTRUCTOR,
-            &args![block, geometry, pass_enum, 1u32, 0u32, 0u32],
-        )
-        .u32();
+    let pass = typed_call!(super::FAMILY, 0x00ba_8ec0, super::pass_list::construct_pass(e, crate::word_as(block), geometry, crate::word_as(pass_enum), crate::word_as(1u32), 0u8, 0u32); words block, geometry, pass_enum, 1u32, 0u32, 0u32).addr();
     e.mem.set_u32(this.addr() + OWN_PASS, pass);
     pass
 }

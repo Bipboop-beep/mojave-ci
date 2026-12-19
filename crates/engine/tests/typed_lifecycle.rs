@@ -44,6 +44,8 @@ fn argument(e: &mut Engine, kind: Arg, value: u32, seed: u32) -> u32 {
     }
 }
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
 #[path = "typed_lifecycle/snapshot.rs"]
 mod snapshot;
 fn observe(e: &mut Engine, targets: &[u32], regions: &[(u32, u32)], word: u32, bits: u32) {

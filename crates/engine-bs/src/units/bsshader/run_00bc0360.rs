@@ -112,7 +112,7 @@ pub fn fn_00bc0360(e: &mut Engine, this: Ptr) {
 /// `thiscall`, one stack word (the flags). Runs `00bc0360`; with bit 0 set, frees `this`
 /// through the memory manager (`00aa4060`). Answers `this`.
 pub fn fn_00bc06a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bc0360(e, this);
+    e.call(0x00bc_0360, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

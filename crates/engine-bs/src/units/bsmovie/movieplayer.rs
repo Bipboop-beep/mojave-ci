@@ -125,7 +125,7 @@ pub fn movie_player_pause(e: &mut Engine, this: Ptr) {
         e.call(LOG, &args![TEXT_PAUSE_WHILE_PAUSED]);
     }
     let movie = e.mem.u32(at + 0xc);
-    fn_00ec1fb0(e, Ptr::new(movie));
+    e.call(0x00ec_1fb0, &args![movie]);
     let movie = e.mem.u32(at + 0xc);
     e.mem.set_u32(at + 0x10, movie);
     e.mem.set_u32(at + 0xc, 0);
@@ -144,7 +144,7 @@ pub fn fn_00ec2a60(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(at + 0xc, paused);
     e.mem.set_u32(at + 0x10, 0);
     let movie = e.mem.u32(at + 0xc);
-    fn_00ec1fd0(e, Ptr::new(movie));
+    e.call(0x00ec_1fd0, &args![movie]);
 }
 
 // Translation incomplete: 00ec2320 - the FS:[0] exception frame (unwinding the new movie's allocation when its constructor throws) is not translated
@@ -186,7 +186,7 @@ pub fn movie_player_play(
         } else {
             let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x28u32]).u32();
             let movie = if block != 0 {
-                fn_00ec1f20(e, Ptr::new(block)).addr()
+                e.call(0x00ec_1f20, &args![block]).u32()
             } else {
                 0
             };
@@ -335,7 +335,7 @@ pub fn fn_00ec2490(e: &mut Engine, this: Ptr, file: u32, flag: u32) -> bool {
     } else {
         let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 0x28u32]).u32();
         let movie = if block != 0 {
-            fn_00ec1f20(e, Ptr::new(block)).addr()
+            e.call(0x00ec_1f20, &args![block]).u32()
         } else {
             0
         };

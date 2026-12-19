@@ -501,7 +501,6 @@ const MORPHER_CONTROLLER_CLASS: u32 = 0x011f_3728;
 const NAME_LENGTH: u32 = 0x0047_4cb0;
 const NOTIFIED_OBJECT: u32 = 0x011e_0e80;
 const NO_HEALTH: u32 = 0x0101_a6b0;
-const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const NO_MOD_MODEL_FORM_ID: u32 = 0x0017_35d4;
 const NODE_FILTER: u32 = 0x011f_2250;
 const ONE_DOUBLE: u32 = 0x0101_2070;
@@ -1343,7 +1342,12 @@ fn finish_shape(e: &mut Engine, shape: u32, add_property: bool) -> u32 {
         let property = if block == 0 {
             0
         } else {
-            e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_fc90,
+                crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(block))
+            )
+            .addr()
         };
         {
             let arg0 = shape;
@@ -1721,7 +1725,12 @@ fn new_no_lighting_property(e: &mut Engine) -> u32 {
         crate::crt::ni_file::allocate(e, 0x80u32)
     );
     if block != 0 {
-        e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_fc90,
+            crate::shader::unlit::construct(e, engine_core::ptr::Ptr::new(block))
+        )
+        .addr()
     } else {
         0
     }

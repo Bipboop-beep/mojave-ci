@@ -436,7 +436,7 @@ pub fn fn_00bb2760(e: &mut Engine, this: Ptr, state: Ptr) {
 /// (`00bb1c10`) and, when bit 0 of the flags is set, frees the 0x38c bytes (`00aa1460`).
 /// Answers `this`.
 pub fn fn_00bb2bb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb1c10(e, this);
+    e.call(0x00bb_1c10, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0x38cu32]);
     }

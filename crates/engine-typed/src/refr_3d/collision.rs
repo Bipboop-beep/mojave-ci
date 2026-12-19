@@ -215,7 +215,12 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
         // BSXFlags extra on the node
         let object = e.call(NI_OPERATOR_NEW, &args![0x10u32]).u32();
         let flags = if object != 0 {
-            e.call(0x00c4_2f70, &args![object]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(object))
+            )
+            .addr()
         } else {
             0
         };
@@ -503,7 +508,12 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         // BSXFlags on the node
         let object = e.call(NI_OPERATOR_NEW, &args![0x10u32]).u32();
         let flags = if object != 0 {
-            e.call(0x00c4_2f70, &args![object]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(object))
+            )
+            .addr()
         } else {
             0
         };

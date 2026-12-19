@@ -94,13 +94,7 @@ pub fn bhk_world_update_debugger(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c68ec0
 pub fn bhkworld_test_offset(e: &mut Engine, object: Ptr, request: Ptr, callback: u32) -> bool {
-    const FIELD_C: u32 = 0xc;
-    const MASK: u32 = 2;
-    if object.is_null() {
-        return false;
-    }
-    let record = e.call(0x00c4_3490, &args![object]).u32();
-    if (record == 0) || ((e.mem.u32(record + FIELD_C) & MASK) == 0) {
+    if object.is_null() || !super::display_streams::object_is_registered(e, object) {
         return false;
     }
     engine_core::typed_call!(

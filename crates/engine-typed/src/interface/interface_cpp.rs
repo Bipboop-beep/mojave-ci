@@ -938,7 +938,12 @@ pub fn fn_007031e0(e: &mut Engine, reference: u32) {
             let characters = e.mem.u32(text.addr());
             let x: f32 = e.global(0x0103_a1c4);
             let minus_one: f32 = e.global(0x0101_2054);
-            let debug_text = e.call(0x00a0_d9e0, &args![1u32]).u32();
+            let debug_text = typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_d9e0,
+                crate::dispatch::debug_text::instance(e, 1u8)
+            )
+            .addr();
             e.call(
                 0x00a0_f8b0,
                 &args![debug_text, characters, x, y as f32, 2u32, -1i32, minus_one, 0u32, 0u32],

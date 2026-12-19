@@ -36,6 +36,7 @@ use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
 
 pub mod accumulator;
+pub mod base_property;
 pub mod batch;
 pub mod bs_shader;
 pub mod constant_map;
@@ -69,28 +70,46 @@ pub mod d3d_texture_data;
 pub mod d3d_vb_blocks;
 pub mod d3d_vertex_packers;
 pub mod d3d_xenon_decl;
+pub mod decal;
+pub mod distant;
 pub mod distant_tree;
 pub mod dx9_renderer;
 pub mod dx9_renderer_ops;
 pub mod effects;
 pub mod geometry;
+pub mod grass;
+pub mod image_space;
 pub mod layout;
 pub mod lighting;
 pub mod loaders;
+pub mod materials;
 pub mod misc;
 pub mod particle_property;
+pub mod pass_list;
+pub mod passes_1x;
+pub mod passes_2x;
 pub mod pp_lighting;
 pub mod program_creator_hlsl;
 pub mod program_factory;
 pub mod property;
+pub mod reloads;
+pub mod shader_data;
 mod shader_inline;
 pub mod shadow_maps;
 pub mod sky;
 pub mod sky_property;
+pub mod splatter;
 pub mod state;
+pub mod static_pass;
 pub mod tall_grass;
 pub mod tasks;
+pub mod texture_set;
 pub mod textures;
+pub mod tile;
+pub mod tree_property;
+pub mod unlit;
+pub mod unlit_shader;
+pub mod variants;
 
 use effects::forward_to_effect_0;
 use geometry::{eye_pos_words, lights_words};
@@ -279,6 +298,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b9_9bc0, batch::clear_renderer(Ptr<_>, u32)),
         entry!(0x00b6_3e90, batch::release_spare(Ptr<_>) -> u32),
         entry!(0x00b9_9c90, batch::add_to_group(Ptr<_>, Ptr<_>, u32)),
+        entry!(0x00b9_88a0, batch::compare_pass_types(u32, u32) -> i32),
         entry!(0x00b9_9770, batch::insert_active(Ptr<_>, u32, u32)),
         entry!(0x00b9_9a90, batch::group_prepend(Ptr<_>, u32, Ptr<_>)),
         entry!(0x00b9_9b00, batch::group_append(Ptr<_>, u32, Ptr<_>)),
@@ -362,6 +382,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b7_c290, textures::stage_fourth_texture(u32, u32, u32)),
         entry!(0x00b7_c2c0, textures::stage_fifth_texture(Ptr<_>, u32, u32)),
         entry!(0x00b7_1b10, textures::stage_clamp(Ptr<_>, u32, u32)),
+        entry!(0x00b7_04c0, lighting::reset_lights(i32)),
+        entry!(0x00bc_2940, initialize()),
         entry!(0x00b7_0820, lighting::light_setup(u32, Ptr<_>, f32)),
         entry!(
             0x00c0_3230,
@@ -397,6 +419,18 @@ fn funcs() -> Vec<(u32, AbiFn)> {
             particle_property::shift_birth_times(Ptr<_>, f32)
         ),
         // Image-space effects.
+        entry!(0x00bd_93d0, effects::refraction_new(Ptr) -> Ptr),
+        entry!(0x00bd_9160, effects::refraction_destroy(Ptr)),
+        entry!(0x00bd_9400, effects::refraction_delete(Ptr, u32) -> Ptr),
+        entry!(0x00bd_9230, effects::has_normals(Ptr) -> u32),
+        entry!(0x00bd_9380, effects::normals_texture(Ptr, bool) -> u32),
+        entry!(0x00bd_9420, effects::refraction_setup(Ptr, u32, u32)),
+        entry!(0x00c0_4730, effects::menu_setup(Ptr, u32, u32)),
+        entry!(0x00bd_9240, effects::refraction_update(Ptr, u32) -> bool),
+        entry!(
+            0x00bd_92b0,
+            effects::refraction_render(Ptr, u32, u32, u32, u32)
+        ),
         entry!(0x00ba_a160, effects::effect_new(Ptr<_>) -> Ptr<_>),
         entry!(0x00ba_a0e0, effects::property_destroy(Ptr<_>)),
         entry!(0x00ba_a180, effects::effect_destroy(Ptr<_>)),
@@ -1046,7 +1080,40 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(d3d_vb_blocks::funcs());
     all.extend(d3d_vertex_packers::funcs());
     all.extend(d3d_xenon_decl::funcs());
+    all.extend(decal::funcs());
+    all.extend(distant::funcs());
+    all.extend(grass::funcs());
+    all.extend(image_space::funcs());
+    all.extend(materials::funcs());
+    all.extend(base_property::funcs());
+    all.extend(pass_list::funcs());
+    all.extend(passes_1x::funcs());
+    all.extend(passes_2x::funcs());
+    all.extend(shader_data::funcs());
+    all.extend(splatter::funcs());
+    all.extend(static_pass::funcs());
+    all.extend(texture_set::funcs());
+    all.extend(tile::funcs());
+    all.extend(tree_property::funcs());
+    all.extend(unlit::funcs());
+    all.extend(unlit_shader::funcs());
+    all.extend(reloads::funcs());
+    all.extend(variants::funcs());
     all
+}
+
+// Typed from 00bc2940
+pub fn initialize(e: &mut engine_core::Engine) {
+    const INITIALIZED: u32 = 0x0120_1f70;
+    if e.global::<u8>(INITIALIZED) == 0 {
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_e270,
+            crate::culling::fade::init_sdm(e)
+        );
+        e.call(0x00b6_ba70, &[]);
+        e.set_global(INITIALIZED, 1u8);
+    }
 }
 
 #[cfg(test)]

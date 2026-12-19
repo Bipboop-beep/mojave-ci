@@ -628,7 +628,7 @@ pub fn fn_00b605e0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 /// (`thiscall`, one word: the flags): `fn_00b60420`, then the map given back to the memory
 /// manager with bit 0 of the flags. Answers `this`.
 pub fn fn_00b60620(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    fn_00b60420(e, this);
+    e.call(0x00b6_0420, &args![this]);
     give_back(e, this, flags);
     this
 }

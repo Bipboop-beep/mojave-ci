@@ -25,12 +25,13 @@ pub fn ni_t_set_realloc(e: &mut Engine, this: Ptr<NiTPrimitiveSet>, new_capacity
         0
     } else {
         let storage = e.call(ALLOCATE, &args![new_capacity.wrapping_mul(4)]).u32();
-        let old = e.get(this, NiTPrimitiveSet::m_pBase);
-        let used = e.get(this, NiTPrimitiveSet::m_uiUsed);
-        for index in 0..used {
+        let mut index = 0u32;
+        while index < e.get(this, NiTPrimitiveSet::m_uiUsed) {
+            let old = e.get(this, NiTPrimitiveSet::m_pBase);
             let value = e.mem.u32(old.wrapping_add(index.wrapping_mul(4)));
             e.mem
                 .set_u32(storage.wrapping_add(index.wrapping_mul(4)), value);
+            index += 1;
         }
         storage
     };
@@ -159,7 +160,7 @@ fn bone_array_set_at_grow(e: &mut Engine, array: u32, index: u32, set: u32) {
 fn add_to_set(e: &mut Engine, set: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        ni_t_set_add(e, Ptr::new(set), slot);
+        e.call(0x00a5_43b0, &args![set, slot]);
     });
 }
 
@@ -196,7 +197,7 @@ pub fn ni_t_set_add(e: &mut Engine, this: Ptr<NiTPrimitiveSet>, element: Ptr) {
         } else {
             capacity.wrapping_add(capacity)
         };
-        ni_t_set_realloc(e, this, grown);
+        e.call(0x00a3_11e0, &args![this, grown]);
     }
     let used = e.get(this, NiTPrimitiveSet::m_uiUsed);
     let base = e.get(this, NiTPrimitiveSet::m_pBase);
@@ -292,7 +293,7 @@ pub fn fn_00c53d70(e: &mut Engine, this: Ptr<NiBSBoneLODController>) -> Ptr<NiBS
     e.set(this, NiBSBoneLODController::m_iLOD, 0xffff_ffff);
     e.set(this, NiBSBoneLODController::m_uiNumLODs, 0);
     let array = this.addr() + 0x3c;
-    fn_00a54190(e, Ptr::new(array), 0, 1);
+    e.call(0x00a5_4190, &args![array, 0, 1]);
     e.mem.set_u32(array, BONE_ARRAY_VTABLE);
     this
 }
@@ -306,7 +307,7 @@ pub fn fn_00c537f0(e: &mut Engine) -> Ptr<NiBSBoneLODController> {
     if block == 0 {
         return Ptr::new(0);
     }
-    fn_00c53d70(e, Ptr::new(block))
+    Ptr::new(e.call(0x00c5_3d70, &args![block]).u32())
 }
 
 // Translated from 00c533f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -337,12 +338,12 @@ pub fn ni_bs_bone_lod_controller_create_clone(
     cloning: Ptr,
 ) -> Ptr<NiBSBoneLODController> {
     let block = e.call(OPERATOR_NEW, &args![BONE_LOD_CONTROLLER_SIZE]).u32();
-    let clone = if block == 0 {
+    let clone: Ptr<NiBSBoneLODController> = if block == 0 {
         Ptr::new(0)
     } else {
-        fn_00c53d70(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c5_3d70, &args![block]).u32())
     };
-    fn_00c533f0(e, this, clone, cloning);
+    e.call(0x00c5_33f0, &args![this, clone, cloning]);
     clone
 }
 
@@ -401,7 +402,7 @@ pub fn ni_bs_bone_lod_controller_process_clone(
     let clone = Ptr::<NiBSBoneLODController>::new(clone);
     let lod = e.get(clone, NiBSBoneLODController::m_iLOD);
     e.set(clone, NiBSBoneLODController::m_iLOD, 0xffff_ffff);
-    ni_bs_bone_lod_controller_set_bone_lod(e, clone, lod as i32);
+    e.call(0x00c5_2960, &args![clone, lod as i32]);
 }
 
 // Translated from 00c53870 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -483,7 +484,7 @@ pub fn ni_bs_bone_lod_controller_post_link_object(
     e.call(BASE_POST_LINK_OBJECT, &args![this, stream]);
     let lod = e.get(this, NiBSBoneLODController::m_iLOD);
     e.set(this, NiBSBoneLODController::m_iLOD, 0xffff_ffff);
-    ni_bs_bone_lod_controller_set_bone_lod(e, this, lod as i32);
+    e.call(0x00c5_2960, &args![this, lod as i32]);
 }
 
 // Translated from 00c53e40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -494,7 +495,7 @@ pub fn ni_bs_bone_lod_controller_post_link_object(
 /// `NiTimeController`'s destructor (`00a6d290`).
 pub fn fn_00c53e40(e: &mut Engine, this: Ptr<NiBSBoneLODController>) {
     e.mem.set_u32(this.addr(), BONE_LOD_CONTROLLER_VTABLE);
-    fn_00c52880(e, this);
+    e.call(0x00c5_2880, &args![this]);
     e.mem.set_u32(this.addr() + 0x3c, ARRAY_BASE_VTABLE);
     let storage = e.get(this, NiBSBoneLODController::m_pBase);
     e.call(FREE, &args![storage]);
@@ -510,7 +511,7 @@ pub fn ni_bs_bone_lod_controller_scalar_deleting_destructor(
     this: Ptr<NiBSBoneLODController>,
     flags: u32,
 ) -> Ptr<NiBSBoneLODController> {
-    fn_00c53e40(e, this);
+    e.call(0x00c5_3e40, &args![this]);
     if flags & 1 != 0 {
         e.call(SIZED_DELETE, &args![this, BONE_LOD_CONTROLLER_SIZE]);
     }
@@ -737,7 +738,7 @@ pub fn fn_00c52c30(e: &mut Engine, node: Ptr, set: Ptr<NiTPrimitiveSet>) {
             if text != 0 && e.call(STRSTR, &args![text, BONE_ROOT_TAG]).u32() != 0 {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), node);
-                    ni_t_set_add(e, set, slot);
+                    e.call(0x00a5_43b0, &args![set, slot]);
                 });
                 return;
             }
@@ -748,7 +749,7 @@ pub fn fn_00c52c30(e: &mut Engine, node: Ptr, set: Ptr<NiTPrimitiveSet>) {
     while index < u32::from(e.mem.u16(node.wrapping_add(CHILDREN_SIZE))) {
         let child = child_at(e, node, index);
         if is_node(e, child) {
-            fn_00c52c30(e, Ptr::new(child), set);
+            e.call(0x00c5_2c30, &args![child, set]);
         }
         index = index.wrapping_add(1);
     }
@@ -771,7 +772,7 @@ pub fn fn_00c52a80(e: &mut Engine, root: Ptr) -> bool {
         e.set(set, NiTPrimitiveSet::m_pBase, 0);
         e.set(set, NiTPrimitiveSet::m_uiAlloced, 0);
         e.set(set, NiTPrimitiveSet::m_uiUsed, 0);
-        fn_00c52c30(e, root, set);
+        e.call(0x00c5_2c30, &args![root, set]);
         if e.get(set, NiTPrimitiveSet::m_uiUsed) == 0 {
             let storage = e.get(set, NiTPrimitiveSet::m_pBase);
             e.call(FREE, &args![storage]);
@@ -782,15 +783,15 @@ pub fn fn_00c52a80(e: &mut Engine, root: Ptr) -> bool {
             let storage = e.get(set, NiTPrimitiveSet::m_pBase);
             let node = e.mem.u32(storage.wrapping_add(index.wrapping_mul(4)));
             let block = e.call(OPERATOR_NEW, &args![BONE_LOD_CONTROLLER_SIZE]).u32();
-            let controller = if block == 0 {
+            let controller: Ptr<NiBSBoneLODController> = if block == 0 {
                 Ptr::new(0)
             } else {
-                fn_00c53d70(e, Ptr::new(block))
+                Ptr::new(e.call(0x00c5_3d70, &args![block]).u32())
             };
             e.vcall(controller.addr(), SLOT_SET_TARGET, &args![node]);
-            let initialised = fn_00c52d80(e, controller, Ptr::new(node));
+            let initialised = e.call(0x00c5_2d80, &args![controller, node]).bool();
             if initialised {
-                ni_bs_bone_lod_controller_set_bone_lod(e, controller, 0);
+                e.call(0x00c5_2960, &args![controller, 0]);
             }
             if !initialised {
                 e.call(REMOVE_CONTROLLER, &args![node, controller]);
@@ -867,7 +868,7 @@ pub fn fn_00c53030(
     while index < u32::from(e.mem.u16(node.wrapping_add(CHILDREN_SIZE))) {
         let child = child_at(e, node, index);
         if is_node(e, child) {
-            fn_00c53030(e, this, Ptr::new(child), nodes, lods);
+            e.call(0x00c5_3030, &args![this, child, nodes, lods]);
         }
         index = index.wrapping_add(1);
     }
@@ -895,7 +896,7 @@ pub fn fn_00c53280(
         if is_node(e, child) {
             e.with_stack(4, |e, local| {
                 e.mem.set_u32(local.addr(), inherited);
-                fn_00c53280(e, this, Ptr::new(child), nodes, local);
+                e.call(0x00c5_3280, &args![this, child, nodes, local]);
                 let found = e.mem.u32(local.addr());
                 if found > e.mem.u32(lod) {
                     e.mem.set_u32(lod, found);
@@ -930,7 +931,7 @@ pub fn fn_00c53280(
 /// node gets its LOD ([`fn_00c53280`] from 0), the LOD is set to -1, and both maps are
 /// destroyed (`0057c9d0`, [`fn_00a540a0`]). Answers true.
 pub fn fn_00c52d80(e: &mut Engine, this: Ptr<NiBSBoneLODController>, root: Ptr) -> bool {
-    fn_00c52880(e, this);
+    e.call(0x00c5_2880, &args![this]);
     e.with_stack(0x40, |e, locals| {
         let nodes = locals.cast::<NiTPointerMap>();
         let lods = Ptr::<NiTPointerMap>::new(locals.addr() + 0x10);
@@ -941,11 +942,11 @@ pub fn fn_00c52d80(e: &mut Engine, this: Ptr<NiBSBoneLODController>, root: Ptr) 
         let node_lod = locals.addr() + 0x30;
         let set_slot = locals.addr() + 0x34;
         let highest = locals.addr() + 0x38;
-        fn_00a54060(e, nodes, 0x25);
+        e.call(0x00a5_4060, &args![nodes, 0x25]);
         e.mem.set_u32(nodes.addr(), NODE_MAP_VTABLE);
         e.call(LOD_MAP_CONSTRUCTOR, &args![lods, 0x25u32]);
         e.mem.set_u32(lods.addr(), LOD_MAP_VTABLE);
-        fn_00c53030(e, this, root, nodes.cast(), lods.cast());
+        e.call(0x00c5_3030, &args![this, root, nodes, lods]);
         let mut max = 0u32;
         e.mem.set_u32(position, first_position(e, lods));
         while e.mem.u32(position) != 0 {
@@ -984,18 +985,18 @@ pub fn fn_00c52d80(e: &mut Engine, this: Ptr<NiBSBoneLODController>, root: Ptr) 
                 set = if block == 0 {
                     0
                 } else {
-                    fn_00a54110(e, Ptr::new(block), 0).addr()
+                    e.call(0x00a5_4110, &args![block, 0]).u32()
                 };
                 e.mem.set_u32(set_slot, set);
                 e.call(ARRAY_SET_AT, &args![array, lod, set_slot]);
             }
-            ni_t_set_add(e, Ptr::new(set), Ptr::new(node));
+            e.call(0x00a5_43b0, &args![set, node]);
         }
         e.mem.set_u32(highest, 0);
-        fn_00c53280(e, this, root, nodes.cast(), Ptr::new(highest));
-        ni_bs_bone_lod_controller_set_bone_lod(e, this, -1);
+        e.call(0x00c5_3280, &args![this, root, nodes, highest]);
+        e.call(0x00c5_2960, &args![this, -1]);
         e.call(LOD_MAP_DESTRUCTOR, &args![lods]);
-        fn_00a540a0(e, nodes);
+        e.call(0x00a5_40a0, &args![nodes]);
     });
     true
 }
@@ -1333,6 +1334,21 @@ mod tests {
         let new = e.get(set, NiTPrimitiveSet::m_pBase);
         assert_ne!(new, base);
         assert_eq!([e.mem.u32(new), e.mem.u32(new + 4)], [0x11, 0x22]);
+    }
+
+    #[test]
+    fn overlapping_copy_reloads_the_count() {
+        let (mut e, _, old) = fixture(2, &[1, 0x22]);
+        // The first copy changes the count to one. A cached count overwrites the sentinel.
+        let address = e.mem.alloc(20);
+        e.mem.set_u32(address, old);
+        e.mem.set_u32(address + 4, 2);
+        e.mem.set_u32(address + 8, 2);
+        e.mem.set_u32(address + 12, 0xfeed_face);
+        e.register_double(ALLOCATE, move |_, _| (address + 8).into_ret());
+        e.call(0x00a3_11e0, &args![address, 3u32]);
+        assert_eq!(e.mem.u32(address + 8), 1);
+        assert_eq!(e.mem.u32(address + 12), 0xfeed_face);
     }
 
     #[test]

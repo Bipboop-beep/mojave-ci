@@ -109,7 +109,7 @@ pub fn fn_00bc5320(e: &mut Engine, this: Ptr) {
 /// `RET 4`): the scalar deleting destructor. Runs the destructor body ([`fn_00bc5320`]), then
 /// frees the 0xa8 bytes of `this` when bit 0 of `flags` is set. Answers `this`.
 pub fn fn_00bc5980(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bc5320(e, this);
+    e.call(0x00bc_5320, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0xa8u32]);
     }

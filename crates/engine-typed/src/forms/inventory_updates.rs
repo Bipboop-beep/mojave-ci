@@ -1104,6 +1104,10 @@ pub fn query_first_value(e: &mut Engine, this: Ptr) -> f32 {
 
 // Typed from 0049fa20
 pub fn initialize_offset(e: &mut Engine, this: Ptr, node: Ptr) {
+    link_list_head(e, this, node);
+}
+
+pub(crate) fn link_list_head(e: &mut Engine, this: Ptr, node: Ptr) {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
     let (list, new) = (this.addr(), node.addr());

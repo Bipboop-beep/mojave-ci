@@ -12,8 +12,26 @@
 
 #[path = "typed_lifecycle/allocator.rs"]
 mod allocator;
+#[path = "typed_dispatch/answers.rs"]
+mod answers;
+#[path = "typed_dispatch/callbacks.rs"]
+mod callbacks;
+#[path = "typed_dispatch/debug_text.rs"]
+mod debug_text;
+#[path = "typed_dispatch/deleting.rs"]
+mod deleting;
+#[path = "typed_dispatch/fields.rs"]
+mod fields;
+#[path = "typed_dispatch/font.rs"]
+mod font;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
+#[path = "typed_dispatch/menu_arrays.rs"]
+mod menu_arrays;
+#[path = "typed_dispatch/menu_maps.rs"]
+mod menu_maps;
+#[path = "typed_dispatch/templates.rs"]
+mod templates;
 /// The word the snapshot steps by.
 const WORD: u32 = 4;
 #[path = "typed_lifecycle/snapshot.rs"]
@@ -4724,6 +4742,29 @@ fn logged_free<const TAG: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     log(e, TAG, a[0]);
     log(e, TAG | 0x8000, a.get(1).copied().unwrap_or(0));
     ret(0)
+}
+
+#[test]
+fn master_emitter_list() {
+    use engine_typed::scene::master;
+    Diff::new(entry!(0x00c5_de30, master::clear_emitters(Ptr)))
+        .common(0x00c5_de30)
+        .family(&engine_typed::scene_node::SCENE_NODE)
+        .inputs(&EMITTERS[..1])
+        .setup(|e, c| {
+            let system = master_system(
+                e,
+                Master {
+                    emitters: c.word(0),
+                    cursor: 1,
+                    ..Master::default()
+                },
+            );
+            e.mem.set_u32(0x011c_5f84, c.word(0));
+            vec![system]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]

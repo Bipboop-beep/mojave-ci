@@ -307,7 +307,12 @@ pub fn fn_00870610(e: &mut Engine, _this: Ptr) {
         crate::game_update::readers::platform_swap_word(e)
     );
     typed_call!(FAMILY, 0x0087_0680, fn_00870680(e, Ptr::new(interface)));
-    let debug_text = e.call(0x00a0_d9e0, &args![1u32]).u32();
+    let debug_text = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_d9e0,
+        crate::dispatch::debug_text::instance(e, 1u8)
+    )
+    .addr();
     e.call(0x00a0_e770, &args![debug_text]);
 }
 
@@ -2037,7 +2042,11 @@ pub fn fn_00876850(
         0x0066_29f0,
         crate::multibound::getters::multibound_of(e, crate::word_as(root))
     );
-    e.call(0x00ba_9420, &args![child]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9420,
+        crate::shader::base_property::capture_transforms(e, crate::word_as(child))
+    );
     if render_target != 0 {
         let factory = typed_call!(
             crate::cell_refs::FAMILY,
@@ -4602,7 +4611,11 @@ pub fn main_init_sky(e: &mut Engine) {
             0x004e_3270,
             crate::game_update::image_space::image_space_manager(e)
         );
-        e.call(0x00b8_b200, &args![target, setting as u32]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_b200,
+            crate::shader::image_space::set_effect_option(e, Ptr::new(target), setting as u32)
+        );
         if setting_byte(e, 0x011d_eadc) != 0 {
             let block = typed_call!(
                 crate::crt::FAMILY,
@@ -5132,10 +5145,24 @@ pub fn fn_00876ad0(e: &mut Engine, buffer: u32) {
                 crate::word_as(name)
             )
         );
-        for handle in [0x00c3_bb80u32, 0x00c3_bbd0, 0x00c3_bc20] {
-            let value = e.call(handle, &args![]).u32();
-            e.call(0x00fd_f0d4, &args![value]);
-        }
+        let value = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c3_bb80,
+            crate::dispatch::answers::handler_path(e)
+        );
+        e.call(0x00fd_f0d4, &args![value]);
+        let value = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c3_bbd0,
+            crate::dispatch::answers::second_handler_path(e)
+        );
+        e.call(0x00fd_f0d4, &args![value]);
+        let value = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c3_bc20,
+            crate::dispatch::answers::third_handler_path(e)
+        );
+        e.call(0x00fd_f0d4, &args![value]);
         if typed_call!(
             crate::crt::FAMILY,
             0x00ec_bf05,

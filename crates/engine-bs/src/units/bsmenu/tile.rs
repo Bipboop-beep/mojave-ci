@@ -5718,8 +5718,8 @@ fn template_push_item(e: &mut Engine, this: Ptr<TileTemplate>, item: Ptr<TileTem
 /// pool ([`fn_00a0b8d0`]).
 fn template_drop_last_item(e: &mut Engine, this: Ptr<TileTemplate>) {
     let list = this.at(TileTemplate::xList).addr();
-    let last = e.call(TEMPLATE_LIST_POP_TAIL, &args![list]).ptr();
-    fn_00a0b8d0(e, last);
+    let last = e.call(TEMPLATE_LIST_POP_TAIL, &args![list]).u32();
+    e.call(0x00a0_b8d0, &args![last]);
 }
 
 /// Reads a number from `text` with `sscanf("%f")` into `value` (left
@@ -5818,24 +5818,24 @@ pub fn template_add_pair(
         // The start of a template definition: `<name="...">` after the
         // marker.
         if e.get(storage, BuildStorage::pCurrentTemplate).is_null() {
-            let found = fn_00a0af10(e, storage, text);
+            let found: Ptr<TileTemplate> = e.call(0x00a0_af10, &args![storage, text]).ptr();
             e.set(storage, BuildStorage::pCurrentTemplate, found);
             if found.is_null() {
-                let made = fn_00a0ae70(e, storage, text);
+                let made: Ptr<TileTemplate> = e.call(0x00a0_ae70, &args![storage, text]).ptr();
                 e.set(storage, BuildStorage::pCurrentTemplate, made);
             }
         } else {
             e.call(PRINT_ERROR, &args![MSG_NESTED_TEMPLATES]);
         }
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == 1
         && value as f64 == marker
         && !e.get(storage, BuildStorage::pCurrentTemplate).is_null()
     {
         // The end of the template definition.
         e.set(storage, BuildStorage::pCurrentTemplate, Ptr::NULL);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == TAG_NAME
         && last != 0
         && command_of(e, last) == 0
@@ -5845,7 +5845,7 @@ pub fn template_add_pair(
         // A tile type followed by its name: the tile start.
         e.mem.set_i32(last, TI_TILE_START);
         e.call(STRING_SET, &args![last + 8, text, 0u32]);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == TAG_NAME {
         e.set(item, TileTemplateItem::iCmd, TI_SIMPLE_TRAIT);
         e.set(item, TileTemplateItem::u, TAG_NAME as u32);
@@ -5882,7 +5882,7 @@ pub fn template_add_pair(
         e.mem.set_f32(second + 4, value_number);
         e.call(STRING_ASSIGN, &args![second + 8, last + 8]);
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else if command == 1
         && last != 0
         && command_of(e, last) == TAG_TRAIT
@@ -5901,7 +5901,7 @@ pub fn template_add_pair(
         e.call(STRING_ASSIGN, &args![third + 8, second + 8]);
         template_drop_last_item(e, this);
         template_drop_last_item(e, this);
-        fn_00a0b8d0(e, item.cast());
+        e.call(0x00a0_b8d0, &args![item]);
     } else {
         let kind = e.mem.i32(item.addr());
         if (TRAIT_ID_FIRST..=TRAIT_ID_LAST).contains(&item_trait)
@@ -6564,7 +6564,7 @@ pub fn xml_storage_scalar_deleting_destructor(
     this: Ptr<XmlStorage>,
     flags: u32,
 ) -> Ptr<XmlStorage> {
-    xml_storage_destructor(e, this);
+    e.inline_helper().call(0x00a0_be70, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -6641,7 +6641,7 @@ pub fn extra_scalar_deleting_destructor(
     this: Ptr<Extra>,
     flags: u32,
 ) -> Ptr<Extra> {
-    extra_destructor(e, this);
+    e.call(0x00a0_abe0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_OPERATOR_DELETE, &args![this, 0x14u32]);
     }
@@ -6682,7 +6682,7 @@ pub fn template_construct(
 /// reference of the name (not for the empty string's handle). The C++
 /// exception frame is not translated.
 pub fn template_destructor(e: &mut Engine, this: Ptr<TileTemplate>) {
-    template_clear(e, this);
+    e.call(0x00a0_ab70, &args![this]);
     e.call(LIST_DESTROY, &args![this.addr() + 8]);
     let name = e.get(this, TileTemplate::xName);
     fixed_string_release(e, name);
@@ -6755,7 +6755,9 @@ pub fn fn_00a0c430(e: &mut Engine, this: Ptr, text: Ptr, length: u32) -> Ptr {
     let string = this.addr();
     if e.call(STD_STRING_INSIDE, &args![this, text]).bool() {
         let offset = text.addr().wrapping_sub(std_string_data(e, string));
-        return fn_00a0c570(e, this, this, offset, length);
+        return e
+            .call(0x00a0_c570, &args![this, this, offset, length])
+            .ptr();
     }
     let size = e.mem.u32(string + 0x14);
     let npos = e.global::<u32>(STD_STRING_NPOS);
@@ -7040,7 +7042,7 @@ pub fn fn_00a0caf0(e: &mut Engine, this: Ptr<BSSimpleArray>, value: u32, compare
             other => panic!("comparison answered {other}: the game loops forever"),
         }
     }
-    fn_00a0cd50(e, this, low as u32, value);
+    e.call(0x00a0_cd50, &args![this, low as u32, value]);
 }
 
 // Translated from 00a0cb90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7128,7 +7130,7 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
     let array = this.addr();
     let size = e.get(this, BSSimpleArray::iSize);
     if index == size {
-        fn_00a0cf00(e, this, item);
+        e.call(0x00a0_cf00, &args![this, item]);
         return;
     }
     let capacity = e.get(this, BSSimpleArray::iReservedSize);
@@ -7142,13 +7144,15 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
             .vcall(array, ARRAY_SLOT_ALLOCATE, &args![new_capacity])
             .u32();
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_00a0cf60(e, array, new_buffer, buffer, index);
-        fn_00a0cf60(
-            e,
-            array,
-            new_buffer + index * 4 + 4,
-            buffer + index * 4,
-            size - index,
+        e.call(0x00a0_cf60, &args![array, new_buffer, buffer, index]);
+        e.call(
+            0x00a0_cf60,
+            &args![
+                array,
+                new_buffer + index * 4 + 4,
+                buffer + index * 4,
+                size - index
+            ],
         );
         let buffer = e.get(this, BSSimpleArray::pBuffer);
         e.vcall(array, ARRAY_SLOT_FREE, &args![buffer]);
@@ -7157,12 +7161,14 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
         e.set(this, BSSimpleArray::iReservedSize, new_capacity);
     } else {
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_00a0cf60(
-            e,
-            array,
-            buffer + index * 4 + 4,
-            buffer + index * 4,
-            size - index,
+        e.call(
+            0x00a0_cf60,
+            &args![
+                array,
+                buffer + index * 4 + 4,
+                buffer + index * 4,
+                size - index
+            ],
         );
     }
     let size = e.get(this, BSSimpleArray::iSize);
@@ -7177,7 +7183,7 @@ pub fn fn_00a0cd50(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, item: u
 /// one more element ([`fn_00a0d000`]) and stores `*item` there. Answers the
 /// index. The compiler's empty loop is left out.
 pub fn fn_00a0cf00(e: &mut Engine, this: Ptr<BSSimpleArray>, item: u32) -> u32 {
-    let index = fn_00a0d000(e, this);
+    let index = e.call(0x00a0_d000, &args![this]).u32();
     let buffer = e.get(this, BSSimpleArray::pBuffer);
     let element = e.mem.u32(item);
     e.mem.set_u32(buffer + index * 4, element);
@@ -7231,7 +7237,7 @@ pub fn fn_00a0d000(e: &mut Engine, this: Ptr<BSSimpleArray>) -> u32 {
             } else {
                 capacity << 1
             };
-            fn_00a0d0c0(e, this, new_capacity, size);
+            e.call(0x00a0_d0c0, &args![this, new_capacity, size]);
             e.set(this, BSSimpleArray::iReservedSize, new_capacity);
         }
     }
@@ -7265,7 +7271,7 @@ pub fn fn_00a0d0c0(e: &mut Engine, this: Ptr<BSSimpleArray>, new_capacity: u32, 
         let fresh = e
             .vcall(array, ARRAY_SLOT_ALLOCATE, &args![new_capacity])
             .u32();
-        fn_00a0cf60(e, array, fresh, buffer, count);
+        e.call(0x00a0_cf60, &args![array, fresh, buffer, count]);
         let old = e.get(this, BSSimpleArray::pBuffer);
         e.vcall(array, ARRAY_SLOT_FREE, &args![old]);
         e.set(this, BSSimpleArray::pBuffer, 0);
@@ -7303,7 +7309,7 @@ pub fn menu_string_map_key_to_hash_index(e: &mut Engine, this: Ptr, key: Ptr) ->
 /// frees the object.
 pub fn menu_string_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_MENU_STRING_MAP);
-    ni_t_string_template_map_destructor(e, this);
+    e.call(0x00a0_d2a0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7347,7 +7353,7 @@ pub fn ni_t_string_template_map_destructor(e: &mut Engine, this: Ptr) {
             bucket += 1;
         }
     }
-    fn_00a0d3c0(e, this);
+    e.inline_helper().call(0x00a0_d3c0, &args![this]);
 }
 
 // Translated from 00a0d390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7368,7 +7374,7 @@ pub fn fn_00a0d390(e: &mut Engine, this: Ptr) {
 pub fn fn_00a0d3c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_POINTER_MAP);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00a0d390(e, this);
+    e.inline_helper().call(0x00a0_d390, &args![this]);
 }
 
 // Translated from 00a0d440 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7406,7 +7412,7 @@ pub fn ni_t_map_base_char_p_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d390(e, this);
+    e.inline_helper().call(0x00a0_d390, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7422,7 +7428,7 @@ pub fn ni_t_pointer_map_char_p_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d3c0(e, this);
+    e.inline_helper().call(0x00a0_d3c0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7439,7 +7445,7 @@ pub fn ni_t_string_template_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ni_t_string_template_map_destructor(e, this);
+    e.call(0x00a0_d2a0, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7532,7 +7538,7 @@ pub fn ni_t_map_base_int_int_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d790(e, this);
+    e.inline_helper().call(0x00a0_d790, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }
@@ -7601,7 +7607,7 @@ pub fn ni_t_map_base_value_reaction_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00a0d960(e, this);
+    e.inline_helper().call(0x00a0_d960, &args![this]);
     if flags & 1 != 0 {
         deallocate(e, this.addr());
     }

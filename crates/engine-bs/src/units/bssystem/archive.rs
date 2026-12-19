@@ -1543,7 +1543,7 @@ pub fn fn_00afb520(e: &mut Engine, this: Ptr<ArchiveFile>) {
 /// destructor ([`fn_00afb520`], then with bit 0 of `flags` the memory
 /// manager frees `this`). Returns `this`.
 pub fn fn_00afc6c0(e: &mut Engine, this: Ptr<ArchiveFile>, flags: u32) -> Ptr<ArchiveFile> {
-    fn_00afb520(e, this);
+    e.call(0x00af_b520, &args![this]);
     if flags & 1 != 0 {
         free(e, this.addr());
     }
@@ -1578,7 +1578,7 @@ pub fn fn_00afc6f0(
     this: Ptr<CompressedArchiveFile>,
     flags: u32,
 ) -> Ptr<CompressedArchiveFile> {
-    fn_00afbfe0(e, this);
+    e.call(0x00af_bfe0, &args![this]);
     if flags & 1 != 0 {
         free(e, this.addr());
     }
@@ -4868,7 +4868,7 @@ pub fn bs_simple_array_bs_hash_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    fn_00afcdc0(e, this);
+    e.call(0x00af_cdc0, &args![this]);
     if flags & 1 != 0 {
         free(e, this.addr());
     }

@@ -2013,7 +2013,11 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
         release_ref_slot(e, me + field.off);
     }
     e.mem.set_u32(word, saved);
-    e.call(LIST_DESTRUCT, &args![me + Ctl::DamageImpacts.off]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_df30,
+        crate::culling::fade::clear_parents(e, crate::word_as(me + Ctl::DamageImpacts.off))
+    );
     free_hk_array(e, me + Ctl::LastManifold.off, 0x70);
     for field in [
         Ctl::spBumpedCharProxy,
@@ -2220,9 +2224,6 @@ pub fn fn_00c6e680(e: &mut Engine, this: Ptr<Ctl>, index: u32, out: Ptr) {
     });
 }
 
-/// List destructor of the `bsfadenode` unit (`00b4df30`, `this` only).
-const LIST_DESTRUCT: u32 = 0x00b4_df30;
-
 // Typed from 00c70bd0
 pub fn fn_00c70bd0(e: &mut Engine, this: Ptr<Ctl>) {
     loop {
@@ -2245,7 +2246,11 @@ pub fn fn_00c70bd0(e: &mut Engine, this: Ptr<Ctl>) {
             let moved = e.mem.u32(next);
             e.set(this, Ctl::DamageImpacts, moved);
             e.mem.set_u32(next + 4, 0);
-            e.call(LIST_DESTRUCT, &args![next]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_df30,
+                crate::culling::fade::clear_parents(e, crate::word_as(next))
+            );
             e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, next]);
         } else {
             e.set(this, Ctl::DamageImpacts, 0);

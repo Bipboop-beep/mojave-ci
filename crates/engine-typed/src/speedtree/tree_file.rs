@@ -640,7 +640,7 @@ pub fn get_collision_object(
                     e,
                     text,
                     Ptr::new(0x010a_52c8),
-                    frondengine::FormatCall([index, count])
+                    crate::varargs::Call([index, count])
                 )
             );
             let characters = string_text(e, text.addr());

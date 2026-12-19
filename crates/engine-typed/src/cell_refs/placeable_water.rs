@@ -78,7 +78,6 @@ const HALF_CELL: i32 = 1 << (CELL_SHIFT - 1);
 /// The sizes of the body and of its collision object.
 const BODY_SIZE: u32 = 0x1c;
 const COLLISION_SIZE: u32 = 0x14;
-const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
 const BSX_FLAGS_SIZE: u32 = 0x10;
 const BSX_FLAG_HAVOK: u32 = 2;
 const BSX_FLAG_ON: u32 = 1;
@@ -251,7 +250,12 @@ fn water_body(e: &mut Engine, me: u32, cinfo: u32, position: u32, rotation: u32)
             crate::crt::ni_file::allocate(e, BSX_FLAGS_SIZE)
         );
         flags = if raw != 0 {
-            e.call(BSX_FLAGS_NEW, &args![raw]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(raw))
+            )
+            .addr()
         } else {
             0
         };

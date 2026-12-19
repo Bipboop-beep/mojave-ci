@@ -81,6 +81,7 @@ pub mod mem;
 pub mod mod_files;
 pub mod native_draw;
 pub mod own_view;
+pub mod pass_check;
 pub mod processor;
 pub mod profile;
 pub mod ptr;

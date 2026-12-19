@@ -117,7 +117,6 @@ const REPORT_SETTING: u32 = 0x011d_13c8;
 const TEMP_CHANGE_LIST: u32 = 0x78;
 const DESIRED_LEVEL: u32 = 0x0093_34b0;
 const NODE_LIMIT: u32 = 0x0103_0ff0;
-const NODE_TEST_LIMIT: u32 = 0x00b4_e030;
 /// More actor slots: `SetNeedToChangeProcess` (+0xd8), +0x160, the walk's +0x220 (and +0x224,
 /// `mobile_object::slot_224`; objects that are not actors), +0x22c, the check's +0x2b0, +0x2b4 (a
 /// float) and +0x2b8, the move (+0x348), +0x350 and +0x434; the process's +0x70 (accepts a
@@ -1109,7 +1108,16 @@ pub fn package_check_due(e: &mut Engine, this: Ptr) -> bool {
             crate::forms::methods::tesobjectweap_read_global(e)
         );
         let limit = e.mem.u32(NODE_LIMIT);
-        if !e.call(NODE_TEST_LIMIT, &args![node, first, limit]).bool() {
+        if !engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_e030,
+            crate::culling::fade::within_limit(
+                e,
+                crate::word_as(node),
+                crate::word_as(first),
+                crate::word_as(limit)
+            )
+        ) {
             return true;
         }
     }

@@ -358,6 +358,7 @@ fn art_create() {
         0x00c9_f050,
     ])
     .goes_by_address(&[0x0056_ea40])
+    .goes_by_address(&[FREE_RENDER_PASSES])
     .inputs(ART)
     .float_sweep(FLOAT_SWEEP)
     .setup(art_setup)
@@ -457,6 +458,7 @@ fn art_create_rounding() {
         0x00c9_f050,
     ])
     .goes_by_address(&[0x0056_ea40])
+    .goes_by_address(&[FREE_RENDER_PASSES])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(ROUNDING)
     .float_sweep(FLOAT_SWEEP)

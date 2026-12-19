@@ -656,7 +656,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7920, crate::forms::impact_records::fixed_strings_init_sdm(e); registers )
     };
     e.call(0x00a1_c6f0, &args![]);
-    e.call(0x00bc_2940, &args![]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_2940,
+        crate::shader::initialize(e)
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_b020,
@@ -4032,7 +4036,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
 
     // Master particle systems.
     let particles = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0xb8, |e, block| {
-        e.call(0x00c5_03d0, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::particles::FAMILY,
+            0x00c5_03d0,
+            crate::particles::manager::construct(e, engine_core::Ptr::new(block))
+        )
+        .addr()
     });
     pointer_set(e, PARTICLE_SYSTEMS_HOLDER, particles);
     name_object(e, 0x0108_2c28, |e| pointer_get(e, PARTICLE_SYSTEMS_HOLDER));

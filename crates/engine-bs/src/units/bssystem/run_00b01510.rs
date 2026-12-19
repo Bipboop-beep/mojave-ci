@@ -252,7 +252,7 @@ pub fn fn_00b01d50(e: &mut Engine, this: Ptr, threads: u32) -> Ptr {
 /// resumes the workers (`00b02420`) and ends with `ExitThread(0)`.
 pub fn fn_00b023b0(e: &mut Engine, manager: u32) -> u32 {
     wait_counted(e, manager + 8);
-    fn_00b02420(e, Ptr::new(manager));
+    e.call(0x00b0_2420, &args![manager]);
     e.call(EXIT_THREAD, &args![0u32]);
     // `ExitThread` does not come back on a game thread.
     0
@@ -511,7 +511,7 @@ pub fn fn_00b01d10(_e: &mut Engine, _this: Ptr, _unused_1: u32) -> bool {
 /// destructor. Runs the destructor (`fn_00b01c20`), then with bit 0 of `flags` frees `this`
 /// through the memory manager (`00aa4060` on `011f6238`). Answers `this`.
 pub fn fn_00b01d20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b01c20(e, this);
+    e.call(0x00b0_1c20, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -843,7 +843,7 @@ pub fn fn_00b02600(e: &mut Engine, this: u32, value: u32) -> u8 {
 /// one word: the flags, `RET 4`): [`fn_00b01f00`], then with bit 0 of the flags the block is
 /// freed (`00aa4060`). Answers `this`.
 pub fn fn_00b02640(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00b01f00(e, this);
+    e.call(0x00b0_1f00, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

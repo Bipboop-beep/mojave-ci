@@ -7083,6 +7083,7 @@ fn motion_initialize_controller() {
         0x00cd_b400,
         0x00ce_61c0,
     ])
+    .goes_by_address(&[0x00b5_82b0])
     .run()
     .assert_same();
 }

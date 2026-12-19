@@ -165,7 +165,7 @@ pub fn fn_00b9b450(e: &mut Engine, this: Ptr) {
 /// `00b9b830` builds, `thiscall`, one word: `00b9b450`, then the memory freed
 /// (`MemoryManager::Deallocate`) when bit 0 of `flags` is set. Answers `this`.
 pub fn fn_00b9b930(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b9b450(e, this);
+    e.call(0x00b9_b450, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }

@@ -24,8 +24,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// `atexit`, for the search keys' destructors.
 const ATEXIT: u32 = 0x00ec_658f;
-/// `BSSimpleArray<T *>::Insert(index, &item)`.
-const ARRAY_INSERT: u32 = 0x00a0_cd50;
 
 /// The trait compare (`00a01160`), the sorted find and insert's usual compare.
 const COMPARE_VALUES: u32 = 0x00a0_1160;
@@ -40,9 +38,8 @@ const GET_OR_CREATE_KEY_DESTROY: u32 = 0x00fd_a2a0;
 /// An unset trait id (`eNone`).
 const TRAIT_NONE: u32 = 0x8000_0000;
 
-/// The reaction map (`NiTPointerMap<Tile::Value *, Tile::Reaction *>`) and its remove.
+/// The reaction map (`NiTPointerMap<Tile::Value *, Tile::Reaction *>`) for tile reactions.
 const REACTION_MAP: u32 = 0x011f_3358;
-const MAP_REMOVE: u32 = 0x00a1_e240;
 /// A pointer map's vtable slots: hash, key compare, node fill, new node.
 const MAP_SLOT_HASH: u32 = 0x4;
 const MAP_SLOT_KEYS_EQUAL: u32 = 0x8;
@@ -74,11 +71,11 @@ fn leave(e: &mut Engine) {
     engine_core::sync_direct::leave_critical_section(e, TILE_CRITICAL_SECTION);
 }
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn allocate(e: &mut Engine, size: u32) -> u32 {
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
 }
 
-fn deallocate(e: &mut Engine, block: u32) {
+pub(super) fn deallocate(e: &mut Engine, block: u32) {
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
 }
 
@@ -219,9 +216,10 @@ pub fn sorted_insert(e: &mut Engine, this: Ptr, value: u32, compare: u32) {
             other => panic!("comparison answered {other}: the game loops forever"),
         }
     }
-    e.call(
-        ARRAY_INSERT,
-        &args![this, u32::from_ne_bytes(low.to_ne_bytes()), value],
+    typed_call!(
+        super::FAMILY,
+        0x00a0_cd50,
+        super::menu_arrays::insert_trait(e, this, u32::from_ne_bytes(low.to_ne_bytes()), value)
     );
 }
 
@@ -719,7 +717,15 @@ pub fn clear_actions(e: &mut Engine, this: Ptr) {
                 let first_after = e.mem.u32(at);
                 if first_after == 0 {
                     let referenced = action_ref_value(e, action);
-                    e.call(MAP_REMOVE, &args![REACTION_MAP, referenced]);
+                    typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a1_e240,
+                        crate::dispatch::object_callbacks::remove_key(
+                            e,
+                            Ptr::new(REACTION_MAP),
+                            referenced
+                        )
+                    );
                 } else if first_after != first_before {
                     let referenced = action_ref_value(e, action);
                     set_reactions(e, referenced, first_after);
@@ -763,7 +769,11 @@ pub fn value_destructor(e: &mut Engine, this: Ptr) {
             reaction = e.mem.u32(reaction + 4);
             deallocate(e, node);
         }
-        e.call(MAP_REMOVE, &args![REACTION_MAP, me]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_e240,
+            crate::dispatch::object_callbacks::remove_key(e, Ptr::new(REACTION_MAP), me)
+        );
     });
     let text = e.mem.u32(me + VALUE_STRING);
     if text != 0 {
@@ -1029,33 +1039,50 @@ const VA_ONLYIFNOT: i32 = 2022;
 const ACTION_LEFT_PAREN: i32 = 0x7e8;
 const ACTION_RIGHT_PAREN: i32 = 0x7e9;
 
-/// An action's `QFloat` (vtable slot 0): read in place when the slot holds one of the two action
-/// classes' own, else called through the vtable. A float read in place comes back as the call
-/// answers it in `ST0`: loaded into the x87 register, so a signalling NaN comes back quiet (its
-/// quiet bit set, sign and payload kept).
-fn action_float(e: &mut Engine, action: u32) -> f32 {
-    let as_answered = |float: f32| {
-        if float.is_nan() {
-            f32::from_bits(float.to_bits() | 0x0040_0000)
-        } else {
-            float
-        }
-    };
-    match crate::slot_target(e, action, ACTION_SLOT_FLOAT) {
-        FLOAT_ACTION_Q_FLOAT => as_answered(e.mem.f32(action + ACTION_OPERAND)),
-        REF_ACTION_Q_FLOAT => match e.mem.u32(action + ACTION_OPERAND) {
-            0 => 0.0,
-            value => as_answered(e.mem.f32(value + VALUE_FLOAT)),
-        },
-        _ => e.vcall(action, ACTION_SLOT_FLOAT, &[]).f32(),
+// Typed from 00a0c000
+pub fn literal_float(e: &mut Engine, action: Ptr) -> f32 {
+    e.mem.f32(action.addr() + ACTION_OPERAND)
+}
+
+// Typed from 00a0c020
+pub fn referenced_float(e: &mut Engine, action: Ptr) -> f32 {
+    match e.mem.u32(action.addr() + ACTION_OPERAND) {
+        0 => 0.0,
+        value => e.mem.f32(value + VALUE_FLOAT),
     }
 }
 
-/// An action's `QRefValue` (vtable slot 4): read in place when the slot holds one of the two
-/// action classes' own, else called through the vtable.
+// Typed from 00a0c060
+pub fn referenced_trait(e: &mut Engine, action: Ptr) -> Ptr {
+    Ptr::new(e.mem.u32(action.addr() + ACTION_OPERAND))
+}
+
+fn action_float(e: &mut Engine, action: u32) -> f32 {
+    let value = match crate::slot_target(e, action, ACTION_SLOT_FLOAT) {
+        FLOAT_ACTION_Q_FLOAT => typed_call!(
+            super::FAMILY,
+            0x00a0_c000,
+            literal_float(e, Ptr::new(action))
+        ),
+        REF_ACTION_Q_FLOAT => typed_call!(
+            super::FAMILY,
+            0x00a0_c020,
+            referenced_float(e, Ptr::new(action))
+        ),
+        _ => return e.vcall(action, ACTION_SLOT_FLOAT, &[]).f32(),
+    };
+    // Returning through ST0 quiets a signalling NaN.
+    f32::from_bits(engine_core::x87::x87_quiet_bits(value.to_bits()))
+}
+
 fn action_ref_value(e: &mut Engine, action: u32) -> u32 {
     match crate::slot_target(e, action, ACTION_SLOT_REFERENCED) {
-        REF_ACTION_Q_REF_VALUE => e.mem.u32(action + ACTION_OPERAND),
+        REF_ACTION_Q_REF_VALUE => typed_call!(
+            super::FAMILY,
+            0x00a0_c060,
+            referenced_trait(e, Ptr::new(action))
+        )
+        .addr(),
         NO_REF_VALUE => 0,
         _ => e.vcall(action, ACTION_SLOT_REFERENCED, &[]).u32(),
     }

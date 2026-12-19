@@ -2364,7 +2364,7 @@ pub fn fn_00b63e30(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<
 /// Unnamed in the engine map: the deleting destructor of the room map: [`fn_00b63d80`], then
 /// the map freed through the memory manager when bit 0 of the flags is set. Answers `this`.
 pub fn fn_00b63e70(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00b63d80(e, this);
+    e.call(0x00b6_3d80, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

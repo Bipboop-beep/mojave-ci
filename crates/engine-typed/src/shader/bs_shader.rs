@@ -55,19 +55,29 @@ pub(super) fn clear_pointer(e: &mut Engine, slot: u32) {
 }
 
 /// A pass pointer cleared: its count at +0x64 lowered, the pass deleted at 0, the slot cleared.
-fn clear_pass(e: &mut Engine, slot: u32) {
+pub(super) fn clear_pass(e: &mut Engine, slot: u32) {
     let pass = e.mem.u32(slot);
     if pass != 0 {
-        let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
-        e.mem.set_u32(pass + 0x64, left);
-        if left == 0 {
-            typed_call!(
-                super::FAMILY,
-                0x00e8_0190,
-                super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
-            );
-        }
+        release_pass(e, pass);
         e.mem.set_u32(slot, 0);
+    }
+}
+
+pub(super) fn release_pass(e: &mut Engine, pass: u32) {
+    if pass != 0 {
+        release_held_pass(e, pass);
+    }
+}
+
+pub(super) fn release_held_pass(e: &mut Engine, pass: u32) {
+    let left = e.mem.u32(pass + 0x64).wrapping_sub(1);
+    e.mem.set_u32(pass + 0x64, left);
+    if left == 0 {
+        typed_call!(
+            super::FAMILY,
+            0x00e8_0190,
+            super::d3d_pass::delete_or_recycle(e, Ptr::new(pass))
+        );
     }
 }
 
@@ -263,7 +273,7 @@ pub(super) fn stage_release(e: &mut Engine, stage: u32) {
 
 /// A render state set on a pass: its block at +0x30 made first when null, then set with the
 /// state, the value and 1.
-fn pass_render_state(e: &mut Engine, pass: u32, state: u32, value: u32) {
+pub(super) fn pass_render_state(e: &mut Engine, pass: u32, state: u32, value: u32) {
     if e.mem.u32(pass + 0x30) == 0 {
         let block = typed_call!(
             super::FAMILY,

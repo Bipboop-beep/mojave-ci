@@ -227,7 +227,7 @@ pub fn fn_00ba59e0(e: &mut Engine, this: Ptr) {
 /// destructor, `thiscall`, one stack word (the flags). Runs the destructor `00ba5740`; with bit
 /// 0 of the flags set, frees the 0x12c bytes (`00aa1460`). Answers `this`.
 pub fn fn_00ba6370(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00ba5740(e, this);
+    e.call(0x00ba_5740, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED_00AA1460, &args![this, 0x12cu32]);
     }

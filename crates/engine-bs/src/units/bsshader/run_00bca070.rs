@@ -680,7 +680,7 @@ pub fn fn_00bcac60(e: &mut Engine, _this: Ptr, geometry: Ptr) {
 /// scalar deleting destructor, `thiscall`, one stack word (the flags). Runs `00bca510`; with
 /// bit 0 set, frees the 0x90 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bcae60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bca510(e, this);
+    e.call(0x00bc_a510, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED_00AA1460, &args![this, 0x90u32]);
     }

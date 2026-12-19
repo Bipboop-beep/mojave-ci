@@ -275,11 +275,11 @@ pub fn fn_00b6fd30(e: &mut Engine, this: Ptr) {
 pub fn fn_00b6fe00(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     let block = e.call(NI_ALLOCATE, &args![0x80u32]).u32();
     let clone = if block != 0 {
-        bs_shader_no_lighting_property_constructor(e, Ptr::new(block)).addr()
+        e.call(0x00b6_fc90, &args![block]).u32()
     } else {
         0
     };
-    fn_00b6f540(e, this, Ptr::new(clone), process);
+    e.call(0x00b6_f540, &args![this, clone, process]);
     clone
 }
 
@@ -293,7 +293,7 @@ pub fn fn_00b6fe80(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    bs_shader_no_lighting_property_constructor(e, Ptr::new(block)).addr()
+    e.call(0x00b6_fc90, &args![block]).u32()
 }
 
 // Translated from 00b6fef0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -301,7 +301,7 @@ pub fn fn_00b6fe80(e: &mut Engine) -> u32 {
 /// body `00b6fd30`, then the 0x80 bytes freed through `00aa1460` when `flags & 1`. Answers
 /// `this`.
 pub fn fn_00b6fef0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b6fd30(e, this);
+    e.call(0x00b6_fd30, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED, &args![this, 0x80u32]);
     }
@@ -467,7 +467,7 @@ pub fn bs_shader_no_lighting_property_set_falloff_recurse(
             }
             let flags = e.mem.u32(property + 0x20);
             e.mem.set_u32(property + 0x20, flags | 0x40);
-            fn_00b6f4a0(e, Ptr::new(property), values);
+            e.call(0x00b6_f4a0, &args![property, values]);
         } else {
             if e.mem.u8(property + 0x20) & 0x40 != 0 {
                 e.mem.set_u32(property + 0x38, 0);
@@ -491,7 +491,7 @@ pub fn bs_shader_no_lighting_property_set_falloff_recurse(
         let buffer = e.mem.u32(node + 0xa0);
         let child = e.mem.u32(buffer.wrapping_add(index.wrapping_mul(4)));
         if child != 0 {
-            bs_shader_no_lighting_property_set_falloff_recurse(e, child, values);
+            e.call(0x00b6_fa40, &args![child, values]);
         }
         index += 1;
     }

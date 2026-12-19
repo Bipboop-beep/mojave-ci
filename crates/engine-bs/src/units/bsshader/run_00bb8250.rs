@@ -120,7 +120,7 @@ pub fn fn_00bb83d0(e: &mut Engine, this: Ptr) {
 /// effect, `thiscall`, one stack word (the flags). Runs `00bb83d0`; with bit 0 set, frees `this`
 /// through the memory manager (`00aa4060`). Answers `this`.
 pub fn fn_00bb8990(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb83d0(e, this);
+    e.call(0x00bb_83d0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -437,7 +437,7 @@ pub fn fn_00bb9020(e: &mut Engine, this: Ptr, _unused_1: u32) -> u32 {
 /// effect, `thiscall`, one stack word (the flags). Runs `00bb8ea0`; with bit 0 set, frees `this`
 /// through the memory manager (`00aa4060`). Answers `this`.
 pub fn fn_00bb91e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb8ea0(e, this);
+    e.call(0x00bb_8ea0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

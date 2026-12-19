@@ -1110,7 +1110,6 @@ fn fragment_shader_passes_samplers_and_constants() {
     .setup(|e, c| {
         setup_static_world(e);
         e.register(0x00b7_9950, |_, _| Ret::default());
-        e.register(0x00b8_0600, |_, _| Ret::default());
         let pass = e.mem.alloc(0x68);
         let mode = c.word(0);
         if mode != 1 {

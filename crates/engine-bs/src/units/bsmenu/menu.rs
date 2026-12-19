@@ -550,7 +550,7 @@ pub fn menu_remove_from_xml_archive(e: &mut Engine, path: Ptr, menu: Ptr<Menu>) 
             &args![storage, 1u32],
         );
     }
-    fn_00a1e240(e, Ptr::new(XML_HASH), name);
+    e.call(0x00a1_e240, &args![XML_HASH, name]);
     let parsed: Ptr<BuildStorage> = Ptr::new(archive_lookup(e, XML_PARSED_HASH, name));
     if !parsed.is_null() {
         if !menu.is_null() && e.get(parsed, BuildStorage::bDeleteTemplates) {
@@ -559,7 +559,7 @@ pub fn menu_remove_from_xml_archive(e: &mut Engine, path: Ptr, menu: Ptr<Menu>) 
         }
         delete_build_storage(e, parsed.addr());
     }
-    fn_00a1e240(e, Ptr::new(XML_PARSED_HASH), name);
+    e.call(0x00a1_e240, &args![XML_PARSED_HASH, name]);
 }
 
 // Translated from 00a1cb30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -787,7 +787,7 @@ pub fn fn_00a1d280(e: &mut Engine) -> bool {
                     &args![entry, entry + PACKED_ENTRY_HEADER, length],
                 )
                 .u32();
-            fn_00a1cb60(e, Ptr::new(entry), Ptr::new(storage));
+            e.call(0x00a1_cb60, &args![entry, storage]);
             let length = e.mem.u32(entry + 0x80);
             entry = entry.wrapping_add(length).wrapping_add(PACKED_ENTRY_HEADER);
             index += 1;
@@ -828,7 +828,7 @@ fn write_final_master(e: &mut Engine, header: u32, storages: u32, names: u32) ->
     e.mem.set_u32(header, FINAL_MASTER_VERSION);
     e.mem.set_u32(header + 8, 0);
     e.mem.set_u32(header + 4, 0);
-    fn_00a1e450(e, Ptr::new(storages), 0, 1);
+    e.call(0x00a1_e450, &args![storages, 0u32, 1u32]);
     e.mem.set_u32(storages, VTABLE_XML_PRIMITIVE_ARRAY);
     e.call(STRING_ARRAY_CONSTRUCT, &args![names, 0u32, 1u32]);
     e.mem.set_u32(names, VTABLE_STRING_PRIMITIVE_ARRAY);
@@ -842,7 +842,7 @@ fn write_final_master(e: &mut Engine, header: u32, storages: u32, names: u32) ->
             let storage = e.mem.u32(value);
             e.call(TILE_INSERT_INCLUDED_FILES, &args![storage]);
             let index = e.mem.u16(storages + 0xa) as u32;
-            fn_00a1e4d0(e, Ptr::new(storages), index, value);
+            e.call(0x00a1_e4d0, &args![storages, index, value]);
             e.call(STRING_ARRAY_ADD, &args![names, key]);
             let name = e.mem.u32(key);
             let storage = e.mem.u32(value);
@@ -1145,7 +1145,7 @@ pub fn menu_render_template(
         };
         e.set_global(RENDER_BUILD_STORAGE, storage);
         let current = e.global::<u32>(RENDER_BUILD_STORAGE);
-        build_storage_set_template(e, Ptr::new(current), Ptr::new(template));
+        e.call(0x00a1_e1d0, &args![current, template]);
         root = e
             .call(TILE_BUILD_AND_NAME_TREE, &args![parent, template])
             .u32();
@@ -1223,7 +1223,7 @@ pub fn fn_00a1e130(e: &mut Engine, id: i32, tile: u32) {
     }
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), tile);
-        fn_00a1e680(e, Ptr::new(MENU_LIST), index as u32, value.addr());
+        e.call(0x00a1_e680, &args![MENU_LIST, index, value]);
     });
 }
 
@@ -1344,7 +1344,7 @@ pub fn ni_t_array_xml_storage_scalar_deleting_destructor(
     this: Ptr<NiTArray>,
     flags: u32,
 ) -> Ptr<NiTArray> {
-    fn_00a1e1a0(e, this);
+    e.inline_helper().call(0x00a1_e1a0, &args![this]);
     delete_if(e, this.addr(), flags);
     this
 }
@@ -1381,9 +1381,9 @@ pub fn fn_00a1e450(
 pub fn fn_00a1e4d0(e: &mut Engine, this: Ptr<NiTArray>, index: u32, element: u32) -> u32 {
     if index >= e.get(this, NiTArray::m_usMaxSize) as u32 {
         let grow_by = e.get(this, NiTArray::m_usGrowBy) as u32;
-        fn_00a1e520(e, this, grow_by.wrapping_add(index));
+        e.call(0x00a1_e520, &args![this, grow_by.wrapping_add(index)]);
     }
-    fn_00a1e680(e, this, index, element);
+    e.call(0x00a1_e680, &args![this, index, element]);
     index
 }
 
@@ -1577,7 +1577,7 @@ pub fn ni_t_string_template_map_xml_storage_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00a1e900(e, this);
+    e.call(0x00a1_e900, &args![this]);
     delete_if(e, this.addr(), flags);
     this
 }
@@ -1648,7 +1648,7 @@ pub fn ni_t_string_template_map_build_storage_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00a1ec70(e, this);
+    e.call(0x00a1_ec70, &args![this]);
     delete_if(e, this.addr(), flags);
     this
 }

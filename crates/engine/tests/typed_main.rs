@@ -1923,6 +1923,7 @@ const RUN_MAIN_TYPED: &[u32] = &[
     0x005d_c960,
     0x0068_3a60,
     0x006e_cd40,
+    0x00bc_2940,
 ];
 
 /// The simple globals and settings of the idle batch, each compared on its own.
@@ -4013,6 +4014,7 @@ fn main_p2_frame_helpers() {
             .assert_same();
     }
     Diff::new(entry!(0x0087_0610, main_p2::fn_00870610(Ptr)))
+        .goes_by_address(&[0x00a0_d9e0])
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[

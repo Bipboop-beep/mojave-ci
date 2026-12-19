@@ -27,7 +27,7 @@ use engine_typed::distant_terrain::DISTANT_TERRAIN;
 
 /// The game update family's functions these tests reach through `typed_call!`: their own tests run
 /// them, so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0045_cbc0];
+const NATIVES_BY_ADDRESS: &[u32] = &[0x00b4_e030, 0x0045_cbc0];
 
 const VT_FN: u32 = 0x00ff_4000;
 const VT_SLOTS: u32 = 0x800;

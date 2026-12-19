@@ -1443,6 +1443,39 @@ fn task_queue_object_helpers() {
 }
 
 #[test]
+fn split_task() {
+    Diff::new(entry!(0x00c4_4d90, interface::split_task(Ptr)))
+        .family(&task_queue::TASK_QUEUE)
+        .inputs(&[Input::Of(&[0, 1, 4]), Input::Of(&[0, 2, 4]), Input::Flag])
+        .setup(|e, c| {
+            let work = e.mem.alloc(16);
+            e.mem.set_u32(work, 0x0300_0900);
+            e.mem.set_u32(work + 4, 0x5abc);
+            e.mem.set_u32(work + 8, c.word(0));
+            e.mem.set_u32(work + 12, c.word(1));
+            e.register(0x00fd_f1c0, |e, a| {
+                let next = e.mem.u32(a[0]) + 1;
+                e.mem.set_u32(a[0], next);
+                Ret {
+                    eax: next,
+                    ..Ret::default()
+                }
+            });
+            let shrink = c.word(2) != 0;
+            e.register_double(0x0300_0900, move |e, a| {
+                e.mem.set_u32(work + 4, a[0] + 1);
+                if shrink {
+                    e.mem.set_u32(work + 8, a[1]);
+                }
+                Ret::default()
+            });
+            vec![work]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn task_queue_actor_havok_sync_task() {
     // fn_0087cfb0: the actor, its process and each gate.
     Diff::new(entry!(

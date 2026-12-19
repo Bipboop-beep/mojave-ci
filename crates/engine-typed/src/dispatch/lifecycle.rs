@@ -551,7 +551,11 @@ pub fn ni_color_a_invoke_load_base(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00a29660
 pub fn ni_color_a_query_save_base(e: &mut Engine, stream: Ptr, key: Ptr) -> u32 {
     const OFFSET_4: u32 = 4;
-    e.call(0x00a3_da50, &args![stream, key]);
+    engine_core::typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a3_da50,
+        crate::anim_keys::key_ops::stream_write_u32(e, stream, key)
+    );
     { let arg0 = key.addr() + OFFSET_4; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
@@ -941,7 +945,11 @@ pub fn volumetric_fog_shader_property_query_shader_property_load(
     stream: u32,
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
-    e.call(0x00ba_92c0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_92c0,
+        crate::shader::base_property::load(e, crate::word_as(this), crate::word_as(stream))
+    );
     { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
@@ -953,7 +961,11 @@ pub fn volumetric_fog_shader_property_query_shader_property_save(
     stream: u32,
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
-    e.call(0x00ba_9380, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9380,
+        crate::shader::base_property::save(e, crate::word_as(this), crate::word_as(stream))
+    );
     { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
@@ -1517,7 +1529,11 @@ pub fn initialize_globals_2(e: &mut Engine) {
     const VTABLE_3: u32 = 0x0109_4dbc;
     const VTABLE_4: u32 = 0x0109_4d9c;
     const ARGUMENT_1_2: u32 = 0x00fd_a000;
-    e.call(0x00a0_d5f0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a0_d5f0,
+        super::menu_maps::init_tile_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
@@ -1600,7 +1616,11 @@ pub fn initialize_globals_7(e: &mut Engine) {
     const GLOBAL_2: u32 = 0x011f_34f0;
     const VTABLE_3: u32 = 0x0109_5584;
     const ARGUMENT_1_2: u32 = 0x00fd_a7c0;
-    e.call(0x00a1_eaa0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_eaa0,
+        super::menu_maps::init_xml_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
@@ -1622,7 +1642,11 @@ pub fn initialize_globals_8(e: &mut Engine) {
     const GLOBAL_2: u32 = 0x011f_3504;
     const VTABLE_3: u32 = 0x0109_5604;
     const ARGUMENT_1_2: u32 = 0x00fd_a7e0;
-    e.call(0x00a1_ede0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_ede0,
+        super::menu_maps::init_build_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
@@ -1640,7 +1664,11 @@ pub fn initialize_globals_9(e: &mut Engine) {
     const GLOBAL: u32 = 0x011f_3508;
     const VTABLE: u32 = 0x0109_5684;
     const ARGUMENT_1_2: u32 = 0x00fd_a800;
-    e.call(0x00a1_eeb0, &args![ARGUMENT_1, 0u32, 1u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_eeb0,
+        super::menu_arrays::init_tile_array(e, Ptr::new(ARGUMENT_1), 0u32, 1u32)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     engine_core::typed_call!(
         crate::crt::FAMILY,

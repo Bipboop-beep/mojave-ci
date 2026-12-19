@@ -36,7 +36,6 @@ const FORCE_FULL_LOD: u32 = 0x011d_5d00;
 const CANOPY_SHADOW_SCALE: u32 = 0x011d_5d98;
 
 /// The constructors of `NiMaterialProperty` and `BSXFlags`, and `NiMaterialProperty::SetEmittance`.
-const FLAGS_CONSTRUCT: u32 = 0x00c4_2ff0;
 pub(super) const SET_EMITTANCE: u32 = 0x004b_c450;
 
 /// The shader's copy of the canopy shadow texture, an `NiPointer<NiTexture>`.
@@ -254,7 +253,12 @@ pub fn construct(e: &mut Engine, this: Ptr<BSTreeManager>) -> Ptr<BSTreeManager>
     tree_model::set_alpha_blending(e, alpha, 0);
 
     let flags = new_object(e, 0x10, |e, at| {
-        e.call(FLAGS_CONSTRUCT, &args![at, 3u32]).u32()
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00c4_2ff0,
+            crate::nimain::flags::construct_with_value(e, engine_core::Ptr::new(at), 3u32)
+        )
+        .addr()
     });
     assign(e, member(BSTreeManager::spHavokFlags.off), flags);
 

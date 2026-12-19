@@ -669,6 +669,7 @@ fn geometry_group_manager_all_eleven() {
         }
         vec![mgr, c.word(0)]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 

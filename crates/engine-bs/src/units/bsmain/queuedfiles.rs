@@ -516,7 +516,7 @@ pub fn fn_00c3d090(e: &mut Engine, this: u32, archive: u32, buffer: u32) {
 /// `fn_00c3c520`, then frees `this` to the memory manager when bit 0 of `flags` is set.
 /// Answers `this`.
 pub fn queued_children_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3c520(e, Ptr::new(this));
+    e.call(0x00c3_c520, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -527,7 +527,7 @@ pub fn queued_children_scalar_deleting_destructor(e: &mut Engine, this: u32, fla
 /// `QueuedParents` scalar deleting destructor (Xbox PDB; `thiscall`, one word, `RET 4`):
 /// `fn_00c3c570`, then frees `this` when bit 0 of `flags` is set. Answers `this`.
 pub fn queued_parents_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3c570(e, Ptr::new(this));
+    e.call(0x00c3_c570, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -538,7 +538,7 @@ pub fn queued_parents_scalar_deleting_destructor(e: &mut Engine, this: u32, flag
 /// `QueuedFile` scalar deleting destructor (Xbox PDB; `thiscall`, one word, `RET 4`):
 /// `fn_00c3c620`, then frees `this` when bit 0 of `flags` is set. Answers `this`.
 pub fn queued_file_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3c620(e, this);
+    e.call(0x00c3_c620, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -859,7 +859,7 @@ fn write_description(
 /// destructor ([`fn_00c3cea0`]) and, when bit 0 of `flags` is set, `this` given back to the
 /// memory manager. Answers `this`.
 pub fn queued_file_entry_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3cea0(e, this);
+    e.call(0x00c3_cea0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -904,7 +904,7 @@ pub fn fn_00c3d5e0(e: &mut Engine, this: u32, index: u32, count: u32) {
 /// `thiscall`, `RET 4`): the destructor ([`fn_00c3d930`]) and, when bit 0 of `flags` is set,
 /// `this` given back to the memory manager. Answers `this`.
 pub fn bs_simple_array_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00c3d930(e, this);
+    e.call(0x00c3_d930, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

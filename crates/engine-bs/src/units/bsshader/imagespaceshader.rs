@@ -272,7 +272,7 @@ pub fn image_space_shader_render(
     e.mem.set_u32(geometry + 0xc0, shader);
     e.vcall(shader, 0x50, &args![geometry]);
     e.vcall(shader, 0x148, &args![param]);
-    image_space_shader_set_vs_constants(e, Ptr::new(shader));
+    e.call(0x00c0_3c80, &args![shader]);
     // The frame's locals: the zero colour (four floats) at +0 and the render pass at +0x10.
     e.with_stack(0x20, |e, frame| {
         let color = frame.addr();

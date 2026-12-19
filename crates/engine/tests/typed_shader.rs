@@ -36,6 +36,8 @@ use engine_typed::shader::{
 };
 use engine_typed::{crt, culling, pathing, render};
 
+#[path = "typed_shader/passes_1x.rs"]
+mod base_property;
 #[path = "typed_shader/bs_shader.rs"]
 mod bs_shader;
 #[path = "typed_shader/constant_map.rs"]
@@ -72,6 +74,9 @@ mod d3d_texture_data_and_lights;
 mod d3d_vb_blocks_and_helpers;
 #[path = "typed_shader/d3d_xenon_misc.rs"]
 mod d3d_xenon_misc;
+#[path = "typed_shader/decal.rs"]
+mod decal;
+mod distant;
 #[path = "typed_shader/distant_tree.rs"]
 mod distant_tree;
 #[path = "typed_shader/dx9_renderer.rs"]
@@ -80,12 +85,20 @@ mod dx9_renderer;
 mod dx9_renderer_ops;
 #[path = "typed_shader/effects.rs"]
 mod effects;
+mod grass;
+#[path = "typed_shader/image_space.rs"]
+mod image_space;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
+mod materials;
 #[path = "typed_shader/misc.rs"]
 mod misc;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
+mod pass_list;
+mod passes_1x;
+#[path = "typed_shader/passes_2x.rs"]
+mod passes_2x;
 #[path = "typed_shader/pp_lighting.rs"]
 mod pp_lighting;
 #[path = "typed_shader/program_creator_hlsl.rs"]
@@ -94,14 +107,32 @@ mod program_creator_hlsl;
 mod program_factory;
 #[path = "typed_shader/property.rs"]
 mod property;
+#[path = "typed_shader/reloads.rs"]
+mod reloads;
+#[path = "typed_shader/shader_data.rs"]
+mod shader_data;
 #[path = "typed_shader/sky.rs"]
 mod sky;
 #[path = "typed_shader/sky_property.rs"]
 mod sky_property;
+#[path = "typed_shader/splatter.rs"]
+mod splatter;
+mod static_pass;
 #[path = "typed_shader/tall_grass.rs"]
 mod tall_grass;
 #[path = "typed_shader/tasks.rs"]
 mod tasks;
+#[path = "typed_shader/texture_set.rs"]
+mod texture_set;
+#[path = "typed_shader/tile.rs"]
+mod tile;
+mod tree_property;
+#[path = "typed_shader/unlit.rs"]
+mod unlit;
+#[path = "typed_shader/unlit_shader.rs"]
+mod unlit_shader;
+#[path = "typed_shader/variants.rs"]
+mod variants;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;
@@ -145,6 +176,10 @@ fn ret(eax: u32) -> Ret {
 }
 
 fn setup_rsg_pools(e: &mut Engine) {
+    render_pools(e, 4, 16);
+}
+
+fn render_pools(e: &mut Engine, blocks: u32, entries: u32) {
     if !e.mem.is_mapped(0x0126_f000) {
         e.map(0x0126_f000, 0x1000);
     }
@@ -163,8 +198,8 @@ fn setup_rsg_pools(e: &mut Engine) {
         e.mem.set_u32(pool + 0x14, 4);
         pool
     };
-    let block_pool = make_pool(e, 4, 0x14);
-    let entry_pool = make_pool(e, 16, 0x10);
+    let block_pool = make_pool(e, blocks, 0x14);
+    let entry_pool = make_pool(e, entries, 0x10);
     e.mem.set_u32(0x0126_f718, block_pool);
     e.mem.set_u32(0x0126_f71c, entry_pool);
 }
@@ -429,10 +464,6 @@ fn stand_ins_all(e: &mut Engine, render: bool, dispatch: bool, draw: bool) {
     });
     // Its key compare: equal keys.
     e.register(MAP_EQUAL, |_, a| ret(u32::from(a[1] == a[2])));
-    // The active list's pass-type comparison.
-    e.register(0x00b9_88a0, |_, a| {
-        ret((a[0].wrapping_sub(a[1]) as i32).signum() as u32)
-    });
     for (addr, len) in [
         (0x0101_0000, 0x10000),
         (0x0106_b000, 0x3000),
@@ -2505,6 +2536,19 @@ fn add_to_group() {
 }
 
 #[test]
+fn compare_pass_types() {
+    Diff::new(entry!(0x00b9_88a0, batch::compare_pass_types(u32, u32) -> i32))
+        .common()
+        .inputs(&[
+            Input::Of(&[0, 1, 0xffff, 0xabcd_0001]),
+            Input::Of(&[1, 0x8000, 0xffff_0000]),
+        ])
+        .setup(|_, c| vec![c.word(0), c.word(1)])
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn insert_active() {
     Diff::new(entry!(0x00b9_9770, batch::insert_active(Ptr<_>, u32, u32)))
         .common()
@@ -3054,7 +3098,6 @@ fn check_create_pass_array() {
     ))
     .common()
     .inputs(&[Input::Of(&[0, 1, 5, u32::MAX]), Input::Of(TWO_WAYS)])
-    .translation_calls_plainly(&[0x00ba_94b0, 0x00ba_8b80, 0x00ba_8d30])
     .float_sweep(0)
     .setup(|e, c| {
         let w = world(e);
@@ -3364,14 +3407,6 @@ fn append_virtual_registers_through_the_typed_slot() {
 /// for the two tests below: each answers 0 and leaves a mark.
 fn render_stand_ins(e: &mut Engine) {
     for addr in [
-        0x00ba_9660u32,
-        0x00bd_f650,
-        0x00ba_9740,
-        0x00bd_a060,
-        0x00ba_96d0,
-        0x00bd_e170,
-        0x00ba_9820,
-        0x00bd_f6c0,
         0x00b7_0390,
         0x00a5_9d30,
         0x005b_f7b0,
@@ -3416,10 +3451,6 @@ fn register_object_typed_render_passes() {
         0x00b9_8e20,
         0x00b6_6760,
         0x0040_19d0,
-        // The pass list's construction, as in `check_create_pass_array`.
-        0x00ba_94b0,
-        0x00ba_8b80,
-        0x00ba_8d30,
     ])
     .float_sweep(0)
     .setup(|e, c| {

@@ -10,6 +10,7 @@ use super::helpers::{
     POOL_LOCK, POOL_LOCK_COUNT, STRING_ARRAY_SET_SIZE,
 };
 use super::object;
+use crate::misc_arrays::arrays::set_realloc;
 use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
@@ -83,10 +84,9 @@ const INT_MAP_VTABLE: u32 = 0x0101_ee00;
 const INT_MAP_BASE_VTABLE: u32 = 0x0101_ee20;
 const INT_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 
-/// Non-native helpers for viewer formatting and word-set reallocation.
+/// Viewer formatting.
 const FORMAT_PRINTF: u32 = 0x0040_6d00;
 const PARTITION_FORMAT: u32 = 0x0109_e548;
-const WORD_SET_REALLOC: u32 = 0x00a3_11e0;
 
 /// `.rdata` float bounds (`-FLT_MAX` and `FLT_MAX`).
 const NEGATIVE_FLOAT_MAX: u32 = 0x0101_5f5c;
@@ -163,30 +163,6 @@ fn init_merge_iterator(e: &mut Engine, iterator: u32, first: u32, second: u32) {
     e.mem.set_u16(iterator + 0x0a, b);
     e.mem.set_u32(iterator + 0x0c, first);
     e.mem.set_u32(iterator + 0x10, second);
-}
-
-fn set_realloc(e: &mut Engine, set: u32, size: u32, stride: u32) {
-    if size == e.mem.u32(set + 4) {
-        return;
-    }
-    let array = if size != 0 {
-        let array = ni_alloc(e, size.wrapping_mul(stride));
-        let mut index = 0u32;
-        while index < e.mem.u32(set + 8) {
-            let from = e.mem.u32(set).wrapping_add(index.wrapping_mul(stride));
-            let bytes = e.mem.bytes(from, stride);
-            e.mem
-                .write(array.wrapping_add(index.wrapping_mul(stride)), &bytes);
-            index += 1;
-        }
-        array
-    } else {
-        0
-    };
-    let old = e.mem.u32(set);
-    ni_free(e, old);
-    e.mem.set_u32(set, array);
-    e.mem.set_u32(set + 4, size);
 }
 
 fn set_add_u16(e: &mut Engine, set: u32, value: u16) {
@@ -1891,7 +1867,11 @@ pub fn build_bone_sets(e: &mut Engine, _this: Ptr, data: Ptr, lists: Ptr, sets: 
                         } else {
                             1
                         };
-                        e.call(WORD_SET_REALLOC, &args![out, size]);
+                        engine_core::typed_call!(
+                            crate::misc_arrays::FAMILY,
+                            0x00a3_11e0,
+                            crate::misc_arrays::arrays::resize_word_set(e, out, size)
+                        );
                     }
                     let count = e.mem.u32(out + 8);
                     e.mem.set_u32(e.mem.u32(out).wrapping_add(count * 4), set);

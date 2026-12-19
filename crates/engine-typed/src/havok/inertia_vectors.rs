@@ -1497,13 +1497,21 @@ pub fn bhkliquidaction_update_list_clear(e: &mut Engine, this: Ptr, source: Ptr)
         let second_value = e.mem.u32(second);
         e.mem.set_u32(head, second_value);
         e.mem.set_u32(second + FIELD_4, 0);
-        e.call(0x00b4_df30, &args![second]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_df30,
+            crate::culling::fade::clear_parents(e, crate::word_as(second))
+        );
         e.call(0x00aa_4060, &args![POOL, second]);
     } else {
         let next = e.mem.u32(node + FIELD_4);
         e.mem.set_u32(previous + FIELD_4, next);
         e.mem.set_u32(node + FIELD_4, 0);
-        e.call(0x00b4_df30, &args![node]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_df30,
+            crate::culling::fade::clear_parents(e, crate::word_as(node))
+        );
         e.call(0x00aa_4060, &args![POOL, node]);
     }
 }

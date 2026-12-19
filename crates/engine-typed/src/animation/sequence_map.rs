@@ -300,35 +300,5 @@ pub fn byte_map_get_next(
     key: Ptr,
     value: Ptr,
 ) {
-    const SLOT_HASH: u32 = 0x04;
-    let item = e.mem.u32(position.addr());
-    let item_key = e.mem.u32(item.wrapping_add(4));
-    e.mem.set_u32(key.addr(), item_key);
-    let item_value = e.mem.u8(item.wrapping_add(8));
-    e.mem.set_u8(value.addr(), item_value);
-    let next = e.mem.u32(item);
-    if next != 0 {
-        e.mem.set_u32(position.addr(), next);
-        return;
-    }
-    let item_key = e.mem.u32(item.wrapping_add(4));
-    let mut bucket = e
-        .vcall(this.addr(), SLOT_HASH, &args![item_key])
-        .u32()
-        .wrapping_add(1);
-    let size = e.get(this, NiTPointerMap::m_uiHashSize);
-    if bucket < size {
-        let table = e.get(this, NiTPointerMap::m_ppkHashTable);
-        let mut slot = table.wrapping_add(bucket.wrapping_mul(4));
-        while bucket < size {
-            let first = e.mem.u32(slot);
-            if first != 0 {
-                e.mem.set_u32(position.addr(), first);
-                return;
-            }
-            bucket += 1;
-            slot = slot.wrapping_add(4);
-        }
-    }
-    e.mem.set_u32(position.addr(), 0);
+    crate::misc_arrays::arrays::next_map_item(e, this, position, key, value, true);
 }

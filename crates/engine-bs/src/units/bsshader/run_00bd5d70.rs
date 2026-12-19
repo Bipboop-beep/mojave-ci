@@ -560,7 +560,7 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// effect's scalar deleting destructor, `thiscall`, one stack word (the flags). Runs `00bd6fc0`;
 /// with bit 0 set, frees `this` through the memory manager (`00aa4060`). Answers `this`.
 pub fn fn_00bd71e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bd6fc0(e, this);
+    e.call(0x00bd_6fc0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -1026,7 +1026,7 @@ pub fn fn_00bd6570(e: &mut Engine, this: Ptr) {
 /// `thiscall`, `RET 4`. Runs `00bd6f30` and, with bit 0 of the flags, frees `this` through the
 /// memory manager (`00aa4060`). Answers `this`.
 pub fn fn_00bd6fa0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bd6f30(e, this);
+    e.call(0x00bd_6f30, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

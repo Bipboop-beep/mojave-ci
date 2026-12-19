@@ -416,7 +416,6 @@ fn world(e: &mut Engine) {
         let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
         float_ret(value.abs())
     });
-    e.register(0x00a1_b940, |_, _| Ret::default()); // message list constructor
     e.register(0x00a1_bbd0, |_, _| Ret::default()); // message list destructor
     e.register(0x00ec_adb8, |e, _| {
         // _rand: a small generator over its state word at 0x0300_0010.
@@ -818,6 +817,8 @@ impl ManagerWorld for Diff {
             0x006e_5cc0,
             0x00a0_c6c0,
             0x00a1_1db0,
+            0x00a1_b940,
+            0x00a1_e240,
             0x00a1_e380,
             0x00aa_2740,
             0x00ae_7f90,

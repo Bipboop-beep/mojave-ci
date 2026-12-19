@@ -29,7 +29,7 @@ fn pages(e: &mut Engine) {
     e.map(0, 0x1000);
 }
 
-fn interlocked(e: &mut Engine) {
+pub(super) fn interlocked(e: &mut Engine) {
     e.register(0x00fd_f1c4, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_sub(1);
         e.mem.set_u32(a[0], n);
@@ -43,7 +43,7 @@ fn interlocked(e: &mut Engine) {
 }
 
 /// A counted object with a vtable of stand-ins.
-fn counted(e: &mut Engine, count: u32) -> u32 {
+pub(super) fn counted(e: &mut Engine, count: u32) -> u32 {
     let o = e.mem.alloc(0x10);
     let vt = vtable(e, &[]);
     set(e, o, vt);

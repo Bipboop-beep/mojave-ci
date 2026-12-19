@@ -1331,7 +1331,11 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
         let wind_speed = typed_call!(FAMILY, 0x0045_36e0, fn_004536e0(e, sky));
         let sky = e.get(this, TES::pSky);
         let wind_angle = typed_call!(FAMILY, 0x0045_3700, fn_00453700(e, sky));
-        e.call(0x00c4_68c0, &args![wind_speed, wind_angle]);
+        typed_call!(
+            crate::particles::FAMILY,
+            0x00c4_68c0,
+            crate::particles::motion::set_wind(e, wind_speed, wind_angle)
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c7_4550,
@@ -1342,7 +1346,11 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
             )
         );
     } else {
-        e.call(0x00c4_68c0, &args![0.0f32, 0.0f32]);
+        typed_call!(
+            crate::particles::FAMILY,
+            0x00c4_68c0,
+            crate::particles::motion::set_wind(e, 0.0f32, 0.0f32)
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c7_4550,
@@ -1993,7 +2001,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
         if accumulator != 0 {
             e.call(0x00b6_31d0, &args![accumulator]);
         }
-        e.call(0x00b6_2a20, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_2a20,
+            crate::shader::grass::clear_caches(e)
+        );
         let grid_cells = e.get(this, TES::pGridCellA);
         typed_call!(
             crate::game_update::FAMILY,
@@ -2212,7 +2224,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             crate::forms::actor_forms::bgsimpactdataset_update_set_impact(e, crate::word_as(value))
         );
     }
-    e.call(0x00b5_8070, &args![0u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_8070,
+        crate::shader::distant::set_hidden(e, 0)
+    );
     let world = havok_world(e);
     typed_call!(
         crate::game_update::FAMILY,

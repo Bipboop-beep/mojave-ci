@@ -360,7 +360,7 @@ pub fn fn_00ba4190(e: &mut Engine, this: Ptr) {
 /// `thiscall` with one stack word (flags): the destructor `00ba4190`, then with bit 0 the
 /// memory manager's free. Answers `this`.
 pub fn fn_00ba46a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00ba4190(e, this);
+    e.call(0x00ba_4190, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![MEMORY_MANAGER, this]);
     }
@@ -389,7 +389,7 @@ pub fn fn_00ba4480(e: &mut Engine, this: Ptr) {
 /// `thiscall` with one stack word (flags): the destructor `00ba4480`, then with bit 0 the
 /// memory manager's free. Answers `this`.
 pub fn fn_00ba4920(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00ba4480(e, this);
+    e.call(0x00ba_4480, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![MEMORY_MANAGER, this]);
     }

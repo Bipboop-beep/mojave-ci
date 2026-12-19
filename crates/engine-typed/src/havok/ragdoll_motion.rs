@@ -4932,7 +4932,6 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
 pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
     const COLLISION_CAST_TYPE: u32 = 0x0126_83c8;
     const HEAD_BONE_NAME: u32 = 0x0101_f604;
-    const REGISTER_SHARE: u32 = 0x00b5_82b0;
     const COMPOSE_ROTATION: u32 = 0x0062_4ad0;
     const STRING_SEARCH: u32 = 0x00ec_7750;
     let base = this.addr();
@@ -5002,7 +5001,11 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
             e.call(INTERLOCKED_INCREMENT, &args![pointer + 4]);
         }
         let name_word = e.mem.u32(base + 0x2a0);
-        e.call(REGISTER_SHARE, &args![0x011b_0300u32, name_word, pointer]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_82b0,
+            crate::shader::distant::set_shared(e, Ptr::new(0x011b_0300), name_word, pointer)
+        );
     }
 
     if engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(node)); registers node).u32() == 0 {

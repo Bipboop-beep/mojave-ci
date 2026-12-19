@@ -149,7 +149,7 @@ pub fn fn_00ba12d0(e: &mut Engine, this: Ptr) {
 /// scalar deleting destructor, `thiscall`, one word: `00ba12d0`, then the memory freed when
 /// bit 0 of `flags` is set. Answers `this`.
 pub fn fn_00ba1750(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00ba12d0(e, this);
+    e.call(0x00ba_12d0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }

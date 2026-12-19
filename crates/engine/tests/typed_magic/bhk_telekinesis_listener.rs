@@ -65,6 +65,7 @@ fn finish_restores_the_filter_and_the_fade_node() {
         let this = make_listener(e, reference);
         vec![this, 0x77]
     })
+    .goes_by_address(&[0x00b4_dec0])
     .run()
     .assert_same();
 }

@@ -7,7 +7,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 const MANAGER_VTABLE: u32 = 0x010e_f718;
 const MANAGER_SIZE: u32 = 0x1c;
-const SET_REALLOC: u32 = 0x00a3_11e0;
 
 const PARTITION_STRIDE: u32 = 0x2c;
 const SLOT_COM_ADD_REF: u32 = 0x04;
@@ -231,7 +230,11 @@ pub fn create_group(e: &mut Engine, this: Ptr, group_type: u32) -> u32 {
         } else {
             1
         };
-        e.call(SET_REALLOC, &args![set, grown]);
+        engine_core::typed_call!(
+            crate::misc_arrays::FAMILY,
+            0x00a3_11e0,
+            crate::misc_arrays::arrays::resize_word_set(e, set, grown)
+        );
     }
     let used = e.mem.u32(set.wrapping_add(8));
     let array = e.mem.u32(set);

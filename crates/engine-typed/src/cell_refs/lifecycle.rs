@@ -1223,7 +1223,11 @@ pub fn tesland_initialize_field_10(e: &mut Engine, this: Ptr, size: u32, data: u
 
 // Typed from 0053ca60
 pub fn tesland_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x00b6_00e0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_00e0,
+        crate::shader::grass::init_record(e, this)
+    );
     this
 }
 

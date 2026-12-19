@@ -38,7 +38,6 @@ const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
 const NEW_PASS: u32 = 0x00e8_04d0;
 const PASS_SET_STATE: u32 = 0x00b7_1a10;
-const PASS_SET_PROGRAM_TYPE_2: u32 = 0x00b8_0600;
 
 const SLOT_RENDER_STATE_2C: u32 = 0x2c;
 const SLOT_SET_SHADER_DECL: u32 = 0xc0;
@@ -675,7 +674,11 @@ pub fn fragment_shader_set_gpu_program(
             );
         }
         2 => {
-            e.call(PASS_SET_PROGRAM_TYPE_2, &args![pass, program]);
+            typed_call!(
+                super::FAMILY,
+                0x00b8_0600,
+                super::splatter::set_pixel_shader(e, Ptr::new(pass), program)
+            );
         }
         _ => {}
     }

@@ -435,7 +435,7 @@ pub fn fn_00b807c0(e: &mut Engine, this: Ptr, _unused_1: u32, _unused_2: u32) ->
 /// (`00b80650`) and, when bit 0 of the flags is set, frees the 0x84 bytes (`00aa1460`).
 /// Answers `this`.
 pub fn fn_00b80e40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b80650(e, this);
+    e.call(0x00b8_0650, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0x84u32]);
     }
@@ -562,8 +562,8 @@ pub fn fn_00b807b0(_e: &mut Engine, _this: Ptr) -> u32 {
 /// `BSShaderBloodSplatter::ReloadShaders` (Xbox PDB), `thiscall`, no stack words:
 /// `LoadShaders`, then `LoadStagesAndPasses` (a tail jump: its answer is this function's).
 pub fn bs_shader_blood_splatter_reload_shaders(e: &mut Engine, this: Ptr) -> bool {
-    bs_shader_blood_splatter_load_shaders(e, this);
-    bs_shader_blood_splatter_load_stages_and_passes(e, this)
+    e.call(LOAD_SHADERS, &args![this]);
+    e.call(LOAD_STAGES_AND_PASSES, &args![this]).bool()
 }
 
 /// The stage texture setter `00e7de90` (unnamed; `thiscall` on a stage, one word),

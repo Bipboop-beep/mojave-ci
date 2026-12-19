@@ -1103,30 +1103,43 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_1x(
         if f10 {
             e.mem.set_u8(alpha_first.addr(), 1);
             if mode_byte {
-                fn_00bd9f00(
-                    e,
-                    this,
-                    geometry,
-                    counter_ptr,
-                    count,
-                    alpha_first,
-                    alpha_flag,
-                    f24,
-                );
+                e.call(
+                    0x00bd_9f00,
+                    &args![
+                        this,
+                        geometry,
+                        counter_ptr,
+                        count,
+                        alpha_first,
+                        alpha_flag,
+                        f24
+                    ],
+                )
+                .u32();
                 spec = false;
             }
             f35 = true;
         }
         e.mem.set_u8(first.addr(), 1);
         if f2f || f4 {
-            let r = fn_00bd9da0(e, this, geometry, counter_ptr, count, first, alpha_flag, f4);
+            let r = e
+                .call(
+                    0x00bd_9da0,
+                    &args![this, geometry, counter_ptr, count, first, alpha_flag, f4],
+                )
+                .u32();
             // The exe stores 6 at address 6 here (its builder answers 0, folded into a
             // constant address): a null-pointer write.
             e.mem.set_u8(6, 6);
             return r;
         }
         if e.mem.u8(base + 0x24) & 0x40 != 0 {
-            let r = fn_00bd9e60(e, this, geometry, counter_ptr, count, first, alpha_flag);
+            let r = e
+                .call(
+                    0x00bd_9e60,
+                    &args![this, geometry, counter_ptr, count, first, alpha_flag],
+                )
+                .u32();
             e.mem.set_u8(r.wrapping_add(6), 7);
         }
         let lights = e.call(ACTIVE_LIGHT_COUNT, &args![this]).u32() as u16;
@@ -1143,18 +1156,21 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_1x(
                 e.mem.set_u32(iterator, 0);
                 let mut light = e.call(FIRST_LIGHT, &args![this, iterator]).u32();
                 if !f24 && !alpha_flag && !f18 {
-                    fn_00bd9770(
-                        e,
-                        this,
-                        geometry,
-                        sun,
-                        light,
-                        counter_ptr,
-                        count,
-                        first,
-                        false,
-                        f2c,
-                    );
+                    e.call(
+                        0x00bd_9770,
+                        &args![
+                            this,
+                            geometry,
+                            sun,
+                            light,
+                            counter_ptr,
+                            count,
+                            first,
+                            false,
+                            f2c
+                        ],
+                    )
+                    .u32();
                 } else {
                     if pass_flags & 1 != 0 {
                         e.call(
@@ -1229,61 +1245,49 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_1x(
                     }
                     light = e.call(NEXT_LIGHT, &args![this, iterator]).u32();
                 }
-                bs_shader_pp_lighting_property_add_texture_pass_1x(
-                    e,
-                    this,
-                    geometry,
-                    sun,
-                    counter_ptr,
-                    count,
-                    first,
-                    alpha_flag,
-                    0,
-                    f14,
-                    f1c,
-                    f2c,
-                    f8,
-                );
+                e.call(
+                    0x00bd_ac00,
+                    &args![
+                        this,
+                        geometry,
+                        sun,
+                        counter_ptr,
+                        count,
+                        first,
+                        alpha_flag,
+                        0,
+                        f14,
+                        f1c,
+                        f2c,
+                        f8
+                    ],
+                )
+                .u32();
                 if spec {
                     let mut light = e.call(FIRST_LIGHT, &args![this, iterator]).u32();
                     if sun_specular && light_color_differs(e, sun, 0xd4) {
-                        fn_00bd99c0(
-                            e,
-                            this,
-                            geometry,
-                            sun,
-                            counter_ptr,
-                            count,
-                            first,
-                            alpha_flag,
-                            false,
-                            0,
-                            b(f20),
-                            0,
-                            b(f2c),
-                        );
+                        e.call(
+                            0x00bd_99c0,
+                            &args![
+                                this,
+                                geometry,
+                                sun,
+                                counter_ptr,
+                                count,
+                                first,
+                                alpha_flag,
+                                false,
+                                0,
+                                b(f20),
+                                0,
+                                b(f2c)
+                            ],
+                        )
+                        .u32();
                     } else {
-                        fn_00bd99c0(
-                            e,
-                            this,
-                            geometry,
-                            light,
-                            counter_ptr,
-                            count,
-                            first,
-                            alpha_flag,
-                            true,
-                            0,
-                            b(f20),
-                            0,
-                            b(f2c),
-                        );
-                        light = e.call(NEXT_LIGHT, &args![this, iterator]).u32();
-                    }
-                    while light != 0 {
-                        if light_color_differs(e, light, 0xd4) {
-                            fn_00bd99c0(
-                                e,
+                        e.call(
+                            0x00bd_99c0,
+                            &args![
                                 this,
                                 geometry,
                                 light,
@@ -1295,8 +1299,32 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_1x(
                                 0,
                                 b(f20),
                                 0,
-                                b(f2c),
-                            );
+                                b(f2c)
+                            ],
+                        )
+                        .u32();
+                        light = e.call(NEXT_LIGHT, &args![this, iterator]).u32();
+                    }
+                    while light != 0 {
+                        if light_color_differs(e, light, 0xd4) {
+                            e.call(
+                                0x00bd_99c0,
+                                &args![
+                                    this,
+                                    geometry,
+                                    light,
+                                    counter_ptr,
+                                    count,
+                                    first,
+                                    alpha_flag,
+                                    true,
+                                    0,
+                                    b(f20),
+                                    0,
+                                    b(f2c)
+                                ],
+                            )
+                            .u32();
                         }
                         light = e.call(NEXT_LIGHT, &args![this, iterator]).u32();
                     }
@@ -1305,81 +1333,79 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_1x(
                 // No light (or the alpha passes were made): the unlit passes.
                 let skip_unlit = lights < 1 && !f35 && sun_specular;
                 if !skip_unlit && !f2e && !f2d {
-                    fn_00bda0a0(
-                        e,
-                        this,
-                        geometry,
-                        sun,
-                        counter_ptr,
-                        count,
-                        first,
-                        alpha_flag,
-                        f24,
-                        f18,
-                        f14,
-                        true,
-                        f1c,
-                        f2c,
-                    );
+                    e.call(
+                        0x00bd_a0a0,
+                        &args![
+                            this,
+                            geometry,
+                            sun,
+                            counter_ptr,
+                            count,
+                            first,
+                            alpha_flag,
+                            f24,
+                            f18,
+                            f14,
+                            true,
+                            f1c,
+                            f2c
+                        ],
+                    )
+                    .u32();
                     f35 = true;
                 } else {
-                    fn_00bda0a0(
-                        e,
-                        this,
-                        geometry,
-                        sun,
-                        counter_ptr,
-                        count,
-                        first,
-                        alpha_flag,
-                        f24,
-                        f18,
-                        f14,
-                        false,
-                        f1c,
-                        f2c,
-                    );
+                    e.call(
+                        0x00bd_a0a0,
+                        &args![
+                            this,
+                            geometry,
+                            sun,
+                            counter_ptr,
+                            count,
+                            first,
+                            alpha_flag,
+                            f24,
+                            f18,
+                            f14,
+                            false,
+                            f1c,
+                            f2c
+                        ],
+                    )
+                    .u32();
                 }
                 if sun_specular && !f35 {
-                    fn_00bd99c0(
-                        e,
-                        this,
-                        geometry,
-                        sun,
-                        counter_ptr,
-                        count,
-                        first,
-                        alpha_flag,
-                        false,
-                        0,
-                        b(f20),
-                        0,
-                        b(f2c),
-                    );
+                    e.call(
+                        0x00bd_99c0,
+                        &args![
+                            this,
+                            geometry,
+                            sun,
+                            counter_ptr,
+                            count,
+                            first,
+                            alpha_flag,
+                            false,
+                            0,
+                            b(f20),
+                            0,
+                            b(f2c)
+                        ],
+                    )
+                    .u32();
                 }
             }
             if env {
-                fn_00bd9ac0(
-                    e,
-                    this,
-                    geometry,
-                    counter_ptr,
-                    count,
-                    first,
-                    alpha_flag,
-                    f1c,
-                );
+                e.call(
+                    0x00bd_9ac0,
+                    &args![this, geometry, counter_ptr, count, first, alpha_flag, f1c],
+                )
+                .u32();
             }
             if f33 {
-                bs_shader_pp_lighting_property_add_landscape_passes_1x(
-                    e,
-                    this,
-                    geometry,
-                    sun,
-                    counter_ptr,
-                    count,
-                    first,
-                    false,
+                e.call(
+                    0x00bd_af10,
+                    &args![this, geometry, sun, counter_ptr, count, first, false],
                 );
             }
             rest_passes(
@@ -1452,28 +1478,9 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_1x(
                 }
             }
             if pass_flags & 4 != 0 {
-                bs_shader_pp_lighting_property_add_texture_pass_1x(
-                    e,
-                    this,
-                    geometry,
-                    sun,
-                    counter_ptr,
-                    count,
-                    first,
-                    alpha_flag,
-                    0,
-                    f14,
-                    f1c,
-                    f2c,
-                    f8,
-                );
-            }
-            if spec && pass_flags & 8 != 0 {
-                e.mem.set_u32(iterator, 0);
-                let mut light = e.call(FIRST_LIGHT, &args![this, iterator]).u32();
-                if sun_specular && light_color_differs(e, sun, 0xd4) {
-                    fn_00bd99c0(
-                        e,
+                e.call(
+                    0x00bd_ac00,
+                    &args![
                         this,
                         geometry,
                         sun,
@@ -1481,35 +1488,42 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_1x(
                         count,
                         first,
                         alpha_flag,
-                        false,
                         0,
-                        b(f20),
-                        0,
-                        b(f2c),
-                    );
+                        f14,
+                        f1c,
+                        f2c,
+                        f8
+                    ],
+                )
+                .u32();
+            }
+            if spec && pass_flags & 8 != 0 {
+                e.mem.set_u32(iterator, 0);
+                let mut light = e.call(FIRST_LIGHT, &args![this, iterator]).u32();
+                if sun_specular && light_color_differs(e, sun, 0xd4) {
+                    e.call(
+                        0x00bd_99c0,
+                        &args![
+                            this,
+                            geometry,
+                            sun,
+                            counter_ptr,
+                            count,
+                            first,
+                            alpha_flag,
+                            false,
+                            0,
+                            b(f20),
+                            0,
+                            b(f2c)
+                        ],
+                    )
+                    .u32();
                     e.mem.set_u8(first.addr(), 0);
                 } else if light != 0 && light_color_differs(e, light, 0xd4) {
-                    fn_00bd99c0(
-                        e,
-                        this,
-                        geometry,
-                        light,
-                        counter_ptr,
-                        count,
-                        first,
-                        alpha_flag,
-                        true,
-                        0,
-                        b(f20),
-                        0,
-                        b(f2c),
-                    );
-                    light = e.call(NEXT_LIGHT, &args![this, iterator]).u32();
-                }
-                while light != 0 {
-                    if light_color_differs(e, light, 0xd4) {
-                        fn_00bd99c0(
-                            e,
+                    e.call(
+                        0x00bd_99c0,
+                        &args![
                             this,
                             geometry,
                             light,
@@ -1521,23 +1535,42 @@ pub fn bs_shader_pp_lighting_property_get_render_passes_1x(
                             0,
                             b(f20),
                             0,
-                            b(f2c),
-                        );
+                            b(f2c)
+                        ],
+                    )
+                    .u32();
+                    light = e.call(NEXT_LIGHT, &args![this, iterator]).u32();
+                }
+                while light != 0 {
+                    if light_color_differs(e, light, 0xd4) {
+                        e.call(
+                            0x00bd_99c0,
+                            &args![
+                                this,
+                                geometry,
+                                light,
+                                counter_ptr,
+                                count,
+                                first,
+                                alpha_flag,
+                                true,
+                                0,
+                                b(f20),
+                                0,
+                                b(f2c)
+                            ],
+                        )
+                        .u32();
                     }
                     light = e.call(NEXT_LIGHT, &args![this, iterator]).u32();
                 }
             }
             if env && pass_flags & 8 != 0 {
-                fn_00bd9ac0(
-                    e,
-                    this,
-                    geometry,
-                    counter_ptr,
-                    count,
-                    first,
-                    alpha_flag,
-                    f1c,
-                );
+                e.call(
+                    0x00bd_9ac0,
+                    &args![this, geometry, counter_ptr, count, first, alpha_flag, f1c],
+                )
+                .u32();
             }
             rest_passes(
                 e, this, geometry, pass_flags, counter, pass_count, first, f35, alpha_flag, f2c,
@@ -1590,15 +1623,9 @@ fn landscape_and_rest(
     f10: bool,
     f18: bool,
 ) {
-    bs_shader_pp_lighting_property_add_landscape_passes_1x(
-        e,
-        this,
-        geometry,
-        sun,
-        Ptr::new(counter),
-        pass_count as u8,
-        first,
-        false,
+    e.call(
+        0x00bd_af10,
+        &args![this, geometry, sun, counter, pass_count as u8, first, false],
     );
     rest_passes(
         e, this, geometry, pass_flags, counter, pass_count, first, f35, alpha_flag, f2c, f10, f18,
@@ -1645,30 +1672,35 @@ fn rest_passes(
     let data = e.mem.u32(this.addr() + 0xdc);
     if data != 0 {
         if e.mem.u32(data + 0x6c) != 0 {
-            let r = fn_00bd9f90(e, this, geometry, counter_ptr, count, first, alpha_flag);
+            let r = e
+                .call(
+                    0x00bd_9f90,
+                    &args![this, geometry, counter_ptr, count, first, alpha_flag],
+                )
+                .u32();
             e.mem.set_u8(r.wrapping_add(6), 1);
         }
-        let r = bs_shader_pp_lighting_property_add_texture_effect_pass_1x(
-            e,
-            this,
-            geometry,
-            counter_ptr,
-            count,
-            first,
-            alpha_flag,
-        );
+        let r = e
+            .call(
+                0x00bd_9d00,
+                &args![this, geometry, counter_ptr, count, first, alpha_flag],
+            )
+            .u32();
         e.mem.set_u8(r.wrapping_add(6), 1);
     }
     if e.mem.u8(SWITCH_011F9422) != 0 && pass_flags & 1 != 0 {
-        fn_00bdb380(
-            e,
-            this,
-            geometry,
-            counter_ptr,
-            count,
-            u8::from(alpha_flag),
-            u32::from(f18),
-        );
+        e.call(
+            0x00bd_b380,
+            &args![
+                this,
+                geometry,
+                counter_ptr,
+                count,
+                u8::from(alpha_flag),
+                u32::from(f18)
+            ],
+        )
+        .u32();
     }
 }
 

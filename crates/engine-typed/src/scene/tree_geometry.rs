@@ -31,12 +31,6 @@ const KEEP_POSITIONS_AND_INDICES: u8 = 0x11;
 const COMPRESS_FLAGS: u8 = 1;
 const NORMALS_WITH_TANGENTS: u32 = 0x1000;
 
-/// The constructors of [`WindVertices`], of the branch and leaf shader properties and of the leaf
-/// shader data, with the leaf shader data's other setters.
-const WIND_VERTICES_CONSTRUCT: u32 = 0x00bb_33c0;
-const BRANCH_PROPERTY_CONSTRUCT: u32 = 0x00bb_3070;
-const LEAF_PROPERTY_CONSTRUCT: u32 = 0x00bb_3ba0;
-const LEAF_DATA_CONSTRUCT: u32 = 0x00bb_3950;
 const SET_ROCK_SCALE: u32 = 0x0062_1b20;
 /// The `TESObjectTREE` slots of the rock and rustle speeds, and the leaf property's slots that set its
 /// texture and make the additional data of its vertices.
@@ -339,7 +333,12 @@ fn wind_register(e: &Engine, at: u32) -> f32 {
 
 fn new_wind_vertices(e: &mut Engine) -> u32 {
     new_object(e, WindVertices::SIZE, |e, block| {
-        e.call(WIND_VERTICES_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_33c0,
+            crate::shader::tree_property::construct_vertices(e, Ptr::new(block))
+        )
+        .addr()
     })
 }
 
@@ -655,7 +654,12 @@ fn branch_level(e: &mut Engine, this: Ptr<BSTreeModel>, level: u16, locals: Bran
     });
     let property = new_object(e, 0x108, |e, block| {
         let wind = pointer(e, locals.wind);
-        e.call(BRANCH_PROPERTY_CONSTRUCT, &args![block, wind]).u32()
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_3070,
+            crate::shader::tree_property::construct_branch(e, Ptr::new(block), wind)
+        )
+        .addr()
     });
     let slot = level_slot(e, this, BSTreeModel::pspBranchShaderProperties, level);
     assign(e, slot, property);
@@ -858,7 +862,12 @@ fn leaf_textures_differ(e: &mut Engine, textures: Ptr<Textures>, maps: u16) -> b
 fn new_leaf_shader_data(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
     let held = at(this, BSTreeModel::spLeafShaderData);
     let made = new_object(e, 0x20, |e, block| {
-        e.call(LEAF_DATA_CONSTRUCT, &args![block]).u32()
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_3950,
+            crate::shader::tree_property::construct_angles(e, Ptr::new(block))
+        )
+        .addr()
     });
     assign(e, held, made);
     let curve = x87_quiet(e.get(this, BSTreeModel::fCurveScalar));
@@ -978,11 +987,18 @@ fn leaf_level(
     let property = new_object(e, 0x90, |e, block| {
         let shader_data = pointer(e, at(this, BSTreeModel::spLeafShaderData));
         let wind = pointer(e, locals.wind);
-        e.call(
-            LEAF_PROPERTY_CONSTRUCT,
-            &args![block, u32::from(level), wind, shader_data],
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_3ba0,
+            crate::shader::tree_property::construct_leaf(
+                e,
+                Ptr::new(block),
+                level,
+                wind,
+                shader_data
+            )
         )
-        .u32()
+        .addr()
     });
     let slot = level_slot(e, this, BSTreeModel::pspLeafShaderProperties, level);
     assign(e, slot, property);

@@ -69,7 +69,6 @@ const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
-const BSX_FLAGS_CONSTRUCTOR: u32 = 0x00c4_2f70;
 const COLOR_SET: u32 = 0x0041_4430;
 /// `BoltShader::Start` (`00bc18d0`, `cdecl`: node, flag), `BoltShader::Stop` (`00bc1470`,
 /// `cdecl`: two words) and the shader's setters (`thiscall`).
@@ -1023,7 +1022,12 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
             crate::crt::ni_file::allocate(e, 0x10u32)
         );
         flags = if block != 0 {
-            e.call(BSX_FLAGS_CONSTRUCTOR, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(block))
+            )
+            .addr()
         } else {
             0
         };

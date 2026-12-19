@@ -59,7 +59,6 @@ const DEPTH_BIAS_FLAG: u32 = 0x011a_d80f;
 const DETECTION_STATS_FLAG: u32 = 0x011f_1222;
 const DETECTION_STATS_VALUE: u32 = 0x011f_1224;
 const DLC_PACKAGE_NAME: u32 = 0x00b0_08d0;
-const DLC_PACKAGE_TAG: u32 = 0x00b0_08e0;
 const DOUBLE_4096: u32 = 0x0101_7a10;
 const DOUBLE_DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DOUBLE_FOUR: u32 = 0x0101_db80;
@@ -98,7 +97,6 @@ const INTERFACE_SELECT_OBJECT: u32 = 0x0080_0d50;
 const INTERFACE_UPDATE_OBJECT: u32 = 0x0080_0e50;
 const PLAYER_SET_MODE: u32 = 0x0096_1e30;
 const SCENE_SET_DEBUG_MARKER: u32 = 0x00b5_a8c0;
-const SET_PLAYER_MODE_ENABLED: u32 = 0x00ba_8b60;
 const PORTAL_GRAPH_ADD_MARKER: u32 = 0x00c5_ae70;
 const FORMAT_BYTES: u32 = 0x0103_96d8;
 const FORMAT_IS_CODE_REDEEMED: u32 = 0x0103_d0e0;
@@ -253,7 +251,6 @@ const SETTING_INT_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 const SETTING_LOD_DISTANCE_FAR: u32 = 0x011d_877c;
 const SETTING_LOD_DISTANCE_NEAR: u32 = 0x011d_8724;
 const SET_ACTION: u32 = 0x0057_2d50;
-const SET_FALLOFF_RECURSE: u32 = 0x00b6_fa40;
 const SET_REFRACTION_RECURSE: u32 = 0x00b6_8770;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const SKY_DEFAULT_WEATHER: u32 = 0x18;
@@ -3323,7 +3320,11 @@ pub fn script_set_target_falloff(e: &mut Engine, a: ScriptArgs) -> bool {
             .vcall(a.this_obj.addr(), REFR_GET_TARGET_SLOT, &args![])
             .u32();
         if property != 0 {
-            e.call(SET_FALLOFF_RECURSE, &args![property, colour]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_fa40,
+                crate::shader::unlit::falloff_tree(e, property, base)
+            );
         }
         true
     })
@@ -4169,9 +4170,13 @@ pub fn query_player_mode(e: &mut Engine, a: ScriptArgs) -> bool {
             .call(PLAYER_SET_MODE, &args![player, u32::from(flag)])
             .u8();
     }
-    e.call(
-        SET_PLAYER_MODE_ENABLED,
-        &args![u32::from(answer != 0 && mode >= 1)],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b60,
+        crate::shader::base_property::set_player_mode(
+            e,
+            crate::word_as(u32::from(answer != 0 && mode >= 1))
+        )
     );
     true
 }
@@ -5168,7 +5173,11 @@ pub fn script_is_dlc_installed_function(e: &mut Engine, a: ScriptArgs) -> bool {
                 let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let package = e.mem.u32(cell);
                 if package != 0 {
-                    let tag = e.call(DLC_PACKAGE_TAG, &args![package]).u32();
+                    let tag = typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00b0_08e0,
+                        crate::dispatch::answers::package_tag(e, Ptr::new(package))
+                    );
                     let wide_name = e.call(DLC_PACKAGE_NAME, &args![package]).u32();
                     e.call(
                         QUERY_SPRINTF_S,

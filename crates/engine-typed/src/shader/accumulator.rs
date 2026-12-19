@@ -4,8 +4,7 @@
 //! pass textures, the alpha and blend states).
 //!
 //! **Floats** (the family's float rule: [`super`]). The world matrix ([`make_matrix`],
-//! [`set_world_transform`]) is also made on another game thread (the thread census), so its maths is
-//! `f64` rounded where the exe stores a float: the exe's own at that thread's 53-bit precision. The
+//! [`set_world_transform`]) follows the current thread's precision and rounding mode. The
 //! light direction, the light colour, the tint and the alpha run on the main thread only: plain `f32`,
 //! the exe's own rounding at its 24-bit precision.
 
@@ -17,7 +16,6 @@ use super::layout::{
 use super::mul_d;
 use super::state;
 use super::{elem_addr, low8, FAMILY};
-use crate::anim_keys::{narrow, wide};
 use crate::culling::layout::{NiMatrix3, NiPoint3, NiTransform};
 use crate::draw::{capture, packet};
 use engine_core::ptr::Ptr;
@@ -533,8 +531,8 @@ const ORIGIN: u32 = 0x011f_474c;
 
 // Typed from 00b71a40
 /// `cdecl(out, rotation, point, scale)`: a Direct3D matrix (row vectors) from a rotation scaled, the
-/// point less the world origin as the translation, 0 0 0 1 as the last column. `f64` maths, each
-/// product and difference rounded where the exe stores it.
+/// point less the world origin as the translation, 0 0 0 1 as the last column. Directed rounding
+/// also determines the sign of zero when a coordinate equals the origin.
 pub fn make_matrix(
     e: &mut Engine,
     out: u32,
@@ -542,23 +540,38 @@ pub fn make_matrix(
     point: Ptr<NiPoint3>,
     scale: f32,
 ) {
-    let scale = f64::from(scale);
-    let r =
-        |e: &Engine, i: u32| wide(e.global::<u32>(elem_addr(rotation, NiMatrix3::m_pEntry, i, 4)));
+    if crate::native::directed_rounding() {
+        matrix::<crate::native::Main24>(e, out, rotation, point, scale);
+    } else {
+        matrix::<f64>(e, out, rotation, point, scale);
+    }
+}
+
+fn matrix<R: crate::native::Real>(
+    e: &mut Engine,
+    out: u32,
+    rotation: Ptr<NiMatrix3>,
+    point: Ptr<NiPoint3>,
+    scale: f32,
+) {
+    let scale = R::load(scale.to_bits());
+    let r = |e: &Engine, i: u32| {
+        R::load(e.global::<u32>(elem_addr(rotation, NiMatrix3::m_pEntry, i, 4)))
+    };
     let put = |e: &mut Engine, i: u32, value: f32| e.set_global(out.wrapping_add(i * 4), value);
     // Columns of the rotation become rows: out[0..3] = r0 r3 r6, out[4..7] = r1 r4 r7, out[8..11] =
     // r2 r5 r8, each times the scale.
     for (row, first) in (0u32..).zip([0u32, 1, 2]) {
         for column in 0..3u32 {
-            let v = narrow(r(e, first + 3 * column) * scale);
-            put(e, 4 * row + column, v);
+            let v = r(e, first + 3 * column) * scale;
+            put(e, 4 * row + column, f32::from_bits(v.store()));
         }
         put(e, 4 * row + 3, 0.0);
     }
     for (i, field) in (0u32..).zip([NiPoint3::x, NiPoint3::y, NiPoint3::z]) {
-        let origin = wide(capture::own_at::<u32>(e, ORIGIN.wrapping_add(4 * i)));
-        let v = narrow(f64::from(e.get(point, field)) - origin);
-        put(e, 12 + i, v);
+        let origin = R::load(capture::own_at::<u32>(e, ORIGIN.wrapping_add(4 * i)));
+        let v = R::load(e.get(point, field).to_bits()) - origin;
+        put(e, 12 + i, f32::from_bits(v.store()));
     }
     put(e, 15, 1.0);
 }
@@ -570,8 +583,7 @@ const SLOT_STATE_TRANSFORM: u32 = 0x30;
 // Typed from 00e6fbb0
 /// `thiscall(renderer, transform, set world)`: the world matrix from the transform ([`make_matrix`]),
 /// sent to the device when asked; the render state is told of the transform; the rotation scaled turns
-/// the renderer's two directions into model space (+0x64c and +0x658), each sum in the exe's order
-/// (`f64` maths, rounded where the exe stores a float).
+/// the renderer's two directions into model space (+0x64c and +0x658), each sum in the exe's order.
 pub fn set_world_transform(
     e: &mut Engine,
     this: Ptr<NiDX9Renderer>,
@@ -604,36 +616,53 @@ pub fn set_world_transform(
     } else {
         e.vcall(state.addr(), SLOT_STATE_TRANSFORM, &args![t]);
     }
-    let s = f64::from(e.get(transform, NiTransform::m_fScale));
-    let entry = |e: &Engine, i: u32| wide(e.global::<u32>(t.wrapping_add(i * 4)));
+    if crate::native::directed_rounding() {
+        model_directions::<crate::native::Main24>(e, this, transform);
+    } else if crate::native::float_precision() {
+        model_directions::<f32>(e, this, transform);
+    } else {
+        model_directions::<f64>(e, this, transform);
+    }
+}
+
+fn model_directions<F: crate::native::Real>(
+    e: &mut Engine,
+    this: Ptr<NiDX9Renderer>,
+    transform: Ptr<NiTransform>,
+) {
+    type R = NiDX9Renderer;
+    let t = transform.addr();
+    let s = F::load(e.get(transform, NiTransform::m_fScale).to_bits());
+    let entry = |e: &Engine, i: u32| F::load(e.global::<u32>(t.wrapping_add(i * 4)));
     // The rotation scaled, each entry stored as a float.
-    let mut a = [0f64; 9];
+    let mut a = [F::ZERO; 9];
     for (i, value) in (0u32..).zip(a.iter_mut()) {
-        *value = f64::from(narrow(entry(e, i) * s));
+        let r = entry(e, i);
+        *value = F::load(if i == 8 { s * r } else { r * s }.store());
     }
     let v = |e: &Engine, i: u32| {
-        wide(capture::own_at::<u32>(
+        F::load(capture::own_at::<u32>(
             e,
             elem_addr(this, R::kDirectionA, i, 4),
         ))
     };
     let w = |e: &Engine, i: u32| {
-        wide(capture::own_at::<u32>(
+        F::load(capture::own_at::<u32>(
             e,
             elem_addr(this, R::kDirectionB, i, 4),
         ))
     };
-    let out0 = narrow(v(e, 2) * a[6] + (v(e, 1) * a[3] + v(e, 0) * a[0]));
-    let out1 = narrow((v(e, 1) * a[4] + v(e, 0) * a[1]) + v(e, 2) * a[7]);
-    let out2 = narrow((v(e, 0) * a[2] + v(e, 1) * a[5]) + v(e, 2) * a[8]);
+    let out0 = v(e, 2) * a[6] + (v(e, 1) * a[3] + v(e, 0) * a[0]);
+    let out1 = (v(e, 1) * a[4] + v(e, 0) * a[1]) + v(e, 2) * a[7];
+    let out2 = (v(e, 0) * a[2] + v(e, 1) * a[5]) + v(e, 2) * a[8];
     for (i, value) in (0u32..).zip([out0, out1, out2]) {
-        capture::set_own_at(e, elem_addr(this, R::kModelDirectionA, i, 4), value);
+        capture::set_own_at(e, elem_addr(this, R::kModelDirectionA, i, 4), value.store());
     }
-    let out3 = narrow(a[6] * w(e, 2) + (a[0] * w(e, 0) + a[3] * w(e, 1)));
-    let out4 = narrow((a[1] * w(e, 0) + a[4] * w(e, 1)) + w(e, 2) * a[7]);
-    let out5 = narrow((w(e, 0) * a[2] + w(e, 1) * a[5]) + w(e, 2) * a[8]);
+    let out3 = a[6] * w(e, 2) + (a[0] * w(e, 0) + a[3] * w(e, 1));
+    let out4 = (a[1] * w(e, 0) + a[4] * w(e, 1)) + w(e, 2) * a[7];
+    let out5 = (w(e, 0) * a[2] + w(e, 1) * a[5]) + w(e, 2) * a[8];
     for (i, value) in (0u32..).zip([out3, out4, out5]) {
-        capture::set_own_at(e, elem_addr(this, R::kModelDirectionB, i, 4), value);
+        capture::set_own_at(e, elem_addr(this, R::kModelDirectionB, i, 4), value.store());
     }
 }
 
@@ -851,28 +880,22 @@ fn tint_now(e: &mut Engine, owner: Ptr<NiGeometry>, green: u32, source: u32) {
     capture::set_own_at(e, COLOR + 0xc, alpha);
 }
 
-/// The render pass array: the memory manager's allocation and its constructor (`thiscall(array,
-/// size)`).
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const PASS_ARRAY_CONSTRUCT: u32 = 0x00ba_94b0;
-
 // Typed from 00ba95e0
 /// `BSShaderProperty::CheckCreateRenderPassArray` (engine map), `thiscall(property, size)`: makes the
 /// render pass list (size 5 for -1) when there is none.
 pub fn check_create_pass_array(e: &mut Engine, this: Ptr<BSShaderProperty>, size: i32) {
-    if e.get(this, BSShaderProperty::pRenderPassList) != 0 {
+    let existing = e.get(this, BSShaderProperty::pRenderPassList);
+    if existing != 0 {
+        engine_core::pass_check::check(
+            e,
+            existing,
+            "kept by CheckCreateRenderPassArray",
+            this.addr(),
+        );
         return;
     }
     let size = if size == -1 { 5 } else { size };
-    let block = e
-        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x14u32])
-        .u32();
-    let array = if block == 0 {
-        0
-    } else {
-        e.call(PASS_ARRAY_CONSTRUCT, &args![block, size]).u32()
-    };
+    let array = super::pass_list::new_list(e, crate::word_as(size));
     e.set(this, BSShaderProperty::pRenderPassList, array);
 }
 

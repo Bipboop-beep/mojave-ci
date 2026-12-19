@@ -40,7 +40,6 @@ const ALLOCATE: u32 = 0x00aa_3e40;
 const HASH_ARRAY_SIZE: u32 = 0x10;
 const HASH_ARRAY_CONSTRUCTOR: u32 = 0x00af_cce0;
 const HASH_SIZE: u32 = 8;
-const ARRAY_ADD: u32 = 0x00a1_1d20;
 /// `00afac20` (thiscall on an `Archive`: directory hash, file hash, path): invalidates the file.
 /// Overridable.
 const ARCHIVE_INVALIDATE_FILE: u32 = 0x00af_ac20;
@@ -132,7 +131,15 @@ pub fn read_file(e: &mut Engine, path: Ptr) {
             };
             e.mem.set_u32(line.wrapping_add(ELEMENT), hash);
             let array = e.mem.u32(holder);
-            e.call(ARRAY_ADD, &args![array, line.wrapping_add(ELEMENT)]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_1d20,
+                crate::dispatch::menu_arrays::append_pointer(
+                    e,
+                    Ptr::new(array),
+                    Ptr::new(line.wrapping_add(ELEMENT))
+                )
+            );
         }
     });
     e.vcall(file, DELETING_DESTRUCTOR, &args![1u32]);

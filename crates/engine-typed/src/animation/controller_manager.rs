@@ -106,7 +106,6 @@ const SEQUENCE_DETACH: u32 = 0x00a3_0880;
 const SEQUENCE_ATTACH_TO_TARGET: u32 = 0x00a3_2c70;
 const SEQUENCE_CONSTRUCT: u32 = 0x00a3_2a10;
 const SEQUENCE_COPY_BLEND_POSE: u32 = 0x00a3_2fa0;
-const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 const MAP_GET_AT: u32 = 0x0085_3130;
 const PALETTE_MAP_REMOVE_AT: u32 = 0x00aa_0250;
 
@@ -406,9 +405,16 @@ pub fn controller_manager_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> boo
         let found_slot = slots.addr() + 12;
         e.mem.set_u32(position_slot, position);
         while e.mem.u32(position_slot) != 0 {
-            e.call(
-                MAP_GET_NEXT,
-                &args![map, position_slot, key_slot, value_slot],
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00b5_7f20,
+                crate::misc_arrays::arrays::next_word(
+                    e,
+                    map.addr(),
+                    position_slot,
+                    key_slot,
+                    value_slot
+                )
             );
             let key = e.mem.u32(key_slot);
             if !e

@@ -363,7 +363,7 @@ pub fn fn_00b5a3f0(e: &mut Engine, this: Ptr) -> u32 {
 /// `00b5a410` builds, `thiscall`, one word: `00b59c20`, then the memory freed when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00b5a480(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b59c20(e, this);
+    e.call(0x00b5_9c20, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }
@@ -435,7 +435,7 @@ pub fn fn_00b5a4a0(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
 /// `00b5a590` builds, `thiscall`, one word: `00b5a110`, then the memory freed when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00b5a700(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b5a110(e, this);
+    e.call(0x00b5_a110, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }

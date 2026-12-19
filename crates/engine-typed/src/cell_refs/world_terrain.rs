@@ -381,7 +381,6 @@ const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_POINT3_SAME_XY: u32 = 0x0043_90c0;
 const NODE_ATTACH_BORDER_SLOT: u32 = 0xdc;
 const NODE_SLOT_AS_GEOMETRY: u32 = 0x18;
-const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
 const OFFSET_DATA_SIZE: u32 = 0x18;
 const PERSISTENT_REF_LOCK: u32 = 0x011c_a60c;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -398,7 +397,6 @@ const RTTI_TES_LAND_TEXTURE: u32 = 0x0118_6350;
 const RTTI_TES_TEXTURE: u32 = 0x0118_3218;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00b6_6f50;
-const SHADER_PROPERTY_FREE_RENDER_PASSES: u32 = 0x00ba_a000;
 const SHADER_PROPERTY_SET_FLAGS: u32 = 0x00b6_6640;
 const SHADER_PROPERTY_SET_TEXTURE_SET: u32 = 0x00b6_8660;
 const SHADER_PROPERTY_SIZE: u32 = 0x104;
@@ -1861,7 +1859,11 @@ fn update_mesh_materials(e: &mut Engine, data: Ptr<LoadedLandData>, mesh: u32, q
             0u32
         ],
     );
-    e.call(SHADER_PROPERTY_FREE_RENDER_PASSES, &args![shader]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a000,
+        crate::shader::pass_list::free_lists(e, crate::word_as(shader))
+    );
 }
 
 fn with_cell_centre<R>(
@@ -3568,7 +3570,7 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
         let shader = if memory == 0 {
             0
         } else {
-            e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![memory]).u32()
+            engine_core::typed_call!(crate::shader::FAMILY,0x00b6_fc90,crate::shader::unlit::construct(e,engine_core::ptr::Ptr::new(memory))).addr()
         };
         engine_core::typed_call!(crate::ai::FAMILY, 0x005a_8060, crate::ai::lifecycle::low_process_set_number_of_items_activated(e, crate::word_as(shader), crate::word_as(BORDER_SHADER_WORD)));
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));

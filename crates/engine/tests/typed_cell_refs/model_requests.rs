@@ -499,6 +499,9 @@ const YES: u32 = 0x0ff0_0001;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_THREE_WORDS: u32 = 0x00b5_7e70;
 const LOADER_CALLS: &[u32] = &[
+    FADE_NODE_SET_RANGE,
+    JOB_FADE_NODE_SET_LOD_MULT_TYPE,
+    THREAD_START,
     0x0043_baf0,
     0x0043_bd10,
     0x0043_ef10,
@@ -6509,6 +6512,7 @@ fn loader_queued_tree_billboard_create_billboard() {
         1 => prepare_tree_billboard_creates_the_distant_node_and_deletes_it_again(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[ZERO_THREE_WORDS])
     .run()
     .assert_same();
 }

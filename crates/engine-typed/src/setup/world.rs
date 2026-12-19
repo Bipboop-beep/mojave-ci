@@ -412,7 +412,11 @@ pub fn world_frame(e: &mut Engine, this: Ptr, target: u32, skip_world: u8) {
         0x0087_1220,
         pass::group_active(e, Ptr::new(water_group))
     );
-    let bit_nine = e.call(0x00b8_b390, &args![image_space, 9u32]).bool();
+    let bit_nine = typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_b390,
+        crate::shader::image_space::effect_status(e, Ptr::new(image_space), 9u32)
+    ) != 0;
     let reference_marker = bit_nine && world_word(e) == 0 && setting_byte(e, 0x011d_eadc) != 0;
 
     let mut water_drawn = false;
@@ -687,7 +691,11 @@ fn screen_position_of_reference(e: &mut Engine) {
         e.with_stack(8, |e, pair| {
             let pair = e.call(0x0045_2dc0, &args![pair, value_a, value_b]).u32();
             let image_space = e.global::<u32>(IMAGE_SPACE);
-            e.call(0x00b8_b1e0, &args![image_space, pair]);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_b1e0,
+                crate::shader::image_space::set_screen_pair(e, image_space, pair)
+            );
         });
     });
 }

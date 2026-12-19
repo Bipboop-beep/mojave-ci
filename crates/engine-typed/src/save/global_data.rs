@@ -60,7 +60,6 @@ const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
 const EFFECT_TIME: u32 = 0x011c_3c08;
 const REVERT_SECOND: u32 = 0x004d_efb0;
-const REVERT_OBJECT: u32 = 0x00c5_0930;
 
 // Typed from 0084bcd0
 /// `BGSSaveLoadGlobalData::SaveGlobalData` (Xbox PDB; `cdecl (type, buffer)`): saves one global
@@ -1743,7 +1742,11 @@ pub fn bgs_save_load_global_data_revert_effects(e: &mut Engine) {
         0x0045_a190,
         crate::cell_refs::tes_p2::fn_0045a190(e)
     );
-    e.call(REVERT_OBJECT, &args![object]);
+    engine_core::typed_call!(
+        crate::particles::FAMILY,
+        0x00c5_0930,
+        crate::particles::manager::reset(e, engine_core::Ptr::new(object))
+    );
     let tes: u32 = e.global(TES);
     let mut node = typed_call!(
         crate::dispatch::FAMILY,

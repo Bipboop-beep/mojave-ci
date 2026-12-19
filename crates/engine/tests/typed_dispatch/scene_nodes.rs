@@ -1144,6 +1144,22 @@ fn scene_object_drop() {
 }
 
 #[test]
+fn master_particle_node() {
+    use engine_typed::scene::master;
+    Diff::new(entry!(0x00c5_da70, master::construct(Ptr) -> Ptr))
+        .nodes(0x00c5_da70)
+        .goes_by_address(&[0x004a_ff00, 0x00a5_c200, 0x00e7_4d40])
+        .setup(|e, _| {
+            world(e);
+            let system = e.mem.alloc(0xe0);
+            e.mem.write(system, &[0x6b; 0xe0]);
+            vec![system]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn scene_node_new() {
     // The initial size.
     Diff::new(entry!(0x00a5_ecb0, node::node_new(Ptr<_>, u32) -> Ptr<_>))
@@ -1482,4 +1498,37 @@ fn scene_nodes_direct_bodies_are_not_wrapped() {
         assert!(!wrapped.iter().any(|&w| inside(w)), "{body:08x} is wrapped");
         assert!(!sites.iter().any(|&s| inside(s)), "{body:08x} holds a site");
     }
+}
+
+#[test]
+fn master_insert_emitter() {
+    use engine_typed::scene::master;
+    Diff::new(entry!(0x00c5_dcd0, master::add_emitter(Ptr, u32)))
+        .master(0x00c5_dcd0)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .goes_by_address(&[0x0043_a010])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, c| {
+            let system = master_system(
+                e,
+                Master {
+                    emitters: 2,
+                    ..Master::default()
+                },
+            );
+            e.register(0x0043_a010, |e, _| ret(e.mem.alloc(12)));
+            let item = match c.word(0) {
+                0 => 0,
+                1 => e.mem.u32(e.mem.u32(system + 0xac) + 8),
+                2 => e.mem.u32(e.mem.u32(system + 0xb0) + 8),
+                _ => {
+                    let other = object(e, 0x40);
+                    e.mem.set_u32(other + 4, c.word(0) - 3);
+                    other
+                }
+            };
+            vec![system, item]
+        })
+        .run()
+        .assert_same();
 }

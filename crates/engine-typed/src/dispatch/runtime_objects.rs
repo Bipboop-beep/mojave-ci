@@ -1110,7 +1110,11 @@ pub fn volumetric_fog_shader_property_construct(e: &mut Engine, this: Ptr) -> Pt
     const FIELD_1C: u32 = 0x1c;
     const VALUE_2: u32 = 0x16;
     let base = this.addr();
-    e.call(0x00ba_8e50, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8e50,
+        crate::shader::base_property::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, FOG_VTABLE);
     let zero = 0.0f32.to_bits();
     for offset in [FIELD_60, FIELD_64, FIELD_68, FIELD_6C] {

@@ -945,7 +945,7 @@ pub fn bs_reference_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 /// destructor (`00c3bab0`) and the sized delete of 0x18 bytes with bit 0 of `flags`.
 /// Returns `this`.
 pub fn bs_node_references_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00c3bab0(e, this);
+    e.call(0x00c3_bab0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, BS_NODE_REFERENCES_SIZE]);
     }

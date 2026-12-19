@@ -325,7 +325,6 @@ const SUPPORT_LIMIT: u32 = 0x010c_851c;
 const SURFACE_RECORD_SIZE: u32 = 0x30;
 const THREAD_SECTION: u32 = 0x0126_7e48;
 const TOLERANCE: u32 = 0x0101_7d00;
-const TRACKER_QUERY: u32 = 0x00c4_3490;
 const TREE_DOUBLE: u32 = 0x0101_2070;
 const TREE_FLOAT: u32 = 0x0101_8180;
 const TYPE_CONSTRAINT: u32 = 0x0126_818c;
@@ -4354,8 +4353,7 @@ pub fn object_is_active(e: &mut Engine, object: Ptr) -> bool {
         found = e.vcall(tracker, 0x38, &args![]).u32();
     }
     if found == 0 {
-        let record = e.call(TRACKER_QUERY, &args![me]).u32();
-        if record == 0 || e.mem.u32(record + 0xc) & 2 == 0 {
+        if !super::display_streams::object_is_registered(e, object.cast()) {
             return false;
         }
         let first = if e.mem.u16(me + 0xa6) == 0 {
