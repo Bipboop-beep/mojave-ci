@@ -462,31 +462,51 @@ pub fn delete_message_handler(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c3d380
 pub fn delete_queued_children(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c3_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c520,
+        crate::lockfree::queued_files::destroy_children(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00c3d3b0
 pub fn delete_queued_parents(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c3_c570, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c570,
+        crate::lockfree::queued_files::destroy_parents(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00c3d3e0
 pub fn delete_queued_file(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c3_c620, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c620,
+        crate::lockfree::queued_files::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00c3d410
 pub fn delete_file_entry(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c3_cea0, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00c3d950
 pub fn delete_queued_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c3_d930, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_d930,
+        crate::lockfree::queued_files::destroy_array(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

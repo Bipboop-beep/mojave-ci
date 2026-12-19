@@ -1380,6 +1380,11 @@ fn constructs_load_task_and_passes_the_relative_file_path_to_base() {
         ) -> Ptr<BGSDistantTreeBlockLoadTask>
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[
+        QUEUED_FILE_ENTRY_CONSTRUCT,
+        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
+        QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    ])
     .inputs(&[Input::Of(&[0, 0x1111_8000, 0x2222_7fff])])
     .setup(move |e, case| {
         let block = storage(e, BGSDistantTreeBlock::SIZE);
@@ -1511,6 +1516,7 @@ fn queues_task_then_checks_its_finished_state() {
         tree_block::queue_load_task(Ptr<BGSDistantTreeBlockLoadTask>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_CHECK_FINISHED])
     .family(&pathing::PATHING)
     .setup(move |e, _| {
         let world = World::new(e);
@@ -1544,6 +1550,7 @@ fn checks_load_task_for_dispatch_to_queue_or_base() {
         tree_block::check_load_task_finished(Ptr<BGSDistantTreeBlockLoadTask>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_CHECK_FINISHED])
     .family(&pathing::PATHING)
     .inputs(&[Input::Of(&[0, 1, 0x101, 0x100]), Input::Flag, Input::Flag])
     .setup(move |e, case| {
@@ -1598,6 +1605,7 @@ fn marks_task_canceled_before_forwarding_both_words() {
         tree_block::cancel_load_task(Ptr<BGSDistantTreeBlockLoadTask>, u32, u32)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_CANCEL])
     .inputs(&[Input::Of(&[0, 1, 0x1234_0080])])
     .setup(|e, case| {
         let this = Ptr::new(storage(e, BGSDistantTreeBlockLoadTask::SIZE));

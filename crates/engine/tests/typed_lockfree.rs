@@ -8,6 +8,9 @@
 //! the TLS slot (a guest word), and the map's lock (its entry and exit do nothing here; they are
 //! still called, and the calls compare).
 
+#[path = "typed_lockfree/queued_files.rs"]
+mod queued_files;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};

@@ -160,6 +160,7 @@ fn loader_lifetime() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0640,grass::new_loader(Ptr,u32) -> Ptr))
+        .goes_by_address(&[0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
         .common()
         .inputs(&[Input::Of(&[0, 0x7130])])
         .setup(|e, c| vec![load_task(e), c.word(0)])
@@ -167,13 +168,13 @@ fn loader_lifetime() {
         .assert_same();
     Diff::new(entry!(0x00b6_06f0, grass::destroy_loader(Ptr)))
         .common()
-        .goes_by_address(&[0x0043_d090])
+        .goes_by_address(&[0x0043_d090, 0x00c3_cea0])
         .setup(|e, _| vec![load_task(e)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0c90,grass::delete_loader(Ptr,u32) -> Ptr))
         .common()
-        .goes_by_address(&[0x0043_d090])
+        .goes_by_address(&[0x0043_d090, 0x00c3_cea0])
         .inputs(&[FLAGS])
         .setup(|e, c| vec![load_task(e), c.word(0)])
         .run()

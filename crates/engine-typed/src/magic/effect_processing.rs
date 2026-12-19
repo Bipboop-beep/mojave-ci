@@ -1144,7 +1144,7 @@ pub fn bstempeffectsimpledecal_construct(e: &mut Engine) {
         let file = if memory == 0 {
             0u32
         } else {
-            e.call(0x00c3_c590, &args![memory, ARGUMENT_4]).u32()
+            engine_core::typed_call!(crate::lockfree::FAMILY,0x00c3_c590,crate::lockfree::queued_files::construct(e,crate::word_as(memory),ARGUMENT_4))
         };
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x006f_74f0, crate::cell_refs::queue::task_pointer_assign(e, crate::word_as(PRELOADED_TEXTURE_SETS), crate::word_as(file)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));

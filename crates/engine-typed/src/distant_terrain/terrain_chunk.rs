@@ -11,9 +11,7 @@ use super::calls::{
     LIGHTING_DIFFUSE_TEXTURE, LIGHTING_NORMAL_MAP, LIST_APPEND, LOD_LAND_OBJECT,
     MULTI_BOUND_AABB_CONSTRUCT, MULTI_BOUND_CONSTRUCT, MULTI_BOUND_NODE_CONSTRUCT,
     MULTI_BOUND_SET_DATA, MULTI_BOUND_SET_SHAPE, NI_OBJECT_NET_SET_NAME, PRINT_WARNING,
-    QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT,
-    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_GET_FILE,
-    QUEUED_FILE_ENTRY_SET_FILE_NAME, REMOVE_DISTANT_WATER, RENDERER, ROOT_SET_LOCAL_TRANSLATE,
+    QUEUED_FILE_DONE, REMOVE_DISTANT_WATER, RENDERER, ROOT_SET_LOCAL_TRANSLATE,
     SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SHAPE_ENABLE_ALL_SEGMENTS, SPRINTF,
     SPRINTF_S, STREAM_CONSTRUCT, STREAM_ROOT_COUNT, TASK_MANAGER_CANCEL_TASK,
     TASK_POINTER_CONSTRUCT, TEXTURE_PALETTE_PURGE_UNUSED,
@@ -193,12 +191,16 @@ pub fn run_chunk_load(e: &mut Engine, this: Ptr<BGSTerrainChunkLoadTask>) {
                 TASK_RUN_LINE
             )
         );
-        let file = e
-            .call(
-                QUEUED_FILE_ENTRY_GET_FILE,
-                &args![this, DEFAULT_ARCHIVE, QUEUED_FILE_OPEN_MODE],
+        let file = engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cff0,
+            crate::lockfree::queued_files::open(
+                e,
+                crate::word_as(this),
+                DEFAULT_ARCHIVE,
+                QUEUED_FILE_OPEN_MODE
             )
-            .u32();
+        );
         e.call(STREAM_CONSTRUCT, &args![stream]);
         let name = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this.addr()));
         if e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool() {
@@ -907,7 +909,11 @@ pub fn check_finished(e: &mut Engine, this: Ptr) {
             &args![this],
         );
     } else {
-        e.call(QUEUED_FILE_CHECK_FINISHED, &args![this]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_c930,
+            crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
+        );
     }
 }
 
@@ -953,7 +959,11 @@ pub fn load_task_new(
     y: u32,
     level: u32,
 ) -> Ptr<BGSTerrainChunkLoadTask> {
-    e.call(QUEUED_FILE_ENTRY_CONSTRUCT, &args![this, BLOCK_FILE_TYPE]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(e, crate::word_as(this), BLOCK_FILE_TYPE)
+    );
     e.set(this, BGSTerrainChunkLoadTask::vtable, CHUNK_TASK_VTABLE);
     e.set(this, BGSTerrainChunkLoadTask::finished_queuing, 0);
     e.set(this, BGSTerrainChunkLoadTask::x, x);
@@ -981,14 +991,20 @@ pub fn load_task_new(
             0x006f_aad0,
             mesh_path(e, buffer, world, level, crt::low_half(x), crt::low_half(y))
         );
-        e.call(
-            QUEUED_FILE_ENTRY_SET_FILE_NAME,
-            &args![this, buffer.byte_add(DATA_PATH_PREFIX_LEN)],
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cee0,
+            crate::lockfree::queued_files::set_name(
+                e,
+                crate::word_as(this),
+                crate::word_as(buffer.byte_add(DATA_PATH_PREFIX_LEN))
+            )
         );
     });
-    e.call(
-        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-        &args![this, DEFAULT_ARCHIVE],
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), DEFAULT_ARCHIVE)
     );
     this
 }
@@ -1032,7 +1048,11 @@ pub fn load_task_drop(e: &mut Engine, this: Ptr<BGSTerrainChunkLoadTask>) {
             dispatch::refs::release_held(e, this.byte_add(field.off))
         );
     }
-    e.call(QUEUED_FILE_ENTRY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006fbbd0
@@ -1081,7 +1101,16 @@ pub fn cancel_chunk_load(
     second: u32,
 ) {
     e.set(this, BGSTerrainChunkLoadTask::canceled, 1);
-    e.call(QUEUED_FILE_CANCEL, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 006fc400

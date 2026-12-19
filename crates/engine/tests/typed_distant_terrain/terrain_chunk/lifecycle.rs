@@ -197,6 +197,7 @@ fn io_load_handles_failed_streams_flat_objects_and_water_children() {
         terrain_chunk::run_chunk_load(Ptr<BGSTerrainChunkLoadTask>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_ENTRY_GET_FILE])
     .family(&leaf::LEAVES)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
@@ -665,6 +666,12 @@ fn chunk_constructor_queues_a_load_with_sign_extended_cell_coordinates() {
         ) -> Ptr<BGSTerrainChunk>
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[
+        QUEUED_FILE_CHECK_FINISHED,
+        QUEUED_FILE_ENTRY_CONSTRUCT,
+        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
+        QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    ])
     .family(&leaf::LEAVES)
     .family(&ai::AI)
     .family(&animation::ANIMATION)

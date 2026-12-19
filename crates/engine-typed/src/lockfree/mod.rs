@@ -32,6 +32,7 @@ pub mod manager;
 pub mod map;
 pub mod node;
 pub mod queue;
+pub mod queued_files;
 pub(crate) mod store;
 pub mod string_map;
 pub mod task_map;
@@ -77,6 +78,31 @@ pub(crate) fn field_ptr<S, T>(p: Ptr<S>, f: Field<S, T>) -> Ptr<T> {
 /// The family's functions, by exe address.
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00c3_c4e0, queued_files::new_children(u32) -> u32),
+        entry!(0x00c3_c520, queued_files::destroy_children(u32)),
+        entry!(0x00c3_c540, queued_files::new_parents(u32) -> u32),
+        entry!(0x00c3_c570, queued_files::destroy_parents(u32)),
+        entry!(0x00c3_c590, queued_files::construct(u32, u32) -> u32),
+        entry!(0x00c3_c620, queued_files::destroy(u32)),
+        entry!(0x00c3_c700, queued_files::add_child(u32, u32)),
+        entry!(0x00c3_c7e0, queued_files::add_parent(u32, u32)),
+        entry!(0x00c3_c930, queued_files::check_finished(u32)),
+        entry!(0x00c3_cae0, queued_files::requeue(u32, u32)),
+        entry!(0x00c3_cb70, queued_files::cancel(u32, u32, u32)),
+        entry!(0x00c3_ce60, queued_files::construct_entry(u32, u32) -> u32),
+        entry!(0x00c3_cea0, queued_files::destroy_entry(u32)),
+        entry!(0x00c3_cee0, queued_files::set_name(u32, u32)),
+        entry!(0x00c3_cf40, queued_files::set_entry(u32, u32)),
+        entry!(0x00c3_cf60, queued_files::find_entry(u32, u32)),
+        entry!(0x00c3_cff0, queued_files::open(u32, u32, u32) -> u32),
+        entry!(0x00c3_d090, queued_files::entry_path(u32, u32, u32)),
+        entry!(0x00c3_d4f0, queued_files::append(u32, u32) -> u32),
+        entry!(0x00c3_d5e0, queued_files::remove_at(u32, u32, u32)),
+        entry!(0x00c3_d6c0, queued_files::add_index(u32) -> u32),
+        entry!(0x00c3_d780, queued_files::init_array(u32, u32, u32)),
+        entry!(0x00c3_d870, queued_files::resize_links(u32, u32, u32)),
+        entry!(0x00c3_d930, queued_files::destroy_array(u32)),
+        entry!(0x00c3_d980, queued_files::clear(u32, u32)),
         entry!(
             0x006e_c970,
             map::iterator_new(Ptr<LockFreeMapIterator>) -> Ptr<LockFreeMapIterator>

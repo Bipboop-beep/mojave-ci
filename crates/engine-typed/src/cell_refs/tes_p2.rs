@@ -1504,7 +1504,6 @@ const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
 const CELL_TEST_DELAY: u32 = 0x0101_7e70;
 const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
 const ADDON_PARENT_CELL: u32 = 0x011d_ed58;
-const QUEUED_FILE_CTOR: u32 = 0x00c3_c590;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 
 /// A `TESDataHandler` list walk: `action` runs on the interior cell (when there is one and
@@ -1582,7 +1581,11 @@ fn store_new_queued_file(e: &mut Engine, slot: u32) {
     let queued = if memory == 0 {
         0
     } else {
-        e.call(QUEUED_FILE_CTOR, &args![memory, 5u32]).u32()
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_c590,
+            crate::lockfree::queued_files::construct(e, crate::word_as(memory), 5u32)
+        )
     };
     typed_call!(
         crate::cell_refs::FAMILY,

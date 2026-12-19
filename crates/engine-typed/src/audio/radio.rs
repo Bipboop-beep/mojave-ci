@@ -134,7 +134,6 @@ const PIPBOY_STATE_BYTE: u32 = 0x011d_d437;
 /// The byte `00833cf0` answers (`011dcfa4`).
 const DIALOGUE_MENU_BYTE: u32 = 0x011d_cfa4;
 /// `RadioConvTask`'s base constructor and vtable.
-const TASK_BASE_CONSTRUCT: u32 = 0x00c3_ce60;
 const RADIO_CONV_TASK_VTABLE: u32 = 0x0107_cf18;
 
 /// The Pip-Boy update's texts, doubles and calls.
@@ -4499,7 +4498,11 @@ pub fn fn_00837060(e: &mut Engine, station: u32, topic: u32) -> bool {
 /// `RadioConvTask`'s constructor (`thiscall`, `RET 4`): the base
 /// (`00c3ce60` with 0), the vtable, the station at +0x30. Returns `this`.
 pub fn fn_00837250(e: &mut Engine, this: Ptr, station: u32) -> Ptr {
-    e.call(TASK_BASE_CONSTRUCT, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(e, crate::word_as(this), 0u32)
+    );
     e.mem.set_u32(this.addr(), RADIO_CONV_TASK_VTABLE);
     e.mem.set_u32(this.addr() + 0x30, station);
     this
@@ -4528,7 +4531,11 @@ pub fn radio_conv_task_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fla
 /// `this` (`ECX`), then hands `this` to `00c3cea0`.
 pub fn fn_008372c0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), RADIO_CONV_TASK_VTABLE);
-    e.call(0x00c3_cea0, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008372e0

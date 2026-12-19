@@ -741,6 +741,11 @@ fn constructs_load_tasks_with_and_without_the_path_hook() {
         ) -> Ptr
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[
+        QUEUED_FILE_ENTRY_CONSTRUCT,
+        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
+        QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    ])
     .goes_by_address(&[FILE_EXISTS])
     .family(&animation::ANIMATION)
     .family(&dispatch::DISPATCH)
@@ -1145,6 +1150,7 @@ fn destroys_load_task_pointers_before_the_base() {
         object_block::destroy_load_task(Ptr<BGSDistantObjectBlockLoadTask>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_ENTRY_DESTRUCT])
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
     .inputs(&[Input::Flag, Input::Flag])
@@ -1172,6 +1178,7 @@ fn deletes_the_destroyed_task_only_for_flag_bit_zero() {
         object_block::delete_load_task(Ptr<BGSDistantObjectBlockLoadTask>, u32) -> Ptr
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_ENTRY_DESTRUCT])
     .family(&engine_typed::draw_f::DRAW_F)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
@@ -1195,6 +1202,7 @@ fn cancels_the_load_task_once() {
         object_block::cancel_load_task(Ptr<BGSDistantObjectBlockLoadTask>, u32, u32)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_CANCEL])
     .inputs(&[Input::Of(&[0, 1, 0xff])])
     .setup(move |e, case| {
         let task = Ptr::new(storage(e, BGSDistantObjectBlockLoadTask::SIZE));
@@ -1259,6 +1267,7 @@ fn runs_load_task_with_file_lookup_failures_and_both_root_object_types() {
         object_block::run_load_task(Ptr<BGSDistantObjectBlockLoadTask>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[QUEUED_FILE_ENTRY_GET_FILE])
     .goes_by_address(&[FILE_EXISTS])
     .family(&leaf::LEAVES)
     .family(&scene::SCENE)
