@@ -64,9 +64,6 @@ const ASSIGN_TRIPLES: u32 = 0x00ac_27c0;
 const ASSIGN_WORDS: u32 = 0x00ac_2ca0;
 /// The 0x38-byte element iterator's `+=` (`00ad3750`, `thiscall`: the count).
 const ADVANCE_38: u32 = 0x00ad_3750;
-/// Destructors of the 0x34- and 0x38-byte elements.
-const DESTRUCT_34: u32 = 0x0065_ed70;
-const DESTRUCT_38: u32 = 0x0065_edd0;
 
 /// An element passed by value: its words on the stack, in memory order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -344,7 +341,11 @@ pub(super) fn resize_34_from_slot(e: &mut Engine, this: Ptr, count: u32, slot: u
         },
     };
     resize_with(e, this, count, slot, &shape);
-    e.call(DESTRUCT_34, &args![slot]);
+    typed_call!(
+        FAMILY,
+        0x0065_ed70,
+        super::vectors::release_records_34(e, Ptr::new(slot))
+    );
 }
 
 // Typed from 00abbae0
@@ -379,7 +380,11 @@ pub(super) fn resize_38_from_slot(e: &mut Engine, this: Ptr, count: u32, slot: u
         },
     };
     resize_with(e, this, count, slot, &shape);
-    e.call(DESTRUCT_38, &args![slot]);
+    typed_call!(
+        FAMILY,
+        0x0065_edd0,
+        super::vectors::release_records_38(e, Ptr::new(slot))
+    );
 }
 
 /// The range `erase(first, last)`: both iterators checked and made again on this vector's proxy
@@ -431,7 +436,7 @@ fn erase_strings_tail(
 }
 
 /// The 0x34- and 0x38-byte elements' erase tail: as [`erase_strings_tail`], but each element left
-/// over is destroyed (`destruct`). The exe's free of each one is behind a mask its compiler folded
+/// over is destroyed (`drop_member`). The exe's free of each one is behind a mask its compiler folded
 /// to 0, so it never runs.
 fn erase_objects_tail(
     e: &mut Engine,
@@ -440,14 +445,14 @@ fn erase_objects_tail(
     last: u32,
     bytes: u32,
     mover: fn(&mut Engine, u32, u32, u32) -> u32,
-    destruct: u32,
+    drop_member: fn(&mut Engine, u32),
 ) {
     let old_last = e.mem.u32(vector.wrapping_add(LAST));
     let moved = mover(e, last, old_last, first);
     let end = e.mem.u32(vector.wrapping_add(LAST));
     let mut element = moved;
     while element != end {
-        e.call(destruct, &args![element]);
+        drop_member(e, element);
         element = element.wrapping_add(bytes);
     }
     e.mem.set_u32(vector.wrapping_add(LAST), moved);
@@ -552,7 +557,13 @@ pub fn erase_34(
                     assign_forward_34(e, from, to, at, 0, 0, 0)
                 )
             },
-            DESTRUCT_34,
+            |e, member| {
+                typed_call!(
+                    FAMILY,
+                    0x0065_ed70,
+                    super::vectors::release_records_34(e, Ptr::new(member))
+                )
+            },
         );
     })
 }
@@ -583,7 +594,13 @@ pub fn erase_38(
                     assign_forward_38(e, from, to, at, 0, 0, 0)
                 )
             },
-            DESTRUCT_38,
+            |e, member| {
+                typed_call!(
+                    FAMILY,
+                    0x0065_edd0,
+                    super::vectors::release_records_38(e, Ptr::new(member))
+                )
+            },
         );
     })
 }
@@ -621,7 +638,7 @@ enum Elements {
         destroy_temporary: fn(&mut Engine, u32),
     },
     Objects {
-        destruct: u32,
+        drop_member: fn(&mut Engine, u32),
         construct: fn(&mut Engine, u32, u32),
     },
 }
@@ -717,8 +734,8 @@ fn insert_n(
             Elements::Strings {
                 destroy_temporary, ..
             } => destroy_temporary(e, temporary),
-            Elements::Objects { destruct, .. } => {
-                e.call(*destruct, &args![temporary]);
+            Elements::Objects { drop_member, .. } => {
+                drop_member(e, temporary);
             }
         }
     });
@@ -737,10 +754,10 @@ fn destroy_old(e: &mut Engine, vector: u32, bytes: u32, elements: &Elements) {
         Elements::Strings { destroy_span, .. } => {
             destroy_span(e, vector, first, last);
         }
-        Elements::Objects { destruct, .. } => {
+        Elements::Objects { drop_member, .. } => {
             let mut element = first;
             while element != last {
-                e.call(*destruct, &args![element]);
+                drop_member(e, element);
                 element = element.wrapping_add(bytes);
             }
         }
@@ -964,7 +981,13 @@ pub fn insert_34(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
         },
     };
     let elements = Elements::Objects {
-        destruct: DESTRUCT_34,
+        drop_member: |e, member| {
+            typed_call!(
+                FAMILY,
+                0x0065_ed70,
+                super::vectors::release_records_34(e, Ptr::new(member))
+            )
+        },
         construct: |e, temporary, value| {
             typed_call!(
                 FAMILY,
@@ -1035,7 +1058,13 @@ pub fn insert_38(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
         },
     };
     let elements = Elements::Objects {
-        destruct: DESTRUCT_38,
+        drop_member: |e, member| {
+            typed_call!(
+                FAMILY,
+                0x0065_edd0,
+                super::vectors::release_records_38(e, Ptr::new(member))
+            )
+        },
         construct: |e, temporary, value| {
             typed_call!(
                 FAMILY,

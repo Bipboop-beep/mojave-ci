@@ -621,7 +621,7 @@ impl ElementFixture for Diff {
     }
 
     fn deleting(self, body: u32) -> Diff {
-        self.goes_by_address(&[0x0040_1030])
+        self.goes_by_address(&[body, 0x0040_1030])
             .inputs(&[Input::Of(&[0, 1, 2, 3, 0x100, 0x101])])
             .setup(move |e, c| {
                 e.register_double(body, |e, a| {
@@ -781,6 +781,183 @@ fn end_lifetime_egt() {
 fn delete_egt() {
     Diff::new(entry!(0x0065_ed00, vectors::delete_egt(Ptr,u32) -> Ptr))
         .deleting(0x0065_ee50)
+        .run()
+        .assert_same();
+}
+
+trait CleanupFixture {
+    fn with_storage(self, destroy: u32, stride: u32) -> Diff;
+}
+impl CleanupFixture for Diff {
+    fn with_storage(self, destroy: u32, stride: u32) -> Diff {
+        self.goes_by_address(&[destroy, 0x0064_df10])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(move |e, c| {
+                let base = e.mem.alloc(24);
+                let mode = c.word(0);
+                let first = if mode == 0 { 0 } else { 0x8100 };
+                e.mem.set_u32(base + 12, first);
+                e.mem.set_u32(
+                    base + 16,
+                    if mode == 1 { first } else { first + stride * 2 },
+                );
+                e.mem.set_u32(
+                    base + 20,
+                    if mode == 3 {
+                        first - 17
+                    } else {
+                        first + stride * 3
+                    },
+                );
+                e.register_double(destroy, move |e, a| {
+                    if mode == 4 {
+                        e.mem.set_u32(a[0] + 12, 0x8000);
+                        e.mem.set_u32(a[0] + 20, 0x8200);
+                    }
+                    ret(0)
+                });
+                e.register_double(0x0064_df10, |_, _| ret(0));
+                vec![base]
+            })
+    }
+}
+#[test]
+fn buy_colours() {
+    Diff::new(entry!(0x0065_d0d0,vectors::buy_colours(Ptr,u32)->bool))
+        .reserve(0x0064_de90, 0x0064_df30)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_triples() {
+    Diff::new(entry!(0x0065_d050, vectors::tidy_triples(Ptr)))
+        .with_storage(0x0065_db60, 12)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_colours() {
+    Diff::new(entry!(0x0065_d150, vectors::tidy_colours(Ptr)))
+        .with_storage(0x0064_dee0, 16)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_pairs() {
+    Diff::new(entry!(0x0065_d240, vectors::tidy_pairs(Ptr)))
+        .with_storage(0x0065_dbf0, 8)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_records_20() {
+    Diff::new(entry!(0x0065_d330, vectors::tidy_records_20(Ptr)))
+        .with_storage(0x0065_dc60, 32)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_records_2c() {
+    Diff::new(entry!(0x0065_d460, vectors::tidy_records_2c(Ptr)))
+        .with_storage(0x0065_dd90, 44)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_records_34() {
+    Diff::new(entry!(0x0065_d560, vectors::tidy_records_34(Ptr)))
+        .with_storage(0x0065_de00, 52)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_records_38() {
+    Diff::new(entry!(0x0065_d660, vectors::tidy_records_38(Ptr)))
+        .with_storage(0x0065_de80, 56)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_egm() {
+    Diff::new(entry!(0x0065_d860, vectors::tidy_egm(Ptr)))
+        .with_storage(0x0065_df10, 28)
+        .run()
+        .assert_same();
+}
+#[test]
+fn tidy_egt() {
+    Diff::new(entry!(0x0065_da00, vectors::tidy_egt(Ptr)))
+        .with_storage(0x0065_df80, 88)
+        .run()
+        .assert_same();
+}
+
+trait MemberFixture {
+    fn members(self, callees: &'static [u32]) -> Diff;
+}
+impl MemberFixture for Diff {
+    fn members(self, callees: &'static [u32]) -> Diff {
+        self.goes_by_address(callees).setup(move |e, _| {
+            for &addr in callees {
+                e.register_double(addr, |_, _| ret(0));
+            }
+            vec![e.mem.alloc(0x58)]
+        })
+    }
+}
+#[test]
+fn release_records_20() {
+    Diff::new(entry!(0x0065_ed30, vectors::release_records_20(Ptr)))
+        .members(&[0x0044_a540])
+        .run()
+        .assert_same();
+}
+#[test]
+fn release_records_2c() {
+    Diff::new(entry!(0x0065_ed50, vectors::release_records_2c(Ptr)))
+        .members(&[0x0044_a540])
+        .run()
+        .assert_same();
+}
+#[test]
+fn release_records_34() {
+    Diff::new(entry!(0x0065_ed70, vectors::release_records_34(Ptr)))
+        .members(&[0x0065_c6a0, 0x0044_a540])
+        .run()
+        .assert_same();
+}
+#[test]
+fn release_records_38() {
+    Diff::new(entry!(0x0065_edd0, vectors::release_records_38(Ptr)))
+        .members(&[0x0044_a040, 0x0044_a540])
+        .run()
+        .assert_same();
+}
+#[test]
+fn release_egm() {
+    Diff::new(entry!(0x0065_ee30, vectors::release_egm(Ptr)))
+        .members(&[0x0065_ee70])
+        .run()
+        .assert_same();
+}
+#[test]
+fn release_egt() {
+    Diff::new(entry!(0x0065_ee50, vectors::release_egt(Ptr)))
+        .members(&[0x00ec_5fce])
+        .run()
+        .assert_same();
+}
+#[test]
+fn release_deltas() {
+    Diff::new(entry!(0x0065_ee70, vectors::release_deltas(Ptr)))
+        .members(&[0x0065_f430, 0x0065_cfb0])
+        .run()
+        .assert_same();
+}
+#[test]
+fn release_plane() {
+    Diff::new(entry!(0x0065_f060, vectors::release_plane(Ptr)))
+        .members(&[0x0065_7f60, 0x0065_cfb0])
         .run()
         .assert_same();
 }

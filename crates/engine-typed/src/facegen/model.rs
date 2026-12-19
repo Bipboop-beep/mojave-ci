@@ -149,15 +149,9 @@ const VERTEX_VECTOR_CONSTRUCT: u32 = 0x0065_c630;
 const COLOUR_VECTOR_CONSTRUCT: u32 = 0x0065_c750;
 const VERTEX_VECTOR_DESTRUCT: u32 = 0x0065_c6a0;
 const COLOUR_VECTOR_DESTRUCT: u32 = 0x0065_c7c0;
-/// A member vector's base (constructor with the allocator by value, destructor), and the five
-/// vectors' `_Tidy`s.
+/// Constructor and destructor of the vector base shared by all five members.
 const VECTOR_BASE_CONSTRUCT: u32 = 0x0065_d3a0;
 const VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
-const VECTOR_48_TIDY: u32 = 0x0065_d240;
-const VECTOR_90_TIDY: u32 = 0x0065_d330;
-const VECTOR_A8_TIDY: u32 = 0x0065_d460;
-const VECTOR_C0_TIDY: u32 = 0x0065_d560;
-const MORPHS_TIDY: u32 = 0x0065_d660;
 
 /// The texture data's size and its load's timer kind and line; `LoadModelMesh`'s.
 const TEXTURE_DATA_SIZE: u32 = 0xc;
@@ -859,8 +853,8 @@ fn vector_new(e: &mut Engine, this: u32, buy: impl FnOnce(&mut Engine, Ptr) -> b
 }
 
 /// A member vector's destructor: `_Tidy`, then the base's destructor.
-fn vector_drop(e: &mut Engine, this: u32, tidy: u32) {
-    e.call(tidy, &args![this]);
+fn vector_drop(e: &mut Engine, this: u32, tidy_storage: fn(&mut Engine, Ptr)) {
+    tidy_storage(e, Ptr::new(this));
     e.call(VECTOR_BASE_DESTRUCT, &args![this]);
 }
 
@@ -1233,7 +1227,13 @@ pub fn vector_48_new(e: &mut Engine, this: u32) -> u32 {
 /// The tri data's vector at +0x48: its destructor (unnamed in the engine map): `_Tidy`
 /// (`0065d240`), then the base's destructor.
 pub fn vector_48_drop(e: &mut Engine, this: u32) {
-    vector_drop(e, this, VECTOR_48_TIDY);
+    vector_drop(e, this, |e, member| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_d240,
+            super::vectors::tidy_pairs(e, member)
+        )
+    });
 }
 
 // Typed from 0065c8f0
@@ -1253,7 +1253,13 @@ pub fn vector_90_new(e: &mut Engine, this: u32) -> u32 {
 /// The tri data's vector at +0x90: its destructor (unnamed in the engine map): `_Tidy`
 /// (`0065d330`), then the base's destructor.
 pub fn vector_90_drop(e: &mut Engine, this: u32) {
-    vector_drop(e, this, VECTOR_90_TIDY);
+    vector_drop(e, this, |e, member| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_d330,
+            super::vectors::tidy_records_20(e, member)
+        )
+    });
 }
 
 // Typed from 0065c9c0
@@ -1273,7 +1279,13 @@ pub fn vector_a8_new(e: &mut Engine, this: u32) -> u32 {
 /// The tri data's vector at +0xa8: its destructor (unnamed in the engine map): `_Tidy`
 /// (`0065d460`), then the base's destructor.
 pub fn vector_a8_drop(e: &mut Engine, this: u32) {
-    vector_drop(e, this, VECTOR_A8_TIDY);
+    vector_drop(e, this, |e, member| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_d460,
+            super::vectors::tidy_records_2c(e, member)
+        )
+    });
 }
 
 // Typed from 0065ca90
@@ -1293,7 +1305,13 @@ pub fn vector_c0_new(e: &mut Engine, this: u32) -> u32 {
 /// The tri data's vector at +0xc0: its destructor (unnamed in the engine map): `_Tidy`
 /// (`0065d560`), then the base's destructor.
 pub fn vector_c0_drop(e: &mut Engine, this: u32) {
-    vector_drop(e, this, VECTOR_C0_TIDY);
+    vector_drop(e, this, |e, member| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_d560,
+            super::vectors::tidy_records_34(e, member)
+        )
+    });
 }
 
 // Typed from 0065cb60
@@ -1313,7 +1331,13 @@ pub fn morphs_new(e: &mut Engine, this: u32) -> u32 {
 /// The tri data's morph vector (+0xd8): its destructor (unnamed in the engine map): `_Tidy`
 /// (`0065d660`), then the base's destructor.
 pub fn morphs_drop(e: &mut Engine, this: u32) {
-    vector_drop(e, this, MORPHS_TIDY);
+    vector_drop(e, this, |e, member| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_d660,
+            super::vectors::tidy_records_38(e, member)
+        )
+    });
 }
 
 // Typed from 0065cf50

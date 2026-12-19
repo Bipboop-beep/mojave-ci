@@ -400,7 +400,7 @@ fn world(e: &mut Engine) {
         0x0044_a540, // the string's destructor
         0x005b_5e40, // the message printer
         0x0043_81b0, // the fixed string's destructor
-        0x0065_f060, // the byte vector's destructor
+        0x0065_7f60, // release the byte vector's storage
         0x0065_cfb0, // the vector of parts' base destructor
         0x0065_d3a0, // the vector's allocator
         0x0044_d6c0, // std::bad_alloc

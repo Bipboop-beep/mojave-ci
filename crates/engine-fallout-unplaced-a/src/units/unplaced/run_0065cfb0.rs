@@ -1095,7 +1095,7 @@ pub fn fn_0065edd0(e: &mut Engine, this: Ptr) {
 // Translated from 0065ee30 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The 0x1c-byte element's destructor (thiscall): its member at `+4` (`0065ee70`).
 pub fn fn_0065ee30(e: &mut Engine, this: Ptr) {
-    fn_0065ee70(e, this.byte_add(4));
+    e.call(0x0065_ee70, &args![this.byte_add(4)]);
 }
 
 /// `` `eh vector destructor iterator' `` (`00ec5fce`, stdcall, four words: the array, the
@@ -1121,7 +1121,7 @@ const MEMBER_DTOR_00657F60: u32 = 0x0065_7f60;
 /// A destructor (thiscall): `0065f430(this)`, then the base's `0065cfb0(this)`.
 pub fn fn_0065ee70(e: &mut Engine, this: Ptr) {
     e.call(MEMBER_DTOR_0065F430, &args![this]);
-    fn_0065cfb0(e, this);
+    e.call(0x0065_cfb0, &args![this]);
 }
 
 // Translated from 0065f060 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1129,7 +1129,7 @@ pub fn fn_0065ee70(e: &mut Engine, this: Ptr) {
 /// A destructor (thiscall): `00657f60(this)`, then the base's `0065cfb0(this)`.
 pub fn fn_0065f060(e: &mut Engine, this: Ptr) {
     e.call(MEMBER_DTOR_00657F60, &args![this]);
-    fn_0065cfb0(e, this);
+    e.call(0x0065_cfb0, &args![this]);
 }
 
 /// `std::vector<T>::max_size()` for one element size (thiscall on the vector): the

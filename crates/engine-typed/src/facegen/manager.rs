@@ -132,7 +132,6 @@ const SECOND_TEXTURE_NAME: u32 = 0x0106_56ac;
 /// two vectors of the first part (`0065f060`, `0065cfb0`), the statistics vector's constructor
 /// and destructor (`00657960`, `006579d0`).
 const BYTE_VECTOR_CONSTRUCT: u32 = 0x0065_7b50;
-const BYTE_VECTOR_DESTRUCT: u32 = 0x0065_f060;
 const PART_VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const STATISTICS_CONSTRUCT: u32 = 0x0065_7960;
 const STATISTICS_DESTRUCT: u32 = 0x0065_79d0;
@@ -932,7 +931,12 @@ pub fn first_part_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// of parts at +0x88 (`00657af0`), then the four coordinate matrices at +8.
 pub fn first_part_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(BYTE_VECTOR_DESTRUCT, &args![base.wrapping_add(0xa0)]);
+    let plane = Ptr::new(base.wrapping_add(0xa0));
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0065_f060,
+        super::vectors::release_plane(e, plane)
+    );
     let parts = Ptr::new(base.wrapping_add(0x88));
     typed_call!(super::FAMILY, 0x0065_7af0, part_vector_destruct(e, parts));
     e.call(

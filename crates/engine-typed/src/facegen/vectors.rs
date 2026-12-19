@@ -3163,8 +3163,8 @@ pub fn walk_egt(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32
 
 /// Scalar deleting destructors always return the original element address.
 /// Only the low flag bit permits freeing the storage after destruction.
-fn delete_after(e: &mut Engine, this: Ptr, flags: u32, body: u32) -> Ptr {
-    e.call(body, &args![this]);
+fn delete_after(e: &mut Engine, this: Ptr, flags: u32, teardown: fn(&mut Engine, Ptr)) -> Ptr {
+    teardown(e, this);
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -3204,7 +3204,9 @@ pub fn end_lifetime_records_20(e: &mut Engine, element: u32) {
 // Typed from 0065ec10
 /// Run the element destructor at `0065ed30` before the optional free.
 pub fn delete_records_20(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    delete_after(e, this, flags, 0x0065_ed30)
+    delete_after(e, this, flags, |e, object| {
+        typed_call!(super::FAMILY, 0x0065_ed30, release_records_20(e, object))
+    })
 }
 
 // Typed from 0065e9e0
@@ -3230,7 +3232,9 @@ pub fn end_lifetime_records_2c(e: &mut Engine, element: u32) {
 // Typed from 0065ec40
 /// Run the element destructor at `0065ed50` before the optional free.
 pub fn delete_records_2c(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    delete_after(e, this, flags, 0x0065_ed50)
+    delete_after(e, this, flags, |e, object| {
+        typed_call!(super::FAMILY, 0x0065_ed50, release_records_2c(e, object))
+    })
 }
 
 // Typed from 0065ea00
@@ -3256,7 +3260,9 @@ pub fn end_lifetime_records_34(e: &mut Engine, element: u32) {
 // Typed from 0065ec70
 /// Run the element destructor at `0065ed70` before the optional free.
 pub fn delete_records_34(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    delete_after(e, this, flags, 0x0065_ed70)
+    delete_after(e, this, flags, |e, object| {
+        typed_call!(super::FAMILY, 0x0065_ed70, release_records_34(e, object))
+    })
 }
 
 // Typed from 0065ea20
@@ -3282,7 +3288,9 @@ pub fn end_lifetime_records_38(e: &mut Engine, element: u32) {
 // Typed from 0065eca0
 /// Run the element destructor at `0065edd0` before the optional free.
 pub fn delete_records_38(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    delete_after(e, this, flags, 0x0065_edd0)
+    delete_after(e, this, flags, |e, object| {
+        typed_call!(super::FAMILY, 0x0065_edd0, release_records_38(e, object))
+    })
 }
 
 // Typed from 0065ea40
@@ -3304,7 +3312,9 @@ pub fn end_lifetime_egm(e: &mut Engine, element: u32) {
 // Typed from 0065ecd0
 /// Run the element destructor at `0065ee30` before the optional free.
 pub fn delete_egm(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    delete_after(e, this, flags, 0x0065_ee30)
+    delete_after(e, this, flags, |e, object| {
+        typed_call!(super::FAMILY, 0x0065_ee30, release_egm(e, object))
+    })
 }
 
 // Typed from 0065ea60
@@ -3326,7 +3336,242 @@ pub fn end_lifetime_egt(e: &mut Engine, element: u32) {
 // Typed from 0065ed00
 /// Run the element destructor at `0065ee50` before the optional free.
 pub fn delete_egt(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    delete_after(e, this, flags, 0x0065_ee50)
+    delete_after(e, this, flags, |e, object| {
+        typed_call!(super::FAMILY, 0x0065_ee50, release_egt(e, object))
+    })
+}
+
+// Typed from 0065d0d0
+/// The 16-byte specialization shares the colour vector's allocator.
+pub fn buy_colours(e: &mut Engine, this: Ptr, count: u32) -> bool {
+    reserve_empty(
+        e,
+        this,
+        count,
+        16,
+        |e, v| typed_call!(super::FAMILY, 0x0064_de90, super::colours::max_size(e, v)),
+        |e, a, n| {
+            typed_call!(
+                super::FAMILY,
+                0x0064_df30,
+                super::colours::allocate(e, a, n)
+            )
+        },
+    )
+}
+
+/// Destruction may update the vector, so reload the allocation boundaries
+/// before freeing the entire capacity. A shift rounds negative spans down.
+fn release_storage(
+    e: &mut Engine,
+    this: Ptr,
+    stride: u32,
+    drop_range: fn(&mut Engine, Ptr, u32, u32),
+) {
+    let base = this.addr();
+    let first = e.mem.u32(base + FIRST);
+    if first != 0 {
+        let last = e.mem.u32(base + LAST);
+        drop_range(e, this, first, last);
+        let bytes = e.mem.u32(base + END).wrapping_sub(e.mem.u32(base + FIRST));
+        let capacity = if stride.is_power_of_two() {
+            ((bytes as i32) >> stride.trailing_zeros()) as u32
+        } else {
+            elements(bytes, stride)
+        };
+        let current = e.mem.u32(base + FIRST);
+        let allocator = Ptr::new(base + ALLOCATOR);
+        typed_call!(
+            super::FAMILY,
+            0x0064_df10,
+            super::colours::deallocate(e, allocator, current, capacity)
+        );
+    }
+    clear_pointers(e, base);
+}
+
+// Typed from 0065d050
+/// Destroy live 12-byte elements and release the allocation, including unused capacity.
+pub fn tidy_triples(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 12, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_db60,
+            destroy_triples(e, vector, start, end)
+        )
+    });
+}
+
+// Typed from 0065d150
+/// Destroy live 16-byte elements and release the allocation, including unused capacity.
+pub fn tidy_colours(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 16, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0064_dee0,
+            super::colours::destroy(e, vector, start, end)
+        )
+    });
+}
+
+// Typed from 0065d240
+/// Destroy live 8-byte elements and release the allocation, including unused capacity.
+pub fn tidy_pairs(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 8, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_dbf0,
+            destroy_pairs(e, vector, start, end)
+        )
+    });
+}
+
+// Typed from 0065d330
+/// Destroy live 32-byte elements and release the allocation, including unused capacity.
+pub fn tidy_records_20(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 32, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_dc60,
+            destroy_records_20(e, vector, start, end)
+        )
+    });
+}
+
+// Typed from 0065d460
+/// Destroy live 44-byte elements and release the allocation, including unused capacity.
+pub fn tidy_records_2c(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 44, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_dd90,
+            destroy_records_2c(e, vector, start, end)
+        )
+    });
+}
+
+// Typed from 0065d560
+/// Destroy live 52-byte elements and release the allocation, including unused capacity.
+pub fn tidy_records_34(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 52, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_de00,
+            destroy_records_34(e, vector, start, end)
+        )
+    });
+}
+
+// Typed from 0065d660
+/// Destroy live 56-byte elements and release the allocation, including unused capacity.
+pub fn tidy_records_38(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 56, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_de80,
+            destroy_records_38(e, vector, start, end)
+        )
+    });
+}
+
+// Typed from 0065d860
+/// Destroy live 28-byte elements and release the allocation, including unused capacity.
+pub fn tidy_egm(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 28, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_df10,
+            destroy_egm(e, vector, start, end)
+        )
+    });
+}
+
+// Typed from 0065da00
+/// Destroy live 88-byte elements and release the allocation, including unused capacity.
+pub fn tidy_egt(e: &mut Engine, this: Ptr) {
+    release_storage(e, this, 88, |e, vector, start, end| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_df80,
+            destroy_egt(e, vector, start, end)
+        )
+    });
+}
+
+fn release_string(e: &mut Engine, member: u32) {
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a540,
+        crate::forms::debug_string::destruct(e, member)
+    );
+}
+
+// Typed from 0065ed30
+/// Destroy the string after the first word.
+pub fn release_records_20(e: &mut Engine, this: Ptr) {
+    release_string(e, this.addr() + 4);
+}
+
+// Typed from 0065ed50
+/// Release the string following the four leading words.
+pub fn release_records_2c(e: &mut Engine, this: Ptr) {
+    release_string(e, this.addr() + 0x10);
+}
+
+// Typed from 0065ed70
+/// Release the vertex vector before the base string.
+pub fn release_records_34(e: &mut Engine, this: Ptr) {
+    e.call(0x0065_c6a0, &args![this.addr() + 0x1c]);
+    release_string(e, this.addr());
+}
+
+// Typed from 0065edd0
+/// Drop the word vector before its containing record’s string.
+pub fn release_records_38(e: &mut Engine, this: Ptr) {
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0044_a040,
+        crate::forms::word_vector::word_vector_destruct(e, this.addr() + 0x20)
+    );
+    release_string(e, this.addr());
+}
+
+// Typed from 0065ee30
+/// The scale precedes the vertex delta vector.
+pub fn release_egm(e: &mut Engine, this: Ptr) {
+    let data = this.byte_add(4);
+    typed_call!(super::FAMILY, 0x0065_ee70, release_deltas(e, data));
+}
+
+// Typed from 0065ee50
+/// Use the runtime destructor iterator for all three inline colour planes.
+pub fn release_egt(e: &mut Engine, this: Ptr) {
+    let planes = Ptr::new(this.addr() + 0x10);
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_5fce,
+        crate::crt::runtime::eh_vector_destructor_iterator(
+            e,
+            planes,
+            0x18u32,
+            3i32,
+            BYTE_VECTOR_DESTRUCT
+        )
+    );
+}
+
+// Typed from 0065ee70
+/// Empty the six-byte vector before its proxy is destroyed.
+pub fn release_deltas(e: &mut Engine, this: Ptr) {
+    typed_call!(super::FAMILY, 0x0065_f430, tidy(e, this));
+    e.call(0x0065_cfb0, &args![this]);
+}
+
+// Typed from 0065f060
+/// Release a colour plane’s byte buffer first, then its vector base.
+pub fn release_plane(e: &mut Engine, this: Ptr) {
+    e.call(0x0065_7f60, &args![this]);
+    e.call(0x0065_cfb0, &args![this]);
 }
 
 /// This module's functions, by exe address.
@@ -3352,6 +3597,24 @@ pub(super) fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
         entry!(0x0065_eca0, delete_records_38(Ptr,u32) -> Ptr),
         entry!(0x0065_ecd0, delete_egm(Ptr,u32) -> Ptr),
         entry!(0x0065_ed00, delete_egt(Ptr,u32) -> Ptr),
+        entry!(0x0065_d050, tidy_triples(Ptr)),
+        entry!(0x0065_d0d0, buy_colours(Ptr, u32) -> bool),
+        entry!(0x0065_d150, tidy_colours(Ptr)),
+        entry!(0x0065_d240, tidy_pairs(Ptr)),
+        entry!(0x0065_d330, tidy_records_20(Ptr)),
+        entry!(0x0065_d460, tidy_records_2c(Ptr)),
+        entry!(0x0065_d560, tidy_records_34(Ptr)),
+        entry!(0x0065_d660, tidy_records_38(Ptr)),
+        entry!(0x0065_d860, tidy_egm(Ptr)),
+        entry!(0x0065_da00, tidy_egt(Ptr)),
+        entry!(0x0065_ed30, release_records_20(Ptr)),
+        entry!(0x0065_ed50, release_records_2c(Ptr)),
+        entry!(0x0065_ed70, release_records_34(Ptr)),
+        entry!(0x0065_edd0, release_records_38(Ptr)),
+        entry!(0x0065_ee30, release_egm(Ptr)),
+        entry!(0x0065_ee50, release_egt(Ptr)),
+        entry!(0x0065_ee70, release_deltas(Ptr)),
+        entry!(0x0065_f060, release_plane(Ptr)),
         entry!(0x0065_db60, destroy_triples(Ptr,u32,u32)),
         entry!(0x0065_dbf0, destroy_pairs(Ptr,u32,u32)),
         entry!(0x0065_dc60, destroy_records_20(Ptr,u32,u32)),

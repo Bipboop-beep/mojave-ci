@@ -32,7 +32,13 @@ use engine_typed::facegen::{self, record_vectors};
 
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
-const BATCH_NATIVES: &[u32] = &[0x0040_1000, 0x0044_d670, 0x00ec_7894];
+const BATCH_NATIVES: &[u32] = &[
+    0x0040_1000,
+    0x0044_a540,
+    0x0044_a040,
+    0x0044_d670,
+    0x00ec_7894,
+];
 
 /// The test's counters: `_invalid_parameter_noinfo` and `_CxxThrowException`.
 const COUNTERS: u32 = 0x0300_0000;
