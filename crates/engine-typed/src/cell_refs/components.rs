@@ -1269,35 +1269,55 @@ pub fn extradataobjects_construct_14(e: &mut Engine, this: Ptr, no_rumors: u8) -
 
 // Typed from 00436150
 pub fn extradataobjects_destruct_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_6180, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_6180,
+        crate::extra_data::access::drop_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
 
 // Typed from 00436270
 pub fn extradataobjects_destruct_5(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_62a0, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_62a0,
+        crate::extra_data::access::drop_creature_awake_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
 
 // Typed from 00436390
 pub fn extradataobjects_destruct_6(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_63c0, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_63c0,
+        crate::extra_data::access::drop_creature_movement_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
 
 // Typed from 004364b0
 pub fn extradataobjects_destruct_7(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_64e0, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_64e0,
+        crate::extra_data::access::drop_weapon_idle_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
 
 // Typed from 004365d0
 pub fn extradataobjects_destruct_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_6600, &args![this]);
+    engine_core::typed_call!(
+        crate::extra_data::FAMILY,
+        0x0043_6600,
+        crate::extra_data::access::drop_weapon_attack_sound_extra(e, this.addr())
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
