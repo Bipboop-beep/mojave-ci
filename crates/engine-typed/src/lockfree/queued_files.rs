@@ -499,3 +499,46 @@ pub fn open(e: &mut Engine, this: u32, archive: u32, mode: u32) -> u32 {
         )
     })
 }
+
+// Typed from 00c3da50
+pub fn new_io_manager(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    e.call(0x00c3_e4f0, &args![this, 10u32, 1u32, 0x78u32]);
+    e.mem.set_u32(base, 0x010c_1604);
+    for field in [0x70, 0x78, 0x6c, 0x7c, 0x80] {
+        e.mem.set_u32(base + field, 0);
+    }
+    e.mem.set_u32(base + 0x68, 6);
+    let block = e.call(0x00aa_3e40, &args![MANAGER, 0x10u32]).u32();
+    let queue = if block != 0 {
+        e.call(0x00c3_e8b0, &args![block, 6u32, 7u32, 8u32]).u32()
+    } else {
+        0
+    };
+    e.mem.set_u32(base + 0x64, queue);
+    let first = e.mem.u32(e.mem.u32(base + 0x50));
+    e.mem.set_u32(base + 0x60, e.mem.u32(first + 8));
+    this
+}
+
+// Typed from 00c3de80
+pub fn enqueue_io_task(e: &mut Engine, this: Ptr, task: Ptr) -> bool {
+    let key = task.addr().wrapping_add(0x10);
+    let mode = this.addr().wrapping_add(0x68);
+    if e.mem.u32(mode) != 6 {
+        let packed = e.mem.u64(key);
+        let priority = e.call(0x00ec_77e0, &args![packed, 16u8]).u8();
+        if i32::from(priority) <= e.mem.i32(mode) {
+            let base = e.mem.u64(key) & !(0xff << 16);
+            let scaled = e.call(0x00ec_7810, &args![0u64, 16u8]).u64();
+            e.mem.set_u64(key, base.wrapping_add(scaled));
+        }
+    }
+    e.vcall(task.addr(), 0x18, &[]);
+    while !e.call(0x00c3_fb50, &args![this, task]).bool() {
+        let sequence = e.call(INC, &args![0x0120_2d9cu32]).u16();
+        let packed = e.mem.u64(key);
+        e.mem.set_u64(key, (packed & !0xffff) | u64::from(sequence));
+    }
+    true
+}

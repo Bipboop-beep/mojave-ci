@@ -78,6 +78,15 @@ pub(crate) fn field_ptr<S, T>(p: Ptr<S>, f: Field<S, T>) -> Ptr<T> {
 /// The family's functions, by exe address.
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00c3_f160,task_map::find_task(Ptr,u32,u32,u32) -> bool),
+        entry!(0x00c3_f1f0,task_map::insert_task(Ptr,u32,u32,u32,u32) -> bool),
+        entry!(0x00c3_f2b0,task_map::remove_task(Ptr,u32,u32) -> bool),
+        entry!(0x00c3_f360,task_map::visit_held_task(Ptr,u32,u32) -> bool),
+        entry!(0x00c3_f430,task_map::insert_task_at(Ptr,u32,u32,u32,u32,u32) -> bool),
+        entry!(0x00c3_f4c0,task_map::find_task_unlocked(Ptr,u32,u32,u32) -> bool),
+        entry!(0x00c3_f530,task_map::allocate_task_interface(Ptr,u32) -> u32),
+        entry!(0x00c3_da50,queued_files::new_io_manager(Ptr) -> Ptr),
+        entry!(0x00c3_de80,queued_files::enqueue_io_task(Ptr,Ptr) -> bool),
         entry!(0x00c3_c4e0, queued_files::new_children(u32) -> u32),
         entry!(0x00c3_c520, queued_files::destroy_children(u32)),
         entry!(0x00c3_c540, queued_files::new_parents(u32) -> u32),

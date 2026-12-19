@@ -2,7 +2,7 @@
 use super::{ret, COMPARE_EXCHANGE, DECREMENT, INCREMENT, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::lockfree::{queued_files, LOCKFREE};
+use engine_typed::lockfree::{queued_files, task_map, LOCKFREE};
 
 const TABLE: u32 = 0x010c_14fc;
 const TASK: u32 = 0x0300_0000;
@@ -490,6 +490,165 @@ fn file_entry_and_archive_fallback() {
         .setup(|e, c| {
             file(e, c.word(0));
             vec![TASK, c.word(1), 0x17]
+        })
+        .run()
+        .assert_same();
+}
+
+fn task_map_world(e: &mut Engine, depth: u32, answer: u32) {
+    world(e);
+    e.mem.set_u32(MANAGER + 0x24, depth);
+    e.mem.set_u32(NAME, MANAGER);
+    e.register(0x0040_fbf0, |e, a| {
+        e.mem.set_u32(a[0], 17);
+        e.mem.set_u32(a[0] + 4, e.mem.u32(a[0] + 4) + 1);
+        ret(0)
+    });
+    e.register(0x00c3_f750, |_, _| ret(NAME));
+    e.register(VT_FN + 0x24, |_, a| ret((a[1] ^ a[2]) % 23));
+    for target in [0x00c3_fe80, 0x00c3_ffb0, 0x00c4_03d0, 0x00c4_0680] {
+        e.register_double(target, move |_, _| ret(answer));
+    }
+}
+
+#[test]
+fn task_map_operations() {
+    Diff::new(entry!(0x00c3_f160,task_map::find_task(Ptr,u32,u32,u32) -> bool))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
+        .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
+        .setup(|e, c| {
+            task_map_world(e, c.word(0), c.word(1));
+            vec![MANAGER, 0x21, 0x32, FIRST]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_f1f0,task_map::insert_task(Ptr,u32,u32,u32,u32) -> bool))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
+        .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
+        .setup(|e, c| {
+            task_map_world(e, c.word(0), c.word(1));
+            vec![MANAGER, 0x21, 0x32, FIRST, 0x1f2]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_f2b0,task_map::remove_task(Ptr,u32,u32) -> bool))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
+        .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
+        .setup(|e, c| {
+            task_map_world(e, c.word(0), c.word(1));
+            vec![MANAGER, 0x21, 0x32]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_f360,task_map::visit_held_task(Ptr,u32,u32) -> bool))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
+        .inputs(&[
+            Input::Flag,
+            Input::Of(&[0x100, 0x180]),
+            Input::Of(&[0, SECOND]),
+        ])
+        .setup(|e, c| {
+            task_map_world(e, c.word(0), c.word(1));
+            vec![MANAGER, 0x21, c.word(2)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_f430,task_map::insert_task_at(Ptr,u32,u32,u32,u32,u32) -> bool))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
+        .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
+        .setup(|e, c| {
+            task_map_world(e, c.word(0), c.word(1));
+            vec![MANAGER, 8, 0x21, 0x32, FIRST, 0x1f2]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_f4c0,task_map::find_task_unlocked(Ptr,u32,u32,u32) -> bool))
+        .family(&LOCKFREE)
+        .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
+        .inputs(&[Input::Flag, Input::Of(&[0x100, 0x180])])
+        .setup(|e, c| {
+            task_map_world(e, c.word(0), c.word(1));
+            vec![MANAGER, 0x21, 0x32, FIRST]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn task_queue_allocation() {
+    Diff::new(entry!(0x00c3_f530,task_map::allocate_task_interface(Ptr,u32) -> u32))
+        .family(&LOCKFREE)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            world(e);
+            e.mem.set_u32(MANAGER + 4, NAME);
+            if c.word(0) == 0 {
+                e.register(0x00aa_3e40, |_, _| ret(0));
+            }
+            e.register(0x00c3_fe00, |e, a| {
+                let context = e.tls() + 0x2b4;
+                assert_eq!(e.mem.u32(context), 6);
+                assert_eq!(a[2], NAME + 36);
+                ret(a[0])
+            });
+            vec![MANAGER, 3]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_da50,queued_files::new_io_manager(Ptr) -> Ptr))
+        .family(&LOCKFREE)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            world(e);
+            e.mem.write(MANAGER, &[0x6b; 0x84]);
+            e.register(0x00c3_e4f0, |e, a| {
+                e.mem.set_u32(a[0] + 0x50, NAME);
+                e.mem.set_u32(NAME, FIRST);
+                ret(a[0])
+            });
+            if c.word(0) == 0 {
+                e.register(0x00aa_3e40, |_, _| ret(0));
+            }
+            e.register(0x00c3_e8b0, |_, a| ret(a[0]));
+            vec![MANAGER]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn priority_and_sequence_on_collision() {
+    Diff::new(entry!(0x00c3_de80,queued_files::enqueue_io_task(Ptr,Ptr) -> bool))
+        .family(&LOCKFREE)
+        .inputs(&[Input::Of(&[3, 4, 6, u32::MAX]), Input::Of(&[0, 2])])
+        .setup(|e, c| {
+            world(e);
+            let vt = e.mem.u32(TASK);
+            e.mem.set_u32(vt + 0x18, VT_FN + 0x18);
+            e.register(VT_FN + 0x18, |_, _| ret(0));
+            e.mem.set_u32(MANAGER + 0x68, c.word(0));
+            e.mem.set_u32(0x0120_2d9c, 0x1_fffe);
+            e.mem.set_u64(TASK + 0x10, 0x1234_5678_9a04_beef);
+            e.register(0x00ec_77e0, |_, a| {
+                ((u64::from(a[0]) | (u64::from(a[1]) << 32)) >> a[2]).into_ret()
+            });
+            e.register(0x00ec_7810, |_, a| {
+                ((u64::from(a[0]) | (u64::from(a[1]) << 32)) << a[2]).into_ret()
+            });
+            let mut failures = c.word(1);
+            e.register_double(0x00c3_fb50, move |_, _| {
+                if failures == 0 {
+                    ret(1)
+                } else {
+                    failures -= 1;
+                    ret(0x100)
+                }
+            });
+            vec![MANAGER, TASK]
         })
         .run()
         .assert_same();
