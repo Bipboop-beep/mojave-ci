@@ -3292,8 +3292,19 @@ mod simplex_search {
         Diff::new(entry!(0x00e6_2d30,simplex_search::grow(Ptr, Ptr, Ptr) ->u32))
             .family(&HAVOK)
             .stack_bytes(16)
-            .inputs(&[Input::Of(&[0, 4, 5])])
-            .setup(|e, case| simplex_fixture(e, case.word(0)).to_vec())
+            .control_words(&[0x007f, 0x027f])
+            .inputs(&[Input::Of(&[0, 4, 5, 6])])
+            .setup(|e, case| {
+                if case.word(0) != 6 {
+                    return simplex_fixture(e, case.word(0)).to_vec();
+                }
+                let args = simplex_fixture(e, 4);
+                let points = e.mem.u32(args[0] + 104);
+                values(e, points + 32, &[0., 0., 0., 0., 0., 0., 1.02, 0.]);
+                e.mem.set_u32(args[0] + 80, 0x3f85_2bd3);
+                e.mem.set_f32(args[0] + 64, 10.);
+                args.to_vec()
+            })
             .run()
             .assert_same();
     }

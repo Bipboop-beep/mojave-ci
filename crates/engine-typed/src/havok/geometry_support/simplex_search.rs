@@ -172,7 +172,8 @@ pub fn grow(e: &mut Engine, this: Ptr, output: Ptr, code: Ptr) -> u32 {
                     let plane = cross(edge, sub(b, get(e, points + 32)));
                     if size == 4 {
                         let volume = f64::from(dot(sub(get(e, points + 48), a), plane));
-                        if volume * volume > f64::from(threshold * norm(plane)) {
+                        let limit = x87_mul(f64::from(threshold), f64::from(norm(plane)));
+                        if x87_mul(volume, volume) > x87_load32(x87_store32(limit)) {
                             e.mem.set_u32(status, 0);
                             return 0;
                         }
