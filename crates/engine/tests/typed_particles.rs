@@ -51,6 +51,8 @@ mod gamebryo_045_mesh_emitter;
 mod gamebryo_048;
 #[path = "typed_particles/modifiers_and_ctlrs.rs"]
 mod modifiers_and_ctlrs;
+#[path = "typed_particles/motion.rs"]
+mod motion;
 #[path = "typed_particles/niparticle.rs"]
 mod niparticle;
 #[path = "typed_particles/strip_and_mesh.rs"]

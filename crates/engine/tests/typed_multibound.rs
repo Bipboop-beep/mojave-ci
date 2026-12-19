@@ -1125,7 +1125,6 @@ fn multibound_sphere_forwarders_and_members() {
                 0x00a59be0,
                 0x00a69780,
                 0x00a26df0,
-                0x00a3da50,
             ] {
                 e.register(callee, |_, _| Ret::default());
             }
@@ -1136,6 +1135,7 @@ fn multibound_sphere_forwarders_and_members() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_fca0, sphere::save_binary(Ptr, Ptr)))
+        .family(&engine_typed::anim_keys::ANIM_KEYS)
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, case| {
@@ -1146,11 +1146,14 @@ fn multibound_sphere_forwarders_and_members() {
                 0x00a59be0,
                 0x00a69780,
                 0x00a26df0,
-                0x00a3da50,
             ] {
                 e.register(callee, |_, _| Ret::default());
             }
-            vec![block(e, 0x1c, &[]), case.word(0)]
+            let stream = e.mem.alloc(0x254);
+            let output = block(e, 0x10, &[0, case.word(0), 0, 0x0341_0000]);
+            e.mem.set_u32(stream + 0x250, output);
+            e.register_double(0x0341_0000, |_, a| ret(a[2]));
+            vec![sphere_at(e, [1.0, 2.0, 3.0], 4.0), stream]
         })
         .goes_by_address(&[0x00a89af0, 0x00a26df0])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a6_9780])

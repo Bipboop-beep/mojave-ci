@@ -546,7 +546,20 @@ fn callbacks_from_0083b770() {
     .assert_same();
     Diff::new(entry!(0x00a2_9660, lifecycle::ni_color_a_query_save_base(Ptr, Ptr) -> u32))
         .family(&DISPATCH)
-        .with_method(&[Word, Object(8)], &[], &[0x00a3_da50, 0x00a6_98a0], false)
+        .family(&engine_typed::anim_keys::ANIM_KEYS)
+        .family(&engine_typed::nimain::NIMAIN)
+        .inputs(&[Input::Of(VALUES)])
+        .setup(|e, case| {
+            let stream = e.mem.alloc(0x254);
+            let output = e.mem.alloc(0x10);
+            e.mem.set_u32(stream + 0x250, output);
+            e.mem.set_u32(output + 0xc, 0x0341_0000);
+            e.register_double(0x0341_0000, |_, a| Ret {
+                eax: a[2],
+                ..Ret::default()
+            });
+            vec![stream, argument(e, Object(20), case.word(0), 0)]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x00a3_1680, lifecycle::id_tag_construct(Ptr) -> Ptr))

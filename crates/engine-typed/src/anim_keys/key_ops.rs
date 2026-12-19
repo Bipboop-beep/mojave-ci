@@ -27,7 +27,6 @@ pub(crate) const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 pub(crate) const VECTOR_CONSTRUCT: u32 = 0x0040_1050;
 /// Non-native key stream and comparison helpers.
 const THREE_FLOATS_EQUAL: u32 = 0x0043_90c0;
-const WRITE_KEY_TIME: u32 = 0x00a3_da50;
 /// Default byte value returned by `00a291d0`.
 const STEP_VALUE: u32 = 0x011f_367d;
 /// The byte count of `count` keys of `size` bytes with the count word: `count * size + 4`, all ones
@@ -561,6 +560,13 @@ pub fn insert_position(
     }
 }
 
+// Typed from 00a3da50
+pub fn stream_write_u32(e: &mut Engine, stream: Ptr, source: Ptr) {
+    e.with_stack(4, |e, count| {
+        stream_write(e, stream, source.addr(), 4, count.addr());
+    });
+}
+
 // Typed from 00a26df0
 /// Reads 4 bytes from `stream`'s input binary stream into `destination`.
 pub fn stream_read_u32(e: &mut Engine, stream: Ptr, destination: Ptr) {
@@ -585,7 +591,7 @@ pub fn load_float_key(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00a26ef0
 /// Saves a float key's time (`00a3da50`) and 4-byte value (+4).
 pub fn save_float_key(e: &mut Engine, stream: Ptr, key: Ptr) {
-    e.call(WRITE_KEY_TIME, &args![stream, key]);
+    typed_call!(FAMILY, 0x00a3_da50, stream_write_u32(e, stream, key));
     e.with_stack(4, |e, count| {
         stream_write(e, stream, key.addr().wrapping_add(4), 4, count.addr());
     });
@@ -702,7 +708,7 @@ pub fn load_pos_key(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00a27450
 /// Saves a position key's time (`00a3da50`) and 3D point (+4, via `00a69780`).
 pub fn save_pos_key(e: &mut Engine, stream: Ptr, key: Ptr) {
-    e.call(WRITE_KEY_TIME, &args![stream, key]);
+    typed_call!(FAMILY, 0x00a3_da50, stream_write_u32(e, stream, key));
     engine_core::typed_call!(
         crate::nimain::FAMILY,
         0x00a6_9780,
@@ -817,7 +823,7 @@ pub fn save_bez_pos_keys(e: &mut Engine, stream: Ptr, keys: Ptr, count: u32) {
 // Typed from 00a28720
 /// Saves a rotation key's time (`00a3da50`) and quaternion (+4, via `00a6e4a0`).
 pub fn save_rot_key(e: &mut Engine, stream: Ptr, key: Ptr) {
-    e.call(WRITE_KEY_TIME, &args![stream, key]);
+    typed_call!(FAMILY, 0x00a3_da50, stream_write_u32(e, stream, key));
     typed_call!(
         crate::nimain::FAMILY,
         0x00a6_e4a0,

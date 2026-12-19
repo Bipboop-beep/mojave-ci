@@ -551,7 +551,11 @@ pub fn ni_color_a_invoke_load_base(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00a29660
 pub fn ni_color_a_query_save_base(e: &mut Engine, stream: Ptr, key: Ptr) -> u32 {
     const OFFSET_4: u32 = 4;
-    e.call(0x00a3_da50, &args![stream, key]);
+    engine_core::typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a3_da50,
+        crate::anim_keys::key_ops::stream_write_u32(e, stream, key)
+    );
     { let arg0 = key.addr() + OFFSET_4; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }

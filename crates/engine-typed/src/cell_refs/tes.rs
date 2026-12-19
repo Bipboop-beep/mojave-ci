@@ -1331,7 +1331,11 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
         let wind_speed = typed_call!(FAMILY, 0x0045_36e0, fn_004536e0(e, sky));
         let sky = e.get(this, TES::pSky);
         let wind_angle = typed_call!(FAMILY, 0x0045_3700, fn_00453700(e, sky));
-        e.call(0x00c4_68c0, &args![wind_speed, wind_angle]);
+        typed_call!(
+            crate::particles::FAMILY,
+            0x00c4_68c0,
+            crate::particles::motion::set_wind(e, wind_speed, wind_angle)
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c7_4550,
@@ -1342,7 +1346,11 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
             )
         );
     } else {
-        e.call(0x00c4_68c0, &args![0.0f32, 0.0f32]);
+        typed_call!(
+            crate::particles::FAMILY,
+            0x00c4_68c0,
+            crate::particles::motion::set_wind(e, 0.0f32, 0.0f32)
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c7_4550,

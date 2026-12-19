@@ -1288,7 +1288,7 @@ fn fn_00453550_updates_the_world() {
             silence(
                 e,
                 &[
-                    0x00c4_68c0,
+                    0x004a_0c90,
                     0x00c7_4550,
                     0x0045_3860,
                     0x0055_1890,
@@ -1305,6 +1305,9 @@ fn fn_00453550_updates_the_world() {
                     0x0043_d410,
                 ],
             );
+            e.map(0x0101_7000, 0x1000);
+            e.map(0x0120_2000, 0x1000);
+            e.mem.set_u64(0x0101_7a40, 100f64.to_bits());
             let sky = e.mem.alloc(0x100);
             e.mem.set_u32(this + 0x68, sky);
             e.map(CONTROL, 0x1000);
@@ -1312,6 +1315,8 @@ fn fn_00453550_updates_the_world() {
             e.register(0x0070_50d0, answer_control);
             vec![this, case.f32(0).to_bits()]
         })
+        .family(&engine_typed::particles::PARTICLES)
+        .family(&engine_typed::scene::SCENE)
         .goes_by_address(&[0x00c7_4550])
         .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
         .run()

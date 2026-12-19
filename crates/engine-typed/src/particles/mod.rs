@@ -91,6 +91,7 @@ pub mod modifier_bool_ctlr;
 pub mod modifier_ctlr;
 pub mod modifier_float_ctlr;
 pub mod modifiers;
+pub mod motion;
 pub mod objects;
 pub mod particle_info;
 pub mod particle_system;
@@ -332,6 +333,32 @@ image! {
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00c4_65a0, motion::wind_construct(Ptr) -> Ptr),
+        entry!(0x00c4_65e0, motion::wind_update(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(0x00c4_6670, motion::wind_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_6700, motion::wind_copy(Ptr, Ptr, Ptr)),
+        entry!(0x00c4_6740, motion::wind_create() -> Ptr),
+        entry!(0x00c4_67c0, motion::wind_load(Ptr, Ptr)),
+        entry!(0x00c4_67f0, motion::wind_link(Ptr, Ptr)),
+        entry!(0x00c4_6810, motion::wind_register(Ptr, Ptr) -> u8),
+        entry!(0x00c4_6830, motion::wind_save(Ptr, Ptr)),
+        entry!(0x00c4_6860, motion::wind_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c4_68c0, motion::set_wind(f32, f32)),
+        entry!(0x00c4_6930, motion::wind_delete(Ptr, u32) -> Ptr),
+        entry!(0x00c6_3330, motion::parent_construct(Ptr) -> Ptr),
+        entry!(0x00c6_34b0, motion::parent_initialize(Ptr, Ptr<NiPSysData>, u16)),
+        entry!(0x00c6_3520, motion::parent_update(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(0x00c6_3780, motion::parent_reset(Ptr)),
+        entry!(0x00c6_37b0, motion::parent_clone(Ptr, Ptr) -> Ptr),
+        entry!(0x00c6_3840, motion::parent_copy(Ptr, Ptr, Ptr)),
+        entry!(0x00c6_3880, motion::parent_create() -> Ptr),
+        entry!(0x00c6_3900, motion::parent_load(Ptr, Ptr)),
+        entry!(0x00c6_3930, motion::parent_link(Ptr, Ptr)),
+        entry!(0x00c6_3950, motion::parent_register(Ptr, Ptr) -> u8),
+        entry!(0x00c6_3970, motion::parent_save(Ptr, Ptr)),
+        entry!(0x00c6_39a0, motion::parent_equal(Ptr, Ptr) -> bool),
+        entry!(0x00c6_3a00, motion::parent_viewer(Ptr, Ptr)),
+        entry!(0x00c6_3a70, motion::parent_delete(Ptr, u32) -> Ptr),
         entry!(0x00c6_1b10, array_emitter::construct(Ptr) -> Ptr),
         entry!(0x00c6_1ba0, array_emitter::compute_volume_initial_position_and_velocity(Ptr, u32, u32, u32)),
         entry!(0x00c6_1bc0, array_emitter::create_clone(Ptr, u32) -> Ptr),
