@@ -18,7 +18,6 @@ const MEMORY_ROUTER: u32 = 0x00c8_5750;
 /// `hkDataClass::getName`.
 const DATA_CLASS_GET_NAME: u32 = 0x00db_a680;
 /// The object tracker's rename method (`0x00dc_8f20`) and its teardown (`0x00dc_7750`).
-const TRACKER_RENAME: u32 = 0x00dc_8f20;
 /// `StructArrayImplementation::_findOrAdd`.
 /// `hkDataWorldDict::tracker` (`+8`) and the tracker's interned names map (`+0x4c`).
 const WORLD_TRACKER: u32 = 0x08;
@@ -119,7 +118,7 @@ pub fn hk_data_world_dict_rename_class(
     let tracker = e.mem.u32(this.addr().wrapping_add(WORLD_TRACKER));
     let interned = intern_name(e, tracker, old_name);
     let tracker = e.mem.u32(this.addr().wrapping_add(WORLD_TRACKER));
-    e.call(TRACKER_RENAME, &args![tracker, interned, new_name]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_8f20, crate::havok::dictionary_core::hkdataobjectdict_dictionary::clear_class_name(e,crate::word_as(tracker),crate::word_as(interned),crate::word_as(new_name)));
 }
 
 // Typed from 00dc8080
