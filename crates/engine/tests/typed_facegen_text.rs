@@ -32,6 +32,9 @@ use engine_typed::facegen::{self, text};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x00ec_36a6,
+    0x00ec_379c,
+    0x00ec_3909,
     0x0040_1030,
     0x0040_6ce0,
     0x0040_6d30,

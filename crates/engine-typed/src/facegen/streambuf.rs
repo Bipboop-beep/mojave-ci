@@ -30,7 +30,6 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The stream buffer's mutex constructor and destructor (thiscall).
 /// `locale::_Init` and the global locale implementation (cdecl, no words).
-const LOCALE_INIT: u32 = 0x00ec_36a6;
 /// `bad_cast(message)` (thiscall), its message, its throw information and `_CxxThrowException`.
 const BAD_CAST_CTOR: u32 = 0x00ec_79c4;
 const MESSAGE_BAD_CAST: u32 = 0x010a_31b4;
@@ -40,8 +39,6 @@ const BAD_CAST_THROW_INFO: u32 = 0x0116_cdb8;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 const MEMCPY_S: u32 = 0x00ec_7c66;
 /// The CRT's `_Tolower` and `_Toupper` (cdecl: the character and the `_Ctypevec`), `_free`.
-const CRT_TOLOWER: u32 = 0x00ec_379c;
-const CRT_TOUPPER: u32 = 0x00ec_3909;
 const CRT_FREE: u32 = 0x00ec_d291;
 /// The stdio calls the file buffer makes (cdecl).
 const CRT_FPUTC: u32 = 0x00ec_d3c2;
@@ -240,7 +237,12 @@ pub fn streambuf_construct(e: &mut Engine, this: Ptr) -> Ptr {
     );
     let block = e.call(OPERATOR_NEW, &args![4u32]).u32();
     if block != 0 {
-        let implementation = e.call(LOCALE_INIT, &args![]).u32();
+        let implementation = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_36a6,
+            crate::crt::misc6::locale_init(e)
+        )
+        .addr();
         e.mem.set_u32(block, implementation);
         let global = typed_call!(
             crate::dispatch::FAMILY,
@@ -1966,23 +1968,35 @@ pub fn ctype_tidy(e: &mut Engine, this: Ptr) {
 // Typed from 00ad3f20
 /// `ctype<char>::do_tolower(ch)`: `_Tolower(ch, this + 8)`.
 pub fn ctype_tolower(e: &mut Engine, this: Ptr, character: u32) -> u32 {
-    e.call(CRT_TOLOWER, &args![character & 0xff, this.addr() + 8])
-        .u32()
+    crate::word_as(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_379c,
+        crate::crt::misc6::lower_ctype(e, crate::word_as(character & 0xff), this.byte_add(8))
+    ))
 }
 
 // Typed from 00ad3f90
 /// `ctype<char>::do_toupper(ch)`: `_Toupper(ch, this + 8)`.
 pub fn ctype_toupper(e: &mut Engine, this: Ptr, character: u32) -> u32 {
-    e.call(CRT_TOUPPER, &args![character & 0xff, this.addr() + 8])
-        .u32()
+    crate::word_as(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_3909,
+        crate::crt::misc6::upper_ctype(e, crate::word_as(character & 0xff), this.byte_add(8))
+    ))
 }
 
 /// Each byte of `[first, last)` converted in place through `convert`; returns `last`.
-fn convert_range(e: &mut Engine, this: Ptr, first: u32, last: u32, convert: u32) -> u32 {
+fn convert_range(
+    e: &mut Engine,
+    this: Ptr,
+    first: u32,
+    last: u32,
+    convert: impl Fn(&mut Engine, i32, Ptr) -> i32,
+) -> u32 {
     let mut at = first;
     while at != last {
         let character = u32::from(e.mem.u8(at));
-        let converted = e.call(convert, &args![character, this.addr() + 8]).u8();
+        let converted = crate::word_as(convert(e, crate::word_as(character), this.byte_add(8)));
         e.mem.set_u8(at, converted);
         at = at.wrapping_add(1);
     }
@@ -1992,13 +2006,25 @@ fn convert_range(e: &mut Engine, this: Ptr, first: u32, last: u32, convert: u32)
 // Typed from 00ad3f50
 /// `ctype<char>::do_tolower(first, last)`: each character lowered in place; returns the end.
 pub fn ctype_tolower_range(e: &mut Engine, this: Ptr, first: u32, last: u32) -> u32 {
-    convert_range(e, this, first, last, CRT_TOLOWER)
+    convert_range(e, this, first, last, |e, c, locale| {
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_379c,
+            crate::crt::misc6::lower_ctype(e, c, locale)
+        )
+    })
 }
 
 // Typed from 00ad3fc0
 /// `ctype<char>::do_toupper(first, last)`: each character raised in place; returns the end.
 pub fn ctype_toupper_range(e: &mut Engine, this: Ptr, first: u32, last: u32) -> u32 {
-    convert_range(e, this, first, last, CRT_TOUPPER)
+    convert_range(e, this, first, last, |e, c, locale| {
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_3909,
+            crate::crt::misc6::upper_ctype(e, c, locale)
+        )
+    })
 }
 
 // Typed from 00ad4000

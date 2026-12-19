@@ -70,7 +70,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// (`00ec34d4`).
 const IOS_BASE_DTOR: u32 = 0x00ec_3205;
 const ADD_STANDARD_STREAM: u32 = 0x00ec_31b3;
-const LOCALE_INIT: u32 = 0x00ec_36a6;
 /// The stream buffer's mutex (thiscall, at the buffer's `+4`) and `uncaught_exception()`.
 /// `strlen` (cdecl) and `_invalid_parameter_noinfo`.
 const STRLEN: u32 = 0x00ec_6130;
@@ -1098,7 +1097,12 @@ pub fn ios_base_init(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x00ac_9ff0, clear(e, this, 0, 0));
     let holder = e.call(OPERATOR_NEW, &args![4u32]).u32();
     if holder != 0 {
-        let implementation = e.call(LOCALE_INIT, &args![]).u32();
+        let implementation = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_36a6,
+            crate::crt::misc6::locale_init(e)
+        )
+        .addr();
         e.mem.set_u32(holder, implementation);
         let global = typed_call!(
             crate::dispatch::FAMILY,

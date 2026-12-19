@@ -584,12 +584,11 @@ pub fn tesdatahandler_forward_make_path_s(
     name: Ptr,
     extension: Ptr,
 ) -> i32 {
-    const TESDATAHANDLER_FORWARD_MAKE_PATH_S_TARGET: u32 = 0x00ec_825b;
-    e.call(
-        TESDATAHANDLER_FORWARD_MAKE_PATH_S_TARGET,
-        &args![buffer, size, drive, directory, name, extension],
-    )
-    .i32()
+    crate::word_as(engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_825b,
+        crate::crt::misc6::makepath_s(e, buffer, size, drive, directory, name, extension)
+    ))
 }
 
 // Typed from 0046fd30
@@ -8195,8 +8194,11 @@ pub fn forward_renderer_sdm_construct(e: &mut Engine) -> u32 {
 // Typed from 00fc791c
 pub fn forward_83(e: &mut Engine) {
     const GLOBAL_1: u32 = 0x0126_fc48;
-    const FORWARD_83_TARGET: u32 = 0x00ec_3a1b;
-    e.call(FORWARD_83_TARGET, &args![GLOBAL_1]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_3a1b,
+        crate::crt::misc6::bind_stream(e, GLOBAL_1)
+    );
 }
 
 // Typed from 00fd9bf0

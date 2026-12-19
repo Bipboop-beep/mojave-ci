@@ -100,7 +100,7 @@ pub fn wcsicmp_l(e: &mut Engine, first: Ptr, second: Ptr, locale: u32) -> i32 {
 /// `_invalid_parameter`, `0x7fffffff`) and the strings are compared lowered by ASCII.
 pub fn wcsicmp(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
     if e.mem.u32(LOCALE_CHANGED) != 0 {
-        return wcsicmp_l(e, first, second, 0);
+        return e.call(0x00ec_bf60, &args![first, second, 0u32]).i32();
     }
     if first.addr() == 0 || second.addr() == 0 {
         invalid_argument(e);

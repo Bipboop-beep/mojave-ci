@@ -1316,6 +1316,9 @@ fn facegen_iostream_complete_and_deleting_destructors() {
 }
 
 const STREAM_CALLS: &[u32] = &[
+    0x00ec_36a6,
+    0x00ec_379c,
+    0x00ec_3909,
     0x00ec_3246,
     0x00ec_3260,
     0x00ec_3277,

@@ -349,6 +349,7 @@ fn forward_from_00462ec0() {
         .assert_same();
     Diff::new(entry!(0x0046_e850, forward::tesdatahandler_forward_make_path_s(Ptr, u32, Ptr, Ptr, Ptr, Ptr) -> i32)).with_forward(6, 0x00ec_825b, false).run().assert_same();
     Diff::new(entry!(0x0046_fd30, forward::tesdatahandler_forward_mbsicmp(u32, u32) -> i32))
+        .goes_by_address(&[0x00ec_8364])
         .family(&DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -3846,6 +3847,7 @@ fn forward_from_00ee6e34() {
         .assert_same();
     Diff::new(entry!(0x00fc_791c, forward::forward_83()))
         .with_forward(0, 0x00ec_3a1b, false)
+        .goes_by_address(&[0x00ec_3a1b])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_9bf0, forward::forward_84()))

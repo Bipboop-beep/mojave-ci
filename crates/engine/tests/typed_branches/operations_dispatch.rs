@@ -1975,6 +1975,7 @@ fn queries_from_00b46360() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00ec_3b35, operations::destruct_7()))
+        .goes_by_address(&[0x00ec_3b4f])
         .with_paths(
             &[&[Arguments(&[]), Answer(0x00ec_3b4f, &[Sample(0)])]],
             false,
@@ -1994,6 +1995,7 @@ fn queries_from_00b46360() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_8244, operations::mbscmp(Ptr, Ptr) -> i32))
+        .goes_by_address(&[0x00ec_811d])
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1)]),
@@ -2004,6 +2006,7 @@ fn queries_from_00b46360() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ec_858a, operations::mbsicmp(Ptr, Ptr) -> i32))
+        .goes_by_address(&[0x00ec_8364])
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1)]),

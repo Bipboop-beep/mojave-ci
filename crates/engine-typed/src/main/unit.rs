@@ -727,9 +727,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             // A wide string starting with '-'.
             if argument != 0 && e.mem.u16(argument) == 0x2d {
                 // `__wcsicmp(argument + 1 character, L"nocloud")`
-                let matched = e
-                    .call(0x00ec_c071, &args![argument + 2, 0x0108_29b4u32])
-                    .u32();
+                let matched = engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_c071,
+                    crate::crt::misc6::wcsicmp(e, argument + 2, 0x0108_29b4u32)
+                );
                 if matched == 0 {
                     // `PUSH 0; CALL 006ff580; MOV ECX,EAX; CALL 006ff880`
                     let object = e.call(0x006f_f580, &args![]).u32();

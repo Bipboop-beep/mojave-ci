@@ -2428,7 +2428,11 @@ pub fn facet_register(e: &mut Engine, facet: u32) {
 
 // Typed from 00ec3b35
 pub fn destruct_7(e: &mut Engine) {
-    e.call(0x00ec_3b4f, &[]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_3b4f,
+        crate::crt::misc6::run_exit_table(e)
+    );
 }
 
 // Typed from 00ec3d69
@@ -2472,12 +2476,20 @@ pub fn catch_guard_handler(
 
 // Typed from 00ec8244
 pub fn mbscmp(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
-    e.call(0x00ec_811d, &args![first, second, 0u32]).i32()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_811d,
+        crate::crt::misc6::mbscmp_l(e, first, second, 0u32)
+    )
 }
 
 // Typed from 00ec858a
 pub fn mbsicmp(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
-    e.call(0x00ec_8364, &args![first, second, 0u32]).i32()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_8364,
+        crate::crt::misc6::mbsicmp_l(e, first, second, 0u32)
+    )
 }
 
 // Typed from 00ee63a9

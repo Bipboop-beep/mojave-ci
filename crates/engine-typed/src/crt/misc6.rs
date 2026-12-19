@@ -25,8 +25,6 @@ const EINVAL: u32 = 0x16;
 const ENOMEM: u32 = 0xc;
 /// `__locale_changed` (`0126fdf4`).
 const LOCALE_CHANGED: u32 = 0x0126_fdf4;
-/// `_CallMemberFunction0` (`00ec3cd8`, cdecl here: object, member function).
-const CALL_MEMBER_FUNCTION: u32 = 0x00ec_3cd8;
 /// The MSVC C++ exception code (`'msc' | 0xE0000000`).
 const CXX_EXCEPTION: u32 = 0xe06d_7363;
 /// The `HeapAlloc` import slot (`00fdf1a0`, stdcall: heap, flags, size).
@@ -334,7 +332,7 @@ pub fn destruct_exception_object(e: &mut Engine, record: u32, _throw_flag: u32) 
         return;
     }
     let object = e.mem.u32(record.wrapping_add(0x18));
-    e.call(CALL_MEMBER_FUNCTION, &args![object, destructor]);
+    typed_call!(FAMILY,0x00ec_3cd8,super::misc6::call_member(e,&args![object, destructor]); words object, destructor);
 }
 
 // Typed from 00ece533
@@ -708,6 +706,18 @@ pub fn setenvp(e: &mut Engine) -> i32 {
 /// The file's functions, by exe address.
 pub(crate) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00ec_811d,mbscmp_l(Ptr,Ptr,u32)->i32),
+        entry!(0x00ec_8364,mbsicmp_l(Ptr,Ptr,u32)->i32),
+        entry!(0x00ec_825b,makepath_s(Ptr,u32,Ptr,Ptr,Ptr,Ptr)->u32),
+        entry!(0x00ec_bf60,wcsicmp_l(u32,u32,u32)->i32),
+        entry!(0x00ec_c071,wcsicmp(u32,u32)->i32),
+        (0x00ec_3cd8, call_member as AbiFn),
+        entry!(0x00ec_36a6,locale_init()->Ptr),
+        entry!(0x00ec_379c,lower_ctype(i32,Ptr)->i32),
+        entry!(0x00ec_3909,upper_ctype(i32,Ptr)->i32),
+        entry!(0x00ec_3a1b, bind_stream(u32) -> u32),
+        entry!(0x00ec_3b4f, run_exit_table()),
+        entry!(0x00ec_3b5a, drain_locale_lists()),
         entry!(0x00ee_5a8b, wcsncmp(u32, u32, u32) -> i32),
         entry!(0x00ee_58fb, wcsnicmp_l(u32, u32, u32, u32) -> i32),
         entry!(0x00ee_59e5, wcsnicmp(u32, u32, u32) -> i32),
@@ -723,4 +733,422 @@ pub(crate) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ed_d792, parse_cmdline(u32, u32, u32, u32, u32)),
         entry!(0x00ed_d6b4, setenvp() -> i32),
     ]
+}
+
+// Typed from 00ec3a1b
+/// Connect the global stream to its virtual base. The first store can alias
+/// the virtual base table, so resolve the displacement again for the flags.
+pub fn bind_stream(e: &mut Engine, this: u32) -> u32 {
+    const STREAM: u32 = 0x0126_fc10;
+    let value = e.mem.u32(0x0126_fc50);
+    let table = e.mem.u32(STREAM);
+    e.mem.set_u32(0x0126_fc54, STREAM);
+    let base = e.mem.u32(table.wrapping_add(4));
+    e.mem.set_u32(base.wrapping_add(STREAM + 0x2c), value);
+    let table = e.mem.u32(STREAM);
+    let flags = e.mem.u32(table.wrapping_add(4)).wrapping_add(STREAM + 0x10);
+    e.mem.set_u32(flags, e.mem.u32(flags) | 2);
+    this
+}
+
+// Typed from 00ec3b4f
+/// Pop each callback before invoking it so a callback can register another one.
+pub fn run_exit_table(e: &mut Engine) {
+    const INDEX: u32 = 0x011c_165c;
+    loop {
+        let index = e.mem.u32(INDEX);
+        if index >= 10 {
+            break;
+        }
+        let callback = e.mem.u32(0x0126_fc6c + 4 * index);
+        e.mem.set_u32(INDEX, index + 1);
+        if callback != 0 {
+            e.call(callback, &[]);
+        }
+    }
+}
+
+// Typed from 00ec3b5a
+/// Detach a whole chain before releasing its locales. Preserve the next link
+/// before either release can invalidate the node.
+pub fn drain_locale_lists(e: &mut Engine) {
+    for slot in (0x0126_fc98u32..0x0126_fd90).step_by(4) {
+        let mut current = e.call(0x00fd_f0e4, &args![slot, 0u32]).u32();
+        while current != 0 {
+            let next = e.mem.u32(current);
+            let locale = e.mem.u32(current.wrapping_add(8));
+            typed_call!(FAMILY, 0x00ec_f80b, super::locale2::free_locale(e, locale));
+            e.call(0x00ec_d291, &args![current]);
+            current = next;
+        }
+    }
+}
+
+// Typed from 00ec3cd8
+/// Move the object into the receiver slot and skip the member address. All
+/// explicit arguments keep their original order, including a virtual-base flag.
+pub fn call_member(e: &mut Engine, words: &[u32]) -> engine_core::Ret {
+    let mut args = Vec::with_capacity(words.len() - 1);
+    args.push(words[0]);
+    args.extend_from_slice(&words[2..]);
+    e.call(words[1], &args)
+}
+
+// Typed from 00ec36a6
+/// Acquire the classic locale lazily, rechecking after the lock in case another
+/// thread installed one between the initial read and the acquisition.
+pub fn locale_init(e: &mut Engine) -> Ptr {
+    const GLOBAL: u32 = 0x0126_fb98;
+    let current = e.mem.u32(GLOBAL);
+    if current != 0 {
+        return Ptr::new(current);
+    }
+    e.with_stack(4, |e, lock| {
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_32e3,
+            crate::dispatch::methods::lockit_ctor(e, lock, 0)
+        );
+        let mut locale = e.mem.u32(GLOBAL);
+        if locale == 0 {
+            let allocation = typed_call!(FAMILY, 0x0040_1000, super::crt_a::operator_new(e, 0x34));
+            if !allocation.is_null() {
+                locale = typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ec_35ff,
+                    crate::dispatch::lifecycle::locimp_ctor(e, allocation, 0)
+                )
+                .addr();
+            }
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_34da,
+                crate::dispatch::methods::set_global_locale(e, locale)
+            );
+            e.mem.set_u32(locale.wrapping_add(0x10), 0x3f);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0044_a640,
+                crate::forms::debug_string::assign_text(e, locale.wrapping_add(0x18), 0x0106_3d10)
+            );
+            e.mem.set_u32(0x0126_fb9c, locale);
+            typed_call!(
+                crate::facegen::FAMILY,
+                0x00ac_e790,
+                crate::facegen::streambuf::facet_incref(e, Ptr::new(locale))
+            );
+            e.mem.set_u32(0x0126_fbb4, e.mem.u32(0x0126_fb9c));
+        }
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_330b,
+            crate::dispatch::methods::destruct_12(e, lock)
+        );
+        Ptr::new(locale)
+    })
+}
+
+fn case_map(e: &mut Engine, value: i32, ctype: Ptr, upper: bool) -> i32 {
+    let descriptor = ctype.addr();
+    let (locale, page) = if ctype.is_null() {
+        let handles = typed_call!(FAMILY, 0x00ed_0cb9, super::glue::lc_handle_func(e));
+        let handle = e.mem.u32(handles.wrapping_add(8));
+        (
+            handle,
+            typed_call!(FAMILY, 0x00ed_0c93, super::time::lc_codepage_func(e)),
+        )
+    } else {
+        (e.mem.u32(descriptor), e.mem.u32(descriptor.wrapping_add(4)))
+    };
+    if locale == 0 {
+        return match value {
+            65..=90 if !upper => value + 32,
+            97..=122 if upper => value - 32,
+            _ => value,
+        };
+    }
+    let code = unsigned(value);
+    if code < 256 {
+        let eligible = if !ctype.is_null() {
+            let table = e.mem.u32(descriptor.wrapping_add(8));
+            let mask = if upper { 2 } else { 1 };
+            e.mem.u8(table.wrapping_add(2 * code)) & mask != 0
+        } else if upper {
+            typed_call!(FAMILY, 0x00ec_87e1, super::misc5::islower(e, code)) != 0
+        } else {
+            typed_call!(FAMILY, 0x00ec_8762, super::misc5::isupper(e, code)) != 0
+        };
+        if !eligible {
+            return value;
+        }
+    }
+    let classes = if ctype.is_null() {
+        typed_call!(FAMILY, 0x00ed_08c8, super::glue::pctype_func(e))
+    } else {
+        e.mem.u32(descriptor.wrapping_add(8))
+    };
+    let high = low_byte(code >> 8);
+    let pair = e.mem.u16(classes.wrapping_add(2 * u32::from(high))) & 0x8000 != 0;
+    e.with_stack(8, |e, frame| {
+        let src = frame.addr();
+        let dst = src.wrapping_add(4);
+        e.mem.set_u32(src, descriptor);
+        let width = if pair {
+            e.mem.write(src, &[high, low_byte(code), 0]);
+            2
+        } else {
+            e.mem.write(src, &[low_byte(code), 0]);
+            1
+        };
+        let flags = if upper { 0x200 } else { 0x100 };
+        let count = typed_call!(
+            FAMILY,
+            0x00ed_0883,
+            super::stat::crt_lc_map_string_a(e, 0, locale, flags, src, width, dst, 3, page, 1)
+        );
+        match count {
+            0 => value,
+            1 => i32::from(e.mem.u8(dst)),
+            _ => i32::from(u16::from_be_bytes([e.mem.u8(dst), e.mem.u8(dst + 1)])),
+        }
+    })
+}
+
+// Typed from 00ec379c
+/// Lowercase a character using the supplied ctype facet or the thread locale.
+pub fn lower_ctype(e: &mut Engine, value: i32, ctype: Ptr) -> i32 {
+    case_map(e, value, ctype, false)
+}
+
+// Typed from 00ec3909
+/// Uppercase a character, preserving both bytes of a double-byte result.
+pub fn upper_ctype(e: &mut Engine, value: i32, ctype: Ptr) -> i32 {
+    case_map(e, value, ctype, true)
+}
+
+// Typed from 00ecbf60
+/// Compare complete UTF-16 strings. Even invalid input needs the locale
+/// guard because the error handler observes the current thread locale.
+pub fn wcsicmp_l(e: &mut Engine, first: u32, second: u32, locale: u32) -> i32 {
+    e.with_stack(16, |e, frame| {
+        let update = frame.addr();
+        typed_call!(
+            FAMILY,
+            0x00ec_660e,
+            super::thread_data::locale_update(e, update, locale)
+        );
+        let result = if first == 0 || second == 0 {
+            invalid(e, EINVAL);
+            i32::MAX
+        } else if e.mem.u32(e.mem.u32(update) + 0x14) == 0 {
+            walk_lowered(e, first, second, u32::MAX, |_, ch| ascii_lower(ch))
+        } else {
+            walk_lowered(e, first, second, u32::MAX, |e, ch| {
+                low_half(typed_call!(
+                    FAMILY,
+                    0x00ed_d3f0,
+                    super::locale3::towlower_l(e, u32::from(ch), update)
+                ))
+            })
+        };
+        if e.mem.u8(update + 12) != 0 {
+            let flags = e.mem.u32(update + 8) + 0x70;
+            e.mem.set_u32(flags, e.mem.u32(flags) & !2);
+        }
+        result
+    })
+}
+
+// Typed from 00ecc071
+/// Use the initial ASCII case table until a locale change requires a guard.
+pub fn wcsicmp(e: &mut Engine, first: u32, second: u32) -> i32 {
+    if e.mem.u32(LOCALE_CHANGED) != 0 {
+        typed_call!(FAMILY, 0x00ec_bf60, wcsicmp_l(e, first, second, 0u32))
+    } else if first == 0 || second == 0 {
+        invalid(e, EINVAL);
+        i32::MAX
+    } else {
+        walk_lowered(e, first, second, u32::MAX, |_, ch| ascii_lower(ch))
+    }
+}
+/// Decode one byte or one lead/trail pair. A dangling lead terminates the
+/// string. The locale mapper can contract a pair to one byte.
+fn read_mbc(e: &mut Engine, table: u32, at: &mut u32, upper: Option<u32>) -> Option<u16> {
+    let start = *at;
+    let byte = e.mem.u8(start);
+    *at = start.wrapping_add(1);
+    let flags = e.mem.u8(table + 0x1d + u32::from(byte));
+    if flags & 4 == 0 {
+        let value = if upper.is_some() && flags & 16 != 0 {
+            e.mem.u8(table + 0x11d + u32::from(byte))
+        } else {
+            byte
+        };
+        return Some(u16::from(value));
+    }
+    let next = e.mem.u8(*at);
+    if next == 0 {
+        return Some(0);
+    }
+    *at = at.wrapping_add(1);
+    let Some(update) = upper else {
+        return Some(u16::from_be_bytes([byte, next]));
+    };
+    let dest = update + 16;
+    let language = e.mem.u32(table + 12);
+    let page = e.mem.u32(table + 4);
+    let count = typed_call!(
+        FAMILY,
+        0x00ed_0883,
+        super::stat::crt_lc_map_string_a(
+            e, update, language, 0x200u32, start, 2u32, dest, 2u32, page, 1u32
+        )
+    );
+    match count {
+        1 => Some(u16::from(e.mem.u8(dest))),
+        2 => Some(u16::from_be_bytes([e.mem.u8(dest), e.mem.u8(dest + 1)])),
+        _ => None,
+    }
+}
+
+fn compare_mbc(e: &mut Engine, first: Ptr, second: Ptr, locale: u32, fold: bool) -> i32 {
+    e.with_stack(if fold { 20 } else { 16 }, |e, frame| {
+        let update = frame.addr();
+        typed_call!(
+            FAMILY,
+            0x00ec_660e,
+            super::thread_data::locale_update(e, update, locale)
+        );
+        let result = if first.is_null() || second.is_null() {
+            invalid(e, EINVAL);
+            i32::MAX
+        } else {
+            let table = e.mem.u32(update + 4);
+            if e.mem.u32(table + 8) == 0 {
+                if fold {
+                    typed_call!(
+                        FAMILY,
+                        0x00ec_680f,
+                        super::stat::stricmp_l(e, first, second, update)
+                    )
+                } else {
+                    typed_call!(
+                        FAMILY,
+                        0x00ec_6da0,
+                        super::string::strcmp(e, first.addr(), second.addr())
+                    )
+                }
+            } else {
+                let mut left = first.addr();
+                let mut right = second.addr();
+                let upper = fold.then_some(update);
+                loop {
+                    let pair = read_mbc(e, table, &mut left, upper)
+                        .and_then(|a| read_mbc(e, table, &mut right, upper).map(|b| (a, b)));
+                    let Some((a, b)) = pair else {
+                        let slot: Ptr = typed_call!(FAMILY, 0x00ec_85e3, super::math::errno(e));
+                        e.mem.set_u32(slot.addr(), EINVAL);
+                        break i32::MAX;
+                    };
+                    if a != b || a == 0 {
+                        break match a.cmp(&b) {
+                            std::cmp::Ordering::Less => -1,
+                            std::cmp::Ordering::Equal => 0,
+                            std::cmp::Ordering::Greater => 1,
+                        };
+                    }
+                }
+            }
+        };
+        if e.mem.u8(update + 12) != 0 {
+            let flags = e.mem.u32(update + 8) + 0x70;
+            e.mem.set_u32(flags, e.mem.u32(flags) & !2);
+        }
+        result
+    })
+}
+
+// Typed from 00ec811d
+/// Compare characters in the selected code page without folding case.
+pub fn mbscmp_l(e: &mut Engine, first: Ptr, second: Ptr, locale: u32) -> i32 {
+    compare_mbc(e, first, second, locale, false)
+}
+
+// Typed from 00ec8364
+/// Fold both characters before comparing, propagating conversion errors.
+pub fn mbsicmp_l(e: &mut Engine, first: Ptr, second: Ptr, locale: u32) -> i32 {
+    compare_mbc(e, first, second, locale, true)
+}
+
+// Typed from 00ec825b
+/// Compose a DOS path and reserve the last byte for the terminator. On a
+/// short buffer the CRT clears only the first byte of the partial result.
+pub fn makepath_s(
+    e: &mut Engine,
+    result: Ptr,
+    size: u32,
+    drive: Ptr,
+    dir: Ptr,
+    name: Ptr,
+    ext: Ptr,
+) -> u32 {
+    if result.is_null() || size == 0 {
+        invalid(e, EINVAL);
+        return EINVAL;
+    }
+    let mut cursor = result.addr();
+    let mut available = size - 1;
+    let mut append = |e: &mut Engine, byte: u8| {
+        available = available.checked_sub(1)?;
+        e.mem.set_u8(cursor, byte);
+        cursor = cursor.wrapping_add(1);
+        Some(())
+    };
+    let complete = (|| {
+        if !drive.is_null() && e.mem.u8(drive.addr()) != 0 {
+            if size <= 2 {
+                return None;
+            }
+            let letter = e.mem.u8(drive.addr());
+            append(e, letter)?;
+            append(e, b':')?;
+        }
+        for (index, part) in [dir, name, ext].into_iter().enumerate() {
+            if part.is_null() {
+                continue;
+            }
+            let mut p = part.addr();
+            let initial = e.mem.u8(p);
+            if initial == 0 {
+                continue;
+            }
+            if index == 2 && initial != b'.' {
+                append(e, b'.')?;
+            }
+            while e.mem.u8(p) != 0 {
+                let byte = e.mem.u8(p);
+                append(e, byte)?;
+                p = p.wrapping_add(1);
+            }
+            if index == 0 {
+                let last: Ptr = typed_call!(
+                    FAMILY,
+                    0x00ed_5d3e,
+                    super::stat::mbsdec(e, dir, Ptr::new(p))
+                );
+                if !matches!(e.mem.u8(last.addr()), b'/' | b'\\') {
+                    append(e, b'\\')?;
+                }
+            }
+        }
+        Some(())
+    })();
+    if complete.is_some() {
+        e.mem.set_u8(cursor, 0);
+        0
+    } else {
+        e.mem.set_u8(result.addr(), 0);
+        invalid(e, 0x22);
+        0x22
+    }
 }

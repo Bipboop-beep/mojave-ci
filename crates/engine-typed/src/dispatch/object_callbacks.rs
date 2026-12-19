@@ -3551,9 +3551,18 @@ pub fn update_strcpy_s(e: &mut Engine, destination: Ptr, source: Ptr) {
         if (e.mem.u32(OPTIONS) & MASK_4) == 0 {
             e.mem.set_u8(extension, 0);
         }
-        e.call(
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
             0x00ec_825b,
-            &args![destination, NAME_SIZE, drive, directory, name, extension],
+            crate::crt::misc6::makepath_s(
+                e,
+                crate::word_as(destination),
+                NAME_SIZE,
+                crate::word_as(drive),
+                crate::word_as(directory),
+                crate::word_as(name),
+                crate::word_as(extension)
+            )
         );
     });
 }
@@ -3825,6 +3834,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00ec_3120, ios_base_callfns(Ptr, u32)),
         entry!(0x00ec_3a75, construct(Ptr, u32, u32, u32) -> Ptr),
         entry!(0x00ec_3ca6, jump_to_continuation(u32, u32)),
+        entry!(0x00ec_3e73,translator_guard(Ptr,Ptr,Ptr,u32)->u32),
+        entry!(0x00ec_3f12,try_range(Ptr,i32,i32,Ptr,Ptr)->u32),
         entry!(0x00ec_3d9c, call_se_translator(Ptr, Ptr, Ptr, u32, u32, u32, u32) -> u32),
         entry!(0x00ee_a650, ni_fixed_string_update_argument(Ptr, Ptr)),
         entry!(0x00ee_a690, ni_fixed_string_update_argument_2(Ptr, Ptr)),
@@ -3869,4 +3880,111 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_3170, initialize_setting_key(Ptr, u32) -> Ptr),
         entry!(0x00d8_6680, read_packed_word_range(Ptr, i32) -> u32),
     ]
+}
+
+// Typed from 00ec3f12
+/// Search backward for the requested enclosing handler. The outputs are
+/// indices into the try map, and the return value points at the first entry.
+pub fn try_range(
+    e: &mut Engine,
+    info: Ptr,
+    mut depth: i32,
+    state: i32,
+    start: Ptr,
+    end: Ptr,
+) -> u32 {
+    let count_at = info.addr().wrapping_add(12);
+    let entries = e.mem.u32(info.addr().wrapping_add(16));
+    let mut limit = e.mem.u32(count_at);
+    let mut cursor = crate::word_as::<i32>(limit);
+    let mut previous = limit;
+    while depth >= 0 {
+        if cursor == -1 {
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ed_1500,
+                crate::crt::misc4::inconsistency(e)
+            );
+        }
+        cursor = cursor.wrapping_sub(1);
+        let offset = crate::word_as::<u32>(cursor).wrapping_mul(20);
+        let item = entries.wrapping_add(offset);
+        let matches =
+            e.mem.i32(item.wrapping_add(4)) < state && state <= e.mem.i32(item.wrapping_add(8));
+        if matches || cursor == -1 {
+            limit = previous;
+            previous = crate::word_as(cursor);
+            depth -= 1;
+        }
+    }
+    let first = crate::word_as::<u32>(cursor.wrapping_add(1));
+    e.mem.set_u32(start.addr(), first);
+    e.mem.set_u32(end.addr(), limit);
+    if limit > e.mem.u32(count_at) || first > limit {
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ed_1500,
+            crate::crt::misc4::inconsistency(e)
+        );
+    }
+    entries.wrapping_add(first.wrapping_mul(20))
+}
+
+// Typed from 00ec3e73
+/// Validate the translator guard before forwarding a foreign exception.
+/// The translation stops at the final transfer to a different guest stack.
+pub fn translator_guard(
+    e: &mut Engine,
+    record: Ptr,
+    guard: Ptr,
+    context: Ptr,
+    _unused: u32,
+) -> u32 {
+    let base = guard.addr();
+    let cookie = e.mem.u32(base + 8) ^ base;
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_408c,
+        super::methods::security_check_cookie(e, cookie)
+    );
+    if e.mem.u32(record.addr() + 4) & 0x66 != 0 {
+        e.mem.set_u32(base + 0x24, 1);
+        return 1;
+    }
+    let frame = e.mem.u32(base + 16);
+    let info = e.mem.u32(base + 12);
+    let depth = e.mem.u32(base + 20);
+    let marker = e.mem.u32(base + 24);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_eeb8,
+        crate::crt::cxxframe::internal_cxx_frame_handler(
+            e,
+            record.addr(),
+            frame,
+            context.addr(),
+            0,
+            info,
+            depth,
+            marker,
+            1
+        )
+    );
+    if e.mem.u32(base + 0x24) == 0 {
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3cdf,
+            super::methods::unwind_nested_frames(e, guard, record)
+        );
+    }
+    let continuation = e.with_stack(4, |e, local| {
+        e.inline_helper().call(
+            0x00ec_3d9c,
+            &engine_core::args![0x123u32, local, 0u32, 0u32, 0u32, 0u32, 0u32],
+        );
+        e.mem.u32(local.addr())
+    });
+    let sp = e.mem.u32(base + 28);
+    let bp = e.mem.u32(base + 32);
+    panic!("00ec3e73: resuming {continuation:08x} with ESP {sp:08x} and EBP {bp:08x} (a stack switch) is not modelled")
 }

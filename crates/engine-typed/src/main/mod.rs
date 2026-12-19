@@ -27,6 +27,7 @@ pub mod destroy;
 pub mod fields;
 pub mod lifecycle;
 pub mod main_p2;
+pub mod menu_init;
 pub mod methods;
 pub mod misc_018;
 pub mod operations;
@@ -52,6 +53,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = unit::funcs();
     funcs.extend(main_p2::funcs());
     funcs.extend(misc_018::funcs());
+    funcs.extend(menu_init::funcs());
     funcs.extend(destroy::funcs());
     funcs.extend(fields::funcs());
     funcs.extend(lifecycle::funcs());

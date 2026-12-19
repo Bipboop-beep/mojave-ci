@@ -2,7 +2,7 @@
 //! environment (`engine_typed::crt::misc6`), each against its translation.
 //!
 //! The texts and structures sit in a page of their own ([`AREA`]). What stands in, besides the
-//! family's [`world`], each logging its words: `_towlower_l` (ASCII lowering), `_CallMemberFunction0`,
+//! family's [`world`], each logging its words: `_towlower_l` (ASCII lowering), the exception destructor,
 //! `terminate` (for `__CxxUnhandledExceptionFilter`), the `_inconsistency` hook, the thread's
 //! terminate handler (which stops the run, as the exe's `terminate` never comes back),
 //! `___initmbctable`, `_ismbblead` (0x81 is the one lead byte), `_calloc_crt` and `free` (a bump
@@ -324,9 +324,8 @@ fn destruct_exception_object() {
     .inputs(&[Input::Of(&[4, 0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         area(e);
-        e.register(0x00ec_3cd8, |e, a| {
+        e.register(0x0040_5000, |e, a| {
             log(e, 0x3cd8, a[0]);
-            log(e, 0x3cd9, a[1]);
             ret(0)
         });
         let (record, throw) = (AREA + 0x700, AREA + 0x740);
@@ -594,6 +593,342 @@ fn setenvp() {
             }
             e.mem.set_u32(0x0126_fdac, if n == 3 { 0 } else { block });
             vec![]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn bind_stream() {
+    Diff::new(entry!(0x00ec_3a1b,misc6::bind_stream(u32)->u32))
+        .common()
+        .inputs(&[Input::Of(&[0, 8, 0x20]), Input::Word])
+        .setup(|e, c| {
+            e.map(0x0126_f000, 0x1000);
+            let table = e.mem.alloc(8);
+            e.mem.set_u32(0x0126_fc10, table);
+            e.mem.set_u32(table + 4, c.word(0));
+            e.mem.set_u32(0x0126_fc50, c.word(1));
+            e.mem.set_u32(0x0126_fc20 + c.word(0), 0x51);
+            vec![c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn run_exit_table() {
+    Diff::new(entry!(0x00ec_3b4f, misc6::run_exit_table()))
+        .common()
+        .inputs(&[Input::Of(&[0, 6, 9, 10, u32::MAX])])
+        .setup(|e, c| {
+            e.map(0x011c_1000, 0x1000);
+            e.map(0x0126_f000, 0x1000);
+            e.mem.set_u32(0x011c_165c, c.word(0));
+            for i in [0, 6, 9] {
+                e.mem.set_u32(0x0126_fc6c + 4 * i, 0x00ff_a100 + i);
+                e.register(0x00ff_a100 + i, |e, _| {
+                    let index = e.mem.u32(0x011c_165c);
+                    if index == 7 {
+                        e.mem.set_u32(0x011c_165c, 9);
+                    }
+                    Ret::default()
+                });
+            }
+            vec![]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn drain_locale_lists() {
+    Diff::new(entry!(0x00ec_3b5a, misc6::drain_locale_lists()))
+        .by_address()
+        .inputs(&[Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
+            e.map(0x0126_f000, 0x1000);
+            for slot in [0x0126_fc98, 0x0126_fd8c] {
+                for i in 0..c.word(0) {
+                    let node = e.mem.alloc(12);
+                    e.mem.set_u32(node, e.mem.u32(slot));
+                    e.mem.set_u32(node + 8, slot + i);
+                    e.mem.set_u32(slot, node);
+                }
+            }
+            e.register(0x00fd_f0e4, |e, a| {
+                let old = e.mem.u32(a[0]);
+                e.mem.set_u32(a[0], a[1]);
+                ret(old)
+            });
+            e.register(0x00ec_f80b, |_, _| Ret::default());
+            e.register(0x00ec_d291, |e, a| {
+                e.mem.set_u32(a[0], 0xdddd_dddd);
+                Ret::default()
+            });
+            vec![]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn forward_member_words() {
+    Diff::new((0x00ec_3cd8, misc6::call_member as engine_core::AbiFn))
+        .common()
+        .inputs(&[Input::Of(&[0, 1, 2, 5]), Input::Word])
+        .setup(|e, c| {
+            e.register(0x00ff_a100, |_, a| {
+                ret(a.iter().fold(0u32, |acc, &word| acc.rotate_left(7) ^ word))
+            });
+            let mut args = vec![c.word(1), 0x00ff_a100];
+            args.extend(1..=c.word(0));
+            args
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn locale_init() {
+    Diff::new(entry!(0x00ec_36a6,misc6::locale_init()->Ptr))
+        .by_address()
+        .goes_by_address(&[
+            0x00ec_32e3,
+            0x00ec_330b,
+            0x00ec_35ff,
+            0x00ec_34da,
+            0x0044_a640,
+            0x00ac_e790,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            e.map(0x0126_f000, 0x1000);
+            let current = e.mem.alloc(0x34);
+            let mode = c.word(0);
+            if mode == 1 {
+                e.mem.set_u32(0x0126_fb98, current);
+            }
+            e.register_double(0x00ec_32e3, move |e, a| {
+                if mode == 2 {
+                    e.mem.set_u32(0x0126_fb98, current);
+                }
+                ret(a[0])
+            });
+            e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+            e.register(0x00ec_35ff, |_, a| ret(a[0]));
+            e.register(0x00ec_34da, |e, a| {
+                e.mem.set_u32(0x0126_fb98, a[0]);
+                ret(0)
+            });
+            e.register(0x00ac_e790, |e, a| {
+                e.mem.set_u32(a[0] + 4, 1);
+                ret(0)
+            });
+            e.register(0x0044_a640, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                ret(a[0])
+            });
+            e.register(0x00ec_330b, |_, _| ret(0));
+            vec![]
+        })
+        .run()
+        .assert_same();
+}
+
+fn ctype_case(e: &mut Engine, mode: u32, value: u32, mapped: u32) -> Vec<u32> {
+    let table = e.mem.alloc(512);
+    for code in [65, 90, 97, 122] {
+        e.mem
+            .set_u16(table + 2 * code, if code < 97 { 1 } else { 2 });
+    }
+    e.mem.set_u16(table + 2 * 0x81, 0x8000);
+    let descriptor = e.mem.alloc(12);
+    e.mem.set_u32(descriptor, u32::from(mode != 0));
+    e.mem.set_u32(descriptor + 4, 932);
+    e.mem.set_u32(descriptor + 8, table);
+    let handles = e.mem.alloc(12);
+    e.mem.set_u32(handles + 8, 1);
+    e.register_double(0x00ed_0cb9, move |_, _| ret(handles));
+    e.register(0x00ed_0c93, |_, _| ret(932));
+    e.register_double(0x00ed_08c8, move |_, _| ret(table));
+    e.register(0x00ec_8762, |_, a| {
+        ret(u32::from((65..=90).contains(&a[0])))
+    });
+    e.register(0x00ec_87e1, |_, a| {
+        ret(u32::from((97..=122).contains(&a[0])))
+    });
+    e.register_double(0x00ed_0883, move |e, a| {
+        e.mem.write(a[5], &[0x85, 0x42]);
+        ret(mapped)
+    });
+    vec![value, if mode == 2 { 0 } else { descriptor }]
+}
+
+#[test]
+fn ctype_case_conversion() {
+    Diff::new(entry!(0x00ec_379c,misc6::lower_ctype(i32,Ptr)->i32))
+        .by_address()
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[64, 65, 90, 91, 97, 122, 123, 0x8142, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| ctype_case(e, c.word(0), c.word(1), c.word(2)))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ec_3909,misc6::upper_ctype(i32,Ptr)->i32))
+        .by_address()
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[64, 65, 90, 91, 97, 122, 123, 0x8142, u32::MAX]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| ctype_case(e, c.word(0), c.word(1), c.word(2)))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn wcsicmp_l() {
+    Diff::new(entry!(0x00ec_bf60,misc6::wcsicmp_l(u32,u32,u32)->i32))
+        .by_address()
+        .inputs(&[
+            Input::Of(PAIR_INDEX),
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[0, 2]),
+        ])
+        .setup(|e, c| {
+            area(e);
+            let (a, b) = pair(e, c.word(0));
+            locales(e, u32::from(c.word(1) != 1), c.word(2));
+            vec![a, b, if c.word(1) == 0 { 0 } else { LOCALE }]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn wcsicmp() {
+    Diff::new(entry!(0x00ec_c071,misc6::wcsicmp(u32,u32)->i32))
+        .by_address()
+        .inputs(&[Input::Of(PAIR_INDEX), Input::Flag])
+        .setup(|e, c| {
+            area(e);
+            let (a, b) = pair(e, c.word(0));
+            locales(e, 1, 0);
+            e.mem.set_u32(0x0126_fdf4, c.word(1));
+            vec![a, b]
+        })
+        .run()
+        .assert_same();
+}
+fn multibyte_case(e: &mut Engine, c: &Case) -> Vec<u32> {
+    area(e);
+    let table = AREA + 0x400;
+    let mode = c.word(1);
+    e.mem.set_u32(table + 8, u32::from(mode != 0));
+    e.mem.set_u8(table + 0x1d + 0x81, 4);
+    e.mem.set_u8(table + 0x1d + 0x61, 16);
+    e.mem.set_u8(table + 0x11d + 0x61, 0x41);
+    e.register_double(0x00ec_660e, move |e, a| {
+        e.mem.set_u32(a[0] + 4, table);
+        e.mem.set_u32(a[0] + 8, PTD);
+        e.mem.set_u8(a[0] + 12, 1);
+        e.mem.set_u32(PTD + 0x70, 7);
+        ret(a[0])
+    });
+    e.register_double(0x00ed_0883, move |e, a| {
+        e.mem.set_u8(a[5], e.mem.u8(a[3]));
+        e.mem.set_u8(a[5] + 1, e.mem.u8(a[3] + 1));
+        ret(mode - 1)
+    });
+    e.register(0x00ec_680f, |_, _| ret(7));
+    e.register(0x00ec_6da0, |_, _| ret(9));
+    let pairs: &[(&[u8], &[u8])] = &[
+        (b"a", b"A"),
+        (b"", b""),
+        (b"\x81", b""),
+        (b"\x81a", b"\x81b"),
+        (b"z", b"a"),
+        (b"a", b"\x81a"),
+    ];
+    let (a, b) = pairs[c.word(0) as usize % pairs.len()];
+    for (base, data) in [(AREA, a), (AREA + 32, b)] {
+        for (i, &byte) in data.iter().enumerate() {
+            e.mem.set_u8(base + i as u32, byte);
+        }
+    }
+    vec![
+        if c.word(0) == 6 { 0 } else { AREA },
+        if c.word(0) == 7 { 0 } else { AREA + 32 },
+        LOCALE,
+    ]
+}
+
+#[test]
+fn multibyte_comparisons() {
+    Diff::new(entry!(0x00ec_811d, misc6::mbscmp_l(Ptr, Ptr, u32) -> i32))
+        .by_address()
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+            Input::Of(&[0, 1, 2, 3]),
+        ])
+        .setup(multibyte_case)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ec_8364, misc6::mbsicmp_l(Ptr, Ptr, u32) -> i32))
+        .by_address()
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+            Input::Of(&[0, 1, 2, 3]),
+        ])
+        .setup(multibyte_case)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn makepath_s() {
+    Diff::new(entry!(0x00ec_825b,misc6::makepath_s(Ptr,u32,Ptr,Ptr,Ptr,Ptr)->u32))
+        .by_address()
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 16]),
+            Input::Of(&[0, 1, 2, 3, 4, 5]),
+        ])
+        .setup(|e, c| {
+            area(e);
+            let mode = c.word(1);
+            for (base, data) in [
+                (AREA, b"C".as_slice()),
+                (
+                    AREA + 16,
+                    if mode == 1 {
+                        b"d/".as_slice()
+                    } else {
+                        b"d".as_slice()
+                    },
+                ),
+                (AREA + 32, b"f".as_slice()),
+                (
+                    AREA + 48,
+                    if mode == 2 {
+                        b".rs".as_slice()
+                    } else {
+                        b"rs".as_slice()
+                    },
+                ),
+            ] {
+                for (i, &byte) in data.iter().enumerate() {
+                    e.mem.set_u8(base + i as u32, byte);
+                }
+            }
+            e.register(0x00ed_5d3e, |_, a| ret(a[1] - 1));
+            vec![
+                if mode == 3 { 0 } else { AREA + 64 },
+                c.word(0),
+                if mode == 4 { 0 } else { AREA },
+                if mode == 5 { 0 } else { AREA + 16 },
+                AREA + 32,
+                AREA + 48,
+            ]
         })
         .run()
         .assert_same();

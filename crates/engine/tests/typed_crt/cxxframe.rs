@@ -143,7 +143,6 @@ fn stand_ins(e: &mut Engine) {
     stand_in!(e, 0x00ec_3fda, 0x3fda, |_e, _a| 0);
     stand_in!(e, 0x00ec_3fb3, 0x3fb3, |e, _a| e.mem.u32(CTRL + 0xc));
     stand_in!(e, 0x00ec_402c, 0x402c, |e, _a| e.mem.u32(CTRL + 8));
-    stand_in!(e, 0x00ec_3cd8, 0x3cd8, |_e, _a| 0);
     stand_in!(e, 0x00ec_3cdf, 0x3cdf, |_e, _a| 0);
     stand_in!(e, 0x00ec_3ca6, 0x3ca6, |_e, _a| 0);
     stand_in!(e, 0x00ec_3d9c, 0x3d9c, |e, _a| e.mem.u32(CTRL + 0x10));
@@ -642,6 +641,7 @@ fn find_handler_for_foreign_exception() {
         cxxframe::find_handler_for_foreign_exception(u32, u32, u32, u32, u32, i32, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x00ec_3f12])
     .goes_by_address(&[0x00ec_3cdf])
     .inputs(&[
         Input::Of(&[REC_FOREIGN, REC_BREAK, REC_COMPLUS]),
@@ -781,6 +781,7 @@ fn find_handler() {
         cxxframe::find_handler(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x00ec_3f12])
     .goes_by_address(&[0x00ec_3cdf])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]),
@@ -842,6 +843,7 @@ fn internal_cxx_frame_handler() {
         cxxframe::internal_cxx_frame_handler(u32, u32, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00ec_3f12])
     .goes_by_address(&[0x00ec_3cdf])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]),
