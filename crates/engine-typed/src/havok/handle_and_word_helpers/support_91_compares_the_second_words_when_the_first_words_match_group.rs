@@ -455,7 +455,7 @@ fn run_record(e: &mut Engine, queue: u32, record: u32, frame: u32) {
         }
         35 => {
             let flag = u32::from(e.mem.u8(record + 12));
-            e.call(0x00d8_7c20, &args![a, b, flag]).u32();
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_7c20, crate::havok::axis_selection_helpers::support_96_picks_slot_8_for_a_set_flag_and_slot_4_otherwise_sdk::picks_slot_8_for_a_set_flag_and_slot_4_otherwise(e,crate::word_as(a),crate::word_as(b),crate::word_as(flag)); registers a, b, flag).u32();
             e.call(REMOVE_REFERENCE, &args![a]);
             Release::Second
         }

@@ -24,7 +24,7 @@ pub fn reads_the_two_words_through_the_input_object(
     this: Ptr<BhkSpringDamperConstraintMotor>,
     stream: Ptr,
 ) {
-    e.call(0x00d8_6100, &args![stream.addr(), this.addr()])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_6100, crate::havok::axis_selection_helpers::support_96_broken_calls_slot_0x14_of_each_listener_from_the_last_with_timer_records_sdk::stream_transfers_hand_both_fields_to_the_streams_function(e,crate::word_as(stream.addr()),crate::word_as(this.addr())); registers stream.addr(), this.addr())
         .u32();
     for offset in [0x14u32, 0x18] {
         transfer_word(e, stream.addr(), 0x24c, 8, this.addr() + offset);
@@ -37,7 +37,7 @@ pub fn writes_the_two_words_through_the_output_object(
     this: Ptr<BhkSpringDamperConstraintMotor>,
     stream: Ptr,
 ) {
-    e.call(0x00d8_6160, &args![stream.addr(), this.addr()])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_6160, crate::havok::axis_selection_helpers::support_96_broken_calls_slot_0x14_of_each_listener_from_the_last_with_timer_records_sdk::the_second_transfer_uses_the_other_stream_slot(e,crate::word_as(stream.addr()),crate::word_as(this.addr())); registers stream.addr(), this.addr())
         .u32();
     for offset in [0x14u32, 0x18] {
         transfer_word(e, stream.addr(), 0x250, 0xc, this.addr() + offset);

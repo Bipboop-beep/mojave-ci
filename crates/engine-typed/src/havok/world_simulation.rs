@@ -164,7 +164,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SIMULATION_VTABLE: u32 = 0x010c_d45c;
 const SIM_ENTITIES_MAP: u32 = 0x3c;
 const SIM_EVENT_ARRAY: u32 = 0x30;
-const SOLVER_INITIALIZE_BUFFER: u32 = 0x00d8_81d0;
 const SOLVER_ACCUMULATORS_FIT: u32 = 0x00d8_8310;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TOI_EVENT_SIZE: u32 = 0x70;
@@ -4944,17 +4943,7 @@ pub fn simulate_toi(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_a6e0, crate::havok::simple_contacts::hkpsimulation_link::hkp_constraint_query_in_set(e,crate::word_as(query_in),crate::word_as(solver_block),crate::word_as(event_time_slot),crate::word_as(violated)));
         let zero_a = e.mem.u32(b + 0x48);
         let zero_b = e.mem.u32(b + 0x4c);
-        e.call(
-            SOLVER_INITIALIZE_BUFFER,
-            &args![
-                event_time_slot,
-                solver_block,
-                query_in,
-                zero_a,
-                zero_b,
-                solver
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_81d0, crate::havok::axis_selection_helpers::support_96_nothing_beyond_the_record_is_written_sdk::nothing_beyond_the_record_is_written(e,crate::word_as(event_time_slot),crate::word_as(solver_block),crate::word_as(query_in),crate::word_as(zero_a),crate::word_as(zero_b),crate::word_as(solver)));
         profile_record_pair(e, PROFILE_LT_TOI, PROFILE_ST_SOLVE_TOI);
         let first_body = e.mem.u32(event + EVENT_ENTITY_A);
         let island = if e.mem.u8(first_body + CONTINUOUS_ENTITY_MOTION_TYPE) == 5 {

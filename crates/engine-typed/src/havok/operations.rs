@@ -2714,10 +2714,7 @@ pub fn invoke_step_5(e: &mut Engine, this: Ptr, world: Ptr) {
 // Typed from 00d69000
 pub fn hkp_convex_radius_viewer_invoke_step(e: &mut Engine, this: Ptr, world: u32) {
     const STEP: u32 = 0x20;
-    e.call(
-        0x00d6_8e60,
-        &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP)), world],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_8e60, crate::havok::axis_selection_helpers::support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_entity_dispatch::add_world_registers_listeners_keeps_a_record_and_announces_every_entity(e,crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))),crate::word_as(world)));
 }
 
 // Typed from 00d69160
@@ -2734,13 +2731,7 @@ pub fn hkp_convex_radius_viewer_invoke_find_world(e: &mut Engine, this: Ptr, wor
         )
     );
     if index >= 0 {
-        e.call(
-            0x00d6_9010,
-            &args![
-                Ptr::<()>::new(viewer),
-                u32::from_ne_bytes(index.to_ne_bytes())
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_9010, crate::havok::axis_selection_helpers::support_96_add_world_registers_listeners_keeps_a_record_and_announces_every_entity_dispatch::remove_world_frees_an_owned_array_and_moves_the_last_record_in(e,crate::word_as(Ptr::<()>::new(viewer)),crate::word_as(u32::from_ne_bytes(index.to_ne_bytes()))));
     }
 }
 

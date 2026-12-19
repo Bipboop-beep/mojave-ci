@@ -328,7 +328,7 @@ pub fn collapse_shape_with_new_shared_data(
         let shared = shared.addr();
         component_set_empty_array(e, shared);
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_38f0, crate::havok::transform_and_triangle::hkptransformcollapseutil_agent::shared_shapes_add_shape(e,crate::word_as(shared),crate::word_as(shape)));
-        e.call(0x00d7_4a20, &args![shared]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_4a20, crate::havok::axis_selection_helpers::support_96_elements_below_two_are_released_and_replaced_by_the_last_object::elements_below_two_are_released_and_replaced_by_the_last(e,crate::word_as(shared)));
         let collapsed = engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_39f0, crate::havok::transform_and_triangle::hkptransformcollapseutil_agent::collapse_transform_shape(e,crate::word_as(shape),crate::word_as(policy),crate::word_as(shared),crate::word_as(counters)); registers shape, policy, shared, counters)
             .u32();
         e.mem.set_u32(out, collapsed);
@@ -629,7 +629,7 @@ pub fn hkp_limited_hinge_constraint_data_atoms_assign(
     const LIMIT: u32 = 0x90;
     const LIMIT_2: u32 = 0xc8;
     const STRIDE: u32 = 4;
-    e.call(0x00d8_5300, &args![this, source]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_5300, crate::havok::axis_selection_helpers::support_96_locators_follow_both_kinds_of_wrapper_sdk::record_copy_moves_the_word_and_eight_vectors(e,crate::word_as(this),crate::word_as(source)));
     for offset in (LIMIT..=LIMIT_2).step_by(STRIDE as usize) {
         let word = e.mem.u32(source.addr() + offset);
         e.mem.set_u32(this.addr() + offset, word);
@@ -642,7 +642,7 @@ pub fn hkpconstraintdatacloningutil_initialize(e: &mut Engine, this: Ptr, source
     const LIMIT: u32 = 0x90;
     const LIMIT_2: u32 = 0xbc;
     const STRIDE: u32 = 4;
-    e.call(0x00d8_5300, &args![this, source]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_5300, crate::havok::axis_selection_helpers::support_96_locators_follow_both_kinds_of_wrapper_sdk::record_copy_moves_the_word_and_eight_vectors(e,crate::word_as(this),crate::word_as(source)));
     for offset in (LIMIT..=LIMIT_2).step_by(STRIDE as usize) {
         let word = e.mem.u32(source.addr() + offset);
         e.mem.set_u32(this.addr() + offset, word);
@@ -664,7 +664,7 @@ pub fn hkpconstraintdatacloningutil_initialize_2(e: &mut Engine, this: Ptr, sour
     const FIELD_D8: u32 = 0xd8;
     const LIMIT_3: u32 = 0xe0;
     const LIMIT_4: u32 = 0x12c;
-    e.call(0x00d8_5300, &args![this, source]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_5300, crate::havok::axis_selection_helpers::support_96_locators_follow_both_kinds_of_wrapper_sdk::record_copy_moves_the_word_and_eight_vectors(e,crate::word_as(this),crate::word_as(source)));
     let (to, from) = (this.addr(), source.addr());
     let word = e.mem.u16(from + FIELD_90);
     e.mem.set_u16(to + FIELD_90, word);

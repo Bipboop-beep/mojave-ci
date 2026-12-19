@@ -9736,7 +9736,7 @@ pub fn hkpmidphaseviewer_update_in_order(e: &mut Engine, process_contexts: u32) 
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
-    let object = e.call(0x00d6_a280, &args![block, process_contexts]).u32();
+    let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_a280, crate::havok::axis_selection_helpers::support_96_stores_the_vtables_and_registers_with_each_world_dispatch::stores_the_vtables_and_registers_with_each_world(e,crate::word_as(block),crate::word_as(process_contexts)); registers block, process_contexts).u32();
     if object != 0 {
         object.wrapping_add(STEP)
     } else {
@@ -9820,7 +9820,7 @@ pub fn hkpbroadphaseviewer_update_in_order(e: &mut Engine, process_contexts: u32
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     e.mem.set_u16(block + FIELD_4, VALUE);
-    let object = e.call(0x00d6_a940, &args![block, process_contexts]).u32();
+    let object = engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_a940, crate::havok::axis_selection_helpers::support_96_constructor_sets_the_vtables_and_registers_with_every_world_dispatch::constructor_sets_the_vtables_and_registers_with_every_world(e,crate::word_as(block),crate::word_as(process_contexts)); registers block, process_contexts).u32();
     if object != 0 {
         object.wrapping_add(STEP)
     } else {
@@ -11237,7 +11237,7 @@ pub fn hkdataobjectutil_query_object_value_as_int(
                 0x00db_a990,
                 crate::havok::hkdataobject_b::hk_data_object_value_as_int(e, crate::word_as(value))
             );
-            e.call(0x00d8_6bc0, &args![member, target, number]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_6bc0, crate::havok::axis_selection_helpers::support_96_the_member_is_passed_to_the_size_function_object::the_member_is_passed_to_the_size_function(e,crate::word_as(member),crate::word_as(target),crate::word_as(number)));
         }
         return 0;
     }

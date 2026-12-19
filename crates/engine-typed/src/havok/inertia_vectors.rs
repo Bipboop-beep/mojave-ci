@@ -2847,9 +2847,9 @@ pub fn transform_pivots(e: &mut Engine, this: Ptr, first_out: Ptr, second_out: P
     const FIELD_18: u32 = 0x18;
     let data = e.mem.u32(this.addr() + FIELD_C);
     e.with_stack(FRAME_BYTES, |e, vectors| {
-        let first = e.call(0x00d8_4ca0, &args![data]).u32();
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_4ca0, crate::havok::axis_selection_helpers::support_96_locators_follow_both_kinds_of_wrapper_sdk::locators_follow_both_kinds_of_wrapper(e,crate::word_as(data)); registers data).u32();
         super::capsule_triangle_agent::copy_vec(e, first, vectors.addr());
-        let second = e.call(0x00d8_4d30, &args![data]).u32();
+        let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_4d30, crate::havok::axis_selection_helpers::support_96_locators_follow_both_kinds_of_wrapper_state::locators_follow_both_kinds_of_wrapper(e,crate::word_as(data)); registers data).u32();
         super::capsule_triangle_agent::copy_vec(e, second, vectors.addr() + FIELD_10);
         let first_entity = e.mem.u32(this.addr() + FIELD_14);
         let second_entity = e.mem.u32(this.addr() + FIELD_18);
