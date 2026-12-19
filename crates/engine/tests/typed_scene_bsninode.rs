@@ -439,6 +439,7 @@ fn value_node_lifetime() {
             e.mem.set_u32(this + 0xb0, 0x2345_6789);
             vec![this, 0x1234]
         })
+        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3850, value_node::copy_members(Ptr, Ptr, u32)))
@@ -451,6 +452,7 @@ fn value_node_lifetime() {
             });
             vec![value_node_block(e), e.mem.alloc(0xb8), 0x2345]
         })
+        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_3cb0, value_node::delete(Ptr, u32) -> Ptr))
@@ -468,6 +470,7 @@ fn value_node_lifetime() {
             });
             vec![value_node_block(e), c.word(0)]
         })
+        .goes_by_address(&[0x00a8_6bf0])
         .run()
         .assert_same();
 }

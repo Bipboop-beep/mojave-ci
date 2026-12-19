@@ -4611,6 +4611,7 @@ fn main_p2_draw() {
             vec![e.mem.alloc(0x100), c.word(1)]
         })
         .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00ba_9420])
         .run()
         .assert_same();
 }
