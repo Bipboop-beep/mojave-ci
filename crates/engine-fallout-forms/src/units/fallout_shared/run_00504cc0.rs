@@ -376,9 +376,6 @@ pub fn fn_00504e80(e: &mut Engine, this: Ptr, other: u32) -> bool {
     e.call(MEMCMP, &args![base + 0x1e8, theirs, 0x38u32]).u32() != 0
 }
 
-/// A byte-order swap of one data block.
-type BlockSwap = fn(&mut Engine, Ptr);
-
 // Translated from 005053c0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Saves the form (`ECX` only; the chunks `00505180` loads): `TESForm::StartForm`, then the `CSTD` (0x5C bytes
 /// at +0x58), `CSAD` (0x54 at +0xB4) and `CSSD` (0x40 at +0x18) chunks through
@@ -387,18 +384,18 @@ type BlockSwap = fn(&mut Engine, Ptr);
 pub fn fn_005053c0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.call(0x0048_55a0, &args![this]);
-    let blocks: [(u32, u32, u32, BlockSwap); 3] = [
-        (0x4454_5343, 0x58, 0x5c, fn_005059c0),
-        (0x4441_5343, 0xb4, 0x54, fn_005057a0),
-        (0x4453_5343, 0x18, 0x40, fn_00505610),
+    let blocks: [(u32, u32, u32, u32); 3] = [
+        (0x4454_5343, 0x58, 0x5c, 0x0050_59c0),
+        (0x4441_5343, 0xb4, 0x54, 0x0050_57a0),
+        (0x4453_5343, 0x18, 0x40, 0x0050_5610),
     ];
     for (chunk, offset, size, swap) in blocks {
         if e.call(SAVE_NEEDS_SWAP, &args![]).bool() {
-            swap(e, Ptr::new(base + offset));
+            e.call(swap, &args![base + offset]);
         }
         e.call(0x0048_5990, &args![chunk, base + offset, size]);
         if e.call(SAVE_NEEDS_SWAP, &args![]).bool() {
-            swap(e, Ptr::new(base + offset));
+            e.call(swap, &args![base + offset]);
         }
     }
     e.call(0x0048_5680, &args![this]);

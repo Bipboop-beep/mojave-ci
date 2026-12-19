@@ -191,6 +191,7 @@ pub mod bgsbodypartdata;
 pub mod bgscamerapath;
 pub mod bgscamerapathmanager;
 pub mod caravan;
+pub mod combat_style;
 pub mod component_collection;
 pub mod component_members;
 pub mod component_parts;
@@ -215,6 +216,7 @@ pub mod lifecycle;
 pub mod load_screen;
 pub mod media;
 pub mod methods;
+pub mod movable;
 pub mod object;
 pub mod operations;
 pub mod package;
@@ -234,6 +236,7 @@ pub mod records;
 pub mod region;
 pub mod run_005e;
 pub mod schedule;
+pub mod sound_records;
 pub mod std_exceptions;
 pub mod tesform;
 pub mod unplaced_members;
@@ -482,6 +485,18 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005e_3d20, run_005e::members_slot_0(Ptr)),
         entry!(0x005e_3d50, run_005e::members_slot_1(Ptr)),
         entry!(0x005e_3d80, run_005e::resolve_loaded_ids(Ptr, Ptr)),
+        entry!(0x004f_bfe0, movable::copy_movable_static(Ptr,Ptr)),
+        entry!(0x004f_c080, movable::movable_static_differs(Ptr,Ptr)-> bool),
+        entry!(0x004f_d440, movable::register_reference_model(Ptr,u32)),
+        entry!(0x0050_4cc0, sound_records::copy_sound_record(Ptr,u32)),
+        entry!(0x0050_4e80, sound_records::sound_record_differs(Ptr,u32)->bool),
+        entry!(0x0050_5180, combat_style::load_style(Ptr,Ptr)->bool),
+        entry!(0x0050_53c0, combat_style::save_style(Ptr)),
+        entry!(0x0050_54b0, combat_style::copy_style(Ptr,u32)),
+        entry!(0x0050_5550, combat_style::style_differs(Ptr,u32)->bool),
+        entry!(0x0050_5610, combat_style::swap_cssd(Ptr)),
+        entry!(0x0050_57a0, combat_style::swap_csad(Ptr)),
+        entry!(0x0050_59c0, combat_style::swap_cstd(Ptr)),
         entry!(0x005e_3fa0, run_005e::explosion_id(Ptr) -> u32),
         entry!(0x005e_3fc0, run_005e::impact_set_id(Ptr) -> u32),
         entry!(0x005e_4970, run_005e::show_body_part(u32, u32)),
