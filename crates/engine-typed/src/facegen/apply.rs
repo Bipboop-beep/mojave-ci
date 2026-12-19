@@ -456,6 +456,7 @@ pub(crate) mod skip {
     use std::cell::Cell;
     use std::collections::HashMap;
     use std::sync::Mutex;
+    use std::thread::ThreadId;
 
     /// Misses in a row before an array rests, the passes it rests, the passes after which an array
     /// not met is forgotten (about a second of frames with a few dozen heads).
@@ -475,14 +476,18 @@ pub(crate) mod skip {
         seen: u64,
     }
 
-    /// One run's kept arrays and its pass count.
-    #[derive(Default)]
+    /// One run's kept arrays, its pass count and the host thread that made it.
     struct Run {
         arrays: HashMap<u32, Kept>,
         passes: u64,
+        owner: ThreadId,
     }
 
-    /// The kept reshapes, by run (the kernel table's address).
+    /// The kept reshapes, by run (the kernel table's address). Past [`MAX_RUNS`] a new run drops
+    /// the oldest one its own thread made, never another thread's: a test binary's other threads
+    /// make engines by the thousand (a `Diff` one per case side), and dropping the oldest of all
+    /// forgot a run still in use (`facegen_skip_gives_the_same_vertices` reshaped a kept child).
+    /// The game's one run is shared by both threads that update heads.
     static KEPT: Mutex<Vec<(usize, Run)>> = Mutex::new(Vec::new());
     const MAX_RUNS: usize = 8;
 
@@ -516,10 +521,20 @@ pub(crate) mod skip {
         let at = match kept.iter().position(|(r, _)| *r == id) {
             Some(at) => at,
             None => {
+                let owner = std::thread::current().id();
                 if kept.len() >= MAX_RUNS {
-                    kept.remove(0);
+                    if let Some(oldest) = kept.iter().position(|(_, r)| r.owner == owner) {
+                        kept.remove(oldest);
+                    }
                 }
-                kept.push((id, Run::default()));
+                kept.push((
+                    id,
+                    Run {
+                        arrays: HashMap::new(),
+                        passes: 0,
+                        owner,
+                    },
+                ));
                 kept.len() - 1
             }
         };
