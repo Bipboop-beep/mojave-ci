@@ -250,11 +250,12 @@ pub fn compare_vertices(e: &mut Engine, this: Ptr, first: u32, second: u32, mask
     }
     let normals = e.mem.u32(base + FIELD_NORMALS);
     if normals != 0 && mask & 2 != 0 {
-        let order = float_order(
-            e,
-            normals.wrapping_add(12 * first),
-            normals.wrapping_add(12 * second),
-            3,
+        let a = Ptr::new(normals.wrapping_add(12 * first));
+        let b = Ptr::new(normals.wrapping_add(12 * second));
+        let order = typed_call!(
+            super::FAMILY,
+            0x00a6_6970,
+            float_order_arrays(e, a, b, 3u32)
         );
         if order != 0 {
             return order;
@@ -262,11 +263,12 @@ pub fn compare_vertices(e: &mut Engine, this: Ptr, first: u32, second: u32, mask
     }
     let colors = e.mem.u32(base + FIELD_COLORS);
     if colors != 0 && mask & 4 != 0 {
-        let order = float_order(
-            e,
-            colors.wrapping_add(16 * first),
-            colors.wrapping_add(16 * second),
-            4,
+        let a = Ptr::new(colors.wrapping_add(16 * first));
+        let b = Ptr::new(colors.wrapping_add(16 * second));
+        let order = typed_call!(
+            super::FAMILY,
+            0x00a6_6970,
+            float_order_arrays(e, a, b, 4u32)
         );
         if order != 0 {
             return order;
