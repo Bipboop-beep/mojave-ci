@@ -1278,17 +1278,16 @@ fn fn_00453550_updates_the_world() {
             0x0084_d030,
             0x0096_11e0,
             0x0097_5080,
-            0x00a5_9c60,
         ])
         .goes_by_address(&[0x0062_3640])
-        .inputs(&[Input::F32])
+        .inputs(&[Input::F32, Input::Flag])
         .setup(|e, case| {
             let this = grid_world(e);
-            silence(e, GRID_DOUBLES);
             silence(
                 e,
                 &[
-                    0x004a_0c90,
+                    0x0045_3720,
+                    0x0045_3850,
                     0x00c7_4550,
                     0x0045_3860,
                     0x0055_1890,
@@ -1296,19 +1295,28 @@ fn fn_00453550_updates_the_world() {
                     0x0045_37b0,
                     0x0087_aa90,
                     0x0062_3640,
-                    0x0070_50d0,
                     0x0084_d030,
                     0x0063_ac70,
                     0x0097_5080,
-                    0x0096_11e0,
-                    0x00a5_9c60,
                     0x0043_d410,
                 ],
             );
-            e.map(0x0101_7000, 0x1000);
-            e.map(0x0120_2000, 0x1000);
-            e.mem.set_u64(0x0101_7a40, 100f64.to_bits());
+            let interior = case.word(1) * e.mem.alloc(0x100);
+            e.register_double(0x005f_36f0, move |_, _| ret(interior));
+            let manager = e.mem.alloc(0x1c);
+            let vt = e.mem.alloc(0xa8);
+            e.mem.set_u32(manager, vt);
+            e.mem.set_u32(vt + 0xa4, 0x00ff_4120);
+            e.register(0x00ff_4120, nothing);
+            e.register_double(0x0096_11e0, move |_, _| ret(manager));
+            e.mem.set_f64(0x0101_7a40, 100.0);
+            e.register(0x004a_0c90, |e, a| {
+                e.mem.set_f32(a[0] + 0x10, 1.0);
+                Ret::default()
+            });
             let sky = e.mem.alloc(0x100);
+            e.mem.set_f32(sky + 0xcc, 0.25);
+            e.mem.set_f32(sky + 0xd0, 0.0);
             e.mem.set_u32(this + 0x68, sky);
             e.map(CONTROL, 0x1000);
             e.set_global(CONTROL, u32::from(case.f32(0) != 0.0));
@@ -1317,7 +1325,7 @@ fn fn_00453550_updates_the_world() {
         })
         .family(&engine_typed::particles::PARTICLES)
         .family(&engine_typed::scene::SCENE)
-        .goes_by_address(&[0x00c7_4550])
+        .goes_by_address(&[0x00c7_4550, 0x0055_1890])
         .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
         .run()
         .assert_same();
