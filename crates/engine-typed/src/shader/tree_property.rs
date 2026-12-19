@@ -42,10 +42,10 @@ const RENDER_PASS_LIST: u32 = 0x3c;
 const LOCAL_MAP_RENDER_PASS_LIST: u32 = 0x48;
 const REBUILD_PASSES: u32 = 0x74;
 const PP_LIGHTING_VIEWER_STRINGS: u32 = 0x00b6_90d0;
-const RECORD_01200790: u32 = 0x0120_0790;
-const RECORD_01200798: u32 = 0x0120_0798;
-const RECORD_012007A0: u32 = 0x0120_07a0;
-const RECORD_012007A8: u32 = 0x0120_07a8;
+const WIND_RTTI: u32 = 0x0120_0790;
+const TEXTURED_RTTI: u32 = 0x0120_0798;
+const LEAF_RTTI: u32 = 0x0120_07a0;
+const BILLBOARD_RTTI: u32 = 0x0120_07a8;
 const BILLBOARD_VTABLE: u32 = 0x010b_9828;
 
 // Typed from 00bb2fc0
@@ -322,7 +322,7 @@ pub fn construct_wind(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
 
 // Typed from 00bb35a0
 pub fn wind_rtti(_e: &mut Engine, _this: Ptr) -> Ptr {
-    Ptr::new(RECORD_01200790)
+    Ptr::new(WIND_RTTI)
 }
 
 // Typed from 00bb35b0
@@ -353,7 +353,7 @@ pub fn construct_textured(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
 
 // Typed from 00bb36a0
 pub fn textured_rtti(_e: &mut Engine, _this: Ptr) -> Ptr {
-    Ptr::new(RECORD_01200798)
+    Ptr::new(TEXTURED_RTTI)
 }
 
 // Typed from 00bb36b0
@@ -562,7 +562,7 @@ pub fn construct_leaf(e: &mut Engine, this: Ptr, value: u16, first: u32, second:
 
 // Typed from 00bb3c60
 pub fn leaf_rtti(_e: &mut Engine, _this: Ptr) -> Ptr {
-    Ptr::new(RECORD_012007A0)
+    Ptr::new(LEAF_RTTI)
 }
 
 // Typed from 00bb3c70
@@ -686,7 +686,7 @@ pub fn construct_billboard(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00bb40b0
 pub fn billboard_rtti(_e: &mut Engine, _this: Ptr) -> Ptr {
-    Ptr::new(RECORD_012007A8)
+    Ptr::new(BILLBOARD_RTTI)
 }
 
 // Typed from 00bb40c0

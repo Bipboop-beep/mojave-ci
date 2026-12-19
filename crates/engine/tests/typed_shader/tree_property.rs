@@ -64,6 +64,16 @@ fn property(e: &mut Engine, mode: u32) -> u32 {
 
 trait Property {
     fn tree(self) -> Self;
+    fn with_members(self) -> Self;
+    fn with_branch_viewer_strings(self) -> Self;
+    fn with_wind_update(self) -> Self;
+    fn with_clamp_modes(self) -> Self;
+    fn with_create_wind(self) -> Self;
+    fn with_delete_properties(self) -> Self;
+    fn with_delete_buffers(self) -> Self;
+    fn with_clone_properties(self) -> Self;
+    fn with_textures_present(self) -> Self;
+    fn with_vertex_streams(self) -> Self;
 }
 impl Property for Diff {
     fn tree(self) -> Self {
@@ -76,6 +86,109 @@ impl Property for Diff {
             0x00a5_a040,
             0x00bb_39e0,
         ])
+    }
+    fn with_members(self) -> Self {
+        self.tree().inputs(&[Input::Of(&[0, 1, 2])]).setup(|e, c| {
+            let this = property(e, c.word(0));
+            vec![this]
+        })
+    }
+    fn with_branch_viewer_strings(self) -> Self {
+        self.tree().inputs(&[Input::Of(&[0, 1, 2])]).setup(|e, c| {
+            let this = property(e, c.word(0));
+            vec![this, e.mem.alloc(16)]
+        })
+    }
+    fn with_wind_update(self) -> Self {
+        self.tree().inputs(&[Input::Of(&[0, 1, 2])]).setup(|e, c| {
+            let this = property(e, c.word(0));
+            vec![this, 0x0123_4567, 0x0012_8001]
+        })
+    }
+    fn with_clamp_modes(self) -> Self {
+        self.tree().inputs(&[Input::Of(&[0, 3, 4])]).setup(|e, c| {
+            let this = property(e, c.word(0));
+            vec![this, c.word(0)]
+        })
+    }
+    fn with_create_wind(self) -> Self {
+        self.tree().inputs(&[Input::Of(&[0, 1, 2])]).setup(|e, c| {
+            let this = property(e, c.word(0));
+            let wind = e.mem.u32(this + 0x84);
+            vec![this, wind]
+        })
+    }
+    fn with_delete_properties(self) -> Self {
+        self.tree()
+            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
+            .setup(|e, c| {
+                let this = property(e, c.word(0));
+                vec![this, c.word(1)]
+            })
+    }
+    fn with_delete_buffers(self) -> Self {
+        self.tree().inputs(&[Input::Flag; 3]).setup(|e, c| {
+            let this = property(e, c.word(0));
+            let block = if c.word(0) == 0 {
+                0
+            } else {
+                e.mem.alloc(0x300)
+            };
+            set(e, this + 8, block);
+            e.mem.set_u16(this + 12, c.word(1) as u16);
+            vec![this, c.word(2)]
+        })
+    }
+    fn with_clone_properties(self) -> Self {
+        self.tree().inputs(&[Input::Flag; 2]).setup(|e, c| {
+            let this = property(e, c.word(0));
+            if c.word(1) == 0 {
+                e.register(0x00aa_13e0, |_, _| ret(0));
+            }
+            vec![this, e.mem.alloc(16)]
+        })
+    }
+    fn with_textures_present(self) -> Self {
+        self.tree()
+            .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0x1000, 0xffff_ff64])])
+            .setup(|e, c| {
+                let this = property(e, c.word(0));
+                let first = e.mem.alloc(4);
+                let second = e.mem.alloc(4);
+                set(e, this + 0xac, first);
+                set(e, this + 0xb0, second);
+                set(e, first, c.word(0));
+                set(e, second, c.word(1));
+                vec![this, c.word(2), 0x20, 0x40]
+            })
+    }
+    fn with_vertex_streams(self) -> Self {
+        self.tree()
+            .goes_by_address(&[0x00a7_2bb0, 0x00a7_2ca0, 0x00a7_26a0])
+            .inputs(&[Input::Of(&[0, 2, 3, 4]), Input::Flag])
+            .setup(|e, c| {
+                let this = property(e, c.word(0));
+                let geometry = e.mem.alloc(0xc0);
+                let data = e.mem.alloc(16);
+                set(e, geometry + 0xb8, data);
+                e.mem.set_u16(data + 8, c.word(0) as u16);
+                e.register(0x00ba_63e0, |_, a| ret(a[0]));
+                for addr in [0x00a7_2bb0, 0x00a7_2ca0, 0x00a7_26a0] {
+                    e.register(addr, |_, _| ret(1));
+                }
+                if c.word(1) == 0 {
+                    e.register(0x00aa_13e0, |_, _| ret(0));
+                }
+                for slot in [0x120, 0xd0] {
+                    e.register(VT_FN + slot, |e, _| ret(e.mem.alloc(64)));
+                }
+                e.register(VT_FN + 0xd4, |_, _| ret(3));
+                e.register_double(VT_FN + 0x124, move |e, _| {
+                    e.mem.set_u16(data + 8, 2);
+                    ret(0x10003)
+                });
+                vec![this, if c.word(0) == 0 { 0 } else { geometry }]
+            })
     }
 }
 
@@ -113,100 +226,117 @@ fn translate_in_range() {
 
 #[test]
 fn members() {
-    for member in [
-        entry!(0x00bb_35a0,tree::wind_rtti(Ptr) -> Ptr),
-        entry!(0x00bb_36a0,tree::textured_rtti(Ptr) -> Ptr),
-        entry!(0x00bb_3c60,tree::leaf_rtti(Ptr) -> Ptr),
-        entry!(0x00bb_40b0,tree::billboard_rtti(Ptr) -> Ptr),
-        entry!(0x00bb_3c70,tree::level(Ptr) -> u16),
-        entry!(0x00bb_3730,tree::texture(Ptr) -> u32),
-        entry!(0x00bb_36c0,tree::wind(Ptr) -> u32),
-        entry!(0x00bb_3210,tree::branch_wind(Ptr) -> u32),
-        entry!(0x00bb_3220,tree::branch_vertices(Ptr) -> u32),
-        entry!(0x00bb_3240,tree::branch_count(Ptr) -> u32),
-        entry!(0x00bb_36d0,tree::vertices(Ptr) -> u32),
-        entry!(0x00bb_36f0,tree::vertex_count(Ptr) -> u32),
-        entry!(0x00bb_3c90,tree::angles(Ptr) -> u32),
-        entry!(0x00bb_3c80,tree::leaf_data(Ptr) -> u32),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_35a0,tree::wind_rtti(Ptr) -> Ptr))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_36a0,tree::textured_rtti(Ptr) -> Ptr))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3c60,tree::leaf_rtti(Ptr) -> Ptr))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_40b0,tree::billboard_rtti(Ptr) -> Ptr))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3c70,tree::level(Ptr) -> u16))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3730,tree::texture(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_36c0,tree::wind(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3210,tree::branch_wind(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3220,tree::branch_vertices(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3240,tree::branch_count(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_36d0,tree::vertices(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_36f0,tree::vertex_count(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3c90,tree::angles(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3c80,tree::leaf_data(Ptr) -> u32))
+        .with_members()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn viewer_strings() {
-    for member in [
-        entry!(0x00bb_3940, tree::leaf_strings(Ptr, u32)),
-        entry!(0x00bb_3390, tree::textured_strings(Ptr, u32)),
-    ] {
-        Diff::new(member)
-            .with_viewer_strings(0x00b7_1450)
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_3940, tree::leaf_strings(Ptr, u32)))
+        .with_viewer_strings(0x00b7_1450)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3390, tree::textured_strings(Ptr, u32)))
+        .with_viewer_strings(0x00b7_1450)
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn branch_viewer_strings() {
-    for member in [
-        entry!(0x00bb_3380, tree::wind_strings(Ptr, u32)),
-        entry!(0x00bb_30a0, tree::branch_strings(Ptr, u32)),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                vec![this, e.mem.alloc(16)]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_3380, tree::wind_strings(Ptr, u32)))
+        .with_branch_viewer_strings()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_30a0, tree::branch_strings(Ptr, u32)))
+        .with_branch_viewer_strings()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn wind_update() {
-    for member in [
-        entry!(0x00bb_3260, tree::set_branch_vertices(Ptr, u32, u32)),
-        entry!(0x00bb_3710, tree::set_vertices(Ptr, u32, u32)),
-        entry!(0x00bb_3cb0, tree::set_angles(Ptr, u32, u32)),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                vec![this, 0x0123_4567, 0x0012_8001]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(
+        0x00bb_3260,
+        tree::set_branch_vertices(Ptr, u32, u32)
+    ))
+    .with_wind_update()
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00bb_3710, tree::set_vertices(Ptr, u32, u32)))
+        .with_wind_update()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3cb0, tree::set_angles(Ptr, u32, u32)))
+        .with_wind_update()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn clamp_modes() {
-    for member in [
-        entry!(0x00bb_33a0, tree::invert_clamp(Ptr, u32)),
-        entry!(0x00bb_36b0, tree::set_clamp(Ptr, u32)),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Of(&[0, 3, 4])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                vec![this, c.word(0)]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_33a0, tree::invert_clamp(Ptr, u32)))
+        .with_clamp_modes()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_36b0, tree::set_clamp(Ptr, u32)))
+        .with_clamp_modes()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -229,22 +359,18 @@ fn texture_replacement() {
 
 #[test]
 fn create_wind() {
-    for member in [
-        entry!(0x00bb_3070,tree::construct_branch(Ptr, u32) -> Ptr),
-        entry!(0x00bb_3500,tree::construct_wind(Ptr, u32) -> Ptr),
-        entry!(0x00bb_3660,tree::construct_textured(Ptr, u32) -> Ptr),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                let wind = e.mem.u32(this + 0x84);
-                vec![this, wind]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_3070,tree::construct_branch(Ptr, u32) -> Ptr))
+        .with_create_wind()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3500,tree::construct_wind(Ptr, u32) -> Ptr))
+        .with_create_wind()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3660,tree::construct_textured(Ptr, u32) -> Ptr))
+        .with_create_wind()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -263,87 +389,74 @@ fn create_leaf() {
 
 #[test]
 fn construct_buffers() {
-    for member in [
-        entry!(0x00bb_33c0,tree::construct_vertices(Ptr) -> Ptr),
-        entry!(0x00bb_3950,tree::construct_angles(Ptr) -> Ptr),
-        entry!(0x00bb_4080,tree::construct_billboard(Ptr) -> Ptr),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_33c0,tree::construct_vertices(Ptr) -> Ptr))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3950,tree::construct_angles(Ptr) -> Ptr))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_4080,tree::construct_billboard(Ptr) -> Ptr))
+        .with_members()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn destruct_properties() {
-    for member in [
-        entry!(0x00bb_35b0, tree::destroy_wind(Ptr)),
-        entry!(0x00bb_3790, tree::destroy_textured(Ptr)),
-        entry!(0x00bb_3cd0, tree::destroy_leaf(Ptr)),
-        entry!(0x00bb_40c0, tree::destroy_billboard(Ptr)),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Of(&[0, 1, 2])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                vec![this]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_35b0, tree::destroy_wind(Ptr)))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3790, tree::destroy_textured(Ptr)))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3cd0, tree::destroy_leaf(Ptr)))
+        .with_members()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_40c0, tree::destroy_billboard(Ptr)))
+        .with_members()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn delete_properties() {
-    for member in [
-        entry!(0x00bb_38e0,tree::delete_wind(Ptr, u32) -> Ptr),
-        entry!(0x00bb_3140,tree::delete_branch(Ptr, u32) -> Ptr),
-        entry!(0x00bb_3910,tree::delete_textured(Ptr, u32) -> Ptr),
-        entry!(0x00bb_3ee0,tree::delete_leaf(Ptr, u32) -> Ptr),
-        entry!(0x00bb_4470,tree::delete_billboard(Ptr, u32) -> Ptr),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                vec![this, c.word(1)]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_38e0,tree::delete_wind(Ptr, u32) -> Ptr))
+        .with_delete_properties()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3140,tree::delete_branch(Ptr, u32) -> Ptr))
+        .with_delete_properties()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3910,tree::delete_textured(Ptr, u32) -> Ptr))
+        .with_delete_properties()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3ee0,tree::delete_leaf(Ptr, u32) -> Ptr))
+        .with_delete_properties()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_4470,tree::delete_billboard(Ptr, u32) -> Ptr))
+        .with_delete_properties()
+        .run()
+        .assert_same();
 }
 
 #[test]
 fn delete_buffers() {
-    for member in [
-        entry!(0x00bb_3470,tree::delete_vertices(Ptr, u32) -> Ptr),
-        entry!(0x00bb_3b10,tree::delete_angles(Ptr, u32) -> Ptr),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Flag; 3])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                let block = if c.word(0) == 0 {
-                    0
-                } else {
-                    e.mem.alloc(0x300)
-                };
-                set(e, this + 8, block);
-                e.mem.set_u16(this + 12, c.word(1) as u16);
-                vec![this, c.word(2)]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_3470,tree::delete_vertices(Ptr, u32) -> Ptr))
+        .with_delete_buffers()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3b10,tree::delete_angles(Ptr, u32) -> Ptr))
+        .with_delete_buffers()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -364,23 +477,14 @@ fn make_or_clone_branch() {
 
 #[test]
 fn clone_properties() {
-    for member in [
-        entry!(0x00bb_3170,tree::clone_branch(Ptr, Ptr) -> Ptr),
-        entry!(0x00bb_4140,tree::clone_billboard(Ptr, u32) -> u32),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Flag; 2])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                if c.word(1) == 0 {
-                    e.register(0x00aa_13e0, |_, _| ret(0));
-                }
-                vec![this, e.mem.alloc(16)]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_3170,tree::clone_branch(Ptr, Ptr) -> Ptr))
+        .with_clone_properties()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_4140,tree::clone_billboard(Ptr, u32) -> u32))
+        .with_clone_properties()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -433,26 +537,14 @@ fn clone_leaf() {
 
 #[test]
 fn textures_present() {
-    for member in [
-        entry!(0x00bb_3400,tree::check_branch_textures(Ptr, u32, u32, u32) -> u32),
-        entry!(0x00bb_3440, tree::check_texture(Ptr, u32, u32, u32)),
-    ] {
-        Diff::new(member)
-            .tree()
-            .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0x1000, 0xffff_ff64])])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                let first = e.mem.alloc(4);
-                let second = e.mem.alloc(4);
-                set(e, this + 0xac, first);
-                set(e, this + 0xb0, second);
-                set(e, first, c.word(0));
-                set(e, second, c.word(1));
-                vec![this, c.word(2), 0x20, 0x40]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_3400,tree::check_branch_textures(Ptr, u32, u32, u32) -> u32))
+        .with_textures_present()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3440, tree::check_texture(Ptr, u32, u32, u32)))
+        .with_textures_present()
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -488,40 +580,14 @@ fn rtti_and_callback() {
 
 #[test]
 fn vertex_streams() {
-    for member in [
-        entry!(0x00bb_3280,tree::branch_stream(Ptr, u32) -> u32),
-        entry!(0x00bb_3fc0,tree::leaf_stream(Ptr, u32) -> u32),
-    ] {
-        Diff::new(member)
-            .tree()
-            .goes_by_address(&[0x00a7_2bb0, 0x00a7_2ca0, 0x00a7_26a0])
-            .inputs(&[Input::Of(&[0, 2, 3, 4]), Input::Flag])
-            .setup(|e, c| {
-                let this = property(e, c.word(0));
-                let geometry = e.mem.alloc(0xc0);
-                let data = e.mem.alloc(16);
-                set(e, geometry + 0xb8, data);
-                e.mem.set_u16(data + 8, c.word(0) as u16);
-                e.register(0x00ba_63e0, |_, a| ret(a[0]));
-                for addr in [0x00a7_2bb0, 0x00a7_2ca0, 0x00a7_26a0] {
-                    e.register(addr, |_, _| ret(1));
-                }
-                if c.word(1) == 0 {
-                    e.register(0x00aa_13e0, |_, _| ret(0));
-                }
-                for slot in [0x120, 0xd0] {
-                    e.register(VT_FN + slot, |e, _| ret(e.mem.alloc(64)));
-                }
-                e.register(VT_FN + 0xd4, |_, _| ret(3));
-                e.register_double(VT_FN + 0x124, move |e, _| {
-                    e.mem.set_u16(data + 8, 2);
-                    ret(0x10003)
-                });
-                vec![this, if c.word(0) == 0 { 0 } else { geometry }]
-            })
-            .run()
-            .assert_same();
-    }
+    Diff::new(entry!(0x00bb_3280,tree::branch_stream(Ptr, u32) -> u32))
+        .with_vertex_streams()
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00bb_3fc0,tree::leaf_stream(Ptr, u32) -> u32))
+        .with_vertex_streams()
+        .run()
+        .assert_same();
 }
 
 #[test]
