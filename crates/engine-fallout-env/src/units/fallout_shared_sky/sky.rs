@@ -1151,15 +1151,17 @@ pub fn fn_0063b120(e: &mut Engine, this: Ptr<Sky>) {
             Ptr::new(second_index),
         );
         for color in 0..10u32 {
-            fn_0063bab0(
-                e,
-                this,
-                Ptr::new(sample),
-                weather,
-                last_weather,
-                color as i32,
-                Ptr::new(first_index),
-                Ptr::new(second_index),
+            e.call(
+                0x0063_bab0,
+                &args![
+                    this,
+                    sample,
+                    weather,
+                    last_weather,
+                    color as i32,
+                    first_index,
+                    second_index
+                ],
             );
             let mut lightning = 0.0f32;
             if last_weather.is_null() {
@@ -1181,15 +1183,17 @@ pub fn fn_0063b120(e: &mut Engine, this: Ptr<Sky>) {
             let temp = e.mem.alloc(12);
             let mut layer = 0;
             while layer < e.call(CLOUDS_LAYER_COUNT, &args![clouds]).i32() {
-                fn_0063bb70(
-                    e,
-                    this,
-                    Ptr::new(sample),
-                    weather,
-                    last_weather,
-                    layer,
-                    Ptr::new(first_index),
-                    Ptr::new(second_index),
+                e.call(
+                    0x0063_bb70,
+                    &args![
+                        this,
+                        sample,
+                        weather,
+                        last_weather,
+                        layer,
+                        first_index,
+                        second_index
+                    ],
                 );
                 let mut lightning = 0.0f32;
                 if last_weather.is_null() && layer == 0 {
@@ -1256,10 +1260,10 @@ pub fn fn_0063b630(
     if weather.is_null() {
         return;
     }
-    let sunrise_begin = fn_0063b9b0(e, this);
+    let sunrise_begin = e.call(0x0063_b9b0, &args![this]).f32();
     let sunrise_end = e.call(SKY_SUNRISE_END, &args![this]).f32();
     let sunset_begin = e.call(SKY_SUNSET_BEGIN, &args![this]).f32();
-    let sunset_end = fn_0063ba30(e, this);
+    let sunset_end = e.call(0x0063_ba30, &args![this]).f32();
     let hour = e.get(this, Sky::fCurrentGameHour);
     let high_noon = e.get(this, Sky::fHighNoon);
     let (a, b, c, d) = (sunrise_begin, sunrise_end, sunset_begin, sunset_end);
@@ -1438,10 +1442,10 @@ pub fn fn_0063bb70(
         return;
     }
     let first = e.mem.i32(first_index.addr());
-    let value = fn_0063bc60(e, weather_a, layer, first);
+    let value = e.call(0x0063_bc60, &args![weather_a, layer, first]).u32();
     e.mem.set_u32(out.addr(), value);
     let second = e.mem.i32(second_index.addr());
-    let value = fn_0063bc60(e, weather_a, layer, second);
+    let value = e.call(0x0063_bc60, &args![weather_a, layer, second]).u32();
     e.mem.set_u32(out.addr() + 4, value);
     if weather_b.is_null() {
         e.mem.set_u32(out.addr() + 0xc, 0);
@@ -1449,10 +1453,10 @@ pub fn fn_0063bb70(
         return;
     }
     let first = e.mem.i32(first_index.addr());
-    let value = fn_0063bc60(e, weather_b, layer, first);
+    let value = e.call(0x0063_bc60, &args![weather_b, layer, first]).u32();
     e.mem.set_u32(out.addr() + 8, value);
     let second = e.mem.i32(second_index.addr());
-    let value = fn_0063bc60(e, weather_b, layer, second);
+    let value = e.call(0x0063_bc60, &args![weather_b, layer, second]).u32();
     e.mem.set_u32(out.addr() + 0xc, value);
     for (target, other) in [(0u32, 8u32), (4, 0xc), (8, 0), (0xc, 4)] {
         if e.mem.u32(out.addr() + target) == 0 {
@@ -1661,10 +1665,10 @@ fn ni_pointer_get_clouds(e: &mut Engine, this: Ptr<Sky>) -> Ptr {
 /// weather's fog table by the hour, and by the last weather and the weather
 /// percentage.
 fn fog_from_weather(e: &mut Engine, this: Ptr<Sky>, weather: Ptr) {
-    let sunrise_begin = fn_0063b9b0(e, this);
+    let sunrise_begin = e.call(0x0063_b9b0, &args![this]).f32();
     let sunrise_end = e.call(SKY_SUNRISE_END, &args![this]).f32();
     let sunset_begin = e.call(SKY_SUNSET_BEGIN, &args![this]).f32();
-    let sunset_end = fn_0063ba30(e, this);
+    let sunset_end = e.call(0x0063_ba30, &args![this]).f32();
     let hour = e.get(this, Sky::fCurrentGameHour);
     let blend: f32 = if sunrise_begin < hour && hour < sunrise_end {
         ((hour as f64 - sunrise_begin as f64) / (sunrise_end as f64 - sunrise_begin as f64)) as f32
@@ -3563,10 +3567,10 @@ pub fn sky_update_hdr_values(e: &mut Engine, this: Ptr<Sky>) {
     let mut second = false;
     let mut blend = 1.0f32;
     let mut index_second = 0u32;
-    let sunrise_begin = fn_0063b9b0(e, this);
+    let sunrise_begin = e.call(0x0063_b9b0, &args![this]).f32();
     let sunrise_end = e.call(SKY_SUNRISE_END, &args![this]).f32();
     let sunset_begin = e.call(SKY_SUNSET_BEGIN, &args![this]).f32();
-    let sunset_end = fn_0063ba30(e, this);
+    let sunset_end = e.call(0x0063_ba30, &args![this]).f32();
     let hour = e.get(this, Sky::fCurrentGameHour);
     let noon = e.get(this, Sky::fHighNoon);
     let half: f64 = e.global(DOUBLE_HALF);

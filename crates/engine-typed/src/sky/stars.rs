@@ -35,9 +35,7 @@ const LAST_POSITION_GUARD: u32 = 0x011c_ce48;
 const LAST_POSITION: u32 = 0x011c_ce3c;
 /// The four hours of the stars' fade, in the order `Update` reads them.
 const SKY_HOUR_595FC0: u32 = 0x0059_5fc0;
-const SKY_HOUR_63BA30: u32 = 0x0063_ba30;
 const SKY_HOUR_595F50: u32 = 0x0059_5f50;
-const SKY_HOUR_63B9B0: u32 = 0x0063_b9b0;
 /// The `double` fraction of the fade spans (`01011588`).
 const FADE_FRACTION: u32 = 0x0101_1588;
 /// The `double` the alpha must exceed for the stars to show (`01012060`).
@@ -326,9 +324,9 @@ pub fn stars_update(e: &mut Engine, this: Ptr, sky: u32, seconds: u32) {
         return;
     }
     let a = float_result(e, SKY_HOUR_595FC0, sky);
-    let b = float_result(e, SKY_HOUR_63BA30, sky);
+    let b = typed_call!(super::FAMILY, 0x0063_ba30, super::colors::dusk(e, sky)).to_bits();
     let c = float_result(e, SKY_HOUR_595F50, sky);
-    let d = float_result(e, SKY_HOUR_63B9B0, sky);
+    let d = typed_call!(super::FAMILY, 0x0063_b9b0, super::colors::dawn(e, sky)).to_bits();
     let fraction: f64 = e.global(FADE_FRACTION);
     let from_b = x87_store32(x87_sub(
         x87_m32(b),

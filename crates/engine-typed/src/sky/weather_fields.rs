@@ -109,12 +109,12 @@ pub fn set_cloud_color(e: &mut Engine, clouds: Ptr, layer: i32, source: u32) {
 // Typed from 0063bb40
 /// Each weather colour has six packed samples, one per time of day.
 pub fn color_sample(e: &mut Engine, weather: u32, color: i32, time: i32) -> u32 {
+    packed_sample(e, weather.wrapping_add(0x108), color, time)
+}
+
+pub(super) fn packed_sample(e: &Engine, table: u32, color: i32, time: i32) -> u32 {
     let index = color.wrapping_mul(6).wrapping_add(time);
-    e.mem.u32(
-        weather
-            .wrapping_add(0x108)
-            .wrapping_add_signed(index.wrapping_mul(4)),
-    )
+    e.mem.u32(table.wrapping_add_signed(index.wrapping_mul(4)))
 }
 
 // Typed from 0063c420

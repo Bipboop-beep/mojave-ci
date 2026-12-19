@@ -15,6 +15,7 @@ use crate::{animation, scene};
 
 pub mod atmosphere;
 pub mod clouds;
+pub mod colors;
 pub mod layout;
 pub mod moon;
 pub mod precipitation;
@@ -48,6 +49,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(skyobject::funcs());
     all.extend(skytexturemanager::funcs());
     all.extend(clouds::funcs());
+    all.extend(colors::funcs());
     all.extend(atmosphere::funcs());
     all.extend(moon::funcs());
     all.extend(precipitation::funcs());

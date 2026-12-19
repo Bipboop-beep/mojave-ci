@@ -1534,6 +1534,7 @@ fn stars_load_geometry_loads_one_node() {
 #[test]
 fn stars_update_fades_and_turns_the_field() {
     Diff::new(entry!(0x0064_0020, stars::stars_update(Ptr, u32, u32)))
+        .goes_by_address(&[0x0063_b9b0, 0x0063_ba30])
         .goes_by_address(&[0x0041_6870, 0x0055_9450, 0x0045_0f90, 0x0044_1110])
         .goes_by_address(&[
             0x0040_3e20,
@@ -4439,5 +4440,135 @@ mod sky_state {
             })
             .run()
             .assert_same();
+    }
+}
+
+mod sky_colors {
+    use super::*;
+    use engine_typed::{forms::FORMS, game_update::GAME_UPDATE, sky::colors};
+
+    trait ColorCases {
+        fn hours(self) -> Diff;
+        fn four_samples(self) -> Diff;
+    }
+
+    fn weather(e: &mut Engine, count: u32, seed: u32) -> u32 {
+        let record = e.mem.alloc(0x36c);
+        for offset in (0x50..0x200).step_by(4) {
+            e.mem.set_u32(record + offset, seed + offset);
+        }
+        e.mem.set_u32(record + 0x368, count);
+        record
+    }
+
+    impl ColorCases for Diff {
+        fn hours(self) -> Diff {
+            self.family(&SKY)
+                .family(&FORMS)
+                .family(&GAME_UPDATE)
+                .family(&DRAW_F)
+                .inputs(&[
+                    Input::Of(&[0, 0x1000, 0x2000, 0x3000, 0x3900]),
+                    Input::Of(&[0, 0x3f00_0000, 0x4100_0000]),
+                ])
+                .max_cases(15)
+                .setup(|e, c| {
+                    e.map(0x011c_a000, 0x3000);
+                    e.map(0x0103_4000, 0x1000);
+                    e.map(0x0104_e000, 0x1000);
+                    e.mem.set_f64(0x0103_4208, 6.0);
+                    e.mem.set_f32(0x0104_ede4, 24.0);
+                    e.mem.set_f32(0x011c_a9e8, 5.25);
+                    e.mem.set_f32(0x011c_a9f4, 19.5);
+                    e.mem.set_f32(0x011c_ccfc, 4.0);
+                    e.mem.set_f32(0x011c_cd00, 20.0);
+                    e.mem.set_u32(0x011c_cbdc, c.word(1));
+                    let sky = e.mem.alloc(0x138);
+                    let climate = e.mem.alloc(0x60);
+                    e.mem.set_u8(climate + 0x50, 36);
+                    e.mem.set_u8(climate + 0x53, 108);
+                    e.mem.set_u32(sky + 12, climate);
+                    e.mem.set_u32(sky + 0x118, c.word(0) | 0x40);
+                    vec![sky]
+                })
+        }
+        fn four_samples(self) -> Diff {
+            self.family(&SKY)
+                .inputs(&[
+                    Input::Of(&[0, 1, 2, 3]),
+                    Input::Of(&[0, 1, 3]),
+                    Input::Of(&[0, 2]),
+                ])
+                .max_cases(24)
+                .setup(|e, c| {
+                    let mask = c.word(0);
+                    let current = if mask & 1 == 0 {
+                        0
+                    } else {
+                        weather(e, c.word(2), 0x1100_0000)
+                    };
+                    let previous = if mask & 2 == 0 {
+                        0
+                    } else {
+                        weather(e, c.word(2), 0x2200_0000)
+                    };
+                    let out = e.mem.alloc(24);
+                    for i in 0..4 {
+                        e.mem.set_u32(out + 4 * i, 0xaaaa_aaaa);
+                    }
+                    e.mem.set_u32(out + 16, 1);
+                    e.mem.set_u32(out + 20, 5);
+                    vec![0, out, current, previous, c.word(1), out + 16, out + 20]
+                })
+        }
+    }
+
+    #[test]
+    fn cached_dawn() {
+        Diff::new(entry!(0x0063_b9b0,colors::dawn(u32)->f32))
+            .hours()
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn cached_dusk() {
+        Diff::new(entry!(0x0063_ba30,colors::dusk(u32)->f32))
+            .hours()
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn cloud_color_rows_and_defaults() {
+        Diff::new(entry!(0x0063_bc60,colors::cloud_sample(u32,i32,i32)->u32))
+            .family(&SKY)
+            .inputs(&[
+                Input::Of(&[0, 1, 2, u32::MAX]),
+                Input::Of(&[0, 1, 2, u32::MAX]),
+                Input::Of(&[0, 1, 2, 3, 4, 5]),
+            ])
+            .max_cases(96)
+            .setup(|e, c| vec![weather(e, c.word(0), 0x1234_0000), c.word(1), c.word(2)])
+            .run()
+            .assert_same();
+    }
+    #[test]
+    fn paired_weather_colors() {
+        Diff::new(entry!(
+            0x0063_bab0,
+            colors::sky_colors(u32, u32, u32, u32, i32, u32, u32)
+        ))
+        .four_samples()
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn paired_cloud_colors() {
+        Diff::new(entry!(
+            0x0063_bb70,
+            colors::cloud_colors(u32, u32, u32, u32, i32, u32, u32)
+        ))
+        .four_samples()
+        .run()
+        .assert_same();
     }
 }
