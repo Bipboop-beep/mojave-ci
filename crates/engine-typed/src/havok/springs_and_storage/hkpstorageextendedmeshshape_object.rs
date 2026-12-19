@@ -311,7 +311,6 @@ const DEFAULT_NAME: u32 = 0x010c_fd04;
 
 const ZERO_F32: u32 = 0x0101_1d78;
 
-const BASE_CONSTRUCT: u32 = 0x00d5_69c0;
 
 const SHAPE_SECONDARY_VTABLE: u32 = 0x010c_fd20;
 
@@ -484,7 +483,7 @@ pub fn hkp_storage_extended_mesh_shape_construct_copy(
     let src = source.addr();
     let radius = x87_quiet_bits(e.mem.u32(src + 0xe4));
     let extra = e.mem.u32(src + 0xb0);
-    e.call(BASE_CONSTRUCT, &args![this, radius, extra]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_69c0, crate::havok::extended_mesh_and_constraints::hkpextendedmeshshape_dispatch::hkp_extended_mesh_shape_construct(e,crate::word_as(this),crate::word_as(radius),crate::word_as(extra)));
     e.mem.set_u32(object, SHAPE_VTABLE);
     e.mem.set_u32(object + 0x10, SHAPE_SECONDARY_VTABLE);
     for array in [object + 0xf0, object + 0xfc] {

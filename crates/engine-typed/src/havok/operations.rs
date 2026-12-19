@@ -2483,10 +2483,7 @@ pub fn build_jacobian(e: &mut Engine, this: Ptr, info: Ptr, extra: u32) {
     const FIELD_18: u32 = 0x18;
     let table = e.mem.u32(info.addr() + FIELD_64);
     engine_core::typed_call!(crate::havok::FAMILY,0x00d6_f2b0,crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::both_header_records_hold_the_ids_the_value_and_the_flag(e,crate::word_as(info),crate::word_as(extra),crate::word_as(table),crate::word_as(ARGUMENT)));
-    e.call(
-        0x00d5_0640,
-        &args![this, Ptr::<()>::new(this.addr() + FIELD_18), info, extra],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_0640, crate::havok::extended_mesh_and_constraints::hkpgenericconstraintdata_generic_constraints::hatch_scheme(e,crate::word_as(this),crate::word_as(Ptr::<()>::new(this.addr() + FIELD_18)),crate::word_as(info),crate::word_as(extra)));
 }
 
 // Typed from 00d5e750
@@ -4954,7 +4951,7 @@ pub fn query_step_2(e: &mut Engine, this: Ptr, out: u32, first: u32, second: u32
 pub fn hkpgravitygun_invoke_offset(e: &mut Engine, this: Ptr, _a: u32, _b: u32, _c: u32) {
     const FIELD_24: u32 = 0x24;
     if (e.mem.u32(this.addr() + FIELD_24)) != 0 {
-        e.call(0x00e4_5e60, &args![this, 0i32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_5e60, crate::havok::extended_mesh_and_constraints::hkpgravitygun_movement::release_slot_removes_a_held_body_and_scales_its_float(e,crate::word_as(this),crate::word_as(0i32)));
     }
 }
 

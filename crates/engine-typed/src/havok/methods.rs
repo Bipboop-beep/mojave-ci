@@ -15891,7 +15891,7 @@ pub fn deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     }
     e.mem.set_u32(t + FIELD_20, 0);
     e.mem.set_u32(t + FIELD_28, RECORD);
-    e.call(0x00e4_66e0, &args![t]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00e4_66e0, crate::havok::extended_mesh_and_constraints::hkpfirstpersongun_scene::hkp_first_person_gun_destructor(e,crate::word_as(t)));
     if (flags & 1) != 0 {
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,

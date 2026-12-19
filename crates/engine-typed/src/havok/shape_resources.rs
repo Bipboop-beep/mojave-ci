@@ -109,7 +109,6 @@ const GRAVITY_FLAG: u32 = 0x0126_842c;
 const GRAVITY_SCALE_A: u32 = 0x011b_218c;
 const GRAVITY_SCALE_B: u32 = 0x011b_217c;
 const HALF_FLOAT: u32 = 0x0101_6248;
-const HK_SHAPE_CONSTRUCT: u32 = 0x00d5_69c0;
 const HK_SHAPE_FLOAT: u32 = 0x011b_153c;
 const INDEX_ARRAY_VTABLE: u32 = 0x0109_b2d4;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -3559,8 +3558,7 @@ pub fn bhk_extended_mesh_shape_init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let me = this.addr();
     let block = allocate_havok(e, 0xf0);
     let float = x87_quiet_bits(e.global::<u32>(HK_SHAPE_FLOAT));
-    let shape = e
-        .call(HK_SHAPE_CONSTRUCT, &args![block, float, 0xcu32])
+    let shape = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_69c0, crate::havok::extended_mesh_and_constraints::hkpextendedmeshshape_dispatch::hkp_extended_mesh_shape_construct(e,crate::word_as(block),crate::word_as(float),crate::word_as(0xcu32)); registers block, float, 0xcu32)
         .u32();
     e.mem.set_u32(shape + 0xb0, 0xf);
     let scale = x87_quiet_bits(e.mem.u32(cinfo + 8));

@@ -283,7 +283,7 @@ pub fn fn_00e45e60(e: &mut Engine, this: Ptr, index: i32) -> u32 {
 pub fn gravity_gun_push(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, world: Ptr) {
     let gun = this.addr();
     if e.mem.u32(gun + 0x24) != 0 {
-        let held = fn_00e45e60(e, this, 0);
+        let held = e.call(0x00e4_5e60, &args![this, 0]).u32();
         let impulse = e.mem.f32(gun + 0x3c);
         let scaled = mul([impulse; 4], load_vec(e, transform.addr()));
         let velocity = load_vec(e, body.addr() + 0x1b0);
@@ -417,7 +417,7 @@ pub fn step_gun(
                 copy_words(e, body.addr() + 0x120, f + 0x20, 4);
                 notify_listeners(e, gun, f + 0x20, 0);
             } else {
-                gravity_gun_pull(e, this, transform, body, world);
+                e.call(0x00e4_6080, &args![this, transform, body, world]);
                 copy_words(e, transform.addr() + 0x30, f + 0x20, 4);
                 copy_words(e, body.addr() + 0x120, f + 0x10, 4);
                 notify_listeners(e, gun, f + 0x20, f + 0x10);

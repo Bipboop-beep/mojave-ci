@@ -783,7 +783,7 @@ pub fn fn_00d51170(
         let block = frame.addr();
         copy_float(e, HALF, block + 0x1c);
         copy_words(e, slot(data_address, index, 5), block, 4);
-        let angle = fn_00d50450(e, data, index);
+        let angle = e.call(0x00d5_0450, &args![data, index]).f64();
         e.mem.set_f32(block + 0x18, angle as f32);
         let first = e.mem.u32(floats.addr());
         copy_float(e, first, block + 0x10);
