@@ -142,3 +142,29 @@ fn construct_collector() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn construct_query() {
+    Diff::new(entry!(0x0062_a190,ray_collector::construct_query(Ptr,u32,u32)->Ptr))
+        .family(&HAVOK)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .goes_by_address(&[0x008c_71b0, 0x0093_1ed0])
+        .family(&engine_core::typed::leaf::LEAVES)
+        .inputs(&[Input::Of(&[0, 1, 39])])
+        .setup(|e, c| {
+            e.map(0x0126_8000, 4096);
+            let object = e.mem.alloc(128);
+            e.register(0x008c_71b0, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                a[0].into_ret()
+            });
+            e.register(0x0093_1ed0, |e, a| {
+                e.mem.set_u32(a[1], a[0]);
+                a[1].into_ret()
+            });
+            e.register(0x00ec_7810, |_, a| (1u64 << a[2]).into_ret());
+            vec![object, 0x25, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}

@@ -601,6 +601,7 @@ const POINTS: [Look; 8] = [
 
 /// The sight calculations run the real scale and reach other families by address.
 const SIGHT_BY_ADDRESS: &[u32] = &[
+    0x0062_a190,
     0x0059_ce80,
     0x0059_ceb0,
     0x0059_cee0,

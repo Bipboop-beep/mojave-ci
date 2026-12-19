@@ -73,11 +73,11 @@ pub fn fn_0062a160(e: &mut Engine, this: Ptr, block: u32, count: u32) {
 /// `+0` through `allocator` (`0062a160`, with the reserved count `0062a100` answers). Then
 /// clears `+0` and sets the word at `+8` to `0x80000000`.
 pub fn fn_0062a0b0(e: &mut Engine, this: Ptr, allocator: Ptr) {
-    fn_0062a120(e, this);
+    e.call(0x0062_a120, &args![this]);
     if e.mem.u32(this.addr().wrapping_add(8)) & 0x8000_0000 == 0 {
-        let reserved = fn_0062a100(e, this);
+        let reserved = e.call(0x0062_a100, &args![this]).u32();
         let block = e.mem.u32(this.addr());
-        fn_0062a160(e, allocator, block, reserved);
+        e.call(0x0062_a160, &args![allocator, block, reserved]);
     }
     e.mem.set_u32(this.addr(), 0);
     e.mem.set_u32(this.addr().wrapping_add(8), 0x8000_0000);

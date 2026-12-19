@@ -2774,6 +2774,7 @@ fn conditions_from_00460110() {
         .assert_same();
     Diff::new(entry!(0x004a_4990, operations::clear(Ptr, u32)))
         .family(&FORMS)
+        .goes_by_address(&[0x0062_a100])
         .with_paths(
             &[
                 &[

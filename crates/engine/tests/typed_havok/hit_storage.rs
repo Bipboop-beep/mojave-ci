@@ -52,10 +52,6 @@ pub(super) fn allocator_fixture(e: &mut Engine) -> u32 {
     e.mem.set_u32(allocator, vt);
     e.mem.set_u32(vt + 16, 0x0130_0040);
     e.register(0x0130_0040, |_, _| Ret::default());
-    e.register(0x0062_a100, |e, a| Ret {
-        eax: e.mem.u32(a[0] + 8) & 0x3fff_ffff,
-        ..Ret::default()
-    });
     e.register_double(0x004a_4840, move |_, _| Ret {
         eax: allocator,
         ..Ret::default()

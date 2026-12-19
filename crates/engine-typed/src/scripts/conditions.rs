@@ -926,7 +926,16 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         }
         let filter = e.mem.u32(filter_target);
         // The ray-hit collector built for collision layer 0x25 and the filter.
-        e.call(0x0062_a190, &args![collector, 0x25u32, filter]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a190,
+            crate::havok::ray_collector::construct_query(
+                e,
+                crate::word_as(collector),
+                0x25u32,
+                crate::word_as(filter)
+            )
+        );
         typed_call!(
             super::FAMILY,
             0x0059_ceb0,

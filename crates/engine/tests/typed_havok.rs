@@ -5719,12 +5719,6 @@ fn havok_solve_constraints_rounding() {
 fn array_world(e: &mut Engine) {
     batch_world(e);
     e.register(0x00ec_44d0, words_slot);
-    e.register(0x0062_a100, |e, a| ret(e.mem.u32(a[0] + 8) & 0x3fff_ffff));
-    e.register(0x0062_a120, |e, a| {
-        words_slot(e, a);
-        e.mem.set_u32(a[0] + 4, 0);
-        ret(0)
-    });
     e.register(0x004a_3f10, |e, a| {
         words_slot(e, a);
         for k in 0..4 {
@@ -5813,6 +5807,7 @@ fn havok_array_release() {
     // Owned or not.
     Diff::new(entry!(0x0066_dae0, arrays::release(Ptr, u32)))
         .hk()
+        .family(&engine_core::typed::leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             array_world(e);
@@ -5828,6 +5823,7 @@ fn havok_array_release() {
 fn havok_array_release_with_allocator() {
     Diff::new(entry!(0x0066_dab0, arrays::release_with_allocator(Ptr)))
         .hk()
+        .family(&engine_core::typed::leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             array_world(e);
@@ -28252,3 +28248,6 @@ mod collision_bases;
 
 #[path = "typed_havok/ray_collector.rs"]
 mod ray_collector;
+
+#[path = "typed_havok/word_arrays.rs"]
+mod word_arrays;

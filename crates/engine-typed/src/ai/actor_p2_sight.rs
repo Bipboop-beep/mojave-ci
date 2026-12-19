@@ -86,7 +86,6 @@ const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_BLOCKED: u32 = 0x0063_2ce0;
-const QUERY_CONSTRUCT: u32 = 0x0062_a190;
 const BOX_START: u32 = 0x0062_8950;
 const WORLD_LOCK: u32 = 0x0062_19c0;
 
@@ -466,7 +465,16 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
     } else {
         0
     };
-    e.call(QUERY_CONSTRUCT, &args![query, RAY_LAYER, ignored]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a190,
+        crate::havok::ray_collector::construct_query(
+            e,
+            crate::word_as(query),
+            RAY_LAYER,
+            crate::word_as(ignored)
+        )
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x0059_ceb0,
@@ -783,7 +791,16 @@ pub fn point_in_sight(
             return false;
         }
         e.call(PICK_CONSTRUCT, &args![pick]);
-        e.call(QUERY_CONSTRUCT, &args![query, RAY_LAYER, actor]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a190,
+            crate::havok::ray_collector::construct_query(
+                e,
+                crate::word_as(query),
+                RAY_LAYER,
+                crate::word_as(actor)
+            )
+        );
         typed_call!(
             crate::scripts::FAMILY,
             0x0059_ceb0,

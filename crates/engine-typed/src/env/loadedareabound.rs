@@ -38,15 +38,13 @@ const TRANSFORM_POINT: u32 = 0x0062_9560;
 /// `TESObjectCELL::GetCOCPlacementInfo` (`0054cfd0`: the cell, the point out, the normal).
 const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 
-/// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
-/// `hkArray` grow (`00c90940`: allocator, array, element size), its capacity (`0062a100`), its
-/// reserve (`00c908c0`: allocator, array, capacity, element size), the element copy
-/// (`00559a00`: destination, count, source, flag), the bucket allocation and clear
-/// (`00aa1070`, `00403d30`: the table, the fill word, bytes), the bucket free (`00aa10f0`),
-/// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
-/// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
-const ARRAY_CAPACITY: u32 = 0x0062_a100;
-const ARRAY_RELEASE_BODY: u32 = 0x0062_a0b0;
+// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
+// `hkArray` grow (`00c90940`: allocator, array, element size), its capacity (`0062a100`), its
+// reserve (`00c908c0`: allocator, array, capacity, element size), the element copy
+// (`00559a00`: destination, count, source, flag), the bucket allocation and clear
+// (`00aa1070`, `00403d30`: the table, the fill word, bytes), the bucket free (`00aa10f0`),
+// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
+// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
 
 image! {
     /// `LoadedAreaBound` (Xbox PDB), 0x44 bytes.
@@ -475,7 +473,11 @@ pub fn fn_00629ab0(e: &mut Engine, this: Ptr, index: i32) -> Ptr {
 // Typed from 00629ad0
 /// Grows an `hkArray` if full, copies one pointer in and increments its count.
 pub fn fn_00629ad0(e: &mut Engine, this: Ptr, allocator: Ptr, value: Ptr) {
-    let capacity = e.call(ARRAY_CAPACITY, &args![this]).u32();
+    let capacity = typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a100,
+        crate::havok::arrays::word_capacity(e, crate::word_as(this))
+    );
     let count = e.mem.u32(this.addr() + 4);
     if count == capacity {
         typed_call!(
@@ -681,7 +683,11 @@ pub fn fn_00629f10(e: &mut Engine, this: Ptr, needle: Ptr, start: i32, end: i32)
 // Typed from 00629f70
 /// Reserves at least `required` elements: doubles the capacity when that is larger.
 pub fn fn_00629f70(e: &mut Engine, this: Ptr, allocator: Ptr, required: i32) {
-    let capacity = e.call(ARRAY_CAPACITY, &args![this]).i32();
+    let capacity = typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a100,
+        crate::havok::arrays::word_capacity(e, crate::word_as(this))
+    ) as i32;
     if capacity < required {
         let doubled = capacity.wrapping_shl(1);
         let target = if doubled > required {
@@ -767,7 +773,11 @@ pub fn fn_0062a080(e: &mut Engine, this: Ptr) {
                 crate::word_as(this)
             )
         );
-        e.call(ARRAY_RELEASE_BODY, &args![this, allocator]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a0b0,
+            crate::havok::arrays::release_words(e, crate::word_as(this), crate::word_as(allocator))
+        );
     });
 }
 

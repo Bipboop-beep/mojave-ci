@@ -1085,7 +1085,11 @@ pub fn clear(e: &mut Engine, this: Ptr, allocator: u32) {
         crate::havok::bodies::clear_count(e, crate::word_as(this))
     );
     if (e.mem.u32(base + FIELD_8) & DONT_FREE_BUFFER) == 0 {
-        let capacity = e.call(0x0062_a100, &args![this]).u32();
+        let capacity = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a100,
+            crate::havok::arrays::word_capacity(e, crate::word_as(this))
+        );
         let data = e.mem.u32(base);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,

@@ -2058,9 +2058,17 @@ pub fn member_outputs(e: &mut Engine, this: u32, first: u32, second: u32, flag: 
 /// clear, `00540c20(allocator, buffer, capacity)` with the capacity from `0062a100`. Then the
 /// buffer word is cleared and the word at +8 becomes `0x80000000`.
 pub fn release_buffer(e: &mut Engine, this: u32, allocator: u32) {
-    e.call(0x0062_a120, &args![this]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x0062_a120,
+        crate::havok::arrays::clear_words(e, crate::word_as(this))
+    );
     if e.mem.u32(at(this, 8)) & 0x8000_0000 == 0 {
-        let capacity = e.call(0x0062_a100, &args![this]).u32();
+        let capacity = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a100,
+            crate::havok::arrays::word_capacity(e, crate::word_as(this))
+        );
         let buffer = e.mem.u32(this);
         typed_call!(
             crate::forms::FAMILY,
@@ -2842,7 +2850,11 @@ pub fn release_havok_array(e: &mut Engine, this: u32, allocator: u32) {
         crate::havok::bodies::clear_count(e, crate::word_as(this))
     );
     if e.mem.u32(at(this, 8)) & 0x8000_0000 == 0 {
-        let size = e.call(0x0062_a100, &args![this]).u32();
+        let size = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a100,
+            crate::havok::arrays::word_capacity(e, crate::word_as(this))
+        );
         let data = e.mem.u32(this);
         typed_call!(
             crate::forms::FAMILY,

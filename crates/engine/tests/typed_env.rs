@@ -2060,6 +2060,7 @@ fn array_append_wrapper_keeps_the_value_for_the_copy() {
         env::loadedareabound::fn_006299c0(Ptr, Ptr)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0062_a100])
     .goes_by_address(&[0x00c9_0940])
     .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Of(&[0, 1])])
@@ -2112,6 +2113,7 @@ fn array_reserve_wrapper_keeps_the_size_for_reserve() {
         env::loadedareabound::fn_00629a20(Ptr, i32)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0062_a100])
     .goes_by_address(&[0x00c9_08c0])
     .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -2184,6 +2186,7 @@ fn array_append_grows_only_when_full() {
         env::loadedareabound::fn_00629ad0(Ptr, Ptr, Ptr)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0062_a100])
     .goes_by_address(&[0x00c9_0940])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
@@ -2213,6 +2216,7 @@ fn array_append_grows_only_when_full() {
 fn helper_destructor_releases_the_array_then_the_base() {
     Diff::new(entry!(0x00629b40, env::loadedareabound::fn_00629b40(Ptr)))
         .family(&env::ENV)
+        .goes_by_address(&[0x0062_a0b0])
         .goes_by_address(&[0x0048_3710])
         .goes_by_address(&[0x004a_4840])
         .setup(|e, _| {
@@ -2478,6 +2482,7 @@ fn reserve_doubles_a_small_capacity_but_skips_a_sufficient_one() {
         env::loadedareabound::fn_00629f70(Ptr, Ptr, i32)
     ))
     .family(&env::ENV)
+    .goes_by_address(&[0x0062_a100])
     .goes_by_address(&[0x00c9_08c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
@@ -2567,6 +2572,7 @@ fn simple_array_scalar_destructor_obeys_the_delete_flag() {
 fn array_release_wrapper_passes_the_converted_pointer() {
     Diff::new(entry!(0x0062a080, env::loadedareabound::fn_0062a080(Ptr)))
         .family(&env::ENV)
+        .goes_by_address(&[0x0062_a0b0])
         .goes_by_address(&[0x004a_4840])
         .setup(|e, _| {
             let array = e.mem.alloc(12);

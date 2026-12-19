@@ -130,3 +130,30 @@ pub fn construct_collector(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(FAMILY, 0x0062_a290, reset_collector(e, this));
     this
 }
+
+// Typed from 0062a190
+pub fn construct_query(e: &mut Engine, this: Ptr, layer: u32, source: u32) -> Ptr {
+    typed_call!(FAMILY, 0x0062_a220, construct_collector(e, this));
+    e.mem.set_u32(this.addr(), 0x0104_e1dc);
+    let filter = Ptr::new(this.addr().wrapping_add(0x70));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x008c_71b0,
+        crate::dispatch::refs::store_word(e, filter, 0)
+    );
+    if source != 0 {
+        e.with_stack(4, |e, word| {
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0093_1ed0,
+                crate::ai::movement::controller_word(e, Ptr::new(source), word.addr())
+            );
+            typed_call!(
+                FAMILY,
+                0x0062_a3b0,
+                configure_layer(e, this, layer as i32, word)
+            );
+        });
+    }
+    this
+}

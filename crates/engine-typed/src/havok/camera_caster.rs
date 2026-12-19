@@ -764,7 +764,11 @@ pub fn release_hit_array(e: &mut Engine, array: Ptr, allocator: Ptr) {
     typed_call!(FAMILY, 0x0062_6870, bodies::clear_count(e, array));
     let flags = array.addr().wrapping_add(8);
     if e.mem.u32(flags) & BORROWED == 0 {
-        let capacity = e.call(0x0062_a100, &args![array]).u32();
+        let capacity = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a100,
+            crate::havok::arrays::word_capacity(e, crate::word_as(array))
+        );
         let storage = e.mem.u32(array.addr());
         typed_call!(
             FAMILY,

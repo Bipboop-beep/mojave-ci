@@ -1967,6 +1967,7 @@ fn fs_0057cb20_releases_the_array() {
         0x0057_cb20,
         fallout_shared::release_havok_array(u32, u32)
     ))
+    .goes_by_address(&[0x0062_a100])
     .goes_by_address(&[0x0057_cc10, 0x0062_6870])
     .cases()
     .inputs(&[Input::Flag])
@@ -2293,6 +2294,8 @@ fn fs_00540b70_releases_the_buffer() {
         0x0054_0b70,
         fallout_shared::release_buffer(u32, u32)
     ))
+    .goes_by_address(&[0x0062_a120])
+    .goes_by_address(&[0x0062_a100])
     .goes_by_address(&[0x0054_0c20])
     .cases()
     .inputs(&[Input::Flag])

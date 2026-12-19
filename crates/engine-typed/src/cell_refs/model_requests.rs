@@ -420,7 +420,6 @@ const FACE_GEN_CACHE_LOOKUP: u32 = 0x0065_02f0;
 const FADE_NODE_SET_RANGE: u32 = 0x00b4_dfd0;
 const FADE_RANGE_SCALE_SETTING: u32 = 0x011c_3bb8;
 const FEMALE_IDLE_DIRECTORY: u32 = 0x0101_6f38;
-const FILE_ENTRY_GET_SIZE: u32 = 0x0062_a100;
 const FILE_ENTRY_OFFSET: u32 = 0x0043_c3b0;
 const FILE_LOAD_ERROR_FORMAT: u32 = 0x0101_6df4;
 const FILE_LOAD_RUN_SOURCE_LINE: u32 = 0x976;
@@ -2269,7 +2268,11 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
         };
     } else if queued_file_entry(e, this) != 0 {
         let file_entry = queued_file_entry(e, this);
-        let size = e.call(FILE_ENTRY_GET_SIZE, &args![file_entry]).u32();
+        let size = typed_call!(
+            crate::havok::FAMILY,
+            0x0062_a100,
+            crate::havok::arrays::word_capacity(e, crate::word_as(file_entry))
+        );
         let file_entry = queued_file_entry(e, this);
         let offset = e.call(FILE_ENTRY_OFFSET, &args![file_entry]).u32();
         e.call(
