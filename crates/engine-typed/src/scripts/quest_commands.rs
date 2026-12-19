@@ -30,8 +30,6 @@ const ACTOR_SLOT_434: u32 = 0x434;
 const ADD_CHANGE_SLOT: u32 = 0x48;
 const ARRAY_AT_4: u32 = 0x0071_7e50;
 const AWARDS_DISABLED: u32 = 0x011d_8ce4;
-const AWARDS_QUERY_INSTANCE: u32 = 0x00af_22d0;
-const AWARDS_UNLOCK: u32 = 0x00af_2420;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
 const BS_FILE_SIZE: u32 = 0x160;
 const BS_STRING_FORMAT: u32 = 0x0040_6f60;
@@ -4380,8 +4378,16 @@ pub fn script_add_achievement(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if e.global::<u8>(AWARDS_DISABLED) == 0 || jip_earns_achievement(e) {
-        let awards = e.call(AWARDS_QUERY_INSTANCE, &args![]).u32();
-        e.call(AWARDS_UNLOCK, &args![awards, achievement]);
+        let awards = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00af_22d0,
+            crate::dispatch::platform::awards(e)
+        );
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00af_2420,
+            crate::dispatch::platform::unlock(e, awards, crate::word_as(achievement))
+        );
     }
     true
 }

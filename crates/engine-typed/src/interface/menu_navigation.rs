@@ -4797,7 +4797,11 @@ pub fn startmenu_read_global(e: &mut Engine) {
             crate::word_as(utility)
         )
     );
-    e.call(0x00af_2940, &args![dlc, 0u32, -1]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00af_2940,
+        crate::dispatch::platform::scan_packages(e, crate::word_as(dlc), 0u32, crate::word_as(-1))
+    );
     let utility = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00af_2640,
@@ -4812,7 +4816,11 @@ pub fn startmenu_read_global(e: &mut Engine) {
             crate::word_as(utility)
         )
     );
-    e.call(0x00af_2b10, &args![dlc, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00af_2b10,
+        crate::dispatch::platform::report_packages(e, crate::word_as(dlc), 0u32, 0u32)
+    );
     let handler = e.mem.u32(DATA_HANDLER_OBJECT);
     if engine_core::typed_call!(
         crate::forms::FAMILY,

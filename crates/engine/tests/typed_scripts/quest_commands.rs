@@ -8083,6 +8083,7 @@ fn execute_script_add_note_function() {
 #[test]
 fn execute_script_add_achievement() {
     Diff::new(entry!(0x005d_3b20, quest_commands::script_add_achievement(ScriptArgs) -> bool))
+        .goes_by_address(&[AWARDS_QUERY_INSTANCE, AWARDS_UNLOCK])
         .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)

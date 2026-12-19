@@ -2868,12 +2868,7 @@ pub fn tesscriptfunctions_forward_form_flag_test(e: &mut Engine, this: Ptr) -> b
 
 // Typed from 005dfa10
 pub fn tesscriptfunctions_forward_dlc_system_utility_instance(e: &mut Engine, this: Ptr) -> u32 {
-    const TESSCRIPTFUNCTIONS_FORWARD_DLC_SYSTEM_UTILITY_INSTANCE_TARGET: u32 = 0x00af_26c0;
-    e.call(
-        TESSCRIPTFUNCTIONS_FORWARD_DLC_SYSTEM_UTILITY_INSTANCE_TARGET,
-        &args![this],
-    )
-    .u32()
+    engine_core::typed_call!(super::FAMILY, 0x00af_26c0, super::platform::dlc(e); words this)
 }
 
 // Typed from 005e6490

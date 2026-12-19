@@ -41,7 +41,7 @@ pub fn bs_awards_system_utility_q_instance(e: &mut Engine) -> u32 {
 /// `BSAwardsSystemUtility::Initialize` (engine map; no arguments): makes the singleton
 /// ([`bs_awards_system_utility_q_instance`]) and passes its answer on (EAX).
 pub fn bs_awards_system_utility_initialize(e: &mut Engine) -> u32 {
-    bs_awards_system_utility_q_instance(e)
+    e.call(0x00af_22d0, &args![]).u32()
 }
 
 // Translated from 00af2370 (disassembled, FalloutNV.exe 1.4.0.525)

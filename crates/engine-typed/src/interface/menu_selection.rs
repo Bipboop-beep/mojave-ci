@@ -192,8 +192,6 @@ const CURRENT_PAGE_TEXT: u32 = 0x0107_3cc8;
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
 const CURR_POINTS: u32 = 0x54;
 const DEFAULT_INTERVAL: u32 = 0x0101_3974;
-const DLC_CALL_WITH_CALLBACK: u32 = 0x00af_2b10;
-const DLC_OPEN: u32 = 0x00af_28f0;
 const DOUBLE_ONE: u32 = 0x0101_2070;
 const DOUBLE_ZERO: u32 = 0x0101_2060;
 const ENABLED_TEXT: u32 = 0x0107_0244;
@@ -7460,7 +7458,11 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::word_as(instance)
             )
         );
-        e.call(DLC_OPEN, &args![next, step]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00af_28f0,
+            crate::dispatch::platform::open_store(e, crate::word_as(next), crate::word_as(step))
+        );
     }
     let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
     let item = engine_core::typed_call!(
@@ -7999,9 +8001,15 @@ pub fn start_do_idle(e: &mut Engine, this: Ptr<StartMenu>) {
                     crate::word_as(instance)
                 )
             );
-            e.call(
-                DLC_CALL_WITH_CALLBACK,
-                &args![next, 0u32, ENUMERATE_DOWNLOADS_CALLBACK],
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00af_2b10,
+                crate::dispatch::platform::report_packages(
+                    e,
+                    crate::word_as(next),
+                    0u32,
+                    ENUMERATE_DOWNLOADS_CALLBACK
+                )
             );
         }
     }
