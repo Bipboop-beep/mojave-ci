@@ -46,6 +46,7 @@ pub mod directional_light;
 pub mod dither_property;
 pub mod dynamic_effect;
 pub mod extra_data;
+pub mod flags;
 pub mod float_extra_data;
 pub mod floats_extra_data;
 pub mod fog_property;
@@ -186,6 +187,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(dither_property::funcs());
     all.extend(dynamic_effect::funcs());
     all.extend(extra_data::funcs());
+    all.extend(flags::funcs());
     all.extend(float_extra_data::funcs());
     all.extend(floats_extra_data::funcs());
     all.extend(fog_property::funcs());

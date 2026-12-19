@@ -4,7 +4,7 @@ use super::math_world::{all_viewer_doubles, make_viewer_strings, object_world};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::MAIN_THREAD;
-use engine_typed::nimain::{integers_extra_data, NIMAIN};
+use engine_typed::nimain::{flags, integers_extra_data, NIMAIN};
 
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_ALLOC: u32 = 0x00aa_1070;
@@ -118,8 +118,8 @@ fn integers_extra_data_equality_clone_and_viewer_strings() {
 
 fn tag_world(e: &mut Engine) {
     object_world(e);
-    e.map(0x0120_4000, 0x1000);
-    for global in [0x0120_43a0, 0x0120_43ac] {
+    e.map(0x0120_2000, 0x3000);
+    for global in [0x0120_43a0, 0x0120_43ac, 0x0120_2ddc] {
         let cell = e.mem.alloc(4);
         let pool = e.mem.alloc(16);
         e.mem.set_u32(pool, 3);
@@ -140,6 +140,12 @@ fn array_tags_and_factory() {
         e.register(0x00a5_b690, |_, a| a[0].into_ret());
         vec![]
     };
+    Diff::new(entry!(0x00c4_3500, flags::init_name()))
+        .family(&NIMAIN)
+        .inputs(&[Input::Flag])
+        .setup(init_tag)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c6_16c0, array_tags::init_weights()))
         .family(&PARTICLES)
         .inputs(&[Input::Flag])
@@ -154,7 +160,7 @@ fn array_tags_and_factory() {
         .assert_same();
     let release_tag = |e: &mut Engine, c: &Case| {
         tag_world(e);
-        for g in [0x0120_43a0, 0x0120_43ac] {
+        for g in [0x0120_43a0, 0x0120_43ac, 0x0120_2ddc] {
             match c.word(0) {
                 0 => e.mem.set_u32(g, 0),
                 1 => e.mem.set_u32(e.mem.u32(g), 0),
@@ -167,6 +173,12 @@ fn array_tags_and_factory() {
         });
         vec![]
     };
+    Diff::new(entry!(0x00c4_35a0, flags::release_name()))
+        .family(&NIMAIN)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(release_tag)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c6_1760, array_tags::release_weights()))
         .family(&PARTICLES)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -190,6 +202,13 @@ fn array_tags_and_factory() {
         });
         vec![]
     };
+    Diff::new(entry!(0x00c4_3190, flags::create() -> u32))
+        .family(&NIMAIN)
+        .goes_by_address(&[NI_NEW])
+        .inputs(&[Input::Flag])
+        .setup(new_tag)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c6_1510, array_tags::create_weights() -> u32))
         .family(&PARTICLES)
         .family(&NIMAIN)
@@ -214,6 +233,24 @@ fn array_tags_and_factory() {
         }
         vec![obj]
     };
+    Diff::new(entry!(0x00c4_3070, flags::destruct(Ptr)))
+        .family(&NIMAIN)
+        .inputs(&[Input::Flag])
+        .setup(name_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3470, flags::name(Ptr)))
+        .family(&NIMAIN)
+        .inputs(&[Input::Flag])
+        .setup(name_tag)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_2f70, flags::construct(Ptr) -> Ptr))
+        .family(&NIMAIN)
+        .inputs(&[Input::Flag])
+        .setup(name_tag)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c6_12b0, array_tags::construct(Ptr) -> Ptr))
         .family(&PARTICLES)
         .family(&NIMAIN)
@@ -355,38 +392,200 @@ fn array_data() {
 }
 
 #[test]
-fn weight_lookup() {
+fn named_data_lookup() {
     use engine_typed::{
         animation::ANIMATION,
         particles::{array_tags, PARTICLES},
         scene::SCENE,
     };
+    let object = |e: &mut Engine, c: &Case, global: u32| {
+        tag_world(e);
+        let obj = e.mem.alloc(0x18);
+        let extra = e.mem.alloc(0x14);
+        let vt = e.mem.alloc(12);
+        let table = e.mem.alloc(4);
+        e.mem.set_u32(table, extra);
+        e.mem.set_u32(obj + 0x10, table);
+        e.mem.set_u16(obj + 0x14, u16::from(c.word(0) > 1));
+        e.mem.set_u32(extra + 8, e.mem.u32(e.mem.u32(global)));
+        e.mem.set_u32(extra, vt);
+        e.mem.set_u32(vt + 8, 0x0341_1100);
+        let base = if c.word(0) == 2 { 0 } else { global + 4 };
+        let rtti = if c.word(0) == 3 {
+            base
+        } else {
+            super::math_world::make_rtti(e, b"Derived", base)
+        };
+        e.register_double(0x0341_1100, move |_, _| rtti.into_ret());
+        e.mem.set_u32(extra + 0xc, 0x8000_010a);
+        if c.word(0) == 0 {
+            0
+        } else {
+            obj
+        }
+    };
+    let cases = &[Input::Of(&[0, 1, 2, 3, 4])];
+    Diff::new(entry!(0x00c4_3490, flags::lookup(Ptr) -> Ptr))
+        .family(&NIMAIN)
+        .family(&SCENE)
+        .inputs(cases)
+        .setup(move |e, c| vec![object(e, c, 0x0120_2ddc)])
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x0062_4b70, flags::find(Ptr, u32) -> u32))
+        .family(&NIMAIN)
+        .family(&SCENE)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4]), Input::Of(&[4, 0x8000_000a])])
+        .setup(move |e, c| vec![object(e, c, 0x0120_2ddc), c.word(1)])
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c6_1630, array_tags::find_weights(Ptr) -> Ptr))
         .family(&PARTICLES)
         .family(&SCENE)
         .family(&ANIMATION)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .inputs(cases)
+        .setup(move |e, c| vec![object(e, c, 0x0120_43a0)])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn flag_values() {
+    Diff::new(entry!(0x00c4_2ff0, flags::construct_with_value(Ptr, u32) -> Ptr))
+        .family(&NIMAIN)
+        .inputs(&[Input::Of(&[0, 0x8000_0103])])
         .setup(|e, c| {
             tag_world(e);
-            let obj = e.mem.alloc(0x18);
-            let extra = e.mem.alloc(0x14);
-            let vt = e.mem.alloc(12);
-            let table = e.mem.alloc(4);
-            e.mem.set_u32(table, extra);
-            e.mem.set_u32(obj + 0x10, table);
-            e.mem.set_u16(obj + 0x14, u16::from(c.word(0) > 1));
-            e.mem.set_u32(extra + 8, e.mem.u32(e.mem.u32(0x0120_43a0)));
-            e.mem.set_u32(extra, vt);
-            e.mem.set_u32(vt + 8, 0x0341_1100);
-            let base = if c.word(0) == 2 { 0 } else { 0x0120_43a4 };
-            let rtti = if c.word(0) == 3 {
-                base
-            } else {
-                super::math_world::make_rtti(e, b"Derived", base)
-            };
-            e.register_double(0x0341_1100, move |_, _| rtti.into_ret());
-            vec![if c.word(0) == 0 { 0 } else { obj }]
+            vec![make_integers(e, None, 11), c.word(0)]
         })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00a9_9d00, flags::delete_integer(Ptr, u32) -> Ptr))
+        .family(&NIMAIN)
+        .goes_by_address(&[0x00aa_1460])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            tag_world(e);
+            e.register(0x00aa_1460, |e, a| {
+                assert_eq!(a[1], 0x10);
+                e.mem.set_u32(a[0], 0xdead_beef);
+                Ret::default()
+            });
+            vec![make_integers(e, None, 11), c.word(0)]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3160, flags::equal(Ptr, Ptr) -> u8))
+        .family(&NIMAIN)
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let other = match c.word(0) {
+                0 => 0,
+                1 => make_integers(e, None, 0x8010),
+                _ => make_integers(e, None, 0x8110),
+            };
+            vec![make_integers(e, None, 0x8010), other]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_30b0, flags::copy_members(Ptr, Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .goes_by_address(&[CLONE_MAP_SET_AT])
+        .setup(|e, _| {
+            tag_world(e);
+            e.register(CLONE_MAP_SET_AT, |_, _| Ret::default());
+            let cloning = e.mem.alloc(0x10);
+            let map = super::math_world::make_pointer_map(e, &[]);
+            e.mem.set_u32(cloning, map);
+            vec![
+                make_integers(e, None, 0x102),
+                make_integers(e, None, 0x55),
+                cloning,
+            ]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3220, flags::viewer(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::ai::AI)
+        .goes_by_address(&[STRINGS_SET_AT, NI_ALLOC, 0x0096_a610])
+        .inputs(&[Input::Of(&[0x15a, 0xa5])])
+        .setup(|e, c| {
+            tag_world(e);
+            all_viewer_doubles(e);
+            e.map(0x010c_1000, 0x1000);
+            e.mem.set_u32(0x0120_2de0, 0x5151_0000);
+            e.mem.set_u32(0x011f_5f2c, 0x5151_0004);
+            vec![
+                make_integers(e, None, c.word(0)),
+                make_viewer_strings(e, 5, 3),
+            ]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn flag_streams() {
+    use super::math_world::{
+        make_stream, register_stream_doubles, FAKE_STREAM_REG_OBJ, FAKE_STREAM_REG_STR,
+        ROUNDING_BY_THREAD,
+    };
+    let stream = |e: &mut Engine, c: &Case| {
+        tag_world(e);
+        register_stream_doubles(e);
+        let stream = make_stream(e, 0x1402_0007, 0x0341_1010, 0x0341_1020, 0);
+        e.register(0x0341_1010, |e, a| {
+            e.mem.set_u32(a[1], 0x8000_0102);
+            a[2].into_ret()
+        });
+        e.register(0x0341_1020, |_, a| a[2].into_ret());
+        e.register(0x00a8_9af0, |_, _| Ret::default());
+        for (slot, result) in [
+            (FAKE_STREAM_REG_OBJ, c.word(0)),
+            (FAKE_STREAM_REG_STR, c.word(1)),
+        ] {
+            e.register_double(slot, move |_, _| result.into_ret());
+        }
+        vec![make_integers(e, None, 0x7f80_0001), stream]
+    };
+    Diff::new(entry!(0x00c4_30d0, flags::load(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
+        .goes_by_address(&[0x00a8_9af0])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(stream)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_30f0, flags::link(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
+        .goes_by_address(&[0x00a8_9af0])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(stream)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3110, flags::register(Ptr, Ptr) -> bool))
+        .family(&NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
+        .goes_by_address(&[0x00a8_9af0])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(stream)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c4_3140, flags::save(Ptr, Ptr)))
+        .family(&NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
+        .goes_by_address(&[0x00a8_9af0])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(stream)
         .run()
         .assert_same();
 }

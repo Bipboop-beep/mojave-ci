@@ -709,3 +709,31 @@ pub(super) fn destruct_texture_base(e: &mut Engine, this: Ptr) {
         super::object_net::destruct(e, this.cast())
     );
 }
+
+pub(crate) const CREATED_NAME: u32 = 0x011f_49e0;
+const POOL: u32 = 0x011f_6238;
+
+pub(crate) fn set_tag_name(e: &mut Engine, object: Ptr, cell: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x00a5_b950,
+        super::object_net::set_name(e, object.cast(), Ptr::new(cell))
+    );
+}
+pub(crate) fn create_tag(e: &mut Engine, global: u32, text: u32) {
+    let cell = e.call(0x00aa_3e40, &args![POOL, 4u32]).u32();
+    if cell != 0 {
+        let handle = e.call(0x00a5_b690, &args![text]).u32();
+        e.mem.set_u32(cell, handle);
+    }
+    e.set_global(global, cell);
+}
+pub(crate) fn destroy_tag(e: &mut Engine, global: u32) {
+    let cell = e.global::<u32>(global);
+    if cell != 0 {
+        let handle = e.mem.u32(cell);
+        name_release(e, handle);
+        e.call(0x00aa_4060, &args![POOL, cell]);
+    }
+    e.set_global(global, 0u32);
+}

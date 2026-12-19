@@ -4,7 +4,7 @@ use crate::{
     animation, dispatch,
     nimain::{
         self, extra_data,
-        helpers::{name_release, ni_free, ni_new},
+        helpers::{create_tag, destroy_tag, ni_free, ni_new, set_tag_name, CREATED_NAME},
         integers_extra_data,
     },
     scene,
@@ -16,34 +16,6 @@ const WEIGHTS_RTTI: u32 = 0x0120_43a4;
 const POINT: u32 = 0x0120_43ac;
 const ARRAY_VTABLE: u32 = 0x010c_357c;
 const INTEGERS_VTABLE: u32 = 0x010a_0c7c;
-const CREATED_NAME: u32 = 0x011f_49e0;
-const POOL: u32 = 0x011f_6238;
-
-fn set_name(e: &mut Engine, object: Ptr, cell: u32) {
-    typed_call!(
-        nimain::FAMILY,
-        0x00a5_b950,
-        nimain::object_net::set_name(e, object.cast(), Ptr::new(cell))
-    );
-}
-pub(crate) fn create_tag(e: &mut Engine, global: u32, text: u32) {
-    let cell = e.call(0x00aa_3e40, &args![POOL, 4u32]).u32();
-    if cell != 0 {
-        let handle = e.call(0x00a5_b690, &args![text]).u32();
-        e.mem.set_u32(cell, handle);
-    }
-    e.set_global(global, cell);
-}
-pub(crate) fn destroy_tag(e: &mut Engine, global: u32) {
-    let cell = e.global::<u32>(global);
-    if cell != 0 {
-        let handle = e.mem.u32(cell);
-        name_release(e, handle);
-        e.call(0x00aa_4060, &args![POOL, cell]);
-    }
-    e.set_global(global, 0u32);
-}
-
 // Typed from 00c612b0
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     typed_call!(nimain::FAMILY, 0x00a7_b2e0, extra_data::construct(e, this));
@@ -131,14 +103,14 @@ pub fn create_weights(e: &mut Engine) -> u32 {
     } else {
         typed_call!(FAMILY, 0x00c6_12b0, construct(e, Ptr::new(block)))
     };
-    set_name(e, object, CREATED_NAME);
+    set_tag_name(e, object, CREATED_NAME);
     object.addr()
 }
 
 // Typed from 00c61610
 pub fn name_weights(e: &mut Engine, this: Ptr) {
     let tag = e.global::<u32>(WEIGHTS);
-    set_name(e, this, tag);
+    set_tag_name(e, this, tag);
 }
 
 // Typed from 00c61630
@@ -190,7 +162,7 @@ pub fn create_point_marker(e: &mut Engine) -> Ptr {
         );
         e.mem.set_u32(object.addr(), 0x010c_361c);
     }
-    set_name(e, object, CREATED_NAME);
+    set_tag_name(e, object, CREATED_NAME);
     object
 }
 

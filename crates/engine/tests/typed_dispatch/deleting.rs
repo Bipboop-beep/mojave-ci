@@ -576,7 +576,9 @@ fn scene_and_tasks() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
-        .setup(object(Some(0x00c4_3070)))
+        .family(&engine_typed::nimain::NIMAIN)
+        .goes_by_address(&[0x00a7_b300])
+        .setup(object(Some(0x00a7_b300)))
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_f820, deleting::delete_portal_shared_node(Ptr, u32) -> Ptr))

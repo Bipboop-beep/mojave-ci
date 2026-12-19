@@ -138,7 +138,7 @@ fn construct(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_INTEGER_EXTRA_DATA);
     e.mem.set_u32(this.addr() + 0xc, value);
     e.mem.set_u32(this.addr(), VTABLE_BSX_FLAGS);
-    fn_00c43470(e, this);
+    e.call(0x00c4_3470, &args![this]);
     this
 }
 
@@ -211,7 +211,7 @@ pub fn fn_00c43190(e: &mut Engine) -> u32 {
     let object = if block == 0 {
         0
     } else {
-        bsx_flags_constructor(e, Ptr::new(block)).addr()
+        e.call(0x00c4_2f70, &args![block]).u32()
     };
     e.call(SET_NAME, &args![object, CREATED_NAME]);
     object
@@ -221,7 +221,7 @@ pub fn fn_00c43190(e: &mut Engine) -> u32 {
 /// `BSXFlags::Find` (engine map; cdecl): the object's `BSXFlags` (`00c43490`) and, when there
 /// is one, `00448a60` on it with `argument`; 0 otherwise.
 pub fn fn_00624b70(e: &mut Engine, object: Ptr, argument: u32) -> u32 {
-    let flags = fn_00c43490(e, object);
+    let flags = Ptr::<()>::new(e.call(0x00c4_3490, &args![object]).u32());
     if flags.addr() == 0 {
         return 0;
     }

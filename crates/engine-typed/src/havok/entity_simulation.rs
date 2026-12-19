@@ -5,13 +5,6 @@ use super::components::{
     component_move_small_array, component_release_havok_array,
 };
 
-fn component_object_is_registered(e: &mut Engine, object: Ptr) -> bool {
-    const FIELD_C: u32 = 0xc;
-    const MASK: u32 = 2;
-    let record = e.call(0x00c4_3490, &args![object]).u32();
-    (record != 0) && ((e.mem.u32(record + FIELD_C) & MASK) != 0)
-}
-
 pub(super) fn component_copy_quiet(e: &mut Engine, from: u32, to: u32) {
     let bits = e.mem.u32(from);
     e.mem.set_u32(to, engine_core::x87::x87_quiet_bits(bits));
@@ -180,7 +173,7 @@ pub fn bhk_world_add_objects(
     if object.is_null() {
         return false;
     }
-    if (skip_check == 0) && (!component_object_is_registered(e, object)) {
+    if (skip_check == 0) && (!super::display_streams::object_is_registered(e, object)) {
         return false;
     }
     e.mem.set_u8(this.byte_add(B_ADDED).addr(), u8::from(true));

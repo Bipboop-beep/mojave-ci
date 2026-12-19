@@ -494,7 +494,11 @@ pub fn delete_task_thread(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c43620
 pub fn delete_extra_flags(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c4_3070, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00c4_3070,
+        crate::nimain::flags::destruct(e, this)
+    );
     free_sized_if_deleting(e, this, flags, 0x10)
 }
 
