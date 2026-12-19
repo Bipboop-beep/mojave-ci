@@ -46,40 +46,43 @@ const DIMMED_COLOUR: u32 = 0x011f_4998;
 pub fn reset_lights(e: &mut Engine, index: i32) {
     const GUARD: u32 = 0x011f_a578;
     const DEFAULT: u32 = 0x011f_a568;
-    if e.mem.u8(GUARD) & 1 == 0 {
-        e.mem.set_u32(GUARD, e.mem.u32(GUARD) | 1);
-        let x = engine_core::x87::x87_quiet_bits(e.mem.u32(0x0101_7d00));
-        e.mem.set_u32(DEFAULT, x);
+    if capture::own_at::<u8>(e, GUARD) & 1 == 0 {
+        let guard = capture::own_at::<u32>(e, GUARD);
+        capture::set_own_at(e, GUARD, guard | 1);
+        let bits = e.global::<u32>(0x0101_7d00); // own: a constant of the exe
+        capture::set_own_at(e, DEFAULT, engine_core::x87::x87_quiet_bits(bits));
         for offset in [4, 8, 12] {
-            e.mem.set_u32(DEFAULT + offset, 0);
+            capture::set_own_at(e, DEFAULT + offset, 0u32);
         }
     }
     if index >= 8 {
         return;
     }
-    let alpha = e.mem.u32(ZERO_COLOUR + 12);
-    let y = e.mem.u32(DEFAULT + 4);
+    let alpha = packet::fog_colour_word(e, 3);
+    let y = capture::own_at::<u32>(e, DEFAULT + 4);
     let start = crate::crt::unsigned(index);
     let mut kind = LIGHT_KINDS.wrapping_add(start.wrapping_mul(4));
     for _ in index..8 {
-        e.mem.set_u32(kind, 0);
+        capture::set_own_at(e, kind, 0u32);
         kind = kind.wrapping_add(4);
     }
-    let w = e.mem.u32(DEFAULT + 12);
-    let z = e.mem.u32(DEFAULT + 8);
-    let x = e.mem.u32(DEFAULT);
+    let w = capture::own_at::<u32>(e, DEFAULT + 12);
+    let z = capture::own_at::<u32>(e, DEFAULT + 8);
+    let x = capture::own_at::<u32>(e, DEFAULT);
     let mut row = LIGHT_COLOURS.wrapping_add(start.wrapping_mul(16));
     loop {
         let direction = row.wrapping_add(LIGHT_DIRECTIONS - LIGHT_COLOURS);
-        e.mem.set_u32(row, e.mem.u32(ZERO_COLOUR));
-        e.mem.set_u32(row + 4, e.mem.u32(ZERO_COLOUR + 4));
-        let blue = e.mem.u32(ZERO_COLOUR + 8);
-        e.mem.set_u32(direction, x);
-        e.mem.set_u32(direction + 4, y);
-        e.mem.set_u32(direction + 8, z);
-        e.mem.set_u32(row + 8, blue);
-        e.mem.set_u32(direction + 12, w);
-        e.mem.set_u32(row + 12, alpha);
+        let red = packet::fog_colour_word(e, 0);
+        capture::set_own_at(e, row, red);
+        let green = packet::fog_colour_word(e, 1);
+        capture::set_own_at(e, row + 4, green);
+        let blue = packet::fog_colour_word(e, 2);
+        capture::set_own_at(e, direction, x);
+        capture::set_own_at(e, direction + 4, y);
+        capture::set_own_at(e, direction + 8, z);
+        capture::set_own_at(e, row + 8, blue);
+        capture::set_own_at(e, direction + 12, w);
+        capture::set_own_at(e, row + 12, alpha);
         row = row.wrapping_add(16);
         if crate::crt::signed(row) >= crate::crt::signed(LIGHT_COLOURS + 8 * 16) {
             break;
