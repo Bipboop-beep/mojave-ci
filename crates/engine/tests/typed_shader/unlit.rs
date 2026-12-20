@@ -383,10 +383,12 @@ fn shader_initialization() {
             e.map(0x0120_1000, 0x1000);
             set(e, 0x0120_1f70, 0xff00 | c.word(0));
             e.register(0x00b4_e270, |_, _| Ret::default());
-            e.register(0x00b6_ba70, |_, _| Ret::default());
+            e.map(0x011f_a000, 0x1000);
+            e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
+            e.register(0x00a5_b690, |_, a| a[0].into_ret());
             vec![]
         })
-        .goes_by_address(&[0x00b4_e270, 0x00b6_ba70])
+        .goes_by_address(&[0x00b4_e270])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b7_04c0, shader::lighting::reset_lights(i32)))
