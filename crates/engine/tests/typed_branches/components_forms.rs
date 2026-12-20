@@ -2477,6 +2477,7 @@ fn conditions_from_0067c500() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0068_23d0, components::script_for_parameter(u32, Ptr) -> Ptr))
+        .goes_by_address(&[0x0068_22a0])
         .family(&LEAVES)
         .with_paths(
             &[

@@ -4609,6 +4609,7 @@ fn condition_nodes(e: &mut Engine, items: &[u32]) -> u32 {
 fn scripts_condition_saves_every_item() {
     Diff::new(entry!(0x00680910, condition::condition_save(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0068_2270])
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1460, 0x0041_3f40, 0x0048_5990])
         .goes_by_address(&[0x0040_1500])
@@ -4781,6 +4782,7 @@ fn scripts_condition_initializes_every_item() {
         condition::condition_init_item(Ptr<_>, u32)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0068_1fb0])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0041_3f40])
     .goes_by_address(&[0x005e_b680])
@@ -5054,6 +5056,7 @@ fn scripts_condition_is_true_ov2_groups_and_filters() {
 fn scripts_condition_item_saves_a_swapped_copy() {
     Diff::new(entry!(0x00681840, condition::condition_item_save(Ptr<_>)))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0068_2270, 0x0068_22a0])
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1080,
@@ -5156,6 +5159,7 @@ fn scripts_condition_item_resolves_its_reference_and_global() {
         condition::condition_item_init_item(Ptr<_>, u32)
     ))
     .family(&scripts::SCRIPTS)
+    .goes_by_address(&[0x0068_1fb0])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1170,

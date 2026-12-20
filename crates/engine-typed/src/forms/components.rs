@@ -5204,7 +5204,12 @@ pub fn script_for_parameter(e: &mut Engine, index: u32, data: Ptr) -> Ptr {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_TES_SCRIPTABLE_FORM: u32 = 0x0118_3254;
     const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-    if e.call(0x0068_22a0, &args![data, index]).u8() == 0 {
+    if engine_core::typed_call!(
+        super::FAMILY,
+        0x0068_22a0,
+        super::parameters::form_parameter(e, data, index)
+    ) == 0
+    {
         return Ptr::<()>::NULL;
     }
     let param = e.mem.u32(

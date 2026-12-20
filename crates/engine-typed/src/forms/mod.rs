@@ -251,6 +251,7 @@ pub mod package_place;
 pub mod package_record;
 pub mod package_save;
 pub mod package_target;
+pub mod parameters;
 pub mod plugin_loading;
 pub mod quest_log;
 pub mod queued_maps;
@@ -1499,6 +1500,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lights::funcs());
     all.extend(models::funcs());
     all.extend(object_records::funcs());
+    all.extend(parameters::funcs());
     all.extend(object_activation::funcs());
     all.extend(tree_records::funcs());
     all.extend(door_records::funcs());

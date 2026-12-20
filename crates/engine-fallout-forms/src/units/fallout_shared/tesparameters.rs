@@ -159,7 +159,7 @@ pub fn tes_parameters_init_item(e: &mut Engine, owner: Ptr, data: Ptr) {
     if owner.is_null() || data.is_null() {
         return;
     }
-    let count = fn_00682270(e, data);
+    let count = e.call(0x0068_2270, &args![data]).u32();
     let file = if owner.is_null() {
         0
     } else {
@@ -167,7 +167,7 @@ pub fn tes_parameters_init_item(e: &mut Engine, owner: Ptr, data: Ptr) {
     };
     let mut index = 0u32;
     while index < count {
-        if tes_parameters_get_param_is_tes_form(e, data, index) != 0 {
+        if e.call(0x0068_22a0, &args![data, index]).u8() != 0 {
             let slot = param_slot(data, index);
             e.with_stack(4, |e, id_slot| {
                 e.mem.set_u32(id_slot.addr(), e.mem.u32(slot));
@@ -200,7 +200,7 @@ pub fn tes_parameters_init_item(e: &mut Engine, owner: Ptr, data: Ptr) {
                     }
                 }
             });
-        } else if fn_00682380(e, data, index) != 0 && index != 0 {
+        } else if e.call(0x0068_2380, &args![data, index]).u8() != 0 && index != 0 {
             let script: Ptr = e
                 .call(0x0068_23d0, &engine_core::args![index - 1, data])
                 .ptr();
@@ -252,7 +252,7 @@ pub fn tes_parameters_get_param_is_tes_form(e: &mut Engine, data: Ptr, index: u3
     {
         return e.call(PARAM_IS_FORM_0X198, &args![data, index]).u8();
     }
-    if data.is_null() || index >= fn_00682270(e, data) {
+    if data.is_null() || index >= e.call(0x0068_2270, &args![data]).u32() {
         return 0;
     }
     let kind = param_type(e, data, index);
@@ -266,7 +266,7 @@ pub fn tes_parameters_get_param_is_tes_form(e: &mut Engine, data: Ptr, index: u3
 /// index) has type 0x16: 1 if so, 0 for null data, an index past the count
 /// (unsigned) or another type. The engine map gives it no name.
 pub fn fn_00682380(e: &mut Engine, data: Ptr, index: u32) -> u8 {
-    if data.is_null() || index >= fn_00682270(e, data) {
+    if data.is_null() || index >= e.call(0x0068_2270, &args![data]).u32() {
         return 0;
     }
     (param_type(e, data, index) == PARAM_TYPE_0X16) as u8
