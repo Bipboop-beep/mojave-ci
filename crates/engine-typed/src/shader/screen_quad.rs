@@ -1,4 +1,5 @@
 //! BSShader: screen quad.
+use super::bs_shader::{pass_render_state, stage_release};
 use super::FAMILY;
 use engine_core::prelude::*;
 
@@ -25,39 +26,9 @@ const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
-fn stage_release(e: &mut Engine, stage: u32) {
-    if stage != 0 {
-        let left = e.mem.u32(stage + 0x60).wrapping_sub(1);
-        e.mem.set_u32(stage + 0x60, left);
-        if left == 0 {
-            typed_call!(
-                crate::dispatch::FAMILY,
-                0x00e7_ecd0,
-                crate::dispatch::runtime_objects::ni_fixed_string_update_body(
-                    e,
-                    crate::word_as(stage)
-                )
-            );
-        }
-    }
-}
-
 const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
 
 const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
-
-fn pass_render_state(e: &mut Engine, pass: u32, state: u32, value: u32) {
-    if e.mem.u32(pass + 0x30) == 0 {
-        let block = typed_call!(
-            FAMILY,
-            0x00e7_f5d0,
-            crate::shader::d3d_render_state_group::render_state_group_get_free(e)
-        );
-        e.mem.set_u32(pass + 0x30, block);
-    }
-    let block = e.mem.u32(pass + 0x30);
-    typed_call!(FAMILY, 0x00e7_f430, crate::shader::d3d_render_state_group::render_state_group_set_state(e, crate::word_as(block), crate::word_as(state), crate::word_as(value), crate::word_as(1u32)); words block, state, value, 1u32);
-}
 
 fn assign_from(e: &mut Engine, slot: u32, source: u32) {
     let old = e.mem.u32(slot);

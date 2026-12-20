@@ -47,13 +47,13 @@ fn intensity() {
     check(entry!(0x00b7_19e0, pass_settings::intensity(Ptr) -> f32))
         .setup(|e, _| {
             e.map(0x010a_e000, 0x1000);
-            e.mem.set_f64(WEIGHT_2_010AE8B0, 0.25);
-            e.mem.set_f64(WEIGHT_0_010AE8B8, 0.5);
-            e.mem.set_f64(WEIGHT_1_010AE8C0, 2.0);
+            e.mem.set_f64(WEIGHT_2_010AE8B0, 0.114);
+            e.mem.set_f64(WEIGHT_0_010AE8B8, 0.299);
+            e.mem.set_f64(WEIGHT_1_010AE8C0, 0.587);
             let colour = e.mem.alloc(12);
-            e.mem.set_f32(colour, 1.0);
-            e.mem.set_f32(colour + 4, 3.0);
-            e.mem.set_f32(colour + 8, 8.0);
+            e.mem.set_f32(colour, 0.4);
+            e.mem.set_f32(colour + 4, 0.01);
+            e.mem.set_f32(colour + 8, 0.9);
             [colour].to_vec()
         })
         .run()

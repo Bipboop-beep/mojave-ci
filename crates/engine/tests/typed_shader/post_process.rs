@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{post_process, SHADER};
 
 const EFFECT_CONSTRUCT_00BA4080: u32 = 0x00ba_4080;
@@ -316,9 +316,10 @@ fn set_masks() {
 #[test]
 fn select_pass() {
     check(entry!(0x00c0_2ce0, post_process::select_pass(u32)))
-        .setup(|e, _| {
-            let (_objects,) = flags_rig(e, 0xc1, 0, 0);
-            args![0xc1u32].to_vec()
+        .inputs(&[Input::Of(&[0xc1, 0xc2])])
+        .setup(|e, c| {
+            flags_rig(e, c.word(0), 0, 0);
+            vec![c.word(0)]
         })
         .run()
         .assert_same();
@@ -408,8 +409,13 @@ fn active() {
 #[test]
 fn destroy() {
     check(entry!(0x00c0_3270, post_process::destroy(Ptr)))
-        .setup(|e, _| {
-            let (this, _params, _) = effect_rig(e);
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let (this, _, _) = effect_rig(e);
+            if c.word(0) < 2 {
+                let params = e.mem.u32(this + 0x1c);
+                e.mem.set_u32(params + 4 * c.word(0), 0);
+            }
             args![this].to_vec()
         })
         .run()
@@ -418,8 +424,15 @@ fn destroy() {
 #[test]
 fn destroy_pair() {
     check(entry!(0x00c0_3580, post_process::destroy_pair(Ptr)))
-        .setup(|e, _| {
-            let (this, _params, _textures) = effect_rig(e);
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let (this, _, _) = effect_rig(e);
+            if c.word(0) < 2 {
+                let params = e.mem.u32(this + 0x1c);
+                let textures = e.mem.u32(this + 0x2c);
+                e.mem.set_u32(params + 4 + 8 * c.word(0), 0);
+                e.mem.set_u32(textures + 8 + 4 * c.word(0), 0);
+            }
             args![this].to_vec()
         })
         .run()
@@ -540,9 +553,13 @@ fn clear_stages() {
         0x00c0_2e20,
         post_process::clear_stages(Ptr, u32, u32)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[
+        0x1bc, 0x1bd, 0x1c3, 0x1c4, 0x1c5, 0x1c7, 0x1c8, 0x1cb, 0x1cc, 0x1e1, 0x1e2, 0x2d7, 0x2d8,
+        0x2ef, 0x2f0,
+    ])])
+    .setup(|e, c| {
         let (_stages, property) = stage_rig(e);
-        args![0u32, 0x1c5u32, property].to_vec()
+        args![0u32, c.word(0), property].to_vec()
     })
     .run()
     .assert_same();
