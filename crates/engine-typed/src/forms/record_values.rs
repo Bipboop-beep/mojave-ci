@@ -4901,10 +4901,7 @@ pub fn tessaveloadgame_invoke_file_delete(e: &mut Engine, this: Ptr, file: Ptr, 
     if file.is_null() {
         return;
     }
-    let mut stream = e
-        .inline_helper()
-        .call(0x0085_7370, &args![this, file, name, ARGUMENT_4])
-        .ptr::<()>();
+    let mut stream = engine_core::typed_call!(super::FAMILY,0x0085_7370,super::save_files::open_save(e,this,file,name,ARGUMENT_4);inline);
     if stream.is_null() {
         stream = file;
     }

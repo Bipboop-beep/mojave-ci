@@ -1117,6 +1117,7 @@ fn tessaveloadgame_invoke_file_delete_paths() {
         0x0085_7950,
         record_values::tessaveloadgame_invoke_file_delete(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0085_7370])
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero, Sample(2)])],

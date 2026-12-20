@@ -7664,6 +7664,8 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x005f_a977, "forms"),
         (0x005f_b122, "forms"),
         (0x0050_da73, "forms"),
+        // xNVSE renames the co-save immediately before the save is renamed.
+        (0x0085_762b, "forms"),
         (0x0051_2f3d, "forms"),
         (0x0051_2faf, "forms"),
     ];

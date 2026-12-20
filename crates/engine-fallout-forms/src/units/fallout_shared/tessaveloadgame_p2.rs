@@ -732,7 +732,7 @@ pub fn tes_save_load_game_test_all_cells(e: &mut Engine, this: Ptr<TESSaveLoadGa
             FORMAT,
             &args![name, 0x104u32, FORMAT_TEST_ALL_CELLS, counter],
         );
-        fn_00856ca0(e, this, Ptr::NULL, Ptr::new(name), true);
+        e.call(0x0085_6ca0, &args![this, 0u32, name, true]);
         e.mem.free(name);
     }
     let counter: i32 = e.global(TEST_ALL_CELLS_COUNTER);
@@ -1322,7 +1322,7 @@ fn pass_two_entry(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cells: Ptr, key: u
             e.set(this, TESSaveLoadGame::m_pBuffer, Ptr::NULL);
         }
         if reference != 0 {
-            fn_00857d10(e, this.cast(), Ptr::new(reference), false);
+            e.call(0x0085_7d10, &args![this, reference, false]);
         }
     }
     if form_type == 0x3B || form_type == 0x3C {

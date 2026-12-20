@@ -86,7 +86,11 @@ pub fn remove_by_key(e: &mut Engine, map: Ptr, key: u32, force: u8) -> bool {
 }
 
 // The iterator writes the next position, key and value into adjacent stack slots.
-fn drain(e: &mut Engine, map: Ptr, release_value: fn(&mut Engine, Ptr)) {
+pub(super) fn visit_entries(
+    e: &mut Engine,
+    map: Ptr,
+    mut visit: impl FnMut(&mut Engine, u32, Ptr),
+) {
     let cells = e.mem.alloc(12);
     let first = typed_call!(scene::FAMILY, 0x004b_9ba0, scene::maths::map_first(e, map));
     e.mem.set_u32(cells, first);
@@ -105,11 +109,18 @@ fn drain(e: &mut Engine, map: Ptr, release_value: fn(&mut Engine, Ptr)) {
             )
         );
         let value = Ptr::new(e.mem.u32(cells + 8));
+        let key = e.mem.u32(cells + 4);
+        visit(e, key, value);
+    }
+    e.mem.free(cells);
+}
+
+fn drain(e: &mut Engine, map: Ptr, release_value: fn(&mut Engine, Ptr)) {
+    visit_entries(e, map, |e, _, value| {
         if !value.is_null() {
             release_value(e, value);
         }
-    }
-    e.mem.free(cells);
+    });
     typed_call!(FAMILY, 0x0043_8af0, shared_queries::clear_buckets(e, map));
 }
 

@@ -36,7 +36,7 @@ fn track(e: &mut Engine, game: Ptr, size: u32, label: u32) {
         typed_call!(FAMILY,0x0085_58a0,record_streams::save_stats_add_extra_stat(e,stats,size,Ptr::new(label));inline);
     }
 }
-fn buffered(
+pub(super) fn buffered(
     e: &mut Engine,
     game: Ptr,
     file: Ptr,

@@ -2459,7 +2459,7 @@ pub fn fn_00856ca0(
     let stats = e.get(this, TESSaveLoadGame::m_pSaveLoadStats);
     if !stats.is_null() {
         let stream_name = e.vcall(stream.addr(), FILE_GET_NAME, &args![]).u32();
-        save_stats_print_stats(e, stats, Ptr::new(stream_name));
+        e.call(0x0085_5ba0, &args![stats, stream_name]);
         let stats = e.get(this, TESSaveLoadGame::m_pSaveLoadStats);
         if !stats.is_null() {
             e.call(0x0085_7250, &engine_core::args![stats, 1u32]);
@@ -2698,9 +2698,10 @@ pub fn fn_00857370(
                     == 0
                     || e.call(STRING_FIND, &args![trimmed, AUTOSAVE_NAME]).u32() != 0;
                 if opens_default_name {
-                    fn_00857370(e, this, Ptr::NULL, Ptr::NULL, 0)
+                    e.call(OPEN_SAVE_FILE, &args![this, 0u32, 0u32, 0u32]).ptr()
                 } else {
-                    fn_00857370(e, this, Ptr::NULL, Ptr::new(trimmed), 0)
+                    e.call(OPEN_SAVE_FILE, &args![this, 0u32, trimmed, 0u32])
+                        .ptr()
                 }
             } else {
                 open_bs_file(e, path, 1, false)
@@ -5932,7 +5933,7 @@ pub fn fn_008600b0(
     file_is_open: u8,
 ) -> u32 {
     let opened = if file_is_open == 0 {
-        fn_00857370(e, this, file, Ptr::NULL, 2)
+        e.call(OPEN_SAVE_FILE, &args![this, file, 0u32, 2u32]).ptr()
     } else {
         file
     };
