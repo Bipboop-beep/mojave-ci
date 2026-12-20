@@ -319,7 +319,6 @@ const PARTICLE_NODE: u32 = 0x48;
 const PARTICLE_NODE_NAME: u32 = 0x0107_b7f8;
 const PARTICLE_PROCESS_LISTS: u32 = 0x011e_0e80;
 const PARTICLE_PROPERTY_ARRAY: u32 = 0x38;
-const PARTICLE_STEP: u32 = 0x00ba_52d0;
 const PATH_BUFFER_SIZE: u32 = 0x104;
 const PATH_FORMAT: u32 = 0x0101_dcc4;
 const PI_FLOAT: u32 = 0x0102_b3c8;
@@ -5888,7 +5887,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                     let second = x87_store32(second);
                     let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(second), crate::word_as(first)))).st0;
                     let total = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value))).i32();
-                    let step = e.call(PARTICLE_STEP, &[]).i32();
+                    let step = typed_call!(crate::shader::FAMILY, 0x00ba_52d0, crate::shader::effect_passes::element_count(e)).cast_signed();
                     let mut index = 0i32;
                     while index.wrapping_mul(step) < total {
                         let alpha = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));

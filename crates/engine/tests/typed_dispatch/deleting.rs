@@ -58,7 +58,7 @@ fn menu() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_c090, deleting::delete_tile_extra(Ptr, u32) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00a0_abe0)))
@@ -290,6 +290,7 @@ fn lighting() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00b6_aef0)))
         .run()
         .assert_same();
@@ -318,6 +319,7 @@ fn lighting() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00b8_a8e0)))
         .run()
         .assert_same();
@@ -357,6 +359,7 @@ fn effects() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00ba_4190)))
         .run()
         .assert_same();
@@ -364,6 +367,7 @@ fn effects() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00ba_4480)))
         .run()
         .assert_same();

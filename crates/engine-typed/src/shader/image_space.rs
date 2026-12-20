@@ -113,7 +113,17 @@ pub fn set_vs_constants(e: &mut Engine, this: Ptr) {
                 )
             };
             let param = e.mem.u32(base + 0xcc);
-            e.call(0x00b8_a6e0, &args![param, index, width, height]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_a6e0,
+                crate::shader::effect_parameters::texel_offset(
+                    e,
+                    crate::word_as(param),
+                    crate::word_as(index),
+                    crate::word_as(width),
+                    crate::word_as(height)
+                )
+            );
         }
         index += 1;
     }

@@ -1203,7 +1203,11 @@ pub fn effect_motion_blur_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const TABLE: u32 = 0x0101_6248;
     let base = this.addr();
     let zero = 0.0f32.to_bits();
-    e.call(0x00ba_4080, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, RECORD);
     for offset in [FIELD_58, FIELD_5C, FIELD_60, FIELD_64] {
         e.mem.set_u32(base + offset, zero);
@@ -1261,7 +1265,11 @@ pub fn effect_volumetric_fog_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_60: u32 = 0x60;
     const FIELD_64: u32 = 0x64;
     let base = this.addr();
-    e.call(0x00ba_4080, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, RECORD);
     for offset in [FIELD_58, FIELD_5C, FIELD_60, FIELD_64] {
         e.mem.set_u32(base + offset, 0.0f32.to_bits());
