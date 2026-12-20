@@ -112,13 +112,13 @@ pub fn fn_006ff4c0(e: &mut Engine, this: Ptr) {
     let level = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
     let parent = e.mem.u32(node);
     let target = e.call(0x0059_bb30, &args![parent]).u32();
-    let payload = e.mem.u32(node + 0x14);
-    if level == target && payload != 0 {
+    if level == target && e.mem.u32(node + 0x14) != 0 {
         let height = e.mem.u16(node + 0xa) as u32;
         let width = e.mem.u16(node + 0x8) as u32;
         let key = e.mem.u32(node + 4);
         let first = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
         let second = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, first));
+        let payload = e.mem.u32(node + 0x14);
         e.call(0x006f_6270, &args![payload, second, key, width, height]);
     } else {
         let level = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
@@ -128,7 +128,7 @@ pub fn fn_006ff4c0(e: &mut Engine, this: Ptr) {
             for index in 0..4u32 {
                 let child = e.mem.u32(node + 0x20 + index * 4);
                 if child != 0 {
-                    fn_006ff4c0(e, Ptr::new(child));
+                    e.call(0x006f_f4c0, &args![child]);
                 }
             }
         }
@@ -145,7 +145,7 @@ pub fn fn_006ff580(e: &mut Engine) -> Ptr<Steam> {
     if e.global::<u32>(STEAM_SINGLETON) == 0 {
         let block = e.call(OPERATOR_NEW, &args![STEAM_SIZE]).u32();
         let created = if block != 0 {
-            fn_006ff690(e, Ptr::new(block)).addr()
+            e.call(0x006f_f690, &args![block]).u32()
         } else {
             0
         };
@@ -157,7 +157,7 @@ pub fn fn_006ff580(e: &mut Engine) -> Ptr<Steam> {
 // Translated from 006ff610 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether Steam initialised: the byte at +0x3c of the singleton.
 pub fn fn_006ff610(e: &mut Engine) -> u8 {
-    let steam = fn_006ff580(e);
+    let steam: Ptr<Steam> = e.call(0x006f_f580, &args![]).ptr();
     e.get(steam, Steam::initialized)
 }
 
@@ -167,7 +167,7 @@ pub fn fn_006ff610(e: &mut Engine) -> u8 {
 pub fn fn_006ff620(e: &mut Engine) {
     let steam = e.global::<u32>(STEAM_SINGLETON);
     if steam != 0 {
-        fn_006ff660(e, Ptr::new(steam), 1);
+        e.call(0x006f_f660, &args![steam, 1u32]);
     }
     e.set_global(STEAM_SINGLETON, 0u32);
 }
@@ -176,7 +176,7 @@ pub fn fn_006ff620(e: &mut Engine) {
 /// The wrapper's scalar deleting destructor: runs `006ff7b0`, and frees the
 /// block through `00401030` when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_006ff660(e: &mut Engine, this: Ptr<Steam>, flags: u32) -> Ptr<Steam> {
-    fn_006ff7b0(e, this);
+    e.call(0x006f_f7b0, &args![this]);
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -195,9 +195,15 @@ pub fn fn_006ff660(e: &mut Engine, this: Ptr<Steam>, flags: u32) -> Ptr<Steam> {
 /// `SteamUserStats`. Returns `this`.
 pub fn fn_006ff690(e: &mut Engine, this: Ptr<Steam>) -> Ptr<Steam> {
     let base = this.addr();
-    fn_006ff920(e, Ptr::new(base), this.addr(), 0x006f_f8a0);
-    fn_006ff9f0(e, Ptr::new(base + 0x14), this.addr(), 0x006f_f8f0);
-    fn_006ffa70(e, Ptr::new(base + 0x28), this.addr(), 0x006f_f8f0);
+    e.call(0x006f_f920, &args![base, this.addr(), 0x006f_f8a0u32]);
+    e.call(
+        0x006f_f9f0,
+        &args![base + 0x14, this.addr(), 0x006f_f8f0u32],
+    );
+    e.call(
+        0x006f_fa70,
+        &args![base + 0x28, this.addr(), 0x006f_f8f0u32],
+    );
     e.set(this, Steam::initialized, 0);
     e.set(this, Steam::stats_received, 0);
     e.set(this, Steam::flag_3e, 1);
@@ -205,7 +211,7 @@ pub fn fn_006ff690(e: &mut Engine, this: Ptr<Steam>) -> Ptr<Steam> {
     let initialized = e.call(STEAM_API_INIT, &args![]).u8();
     e.set(this, Steam::initialized, initialized);
     if initialized != 0 {
-        let logged_on = fn_006ff820(e, this);
+        let logged_on = e.call(0x006f_f820, &args![this]).u8();
         if e.call(STEAM_UTILS, &args![]).u32() != 0 {
             let utils = e.call(STEAM_UTILS, &args![]).u32();
             let app_id = e.vcall(utils, 0x24, &args![]).u32();
@@ -227,9 +233,9 @@ pub fn fn_006ff690(e: &mut Engine, this: Ptr<Steam>) -> Ptr<Steam> {
 /// at +0x14, `006ff9a0` at +0).
 pub fn fn_006ff7b0(e: &mut Engine, this: Ptr<Steam>) {
     e.call(STEAM_API_SHUTDOWN, &args![]);
-    fn_006ffac0(e, Ptr::new(this.addr() + 0x28));
-    fn_006ffa40(e, Ptr::new(this.addr() + 0x14));
-    fn_006ff9a0(e, Ptr::new(this.addr()));
+    e.call(0x006f_fac0, &args![this.addr() + 0x28]);
+    e.call(0x006f_fa40, &args![this.addr() + 0x14]);
+    e.call(0x006f_f9a0, &args![this.addr()]);
 }
 
 // Translated from 006ff820 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -282,14 +288,14 @@ fn callback_construct(
     vtable: u32,
     owner: u32,
     handler: u32,
-    register: fn(&mut Engine, Ptr<SteamCallback>, u32, u32),
+    register: u32,
 ) -> Ptr<SteamCallback> {
-    fn_006ff970(e, this);
+    e.call(0x006f_f970, &args![this]);
     e.set(this, SteamCallback::vtable, vtable);
     e.set(this, SteamCallback::owner, owner);
     e.set(this, SteamCallback::handler, handler);
     if owner != 0 && handler != 0 {
-        register(e, this, owner, handler);
+        e.call(register, &args![this, owner, handler]);
     }
     this
 }
@@ -299,7 +305,7 @@ fn callback_construct(
 fn callback_destroy(e: &mut Engine, this: Ptr<SteamCallback>, vtable: u32) {
     e.set(this, SteamCallback::vtable, vtable);
     if e.get(this, SteamCallback::flags) & 1 != 0 {
-        fn_006ffc00(e, this);
+        e.call(0x006f_fc00, &args![this]);
     }
 }
 
@@ -316,11 +322,17 @@ fn callback_register(
         return;
     }
     if e.get(this, SteamCallback::flags) & 1 != 0 {
-        fn_006ffc00(e, this);
+        e.call(0x006f_fc00, &args![this]);
     }
     e.set(this, SteamCallback::owner, owner);
     e.set(this, SteamCallback::handler, handler);
     e.call(STEAM_API_REGISTER_CALLBACK, &args![this, number]);
+}
+
+fn run_callback(e: &mut Engine, this: Ptr<SteamCallback>, data: u32) {
+    let owner = e.get(this, SteamCallback::owner);
+    let handler = e.get(this, SteamCallback::handler);
+    e.call(handler, &args![owner, data]);
 }
 
 // Translated from 006ff920 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -337,7 +349,7 @@ pub fn fn_006ff920(
         VTABLE_USER_STATS_RECEIVED,
         owner,
         handler,
-        fn_006ffb20,
+        0x006f_fb20,
     )
 }
 
@@ -361,9 +373,7 @@ pub fn fn_006ff9a0(e: &mut Engine, this: Ptr<SteamCallback>) {
 /// `CCallback<..>::Run(data)` (received-stats class, vtable slot 1): calls
 /// the handler (+0x10) on the owner (+0x0c) with the data pointer.
 pub fn fn_006ff9d0(e: &mut Engine, this: Ptr<SteamCallback>, data: u32) {
-    let owner = e.get(this, SteamCallback::owner);
-    let handler = e.get(this, SteamCallback::handler);
-    e.call(handler, &args![owner, data]);
+    run_callback(e, this, data);
 }
 
 // Translated from 006ff9f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -380,7 +390,7 @@ pub fn fn_006ff9f0(
         VTABLE_USER_STATS_STORED,
         owner,
         handler,
-        fn_006ffb90,
+        0x006f_fb90,
     )
 }
 
@@ -404,7 +414,7 @@ pub fn fn_006ffa70(
         VTABLE_USER_ACHIEVEMENT_STORED,
         owner,
         handler,
-        fn_006ffc20,
+        0x006f_fc20,
     )
 }
 
@@ -427,7 +437,7 @@ pub fn fn_006ffaf0(
     _unused_2: u32,
     _unused_3: u32,
 ) {
-    fn_006ff9d0(e, this, data);
+    run_callback(e, this, data);
 }
 
 // Translated from 006ffb10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -501,7 +511,10 @@ pub fn fn_006ffcf0(
     high_byte: u32,
     nibble: u32,
 ) -> Ptr<PackedPair> {
-    fn_006ffd20(e, this, first, low_bits, high_byte, nibble);
+    e.call(
+        0x006f_fd20,
+        &args![this, first, low_bits, high_byte, nibble],
+    );
     this
 }
 
@@ -1061,5 +1074,56 @@ mod tests {
         assert_eq!(result, pair.addr());
         assert_eq!(e.get(pair, PackedPair::first), 7);
         assert_eq!(e.get(pair, PackedPair::packed), 0xff0f_ffff);
+    }
+
+    #[test]
+    fn call_result_run_invokes_handler_without_calling_006ff9d0() {
+        let (mut e, _log) = steam_engine();
+        e.register(0x006f_f9d0, |_, _| {
+            panic!("006ffaf0 does not call 006ff9d0")
+        });
+        let seen: Rc<RefCell<Vec<Vec<u32>>>> = Rc::default();
+        let sink = seen.clone();
+        e.register_double(0x7100_0000, move |_, a| {
+            sink.borrow_mut().push(a.to_vec());
+            Ret::default()
+        });
+        let callback: Ptr<SteamCallback> = e.new_object();
+        e.set(callback, SteamCallback::owner, 0x4321);
+        e.set(callback, SteamCallback::handler, 0x7100_0000);
+        e.call(0x006f_faf0, &args![callback, 0x8765u32, 0u32, 1u32, 2u32]);
+        assert_eq!(*seen.borrow(), vec![vec![0x4321, 0x8765]]);
+    }
+
+    #[test]
+    fn tree_node_reloads_payload_before_handover() {
+        let mut e = Engine::new();
+        let node = e.mem.alloc(0x30);
+        let initial_payload = e.mem.alloc(4);
+        let updated_payload = e.mem.alloc(4);
+        e.mem.set_u32(node + 4, 3);
+        e.mem.set_u16(node + 8, 7);
+        e.mem.set_u16(node + 0xa, 9);
+        e.mem.set_u32(node + 0x14, initial_payload);
+        e.mem.set_u32(node, 0x5000);
+        e.map(0x5000, 0x1000);
+        e.mem.set_u32(0x5000, 0x6000);
+        e.register(0x0072_6070, |e, a| e.mem.u32(a[0] + 4).into_ret());
+        e.register(0x0059_bb30, |_, _| 3u32.into_ret());
+        // Mutate node + 0x14 during the first word_at_0 call to verify the reload before 006f6270.
+        e.register_double(0x0055_9450, move |e, a| {
+            if a[0] == node {
+                e.mem.set_u32(node + 0x14, updated_payload);
+            }
+            e.mem.u32(a[0]).into_ret()
+        });
+        let seen: Rc<RefCell<Vec<u32>>> = Rc::default();
+        let sink = seen.clone();
+        e.register_double(0x006f_6270, move |_, a| {
+            sink.borrow_mut().push(a[0]);
+            Ret::default()
+        });
+        e.call(0x006f_f4c0, &args![node]);
+        assert_eq!(*seen.borrow(), vec![updated_payload]);
     }
 }

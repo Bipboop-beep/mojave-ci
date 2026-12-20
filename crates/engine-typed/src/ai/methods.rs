@@ -1928,7 +1928,11 @@ pub fn highprocess_test_free_list_take(
     out_node: Ptr,
     message: Ptr,
 ) -> bool {
-    if !e.call(0x006e_cd60, &args![this, out_node]).bool() {
+    if !engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_cd60,
+        crate::pathing::unplaced_a_012::free_list_pop(e, this, out_node)
+    ) {
         return false;
     }
     let node = e.mem.u32(out_node.addr());

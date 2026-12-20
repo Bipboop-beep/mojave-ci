@@ -24,10 +24,8 @@ pub const IN_PLACE: &[u32] = &[
 ];
 
 /// The string lists' destructor (thiscall).
-const STRING_LIST_DESTRUCT: u32 = 0x0071_dec0;
 /// The setup after the string (`006ffe10`, thiscall), the allocator's free (cdecl) and `BSString`'s
 /// destructor (thiscall).
-const SETUP: u32 = 0x006f_fe10;
 const FREE: u32 = 0x0040_1030;
 /// `Tile::Value::SetFloat` (thiscall: the float, a flag; an `overridable.tsv` row).
 const VALUE_SET_FLOAT: u32 = 0x00a0_a270;
@@ -39,7 +37,11 @@ const FLAGS: u32 = 0x28;
 // Typed from 0071b020
 /// A forwarder: the string list at `this` destroyed (`0071dec0`).
 pub fn fn_0071b020(e: &mut Engine, this: Ptr) {
-    e.call(STRING_LIST_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0071_dec0,
+        super::unplaced_a_012::string_list_dtor(e, this.cast())
+    );
 }
 
 // Typed from 0071b040
@@ -103,7 +105,11 @@ pub fn fn_00726c60(e: &mut Engine, this: Ptr, source: u32) {
 /// (`006ffe10`). `this`.
 pub fn fn_00726c90(e: &mut Engine, this: Ptr) -> Ptr {
     in_place::empty_string(e, this.addr());
-    e.call(SETUP, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x006f_fe10,
+        super::unplaced_a_012::animating_text_reset(e, this)
+    );
     this
 }
 

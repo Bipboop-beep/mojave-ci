@@ -1518,7 +1518,11 @@ pub fn new_message_pool(e: &mut Engine, this: Ptr) -> Ptr {
             DESTROY_MESSAGE
         ],
     );
-    e.call(0x006e_d040, &args![this, POOL_CAPACITY, this.addr() + 12]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_d040,
+        super::unplaced_a_012::free_list_chain_elements(e, this, POOL_CAPACITY, this.addr() + 12)
+    );
     this
 }
 
@@ -1687,11 +1691,19 @@ pub fn recycle_message_node(e: &mut Engine, this: Ptr, node: Ptr) {
 
 // Typed from 006ecd00
 pub fn allocate_message_node(e: &mut Engine, pool: Ptr, output: Ptr, message: u32) -> bool {
-    if !e.call(0x006e_cd60, &args![pool, output]).bool() {
+    if !typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_cd60,
+        super::unplaced_a_012::free_list_pop(e, pool, output)
+    ) {
         return false;
     }
     let node = e.mem.u32(output.addr());
-    e.call(0x006e_ce00, &args![node, message]);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_ce00,
+        super::unplaced_a_012::message_replace(e, Ptr::new(node), Ptr::new(message))
+    );
     true
 }
 

@@ -950,16 +950,17 @@ pub fn fn_00754b40(e: &mut Engine, this: Ptr) -> Ptr {
 // run_00759eb0: the animating text's constructor.
 // ---------------------------------------------------------------------------------------------------
 
-/// `006ffe10` (`thiscall`) and `AnimatingText::ResetBuffer` (`00759f20`, `RET 4`).
-const ANIMATING_INIT: u32 = 0x006f_fe10;
-
 // Typed from 00759eb0
 /// Unnamed (`thiscall`, `RET 4`; an `AnimatingText` constructor by its last call): the `BSString`
 /// at +0 constructed, `006ffe10`, then `AnimatingText::ResetBuffer(value)`. Answers `this`. The
 /// exception frame is not translated.
 pub fn fn_00759eb0(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
     crate::interface::interface_cpp::in_place::empty_string(e, this.addr());
-    e.call(ANIMATING_INIT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x006f_fe10,
+        super::unplaced_a_012::animating_text_reset(e, this)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0075_9f20,

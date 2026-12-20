@@ -417,7 +417,6 @@ const CREATION_FAILED_TEXT: u32 = 0x0107_6618;
 const CULLING_BEGIN: u32 = 0x00c4_f270;
 const CULLING_END: u32 = 0x00c4_f2d0;
 const CURSOR_FADE: u32 = 0x0102_3cd8;
-const CURSOR_SCALE: u32 = 0x0070_ecb0;
 const CURSOR_Y: u32 = 0x0073_b020;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const DECAL_DATA_CONSTRUCT: u32 = 0x004a_37b0;
@@ -1021,7 +1020,6 @@ const VIEWPORT_BOTTOM: u32 = 0x011a_d84c;
 const VIEWPORT_FLAG: u32 = 0x011f_9426;
 const VIEWPORT_TOP: u32 = 0x011a_d848;
 const VIEWPORT_WIDTH: u32 = 0x011f_9434;
-const WHEEL_DELTA: u32 = 0x0070_ec70;
 const WHEEL_ZOOM_STEP: u32 = 0x0107_5aec;
 const WHEEL_ZOOM_STEP_BACK: u32 = 0x0105_559c;
 const WIDTH: u32 = 0x011f_9434;
@@ -3923,12 +3921,20 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     } else {
         engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 6u32, false); words this, 6u32, false);
         let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
-        let wheel = e.call(WHEEL_DELTA, &args![interface]).i32();
+        let wheel = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_ec70,
+            super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(interface))
+        );
         if wheel != 0 {
             let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
             if e.mem.u32(interface + 0xcc) != 0 {
                 let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
-                let wheel = e.call(WHEEL_DELTA, &args![interface]).i32();
+                let wheel = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_ec70,
+                    super::unplaced_a_012::truncated_float_at_44(e, Ptr::new(interface))
+                );
                 let forward = wheel as f64 > zero;
                 let interface = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_7210, crate::game_update::readers::platform_swap_word(e));
                 if e.mem.u32(interface + 0xcc) == e.mem.u32(base + 0x7c) {
@@ -8154,7 +8160,11 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
             let x = x87_load32(e.mem.u32(base + 0x74));
             let x = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x))).i32();
             typed_call!(crate::interface::FAMILY, 0x007e_42c0, crate::interface::character_menus::surgery_menu_place_tool_in_window(e, this, x, y); inline);
-            let scale = x87_store32(e.call(CURSOR_SCALE, &args![]).f64());
+            let scale = x87_store32(f64::from(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0070_ecb0,
+                super::unplaced_a_012::cursor_scale_ratio(e)
+            )));
             let tile = e.mem.u32(base + 0x44);
             let width = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1440, crate::dispatch::tile::absolute_y(e, crate::word_as(tile)); registers tile).f64();
             let screen = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004d_c200, crate::cell_refs::fields::renderer_read_render_height(e));
