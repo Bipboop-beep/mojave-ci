@@ -7172,11 +7172,12 @@ fn coordination_combat_group_update_search_area() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_9010, 0x0098_b8c0, 0x0098_c0d0])
+    .translation_calls_plainly(&[0x0098_9010])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_search_area_moves_when_the_radius_or_the_center_changed_enough(e))
+    .goes_by_address(&[0x0072_9970])
     .run()
     .assert_same();
 }
@@ -7822,11 +7823,11 @@ fn coordination_begin_group_search() {
     .goes_by_address(&[0x006b_f670, 0x006b_fd40])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_b8c0, 0x0098_c0d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_starting_a_search_sets_up_the_state(e))
+    .goes_by_address(&[0x0072_9970])
     .run()
     .assert_same();
 }
@@ -8090,13 +8091,7 @@ fn coordination_update_group_search() {
     .goes_by_address(&[0x0091_0b10])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[
-        0x0098_5bb0,
-        0x0098_9010,
-        0x0098_b070,
-        0x0098_b8c0,
-        0x0098_c0d0,
-    ])
+    .translation_calls_plainly(&[0x0098_5bb0, 0x0098_9010, 0x0098_b070])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8250,4 +8245,108 @@ fn at_h16(_: &mut Engine, a: &[u32]) -> Option<u32> {
         s.0.push(a.to_vec());
         s.1
     })
+}
+
+#[test]
+fn group_collect_search_doors() {
+    Diff::new(entry!(
+        0x0098_b8c0,
+        engine_typed::ai::group::build_doors(Ptr)
+    ))
+    .family(&engine_typed::ai::AI)
+    .goes_by_address(COORDINATION_CALLS)
+    .inputs(&[Input::Flag, Input::Flag])
+    .setup(|e, c| {
+        search_start_engine(e);
+        let group = search_start_group(e);
+        e.mem.set_f32(group.addr() + 0x10c, 10.0);
+        let distance: f64 = if c.word(0) == 0 { 0.0 } else { 1.0e8 };
+        e.register_double(WORLD_LOCATION_DISTANCE, move |_, _| distance.into_ret());
+        let buffer = e.mem.alloc(32);
+        let duplicate = c.word(1) != 0;
+        e.register_double(POINTER_ARRAY_CONSTRUCT, move |e, a| {
+            e.mem.set_u32(a[0] + 4, buffer);
+            e.mem.set_u32(a[0] + 8, 0);
+            a[0].into_ret()
+        });
+        e.register_double(COLLECT_TELEPORT_DOORS, move |e, a| {
+            let n = e.mem.u32(a[3] + 8);
+            let reference = 0x4000 + 4 * n;
+            e.mem.set_u32(buffer + 4 * n, reference);
+            if duplicate {
+                e.mem.set_u32(buffer + 4 * n + 4, reference);
+            }
+            e.mem.set_u32(a[3] + 8, n + 1 + u32::from(duplicate));
+            1u32.into_ret()
+        });
+        e.register_double(0x0056_8e50, |_, _| 0u32.into_ret());
+        vec![group.addr()]
+    })
+    .goes_by_address(&[0x0072_9970, 0x0042_fb60, 0x0056_8e50])
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn group_visits_search_locations() {
+    Diff::new(entry!(
+        0x0098_bd70,
+        engine_typed::ai::group::visit_search_locations(Ptr, Ptr)
+    ))
+    .family(&engine_typed::ai::AI)
+    .goes_by_address(COORDINATION_CALLS)
+    .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 2, 99])])
+    .setup(|e, c| {
+        search_start_engine(e);
+        let group = search_start_group(e);
+        e.mem.set_f32(0x0101_622c, 0.25);
+        e.mem.set_f32(0x011c_f684, 4.0);
+        e.mem.set_f32(0x011c_f688, 4.0);
+        put_locations(
+            e,
+            group,
+            &[
+                ([1.0, 2.0, 3.0], 0, 55.0, c.word(1)),
+                ([0.0; 3], 0, 10.0, 0),
+            ],
+        );
+        let distance = [0.0f64, 16.0, 17.0, f64::NAN][c.word(0) as usize];
+        e.register_double(0x0052_7ac0, move |_, _| distance.into_ret());
+        vec![group.addr(), e.mem.alloc(16)]
+    })
+    .goes_by_address(&[0x0041_6870])
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn group_rebuilds_search_locations() {
+    Diff::new(entry!(
+        0x0098_c0d0,
+        engine_typed::ai::group::rebuild_locations(Ptr)
+    ))
+    .family(&engine_typed::ai::AI)
+    .goes_by_address(COORDINATION_CALLS)
+    .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
+    .setup(|e, c| {
+        search_start_engine(e);
+        let group = search_start_group(e);
+        let target = target_entry(e, group, 0);
+        let stamp = [0.0f32, 80.0, 100.0, 65.0][c.word(0) as usize];
+        e.mem.set_f32(target.addr() + 0x58, stamp);
+        e.mem.set_u32(target.addr() + 0x14, c.word(1));
+        put_locations(
+            e,
+            group,
+            &[
+                ([1.0; 3], 0, 1.0, 0),
+                ([2.0; 3], 0, -1.0, 0),
+                ([3.0; 3], 0, 5.0, 2),
+            ],
+        );
+        vec![group.addr()]
+    })
+    .goes_by_address(&[0x006b_fd40, 0x006b_f670, 0x0097_ede0, 0x0043_a3c0])
+    .run()
+    .assert_same();
 }

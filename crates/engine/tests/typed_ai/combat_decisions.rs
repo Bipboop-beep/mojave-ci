@@ -5092,6 +5092,7 @@ fn decision_combat_manager_init_load_game() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_load_game_moves_resolved_keys_into_a_new_map(e))
+    .goes_by_address(&[0x0098_e990])
     .run()
     .assert_same();
 }

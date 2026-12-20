@@ -3486,9 +3486,9 @@ pub fn fn_0098adb0(e: &mut Engine, this: Ptr, value: f32) {
 /// newest time stamps in locals it never uses.
 pub fn fn_0098add0(e: &mut Engine, this: Ptr<CombatGroup>) {
     let targets = e.call(TARGET_COUNT, &args![this]).u32();
-    fn_0098c0d0(e, this);
+    e.inline_helper().call(0x0098_c0d0, &args![this]);
     e.call(0x0098_b100, &args![this]);
-    combat_group_build_search_teleport_door_array(e, this);
+    e.inline_helper().call(0x0098_b8c0, &args![this]);
     e.set(this, CombatGroup::iSearchCount, 1);
     let half: f32 = e.global(HALF_FLOAT);
     e.call(
@@ -3563,7 +3563,7 @@ pub fn fn_0098add0(e: &mut Engine, this: Ptr<CombatGroup>) {
 /// changed by more than 128 either way, or the center moved by more than
 /// 64 (squared distance above 4096).
 pub fn combat_group_update_search_area(e: &mut Engine, this: Ptr<CombatGroup>) -> bool {
-    fn_0098c0d0(e, this);
+    e.inline_helper().call(0x0098_c0d0, &args![this]);
     e.with_stack(0x10, |e, old_centre| {
         copy_location(e, old_centre, this.byte_add(CombatGroup::SEARCH_CENTER));
         let old_radius = e.get(this, CombatGroup::fSearchRadius);
@@ -3587,7 +3587,7 @@ pub fn combat_group_update_search_area(e: &mut Engine, this: Ptr<CombatGroup>) -
             }
         }
         if moved {
-            combat_group_build_search_teleport_door_array(e, this);
+            e.inline_helper().call(0x0098_b8c0, &args![this]);
         }
         moved
     })

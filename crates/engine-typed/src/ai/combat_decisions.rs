@@ -4524,7 +4524,7 @@ pub fn combat_manager_init_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     while i < engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_8930, crate::dispatch::scene::array_size(e, crate::word_as(this)); registers this).u32() {
         let group = group_at(e, this, i);
         if group != 0 {
-            e.call(0x0098_e990, &args![group, buffer]);
+            engine_core::typed_call!(super::FAMILY, 0x0098_e990, super::group::init_load(e, Ptr::new(group), crate::word_as(buffer)));
         }
         i = i.wrapping_add(1);
     }

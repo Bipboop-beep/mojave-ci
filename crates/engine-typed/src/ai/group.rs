@@ -919,8 +919,717 @@ pub fn intersect(e: &mut Engine, group: Ptr) -> bool {
     })
 }
 
+fn collect_doors(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) {
+    let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, location));
+    let space = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, location));
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_9350,
+        crate::pathing::pathfind_solvers_b::query_cell_form(e, Ptr::new(space), point, radius, out)
+    );
+}
+
+fn door_at(e: &mut Engine, array: Ptr, i: u32) -> u32 {
+    let slot = typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7ad0,
+        crate::pathing::search::element(e, array, i)
+    );
+    e.mem.u32(slot)
+}
+
+// Typed from 0098b8c0
+/// Collect from the search centre and distant members. Collapse adjacent
+/// equal pointers after sorting before adding any doors to the group.
+pub fn build_doors(e: &mut Engine, group: Ptr) {
+    e.with_stack(0x30, |e, array| {
+        let small = array.byte_add(0x10);
+        let large = array.byte_add(0x14);
+        let location = array.byte_add(0x20);
+        typed_call!(crate::scripts::FAMILY, 0x005e_04c0, crate::scripts::operations::tesscriptfunctions_construct_6(e, array));
+        e.mem.set_f32(small.addr(), 0.0);
+        e.mem.set_f32(large.addr(), 0.0);
+        let centre = group.byte_add(CombatGroup::SEARCH_CENTER);
+        typed_call!(
+            super::FAMILY, 0x0098_b070,
+            super::combat_behavior::combatgroup_update_form_type_byte(e, group, centre, small, large); inline
+        );
+        let radius = e.mem.f32(group.addr() + CombatGroup::fSearchRadius.off);
+        collect_doors(e, centre, radius, array);
+        let members = typed_call!(super::FAMILY, 0x0099_0890, super::methods::bs_simple_array_get_offset(e, group));
+        let outer = f64::from(e.mem.f32(large.addr()));
+        for i in 0..members {
+            let actor = typed_call!(super::FAMILY, 0x0090_3600, super::methods::highprocess_query_offset(e, group, i));
+            world_location(e, Ptr::new(actor), location);
+            let distance = e.call(0x0052_7a80, &args![centre, location]).f64();
+            if distance < outer * outer {
+                continue;
+            }
+            let radius = e.mem.f32(small.addr());
+            collect_doors(e, location, radius, array);
+        }
+        typed_call!(crate::interface::FAMILY, 0x0072_9970, crate::interface::lifecycle::recipemenu_invoke_qsort(e, array, 0x006b_fb30));
+        let mut i = 0;
+        while i < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array)) {
+            let door = door_at(e, array, i);
+            let mut end = i + 1;
+            while end < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
+                && door_at(e, array, end) == door {
+                end += 1;
+            }
+            let duplicates = end - i - 1;
+            if duplicates != 0 {
+                typed_call!(super::FAMILY, 0x0098_ebe0, super::actor_state::combatgroup_update_array_clear(e, array, i + 1, duplicates, 0));
+            }
+            i += 1;
+        }
+        let mut i = 0;
+        while i < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array)) {
+            let door = door_at(e, array, i);
+            typed_call!(super::FAMILY, 0x0098_c600, super::combat_roster::remember_search_door(e, group.cast(), door));
+            i += 1;
+        }
+        typed_call!(crate::scripts::FAMILY, 0x005e_04f0, crate::scripts::operations::bs_simple_array_destruct(e, array));
+    });
+}
+
+fn remaining(e: &mut Engine, entry: Ptr) -> f32 {
+    typed_call!(
+        super::FAMILY, 0x0098_5bb0,
+        super::combat_procedures::combatgroup_query_time_stamp_age(e, entry); inline
+    )
+}
+
+fn scores(e: &mut Engine, group: Ptr, target: Ptr, out: Ptr) -> [f32; 3] {
+    let noticed = out.byte_add(4);
+    let attacked = out.byte_add(8);
+    typed_call!(
+        super::FAMILY, 0x0098_c060,
+        super::combat_procedures::combatgroup_update_time_stamp_age(e, group, target, out, noticed, attacked); inline
+    );
+    [out, noticed, attacked].map(|p| e.mem.f32(p.addr()))
+}
+
+// Typed from 0098bd70
+/// Reduce the remaining search time near a visited point, including the
+/// target's individual observations only when those locations are also near.
+pub fn visit_search_locations(e: &mut Engine, group: Ptr, position: Ptr) {
+    use super::process_tasks::component_setting_float as setting;
+    use crate::native::to_float;
+    let a = f64::from(setting(e, 0x011c_f684));
+    let b = f64::from(setting(e, 0x011c_f684));
+    let limit = f64::from(to_float(a * b));
+    e.with_stack(0x20, |e, scale| {
+        let z = e.mem.f32(0x0101_622c);
+        typed_call!(
+            leaf::FAMILY,
+            0x0041_6870,
+            leaf::point3_new(e, scale, 1.0, 1.0, z)
+        );
+        let count = e.call(0x0098_8750, &args![group]).u32();
+        let cap = e.mem.f64(0x0101_db88);
+        let nearby = |e: &mut Engine, location: Ptr| {
+            e.call(0x0052_7ac0, &args![location, position, scale]).f64() < limit
+        };
+        for index in 0..count {
+            let entry = Ptr::new(e.call(0x0098_8770, &args![group, index]).u32());
+            if !nearby(e, entry) {
+                continue;
+            }
+            let left = f64::from(remaining(e, entry));
+            if left > cap {
+                let score = f64::from(e.mem.f32(entry.addr() + 0x18));
+                e.mem
+                    .set_f32(entry.addr() + 0x18, to_float(score - (left - cap)));
+            }
+            let id = e.mem.u32(entry.addr() + 0x14);
+            if id == 0 {
+                continue;
+            }
+            let target = typed_call!(
+                super::FAMILY,
+                0x0098_6610,
+                super::combat_roster::target_by_form_id(e, group.cast(), id)
+            );
+            if target.is_null() {
+                continue;
+            }
+            let values = scores(e, group, target.cast(), scale.byte_add(0x10));
+            let fields = [
+                (
+                    CombatTarget::LAST_DETECTED_LOCATION,
+                    CombatTarget::fLastDetectedTimeStamp.off,
+                ),
+                (
+                    CombatTarget::LAST_NOTICED_LOCATION,
+                    CombatTarget::fLastNoticedTimeStamp.off,
+                ),
+                (
+                    CombatTarget::LAST_ATTACKED_MEMBER_LOCATION,
+                    CombatTarget::fLastAttackedMemberTimeStamp.off,
+                ),
+            ];
+            for (value, (location, stamp)) in values.into_iter().zip(fields) {
+                let left = f64::from(value);
+                if left > cap && nearby(e, target.byte_add(location)) {
+                    let slot = target.byte_add(stamp);
+                    let prev = typed_call!(
+                        crate::pathing::FAMILY,
+                        0x006a_7f50,
+                        crate::pathing::search::first_float(e, slot.cast())
+                    );
+                    let moved = to_float(prev - (left - cap));
+                    e.with_stack(4, |e, scratch| {
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0043_5de0,
+                            crate::cell_refs::methods::extradataobjects_construct(
+                                e, scratch, moved
+                            )
+                        );
+                        e.mem.set_u32(slot.addr(), e.mem.u32(scratch.addr()));
+                    });
+                }
+            }
+        }
+    });
+}
+fn remember_location(e: &mut Engine, group: Ptr, point: Ptr, weight: f32, actor: Ptr) {
+    let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
+    typed_call!(
+        super::FAMILY,
+        0x0098_bfb0,
+        super::combat_roster::add_search_location(e, group.cast(), point, weight, id)
+    );
+}
+
+fn blend_locations(e: &mut Engine, frame: Ptr, other: Ptr, noticed: Ptr, a: f32, b: f32) -> Ptr {
+    let first = frame.byte_add(0x30);
+    let second = frame.byte_add(0x40);
+    let result = frame.byte_add(0x50);
+    let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, other));
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_bb20,
+        crate::dispatch::math::times(e, Ptr::new(point), first.cast(), a)
+    );
+    let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, noticed));
+    let scaled = typed_call!(
+        crate::dispatch::FAMILY,
+        0x0045_bb20,
+        crate::dispatch::math::times(e, Ptr::new(point), second.cast(), b)
+    );
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0063_c8a0,
+        crate::pathing::point::add_to(e, first.cast(), scaled)
+    );
+    let total = crate::native::to_float(f64::from(a) + f64::from(b));
+    typed_call!(
+        crate::animation::FAMILY,
+        0x0049_41c0,
+        crate::animation::anim_object::vector_scale_inverse(e, first, total)
+    );
+    let space = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, noticed));
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_a3c0,
+        crate::cell_refs::reference_updates::bgs_world_location_bgs_world_location(
+            e, result, first, space
+        )
+    );
+    result
+}
+
+fn score_target(e: &mut Engine, group: Ptr, target: Ptr, frame: Ptr) {
+    let [detected, noticed, attacked] = scores(e, group, target, frame);
+    if !(detected > 0.0 || noticed > 0.0 || attacked > 0.0) {
+        return;
+    }
+    let actor = Ptr::new(e.mem.u32(target.addr()));
+    if noticed < detected || noticed < attacked {
+        let (offset, weight) = if attacked <= detected {
+            (CombatTarget::LAST_DETECTED_LOCATION, detected)
+        } else {
+            (CombatTarget::LAST_ATTACKED_MEMBER_LOCATION, attacked)
+        };
+        remember_location(e, group, target.byte_add(offset), weight, actor);
+    } else if noticed > 0.0 {
+        let other = frame.byte_add(0x10);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0097_ede0,
+            crate::forms::actor_forms::bgsworldlocation_initialize_count(e, other)
+        );
+        let weight = typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4010,
+            crate::draw_f::helpers::float_max(e, detected, attacked)
+        );
+        let mut point = target.byte_add(CombatTarget::LAST_NOTICED_LOCATION);
+        if weight > 0.0 {
+            let source = if attacked < detected {
+                CombatTarget::LAST_DETECTED_LOCATION
+            } else {
+                CombatTarget::LAST_ATTACKED_MEMBER_LOCATION
+            };
+            super::combat_roster::copy_location(e, other, target.byte_add(source));
+            let space = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, other));
+            if space == typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, point)) {
+                point = blend_locations(e, frame, other, point, weight, noticed);
+            }
+        }
+        remember_location(e, group, point, noticed, actor);
+    }
+}
+
+// Typed from 0098c0d0
+/// Keep unexpired anonymous locations and replace the target-specific ones.
+/// Combine observations only when their world spaces match.
+pub fn rebuild_locations(e: &mut Engine, group: Ptr) {
+    let array = group.byte_add(CombatGroup::SEARCH_LOCATIONS);
+    let mut i = 0;
+    while i < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array)) {
+        let address = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0098_ebc0,
+            crate::dispatch::forward::combatgroup_forward_search_location_slot(e, array, i)
+        );
+        if remaining(e, Ptr::new(address)) < 0.0 || e.mem.u32(address + 0x14) != 0 {
+            typed_call!(
+                super::FAMILY,
+                0x0098_f430,
+                super::combat_roster::remove_search_locations(e, array.cast(), i, 1)
+            );
+        } else {
+            i += 1;
+        }
+    }
+    for i in 0..target_count(e, group) {
+        let target = typed_call!(
+            super::FAMILY,
+            0x0098_71c0,
+            super::combat_roster::target_at(e, group.cast(), i)
+        );
+        e.with_stack(0x80, |e, frame| {
+            score_target(e, group, target.cast(), frame)
+        });
+    }
+}
+
+fn read_count(e: &mut Engine, buffer: Ptr) -> u32 {
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4a60,
+        crate::save::load_game_buffer::load_variable(e, buffer)
+    )
+}
+
+fn read_raw(e: &mut Engine, buffer: Ptr, dest: Ptr, bytes: u32) {
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_4980,
+        crate::save::load_game_buffer::load_raw(e, buffer, dest, bytes)
+    );
+}
+
+fn read_byte(e: &mut Engine, buffer: Ptr, default: u8) -> u8 {
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u8(slot.addr(), default);
+        read_raw(e, buffer, slot, 1);
+        e.mem.u8(slot.addr())
+    })
+}
+
+fn read_timer(e: &mut Engine, buffer: Ptr, timer: Ptr) {
+    typed_call!(
+        super::FAMILY,
+        0x009a_5f20,
+        super::combat_procedures::combat_timer_load_game(e, timer, buffer)
+    );
+}
+
+fn read_stamp(e: &mut Engine, buffer: Ptr, stamp: Ptr) {
+    typed_call!(
+        super::FAMILY,
+        0x009a_5ff0,
+        super::combat_procedures::combat_time_stamp_load_game(e, stamp, buffer)
+    );
+}
+
+fn read_world(e: &mut Engine, buffer: Ptr, world: Ptr) {
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0052_7ba0,
+        crate::forms::operations::bgs_world_location_load_game(e, world, buffer)
+    );
+}
+
+fn read_id(e: &mut Engine, buffer: Ptr, dest: Ptr) {
+    typed_call!(
+        crate::save::FAMILY,
+        0x0086_48e0,
+        crate::save::load_game_buffer::load_form_id_into(e, buffer, dest)
+    );
+}
+
+fn read_roster(e: &mut Engine, group: Ptr, buffer: Ptr) {
+    let clusters = group.byte_add(CombatGroup::CLUSTER_ARRAY);
+    let count = read_count(e, buffer);
+    typed_call!(
+        super::FAMILY,
+        0x006f_2290,
+        super::process_tasks::bs_simple_array_tes_object_weap_set_size(e, clusters, count, 1)
+    );
+    for i in 0..count {
+        let slot = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7ad0,
+            crate::pathing::search::element(e, clusters, i)
+        );
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1000,
+            crate::crt::crt_a::operator_new(e, 0x14)
+        );
+        let cluster = if block.is_null() {
+            Ptr::NULL
+        } else {
+            typed_call!(
+                super::FAMILY,
+                0x0098_dc00,
+                super::lifecycle::combatgroup_construct(e, block)
+            )
+        };
+        e.mem.set_u32(slot, cluster.addr());
+        typed_call!(
+            super::FAMILY,
+            0x0098_5b10,
+            super::lifecycle::combatgroup_call_member_load_bytes(e, cluster, buffer, group.addr())
+        );
+    }
+    let targets = group.byte_add(CombatGroup::TARGET_ARRAY);
+    let count = read_count(e, buffer);
+    typed_call!(
+        super::FAMILY,
+        0x0098_ed80,
+        super::combat_roster::resize_targets(e, targets.cast(), count, 1)
+    );
+    for i in 0..count {
+        let target = target_record(e, targets, i);
+        typed_call!(
+            super::FAMILY, 0x0098_5800,
+            super::combat_procedures::combat_target_load_game(e, target, buffer, group.addr()); inline
+        );
+    }
+    let members = group.byte_add(CombatGroup::MEMBER_ARRAY);
+    let count = read_count(e, buffer);
+    typed_call!(
+        super::FAMILY,
+        0x0098_f040,
+        super::combat_roster::resize_members(e, members.cast(), count, 1)
+    );
+    for i in 0..count {
+        let member = typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_ad90,
+            crate::pathing::search::entry_14_of(e, members.cast(), i)
+        );
+        typed_call!(
+            super::FAMILY,
+            0x0098_5a50,
+            super::combat_roster::load_member(e, Ptr::new(member), buffer, group.cast())
+        );
+    }
+}
+
+fn read_search(e: &mut Engine, group: Ptr, buffer: Ptr) {
+    read_id(e, buffer, group.byte_add(CombatGroup::pSearchingMember.off));
+    read_raw(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::SEARCH_FOCAL_POINT),
+        12,
+    );
+    read_timer(e, buffer, group.byte_add(CombatGroup::SEARCH_UPDATE_TIMER));
+    read_timer(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::SEARCH_AREA_UPDATE_TIMER),
+    );
+    if e.vcall(buffer.addr(), 0, &[]).u8() >= 5 {
+        read_stamp(
+            e,
+            buffer,
+            group.byte_add(CombatGroup::fSearchStartedTimeStamp.off),
+        );
+    }
+    read_world(e, buffer, group.byte_add(CombatGroup::SEARCH_CENTER));
+    read_raw(e, buffer, group.byte_add(CombatGroup::fSearchRadius.off), 4);
+    let locations = group.byte_add(CombatGroup::SEARCH_LOCATIONS);
+    let count = read_count(e, buffer);
+    typed_call!(
+        super::FAMILY,
+        0x0098_f2f0,
+        super::combat_roster::resize_search_locations(e, locations.cast(), count, 1)
+    );
+    for i in 0..count {
+        let entry = Ptr::new(typed_call!(
+            crate::dispatch::FAMILY,
+            0x0098_ebc0,
+            crate::dispatch::forward::combatgroup_forward_search_location_slot(e, locations, i)
+        ));
+        read_world(e, buffer, entry);
+        read_raw(e, buffer, entry.byte_add(0x18), 4);
+        read_id(e, buffer, entry.byte_add(0x14));
+        read_stamp(e, buffer, entry.byte_add(0x10));
+    }
+    let doors = group.byte_add(CombatGroup::SEARCH_TELEPORT_DOORS);
+    let count = read_count(e, buffer);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_8890,
+        crate::pathing::navmesh_search::link_array_set_size(e, doors.cast(), count, 1)
+    );
+    for i in 0..count {
+        let door = typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_7af0,
+            crate::pathing::navmesh::entry_12_of(e, doors.cast(), i)
+        );
+        for offset in [0, 4] {
+            let id = typed_call!(
+                crate::save::FAMILY,
+                0x0086_48a0,
+                crate::save::load_game_buffer::load_form_id(e, buffer)
+            );
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, id)
+            );
+            let reference = typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_43fb,
+                crate::crt::rtti::rt_dyn_cast(e, form, 0, 0x0118_3028, 0x0118_41cc, 0)
+            );
+            e.mem.set_u32(door + offset, reference);
+        }
+        for off in 8..11 {
+            read_raw(e, buffer, Ptr::new(door + off), 1);
+        }
+    }
+    if read_byte(e, buffer, 0) != 0 {
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x54)
+        );
+        let grid = if block == 0 {
+            Ptr::NULL
+        } else {
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_01d0,
+                crate::pathing::los_grid::grid_map_ctor(e, Ptr::new(block))
+            )
+            .cast()
+        };
+        let slot = group.byte_add(CombatGroup::spPathingLOSGridMap.off);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(e, slot, grid)
+        );
+        let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_0d20,
+            crate::pathing::los_grid::grid_map_load_game(e, Ptr::new(held), buffer)
+        );
+    }
+    e.mem.set_u8(
+        group.addr() + CombatGroup::bUpdateSearchDebugGeometry.off,
+        1,
+    );
+}
+
+// Typed from 0098e3d0
+/// Load the roster before reading strategy and search data. Strategy 0xff
+/// leaves the prior pointer in place. The ten dialogue timers are contiguous.
+pub fn load(e: &mut Engine, group: Ptr, buffer: Ptr) {
+    read_roster(e, group, buffer);
+    let index = i8::from_ne_bytes([read_byte(e, buffer, 0xff)]);
+    if index != -1 {
+        let strategy = typed_call!(
+            super::FAMILY, 0x0098_e980,
+            super::actor_state::combatgroup_get_strategy_table(e, i32::from(index)); inline
+        );
+        e.mem
+            .set_u32(group.addr() + CombatGroup::pGroupStrategy.off, strategy);
+    }
+    read_raw(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::bStrategyForced.off),
+        1,
+    );
+    read_timer(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::CHOOSE_STRATEGY_TIMER),
+    );
+    read_timer(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::UPDATE_STRATEGY_TIMER),
+    );
+    read_raw(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::iLastGroupStrategyChosenIndex.off),
+        4,
+    );
+    read_stamp(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::fLastGroupStrategyChosenTimeStamp.off),
+    );
+    for offset in [
+        CombatGroup::AVOID_THREAT_DIALOGUE_TIMER,
+        CombatGroup::CLUSTER_UPDATE_TIMER,
+        CombatGroup::TARGET_UPDATE_TIMER,
+    ] {
+        read_timer(e, buffer, group.byte_add(offset));
+    }
+    for i in 0..10 {
+        read_timer(
+            e,
+            buffer,
+            group.byte_add(CombatGroup::DETECTION_DIALOGUE_TIMERS + i * 8),
+        );
+    }
+    read_raw(e, buffer, group.byte_add(CombatGroup::iSearchCount.off), 4);
+    if e.mem.u32(group.addr() + CombatGroup::iSearchCount.off) != 0 {
+        read_search(e, group, buffer);
+    }
+    read_timer(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::COMBAT_STRENGTH_TIMER),
+    );
+    for offset in [
+        CombatGroup::fMemberCombatStrength.off,
+        CombatGroup::fAverageMemberDamagePerSecond.off,
+        CombatGroup::fTargetCombatStrength.off,
+        CombatGroup::fAverageTargetCombatStrength.off,
+    ] {
+        read_raw(e, buffer, group.byte_add(offset), 4);
+    }
+    read_timer(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::COMBAT_MUSIC_UPDATE_TIMER),
+    );
+    read_raw(
+        e,
+        buffer,
+        group.byte_add(CombatGroup::cCombatMusicState.off),
+        1,
+    );
+}
+
+// Typed from 0098e990
+/// Resolve the saved forms before refreshing counts. A removal shifts the next
+/// record into the same slot. Only resolved targets are registered here.
+pub fn init_load(e: &mut Engine, group: Ptr, forwarded: u32) {
+    for offset in [CombatGroup::TARGET_ARRAY, CombatGroup::MEMBER_ARRAY] {
+        let targets = offset == CombatGroup::TARGET_ARRAY;
+        let array = group.byte_add(offset);
+        let mut count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array));
+        let mut index = 0;
+        while index < count {
+            let record = if targets {
+                target_record(e, array, index)
+            } else {
+                Ptr::new(typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_ad90,
+                    crate::pathing::search::entry_14_of(e, array.cast(), index)
+                ))
+            };
+            typed_call!(
+                super::FAMILY, 0x0098_5930,
+                super::process_tasks::combatgroup_update_record(e, record, forwarded, group.addr()); inline
+            );
+            let actor = Ptr::new(e.mem.u32(record.addr()));
+            if actor.is_null() {
+                if targets {
+                    typed_call!(
+                        super::FAMILY,
+                        0x0098_ef10,
+                        super::combat_roster::remove_targets(e, array.cast(), index, 1)
+                    );
+                } else {
+                    typed_call!(
+                        super::FAMILY,
+                        0x0098_f1f0,
+                        super::combat_roster::remove_members(e, array.cast(), index, 1)
+                    );
+                }
+                count -= 1;
+                continue;
+            }
+            if targets {
+                let manager = Ptr::new(e.mem.u32(MANAGER));
+                typed_call!(
+                    super::FAMILY,
+                    0x0099_2a50,
+                    super::combat_decisions::combat_manager_target_localactor(
+                        e, manager, actor, group
+                    )
+                );
+            }
+            index += 1;
+        }
+    }
+    if typed_call!(
+        super::FAMILY,
+        0x0097_ef30,
+        super::methods::get_offset_3(e, group)
+    ) != 0
+    {
+        let slot = group.addr() + CombatGroup::pSearchingMember.off;
+        let id = e.mem.u32(slot);
+        let resolved = if id == 0 {
+            0
+        } else {
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x0048_39c0,
+                crate::forms::tesform::form_by_id(e, id)
+            );
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_43fb,
+                crate::crt::rtti::rt_dyn_cast(e, form, 0, 0x0118_3028, 0x0118_46d4, 0)
+            )
+        };
+        e.mem.set_u32(slot, resolved);
+    }
+    typed_call!(
+        super::FAMILY, 0x0098_ce80,
+        super::combat_groups::combat_group_update_counts(e, group); inline
+    );
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0098_b8c0, build_doors(Ptr)),
+        entry!(0x0098_bd70, visit_search_locations(Ptr, Ptr)),
+        entry!(0x0098_c0d0, rebuild_locations(Ptr)),
+        entry!(0x0098_e3d0, load(Ptr, Ptr)),
+        entry!(0x0098_e990, init_load(Ptr, u32)),
         entry!(0x0098_99a0, intersect(Ptr) -> bool),
         entry!(0x0098_92a0, avoid_route(Ptr, Ptr, Ptr, f32, Ptr, Ptr) -> Ptr),
         entry!(0x0098_95a0, avoid_nearby(Ptr, Ptr, Ptr) -> Ptr),

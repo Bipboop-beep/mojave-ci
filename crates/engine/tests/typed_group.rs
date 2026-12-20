@@ -585,3 +585,213 @@ fn intersect() {
         .run()
         .assert_same();
 }
+
+/// Three-byte references with the created-form bit set bypass the saved form table.
+fn saved_group(version: u32, roster: bool, search: bool, strategy: u8) -> Vec<u8> {
+    let mut data = Vec::new();
+    // ReadData consumes one separator after every field, including variable counts.
+    let mut field = |bytes: &[u8]| {
+        data.extend_from_slice(bytes);
+        data.push(b'|');
+    };
+    let form = [0x80, 0, 7];
+    let count = [if roster { 4 } else { 0 }];
+    field(&count);
+    if roster {
+        field(&[1; 16]);
+        field(&[1; 4]);
+    }
+    field(&count);
+    if roster {
+        field(&form);
+        for size in [4, 2, 2, 1, 1] {
+            field(&[0; 4][..size]);
+        }
+        for _ in 0..if version >= 14 { 4 } else { 3 } {
+            field(&[0; 12]);
+            field(&form);
+        }
+        for _ in 0..if version >= 13 { 6 } else { 5 } {
+            field(&[0; 4]);
+        }
+    }
+    field(&count);
+    if roster {
+        field(&form);
+        for _ in 0..3 {
+            field(&[0; 4]);
+        }
+        field(&[0]);
+    }
+    field(&[strategy]);
+    field(&[1]);
+    // Fifteen timers, strategy index and timestamp.
+    for _ in 0..32 {
+        field(&[0; 4]);
+    }
+    field(&u32::from(search).to_le_bytes());
+    if search {
+        field(&form);
+        field(&[0; 12]);
+        for _ in 0..4 {
+            field(&[0; 4]);
+        }
+        if version >= 5 {
+            field(&2.5f32.to_le_bytes());
+        }
+        field(&[0; 12]);
+        field(&form);
+        field(&4.0f32.to_le_bytes());
+        field(&count);
+        if roster {
+            field(&[0; 12]);
+            field(&form);
+            field(&3.0f32.to_le_bytes());
+            field(&form);
+            field(&6.0f32.to_le_bytes());
+        }
+        field(&count);
+        if roster {
+            field(&form);
+            field(&form);
+            field(&[1]);
+            field(&[0]);
+            field(&[1]);
+        }
+        field(&[0]);
+    }
+    for value in [0.0f32, 0.0, 1.0, 2.0, 3.0, 4.0, 0.0, 0.0] {
+        field(&value.to_le_bytes());
+    }
+    field(&[1]);
+    data
+}
+
+#[test]
+fn load() {
+    Diff::new(entry!(0x0098_e3d0, group::load(Ptr, Ptr)))
+        .family(&LEAVES)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::ai::AI)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::save::SAVE)
+        .family(&engine_typed::crt::CRT)
+        .family(&engine_typed::pathing::PATHING)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .inputs(&[
+            Input::Of(&[4, 5, 13, 14]),
+            Input::Flag,
+            Input::Flag,
+            Input::Of(&[0xff, 2]),
+        ])
+        .setup(|e, c| {
+            let version = c.word(0);
+            let roster = c.word(1) != 0;
+            let search = c.word(2) != 0;
+            let bytes = saved_group(version, roster, search, c.word(3).to_le_bytes()[0]);
+            for page in [
+                0x0108_e000,
+                0x011f_1000,
+                0x011f_4000,
+                0x011c_5000,
+                0x0101_2000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f32(0x0108_e360, f32::MAX);
+            e.mem.set_f32(0x011f_1bf0, 10.0);
+            e.mem.set_u32(0x011f_18b4 + 8, 0x7777);
+            e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
+            let buffer = e.mem.alloc(16);
+            let vt = e.mem.alloc(4);
+            e.mem.set_u32(buffer, vt);
+            e.mem.set_u32(vt, 0x1010);
+            e.register_double(0x1010, move |_, _| version.into_ret());
+            let size = u32::try_from(bytes.len()).unwrap();
+            let data = e.mem.alloc(size);
+            e.mem.write(data, &bytes);
+            e.mem.set_u32(buffer + 4, data);
+            e.mem.set_u32(buffer + 8, size);
+            let group = e.mem.alloc(0x15c);
+            e.mem.set_u32(group + 0x28, 0xabcd);
+            if roster {
+                for (offset, stride) in [
+                    (8, 0x68),
+                    (0x18, 0x14),
+                    (0x138, 4),
+                    (0x110, 0x1c),
+                    (0x120, 12),
+                ] {
+                    let array = e.mem.alloc(stride);
+                    e.mem.set_u32(group + offset + 4, array);
+                    e.mem.set_u32(group + offset + 8, 1);
+                    e.mem.set_u32(group + offset + 12, 1);
+                }
+            }
+            vec![group, buffer]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn init_load() {
+    Diff::new(entry!(0x0098_e990, group::init_load(Ptr, u32)))
+        .family(&LEAVES)
+        .family(&engine_typed::pathing::PATHING)
+        .goes_by_address(&[
+            0x0096_a2b0,
+            0x0098_5930,
+            0x0098_ef10,
+            0x0098_f1f0,
+            0x0099_2a50,
+            0x0097_ef30,
+            0x0048_39c0,
+            0x00ec_43fb,
+            0x0098_ce80,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
+        .setup(|e, c| {
+            let group = e.mem.alloc(0x15c);
+            e.map(0x011f_1000, 0x1000);
+            e.mem.set_u32(0x011f_1958, 0x1234);
+            e.mem.set_u32(group + 0xd0, u32::from(c.word(1) != 0));
+            if c.word(1) == 2 {
+                e.mem.set_u32(group + 0xec, 7);
+            }
+            for (off, stride, remove) in [(8, 0x68, 0x0098_ef10), (0x18, 0x14, 0x0098_f1f0)] {
+                let array = e.mem.alloc(3 * stride);
+                e.mem.set_u32(group + off + 4, array);
+                e.mem.set_u32(group + off + 8, c.word(0));
+                for (i, id) in [(0, 7), (1, 0), (2, 9)] {
+                    e.mem.set_u32(array + i * stride, id);
+                }
+                e.register_double(remove, move |e, a| {
+                    let size = e.mem.u32(a[0] + 8);
+                    for i in a[1] + 1..size {
+                        let value = e.mem.u32(array + i * stride);
+                        e.mem.set_u32(array + (i - 1) * stride, value);
+                    }
+                    e.mem.set_u32(a[0] + 8, size - 1);
+                    ().into_ret()
+                });
+            }
+            let missing = c.word(2) != 0;
+            e.register_double(0x0048_39c0, move |_, a| {
+                (if missing && a[0] == 7 {
+                    0
+                } else {
+                    a[0] + 0x1000
+                })
+                .into_ret()
+            });
+            e.register_double(0x00ec_43fb, |_, a| a[0].into_ret());
+            for addr in [0x0099_2a50, 0x0098_ce80] {
+                e.register_double(addr, |_, _| ().into_ret());
+            }
+            vec![group, 0x7654]
+        })
+        .run()
+        .assert_same();
+}

@@ -3700,7 +3700,15 @@ pub fn combatstate_invoke_controller_group(e: &mut Engine, this: Ptr, reference:
             0x004f_b070,
             crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
         );
-        e.call(0x0098_bd70, &args![group, reference]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_bd70,
+            super::group::visit_search_locations(
+                e,
+                crate::word_as(group),
+                crate::word_as(reference)
+            )
+        );
     }
     if e.mem.u32(this.byte_add(P_COMBAT_LOCATION).addr()) != 0 {
         let location = e.mem.u32(this.byte_add(P_COMBAT_LOCATION).addr());

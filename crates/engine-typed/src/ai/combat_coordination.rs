@@ -4112,15 +4112,15 @@ pub fn begin_group_search(e: &mut Engine, this: Ptr<CombatGroup>) {
         0x005a_4320,
         crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(this))
     );
-    {
-        let parameters = args![this];
-        e.inline_helper().call(0x0098_c0d0, &parameters);
-    };
+    typed_call!(
+        super::FAMILY, 0x0098_c0d0,
+        super::group::rebuild_locations(e, this.cast()); inline
+    );
     typed_call!(crate::ai::FAMILY, 0x0098_b100, crate::ai::combat_coordination::search_location_center(e, this); inline);
-    {
-        let parameters = args![this];
-        e.inline_helper().call(0x0098_b8c0, &parameters);
-    };
+    typed_call!(
+        super::FAMILY, 0x0098_b8c0,
+        super::group::build_doors(e, this.cast()); inline
+    );
     e.set(this, CombatGroup::iSearchCount, 1);
     let half: f32 = e.global(HALF_FLOAT);
     engine_core::typed_call!(
@@ -4237,10 +4237,10 @@ pub fn begin_group_search(e: &mut Engine, this: Ptr<CombatGroup>) {
 
 // Typed from 0098afb0
 pub fn combat_group_update_search_area(e: &mut Engine, this: Ptr<CombatGroup>) -> bool {
-    {
-        let parameters = args![this];
-        e.inline_helper().call(0x0098_c0d0, &parameters);
-    };
+    typed_call!(
+        super::FAMILY, 0x0098_c0d0,
+        super::group::rebuild_locations(e, this.cast()); inline
+    );
     e.with_stack(0x10, |e, old_centre| {
         copy_location(e, old_centre, this.byte_add(CombatGroup::SEARCH_CENTER));
         let old_radius = e.get(this, CombatGroup::fSearchRadius);
@@ -4264,7 +4264,10 @@ pub fn combat_group_update_search_area(e: &mut Engine, this: Ptr<CombatGroup>) -
             }
         }
         if moved {
-            {let parameters=args![this]; e.inline_helper().call(0x0098_b8c0,&parameters);};
+            typed_call!(
+            super::FAMILY, 0x0098_b8c0,
+            super::group::build_doors(e, this.cast()); inline
+        );
         }
         moved
     })
