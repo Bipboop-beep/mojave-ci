@@ -251,8 +251,8 @@ fn set_bound_constants(e: &mut Engine) {
 
 fn set_bounds(e: &mut Engine, world: u32) {
     let data = e.mem.alloc(0x80);
-    store_vec(e, data + 0x20, [1.0, 2.0, 3.0, 0.5]);
-    store_vec(e, data + 0x40, [2.0, 4.0, 8.0, 99.0]);
+    store_vec(e, data + 0x20, [1.375, -2.625, 3.1875, 0.5]);
+    store_vec(e, data + 0x40, [2.3, 3.7, 7.1, 99.7]);
     e.mem.set_u32(world + 0x78, data);
 }
 
@@ -637,12 +637,14 @@ mod dispatch_ops {
 
     #[test]
     fn build_inactive_tree() {
+        const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
         Diff::new(entry!(
             0x00d0_9020,
             hkpaabbtreeworldmanager::build_inactive_tree(Ptr, u32, u32, u32)
         ))
         .allow_nan_payloads()
         .max_calls(2000)
+        .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[1, 2, 3])])
         .setup(|e, case| {
             map_globals(e);
@@ -658,9 +660,17 @@ mod dispatch_ops {
             e.mem.set_u32(mgr + 0xc, 0x5000);
             let region = e.mem.alloc(0x400);
             e.mem.set_u32(router.router, region);
-            let ordered = box_collidable(e, [10, 20, 30], [40, 60, 80]);
+            let ordered = box_collidable(
+                e,
+                [0x0100_0001, 20, 0x0100_0003],
+                [0x0100_0005, 60, 0x0100_0007],
+            );
             let unordered = box_collidable(e, [100, 0, 0], [50, 0, 0]);
-            let negative = box_collidable(e, [0xffff_fff0, 0, 0], [0xffff_fff8, 0, 0]);
+            let negative = box_collidable(
+                e,
+                [0xffff_ff81, 0x8000_0001, 0xc000_0003],
+                [0xffff_ffff, 0x8000_0081, 0xc000_0083],
+            );
             let table = e.mem.alloc(0x40);
             e.mem.set_u32(table + 0x1c, SHAPE_AABB);
             let shape = e.mem.alloc(0x10);
