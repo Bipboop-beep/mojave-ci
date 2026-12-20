@@ -677,13 +677,40 @@ mod bsscenegraph_cases {
             .inputs(&[
                 engine_core::typed::diff::Input::Of(&[10.0f32.to_bits(), 7.312_51f32.to_bits()]),
                 engine_core::typed::diff::Input::Flag,
+                engine_core::typed::diff::Input::Of(&[0, 1, 2]),
             ])
             .setup(|e, c| {
                 setup_engine(e);
                 e.mem.set_u32(0x0120_3148, c.word(0));
                 let graph: Graph = e.new_object();
 
-                args![graph, 0x4444u32, c.word(1) != 0, 0u32].to_vec()
+                let mut first_slot = None;
+                let mut names = 0;
+                e.register_double(0x00a5_b950, move |_, a| {
+                    let first = *first_slot.get_or_insert(a[1]);
+                    assert_eq!(a[1], first - 12 * names);
+                    names += 1;
+                    Ret::default()
+                });
+                let camera = match c.word(2) {
+                    1 => {
+                        let camera = e.mem.alloc(0x114);
+                        e.mem.set_u32(camera, OBJECT_VTABLE);
+                        camera
+                    }
+                    2 => {
+                        e.register(0x00aa_3e40, |e, a| {
+                            if a[1] == 200 {
+                                Ret::default()
+                            } else {
+                                e.mem.alloc(a[1]).into_ret()
+                            }
+                        });
+                        0
+                    }
+                    _ => 0,
+                };
+                args![graph, 0x4444u32, c.word(1) != 0, camera].to_vec()
             })
             .goes_by_address(&[
                 0x00a5_ecb0,
@@ -710,7 +737,8 @@ mod bsscenegraph_cases {
                 0x00c5_1df0,
                 bsscenegraph::fn_00c51df0(Ptr<BSSceneGraph>)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 setup_engine(e);
                 let graph: Graph = e.new_object();
                 let culler = e.mem.alloc(8);
@@ -720,7 +748,13 @@ mod bsscenegraph_cases {
                 e.mem.set_u32(visible, 0x9876);
                 e.set(graph, BSSceneGraph::pVisArray, Ptr::new(visible));
                 let camera = e.mem.alloc(8);
-                e.mem.set_u32(camera + 4, 2);
+                e.mem.set_u32(camera, OBJECT_VTABLE);
+                if c.word(0) != 0 {
+                    // Leave a camera in the holder for the final release.
+                    e.register(0x0066_b0d0, |_, _| Ret::default());
+                }
+                e.mem
+                    .set_u32(camera + 4, if c.word(0) == 1 { 1 } else { 2 });
                 e.set(graph, BSSceneGraph::spCamera, Ptr::new(camera));
 
                 args![graph].to_vec()
@@ -740,12 +774,13 @@ mod bsscenegraph_cases {
                 )
                     -> Ptr<BSSceneGraph>
             ))
-            .goes_by_address(&[0x00c5_1df0])
-            .setup(|e, _| {
+            .goes_by_address(&[0x00c5_1df0, 0x00aa_1460])
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 setup_engine(e);
                 let graph: Graph = e.new_object();
 
-                args![graph, 0u32].to_vec()
+                args![graph, c.word(0)].to_vec()
             })
             .run()
             .assert_same();

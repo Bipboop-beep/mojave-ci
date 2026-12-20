@@ -105,11 +105,9 @@ fn load_float(e: &Engine, address: u32) -> f64 {
 /// Formats `"<prefix><suffix>"` into a 0x200-byte stack buffer and makes an
 /// `NiFixedString` of it; returns the handle (the buffer is on the stack,
 /// so the code's null-buffer branch never runs).
-fn root_name(e: &mut Engine, format: u32, prefix: u32) -> u32 {
-    e.with_stack(0x200, |e, buffer| {
-        engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0x200u32, format, prefix]); words buffer, 0x200u32, format, prefix);
-        e.call(FIXED_STRING_CREATE, &args![buffer]).u32()
-    })
+fn root_name(e: &mut Engine, buffer: Ptr, format: u32, prefix: u32) -> u32 {
+    engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0x200u32, format, prefix]); words buffer, 0x200u32, format, prefix);
+    e.call(FIXED_STRING_CREATE, &args![buffer]).u32()
 }
 
 // Typed from 00c517b0
@@ -143,95 +141,43 @@ pub fn bs_scene_graph_bs_scene_graph(
     e.set(this, BSSceneGraph::pCuller, Ptr::new(culler));
     e.set(this, BSSceneGraph::pVisArray, Ptr::NULL);
 
-    // "<name>Root Node": the temporary handle is released inline unless it
-    // is the value at `0109b220`.
-    let handle = root_name(e, ROOT_NODE_FORMAT, name);
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), handle);
-        engine_core::typed_call!(
-            crate::nimain::FAMILY,
-            0x00a5_b950,
-            crate::nimain::object_net::set_name(e, crate::word_as(this), crate::word_as(slot))
-        );
-        let handle = e.mem.u32(slot.addr());
-        if handle != e.mem.u32(EMPTY_FIXED_STRING) {
-            e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
+    // The three name handles have distinct addresses below one reused format buffer.
+    e.with_stack(0x258, |e, frame| {
+        let buffer: Ptr = Ptr::new(frame.addr() + 0x58);
+        // "<name>Root Node": the temporary handle is released inline unless it
+        // is the value at `0109b220`.
+        let handle = root_name(e, buffer, ROOT_NODE_FORMAT, name);
+        {
+            let slot: Ptr = Ptr::new(frame.addr() + 0x18);
+            e.mem.set_u32(slot.addr(), handle);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a5_b950,
+                crate::nimain::object_net::set_name(e, crate::word_as(this), crate::word_as(slot))
+            );
+            let handle = e.mem.u32(slot.addr());
+            if handle != e.mem.u32(EMPTY_FIXED_STRING) {
+                e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
+            }
         }
-    });
 
-    // The camera node.
-    let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e,crate::word_as(0xacu32)); registers 0xacu32).u32();
-    let camera_node = if block == 0 {
-        0
-    } else {
-        engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_ecb0, crate::scene::node::node_new(e,crate::word_as(block),crate::word_as(0u32)); registers block, 0u32).u32()
-    };
-    let handle = root_name(e, ROOT_CAMERA_NODE_FORMAT, name);
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), handle);
-        engine_core::typed_call!(
-            crate::nimain::FAMILY,
-            0x00a5_b950,
-            crate::nimain::object_net::set_name(
-                e,
-                crate::word_as(camera_node),
-                crate::word_as(slot)
-            )
-        );
-        engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0043_81d0,
-            crate::cell_refs::operations::fixed_string_release(e, crate::word_as(slot))
-        );
-    });
-    engine_core::typed_call!(
-        crate::scene::FAMILY,
-        0x00a5_ed10,
-        crate::scene::children::attach_child(
-            e,
-            crate::word_as(this),
-            crate::word_as(camera_node),
-            crate::word_as(1u32)
-        )
-    );
-
-    let holder = this.addr() + 0xac;
-    if !camera.is_null() {
-        engine_core::typed_call!(
-            crate::scene::FAMILY,
-            0x0066_b0d0,
-            crate::scene::helpers::pointer_assign(
-                e,
-                crate::word_as(holder),
-                crate::word_as(camera)
-            )
-        );
-    } else {
-        let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e,crate::word_as(0x114u32)); registers 0x114u32).u32();
-        let new_camera = if block == 0 {
+        // The camera node.
+        let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e,crate::word_as(0xacu32)); registers 0xacu32).u32();
+        let camera_node = if block == 0 {
             0
         } else {
-            engine_core::typed_call!(crate::culling::FAMILY, 0x00a7_12f0, crate::culling::camera::camera_new(e,crate::word_as(block)); registers block).u32()
+            engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_ecb0, crate::scene::node::node_new(e,crate::word_as(block),crate::word_as(0u32)); registers block, 0u32).u32()
         };
-        engine_core::typed_call!(
-            crate::scene::FAMILY,
-            0x0066_b0d0,
-            crate::scene::helpers::pointer_assign(
-                e,
-                crate::word_as(holder),
-                crate::word_as(new_camera)
-            )
-        );
-        let handle = root_name(e, ROOT_CAMERA_FORMAT, name);
-        e.with_stack(4, |e, slot| {
+        let handle = root_name(e, buffer, ROOT_CAMERA_NODE_FORMAT, name);
+        {
+            let slot: Ptr = Ptr::new(frame.addr() + 0x0c);
             e.mem.set_u32(slot.addr(), handle);
-            let camera = e.get(this, BSSceneGraph::spCamera);
             engine_core::typed_call!(
                 crate::nimain::FAMILY,
                 0x00a5_b950,
                 crate::nimain::object_net::set_name(
                     e,
-                    crate::word_as(camera),
+                    crate::word_as(camera_node),
                     crate::word_as(slot)
                 )
             );
@@ -240,59 +186,118 @@ pub fn bs_scene_graph_bs_scene_graph(
                 0x0043_81d0,
                 crate::cell_refs::operations::fixed_string_release(e, crate::word_as(slot))
             );
-        });
-
-        let camera = e.get(this, BSSceneGraph::spCamera).cast::<NiCamera>();
-        e.set(camera, NiCamera::m_kPort_m_left, 0.0);
-        e.set(camera, NiCamera::m_kPort_m_right, 1.0);
-        e.set(camera, NiCamera::m_kPort_m_top, 1.0);
-        e.set(camera, NiCamera::m_kPort_m_bottom, 0.0);
-        let rotation: [f32; 9] = [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
-        let camera = e.get(this, BSSceneGraph::spCamera);
-        for (i, value) in rotation.iter().enumerate() {
-            e.mem.set_f32(
-                camera.addr() + LOCAL_ROTATE + 4 * u32::try_from(i).unwrap(),
-                *value,
-            );
         }
-        let camera = e.get(this, BSSceneGraph::spCamera).cast::<NiCamera>();
-        e.set(camera, NiCamera::m_fMinNearPlaneDist, 1.0);
-        let near = load_float(e, NEAR_DISTANCE);
-        let far = engine_core::typed_call!(crate::culling::FAMILY, 0x00c5_2450, crate::culling::scene_graph::far_distance(e,crate::word_as(this)); registers this).f32();
-        e.set(
-            camera,
-            NiCamera::m_fMaxFarNearRatio,
-            f32::from_bits(x87_store32(x87_div(x87_load32(far.to_bits()), near))),
-        );
-        let fov = x87_quiet(e.mem.f32(DEFAULT_FOV));
         engine_core::typed_call!(
-            crate::culling::FAMILY,
-            0x00c5_2020,
-            crate::culling::scene_graph::set_camera_fov(
+            crate::scene::FAMILY,
+            0x00a5_ed10,
+            crate::scene::children::attach_child(
                 e,
                 crate::word_as(this),
-                crate::word_as(fov),
-                crate::word_as(true),
-                crate::word_as(0u32),
-                crate::word_as(false)
+                crate::word_as(camera_node),
+                crate::word_as(1u32)
             )
         );
-    }
 
-    engine_core::typed_call!(
-        crate::culling::FAMILY,
-        0x00c5_1f20,
-        crate::culling::scene_graph::camera_under_first_child(e, crate::word_as(this))
-    );
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0054_6780,
-        crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(
-            e,
-            crate::word_as(this),
-            crate::word_as(1u32)
-        )
-    );
+        let holder = this.addr() + 0xac;
+        if !camera.is_null() {
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0066_b0d0,
+                crate::scene::helpers::pointer_assign(
+                    e,
+                    crate::word_as(holder),
+                    crate::word_as(camera)
+                )
+            );
+        } else {
+            let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e,crate::word_as(0x114u32)); registers 0x114u32).u32();
+            let new_camera = if block == 0 {
+                0
+            } else {
+                engine_core::typed_call!(crate::culling::FAMILY, 0x00a7_12f0, crate::culling::camera::camera_new(e,crate::word_as(block)); registers block).u32()
+            };
+            engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0066_b0d0,
+                crate::scene::helpers::pointer_assign(
+                    e,
+                    crate::word_as(holder),
+                    crate::word_as(new_camera)
+                )
+            );
+            let handle = root_name(e, buffer, ROOT_CAMERA_FORMAT, name);
+            {
+                let slot: Ptr = frame;
+                e.mem.set_u32(slot.addr(), handle);
+                let camera = e.get(this, BSSceneGraph::spCamera);
+                engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a5_b950,
+                    crate::nimain::object_net::set_name(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(slot)
+                    )
+                );
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_81d0,
+                    crate::cell_refs::operations::fixed_string_release(e, crate::word_as(slot))
+                );
+            }
+
+            let camera = e.get(this, BSSceneGraph::spCamera).cast::<NiCamera>();
+            e.set(camera, NiCamera::m_kPort_m_left, 0.0);
+            e.set(camera, NiCamera::m_kPort_m_right, 1.0);
+            e.set(camera, NiCamera::m_kPort_m_top, 1.0);
+            e.set(camera, NiCamera::m_kPort_m_bottom, 0.0);
+            let rotation: [f32; 9] = [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+            let camera = e.get(this, BSSceneGraph::spCamera);
+            for (i, value) in rotation.iter().enumerate() {
+                e.mem.set_f32(
+                    camera.addr() + LOCAL_ROTATE + 4 * u32::try_from(i).unwrap(),
+                    *value,
+                );
+            }
+            let camera = e.get(this, BSSceneGraph::spCamera).cast::<NiCamera>();
+            e.set(camera, NiCamera::m_fMinNearPlaneDist, 1.0);
+            let near = load_float(e, NEAR_DISTANCE);
+            let far = engine_core::typed_call!(crate::culling::FAMILY, 0x00c5_2450, crate::culling::scene_graph::far_distance(e,crate::word_as(this)); registers this).f32();
+            e.set(
+                camera,
+                NiCamera::m_fMaxFarNearRatio,
+                f32::from_bits(x87_store32(x87_div(x87_load32(far.to_bits()), near))),
+            );
+            let fov = x87_quiet(e.mem.f32(DEFAULT_FOV));
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c5_2020,
+                crate::culling::scene_graph::set_camera_fov(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(fov),
+                    crate::word_as(true),
+                    crate::word_as(0u32),
+                    crate::word_as(false)
+                )
+            );
+        }
+
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00c5_1f20,
+            crate::culling::scene_graph::camera_under_first_child(e, crate::word_as(this))
+        );
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6780,
+            crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(
+                e,
+                crate::word_as(this),
+                crate::word_as(1u32)
+            )
+        );
+    });
     let flags_field = this.cast::<NiAVObject>();
     let flags = e.get(flags_field, NiAVObject::m_uFlags);
     e.set(flags_field, NiAVObject::m_uFlags, flags | 0x2000);
