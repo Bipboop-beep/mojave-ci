@@ -82,6 +82,7 @@ trait TerrainNodeDiff: Sized {
         self.with_node_services().family(&cell_refs::CELL_REFS)
     }
     fn with_node_services(self) -> Diff;
+    fn with_node_dependencies(self) -> Diff;
 
     fn with_node_cases(
         self,
@@ -105,8 +106,11 @@ trait TerrainNodeDiff: Sized {
 
 impl TerrainNodeDiff for Diff {
     fn with_node_services(self) -> Diff {
-        self.family(&DISTANT_TERRAIN)
-            .family(&engine_typed::extra_data::EXTRA_DATA)
+        self.family(&DISTANT_TERRAIN).with_node_dependencies()
+    }
+
+    fn with_node_dependencies(self) -> Diff {
+        self.family(&engine_typed::extra_data::EXTRA_DATA)
             .goes_by_address(&[BYTE_AT_6, DESTROY_ELEMENTS])
             .family(&engine_typed::draw_f::DRAW_F)
             .family(&leaf::LEAVES)
@@ -1937,6 +1941,7 @@ fn update_trees_compares_distance_and_refreshes_in_order() {
     ))
     .with_node_cases_over_cell_refs_doubles(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], update_trees_seed)
     .family_with_doubles(&cell_refs::CELL_REFS)
+    .family(&engine_typed::nimain::NIMAIN)
     .goes_by_address(&[
         super::world::GET_TEXTURE_BY_PATH,
         0x00c3_ce60,
@@ -1990,7 +1995,8 @@ fn update_trees_uses_the_block_installed_during_attach() {
         0x006f_e330,
         terrain_node::update_trees(Ptr<BGSTerrainNode>, Ptr<NiPoint3>)
     ))
-    .with_node_services()
+    .family_with_doubles(&DISTANT_TERRAIN)
+    .with_node_dependencies()
     .ignore_calls(&[0x00ec_6054])
     .setup(move |e, _| {
         let args = update_trees_seed(e, 0);
