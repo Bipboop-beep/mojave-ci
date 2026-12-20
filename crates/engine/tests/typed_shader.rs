@@ -5584,13 +5584,15 @@ use engine_typed::draw::{self, alpha as dalpha, drivers, own, packet};
 fn draw_stand_ins(e: &mut Engine) {
     for addr in [
         0x0066_b0d0,
-        0x00b6_b790,
+        0x00b6_b2a0,
         0x00b9_7550,
-        0x00b6_b8d0,
         0x00b6_da10,
         0x00b9_a410,
     ] {
         e.register(addr, |_, _| ret(0));
+    }
+    for slot in [0x17c, 0x180, 0x198] {
+        e.register(VT_FN + slot, |_, _| ret(1));
     }
     // A batch renderer's slot 0x90 (its pass types drawn).
     e.register(VT_FN + 0x90, slot_answer::<0x90>);
@@ -5606,7 +5608,9 @@ fn draw_stand_ins(e: &mut Engine) {
     set(e, 0x0120_10c4, enable);
     e.register(0x00b6_3420, |_, _| ret(0x0bad_7ee0));
     e.register(0x00b6_e110, |_, _| ret(0x00c0_c0a0));
-    e.register(0x00b6_b260, |_, a| ret(a[0] ^ 0x5a5a));
+    let group = e.mem.alloc(8);
+    set(e, group + 4, 1);
+    e.register_double(0x00b6_b260, move |_, _| ret(group));
     // The render mode table: mode 3's own draw; mode 5's entry empty (entry 0 then runs).
     e.register(0x00ff_2900, |_, _| ret(0));
     e.register(0x00ff_2904, |_, _| ret(0));

@@ -201,8 +201,8 @@ pub fn render(e: &mut Engine, effect: Ptr, geometry: u32, _unused: u32, param: u
         );
         if texture != 0 && restore != 0 {
             let current = e.vcall(e.global::<u32>(RENDERER), 0xc8, &[]).u32();
-            if e.call(0x00b6_b100, &[]).u32() != current {
-                e.call(0x00b6_b790, &[]);
+            if typed_call!(FAMILY, 0x00b6_b100, super::target_stack::top(e)) != current {
+                typed_call!(FAMILY, 0x00b6_b790, super::render_targets::leave_mode(e));
             }
         }
         if e.mem.u8(param + 0x28) & 1 != 0 {
