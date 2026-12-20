@@ -96,10 +96,16 @@ mod effect_passes;
 mod effect_texture;
 #[path = "typed_shader/effects.rs"]
 mod effects;
+#[path = "typed_shader/fog_property.rs"]
+mod fog_property;
 #[path = "typed_shader/grass.rs"]
 mod grass;
 #[path = "typed_shader/image_space.rs"]
 mod image_space;
+#[path = "typed_shader/lighting_links.rs"]
+mod lighting_links;
+#[path = "typed_shader/lighting_slots.rs"]
+mod lighting_slots;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
 #[path = "typed_shader/lod_stream.rs"]
@@ -110,6 +116,8 @@ mod materials;
 mod misc;
 #[path = "typed_shader/node_factory.rs"]
 mod node_factory;
+#[path = "typed_shader/package.rs"]
+mod package;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
 #[path = "typed_shader/pass_list.rs"]
@@ -140,6 +148,8 @@ mod sky;
 mod sky_property;
 #[path = "typed_shader/splatter.rs"]
 mod splatter;
+#[path = "typed_shader/splatter_property.rs"]
+mod splatter_property;
 #[path = "typed_shader/static_pass.rs"]
 mod static_pass;
 #[path = "typed_shader/tall_grass.rs"]
@@ -152,12 +162,16 @@ mod tasks;
 mod texture_set;
 #[path = "typed_shader/tile.rs"]
 mod tile;
+#[path = "typed_shader/tile_property.rs"]
+mod tile_property;
 #[path = "typed_shader/tree_property.rs"]
 mod tree_property;
 #[path = "typed_shader/unlit.rs"]
 mod unlit;
 #[path = "typed_shader/unlit_shader.rs"]
 mod unlit_shader;
+#[path = "typed_shader/unlit_slots.rs"]
+mod unlit_slots;
 #[path = "typed_shader/variants.rs"]
 mod variants;
 

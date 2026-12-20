@@ -25,7 +25,6 @@ const VERTICES_VTABLE: u32 = 0x010b_9488;
 const ANGLES_VTABLE: u32 = 0x010b_96f8;
 const PP_LIGHTING_CONSTRUCTOR: u32 = 0x00b6_6f50;
 const PP_LIGHTING_DESTRUCTOR: u32 = 0x00b6_7380;
-const PP_LIGHTING_COPY_MEMBERS: u32 = 0x00b6_65d0;
 const ADDITIONAL_DATA_CONSTRUCTOR: u32 = 0x00ba_63e0;
 const BRANCH_WIND: u32 = 0x104;
 const SHADER_PROPERTY_TYPE: u32 = 0x1c;
@@ -133,7 +132,16 @@ pub fn clone_branch(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         e.mem.set_u32(block + SHADER_PROPERTY_TYPE, 0xa);
         clone
     };
-    e.call(PP_LIGHTING_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_65d0,
+        crate::shader::lighting_slots::copy_and_apply(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     clone
 }
 

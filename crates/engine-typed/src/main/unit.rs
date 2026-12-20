@@ -3943,7 +3943,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
 
     // Fog.
     let fog = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x64, |e, block| {
-        e.call(0x00bb_8180, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_8180,
+            crate::shader::fog_property::construct(e, crate::word_as(block))
+        )
+        .addr()
     });
     pointer_set(e, FOG_HOLDER, fog);
     let held = pointer_get(e, FOG_HOLDER);

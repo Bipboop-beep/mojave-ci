@@ -22,7 +22,6 @@ const OWN_PASS: u32 = 0x100;
 /// The base methods the jumps reach: `00b68dc0`, `00b667e0`, `PostLinkObject` (`00b68fe0`)
 /// and `GetViewerStrings` (`00b690d0`).
 const PP_LIGHTING_SET_STATE: u32 = 0x00b6_8dc0;
-const PP_LIGHTING_TEST_GEOMETRY: u32 = 0x00b6_67e0;
 const PP_LIGHTING_POST_LINK_OBJECT: u32 = 0x00b6_8fe0;
 /// The pass list's maker (`00ba97b0`) at +0x50, and `RenderPassArray::Add` (`00ba9ee0`).
 const PASSES: u32 = 0x50;
@@ -48,7 +47,15 @@ pub fn jump_68dc0(e: &mut Engine, this: Ptr, word: u32) {
 // Typed from 00bb4500
 /// A vtable entry: a jump to `00b667e0` with the same `this` and word; answers its bool.
 pub fn jump_667e0(e: &mut Engine, this: Ptr, word: u32) -> bool {
-    e.call(PP_LIGHTING_TEST_GEOMETRY, &args![this, word]).bool()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_67e0,
+        crate::shader::lighting_links::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    )
 }
 
 // Typed from 00bb4510
@@ -134,11 +141,6 @@ pub fn setup_passes(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
     e.mem.u32(base + PASSES)
 }
 
-/// The base class's member copy (`00b665d0`), the memory manager (`011f6238`) and its
-/// allocation (`00aa3e40`), the `RenderPass` constructor (`00ba8ec0`), the base
-/// `SetupGeometry` (`00b67a40`), `NiAVObject::GetProperty` (`00a59d30`) and its user
-/// (`00654640`).
-const PP_LIGHTING_COPY_MEMBERS: u32 = 0x00b6_65d0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const PP_LIGHTING_SETUP_GEOMETRY: u32 = 0x00b6_7a40;
@@ -203,7 +205,16 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         e.mem.set_u32(block + OWN_PASS, 0);
         Ptr::new(block)
     };
-    e.call(PP_LIGHTING_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_65d0,
+        crate::shader::lighting_slots::copy_and_apply(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     e.mem.set_u32(tls + TLS_CONTEXT, saved);
     clone
 }
