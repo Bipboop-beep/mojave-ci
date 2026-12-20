@@ -225,7 +225,11 @@ pub fn save_global_data(e: &mut Engine, game: Ptr, file: Ptr) {
     });
     // The base-object section starts with a reserved length. The reticle is always empty.
     write(e, game, file, &0u32.to_le_bytes());
-    e.call(0x0086_1820, &args![game, file]);
+    typed_call!(
+        FAMILY,
+        0x0086_1820,
+        super::save_created::write_created(e, game, file)
+    );
     write(e, game, file, &0u16.to_le_bytes());
     let size = typed_call!(
         interface::FAMILY,

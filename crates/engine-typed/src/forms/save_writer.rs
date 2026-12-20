@@ -248,7 +248,11 @@ fn write_body(e: &mut Engine, game: Ptr, file: Ptr, frame: Ptr) {
         let offset = position(e, file);
         e.mem.set_u32(end.addr(), offset);
     }
-    e.call(0x0086_1d10, &args![game, file]);
+    typed_call!(
+        FAMILY,
+        0x0086_1d10,
+        super::save_arrays::write_ids(e, game, file)
+    );
     if !measuring(e, game) {
         // NV_SAVE_PICTURE_LATER finishes its readback while the body is written.
         if let Some(picture) = engine_core::save_picture::take(e) {
@@ -327,7 +331,11 @@ pub fn save_game(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr, collect_stats:
                 0x0085_7210,
                 dispatch::forward::tessaveloadgame_forward_file_flush(e, stream)
             );
-            e.call(0x0086_2150, &args![game, stream]);
+            typed_call!(
+                FAMILY,
+                0x0086_2150,
+                super::save_history::remember(e, game, stream)
+            );
             typed_call!(
                 FAMILY,
                 0x0085_78b0,

@@ -3,7 +3,7 @@ use super::{save_maps::temporary, FAMILY};
 use crate::{crt, dispatch, game_update};
 use engine_core::prelude::*;
 
-fn save_filename(e: &mut Engine, file: Ptr) -> u32 {
+pub(super) fn save_filename(e: &mut Engine, file: Ptr) -> u32 {
     e.vcall(file.addr(), 0x18, &args![]).u32()
 }
 fn save_basename(e: &mut Engine, name: u32) -> u32 {

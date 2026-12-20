@@ -3966,6 +3966,7 @@ fn conditions_from_0067f220() {
     Diff::new(
         entry!(0x0086_2370, operations::tessaveloadgame_query_m_i_next_save_number(Ptr) -> u32),
     )
+    .goes_by_address(&[0x0086_22a0])
     .with_paths(
         &[
             &[

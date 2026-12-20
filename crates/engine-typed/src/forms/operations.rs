@@ -5934,7 +5934,11 @@ pub fn tessaveloadgame_invoke_m_p_havok_data_map(e: &mut Engine, this: Ptr, form
 pub fn tessaveloadgame_query_m_i_next_save_number(e: &mut Engine, this: Ptr) -> u32 {
     const M_I_NEXT_SAVE_NUMBER: u32 = 0x8c;
     if e.mem.u32(this.byte_add(M_I_NEXT_SAVE_NUMBER).addr()) == 0 {
-        e.call(0x0086_22a0, &args![this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0086_22a0,
+            super::save_history::reset_number(e, this)
+        );
     }
     e.mem.u32(this.byte_add(M_I_NEXT_SAVE_NUMBER).addr())
 }
