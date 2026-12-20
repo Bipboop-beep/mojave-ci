@@ -241,7 +241,7 @@ fn exterior_cell(e: &mut Engine, world: u32, x: i32, y: i32) -> u32 {
     )
     .addr()
 }
-fn reference_world(e: &mut Engine, r: u32) -> u32 {
+pub(super) fn reference_world(e: &mut Engine, r: u32) -> u32 {
     typed_call!(
         cell_refs::FAMILY,
         0x0057_5d70,

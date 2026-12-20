@@ -12,6 +12,10 @@ mod header;
 mod initial_data;
 #[path = "typed_forms_save055/names.rs"]
 mod names;
+#[path = "typed_forms_save055/output.rs"]
+mod output;
+#[path = "typed_forms_save055/queue.rs"]
+mod queue;
 #[path = "typed_forms_save055/records.rs"]
 mod records;
 #[path = "typed_forms_save055/references.rs"]

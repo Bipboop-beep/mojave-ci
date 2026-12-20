@@ -143,7 +143,11 @@ pub fn open_save(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr, mode: u32) -> 
         if file.is_null() {
             let local = path.byte_add(CAPACITY);
             if name.is_null() {
-                e.call(0x0086_0ae0, &args![game, local]);
+                typed_call!(
+                    super::FAMILY,
+                    0x0086_0ae0,
+                    super::save_output::automatic_name(e, game, local)
+                );
             } else {
                 path_copy(e, local, name);
             }

@@ -7,7 +7,7 @@ use super::{
 use crate::{ai, dispatch, draw};
 use engine_core::{prelude::*, typed::leaf};
 
-fn measuring(e: &mut Engine, game: Ptr) -> bool {
+pub(super) fn measuring(e: &mut Engine, game: Ptr) -> bool {
     typed_call!(
         draw::FAMILY,
         0x0047_c850,
@@ -309,7 +309,11 @@ pub fn save_game(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr, collect_stats:
             0x0085_6850,
             lifecycle::set_m_c_minor_version(e, game)
         );
-        e.call(0x0086_1130, &args![game, stream, name]);
+        typed_call!(
+            FAMILY,
+            0x0086_1130,
+            super::save_output::write_header(e, game, stream, name)
+        );
         typed_call!(
             FAMILY,
             0x0085_b240,

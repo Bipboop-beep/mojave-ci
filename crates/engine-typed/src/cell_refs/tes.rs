@@ -1154,7 +1154,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                 0x0045_34f0,
                 crate::dispatch::refs::nothing_2(e, crate::word_as(save_load), 1u32)
             );
-            e.call(0x0085_8af0, &args![save_load, 0u32, 0u32, 0u32]);
+            typed_call!(crate::forms::FAMILY,0x0085_8af0,crate::forms::load_queue::finish_load(e,Ptr::new(save_load),Ptr::<()>::NULL,Ptr::<()>::NULL,false));
             typed_call!(crate::forms::FAMILY, 0x0085_f850, crate::forms::components::tessaveloadgame_invoke_process_lists_fn(e, crate::word_as(save_load), false); words save_load, 0u32);
             typed_call!(
                 crate::dispatch::FAMILY,

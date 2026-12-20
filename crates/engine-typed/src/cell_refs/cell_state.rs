@@ -277,7 +277,6 @@ const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const FULL_NAME: u32 = u32::from_le_bytes(*b"FULL");
 const FULL_NAME_LENGTH: u32 = 0x0048_cee0;
 const FULL_NAME_OFFSET: u32 = 0x18;
-const GAME_FINISH_B: u32 = 0x0085_8af0;
 const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 const GRAVITY_Z: u32 = 0x011c_a158;
 const GROUP_TAG: u32 = 0x0118_7020;
@@ -845,7 +844,17 @@ pub(crate) fn initialize_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 0x0045_34f0,
                 crate::dispatch::refs::nothing_2(e, crate::word_as(save_game), 1u32)
             );
-            e.call(GAME_FINISH_B, &args![save_game, 0u32, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_8af0,
+                crate::forms::load_queue::finish_load(
+                    e,
+                    save_game,
+                    Ptr::<()>::NULL,
+                    Ptr::<()>::NULL,
+                    false
+                )
+            );
             engine_core::typed_call!(crate::forms::FAMILY, 0x0085_f850, crate::forms::components::tessaveloadgame_invoke_process_lists_fn(e, crate::word_as(save_game), false); words save_game, 0u32);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,

@@ -15,7 +15,7 @@ fn save_basename(e: &mut Engine, name: u32) -> u32 {
     .addr()
     .wrapping_add(1)
 }
-fn find_text(e: &mut Engine, text: u32, pattern: u32) -> u32 {
+pub(super) fn find_text(e: &mut Engine, text: u32, pattern: u32) -> u32 {
     typed_call!(
         FAMILY,
         0x0048_12f0,
