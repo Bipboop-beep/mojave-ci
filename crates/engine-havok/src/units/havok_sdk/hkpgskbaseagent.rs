@@ -398,8 +398,8 @@ fn rotate_by_columns(v: [f32; 4], rows: [[f32; 4]; 3]) -> [f32; 4] {
 /// The distance between the shapes' surfaces: the solver's distance minus both radii, in
 /// extended precision and stored as a float.
 fn surface_gap(distance: f32, radius_a: f32, radius_b: f32) -> f32 {
-    let first = x87_sub(f64::from(distance), f64::from(radius_a));
-    f32::from_bits(x87_store32(x87_sub(first, f64::from(radius_b))))
+    let first = x87_sub(x87_load32(distance.to_bits()), x87_m32(radius_a.to_bits()));
+    f32::from_bits(x87_store32(x87_sub(first, x87_m32(radius_b.to_bits()))))
 }
 
 /// Fills the local GSK object the solver works on: the two vertex counts, the two halves of

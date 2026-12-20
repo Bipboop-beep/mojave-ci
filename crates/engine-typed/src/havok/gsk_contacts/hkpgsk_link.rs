@@ -315,17 +315,20 @@ pub fn hkp_gsk_process_edge_triangle(
             e.mem.set_u32(t + 0x174, value);
             return 0;
         }
-        let s10 = f32::from_bits(saved[0]);
-        let s14 = f32::from_bits(saved[1]);
-        let s18 = f32::from_bits(saved[2]);
-        let c160 = load_float(e, t + 0x160);
-        let c164 = load_float(e, t + 0x164);
-        let c168 = load_float(e, t + 0x168);
+        let s10 = x87_load32(saved[0]);
+        let s14 = x87_load32(saved[1]);
+        let s18 = x87_load32(saved[2]);
+        let c160 = x87_load32(e.mem.u32(t + 0x160));
+        let c164 = x87_load32(e.mem.u32(t + 0x164));
+        let c168 = x87_load32(e.mem.u32(t + 0x168));
         // The three exits: replace vertex 0, replace vertex 1, or replace nothing.
-        let diff =
-            |current: f32, old: f32| crate::native::to_float(f64::from(current) - f64::from(old));
-        let wide = |lhs: f32, a: f32, rhs: f32, b: f32| {
-            f64::from(lhs) * f64::from(a) > f64::from(rhs) * f64::from(b)
+        let diff = |current: f64, old: f64| x87_load32(x87_store32(x87_sub(current, old)));
+        let exceeds = |cur_a: f64, old_a: f64, cur_b: f64, old_b: f64| {
+            let f1 = diff(cur_a, old_a);
+            let lhs = x87_mul(f1, old_b);
+            let f2 = diff(cur_b, old_b);
+            let rhs = x87_mul(f2, old_a);
+            lhs > rhs
         };
         // 0: vertex 0, 1: vertex 1, 2: neither.
         let exit = match r {
@@ -333,27 +336,21 @@ pub fn hkp_gsk_process_edge_triangle(
             5 => 1,
             3 => 2,
             1 => {
-                let f1 = diff(c164, s14);
-                let f2 = diff(c168, s18);
-                if wide(f1, s18, s14, f2) {
+                if exceeds(c164, s14, c168, s18) {
                     2
                 } else {
                     1
                 }
             }
             2 => {
-                let f1 = diff(c168, s18);
-                let f2 = diff(c160, s10);
-                if wide(f1, s10, s18, f2) {
+                if exceeds(c168, s18, c160, s10) {
                     0
                 } else {
                     2
                 }
             }
             4 => {
-                let f1 = diff(c160, s10);
-                let f2 = diff(c164, s14);
-                if wide(f1, s14, s10, f2) {
+                if exceeds(c160, s10, c164, s14) {
                     1
                 } else {
                     0

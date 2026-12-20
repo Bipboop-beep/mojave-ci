@@ -1,6 +1,15 @@
 //! Differential fixtures for collision detection, contacts and shape queries.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+fn havok_float_diff(entry: (u32, engine_core::abi::AbiFn)) -> engine_core::typed::diff::Diff {
+    engine_core::typed::diff::Diff::new(entry)
+        .family(&engine_typed::havok::HAVOK)
+        .control_words(ROUNDING_BY_THREAD)
+        .allow_nan_payloads()
+        .max_calls(2000)
+}
 mod hkpheightfieldagent_agent {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -642,9 +651,10 @@ mod hkpgskagentutil_contact_queries {
                 Ptr, u32, Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let a = e.mem.alloc(32);
@@ -656,14 +666,39 @@ mod hkpgskagentutil_contact_queries {
             for i in 0..4 {
                 e.mem.set_f32(motion + 20 * i, 1.0);
             }
-            for body in [a, b] {
-                let shape = e.mem.alloc(64);
+            let enter_block = case.word(0) == 2;
+            let shape_a = e.mem.alloc(64);
+            let shape_b = e.mem.alloc(64);
+            for shape in [shape_a, shape_b] {
                 e.mem.set_u32(shape, vt);
-                e.mem.set_f32(shape + 16, 0.125);
-                e.mem.set_u32(body, shape);
-                e.mem.set_u32(body + 8, motion);
+                e.mem.set_u32(shape + 0xc, 1);
             }
-            e.mem.set_f32(input + 8, 0.5);
+            e.mem
+                .set_f32(shape_a + 16, if enter_block { 1.0 } else { 0.125 });
+            e.mem.set_f32(
+                shape_b + 16,
+                if enter_block {
+                    f32::from_bits(0x3380_0000)
+                } else {
+                    0.125
+                },
+            );
+            e.mem.set_u32(a, shape_a);
+            e.mem.set_u32(a + 8, motion);
+            e.mem.set_u32(b, shape_b);
+            e.mem.set_u32(b + 8, motion);
+            e.mem.set_f32(
+                input + 8,
+                if enter_block {
+                    f32::from_bits(0x3380_0000)
+                } else {
+                    0.5
+                },
+            );
+            let limits = e.mem.alloc(16);
+            e.mem.set_u32(input + 0x60, limits);
+            e.mem.set_u32(out, out + 0x100);
+            e.mem.set_u32(out + 0x3080, 0);
             let collision = e.mem.alloc(128);
             let contact = e.mem.alloc(64);
             let simplex = e.mem.alloc(64);
@@ -673,14 +708,38 @@ mod hkpgskagentutil_contact_queries {
             e.mem.set_u32(collision + 4, b);
             e.mem.set_u32(collision + 12, input);
             e.mem.set_u8(contact + 11, 0x1f);
+            e.mem.set_u8(manifold, 1);
+            e.mem.set_u8(manifold + 1, 1);
             e.mem.set_u8(manifold + 2, 1);
-            e.register_double(0x00da_bca0, |_, _| Ret {
-                eax: 1,
-                ..Ret::default()
+            e.mem.set_u32(vt + 0x3c, 0x0200_003c);
+            e.register_double(0x0200_003c, |_, _| Ret::default());
+            e.register_double(0x00da_bca0, move |e, a| {
+                if enter_block {
+                    e.mem.set_f32(a[2] + 0xc, 0.25);
+                    e.mem.set_u32(a[2], 0x3e99_999a);
+                    Ret {
+                        eax: 0,
+                        ..Ret::default()
+                    }
+                } else {
+                    Ret {
+                        eax: 1,
+                        ..Ret::default()
+                    }
+                }
             });
             e.register_double(0x00da_d640, |_, _| Ret {
                 eax: 0,
                 ..Ret::default()
+            });
+            e.register_double(0x00da_d4d0, |_, _| Ret {
+                eax: 0,
+                ..Ret::default()
+            });
+            e.register_double(0x00da_e3a0, |e, a| {
+                let stored = e.mem.u32(a[1] + 0x11c);
+                e.mem.set_u32(a[3] + 0x40, stored);
+                Ret::default()
             });
 
             args![
@@ -694,7 +753,7 @@ mod hkpgskagentutil_contact_queries {
             ]
             .to_vec()
         })
-        .goes_by_address(&[0x00da_bca0, 0x00da_d640])
+        .goes_by_address(&[0x00da_bca0, 0x00da_d640, 0x00da_d4d0, 0x00da_e3a0])
         .run()
         .assert_same();
     }
@@ -1383,9 +1442,7 @@ mod hkpgsk_dispatch {
 }
 mod hkpgsk_geometry {
     use engine_core::prelude::*;
-    use engine_core::typed::diff::Diff;
     use engine_typed::havok::gsk_contacts::hkpgsk_geometry;
-    use engine_typed::havok::HAVOK;
     use std::cell::Cell;
     use std::cell::RefCell;
     use std::rc::Rc;
@@ -1521,23 +1578,35 @@ mod hkpgsk_geometry {
 
     #[test]
     fn hk_gsk_recalc_contact_internal() {
-        Diff::new(entry!(
+        crate::havok_float_diff(entry!(
             0x00da_8a00,
             hkpgsk_geometry::hk_gsk_recalc_contact_internal(Ptr, Ptr, u32, u32, Ptr, Ptr, Ptr)
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
 
             image_constants(e);
-            let (sides, reference) = (
-                (&[[2.0 + case.word(0) as f32, 0.0, 0.0, 0.0]], &[[0.0; 4]]),
-                [1.0, 0.0, 0.0, 0.0],
-            );
+            let (sides, reference) = if case.word(0) == 2 {
+                (
+                    (
+                        &[[
+                            f32::from_bits(0x3f80_0001),
+                            f32::from_bits(0x41fc_db0f),
+                            f32::from_bits(0x3c00_0000),
+                            0.0,
+                        ]],
+                        &[[0.0; 4]],
+                    ),
+                    [1.0, 0.0, 0.0, 0.0],
+                )
+            } else {
+                (
+                    (&[[2.0 + case.word(0) as f32, 0.0, 0.0, 0.0]], &[[0.0; 4]]),
+                    [1.0, 0.0, 0.0, 0.0],
+                )
+            };
 
             let a = e.mem.alloc(0x40);
             for (i, v) in sides.0.iter().enumerate() {
@@ -1561,14 +1630,11 @@ mod hkpgsk_geometry {
 
     #[test]
     fn hkp_gsk_linear_cast() {
-        Diff::new(entry!(
+        crate::havok_float_diff(entry!(
             0x00da_9b30,
             hkpgsk_geometry::hkp_gsk_linear_cast(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -1579,21 +1645,41 @@ mod hkpgsk_geometry {
             e.mem.set_f32(ZERO, 0.0);
             e.mem.set_f32(THREE, 3.0);
             e.mem.set_f32(HALF, 0.5);
-            e.mem.set_f64(EDGE_TOLERANCE, 0.001);
+            e.mem
+                .set_f64(EDGE_TOLERANCE, f64::from_bits(0x3f50_624d_e000_0000));
             e.mem.set_f64(LINEAR_CAST_BOUND_LIMIT, 1e14);
             e.mem.set_f32(LINEAR_CAST_START_DISTANCE, 1e7);
             e.mem.set_f64(LINEAR_CAST_STALL_LIMIT, 1e-10);
 
-            let (shape_a, _directions) = sphere(e, 1.0, &[SPHERE_CENTRE]);
-            let this = e.mem.alloc(0x200);
-            let shape_b = if case.word(0) == 2 {
-                let (second, _) = shape(e, 2, 0.5, ORIGIN, &[[2.0, 0.0, 0.0, 0.0]]);
-                second
+            let (shape_a, _directions) = if case.word(0) == 4 {
+                sphere(e, 1.0, &[[10.3, 0.0, 0.0, 0.0]])
             } else {
-                0
+                sphere(e, 1.0, &[SPHERE_CENTRE])
             };
-            let y = if case.word(0) == 3 { 20.0 } else { 0.0 };
-            let ray = make_ray(e, ORIGIN, [20.0, y, 0.0, 0.0]);
+            let this = e.mem.alloc(0x200);
+            let shape_b = match case.word(0) {
+                2 => {
+                    let (second, _) = shape(e, 2, 0.5, ORIGIN, &[[2.0, 0.0, 0.0, 0.0]]);
+                    second
+                }
+                4 => {
+                    let (second, _) = shape(
+                        e,
+                        2,
+                        f32::from_bits(0x3380_0000),
+                        ORIGIN,
+                        &[[2.1, 0.3, 0.0, 0.0]],
+                    );
+                    second
+                }
+                _ => 0,
+            };
+            let ray = if case.word(0) == 4 {
+                make_ray(e, ORIGIN, [20.3, 0.7, 0.0, 0.0])
+            } else {
+                let y = if case.word(0) == 3 { 20.0 } else { 0.0 };
+                make_ray(e, ORIGIN, [20.0, y, 0.0, 0.0])
+            };
             let result = record(e, 1.0);
             let (this, shapes, ray, result) = (this, (shape_a, shape_b), ray, result);
 
@@ -1707,39 +1793,85 @@ args![this].to_vec()
 }
 mod hkpiterativelinearcastagent_linear_queries {
     use engine_core::prelude::*;
-    use engine_core::typed::diff::Diff;
     use engine_typed::havok::gsk_contacts::hkpiterativelinearcastagent_linear_queries;
-    use engine_typed::havok::HAVOK;
     #[test]
     fn hkp_iterative_linear_cast_agent_linear_cast() {
-        Diff::new(entry!(
+        crate::havok_float_diff(entry!(
             0x00da_f540,
             hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_linear_cast(
                 Ptr, Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
+            let mode = case.word(0);
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_f32(0x0104_da48, f32::MAX);
+            e.mem.set_f64(0x0101_2060, 0.0);
             let body = e.mem.alloc(32);
             let other = e.mem.alloc(32);
+            let motion = e.mem.alloc(0xb0);
+            e.mem.set_u32(body + 8, motion);
             let input = e.mem.alloc(128);
             let output = e.mem.alloc(64);
-            e.mem.set_f32(input + 8, 1.5);
-            e.mem.set_f32(input + 0x64, 2.25);
-            e.register_double(0x0200_0140, |_, _| Ret {
-                eax: 0,
-                ..Ret::default()
+            let out_vt = e.mem.alloc(16);
+            e.mem.set_u32(output, out_vt);
+            e.mem.set_u32(out_vt + 4, 0x0200_0200);
+            e.mem.set_f32(output + 4, 1.0);
+            let list = e.mem.alloc(16);
+            e.mem.set_u32(input + 0x68, list);
+            if mode >= 2 {
+                e.mem.set_f32(input + 8, 1.0);
+                e.mem.set_f32(input + 0x50, 0.7);
+                e.mem.set_f32(input + 0x54, 0.3);
+                e.mem.set_f32(input + 0x60, 0.1);
+                e.mem.set_f32(input + 0x64, f32::from_bits(0x3380_0000));
+                if mode == 2 {
+                    e.mem.set_f32(list, 0.5);
+                    e.mem.set_u32(list + 4, 0);
+                } else {
+                    e.mem.set_f32(list, 0.1);
+                    e.mem.set_u32(list + 4, 2);
+                }
+            } else {
+                e.mem.set_f32(input + 8, 1.5);
+                e.mem.set_f32(input + 0x64, 2.25);
+            }
+            let calls = std::rc::Rc::new(std::cell::Cell::new(0u32));
+            let counter = std::rc::Rc::clone(&calls);
+            e.register_double(0x0200_0140, move |e, a| {
+                let n = counter.get();
+                counter.set(n + 1);
+                if mode >= 2 {
+                    let record = a[3];
+                    e.mem.set_u8(record + 8, 1);
+                    e.mem.set_f32(record + 0x10, 0.3);
+                    e.mem.set_f32(record + 0x14, 0.7);
+                    e.mem.set_f32(record + 0x20, -1.0);
+                    let dist = match n {
+                        0 => 0.3f32,
+                        1 => 0.15f32,
+                        _ => 0.05f32,
+                    };
+                    e.mem.set_f32(record + 0x2c, dist);
+                }
+                Ret {
+                    eax: 0,
+                    ..Ret::default()
+                }
+            });
+            e.register_double(0x0200_0200, move |e, a| {
+                let hit = a[0];
+                e.mem.set_u32(output + 0x20, e.mem.u32(hit + 0x1c));
+                e.mem.set_u32(output + 0x24, calls.get());
+                Ret::default()
             });
             let agent = e.mem.alloc(32);
             let vt = e.mem.alloc(32);
             e.mem.set_u32(agent, vt);
             e.mem.set_u32(vt + 16, 0x0200_0140);
-            args![agent, body, other, input, output, case.word(0)].to_vec()
+            let early_out = if mode >= 2 { 0 } else { mode };
+            args![agent, body, other, input, output, early_out].to_vec()
         })
         .run()
         .assert_same();
@@ -1747,23 +1879,69 @@ mod hkpiterativelinearcastagent_linear_queries {
 
     #[test]
     fn hkp_iterative_linear_cast_agent_static_linear_cast() {
-        Diff::new(entry!(0x00da_f8e0, hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_static_linear_cast(Ptr, Ptr, Ptr, Ptr, Ptr)))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
+        crate::havok_float_diff(entry!(0x00da_f8e0, hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_static_linear_cast(Ptr, Ptr, Ptr, Ptr, Ptr)))
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])]).setup(|e,case| {
+                let mode = case.word(0);
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_f32(0x0104_da48, f32::MAX);
+                e.mem.set_f64(0x0101_2060, 0.0);
                 let body = e.mem.alloc(32);
                 let other = e.mem.alloc(32);
+                let motion = e.mem.alloc(0xb0);
+                e.mem.set_u32(body + 8, motion);
                 let input = e.mem.alloc(128);
                 let output = e.mem.alloc(64);
-                e.mem.set_f32(input + 8, 1.5);
-                e.mem.set_f32(input + 0x64, 2.25);
-                e.register_double(0x0200_0140, |_, _| Ret {
-                    eax: 0,
-                    ..Ret::default()
+                let out_vt = e.mem.alloc(16);
+                e.mem.set_u32(output, out_vt);
+                e.mem.set_u32(out_vt + 4, 0x0200_0200);
+                e.mem.set_f32(output + 4, 1.0);
+                let list = e.mem.alloc(16);
+                e.mem.set_u32(input + 0x68, list);
+                if mode >= 2 {
+                    e.mem.set_f32(input + 8, 1.0);
+                    e.mem.set_f32(input + 0x50, 0.7);
+                    e.mem.set_f32(input + 0x54, 0.3);
+                    e.mem.set_f32(input + 0x60, 0.1);
+                    e.mem.set_f32(input + 0x64, f32::from_bits(0x3380_0000));
+                    if mode == 2 {
+                        e.mem.set_f32(list, 0.5);
+                        e.mem.set_u32(list + 4, 0);
+                    } else {
+                        e.mem.set_f32(list, 0.1);
+                        e.mem.set_u32(list + 4, 2);
+                    }
+                } else {
+                    e.mem.set_f32(input + 8, 1.5);
+                    e.mem.set_f32(input + 0x64, 2.25);
+                }
+                let calls = std::rc::Rc::new(std::cell::Cell::new(0u32));
+                let counter = std::rc::Rc::clone(&calls);
+                e.register_double(0x0200_0140, move |e, a| {
+                    let n = counter.get();
+                    counter.set(n + 1);
+                    if mode >= 2 {
+                        let record = a[3];
+                        e.mem.set_u8(record + 8, 1);
+                        e.mem.set_f32(record + 0x10, 0.3);
+                        e.mem.set_f32(record + 0x14, 0.7);
+                        e.mem.set_f32(record + 0x20, -1.0);
+                        let dist = match n {
+                            0 => 0.3f32,
+                            1 => 0.15f32,
+                            _ => 0.05f32,
+                        };
+                        e.mem.set_f32(record + 0x2c, dist);
+                    }
+                    Ret {
+                        eax: 0,
+                        ..Ret::default()
+                    }
+                });
+                e.register_double(0x0200_0200, move |e, a| {
+                    let hit = a[0];
+                    e.mem.set_u32(output + 0x20, e.mem.u32(hit + 0x1c));
+                    e.mem.set_u32(output + 0x24, calls.get());
+                    Ret::default()
                 });
                 let dispatcher = e.mem.alloc(0x1000);
                 let shape = e.mem.alloc(32);
@@ -1771,7 +1949,8 @@ mod hkpiterativelinearcastagent_linear_queries {
                 e.mem.set_u32(other, shape);
                 e.mem.set_u32(input, dispatcher);
                 e.mem.set_u32(dispatcher + 0x9a8, 0x0200_0140);
-                args![body, other, input, output, case.word(0)].to_vec()
+                let early_out = if mode >= 2 { 0 } else { mode };
+                args![body, other, input, output, early_out].to_vec()
             })
             .run()
             .assert_same();
@@ -1963,22 +2142,35 @@ args![triangle, normal, up, distance, point].to_vec()
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .goes_by_address(&[0x00d2_2e40])
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
 
             image_constants(e);
+            e.mem
+                .set_f64(EDGE_TOLERANCE, f64::from_bits(0x3f50_624d_e000_0000));
             e.register_double(CLOSEST_LINE_SEG_LINE_SEG, |e, a| {
                 st(e, a[4], [4.0, 5.0, 6.0, 7.0]);
                 Ret::default()
             });
-            let a = segment(e, [0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]);
-            let b = segment(e, [0.0, 0.0, 1.0, 0.0], [0.0, 1.0, 1.0, 0.0]);
-            let reference = vector(e, [0.0, 1.0, 0.0, 0.0]);
+            let (a, b, reference) = if case.word(0) == 2 {
+                (
+                    segment(e, [0.1, 0.2, 0.3, 0.0], [1.3, 0.7, 0.9, 0.0]),
+                    segment(e, [0.2, 0.3, 1.1, 0.0], [0.4, 1.7, 1.3, 0.0]),
+                    vector(e, [0.3, 0.9, 0.2, 0.0]),
+                )
+            } else {
+                (
+                    segment(e, [0.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]),
+                    segment(e, [0.0, 0.0, 1.0, 0.0], [0.0, 1.0, 1.0, 0.0]),
+                    vector(e, [0.0, 1.0, 0.0, 0.0]),
+                )
+            };
             let normal = e.mem.alloc(0x10);
             e.mem.set_f32(normal, case.word(0) as f32);
             let closest = e.mem.alloc(0x10);
@@ -2005,25 +2197,35 @@ args![s, count, 1u32, out, point].to_vec()
 
     #[test]
     fn hkp_gsk_process_edge_triangle() {
-        Diff::new(entry!(0x00da_9340, hkpgsk_link::hkp_gsk_process_edge_triangle(Ptr, Ptr, Ptr, Ptr, Ptr, u8, u32) -> u32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        crate::havok_float_diff(entry!(0x00da_9340, hkpgsk_link::hkp_gsk_process_edge_triangle(Ptr, Ptr, Ptr, Ptr, Ptr, u8, u32) -> u32))
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, case| {
+                e.map(0x0100_0000, 0x0030_0000);
+                e.map(0x00fd_f000, 0x1000);
 
-
-        e.map(0x0100_0000, 0x0030_0000);
-        e.map(0x00fd_f000, 0x1000);
-
-        constants(e);
-        let this = e.mem.alloc(0x200);
-        let s = e.mem.alloc(0x80);
-        let tri = e.mem.alloc(0x80);
-        let ca = e.mem.alloc(8);
-        let cb = ca + 4;
-        e.mem.set_u32(ca, 3);
-        e.mem.set_u32(cb, 3);
-        triangle(e, tri, BASE, RIGHT, UP);
-        st(e, s, [0.25, 0.25, 1.0, 0.0]);
-        st(e, s + 0x10, [0.25, 0.25, -1.0, 0.0]);
-args![this, s, tri, ca, cb, case.word(0), 0u32].to_vec()
-}).run().assert_same();
+                constants(e);
+                let this = e.mem.alloc(0x200);
+                let s = e.mem.alloc(0x80);
+                let tri = e.mem.alloc(0x80);
+                let ca = e.mem.alloc(8);
+                let cb = ca + 4;
+                e.mem.set_u32(ca, 3);
+                e.mem.set_u32(cb, 3);
+                triangle(e, tri, BASE, RIGHT, UP);
+                if case.word(0) == 2 {
+                    st(e, this + 0x120, [0.0, 0.0, 1.0, 0.0]);
+                    st(e, this + 0x160, [1.0, 3.0, 1.0, 0.0]);
+                    st(e, s, [0.0, 0.0, 1.0, 0.0]);
+                    st(e, s + 0x10, [-f32::from_bits(0x3e99_999c), -0.1, 1.0, 0.0]);
+                    args![this, s, tri, ca, cb, 0u32, 0u32].to_vec()
+                } else {
+                    st(e, s, [0.25, 0.25, 1.0, 0.0]);
+                    st(e, s + 0x10, [0.25, 0.25, -1.0, 0.0]);
+                    args![this, s, tri, ca, cb, case.word(0), 0u32].to_vec()
+                }
+            })
+            .run()
+            .assert_same();
     }
 
     #[test]
@@ -2426,14 +2628,17 @@ mod hkpgskbaseagent_link {
             0x00da_c2b0,
             hkpgskbaseagent_link::hkp_gsk_base_agent_static_get_penetrations(Ptr, Ptr, u32, Ptr)
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .goes_by_address(&[0x00da_ad40])
         .setup(|e, case| {
-            let solver_ret: u32 = case.word(0);
-            let distance: f32 = 0.5;
+            let (solver_ret, distance, radius_a, radius_b) = match case.word(0) {
+                2 => (0u32, 1.0f32, 0.2f32, 0.8f32),
+                w => (w, 0.5f32, 0.1f32, 0.2f32),
+            };
             let cache_changed: bool = false;
 
             e.map(0x0100_0000, 0x0030_0000);
@@ -2512,8 +2717,8 @@ mod hkpgskbaseagent_link {
                 set_lanes(e, motion_a + 0x10 * i as u32, row);
             }
             let motion_b = e.mem.alloc(0x40);
-            let a = make_body(e, 0.1, motion_a);
-            let b = make_body(e, 0.2, motion_b);
+            let a = make_body(e, radius_a, motion_a);
+            let b = make_body(e, radius_b, motion_b);
             let collector_vtable = e.mem.alloc(0x20);
             e.mem.set_u32(collector_vtable + 4, COLLECTOR_SLOT_4);
             let collector = e.mem.alloc(0x10);
@@ -2532,13 +2737,15 @@ mod hkpgskbaseagent_link {
             0x00da_c450,
             hkpgskbaseagent_link::hkp_gsk_base_agent_static_get_closest_points(Ptr, Ptr, Ptr, Ptr)
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .goes_by_address(&[0x00cb_22f0, 0x00da_9880, 0x00c7_f700])
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .goes_by_address(&[0x00da_ad40])
         .setup(|e, case| {
-            let solver_result: u32 = case.word(0);
+            let touching = case.word(0) == 2;
+            let solver_result: u32 = if touching { 0 } else { case.word(0) };
 
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -2575,10 +2782,10 @@ mod hkpgskbaseagent_link {
                 Ret::default()
             });
             log_double(e, &log, GSK_SOLVE, solver_result);
-            e.register_double(GSK_CLOSEST_POINTS, |e, a| {
+            e.register_double(GSK_CLOSEST_POINTS, move |e, a| {
                 set_lanes(e, a[2], [0.0, 0.0, 1.0, 0.0]);
-                set_lanes(e, a[2] + 0x10, [1.0, 2.0, 3.0, 0.0]);
-                e.mem.set_f32(a[2] + 0x20, 0.5);
+                set_lanes(e, a[2] + 0x10, [1.3, 2.7, 3.1, 0.0]);
+                e.mem.set_f32(a[2] + 0x20, if touching { 1.0 } else { 0.5 });
                 Ret::default()
             });
             e.register_double(ROTATE_VECTOR, |e, a| {
@@ -2597,8 +2804,8 @@ mod hkpgskbaseagent_link {
                 e.mem.set_u32(shape + 0xc, 1);
                 shape
             };
-            let shape_a = make_shape(e, 0.1);
-            let shape_b = make_shape(e, 0.2);
+            let shape_a = make_shape(e, if touching { 0.2 } else { 0.1 });
+            let shape_b = make_shape(e, if touching { 0.8 } else { 0.2 });
             let motion_a = e.mem.alloc(0x40);
             let motion_b = e.mem.alloc(0x40);
             for (i, row) in [
@@ -2832,12 +3039,9 @@ mod hkpgskmanifoldutil_manifold {
 
     #[test]
     fn vertex_against_edge() {
-        Diff::new(entry!(0x00da_d720, hkpgskmanifoldutil_manifold::vertex_against_edge(Ptr, Ptr, Ptr) -> u64))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
+        crate::havok_float_diff(entry!(0x00da_d720, hkpgskmanifoldutil_manifold::vertex_against_edge(Ptr, Ptr, Ptr) -> u64))
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 for i in 0..4 {
                     e.mem.set_u32(0x010c_44d0 + 4 * i, 0x8000_0000);
@@ -2849,14 +3053,22 @@ mod hkpgskmanifoldutil_manifold {
                 let base = e.mem.alloc(0x140);
                 let out = e.mem.alloc(0x50);
                 e.mem.set_u8(simplex, 1);
-                e.mem.set_u8(simplex + 1, 1);
+                e.mem.set_u8(simplex + 1, 2);
                 e.mem.set_u8(simplex + 5, 16);
                 e.mem.set_u8(simplex + 6, 32);
-                e.mem.set_f32(base + 4, 0.25);
-                e.mem.set_f32(base + 16, 1.0);
-                e.mem.set_f32(base + 32, -1.0);
-                e.mem.set_f32(base + 0x104, 1.0);
-                e.mem.set_f32(base + 0x11c, 4.0+case.word(0) as f32);
+                if case.word(0) == 2 {
+                    e.mem.set_f32(base + 8, f32::from_bits(0x3f7f_ffff));
+                    e.mem.set_f32(base + 16, 1.5);
+                    e.mem.set_f32(base + 32, -1.5);
+                    e.mem.set_f32(base + 0x104, 1.0);
+                    e.mem.set_f32(base + 0x11c, f32::from_bits(0x3f7f_fffe));
+                } else {
+                    e.mem.set_f32(base + 4, 0.25);
+                    e.mem.set_f32(base + 16, 1.0);
+                    e.mem.set_f32(base + 32, -1.0);
+                    e.mem.set_f32(base + 0x104, 1.0);
+                    e.mem.set_f32(base + 0x11c, 4.0 + case.word(0) as f32);
+                }
                 args![simplex, base, out].to_vec()
             })
             .run()
@@ -2865,12 +3077,9 @@ mod hkpgskmanifoldutil_manifold {
 
     #[test]
     fn edge_against_vertex() {
-        Diff::new(entry!(0x00da_d860, hkpgskmanifoldutil_manifold::edge_against_vertex(Ptr, Ptr, Ptr) -> u64))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
+        crate::havok_float_diff(entry!(0x00da_d860, hkpgskmanifoldutil_manifold::edge_against_vertex(Ptr, Ptr, Ptr) -> u64))
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 for i in 0..4 {
                     e.mem.set_u32(0x010c_44d0 + 4 * i, 0x8000_0000);
@@ -2881,15 +3090,26 @@ mod hkpgskmanifoldutil_manifold {
                 let simplex = e.mem.alloc(0x20);
                 let base = e.mem.alloc(0x140);
                 let out = e.mem.alloc(0x50);
-                e.mem.set_u8(simplex, 1);
+                e.mem.set_u8(simplex, 2);
                 e.mem.set_u8(simplex + 1, 1);
-                e.mem.set_u8(simplex + 5, 16);
-                e.mem.set_u8(simplex + 6, 32);
-                e.mem.set_f32(base + 4, 0.25);
-                e.mem.set_f32(base + 16, 1.0);
-                e.mem.set_f32(base + 32, -1.0);
-                e.mem.set_f32(base + 0x104, 1.0);
-                e.mem.set_f32(base + 0x11c, 4.0+case.word(0) as f32);
+                if case.word(0) == 2 {
+                    e.mem.set_u8(simplex + 4, 16);
+                    e.mem.set_u8(simplex + 5, 32);
+                    e.mem.set_u8(simplex + 6, 0);
+                    e.mem.set_f32(base + 8, f32::from_bits(0x3f7f_ffff));
+                    e.mem.set_f32(base + 16, 1.5);
+                    e.mem.set_f32(base + 32, -1.5);
+                    e.mem.set_f32(base + 0x104, 1.0);
+                    e.mem.set_f32(base + 0x11c, f32::from_bits(0x3f7f_fffe));
+                } else {
+                    e.mem.set_u8(simplex + 5, 16);
+                    e.mem.set_u8(simplex + 6, 32);
+                    e.mem.set_f32(base + 4, 0.25);
+                    e.mem.set_f32(base + 16, 1.0);
+                    e.mem.set_f32(base + 32, -1.0);
+                    e.mem.set_f32(base + 0x104, 1.0);
+                    e.mem.set_f32(base + 0x11c, 4.0 + case.word(0) as f32);
+                }
                 args![simplex, base, out].to_vec()
             })
             .run()
@@ -2898,12 +3118,9 @@ mod hkpgskmanifoldutil_manifold {
 
     #[test]
     fn dispatch_simplex_by_vertex_counts() {
-        Diff::new(entry!(0x00da_d990, hkpgskmanifoldutil_manifold::dispatch_simplex_by_vertex_counts(Ptr, Ptr, Ptr) -> u32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
+        crate::havok_float_diff(entry!(0x00da_d990, hkpgskmanifoldutil_manifold::dispatch_simplex_by_vertex_counts(Ptr, Ptr, Ptr) -> u32))
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 for i in 0..4 {
                     e.mem.set_u32(0x010c_44d0 + 4 * i, 0x8000_0000);
@@ -2914,15 +3131,27 @@ mod hkpgskmanifoldutil_manifold {
                 let simplex = e.mem.alloc(0x20);
                 let base = e.mem.alloc(0x140);
                 let out = e.mem.alloc(0x50);
-                e.mem.set_u8(simplex, 1);
-                e.mem.set_u8(simplex + 1, 1);
-                e.mem.set_u8(simplex + 5, 16);
-                e.mem.set_u8(simplex + 6, 32);
-                e.mem.set_f32(base + 4, 0.25);
-                e.mem.set_f32(base + 16, 1.0);
-                e.mem.set_f32(base + 32, -1.0);
-                e.mem.set_f32(base + 0x104, 1.0);
-                e.mem.set_f32(base + 0x11c, 4.0+case.word(0) as f32);
+                if case.word(0) == 2 {
+                    e.mem.set_u8(simplex, 1);
+                    e.mem.set_u8(simplex + 1, 2);
+                    e.mem.set_u8(simplex + 5, 16);
+                    e.mem.set_u8(simplex + 6, 32);
+                    e.mem.set_f32(base + 8, f32::from_bits(0x3f7f_ffff));
+                    e.mem.set_f32(base + 16, 1.5);
+                    e.mem.set_f32(base + 32, -1.5);
+                    e.mem.set_f32(base + 0x104, 1.0);
+                    e.mem.set_f32(base + 0x11c, f32::from_bits(0x3f7f_fffe));
+                } else {
+                    e.mem.set_u8(simplex, 1);
+                    e.mem.set_u8(simplex + 1, 1);
+                    e.mem.set_u8(simplex + 5, 16);
+                    e.mem.set_u8(simplex + 6, 32);
+                    e.mem.set_f32(base + 4, 0.25);
+                    e.mem.set_f32(base + 16, 1.0);
+                    e.mem.set_f32(base + 32, -1.0);
+                    e.mem.set_f32(base + 0x104, 1.0);
+                    e.mem.set_f32(base + 0x11c, 4.0 + case.word(0) as f32);
+                }
                 args![base, out, simplex].to_vec()
             })
             .run()
@@ -2931,9 +3160,7 @@ mod hkpgskmanifoldutil_manifold {
 }
 mod hkpgsk_numeric {
     use engine_core::prelude::*;
-    use engine_core::typed::diff::Diff;
     use engine_typed::havok::gsk_contacts::hkpgsk_numeric;
-    use engine_typed::havok::HAVOK;
     const ABS_MASK: u32 = 0x0101_7d10;
 
     const BIG_FLOAT: u32 = 0x0104_da48;
@@ -3018,24 +3245,25 @@ mod hkpgsk_numeric {
 
     #[test]
     fn hkp_gsk_get_closest_feature() {
-        Diff::new(
+        crate::havok_float_diff(
             entry!(0x00da_ad40, hkpgsk_numeric::hkp_gsk_get_closest_feature(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32),
         )
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
 
                 let (this, m) = feature_setup(e);
-                let point = match case.word(0) {
-                    2 => [1.0,0.0,0.0,0.0],
-                    3 => [1.0,1.0,0.0,0.0],
-                    _ => BASE,
+                let (point, support_a, support_b) = match case.word(0) {
+                    2 => ([1.0, 0.0, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0], BASE),
+                    3 => ([1.0, 1.0, 0.0, 0.0], [1.0, 1.0, 0.0, 0.0], BASE),
+                    4 => (
+                        [1.3, 0.7, 0.9, 0.0],
+                        [2.1, 1.3, 0.9, 0.0],
+                        [0.2, 0.1, 0.3, 0.0],
+                    ),
+                    _ => (BASE, BASE, BASE),
                 };
-                let (shape_a, shape_b) = shapes(e, point, BASE);
+                let (shape_a, shape_b) = shapes(e, support_a, support_b);
                 let result = e.mem.alloc(0x10);
                 e.mem.set_u32(this, 1);
                 let segment = case.word(0)==3;
@@ -3047,6 +3275,8 @@ mod hkpgsk_numeric {
                 if segment {
                     st(e,this+0xe0,BASE);
                     st(e,this+0xf0,[2.0,0.0,0.0,0.0]);
+                } else if case.word(0) == 4 {
+                    st(e, this + 0xe0, support_b);
                 }
                 args![this, shape_a, shape_b, m, result].to_vec()
             })
@@ -3164,9 +3394,10 @@ mod hkpgskfagent_scene {
             0x00da_cd50,
             hkpgskfagent_scene::hkp_gskf_agent_process_collision(Ptr, u32, u32, u32, u32)
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let last_time: f32 = 6.0;
             let tolerance: f32 = 0.5;
@@ -3177,21 +3408,33 @@ mod hkpgskfagent_scene {
             let log = new_log();
             log_double(e, &log, TRANSFORM_SET_MUL_INVERSE_MUL, 0);
             log_double(e, &log, GSK_AGENT_UTIL_PROCESS_COLLISION_NO_TIM, 0);
-            let motion_a = motion(e, 2.0, [1.0, 2.0, 3.0], [0.0; 3], [1.0, 1.0]);
-            let motion_b = motion(e, 0.0, [0.0; 3], [0.0; 3], [0.0; 2]);
+            let fractional = case.word(0) == 2;
+            let motion_a = if fractional {
+                motion(e, 0.7, [1.3, 2.7, 3.1], [0.2, 0.3, 0.4], [1.3, 0.9])
+            } else {
+                motion(e, 2.0, [1.0, 2.0, 3.0], [0.0; 3], [1.0, 1.0])
+            };
+            let motion_b = if fractional {
+                motion(e, 0.3, [0.4, 0.5, 0.6], [0.9, 0.1, 0.2], [0.6, 1.1])
+            } else {
+                motion(e, 0.0, [0.0; 3], [0.0; 3], [0.0; 2])
+            };
             let body_a = e.mem.alloc(0x10);
             e.mem.set_u32(body_a + 8, motion_a);
             let body_b = e.mem.alloc(0x10);
             e.mem.set_u32(body_b + 8, motion_b);
             let this = e.mem.alloc(0x40);
             e.mem.set_f32(this + 0x18, last_time);
-            e.mem.set_f32(this + 0x20, 1.0);
-            e.mem.set_f32(this + 0x2c, 10.0);
+            e.mem
+                .set_f32(this + 0x20, if fractional { 0.7 } else { 1.0 });
+            e.mem
+                .set_f32(this + 0x2c, if fractional { 10.3 } else { 10.0 });
             let input = e.mem.alloc(0x60);
             e.mem.set_f32(input + 8, tolerance);
             e.mem.set_f32(input + 0x50, 5.0);
             e.mem.set_f32(input + 0x54, 7.0);
-            e.mem.set_f32(input + 0x58, 1.0);
+            e.mem
+                .set_f32(input + 0x58, if fractional { 1.0 / 3.0 } else { 1.0 });
             args![this, body_a, body_b, input, 0x7000u32 + case.word(0)].to_vec()
         })
         .run()
@@ -3654,9 +3897,7 @@ args![object, 30u32+case.word(0)].to_vec()
 }
 mod hkpgsk_service {
     use engine_core::prelude::*;
-    use engine_core::typed::diff::Diff;
     use engine_typed::havok::gsk_contacts::hkpgsk_service;
-    use engine_typed::havok::HAVOK;
     const ABS_MASK: u32 = 0x0101_7d10;
 
     const BIG_FLOAT: u32 = 0x0104_da48;
@@ -3718,29 +3959,35 @@ mod hkpgsk_service {
 
     #[test]
     fn find_closest_triangle() {
-        Diff::new(entry!(0x00da_8fb0, hkpgsk_service::find_closest_triangle(Ptr, Ptr, f32) -> i32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-            .setup(|e, case| {
-                e.map(0x0100_0000, 0x0030_0000);
-                e.map(0x00fd_f000, 0x1000);
+        crate::havok_float_diff(
+            entry!(0x00da_8fb0, hkpgsk_service::find_closest_triangle(Ptr, Ptr, f32) -> i32),
+        )
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+        .setup(|e, case| {
+            e.map(0x0100_0000, 0x0030_0000);
+            e.map(0x00fd_f000, 0x1000);
 
-                constants(e);
-                e.mem.set_f32(NEAR_ZERO, 1e-6);
-                e.mem.set_f64(TIE_FACTOR, 1.1);
-                let tri = e.mem.alloc(0x40);
+            constants(e);
+            e.mem.set_f32(NEAR_ZERO, f32::from_bits(0x3586_37be));
+            e.mem
+                .set_f64(TIE_FACTOR, f64::from_bits(0x3ff1_9999_a000_0000));
+            let tri = e.mem.alloc(0x40);
+            let point = e.mem.alloc(0x10);
+            if case.word(0) == 2 {
+                triangle(e, tri, BASE, [1.1, 0.0, 0.0, 0.0], [0.0, 1.3, 0.0, 0.0]);
+                st(e, tri + 0x30, [0.0, 0.0, 1.7, 0.0]);
+                st(e, point, [0.3, 0.7, 2.9, 0.0]);
+                args![tri, point, 0.6f32.to_bits()].to_vec()
+            } else {
                 triangle(e, tri, BASE, RIGHT, UP);
                 st(e, tri + 0x30, [0.0, 0.0, 1.0, 0.0]);
-                let point = e.mem.alloc(0x10);
                 let one = 1.0f32.to_bits();
-
                 st(e, point, [case.word(0) as f32, 0.0, 1.0, 0.0]);
                 args![tri, point, one].to_vec()
-            })
-            .run()
-            .assert_same();
+            }
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkphavoksnapshot_snapshot_encoding {
