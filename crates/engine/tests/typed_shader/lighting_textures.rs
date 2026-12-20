@@ -979,7 +979,6 @@ fn load() {
             let reader = e.mem.alloc(0xc);
             e.mem.set_u32(reader + 8, 0x0e90_0000);
             e.mem.set_u32(stream + 0x24c, reader);
-            let targets: Vec<(u32, u32)> = reads.iter().map(|w| (w[1], w[2])).collect();
             e.mem.set_u32(stream + 4, 0x17);
             args![this, stream].to_vec()
         })
