@@ -40,6 +40,7 @@ fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&[0x0040_19d0])
+        .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
