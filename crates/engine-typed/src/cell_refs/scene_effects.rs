@@ -409,7 +409,6 @@ const PLAY_SOUND_HANDLE: u32 = 0x00ad_8830;
 const PORTAL_MARKER_FORM_23C: u32 = 0x011c_a23c;
 const PORTAL_SHARED_GEOMETRY_NAME: u32 = 0x0102_edc4;
 const PORTAL_TARGET_ADD: u32 = 0x004e_d8c0;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PRIMITIVE_SLOT_MAKE_SHAPE: u32 = 0x14;
 const PRIMITIVE_SLOT_SHAPE: u32 = 0x1c;
 const PROCESS_CONSTRUCT_0B4: u32 = 0x0090_6dc0;
@@ -5078,7 +5077,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
                 crate::word_as(property)
             )
         );
-        e.call(PREPARE_OBJECT, &args![geometry, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(geometry), crate::word_as(0u32), crate::word_as(0u32)); words geometry, 0u32, 0u32);
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,

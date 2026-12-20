@@ -100,7 +100,6 @@ const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
 const ADDON_STEP_FALSE: u32 = 0x0057_7e20;
 const ADDON_STEP_TRUE: u32 = 0x0057_8300;
 const ORIENTATION_OF: u32 = 0x0056_fa00;
-const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
@@ -688,7 +687,11 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         );
     }
     let node = held(e, slot);
-    e.call(NODE_SHADER_STEP, &args![node]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5b80,
+        crate::shader::manager::set_object_type(e, crate::word_as(node))
+    );
     if e.mem.u32(this + BASE_FORM) == e.global::<u32>(BASE_FORM_CULLED[0])
         || e.mem.u32(this + BASE_FORM) == e.global::<u32>(BASE_FORM_CULLED[1])
     {

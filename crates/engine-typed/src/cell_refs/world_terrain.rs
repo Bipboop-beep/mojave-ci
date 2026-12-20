@@ -383,7 +383,6 @@ const NODE_ATTACH_BORDER_SLOT: u32 = 0xdc;
 const NODE_SLOT_AS_GEOMETRY: u32 = 0x18;
 const OFFSET_DATA_SIZE: u32 = 0x18;
 const PERSISTENT_REF_LOCK: u32 = 0x011c_a60c;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PROPERTY_BLEND_BLOCK_OFFSET: u32 = 0x94;
 const PROPERTY_SLOT_BLEND_FIRST: u32 = 0xfc;
 const PROPERTY_SLOT_BLEND_SECOND: u32 = 0x100;
@@ -681,7 +680,7 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
             crate::word_as(property)
         )
     );
-    e.call(PREPARE_OBJECT, &args![mesh, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(mesh), crate::word_as(0u32), crate::word_as(0u32)); words mesh, 0u32, 0u32);
 }
 
 fn build_world_list(
@@ -3587,7 +3586,7 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(border), crate::word_as(shader)));
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        e.call(PREPARE_OBJECT, &args![border, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(border), crate::word_as(0u32), crate::word_as(0u32)); words border, 0u32, 0u32);
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         e.vcall(node, NODE_ATTACH_BORDER_SLOT, &args![border, 1u32]);
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));

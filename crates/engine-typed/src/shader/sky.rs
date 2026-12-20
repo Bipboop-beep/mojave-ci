@@ -35,9 +35,6 @@ const UPPER: u32 = 0x0101_2070;
 const LAST_CONSTANT: u32 = 0x011a_dd08;
 /// The bits of `1.0f` (`FLD1`).
 const ONE_BITS: u32 = 0x3f80_0000;
-/// `NiObjectNET::PostLinkObject` (`00a5c6a0`) and `BSShaderManager::GetTexture`
-/// (`00b55840`).
-const GET_TEXTURE: u32 = 0x00b5_5840;
 /// The byte `011f941e`: when set, sky geometry skips the property update and the extra pass.
 const SETTING: u32 = 0x011f_941e;
 /// The byte `011ff8c4`: chooses pass 0x23e over 0x23d for sky object type 3.
@@ -282,16 +279,7 @@ pub fn post_link_object(e: &mut Engine, this: Ptr, stream: u32) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_c6a0, crate::nimain::object_net::post_link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     let name = e.mem.u32(this.addr() + SkyShaderProperty::texture_name.off);
     if name != 0 && so_type(e, this.addr()) != 3 {
-        e.call(
-            GET_TEXTURE,
-            &args![
-                name,
-                1u32,
-                this.addr() + SkyShaderProperty::spBaseMap.off,
-                1u32,
-                0u32
-            ],
-        );
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(name), crate::word_as(1u32), crate::word_as(this.addr() + SkyShaderProperty::spBaseMap.off), crate::word_as(1u32), crate::word_as(0u32)); words name, 1u32, this.addr() + SkyShaderProperty::spBaseMap.off, 1u32, 0u32);
     }
 }
 

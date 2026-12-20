@@ -28,7 +28,6 @@ const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const STRSTR: u32 = 0x00ec_7750;
 const CHILDREN_COMPACT: u32 = 0x004a_fc80;
-const BS_SHADER_MANAGER_GET_SHADER: u32 = 0x00b5_5560;
 const SEQUENCE_ACTIVATE: u32 = 0x00a3_4f20;
 const BS_TIMER_ENABLE: u32 = 0x00aa_5040;
 const BS_TIMER_TICK: u32 = 0x00aa_4ee0;
@@ -809,7 +808,12 @@ pub fn setup_shaders(e: &mut Engine, this: Ptr<Tile3D>, node: Ptr) {
                                 )
                             );
                         }
-                        let shader = e.call(BS_SHADER_MANAGER_GET_SHADER, &args![0x20u32]).u32();
+                        let shader = engine_core::typed_call!(
+                            crate::shader::FAMILY,
+                            0x00b5_5560,
+                            crate::shader::manager::get_shader(e, 0x20)
+                        )
+                        .addr();
                         e.mem.set_u32(geometry + 0xc0, shader);
                     }
                 }

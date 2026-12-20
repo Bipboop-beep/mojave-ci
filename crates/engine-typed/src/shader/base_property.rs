@@ -453,7 +453,11 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
             } else {
                 0x010b_854c
             };
-            let name = e.call(0x00b4_f9d0, &args![u32::from(kind)]).u32();
+            let name = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b4_f9d0,
+                crate::shader::manager::pass_name(e, crate::word_as(u32::from(kind)))
+            );
             let text = viewer_str(e, label, Ptr::new(name));
             store(e, strings, text);
         }

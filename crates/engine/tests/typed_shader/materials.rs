@@ -406,7 +406,8 @@ fn hair_constants() {
         .common()
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
         .setup(|e, c| {
-            loaders::stand_ins(e);
+            loaders::counted_objects(e);
+            e.map(0x011f_9000, 0x1000);
             let source = e.mem.alloc(0x8c);
             let shader = e.mem.alloc(0xec);
             for offset in [0x30, 0x34, 0x7c, 0x80, 0x84, 0x88] {
@@ -423,7 +424,8 @@ fn hair_constants() {
                 set(e, source + offset, value);
                 set(e, shader + offset, old);
             }
-            e.register_double(0x00b5_5560, move |_, _| ret(source));
+            set(e, 0x011f_9508, 1);
+            set(e, 0x011f_954c, source);
             vec![shader]
         })
         .run()

@@ -13,11 +13,6 @@ use super::shader_inline::{
     set_up_sources, ShaderBuffers, ShaderSource, COMPILE_VERTEX_SHADER, FORMAT, MAKE_PATH,
 };
 
-/// The vertex profile chooser `00b4f3e0` (no arguments) and the pixel one `00b4f380` (`cdecl`,
-/// a byte) (unnamed functions of the shader manager; they answer a profile string).
-const VERTEX_PROFILE: u32 = 0x00b4_f3e0;
-const PIXEL_PROFILE: u32 = 0x00b4_f380;
-
 /// The precipitation shader's global vertex shaders (`012005d0`, four `NiPointer`s) and pixel
 /// shaders (`012005c8`, two).
 const VERTEX_SHADERS: u32 = 0x0120_05d0;
@@ -96,7 +91,11 @@ pub fn precipitation_vertex_shaders(e: &mut Engine, this: Ptr) {
             let file = e.mem.u32(block);
             e.call(MAKE_PATH, &args![file, path]);
             e.call(FORMAT, &args![name, 0x104u32, FORMAT_PRECIP_VERTEX, index]);
-            let profile = e.call(VERTEX_PROFILE, &args![]).u32();
+            let profile = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b4_f3e0,
+                crate::shader::manager::vertex_profile(e)
+            );
             let shader = e
                 .call(
                     COMPILE_VERTEX_SHADER,
@@ -145,7 +144,7 @@ pub fn precipitation_pixel_shaders(e: &mut Engine, this: Ptr) {
             let file = e.mem.u32(block);
             e.call(MAKE_PATH, &args![file, path]);
             e.call(FORMAT, &args![name, 0x104u32, FORMAT_PRECIP_PIXEL, index]);
-            let profile = e.call(PIXEL_PROFILE, &args![0u32]).u32();
+            let profile = engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(0u32)); words 0u32);
             let shader = e
                 .call(
                     super::shader_inline::COMPILE_PIXEL_SHADER,
@@ -296,7 +295,7 @@ pub fn leaf_shaders(e: &mut Engine, this: Ptr) {
                 false,
             );
         }
-        let profile = e.call(PIXEL_PROFILE, &args![1u32]).u32();
+        let profile = engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
         if e.global::<i32>(LEAF_SHADER_MODEL) < 2 {
             for index in 0..2u32 {
                 compile_indexed_or_clear(

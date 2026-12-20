@@ -569,7 +569,6 @@ const POINTER: u32 = 0x011d_aa9c;
 const POINTER_X: u32 = 0x0076_97f0;
 const POINT_DIFFERENCE: u32 = 0x004e_8880;
 const POP_CULL_MODE: u32 = 0x00c4_f2d0;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PUSH_CULL_MODE: u32 = 0x00c4_f270;
 const QUARTER: u32 = 0x0101_622c;
 const RACE_SEX_MENU_ME: u32 = 0x011d_a634;
@@ -5096,7 +5095,7 @@ pub fn recolor_hair(e: &mut Engine, this: Ptr<RaceSexMenu>, rebuild: bool) -> bo
                 for index in 0..2u32 {
                     let found = named_child(e, local(0x224), local(0xd4), first, index);
                     if found != 0 {
-                        e.call(PREPARE_OBJECT, &args![found, 0u32, 0u32]);
+                        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(found), crate::word_as(0u32), crate::word_as(0u32)); words found, 0u32, 0u32);
                         let property = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00a5_9d30, crate::cell_refs::scenegraph::get_property(e, crate::word_as(found), crate::word_as(3u32)));
                         let eight = if property != 0
                             && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(property)))).i32() == 8

@@ -59,8 +59,6 @@ pub(super) const TEXTURES_DESTRUCT: u32 = 0x00b0_2e80;
 const BRANCHES_FOLDER: u32 = 0x0106_679c;
 const LEAVES_FOLDER: u32 = 0x0106_6784;
 const NORMAL_MAP_SUFFIX: u32 = 0x0101_f6b8;
-/// `BSShaderManager::GetModifiedTextureFilename` (`cdecl(out, name, suffix, flag)`).
-const MODIFIED_TEXTURE_NAME: u32 = 0x00b4_f5e0;
 const SET_TEXTURE: u32 = 0x94;
 /// The `TES` object's pointer, `TES::CreateTextureImage` and
 /// `TESObjectTREE::GetBillboardTextureFilename`.
@@ -450,10 +448,7 @@ fn apply_textures(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
             for (back, letter) in [(3, b'd'), (2, b'd'), (1, b's')] {
                 e.mem.set_u8(end.wrapping_sub(back), letter);
             }
-            e.call(
-                MODIFIED_TEXTURE_NAME,
-                &args![normal_map, branch, NORMAL_MAP_SUFFIX, 1u32],
-            );
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f5e0, crate::shader::manager::modified_texture_filename(e, crate::word_as(normal_map), crate::word_as(branch), crate::word_as(NORMAL_MAP_SUFFIX), crate::word_as(1u32)); words normal_map, branch, NORMAL_MAP_SUFFIX, 1u32);
             new_texture_set(e, branch_set);
             set_texture(e, branch_set, 0, branch);
             set_texture(e, branch_set, 1, normal_map);

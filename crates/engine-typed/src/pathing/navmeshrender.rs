@@ -107,7 +107,6 @@ const NI_COLOR_A_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
-const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// The slot of `NiNode::AttachChild(child, firstAvailable)` and of `DetachChild(child)`.
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 const SLOT_DETACH_CHILD: u32 = 0xe8;
@@ -2644,7 +2643,7 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6e90, crate::forms::impact_records::add_no_lighting_property_recurse(e, crate::word_as(arg0)); registers arg0)
     };
     let node = deref(e, node_slot);
-    e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![node, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(node), crate::word_as(0u32), crate::word_as(0u32)); words node, 0u32, 0u32);
 
     pointer_destroy(e, frame + F_SHADER_A);
     pointer_destroy(e, frame + F_TRI_SHAPE);

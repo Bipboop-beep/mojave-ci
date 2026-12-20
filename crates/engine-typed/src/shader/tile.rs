@@ -122,8 +122,6 @@ const TILE_PIXEL_SOURCE: u32 = 0x010b_b3fc;
 const MACRO_ALPHAMAP: u32 = 0x010b_b3f0;
 const TILE_PIXEL_NAME_FORMAT: u32 = 0x010b_b3e0;
 
-const PIXEL_PROFILE: u32 = 0x00b4_f380;
-
 #[allow(clippy::too_many_arguments)]
 fn load_tile_shaders(
     e: &mut Engine,
@@ -156,7 +154,10 @@ fn load_tile_shaders(
     }
     let (profile, pixel) = match profile {
         Some(profile) => (profile, false),
-        None => (e.call(PIXEL_PROFILE, &args![1u32]).u32(), true),
+        None => (
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32),
+            true,
+        ),
     };
     for index in 0..3u32 {
         let block = frame + first + 0x4c * index;

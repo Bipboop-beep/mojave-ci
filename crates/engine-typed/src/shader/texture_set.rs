@@ -12,10 +12,7 @@ pub fn resolve_texture(e: &mut Engine, this: Ptr, slot: u32, result: Ptr) {
         e.mem.set_u32(local.addr(), 0);
         let name = e.vcall(this.addr(), 0x8c, &args![slot]).u32();
         if name != 0 {
-            e.call(
-                0x00b5_5840,
-                &args![name, 1u32, local, 1u32, u32::from(slot == 4)],
-            );
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(name), crate::word_as(1u32), crate::word_as(local), crate::word_as(1u32), crate::word_as(u32::from(slot == 4))); words name, 1u32, local, 1u32, u32::from(slot == 4));
         }
         copy_pointer(e, local.addr(), result.addr());
         let texture = e.mem.u32(local.addr());

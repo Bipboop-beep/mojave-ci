@@ -33,9 +33,6 @@ const APPEND_ITEM: u32 = 0x00b6_5a90;
 const SHADER_FLAGS: u32 = 0x011f_91d8;
 /// `NiAVObject`'s empty bound (`011f4288`).
 const NULL_BOUND: u32 = 0x011f_4288;
-/// `BSShaderManager::GetShader` (`cdecl(index)`), a shader's pass set-up (`cdecl(type, 0)`) and the
-/// accumulator's immediate pass render (`00b63320`, `cdecl(pass, type)`).
-const GET_SHADER: u32 = 0x00b5_5560;
 const SHADER_PASS_SETUP: u32 = 0x00b7_a870;
 const RENDER_PASS_NOW: u32 = 0x00b6_3320;
 /// The property slots: depth pass (0xac), render passes (0xa0), the first-person passes (0xa8); the
@@ -254,7 +251,12 @@ pub fn process_commands(
             let renderer = thread_renderer(e, accumulator);
             add_pass(e, renderer, pass, 0);
         } else {
-            let shader = e.call(GET_SHADER, &args![1u32]).u32();
+            let shader = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b5_5560,
+                crate::shader::manager::get_shader(e, 1)
+            )
+            .addr();
             let pass_enum = u32::from(e.get(pass, RenderPass::usPassEnum));
             e.call(SHADER_PASS_SETUP, &args![pass_enum, 0u32]);
             if shader != 0 {

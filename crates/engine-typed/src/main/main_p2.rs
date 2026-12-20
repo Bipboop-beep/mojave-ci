@@ -2092,7 +2092,11 @@ pub fn fn_00876850(
         0x00b6_30c0,
         crate::shader::tasks::clear_passes(e, crate::word_as(accumulator))
     );
-    e.call(0x00b5_40b0, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_40b0,
+        crate::shader::manager::return_depth_texture(e)
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00b4_f510,
@@ -3951,7 +3955,7 @@ pub fn fn_00875fd0(
             crate::multibound::getters::multibound_of(e, crate::word_as(root))
         );
         e.set_global(0x011f_917c, child);
-        e.call(0x00b5_5ac0, &args![scene_a, texture, scene_b]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5ac0, crate::shader::manager::select_effect(e, crate::word_as(scene_a), crate::word_as(texture), crate::word_as(scene_b)));
         if pointer_get(e, FIRST_PERSON_TARGET_POINTER) != 0 {
             let interface = typed_call!(
                 crate::interface::FAMILY,
@@ -4740,7 +4744,7 @@ pub fn main_init_sky(e: &mut Engine) {
             );
         });
         let node_b = pointer_get(e, 0x011d_eb34);
-        e.call(0x00b5_7e30, &args![node_b, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(node_b), crate::word_as(0u32), crate::word_as(0u32)); words node_b, 0u32, 0u32);
         let sky: u32 = e.global(0x011d_ea20);
         let sky_part = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, sky));
         let light = typed_call!(
@@ -4749,7 +4753,7 @@ pub fn main_init_sky(e: &mut Engine) {
             crate::dispatch::scene::first_controller(e, crate::word_as(sky_part))
         )
         .addr();
-        e.call(0x00b5_7e30, &args![light, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(light), crate::word_as(0u32), crate::word_as(0u32)); words light, 0u32, 0u32);
     });
 }
 

@@ -112,6 +112,8 @@ mod lighting_textures;
 mod loaders;
 #[path = "typed_shader/lod_stream.rs"]
 mod lod_stream;
+#[path = "typed_shader/manager.rs"]
+mod manager;
 #[path = "typed_shader/materials.rs"]
 mod materials;
 #[path = "typed_shader/misc.rs"]
@@ -482,7 +484,6 @@ fn stand_ins_all(e: &mut Engine, render: bool, dispatch: bool, draw: bool) {
             ret(u32::from(e.mem.u32(a[1] + 0xbc) != 0))
         });
     }
-    e.register(0x00b5_5560, |e, _| ret(e.mem.u32(RETS + 0x1f0)));
     // The D3DX imports (behind the thunks, which are the draw family's): a mark into the out word.
     for addr in [0x00fd_f410, 0x00fd_f420, 0x00fd_f41c] {
         e.register(addr, |e, a| {
@@ -672,7 +673,7 @@ fn world_all(e: &mut Engine, render: bool, dispatch: bool, draw: bool) -> W {
     let second = obj(e, 0x10, vt);
     set(e, shader + 0x30, first);
     set(e, shader + 0x34, second);
-    set(e, RETS + 0x1f0, shader);
+    set(e, 0x011f_954c, shader);
     // Properties: alpha (blends, bit 9), shade (both bits 10 and 11), the shader property.
     let alpha = obj(e, 0x1c, vt);
     e.mem.set_u16(alpha + 0x18, 0x0201 | (5 << 1) | (9 << 5));
@@ -10811,7 +10812,7 @@ fn branch_constants_words(e: &mut Engine, c: &Case) -> Vec<u32> {
         let map = obj(e, 0x40, vt);
         set(e, table + at, map);
     }
-    set(e, RETS + 0x1f0, table);
+    set(e, 0x011f_954c, table);
     let pass = e.mem.alloc(0x60);
     set(e, 0x0126_f74c, pass);
     set(e, pass + 0x44, 0x0b0b_0044);
@@ -16875,7 +16876,7 @@ fn first_subclass_select_pass() {
         counted_pair(e, shader + 0x28, shader + 0x6c, c.word(1));
         let vt = vtable(e, &[]);
         let table = obj(e, 0x40, vt);
-        set(e, RETS + 0x1f0, table);
+        set(e, 0x011f_954c, table);
         vec![shader, c.word(0)]
     })
     .run()
@@ -16902,7 +16903,7 @@ fn second_subclass_select_pass() {
         counted_pair(e, shader + 0x34, shader + 0x80, (c.word(1) + 2) % 5);
         let vt = vtable(e, &[]);
         let table = obj(e, 0x40, vt);
-        set(e, RETS + 0x1f0, table);
+        set(e, 0x011f_954c, table);
         vec![shader, c.word(0)]
     })
     .run()

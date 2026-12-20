@@ -502,7 +502,6 @@ const NO_FILE_FOR_TEXTURE_NAME_MESSAGE: u32 = 0x0101_67b8;
 const OUTPUT_MODEL_MAP_CONTENTS: u32 = 0x0044_3270;
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 const POWER_ARMOR_HOLSTER_FORMAT: u32 = 0x0101_6f80;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const QUEUED_CACHED_RUN_SLOT: u32 = 0x28;
 const QUEUED_KF_SIZE: u32 = 0x38;
 const QUEUED_REPLACEMENT_KF_LIST_SIZE: u32 = 0x38;
@@ -2759,7 +2758,7 @@ pub fn model_init_model(
         }
     }
     let root = ni_pointer_get(e, object_3d);
-    e.call(PREPARE_OBJECT, &args![root, force as u32, has_morpher]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(root), crate::word_as(force as u32), crate::word_as(has_morpher)); words root, force as u32, has_morpher);
 }
 
 // Typed from 0043b7e0

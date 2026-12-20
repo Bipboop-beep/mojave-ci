@@ -2281,7 +2281,7 @@ pub fn renderer_kill(e: &mut Engine, report_leaks: u8) {
     const LIMIT: i32 = 2;
     const MESSAGE_ONE_REFERENCE: u32 = 0x0102_1128;
     const MESSAGE_MANY_REFERENCES: u32 = 0x0102_10c8;
-    e.call(0x00b5_4630, &args![report_leaks]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_4630, crate::shader::manager::shutdown(e, crate::word_as(report_leaks)); words report_leaks);
     if (report_leaks != 0)
         && ((engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -3623,7 +3623,7 @@ pub fn tes_object_refr_debug_display_callback(e: &mut Engine, node: Ptr) {
             crate::word_as(object)
         )
     );
-    e.call(0x00b5_7e30, &args![node, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(node), crate::word_as(0u32), crate::word_as(0u32)); words node, 0u32, 0u32);
 }
 
 // Typed from 00577de0

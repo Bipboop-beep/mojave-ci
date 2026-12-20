@@ -3818,7 +3818,11 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     );
     typed_call!(FAMILY, 0x0086_e520, fn_0086e520(e, shader_path));
     typed_call!(FAMILY, 0x0086_e4e0, fn_0086e4e0(e, 0x0108_2c8c));
-    e.call(0x00b5_7420, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_7420,
+        crate::shader::manager::initialize(e)
+    );
     let held = pointer_get(e, SCENE_GRAPH_HOLDER);
     let held = typed_call!(
         crate::multibound::FAMILY,
@@ -3834,8 +3838,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
             engine_core::Ptr::new(0x011a_d840)
         )
     );
-    e.call(0x0070_b760, &args![root, 0u32]);
-    e.call(0x00b4_f2f0, &args![0u32, root]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x0070_b760, crate::shader::manager::set_shadow_node(e, crate::word_as(root), crate::word_as(0u32)); words root, 0u32);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b4_f2f0,
+        crate::shader::manager::store_shadow_node(e, 0, crate::word_as(root))
+    );
     for offset in [0x88u32, 0x8c, 0x90, 0x94] {
         let held = pointer_get(e, this + offset);
         typed_call!(
@@ -3960,7 +3968,11 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     let held = pointer_get(e, FOG_HOLDER);
     e.call(0x00bb_8140, &args![held, FLOAT_ONE]);
     let held = pointer_get(e, FOG_HOLDER);
-    e.call(0x00b5_5540, &args![0u32, held]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5540,
+        crate::shader::manager::set_fog_property(e, 0, crate::word_as(held))
+    );
 
     // The "Sky" node.
     let node = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0xb4, |e, block| {
@@ -6140,7 +6152,11 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
         crate::scripts::commands::fn_005d4a40(e)
     ) == 1
     {
-        e.call(0x00b5_5a10, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_5a10,
+            crate::shader::manager::create_debug_shader(e)
+        );
     }
     typed_call!(
         crate::interface::FAMILY,

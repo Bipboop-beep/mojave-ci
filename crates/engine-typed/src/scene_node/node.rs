@@ -694,7 +694,6 @@ fn update_dynamic_shadows_in(e: &mut Engine, this: Ptr, word: u32) {
 /// `cdecl`: the block, 0x200).
 const SHADOW_SCENE_NODE_VTABLE: u32 = 0x010a_dcf8;
 const SCENE_GRAPH_NODES: u32 = 0x011f_91c8;
-const SCENE_GRAPH_RELEASE: u32 = 0x00b4_f2f0;
 const ACCUMULATOR_SCENE_NODE: u32 = 0x194;
 const RENDERER_RELEASE_REFLECTION: u32 = 0x00b6_da10;
 const COMPOUND_FRUSTUM_DESTRUCT: u32 = 0x00c4_7770;
@@ -753,7 +752,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         .u32(SCENE_GRAPH_NODES.wrapping_add(index.wrapping_mul(4)))
         == node
     {
-        e.call(SCENE_GRAPH_RELEASE, &args![index, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b4_f2f0,
+            crate::shader::manager::store_shadow_node(e, crate::word_as(index), Ptr::new(0))
+        );
     }
     // The accumulator asked three times, as the exe calls it.
     if accumulator(e) != 0 {

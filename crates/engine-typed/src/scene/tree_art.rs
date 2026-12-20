@@ -22,8 +22,6 @@ use engine_core::{args, typed_call, Engine};
 /// `NiTriStrips` from its data, and the bytes of it and of an `NiTriShape`.
 const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1cc0;
 const GEOMETRY_SIZE: u32 = 0xc4;
-/// `BSShaderManager::GetShader` (`cdecl`), and the shaders of branches and leaves.
-const GET_SHADER: u32 = 0x00b5_5560;
 const SHADER_BRANCHES: u32 = 4;
 const SHADER_LEAVES: u32 = 6;
 /// `"STBranch"`.
@@ -156,7 +154,12 @@ fn create_node(e: &mut Engine, this: Ptr<BSTreeModel>, body: u32, scale: f32) ->
 }
 
 fn shader(e: &mut Engine, shader: u32) -> u32 {
-    e.call(GET_SHADER, &args![shader]).u32()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5560,
+        crate::shader::manager::get_shader(e, crate::word_as(shader))
+    )
+    .addr()
 }
 
 fn set_shader(e: &mut Engine, geometry: u32, shader: u32) {

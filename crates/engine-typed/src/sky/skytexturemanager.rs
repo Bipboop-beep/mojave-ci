@@ -26,9 +26,17 @@ pub fn sky_task_run(e: &mut Engine, this: Ptr) {
         );
         let name = e.mem.u32(this.addr().wrapping_add(0x30));
         let texture = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this));
-        e.call(
+        typed_call!(
+            crate::shader::FAMILY,
             SHADER_MANAGER_GET_TEXTURE,
-            &engine_core::args![texture, 1u32, name, 1u32, 0u32],
+            crate::shader::manager::get_texture(
+                e,
+                Ptr::new(texture),
+                true,
+                Ptr::new(name),
+                true,
+                false
+            )
         );
         typed_call!(
             scene::FAMILY,

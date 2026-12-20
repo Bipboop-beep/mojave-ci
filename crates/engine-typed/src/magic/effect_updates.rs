@@ -327,7 +327,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_GET_BIPED: u32 = 0x0095_0b00;
 const POINT3_EQUALS: u32 = 0x0043_90c0;
 const POINT3_SCALE: u32 = 0x0045_bb20;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PRINT: u32 = 0x005b_5e40;
 const PRINT_LINE: u32 = 0x005b_5e40;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
@@ -359,8 +358,6 @@ const CATEGORY_MULTIPLIER: u32 = 0x011d_1b98;
 const CATEGORY_SECOND_LIMIT: u32 = 0x011d_1cc4;
 const CATEGORY_THIRD_LIMIT: u32 = 0x011d_1d0c;
 const SETTING_BYTE_GETTER: u32 = 0x0040_8d60;
-
-const SET_OBJECT_TYPE_RECURSE: u32 = 0x00b5_5360;
 
 const SHADER_VTABLE: u32 = 0x0107_b84c;
 const SIGN: u32 = 0x8000_0000;
@@ -2683,7 +2680,11 @@ pub fn place_debris_node(
         )
     );
     let node = debris_node(e, this);
-    e.call(0x00b5_5360, &args![node, 5u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5360,
+        crate::shader::manager::set_object_type_recurse(e, crate::word_as(node), 5)
+    );
     {
         let parameters = args![this, attached_object];
         e.inline_helper().call(0x0068_3190, &parameters);
@@ -3925,7 +3926,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(lighting)); registers shape, lighting);
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-        e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     } else {
         let no_lighting = new_object(e, 0x80, NO_LIGHTING_PROPERTY_CONSTRUCT, &[]);
         let texture_set = e.get(this, Decal::pTextureSet);
@@ -4014,7 +4015,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
             e.mem.free(color);
         }
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-        e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     }
 
     let name = if e.get(this, Decal::bPermanent) {
@@ -4035,7 +4036,11 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
     e.call(REMOVE_HAVOK, &args![shape]);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-    e.call(SET_OBJECT_TYPE_RECURSE, &args![shape, 5u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5360,
+        crate::shader::manager::set_object_type_recurse(e, crate::word_as(shape), 5)
+    );
 
     if !e.get(this, Decal::bPermanent) {
         if e.get(this, Decal::bForceFade) {
@@ -5018,7 +5023,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, crate::word_as(no_lighting), crate::word_as(0x30u32), crate::word_as(1u32)); registers no_lighting, 0x30u32, 1u32);
     }
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(no_lighting)); registers shape, no_lighting);
-    e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     let lifetime = e.global::<f32>(DEBUG_BOX_LIFETIME);
     if e.get(this, Decal::bModelSpace) {
         let holder = new_object(e, 0xb0, DEBUG_HOLDER_CONSTRUCT, &[lifetime.to_bits()]);

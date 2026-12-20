@@ -147,7 +147,7 @@ const FUNCTION_WORDS_00B57420: [(u32, u32); 14] = [
 /// then puts `this` into the shadow-scene-node table at that index (`00b4f2f0`).
 pub fn fn_0070b760(e: &mut Engine, this: Ptr, index: u8) {
     e.mem.set_u8(this.addr().wrapping_add(0x120), index);
-    fn_00b4f2f0(e, u32::from(index), this);
+    e.call(0x00b4_f2f0, &args![u32::from(index), this]);
 }
 
 // Translated from 00b4f2f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -440,7 +440,7 @@ pub fn bs_shader_manager_get_shader(e: &mut Engine, index: u32) -> Ptr {
     e.mem.set_u32(tls.wrapping_add(TLS_CONTEXT), 5);
     let created = match index {
         4 => {
-            bs_shader_manager_get_shader(e, 1);
+            e.call(0x00b5_5560, &args![1u32]).ptr::<()>();
             Some(e.call(SHADER_4_CREATE, &args![]).u32())
         }
         0x1d => {
@@ -2082,7 +2082,7 @@ pub fn bs_shader_manager_set_object_type_recurse(e: &mut Engine, object: u32, ob
         let children = e.mem.u32(object + 0xa0);
         let child = e.mem.u32(children + 4 * index);
         if child != 0 {
-            bs_shader_manager_set_object_type_recurse(e, child, object_type);
+            e.call(0x00b5_5360, &args![child, object_type]);
         }
         index += 1;
     }
@@ -2117,7 +2117,7 @@ pub fn fn_00b55480(e: &mut Engine, object: u32, value: u32) {
         let children = e.mem.u32(node + 0xa0);
         let child = e.mem.u32(children + 4 * index);
         if child != 0 {
-            fn_00b55480(e, child, value);
+            e.call(0x00b5_5480, &args![child, value]);
         }
     }
 }
@@ -2209,7 +2209,7 @@ fn object_type(e: &mut Engine, object: u32) -> u32 {
 pub fn bs_shader_manager_set_object_type(e: &mut Engine, object: u32) {
     if object != 0 {
         let kind = object_type(e, object);
-        bs_shader_manager_set_object_type_recurse(e, object, kind);
+        e.call(0x00b5_5360, &args![object, kind]);
     }
 }
 
@@ -2277,7 +2277,10 @@ pub fn bs_shader_manager_prepare_geometry(
         e.call(REMOVE_PROPERTY, &args![geometry, 3u32]);
         return;
     }
-    let shader = bs_shader_manager_get_shader(e, shader_number).addr();
+    let shader = e
+        .call(0x00b5_5560, &args![shader_number])
+        .ptr::<()>()
+        .addr();
     e.mem.set_u32(geometry + 0xc0, shader);
     e.vcall(shader, 0x50, &args![geometry]);
     let first_class = e.vcall(shader, 8, &args![]).u32() == SHADER_RTTI_012021B8;
@@ -2319,7 +2322,7 @@ pub fn bs_shader_manager_prepare_object_recurse(
         return;
     }
     if e.vcall(object, 0x18, &args![]).u32() != 0 {
-        bs_shader_manager_prepare_geometry(e, object, object_type, force, skip);
+        e.call(0x00b5_79e0, &args![object, object_type, force, skip]);
         return;
     }
     let mut index = 0u32;
@@ -2327,7 +2330,7 @@ pub fn bs_shader_manager_prepare_object_recurse(
         let children = e.mem.u32(object + 0xa0);
         let child = e.mem.u32(children + 4 * index);
         if child != 0 {
-            bs_shader_manager_prepare_object_recurse(e, child, object_type, force, skip);
+            e.call(0x00b5_7bd0, &args![child, object_type, force, skip]);
         }
         index += 1;
     }
@@ -2407,7 +2410,7 @@ pub fn bs_shader_manager_clone_material_property_recurse(e: &mut Engine, object:
             let children = e.mem.u32(node + 0xa0);
             let child = e.mem.u32(children + 4 * index);
             if child != 0 {
-                bs_shader_manager_clone_material_property_recurse(e, child);
+                e.call(0x00b5_7c60, &args![child]);
             }
         }
     }
@@ -2423,7 +2426,7 @@ pub fn bs_shader_manager_clone_material_property_recurse(e: &mut Engine, object:
 pub fn bs_shader_manager_prepare_object(e: &mut Engine, object: u32, force: u8, skip: u8) {
     e.call(UPDATE_PROPERTIES, &args![object]);
     let kind = object_type(e, object);
-    bs_shader_manager_prepare_object_recurse(e, object, kind, force, skip);
+    e.call(0x00b5_7bd0, &args![object, kind, force, skip]);
 }
 
 /// `"STBB"`, the prefix `CreateTangentSpaceSimple` compares the name with
@@ -3689,7 +3692,7 @@ pub fn bs_shader_manager_set_emittance_recurse(e: &mut Engine, object: u32, colo
         let buffer = e.mem.u32(node.wrapping_add(0xa0));
         let child = e.mem.u32(buffer.wrapping_add(index.wrapping_mul(4)));
         if child != 0 {
-            bs_shader_manager_set_emittance_recurse(e, child, color);
+            e.call(0x00b5_53d0, &args![child, color]);
         }
         index = index.wrapping_add(1);
     }
@@ -3751,7 +3754,7 @@ pub fn bs_shader_manager_recursive_set_forced_darkness(e: &mut Engine, object: u
         let buffer = e.mem.u32(object.wrapping_add(0xa0));
         let child = e.mem.u32(buffer.wrapping_add(index.wrapping_mul(4)));
         if child != 0 {
-            bs_shader_manager_recursive_set_forced_darkness(e, child, x87_quiet_bits(darkness));
+            e.call(0x00b5_5b00, &args![child, x87_quiet_bits(darkness)]);
         }
         index = index.wrapping_add(1);
     }
@@ -3768,10 +3771,10 @@ pub fn bs_shader_manager_recursive_set_forced_darkness(e: &mut Engine, object: u
 /// `011f91ac`; and `00b6e450` on the object at `011f91a8` with the word at `011f9508`.
 pub fn fn_00b578a0(e: &mut Engine) {
     if e.global::<u8>(SET_UP_DONE_011F91C6) == 0 {
-        fn_00b57420(e);
+        e.call(0x00b5_7420, &args![]);
         return;
     }
-    fn_00b4f9a0(e);
+    e.call(0x00b4_f9a0, &args![]);
     e.call(RESET_00BA50D0, &args![]);
     e.call(RESET_00BC0940, &args![]);
     e.call(RESET_00BC4610, &args![]);

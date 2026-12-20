@@ -275,7 +275,7 @@ pub fn load_shaders(e: &mut Engine, this: Ptr) {
         ] {
             let pixel = slot == 0x7c;
             let profile = if pixel {
-                e.call(0x00b4_f380, &args![1u32]).u32()
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32)
             } else {
                 DECAL_PROFILE_VS_1_1
             };

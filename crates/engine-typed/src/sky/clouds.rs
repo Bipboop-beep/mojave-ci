@@ -40,8 +40,6 @@ const CLOUD_SPEED_SETTING: u32 = 0x011c_ca6c;
 const LAYER_OFFSETS: u32 = 0x011f_f8b4;
 /// `1.0 / 255.0` (`double`, `010231e8`).
 const ONE_OVER_255: u32 = 0x0102_31e8;
-/// `BSShaderManager::GetTexture` (`00b55840`, `cdecl`, five words).
-const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
 /// The empty `NiFixedString` (`011f49e0`).
 const EMPTY_FIXED_STRING_OBJECT: u32 = 0x011f_49e0;
 
@@ -627,10 +625,7 @@ fn set_layer_base_map(e: &mut Engine, base: u32, current: u32, layer: i32) {
             animation::queued::pointer_init(e, Ptr::new(pointer), Ptr::new(0))
         );
         let path = pointer_get(e, string);
-        e.call(
-            SHADER_MANAGER_GET_TEXTURE,
-            &args![path, 1u32, pointer, 1u32, 0u32],
-        );
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(path), crate::word_as(1u32), crate::word_as(pointer), crate::word_as(1u32), crate::word_as(0u32)); words path, 1u32, pointer, 1u32, 0u32);
         let loaded = pointer_get(e, pointer);
         if loaded != 0 {
             typed_call!(

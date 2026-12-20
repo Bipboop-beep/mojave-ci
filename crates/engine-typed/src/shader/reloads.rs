@@ -34,7 +34,7 @@ fn reload(
     e.with_stack(0x98, |e, frame| {
         let base = frame.addr();
         set_up_sources(e, base, &sources);
-        let profile = ps.unwrap_or_else(|| e.call(0x00b4_f380, &args![1u32]).u32());
+        let profile = ps.unwrap_or_else(|| engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32));
         install(
             e,
             this,

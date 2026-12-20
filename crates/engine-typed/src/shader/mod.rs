@@ -92,6 +92,7 @@ pub mod lighting_slots;
 pub mod lighting_textures;
 pub mod loaders;
 pub mod lod_stream;
+pub mod manager;
 pub mod materials;
 pub mod misc;
 pub mod node_factory;
@@ -196,6 +197,54 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x0070_b760, manager::set_shadow_node(Ptr, u8)),
+        entry!(0x00b4_f1a0, manager::register_streamables()),
+        entry!(0x00b4_f2e0, manager::open_file(u32, u32, u32) -> u32),
+        entry!(0x00b4_f2f0, manager::store_shadow_node(u32, Ptr)),
+        entry!(0x00b4_f300, manager::set_viewport(u32)),
+        entry!(0x00b4_f380, manager::pixel_profile(u8) -> u32),
+        entry!(0x00b4_f3e0, manager::vertex_profile() -> u32),
+        entry!(0x00b4_f430, manager::update_image_space(u32)),
+        entry!(0x00b4_f4a0, manager::shader_level_string() -> u32),
+        entry!(
+            0x00b4_f5e0,
+            manager::modified_texture_filename(u32, u32, u32, u8)
+        ),
+        entry!(
+            0x00b4_f710,
+            manager::configure_device(u32, u32, u8, Ptr, Ptr, i32)
+        ),
+        entry!(0x00b4_f9a0, manager::notify_shaders()),
+        entry!(0x00b4_f9d0, manager::pass_name(u32) -> u32),
+        entry!(0x00b5_40b0, manager::return_depth_texture() -> u32),
+        entry!(0x00b5_40f0, manager::next_accumulator() -> u32),
+        entry!(0x00b5_4110, manager::set_scene_fog(Ptr, Ptr)),
+        entry!(0x00b5_4280, manager::reset(Ptr) -> Ptr),
+        entry!(0x00b5_4630, manager::shutdown(u8)),
+        entry!(0x00b5_5360, manager::set_object_type_recurse(u32, u32)),
+        entry!(0x00b5_53d0, manager::set_emittance_recurse(u32, u32)),
+        entry!(0x00b5_5480, manager::update_material_recurse(u32, u32)),
+        entry!(0x00b5_5540, manager::set_fog_property(u32, Ptr)),
+        entry!(0x00b5_5560, manager::get_shader(u32) -> Ptr),
+        entry!(0x00b5_57d0, manager::refresh_shaders()),
+        entry!(
+            0x00b5_5840,
+            manager::get_texture(Ptr, bool, Ptr, bool, bool)
+        ),
+        entry!(0x00b5_5a10, manager::create_debug_shader()),
+        entry!(0x00b5_5ac0, manager::select_effect(u32, u32, u32)),
+        entry!(0x00b5_5b00, manager::set_forced_darkness(u32, u32)),
+        entry!(0x00b5_5b80, manager::set_object_type(u32)),
+        entry!(0x00b5_5bb0, manager::create_textures()),
+        entry!(0x00b5_7420, manager::initialize()),
+        entry!(0x00b5_78a0, manager::restore_device()),
+        entry!(0x00b5_79e0, manager::prepare_geometry(u32, u32, u8, u8)),
+        entry!(
+            0x00b5_7bd0,
+            manager::prepare_object_recurse(u32, u32, u8, u8)
+        ),
+        entry!(0x00b5_7c60, manager::clone_material_recurse(u32)),
+        entry!(0x00b5_7e30, manager::prepare_object(u32, u8, u8)),
         entry!(0x00b6_6850, lighting_textures::destroy_arrays(Ptr)),
         entry!(0x00b6_69f0, lighting_textures::destroy_effect_data(Ptr)),
         entry!(

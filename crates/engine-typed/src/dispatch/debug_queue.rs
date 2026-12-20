@@ -61,7 +61,6 @@ const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const REPORT_ERROR: u32 = 0x005b_5e40;
 const TOO_MANY_ITEMS_TEXT: u32 = 0x0109_4f60;
 const FLOATING_TEXT_NAME: u32 = 0x0109_4f9c;
@@ -787,7 +786,7 @@ fn build_floating_text(
         e.mem
             .set_u32(extra + DebugTextExtraData::pBillboard.off, billboard);
         attach_alpha_property(e, billboard);
-        e.call(PREPARE_OBJECT, &args![geometry, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(geometry), crate::word_as(0u32), crate::word_as(0u32)); words geometry, 0u32, 0u32);
         if !reuse_extra {
             typed_call!(
                 crate::nimain::FAMILY,

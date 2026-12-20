@@ -211,9 +211,6 @@ const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 const SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 /// `00440460` (`thiscall`, `RET 4`): an object's translation from a point.
 const SET_TRANSLATE: u32 = 0x0044_0460;
-/// `AddNoLightingPropertyRecurse` (engine map), `cdecl`.
-/// `BSShaderManager::PrepareObject` (engine map), `cdecl`.
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// `NiAVObject::UpdateProperties` (engine map), `thiscall`.
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 /// `0043d410` (`thiscall`, `RET 0xC`): the update data (time, two words).
@@ -739,7 +736,7 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
             let arg0 = circles;
             engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6e90, crate::forms::impact_records::add_no_lighting_property_recurse(e, crate::word_as(arg0)); registers arg0)
         };
-        e.call(PREPARE_OBJECT, &args![circles, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(circles), crate::word_as(0u32), crate::word_as(0u32)); words circles, 0u32, 0u32);
         e.vcall(node, ATTACH_CHILD_SLOT, &args![circles, 1u32]);
     }
     e.call(UPDATE_PROPERTIES, &args![node]);

@@ -1699,7 +1699,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
     if current != 0 {
         left_interior = true;
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00552bd0, crate::cell_refs::cell_state::tes_object_cell_detach(e, crate::word_as(current), crate::word_as(1u32)); registers current, 1u32);
-        e.call(0x00b4_f9a0, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b4_f9a0,
+            crate::shader::manager::notify_shaders(e)
+        );
         let player: u32 = e.global(PLAYER_CHARACTER);
         let value = typed_call!(
             crate::ai::FAMILY,

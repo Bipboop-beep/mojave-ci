@@ -1185,7 +1185,7 @@ fn billboard_properties(e: &mut Engine, this: Ptr<BSTreeModel>, alpha: u32) {
         typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, Ptr::new(lighting), flag, 1); words lighting, flag, 1u32);
     }
     let shape = pointer(e, at(this, BSTreeModel::spBillboard));
-    e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
 }
 
 /// Has the renderer make the billboard's buffers now when its shader's type is 1 to 5.
