@@ -415,8 +415,8 @@ pub fn fn_00ae9cf0(e: &mut Engine, this: Ptr<BSGameSound>) -> u32 {
 // Translated from 00ae9d10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether both bit 0x1 and bit 0x0800_0000 of `iSoundTypeFlags` are set.
 pub fn fn_00ae9d10(e: &mut Engine, this: Ptr<BSGameSound>) -> bool {
-    let flags = e.get(this, BSGameSound::iSoundTypeFlags);
-    flags & 0x1 != 0 && flags & 0x0800_0000 != 0
+    e.get(this, BSGameSound::iSoundTypeFlags) & 1 != 0
+        && e.get(this, BSGameSound::iSoundTypeFlags) & 0x0800_0000 != 0
 }
 
 // Translated from 00ae9d50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -552,8 +552,9 @@ pub fn bs_game_sound_update(e: &mut Engine, this: Ptr<BSGameSound>, _unused_1: u
         && e.get(this, BSGameSound::iStateFlags) & STATE_INAUDIBLE == 0
         && e.vcall(object, 0x4, &args![]).bool()
     {
-        let kind = e.get(this, BSGameSound::iSoundTypeFlags);
-        let streamed = kind & 0x10 != 0 || kind & 0x0400_0000 != 0 || kind & 0x0200_0000 != 0;
+        let streamed = e.get(this, BSGameSound::iSoundTypeFlags) & 0x10 != 0
+            || e.get(this, BSGameSound::iSoundTypeFlags) & 0x0400_0000 != 0
+            || e.get(this, BSGameSound::iSoundTypeFlags) & 0x0200_0000 != 0;
         if streamed && e.get(this, BSGameSound::iSoundTypeFlags) & 0x0200_0000 == 0 {
             let distance = f32::from_bits(e.get(this, BSGameSound::fDistanceToListener));
             let maximum = f32::from_bits(e.get(this, BSGameSound::fMaxDist));

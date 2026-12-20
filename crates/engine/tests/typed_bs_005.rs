@@ -264,8 +264,13 @@ mod bsgamesound_cases {
                 bsgamesound::bs_game_sound_prepare(Ptr<BSGameSound>) -> bool
             ))
             .family(&BS_AUDIO)
-            .setup(|e, _| {
+            .inputs(&[
+                engine_core::typed::diff::Input::Flag,
+                engine_core::typed::diff::Input::Flag,
+            ])
+            .setup(|e, c| {
                 e.map(0x011c_4000, 0x1000);
+                e.mem.set_u32(0x011c_4b4c, c.word(1));
                 e.register(BS_RANDOM_CONSTRUCT, |_, _| Ret::default());
                 e.register(BS_RANDOM_UNSIGNED_INT, |_, a| Ret {
                     eax: a[1] / 2,
@@ -277,7 +282,7 @@ mod bsgamesound_cases {
                 e.put_vtable(0x0090_5000, &slots);
                 let sound = e.new_object::<BSGameSound>();
                 e.mem.set_u32(sound.addr(), 0x0090_5000);
-                e.set(sound, BSGameSound::iModifierFlags, 0x2);
+                e.set(sound, BSGameSound::iModifierFlags, 2 * c.word(0));
                 e.set(sound, BSGameSound::iDurationInMS, 1000);
 
                 args![sound].to_vec()
@@ -1245,10 +1250,46 @@ mod lifecycle {
             bsgamesound::bs_game_sound_update(Ptr<BSGameSound>, u32) -> bool
         ))
         .family(&BS_AUDIO)
-        .inputs(&[Input::Flag])
+        .inputs(&[
+            Input::Of(&[0x100, 0x102, 2, 0x12, 0x0400_0002, 0x0200_0002, 0x0800_0011]),
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
+        ])
+        .control_words(crate::ROUNDING_BY_THREAD)
         .setup(|e, c| {
             let p = e.new_object::<BSGameSound>();
-            e.set(p, BSGameSound::iSoundTypeFlags, 0x100 | (2 * c.word(0)));
+            let case = c.word(1);
+            let mut table = vec![0; 15];
+            for slot in [4u32, 0xc, 0x14, 0x30, 0x38] {
+                table[slot as usize / 4] = 0x9000 + slot;
+                e.register_double(0x9000 + slot, move |e, a| match slot {
+                    4 => {
+                        if case == 5 {
+                            e.set(p, BSGameSound::iSoundTypeFlags, 0x12);
+                            e.set(p, BSGameSound::fDistanceToListener, 2.875f32.to_bits());
+                        }
+                        (case != 1).into_ret()
+                    }
+                    0xc => (case == 4).into_ret(),
+                    0x14 => {
+                        e.mem.set_u32(a[0] + 0x10, a[1] << 17);
+                        Ret::default()
+                    }
+                    _ => Ret::default(),
+                });
+            }
+            e.put_vtable(0x7000, &table);
+            e.mem.set_u32(p.addr(), 0x7000);
+            e.set(p, BSGameSound::iSoundTypeFlags, c.word(0));
+            if (2..=4).contains(&case) {
+                e.set(p, BSGameSound::iStateFlags, 0x2_0000);
+            }
+            let distance = match case {
+                0 | 3 => 2.875f32.to_bits(),
+                6 => 0x7f80_1234,
+                _ => 0.6875f32.to_bits(),
+            };
+            e.set(p, BSGameSound::fDistanceToListener, distance);
+            e.set(p, BSGameSound::fMaxDist, 1.375f32.to_bits());
             vec![p.addr(), 0]
         })
         .run()
