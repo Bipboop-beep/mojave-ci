@@ -459,10 +459,31 @@ fn set_constants() {
         .assert_same();
 }
 #[test]
+fn fog_span_rounds_at_the_subtraction() {
+    use engine_core::x87::{control_word, set_control_word};
+    let saved = control_word();
+    // The exact difference of the two stored floats is 39.97700023651123046875.
+    for (word, expected) in [
+        (0x007f, 0x421f_e873),
+        (0x027f, 0x421f_e873),
+        (0x047f, 0x421f_e872),
+        (0x087f, 0x421f_e873),
+        (0x0c7f, 0x421f_e872),
+    ] {
+        let mut e = Engine::new();
+        let (this,) = fog_rig(&mut e, 10.21, 50.187);
+        set_control_word(word);
+        tree_programs::fade(&mut e, Ptr::new(this), 0);
+        set_control_word(saved);
+        assert_eq!(e.mem.u32(this + 0x88), expected, "control word {word:04x}");
+    }
+}
+
+#[test]
 fn fade() {
     check(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
         .setup(|e, _| {
-            let (this,) = fog_rig(e, 10.23, 50.187);
+            let (this,) = fog_rig(e, 10.21, 50.187);
             e.set_global(FOG_KIND_011F91C4, 3u8);
             args![this, 0u32].to_vec()
         })
