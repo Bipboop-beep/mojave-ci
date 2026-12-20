@@ -1684,42 +1684,91 @@ fn install_pass_renderer(e: &mut Engine) {
 /// Main mode must build both the base pass and a separate pass for a shadow light.
 #[test]
 fn decal_shadow_passes() {
-    Diff::new(entry!(0x00bb_4740,render::decal::decal_passes(Ptr,u32,u32,u32,u32,u32,u32)->u32))
-        .common(true)
-        .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x005b_f7b0, 0x00b7_0590, 0x00b7_0680, 0x0044_1130])
-        .inputs(&[Input::Flag, Input::Flag, Input::Flag])
-        .setup(|e, c| {
-            let (base, geometry, accumulator) = property_world(e);
-            let property = e.mem.alloc(0x100);
-            let mut bytes = [0u8; 0xc0];
-            e.mem.read(base, &mut bytes);
-            e.mem.write(property, &bytes);
-            set(e, property + 0x20, c.word(0) << 1);
-            set(e, property + 0x2c, 1.0f32.to_bits());
-            let texture = e.mem.alloc(4);
-            set(e, property + 0xb4, texture);
-            let state = e.mem.alloc(0x20);
-            set(e, geometry + 0x9c, state);
-            let data = e.mem.alloc(0x30);
-            set(e, geometry + 0xb8, data);
-            set(e, data + 0x28, c.word(1));
-            let shader = e.mem.alloc(0x1a0);
-            let object = e.mem.alloc(0x130);
-            set(e, 0x011f_95ec, shader);
-            set(e, shader + 0x194, object);
-            set(e, object + 0xe0, 0x1234);
-            set(e, RETS + 0x608, c.word(2));
-            let light = e.mem.alloc(0xf0);
-            e.mem.set_u8(light + 0xec, 1);
-            e.register_double(0x00b7_0590, move |_, _| ret(light));
-            e.register_double(0x00b7_0680, |_, _| ret(0));
-            e.mem.set_u8(0x011f_9427, 1);
-            e.register_double(0x0044_1130, |_, _| ret(0));
-            vec![property, geometry, 3, 0, 0x10, accumulator, 0]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00bb_4740,
+        render::decal::decal_passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32
+    ))
+    .common(true)
+    .control_words(ROUNDING_BY_THREAD)
+    .goes_by_address(&[0x005b_f7b0, 0x00b7_0590, 0x00b7_0680, 0x0044_1130])
+    .family(&engine_typed::scene::SCENE)
+    .translation_calls_plainly(&[0x0040_19d0])
+    .inputs(&[
+        Input::Flag,
+        Input::Flag,
+        Input::Flag,
+        // Texture, material and lighting flags that choose the main pass,
+        // then the depth-only, specular and additional overlay paths.
+        Input::Of(&[
+            0,
+            0x400,
+            0x800,
+            0x1000_0800,
+            0x40000,
+            0x8000,
+            0x18000,
+            0x80,
+            0x20_0080,
+            0x2_0080,
+            0x200,
+            0x0400_0000,
+            0x0800_0000,
+        ]),
+        Input::Flag,
+    ])
+    .max_cases(256)
+    .setup(|e, c| {
+        let (base, geometry, accumulator) = property_world(e);
+        let property = e.mem.alloc(0x100);
+        let mut bytes = [0u8; 0xc0];
+        e.mem.read(base, &mut bytes);
+        e.mem.write(property, &bytes);
+        let specular = c.word(4);
+        set(e, property + 0x20, (c.word(0) << 1) | c.word(3) | specular);
+        let bound = e.mem.u32(geometry + 0x20);
+        set(e, bound, 3.317_91_f32.to_bits());
+        set(e, bound + 12, 0.427_17_f32.to_bits());
+        set(e, property + 0x2c, 1.0f32.to_bits());
+        let texture = e.mem.alloc(4);
+        set(e, texture, u32::from(c.word(3) == 0x200));
+        set(e, property + 0xb4, texture);
+        let state = e.mem.alloc(0x20);
+        set(e, geometry + 0x9c, state);
+        let data = e.mem.alloc(0x30);
+        set(e, geometry + 0xb8, data);
+        set(e, data + 0x28, c.word(1));
+        let shader = e.mem.alloc(0x1a0);
+        let object = e.mem.alloc(0x130);
+        set(e, 0x011f_95ec, shader);
+        set(e, shader + 0x194, object);
+        set(e, shader + 8, object);
+        set(e, object + 0x110, 1.172_91_f32.to_bits());
+        set(e, object + 0xe0, 0x1234);
+        set(e, RETS + 0x608, c.word(2));
+        let light = e.mem.alloc(0x114);
+        let light_data = e.mem.alloc(0x34);
+        set(e, light + 0xf8, light_data);
+        e.mem.set_u8(light + 0xec, 1);
+        e.register_double(0x00b7_0590, move |_, _| ret(light));
+        e.register_double(0x00b7_0680, |_, _| ret(0));
+        e.mem.set_u8(0x011f_9427, u8::from(c.word(2) == 0));
+        set(e, 0x011f_95e4, 1);
+        e.mem.set_u8(0x011f_91d8, 0x20);
+        set(e, 0x011f_91c0, 2);
+        set(e, 0x011f_d890, 3.75_f32.to_bits());
+        e.register_double(0x0044_1130, |_, _| ret(0));
+        vec![
+            property,
+            geometry,
+            3 | (specular << 3),
+            0,
+            0x10,
+            accumulator,
+            0,
+        ]
+    })
+    .run()
+    .assert_same();
 }
 
 /// Keep the same pass key while recomputing the camera distance and material fade.
