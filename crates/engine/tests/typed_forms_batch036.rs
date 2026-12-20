@@ -836,3 +836,57 @@ fn caravan_deck_handles_null_empty_and_occupied_lists() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn money_loads_both_additional_models_and_sound_ids() {
+    Diff::new(entry!(0x0059_b290,caravan_load::load_money(Ptr,Ptr)->bool))
+        .goes_by_address(RECORD_CALLS)
+        .goes_by_address(&[
+            0x0040_3570,
+            0x006e_cd40,
+            0x0047_a290,
+            0x0040_3550,
+            0x0048_92d0,
+            0x0048_a7b0,
+            0x0048_e3d0,
+            0x0048_93e0,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let args = caravan_file(
+                e,
+                0x74,
+                &[
+                    0x4449_4445,
+                    0x444e_424f,
+                    0x4c4c_5546,
+                    0x4c44_4f4d,
+                    0x5444_4f4d,
+                    0x4444_4f4d,
+                    0x4453_4f4d,
+                    0x5344_4f4d,
+                    0x4e4f_4349,
+                    0x4f43_494d,
+                    0x4d41_4e59,
+                    0x4d41_4e5a,
+                    0x4154_4144,
+                    u32::MAX,
+                    0x3244_4f4d,
+                    0x3344_4f4d,
+                ],
+                c.word(0),
+            );
+            let table = e.mem.alloc(0x1c);
+            e.mem.set_u32(table + 0x18, 0x00ab_3200);
+            e.mem.set_u32(args[0] + 0x8c, table);
+            e.mem.set_u32(args[0] + 0xac, table);
+            e.register_double(0x00ab_3200, |e, a| {
+                e.mem.set_u32(a[0] + 4, e.mem.u32(a[1]));
+                Ret::default()
+            });
+            e.register_double(0x0048_93e0, |_, _| Ret::default());
+            args
+        })
+        .run()
+        .assert_same();
+}

@@ -20,7 +20,11 @@ pub fn tes_form_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00401330
 pub fn destruct(e: &mut Engine, this: Ptr) {
-    e.call(0x0040_17a0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_17a0,
+        super::fallout_shared::remove_dehydration_stage(e, this)
+    );
 }
 
 // Typed from 0045dfa0

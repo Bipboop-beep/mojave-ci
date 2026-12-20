@@ -8610,7 +8610,7 @@ impl StatsWorlds for Diff {
             &STATS_VARIANTS,
             put_stats_menu,
         )
-        .goes_by_address(&[0x0040_2030, 0x0040_2760])
+        .goes_by_address(&[0x0040_18b0, 0x0040_2030, 0x0040_2760])
     }
 
     fn in_status_data(self, args: &'static [Arg]) -> Diff {
@@ -9776,7 +9776,7 @@ impl StatsThirdWorlds for Diff {
             &STATS_VARIANTS,
             put_stats_third,
         )
-        .goes_by_address(&[0x0040_2030, 0x0040_2760])
+        .goes_by_address(&[0x0040_18b0, 0x0040_2030, 0x0040_2760])
         .max_calls(calls)
     }
 }
@@ -10180,7 +10180,7 @@ fn stats_menu_create_depth_diff() {
         0x007d_a2c0,
         interface::stats_menu::stats_menu_create() -> u32
     ))
-    .goes_by_address(&[0x0040_2030, 0x0040_2760, 0x0059_2220])
+    .goes_by_address(&[0x0040_18b0, 0x0040_2030, 0x0040_2760, 0x0059_2220])
     .in_arena_without_and(
         &[],
         CALLEES,
@@ -10256,7 +10256,7 @@ fn stats_menu_update_active_effects_branches_diff() {
         &[0, 1, 2, 3, 4, 5],
         put_stats_effects,
     )
-    .goes_by_address(&[0x0040_2030, 0x0040_2760])
+    .goes_by_address(&[0x0040_18b0, 0x0040_2030, 0x0040_2760])
     .goes_by_address(&[0x0066_eb00, 0x007a_7eb0])
     .goes_by_address(&[0x0040_37d0])
     .max_calls(6000)

@@ -13,7 +13,6 @@ use engine_core::{args, typed_call, Engine};
 const CHUNK_SLSD: u32 = 0x4453_4c53;
 /// `sizeof(SCRIPT_LOCAL)` (Xbox PDB), the bytes `Load` reads.
 const SCRIPT_LOCAL_SIZE: u32 = 0x18;
-const SWAP_8_BYTES: u32 = 0x0047_17f0;
 /// The thread's console-echo byte.
 const TLS_CONSOLE_ECHO: u32 = 0x268;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
@@ -118,7 +117,11 @@ pub fn swap_script_variable(e: &mut Engine, this: Ptr) {
         0x0040_1080,
         crate::crt::game_wrappers::swap_word_in_place(e, crate::word_as(this), 0u32)
     );
-    e.call(SWAP_8_BYTES, &args![this.addr() + 8, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_17f0,
+        crate::forms::plugin_loading::swap_master_size(e, crate::word_as(this.addr() + 8), 0u32)
+    );
 }
 
 // Typed from 005e2a20

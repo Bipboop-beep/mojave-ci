@@ -3860,7 +3860,7 @@ fn scripts_script_variable_swaps_its_words() {
         run_manager::swap_script_variable(Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0040_1080])
+    .goes_by_address(&[0x0040_1080, 0x0047_17f0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         swap_doubles(e);
@@ -3881,7 +3881,7 @@ fn scripts_script_variable_load_reads_slsd() {
         run_manager::script_variable_load(Ptr<_>, Ptr<_>)
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0040_1080])
+    .goes_by_address(&[0x0040_1080, 0x0047_17f0])
     .goes_by_address(&[0x0040_1680])
     .goes_by_address(&[0x0047_26b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -5345,6 +5345,7 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
         0x0040_1020,
         0x0040_1030,
         0x0040_1080,
+        0x0047_17f0,
         0x0040_1460,
         0x0040_3d30,
         0x0041_4220,

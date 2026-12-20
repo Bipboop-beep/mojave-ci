@@ -5824,6 +5824,36 @@ fn reached_stage(
     0
 }
 
+const DEHYDRATION_COUNT: u32 = 0x011c_3180;
+const DEHYDRATION_TABLE: u32 = 0x011c_3184;
+
+// Typed from 00401510
+pub fn load_dehydration_stage(
+    e: &mut Engine,
+    form: engine_core::Ptr,
+    file: engine_core::Ptr,
+) -> bool {
+    read_threshold_record(e, form.addr(), file.addr(), 0x76)
+}
+
+// Typed from 004017a0
+pub fn remove_dehydration_stage(e: &mut Engine, form: engine_core::Ptr) {
+    remove_threshold(e, form.addr(), DEHYDRATION_COUNT, DEHYDRATION_TABLE);
+}
+
+// Typed from 004018b0
+pub fn dehydration_for_value(e: &mut Engine, limit: f32) -> engine_core::Ptr {
+    let stage = reached_stage(e, DEHYDRATION_COUNT, limit.to_bits(), |e, index| {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0040_1930,
+            super::components::get_sorted_form_count(e, index)
+        )
+        .addr()
+    });
+    engine_core::Ptr::new(stage)
+}
+
 // Typed from 00401e20
 pub fn insert_hunger_stage(e: &mut Engine, arg: u32) {
     insert_threshold(e, arg, HUNGER_COUNT, HUNGER_COUNT + 4);
@@ -6222,6 +6252,9 @@ pub fn construct_alchemy(e: &mut Engine, base: u32) -> u32 {
 }
 pub fn funcs() -> Vec<(u32, engine_core::AbiFn)> {
     vec![
+        entry!(0x0040_1510,load_dehydration_stage(engine_core::Ptr,engine_core::Ptr)->bool),
+        entry!(0x0040_17a0, remove_dehydration_stage(engine_core::Ptr)),
+        entry!(0x0040_18b0,dehydration_for_value(f32)->engine_core::Ptr),
         entry!(0x0040_2820,construct_alchemy(u32)->u32),
         entry!(0x0040_19f0,init_threshold_pair(u32)->u32),
         entry!(0x0040_1b20, reset_threshold(u32)),

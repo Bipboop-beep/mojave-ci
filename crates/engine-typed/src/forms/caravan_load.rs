@@ -1,4 +1,4 @@
-//! Caravan card and deck record loading.
+//! Caravan card, currency and deck record loading.
 use super::{
     bgs_constructible_object::read_chunk_word, components, form_components, inventory_updates,
     lifecycle, operations, plugin_loading, records, tesform, FAMILY,
@@ -10,6 +10,7 @@ use engine_core::typed::leaf;
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0059_a800,load_card(Ptr,Ptr)->bool),
+        entry!(0x0059_b290,load_money(Ptr,Ptr)->bool),
         entry!(0x0059_bb50,load_deck(Ptr,Ptr)->bool),
     ]
 }
@@ -116,7 +117,14 @@ fn load_record(
             }
             EDID => read_buffer(e, file, form, true),
             FULL => {
-                let name = component(form, if kind == 0x73 { 0x30 } else { 0x18 });
+                let name = component(
+                    form,
+                    if matches!(kind, 0x73 | 0x74) {
+                        0x30
+                    } else {
+                        0x18
+                    },
+                );
                 typed_call!(
                     FAMILY,
                     0x0048_7050,
@@ -140,30 +148,10 @@ fn load_record(
 pub fn load_card(e: &mut Engine, card: Ptr, file: Ptr) -> bool {
     let mut value_offset = 0xb8;
     load_record(e, card, file, 0x73, |e, tag| match tag {
-        MODL | MODD | MOSD | MODT => {
-            engine_core::typed_call!(
-                crate::forms::FAMILY,
-                0x0048_92d0,
-                crate::forms::models::load_model(
-                    e,
-                    crate::word_as(component(card, 0x3c)),
-                    crate::word_as(file)
-                )
-            );
-        }
-        MODS => read_buffer(e, file, card, false),
-        DATA => {
-            typed_call!(
-                FAMILY,
-                0x0048_61f0,
-                tesform::load_data(e, card.addr(), file.addr(), 0u32, 0u16)
-            );
-        }
-        TX00 | TX01 | ICON => {
+        TX00 | TX01 => {
             let texture = match tag {
                 TX00 => card.addr() + 0x9c,
-                TX01 => card.addr() + 0xa8,
-                _ => component(card, 0x5c),
+                _ => card.addr() + 0xa8,
             };
             engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -191,14 +179,6 @@ pub fn load_card(e: &mut Engine, card: Ptr, file: Ptr) -> bool {
                 );
             }
         }
-        MICO => {
-            let icon = Ptr::new(component(card, 0x68));
-            typed_call!(
-                FAMILY,
-                0x0047_a290,
-                lifecycle::bgsmessageicon_load_texture_chunk(e, icon, file)
-            );
-        }
         ZNAM => {
             let id = read_chunk_word(e, file);
             typed_call!(
@@ -215,7 +195,7 @@ pub fn load_card(e: &mut Engine, card: Ptr, file: Ptr) -> bool {
             );
             value_offset = 0xb4;
         }
-        _ => {}
+        _ => load_currency_component(e, card, file, tag),
     })
 }
 
@@ -269,5 +249,86 @@ pub fn load_deck(e: &mut Engine, deck: Ptr, file: Ptr) -> bool {
         }
         CARD => append_card(e, deck, file),
         _ => {}
+    })
+}
+
+fn load_currency_component(e: &mut Engine, form: Ptr, file: Ptr, tag: u32) {
+    match tag {
+        MODL | MODD | MOSD | MODT => {
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component(form, 0x3c)),
+                    crate::word_as(file)
+                )
+            );
+        }
+        MODS => read_buffer(e, file, form, false),
+        DATA => {
+            typed_call!(
+                FAMILY,
+                0x0048_61f0,
+                tesform::load_data(e, form.addr(), file.addr(), 0u32, 0u16)
+            );
+        }
+        MICO => {
+            let icon = Ptr::new(component(form, 0x68));
+            typed_call!(
+                FAMILY,
+                0x0047_a290,
+                lifecycle::bgsmessageicon_load_texture_chunk(e, icon, file)
+            );
+        }
+
+        ICON => {
+            let icon = Ptr::new(component(form, 0x5c));
+            typed_call!(
+                FAMILY,
+                0x0048_e3d0,
+                super::record_loaders::load_texture(e, icon, file)
+            );
+        }
+        _ => {}
+    }
+}
+
+// Typed from 0059b290
+pub fn load_money(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    const MOD2: u32 = u32::from_le_bytes(*b"MOD2");
+    const MOD3: u32 = u32::from_le_bytes(*b"MOD3");
+    load_record(e, form, file, 0x74, |e, tag| match tag {
+        MOD2 | MOD3 => {
+            let model = form.addr() + if tag == MOD2 { 0x8c } else { 0xac };
+            let size = super::record_loaders::size_of_chunk(e, file);
+            e.with_stack(size, |e, buffer| {
+                super::record_loaders::read_sized(e, file, buffer, 0);
+                e.vcall(model, 0x18, &args![buffer]);
+            });
+            typed_call!(
+                FAMILY,
+                0x0048_93e0,
+                components::tes_model_load_model_texture_chunk(e, model, file.addr())
+            );
+        }
+        YNAM | ZNAM => {
+            let id = read_chunk_word(e, file);
+            let sound = form.byte_add(0x80);
+            if tag == YNAM {
+                typed_call!(
+                    ai::FAMILY,
+                    0x006e_cd40,
+                    ai::fields::combatprocedureattackmelee_write_u32_at_4(e, sound, id)
+                );
+            } else {
+                typed_call!(
+                    cell_refs::FAMILY,
+                    0x0040_3550,
+                    cell_refs::extra_list::set_next(e, sound.addr(), id)
+                );
+            }
+        }
+        _ => load_currency_component(e, form, file, tag),
     })
 }

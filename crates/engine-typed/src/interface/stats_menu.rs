@@ -4025,6 +4025,12 @@ pub fn stats_menu_update_active_effects(e: &mut Engine, this: Ptr) {
             let values = actor_values(player(e));
             let level = super::narrow(e.vcall(values, AV_FLOAT, &args![value]).f64());
             *stage = match finder {
+                DEHYDRATION_STAGE => engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_18b0,
+                    crate::forms::fallout_shared::dehydration_for_value(e, level)
+                )
+                .addr(),
                 HUNGER_STAGE => engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0040_2030,

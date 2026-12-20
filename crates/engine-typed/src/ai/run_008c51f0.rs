@@ -311,7 +311,14 @@ fn stage_changed(
 /// `011d2f40` (rise), `011d4b7c` (fall) and `011d4fd8` (no stage).
 pub fn stage_change_1(e: &mut Engine, owner: u32, actor_value: u32, old: f32, delta: f32) {
     let messages = StageMessages {
-        stage_of: |e, bits| e.call(0x0040_18b0, &args![bits]).u32(),
+        stage_of: |e, bits| {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0040_18b0,
+                crate::forms::fallout_shared::dehydration_for_value(e, f32::from_bits(bits))
+            )
+            .addr()
+        },
         rise: 0x011d_2f40,
         fall: 0x011d_4b7c,
         no_stage: 0x011d_4fd8,

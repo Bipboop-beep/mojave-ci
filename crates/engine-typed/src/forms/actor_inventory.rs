@@ -12590,8 +12590,62 @@ impl Activation {
     }
 }
 
+// Typed from 00601750
+pub fn clear_npc_face(e: &mut Engine, npc: Ptr<TESNPC>) {
+    let save_load: u32 = e.global(0x011d_e45c);
+    if !typed_call!(
+        crate::draw::FAMILY,
+        0x0047_c850,
+        crate::draw::shapes::answers_false(e, save_load)
+    ) {
+        let head = typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                Ptr::new(npc.addr() + TESNPC::spHeadBiped.off),
+                Ptr::NULL
+            )
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x006e_5cc0,
+            crate::ai::movement::ni_pointer_assign(
+                e,
+                Ptr::new(npc.addr() + TESNPC::spHeadSkinned.off),
+                head
+            )
+        );
+        typed_call!(
+            crate::scene::FAMILY,
+            0x0066_b0d0,
+            crate::scene::helpers::pointer_assign(
+                e,
+                Ptr::new(npc.addr() + TESNPC::spBodyModTexture.off),
+                Ptr::NULL
+            )
+        );
+    }
+    e.set(npc, TESNPC::sLastRaceFaceNum, 0xff);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x0047_0470,
+        crate::scene::containers::list_clear(e, Ptr::new(npc.addr() + TESNPC::listHeadParts.off))
+    );
+    let alternate = e.get(npc, TESNPC::pAlternateFaceOffsetCoord);
+    if !alternate.is_null() {
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_9ff0,
+            crate::scripts::control::delete_coordinate_blocks(e, alternate, 3u32)
+        );
+    }
+    e.set(npc, TESNPC::pAlternateFaceOffsetCoord, Ptr::NULL);
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0060_1750, clear_npc_face(Ptr<TESNPC>)),
         entry!(
             0x0048_1700,
             tes_container_free_object_list(Ptr<TESContainer>)

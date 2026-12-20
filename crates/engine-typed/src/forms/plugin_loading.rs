@@ -804,7 +804,6 @@ const FACTION_TYPE_DESCRIPTOR_FOR_DEFAULTS: u32 = 0x0118_4704;
 const FALLBACK_HEADER_VERSION: u32 = 0x0101_9de0;
 const FILE_FLAGS_SEQUENTIAL_SCAN: u32 = 0x0800_0001;
 const FILE_INDEX_BYTES: u32 = 0x3fc;
-const FILE_OPEN_HEADER: u32 = 0x0047_1400;
 const FIND_CLOSE: u32 = 0x00fd_f064;
 const FIND_DATA_FILE_NAME: u32 = 0x2c;
 const FIND_DATA_LAST_WRITE_TIME: u32 = 0x14;
@@ -1189,7 +1188,6 @@ const PLAY_CREDITS_GLOBAL: u32 = 0x011c_3f3c;
 const RAW_IMAGE_DATA_FORMAT: u32 = 0x0101_9998;
 const RAW_IMAGE_DATA_TAG: &[u8; 14] = b"NiRawImageData";
 const READ_FILE: u32 = 0x00fd_f080;
-const READ_HEADER_STATUS: u32 = 0x0047_1400;
 const RECORD_FLAG_DELETED: u32 = 0x20;
 const RECORD_FLAG_PARTIAL: u32 = 0x4000;
 const FIRST_HEADER_TAG: u32 = 0x0118_7014;
@@ -5131,7 +5129,12 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
     while node != 0 {
         let file = handler_list_item(e, node);
         if file != 0 {
-            if e.call(FILE_OPEN_HEADER, &args![file]).u32() != 0 {
+            if typed_call!(
+                super::FAMILY,
+                0x0047_1400,
+                load_plugin_header(e, Ptr::new(file))
+            ) != 0
+            {
                 engine_core::typed_call!(
                     crate::sky::FAMILY,
                     0x0063_f7b0,
@@ -7923,7 +7926,8 @@ pub fn tes_file(
         let info = this.at(TESFile::m_FileInfo);
         let size_high = e.get(info, Win32FindData::nFileSizeHigh);
         let size_low = e.get(info, Win32FindData::nFileSizeLow);
-        if (size_high != 0 || size_low != 0) && e.call(READ_HEADER_STATUS, &args![this]).i32() != 0
+        if (size_high != 0 || size_low != 0)
+            && typed_call!(super::FAMILY, 0x0047_1400, load_plugin_header(e, this)) != 0
         {
             log(e, &args![MESSAGE_NOT_VALID_TES_FILE, file_name]);
         }
@@ -9355,8 +9359,188 @@ pub fn decompress_current_form(e: &mut Engine, this: Ptr<TESFile>) {
     });
 }
 
+// Typed from 004717f0
+pub fn swap_master_size(e: &mut Engine, value: Ptr, _unused: u32) {
+    let low = e.mem.u32(value.addr());
+    let high = e.mem.u32(value.addr() + 4);
+    let result = e.call(0x00ec_3bf0, &args![low, high]);
+    e.mem.set_u32(value.addr(), result.eax);
+    e.mem.set_u32(value.addr() + 4, result.edx);
+}
+
+fn header_text(e: &mut Engine, file: Ptr<TESFile>, destination: Ptr) {
+    let size = super::record_loaders::size_of_chunk(e, file.cast());
+    e.with_stack(size, |e, buf| {
+        super::record_loaders::read_sized(e, file.cast(), buf, 0x200);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(e, destination, buf, 0u32)
+        );
+    });
+}
+fn read_master(e: &mut Engine, file: Ptr<TESFile>, data: bool) {
+    let size = if data {
+        8
+    } else {
+        super::record_loaders::size_of_chunk(e, file.cast())
+    };
+    let block = super::models::allocate(e, size);
+    super::record_loaders::read_sized(e, file.cast(), Ptr::new(block), if data { 8 } else { 0 });
+    if data && super::record_loaders::convert_endian(e, file.cast()) {
+        typed_call!(
+            super::FAMILY,
+            0x0047_17f0,
+            swap_master_size(e, Ptr::new(block), 0u32)
+        );
+    }
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), block);
+        let list = if data {
+            typed_call!(
+                super::FAMILY,
+                0x0047_0b90,
+                super::lifecycle::tesfile_address_of_list_masters_data(e, file.cast())
+            )
+        } else {
+            typed_call!(
+                super::FAMILY,
+                0x0046_4df0,
+                super::fields::tesdatahandler_member_address_at_3ec(e, file.cast())
+            )
+        };
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(e, list, slot)
+        );
+    });
+    if !data {
+        let count = e.get(file, TESFile::iMasterCount);
+        e.set(file, TESFile::iMasterCount, count.wrapping_add(1));
+    }
+}
+fn header_chunks(e: &mut Engine, file: Ptr<TESFile>) {
+    loop {
+        match &e.get(file, TESFile::m_currentchunkID).to_le_bytes() {
+            b"HEDR" => {
+                let header = file.at(TESFile::fileHeaderInfo);
+                super::record_loaders::read_sized(e, file.cast(), header.cast(), 12);
+                if super::record_loaders::convert_endian(e, file.cast()) {
+                    typed_call!(
+                        super::FAMILY,
+                        0x005a_6b10,
+                        super::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                            e,
+                            header.cast()
+                        )
+                    );
+                }
+                let next = e.get(header, FileHeader::iNextFormID);
+                if next < 0x800 {
+                    e.set(header, FileHeader::iNextFormID, 0x800);
+                }
+                let index = e.get(file, TESFile::cCompileIndex);
+                let next = e.get(header, FileHeader::iNextFormID);
+                e.set(
+                    header,
+                    FileHeader::iNextFormID,
+                    (u32::from(index) << 24) | (next & 0x00ff_ffff),
+                );
+            }
+            b"CNAM" => header_text(e, file, file.at(TESFile::cCreatedBy).cast()),
+            b"SNAM" => header_text(e, file, file.at(TESFile::cSummary).cast()),
+            b"MAST" => read_master(e, file, false),
+            b"DATA" => read_master(e, file, true),
+            _ => {}
+        }
+        if !typed_call!(
+            super::FAMILY,
+            0x0047_26f0,
+            super::components::tes_file_next_chunk(e, file.cast())
+        ) {
+            break;
+        }
+    }
+}
+
+fn rewind_header(e: &mut Engine, file: Ptr<TESFile>) {
+    typed_call!(
+        super::FAMILY,
+        0x0047_1f80,
+        super::components::tes_file_tes_rewind(e, file.cast(), 1u8)
+    );
+}
+
+// Typed from 00471400
+pub fn load_plugin_header(e: &mut Engine, file: Ptr<TESFile>) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0047_0bc0,
+        super::inventory_updates::tesfile_update_list_remove_head(e, file.cast())
+    );
+    if e.get(file, TESFile::m_pFile).is_null() {
+        let directory = file.at(TESFile::m_Path).cast();
+        let name = file.at(TESFile::m_Filename).cast();
+        if !typed_call!(
+            super::FAMILY,
+            0x0047_0ca0,
+            open_tes_file(e, file, directory, name, 0u32, 0u8)
+        ) {
+            return 2;
+        }
+    } else {
+        rewind_header(e, file);
+    }
+    let stream = e.get(file, TESFile::m_pFile);
+    let size = e.vcall(stream.addr(), 0x28, &[]).u32();
+    e.set(file, TESFile::m_filesize, size);
+    let record = file.at(TESFile::m_currentform);
+    if e.mem.u32(record.addr()) != e.global::<u32>(FIRST_HEADER_TAG) {
+        return 0xb;
+    }
+    header_chunks(e, file);
+    let source = e.mem.u32(record.addr() + 8);
+    for bit in [1u32, 0x10, 0x80] {
+        let flags = e.get(file, TESFile::m_Flags);
+        e.set(file, TESFile::m_Flags, (flags & !bit) | (source & bit));
+    }
+    let index = e.get(file, TESFile::m_Flags) >> 24;
+    typed_call!(
+        super::FAMILY,
+        0x0047_31c0,
+        super::methods::tesfile_set_m_flags(e, file.cast(), index)
+    );
+    while typed_call!(
+        super::FAMILY,
+        0x0047_2660,
+        super::operations::tes_file_get_tes_form(e, file.cast())
+    ) == 1
+    {
+        typed_call!(
+            super::FAMILY,
+            0x0047_2150,
+            super::component_queries::tes_file_next_form(e, file.cast(), 1u8)
+        );
+    }
+    let kind = super::object_records::record_kind(e, file.cast());
+    typed_call!(
+        super::FAMILY,
+        0x0047_1820,
+        super::lifecycle::tes_file_set_b_has_groups(
+            e,
+            file.cast(),
+            u8::from(matches!(kind, 0 | 2))
+        )
+    );
+    rewind_header(e, file);
+    0
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0047_1400, load_plugin_header(Ptr<TESFile>) -> u32),
+        entry!(0x0047_17f0, swap_master_size(Ptr, u32)),
         entry!(
             0x0045_d270,
             tes_data_handler(Ptr<TESDataHandler>) -> Ptr<TESDataHandler>
