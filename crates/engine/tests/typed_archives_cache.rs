@@ -94,6 +94,7 @@ fn system_files() {
         entry!(0x00b0_0900, file_cache::construct_system_file(Ptr, u32, u32, u32, u32) -> Ptr),
     )
     .family(&ARCHIVES)
+    .goes_by_address(&[0x00af_eac0])
     .inputs(&[Input::Of(&[0, 0x8042_aa57])])
     .setup(|e, c| {
         e.register(0x00af_eac0, |e, a| {

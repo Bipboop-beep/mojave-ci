@@ -441,6 +441,7 @@ fn destruct_exception_object() {
         misc6::destruct_exception_object(u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x00ec_3cd8])
     .inputs(&[Input::Of(&[4, 0, 1, 2, 3]), Input::Flag])
     .setup(|e, case| {
         area(e);

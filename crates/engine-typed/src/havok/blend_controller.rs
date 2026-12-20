@@ -24,10 +24,6 @@ const ZERO_DIVISOR: u32 = 0x0101_7a40;
 /// `FLT_MAX` and `-FLT_MAX` as `double`.
 const FLOAT_MAX: u32 = 0x0102_31b0;
 const NEGATIVE_FLOAT_MAX: u32 = 0x0102_41b0;
-/// `BLENDKEY` comparisons (`this` = first key, one stack argument = second key):
-/// `00c9a620` answers "all three floats equal", `00c9a660` its negation.
-const KEY_EQUAL: u32 = 0x00c9_a620;
-const KEY_NOT_EQUAL: u32 = 0x00c9_a660;
 /// `BLENDKEY` constructor (`00c9a6c0`, sets `(-1, 0, 0)`).
 const KEY_CONSTRUCTOR: u32 = 0x00c9_a6c0;
 /// `(1 - t) * a + t * b` (`00a42050`, cdecl: `t`, `a`, `b`; result in ST0).
@@ -196,20 +192,40 @@ fn set_at_in_frame(
     write_key(e, temporary, empty);
     if index >= e.get(this, NiTLargeArray::m_uiSize) {
         e.set(this, NiTLargeArray::m_uiSize, index.wrapping_add(1));
-        if e.call(KEY_NOT_EQUAL, &args![value, temporary]).bool() {
+        if typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c9_a660,
+            crate::dispatch::unplaced_b_g4_b::fn_00c9a660(e, value, Ptr::new(temporary))
+        ) {
             let used = e.get(this, NiTLargeArray::m_uiESize);
             e.set(this, NiTLargeArray::m_uiESize, used.wrapping_add(1));
         }
     } else {
-        let set = e.call(KEY_NOT_EQUAL, &args![value, temporary]).bool();
+        let set = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c9_a660,
+            crate::dispatch::unplaced_b_g4_b::fn_00c9a660(e, value, Ptr::new(temporary))
+        );
         let base = e.get(this, NiTLargeArray::m_pBase);
         let slot = base.wrapping_add(index.wrapping_mul(KEY_SIZE));
         let used = e.get(this, NiTLargeArray::m_uiESize);
         if !set {
-            if e.call(KEY_NOT_EQUAL, &args![slot, temporary]).bool() {
+            if typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c9_a660,
+                crate::dispatch::unplaced_b_g4_b::fn_00c9a660(
+                    e,
+                    Ptr::new(slot),
+                    Ptr::new(temporary)
+                )
+            ) {
                 e.set(this, NiTLargeArray::m_uiESize, used.wrapping_sub(1));
             }
-        } else if e.call(KEY_EQUAL, &args![slot, temporary]).bool() {
+        } else if typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c9_a620,
+            crate::dispatch::unplaced_b_g4_b::fn_00c9a620(e, Ptr::new(slot), Ptr::new(temporary))
+        ) {
             e.set(this, NiTLargeArray::m_uiESize, used.wrapping_add(1));
         }
     }

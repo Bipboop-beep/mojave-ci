@@ -1937,6 +1937,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         0x00b5_ddf0,
         0x00b5_fd60,
         0x00b6_2a20,
+        0x00b6_31d0,
     ])
     .goes_by_address(&[0x008d_7dc0])
     .goes_by_address(&[0x00ec_7d40])

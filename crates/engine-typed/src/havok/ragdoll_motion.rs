@@ -67,7 +67,6 @@ const ANGLE_LIMIT_HARD: u32 = 0x0126_7d30;
 const ANGLE_LIMIT_SOFT: u32 = 0x0126_7d24;
 const ANGULAR_DAMPING_NAME: u32 = 0x010c_6204;
 const ANGULAR_VELOCITY_NAME: u32 = 0x010c_61c8;
-const APPLY_CANDIDATE: u32 = 0x00cc_1420;
 const ARRAY_BASE_VTABLE: u32 = 0x0107_1aec;
 const ASSERT_STATE_BYTE: u32 = 0x011a_fe59;
 const BLEND_FACTOR: u32 = 0x0101_6248;
@@ -165,7 +164,6 @@ const ONE_VECTOR: u32 = 0x010e_c7f0;
 const PENETRATION_DEPTH_CEILING: u32 = 0x0101_8a90;
 const PENETRATION_DEPTH_FLOOR: u32 = 0x0104_da4c;
 const PENETRATION_DEPTH_NAME: u32 = 0x010c_61ac;
-const POSE_FINISH: u32 = 0x00cc_1360;
 const POSE_LOADER: u32 = 0x011b_02f0;
 const POSE_TOLERANCE: u32 = 0x0101_7d00;
 const POSITION_NAME: u32 = 0x010c_6220;
@@ -3349,7 +3347,15 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
         }
     }
     let candidates = e.mem.u32(base + 0x250);
-    let finished = word_as(e.call(POSE_FINISH, &args![candidates, skeleton]).u32());
+    let finished = u8::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cc_1360,
+        crate::dispatch::unplaced_b_g4_b::bhk_pose_array_matches_skeleton(
+            e,
+            Ptr::new(candidates),
+            Ptr::new(skeleton),
+        )
+    ));
     e.mem.set_u8(base + 0x254, finished);
 }
 
@@ -3689,9 +3695,16 @@ pub fn do_pose_matching(e: &mut Engine, this: Ptr, pose: u32, target: u32, flag:
     let object = e.mem.u32(objects + 0x2c);
     if stored != -1 {
         let applier = e.mem.u32(base + 0x250);
-        e.call(
-            APPLY_CANDIDATE,
-            &args![applier, target, object, stored as u32],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00cc_1420,
+            crate::dispatch::unplaced_b_g4_b::bhk_pose_array_copy_pose(
+                e,
+                Ptr::new(applier),
+                Ptr::new(target),
+                Ptr::new(object),
+                stored as u32,
+            )
         );
         e.mem.set_u32(base + 0xc, 3);
         e.mem.set_u8(flag, 1);
@@ -3725,7 +3738,17 @@ pub fn do_pose_matching(e: &mut Engine, this: Ptr, pose: u32, target: u32, flag:
         }
         if applies {
             let applier = e.mem.u32(base + 0x250);
-            e.call(APPLY_CANDIDATE, &args![applier, target, object, index]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00cc_1420,
+                crate::dispatch::unplaced_b_g4_b::bhk_pose_array_copy_pose(
+                    e,
+                    Ptr::new(applier),
+                    Ptr::new(target),
+                    Ptr::new(object),
+                    index,
+                )
+            );
             e.mem.set_u32(base + 0xc, 3);
             e.mem.set_u8(flag, 1);
         } else if e.mem.u8(flag) == 0 {

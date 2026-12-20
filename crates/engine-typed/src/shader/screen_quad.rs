@@ -5,8 +5,6 @@ use engine_core::prelude::*;
 
 const VTABLE: u32 = 0x010b_ca64;
 
-const SET_UP: u32 = 0x00be_0870;
-
 const SHADER_VTABLE: u32 = 0x010b_c8f8;
 
 const EFFECT_PART_VTABLE: u32 = 0x010b_0318;
@@ -266,7 +264,11 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0xc4, 0);
     e.mem.set_u32(base + 0xc8, 0);
     e.mem.set_u32(base + 0x68, 0x18);
-    e.call(SET_UP, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, Ptr::new(base))
+    );
     typed_call!(
         FAMILY,
         0x00c0_4030,

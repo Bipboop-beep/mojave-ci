@@ -422,16 +422,22 @@ pub fn bhkutilfunctions_update_copy_elements(e: &mut Engine, this: Ptr, index: u
         };
         let block = e.vcall(me, SLOT, &args![bigger]).u32();
         let data = e.mem.u32(me + FIELD_4);
-        e.call(0x00c7_f900, &args![block, data, index]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00c7_f900,
+            crate::dispatch::unplaced_b_g4_b::fn_00c7f900(e, block, data, index)
+        );
         let count = e.mem.u32(me + FIELD_8);
         let data = e.mem.u32(me + FIELD_4);
-        e.call(
+        typed_call!(
+            crate::dispatch::FAMILY,
             0x00c7_f900,
-            &args![
+            crate::dispatch::unplaced_b_g4_b::fn_00c7f900(
+                e,
                 offset.wrapping_add(block).wrapping_add(STEP_2),
                 data.wrapping_add(offset),
-                count.wrapping_sub(index)
-            ],
+                count.wrapping_sub(index),
+            )
         );
         let old = e.mem.u32(me + FIELD_4);
         e.vcall(me, SLOT_2, &args![old]);
@@ -439,9 +445,15 @@ pub fn bhkutilfunctions_update_copy_elements(e: &mut Engine, this: Ptr, index: u
         e.mem.set_u32(me + FIELD_C, bigger);
     } else {
         let data = e.mem.u32(me + FIELD_4).wrapping_add(offset);
-        e.call(
+        typed_call!(
+            crate::dispatch::FAMILY,
             0x00c7_f900,
-            &args![data.wrapping_add(STEP_2), data, count.wrapping_sub(index)],
+            crate::dispatch::unplaced_b_g4_b::fn_00c7f900(
+                e,
+                data.wrapping_add(STEP_2),
+                data,
+                count.wrapping_sub(index),
+            )
         );
     }
     let used = e.mem.u32(me + FIELD_8);

@@ -33,8 +33,6 @@ const APPEND_ITEM: u32 = 0x00b6_5a90;
 const SHADER_FLAGS: u32 = 0x011f_91d8;
 /// `NiAVObject`'s empty bound (`011f4288`).
 const NULL_BOUND: u32 = 0x011f_4288;
-const SHADER_PASS_SETUP: u32 = 0x00b7_a870;
-const RENDER_PASS_NOW: u32 = 0x00b6_3320;
 /// The property slots: depth pass (0xac), render passes (0xa0), the first-person passes (0xa8); the
 /// renderer's `AddPass` (0x8c); a shader's own (0x24); the accumulator's sort (0xa4); a skin's type
 /// (8).
@@ -258,7 +256,11 @@ pub fn process_commands(
             )
             .addr();
             let pass_enum = u32::from(e.get(pass, RenderPass::usPassEnum));
-            e.call(SHADER_PASS_SETUP, &args![pass_enum, 0u32]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00b7_a870,
+                crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, pass_enum, 0u32)
+            );
             if shader != 0 {
                 let first = e.global::<u32>(shader.wrapping_add(0x34));
                 e.vcall(first, SLOT_SHADER_OWN, &[]);
@@ -266,7 +268,11 @@ pub fn process_commands(
                 e.vcall(second, SLOT_SHADER_OWN, &[]);
             }
             let pass_enum = u32::from(e.get(pass, RenderPass::usPassEnum));
-            e.call(RENDER_PASS_NOW, &args![pass, pass_enum]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00b6_3320,
+                crate::dispatch::unplaced_b_g4_a::fn_00b63320(e, pass.addr(), pass_enum)
+            );
         }
         index = index.wrapping_add(1);
         if index >= e.global::<u32>(late.wrapping_add(0x10)) {

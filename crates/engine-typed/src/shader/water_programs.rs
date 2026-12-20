@@ -898,8 +898,6 @@ const WATER_ASSIGNMENTS: [(u32, u32, u32, u32, u32, WaterAssign); 74] = [
     (0x190, 0x19c, 0x234, 0x011f_f244, 0x4e, WaterAssign::Helpers),
 ];
 
-const CALL: u32 = 0x00be_0870;
-
 const DEFAULT_WORDS: u32 = 0x011a_9bd0;
 
 const BLOCK: u32 = 0x011f_f4c8;
@@ -1321,7 +1319,11 @@ pub fn reload(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00b861d0
 pub fn setup(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    let result = e.call(CALL, &args![base]).bool();
+    let result = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, this)
+    );
     for offset in [0x194u32, 0x198, 0x19c] {
         super::bs_shader::clear_pointer(e, base + offset);
     }

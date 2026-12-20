@@ -75,9 +75,6 @@ const DATA_PREFIX_UPPER: u32 = 0x010a_4820;
 const DATA_PREFIX_LOWER: u32 = 0x010a_4828;
 const DATA_PREFIX_LEN: u32 = 5;
 
-const SYSTEM_FILE_READ: u32 = 0x00af_ecd0;
-const SYSTEM_FILE_WRITE: u32 = 0x00af_ede0;
-
 /// The word at `at` byte-swapped in place (`00ec3bad`).
 fn swap_word(e: &mut Engine, at: u32) {
     let value = e.mem.u32(at);
@@ -476,7 +473,11 @@ pub fn system_file_do_get_size(e: &mut Engine, this: u32, size: u32) -> u32 {
 /// `BSSystemFile::DoRead` (`thiscall`, `RET 0x10`): `00afecd0` with the four words, its answer
 /// kept at +0.
 pub fn system_file_do_read(e: &mut Engine, this: u32, a: u32, b: u32, c: u32, d: u32) -> u32 {
-    let answer = e.call(SYSTEM_FILE_READ, &args![this, a, b, c, d]).u32();
+    let answer = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00af_ecd0,
+        crate::dispatch::unplaced_b_g4_a::fn_00afecd0(e, Ptr::new(this), a, b, c, Ptr::new(d))
+    );
     keep(e, this, answer)
 }
 
@@ -484,7 +485,11 @@ pub fn system_file_do_read(e: &mut Engine, this: u32, a: u32, b: u32, c: u32, d:
 /// `BSSystemFile::DoWrite` (`thiscall`, `RET 0x10`): `00afede0` with the four words, its answer
 /// kept at +0.
 pub fn system_file_do_write(e: &mut Engine, this: u32, a: u32, b: u32, c: u32, d: u32) -> u32 {
-    let answer = e.call(SYSTEM_FILE_WRITE, &args![this, a, b, c, d]).u32();
+    let answer = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00af_ede0,
+        crate::dispatch::unplaced_b_g4_a::fn_00afede0(e, Ptr::new(this), a, b, c, Ptr::new(d))
+    );
     keep(e, this, answer)
 }
 

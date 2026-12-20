@@ -18,8 +18,6 @@ const VERTEX_SHADER_VTABLE: u32 = 0x010e_f87c;
 
 const HDR_FOLDER: u32 = 0x010b_c608;
 
-const INCLUDE_PATH: u32 = 0x00af_e830;
-
 const DESTRUCT: u32 = 0x00b7_9930;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -267,7 +265,11 @@ pub fn include(
     e.with_stack(0x108, |e, frame| {
         let flag = frame.addr();
         let path = flag + 4;
-        e.call(INCLUDE_PATH, &args![base_path, file_name, path]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00af_e830,
+            crate::dispatch::unplaced_b_g4_a::fn_00afe830(e, base_path, file_name, path)
+        );
         let file = get_file(e, path);
         if file == 0 {
             return 0x8000_4005;

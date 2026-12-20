@@ -13,8 +13,6 @@ use engine_core::ptr::{Field, Ptr};
 use engine_core::x87::{x87_div, x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `CSpeedTreeRT::~CSpeedTreeRT`.
-const SPEED_TREE_DESTRUCT: u32 = 0x00b0_3b30;
 /// The vector constructor iterator with a destructor (`stdcall(array, size, count, constructor,
 /// destructor)`), and `NiPointer`'s constructor and destructor as the vector iterators take them.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
@@ -284,7 +282,11 @@ pub fn destruct(e: &mut Engine, this: Ptr<BSTreeModel>) {
 // Typed from 00666910
 /// `CSpeedTreeRT`'s scalar deleting destructor (`thiscall(this, flags)`, `RET 4`).
 pub fn delete_speed_tree(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(SPEED_TREE_DESTRUCT, &args![this]);
+    typed_call!(
+        dispatch::FAMILY,
+        0x00b0_3b30,
+        dispatch::unplaced_b_g4_a::fn_00b03b30(e, this)
+    );
     if flags & 1 != 0 {
         operator_delete(e, this);
     }

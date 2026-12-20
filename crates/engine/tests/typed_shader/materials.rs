@@ -73,6 +73,7 @@ impl MaterialCases for Diff {
     fn releasing(self, size: u32, delete: bool) -> Diff {
         self.with_shader_doubles()
             .family_with_doubles(&crt::CRT)
+            .goes_by_address(&[0x00b7_9de0, 0x00be_0870])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
                 let shader = programs(e, size, c.word(0));

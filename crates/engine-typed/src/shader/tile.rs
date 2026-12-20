@@ -335,12 +335,14 @@ pub fn constant_block(_e: &mut Engine, _this: Ptr) -> u32 {
     0x0120_21b8
 }
 
-const SHADER_CALL: u32 = 0x00be_0870;
-
 // Typed from 00bca6c0
 pub fn release(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(SHADER_CALL, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, this)
+    );
     for offset in [0x70u32, 0x74, 0x78, 0x7c, 0x80, 0x84] {
         clear_pointer(e, base + offset);
     }

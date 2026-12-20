@@ -1977,7 +1977,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             crate::render::passes::shader_accumulator(e)
         );
         if accumulator != 0 {
-            e.call(0x00b6_31d0, &args![accumulator]);
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00b6_31d0,
+                crate::dispatch::unplaced_b_g4_a::fn_00b631d0(e, Ptr::new(accumulator))
+            );
         }
         engine_core::typed_call!(
             crate::shader::FAMILY,

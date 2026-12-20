@@ -2,8 +2,6 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const SHADER_CALL: u32 = 0x00be_0870;
-
 const THIRD_PASS_ENABLED: u32 = 0x011a_d80e;
 
 const STATES_BEFORE: [(u32, u32); 5] = [(0xa8, 0xf), (7, 0), (0xe, 0), (0x17, 8), (0x1b, 1)];
@@ -54,7 +52,13 @@ fn add_default_stages(e: &mut Engine, pass_slot: u32, count: u32, setup: [u32; 3
 // Typed from 00bc5450
 pub fn stop(e: &mut Engine, this: Ptr) -> u8 {
     let base = this.addr();
-    let answer = e.call(SHADER_CALL, &args![base]).u8();
+    let answer = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, Ptr::new(base));
+        registers base
+    )
+    .u8();
     for offset in [0x6cu32, 0x70, 0x74] {
         super::bs_shader::clear_pass(e, base + offset);
     }

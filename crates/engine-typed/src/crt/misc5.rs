@@ -41,9 +41,7 @@ const BAD_EXCEPTION_VTABLE: u32 = 0x010f_20a8;
 const TYPE_INFO_VTABLE: u32 = 0x010f_1ee0;
 const LOCIMP_VTABLE: u32 = 0x010f_1ed8;
 const FACET_VTABLE: u32 = 0x010a_31fc;
-/// The cdecl `00ec3504` `~_Locimp` calls with `this`, and `std::string::_Tidy` (`0044a730`,
-/// thiscall: built, new length), which it calls on `this + 0x18`.
-const LOCIMP_RELEASE: u32 = 0x00ec_3504;
+/// `std::string::_Tidy` (`0044a730`, thiscall: built, new length), called on `this + 0x18`.
 const STRING_TIDY: u32 = 0x0044_a730;
 /// `free` (`00ecd291`, overridable).
 const FREE: u32 = 0x00ec_d291;
@@ -140,7 +138,11 @@ fn lock(e: &mut Engine, stream: u32) {
 /// `_Tidy(1, 0)` on the string at `this + 0x18`, then the `facet` vtable.
 pub fn locimp_destructor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, LOCIMP_VTABLE);
-    e.call(LOCIMP_RELEASE, &args![this]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3504,
+        crate::dispatch::unplaced_b_g4_c::locimp_dtor(e, engine_core::Ptr::new(this))
+    );
     e.call(STRING_TIDY, &args![this.wrapping_add(0x18), 1u32, 0u32]);
     e.mem.set_u32(this, FACET_VTABLE);
 }

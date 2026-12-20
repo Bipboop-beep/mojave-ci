@@ -648,7 +648,6 @@ const CULL_RENDER_FLAGS: u32 = 0x011a_d82c;
 const PASS_STATE: u32 = 0x011f_91e0;
 const PASS: u32 = 0x011f_91e4;
 const RENDERER_SINGLETON: u32 = 0x011f_4748;
-const PASS_SETTER: u32 = 0x00b7_a870;
 const SLOT_SHADER_24: u32 = 0x24;
 
 // Typed from 00b9d020
@@ -702,7 +701,11 @@ pub fn cull_geometries(e: &mut Engine, this: Ptr<ShadowSceneLight>, culler: u32)
             if kind == 0x11 {
                 typed_call!(shader::FAMILY, 0x00bb_d880, shader::lighting_programs::select_pass(e, pass); words pass; unused 0u32);
             } else {
-                e.call(PASS_SETTER, &args![pass, 0u32]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00b7_a870,
+                    crate::dispatch::unplaced_b_g4_a::fn_00b7a870(e, pass, 0u32)
+                );
             }
             for shader in [0x34u32, 0x30] {
                 let object = e.mem.u32(property.wrapping_add(shader));

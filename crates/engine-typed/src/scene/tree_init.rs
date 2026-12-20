@@ -36,9 +36,6 @@ const CLONING_BILLBOARD: u32 = 0x011f_4404;
 const TREES_FOLDER: u32 = 0x0106_68a0;
 const TOO_MANY_LEAF_MAPS: u32 = 0x0106_6840;
 const WARN: u32 = 0x005b_5e40;
-/// `CSpeedTreeRT`'s constructor, and the setter of its `m_eLeafLodMethod`, which shares its code with
-/// the combat goals' type setter.
-const SPEED_TREE_CONSTRUCT: u32 = 0x00b0_2ef0;
 /// Up to this many leaf maps the leaves rock in two groups, and more than this many bring the warning.
 const TWO_GROUPS_LEAF_MAPS: u32 = 3;
 const MAX_LEAF_MAPS: u32 = 6;
@@ -293,7 +290,12 @@ fn load_speed_tree(e: &mut Engine, form: Ptr) -> Option<Ptr<CSpeedTreeRT>> {
         let tree: Ptr<CSpeedTreeRT> = if block.is_null() {
             Ptr::NULL
         } else {
-            e.call(SPEED_TREE_CONSTRUCT, &args![block]).ptr()
+            typed_call!(
+                dispatch::FAMILY,
+                0x00b0_2ef0,
+                dispatch::unplaced_b_g4_a::fn_00b02ef0(e, block)
+            )
+            .cast()
         };
         if typed_call!(
             speedtree::FAMILY,

@@ -260,7 +260,7 @@ fn report_caught(e: &mut Engine, thrown: Thrown, name: u32) {
     }
 }
 
-pub(super) fn speedtree_try(e: &mut Engine, name: u32, body: impl FnOnce(&mut Engine)) {
+pub(crate) fn speedtree_try(e: &mut Engine, name: u32, body: impl FnOnce(&mut Engine)) {
     try_catch(e, body, |e, thrown| report_caught(e, thrown, name));
 }
 

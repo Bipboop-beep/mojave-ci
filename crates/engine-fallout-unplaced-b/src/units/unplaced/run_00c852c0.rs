@@ -81,7 +81,7 @@ pub fn fn_00c852c0(e: &mut Engine, base: u32, low: i32, high: i32, extra: u32) {
             }
         }
         if low < j {
-            fn_00c852c0(e, base, low, j, extra);
+            e.call(0x00c8_52c0, &args![base, low, j, extra]);
         }
         if i >= high {
             return;

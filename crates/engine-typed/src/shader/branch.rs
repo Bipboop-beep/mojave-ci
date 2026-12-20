@@ -48,10 +48,6 @@ const PASSES: u32 = 0x0120_2350;
 
 const PASSES_END: u32 = 0x0120_23c8;
 
-const BASE_DESTRUCT: u32 = 0x00b7_9de0;
-
-const CALL: u32 = 0x00be_0870;
-
 const AD_VERTEX: u32 = 0x010a_eb54;
 
 const ADTS_VERTEX: u32 = 0x010a_ebf4;
@@ -661,13 +657,21 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(DESTRUCT)
         )
     );
-    e.call(BASE_DESTRUCT, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b7_9de0,
+        crate::dispatch::unplaced_b_g4_a::fn_00b79de0(e, Ptr::new(base))
+    );
 }
 
 // Typed from 00bd46a0
 pub fn reset(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(CALL, &args![base]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, Ptr::new(base))
+    );
     clear_shader_pointers(e, base);
     true
 }

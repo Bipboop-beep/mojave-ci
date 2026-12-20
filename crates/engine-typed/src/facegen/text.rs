@@ -67,9 +67,6 @@ const STRING_ASSIGN: u32 = 0x0044_a580;
 const STRING_ERASE: u32 = 0x0044_a690;
 const STRING_TIDY: u32 = 0x0044_a730;
 const STRING_GROW: u32 = 0x0044_a8d0;
-/// The string's `_Xlen` and `_Xran` (no words; they throw in the game).
-const STRING_TOO_LONG: u32 = 0x00ec_30b0;
-const STRING_OUT_OF_RANGE: u32 = 0x00ec_30e8;
 
 /// The C runtime: `memset`, `memcmp`, `memmove_s` (cdecl), `strlen`, and `_isnan`, `_finite`
 /// and `fabs` (cdecl, a double).
@@ -133,9 +130,7 @@ const WRITE_STRING: u32 = 0x00ad_4ba0;
 const PUT: u32 = 0x00ac_9df0;
 const FLUSH: u32 = 0x00ac_a3c0;
 const COMPARE_STRINGS: u32 = 0x00ac_9da0;
-/// `ios_base`'s destructor (`thiscall`) and the `basic_ios` and `ios_base` vtables a stream's
-/// destructor stores before it.
-const IOS_BASE_DESTROY: u32 = 0x00ec_3205;
+/// The `basic_ios` and `ios_base` vtables a stream's destructor stores before `ios_base` destruction.
 const BASIC_IOS_VTABLE: u32 = 0x010a_2fa4;
 const IOS_BASE_VTABLE: u32 = 0x010a_2f9c;
 
@@ -150,17 +145,9 @@ const VECTOR_TOO_LONG: u32 = 0x00ac_0b00;
 const FILL_BYTES: u32 = 0x00ac_3300;
 const ALLOCATE_CHARACTERS: u32 = 0x0065_f7a0;
 const MOVE_BYTES_BACKWARD: u32 = 0x00ab_4490;
-/// The range helpers over strings, pairs and string vectors (cdecl, six words: first, last,
-/// destination and three tag words none reads, or the allocator and two tags): the assigning
-/// copy of strings, the copy construction of strings (from iterators, and from pointers), of
-/// pairs and of string vectors, the pairs' backward copy; and the element members (`thiscall`, one
-/// word: the source): a string's copy construction and assignment, a string vector's assignment.
-const COPY_STRINGS: u32 = 0x00ad_5a80;
+/// The range copy construction of strings (cdecl, six words: first, last, destination and three
+/// tag words none reads).
 const COPY_CONSTRUCT_STRING_RANGE: u32 = 0x00ad_68c0;
-const COPY_CONSTRUCT_PAIRS: u32 = 0x00ad_6d30;
-const COPY_CONSTRUCT_VECTORS: u32 = 0x00ad_6e20;
-const COPY_PAIRS_BACKWARD: u32 = 0x00ad_6800;
-const ASSIGN_STRING_VECTOR: u32 = 0x00ad_61e0;
 
 /// The `length_error` the tree throws: its constructor (`thiscall`: the message string), its
 /// vtable, its throw information and the message "map/set<T> too long"; and the `bad_alloc` the
@@ -254,7 +241,11 @@ pub fn append_text_range(e: &mut Engine, string: u32, text: u32, count: u32) -> 
 // Typed from 00a0c570
 pub fn append_substring(e: &mut Engine, string: u32, other: u32, offset: u32, count: u32) -> u32 {
     if offset > e.mem.u32(other + STRING_LENGTH) {
-        e.call(STRING_OUT_OF_RANGE, &[]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_30e8,
+            crate::dispatch::unplaced_b_g4_c::fn_00ec30e8(e)
+        );
     }
     let available = e.mem.u32(other + STRING_LENGTH).wrapping_sub(offset);
     // A self-append may move the source from inline storage to the heap.
@@ -273,7 +264,11 @@ fn append_bytes(
     let limit = e.mem.u32(STRING_NPOS);
     let (end, overflow) = length.overflowing_add(count);
     if limit.wrapping_sub(length) <= count || overflow {
-        e.call(STRING_TOO_LONG, &[]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_30b0,
+            crate::dispatch::unplaced_b_g4_c::fn_00ec30b0(e)
+        );
     }
     if count != 0
         && typed_call!(
@@ -314,7 +309,11 @@ pub fn append_fill(e: &mut Engine, this: Ptr, count: u32, character: u8) -> Ptr 
     let string = this.addr();
     let npos = e.global::<u32>(STRING_NPOS);
     if npos.wrapping_sub(e.mem.u32(string.wrapping_add(STRING_LENGTH))) <= count {
-        e.call(STRING_TOO_LONG, &[]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_30b0,
+            crate::dispatch::unplaced_b_g4_c::fn_00ec30b0(e)
+        );
     }
     if count == 0 {
         return this;
@@ -379,7 +378,11 @@ pub fn resize_to(e: &mut Engine, this: Ptr, size: u32, fill: u8) {
 pub fn compare(e: &mut Engine, this: Ptr, offset: u32, count: u32, text: u32, length: u32) -> i32 {
     let string = this.addr();
     if e.mem.u32(string.wrapping_add(STRING_LENGTH)) < offset {
-        e.call(STRING_OUT_OF_RANGE, &[]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_30e8,
+            crate::dispatch::unplaced_b_g4_c::fn_00ec30e8(e)
+        );
     }
     let left = e
         .mem
@@ -694,7 +697,11 @@ fn map_lacks(e: &mut Engine, map: u32, key: u32) -> bool {
 fn destroy_ios(e: &mut Engine, ios: u32) {
     e.mem.set_u32(ios, BASIC_IOS_VTABLE);
     e.mem.set_u32(ios, IOS_BASE_VTABLE);
-    e.call(IOS_BASE_DESTROY, &args![ios]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3205,
+        crate::dispatch::unplaced_b_g4_c::ios_base_dtor(e, Ptr::new(ios))
+    );
 }
 
 /// Destroys the input string stream whose `basic_ios` is at `ios`.
@@ -1664,9 +1671,11 @@ pub fn strings_erase(
 ) -> Ptr {
     let vector = this.addr();
     erase(e, this, out, first, last, |e, start, end, old_last| {
-        let new_last = e
-            .call(COPY_STRINGS, &args![end, old_last, start, 0u32, 0u32, 0u32])
-            .u32();
+        let new_last = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ad_5a80,
+            crate::dispatch::unplaced_b_g4_a::fn_00ad5a80(e, end, old_last, start, 0, 0, 0)
+        );
         let old_last = e.mem.u32(vector + LAST);
         destroy_strings(e, new_last, old_last);
         new_last
@@ -2090,7 +2099,11 @@ pub fn table_erase(
 pub fn assign_fill(e: &mut Engine, this: Ptr, count: u32, character: u32) -> Ptr {
     let string = this.addr();
     if count == e.global::<u32>(STRING_NPOS) {
-        e.call(STRING_TOO_LONG, &[]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_30b0,
+            crate::dispatch::unplaced_b_g4_c::fn_00ec30b0(e)
+        );
     }
     if e.call(STRING_GROW, &args![string, count, 0u32]).bool() {
         typed_call!(
@@ -2785,7 +2798,11 @@ pub fn table_insert_n(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: u3
                 );
             },
             assign: &|e, element| {
-                e.call(ASSIGN_STRING_VECTOR, &args![element, copied]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ad_61e0,
+                    crate::dispatch::unplaced_b_g4_a::fn_00ad61e0(e, element, copied)
+                );
             },
         }
         .insert(e, vector, at, count);
@@ -3037,7 +3054,11 @@ pub fn table_copy(e: &mut Engine, first: u32, last: u32, destination: u32) -> u3
         .wrapping_add(destination);
     let (mut from, mut to) = (first, destination);
     while from != last {
-        e.call(ASSIGN_STRING_VECTOR, &args![to, from]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ad_61e0,
+            crate::dispatch::unplaced_b_g4_a::fn_00ad61e0(e, to, from)
+        );
         to = to.wrapping_add(0x18);
         from = from.wrapping_add(0x18);
     }
@@ -3272,11 +3293,11 @@ pub fn pairs_uninitialized_copy_to(
     destination: u32,
     allocator: u32,
 ) -> u32 {
-    e.call(
-        COPY_CONSTRUCT_PAIRS,
-        &args![first, last, destination, allocator, 0u32, 0u32],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ad_6d30,
+        crate::dispatch::unplaced_b_g4_a::fn_00ad6d30(e, first, last, destination, allocator, 0, 0)
     )
-    .u32()
 }
 
 // Typed from 00ad6000
@@ -3292,11 +3313,19 @@ pub fn pairs_copy_backward(
     _other_tag: u32,
     _third_tag: u32,
 ) -> u32 {
-    e.call(
-        COPY_PAIRS_BACKWARD,
-        &args![first, last, destination, tag & 0xff, 0u32, 0u32],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ad_6800,
+        crate::dispatch::unplaced_b_g4_a::fn_00ad6800(
+            e,
+            first,
+            last,
+            destination,
+            tag & 0xff,
+            0,
+            0
+        )
     )
-    .u32()
 }
 
 // Typed from 00ad6040
@@ -3309,11 +3338,11 @@ pub fn table_uninitialized_copy_to(
     destination: u32,
     allocator: u32,
 ) -> u32 {
-    e.call(
-        COPY_CONSTRUCT_VECTORS,
-        &args![first, last, destination, allocator, 0u32, 0u32],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ad_6e20,
+        crate::dispatch::unplaced_b_g4_a::fn_00ad6e20(e, first, last, destination, allocator, 0, 0)
     )
-    .u32()
 }
 
 // Typed from 00ad60c0
@@ -3334,7 +3363,11 @@ pub fn table_copy_backward(
     while from != first {
         from = from.wrapping_sub(0x18);
         to = to.wrapping_sub(0x18);
-        e.call(ASSIGN_STRING_VECTOR, &args![to, from]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ad_61e0,
+            crate::dispatch::unplaced_b_g4_a::fn_00ad61e0(e, to, from)
+        );
     }
     start
 }
@@ -3394,11 +3427,11 @@ pub fn pairs_uninitialized_copy(
     destination: u32,
     allocator: u32,
 ) -> u32 {
-    e.call(
-        COPY_CONSTRUCT_PAIRS,
-        &args![first, last, destination, allocator, 0u32, 0u32],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ad_6d30,
+        crate::dispatch::unplaced_b_g4_a::fn_00ad6d30(e, first, last, destination, allocator, 0, 0)
     )
-    .u32()
 }
 
 // Typed from 00ad6b60
@@ -3411,11 +3444,11 @@ pub fn table_uninitialized_copy(
     destination: u32,
     allocator: u32,
 ) -> u32 {
-    e.call(
-        COPY_CONSTRUCT_VECTORS,
-        &args![first, last, destination, allocator, 0u32, 0u32],
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ad_6e20,
+        crate::dispatch::unplaced_b_g4_a::fn_00ad6e20(e, first, last, destination, allocator, 0, 0)
     )
-    .u32()
 }
 
 /// This module's functions, by exe address.

@@ -24,6 +24,7 @@ fn stream(diff: Diff) -> Diff {
         0x00aa_1a30,
         0x00b5_7ea0,
         0x00c1_d790,
+        0x00c6_4c40,
         0x00ec_2f00,
         0x00ec_6130,
         0x00ec_65a6,

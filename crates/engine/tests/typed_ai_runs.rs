@@ -551,7 +551,7 @@ fn object_forwarder_hands_the_value_on() {
         run_008c51f0::forward_to_object(Ptr, u32)
     ))
     .family(&AI)
-    .goes_by_address(&[0x004a_e750])
+    .goes_by_address(&[0x004a_e750, 0x00cb_b150])
     .inputs(&[Input::Word, Input::Of(&[0, 1])])
     .setup(|e, case| {
         let object = e.mem.alloc(4);
@@ -572,7 +572,7 @@ fn vector_local_builder_forwards_the_result() {
     ))
     .family(&AI)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004a_3e00, 0x004a_e750])
+    .goes_by_address(&[0x004a_3e00, 0x004a_e750, 0x00cb_b150])
     .inputs(&[Input::Word, Input::Word])
     .setup(|e, case| {
         e.register(0x004a_3e00, |_, a| Ret {

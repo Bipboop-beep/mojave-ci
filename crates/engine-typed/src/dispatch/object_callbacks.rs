@@ -1006,7 +1006,11 @@ pub fn abstract_heap_update_free_list_remove(e: &mut Engine, this: Ptr) {
         if block.wrapping_add(size).wrapping_add(STEP) != end {
             break;
         }
-        e.call(0x00aa_a660, &args![this, block]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00aa_a660,
+            super::unplaced_b_g4_a::fn_00aaa660(e, this, Ptr::new(block))
+        );
         let size = e.mem.u32(block + BLOCK_SIZE_FLAGS) & BLOCK_SIZE_MASK;
         let allocated = e
             .mem

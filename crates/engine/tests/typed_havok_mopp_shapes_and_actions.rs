@@ -1024,7 +1024,7 @@ mod bhkmultisphereshape_service {
 
     #[test]
     fn bhk_multi_sphere_shape_is_equal() {
-        Diff::new(entry!(0x00cb_8150, bhkmultisphereshape_service::bhk_multi_sphere_shape_is_equal(Ptr, u32) -> u8)).goes_by_address(&[0x00cb_7c60,0x00c8_5750]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
+        Diff::new(entry!(0x00cb_8150, bhkmultisphereshape_service::bhk_multi_sphere_shape_is_equal(Ptr, u32) -> u8)).goes_by_address(&[0x00cb_7c60,0x00c8_5750,0x00cf_08c0]).allow_nan_payloads().max_calls(2000).float_sweep(24).setup(|e,_|{
 
 
         let block = e.mem.alloc(0x100);

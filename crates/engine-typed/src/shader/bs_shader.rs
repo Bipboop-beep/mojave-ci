@@ -12,7 +12,6 @@ use super::FAMILY;
 
 const SHADER_VTABLE: u32 = 0x010b_8e80;
 const SHADER_DEFAULT_WORDS: u32 = 0x011a_9b7c;
-const SHADER_RELEASE: u32 = 0x00be_0870;
 /// The precipitation shader's global vertex shaders (`012005d0`, four pointers), pixel shaders
 /// (`012005c8`, two) and pass (`012005e0`).
 const VERTEX_SHADERS: u32 = 0x0120_05d0;
@@ -176,7 +175,11 @@ pub fn shader_destroy(e: &mut Engine, this: Ptr) {
 /// A vtable slot (+0x4c), no stack words: runs `00be0870`, clears the global shaders and the
 /// global pass, and answers what `00be0870` answered.
 pub fn shader_release(e: &mut Engine, this: Ptr) -> bool {
-    let result = e.call(SHADER_RELEASE, &args![this]).bool();
+    let result = typed_call!(
+        crate::dispatch::FAMILY,
+        0x00be_0870,
+        crate::dispatch::unplaced_b_g4_a::fn_00be0870(e, this)
+    );
     clear_globals(e);
     result
 }

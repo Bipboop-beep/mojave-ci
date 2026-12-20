@@ -11,6 +11,7 @@ fn check(diff: Diff) -> Diff {
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
         .family_with_doubles(&engine_typed::particles::PARTICLES)
+        .goes_by_address(&[0x00c6_5530, 0x00c6_55d0])
 }
 
 fn constants(e: &mut Engine) {

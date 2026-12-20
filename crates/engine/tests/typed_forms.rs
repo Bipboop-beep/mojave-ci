@@ -988,6 +988,8 @@ fn forms_cases(d: Diff) -> Diff {
             0x0040_2c40,
             0x007d_9ec0,
             0x005f_d3b0,
+            0x00ec_30b0,
+            0x00ec_30e8,
         ])
         .ignore_calls(IN_PLACE)
 }

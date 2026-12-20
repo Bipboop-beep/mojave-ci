@@ -109,6 +109,9 @@ pub mod tile_image;
 pub mod tile_menu;
 pub mod tile_rect;
 pub mod tile_text;
+pub mod unplaced_b_g4_a;
+pub mod unplaced_b_g4_b;
+pub mod unplaced_b_g4_c;
 pub mod widget;
 pub mod xui;
 
@@ -586,5 +589,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(menu_maps::funcs());
     funcs.extend(templates::funcs());
     funcs.extend(components::funcs());
+    funcs.extend(unplaced_b_g4_a::funcs());
+    funcs.extend(unplaced_b_g4_b::funcs());
+    funcs.extend(unplaced_b_g4_c::funcs());
     funcs
 }

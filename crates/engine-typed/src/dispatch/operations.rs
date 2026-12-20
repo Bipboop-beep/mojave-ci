@@ -2328,7 +2328,11 @@ pub fn bs_attach_points_create_object(e: &mut Engine) -> Ptr {
 // Typed from 00c65650
 pub fn bs_attach_points_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const ARGUMENT: u32 = 0x1c;
-    e.call(0x00c6_4e70, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00c6_4e70,
+        super::unplaced_b_g4_b::bs_attach_points_dtor(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2433,7 +2437,11 @@ pub fn facet_register(e: &mut Engine, facet: u32) {
 
 // Typed from 00ec3b35
 pub fn destruct_7(e: &mut Engine) {
-    e.call(0x00ec_3b4f, &[]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00ec_3b4f,
+        super::unplaced_b_g4_c::fn_00ec3b4f(e)
+    );
 }
 
 // Typed from 00ec3d69
