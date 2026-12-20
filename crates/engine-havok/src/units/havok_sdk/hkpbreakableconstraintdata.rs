@@ -251,20 +251,25 @@ pub fn hkp_breakable_constraint_data_build_jacobian_callback(
     let flag = u32::from(e.mem.u16(data + RUNTIME_OFFSET)) + results;
     let count = u32::from(e.mem.u16(data + RUNTIME_COUNT));
     if e.mem.u8(flag) == 0 {
-        let mut sum = 0.0f32;
+        let mut sum_bits = 0u32;
         for index in 0..count {
-            let value = f64::from(x87_quiet(e.mem.f32(results + 8 * index)));
-            sum = (value * value + f64::from(sum)) as f32;
+            let value = x87_load32(e.mem.u32(results + 8 * index));
+            sum_bits = x87_store32(x87_add(x87_mul(value, value), x87_m32(sum_bits)));
         }
-        let threshold = f64::from(e.mem.f32(data + THRESHOLD));
-        if threshold * threshold < f64::from(sum) {
-            let magnitude = e.call(X87_SQRT, &args![f64::from(sum)]).f64() as f32;
+        let threshold = x87_load32(e.mem.u32(data + THRESHOLD));
+        let sum = x87_load32(sum_bits);
+        if x87_mul(threshold, threshold) < sum {
+            let magnitude_bits = x87_quiet_bits(x87_store32(e.call(X87_SQRT, &args![sum]).f64()));
+            let magnitude = f32::from_bits(magnitude_bits);
             let instance = e.mem.u32(params_address + 0x60);
             e.call(SET_BROKEN, &args![this, instance, 1u32, magnitude]);
             if e.mem.u8(data + REVERT_VELOCITY) != 0 {
-                let reciprocal = (1.0f64 / f64::from(magnitude)) as f32;
-                let factor =
-                    (f64::from(reciprocal) * f64::from(e.mem.f32(data + THRESHOLD))) as f32;
+                let reciprocal_bits = x87_store32(x87_div(1.0, x87_load32(magnitude_bits)));
+                let factor_bits = x87_store32(x87_mul(
+                    x87_load32(reciprocal_bits),
+                    x87_m32(e.mem.u32(data + THRESHOLD)),
+                ));
+                let factor = f32::from_bits(factor_bits);
                 let zero: f32 = e.global(ZERO_F32);
                 let body_a = e.mem.u32(params_address + 0x30);
                 let body_b = e.mem.u32(params_address + 0x34);

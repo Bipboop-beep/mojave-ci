@@ -240,8 +240,8 @@ pub fn get_plane_to_surface_distance(e: &mut Engine, shape: Ptr) -> f32 {
                 for _ in 0..plane_count {
                     let products = mulps(load_vec(e, plane), point);
                     let dot = sum_of_three(products);
-                    let w = e.mem.f32(plane + 0xc);
-                    let value = (f64::from(w) + f64::from(dot)) as f32;
+                    let w = x87_load32(e.mem.u32(plane + 0xc));
+                    let value = f32::from_bits(x87_store32(x87_add(w, x87_m32(dot.to_bits()))));
                     if farthest < value {
                         farthest = value;
                     }
@@ -394,7 +394,10 @@ fn build_cylinder_display(e: &mut Engine, shape: u32, transform: u32, out: u32, 
         store_vec(e, second, subps(b, shift));
         let block = allocate(e, 0x90);
         e.mem.set_u16(block + 4, 0x90);
-        let total = (f64::from(radius) + f64::from(cylinder_radius)) as f32;
+        let total = f32::from_bits(x87_quiet_bits(x87_store32(x87_add(
+            x87_load32(radius.to_bits()),
+            x87_m32(cylinder_radius.to_bits()),
+        ))));
         let display = e
             .call(
                 DISPLAY_CYLINDER_CONSTRUCTOR,
@@ -603,12 +606,16 @@ fn build_convex_vertices_display(
             let plane = load_vec(e, source + index * 16);
             store_vec(e, data + index * 16, plane);
         }
-        let margin = (e.mem.f64(RADIUS_MARGIN) - f64::from(radius)) as f32;
+        let margin = f32::from_bits(x87_quiet_bits(x87_store32(x87_sub(
+            f64::from_bits(e.global::<u64>(RADIUS_MARGIN)),
+            x87_load32(radius.to_bits()),
+        ))));
         if margin < surface {
+            let r = x87_load32(radius.to_bits());
             for index in 0..count {
                 let w = data + index * 16 + 0xc;
-                let moved = (f64::from(e.mem.f32(w)) - f64::from(radius)) as f32;
-                e.mem.set_f32(w, moved);
+                let moved = x87_store32(x87_sub(x87_load32(e.mem.u32(w)), r));
+                e.mem.set_u32(w, moved);
             }
         }
         e.call(

@@ -13,7 +13,7 @@ pub fn builds_the_agent_when_both_scaled_radii_exceed_the_tolerance(
     let scale: f64 = e.global(0x010c_f200);
     let shape_a = e.mem.u32(body_a);
     let radius_a = x87_load32(e.mem.u32(shape_a + 0x2c));
-    let first = store_float(rounded(radius_a * scale));
+    let first = x87_store32(x87_mul(radius_a, scale));
     if x87_load32(first) <= tolerance {
         return typed_call!(
             FAMILY,
@@ -25,7 +25,7 @@ pub fn builds_the_agent_when_both_scaled_radii_exceed_the_tolerance(
     }
     let shape_b = e.mem.u32(body_b);
     let radius_b = x87_load32(e.mem.u32(shape_b + 0x2c));
-    let second = store_float(rounded(scale * radius_b));
+    let second = x87_store32(x87_mul(scale, radius_b));
     if x87_load32(second) <= tolerance {
         return typed_call!(
             FAMILY,
@@ -51,13 +51,5 @@ pub fn builds_the_agent_when_both_scaled_radii_exceed_the_tolerance(
 }
 
 pub(in crate::havok) fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
+    x87_round(v)
 }

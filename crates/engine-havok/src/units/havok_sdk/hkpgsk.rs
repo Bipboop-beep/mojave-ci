@@ -309,11 +309,14 @@ pub fn find_closest_triangle(e: &mut Engine, triangle: Ptr, point: Ptr, scale: f
     let mut ratios = [0f32; 3];
     for (i, v) in [a, b, c].into_iter().enumerate() {
         let squares = vmul(v, v);
-        let length_squared = x87_quiet(sum3(squares));
+        let length_squared = x87_load32(sum3(squares).to_bits());
         ratios[i] = if length_squared == 0.0 {
             big
         } else {
-            (f64::from(d_squared[i]) / f64::from(length_squared)) as f32
+            f32::from_bits(x87_store32(x87_div(
+                x87_m32(d_squared[i].to_bits()),
+                length_squared,
+            )))
         };
     }
     let ratios = ratios.map(x87_quiet);
@@ -332,10 +335,10 @@ pub fn find_closest_triangle(e: &mut Engine, triangle: Ptr, point: Ptr, scale: f
         index = 2;
         (largest_of_two, ratios[2])
     };
-    if e.mem.f32(NEAR_ZERO) > largest {
+    if load_float(e, NEAR_ZERO) > largest {
         return -1;
     }
-    if f64::from(second) * e.mem.f64(TIE_FACTOR) < f64::from(largest) {
+    if x87_mul(f64::from(second), f64::from_bits(e.mem.u64(TIE_FACTOR))) < f64::from(largest) {
         return index;
     }
     e.with_stack(0x10, |e, weights| {
@@ -573,16 +576,20 @@ pub fn hkp_gsk_process_edge_triangle(
             e.mem.set_u32(t + 0x174, value);
             return 0;
         }
-        let s10 = f32::from_bits(saved[0]);
-        let s14 = f32::from_bits(saved[1]);
-        let s18 = f32::from_bits(saved[2]);
-        let c160 = load_float(e, t + 0x160);
-        let c164 = load_float(e, t + 0x164);
-        let c168 = load_float(e, t + 0x168);
+        let s10 = x87_load32(saved[0]);
+        let s14 = x87_load32(saved[1]);
+        let s18 = x87_load32(saved[2]);
+        let c160 = x87_load32(e.mem.u32(t + 0x160));
+        let c164 = x87_load32(e.mem.u32(t + 0x164));
+        let c168 = x87_load32(e.mem.u32(t + 0x168));
         // The three exits: replace vertex 0, replace vertex 1, or replace nothing.
-        let diff = |current: f32, old: f32| (f64::from(current) - f64::from(old)) as f32;
-        let wide = |lhs: f32, a: f32, rhs: f32, b: f32| {
-            f64::from(lhs) * f64::from(a) > f64::from(rhs) * f64::from(b)
+        let diff = |current: f64, old: f64| x87_load32(x87_store32(x87_sub(current, old)));
+        let exceeds = |cur_a: f64, old_a: f64, cur_b: f64, old_b: f64| {
+            let f1 = diff(cur_a, old_a);
+            let lhs = x87_mul(f1, old_b);
+            let f2 = diff(cur_b, old_b);
+            let rhs = x87_mul(f2, old_a);
+            lhs > rhs
         };
         // 0: vertex 0, 1: vertex 1, 2: neither.
         let exit = match r {
@@ -590,27 +597,21 @@ pub fn hkp_gsk_process_edge_triangle(
             5 => 1,
             3 => 2,
             1 => {
-                let f1 = diff(c164, s14);
-                let f2 = diff(c168, s18);
-                if wide(f1, s18, s14, f2) {
+                if exceeds(c164, s14, c168, s18) {
                     2
                 } else {
                     1
                 }
             }
             2 => {
-                let f1 = diff(c168, s18);
-                let f2 = diff(c160, s10);
-                if wide(f1, s10, s18, f2) {
+                if exceeds(c168, s18, c160, s10) {
                     0
                 } else {
                     2
                 }
             }
             4 => {
-                let f1 = diff(c160, s10);
-                let f2 = diff(c164, s14);
-                if wide(f1, s14, s10, f2) {
+                if exceeds(c160, s10, c164, s14) {
                     1
                 } else {
                     0
@@ -927,8 +928,9 @@ const PC_FINISH: u32 = 0x00da_bb28;
 /// `value * |value|` the way the x87 code forms it (the product in extended precision, stored
 /// as a float).
 fn signed_square(value: f32) -> f32 {
-    let value = x87_quiet(value);
-    (f64::from(value) * f64::from(value.abs())) as f32
+    let value = x87_load32(value.to_bits());
+    let abs = x87_m32(x87_store32(value.abs()));
+    f32::from_bits(x87_store32(x87_mul(value, abs)))
 }
 
 /// A point transformed by four row vectors: `(y*r1 + x*r0) + (z*r2 + r3)`.
@@ -1090,7 +1092,8 @@ pub fn hkp_gsk_get_closest_feature(
         loop {
             match pc {
                 PC_TOP => {
-                    tolerance = x87_quiet(tolerance) * 2.0;
+                    let tol = x87_load32(tolerance.to_bits());
+                    tolerance = f32::from_bits(x87_store32(x87_add(tol, tol)));
                     iteration += 1;
                     previous_sum = e.mem.u32(t).wrapping_add(e.mem.u32(t + 4));
                     e.mem.set_u32(t + 0x174, 0);
@@ -1463,14 +1466,16 @@ pub fn hkp_gsk_get_closest_feature(
                         pc = PC_CONVERGED;
                         continue;
                     }
-                    let nn = f64::from(x87_quiet(normal_squared));
-                    let dd = x87_quiet(along);
-                    let scaled = nn * f64::from(tolerance);
-                    if f64::from(dd) * f64::from(dd.abs()) <= scaled || f64::from(tolerance) > nn {
+                    let nn = x87_load32(normal_squared.to_bits());
+                    let dd = x87_load32(along.to_bits());
+                    let tol = x87_load32(tolerance.to_bits());
+                    let scaled = x87_mul(nn, tol);
+                    let dd_abs = x87_m32(x87_store32(dd.abs()));
+                    if x87_mul(dd, dd_abs) <= scaled || tol > nn {
                         pc = PC_CONVERGED;
                         continue;
                     }
-                    let threshold = scaled as f32;
+                    let threshold = f32::from_bits(x87_store32(scaled));
                     let odd = iteration & 1 != 0;
                     if odd
                         && na != e.mem.u32(t + 8)
@@ -1638,11 +1643,11 @@ fn segment_segment_contact(
             vmul(shufps(dir_b, dir_b, 0xd2), shufps(dir_a, dir_a, 0xc9)),
             vmul(shufps(dir_b, dir_b, 0xc9), shufps(dir_a, dir_a, 0xd2)),
         );
-        let direction_squares = sum3(squares);
-        let normal_squares = sum3(vmul(normal, normal));
+        let direction_squares = x87_load32(sum3(squares).to_bits());
+        let normal_squares = x87_load32(sum3(vmul(normal, normal)).to_bits());
         st(e, normal_out, normal);
-        let limit = f64::from(direction_squares) * f64::from(direction_squares);
-        if f64::from(normal_squares) * e.mem.f64(EDGE_TOLERANCE) > limit {
+        let limit = x87_mul(direction_squares, direction_squares);
+        if x87_mul(normal_squares, f64::from_bits(e.mem.u64(EDGE_TOLERANCE))) > limit {
             let dot = sum3(vmul(ld(e, reference), normal));
             let signed = with_sign_of(e, normal, dot);
             let scale = refined_rsqrt(e, sum3(vmul(signed, signed)));
@@ -1722,14 +1727,16 @@ fn recalc_point_point(e: &mut Engine, a: u32, b: u32, reference: u32, out: (u32,
     let (out_point, out_normal) = out;
     let diff = vsub(ld(e, a), ld(e, b));
     st(e, out_normal, diff);
-    let projected = sum3(vmul(ld(e, reference), diff));
-    let squared = sum3(vmul(diff, diff));
-    let limit = f64::from(projected) * e.mem.f64(POINT_TOLERANCE);
-    let value = if f64::from(squared) > limit {
+    let projected_f32 = x87_quiet(sum3(vmul(ld(e, reference), diff)));
+    let squared_f32 = x87_quiet(sum3(vmul(diff, diff)));
+    let projected = f64::from(projected_f32);
+    let squared = f64::from(squared_f32);
+    let limit = x87_mul(projected, f64::from_bits(e.mem.u64(POINT_TOLERANCE)));
+    let value = if squared > limit {
         copy16(e, reference, out_normal);
-        projected
+        projected_f32
     } else {
-        let scale = refined_rsqrt(e, squared);
+        let scale = refined_rsqrt(e, squared_f32);
         st(e, out_normal, vmul([scale; 4], diff));
         sum3(vmul(diff, diff)) * scale
     };
@@ -2103,14 +2110,17 @@ pub fn hkp_gsk_linear_cast(
         let direction = vsub(ld(e, ray.addr() + 0x10), ray_start);
         st(e, f + 0xe0, direction);
         let radius = if shape_b.addr() != 0 {
-            let radius_a = x87_quiet(e.mem.f32(shape_a.addr() + 0x10));
-            let radius_b = x87_quiet(e.mem.f32(shape_b.addr() + 0x10));
-            (f64::from(radius_b) + f64::from(radius_a)) as f32
+            let radius_a = x87_load32(e.mem.u32(shape_a.addr() + 0x10));
+            let radius_b = x87_load32(e.mem.u32(shape_b.addr() + 0x10));
+            f32::from_bits(x87_store32(x87_add(radius_b, radius_a)))
         } else {
             x87_quiet(e.mem.f32(shape_a.addr() + 0x10))
         };
-        let widened = f64::from(radius) + e.mem.f64(EDGE_TOLERANCE);
-        let bound = f64::from(x87_quiet((widened * widened) as f32));
+        let widened = x87_add(
+            x87_load32(radius.to_bits()),
+            f64::from_bits(e.mem.u64(EDGE_TOLERANCE)),
+        );
+        let bound = x87_load32(x87_store32(x87_mul(widened, widened)));
         let mut point = ld(e, ray.addr());
         let mut tfrac = 0.0f32;
         e.mem.set_u32(f + 0xc, 0);
@@ -2193,8 +2203,11 @@ pub fn hkp_gsk_linear_cast(
                             pc = LC_MISS;
                             continue;
                         }
-                        tfrac =
-                            (f64::from(tfrac) - f64::from(dot_x87) / f64::from(approach)) as f32;
+                        let ratio = x87_div(f64::from(dot_x87), f64::from(approach));
+                        tfrac = f32::from_bits(x87_store32(x87_sub(
+                            x87_load32(tfrac.to_bits()),
+                            ratio,
+                        )));
                         if 1.0 <= x87_quiet(tfrac) {
                             pc = LC_MISS;
                             continue;
@@ -2560,8 +2573,8 @@ pub fn hkp_gsk_linear_cast(
                             continue;
                         }
                     }
-                    let nearest = f64::from(x87_quiet(min_distance));
-                    pc = if nearest * nearest > bound {
+                    let nearest = x87_load32(min_distance.to_bits());
+                    pc = if x87_mul(nearest, nearest) > bound {
                         LC_LOOP
                     } else {
                         LC_EXIT

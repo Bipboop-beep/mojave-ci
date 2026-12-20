@@ -482,17 +482,18 @@ impl Rebuild {
 }
 
 pub(super) fn swept_offset(e: &Engine, x: u32, y: u32, step: f32) -> Vec4 {
-    let a = crate::native::to_float(f64::from(e.mem.f32(x + 0x5c)) * f64::from(step));
-    let b = crate::native::to_float(f64::from(step) * f64::from(e.mem.f32(y + 0x5c)));
+    let a_bits = x87_mul_store32(e.mem.u32(x + 0x5c), step.to_bits());
+    let b_bits = x87_mul_store32(step.to_bits(), e.mem.u32(y + 0x5c));
+    let (a, b) = (f32::from_bits(a_bits), f32::from_bits(b_bits));
     let (x40, x50) = (load_vec(e, x + 0x40), load_vec(e, x + 0x50));
     let (y40, y50) = (load_vec(e, y + 0x40), load_vec(e, y + 0x50));
     let mut vector: Vec4 =
         std::array::from_fn(|lane| (x40[lane] - x50[lane]) * a + (y50[lane] - y40[lane]) * b);
-    let term = |motion: u32, factor: f32| {
-        let scaled = x87_mul(x87_m32(e.mem.u32(motion + 0x9c)), f64::from(factor));
+    let term = |motion: u32, factor_bits: u32| {
+        let scaled = x87_mul(x87_load32(e.mem.u32(motion + 0x9c)), x87_m32(factor_bits));
         x87_mul(scaled, x87_m32(e.mem.u32(motion + 0xa0)))
     };
-    vector[3] = f32::from_bits(x87_store32(x87_add(term(x, a), term(y, b))));
+    vector[3] = f32::from_bits(x87_store32(x87_add(term(x, a_bits), term(y, b_bits))));
     vector
 }
 
@@ -610,9 +611,10 @@ impl One {
         if time == e.mem.f32(collision_input + 0x50) {
             update = true;
         } else if e.mem.f32(collision_input + 0x54) <= time {
-            let step = crate::native::to_float(
-                f64::from(time) - f64::from(e.mem.f32(collision_input + 0x54)),
-            );
+            let step = f32::from_bits(x87_store32(x87_sub(
+                x87_load32(time.to_bits()),
+                x87_m32(e.mem.u32(collision_input + 0x54)),
+            )));
             let x = e.mem.u32(e.mem.u32(ctx) + 8);
             let y = e.mem.u32(e.mem.u32(ctx + 4) + 8);
             let vector = swept_offset(e, x, y, step);
@@ -623,8 +625,10 @@ impl One {
             if e.mem.u32(object + 0x10) == 0 {
                 copy_float(e, collision_input + 0x54, entry + 0xc);
                 clear_vec(e, entry + 0x10);
-                let scaled =
-                    crate::native::to_float(f64::from(e.mem.f32(object + 0x18)) * e.mem.f64(TENTH));
+                let scaled = f32::from_bits(x87_store32(x87_mul(
+                    x87_load32(e.mem.u32(object + 0x18)),
+                    e.mem.f64(TENTH),
+                )));
                 e.mem.set_f32(entry + 0x1c, scaled);
                 pending = Some(scaled);
             } else {
@@ -649,8 +653,8 @@ impl One {
             copy_float(e, collision_input + 0x54, entry + 0xc);
             let dot = entry_dot(e, entry + 0x10, ctx + 0x70);
             let remaining = f32::from_bits(x87_store32(x87_sub(
-                x87_m32(e.mem.u32(entry + 0x1c)),
-                f64::from(dot),
+                x87_load32(e.mem.u32(entry + 0x1c)),
+                x87_m32(dot.to_bits()),
             )));
             let collision_input = e.mem.u32(ctx + 0xc);
             if e.mem.f32(collision_input + 8) <= remaining {
@@ -719,8 +723,10 @@ impl One {
             } else {
                 copy_float(e, collision_input + 0x54, entry + 0xc);
                 clear_vec(e, entry + 0x10);
-                let scaled =
-                    crate::native::to_float(f64::from(e.mem.f32(object + 0x18)) * e.mem.f64(HALF));
+                let scaled = f32::from_bits(x87_store32(x87_mul(
+                    x87_load32(e.mem.u32(object + 0x18)),
+                    e.mem.f64(HALF),
+                )));
                 e.mem.set_f32(entry + 0x1c, scaled);
                 pending = Some(scaled);
             }
@@ -729,8 +735,8 @@ impl One {
             copy_float(e, collision_input + 0x54, entry + 0xc);
             let dot = entry_dot(e, entry + 0x10, s + 0x1f0);
             let remaining = f32::from_bits(x87_store32(x87_sub(
-                x87_m32(e.mem.u32(entry + 0x1c)),
-                f64::from(dot),
+                x87_load32(e.mem.u32(entry + 0x1c)),
+                x87_m32(dot.to_bits()),
             )));
             let collision_input = e.mem.u32(s + 0x18c);
             if e.mem.f32(collision_input + 8) <= remaining {
@@ -1083,9 +1089,10 @@ impl Many {
         if time == e.mem.f32(collision_input + 0x50) {
             update = true;
         } else if e.mem.f32(collision_input + 0x54) <= time {
-            let step = crate::native::to_float(
-                f64::from(time) - f64::from(e.mem.f32(collision_input + 0x54)),
-            );
+            let step = f32::from_bits(x87_store32(x87_sub(
+                x87_load32(time.to_bits()),
+                x87_m32(e.mem.u32(collision_input + 0x54)),
+            )));
             let x = e.mem.u32(e.mem.u32(ctx) + 8);
             let y = e.mem.u32(e.mem.u32(ctx + 4) + 8);
             let vector = swept_offset(e, x, y, step);
@@ -1096,8 +1103,10 @@ impl Many {
             if e.mem.u32(object + 0x10) == 0 {
                 copy_float(e, collision_input + 0x54, entry + 0xc);
                 clear_vec(e, entry + 0x10);
-                let scaled =
-                    crate::native::to_float(f64::from(e.mem.f32(object + 0x18)) * e.mem.f64(TENTH));
+                let scaled = f32::from_bits(x87_store32(x87_mul(
+                    x87_load32(e.mem.u32(object + 0x18)),
+                    e.mem.f64(TENTH),
+                )));
                 e.mem.set_f32(entry + 0x1c, scaled);
                 pending = Some(scaled);
             } else {
@@ -1123,8 +1132,8 @@ impl Many {
             copy_float(e, collision_input + 0x54, entry + 0xc);
             let dot = entry_dot(e, entry + 0x10, s + 0x100);
             let remaining = f32::from_bits(x87_store32(x87_sub(
-                x87_m32(e.mem.u32(entry + 0x1c)),
-                f64::from(dot),
+                x87_load32(e.mem.u32(entry + 0x1c)),
+                x87_m32(dot.to_bits()),
             )));
             let collision_input = e.mem.u32(ctx + 0xc);
             if e.mem.f32(collision_input + 8) <= remaining {
@@ -1193,8 +1202,10 @@ impl Many {
             } else {
                 copy_float(e, collision_input + 0x54, entry + 0xc);
                 clear_vec(e, entry + 0x10);
-                let scaled =
-                    crate::native::to_float(f64::from(e.mem.f32(object + 0x18)) * e.mem.f64(HALF));
+                let scaled = f32::from_bits(x87_store32(x87_mul(
+                    x87_load32(e.mem.u32(object + 0x18)),
+                    e.mem.f64(HALF),
+                )));
                 e.mem.set_f32(entry + 0x1c, scaled);
                 pending = Some(scaled);
             }
@@ -1203,8 +1214,8 @@ impl Many {
             copy_float(e, collision_input + 0x54, entry + 0xc);
             let dot = entry_dot(e, entry + 0x10, s + 0x190);
             let remaining = f32::from_bits(x87_store32(x87_sub(
-                x87_m32(e.mem.u32(entry + 0x1c)),
-                f64::from(dot),
+                x87_load32(e.mem.u32(entry + 0x1c)),
+                x87_m32(dot.to_bits()),
             )));
             let collision_input = e.mem.u32(s + 0x12c);
             if e.mem.f32(collision_input + 8) <= remaining {

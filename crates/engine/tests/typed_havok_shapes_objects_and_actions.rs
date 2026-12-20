@@ -641,7 +641,6 @@ mod bhkphantom_object {
         ))
         .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family_with_doubles(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
         .setup(|e, _| {
@@ -783,7 +782,6 @@ mod bhkpositionconstraintmotor_object {
         ))
         .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
         .setup(|e, _| {
@@ -846,10 +844,13 @@ mod bhknitristripsshape_record {
             ) -> u32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .float_sweep(24)
-        .setup(|e, _| {
+        .inputs(&[engine_core::typed::diff::Input::Of(&[
+            0xffff_ffff,
+            0x0010_0005,
+            0x0020_0000,
+        ])])
+        .setup(|e, case| {
             e.map(SERIALIZABLE_COUNT, 4);
             e.map(SHAPE_COUNT, 4);
             e.map(0x0126_82e0, 0x20);
@@ -871,7 +872,14 @@ mod bhknitristripsshape_record {
 
             let this = shape(e);
             e.set(this, BhkNiTriStripsShape::eMaterial, 0x25);
-            args![this, 0xffff_ffffu32].to_vec()
+            let havok = e.mem.alloc(0xa0);
+            let table = e.mem.alloc(0x18);
+            let data = e.mem.alloc(0x20);
+            e.mem.set_u16(data + 0xc, (0x13 << 6) | 0x20);
+            e.mem.set_u32(table + 8, data);
+            e.mem.set_u32(havok + 0x98, table);
+            e.mem.set_u32(this.addr() + 8, havok);
+            args![this, case.word(0)].to_vec()
         })
         .run()
         .assert_same();
@@ -939,7 +947,6 @@ mod bhkorienthingedbodyaction_record {
         ))
         .goes_by_address(&[0x0096_ae90, 0x00a7_d330])
         .family_with_doubles(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
         .setup(|e, _| {
@@ -1091,7 +1098,6 @@ mod bhkpcollisionobject_record {
             )
         ))
         .goes_by_address(&[0x00c6_c430, 0x0096_ae90, 0x00a7_d330])
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
         .setup(|e, _| {
@@ -1324,7 +1330,6 @@ mod bhkpcollisionobject_streaming {
                 Ptr,
             )
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0x14, 0x15, 0x16])])
@@ -1356,7 +1361,6 @@ mod bhkpcollisionobject_streaming {
                 Ptr,
             )
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0x14, 0x15, 0x16])])

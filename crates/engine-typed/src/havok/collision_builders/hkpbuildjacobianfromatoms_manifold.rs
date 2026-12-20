@@ -4,11 +4,11 @@ use crate::havok::box_contacts::hkpballsocketchaindata_chain_jacobian::store_vec
 use engine_core::prelude::*;
 fn angular_motor_begin(e: &mut Engine, info: u32, vector: u32, record: u32, out: u32) {
     let sum = angular_pair(e, info, vector, record);
-    let epsilon: f64 = e.global(EPSILON);
-    let total = crate::native::to_float(f64::from(sum) + epsilon);
-    let inverse = crate::native::to_float(1.0f64 / f64::from(total));
-    e.mem.set_f32(record + 0xc, inverse);
-    e.mem.set_f32(out, inverse);
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let total_bits = x87_store32(x87_add(x87_load32(sum.to_bits()), epsilon));
+    let inverse_bits = x87_store32(x87_div(1.0, x87_load32(total_bits)));
+    e.mem.set_u32(record + 0xc, inverse_bits);
+    e.mem.set_u32(out, inverse_bits);
 }
 
 const EPSILON: u32 = 0x010c_9300;

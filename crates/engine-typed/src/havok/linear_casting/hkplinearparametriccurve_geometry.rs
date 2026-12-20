@@ -57,8 +57,8 @@ pub fn hkp_linear_parametric_curve_get_tangent(
     parameter: f32,
     result: Ptr,
 ) {
-    let width = x87_quiet(e.get(this, HkpLinearParametricCurve::m_smoothingFactor));
-    let inverse_width = crate::native::to_float(1.0f64 / width as f64);
+    let width = x87_load32(e.mem.u32(this.addr() + 8));
+    let inverse_width = x87_load32(x87_store32(x87_div(1.0, width)));
     let mut i = float_to_int(e, parameter);
     let total = count(e, this);
     let mut j = i.wrapping_add(1);
@@ -71,23 +71,24 @@ pub fn hkp_linear_parametric_curve_get_tangent(
         j = total.wrapping_sub(1);
         i = j.wrapping_sub(1);
     }
-    let fraction = crate::native::to_float((parameter as f64) - (i as f64));
+    let param = x87_load32(parameter.to_bits());
+    let fraction = x87_load32(x87_store32(x87_sub(param, i as f64)));
     let d = sub(point(e, this, j), point(e, this, i));
     let inverse = inverse_length(e, sum_xyz(mul(d, d)));
     store(e, result.addr(), mul(splat(inverse), d));
     let half: f64 = e.global(HALF_DOUBLE);
     if width > fraction && i > 0 {
-        let distance = (width as f64) - (fraction as f64);
-        let weight = crate::native::to_float((distance * half) * inverse_width as f64);
+        let distance = x87_sub(width, fraction);
+        let weight = f32::from_bits(x87_store32(x87_mul(x87_mul(distance, half), inverse_width)));
         j = j.wrapping_sub(1);
         i = i.wrapping_sub(1);
         let d = sub(point(e, this, j), point(e, this, i));
         blend_tangent(e, result, d, weight);
     }
-    let behind = crate::native::to_float((j as f64) - (parameter as f64));
+    let behind = x87_load32(x87_store32(x87_sub(j as f64, param)));
     if behind < width && !(j >= count(e, this).wrapping_sub(1)) {
-        let distance = (width as f64) - (behind as f64);
-        let weight = crate::native::to_float((distance * half) * inverse_width as f64);
+        let distance = x87_sub(width, behind);
+        let weight = f32::from_bits(x87_store32(x87_mul(x87_mul(distance, half), inverse_width)));
         let d = sub(
             point(e, this, j.wrapping_add(1)),
             point(e, this, i.wrapping_add(1)),

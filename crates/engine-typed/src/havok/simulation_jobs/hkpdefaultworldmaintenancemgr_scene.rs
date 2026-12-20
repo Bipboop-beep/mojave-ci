@@ -11,34 +11,37 @@ pub fn hkp_default_world_maintenance_mgr_reset_world_time(
     step: Ptr,
 ) {
     let (world, step) = (world.addr(), step.addr());
-    let step_start = e.mem.f32(step);
-    let step_end = e.mem.f32(step + 4);
-    let delta = crate::native::to_float(f64::from(step_end) - f64::from(step_start));
+    let step_start_bits = e.mem.u32(step);
+    let step_end_bits = e.mem.u32(step + 4);
+    let delta_bits = x87_store32(x87_sub(x87_load32(step_end_bits), x87_m32(step_start_bits)));
     let time_bits = x87_quiet_bits(e.mem.u32(this.addr() + 8));
     e.mem.set_u32(world + 0x1d0, time_bits);
-    let time = f32::from_bits(e.mem.u32(this.addr() + 8));
-    e.mem.set_f32(
+    let raw_time_bits = e.mem.u32(this.addr() + 8);
+    e.mem.set_u32(
         world + 0x1d4,
-        crate::native::to_float(f64::from(delta) + f64::from(time)),
+        x87_store32(x87_add(x87_load32(delta_bits), x87_m32(raw_time_bits))),
     );
-    e.mem.set_f32(world + 0x1d8, delta);
-    e.mem.set_f32(
+    e.mem.set_u32(world + 0x1d8, delta_bits);
+    e.mem.set_u32(
         world + 0x1dc,
-        crate::native::to_float(1.0 / f64::from(delta)),
+        x87_store32(x87_div(1.0, x87_load32(delta_bits))),
     );
-    let moved =
-        crate::native::to_float(f64::from(e.mem.f32(world + 0x1d0)) - f64::from(step_start));
+    let moved_bits = x87_store32(x87_sub(
+        x87_load32(e.mem.u32(world + 0x1d0)),
+        x87_m32(step_start_bits),
+    ));
+    let moved = f32::from_bits(moved_bits);
+    let moved_wide = x87_load32(moved_bits);
     let simulation = e.mem.u32(world + 8);
-    let sum = f64::from(moved) + f64::from(e.mem.f32(simulation + 0x14));
-    e.mem
-        .set_f32(simulation + 0x14, crate::native::to_float(sum));
+    let sum = x87_add(moved_wide, x87_m32(e.mem.u32(simulation + 0x14)));
+    e.mem.set_u32(simulation + 0x14, x87_store32(sum));
     let start_bits = x87_quiet_bits(e.mem.u32(world + 0x1d0));
     e.mem.set_u32(simulation + 0x18, start_bits);
     let minus_one: f32 = e.global(MINUS_ONE);
     if minus_one != e.mem.f32(simulation + 0x20) {
-        let sum = f64::from(e.mem.f32(simulation + 0x20)) + f64::from(moved);
-        e.mem
-            .set_f32(simulation + 0x20, crate::native::to_float(sum));
+        let simulation = e.mem.u32(world + 8);
+        let sum = x87_add(x87_load32(e.mem.u32(simulation + 0x20)), moved_wide);
+        e.mem.set_u32(simulation + 0x20, x87_store32(sum));
     }
     let mut index = 0u32;
     while (e.mem.i32(world + 0x2c)) > index as i32 {
@@ -46,8 +49,8 @@ pub fn hkp_default_world_maintenance_mgr_reset_world_time(
         let mut entity_index = 0u32;
         while e.mem.i32(island + 0x4c) > entity_index as i32 {
             let entity = e.mem.u32(e.mem.u32(island + 0x48) + 4 * entity_index);
-            let sum = f64::from(moved) + f64::from(e.mem.f32(entity + 0x13c));
-            e.mem.set_f32(entity + 0x13c, crate::native::to_float(sum));
+            let sum = x87_add(moved_wide, x87_m32(e.mem.u32(entity + 0x13c)));
+            e.mem.set_u32(entity + 0x13c, x87_store32(sum));
             entity_index += 1;
         }
         let args_world_end = x87_quiet_bits(e.mem.u32(world + 0x1d4));
@@ -66,6 +69,7 @@ pub fn hkp_default_world_maintenance_mgr_reset_world_time(
         );
         index += 1;
     }
+    let simulation = e.mem.u32(world + 8);
     e.vcall(simulation, SLOT_TIME_MOVED, &args![moved]);
     let object = e.mem.u32(world + 0x78);
     for word in 0..4 {

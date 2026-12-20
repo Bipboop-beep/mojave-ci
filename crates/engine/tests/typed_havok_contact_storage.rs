@@ -549,7 +549,6 @@ mod hkpsavecontactpointsendianutil_geometry {
             hkpsavecontactpointsendianutil_geometry::the_counted_block_swaps_records_then_trailing_words(Ptr)
         ))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
@@ -636,7 +635,6 @@ mod hkpshapedisplayviewer_geometry {
             0x00d6_52c0,
             hkpshapedisplayviewer_geometry::property_choice_takes_the_first_record_that_is_present(Ptr, u8, Ptr) -> u32
         ))
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[
                 0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
@@ -1031,37 +1029,66 @@ mod hkpsavecontactpointsutil_saved_contacts {
             0x00dc_d550,
             hkpsavecontactpointsutil_saved_contacts::hkp_save_contact_points_util_serialize_entry(Ptr, u8, Ptr, Ptr, Ptr, Ptr, Ptr) -> u32
         ))
-            .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+            ])])
             .setup(|e, case| {
+                let (kind, layout, agent, flag): (u8, u8, u32, u8) = match case.word(0) {
+                    0 => (2, 0, 2, 0),
+                    1 => (2, 1, 2, 0),
+                    2 => (0, 0, 2, 0),
+                    3 => (6, 0, 2, 0),
+                    4 => (7, 0, 2, 0),
+                    5 => (4, 1, 5, 0),
+                    6 => (4, 0, 5, 0x20),
+                    7 => (12, 0, 6, 0),
+                    8 => (11, 1, 9, 0),
+                    _ => (2, 0, 0, 0),
+                };
                 let entry = e.mem.alloc(64);
+                e.mem.write(entry, &[0x6b; 64]);
                 let outputs = e.mem.alloc(16);
+                e.mem.write(outputs, &[0x6b; 16]);
                 let context = e.mem.alloc(8);
                 let data = e.mem.alloc(0x1800);
                 e.mem.set_u32(context, data);
-                e.mem.set_u8(entry, 2);
+                e.mem.set_u8(entry, kind);
                 e.mem.set_u8(entry + 1, 3);
                 e.mem.set_u8(entry + 3, 40);
-                e.mem.set_u32(data + 0x17cc, 0x405000);
+                let extra = if layout != 0 { 0x10 } else { 0 };
+                let payload_off = match kind {
+                    4 | 5 | 12 | 13 => 0x20 + extra,
+                    _ => 0x10 + extra,
+                };
+                e.mem.set_u8(entry + payload_off + 0xb, flag);
+                e.mem.set_u32(data + 0x17cc, 0x405000 + agent);
                 e.mem.set_u32(outputs + 8, u32::MAX);
-                e.register_double(0x00dc_d4d0, |_, _| Ret {
-                    eax: 2,
+                e.register_double(0x00dc_d4d0, move |_, _| Ret {
+                    eax: agent,
+                    ..Ret::default()
+                });
+                e.register_double(0x00d3_2ad0, |_, _| Ret {
+                    eax: 0x0022_1100,
+                    ..Ret::default()
+                });
+                e.register_double(0x00dc_df70, |_, _| Ret {
+                    eax: 0x44,
                     ..Ret::default()
                 });
 
                 args![
                     entry,
-                    case.word(0) as u8,
+                    layout,
                     context,
                     outputs,
                     outputs + 4,
                     outputs + 8,
-                    0u32
+                    0x0033_0000u32
                 ]
                 .to_vec()
             })
-            .goes_by_address(&[0x00dc_d4d0])
+            .goes_by_address(&[0x00dc_d4d0, 0x00d3_2ad0, 0x00dc_df70])
             .run()
             .assert_same();
     }
@@ -1578,15 +1605,37 @@ mod hkpsavecontactpointsendianutil_scene {
             0x00e0_6070,
             hkpsavecontactpointsendianutil_scene::hkp_save_contact_points_endian_util_swap_endian_type_in_entry(Ptr, Ptr, Ptr, u8, Ptr, Ptr)
         ))
-            .allow_nan_payloads()
+            .goes_by_address(&[
+                0x00dc_d4d0,
+                0x00e0_5eb0,
+                0x00e0_5e50,
+                0x00e0_5e20,
+                0x00e0_5ef0,
+                0x00e0_5f60,
+                0x00e0_5fe0,
+                0x00e0_6010,
+                0x00e0_61c0,
+            ])
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11,
+            ])])
             .setup(|e, case| {
-                let kind: u8 = 1;
-                let layout: u32 = case.word(0);
-                let agent: u32 = 1;
-                let payload_offset: u32 = 0;
-                let flags: u8 = 0;
+                let (kind, layout, agent, payload_offset, flags): (u8, u32, u32, u32, u8) =
+                    match case.word(0) {
+                        0 => (1, 0, 1, 0, 0),
+                        1 => (1, 1, 1, 0, 0),
+                        2 => (2, 0, 1, 0x10, 0),
+                        3 => (2, 1, 1, 0x20, 0),
+                        4 => (4, 0, 2, 0x20, 0),
+                        5 => (5, 1, 3, 0x30, 0),
+                        6 => (10, 0, 5, 0x10, 0),
+                        7 => (12, 0, 5, 0x20, 0x20),
+                        8 => (13, 1, 7, 0x30, 0),
+                        9 => (7, 0, 1, 0, 0),
+                        10 => (15, 0, 1, 0, 0),
+                        _ => (2, 0, 0, 0x10, 0),
+                    };
 
                 e.map(0x0100_0000, 0x0030_0000);
 
@@ -1597,7 +1646,7 @@ mod hkpsavecontactpointsendianutil_scene {
                 let context = e.mem.alloc(8);
                 e.mem.set_u32(context, area);
                 let entry = e.mem.alloc(0x60);
-                e.mem.write(entry, &[0; 0x60]);
+                e.mem.write(entry, &[0x6b; 0x60]);
                 e.mem.set_u8(entry, kind);
                 e.mem.set_u8(entry + 1, 3);
                 e.mem.set_u8(entry + 3, 0x24);
@@ -1618,20 +1667,41 @@ mod hkpsavecontactpointsendianutil_scene {
             0x00e0_61c0,
             hkpsavecontactpointsendianutil_scene::hkp_save_contact_points_endian_util_swap_endian_type_in_1n_track(Ptr, Ptr)
         ))
-            .allow_nan_payloads()
+            .goes_by_address(&[0x00e0_6070])
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
 
-                let log = new_log();
-                log_double(e, &log, 0x00e0_6070, 0);
+                e.register_double(0x00e0_6070, |e, a| {
+                    e.mem.set_u32(a[4], 0x10);
+                    Ret::default()
+                });
                 let track = e.mem.alloc(0x20);
-                let item = e.mem.alloc(0x20);
-                let list = e.mem.alloc(4);
-                e.mem.set_u32(list, item);
+                let item0 = e.mem.alloc(0x40);
+                let item1 = e.mem.alloc(0x40);
+                let list = e.mem.alloc(8);
+                e.mem.set_u32(list, item0);
+                e.mem.set_u32(list + 4, item1);
                 e.mem.set_u32(track, list);
-                e.mem.set_u32(track + 4, case.word(0));
+                if case.word(0) == 2 {
+                    e.mem.set_u32(item0, 0x20);
+                    e.mem.set_u32(item1, 0x20);
+                    let block0 = e.mem.alloc(0x20);
+                    e.mem.set_i32(block0 + 0x18, 0);
+                    e.mem.set_i32(block0 + 0x1c, 0);
+                    let block1 = e.mem.alloc(0x20);
+                    e.mem.set_i32(block1 + 0x18, 1);
+                    e.mem.set_i32(block1 + 0x1c, 0);
+                    let blocks = e.mem.alloc(8);
+                    e.mem.set_u32(blocks, block0);
+                    e.mem.set_u32(blocks + 4, block1);
+                    e.mem.set_u32(track + 0xc, blocks);
+                    e.mem.set_u32(track + 0x10, 2);
+                    e.mem.set_u32(track + 4, 2);
+                } else {
+                    e.mem.set_u32(track + 4, case.word(0));
+                }
                 args![0u32, track].to_vec()
             })
             .run()
@@ -1645,7 +1715,6 @@ mod hkpsavecontactpointsendianutil_scene {
             hkpsavecontactpointsendianutil_scene::hkp_save_contact_points_endian_util_swap_endian_type_in_collision_entry(Ptr, Ptr)
         ))
             .goes_by_address(&[0x00e0_6070])
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -2108,10 +2177,9 @@ mod hkpsavecontactpointsutil_scene {
             0x00dc_de10,
             hkpsavecontactpointsutil_scene::hkp_save_contact_points_util_deserialize_entry(Ptr, u32, Ptr, Ptr, Ptr) -> u32
         ))
-            .goes_by_address(&[0x00dc_d4d0, 0x00cb_1260])
-            .allow_nan_payloads()
+            .goes_by_address(&[0x00dc_d4d0, 0x00cb_1260, DESERIALIZE_1N_TRACK, GET_AGENT_1N_TRACK])
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
@@ -2119,14 +2187,28 @@ mod hkpsavecontactpointsutil_scene {
                 let log = new_log();
                 copy_double(e);
                 log_double(e, &log, DESERIALIZE_1N_TRACK, 0x66);
-                let context = context_with_agent(e, 1, PROCESSES[4]);
+                let (process, kind, entry_kind, flag): (u32, u32, u8, u8) = match case.word(0) {
+                    0 => (PROCESSES[4], 5, 4, 0),
+                    1 => (PROCESSES[4], 6, 4, 0),
+                    2 => (PROCESSES[4], 5, 4, 0),
+                    3 => (PROCESSES[4], 5, 4, 0x20),
+                    4 => (PROCESSES[1], 2, 2, 0),
+                    5 => (PROCESSES[4], 3, 4, 0),
+                    6 => (PROCESSES[4], 5, 3, 0),
+                    7 => (0, 0, 2, 0),
+                    _ => (PROCESSES[5], 6, 4, 0),
+                };
+                let context = context_with_agent(e, 1, process);
                 let record = e.mem.alloc(0x100);
+                fill(e, record, 0x100, 0x6b);
                 let track = e.mem.alloc(0xc);
                 let found = e.mem.alloc(0xc);
                 fill(e, found, 0xc, 0x77);
-                let with_track = entry_of(e, 4, 1, 0);
-                let _without_track = entry_of(e, 2, 1, 0);
-                let skipped = entry_of(e, 4, 1, 0);
+                let with_track = entry_of(e, entry_kind, 1, 0);
+                let skipped = entry_of(e, entry_kind, 1, 0);
+                let payload_off = if entry_kind == 2 { 0x20 } else { 0x30 };
+                e.mem.set_u8(with_track + payload_off + 0xb, flag);
+                e.mem.set_u8(skipped + payload_off + 0xb, flag);
 
                 e.mem.set_u8(record + 0x8c + 0x23, 0x20);
                 let lookup_log = Rc::clone(&log);
@@ -2139,7 +2221,12 @@ mod hkpsavecontactpointsutil_scene {
                         ..Ret::default()
                     }
                 });
-                args![record, 5u32 + case.word(0), track, context, skipped].to_vec()
+                let target = if case.word(0) == 2 {
+                    with_track
+                } else {
+                    skipped
+                };
+                args![record, kind, track, context, target].to_vec()
             })
             .run()
             .assert_same();
@@ -3185,7 +3272,6 @@ mod hkpsavecontactpointsendianutil_utility {
             hkpsavecontactpointsendianutil_utility::the_second_swapper_swaps_three_dwords_and_hands_the_next(Ptr)
         ))
             .goes_by_address(&[0x00e0_5de0])
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -3209,7 +3295,6 @@ mod hkpsavecontactpointsendianutil_utility {
             hkpsavecontactpointsendianutil_utility::the_third_swapper_swaps_two_dwords(Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -3233,7 +3318,6 @@ mod hkpsavecontactpointsendianutil_utility {
             )
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -3255,7 +3339,6 @@ mod hkpsavecontactpointsendianutil_utility {
             hkpsavecontactpointsendianutil_utility::four_words_are_swapped(Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -3622,7 +3705,6 @@ mod hkpshapedisplayviewer_utility {
             hkpshapedisplayviewer_utility::list_index_finds_the_entry_with_the_key(Ptr, u32) -> i32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -3774,15 +3856,19 @@ mod hkpshapedisplayviewer_utility {
             0x00d6_6180,
             hkpshapedisplayviewer_utility::display_id_is_the_property_value_or_an_address_in(Ptr) -> u32
         ))
-            .allow_nan_payloads()
+            .goes_by_address(&[0x00c6_d840])
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
 
                 let log = new_log();
                 properties(e, &log);
-                let plain = body_with(e, &[(0x1135 + case.word(0), 5)]);
+                let key = match case.word(0) {
+                    2 => 0x1134,
+                    other => 0x1135 + other,
+                };
+                let plain = body_with(e, &[(key, 5)]);
                 args![plain].to_vec()
             })
             .run()

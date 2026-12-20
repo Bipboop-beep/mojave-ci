@@ -1,6 +1,7 @@
 //! Differential fixtures for Havok streams and stringss.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 mod hkstopwatch_dispatch {
 
     use engine_core::prelude::*;
@@ -664,7 +665,7 @@ mod hkstreamstatisticscollector_scene {
 
     #[test]
     fn new_node() {
-        Diff::new(entry!(0x00dd_f070, hkstreamstatisticscollector_scene::new_node(Ptr, Ptr, Ptr, i32, i32) -> Ptr)).goes_by_address(&[0x00cb_0fa0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00dd_f070, hkstreamstatisticscollector_scene::new_node(Ptr, Ptr, Ptr, i32, i32) -> Ptr)).goes_by_address(&[0x00cb_0fa0]).control_words(super::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
 
@@ -805,12 +806,12 @@ mod hkstreamstatisticscollector_scene {
         let rig = Rig { e, log };
         let parent = node(rig.e, b"root", 0.0, 0.0);
         let other = node(rig.e, b"other", 0.0, 0.0);
-        let wanted = node(rig.e, b"wanted", 1.5, 10.0);
+        let wanted = node(rig.e, b"wanted", 0.3_f32, 1.0_f32 / 3.0);
         push_word(rig.e, parent + 0x30, other);
         push_word(rig.e, parent + 0x30, wanted);
         let text = rig.e.mem.alloc(8);
         rig.e.mem.write(text, b"wanted\0");
-args![text, 0u32, parent, 2i32, 3i32+case.word(0) as i32].to_vec()
+        args![text, 0u32, parent, 16_777_217i32, 16_777_219i32 + case.word(0) as i32].to_vec()
 }).run().assert_same();
     }
 
@@ -1728,6 +1729,7 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
             0x00dd_f680,
             0x00ec_62c0,
         ])
+        .control_words(super::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
@@ -1860,9 +1862,14 @@ args![this, 0x77u32, 0x100i32-case.word(0) as i32].to_vec()
             });
             let rig = Rig { e, log };
             prepare_self_name(rig.e);
-            let parent = node(rig.e, b"parent", 10.0, 20.0);
-            let first = node(rig.e, b"first", 1.0, 2.0);
-            let second = node(rig.e, b"second", 3.0, 4.0 + case.word(0) as f32);
+            let parent = node(rig.e, b"parent", 10.25, 20.75);
+            let first = node(rig.e, b"first", 16_777_216.0, 1.0_f32 / 3.0);
+            let second = node(
+                rig.e,
+                b"second",
+                0.3_f32 + case.word(0) as f32 * 0.25,
+                16_777_216.0 + case.word(0) as f32 * 2.0,
+            );
             push_word(rig.e, parent + 0x30, first);
             push_word(rig.e, parent + 0x30, second);
             args![parent, 0u32].to_vec()
@@ -2542,6 +2549,7 @@ mod hkstopwatch_sdk {
     fn hk_stopwatch_divide64() {
         Diff::new(entry!(0x00d6_0550, hkstopwatch_sdk::hk_stopwatch_divide64(u64, u64) -> f32))
             .family(&HAVOK)
+            .control_words(super::ROUNDING_BY_THREAD)
             .allow_nan_payloads()
             .max_calls(2000)
             .float_sweep(24)

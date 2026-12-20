@@ -112,9 +112,9 @@ fn rcp_estimate(x: f32) -> f32 {
 fn unsigned_to_float(e: &Engine, value: u32) -> f32 {
     let mut wide = f64::from(value as i32);
     if (value as i32) < 0 {
-        wide += f64::from(e.global::<f32>(UNSIGNED_BIAS));
+        wide = x87_add(wide, x87_m32(e.global::<f32>(UNSIGNED_BIAS).to_bits()));
     }
-    wide as f32
+    f32::from_bits(x87_store32(x87_round(wide)))
 }
 
 // Translated from 00d6a2f0 (decompiled, FalloutNV.exe 1.4.0.525)

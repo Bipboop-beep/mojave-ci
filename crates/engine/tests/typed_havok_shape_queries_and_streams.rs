@@ -355,7 +355,6 @@ mod bhkshape_object {
             0x00c8_51c0,
             bhkshape_object::bhk_shape_get_viewer_strings(Ptr, Ptr)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -610,22 +609,27 @@ mod bhksimpleshapephantom_object {
     #[test]
     fn bhk_simple_shape_phantom_create_clone() {
         Diff::new(entry!(0x00c9_efa0, bhksimpleshapephantom_object::bhk_simple_shape_phantom_create_clone(Ptr, Ptr) -> Ptr))
-
-            .allow_nan_payloads()
             .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
 
                 e.register(CLONE_LOCK, |_, _| Ret::default());
                 e.register(CLONE_UNLOCK, |_, _| Ret::default());
-                e.register(HEAP_ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
+                let fail_alloc = case.word(0) == 1;
+                e.register_double(HEAP_ALLOCATE, move |e, a| {
+                    if fail_alloc {
+                        0u32.into_ret()
+                    } else {
+                        e.mem.alloc(a[0]).into_ret()
+                    }
+                });
                 e.register(PHANTOM_CONSTRUCT, |_, a| a[0].into_ret());
                 e.register(WORLD_OBJECT_COPY_MEMBERS, |_, _| Ret::default());
                 let this = e.mem.alloc(0x20);
                 let thread = e.tls();
                 e.mem.set_u32(thread + SCOPE_WORD, 0x77);
-                args![this, 0x9999u32+case.word(0)].to_vec()
+                args![this, 0x9999u32 + case.word(0)].to_vec()
             })
             .goes_by_address(&[0x00c8_76f0, 0x00aa_13e0, 0x00c6_d190, 0x00c8_5900, 0x00c8_7700])
             .run()
@@ -712,7 +716,6 @@ mod bhksimpleshapephantom_object {
             0x00c9_f270,
             bhksimpleshapephantom_object::bhk_simple_shape_phantom_get_viewer_strings(Ptr, Ptr)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -781,22 +784,28 @@ mod bhkspcollisionobject_object {
             )
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             e.register(REFRESH_WORLD_TRANSFORM, |_, _| Ret::default());
-            e.register(LOCK_ACQUIRE, |e, _| {
+            let lock_count = if case.word(0) == 1 { 1u32 } else { 2u32 };
+            e.register_double(LOCK_ACQUIRE, move |e, _| {
                 e.mem.set_u32(LOCK, 0x1234);
-                e.mem.set_u32(LOCK + 4, 2);
+                e.mem.set_u32(LOCK + 4, lock_count);
                 Ret::default()
             });
             e.register(SHAPE_PHANTOM_SET_TRANSFORM, |_, _| Ret::default());
-            let scene = e.mem.alloc(0x100);
+            let scene = if case.word(0) == 2 {
+                0
+            } else {
+                e.mem.alloc(0x100)
+            };
             let world = e.mem.alloc(0x20);
-            e.mem.set_u32(world + 8, 0x4000 + 4 * case.word(0));
+            if case.word(0) != 3 {
+                e.mem.set_u32(world + 8, 0x4000 + 4 * case.word(0));
+            }
             let this = object(e, scene, world);
             args![this].to_vec()
         })
@@ -835,7 +844,6 @@ mod bhksphererepshape_object {
             bhksphererepshape_object::bhk_sphere_rep_shape_get_viewer_strings(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c8_51c0, 0x00a7_d330])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -1023,7 +1031,6 @@ mod bhksphereshape_object {
             bhksphereshape_object::bhk_sphere_shape_get_viewer_strings(Ptr, Ptr)
         ))
         .family_with_doubles(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -1099,7 +1106,6 @@ mod bhkspringaction_object {
             0x00cc_31c0,
             bhkspringaction_object::bhk_spring_action_get_viewer_strings(Ptr, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -1369,7 +1375,6 @@ mod bhkshapephantom_service {
             bhkshapephantom_service::bhk_shape_phantom_get_viewer_strings(Ptr, Ptr)
         ))
         .goes_by_address(&[0x00c9_f480, 0x00c9_ec00, 0x00a7_d330])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -1437,25 +1442,35 @@ mod bhkspringaction_service {
 
     #[test]
     fn bhk_spring_action_create_cinfo() {
-        Diff::new(entry!(0x00cc_2f90, bhkspringaction_service::bhk_spring_action_create_cinfo(Ptr, Ptr) -> u32)).goes_by_address(&[0x00cc_2f40]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cc_2f90, bhkspringaction_service::bhk_spring_action_create_cinfo(Ptr, Ptr) -> u32))
+            .goes_by_address(&[0x00cc_2f40, 0x00cc_2b60])
+            .max_calls(2000)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, case| {
+                e.map(0x0100_0000, 0x0030_0000);
 
-
-        e.map(0x0100_0000, 0x0030_0000);
-
-        e.set_global(DEFAULT_FLOATS[0], 0.5f32);
-        e.set_global(DEFAULT_FLOATS[1], 0.25f32);
-        let base = e.mem.alloc(0x70);
-        let block = base + 4;
-        let log: Calls = Rc::default();
-        record(e, POOL_ALLOCATE, block, &log);
-        record(e, BINARY_COPY_CINFO, 0, &log);
-        record(e, COPY_VECTOR, 0, &log);
-        let this = e.mem.alloc(0x10);
-        let created = e.mem.alloc(4);
-        let word = e.tls() + 0x2b4;
-        e.mem.set_u32(word, 0x77+case.word(0));
-args![this, created].to_vec()
-}).run().assert_same();
+                e.set_global(DEFAULT_FLOATS[0], 0.5f32);
+                e.set_global(DEFAULT_FLOATS[1], 0.25f32);
+                let base = e.mem.alloc(0x70);
+                let block = base + 4;
+                let log: Calls = Rc::default();
+                record(e, POOL_ALLOCATE, block, &log);
+                record(e, BINARY_COPY_CINFO, 0, &log);
+                record(e, COPY_VECTOR, 0, &log);
+                record(e, 0x00cc_2b60, 0, &log);
+                let this = e.mem.alloc(0x10);
+                let created = e.mem.alloc(4);
+                match case.word(0) {
+                    1 => e.mem.set_u32(this + 8, 0x3333),
+                    2 => e.mem.set_u32(this + 0xc, 0x4444),
+                    _ => {}
+                }
+                let word = e.tls() + 0x2b4;
+                e.mem.set_u32(word, 0x77 + case.word(0));
+                args![this, created].to_vec()
+            })
+            .run()
+            .assert_same();
     }
 }
 mod bhkspringaction_shape_actions {

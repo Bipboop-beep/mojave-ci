@@ -433,10 +433,15 @@ fn cast_ray_against_hull(e: &mut Engine, me: u32, input: u32, out: u32) -> bool 
         // `FCOM` against 0.0 leaves C0 set for "below" and for unordered.
         let start_behind = start < 0.0 || start.is_nan();
         let end_behind = end < 0.0 || end.is_nan();
+        let crossing_at = |start: f32, end: f32| -> f32 {
+            let s = x87_load32(start.to_bits());
+            let en = x87_load32(end.to_bits());
+            f32::from_bits(x87_quiet_bits(x87_store32(x87_div(s, x87_sub(s, en)))))
+        };
         if start_behind {
             if !end_behind {
                 // Leaving through this plane.
-                let crossing = (f64::from(start) / (f64::from(start) - f64::from(end))) as f32;
+                let crossing = crossing_at(start, end);
                 // `JZ` skips the update when the crossing is above the exit (ordered).
                 if !(crossing > exit) {
                     exit = crossing;
@@ -447,7 +452,7 @@ fn cast_ray_against_hull(e: &mut Engine, me: u32, input: u32, out: u32) -> bool 
             }
         } else if end_behind {
             // Entering through this plane.
-            let crossing = (f64::from(start) / (f64::from(start) - f64::from(end))) as f32;
+            let crossing = crossing_at(start, end);
             if crossing >= entry {
                 entry = crossing;
                 normal = plane;

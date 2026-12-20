@@ -744,7 +744,7 @@ args![shape, policy, shared, counters].to_vec()
 
     #[test]
     fn collapse_holders() {
-        Diff::new(entry!(0x00d7_4850, hkptransformcollapseutil_agent::collapse_holders(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00d7_3400,0x00d7_4b20,0x00d7_4480,0x00d7_4aa0]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_4850, hkptransformcollapseutil_agent::collapse_holders(Ptr, Ptr, Ptr) -> u32)).goes_by_address(&[0x00d7_3400,0x00d7_4b20,0x00d7_4480,0x00d7_4aa0]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -810,7 +810,7 @@ args![holders, policy, counters].to_vec()
 
     #[test]
     fn shared_shapes_get_use_count() {
-        Diff::new(entry!(0x00d7_4980, hkptransformcollapseutil_agent::shared_shapes_get_use_count(Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_4980, hkptransformcollapseutil_agent::shared_shapes_get_use_count(Ptr, Ptr) -> u32)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -864,7 +864,7 @@ args![shared, 0x100u32+0x100*case.word(0)].to_vec()
 
     #[test]
     fn shared_shapes_set_replacement() {
-        Diff::new(entry!(0x00d7_49c0, hkptransformcollapseutil_agent::shared_shapes_set_replacement(Ptr, Ptr, Ptr) -> u32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_49c0, hkptransformcollapseutil_agent::shared_shapes_set_replacement(Ptr, Ptr, Ptr) -> u32)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -982,7 +982,7 @@ args![shared,0x100u32,0x777u32+case.word(0)].to_vec()
 
     #[test]
     fn shared_shapes_build() {
-        Diff::new(entry!(0x00d7_4b20, hkptransformcollapseutil_agent::shared_shapes_build(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00d7_38f0,0x00d7_4a20]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d7_4b20, hkptransformcollapseutil_agent::shared_shapes_build(Ptr, Ptr) -> Ptr)).goes_by_address(&[0x00d7_38f0,0x00d7_4a20]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2873,7 +2873,6 @@ mod hkptransformagent_scene {
             0x00d4_3120,
             hkptransformagent_scene::registration_hands_the_dispatcher_both_entries(Ptr)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .goes_by_address(&[0x00cf_bbe0])
@@ -3253,7 +3252,6 @@ mod hkptyremarksinfo_scene {
             ) -> Ptr
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -3392,7 +3390,6 @@ mod hkpvehiclecastbatchingmanager_scene {
             )
         ))
         .goes_by_address(&[0x00e3_7940])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {

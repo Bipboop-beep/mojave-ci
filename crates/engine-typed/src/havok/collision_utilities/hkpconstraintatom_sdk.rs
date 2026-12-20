@@ -1,11 +1,7 @@
 use super::hkpconstraintatom_contact::load_lanes;
 use super::hkpconstraintatom_contact::store_lanes;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
-
-fn x87_mul_bits(first: u32, second: u32) -> u32 {
-    store_float(rounded(x87_load32(first) * x87_load32(second)))
-}
+use engine_core::x87::x87_mul_store32;
 
 const SAVED_VECTORS_A: u32 = 0x0126_89a0;
 
@@ -54,7 +50,8 @@ pub fn hkp_mass_changer_modifier_constraint_atom_collision_response_begin_callba
                 e.call(0x00cd_55b0, &args![first, second, matrix_source]);
                 for (offset, word) in [(0u32, words[0]), (0x14, words[1]), (0x28, words[2])] {
                     let diagonal = e.mem.u32(first + offset);
-                    e.mem.set_u32(first + offset, x87_mul_bits(diagonal, word));
+                    e.mem
+                        .set_u32(first + offset, x87_mul_store32(diagonal, word));
                 }
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
@@ -94,8 +91,4 @@ pub fn soft_contact_saves_the_vectors_and_blends_with_them(
             e.mem.set_u32(to + 4 * word, value);
         }
     }
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

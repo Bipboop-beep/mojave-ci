@@ -37,7 +37,7 @@ pub fn the_angle_quantizer_finds_the_first_index_not_below_the_value(
     let value = x87_quiet(value);
     let mut index: i32 = 0;
     let candidate = loop {
-        let candidate = crate::native::to_float((index as f64) * step - base);
+        let candidate = f32::from_bits(x87_store32(x87_sub(x87_mul(index as f64, step), base)));
         // FCOM sets C0 for "below" and for "unordered".
         if candidate >= value {
             break candidate;

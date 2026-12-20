@@ -89,6 +89,8 @@ mod hkpconvexlistagent_agent {
 
     const REGISTER_AGENT_TABLE: u32 = 0x00cf_bbe0;
 
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
     #[test]
     fn hkp_convex_list_agent_static_get_closest_points() {
         Diff::new(entry!(
@@ -97,6 +99,7 @@ mod hkpconvexlistagent_agent {
                 Ptr, Ptr, Ptr, Ptr
             )
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .goes_by_address(&[0x00da_c2b0, 0x00da_c450])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -109,8 +112,12 @@ mod hkpconvexlistagent_agent {
             let log = new_log();
             let (_stream, _records) = monitor_rig(e);
             e.set_global(FAR_DISTANCE, SIGNALLING);
-            let (flagged, count, limit_bits, distance_bits) =
-                (case.word(0) != 0, 2u32, 1.0f32.to_bits(), 2.0f32.to_bits());
+            let (flagged, count, limit_bits, distance_bits) = (
+                case.word(0) != 0,
+                2u32,
+                1.375f32.to_bits(),
+                2.625f32.to_bits(),
+            );
             double(e, &log, GSK_STATIC_GET_PENETRATIONS, move |e, a| {
                 e.mem.set_u8(a[3] + 4, u8::from(flagged));
                 Ret::default()
@@ -632,6 +639,8 @@ mod hkpconvexlistagent_list_agents {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::convex_list::hkpconvexlistagent_list_agents;
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
     #[test]
     fn hkp_convex_list_agent_process_collision() {
         Diff::new(entry!(
@@ -640,12 +649,13 @@ mod hkpconvexlistagent_list_agents {
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .goes_by_address(&[0x00cb_22f0])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[
             engine_core::typed::diff::Input::Of(&[1, 10]),
-            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4]),
+            engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5]),
         ])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -658,20 +668,72 @@ mod hkpconvexlistagent_list_agents {
                 Ret::default()
             });
             let agent = e.mem.alloc(0x90);
-            let a = e.mem.alloc(32);
-            let b = e.mem.alloc(32);
+            let a = e.mem.alloc(0x60);
+            let b = e.mem.alloc(0x60);
             let info = e.mem.alloc(0x100);
             let result = e.mem.alloc(0x400);
             let ta = e.mem.alloc(0xb0);
             let tb = e.mem.alloc(0xb0);
             e.mem.set_u32(a + 8, ta);
             e.mem.set_u32(b + 8, tb);
+            e.mem.set_u32(a + 0xc, 0);
+            e.mem.set_u32(b + 0xc, 0);
+            e.mem.set_f32(a + 0x4c, 0.3);
+            e.mem.set_f32(b + 0x4c, 0.7);
             let shape = e.mem.alloc(0x50);
             e.mem.set_u32(b, shape);
             e.mem.set_u32(shape + 0x48, 2);
-            e.mem.set_u8(agent + 0x84, u8::from(mode == 0 || mode == 4));
             e.mem
-                .set_u16(agent + 0x86, [0, 1, 0, u16::MAX, 0][mode as usize]);
+                .set_u8(agent + 0x84, u8::from(mode == 0 || mode == 4 || mode == 5));
+            e.mem.set_u8(agent + 0x32, u8::from(mode == 5));
+            e.mem.set_u8(agent + 0x85, 0);
+            e.mem
+                .set_u16(agent + 0x86, [0, 1, 0, u16::MAX, 0, 0][mode as usize]);
+            if case.word(0) == 1 {
+                e.mem.set_f32(info + 0x58, 1.0);
+                e.mem.set_f32(ta + 0x5c, 1.0);
+                e.mem.set_f32(tb + 0x5c, 1.0);
+                e.mem.set_f32(ta + 0x9c, 1.0 + 1.0 / 4096.0);
+                e.mem.set_f32(ta + 0xa0, 1.0 + 1.0 / 4096.0);
+                e.mem.set_f32(tb + 0x9c, 1.0 / 4096.0);
+                e.mem.set_f32(tb + 0xa0, 1.0 / 4096.0);
+                for lane in 0..3u32 {
+                    let off = 4 * lane;
+                    e.mem.set_f32(ta + 0x40 + off, 0.0);
+                    e.mem.set_f32(ta + 0x50 + off, 0.0);
+                    e.mem.set_f32(tb + 0x40 + off, 0.0);
+                    e.mem.set_f32(tb + 0x50 + off, 0.0);
+                }
+                for lane in 0..4u32 {
+                    e.mem.set_f32(agent + 0x20 + 4 * lane, 0.0);
+                }
+            } else {
+                e.mem.set_f32(info + 0x58, 0.7);
+                e.mem.set_f32(ta + 0x5c, 0.3);
+                e.mem.set_f32(tb + 0x5c, 1.3);
+                e.mem.set_f32(ta + 0x9c, 0.7);
+                e.mem.set_f32(ta + 0xa0, 1.1);
+                e.mem.set_f32(tb + 0x9c, 0.6);
+                e.mem.set_f32(tb + 0xa0, 0.9);
+                for (lane, (a40, a50, b40, b50)) in [
+                    (0.125f32, 0.3f32, 0.2f32, 0.7f32),
+                    (0.25, 0.6, 0.1, 0.4),
+                    (0.375, 0.1, 0.5, 0.2),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let off = 4 * lane as u32;
+                    e.mem.set_f32(ta + 0x40 + off, a40);
+                    e.mem.set_f32(ta + 0x50 + off, a50);
+                    e.mem.set_f32(tb + 0x40 + off, b40);
+                    e.mem.set_f32(tb + 0x50 + off, b50);
+                }
+                for (lane, value) in [0.25f32, -0.5, 0.75, 0.0].into_iter().enumerate() {
+                    e.mem.set_f32(agent + 0x20 + 4 * lane as u32, value);
+                }
+            }
+            e.mem.set_f32(agent + 0x3c, 0.125);
             let router = e.mem.alloc(32);
             let indices = e.mem.alloc(128);
             e.mem.set_u32(router, indices);
@@ -689,9 +751,20 @@ mod hkpconvexlistagent_list_agents {
                     [0, 4, 8].map(|offset| e.mem.u32(indices + offset)),
                     [0, 1, u32::MAX]
                 );
+                for lane in 0..4u32 {
+                    let word = e.mem.u32(args[1] + 0x70 + 4 * lane);
+                    e.mem.set_u32(result + 0x300 + 4 * lane, word);
+                }
                 Ret::default()
             });
-            e.mem.set_f32(agent + 0x2c, case.word(0) as f32);
+            let distance = if mode == 5 {
+                -1.375f32
+            } else if case.word(0) == 1 && mode == 0 {
+                2.0f32
+            } else {
+                case.word(0) as f32
+            };
+            e.mem.set_f32(agent + 0x2c, distance);
             e.mem.set_f32(info + 8, 1.0);
             e.register_double(0x00d3_3670, |_, _| Ret {
                 eax: 0,

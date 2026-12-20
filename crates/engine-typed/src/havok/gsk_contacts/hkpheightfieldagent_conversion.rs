@@ -206,23 +206,25 @@ pub fn hkp_height_field_agent_static_get_closest_points(
             let mut at = results;
             let offset = top.wrapping_sub(results);
             loop {
-                let distance = e.mem.f32(at.wrapping_add(0xc));
+                let distance_bits = e.mem.u32(at.wrapping_add(0xc));
+                let distance = f32::from_bits(distance_bits);
                 // `FCOMPP; TEST AH,1`: skipped when the tolerance is below the distance or
                 // either is a NaN.
                 if distance <= tolerance {
                     let direction = load_vec(e, at);
                     let centre = load_vec(e, at.wrapping_add(offset));
-                    let radius = f64::from(x87_quiet(
-                        e.mem.f32(at.wrapping_add(offset).wrapping_add(0xc)),
-                    ));
-                    let reach = crate::native::to_float((-radius) - f64::from(x87_quiet(distance)));
+                    let radius_bits = e.mem.u32(at.wrapping_add(offset).wrapping_add(0xc));
+                    let reach = f32::from_bits(x87_store32(x87_sub(
+                        -x87_load32(radius_bits),
+                        x87_m32(distance_bits),
+                    )));
                     let rows = load_matrix(e, motion_b);
                     let moved = add_lanes(mul([reach; 4], direction), centre);
                     e.mem.set_u32(contact + 0x24, body_b.addr());
                     e.mem.set_u32(contact + 0x20, body_a.addr());
                     store_vec(e, contact, transform_point(&rows, moved));
                     store_vec(e, contact + 0x10, rotate(&rows, direction));
-                    let lane = x87_quiet_bits(distance.to_bits());
+                    let lane = x87_quiet_bits(distance_bits);
                     e.mem.set_u32(contact + 0x1c, lane);
                     e.vcall(collector.addr(), 4, &args![contact]);
                 }

@@ -18,19 +18,7 @@ const POINTER_FORMAT: u32 = 0x010c_54b0;
 
 const SIM_ISLAND_NAME: u32 = 0x010c_6f94;
 
-pub(in crate::havok) fn push_viewer_string(e: &mut Engine, strings: u32, text: u32) {
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    if size >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRINGS_GROW, &args![strings, step + size]);
-    }
-    e.with_stack(4, |e, slot| {
-        e.mem.set_u32(slot.addr(), text);
-        engine_core::typed_call!(crate::process::FAMILY, 0x0096_ae90, crate::process::array::set_element(e, crate::word_as(strings), crate::word_as(size), crate::word_as(slot)); words strings, size, slot);
-    });
-}
-
-const STRINGS_GROW: u32 = 0x0096_ad30;
+pub(in crate::havok) use crate::havok::ragdoll_motion::push_viewer_string;
 
 // Typed from 00c9d4f0
 pub fn bhk_entity_load_binary(e: &mut Engine, this: Ptr<BhkEntity>, stream: u32) {

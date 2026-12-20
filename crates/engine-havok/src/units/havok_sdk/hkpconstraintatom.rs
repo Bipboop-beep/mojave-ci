@@ -117,9 +117,7 @@ fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
 /// quieted when loaded, a NaN operand wins (the larger significand, then the positive
 /// one, when both are NaN), otherwise the product rounded to a float.
 fn x87_mul_bits(first: u32, second: u32) -> u32 {
-    // Both operands loaded (quiet), the x87 NaN choice (#199); the product of two floats is
-    // exact in f64, so it is rounded once.
-    x87_store32(x87_mul(x87_load32(first), x87_load32(second)))
+    engine_core::x87::x87_mul_store32(first, second)
 }
 
 /// The 16-byte constant the soft-contact blend subtracts its factor from (four lanes).

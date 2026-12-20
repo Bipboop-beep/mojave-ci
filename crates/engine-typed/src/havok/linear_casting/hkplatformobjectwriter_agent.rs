@@ -38,11 +38,12 @@ pub fn hk_platform_object_writer_write_object(
         let relocation = frame.addr() + 0x14;
         typed_call!(FAMILY,0x00e0_2ef0, crate::havok::lifecycle::hk_offset_only_stream_writer_constructor(e, Ptr::new(writer)));
         let mut target = stream.addr();
-        if cache != 0 {
+        if e.mem.u32(me + 0xc) != 0 {
             let name = typed_call!(FAMILY,0x00d4_6d40, crate::havok::fields::hk_class_get_name(e, Ptr::new(converted_class)));
             let order = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_0fa0, crate::havok::streams_and_strings::hkstring_dispatch::hk_string_str_cmp(e,crate::word_as(Ptr::<()>::new(name)),crate::word_as(Ptr::<()>::new(CLASS_NAME))); registers Ptr::<()>::new(name), Ptr::<()>::new(CLASS_NAME)).i32() as u32;
             if order == 0 {
                 let layout = typed_call!(FAMILY,0x00e0_2a70, crate::havok::methods::hk_platform_object_writer_get_layout(e, this));
+                let cache = e.mem.u32(me + 0xc);
                 let converted_object = typed_call!(FAMILY,0x00e0_2cb0, crate::havok::linear_casting::hkplatformobjectwriter_scene::hk_platform_object_writer_cache_get(e, Ptr::new(cache), object.addr(), layout));
                 e.mem.set_u32(frame.addr(), converted_object);
                 let position = e.vcall(stream.addr(), 0x20, &args![]).u32();

@@ -192,7 +192,10 @@ pub fn hkp_linear_parametric_curve_get_point(
     } else {
         float_to_int(e, parameter)
     };
-    let fraction = ((parameter as f64) - (index as f64)) as f32;
+    let fraction = f32::from_bits(x87_store32(x87_sub(
+        x87_load32(parameter.to_bits()),
+        index as f64,
+    )));
     let next = index.wrapping_add(1);
     if next >= count(e, this) {
         let from = point(e, this, index);
@@ -236,7 +239,10 @@ pub fn hkp_linear_parametric_curve_get_nearest_point(
         let d = sub(to, from);
         let along = sum_xyz(mul(sub(q, from), d));
         let length_squared = sum_xyz(mul(d, d));
-        fraction = ((along as f64) / (length_squared as f64)) as f32;
+        fraction = f32::from_bits(x87_store32(x87_div(
+            x87_load32(along.to_bits()),
+            x87_m32(length_squared.to_bits()),
+        )));
         if fraction < 0.0 {
             if i == 0 {
                 break;
@@ -273,7 +279,8 @@ pub fn hkp_linear_parametric_curve_get_nearest_point(
         }
         break;
     }
-    let value = ((i as f64) + (fraction as f64)) as f32;
+    let value_bits = x87_store32(x87_add(i as f64, x87_m32(fraction.to_bits())));
+    let value = f32::from_bits(value_bits);
     let from = point(e, this, i);
     let to = point(e, this, j);
     let nearest = lerp(e, from, to, fraction);
@@ -281,22 +288,28 @@ pub fn hkp_linear_parametric_curve_get_nearest_point(
     if e.get(this, HkpLinearParametricCurve::m_closedLoop) == 0 {
         return value;
     }
-    let last = total.wrapping_sub(1) as f32 as f64;
+    let last = x87_load32(x87_store32(total.wrapping_sub(1) as f64));
     let quarter: f32 = e.global(QUARTER);
+    let value_f64 = x87_load32(value_bits);
     let wrapped = if value < quarter {
-        Some(last - (1.0 - value as f64))
+        Some(x87_sub(last, x87_sub(1.0, value_f64)))
     } else {
         let limit: f64 = e.global(QUARTER_DOUBLE);
-        if last - limit < value as f64 {
-            Some(1.0 - (last - value as f64))
+        if x87_sub(last, limit) < value_f64 {
+            Some(x87_sub(1.0, x87_sub(last, value_f64)))
         } else {
             None
         }
     };
     match wrapped {
-        Some(wrapped) => e
-            .vcall(this.addr(), 0x10, &args![wrapped as f32, query, result])
+        Some(wrapped) => x87_quiet(
+            e.vcall(
+                this.addr(),
+                0x10,
+                &args![f32::from_bits(x87_store32(wrapped)), query, result],
+            )
             .f32(),
+        ),
         None => value,
     }
 }
@@ -328,8 +341,8 @@ pub fn hkp_linear_parametric_curve_get_tangent(
     parameter: f32,
     result: Ptr,
 ) {
-    let width = x87_quiet(e.get(this, HkpLinearParametricCurve::m_smoothingFactor));
-    let inverse_width = (1.0f64 / width as f64) as f32;
+    let width = x87_load32(e.mem.u32(this.addr() + 8));
+    let inverse_width = x87_load32(x87_store32(x87_div(1.0, width)));
     let mut i = float_to_int(e, parameter);
     let total = count(e, this);
     let mut j = i.wrapping_add(1);
@@ -342,23 +355,24 @@ pub fn hkp_linear_parametric_curve_get_tangent(
         j = total.wrapping_sub(1);
         i = j.wrapping_sub(1);
     }
-    let fraction = ((parameter as f64) - (i as f64)) as f32;
+    let param = x87_load32(parameter.to_bits());
+    let fraction = x87_load32(x87_store32(x87_sub(param, i as f64)));
     let d = sub(point(e, this, j), point(e, this, i));
     let inverse = inverse_length(e, sum_xyz(mul(d, d)));
     store(e, result.addr(), mul(splat(inverse), d));
     let half: f64 = e.global(HALF_DOUBLE);
     if width > fraction && i > 0 {
-        let distance = (width as f64) - (fraction as f64);
-        let weight = ((distance * half) * inverse_width as f64) as f32;
+        let distance = x87_sub(width, fraction);
+        let weight = f32::from_bits(x87_store32(x87_mul(x87_mul(distance, half), inverse_width)));
         j = j.wrapping_sub(1);
         i = i.wrapping_sub(1);
         let d = sub(point(e, this, j), point(e, this, i));
         blend_tangent(e, result, d, weight);
     }
-    let behind = ((j as f64) - (parameter as f64)) as f32;
+    let behind = x87_load32(x87_store32(x87_sub(j as f64, param)));
     if behind < width && !(j >= count(e, this).wrapping_sub(1)) {
-        let distance = (width as f64) - (behind as f64);
-        let weight = ((distance * half) * inverse_width as f64) as f32;
+        let distance = x87_sub(width, behind);
+        let weight = f32::from_bits(x87_store32(x87_mul(x87_mul(distance, half), inverse_width)));
         let d = sub(
             point(e, this, j.wrapping_add(1)),
             point(e, this, i.wrapping_add(1)),
@@ -389,20 +403,31 @@ pub fn hkp_linear_parametric_curve_get_length_from_start(
     let mut index = float_to_int(e, parameter);
     let last = count(e, this).wrapping_sub(1);
     let distances = e.mem.u32(this.addr() + 0x2c);
-    let distance = |e: &Engine, index: i32| e.mem.f32(distances.wrapping_add((index as u32) << 2));
+    let distance_bits =
+        |e: &Engine, index: i32| e.mem.u32(distances.wrapping_add((index as u32) << 2));
     let segment;
     if index >= last {
         index = last;
-        segment =
-            ((distance(e, index) as f64) - (distance(e, index.wrapping_sub(1)) as f64)) as f32;
+        segment = x87_store32(x87_sub(
+            x87_load32(distance_bits(e, index)),
+            x87_m32(distance_bits(e, index.wrapping_sub(1))),
+        ));
     } else {
         if index < 0 {
             index = 0;
         }
-        segment =
-            ((distance(e, index.wrapping_add(1)) as f64) - (distance(e, index) as f64)) as f32;
+        segment = x87_store32(x87_sub(
+            x87_load32(distance_bits(e, index.wrapping_add(1))),
+            x87_m32(distance_bits(e, index)),
+        ));
     }
-    ((((parameter as f64) - (index as f64)) * segment as f64) + distance(e, index) as f64) as f32
+    f32::from_bits(x87_store32(x87_add(
+        x87_mul(
+            x87_sub(x87_load32(parameter.to_bits()), index as f64),
+            x87_m32(segment),
+        ),
+        x87_m32(distance_bits(e, index)),
+    )))
 }
 
 // Translated from 00e47cb0 (decompiled, FalloutNV.exe 1.4.0.525)

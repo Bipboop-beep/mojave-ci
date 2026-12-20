@@ -419,9 +419,12 @@ pub fn default_welding_angle(e: &mut Engine, this: Ptr) -> f32 {
                         let record = data
                             .wrapping_add(start_offset)
                             .wrapping_add(12 * member as u32);
-                        let low = engine_core::x87::x87_quiet(e.mem.f32(record)) as f64;
-                        let high = engine_core::x87::x87_quiet(e.mem.f32(record + 4)) as f64;
-                        sum = crate::native::to_float((high - low) + (sum as f64));
+                        let low = x87_m32(e.mem.u32(record));
+                        let high = x87_load32(e.mem.u32(record + 4));
+                        sum = f32::from_bits(x87_store32(x87_add(
+                            x87_sub(high, low),
+                            x87_m32(sum.to_bits()),
+                        )));
                     }
                     let key =
                         engine_core::x87::x87_quiet(e.mem.f32(data.wrapping_add(start_offset) + 8));
@@ -477,8 +480,7 @@ pub fn default_welding_angle(e: &mut Engine, this: Ptr) -> f32 {
             let data = e.mem.u32(array);
             for record in 0..size {
                 let at = data.wrapping_add(12 * record as u32);
-                let span = (engine_core::x87::x87_quiet(e.mem.f32(at + 4)) as f64)
-                    - (engine_core::x87::x87_quiet(e.mem.f32(at)) as f64);
+                let span = x87_sub(x87_load32(e.mem.u32(at + 4)), x87_m32(e.mem.u32(at)));
                 if !(span)
                     .partial_cmp(&(limit))
                     .is_some_and(|order| order.is_lt())

@@ -70,10 +70,10 @@ fn segment_parameter(e: &Engine, base: u32, u: Vec4, v: Vec4, w: Vec4) -> Option
     let squares = mul(n, n);
     let first = sum3(mul(v, u));
     let second = sum3(mul(w, u));
-    let fourth = squares[3] + (squares[3] + squares[1]);
-    let tolerance = e.mem.f32(base + TOLERANCE_OFFSET);
+    let fourth = x87_load32((squares[3] + (squares[3] + squares[1])).to_bits());
+    let tolerance = x87_load32(e.mem.u32(base + TOLERANCE_OFFSET));
     let length2 = sum3(mul(u, u));
-    if f64::from(tolerance) * f64::from(length2) < f64::from(fourth) {
+    if x87_mul(tolerance, x87_m32(length2.to_bits())) < fourth {
         return None;
     }
     if first < 0.0 || second < 0.0 {

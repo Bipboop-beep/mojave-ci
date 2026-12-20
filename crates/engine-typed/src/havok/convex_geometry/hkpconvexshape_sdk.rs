@@ -24,8 +24,8 @@ pub fn hkp_convex_shape_get_maximum_projection(e: &mut Engine, this: Ptr, direct
     let d = load_lanes(e, direction.addr());
     let product: Lanes = std::array::from_fn(|lane| d[lane] * vertex[lane]);
     let dot = product[2] + (product[1] + product[0]);
-    let radius = x87_quiet(e.mem.f32(this.addr() + 0x10));
-    x87_quiet(crate::native::to_float(f64::from(radius) + f64::from(dot)))
+    let radius = x87_load32(e.mem.u32(this.addr() + 0x10));
+    f32::from_bits(x87_store32(x87_add(radius, x87_m32(dot.to_bits()))))
 }
 
 // Typed from 00c9e250

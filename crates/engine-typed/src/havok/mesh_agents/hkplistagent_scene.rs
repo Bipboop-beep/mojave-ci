@@ -41,18 +41,26 @@ pub fn hkp_list_agent_process_collision(
         let first_upper = load(e, first + 0x50);
         let second_lower = load(e, second + 0x40);
         let second_upper = load(e, second + 0x50);
-        let first_scale =
-            crate::native::to_float((factor as f64) * (e.mem.f32(first + 0x5c) as f64));
-        let second_scale =
-            crate::native::to_float((factor as f64) * (e.mem.f32(second + 0x5c) as f64));
+        let first_scale = f32::from_bits(x87_store32(x87_mul(
+            x87_load32(e.mem.u32(first + 0x5c)),
+            f64::from(factor),
+        )));
+        let second_scale = f32::from_bits(x87_store32(x87_mul(
+            f64::from(factor),
+            x87_m32(e.mem.u32(second + 0x5c)),
+        )));
         let from_first = mul(sub(first_lower, first_upper), splat(first_scale));
         let from_second = mul(splat(second_scale), sub(second_upper, second_lower));
         let mut velocity = add_lanes(from_second, from_first);
-        let second_term = ((e.mem.f32(second + 0x9c) as f64) * (second_scale as f64))
-            * (e.mem.f32(second + 0xa0) as f64);
-        let first_term = ((e.mem.f32(first + 0x9c) as f64) * (first_scale as f64))
-            * (e.mem.f32(first + 0xa0) as f64);
-        velocity[3] = crate::native::to_float(second_term + first_term);
+        let second_term = x87_mul(
+            x87_mul(x87_load32(e.mem.u32(second + 0x9c)), x87_m32(second_scale.to_bits())),
+            x87_m32(e.mem.u32(second + 0xa0)),
+        );
+        let first_term = x87_mul(
+            x87_mul(x87_load32(e.mem.u32(first + 0x9c)), x87_m32(first_scale.to_bits())),
+            x87_m32(e.mem.u32(first + 0xa0)),
+        );
+        velocity[3] = f32::from_bits(x87_store32(x87_add(second_term, first_term)));
         store(e, at + 0x70, velocity);
         typed_call!(
             FAMILY,

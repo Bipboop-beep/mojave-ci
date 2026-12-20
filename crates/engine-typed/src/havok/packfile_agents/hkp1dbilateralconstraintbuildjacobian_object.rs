@@ -16,14 +16,6 @@ fn lane_sum(lanes: Lanes) -> f32 {
     lanes[2] + (lanes[1] + lanes[0])
 }
 
-fn rounded(value: f64) -> f32 {
-    crate::native::to_float(value)
-}
-
-fn x87_float(e: &Engine, address: u32) -> f32 {
-    x87_quiet(e.mem.f32(address))
-}
-
 type Lanes = [f32; 4];
 
 // Typed from 00dcefb0
@@ -36,7 +28,7 @@ pub fn hk1d_angular_friction_build_jacobian(e: &mut Engine, block: u32, info: u3
         e.mem.set_u32(cursor, record);
         return;
     }
-    let addend = e.mem.f64(HEADER_ADDEND);
+    let addend = x87_load64(e.mem.u64(HEADER_ADDEND));
     let (mut axis_at, mut pair_at) = (axes, pairs + 4);
     loop {
         let axis = load(e, axis_at);
@@ -52,24 +44,24 @@ pub fn hk1d_angular_friction_build_jacobian(e: &mut Engine, block: u32, info: u3
             mul(mul(second, second), load(e, bodies[1] + 0x30)),
         );
         let sum = lane_sum(terms);
-        let denominator = rounded(f64::from(sum) + addend);
+        let denominator = x87_store32(x87_add(x87_load32(sum.to_bits()), addend));
         let this_record = record;
         record += 0x30;
         axis_at += 0x10;
         remaining -= 1;
-        e.mem.set_f32(
+        e.mem.set_u32(
             this_record + 0xc,
-            rounded(1.0 / f64::from(x87_quiet(denominator))),
+            x87_store32(x87_div(1.0, x87_load32(denominator))),
         );
-        let pair_second = f64::from(x87_float(e, pair_at));
+        let pair_second = e.mem.u32(pair_at);
         pair_at += 8;
-        e.mem.set_f32(
+        e.mem.set_u32(
             this_record + 0x1c,
-            rounded(pair_second * f64::from(x87_float(e, info + 8))),
+            x87_mul_store32(pair_second, e.mem.u32(info + 8)),
         );
-        e.mem.set_f32(
+        e.mem.set_u32(
             this_record + 0x20,
-            rounded(f64::from(x87_float(e, info + 4)) * f64::from(x87_float(e, block + 8))),
+            x87_mul_store32(e.mem.u32(info + 4), e.mem.u32(block + 8)),
         );
         finish_header(e, this_record, 0xe);
         if remaining < 0 {

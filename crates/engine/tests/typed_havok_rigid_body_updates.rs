@@ -91,10 +91,19 @@ mod bhkrigidbody_dispatch {
             bhkrigidbody_dispatch::bhk_rigid_body_add_motion_type(Ptr, i32)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 7, u32::MAX])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            u32::MAX,
+        ])])
         .setup(|e, c| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
@@ -105,7 +114,9 @@ mod bhkrigidbody_dispatch {
                 sink.borrow_mut().push((a[0], e.mem.u32(a[1])));
                 Ret::default()
             });
-            e.register(NI_GET_VIEWER_STRING_TEXT, |_, _| ret(0x1234));
+            e.register(NI_GET_VIEWER_STRING_TEXT, |_, a| {
+                ret(0x1000 + (a[1] & 0xfff))
+            });
             let sets = Rc::new(RefCell::new(Vec::new()));
             let sink = Rc::clone(&sets);
             e.register_double(STRINGS_SET_AT, move |e, a| {
@@ -118,7 +129,7 @@ mod bhkrigidbody_dispatch {
 
             args![strings, c.word(0)].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90])
+        .goes_by_address(&[0x0096_ae90, 0x0096_a610])
         .run()
         .assert_same();
     }
@@ -286,7 +297,6 @@ mod bhkrigidbody_object {
             entry!(0x00c8_ed70, bhkrigidbody_object::constructs_an_empty_rigid_body() -> u32),
         )
         .goes_by_address(&[0x00c8_7c30])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -325,7 +335,6 @@ mod bhkrigidbody_query {
             ) -> u32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9,

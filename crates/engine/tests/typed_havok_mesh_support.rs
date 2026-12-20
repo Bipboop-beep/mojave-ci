@@ -316,9 +316,6 @@ mod padding {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::mesh_support::padding;
-    use std::cell::RefCell;
-    use std::rc::Rc;
-    type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 
     fn byte_array(e: &mut Engine, size: u32, capacity: u32) -> u32 {
         let array = e.mem.alloc(0x10);
@@ -329,25 +326,27 @@ mod padding {
         array
     }
 
+    fn register_grow(e: &mut Engine) {
+        e.register_double(0x00c9_0940, |e, a| {
+            let old = e.mem.u32(a[1]);
+            let size = e.mem.u32(a[1] + 4);
+            let data = e.mem.alloc(64);
+            let bytes = e.mem.bytes(old, size);
+            e.mem.write(data, &bytes);
+            e.mem.set_u32(a[1], data);
+            e.mem.set_u32(a[1] + 8, 64);
+            Ret::default()
+        });
+    }
+
     #[test]
     fn appends_zero_bytes() {
         Diff::new(entry!(0x00e3_1800, padding::appends_zero_bytes(i32, Ptr)))
-            .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[engine_core::typed::diff::Input::Flag])
-            .goes_by_address(&[0x00c8_5750])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 3, 5])])
+            .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
             .setup(|e, case| {
-                let addresses: &[u32] = &[];
-
                 e.map(0x0100_0000, 0x0030_0000);
-                let log: Log = Rc::new(RefCell::new(Vec::new()));
-                for &address in addresses {
-                    let calls = Rc::clone(&log);
-                    e.register_double(address, move |_, a| {
-                        calls.borrow_mut().push((address, a.to_vec()));
-                        Ret::default()
-                    });
-                }
                 let allocator = e.mem.alloc(0x10);
                 let router = e.mem.alloc(0x20);
                 e.mem.set_u32(router + 0x10, allocator);
@@ -355,9 +354,10 @@ mod padding {
                     eax: router,
                     ..Ret::default()
                 });
-                let (_, _) = (log, allocator);
-                let array = byte_array(e, 1, 64);
+                register_grow(e);
+                let array = byte_array(e, 1, 4);
                 let storage = e.mem.u32(array);
+                e.mem.write(storage, &[0x6b; 0x80]);
                 e.mem.set_u8(storage, 0x55);
                 e.mem.set_u8(storage + 1, 0x7f);
                 args![case.word(0) as i32, array].to_vec()
@@ -372,22 +372,11 @@ mod padding {
             0x00e3_1850,
             padding::pads_to_the_alignment(u32, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
-        .allow_nan_payloads()
+        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
-            let addresses: &[u32] = &[];
-
             e.map(0x0100_0000, 0x0030_0000);
-            let log: Log = Rc::new(RefCell::new(Vec::new()));
-            for &address in addresses {
-                let calls = Rc::clone(&log);
-                e.register_double(address, move |_, a| {
-                    calls.borrow_mut().push((address, a.to_vec()));
-                    Ret::default()
-                });
-            }
             let allocator = e.mem.alloc(0x10);
             let router = e.mem.alloc(0x20);
             e.mem.set_u32(router + 0x10, allocator);
@@ -395,9 +384,21 @@ mod padding {
                 eax: router,
                 ..Ret::default()
             });
-            let (_, _) = (log, allocator);
-            let array = byte_array(e, 5, 64);
-            args![4u32 << case.word(0), array].to_vec()
+            register_grow(e);
+            match case.word(0) {
+                0 | 1 => {
+                    let array = byte_array(e, 5, 64);
+                    args![4u32 << case.word(0), array].to_vec()
+                }
+                2 => {
+                    let array = byte_array(e, 8, 64);
+                    args![8u32, array].to_vec()
+                }
+                _ => {
+                    let array = byte_array(e, 5, 5);
+                    args![8u32, array].to_vec()
+                }
+            }
         })
         .run()
         .assert_same();
@@ -409,22 +410,11 @@ mod padding {
             0x00e3_18a0,
             padding::pads_with_the_table_mask(u32, Ptr)
         ))
-        .goes_by_address(&[0x00c8_5750])
-        .allow_nan_payloads()
+        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 4, 5])])
         .setup(|e, case| {
-            let addresses: &[u32] = &[];
-
             e.map(0x0100_0000, 0x0030_0000);
-            let log: Log = Rc::new(RefCell::new(Vec::new()));
-            for &address in addresses {
-                let calls = Rc::clone(&log);
-                e.register_double(address, move |_, a| {
-                    calls.borrow_mut().push((address, a.to_vec()));
-                    Ret::default()
-                });
-            }
             let allocator = e.mem.alloc(0x10);
             let router = e.mem.alloc(0x20);
             e.mem.set_u32(router + 0x10, allocator);
@@ -432,10 +422,12 @@ mod padding {
                 eax: router,
                 ..Ret::default()
             });
-            let (_, _) = (log, allocator);
-            e.mem.set_u32(0x010e_b3e8 + 4 * 2, 7);
+            register_grow(e);
+            for (index, mask) in [3u32, 0, 1, 0, 1, 3].into_iter().enumerate() {
+                e.mem.set_u32(0x010e_b3e8 + 4 * index as u32, mask);
+            }
             let array = byte_array(e, 3, 64);
-            args![2u32 + case.word(0), array].to_vec()
+            args![case.word(0), array].to_vec()
         })
         .run()
         .assert_same();
@@ -527,7 +519,6 @@ mod tree_paths {
     fn counts_every_node_below() {
         Diff::new(entry!(0x00e3_ec00, tree_paths::counts_every_node_below(Ptr) -> u32))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[engine_core::typed::diff::Input::Flag])
             .setup(|e, case| {
@@ -543,17 +534,33 @@ mod tree_paths {
     #[test]
     fn path_to_a_node_stays_in_the_array() {
         Diff::new(entry!(0x00e3_ed00, tree_paths::path_to_a_node_stays_in_the_array(Ptr, u32, u32) -> u32))
-
-            .goes_by_address(&[0x00c8_5750, 0x00e3_ed00]).allow_nan_payloads()
+            .goes_by_address(&[0x00c8_5750, 0x00c9_0940, 0x00e3_ed00])
             .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
 
                 router(e);
-                let [a, _, _c, d] = tree(e);
-                let array = path_array(e, 8);
-                args![a, if case.word(0)==0 {d} else {_c}, array].to_vec()
+                e.register_double(0x00c9_0940, |e, a| {
+                    let old = e.mem.u32(a[1]);
+                    let size = e.mem.u32(a[1] + 4);
+                    let data = e.mem.alloc(64);
+                    let bytes = e.mem.bytes(old, size * 4);
+                    e.mem.write(data, &bytes);
+                    e.mem.set_u32(a[1], data);
+                    e.mem.set_u32(a[1] + 8, 16);
+                    Ret::default()
+                });
+                let [a, _, c, d] = tree(e);
+                let missing = node(e, &[]);
+                let (target, cap) = match case.word(0) {
+                    0 => (d, 8),
+                    1 => (c, 8),
+                    2 => (missing, 8),
+                    _ => (d, 0),
+                };
+                let array = path_array(e, cap);
+                args![a, target, array].to_vec()
             })
             .run()
             .assert_same();
@@ -866,13 +873,19 @@ mod removal {
             entry!(0x00e4_6820, removal::remove_answers_its_out_pointer(Ptr, u32, u32) -> u32),
         )
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let this = owner(e, &[0x11, 0x22]);
             let out = e.mem.alloc(8);
-            args![this, out, 0x22u32 + case.word(0)].to_vec()
+            e.mem.write(out, &[0x6b; 8]);
+            let item = match case.word(0) {
+                0 => 0x22u32,
+                1 => 0x23,
+                2 => 0x11,
+                _ => 0,
+            };
+            args![this, out, item].to_vec()
         })
         .run()
         .assert_same();
@@ -920,15 +933,21 @@ mod sift_down {
             0x00e3_eec0,
             sift_down::sift_down_moves_the_larger_child_up(u32, i32, i32, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let _counts = count_references(e);
-            let base = heap(e, &[(0x11, 1, 0), (0x22, 5, 0), (0x33, 3, 0)]);
-            args![base, 1i32, 3i32 - case.word(0) as i32, 0u32].to_vec()
+            let (entries, limit): (&[(u32, i32, i32)], i32) = match case.word(0) {
+                0 => (&[(0x11, 1, 0), (0x22, 5, 0), (0x33, 3, 0)], 3),
+                1 => (&[(0x11, 1, 0), (0x22, 5, 0), (0x33, 3, 0)], 2),
+                2 => (&[(0x11, 1, 0), (0x22, 3, 0), (0x33, 5, 0)], 3),
+                3 => (&[(0x11, 2, 1), (0x22, 2, 3), (0x33, 2, 5)], 3),
+                _ => (&[(0x11, 9, 0), (0x22, 5, 0), (0x33, 3, 0)], 3),
+            };
+            let base = heap(e, entries);
+            args![base, 1i32, limit, 0u32].to_vec()
         })
         .run()
         .assert_same();
@@ -1166,20 +1185,26 @@ mod vertex_slots {
             0x00e3_a520,
             vertex_slots::appends_the_non_null_words(Ptr, i32, u32, Ptr)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let (s, _log, _allocator) = scene(e);
             s.e.mem.set_u32(s.storage[0] + 0x40 + 12 + 0x50, 0);
             s.e.mem.set_u32(s.storage[1] + 0x40 + 12 + 0xa0, 0xcafe);
             let array = s.e.mem.alloc(0x10);
             let data = s.e.mem.alloc(0x40);
+            s.e.mem.write(data, &[0x6b; 0x40]);
             s.e.mem.set_u32(array, data);
-            s.e.mem.set_u32(array + 8, 4);
-            args![s.this, 1i32, 3u32 - case.word(0), array].to_vec()
+            if case.word(0) == 2 {
+                s.e.mem.set_u32(array + 4, 4);
+                s.e.mem.set_u32(array + 8, 4);
+                args![s.this, 1i32, 3u32, array].to_vec()
+            } else {
+                s.e.mem.set_u32(array + 8, 4);
+                args![s.this, 1i32, 3u32 - case.word(0), array].to_vec()
+            }
         })
-        .goes_by_address(&[0x00c8_5750])
+        .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
         .run()
         .assert_same();
     }
@@ -1238,17 +1263,23 @@ mod run_lookup {
             run_lookup::position_inside_a_run_gives_the_parity_or_the_run_end(Ptr, i32, u32) -> u32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let this = run_table(e);
-            let (this, index) = (this, case.word(0));
+            let index = match case.word(0) {
+                0 => 0i32,
+                1 => 1,
+                2 => -1,
+                3 => 5,
+                4 => 11,
+                _ => 22,
+            };
 
             let out = e.mem.alloc(4);
-            e.mem.set_u32(out, 0xdead);
+            e.mem.write(out, &[0x6b; 4]);
             args![this, index, out].to_vec()
         })
         .run()
@@ -1368,18 +1399,18 @@ mod flagged_entries {
             0x00e3_1900,
             flagged_entries::does_nothing_without_a_flag_or_entries(Ptr)
         ))
-        .allow_nan_payloads()
+        .goes_by_address(&[0x00e3_1740, 0x00e3_1780])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
-            let addresses: &[u32] = &[0x00e3_1570];
-
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::new(RefCell::new(Vec::new()));
-            for &address in addresses {
+            for (address, step) in [(0x00e3_1740u32, 4u32), (0x00e3_1780, 2)] {
                 let calls = Rc::clone(&log);
-                e.register_double(address, move |_, a| {
+                e.register_double(address, move |e, a| {
                     calls.borrow_mut().push((address, a.to_vec()));
+                    let cursor = e.mem.u32(a[2]);
+                    e.mem.set_u32(a[2], cursor.wrapping_add(step));
                     Ret::default()
                 });
             }
@@ -1390,9 +1421,34 @@ mod flagged_entries {
                 eax: router,
                 ..Ret::default()
             });
-            let (_log, _) = (log, allocator);
             let this = e.mem.alloc(0x90);
-            e.mem.set_u32(this + 0x2c, 3 + case.word(0));
+            e.mem.write(this, &[0x6b; 0x90]);
+            match case.word(0) {
+                0 | 1 => {
+                    e.mem.set_u32(this + 0x80, 0);
+                    e.mem.set_u32(this + 0x2c, 3 + case.word(0));
+                }
+                2 => {
+                    e.mem.set_u32(this + 0x80, 1);
+                    e.mem.set_u32(this + 0x2c, 0);
+                }
+                _ => {
+                    let table = e.mem.alloc(8);
+                    e.mem.set_u32(table, 0);
+                    e.mem.set_u32(table + 4, 12);
+                    let buffer = e.mem.alloc(0x40);
+                    for i in 0..0x40u32 {
+                        e.mem.set_u8(buffer + i, 0x13u8.wrapping_add((i * 7) as u8));
+                    }
+                    e.mem.set_u32(this + 0x80, 1);
+                    e.mem.set_u32(this + 0x2c, 2);
+                    e.mem.set_u32(this + 0x10, 2);
+                    e.mem.set_u32(this + 0x14, 2);
+                    e.mem.set_u32(this + 0x44, table);
+                    e.mem.set_u32(this + 0x74, buffer);
+                    e.mem.set_u32(this + 0x34, 0x20);
+                }
+            }
             args![this].to_vec()
         })
         .run()
@@ -1540,15 +1596,25 @@ mod chunk_keys {
             chunk_keys::next_key_with_a_zero_high_part_adds_one_below_the_limit(Ptr, u32) -> u32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             let this = key_table(e, 100, 100);
             e.mem.set_u32(this + 0x60, 10);
-            args![this, 3u32 + case.word(0)].to_vec()
+            let key = match case.word(0) {
+                0 => 3u32,
+                1 => 4,
+                2 => 0x0f,
+                3 => {
+                    let entries = e.mem.u32(this + 0x68);
+                    e.mem.set_u16(entries + 0x44, 1);
+                    0x12
+                }
+                _ => 0xf4,
+            };
+            args![this, key].to_vec()
         })
         .run()
         .assert_same();
@@ -1694,9 +1760,8 @@ mod cleared_elements {
             cleared_elements::appends_cleared_elements(Ptr, i32)
         ))
         .goes_by_address(&[0x00e3_9e50, 0x00c8_5750, 0x00c9_0940])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let log: Log = Rc::new(RefCell::new(Vec::new()));
             let vtable = e.mem.alloc(0x20);
@@ -1734,8 +1799,17 @@ mod cleared_elements {
                 Ret::default()
             });
             let this = e.mem.alloc(0x30);
+            e.mem.write(this, &[0x6b; 0x30]);
+            e.mem.set_u32(this + 0x10, 0);
+            e.mem.set_u32(this + 0x14, 0);
             e.mem.set_u32(this + 0x18, 0x8000_0000);
-            args![this, 3i32 - case.word(0) as i32].to_vec()
+            let count = match case.word(0) {
+                0 => 3i32,
+                1 => 2,
+                2 => 0,
+                _ => -1,
+            };
+            args![this, count].to_vec()
         })
         .run()
         .assert_same();
@@ -1751,7 +1825,6 @@ mod append_values {
             0x00e3_1ad0,
             append_values::stores_the_word_in_the_new_bytes(u16, Ptr)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .goes_by_address(&[0x00e3_1800])
@@ -2017,7 +2090,6 @@ mod scalar {
     fn set_table_tag() {
         Diff::new(entry!(0x00e3_c240, scalar::set_table_tag(Ptr, u32, u16)))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
             .setup(|e, c| vec![linked(e, c.word(0), 36), c.word(0) & 3, c.word(0)])
             .run()
@@ -2028,7 +2100,6 @@ mod scalar {
     fn set_shape_tag() {
         Diff::new(entry!(0x00e3_d060, scalar::set_shape_tag(Ptr, u32, u16)))
             .family(&HAVOK)
-            .allow_nan_payloads()
             .inputs(&[Input::Of(&[0, 1, 2, 0xffff_ffff])])
             .setup(|e, c| {
                 let v = c.word(0);
@@ -2357,9 +2428,8 @@ mod heap_sort {
             0x00e3_eff0,
             heap_sort::heap_sort_orders_by_both_keys_and_keeps_the_reference_counts(u32, i32, u32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
@@ -2375,7 +2445,12 @@ mod heap_sort {
                     (0, 4, 4),
                 ],
             );
-            args![base, 6i32 - case.word(0) as i32, 0u32].to_vec()
+            let count = match case.word(0) {
+                0 => 6i32,
+                1 => 5,
+                _ => 0,
+            };
+            args![base, count, 0u32].to_vec()
         })
         .goes_by_address(&[0x00e3_eec0])
         .run()
@@ -2404,12 +2479,18 @@ mod field_cursor {
             field_cursor::steps_over_the_selected_fields(u8, i32, u32, Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
-            let (_data, cursor) = buffer(e, 1 + case.word(0));
-            args![0u32, 0i32, 0u32, cursor].to_vec()
+            let variant = case.word(0);
+            let (_data, cursor) = buffer(e, 1 + (variant & 1));
+            let (flags, count, wide) = match variant {
+                0 | 1 => (0u32, 0i32, 0u32),
+                2 => (0x11, 2, 1),
+                3 => (0x05, 1, 0),
+                _ => (0x22, -1, 0),
+            };
+            args![flags, count, wide, cursor].to_vec()
         })
         .run()
         .assert_same();

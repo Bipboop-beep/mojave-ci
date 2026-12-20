@@ -47,7 +47,7 @@ pub fn hkp_simple_shape_phantom_remove_overlapping_collidable(
             crate::word_as(this),
             crate::word_as(collidable),
             crate::word_as(flag)
-        )
+        ); words this, collidable, flag
     );
     if !found {
         return;

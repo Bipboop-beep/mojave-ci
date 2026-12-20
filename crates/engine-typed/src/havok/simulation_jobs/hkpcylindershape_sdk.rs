@@ -7,10 +7,12 @@ const CYLINDER_RADIUS: u32 = 0x14;
 pub(super) fn vertex_from_id(e: &mut Engine, this: u32, id: u32) -> Vec4 {
     let bits = id & 0xffff;
     let half: f64 = e.global(HALF_DOUBLE);
-    let scale: f32 = e.global(ID_ANGLE_SCALE);
-    let step = crate::native::to_float((bits & 0xf) as f64 + half);
-    let first = crate::native::to_float(f64::from(step) * f64::from(scale));
-    let remainder = crate::native::to_float(1.0 - f64::from(first) * f64::from(first));
+    let scale_bits = e.mem.u32(ID_ANGLE_SCALE);
+    let step_bits = x87_store32(x87_add((bits & 0xf) as f64, half));
+    let first_bits = x87_mul_store32(step_bits, scale_bits);
+    let first_wide = x87_load32(first_bits);
+    let remainder = f32::from_bits(x87_store32(x87_sub(1.0, x87_mul(first_wide, first_wide))));
+    let first = f32::from_bits(first_bits);
     let second = x87_sqrt(e, remainder);
     let (mut factor_u, mut factor_v) = if bits & 0x10 != 0 {
         (second, first)

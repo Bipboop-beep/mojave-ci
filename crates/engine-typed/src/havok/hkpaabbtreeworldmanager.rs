@@ -225,11 +225,11 @@ fn rcp_estimate(x: f32) -> f32 {
 fn unsigned_to_float(e: &Engine, value: u32) -> f32 {
     let signed = value as i32;
     let bias = if signed < 0 {
-        f64::from(e.mem.f32(UNSIGNED_BIAS))
+        x87_m32(e.mem.u32(UNSIGNED_BIAS))
     } else {
         0.0
     };
-    crate::native::to_float(f64::from(signed) + bias)
+    f32::from_bits(x87_store32(x87_add(f64::from(signed), bias)))
 }
 
 fn create_or_reset_kd_tree(e: &mut Engine, slot: u32, info: u32) {

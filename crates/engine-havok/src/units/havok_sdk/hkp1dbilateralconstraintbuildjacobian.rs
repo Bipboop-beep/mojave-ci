@@ -100,22 +100,20 @@ fn lane_sum(lanes: Lanes) -> f32 {
     lanes[2] + (lanes[1] + lanes[0])
 }
 
-/// A float loaded through the x87 stack.
-fn x87_float(e: &Engine, address: u32) -> f32 {
-    x87_quiet(e.mem.f32(address))
-}
-
-/// A float rounded from an `f64` result of x87 arithmetic.
-fn rounded(value: f64) -> f32 {
-    value as f32
-}
-
 /// The record header: the float at `record` plus the `double` constant, rounded to a float,
 /// with its lowest byte replaced by `tag`.
 fn finish_header(e: &mut Engine, record: u32, tag: u8) {
-    let addend = e.mem.f64(HEADER_ADDEND);
-    let first = f64::from(x87_float(e, record));
-    e.mem.set_f32(record, rounded(addend + first));
+    let addend = x87_load64(e.mem.u64(HEADER_ADDEND));
+    let first = x87_load32(e.mem.u32(record));
+    e.mem.set_u32(record, x87_store32(x87_add(first, addend)));
+    e.mem.set_u8(record, tag);
+}
+
+/// Like [`finish_header`], when the exe passes `[record]` as `FADD`'s memory operand.
+fn finish_header_mem(e: &mut Engine, record: u32, tag: u8) {
+    let addend = x87_load64(e.mem.u64(HEADER_ADDEND));
+    let first = x87_m32(e.mem.u32(record));
+    e.mem.set_u32(record, x87_store32(x87_add(addend, first)));
     e.mem.set_u8(record, tag);
 }
 
@@ -123,14 +121,14 @@ fn finish_header(e: &mut Engine, record: u32, tag: u8) {
 /// arms at `+0x10` and `+0x20` (arm `n` is the cross product of the offset from the body's
 /// position at `+0x40` to the anchor with the axis, rotated by the body's rows) and, at
 /// `+0x2c`, the mass term plus the `double` constant, rounded to a float. Answers that last
-/// float.
+/// float's bits.
 fn write_arms(
     e: &mut Engine,
     record: u32,
     axis: Lanes,
     anchors: [Lanes; 2],
     bodies: [u32; 2],
-) -> f32 {
+) -> u32 {
     store(e, record, axis);
     let first_offset = sub(anchors[0], load(e, bodies[0] + 0x40));
     let second_offset = sub(anchors[1], load(e, bodies[1] + 0x40));
@@ -139,18 +137,16 @@ fn write_arms(
     store(e, record + 0x10, first_arm);
     store(e, record + 0x20, second_arm);
     let sum = mass_term(e, bodies[0], bodies[1], first_arm, second_arm);
-    let addend = e.mem.f64(HEADER_ADDEND);
-    let total = rounded(f64::from(sum) + addend);
-    e.mem.set_f32(record + 0x2c, total);
+    let addend = x87_load64(e.mem.u64(HEADER_ADDEND));
+    let total = x87_store32(x87_add(x87_load32(sum.to_bits()), addend));
+    e.mem.set_u32(record + 0x2c, total);
     total
 }
 
 /// Stores `numerator / divisor` (x87 division, rounded) at `record + 0x1c`.
-fn store_quotient(e: &mut Engine, record: u32, numerator: f32, divisor: f32) {
-    e.mem.set_f32(
-        record + 0x1c,
-        rounded(f64::from(numerator) / f64::from(divisor)),
-    );
+fn store_quotient(e: &mut Engine, record: u32, numerator_bits: u32, divisor_bits: u32) {
+    let quotient = x87_store32(x87_div(x87_m32(numerator_bits), x87_load32(divisor_bits)));
+    e.mem.set_u32(record + 0x1c, quotient);
 }
 
 /// The two body pointers kept at `+0x30` and `+0x34` of the runtime data.
@@ -206,19 +202,23 @@ pub fn hk_load_velocity_accumulators(_e: &mut Engine, _unused_1: u32) {}
 pub fn hk1d_linear_friction_build_jacobian(e: &mut Engine, atoms: u32, data: u32, cursor: u32) {
     let record = e.mem.u32(cursor);
     let bodies = bodies_of(e, data);
-    let divisor_source = x87_float(e, data + 0x24);
+    let divisor_source = x87_quiet_bits(e.mem.u32(data + 0x24));
     let axis = load(e, atoms + 0x10);
     let anchor = load(e, atoms);
     let total = write_arms(e, record, axis, [anchor, anchor], bodies);
     store_quotient(e, record, divisor_source, total);
     let inner = e.mem.u32(atoms + 0x24);
-    let product = f64::from(x87_float(e, inner + 4)) * f64::from(x87_float(e, data + 0x20));
-    e.mem.set_f32(record + 0xc, rounded(product));
+    e.mem.set_u32(
+        record + 0xc,
+        x87_mul_store32(e.mem.u32(inner + 4), e.mem.u32(data + 0x20)),
+    );
     let record = e.mem.u32(cursor);
     e.mem.set_u32(cursor, record + 0x40);
-    let product = f64::from(x87_float(e, atoms + 0x20)) * f64::from(x87_float(e, data + 4));
-    e.mem.set_f32(record + 0x30, rounded(product));
-    finish_header(e, record, 9);
+    e.mem.set_u32(
+        record + 0x30,
+        x87_mul_store32(e.mem.u32(atoms + 0x20), e.mem.u32(data + 4)),
+    );
+    finish_header_mem(e, record, 9);
 }
 
 // Translated from 00dcf280 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -238,8 +238,8 @@ pub fn hk1d_linear_bilateral_constraint_build_jacobian(
 ) {
     let record = e.mem.u32(cursor);
     let bodies = bodies_of(e, data);
-    let numerator = x87_float(e, data + 0x24);
-    let factor = x87_float(e, data + 0x20);
+    let numerator = x87_quiet_bits(e.mem.u32(data + 0x24));
+    let factor = x87_quiet_bits(e.mem.u32(data + 0x20));
     let axis = load(e, atoms + 0x20);
     let anchor = load(e, atoms);
     let total = write_arms(e, record, axis, [anchor, anchor], bodies);
@@ -247,14 +247,16 @@ pub fn hk1d_linear_bilateral_constraint_build_jacobian(
     let self_difference = mul(sub(anchor, anchor), axis);
     let dot = lane_sum(self_difference);
     e.mem
-        .set_f32(record + 0xc, rounded(f64::from(dot) * f64::from(factor)));
+        .set_u32(record + 0xc, x87_mul_store32(dot.to_bits(), factor));
     let difference = mul(sub(load(e, atoms + 0x10), anchor), axis);
     let dot = lane_sum(difference);
-    e.mem
-        .set_f32(record + 0xc, rounded(f64::from(factor) * f64::from(dot)));
+    e.mem.set_u32(
+        record + 0xc,
+        x87_mul_store32(e.mem.u32(data + 0x20), dot.to_bits()),
+    );
     let record = e.mem.u32(cursor);
     e.mem.set_u32(cursor, record + 0x30);
-    finish_header(e, record, 5);
+    finish_header_mem(e, record, 5);
 }
 
 /// The record builder that `fn_00dcf460`, `fn_00dcf5b0` and `fn_00dcf720` share: the arms
@@ -263,13 +265,15 @@ pub fn hk1d_linear_bilateral_constraint_build_jacobian(
 /// `+0xC`.
 fn write_scaled_record(e: &mut Engine, atoms: u32, data: u32, record: u32, scale: f32) {
     let bodies = bodies_of(e, data);
-    let numerator = x87_float(e, data + 0x24);
+    let numerator = x87_quiet_bits(e.mem.u32(data + 0x24));
     let axis = load(e, atoms + 0x20);
     let anchor = load(e, atoms);
     let total = write_arms(e, record, axis, [anchor, anchor], bodies);
     store_quotient(e, record, numerator, total);
-    let product = f64::from(x87_float(e, data + 0x20)) * f64::from(scale);
-    e.mem.set_f32(record + 0xc, rounded(product));
+    e.mem.set_u32(
+        record + 0xc,
+        x87_mul_store32(e.mem.u32(data + 0x20), scale.to_bits()),
+    );
 }
 
 // Translated from 00dcf460 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -289,7 +293,7 @@ pub fn fn_00dcf5b0(e: &mut Engine, atoms: u32, data: u32, cursor: u32, scale: f3
     write_scaled_record(e, atoms, data, record, scale);
     let record = e.mem.u32(cursor);
     e.mem.set_u32(cursor, record + 0x30);
-    finish_header(e, record, 5);
+    finish_header_mem(e, record, 5);
 }
 
 // Translated from 00dcf720 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -315,22 +319,22 @@ pub fn hk1d_linear_bilateral_constraint_user_tau_build_jacobian(
 ) {
     let record = e.mem.u32(cursor);
     let bodies = bodies_of(e, data);
-    let factor = x87_float(e, data + 0x20);
+    let factor = x87_quiet_bits(e.mem.u32(data + 0x20));
     let axis = load(e, atoms + 0x20);
     let first_anchor = load(e, atoms);
     let second_anchor = load(e, atoms + 0x10);
     let total = write_arms(e, record, axis, [first_anchor, second_anchor], bodies);
-    store_quotient(e, record, 1.0, total);
+    store_quotient(e, record, 1.0f32.to_bits(), total);
     let dot = lane_sum(mul(sub(second_anchor, first_anchor), axis));
     e.mem
-        .set_f32(record + 0xc, rounded(f64::from(dot) * f64::from(factor)));
+        .set_u32(record + 0xc, x87_mul_store32(dot.to_bits(), factor));
     let record = e.mem.u32(cursor);
     e.mem
         .set_u32(record + 0x30, x87_quiet_bits(e.mem.u32(atoms + 0x30)));
     e.mem
         .set_u32(record + 0x34, x87_quiet_bits(e.mem.u32(atoms + 0x34)));
     e.mem.set_u32(cursor, record + 0x40);
-    finish_header(e, record, 7);
+    finish_header_mem(e, record, 7);
 }
 
 // Translated from 00dcfa30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -343,8 +347,8 @@ pub fn hk1d_linear_bilateral_constraint_user_tau_build_jacobian(
 pub fn hk1d_linear_limit_build_jacobian(e: &mut Engine, atoms: u32, data: u32, cursor: u32) {
     let record = e.mem.u32(cursor);
     let bodies = bodies_of(e, data);
-    let numerator = x87_float(e, data + 0x24);
-    let factor = x87_float(e, data + 0x20);
+    let numerator = x87_quiet_bits(e.mem.u32(data + 0x24));
+    let factor = x87_quiet_bits(e.mem.u32(data + 0x20));
     let axis = load(e, atoms + 0x20);
     let first_anchor = load(e, atoms);
     let second_anchor = load(e, atoms + 0x10);
@@ -352,21 +356,17 @@ pub fn hk1d_linear_limit_build_jacobian(e: &mut Engine, atoms: u32, data: u32, c
     store_quotient(e, record, numerator, total);
     let dot = lane_sum(mul(sub(second_anchor, first_anchor), axis));
     e.mem
-        .set_f32(record + 0xc, rounded(f64::from(dot) * f64::from(factor)));
-    let negated = -x87_float(e, data + 0x20);
-    let first = x87_float(e, atoms + 0x30);
-    let second = x87_float(e, atoms + 0x34);
+        .set_u32(record + 0xc, x87_mul_store32(dot.to_bits(), factor));
+    let negated = x87_store32(-x87_load32(e.mem.u32(data + 0x20)));
+    let first = x87_quiet_bits(e.mem.u32(atoms + 0x30));
+    let second = x87_quiet_bits(e.mem.u32(atoms + 0x34));
     let record = e.mem.u32(cursor);
     e.mem.set_u32(cursor, record + 0x40);
-    e.mem.set_f32(
-        record + 0x30,
-        rounded(f64::from(first) * f64::from(negated)),
-    );
-    e.mem.set_f32(
-        record + 0x34,
-        rounded(f64::from(negated) * f64::from(second)),
-    );
-    finish_header(e, record, 8);
+    e.mem
+        .set_u32(record + 0x30, x87_mul_store32(first, negated));
+    e.mem
+        .set_u32(record + 0x34, x87_mul_store32(negated, second));
+    finish_header_mem(e, record, 8);
 }
 
 // Translated from 00dcfc00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -394,19 +394,20 @@ pub fn hk_stabilized_ball_socket_constraint_build_jacobian_no_schema(
 ) {
     let bodies = bodies_of(e, data);
     e.call(BUILD_BALL_SOCKET, &args![first, second, data, record]);
-    let w = [0x0c, 0x3c, 0x6c].map(|offset| x87_float(e, record + offset));
-    let limit = rounded(f64::from(x87_float(e, data + 0x20)) * f64::from(scale));
-    let squares = [w[0] * w[0], w[1] * w[1], w[2] * w[2]];
+    let w = [0x0c, 0x3c, 0x6c].map(|offset| x87_quiet_bits(e.mem.u32(record + offset)));
+    let limit = x87_mul_store32(e.mem.u32(data + 0x20), scale.to_bits());
+    let wf = w.map(f32::from_bits);
+    let squares = [wf[0] * wf[0], wf[1] * wf[1], wf[2] * wf[2]];
     let length = (squares[2] + (squares[1] + squares[0])).sqrt();
-    if !(limit < length) {
+    if !(f32::from_bits(limit) < length) {
         return;
     }
-    let mut root = rounded(f64::from(limit) / f64::from(length));
+    let mut root = x87_store32(x87_div(x87_load32(limit), x87_load32(length.to_bits())));
     for _ in 0..2 {
-        root = e.call(X87_SQRT, &args![f64::from(root)]).f64() as f32;
+        root = x87_store32(e.call(X87_SQRT, &args![x87_load32(root)]).f64());
     }
     let ones = load(e, ONES);
-    let weight = [root; 4];
+    let weight = [f32::from_bits(root); 4];
     let remaining = sub(ones, weight);
     let first_position = add(
         mul(remaining, load(e, bodies[0] + 0x40)),
@@ -417,11 +418,11 @@ pub fn hk_stabilized_ball_socket_constraint_build_jacobian_no_schema(
         mul(load(e, second), weight),
     );
     let difference = sub(second_position, first_position);
-    let addend = e.mem.f64(HEADER_ADDEND);
+    let addend = x87_load64(e.mem.u64(HEADER_ADDEND));
     for index in 0..3u32 {
         let axis = load(e, AXES + 0x10 * index);
-        let numerator = x87_float(e, data + 0x24);
-        let factor = x87_float(e, data + 0x20);
+        let numerator = x87_quiet_bits(e.mem.u32(data + 0x24));
+        let factor = x87_quiet_bits(e.mem.u32(data + 0x20));
         let part = record + 0x30 * index;
         store(e, part, axis);
         let first_offset = sub(first_position, load(e, bodies[0] + 0x40));
@@ -431,18 +432,16 @@ pub fn hk_stabilized_ball_socket_constraint_build_jacobian_no_schema(
         store(e, part + 0x10, first_arm);
         store(e, part + 0x20, second_arm);
         let sum = mass_term(e, bodies[0], bodies[1], first_arm, second_arm);
-        let total = rounded(f64::from(sum) + addend);
-        e.mem.set_f32(part + 0x2c, total);
+        let total = x87_store32(x87_add(x87_load32(sum.to_bits()), addend));
+        e.mem.set_u32(part + 0x2c, total);
         store_quotient(e, part, numerator, total);
         let dot = lane_sum(mul(difference, axis));
         e.mem
-            .set_f32(part + 0xc, rounded(f64::from(dot) * f64::from(factor)));
+            .set_u32(part + 0xc, x87_mul_store32(dot.to_bits(), factor));
     }
     for (index, offset) in [0x0cu32, 0x3c, 0x6c].into_iter().enumerate() {
-        e.mem.set_f32(
-            record + offset,
-            rounded(f64::from(w[index]) * f64::from(root)),
-        );
+        e.mem
+            .set_u32(record + offset, x87_mul_store32(w[index], root));
     }
 }
 
@@ -469,7 +468,7 @@ pub fn fn_00dcee80(e: &mut Engine, block: u32, info: u32, cursor: u32) {
     let axis = load(e, block + 0x10);
     let opposite = negated(e, axis);
     let bodies = bodies_of(e, info);
-    let tau = x87_float(e, info + 0x24);
+    let tau = x87_load32(e.mem.u32(info + 0x24));
     let first = rotate(e, bodies[0], axis);
     store(e, record, first);
     let second = rotate(e, bodies[1], opposite);
@@ -480,40 +479,31 @@ pub fn fn_00dcee80(e: &mut Engine, block: u32, info: u32, cursor: u32) {
         mul(mul(second, second), load(e, bodies[1] + 0x30)),
     );
     let sum = lane_sum(terms);
-    let addend = e.mem.f64(HEADER_ADDEND);
-    let denominator = rounded(f64::from(sum) + addend);
-    e.mem.set_f32(
+    let addend = x87_load64(e.mem.u64(HEADER_ADDEND));
+    let denominator = x87_store32(x87_add(x87_load32(sum.to_bits()), addend));
+    e.mem.set_u32(
         record + 0xc,
-        rounded(x87_div(f64::from(tau), f64::from(x87_quiet(denominator)))),
+        x87_store32(x87_div(tau, x87_load32(denominator))),
     );
-    let stored = x87_store32(x87_add(
-        x87_add(
-            x87_mul(
-                x87_load32(e.mem.u32(block + 0x24)),
-                x87_m32(e.mem.u32(block + 4)),
-            ),
-            x87_mul(
-                x87_load32(e.mem.u32(block)),
-                x87_m32(e.mem.u32(block + 0x20)),
-            ),
-        ),
-        x87_mul(
-            x87_load32(e.mem.u32(block + 0x28)),
-            x87_m32(e.mem.u32(block + 8)),
-        ),
-    ));
+    let stored = x87_dot3_store32(
+        [
+            e.mem.u32(block + 0x24),
+            e.mem.u32(block),
+            e.mem.u32(block + 0x28),
+        ],
+        [
+            e.mem.u32(block + 4),
+            e.mem.u32(block + 0x20),
+            e.mem.u32(block + 8),
+        ],
+    );
     let negative = -x87_load32(stored);
-    e.mem.set_f32(
+    e.mem.set_u32(
         record + 0x1c,
-        f32::from_bits(x87_store32(x87_mul(
-            negative,
-            x87_m32(e.mem.u32(info + 0x20)),
-        ))),
+        x87_store32(x87_mul(negative, x87_m32(e.mem.u32(info + 0x20)))),
     );
     e.mem.set_u32(cursor, record + 0x20);
-    let first_word = f64::from(x87_float(e, record));
-    e.mem.set_f32(record, rounded(addend + first_word));
-    e.mem.set_u8(record, 0xc);
+    finish_header_mem(e, record, 0xc);
 }
 
 // Translated from 00dcefb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -535,7 +525,7 @@ pub fn hk1d_angular_friction_build_jacobian(e: &mut Engine, block: u32, info: u3
         e.mem.set_u32(cursor, record);
         return;
     }
-    let addend = e.mem.f64(HEADER_ADDEND);
+    let addend = x87_load64(e.mem.u64(HEADER_ADDEND));
     let (mut axis_at, mut pair_at) = (axes, pairs + 4);
     loop {
         let axis = load(e, axis_at);
@@ -551,24 +541,24 @@ pub fn hk1d_angular_friction_build_jacobian(e: &mut Engine, block: u32, info: u3
             mul(mul(second, second), load(e, bodies[1] + 0x30)),
         );
         let sum = lane_sum(terms);
-        let denominator = rounded(f64::from(sum) + addend);
+        let denominator = x87_store32(x87_add(x87_load32(sum.to_bits()), addend));
         let this_record = record;
         record += 0x30;
         axis_at += 0x10;
         remaining -= 1;
-        e.mem.set_f32(
+        e.mem.set_u32(
             this_record + 0xc,
-            rounded(1.0 / f64::from(x87_quiet(denominator))),
+            x87_store32(x87_div(1.0, x87_load32(denominator))),
         );
-        let pair_second = f64::from(x87_float(e, pair_at));
+        let pair_second = e.mem.u32(pair_at);
         pair_at += 8;
-        e.mem.set_f32(
+        e.mem.set_u32(
             this_record + 0x1c,
-            rounded(pair_second * f64::from(x87_float(e, info + 8))),
+            x87_mul_store32(pair_second, e.mem.u32(info + 8)),
         );
-        e.mem.set_f32(
+        e.mem.set_u32(
             this_record + 0x20,
-            rounded(f64::from(x87_float(e, info + 4)) * f64::from(x87_float(e, block + 8))),
+            x87_mul_store32(e.mem.u32(info + 4), e.mem.u32(block + 8)),
         );
         finish_header(e, this_record, 0xe);
         if remaining < 0 {

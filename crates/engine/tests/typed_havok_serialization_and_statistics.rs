@@ -12,16 +12,17 @@ mod hksolverallocator_callback {
 
     const MEM_MOVE: u32 = 0x00d2_cc70;
 
+    const ARRAY_RESERVE: u32 = 0x00c9_08c0;
+
     #[test]
     fn allocator() {
         Diff::new(entry!(
             0x00d5_ecc0,
             hksolverallocator_callback::allocator(Ptr, u32, i32, i32, u32, i32)
         ))
-        .goes_by_address(&[0x00d2_cc70])
-        .allow_nan_payloads()
+        .goes_by_address(&[0x00d2_cc70, 0x00c9_08c0])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(ENTER_CRITICAL_SECTION, |_, _| Ret::default());
             e.register(LEAVE_CRITICAL_SECTION, |_, _| Ret::default());
@@ -30,15 +31,32 @@ mod hksolverallocator_callback {
                 e.mem.write(a[0], &bytes);
                 Ret::default()
             });
+            e.register_double(ARRAY_RESERVE, |e, a| {
+                let (array, wanted, elem_size) = (a[1], a[2], a[3]);
+                let old = e.mem.u32(array);
+                let size = e.mem.u32(array + 4);
+                let data = e.mem.alloc(wanted * elem_size);
+                if size > 0 {
+                    let kept = e.mem.bytes(old, size * elem_size);
+                    e.mem.write(data, &kept);
+                }
+                e.mem.set_u32(array, data);
+                e.mem.set_u32(array + 8, wanted);
+                Ret::default()
+            });
+            let insert = [1u32, 0, 5, 8][case.word(0) as usize];
             let array = e.mem.alloc(12);
             let data = e.mem.alloc(32);
-            let source = e.mem.alloc(8);
+            let source = e.mem.alloc(8 * insert.max(1));
             e.mem.set_u32(array, data);
             e.mem.set_u32(array + 4, 2);
             e.mem.set_u32(array + 8, 4);
             e.mem.set_u32(data + 8, 7);
-            e.mem.set_u32(source, 9);
-            args![array, 0u32, 1u32, 0u32, source, 1u32 - case.word(0)].to_vec()
+            for i in 0..insert.max(1) {
+                e.mem.set_u32(source + 8 * i, 9 + i);
+                e.mem.set_u32(source + 8 * i + 4, 19 + i);
+            }
+            args![array, 0u32, 1u32, 0u32, source, insert].to_vec()
         })
         .run()
         .assert_same();
@@ -986,10 +1004,9 @@ mod hkserializeutil_dispatch {
     fn hk_structure_layout_layout_rules_operator() {
         Diff::new(entry!(0x00d4_93a0, hkserializeutil_dispatch::hk_structure_layout_layout_rules_operator(u32, u32, u32) -> u32))
 
-            .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])]).setup(|e,case| {
                 e.map(0x010c_f000, 0x1000);
                 e.map(0x011b_7000, 0x1000);
                 e.map(0x0126_8000, 0x2000);
@@ -1013,11 +1030,15 @@ mod hkserializeutil_dispatch {
                 for (address, text) in STRINGS {
                     e.mem.set_cstr(*address, text.as_bytes());
                 }
-                e.mem.write(PLATFORM_LAYOUT_RULES, &[1, 2, 3, 4+case.word(0) as u8]);
+                e.mem.write(PLATFORM_LAYOUT_RULES, &[1, 2, 3, 4]);
 
                 let (a, b, out) = (e.mem.alloc(8), e.mem.alloc(8), e.mem.alloc(4));
                 e.mem.write(a, &[1, 2, 3, 4]);
-                e.mem.write(b, &[1, 2, 3, 4]);
+                let mut rhs = [1u8, 2, 3, 4];
+                if case.word(0) > 0 {
+                    rhs[(case.word(0) - 1) as usize] ^= 1;
+                }
+                e.mem.write(b, &rhs);
                 args![a, out, b].to_vec()
             })
             .run()
@@ -1238,16 +1259,16 @@ mod hkstacktracer_dispatch {
     fn hk_stack_tracer_call_tree_get_call_stack() {
         Diff::new(entry!(0x00da_2b50, hkstacktracer_dispatch::hk_stack_tracer_call_tree_get_call_stack(Ptr, i32, u32, i32) -> i32))
 
-            .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])]).setup(|e,case| {
                 install_reserves(e);
                 let tree = tree(e);
 
                 assert_eq!(insert(e, tree, &[0xa3, 0xa2, 0xa1]), 3);
                 let buffer = e.mem.alloc(16);
-                args![tree, 3i32, buffer, 10i32-case.word(0) as i32].to_vec()
+                let max = [10i32, 9, 2, 0][case.word(0) as usize];
+                args![tree, 3i32, buffer, max].to_vec()
             })
             .run()
             .assert_same();
@@ -1607,18 +1628,32 @@ mod hkstacktracer_geometry {
 
     #[test]
     fn hk_stack_tracer_call_tree_insert_call_stack() {
-        Diff::new(entry!(0x00da_2bd0, hkstacktracer_geometry::hk_stack_tracer_call_tree_insert_call_stack(Ptr, u32, i32) -> i32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00da_2bd0, hkstacktracer_geometry::hk_stack_tracer_call_tree_insert_call_stack(Ptr, u32, i32) -> i32)).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])]).setup(|e,case|{
 
 
         install_reserves(e);
         let tree = tree(e);
-let (tree,frames,) = (tree, &[0xa3, 0xa2, 0xa1],);
+        let (frames, depth): (&[u32], i32) = match case.word(0) {
+            0 => (&[0xa3, 0xa2, 0xa1], 3),
+            1 => (&[0xa3, 0xa2, 0xa1], 2),
+            2 => (&[0xa3, 0xa2, 0xa1], 0),
+            _ => {
+                for existing in [[0xb1u32, 0xa2, 0xa1], [0xc1u32, 0xc2, 0xa1]] {
+                    let pre = e.mem.alloc(12);
+                    for (i, frame) in existing.iter().enumerate() {
+                        e.mem.set_u32(pre + 4 * i as u32, *frame);
+                    }
+                    e.call(0x00da_2bd0, &args![tree, pre, 3u32]);
+                }
+                (&[0xd1, 0xa2, 0xa1], 3)
+            }
+        };
 
         let block = e.mem.alloc(4 * frames.len().max(1) as u32);
         for (i, frame) in frames.iter().enumerate() {
             e.mem.set_u32(block + 4 * i as u32, *frame);
         }
-args![tree, block, frames.len() as u32-case.word(0)].to_vec()
+args![tree, block, depth].to_vec()
 }).goes_by_address(&[0x00c9_08c0,0x00c9_0940]).run().assert_same();
     }
 }
@@ -2198,7 +2233,7 @@ args![class_registry, source, record, 0xe000u32, 0x7001u32+case.word(0)].to_vec(
 
     #[test]
     fn hk_serialize_util_load_ov2() {
-        Diff::new(entry!(0x00d4_8f00, hkserializeutil_link::hk_serialize_util_load_ov2(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00dc_0fb0,0x00cb_0fa0,0x00dc_0cd0, 0x00cb_1280, 0x00cb_1290]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_8f00, hkserializeutil_link::hk_serialize_util_load_ov2(u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00dc_0fb0,0x00cb_0fa0,0x00dc_0cd0, 0x00cb_1280, 0x00cb_1290]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x010c_f000, 0x1000);
@@ -2868,7 +2903,6 @@ mod hkstatisticscollectorutil_link {
             0x00d8_7180,
             0x00d8_7220,
         ])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -2995,7 +3029,7 @@ mod hkstatisticscollectorutil_link {
 
     #[test]
     fn hk_statistics_collector_util_is_class_simple() {
-        Diff::new(entry!(0x00cf_6380, hkstatisticscollectorutil_link::hk_statistics_collector_util_is_class_simple(u32, u32) -> u32)).goes_by_address(&[0x00cf_6330,0x00d4_6d50]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cf_6380, hkstatisticscollectorutil_link::hk_statistics_collector_util_is_class_simple(u32, u32) -> u32)).goes_by_address(&[0x00cf_6330,0x00d4_6d50]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0109_4000, 0x1000);
@@ -3213,10 +3247,16 @@ args![0xaau32, complex, 0x1000u32, 1i32, collector].to_vec()
                 u32, u32, i32, u32
             )
         ))
-        .goes_by_address(&[0x00d8_6910, 0x00cf_6210, 0x00cf_6030])
-        .allow_nan_payloads()
+        .goes_by_address(&[
+            0x00d8_6910,
+            0x00cf_6210,
+            0x00cf_6030,
+            0x00cf_63c0,
+            0x00cf_5fe0,
+            0x00d0_7030,
+        ])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, case| {
             e.map(0x0109_4000, 0x1000);
             e.mem.set_cstr(NAME_MEMBER, b"name");
@@ -3281,6 +3321,16 @@ args![0xaau32, complex, 0x1000u32, 1i32, collector].to_vec()
             let router = e.mem.alloc(0x20);
             e.mem.set_u32(router + 0x10, allocator);
             e.register_double(MEMORY_ROUTER, move |_, _| answer(router));
+            let l = Rc::clone(&log);
+            e.register_double(0x00cf_63c0, move |_, a| {
+                l.borrow_mut().push((0x63c0, a.to_vec()));
+                Ret::default()
+            });
+            let l = Rc::clone(&log);
+            e.register_double(0x00cf_5fe0, move |_, a| {
+                l.borrow_mut().push((0x5fe0, a.to_vec()));
+                Ret::default()
+            });
             let (_log, collector) = (log, collector);
 
             let name_member = member(
@@ -3300,17 +3350,26 @@ args![0xaau32, complex, 0x1000u32, 1i32, collector].to_vec()
             let pointers = e.mem.alloc(8);
             e.mem.set_u32(pointers, first);
             e.mem.set_u32(pointers + 4, second);
+            let (item, struct_class, count) = match case.word(0) {
+                0 => (0x14u8, node, 2i32),
+                1 => (0x14u8, node, 1i32),
+                2 => (0x19u8, node, 2i32),
+                3 => (0x1du8, 0u32, 2i32),
+                4 => (0x21u8, 0u32, 2i32),
+                5 => (0x01u8, 0u32, 2i32),
+                _ => (0x14u8, node, 0i32),
+            };
             let list = member(
                 e,
                 "nodes",
                 Member {
                     kind: 0x16,
-                    item: 0x14,
-                    struct_class: node,
+                    item,
+                    struct_class,
                     ..PLAIN
                 },
             );
-            args![list, pointers, 2i32 - case.word(0) as i32, collector].to_vec()
+            args![list, pointers, count, collector].to_vec()
         })
         .run()
         .assert_same();
@@ -3652,10 +3711,9 @@ mod hkserverprocesshandler_object {
 
             .goes_by_address(&[0x00cb_10d0, 0x00d6_07b0, 0x00d6_0920, 0x00d6_0940])
 
-            .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])]).setup(|e,case| {
                 e.map(0x0126_9000, 0x1000);
                 for address in EXTERNAL {
                     e.register(*address, |_, _| Ret::default());
@@ -3665,7 +3723,8 @@ mod hkserverprocesshandler_object {
                 e.mem.set_u32(this + 0x10, 0xa4c1);
                 let name = e.mem.alloc(16);
                 e.mem.set_cstr(name, b"physics");
-                e.register(STRING_LEN, |_, _| answer(7));
+                let len = if case.word(0) == 2 { 0x10005u32 } else { 7u32 };
+                e.register_double(STRING_LEN, move |_, _| answer(len));
 
                 args![this, name, 0x99u32+case.word(0)].to_vec()
             })
@@ -3780,7 +3839,6 @@ mod hksingleton_object {
             hksingleton_object::hk_singleton_init_node_populate(u32, u32)
         ))
         .goes_by_address(&[0x00d8_74d0, 0x00d8_7790, 0x00d8_77d0])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -3825,7 +3883,6 @@ mod hksingleton_object {
             hksingleton_object::hk_singleton_init_node_depopulate(u32, u32)
         ))
         .goes_by_address(&[0x00d8_74d0, 0x00d8_7790, 0x00d8_77d0])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {
@@ -3906,13 +3963,18 @@ mod hkstaticclassnameregistry_object {
     fn hk_static_class_name_registry_get_class_by_name() {
         Diff::new(entry!(0x00db_7ae0, hkstaticclassnameregistry_object::hk_static_class_name_registry_get_class_by_name(Ptr, u32) -> u32))
 
-            .goes_by_address(&[0x00d4_6d40, 0x00cb_0fa0, 0x00db_7a80]).allow_nan_payloads()
+            .goes_by_address(&[0x00d4_6d40, 0x00cb_0fa0, 0x00db_7a80])
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])]).setup(|e,case| {
                 let (this, _classes) = registry(e, &["hkA", "hkB", "hkB", "hkC"]);
                 let wanted = e.mem.alloc(8);
-                e.mem.set_cstr(wanted, if case.word(0)==0 {b"hkB"} else {b"hkA"});
+                let name: &[u8] = match case.word(0) {
+                    0 => b"hkB",
+                    1 => b"hkA",
+                    _ => b"hkZ",
+                };
+                e.mem.set_cstr(wanted, name);
 
                 args![this, wanted].to_vec()
             })
@@ -5012,14 +5074,17 @@ mod hkstaticclassnameregistry_sdk {
             0x00db_7b70,
             hkstaticclassnameregistry_sdk::hk_static_class_name_registry_get_classes(Ptr, u32)
         ))
-        .goes_by_address(&[0x00c8_5750, 0x00db_7a80])
-        .allow_nan_payloads()
+        .goes_by_address(&[0x00c8_5750, 0x00db_7a80, 0x00c9_08c0])
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let _reserves = install_reserve(e);
-            let (this, _) = registry(e, &[]);
-            let out = array_of(e, &[7 + case.word(0)], 1);
+            let (this, _) = if case.word(0) == 2 {
+                registry(e, &["hkA", "hkB", "hkC"])
+            } else {
+                registry(e, &[])
+            };
+            let out = array_of(e, &[7 + u32::from(case.word(0) == 1)], 1);
             args![this, out].to_vec()
         })
         .run()
@@ -5487,7 +5552,7 @@ mod hkserializeutil_service {
 
     #[test]
     fn hk_serialize_util_save_tagfile() {
-        Diff::new(entry!(0x00d4_85a0, hkserializeutil_service::hk_serialize_util_save_tagfile(u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00db_b730,0x00db_b620,0x00d4_8560,0x00db_a7f0,0x00db_b3f0, 0x00db_b360]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00d4_85a0, hkserializeutil_service::hk_serialize_util_save_tagfile(u32, u32, u32, u32, u32) -> u32)).goes_by_address(&[0x00db_b730,0x00db_b620,0x00d4_8560,0x00db_a7f0,0x00db_b3f0, 0x00db_b360]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x010c_f000, 0x1000);
