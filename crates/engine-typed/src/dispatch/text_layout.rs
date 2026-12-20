@@ -302,10 +302,6 @@ fn x87_above(a: f64, b: f64) -> bool {
     a > b
 }
 
-fn ftol(e: &mut Engine, value: f64) -> i32 {
-    typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value); registers value).i32()
-}
-
 fn compute_geometry_bound(e: &mut Engine, geometry: u32) {
     let data = e.mem.u32(geometry + 0xb8);
     let vertices = e.mem.u32(data + 0x20);
@@ -332,7 +328,7 @@ fn aligned_line_start(e: &Engine, widths: u32, alignment: i32, line: i32) -> Opt
 
 fn letter_advance(e: &mut Engine, letter: u32) -> i32 {
     let advance = f64::from(e.mem.f32(letter + 0x24)) + f64::from(e.mem.f32(letter + 0x30));
-    ftol(e, advance)
+    super::tile_text::truncate(e, advance)
 }
 
 fn signed_letter(font_data: u32, c: i8) -> u32 {
@@ -383,23 +379,12 @@ fn set_interface_text_name(e: &mut Engine, object: u32) {
     let handle = e
         .call(NI_FIXED_STRING_CREATE, &args![INTERFACE_TEXT_NAME])
         .u32();
-    release_after_use(e, handle, |e, local| {
+    super::tile_image::release_after_use(e, handle, |e, local| {
         typed_call!(
             crate::nimain::FAMILY,
             0x00a5_b950,
             crate::nimain::object_net::set_name(e, crate::word_as(object), crate::word_as(local))
         );
-    });
-}
-
-pub(crate) fn release_after_use(e: &mut Engine, handle: u32, f: impl FnOnce(&mut Engine, Ptr)) {
-    e.with_stack(4, |e, local| {
-        e.mem.set_u32(local.addr(), handle);
-        f(e, local);
-        let handle = e.mem.u32(local.addr());
-        if handle != e.global::<u32>(NI_FIXED_STRING_EMPTY) {
-            e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
-        }
     });
 }
 
@@ -503,12 +488,6 @@ fn file_read(e: &mut Engine, file: u32, buffer: u32, size: u32) {
     e.mem.set_u32(file + 4, pos);
 }
 
-fn delete_file(e: &mut Engine, file: u32) {
-    if file != 0 {
-        e.vcall(file, 0, &args![1u32]);
-    }
-}
-
 fn load_letter_metrics(e: &mut Engine, this: Ptr<Font>, tallest: &mut f32) {
     for i in 0..0x100u32 {
         let data = e.get(this, Font::pFontData);
@@ -554,7 +533,7 @@ fn load_font_texture(e: &mut Engine, this: Ptr<Font>, index: u32) -> bool {
         let file = typed_call!(crate::archives::FAMILY, 0x00af_df20, crate::archives::finder::get_file_ov2(e, crate::word_as(path), 0, 0x4000, 2));
         if file == 0 || e.mem.u8(file + 0x2c) == 0 {
             e.call(PRINT_MESSAGE, &args![TEXTURE_NOT_FOUND_FORMAT, path]);
-            delete_file(e, file);
+            super::menu_archive::delete_file(e, file);
             return false;
         }
         file_read(e, file, header, 8);
@@ -591,14 +570,14 @@ fn load_font_texture(e: &mut Engine, this: Ptr<Font>, index: u32) -> bool {
                 e.call(NI_FIXED_STRING_CREATE, &args![file_name]).u32()
             };
             let mut texture = 0;
-            release_after_use(e, handle, |e, local| {
+            super::tile_image::release_after_use(e, handle, |e, local| {
                 texture = typed_call!(crate::nimain::FAMILY, 0x00a6_abb0, crate::nimain::texturing_property::construct_from_file(e, crate::word_as(block), crate::word_as(pixels), crate::word_as(local), crate::word_as(prefs))).addr();
             });
             texture
         } else {
             0
         };
-        delete_file(e, file);
+        super::menu_archive::delete_file(e, file);
         typed_call!(crate::forms::FAMILY, 0x0060_aeb0, crate::forms::actor_forms::tesnpc_update_operator_new(e, crate::word_as(texture), 1));
         let slot = this.addr() + 0x0c + index.wrapping_mul(4);
         typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(texture)));
@@ -632,12 +611,6 @@ fn manager_font(e: &Engine, index: i32) -> u32 {
 
 fn x87_is_zero(value: f64) -> bool {
     value == 0.0
-}
-
-fn clear_pointer_list(e: &mut Engine, list: u32) {
-    e.mem.set_u32(list + 8, 0);
-    e.mem.set_u32(list, 0);
-    e.mem.set_u32(list + 4, 0);
 }
 
 fn letter_extent(e: &Engine, at: u32) -> f32 {
@@ -1308,7 +1281,7 @@ pub fn make_string(
             index += 1;
             let widest = e.mem.i32(width.addr());
             let moved = f64::from(e.mem.f32(cursor)) - f64::from(start);
-            let travel = ftol(e, moved);
+            let travel = super::tile_text::truncate(e, moved);
             e.mem
                 .set_i32(width.addr(), if travel > widest { travel } else { widest });
             let s = e.get(text, BSStringT::pString);
@@ -1448,7 +1421,7 @@ pub fn create_text(
             }
             let widest = e.mem.i32(width.addr());
             let moved = f64::from(e.mem.f32(cursor)) - f64::from(start);
-            let travel = ftol(e, moved);
+            let travel = super::tile_text::truncate(e, moved);
             e.mem
                 .set_i32(width.addr(), if travel > widest { travel } else { widest });
             i += 1;
@@ -1809,7 +1782,7 @@ pub fn prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<TextData>
             let font_data = e.get(this, Font::pFontData);
             height = x87_quiet(e.mem.f32(font_data + 0x850));
             let space_width = f64::from(e.mem.f32(font_data + 0x84c));
-            let width = ftol(e, space_width);
+            let width = super::tile_text::truncate(e, space_width);
             e.mem.set_i32(width_at, width);
         }
         finish_line(e, lines_list, width_at, &mut widest);
@@ -2016,7 +1989,7 @@ pub fn make_icons_tri_shape(e: &mut Engine, this: Ptr<Font>) -> u32 {
     let handle = e
         .call(NI_FIXED_STRING_CREATE, &args![INTERFACE_TEXT_ICONS_NAME])
         .u32();
-    release_after_use(e, handle, |e, local| {
+    super::tile_image::release_after_use(e, handle, |e, local| {
         typed_call!(
             crate::nimain::FAMILY,
             0x00a5_b950,
@@ -2042,7 +2015,7 @@ pub fn make_icons_tri_shape(e: &mut Engine, this: Ptr<Font>) -> u32 {
         typed_call!(crate::crt::FAMILY, 0x00ec_8d5f, crate::crt::string::strncpy_s(e, crate::word_as(name), 0x104, crate::word_as(atlas), 0x103));
         typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![path, 0x104u32, TEXTURES_PATH_FORMAT, name]); words path, 0x104u32, TEXTURES_PATH_FORMAT, name);
         let handle = e.call(NI_FIXED_STRING_CREATE, &args![path]).u32();
-        release_after_use(e, handle, |e, local| {
+        super::tile_image::release_after_use(e, handle, |e, local| {
             let texture = typed_call!(crate::nimain::FAMILY, 0x00a5_fd70, crate::nimain::source_texture::create(e, crate::word_as(local), crate::word_as(TEXTURE_FORMAT_PREFS), 1, 0)).addr();
             e.call(
                 TILE_SHADER_PROPERTY_SET_TILE_TEXTURE,
@@ -2085,7 +2058,7 @@ pub fn load(e: &mut Engine, this: Ptr<Font>) {
         if file == 0 || e.mem.u8(file + 0x2c) == 0 {
             let file_name = e.get(this, Font::pFontFile);
             e.call(PRINT_MESSAGE, &args![FONT_NOT_FOUND_FORMAT, file_name]);
-            delete_file(e, file);
+            super::menu_archive::delete_file(e, file);
             restore(e);
             return;
         }
@@ -2096,7 +2069,7 @@ pub fn load(e: &mut Engine, this: Ptr<Font>) {
         let size = e.site(0x00a1_54dd, &[size]).unwrap_or(size);
         let data = e.get(this, Font::pFontData);
         file_read(e, file, data, size);
-        delete_file(e, file);
+        super::menu_archive::delete_file(e, file);
         e.set(this, Font::fFontHeight, 0.0);
         let mut tallest = 0.0f32;
         e.set(this, Font::fMaxDrop, 0.0);
@@ -2259,7 +2232,7 @@ pub fn line_break_text(
     let base_line = |e: &mut Engine| {
         let data = e.get(this, Font::pFontData);
         let value = f64::from(e.mem.f32(data));
-        ftol(e, value)
+        super::tile_text::truncate(e, value)
     };
     let mut mark: u32 = 0;
     let mut width_at_mark: i32 = 0;
@@ -2267,7 +2240,7 @@ pub fn line_break_text(
     let mut widest: i32 = 0;
     let data = e.get(this, Font::pFontData);
     let space_height = f64::from(e.mem.f32(data + 0x850));
-    let mut height = ftol(e, space_height);
+    let mut height = super::tile_text::truncate(e, space_height);
     let mut count: i32 = 0;
     let len = string_length(e, text);
     let max_lines = e.mem.i32(lines.addr());
@@ -2603,7 +2576,7 @@ pub fn manager_prep_hypertext(
                             let icon = e.mem.u32(font + 0x48).wrapping_add(h.icons.wrapping_shl(5));
                             let advance =
                                 f64::from(e.mem.f32(icon)) + f64::from(e.mem.f32(icon.wrapping_add(0x0c)));
-                            let width = ftol(e, advance);
+                            let width = super::tile_text::truncate(e, advance);
                             e.set(h.data, CharData::iWidth, width);
                             h.icons = h.icons.wrapping_add(1);
                         }
@@ -2900,7 +2873,7 @@ pub fn manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32, inf
                 }
             }
         }
-        clear_pointer_list(e, list);
+        super::templates::reset_list(e, list);
         let mut icons: u32 = 0;
         let font = manager_font(e, 0);
         if e.mem.u32(font + 0x4c) != 0 {
@@ -3115,9 +3088,9 @@ pub fn page_add_char(e: &mut Engine, this: Ptr<TextPage>, char_data: u32, skippe
         let font_data = e.mem.u32(manager_font(e, font) + 0x38);
         let l = letter(font_data, e.mem.u8(char_data + 4));
         let base = f64::from(e.mem.f32(font_data));
-        let rise = ftol(e, base);
+        let rise = super::tile_text::truncate(e, base);
         let below = f64::from(e.mem.f32(l + 0x28)) - f64::from(e.mem.f32(l + 0x34));
-        let drop = ftol(e, below);
+        let drop = super::tile_text::truncate(e, below);
         e.set(this, TextPage::iLastFontHeight, rise.wrapping_add(drop));
     }
     if line == 0 {
@@ -3747,15 +3720,15 @@ pub fn construct_char(
     } else {
         f64::from(e.mem.f32(l + 0x2c)) + f64::from(e.mem.f32(l + 0x30))
     };
-    let w = ftol(e, advance);
+    let w = super::tile_text::truncate(e, advance);
     e.set(this, CharData::iWidth, w);
     let index = e.get(this, CharData::iFontIndex);
     let font_data = e.mem.u32(manager_font(e, index) + 0x38);
     let base = f64::from(e.mem.f32(font_data));
-    let rise = ftol(e, base);
+    let rise = super::tile_text::truncate(e, base);
     e.set(this, CharData::iRise, rise);
     let drop = f64::from(e.mem.f32(l + 0x28)) - f64::from(e.mem.f32(l + 0x34));
-    let drop = ftol(e, drop);
+    let drop = super::tile_text::truncate(e, drop);
     e.set(this, CharData::iDrop, drop);
     e.set(this, CharData::iLeadingEdge, 0);
     e.set(this, CharData::iX, 0);
@@ -3831,17 +3804,17 @@ pub fn set_char(e: &mut Engine, this: Ptr<CharData>, c: u8) {
             f64::from(e.mem.f32(l + 0x30)) + f64::from(e.mem.f32(l + 0x2c))
         };
         let width = f64::from(e.mem.f32(l + 0x24)) + extra;
-        let width = ftol(e, width);
+        let width = super::tile_text::truncate(e, width);
         e.set(this, CharData::iWidth, width);
         let index = e.get(this, CharData::iFontIndex);
         let font_data = e.mem.u32(manager_font(e, index) + 0x38);
         let base = f64::from(e.mem.f32(font_data));
-        let rise = ftol(e, base);
+        let rise = super::tile_text::truncate(e, base);
         e.set(this, CharData::iRise, rise);
         let index = e.get(this, CharData::iFontIndex);
         let font = manager_font(e, index);
         let drop = x87_quiet(e.mem.f32(font + 0x30));
-        let drop = ftol(e, -(f64::from(drop)));
+        let drop = super::tile_text::truncate(e, -(f64::from(drop)));
         e.set(this, CharData::iDrop, drop);
         e.set(this, CharData::iLeadingEdge, 0);
     }
@@ -3857,7 +3830,7 @@ pub fn split_page(
     page_width: i32,
     page_height: i32,
 ) -> Ptr<TextPage> {
-    clear_pointer_list(e, this.addr());
+    super::templates::reset_list(e, this.addr());
     let height = e
         .get(line, TextLine::iDrop)
         .wrapping_add(e.get(line, TextLine::iRise));

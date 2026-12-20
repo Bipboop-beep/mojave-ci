@@ -78,7 +78,7 @@ const DEFAULT_COLOR: [u32; 3] = [0x0109_5268, 0x0109_5264, 0x0109_5260];
 const TRAIT_PAGE_COUNT: i32 = 0xfd5;
 const LINE_SEPARATOR: u32 = 10;
 
-fn truncate(e: &mut Engine, value: f64) -> i32 {
+pub(super) fn truncate(e: &mut Engine, value: f64) -> i32 {
     typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value); registers value).i32()
 }
 
