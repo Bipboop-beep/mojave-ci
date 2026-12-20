@@ -1,7 +1,7 @@
 //! IO worker and task map comparisons using the engine-bs unit test scenarios.
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::io_tasks;
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
@@ -358,12 +358,97 @@ fn task_manager_constructor_sets_thread_count() {
 }
 
 #[test]
+fn task_manager_reloads_worker_count_and_slots_during_construction() {
+    Diff::new(entry!(0x00c3_e4f0, io_tasks::fn_00c3e4f0(Ptr, u32, u32, u32) -> Ptr))
+        .family(&io_tasks::IO_TASKS)
+        .goes_by_address(&[0x00ec_61c0, 0x00c4_2f50, 0x00c4_2180, 0x00c4_2dd0])
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            setup_allocator(e);
+            let manager = block(e, 0x5c);
+            let alias = c.word(0) != 0;
+            let changed = std::rc::Rc::new(std::cell::Cell::new(false));
+            let cleared = changed.clone();
+            e.register_double(0x00ec_61c0, move |e, a| {
+                assert_eq!(a[2], 4);
+                e.mem.set_u32(a[0], 0);
+                set_word(e, manager, 0x4c, if alias { 1 } else { 2 });
+                cleared.set(true);
+                a[0].into_ret()
+            });
+            e.register_double(ALLOCATE, move |e, a| {
+                if changed.replace(false) {
+                    assert_eq!(a[1], if alias { 4 } else { 8 });
+                    if alias {
+                        // Publishing the first worker overwrites the slot base.
+                        return (manager.addr() + 0x50).into_ret();
+                    }
+                }
+                alloc(e, a)
+            });
+            e.register(0x00c4_2dd0, no_op);
+            e.register_double(0x00c4_2f50, move |e, a| {
+                if alias {
+                    assert_eq!(a[0], 0x010c_1740);
+                } else {
+                    assert_eq!(e.mem.u32(a[0] + 0x30), manager.addr());
+                }
+                Ret::default()
+            });
+            args![manager, 1, 1, 1].to_vec()
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn requeue_idle_task_writes_both_key_words() {
     Diff::new(entry!(0x00c3_e690,io_tasks::fn_00c3e690(Ptr, Ptr, u32, u32) -> bool))
         .family(&io_tasks::IO_TASKS)
         .setup(|e, _| {
             let manager = block(e, 0x5c);
             let task = block(e, 0x18);
+            args![manager, task, 7, 8].to_vec()
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn requeue_claims_an_active_task_before_changing_its_key() {
+    Diff::new(entry!(0x00c3_e690, io_tasks::fn_00c3e690(Ptr, Ptr, u32, u32) -> bool))
+        .family(&io_tasks::IO_TASKS)
+        .goes_by_address(&[0x0044_e050])
+        .inputs(&[Input::Of(&[1, 2, 3, u32::MAX]), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let manager = block(e, 0x5c);
+            let task = block(e, 0x18);
+            set_word(e, task, 0x0c, c.word(0));
+            let fail = c.word(1);
+            let mut attempts = 0;
+            e.register_double(INTERLOCKED_COMPARE_EXCHANGE, move |e, a| {
+                attempts += 1;
+                if attempts == fail {
+                    e.mem.set_u32(a[0], 4);
+                }
+                compare_exchange(e, a)
+            });
+            e.register(0x0044_e050, |e, a| {
+                assert_eq!(e.mem.u32(a[1] + 0x0c), 2);
+                e.mem.set_u32(a[0] + 0x58, 0);
+                Ret::default()
+            });
+            set_word(e, manager, 0x58, 1);
+            let mut slots = [0; 19];
+            slots[18] = 0x7d10_0048;
+            e.put_vtable(0x7d10_0000, &slots);
+            set_word(e, manager, 0, 0x7d10_0000);
+            e.register(0x7d10_0048, |e, a| {
+                assert_eq!(e.mem.u32(a[1] + 0x0c), 0);
+                assert_eq!(e.mem.u64(a[1] + 0x10), 0x0000_0008_0000_0007);
+                e.mem.set_u32(a[1] + 0x0c, 1);
+                Ret::default()
+            });
             args![manager, task, 7, 8].to_vec()
         })
         .run()
@@ -396,6 +481,63 @@ fn final_resume_returns_true() {
         })
         .run()
         .assert_same();
+}
+
+#[test]
+fn pause_and_resume_wait_for_workers_and_invoke_completion_callbacks() {
+    for pause in [true, false] {
+        let entry = if pause {
+            entry!(0x00c3_e310, io_tasks::fn_00c3e310(Ptr))
+        } else {
+            entry!(0x00c3_e340, io_tasks::fn_00c3e340(Ptr))
+        };
+        let notified = std::rc::Rc::new(std::cell::Cell::new(false));
+        let observed = notified.clone();
+        Diff::new(entry)
+            .family(&io_tasks::IO_TASKS)
+            .goes_by_address(&[0x0044_6f70, 0x0044_6ff0])
+            .setup(move |e, _| {
+                setup_atomics(e);
+                e.map(0x0120_2df0, 1);
+                let manager = block(e, 0x84);
+                let workers = block(e, 8);
+                let first = block(e, 0x34);
+                let second = block(e, 0x34);
+                set_word(e, workers, 0, first.addr());
+                set_word(e, workers, 4, second.addr());
+                set_word(e, manager, 0x44, 1);
+                set_word(e, manager, 0x48, u32::from(!pause));
+                set_word(e, manager, 0x4c, 2);
+                set_word(e, manager, 0x50, workers.addr());
+                set_word(e, manager, if pause { 0x7c } else { 0x80 }, 0x7e10_0000);
+                let mut waited = false;
+                e.register_double(SLEEP, move |e, a| {
+                    assert_eq!(a[0], 1);
+                    assert!(!waited);
+                    waited = true;
+                    set_word(e, manager, 0x44, if pause { 0 } else { 2 });
+                    Ret::default()
+                });
+                let visit = if pause { 0x0044_6f70 } else { 0x0044_6ff0 };
+                e.register_double(visit, move |e, a| {
+                    let i = e.mem.u32(manager.addr() + 0x58);
+                    assert_eq!(a[0], if i == 0 { first.addr() } else { second.addr() });
+                    set_word(e, manager, 0x58, i + 1);
+                    Ret::default()
+                });
+                let observed = observed.clone();
+                e.register_double(0x7e10_0000, move |e, _| {
+                    assert_eq!(e.mem.u32(manager.addr() + 0x58), 2);
+                    assert_eq!(e.mem.u32(manager.addr() + 0x44), if pause { 2 } else { 0 });
+                    observed.set(true);
+                    Ret::default()
+                });
+                args![manager].to_vec()
+            })
+            .run()
+            .assert_same();
+        assert!(notified.get());
+    }
 }
 
 #[test]
@@ -515,12 +657,22 @@ fn queue_interface_constructor_sets_sentinel() {
 fn retired_node_is_linked_and_counted() {
     Diff::new(entry!(0x00c3_f090, io_tasks::fn_00c3f090(Ptr, Ptr)))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[1, 2])])
+        .goes_by_address(&[0x00c4_2b80])
+        .setup(|e, c| {
             let interface = block(e, 0x20);
+            e.register_double(0x00c4_2b80, move |e, a| {
+                assert_eq!(a[0], interface.addr());
+                let retired = e.mem.u32(a[0] + 0x10);
+                assert_ne!(retired, 0);
+                set_word(e, interface, 0x0c, 0);
+                set_word(e, interface, 0x10, 0);
+                Ret::default()
+            });
             let queue = block(e, 0x10);
             let node = block(e, 8);
             set_word(e, interface, 0, queue.addr());
-            set_word(e, queue, 0x0c, 2);
+            set_word(e, queue, 0x0c, c.word(0));
             args![interface, node].to_vec()
         })
         .run()
@@ -750,11 +902,81 @@ fn cancel_empty_queue_stops_after_one_pass() {
 }
 
 #[test]
+fn cancel_releases_the_task_left_by_the_callback_and_scans_again() {
+    let rescanned = std::rc::Rc::new(std::cell::Cell::new(false));
+    let observed = rescanned.clone();
+    Diff::new(entry!(0x00c3_fce0, io_tasks::fn_00c3fce0(Ptr)))
+        .family(&io_tasks::IO_TASKS)
+        .goes_by_address(&[0x0040_fbf0, 0x00c4_16a0, 0x0044_dd60])
+        .setup(move |e, _| {
+            setup_atomics(e);
+            let manager = block(e, 0x5c);
+            let tls = block(e, 8);
+            let interface = block(e, 0x1c);
+            let bucket = block(e, 4);
+            let node = block(e, 0x10);
+            let original = block(e, 0x10);
+            let replacement = block(e, 0x10);
+            set_word(e, manager, 8, 1);
+            set_word(e, manager, 0x0c, bucket.addr());
+            set_word(e, manager, 0x14, tls.addr());
+            set_word(e, interface, 0, manager.addr());
+            for offset in [4, 8, 0x0c] {
+                let hazard = block(e, 4);
+                set_word(e, interface, offset, hazard.addr());
+            }
+            set_word(e, bucket, 0, node.addr());
+            set_word(e, node, 8, original.addr());
+            set_word(e, replacement, 8, 1);
+            let mut slots = [0; 13];
+            slots[12] = 0x7d20_0030;
+            e.put_vtable(0x7d20_0000, &slots);
+            set_word(e, manager, 0, 0x7d20_0000);
+            e.register(0x7d20_0030, no_op);
+            e.register(0x0040_fbf0, |e, a| increment(e, &[a[0] + 4]));
+            let cursor = e.next_stack_local(0x50);
+            let mut visits = 0;
+            let observed = observed.clone();
+            e.register_double(0x00fd_f044, move |e, _| {
+                visits += 1;
+                assert!(visits <= 3);
+                assert_eq!(e.mem.u32(cursor), 0x010c_1664);
+                if visits == 3 {
+                    assert_eq!(e.mem.u32(replacement.addr() + 8), 0);
+                    observed.set(true);
+                }
+                interface.addr().into_ret()
+            });
+            e.register_double(0x0044_ac40, move |e, a| {
+                assert_eq!(a[1], original.addr());
+                assert_eq!(e.mem.u32(cursor + 0x3c), original.addr());
+                e.mem.set_u32(cursor + 0x3c, replacement.addr());
+                set_word(e, bucket, 0, 0);
+                Ret::default()
+            });
+            e.register_double(0x00c4_16a0, move |e, _| {
+                assert_eq!(e.mem.u32(bucket.addr()), 0);
+                set_word(e, interface, 0x14, 0);
+                Ret::default()
+            });
+            e.register_double(0x0044_dd60, move |e, a| {
+                assert_eq!(a[0], replacement.addr());
+                decrement(e, &[a[0] + 8])
+            });
+            args![manager].to_vec()
+        })
+        .run()
+        .assert_same();
+    assert!(rescanned.get());
+}
+
+#[test]
 fn record_constructor_clears_remaining_words() {
     Diff::new(entry!(0x00c3_fe00,io_tasks::fn_00c3fe00(Ptr, u32, u32, u32, u32) -> Ptr))
         .family(&io_tasks::IO_TASKS)
         .setup(|e, _| {
             let record = block(e, 0x24);
+            e.mem.write(record.addr(), &[0x6b; 0x24]);
             args![record, 1, 2, 3, 4].to_vec()
         })
         .run()
@@ -1115,7 +1337,11 @@ fn map_remove_missing_key_clears_hazards() {
 fn map_remove_reuses_saved_normalized_successor_after_cas() {
     Diff::new(entry!(0x00c4_03d0,io_tasks::fn_00c403d0(Ptr, u32, u32, u32) -> bool))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let retry_mark = c.word(0) != 0;
+            let lost_unlink = c.word(1) != 0;
+            let replace_local = c.word(2) != 0;
             e.register(0x00c4_16a0, one);
             e.register(0x00c4_1f40, no_op);
             let interface = block(e, 0x1c);
@@ -1140,7 +1366,12 @@ fn map_remove_reuses_saved_normalized_successor_after_cas() {
                 set_word(e, interface, offset, hazard.addr());
             }
             let normalized = successor.addr();
+            let local = std::rc::Rc::new(std::cell::Cell::new(0));
+            let saved = local.clone();
             e.register_double(0x0044_e010, move |e, a| {
+                if a[1] == 0 {
+                    saved.set(a[0]);
+                }
                 e.mem.set_u32(a[0], normalized | a[1]);
                 Ret::default()
             });
@@ -1150,14 +1381,27 @@ fn map_remove_reuses_saved_normalized_successor_after_cas() {
             let mut calls = 0;
             e.register_double(INTERLOCKED_COMPARE_EXCHANGE, move |e, a| {
                 calls += 1;
-                if calls == 1 {
-                    assert_eq!((a[0], a[2]), (node_addr + 0x0c, normalized));
+                if calls == 1 && retry_mark {
+                    return other_addr.into_ret();
+                }
+                if a[0] == node_addr + 0x0c {
+                    assert_eq!(calls, 1 + u32::from(retry_mark));
+                    assert_eq!(a[2], normalized);
                     e.mem.set_u32(a[0], a[1]);
                     e.mem.set_u32(interface_addr + 0x18, other_addr);
+                    if replace_local {
+                        // The guest mark helper received a pointer to this saved link.
+                        e.mem.set_u32(local.get(), 0);
+                    }
                     normalized.into_ret()
                 } else {
-                    assert_eq!((a[1], a[2]), (normalized, node_addr));
-                    node_addr.into_ret()
+                    assert_eq!(a[0], head_slot.addr());
+                    assert_eq!(a[1], if replace_local { 0 } else { normalized });
+                    assert_eq!(a[2], node_addr);
+                    if lost_unlink {
+                        e.mem.set_u32(a[0], other_addr);
+                    }
+                    compare_exchange(e, a)
                 }
             });
             args![interface, 1, 2, 3].to_vec()
@@ -1392,11 +1636,16 @@ fn iterator_clear_key_zeros_both_words() {
 fn iterator_delete_frees_when_flag_set() {
     Diff::new(entry!(0x00c4_0b40,io_tasks::lock_free_map_iterator_delete(Ptr, u32) -> Ptr))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
-            e.register(DEALLOCATE, no_op);
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
             let iterator = block(e, 0x1c);
-            e.call_log = Some(vec![]);
-            args![iterator, 1].to_vec()
+            set_word(e, iterator, 0, 0x010c_1664);
+            e.register_double(DEALLOCATE, move |e, a| {
+                assert_eq!(a[1], iterator.addr());
+                assert_eq!(e.mem.u32(a[1]), 0x010c_1670);
+                Ret::default()
+            });
+            args![iterator, c.word(0)].to_vec()
         })
         .run()
         .assert_same();
@@ -1406,15 +1655,37 @@ fn iterator_delete_frees_when_flag_set() {
 fn map_clear_drops_manager_and_zeroes_activity() {
     Diff::new(entry!(0x00c4_0b70, io_tasks::fn_00c40b70(Ptr, bool)))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
+        .goes_by_address(&[0x0044_dd60, 0x00c4_1fe0, 0x00c4_2180])
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            setup_allocator(e);
             e.register(0x0040_fbf0, no_op);
             e.register(0x00fd_f050, no_op);
-            e.register(DEALLOCATE, no_op);
             let map = block(e, 0x28);
             let manager = block(e, 0x10);
             set_word(e, map, 0x14, manager.addr());
             set_word(e, map, 0x24, 1);
-            args![map, true].to_vec()
+            if c.word(0) != 0 {
+                let buckets = block(e, 8);
+                let first = block(e, 16);
+                let second = block(e, 16);
+                let task = block(e, 12);
+                set_word(e, map, 8, 2);
+                set_word(e, map, 0x0c, buckets.addr());
+                set_word(e, buckets, 4, first.addr() | 1);
+                set_word(e, first, 8, task.addr());
+                set_word(e, first, 12, second.addr() | 1);
+                set_word(e, task, 8, 1);
+                e.register(0x0044_dd60, |e, a| decrement(e, &[a[0] + 8]));
+                e.register_double(0x00c4_1fe0, move |e, a| {
+                    assert_eq!(e.mem.u32(task.addr() + 8), 0);
+                    assert_eq!(e.mem.u64(a[1] + 8), 0);
+                    assert_eq!(e.mem.u32(buckets.addr() + 4), 0);
+                    e.mem.set_u32(a[1], 0xdead_beef);
+                    Ret::default()
+                });
+            }
+            args![map, c.word(1)].to_vec()
         })
         .goes_by_address(&[0x0040_fbf0])
         .run()
@@ -1524,17 +1795,18 @@ fn task_thread_stops_when_manager_requests_shutdown() {
 
 #[test]
 fn task_thread_reloads_task_between_virtual_callbacks() {
+    let final_release = std::rc::Rc::new(std::cell::Cell::new(false));
+    let observed = final_release.clone();
     Diff::new(entry!(
         0x00c4_10b0,
         io_tasks::bs_task_manager_thread_update(Ptr)
     ))
     .family(&io_tasks::IO_TASKS)
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(move |e, c| {
         setup_atomics(e);
         e.register(0x0040_fbf0, no_op);
-        e.register(0x0044_dd60, no_op);
         e.register(0x00fd_f1c8, no_op);
-        e.register(0x00fd_f1b4, no_op);
         let thread = block(e, 0x34);
         let manager = block(e, 0x44);
         let tls_manager = block(e, 0x10);
@@ -1568,6 +1840,25 @@ fn task_thread_reloads_task_between_virtual_callbacks() {
         // The update's 0x30-byte local (the iterator, the key at +0x20, the task slot at +0x28).
         let scratch = e.next_stack_local(0x30);
         let second_addr = second_task.addr();
+        let pending = block(e, 0x10);
+        let repopulate = c.word(0) != 0;
+        e.register_double(0x00fd_f1b4, move |e, _| {
+            assert_eq!(e.mem.u32(scratch + 0x28), 0);
+            if repopulate {
+                e.mem.set_u32(scratch + 0x28, pending.addr());
+            }
+            Ret::default()
+        });
+        let observed = observed.clone();
+        e.register_double(0x0044_dd60, move |e, a| {
+            if a[0] == pending.addr() {
+                assert_eq!(e.mem.u32(thread.addr() + 0x18), 1);
+                observed.set(true);
+            } else {
+                assert_eq!(a[0], second_addr);
+            }
+            Ret::default()
+        });
         e.register_double(0x7a30_004c, move |e, a| {
             assert_eq!(a[1], first_task.addr());
             e.mem.set_u32(scratch + 0x28, second_addr);
@@ -1585,18 +1876,22 @@ fn task_thread_reloads_task_between_virtual_callbacks() {
     .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
     .run()
     .assert_same();
+    assert!(final_release.get());
 }
 
 #[test]
 fn queue_clear_drops_empty_manager_and_restores_tls() {
     Diff::new(entry!(0x00c4_1330, io_tasks::fn_00c41330(Ptr, bool)))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
+        .inputs(&[Input::Flag])
+        .goes_by_address(&[0x00c4_2180])
+        .setup(|e, c| {
+            setup_allocator(e);
             let queue = block(e, 0x28);
             setup_empty_queue_cleanup(e, queue);
             let tls = e.tls() + 0x2b4;
             e.mem.set_u32(tls, 19);
-            args![queue, true].to_vec()
+            args![queue, c.word(0)].to_vec()
         })
         .goes_by_address(&[0x0040_fbf0])
         .goes_by_address(&[0x00c4_22d0])
@@ -1759,6 +2054,60 @@ fn map_search_reloads_successor_after_release_callback() {
 }
 
 #[test]
+fn map_search_reloads_the_tag_then_retires_the_node_visible_after_unlink() {
+    let retired = std::rc::Rc::new(std::cell::Cell::new(false));
+    let observed = retired.clone();
+    Diff::new(entry!(0x00c4_1ac0, io_tasks::fn_00c41ac0(Ptr, u32, Ptr) -> bool))
+        .family(&io_tasks::IO_TASKS)
+        .goes_by_address(&[0x0044_e010, 0x00c4_1f40, 0x0044_dd60])
+        .setup(move |e, _| {
+            setup_atomics(e);
+            let interface = block(e, 0x1c);
+            let map = block(e, 0x10);
+            let bucket = block(e, 4);
+            let node = block(e, 0x10);
+            let held = block(e, 0x0c);
+            let target = block(e, 4);
+            let retired_node = block(e, 0x10);
+            set_word(e, interface, 0, map.addr());
+            set_word(e, map, 0x0c, bucket.addr());
+            set_word(e, bucket, 0, node.addr());
+            set_word(e, node, 8, held.addr());
+            set_word(e, target, 0, held.addr());
+            for offset in [4, 8, 0x0c] {
+                let hazard = block(e, 4);
+                set_word(e, interface, offset, hazard.addr());
+            }
+            let mut visits = 0;
+            e.register_double(0x0044_e010, move |e, a| {
+                visits += 1;
+                assert!(visits <= 2);
+                assert_eq!(e.mem.u32(a[0]), node.addr());
+                if visits == 2 {
+                    set_word(e, interface, 0x18, 1);
+                }
+                Ret::default()
+            });
+            e.register_double(INTERLOCKED_COMPARE_EXCHANGE, move |e, a| {
+                assert_eq!(a, &[bucket.addr(), 0, node.addr()]);
+                set_word(e, interface, 0x14, retired_node.addr() | 1);
+                compare_exchange(e, a)
+            });
+            let observed = observed.clone();
+            e.register_double(0x00c4_1f40, move |_, a| {
+                assert_eq!(a[1], retired_node.addr());
+                observed.set(true);
+                Ret::default()
+            });
+            e.register(0x0044_dd60, |e, a| decrement(e, &[a[0] + 8]));
+            args![interface, 0, target].to_vec()
+        })
+        .run()
+        .assert_same();
+    assert!(retired.get());
+}
+
+#[test]
 fn iterator_reset_clears_both_flags() {
     Diff::new(entry!(0x00c4_2060, io_tasks::fn_00c42060(Ptr, u32)))
         .family(&io_tasks::IO_TASKS)
@@ -1778,11 +2127,29 @@ fn iterator_reset_clears_both_flags() {
 fn tls_manager_destroys_slots_and_frees_index() {
     Diff::new(entry!(0x00c4_20d0, io_tasks::fn_00c420d0(Ptr)))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
+        .goes_by_address(&[0x00c4_2b40])
+        .inputs(&[Input::Of(&[0, 2])])
+        .setup(|e, c| {
             e.register(DEALLOCATE, no_op);
-            e.register(0x00fd_f050, no_op);
             let manager = block(e, 0x10);
+            let slots = block(e, 16);
+            let interface = block(e, 0x24);
+            set_word(e, manager, 0, c.word(0));
             set_word(e, manager, 4, 7);
+            set_word(e, manager, 8, slots.addr());
+            set_word(e, slots, 12, interface.addr());
+            set_word(e, interface, 0x20, 3);
+            e.register_double(0x00c4_2b40, move |e, a| {
+                assert_eq!(a[0], interface.addr());
+                set_word(e, interface, 0x20, 0);
+                Ret::default()
+            });
+            let expected = if c.word(0) == 0 { 3 } else { 0 };
+            e.register_double(0x00fd_f050, move |e, a| {
+                assert_eq!(a[0], 7);
+                assert_eq!(e.mem.u32(interface.addr() + 0x20), expected);
+                Ret::default()
+            });
             e.call_log = Some(vec![]);
             args![manager].to_vec()
         })
@@ -1817,6 +2184,7 @@ fn first_bucket_node_empty_clears_hazards() {
 fn next_bucket_node_missing_clears_hazards() {
     Diff::new(entry!(0x00c4_2560,io_tasks::fn_00c42560(Ptr, u32, Ptr, Ptr) -> bool))
         .family(&io_tasks::IO_TASKS)
+        .goes_by_address(&[0x00c4_16a0])
         .setup(|e, _| {
             e.register(0x00c4_16a0, no_op);
             let interface = block(e, 0x1c);
@@ -1837,6 +2205,7 @@ fn next_bucket_node_missing_clears_hazards() {
 fn next_bucket_node_assigns_unmarked_successor() {
     Diff::new(entry!(0x00c4_2560,io_tasks::fn_00c42560(Ptr, u32, Ptr, Ptr) -> bool))
         .family(&io_tasks::IO_TASKS)
+        .goes_by_address(&[0x00c4_16a0])
         .setup(|e, _| {
             setup_atomics(e);
             e.register(0x00c4_16a0, one);
@@ -1874,7 +2243,6 @@ fn setup_empty_queue_cleanup(e: &mut Engine, queue: Ptr) {
 
 #[test]
 fn priority_scan_reloads_worker_count_after_callback() {
-    use engine_core::typed::diff::Input;
     Diff::new(entry!(0x00c3_f960, io_tasks::fn_00c3f960(Ptr, Ptr) -> bool))
         .family(&io_tasks::IO_TASKS)
         .goes_by_address(&[0x0040_fbf0])
@@ -1906,7 +2274,6 @@ fn priority_scan_reloads_worker_count_after_callback() {
 
 #[test]
 fn map_lookup_rereads_tagged_node_after_release() {
-    use engine_core::typed::diff::Input;
     Diff::new(entry!(0x00c3_fe80, io_tasks::fn_00c3fe80(Ptr,u32,u32,u32,Ptr)->bool))
         .family(&io_tasks::IO_TASKS)
         .goes_by_address(&[0x00c4_16a0, 0x0044_dd60])

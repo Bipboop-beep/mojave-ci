@@ -174,11 +174,12 @@ pub fn fn_00c3e1b0(e: &mut Engine, this: Ptr, priority: i32, lower_bound: i32) {
     }
     e.call(0x00c3_e310, &args![this]);
     e.with_stack(0x50, |e, local| {
-        set_word(e, local, 0, 0x010c_1664);
+        set_word(e, local, 0, 0x010c_1670);
         set_word(e, local, 8, 0);
         set_word(e, local, 0x10, 0);
         set_word(e, local, 0x14, 0);
         e.mem.set_u8(local.addr() + 0x18, 0);
+        set_word(e, local, 0, 0x010c_1664);
         e.call(
             0x00c4_2060,
             &args![local, (lower_bound as u32).wrapping_mul(4).wrapping_add(4)],
@@ -209,8 +210,10 @@ pub fn fn_00c3e1b0(e: &mut Engine, this: Ptr, priority: i32, lower_bound: i32) {
                 e.call(0x0044_dd60, &args![task]);
             }
         }
+
+        e.call(0x00c3_e340, &args![this]);
+        set_word(e, local, 0, 0x010c_1670);
     });
-    e.call(0x00c3_e340, &args![this]);
 }
 
 // Translated from 00c3e420 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -237,7 +240,7 @@ pub fn fn_00c3e490(e: &mut Engine, this: Ptr, item: Ptr) -> bool {
     let accepted = e.call(0x00c3_ea60, &args![target, item]).bool();
     let count = word(e, this, 0x24).wrapping_sub(1);
     set_word(e, this, 0x24, count);
-    if count == 0 {
+    if word(e, this, 0x24) == 0 {
         set_word(e, this, 0x20, 0);
     }
     accepted
@@ -340,7 +343,8 @@ pub fn fn_00c3f090(e: &mut Engine, this: Ptr, node: Ptr) {
     let count = word(e, this, 0x0c).wrapping_add(1);
     set_word(e, this, 0x0c, count);
     let queue = word(e, this, 0);
-    if count == e.mem.u32(queue + 0x0c) {
+    let limit = e.mem.u32(queue + 0x0c);
+    if word(e, this, 0x0c) == limit {
         e.call(0x00c4_2b80, &args![this]);
     }
 }
@@ -404,7 +408,7 @@ pub fn fn_00c3e4f0(
     set_word(e, this, 0x54, counts);
     e.call(0x00ec_61c0, &args![counts, 0u32, capacity.wrapping_mul(4)]);
     set_word(e, this, 0x58, 0);
-    let threads = allocate(e, array_bytes(thread_count));
+    let threads = allocate(e, array_bytes(word(e, this, 0x4c)));
     set_word(e, this, 0x50, threads);
     let mut index = 0;
     while index < word(e, this, 0x4c) {
@@ -422,6 +426,7 @@ pub fn fn_00c3e4f0(
         let current_threads = word(e, this, 0x50);
         e.mem
             .set_u32(current_threads.wrapping_add(index.wrapping_mul(4)), thread);
+        let current_threads = word(e, this, 0x50);
         let current_thread = e
             .mem
             .u32(current_threads.wrapping_add(index.wrapping_mul(4)));
@@ -477,6 +482,7 @@ pub fn fn_00c3ec80(
     capacity: u32,
     batch_size: u32,
 ) -> Ptr {
+    set_word(e, this, 0, 0x0101_7458);
     set_word(e, this, 0, 0x010c_16f4);
     set_word(e, this, 0x20, 0);
     set_word(e, this, 0x24, 0);
@@ -518,6 +524,7 @@ pub fn fn_00c3ec80(
 /// The game's SEH unwind path is omitted.
 // Translation incomplete: 00c3eeb0 - SEH unwinding is not modeled.
 pub fn fn_00c3eeb0(e: &mut Engine, this: Ptr, node_limit: u32, queue: Ptr) -> Ptr {
+    set_word(e, this, 0, 0x0101_7458);
     set_word(e, this, 0, 0x010c_1760);
     set_word(e, this, 0x20, 0);
     set_word(e, this, 0x24, 0);
@@ -531,7 +538,7 @@ pub fn fn_00c3eeb0(e: &mut Engine, this: Ptr, node_limit: u32, queue: Ptr) -> Pt
         e.mem.set_u32(sentinel + 4, 0);
     }
     set_word(e, this, 4, sentinel);
-    set_word(e, this, 8, sentinel);
+    set_word(e, this, 8, word(e, this, 4));
     set_word(e, this, 0x0c, queue.addr());
     let retired = allocate(e, array_bytes(node_limit.wrapping_mul(2)));
     set_word(e, this, 0x10, retired);
@@ -775,19 +782,16 @@ pub fn fn_00c3f960(e: &mut Engine, this: Ptr, task: Ptr) -> bool {
     let mut accepted = false;
     // A worker callback may change the number of active workers.
     let mut index = 0;
-    while index < word(e, this, 8) {
+    while index < word(e, this, 8) && !accepted {
         if !task.is_null() {
             e.call(INTERLOCKED_INCREMENT, &args![task.addr() + 8]);
         }
         accepted = e.vcall(this.addr(), 0x18, &args![index, task]).bool();
-        if accepted {
-            break;
-        }
         index += 1;
     }
     let activity = word(e, this, 0x24).wrapping_sub(1);
     set_word(e, this, 0x24, activity);
-    if activity == 0 {
+    if word(e, this, 0x24) == 0 {
         set_word(e, this, 0x20, 0);
     }
     if !task.is_null() {
@@ -884,11 +888,12 @@ pub fn fn_00c3fce0(e: &mut Engine, this: Ptr) {
     while found_any {
         found_any = false;
         e.with_stack(0x50, |e, cursor| {
-            set_word(e, cursor, 0, 0x010c_1664);
+            set_word(e, cursor, 0, 0x010c_1670);
             set_word(e, cursor, 8, 0);
             set_word(e, cursor, 0x10, 0);
             set_word(e, cursor, 0x14, 0);
             e.mem.set_u8(cursor.addr() + 0x18, 0);
+            set_word(e, cursor, 0, 0x010c_1664);
             while e.mem.u8(cursor.addr() + 0x18) & 2 == 0 {
                 let key = cursor.addr() + 0x30;
                 let task_out = cursor.addr() + 0x3c;
@@ -898,15 +903,16 @@ pub fn fn_00c3fce0(e: &mut Engine, this: Ptr) {
                 let found = e
                     .call(0x00c4_0e70, &args![this, cursor, key, task_out, 1u32])
                     .bool();
-                let task = e.mem.u32(task_out);
                 if found {
-                    e.call(0x0044_ac40, &args![this, task, 0u32]);
+                    e.call(0x0044_ac40, &args![this, e.mem.u32(task_out), 0u32]);
                     found_any = true;
                 }
+                let task = e.mem.u32(task_out);
                 if task != 0 {
                     e.call(0x0044_dd60, &args![task]);
                 }
             }
+            set_word(e, cursor, 0, 0x010c_1670);
         });
     }
 }
@@ -921,13 +927,15 @@ pub fn fn_00c3fe00(
     third: u32,
     fourth: u32,
 ) -> Ptr {
-    for (index, value) in [first, second, third, fourth, 0, 0, 0, 0, 0]
-        .iter()
-        .copied()
-        .enumerate()
-    {
-        set_word(e, this, index as u32 * 4, value);
-    }
+    set_word(e, this, 0x14, 0);
+    set_word(e, this, 0x18, 0);
+    set_word(e, this, 0, first);
+    set_word(e, this, 4, second);
+    set_word(e, this, 8, third);
+    set_word(e, this, 0x0c, fourth);
+    set_word(e, this, 0x10, 0);
+    set_word(e, this, 0x1c, 0);
+    set_word(e, this, 0x20, 0);
     this
 }
 
@@ -1001,9 +1009,9 @@ pub fn fn_00c3ffb0(
             new_node = allocate(e, 0x10);
             if new_node != 0 {
                 let key = e.vcall(word(e, this, 0), 0x2c, &args![second, third]).u64();
-                e.mem.set_u64(new_node, key);
                 e.mem.set_u32(new_node + 8, 0);
                 e.mem.set_u32(new_node + 0x0c, 0);
+                e.mem.set_u64(new_node, key);
                 e.call(0x00c4_1050, &args![Ptr::<()>::new(new_node + 8), task])
                     .ptr::<()>();
             }
@@ -1044,7 +1052,7 @@ pub fn fn_00c403d0(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
             break;
         }
         let successor = word(e, this, 0x18) & !1;
-        let (marked, normalized_successor) = e.with_stack(8, |e, p| {
+        let Some(normalized_successor) = e.with_stack(8, |e, p| {
             e.mem.set_u32(p.addr(), successor);
             e.call(0x0044_e010, &args![p, 0u32]);
             let refreshed = word(e, this, 0x18) & !1;
@@ -1056,11 +1064,10 @@ pub fn fn_00c403d0(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
                 INTERLOCKED_COMPARE_EXCHANGE,
                 &args![node + 0x0c, e.mem.u32(p.addr() + 4), normalized_successor],
             );
-            (observed.u32() == normalized_successor, normalized_successor)
-        });
-        if !marked {
+            (observed.u32() == normalized_successor).then(|| e.mem.u32(p.addr()))
+        }) else {
             continue;
-        }
+        };
         let replacement = word(e, this, 0x14) & !1;
         let expected = e.with_stack(4, |e, p| {
             e.mem.set_u32(p.addr(), replacement);
@@ -1098,7 +1105,7 @@ pub fn fn_00c40680(e: &mut Engine, this: Ptr, first: u32, second: u32) -> bool {
             break;
         }
         let successor = word(e, this, 0x18) & !1;
-        let (marked, normalized_successor) = e.with_stack(8, |e, p| {
+        let Some(normalized_successor) = e.with_stack(8, |e, p| {
             e.mem.set_u32(p.addr(), successor);
             e.call(0x0044_e010, &args![p, 0u32]);
             e.mem.set_u32(p.addr() + 4, word(e, this, 0x18) & !1);
@@ -1109,11 +1116,10 @@ pub fn fn_00c40680(e: &mut Engine, this: Ptr, first: u32, second: u32) -> bool {
                 INTERLOCKED_COMPARE_EXCHANGE,
                 &args![node + 0x0c, e.mem.u32(p.addr() + 4), normalized_successor],
             );
-            (observed.u32() == normalized_successor, normalized_successor)
-        });
-        if !marked {
+            (observed.u32() == normalized_successor).then(|| e.mem.u32(p.addr()))
+        }) else {
             continue;
-        }
+        };
         let unlinked = e.with_stack(4, |e, p| {
             e.mem.set_u32(p.addr(), word(e, this, 0x14) & !1);
             let expected = e.mem.u32(p.addr());
@@ -1231,7 +1237,7 @@ pub fn lock_free_map_iterator_clear_key(e: &mut Engine, this: Ptr) {
 // Translated from 00c40b40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `LockFreeMapIterator` scalar deleting destructor (Xbox PDB).
 pub fn lock_free_map_iterator_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c4_0990, &args![this]);
+    set_word(e, this, 0, 0x010c_1670);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![0x011f_6238u32, this]);
     }
@@ -1286,7 +1292,7 @@ pub fn fn_00c40b70(e: &mut Engine, this: Ptr, replace_manager: bool) {
         }
         let activity = word(e, this, 0x24).wrapping_sub(1);
         set_word(e, this, 0x24, activity);
-        if activity == 0 {
+        if word(e, this, 0x24) == 0 {
             set_word(e, this, 0x20, 0);
         }
     }
@@ -1358,7 +1364,7 @@ pub fn fn_00c40e70(
     }
     let activity = word(e, this, 0x24).wrapping_sub(1);
     set_word(e, this, 0x24, activity);
-    if activity == 0 {
+    if word(e, this, 0x24) == 0 {
         set_word(e, this, 0x20, 0);
     }
     found
@@ -1384,11 +1390,12 @@ pub fn bs_task_manager_thread_update(e: &mut Engine, this: Ptr) {
             let iterator = scratch;
             let key = Ptr::<()>::new(scratch.addr() + 0x20);
             let task_slot = Ptr::new(scratch.addr() + 0x28);
-            set_word(e, iterator, 0, 0x010c_1664);
+            set_word(e, iterator, 0, 0x010c_1670);
             set_word(e, iterator, 8, 0);
             set_word(e, iterator, 0x10, 0);
             set_word(e, iterator, 0x14, 0);
             e.mem.set_u8(iterator.addr() + 0x18, 0);
+            set_word(e, iterator, 0, 0x010c_1664);
             set_word(e, task_slot, 0, 0);
             let mut accepted_task = false;
             while e.mem.u8(iterator.addr() + 0x18) & 2 == 0 {
@@ -1435,6 +1442,10 @@ pub fn bs_task_manager_thread_update(e: &mut Engine, this: Ptr) {
                 }
                 e.call(0x00fd_f1b4, &args![word(e, this, 0x1c), 1u32, 0u32]);
                 e.call(INTERLOCKED_INCREMENT, &args![this.addr() + 0x18]);
+                let task = word(e, task_slot, 0);
+                if task != 0 {
+                    e.call(0x0044_dd60, &args![task]);
+                }
             }
             set_word(e, iterator, 0, 0x010c_1670);
         });
@@ -1468,7 +1479,9 @@ pub fn fn_00c42060(e: &mut Engine, this: Ptr, bucket: u32) {
     e.vcall(this.addr(), 4, &[]);
     set_word(e, this, 8, bucket);
     let flags = e.mem.u8(this.addr() + 0x18);
-    e.mem.set_u8(this.addr() + 0x18, flags & !3);
+    e.mem.set_u8(this.addr() + 0x18, flags & !1);
+    let flags = e.mem.u8(this.addr() + 0x18);
+    e.mem.set_u8(this.addr() + 0x18, flags & !2);
 }
 
 // Translated from 00c420d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1530,7 +1543,7 @@ pub fn fn_00c41330(e: &mut Engine, this: Ptr, keep_cleared: bool) {
             e.mem.set_u32(node + 4, 0);
         }
         set_word(e, this, 4, node);
-        set_word(e, this, 8, node);
+        set_word(e, this, 8, word(e, this, 4));
         let storage = allocate(e, 0x10);
         let manager = if storage == 0 {
             0
@@ -1541,7 +1554,7 @@ pub fn fn_00c41330(e: &mut Engine, this: Ptr, keep_cleared: bool) {
     }
     let activity = word(e, this, 0x24).wrapping_sub(1);
     set_word(e, this, 0x24, activity);
-    if activity == 0 {
+    if word(e, this, 0x24) == 0 {
         set_word(e, this, 0x20, 0);
     }
     e.mem.set_u32(tls, previous);
@@ -1561,6 +1574,7 @@ pub fn fn_00c41ac0(e: &mut Engine, this: Ptr, bucket: u32, task: Ptr) -> bool {
             let head = e.mem.u32(bucket_slot);
             set_word(e, this, 0x14, head);
             e.mem.set_u32(word(e, this, 8), head & !1);
+            let head = word(e, this, 0x14) & !1;
             let normalized = e.with_stack(4, |e, p| {
                 e.mem.set_u32(p.addr(), head);
                 e.call(0x0044_e010, &args![p, 0u32]);
@@ -1578,7 +1592,9 @@ pub fn fn_00c41ac0(e: &mut Engine, this: Ptr, bucket: u32, task: Ptr) -> bool {
             let next = e.mem.u32(node + 0x0c);
             set_word(e, this, 0x18, next);
             e.mem.set_u32(word(e, this, 4), next & !1);
-            if next != e.mem.u32(node + 0x0c) {
+            let published = word(e, this, 0x18);
+            let node = word(e, this, 0x14) & !1;
+            if published != e.mem.u32(node + 0x0c) {
                 continue 'restart;
             }
             let held = e.mem.u32(node + 8);
@@ -1597,6 +1613,7 @@ pub fn fn_00c41ac0(e: &mut Engine, this: Ptr, bucket: u32, task: Ptr) -> bool {
                 }
                 continue 'restart;
             }
+            let next = word(e, this, 0x18);
             if next & 1 == 0 {
                 let target = word(e, task, 0);
                 if held == target {
@@ -1605,8 +1622,8 @@ pub fn fn_00c41ac0(e: &mut Engine, this: Ptr, bucket: u32, task: Ptr) -> bool {
                     }
                     return true;
                 }
-                set_word(e, this, 0x10, node + 0x0c);
-                e.mem.set_u32(word(e, this, 0x0c), node);
+                set_word(e, this, 0x10, (word(e, this, 0x14) & !1) + 0x0c);
+                e.mem.set_u32(word(e, this, 0x0c), word(e, this, 0x14) & !1);
             } else {
                 let observed = e.call(
                     INTERLOCKED_COMPARE_EXCHANGE,
@@ -1618,6 +1635,7 @@ pub fn fn_00c41ac0(e: &mut Engine, this: Ptr, bucket: u32, task: Ptr) -> bool {
                     }
                     continue 'restart;
                 }
+                let node = word(e, this, 0x14) & !1;
                 e.call(0x00c4_1f40, &args![this, node]);
             }
             let next = word(e, this, 0x18);
@@ -1641,7 +1659,8 @@ pub fn fn_00c42380(e: &mut Engine, this: Ptr, bucket: u32, key: Ptr, task: Ptr) 
             let head = e.mem.u32(slot);
             set_word(e, this, 0x14, head);
             e.mem.set_u32(word(e, this, 8), head & !1);
-            if e.mem.u32(word(e, this, 0x10)) == head & !1 {
+            let published = word(e, this, 0x14) & !1;
+            if e.mem.u32(word(e, this, 0x10)) == published {
                 break;
             }
         }
@@ -3047,6 +3066,13 @@ mod tests {
         let iterator = block(&mut e, 0x1c);
         e.call_log = Some(vec![]);
         assert_eq!(lock_free_map_iterator_delete(&mut e, iterator, 1), iterator);
+        assert_eq!(word(&e, iterator, 0), 0x010c_1670);
+        assert!(e
+            .call_log
+            .as_ref()
+            .unwrap()
+            .iter()
+            .all(|(addr, _)| *addr != 0x00c4_0990));
         assert!(e
             .call_log
             .as_ref()
