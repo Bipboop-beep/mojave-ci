@@ -105,8 +105,6 @@ const SL_POINT_SEARCH_VTABLE: u32 = 0x0106_b96c;
 /// (`006e2080`) and array constructor (`0042f800`).
 const LOS_MAP_VTABLE: u32 = 0x0106_cf5c;
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
-/// The hash table clean-up (`00438af0`) and the block release (`00aa10f0`).
-const TABLE_CLEAN_UP: u32 = 0x0043_8af0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const EDGE_ASSIGN: u32 = 0x006d_bbb0;
 const SOLUTION_NODE: u32 = 0x006e_8f40;
@@ -574,7 +572,11 @@ pub fn allocate_entries(e: &mut Engine, _this: Ptr<SimpleArray>, count: u32) -> 
 
 fn drop_render_map(e: &mut Engine, map: Ptr<Counter>, vtable: u32) {
     e.set(map, Counter::vtable, vtable);
-    e.call(0x0043_8af0, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     let buckets = e.get(map, Counter::bucket_array);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -743,7 +745,11 @@ pub fn cell_array_base_new(e: &mut Engine, this: Ptr<SimpleArray>) -> Ptr<Simple
 /// (`00438af0`), then the block at +8 released (`00aa10f0`).
 pub fn array_dtor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ARRAY_DTOR_BODY_VTABLE);
-    e.call(TABLE_CLEAN_UP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let block = e.mem.u32(this.addr() + 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -757,7 +763,11 @@ pub fn array_dtor_body(e: &mut Engine, this: Ptr) {
 /// (`00438af0`), then the destructor body [`array_dtor_body`] (`00691a00`).
 pub fn array_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ARRAY_DTOR_VTABLE);
-    e.call(TABLE_CLEAN_UP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0069_1a00, array_dtor_body(e, this));
 }
 

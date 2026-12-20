@@ -2156,7 +2156,11 @@ pub fn fn_0086bda0(e: &mut Engine, this: Ptr) {
 // Typed from 0086bdd0
 /// Calls `00438af0` on the object at `011dd948`.
 pub fn fn_0086bdd0(e: &mut Engine) {
-    e.call(0x0043_8af0, &args![0x011d_d948u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(0x011d_d948u32))
+    );
 }
 
 // Typed from 0086bde0

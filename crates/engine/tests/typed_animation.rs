@@ -3995,7 +3995,7 @@ fn animation_object_destruct() {
             0x006e_5cc0,
             0x00ec_5fce,
         ])
-        .goes_by_address(&[0x0044_5430, 0x00a6_e8e0])
+        .goes_by_address(&[0x0043_8af0, 0x0044_5430, 0x00a6_e8e0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             animation_object_pages(e);

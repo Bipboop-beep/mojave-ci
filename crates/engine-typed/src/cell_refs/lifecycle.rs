@@ -932,7 +932,11 @@ pub fn bipedanim_destruct_2(e: &mut Engine, this: Ptr) {
 pub fn bipedanim_destruct_3(e: &mut Engine, this: Ptr) {
     const CLONE_MAP_VTABLE: u32 = 0x0101_fb8c;
     e.mem.set_u32(this.addr(), CLONE_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_0000,
@@ -944,7 +948,11 @@ pub fn bipedanim_destruct_3(e: &mut Engine, this: Ptr) {
 pub fn bipedanim_destruct_4(e: &mut Engine, this: Ptr) {
     const PROCESS_MAP_VTABLE: u32 = 0x0101_fbac;
     e.mem.set_u32(this.addr(), PROCESS_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_0100,
@@ -1255,7 +1263,11 @@ pub fn tesland_destruct_3(e: &mut Engine, this: Ptr) {
     const MAP_BASE_VTABLE: u32 = 0x0102_e47c;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1604,7 +1616,11 @@ pub fn tesobjectcell_destruct_4(e: &mut Engine, this: Ptr) {
     const M_PPK_HASH_TABLE: u32 = 8;
     e.mem
         .set_u32(this.addr(), NI_T_MAP_BASE_REFERENCE_REFERENCE_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr() + M_PPK_HASH_TABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1619,7 +1635,11 @@ pub fn tesobjectcell_destruct_5(e: &mut Engine, this: Ptr) {
     const M_PPK_HASH_TABLE: u32 = 8;
     e.mem
         .set_u32(this.addr(), NI_T_MAP_BASE_QUEUED_ATTACH_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr() + M_PPK_HASH_TABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1916,7 +1936,11 @@ pub fn ni_t_primitive_array_construct(e: &mut Engine, this: Ptr, first: u32, sec
 pub fn tesobjectrefr_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE_BS_MAP_REFR_BOOL: u32 = 0x0103_0f4c;
     e.mem.set_u32(this.addr(), VTABLE_BS_MAP_REFR_BOOL);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_96a0,
@@ -1929,7 +1953,11 @@ pub fn tesobjectrefr_destruct_2(e: &mut Engine, this: Ptr) {
     const VTABLE_NI_MAP_BASE_REFR_BOOL: u32 = 0x0103_0fb4;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE_NI_MAP_BASE_REFR_BOOL);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1943,7 +1971,11 @@ pub fn tesobjectrefr_destruct_3(e: &mut Engine, this: Ptr) {
     const VTABLE_NI_MAP_BASE_UINT_BOOL: u32 = 0x0103_0fd4;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE_NI_MAP_BASE_UINT_BOOL);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

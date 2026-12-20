@@ -284,7 +284,11 @@ pub(super) fn component_setting_value(e: &mut Engine, setting: u32) -> u32 {
 pub(super) fn component_destroy_map_base(e: &mut Engine, this: Ptr, vtable: u32) {
     const M_PPK_HASH_TABLE: u32 = 8;
     e.mem.set_u32(this.addr(), vtable);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

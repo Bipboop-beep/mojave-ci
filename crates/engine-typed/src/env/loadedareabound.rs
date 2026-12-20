@@ -25,7 +25,6 @@ const SIMPLE_ARRAY_VTABLE: u32 = 0x0104_e190;
 /// The `TES` singleton `FindWarpLocation` looks a cell up through.
 const TES_SINGLETON: u32 = 0x011d_ea10;
 
-const INTERFACE_RELEASE: u32 = 0x0043_8af0;
 /// The element destructor (`0045cec0`) and the vector destructor iterator (`00ec5fce`: first
 /// element, element size, count, destructor) that tears the six phantom slots down.
 const ELEMENT_DESTRUCTOR: u32 = 0x0045_cec0;
@@ -104,7 +103,11 @@ pub fn fn_006270f0(e: &mut Engine, this: Ptr<LoadedAreaBound>) {
             )
         );
     }
-    e.call(INTERFACE_RELEASE, &args![this.addr() + 0x24]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this.addr() + 0x24))
+    );
     typed_call!(FAMILY, 0x0062_9e50, fn_00629e50(e, this.byte_add(0x24)));
     typed_call!(
         crate::crt::FAMILY,
@@ -627,7 +630,11 @@ pub fn ni_t_map_base_set_value(e: &mut Engine, _this: Ptr, item: Ptr, key: Ptr, 
 /// exception cleanup of `00629e50` is not modeled, as in its translation.
 pub fn fn_00629e50(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), HIT_MAP_VTABLE);
-    e.call(INTERFACE_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0062_9eb0, fn_00629eb0(e, this));
 }
 
@@ -635,7 +642,11 @@ pub fn fn_00629e50(e: &mut Engine, this: Ptr) {
 /// Destroys a map base: its vtable, the interface release and the bucket table's free.
 pub fn fn_00629eb0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(INTERFACE_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,

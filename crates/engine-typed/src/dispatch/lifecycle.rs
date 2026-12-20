@@ -144,7 +144,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0107_eca8;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -158,7 +162,11 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0107_ecc8;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -172,7 +180,11 @@ pub fn destruct_3(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0107_ece8;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -186,7 +198,11 @@ pub fn destruct_4(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0107_ed1c;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr().wrapping_add(OFFSET_8));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -207,7 +223,11 @@ pub fn destruct_5(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0107_f4c8;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let block = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

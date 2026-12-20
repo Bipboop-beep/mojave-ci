@@ -29,8 +29,6 @@ const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 
 /// `TESHavokUtilities::FindCollidableRef` (Xbox PDB), another unit.
 const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
-/// Map `RemoveAll` (`00438af0`).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 
 // Typed from 0061f5a0
 /// `BGSAcousticSpaceListener::_scalar_deleting_destructor_` (Xbox PDB): the destructor body and,
@@ -297,7 +295,11 @@ pub fn flush_removals(e: &mut Engine, this: Ptr, _unused: u32) {
             );
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
 }
 
 // Typed from 0061f940
@@ -448,14 +450,22 @@ pub fn map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 /// exception frame's unwind is not modelled.
 pub fn map_destructor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), REF_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0061_fb40, map_base_destructor_body(e, this));
 }
 
 // Typed from 0061fb40
 pub fn map_base_destructor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), REF_MAP_BASE_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,

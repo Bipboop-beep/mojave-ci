@@ -33,8 +33,6 @@ const AVOID_NODE_CONSTRUCT: u32 = 0x0069_2640;
 /// `006e5cc0` and `0045cec0`: the `NiPointer` assignment and release.
 const POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const POINTER_RELEASE: u32 = 0x0045_cec0;
-/// `00438af0` (thiscall, map): removes every item; `00aa10f0` (cdecl): frees the bucket table.
-const REMOVE_ALL: u32 = 0x0043_8af0;
 /// `0065de30` (one word, 0) and `006b8310`: the POV item's value reset and free.
 const POV_FREE_ITEM: u32 = 0x006b_8310;
 /// `00691a00` (thiscall, map): the obstacle map's destructor body.
@@ -123,7 +121,11 @@ pub fn pov_map_set_value(e: &mut Engine, _this: Ptr<Counter>, item: Ptr, key: u1
 /// (`00438af0`), then the base destructor (`00691f00`).
 pub fn pov_map_drop(e: &mut Engine, this: Ptr<Counter>) {
     e.set(this, Counter::vtable, POV_MAP_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     e.call(0x0069_1f00, &args![this]);
 }
 
@@ -132,7 +134,11 @@ pub fn pov_map_drop(e: &mut Engine, this: Ptr<Counter>) {
 /// (`00438af0`), then the bucket table freed (`00aa10f0`).
 pub fn pov_map_base_drop(e: &mut Engine, this: Ptr<Counter>) {
     e.set(this, Counter::vtable, MAP_ITEM_BASE_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.get(this, Counter::bucket_array);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

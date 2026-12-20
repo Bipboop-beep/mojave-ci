@@ -132,6 +132,7 @@ impl World for Diff {
 
     fn destructor(self) -> Diff {
         self.families()
+            .goes_by_address(&[REMOVE_ALL])
             .inputs(&[Input::Of(SEEDS)])
             .setup(|e, case| {
                 stand_ins(e);

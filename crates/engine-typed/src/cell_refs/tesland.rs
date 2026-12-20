@@ -126,7 +126,6 @@ const RENDERER_QUEUE_SLOT: u32 = 0xec;
 const GRASS_MAP_DESTRUCT: u32 = 0x0054_09b0;
 const HAVOK_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const HAVOK_ADD_REFERENCE: u32 = 0x00c9_0510;
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const QUEUED_FILE_CONSTRUCT: u32 = 0x00c3_c590;
 const QUEUE_PRIORITY: u32 = 5;
 
@@ -2492,7 +2491,11 @@ pub fn tes_object_land_un_load_vertices(e: &mut Engine, this: u32) -> bool {
                         }
                     }
                 }
-                e.call(MAP_REMOVE_ALL, &args![map]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0043_8af0,
+                    crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+                );
             }
         });
         for field in [

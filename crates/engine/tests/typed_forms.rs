@@ -218,12 +218,11 @@ const HANDLER_NO_IDS: u32 = 0x620;
 const HANDLER_NEXT_ID: u32 = 0x208;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 68] = [
+const ANSWERED: [u32; 67] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
     0x0047_0140, // its add
-    0x0043_8af0, // a map's clear
     0x0040_5430, // a map's remove
     0x0084_4700, // a map's set
     0x0085_5220, // remove a change by form ID
@@ -454,7 +453,6 @@ fn world(e: &mut Engine) {
         0x0046_ffb0,
         0x0048_6b80,
         0x0047_0140,
-        0x0043_8af0,
         0x0040_5430,
         0x0084_4700,
         0x0085_5220,
@@ -920,9 +918,9 @@ fn save_load_buffer(e: &mut Engine, first: u32) {
 
 fn registries(e: &mut Engine, map: bool, listed: u32, handler: bool, save_games: bool, form: u32) {
     if map {
-        let m = self::form(e, 0x7f, 0, 0);
+        let m = empty_form_map(e);
         e.mem.set_u32(FORM_MAP, m);
-        let names = self::form(e, 0x7f, 0, 0);
+        let names = empty_form_map(e);
         e.mem.set_u32(EDITOR_ID_MAP, names);
     }
     match listed {
@@ -1182,7 +1180,7 @@ fn destroy_registries() {
             world(e);
             for (i, global) in [FORM_MAP, EDITOR_ID_MAP].into_iter().enumerate() {
                 if case.word(i) != 0 {
-                    let object = form(e, 0x7f, 0, i as u32);
+                    let object = empty_form_map(e);
                     e.mem.set_u32(global, object);
                 }
             }
@@ -2767,14 +2765,22 @@ fn detailed_string() {
         .assert_same();
 }
 
+fn empty_form_map(e: &mut Engine) -> u32 {
+    let map = e.mem.alloc(0x10);
+    let buckets = e.mem.alloc(12);
+    e.mem.set_u32(map, VTABLE);
+    e.mem.set_u32(map + 4, 3);
+    e.mem.set_u32(map + 8, buckets);
+    map
+}
+
 /// A map destructor's cases: the release bit and others in `flags`.
 fn map_object_cases(d: Diff) -> Diff {
     d.forms()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             world(e);
-            let m = form(e, 0x7f, 0, 0);
-            vec![m, case.word(0)]
+            vec![empty_form_map(e), case.word(0)]
         })
 }
 
@@ -2829,7 +2835,7 @@ fn form_map_destructor() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            vec![form(e, 0x7f, 0, 0)]
+            vec![empty_form_map(e)]
         })
         .goes_by_address(&[0x00aa_10f0])
         .run()
@@ -2870,7 +2876,7 @@ fn string_map_destructor() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            vec![form(e, 0x7f, 0, 0)]
+            vec![empty_form_map(e)]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
@@ -15020,7 +15026,7 @@ fn pr_copy() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pr()
         .ignore_calls(PF_OWN_IN_PLACE)
-        .goes_by_address(&[0x0068_0a70])
+        .goes_by_address(&[0x0067_f390, 0x0068_0a70])
         .goes_by_address(&[0x007b_3fa0])
         .max_cases(2048)
         .inputs(&[

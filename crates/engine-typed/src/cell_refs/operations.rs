@@ -4131,7 +4131,11 @@ pub fn tesland_destruct_2(e: &mut Engine, this: Ptr) {
 pub fn tesland_destruct_3(e: &mut Engine, this: Ptr) {
     const GRASS_MAP_VTABLE: u32 = 0x0102_e44c;
     e.mem.set_u32(this.addr(), GRASS_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0054_0a10,
@@ -4607,7 +4611,11 @@ pub fn tesobjectcell_construct_2(e: &mut Engine, this: Ptr, hash_size: u32) -> P
 pub fn tesobjectcell_destruct_3(e: &mut Engine, this: Ptr) {
     const NI_T_MAP_QUEUED_ATTACH_VTABLE: u32 = 0x0102_f448;
     e.mem.set_u32(this.addr(), NI_T_MAP_QUEUED_ATTACH_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_9ff0,
@@ -5526,7 +5534,11 @@ pub fn tesobjectrefr_construct_4(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 pub fn tesobjectrefr_destruct_5(e: &mut Engine, this: Ptr) {
     const VTABLE_NI_POINTER_MAP_REFR_BOOL: u32 = 0x0103_0f6c;
     e.mem.set_u32(this.addr(), VTABLE_NI_POINTER_MAP_REFR_BOOL);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_c930,
@@ -5538,7 +5550,11 @@ pub fn tesobjectrefr_destruct_5(e: &mut Engine, this: Ptr) {
 pub fn tesobjectrefr_destruct_6(e: &mut Engine, this: Ptr) {
     const VTABLE_NI_POINTER_MAP_UINT_BOOL: u32 = 0x0103_0f8c;
     e.mem.set_u32(this.addr(), VTABLE_NI_POINTER_MAP_UINT_BOOL);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_ca30,
@@ -5709,7 +5725,11 @@ pub fn tesworldspace_construct_3(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr
 pub fn tesworldspace_destruct(e: &mut Engine, this: Ptr) {
     const LIST_MAP_VTABLE: u32 = 0x0103_1fac;
     e.mem.set_u32(this.addr(), LIST_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0058_9190,
@@ -5721,7 +5741,11 @@ pub fn tesworldspace_destruct(e: &mut Engine, this: Ptr) {
 pub fn tesworldspace_destruct_2(e: &mut Engine, this: Ptr) {
     const OFFSET_MAP_VTABLE: u32 = 0x0103_1fcc;
     e.mem.set_u32(this.addr(), OFFSET_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0058_9290,
@@ -5733,7 +5757,11 @@ pub fn tesworldspace_destruct_2(e: &mut Engine, this: Ptr) {
 pub fn tesworldspace_destruct_3(e: &mut Engine, this: Ptr) {
     const CELL_MAP_VTABLE: u32 = 0x0103_1fec;
     e.mem.set_u32(this.addr(), CELL_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0058_9390,

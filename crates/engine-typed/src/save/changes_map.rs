@@ -8,10 +8,7 @@
 
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine};
-
-/// `00438af0`: empties a hash map (`thiscall` on the map).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
+use engine_core::{typed_call, Engine};
 
 // Typed from 00845580
 /// `BGSSaveLoadChangesMap::_scalar_deleting_destructor_` (Xbox PDB): the destructor `008455b0`,
@@ -71,7 +68,11 @@ pub fn fn_00845610(e: &mut Engine, this: Ptr) {
             }
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00845690
@@ -417,14 +418,22 @@ pub fn fn_00845b90(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
 /// Pointer-map destructor, including both normal-path clear calls.
 pub fn fn_00845c00(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0107_ed88);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(crate::save::FAMILY, 0x0084_5c60, fn_00845c60(e, this));
 }
 
 // Typed from 00845c60
 pub fn fn_00845c60(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0107_eda8);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr().wrapping_add(8));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

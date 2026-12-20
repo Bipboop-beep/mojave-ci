@@ -3215,7 +3215,11 @@ pub fn combatcovermap_destruct(e: &mut Engine, this: Ptr) {
     const NI_TMAP_BASE_VTABLE: u32 = 0x0108_d138;
     const HASH_TABLE: u32 = 8;
     e.mem.set_u32(this.addr(), NI_TMAP_BASE_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr() + HASH_TABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -4165,7 +4169,11 @@ pub fn combatmanager_destruct_2(e: &mut Engine, this: Ptr) {
     const ACTOR_MAP_BASE_VTABLE: u32 = 0x0108_db5c;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), ACTOR_MAP_BASE_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr().wrapping_add(OFFSET_8));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -4758,7 +4766,11 @@ pub fn bs_simple_array_construct_4(e: &mut Engine, this: Ptr, reserve: u32, size
 pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
     const NI_TMAP_VTABLE: u32 = 0x0108_e258;
     e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x009a_4480,
@@ -4771,7 +4783,11 @@ pub fn destruct_5(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0108_e278;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let block = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

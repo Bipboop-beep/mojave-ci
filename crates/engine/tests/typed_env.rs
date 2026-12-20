@@ -1736,6 +1736,7 @@ fn loaded_area_bound_scalar_destructor_frees_only_with_bit_zero() {
         vec![this.addr(), c.word(0)]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -1754,6 +1755,7 @@ fn bound_destructor_releases_six_phantoms_then_the_hit_map() {
         vec![this.addr()]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -2165,6 +2167,7 @@ fn hit_map_scalar_destructor_frees_only_when_requested() {
         vec![map, c.word(0)]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -2424,6 +2427,7 @@ fn hit_map_destructor_replaces_the_vtable_then_releases() {
             vec![map]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -2440,6 +2444,7 @@ fn map_base_destructor_frees_the_bucket_pointer() {
             vec![map]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -2564,6 +2569,7 @@ fn map_base_scalar_destructor_obeys_the_delete_flag() {
         vec![map, c.word(0)]
     })
     .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }

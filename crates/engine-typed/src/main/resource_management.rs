@@ -107,7 +107,6 @@ const LAST_REGION_UPDATE: u32 = 0x011d_cfc0;
 const LISTENER_POSITION_SLOT: u32 = 0xc;
 const LOCK_ACOUSTIC_SPACE: u32 = 0x011d_cfa7;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
 const MINUS_ONE: u32 = 0x0101_a6b0;
 const MODE_HEIGHT: u32 = 0x004d_e0f0;
@@ -2898,7 +2897,11 @@ pub fn delete_file_maps(e: &mut Engine, this: Ptr) {
             }
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0084_3240,

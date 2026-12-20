@@ -2153,7 +2153,11 @@ pub fn tvm_setimagelist_update_item_text(e: &mut Engine, this: Ptr, root: u32, t
     const FIELD_10: u32 = 0x10;
     const ARGUMENT: u32 = 0xa;
     let base = this.addr();
-    e.call(0x0043_8af0, &args![base + FIELD_18]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(base + FIELD_18))
+    );
     let images = e.mem.u32(base + FIELD_14);
     let tree = e.mem.u32(base + FIELD_C);
     component_send_message(e, tree, TVM_SETIMAGELIST, 0, images);

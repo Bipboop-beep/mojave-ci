@@ -50,9 +50,6 @@ const MEMORY_MANAGER_REALLOCATE: u32 = 0x00aa_4150;
 /// count)`), destroyed (`(address, count)`), a slot made for one more (answers its index), whether
 /// it is sparse enough to shrink (a byte) and the capacity it shrinks to.
 const ADD_SLOT: u32 = 0x0076_1540;
-/// The map's empty-all (`thiscall(map)`), its table's allocation (`cdecl(bytes)`) and free
-/// (`cdecl(block)`).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 
 // ---- What the file shares --------------------------------------------------------------------
@@ -629,7 +626,11 @@ pub fn refr_map_base_init(e: &mut Engine, this: u32, hash_size: u32) -> u32 {
 /// then its base's ([`refr_map_base_drop`]).
 pub fn refr_map_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_REFR_MAP);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0042_fee0, refr_map_base_drop(e, this));
 }
 
@@ -638,7 +639,11 @@ pub fn refr_map_drop(e: &mut Engine, this: u32) {
 /// (`00438af0`), the table (+8) freed (`00aa10f0`).
 pub fn refr_map_base_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_REFR_MAP_BASE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = word(e, this, 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

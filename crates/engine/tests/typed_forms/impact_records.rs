@@ -8909,6 +8909,7 @@ fn records_impact_swap_init_item() {
         impact_records::impact_swap_init_item(Ptr, u32)
     ))
     .goes_by_address(RECORDS_CALLS)
+    .goes_by_address(&[MAP_REMOVE_ALL])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_swap_init_item_resolves_the_pairs_and_drops_empty_maps(e))

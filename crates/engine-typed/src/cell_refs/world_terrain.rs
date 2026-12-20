@@ -346,7 +346,6 @@ const LIST_MAP_SIZE: u32 = 0x10;
 const LOCAL_STRUCT_CONSTRUCT: u32 = 0x0068_15c0;
 const LOG: u32 = 0x005b_5e40;
 const LOWEST_F32: u32 = 0x0101_5f5c;
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MESH_PATH_FORMAT: u32 = 0x0103_1f5c;
 const MSG_CELL_EXISTS: u32 = 0x0103_1f6c;
 const MSG_CLIMATE_ID: u32 = 0x0103_1e30;
@@ -4573,7 +4572,11 @@ pub fn duplicate_world(e: &mut Engine, this: Ptr<TESWorldSpace>, flag: u8, other
         .u32();
     let copy = Ptr::<TESWorldSpace>::new(cast_object(e, duplicate, TYPE_TES_WORLD_SPACE));
     let copy_map = e.mem.u32(copy.addr() + 0x30);
-    e.call(MAP_REMOVE_ALL, &args![copy_map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(copy_map))
+    );
     let map = e.get(this, TESWorldSpace::pCellMap);
     let mut position = engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -4758,7 +4761,11 @@ pub fn copy_world(e: &mut Engine, this: Ptr<TESWorldSpace>, source: Ptr) {
         )
     );
     let own_map = e.get(this, TESWorldSpace::pCellMap);
-    e.call(MAP_REMOVE_ALL, &args![own_map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(own_map))
+    );
     let source_map = e.get(source, TESWorldSpace::pCellMap);
     let mut position = engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -5514,7 +5521,11 @@ pub fn delete_world_cells(e: &mut Engine, this: Ptr<TESWorldSpace>) {
             }
         }
     }
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
 }
 
 // Typed from 00587870
@@ -5656,7 +5667,11 @@ pub fn delete_multibound_data(e: &mut Engine, this: Ptr<TESWorldSpace>) {
             );
         }
     }
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     let map = e.get(this, TESWorldSpace::pOverlappedMultiboundMap).addr();
     if map != 0 {
         e.vcall(map, 0, &args![1u32]);
@@ -5820,7 +5835,11 @@ pub fn clear_persistent_references(e: &mut Engine, this: Ptr<TESWorldSpace>) {
             );
         }
     }
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0045_38c0,
@@ -6120,7 +6139,11 @@ pub fn clear_offset_map(e: &mut Engine, this: Ptr<TESWorldSpace>) {
             crate::draw_f::memory::operator_delete(e, crate::word_as(data))
         );
     }
-    e.call(MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
 }
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {

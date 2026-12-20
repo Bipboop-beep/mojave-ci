@@ -13,8 +13,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// `00438af0(this)`: the base teardown.
-const BASE_TEARDOWN: u32 = 0x0043_8af0;
 /// `__ehvec_ctor` (`00ec782f`, CRT): constructs an array of elements.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
@@ -100,7 +98,11 @@ pub fn fn_00865200(e: &mut Engine, this: Ptr) -> u32 {
 /// the release call's result, returned here.
 pub fn fn_00865840(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr(), 0x0108_22a8);
-    e.call(BASE_TEARDOWN, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let block = e.mem.u32(this.addr().wrapping_add(8));
     // The exe returns the free's EAX: the allocator's (00aa110a).
     engine_core::typed_call!(
@@ -116,7 +118,11 @@ pub fn fn_00865840(e: &mut Engine, this: Ptr) -> u32 {
 /// latter's result.
 pub fn fn_008657e0(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr(), 0x0108_2288);
-    e.call(BASE_TEARDOWN, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0086_5840, fn_00865840(e, this))
 }
 
@@ -300,7 +306,11 @@ pub fn load_queued_sub_buffers(e: &mut Engine, this: Ptr, kind: i32) {
             }
         }
     });
-    e.call(BASE_TEARDOWN, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
 }
 
 // Typed from 00865360
@@ -498,7 +508,11 @@ pub fn fn_00865220(e: &mut Engine, this: Ptr) {
                 );
             }
         });
-        e.call(BASE_TEARDOWN, &args![map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+        );
     }
     typed_call!(
         crate::crt::FAMILY,

@@ -69,7 +69,6 @@ const ARRAY_VTABLE: u32 = 0x0106_cf0c;
 const CELL_ARRAY_VTABLE: u32 = 0x0106_cef8;
 
 const MEMSET: u32 = 0x0040_3d30;
-const REMOVE_ALL: u32 = 0x0043_8af0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 /// `006b3eb0` (`thiscall`, `RET 8`): the `BSSimpleArray` constructor shape (reserved hint, size).
@@ -128,7 +127,11 @@ pub fn table_ctor(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
 /// item (`00438af0`), then the base destructor (`006e0ff0`).
 pub fn table_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GRID_TABLE_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006e_0ff0, table_base_dtor(e, this));
 }
 
@@ -137,7 +140,11 @@ pub fn table_dtor(e: &mut Engine, this: Ptr) {
 /// every item (`00438af0`), then frees the bucket table at `+8` (`00aa10f0`).
 pub fn table_base_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GRID_TABLE_BASE_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr() + 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -773,7 +780,11 @@ pub fn clear_grids(e: &mut Engine, this: Ptr<LosGridMap>) {
             }
         }
     });
-    e.call(REMOVE_ALL, &args![table]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(table))
+    );
     e.call(UNLOCK_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
 }
 

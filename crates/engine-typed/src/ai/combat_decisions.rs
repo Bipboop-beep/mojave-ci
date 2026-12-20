@@ -226,7 +226,6 @@ const LISTEN_TIMER: u32 = 0x90;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LOCATION_TARGET_DISTANCE_SETTING: u32 = 0x011c_f0d8;
 const LOOK_AHEAD_SETTING: u32 = 0x011c_e3fc;
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const FLOAT_MAX: u32 = 0x0040_4010;
 const MAX_FLOAT: u32 = 0x0108_df70;
 const MINUS_ONE: u32 = 0x0101_2054;
@@ -4520,7 +4519,11 @@ pub fn combat_manager_init_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
             }
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![old]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(old))
+    );
     if old != 0 {
         e.vcall(old, 0, &args![1u32]);
     }

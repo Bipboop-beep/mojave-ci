@@ -790,14 +790,26 @@ fn members_destruct_map_base() {
     .b()
     .setup(|e, _| {
         world(e);
-        // The removal leaves a new bucket array behind: the free has to read it after.
-        e.register_double(0x0043_8af0, |e, a| {
-            e.mem.set_u32(a[0] + 8, 0x0777_0000);
+        // A release callback replaces the buckets. Destruction must free the replacement.
+        e.map(0x0101_c000, 0x1000);
+        let table = component(e, 0x10);
+        let buckets = e.mem.alloc(4);
+        let entry = e.mem.alloc(4);
+        let replacement = e.mem.alloc(4);
+        e.mem.set_u32(table + 4, 1);
+        e.mem.set_u32(table + 8, buckets);
+        e.mem.set_u32(table + 12, 1);
+        e.mem.set_u32(buckets, entry);
+        e.mem.set_u32(0x0101_ca98 + 0x10, 0x00fe_9710);
+        e.mem.set_u32(0x0101_ca98 + 0x18, 0x00fe_9718);
+        e.register(0x00fe_9710, |_, _| ret(0));
+        e.register_double(0x00fe_9718, move |e, a| {
+            e.mem.set_u32(a[0] + 8, replacement);
             ret(0)
         });
         ni_allocator::install(e);
         answered(e, ni_allocator::FREE, 10);
-        vec![component(e, 0x10)]
+        vec![table]
     })
     .run()
     .assert_same();

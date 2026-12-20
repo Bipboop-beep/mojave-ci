@@ -13,8 +13,6 @@ use engine_core::{args, typed_call, Engine};
 /// Callees.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `00438af0(this)`: removes all the map's items.
-const REMOVE_ALL: u32 = 0x0043_8af0;
 /// `0069b920(item)`: constructs a map item.
 const ITEM_CONSTRUCT: u32 = 0x0069_b920;
 /// `006e5cc0(out, item + 8)`: `NiPointer::operator=`.
@@ -316,7 +314,11 @@ pub fn vertex_map_set_value(
 /// (`00438af0`), then the base destroyed (`0069b730`).
 pub fn map_destroy(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     map_base_destroy(e, this);
 }
 
@@ -325,7 +327,11 @@ pub fn map_destroy(e: &mut Engine, this: Ptr) {
 /// (`00438af0`), the bucket table at +8 freed (`00aa10f0`).
 pub fn map_base_destroy(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VERTEX_MAP_BASE_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

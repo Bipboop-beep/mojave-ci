@@ -3089,6 +3089,7 @@ fn lock_map() {
         .assert_same();
     Diff::new(entry!(0x0091_3880, low_process::lock_map_destructor(Ptr)))
         .in_world(&FEW, |w| vec![w.objects[9]])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3096,6 +3097,7 @@ fn lock_map() {
         low_process::lock_map_base_destructor(Ptr)
     ))
     .in_world(&FEW, |w| vec![w.objects[9]])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     let flags = |w: &mut World| {
@@ -3107,6 +3109,7 @@ fn lock_map() {
         low_process::lock_map_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_world(&MANY, flags)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3114,6 +3117,7 @@ fn lock_map() {
         low_process::lock_map_base_scalar_deleting_destructor(Ptr, u32) -> Ptr
     ))
     .in_world(&MANY, flags)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
     Diff::new(entry!(

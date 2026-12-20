@@ -6846,6 +6846,7 @@ fn xd_add_extra_copy() {
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_3a00, 0x0040_39c0])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -7884,6 +7885,7 @@ fn xf_init_item() {
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0058_f210])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -11768,6 +11770,7 @@ fn xp_master_room() {
         .goes_by_address(BATCH_NATIVES)
         .xp_master()
         .goes_by_address(&[0x0084_d310])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -11791,6 +11794,7 @@ fn xp_set_portal_word() {
     .goes_by_address(BATCH_NATIVES)
     .xp_portal_word()
     .goes_by_address(&[0x0084_d310])
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -16760,6 +16764,7 @@ fn xt_refr_map_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_f540, true)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -17120,6 +17125,7 @@ fn xt_refr_map_drop() {
     Diff::new(entry!(0x0042_fe80, extra_data::arrays::refr_map_drop(u32)))
         .goes_by_address(BATCH_NATIVES)
         .xt_map(0x0042_fe80, false)
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -17132,6 +17138,7 @@ fn xt_refr_map_base_drop() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_fee0, false)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -17206,6 +17213,7 @@ fn xt_refr_map_base_delete() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xt_map(0x0042_ffd0, true)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -21846,7 +21854,7 @@ fn p3_map_destructors() {
     .family(&EXTRA_DATA)
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21857,7 +21865,7 @@ fn p3_map_destructors() {
     .translation_calls_plainly(&[])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21868,7 +21876,7 @@ fn p3_map_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21880,7 +21888,7 @@ fn p3_map_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -21895,7 +21903,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21906,7 +21914,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21917,7 +21925,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21928,7 +21936,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[P3_BUCKETS_RELEASE, 0x00aa_10f0])
     .run()
     .assert_same();
 }

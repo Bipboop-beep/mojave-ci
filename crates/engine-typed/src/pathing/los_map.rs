@@ -42,7 +42,6 @@ const NI_T_MAP_VTABLE: u32 = 0x0106_cf68;
 const NI_T_MAP_BASE_VTABLE: u32 = 0x0106_cf88;
 
 const MEMSET: u32 = 0x0040_3d30;
-const REMOVE_ALL: u32 = 0x0043_8af0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 /// An `NiNode`'s children array (+0x9C).
@@ -95,7 +94,11 @@ pub fn ni_t_map_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> P
 /// `0106cf68`, removes every item (`00438af0`), then the base destructor (`006e21b0`).
 pub fn ni_t_map_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_T_MAP_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006e_21b0, ni_t_map_base_dtor(e, this));
 }
 
@@ -104,7 +107,11 @@ pub fn ni_t_map_dtor(e: &mut Engine, this: Ptr) {
 /// item (`00438af0`), then frees the bucket table at `+8` (`00aa10f0`).
 pub fn ni_t_map_base_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_T_MAP_BASE_VTABLE);
-    e.call(REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr() + 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

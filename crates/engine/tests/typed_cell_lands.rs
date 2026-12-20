@@ -1460,6 +1460,7 @@ fn tes_object_land_un_load_vertices_frees_the_loaded_data() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }

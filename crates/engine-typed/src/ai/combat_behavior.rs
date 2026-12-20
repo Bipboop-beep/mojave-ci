@@ -4810,7 +4810,11 @@ pub fn destruct(e: &mut Engine, this: Ptr, per_group_call: u8) {
     }
     let targeting_map =
         Ptr::<()>::new(e.mem.u32(this.byte_add(P_LOCAL_ACTOR_TARGETING_MAP).addr()));
-    e.call(0x0043_8af0, &args![targeting_map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(targeting_map))
+    );
     if targeting_map.addr() != 0 {
         e.vcall(targeting_map.addr(), SLOT, &args![1u32]);
     }

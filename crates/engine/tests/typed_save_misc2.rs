@@ -260,6 +260,7 @@ fn misc_small_00846be0_destroys_the_registry() {
             let this = e.mem.alloc(0x24);
             vec![this]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }

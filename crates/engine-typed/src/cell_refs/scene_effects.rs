@@ -425,7 +425,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const PUSH_VELOCITY: u32 = 0x0101_2054;
 const QUARTER_TURN_THRESHOLD: u32 = 0x0101_dae8;
 const QUEUED_ATTACH_MAP: u32 = 0x011c_a0f4;
-const QUEUED_ATTACH_MAP_CLEAR: u32 = 0x0043_8af0;
 const RANDOM_DIVISOR: u32 = 0x0101_7a40;
 const RB_FORMAT: u32 = 0x0102_d408;
 const RB_VTABLE: u32 = 0x0102_d36c;
@@ -6677,7 +6676,11 @@ pub fn tes_object_cell_perform_queued_child_attaches(e: &mut Engine) {
             });
         }
     });
-    e.call(QUEUED_ATTACH_MAP_CLEAR, &args![QUEUED_ATTACH_MAP]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(QUEUED_ATTACH_MAP))
+    );
 }
 
 // Typed from 0054afb0
@@ -8498,7 +8501,11 @@ pub fn clear_reference_sounds(e: &mut Engine) {
             )
         );
     }
-    e.call(0x0043_8af0, &args![OBJECT_REFERENCE_MAP]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(OBJECT_REFERENCE_MAP))
+    );
     e.mem.free(cursor);
 }
 

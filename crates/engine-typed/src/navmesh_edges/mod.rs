@@ -98,8 +98,6 @@ const HASH_16: u32 = 0x0049_c4c0;
 const NONE: u16 = 0xffff;
 
 // The translated callees, by address.
-/// `NiTMapBase::RemoveAll` (empties a map, its items freed through its vtable).
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `operator new`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `NiPoint3::Cross` (`this`, out, other).
@@ -670,7 +668,11 @@ fn choose_preferred(e: &mut Engine, this: Ptr<NavMesh>, triangles: u32) {
 pub fn rebuild_edge_pairs(e: &mut Engine, this: Ptr<NavMesh>) {
     let edge_pairs = this.addr().wrapping_add(EDGE_PAIRS);
     let preferred = this.addr().wrapping_add(PREFERRED);
-    e.call(MAP_REMOVE_ALL, &args![edge_pairs]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(edge_pairs))
+    );
     typed_call!(
         dispatch::FAMILY,
         0x0084_54f0,

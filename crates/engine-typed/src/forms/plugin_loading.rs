@@ -393,7 +393,6 @@ const ACTOR_VTABLE_SLOT_290: u32 = 0x290;
 const ACTOR_VTABLE_SLOT_46C: u32 = 0x46c;
 const ALIGNED_FORM_TYPES: [u8; 2] = [0x04, 0x43];
 const ALIGNED_NEW: u32 = 0x00aa_13e0;
-const ALL_FORMS_CLEAR: u32 = 0x0043_8af0;
 const ALL_FORMS_MAP: u32 = 0x011c_54c0;
 const BAD_FORMS_FLAG: u32 = 0x011c_54b9;
 const BAD_FORM_LIST_FIND: u32 = 0x0049_c680;
@@ -1274,7 +1273,6 @@ const TEXTURE_MISSING_FORMAT: u32 = 0x0101_991c;
 const TEXTURE_SET_CREATE_NULL: u32 = 0x0059_3140;
 const TEXTURE_TYPE_DESCRIPTOR: u32 = 0x0118_3218;
 const TEXTURING_PROPERTY_RTTI: u32 = 0x011f_49a4;
-const THREAD_FILE_MAP_CLEAR: u32 = 0x0043_8af0;
 const TIME_SCALE_VALUE: u32 = 0x0101_8f5c;
 const TOPIC_INFO_CONSTRUCT: u32 = 0x0061_ccd0;
 const TWO_STRINGS_FORMAT: u32 = 0x0101_996c;
@@ -5992,7 +5990,11 @@ pub fn destroy_handler(e: &mut Engine, this: Ptr<TESDataHandler>) {
     e.set_global(CAMERA_PATH_MANAGER, 0u32);
     let all_forms: u32 = e.global(ALL_FORMS_MAP);
     if all_forms != 0 {
-        e.call(ALL_FORMS_CLEAR, &args![all_forms]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(all_forms))
+        );
     }
     engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -9020,7 +9022,11 @@ pub fn destroy_thread_files(e: &mut Engine, this: Ptr<TESFile>) {
             }
         }
     });
-    e.call(THREAD_FILE_MAP_CLEAR, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     let map = e.get(this, TESFile::pThreadSafeFileMap);
     if !map.is_null() {
         e.vcall(map.addr(), 0, &args![1u32]);
@@ -9175,7 +9181,11 @@ pub fn unregister_file(e: &mut Engine, this: Ptr<TESFile>) {
     e.set_global(GLOBAL_FILE_MAP_USERS, users);
     if users == 0 {
         let map: u32 = e.global(GLOBAL_FILE_MAP);
-        e.call(THREAD_FILE_MAP_CLEAR, &args![map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+        );
         let map: u32 = e.global(GLOBAL_FILE_MAP);
         if map != 0 {
             e.vcall(map, 0, &args![1u32]);

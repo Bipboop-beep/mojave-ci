@@ -7,6 +7,7 @@ use engine_core::x87::{fistp_chop, x87_div, x87_load32, x87_mul, x87_store32};
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0043_8af0, clear_buckets(Ptr)),
         entry!(0x0047_bb50, repair_compatible(u32, u32) -> bool),
         entry!(0x0040_ea20, apply_item_extra(u32, u32, u32)),
         entry!(0x0044_9cb0, string_bucket(Ptr, u32) -> u32),
@@ -284,4 +285,27 @@ pub fn repair_compatible(e: &mut Engine, form: u32, other: u32) -> bool {
         0x28 => weapon_matches(e, form, other),
         _ => false,
     }
+}
+
+// Typed from 00438af0
+/// Unlink before invoking the map's cleanup and release slots. Either callback
+/// may replace the bucket array, so reacquire it before reading the next head.
+pub fn clear_buckets(e: &mut Engine, table: Ptr) {
+    let base = table.addr();
+    let mut index = 0;
+    while index < e.mem.u32(base + 4) {
+        loop {
+            let buckets = e.mem.u32(base + 8);
+            let head = buckets.wrapping_add(index.wrapping_mul(4));
+            let entry = e.mem.u32(head);
+            if entry == 0 {
+                break;
+            }
+            e.mem.set_u32(head, e.mem.u32(entry));
+            e.vcall(base, 0x10, &args![entry]);
+            e.vcall(base, 0x18, &args![entry]);
+        }
+        index += 1;
+    }
+    e.mem.set_u32(base + 12, 0);
 }

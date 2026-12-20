@@ -81,7 +81,6 @@ const DEFAULT_MAP_BUCKET_BYTES: u32 = DEFAULT_MAP_BUCKETS * 4;
 /// `NiTMap<int, int>` vtables and non-native helpers used during `assign_partitions`.
 const INT_MAP_VTABLE: u32 = 0x0101_ee00;
 const INT_MAP_BASE_VTABLE: u32 = 0x0101_ee20;
-const INT_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 
 /// Non-native helpers for viewer formatting and word-set reallocation.
 const FORMAT_PRINTF: u32 = 0x0040_6d00;
@@ -314,9 +313,17 @@ fn finish_reduce_influences(e: &mut Engine, map: u32, sorted: u32, positions: u3
 
 fn destroy_int_map(e: &mut Engine, map: u32) {
     e.mem.set_u32(map, INT_MAP_VTABLE);
-    e.call(INT_MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     e.mem.set_u32(map, INT_MAP_BASE_VTABLE);
-    e.call(INT_MAP_REMOVE_ALL, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     let buckets = e.mem.u32(map + 8);
     ni_free(e, buckets);
 }

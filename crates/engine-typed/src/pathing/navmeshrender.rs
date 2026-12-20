@@ -115,7 +115,6 @@ const TEST_OBJECTS_CREATE_SPHERE: u32 = 0x00c5_6680;
 /// The slot of `NiNode::AttachChild(child, firstAvailable)` and of `DetachChild(child)`.
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 const SLOT_DETACH_CHILD: u32 = 0xe8;
-const NI_T_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The vtables of the classes built here.
 const VTABLE_NAV_MESH_NODE_MAP: u32 = 0x0106_b52c;
 const VTABLE_NAV_MESH_CELL_MAP: u32 = 0x0106_b54c;
@@ -688,7 +687,14 @@ pub fn set_draw(e: &mut Engine, this: Ptr<NavMeshRender>, draw: u8) {
                 crate::scene::properties::update_properties(e, crate::word_as(root))
             );
             update_root(e, update_data);
-            e.call(NI_T_MAP_REMOVE_ALL, &args![this.addr() + NAV_MESH_CELL_MAP]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0043_8af0,
+                crate::forms::shared_queries::clear_buckets(
+                    e,
+                    crate::word_as(this.addr() + NAV_MESH_CELL_MAP)
+                )
+            );
         }
     });
     e.mem.set_u8(this.addr() + NavMeshRender::bDraw.off, draw);
@@ -1086,7 +1092,11 @@ pub fn cell_map_new(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 // Typed from 006a6450
 pub fn nav_mesh_map_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_NAV_MESH_NODE_MAP);
-    e.call(NI_T_MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x006a_64b0,
@@ -1097,7 +1107,11 @@ pub fn nav_mesh_map_dtor(e: &mut Engine, this: Ptr) {
 // Typed from 006a6550
 pub fn cell_map_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_NAV_MESH_CELL_MAP);
-    e.call(NI_T_MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x006a_65b0,

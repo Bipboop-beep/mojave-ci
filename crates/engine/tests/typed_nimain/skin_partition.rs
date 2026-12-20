@@ -1362,6 +1362,7 @@ fn merge_build_assign_partitions_and_viewer_strings() {
         };
         vec![this, data, 0, 4, lists, sets, partitions_at, words]
     })
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 

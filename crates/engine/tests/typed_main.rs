@@ -901,6 +901,7 @@ fn main_global_wrappers() {
             world(e);
             Vec::new()
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
     // 0086bdf0: object present and its method's answer.

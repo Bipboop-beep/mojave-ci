@@ -342,6 +342,7 @@ fn game_0084b6c0() {
             e.register(0x0084_b720, ret_zero);
             vec![e.mem.alloc(0x40)]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -395,6 +396,7 @@ fn game_0084b9c0() {
             e.mem.set_u32(this + 8, OPS + 0x800);
             vec![this]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -412,6 +414,7 @@ fn game_0084ba20() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }
@@ -1529,6 +1532,7 @@ fn game_0084a5b0() {
             e.mem.set_u32(map + 0xc, 0);
             vec![this]
         })
+        .goes_by_address(&[0x0043_8af0])
         .run()
         .assert_same();
 }

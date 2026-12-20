@@ -290,10 +290,19 @@ pub fn construct_form_id_registry(e: &mut Engine, this: Ptr, buckets: u32) -> Pt
 /// The destructor of the two-map registry: empties both maps, then destroys the one at +0x10
 /// and the one at +0.
 pub fn fn_00846be0(e: &mut Engine, this: Ptr) {
-    /// `00438af0` (`thiscall`): empties a map.
-    const EMPTY_MAP: u32 = 0x0043_8af0;
-    e.call(EMPTY_MAP, &args![this]);
-    e.call(EMPTY_MAP, &args![this.addr().wrapping_add(0x10)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x10))
+        )
+    );
     typed_call!(
         crate::pathing::FAMILY,
         0x006e_2150,

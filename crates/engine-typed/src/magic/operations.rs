@@ -428,7 +428,11 @@ pub fn effectitem_destruct_2(e: &mut Engine, this: Ptr) {
     const RECORD: u32 = 0x0101_215c;
     const FIELD_10C: u32 = 0x10c;
     e.mem.set_u32(this.addr(), RECORD);
-    e.call(0x0043_8af0, &args![this.byte_add(FIELD_10C)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this.byte_add(FIELD_10C)))
+    );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_4da0,
@@ -464,7 +468,11 @@ pub fn effectitem_invoke(e: &mut Engine, this: Ptr) {
 pub fn effectitem_destruct_4(e: &mut Engine, this: Ptr) {
     const RECORD: u32 = 0x0101_2258;
     e.mem.set_u32(this.addr(), RECORD);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_5370,

@@ -64,9 +64,7 @@ const TES_FORM_VTABLE: u32 = 0x0101_c794;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const FORM_LIST_CONSTRUCT: u32 = 0x0047_01d0;
-const FORM_LIST_CLEAR: u32 = 0x0086_3db0;
 const EDITOR_ID_MAP_CONSTRUCT: u32 = 0x0048_6ab0;
-const MAP_CLEAR: u32 = 0x0043_8af0;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
 const COMPONENTS_INIT: u32 = 0x0047_c070;
 /// A `FormComponentCollection`, built on the stack: 0x26 pointers, zeroed by its constructor
@@ -523,21 +521,21 @@ pub fn create_registries(e: &mut Engine) {
 /// The form map, the editor id map and the form array go: each cleared, then its scalar deleting
 /// destructor (slot 0 with 1), and its global nulled.
 pub fn destroy_registries(e: &mut Engine) {
-    for (global, clear) in [
-        (FORM_MAP, MAP_CLEAR),
-        (EDITOR_ID_MAP, MAP_CLEAR),
-        (FORM_LIST, FORM_LIST_CLEAR),
-    ] {
+    for global in [FORM_MAP, EDITOR_ID_MAP, FORM_LIST] {
         let object = e.mem.u32(global);
         if object != 0 {
-            if clear == FORM_LIST_CLEAR {
+            if global == FORM_LIST {
                 typed_call!(
                     FAMILY,
                     0x0086_3db0,
                     super::component_queries::tessaveloadgame_release(e, Ptr::new(object))
                 );
             } else {
-                e.call(clear, &args![object]);
+                typed_call!(
+                    FAMILY,
+                    0x0043_8af0,
+                    super::shared_queries::clear_buckets(e, Ptr::new(object))
+                );
             }
             let object = e.mem.u32(global);
             if object != 0 {
@@ -2273,7 +2271,11 @@ pub fn map_base_construct(e: &mut Engine, this: u32, buckets: u32) -> u32 {
 /// map base's destruction (`00486a60`).
 pub fn form_map_destructor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, POINTER_MAP_VTABLE);
-    e.call(MAP_CLEAR, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(
         FAMILY,
         0x0048_6a60,

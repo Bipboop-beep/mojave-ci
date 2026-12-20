@@ -818,6 +818,7 @@ mod references_map_tests {
                 .family(&engine_typed::game_update::GAME_UPDATE)
                 .family(&engine_typed::interface::INTERFACE)
                 .family(&engine_typed::scene::SCENE)
+                .goes_by_address(&[0x0043_8af0])
                 .ignore_calls(&IN_PLACE)
         }
 

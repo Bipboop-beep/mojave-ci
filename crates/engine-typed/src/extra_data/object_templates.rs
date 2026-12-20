@@ -15,10 +15,6 @@
 use super::FAMILY;
 use engine_core::{args, typed_call, Engine};
 
-/// The map's node release (`00438af0`, another unit's helper), its bucket allocation
-/// (`00aa1070`) and free (`00aa10f0`).
-const BUCKETS_RELEASE: u32 = 0x0043_8af0;
-
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const EXTRA_SPECIAL_RENDER_FLAGS_TYPE: u32 = 0x0118_4078;
 
@@ -400,14 +396,22 @@ pub fn fn_004386b0(e: &mut Engine, this: u32, hash_size: u32) -> u32 {
 /// base destructor (`00438780`). The exception-unwinding frame is not translated.
 pub fn fn_00438720(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, WATER_ZONE_MAP_VTABLE);
-    e.call(BUCKETS_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0043_8780, fn_00438780(e, this));
 }
 
 // Typed from 00438780
 pub fn fn_00438780(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, NI_T_MAP_BASE_VTABLE);
-    e.call(BUCKETS_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this + MAP_BUCKETS);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -485,7 +489,11 @@ pub fn fn_00438820(e: &mut Engine, this: u32, hash_size: u32) -> u32 {
 /// runs the base destructor (`00438900`). The exception-unwinding frame is not translated.
 pub fn fn_004388a0(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, FACTION_MAP_VTABLE);
-    e.call(BUCKETS_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0043_8900, fn_00438900(e, this));
 }
 

@@ -767,7 +767,11 @@ pub fn update_selected(e: &mut Engine, this: Ptr<NiNode>, data: Ptr, flags: u32)
 /// destructors (`00666008`, `0066627a`) call it.
 pub fn model_map_base_drop(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0106_64c4);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr().wrapping_add(8));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

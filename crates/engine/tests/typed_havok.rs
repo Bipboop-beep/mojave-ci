@@ -22882,7 +22882,7 @@ fn havok_env_acoustic_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -22899,7 +22899,7 @@ fn havok_env_acoustic_destructor_body() {
             e.register(0x00aa_10f0, |_, _| Ret::default());
             vec![this]
         })
-        .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -23052,7 +23052,7 @@ fn havok_env_acoustic_flush_removals() {
     ))
     .hk()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x004b_9ba0, 0x006b_7f20])
+    .goes_by_address(&[0x0043_8af0, 0x004b_9ba0, 0x006b_7f20])
     .max_cases(1)
     .setup(|e, _| {
         let this = block(e, 0x28, &[0x5555_5555; 10]);
@@ -23121,7 +23121,7 @@ fn havok_env_acoustic_map_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23158,7 +23158,7 @@ fn havok_env_acoustic_map_destructor_body() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![this]
     })
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23177,7 +23177,7 @@ fn havok_env_acoustic_map_base_destructor_body() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![this]
     })
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23199,7 +23199,7 @@ fn havok_env_acoustic_map_base_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
-    .goes_by_address(&[0x00aa_10f0])
+    .goes_by_address(&[0x0043_8af0, 0x00aa_10f0])
     .run()
     .assert_same();
 }

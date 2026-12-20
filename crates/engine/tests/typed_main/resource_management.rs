@@ -4298,6 +4298,7 @@ fn resources_delete_file_maps() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_deleting_the_file_maps_and_the_destructor(e))
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }

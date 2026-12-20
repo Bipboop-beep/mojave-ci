@@ -2805,22 +2805,22 @@ fn tessaveloadgame_update_operator_new_paths() {
     .assert_same();
 }
 
-const MAP_STORAGE: Setup = Region(0, 0xc);
-const CLEAR_MAP: Setup = Answer(0x0043_8af0, &[Sample(2), Sample(3)]);
+const MAP_STORAGE: Setup = Region(0, 0x10);
+const EMPTY_MAP: Setup = Set32(Member(0, 4), Zero);
 const FREE_BUCKETS: Setup = Answer(0x00aa_10f0, &[Sample(4)]);
-const MAP_PATHS: &[&[Setup]] = &[&[Arguments(&[At(0)]), MAP_STORAGE, CLEAR_MAP, FREE_BUCKETS]];
+const MAP_PATHS: &[&[Setup]] = &[&[Arguments(&[At(0)]), MAP_STORAGE, EMPTY_MAP, FREE_BUCKETS]];
 const DELETING_MAP_PATHS: &[&[Setup]] = &[
     &[
         Arguments(&[At(0), Bits(1)]),
         MAP_STORAGE,
-        CLEAR_MAP,
+        EMPTY_MAP,
         FREE_BUCKETS,
         Answer(0x0040_1030, &[Sample(5)]),
     ],
     &[
         Arguments(&[At(0), Zero]),
         MAP_STORAGE,
-        CLEAR_MAP,
+        EMPTY_MAP,
         FREE_BUCKETS,
     ],
 ];

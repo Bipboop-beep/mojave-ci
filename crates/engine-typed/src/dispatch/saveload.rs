@@ -42,7 +42,6 @@ const IS_DYNAMIC_FORM_ID: u32 = 0x0046_9860;
 const REFERENCE_PARENT_CELL: u32 = 0x008d_6f30;
 const REFERENCE_MOVE_TO_LOCATION: u32 = 0x0056_1ef0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const EXPIRY_QUEUE_FLUSH: u32 = 0x0043_8af0;
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 const HISTORY_ADD_NOTE: u32 = 0x0084_dff0;
 /// `"SAVELOAD: CleanupExpiredData: no form or buffer for %08X (flags %08X)"`-style warning.
@@ -141,7 +140,11 @@ pub fn cleanup_expired_data(e: &mut Engine, this: Ptr) {
         e.with_stack(0xa0, |e, frame| {
             body(e, this.addr(), queue.addr(), frame.addr());
         });
-        e.call(EXPIRY_QUEUE_FLUSH, &args![queue]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(queue))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0046_23f0,

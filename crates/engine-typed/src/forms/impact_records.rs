@@ -428,7 +428,6 @@ const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
 const ICON: u32 = 0x5C;
 const IMAGE_SPACE_PARAMETERS_ENDIAN: u32 = 0x00b8_ad00;
-const IMPACT_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const INIT_ITEM_REFERENCES: [(u32, u32, u32); 6] = [
     // Male and female voice types (`.?AVBGSVoiceType@@`).
     (0x4fc, 0x0118_6318, 0x0104_b818),
@@ -7544,7 +7543,11 @@ pub fn impact_swap_init_item(e: &mut Engine, this: Ptr, form: u32) {
                 index = index.wrapping_add(1);
             }
         });
-        e.call(IMPACT_MAP_REMOVE_ALL, &args![map]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_8af0,
+            crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+        );
         for index in 0..count {
             let entry = block.wrapping_add(index.wrapping_mul(12));
             let old = resolve_impact_data(e, form, entry + 4, MESSAGE_NO_OLD_DATA);

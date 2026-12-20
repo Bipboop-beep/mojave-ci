@@ -68,7 +68,6 @@ const MODEL_MAP_ENTRY_VTABLE: u32 = 0x0106_569c;
 /// `RemoveAt` (the key), look-up (the key, an `NiPointer` slot), the first position and `GetNext`
 /// (position, key and `NiPointer` out).
 const MAP_CONSTRUCT: u32 = 0x0065_8aa0;
-const MAP_CLEAN_UP: u32 = 0x0043_8af0;
 const MAP_LOOKUP: u32 = 0x006c_62d0;
 const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
 const MAP_GET_NEXT: u32 = 0x0055_9120;
@@ -318,7 +317,11 @@ pub fn model_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u3
 pub fn model_map_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, MODEL_MAP_VTABLE);
-    e.call(MAP_CLEAN_UP, &args![base.wrapping_add(4)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(base.wrapping_add(4)))
+    );
     let map = Ptr::new(base.wrapping_add(4));
     typed_call!(
         super::FAMILY,
@@ -1526,7 +1529,11 @@ pub fn string_template_map_destruct(e: &mut Engine, this: Ptr) {
 /// `NiTMapBase` destructor body (`00658e70`).
 pub fn ni_t_map_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_T_MAP_VTABLE);
-    e.call(MAP_CLEAN_UP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(super::FAMILY, 0x0065_8e70, map_base_destruct(e, this));
 }
 
@@ -1535,7 +1542,11 @@ pub fn ni_t_map_destruct(e: &mut Engine, this: Ptr) {
 /// array (+8) freed.
 pub fn map_base_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(MAP_CLEAN_UP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr().wrapping_add(8));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

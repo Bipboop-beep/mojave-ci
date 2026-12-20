@@ -208,7 +208,11 @@ pub fn destroy_cover_map(e: &mut Engine, map: Ptr) {
             }
         }
     });
-    e.call(0x0043_8af0, &args![map]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(map))
+    );
     let pointer = map.addr() + 0x10;
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer)) != 0 {
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));

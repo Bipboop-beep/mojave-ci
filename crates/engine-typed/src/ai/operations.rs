@@ -51,7 +51,11 @@ pub fn playercharacter_start_aim(e: &mut Engine, this: Ptr) {
 pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
     const FORM_DATA_MAP_VTABLE: u32 = 0x0107_eba8;
     e.mem.set_u32(this.addr(), FORM_DATA_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0084_44d0,
@@ -63,7 +67,11 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
 pub fn ni_t_map_base_destruct_2(e: &mut Engine, this: Ptr) {
     const FORMS_MAP_MAP_VTABLE: u32 = 0x0107_ebc8;
     e.mem.set_u32(this.addr(), FORMS_MAP_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0084_4660,
@@ -2646,7 +2654,11 @@ pub fn ni_t_map_base_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr
 pub fn ni_t_map_base_destruct_3(e: &mut Engine, this: Ptr) {
     const NI_TMAP_VTABLE: u32 = 0x0108_d104;
     e.mem.set_u32(this.addr(), NI_TMAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0098_3880,
@@ -3421,7 +3433,11 @@ pub fn ni_t_array_construct(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u
 pub fn combatmanager_destruct(e: &mut Engine, this: Ptr) {
     const ACTOR_MAP_VTABLE: u32 = 0x0108_db2c;
     e.mem.set_u32(this.addr(), ACTOR_MAP_VTABLE);
-    e.call(0x0043_8af0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0099_3bc0,

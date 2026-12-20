@@ -374,3 +374,56 @@ fn repair_lists_perk_and_unique_item_hook() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn bucket_clear_unlinks_before_callbacks_and_reloads_the_array() {
+    Diff::new(entry!(0x0043_8af0, shared_queries::clear_buckets(Ptr)))
+        .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 4]), Input::Flag])
+        .max_cases(18)
+        .setup(|e, c| {
+            let table = e.mem.alloc(24);
+            let vt = e.mem.alloc(0x1c);
+            e.mem.set_u32(table, vt);
+            e.mem.set_u32(vt + 0x10, 0x00fe_9740);
+            e.mem.set_u32(vt + 0x18, 0x00fe_9744);
+            let buckets = e.mem.alloc(12);
+            let replacement = e.mem.alloc(12);
+            e.mem.set_u32(table + 4, c.word(0));
+            e.mem.set_u32(table + 8, buckets);
+            e.mem.set_u32(table + 12, c.word(1));
+            if c.word(2) != 0 {
+                e.mem.set_u32(table + 16, replacement);
+            }
+            for i in 0..c.word(1) {
+                let slot = buckets + 4 * (i % 2) * 2;
+                let node = e.mem.alloc(16);
+                e.mem.set_u32(node, e.mem.u32(slot));
+                e.mem.set_u32(node + 4, slot - buckets);
+                e.mem.set_u32(slot, node);
+            }
+            e.register(0x00fe_9740, |e, a| {
+                let head = e.mem.u32(a[0] + 8) + e.mem.u32(a[1] + 4);
+                assert_eq!(e.mem.u32(head), e.mem.u32(a[1]));
+                e.mem.set_u32(a[1] + 8, 1);
+                Ret::default()
+            });
+            e.register(0x00fe_9744, |e, a| {
+                assert_eq!(e.mem.u32(a[1] + 8), 1);
+                e.mem.set_u32(a[1] + 8, 2);
+                let new = e.mem.u32(a[0] + 16);
+                if new != 0 {
+                    let old = e.mem.u32(a[0] + 8);
+                    for i in [0, 4, 8] {
+                        e.mem.set_u32(new + i, e.mem.u32(old + i));
+                        e.mem.set_u32(old + i, 0);
+                    }
+                    e.mem.set_u32(a[0] + 8, new);
+                    e.mem.set_u32(a[0] + 16, 0);
+                }
+                Ret::default()
+            });
+            vec![table]
+        })
+        .run()
+        .assert_same();
+}

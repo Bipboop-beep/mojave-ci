@@ -52,7 +52,6 @@ const CAST_GLOBAL_TYPE: u32 = 0x0118_3ad4;
 const CAST_IMAGE_SPACE_MODIFIER_TYPE: u32 = 0x0118_62b8;
 const CAST_WORLD_SPACE_TYPE: u32 = 0x0118_3fd0;
 const CAST_REFERENCE_TYPE: u32 = 0x0118_41cc;
-const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The `NiTMapBase<.., TESGlobal *, bool>` and `NiTMap<TESGlobal *, bool>` vtables.
 const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
@@ -1876,7 +1875,11 @@ pub fn fn_0084d2a0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
 /// the base destructor `0084d450`.
 pub fn fn_0084d3f0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GLOBAL_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     engine_core::typed_call!(crate::save::FAMILY, 0x0084_d450, fn_0084d450(e, this));
 }
 
@@ -1885,7 +1888,11 @@ pub fn fn_0084d3f0(e: &mut Engine, this: Ptr) {
 /// the bucket table (+8) freed (`00aa10f0`).
 pub fn fn_0084d450(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GLOBAL_MAP_BASE_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let table = e.mem.u32(this.addr().wrapping_add(8));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

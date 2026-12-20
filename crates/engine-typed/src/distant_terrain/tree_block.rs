@@ -10,7 +10,7 @@ use super::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
     ALPHA_SET_TEST_FUNCTION, ARRAY_APPEND_WORD, BS_FILE_READ, CLEAR_TREES_QUEUED_TO_HIDE,
     DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
-    GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, MAP_REMOVE_ALL, NI_ALPHA_PROPERTY_CONSTRUCT,
+    GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, NI_ALPHA_PROPERTY_CONSTRUCT,
     NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL,
     QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT,
     QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
@@ -424,14 +424,22 @@ pub fn destroy_group_map_base(e: &mut Engine, this: Ptr<TreeMap>) {
 // Typed from 006f9940
 pub fn destroy_instance_map(e: &mut Engine, this: Ptr<TreeMap>) {
     e.set(this, TreeMap::vtable, TREE_INSTANCE_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006f_99a0, destroy_instance_map_base(e, this));
 }
 
 // Typed from 006f9b80
 pub fn destroy_group_map(e: &mut Engine, this: Ptr<TreeMap>) {
     e.set(this, TreeMap::vtable, TREE_GROUP_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x006f_9be0, destroy_group_map_base(e, this));
 }
 

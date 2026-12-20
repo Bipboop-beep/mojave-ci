@@ -79,7 +79,6 @@ const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 
 const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const HASH_TABLE_EMPTY: u32 = 0x0043_8af0;
 
 const SETTING_INT_POINTER: u32 = 0x0043_d4d0;
 
@@ -2454,7 +2453,11 @@ pub fn fn_0096a400(e: &mut Engine, this: Ptr, position: Ptr, key: Ptr, value: Pt
 /// Destructor of the map class whose vtable is `0108b474`.
 pub fn fn_0096a4b0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
-    e.call(HASH_TABLE_EMPTY, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     typed_call!(FAMILY, 0x0096_a510, fn_0096a510(e, this));
 }
 
@@ -2462,7 +2465,11 @@ pub fn fn_0096a4b0(e: &mut Engine, this: Ptr) {
 /// Destructor of the hash table base.
 pub fn fn_0096a510(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), HASH_TABLE_VTABLE);
-    e.call(HASH_TABLE_EMPTY, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_8af0,
+        crate::forms::shared_queries::clear_buckets(e, crate::word_as(this))
+    );
     let buckets = e.mem.u32(this.addr() + 8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

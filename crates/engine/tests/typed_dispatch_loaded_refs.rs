@@ -302,6 +302,7 @@ fn loaded_refs_map_destruct() {
         vec![this]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -716,6 +717,7 @@ fn loaded_refs_ni_t_map_destruct() {
         vec![this]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
@@ -734,6 +736,7 @@ fn loaded_refs_ni_t_map_base_destruct() {
         vec![this]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x0043_8af0])
     .run()
     .assert_same();
 }
