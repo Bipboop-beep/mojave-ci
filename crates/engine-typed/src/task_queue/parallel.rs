@@ -34,7 +34,6 @@ fn thread_at(e: &Engine, this: Ptr<BSParallelTaskManager>, index: u32) -> u32 {
     e.mem.u32(threads.wrapping_add(index.wrapping_mul(4)))
 }
 
-/// `MemoryManager::Deallocate` (Xbox PDB): `thiscall(block)`.
 fn wait_for_thread(e: &mut Engine, thread: u32) {
     let semaphore = thread.wrapping_add(FINISHED_PROCESSING);
     let handle = e.mem.u32(semaphore.wrapping_add(4));

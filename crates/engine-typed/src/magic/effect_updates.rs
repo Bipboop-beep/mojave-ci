@@ -4714,7 +4714,16 @@ pub fn bstempeffectsimpledecal_create_debug_box(
                 0x0043_cfd0,
                 crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
             );
-            let loaded = engine_core::typed_call!(crate::nimain::FAMILY,STREAM_LOAD,crate::nimain::bs_stream::load(e,crate::word_as(stream),crate::word_as(DEBUG_BOX_PATH),0)) != 0;
+            let loaded = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                STREAM_LOAD,
+                crate::nimain::bs_stream::load(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(DEBUG_BOX_PATH),
+                    0
+                )
+            ) != 0;
             if loaded {
                 if engine_core::typed_call!(
                     crate::cell_refs::FAMILY,

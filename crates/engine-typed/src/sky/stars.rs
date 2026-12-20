@@ -163,7 +163,11 @@ pub fn stars_load_geometry(e: &mut Engine, this: Ptr, name: u32) {
                 crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream.addr()))
             );
             let text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, path.addr()));
-            let loaded = engine_core::typed_call!(crate::nimain::FAMILY,STREAM_LOAD,crate::nimain::bs_stream::load(e,crate::word_as(stream.addr()),crate::word_as(text),0)) != 0
+            let loaded = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                STREAM_LOAD,
+                crate::nimain::bs_stream::load(e, crate::word_as(stream.addr()), crate::word_as(text), 0)
+            ) != 0
                 && typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_b1e0,

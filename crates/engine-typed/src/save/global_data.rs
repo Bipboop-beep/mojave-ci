@@ -1399,7 +1399,11 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
             crate::game_update::tes_helpers::reset(e, crate::word_as(tes), 1u8, 0u8)
         );
         e.call(GARBAGE_CLEAR_ALL, &args![0u32]);
-        engine_core::typed_call!(crate::garbage::FAMILY,0x00c4_59d0,crate::garbage::deferred::flush(e,false));
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x00c4_59d0,
+            crate::garbage::deferred::flush(e, false)
+        );
     });
 }
 

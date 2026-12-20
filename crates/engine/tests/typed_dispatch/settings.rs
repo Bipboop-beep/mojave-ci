@@ -4,6 +4,8 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::dispatch::{settings, DISPATCH};
 
 use settings::RegSettingCollection;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -227,12 +229,21 @@ fn viewer_strings() {
         .assert_same();
 
     viewer(entry!(0x00c3_3280, settings::setting_strings(Ptr, Ptr)))
-        .inputs(&[Input::Of(&[98, 99, 104, 105, 102, 83, 120])])
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(&[98, 99, 104, 105, 102, 83, 120]), Input::Flag])
         .setup(|e, c| {
             e.map(0x0108_0198, 4);
             e.mem.set_u8(0x0108_0198, 0);
             let p = setting(e, c.word(0));
-            vec![p, strings(e)]
+            if c.word(1) == 0 {
+                return vec![p, strings(e)];
+            }
+            // The name at this + 8 is read before the null setting fallback.
+            e.map(0, 4096);
+            e.mem.set_u32(8, e.mem.u32(p + 8));
+            e.map(0x0120_2000, 4096);
+            e.mem.set_u32(0x0120_2800, 0xa5a5_a5a5);
+            vec![0, strings(e)]
         })
         .run()
         .assert_same();

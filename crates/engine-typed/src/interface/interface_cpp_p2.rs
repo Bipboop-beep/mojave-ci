@@ -1799,7 +1799,11 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
             0x0043_cfd0,
             crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
         );
-        let loaded = engine_core::typed_call!(crate::nimain::FAMILY,0x00c3_a8a0,crate::nimain::bs_stream::load(e,crate::word_as(stream),crate::word_as(path),0)) != 0;
+        let loaded = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00c3_a8a0,
+            crate::nimain::bs_stream::load(e, crate::word_as(stream), crate::word_as(path), 0)
+        ) != 0;
         if !loaded {
             typed_call!(crate::cell_refs::FAMILY, 0x0043_d090, crate::cell_refs::operations::bs_stream_destructor(e, crate::word_as(stream)));
             return 0;
