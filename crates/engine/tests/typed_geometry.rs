@@ -33,6 +33,8 @@ mod nimain_texture;
 mod nimain_transform;
 #[path = "typed_geometry/packed_agd.rs"]
 mod packed_agd;
+#[path = "typed_geometry/polygon.rs"]
+mod polygon;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::{entry, Engine};
