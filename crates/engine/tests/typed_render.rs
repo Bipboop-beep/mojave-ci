@@ -1733,7 +1733,7 @@ fn decal_refreshes_cached_lights_during_fade() {
     ))
     .common(true)
     .family(&engine_typed::scene::SCENE)
-    .family(&engine_typed::draw::DRAW)
+    .family_with_doubles(&engine_typed::draw::DRAW)
     .goes_by_address(&[0x00b7_0390])
     .translation_calls_plainly(&[0x0040_19d0])
     .control_words(ROUNDING_BY_THREAD)
