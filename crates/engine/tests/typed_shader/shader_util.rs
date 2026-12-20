@@ -6,7 +6,6 @@ use engine_typed::shader::{shader_util, SHADER};
 use engine_core::units::platform::MEMORY_MANAGER;
 use std::cell::RefCell;
 use std::rc::Rc;
-const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
@@ -434,7 +433,7 @@ fn accumulate_list() {
         shader_util::accumulate_list(u32, Ptr, Ptr)
     ))
     .setup(|e, _| {
-        let (scene, process) = accumulate_rig(e);
+        let (_, process) = accumulate_rig(e);
 
         let n4 = e.mem.alloc(12);
         let n3 = e.mem.alloc(12);
@@ -457,7 +456,7 @@ fn accumulate_list() {
         shader_util::accumulate_list(u32, Ptr, Ptr)
     ))
     .setup(|e, _| {
-        let (scene, process) = accumulate_rig(e);
+        let (_, process) = accumulate_rig(e);
 
         let n4 = e.mem.alloc(12);
         let n3 = e.mem.alloc(12);
