@@ -221,12 +221,26 @@ const SET_UP_MANAGED: [(u32, Constructor, u32); 20] = [
     ),
     (
         0xbc,
-        |e, object| e.call(0x00ba_15e0, &args![object]).u32(),
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00ba_15e0,
+                super::water_fft::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
         0x1f,
     ),
     (
         0x74,
-        |e, object| e.call(0x00ba_02f0, &args![object]).u32(),
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00ba_02f0,
+                super::displacement::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
         0x20,
     ),
     (
