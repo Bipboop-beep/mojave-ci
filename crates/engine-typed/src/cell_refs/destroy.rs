@@ -389,7 +389,11 @@ pub fn tes_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -
 
 // Typed from 00450bf0
 pub fn tes_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0085_6870, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_6870,
+        crate::forms::save_manager::destroy(e, this)
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

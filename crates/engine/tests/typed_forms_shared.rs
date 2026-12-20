@@ -4936,3 +4936,243 @@ fn npc_face_clear_preserves_heads_during_load_and_releases_alternate_coordinates
     .run()
     .assert_same();
 }
+
+#[test]
+fn npc_face_randomization_keeps_selected_rows_and_releases_only_changed_textures() {
+    Diff::new(entry!(
+        0x0060_1830,
+        engine_typed::forms::actor_inventory::randomize_npc_face(Ptr<_>, u8, u8, u8)
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0065_21f0,
+        0x005f_0cc0,
+        0x005d_9fb0,
+        0x0040_3e20,
+        0x0065_2fc0,
+        0x0065_2440,
+        0x005c_5420,
+        0x0040_4010,
+        0x0040_ebd0,
+        0x0065_2470,
+        0x0060_1c10,
+        0x0065_2e00,
+        0x0060_1800,
+        0x0065_2900,
+        0x0065_29a0,
+        0x0066_b0d0,
+        0x00ec_5fce,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+        Input::Of(&[0, 1, 2, 3]),
+    ])
+    .setup(|e, c| {
+        let flags = c.word(0);
+        let mode = c.word(1);
+        let npc = e.mem.alloc(0x20c);
+        let race = e.mem.alloc(0x80);
+        e.mem.set_u32(npc + 0x110, race);
+        e.mem.set_u32(npc + 0x1cc, 0x1234);
+        for (at, value) in [
+            (0x0101_e580, 15.0f32),
+            (0x0102_243c, 65.0),
+            (0x0104_a494, -2.0),
+            (0x0101_62c0, 2.0),
+            (0x011c_b7a4, 0.5),
+        ] {
+            e.map(at, 4);
+            e.mem.set_f32(at, value);
+        }
+        for (at, value) in [
+            (0x0101_e2c0, 50.0f64),
+            (0x0101_5a38, 15.0),
+            (0x0101_db80, 4.0),
+            (0x0101_1590, 2.0),
+        ] {
+            e.map(at, 8);
+            e.mem.set_f64(at, value);
+        }
+        for at in [0x00ec_782f, 0x0065_21f0, 0x0065_2fc0, 0x00ec_5fce] {
+            e.register_double(at, |_, _| Ret::default());
+        }
+        e.register_double(0x005f_0cc0, move |_, _| ret(mode & 1));
+        e.register_double(0x005d_9fb0, |_, a| ret(a[0] + a[1] * 16));
+        e.register_double(0x0040_3e20, |_, a| ret(a[0] + 4));
+        e.register_double(0x0065_2440, move |_, a| {
+            let values = if mode == 3 {
+                [f64::INFINITY, 25.0, f64::NAN, -0.0]
+            } else {
+                [45.25, 85.0, -0.25, -3.0]
+            };
+            Ret {
+                st0: values[(a[1] * 2 + a[2]) as usize],
+                ..Ret::default()
+            }
+        });
+        e.register_double(0x005c_5420, move |_, _| Ret {
+            st0: [0.0, 0.123456789, 0.99999999, 0.5][mode as usize],
+            ..Ret::default()
+        });
+        for (at, max) in [(0x0040_4010, true), (0x0040_ebd0, false)] {
+            e.register_double(at, move |_, a| {
+                let x = f32::from_bits(a[0]);
+                let y = f32::from_bits(a[1]);
+                Ret {
+                    st0: f64::from(if max { x.max(y) } else { x.min(y) }),
+                    ..Ret::default()
+                }
+            });
+        }
+        e.register_double(0x0065_2470, |e, a| {
+            e.mem.set_u32(a[0] + 8 * a[1] + 4 * a[2], a[3]);
+            ret(1)
+        });
+        e.register_double(0x0060_1c10, |e, a| {
+            e.mem.set_u32(a[0] + 0x1bc, a[1]);
+            ret(0)
+        });
+        e.register_double(0x0065_2e00, |e, a| {
+            for off in [0, 4, 8, 12] {
+                e.mem.set_u32(a[2] + off, e.mem.u32(a[1] + off));
+            }
+            ret(0)
+        });
+        e.register_double(0x0060_1800, |_, a| ret(a[0] + 0x134));
+        e.register_double(0x0065_2900, move |_, _| ret(mode & 1));
+        e.register_double(0x0065_29a0, |e, a| {
+            for off in [0, 4, 8, 12] {
+                e.mem.set_u32(a[1] + off, e.mem.u32(a[0] + off));
+            }
+            ret(0)
+        });
+        e.register_double(0x0066_b0d0, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            ret(a[0])
+        });
+        vec![npc, flags & 1, (flags >> 1) & 1, flags >> 2]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn npc_record_save_walks_head_parts_and_preserves_matrix_float_bits() {
+    Diff::new(entry!(
+        0x0060_1ca0,
+        engine_typed::forms::actor_inventory::save_npc_record(Ptr<_>)
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0048_55a0,
+        0x0048_7010,
+        0x0048_91d0,
+        0x0047_cac0,
+        0x0048_b830,
+        0x0048_d330,
+        0x0047_bd70,
+        0x0047_7f20,
+        0x0048_5910,
+        0x0048_5e00,
+        0x0040_1500,
+        0x0048_3710,
+        0x0048_5990,
+        0x0060_3b50,
+        0x0060_2130,
+        0x0060_2150,
+        0x0096_11e0,
+        0x0040_1000,
+        0x0040_3d30,
+        0x0060_b370,
+        0x0062_9ab0,
+        0x0048_5710,
+        0x0040_1030,
+        0x0048_5950,
+        0x0048_5680,
+    ])
+    .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
+    .setup(|e, c| {
+        let mode = c.word(0);
+        let swap = c.word(1);
+        let npc = e.mem.alloc(0x20c);
+        let table = e.mem.alloc(0x18c);
+        e.mem.set_u32(npc, table);
+        e.mem.set_u32(table + 0x188, 0x00ff_a000);
+        let form = e.mem.alloc(16);
+        e.mem.set_u32(form + 12, 0x0123_4567);
+        if mode != 0 {
+            e.mem.set_u32(npc + 0x130, form);
+            e.mem.set_u32(npc + 0x1dc, form);
+            let node = e.mem.alloc(8);
+            e.mem.set_u32(npc + 0x1e0, node);
+            if mode == 3 {
+                e.mem.set_u32(node, form);
+            }
+        }
+        e.mem.set_u32(npc + 0x1d8, 0x0012_3456);
+        e.mem.set_u16(npc + 0x1d0, 0x1234);
+        e.mem.set_u32(npc + 0x1f4, 0x8000_0000);
+        e.mem.set_u32(npc + 0x1f8, 0x7fc0_0001);
+        for (offset, n) in [(0x134, mode), (0x154, 0), (0x174, 3 - mode)] {
+            let matrix = npc + offset;
+            e.mem.set_u32(matrix + 0x18, n);
+            for (i, bits) in [0x8000_0000, 0x7fa0_0042, 0x3f80_0000]
+                .into_iter()
+                .enumerate()
+            {
+                e.mem.set_u32(matrix + 4 * i as u32, bits);
+            }
+        }
+        for at in [
+            0x0048_55a0,
+            0x0048_7010,
+            0x0048_91d0,
+            0x0047_cac0,
+            0x0048_b830,
+            0x0048_d330,
+            0x0047_bd70,
+            0x0047_7f20,
+            0x0048_5910,
+            0x0048_5e00,
+            0x0048_3710,
+            0x0048_5990,
+            0x0040_1030,
+            0x0048_5950,
+            0x0048_5680,
+        ] {
+            e.register_double(at, |_, _| ret(0));
+        }
+        e.register_double(0x0040_1500, move |_, _| ret(swap));
+        e.register_double(0x0060_2170, |_, a| ret(a[0] + 0x1dc));
+        for (at, mask) in [(0x0060_3b50, 1), (0x0060_2150, 2), (0x00ff_a000, 3)] {
+            e.register_double(at, move |_, _| ret(if mode & mask == 0 { 0 } else { form }));
+        }
+        e.register_double(0x0060_2130, |_, _| Ret {
+            st0: 0.625,
+            ..Ret::default()
+        });
+        e.register_double(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
+        e.register_double(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+        e.register_double(0x0040_3d30, |e, a| {
+            e.mem.write(a[0], &vec![0; a[2] as usize]);
+            ret(a[0])
+        });
+        e.register_double(0x0060_b370, |e, a| {
+            e.mem.set_u32(a[1], a[0] + a[2] * 4);
+            ret(a[1])
+        });
+        e.register_double(0x0062_9ab0, |e, a| ret(e.mem.u32(a[0])));
+        e.register_double(0x0048_5710, |e, a| {
+            for i in 0..a[2] {
+                assert_eq!(
+                    e.mem.u32(a[1] + 4 * i),
+                    [0x8000_0000, 0x7fa0_0042, 0x3f80_0000][i as usize]
+                );
+            }
+            ret(0)
+        });
+        vec![npc]
+    })
+    .run()
+    .assert_same();
+}

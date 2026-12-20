@@ -1991,7 +1991,17 @@ pub fn race_sex_menu_randomize(e: &mut Engine) {
     }
     let me = e.mem.u32(RACE_SEX_MENU_ME);
     let player_base = e.mem.u32(me + FIELD_D8);
-    e.call(0x0060_1830, &args![player_base, 1u32, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_1830,
+        crate::forms::actor_inventory::randomize_npc_face(
+            e,
+            crate::word_as(player_base),
+            1u8,
+            0u8,
+            1u8
+        )
+    );
     let me = Ptr::<()>::new(e.mem.u32(RACE_SEX_MENU_ME));
     engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(me), crate::word_as(ARGUMENT), true); words me, ARGUMENT, true);
     component_refresh_face_of_open_menu(e);

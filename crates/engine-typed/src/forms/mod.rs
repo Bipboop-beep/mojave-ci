@@ -283,6 +283,7 @@ pub mod save_diagnostics;
 pub mod save_files;
 pub mod save_header;
 pub mod save_history;
+pub mod save_manager;
 pub mod save_maps;
 pub mod save_names;
 pub mod save_output;
@@ -1559,6 +1560,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(prune_changes::funcs());
     all.extend(save_diagnostics::funcs());
     all.extend(save_history::funcs());
+    all.extend(save_manager::funcs());
     all.extend(load_queue::funcs());
     all.extend(save_output::funcs());
     all.extend(save_changes::funcs());

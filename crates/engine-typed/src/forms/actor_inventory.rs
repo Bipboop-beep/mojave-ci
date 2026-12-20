@@ -12643,8 +12643,370 @@ pub fn clear_npc_face(e: &mut Engine, npc: Ptr<TESNPC>) {
     e.set(npc, TESNPC::pAlternateFaceOffsetCoord, Ptr::NULL);
 }
 
+fn race_controls(e: &mut Engine, npc: Ptr<TESNPC>) -> u32 {
+    let sex = typed_call!(
+        super::FAMILY,
+        0x005f_0cc0,
+        super::actor_base::get_sex(e, npc.addr())
+    );
+    let race = typed_call!(
+        engine_core::typed::leaf::FAMILY,
+        0x0072_6070,
+        engine_core::typed::leaf::word_at_4(e, npc.addr() + COMPONENT_RACE)
+    );
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_9fb0,
+        crate::scripts::methods::tesscriptfunctions_get_offset_4(
+            e,
+            Ptr::new(race),
+            u32::from_ne_bytes(sex.to_ne_bytes())
+        )
+    )
+}
+fn random_fraction(e: &mut Engine) -> f64 {
+    typed_call!(crate::scripts::FAMILY,0x005c_5420,crate::scripts::lifecycle::tesscriptfunctions_query_random_object(e); registers ).f64()
+}
+fn face_limits(e: &mut Engine, value: f32, low: f32, high: f32) -> f32 {
+    let bounded = typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4010,
+        crate::draw_f::helpers::float_max(e, value, low)
+    );
+    typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_ebd0,
+        crate::draw_f::helpers::float_min(e, bounded, high)
+    )
+}
+fn randomize_controls(e: &mut Engine, controls: u32, row: u32, keep: bool) {
+    use crate::{facegen, native::to_float};
+    let read = |e: &mut Engine, column: u32| {
+        to_float(typed_call!(
+            facegen::FAMILY,
+            0x0065_2440,
+            facegen::coords::control_value(e, controls, row, column)
+        ))
+    };
+    let first = read(e, 0);
+    let second = read(e, 1);
+    let new_first = if keep {
+        first
+    } else {
+        let fraction = random_fraction(e);
+        if row == 0 {
+            to_float(fraction * e.global::<f64>(0x0101_e2c0) + e.global::<f64>(0x0101_5a38))
+        } else {
+            to_float(fraction * e.global::<f64>(0x0101_db80) - e.global::<f64>(0x0101_1590))
+        }
+    };
+    // Row zero recomputes the difference even with its keep flag set.
+    let new_second = if row == 1 && keep {
+        second
+    } else {
+        to_float(f64::from(second) - (f64::from(first) - f64::from(new_first)))
+    };
+    let (low, high) = if row == 0 {
+        (0x0101_e580, 0x0102_243c)
+    } else {
+        (0x0104_a494, 0x0101_62c0)
+    };
+    let low = e.global::<f32>(low);
+    let high = e.global::<f32>(high);
+    let a = face_limits(e, new_first, low, high);
+    let b = face_limits(e, new_second, low, high);
+    for (column, value) in [(0u32, a), (1, b)] {
+        typed_call!(
+            facegen::FAMILY,
+            0x0065_2470,
+            facegen::coords::set_control(e, controls, row, column, value)
+        );
+    }
+}
+fn current_controls(e: &mut Engine, npc: Ptr<TESNPC>) -> u32 {
+    typed_call!(
+        super::FAMILY,
+        0x0060_1800,
+        super::methods::race_face_offset_coord_get_p_alternate_face_offset_coord(e, npc.cast())
+    )
+    .addr()
+}
+
+// Typed from 00601830
+pub fn randomize_npc_face(
+    e: &mut Engine,
+    npc: Ptr<TESNPC>,
+    keep_first: u8,
+    keep_second: u8,
+    keep_hair: u8,
+) {
+    use crate::{crt, facegen};
+    const NEW_MATRIX: u32 = 0x0044_9610;
+    const DROP_MATRIX: u32 = 0x0044_9680;
+    e.with_stack(0x80, |e, random| {
+        e.with_stack(0x80, |e, blend| {
+            for coord in [random, blend] {
+                e.call(
+                    VECTOR_CONSTRUCTOR_ITERATOR,
+                    &args![coord, 0x20u32, 4u32, NEW_MATRIX, DROP_MATRIX],
+                );
+            }
+            typed_call!(
+                facegen::FAMILY,
+                0x0065_21f0,
+                facegen::coords::init_coordinates(e, blend.addr())
+            );
+            let race = race_controls(e, npc);
+            let setting = typed_call!(
+                crate::game_update::FAMILY,
+                0x0040_3e20,
+                crate::game_update::readers::setting_float(e, 0x011c_b7a0u32)
+            );
+            let scale = e.mem.f32(setting);
+            typed_call!(
+                facegen::FAMILY,
+                0x0065_2fc0,
+                facegen::coords::controls_step(e, scale, race, random.addr())
+            );
+            randomize_controls(e, random.addr(), 0, keep_first != 0);
+            randomize_controls(e, random.addr(), 1, keep_second != 0);
+            if keep_hair == 0 {
+                let length = crate::native::to_float(random_fraction(e));
+                typed_call!(
+                    super::FAMILY,
+                    0x0060_1c10,
+                    super::records::set_tesnpc_f_hair_length(e, npc.cast(), length)
+                );
+            }
+            let race = race_controls(e, npc);
+            typed_call!(
+                facegen::FAMILY,
+                0x0065_2e00,
+                facegen::coords::difference(e, race, random.addr(), blend.addr(), 0u8)
+            );
+            let current = current_controls(e, npc);
+            if typed_call!(
+                facegen::FAMILY,
+                0x0065_2900,
+                facegen::coords::coordinates_differ(e, blend.addr(), current)
+            ) {
+                let current = current_controls(e, npc);
+                typed_call!(
+                    facegen::FAMILY,
+                    0x0065_29a0,
+                    facegen::coords::copy_coordinates(e, blend.addr(), current, 0u8, 0u8)
+                );
+                typed_call!(
+                    crate::scene::FAMILY,
+                    0x0066_b0d0,
+                    crate::scene::helpers::pointer_assign(
+                        e,
+                        Ptr::new(npc.addr() + TESNPC::spBodyModTexture.off),
+                        Ptr::NULL
+                    )
+                );
+            }
+            for coord in [blend, random] {
+                typed_call!(
+                    crt::FAMILY,
+                    0x00ec_5fce,
+                    crt::runtime::eh_vector_destructor_iterator(
+                        e,
+                        coord,
+                        0x20u32,
+                        4i32,
+                        DROP_MATRIX
+                    )
+                );
+            }
+        })
+    });
+}
+
+fn save_face_matrix(e: &mut Engine, matrix: Ptr, tag: u32) {
+    use crate::{ai, crt, env};
+    let count = typed_call!(
+        ai::FAMILY,
+        0x0096_11e0,
+        ai::actor_frame::word_at_18(e, matrix)
+    );
+    if count == 0 {
+        return;
+    }
+    let bytes = count << 2;
+    let buffer = super::models::allocate(e, bytes);
+    typed_call!(
+        crt::FAMILY,
+        0x0040_3d30,
+        crt::mem::memset_wrapper(e, Ptr::new(buffer), 0i32, bytes)
+    );
+    e.with_stack(8, |e, iter| {
+        for index in 0..count {
+            let at = typed_call!(
+                super::FAMILY,
+                0x0060_b370,
+                super::methods::tesnpc_construct(e, matrix, iter, index)
+            );
+            let element = typed_call!(
+                env::FAMILY,
+                0x0062_9ab0,
+                env::loadedareabound::fn_00629ab0(e, at, 0i32)
+            );
+            e.mem.set_f32(buffer + index * 4, e.mem.f32(element.addr()));
+        }
+    });
+    typed_call!(
+        super::FAMILY,
+        0x0048_5710,
+        super::tesform::add_chunk_array_words(e, tag, buffer, count)
+    );
+    super::models::free(e, buffer);
+}
+fn npc_word(e: &mut Engine, tag: &[u8; 4], value: u32) {
+    typed_call!(
+        super::FAMILY,
+        0x0048_5910,
+        super::tesform::add_chunk_word(e, u32::from_le_bytes(*tag), value)
+    );
+}
+fn npc_reference(e: &mut Engine, tag: &[u8; 4], form: u32) {
+    let id = super::record_loaders::location_id(e, form);
+    npc_word(e, tag, id);
+}
+fn swap_npc_data(e: &mut Engine, data: u32) {
+    if typed_call!(
+        super::FAMILY,
+        0x0040_1500,
+        super::fields::read_byte_order_flag(e)
+    ) != 0
+    {
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x0048_3710,
+            crate::dispatch::refs::nothing_1(e, data)
+        );
+    }
+}
+fn save_appearance(e: &mut Engine, npc: Ptr<TESNPC>) {
+    let mut node = e.call(0x0060_2170, &args![npc]).u32();
+    while node != 0 && !node_is_empty(e, node) {
+        let part = node_item(e, node);
+        npc_reference(e, b"PNAM", part);
+        node = node_next(e, node);
+    }
+    let hair = |e: &mut Engine| {
+        typed_call!(
+            super::FAMILY,
+            0x0060_3b50,
+            super::components::tesnpc_query_get_sex(e, npc.cast())
+        )
+        .addr()
+    };
+    if hair(e) != 0 {
+        let form = hair(e);
+        npc_reference(e, b"HNAM", form);
+        let length = typed_call!(
+            super::FAMILY,
+            0x0060_2130,
+            super::records::get_tesnpc_f_hair_length(e, npc.cast())
+        );
+        npc_word(e, b"LNAM", length.to_bits());
+    }
+    let eyes = |e: &mut Engine| {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0060_2150,
+            crate::ai::actor_frame::process_animation(e, npc.cast())
+        )
+    };
+    if eyes(e) != 0 {
+        let form = eyes(e);
+        npc_reference(e, b"ENAM", form);
+    }
+    let value = e.get(npc, TESNPC::iHairColor);
+    npc_word(e, b"HCLR", value);
+}
+
+// Typed from 00601ca0
+pub fn save_npc_record(e: &mut Engine, npc: Ptr<TESNPC>) {
+    use super::{tesform, FAMILY};
+    let base = npc.addr();
+    typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, base));
+    typed_call!(
+        FAMILY,
+        0x0048_7010,
+        super::methods::tes_full_name_save(e, npc.byte_add(0xd0))
+    );
+    typed_call!(
+        FAMILY,
+        0x0048_91d0,
+        super::components::tes_model_save(e, npc.byte_add(0xdc), 0x4c44_4f4du32, 0x5444_4f4du32)
+    );
+    typed_call!(
+        FAMILY,
+        0x0047_cac0,
+        super::actor_base_data::save(e, base + 0x30)
+    );
+    typed_call!(
+        FAMILY,
+        0x0048_b830,
+        super::component_parts::race_form_save(e, base + COMPONENT_RACE)
+    );
+    typed_call!(
+        FAMILY,
+        0x0048_d330,
+        super::component_queries::tes_spell_list_save(e, npc.byte_add(0x7c))
+    );
+    typed_call!(
+        FAMILY,
+        0x0047_bd70,
+        super::methods::tes_enchantable_form_save(e, npc.byte_add(0x70))
+    );
+    typed_call!(
+        FAMILY,
+        0x0047_7f20,
+        super::impact_records::bgs_destructible_object_form_save(e, Ptr::new(base + 0x104))
+    );
+    let class = e.get(npc, TESNPC::pCl);
+    if !class.is_null() {
+        npc_reference(e, b"CNAM", class.addr());
+    }
+    typed_call!(FAMILY, 0x0048_5e00, tesform::save_data(e, base));
+    let data = base + 0x114;
+    swap_npc_data(e, data);
+    typed_call!(
+        FAMILY,
+        0x0048_5990,
+        tesform::add_chunk_data(e, 0x4d41_4e44u32, data, 0x1cu32)
+    );
+    swap_npc_data(e, data);
+    save_appearance(e, npc);
+    if e.vcall(base, 0x188, &[]).u32() != 0 {
+        let style = e.vcall(base, 0x188, &[]).u32();
+        npc_reference(e, b"ZNAM", style);
+    }
+    let value = e.get(npc, TESNPC::eBloodImpactMaterial);
+    npc_word(e, b"NAM4", value);
+    for (offset, tag) in [(0x134, b"FGGS"), (0x154, b"FGGA"), (0x174, b"FGTS")] {
+        save_face_matrix(e, npc.byte_add(offset), u32::from_le_bytes(*tag));
+    }
+    let last = u32::from(e.get(npc, TESNPC::sLastRaceFaceNum));
+    typed_call!(
+        FAMILY,
+        0x0048_5950,
+        tesform::add_chunk_half(e, 0x354d_414eu32, last)
+    );
+    let value = e.get(npc, TESNPC::fHeight).to_bits();
+    npc_word(e, b"NAM6", value);
+    let value = e.get(npc, TESNPC::fWeight).to_bits();
+    npc_word(e, b"NAM7", value);
+    typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, base));
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0060_1830, randomize_npc_face(Ptr<TESNPC>, u8, u8, u8)),
+        entry!(0x0060_1ca0, save_npc_record(Ptr<TESNPC>)),
         entry!(0x0060_1750, clear_npc_face(Ptr<TESNPC>)),
         entry!(
             0x0048_1700,

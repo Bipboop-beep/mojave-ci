@@ -19451,3 +19451,6 @@ mod recipe;
 
 #[path = "typed_forms/voice_paths.rs"]
 mod voice_paths;
+
+#[path = "typed_forms/save_manager.rs"]
+mod save_manager;
