@@ -56,8 +56,6 @@ const SCALED_TIME_RESET: u32 = 0x0109_6324;
 /// `Update` (slot +0x9c: time, target, address of the value).
 const SLOT_ALWAYS_UPDATE: u32 = 0xd4;
 const SLOT_UPDATE_FLOAT: u32 = 0x9c;
-/// `00a645b0` (`thiscall` on the stream): reads one link ID and appends it to the stream's list.
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 /// The stream's file version (+0xd8); files before 10.1.0.104 carry an extra link ID.
 const STREAM_FILE_VERSION: u32 = 0xd8;
 const VERSION_10_1_0_104: u32 = 0x0a01_0068;
@@ -377,7 +375,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         );
     });
     if e.mem.u32(stream_addr.wrapping_add(STREAM_FILE_VERSION)) < VERSION_10_1_0_104 {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 

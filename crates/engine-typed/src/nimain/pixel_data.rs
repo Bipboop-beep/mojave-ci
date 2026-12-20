@@ -31,10 +31,6 @@ const FRAME_HEIGHTS: u32 = 0x84;
 
 /// `DeleteThis` (virtual +0x4).
 const DELETE_THIS_SLOT: u32 = 0x4;
-/// `NiStream::GetObjectFromLinkID` (Xbox PDB, `thiscall`, no stack word).
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// `00a645b0` (`thiscall` on the stream, no stack word): reads the next link id.
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 /// `NiStream`'s file version (+0xd8), its input (+0x24c, read function at +8) and output
 /// (+0x250, write function at +0xc); a file's position is at +4.
 const STREAM_VERSION: u32 = 0xd8;
@@ -249,7 +245,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiPixelData>, stream: Ptr) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, crate::word_as(this), crate::word_as(stream))
     );
-    let palette = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let palette = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     let slot = this.addr() + 0x4c;
     let old = e.mem.u32(slot);
     if old != palette {
@@ -581,7 +581,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPixelData>, stream: Ptr) {
             crate::word_as(stream)
         )
     );
-    e.call(READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
     let base = this.addr();
     e.with_stack(FRAME_SIZE, |e, frame| {
         let count = frame.addr();

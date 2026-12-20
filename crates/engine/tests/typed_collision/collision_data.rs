@@ -741,10 +741,10 @@ fn collision_data_convert_copy_stream_and_clone() {
         let ver = case.word(0);
         let has_abv = case.word(1) as u8;
         let mut bytes = Vec::new();
-        e.register(0x00a6_34e0, |_, _| Ret::default());
         e.mem.set_u32(0x010f_18bc + 0x84, 0x00ff_5128);
         e.register(0x00ff_5128, |_, _| Ret::default());
-        bytes.extend_from_slice(&0u32.to_le_bytes());
+        bytes.extend_from_slice(&0u32.to_le_bytes()); // Group ID
+        bytes.extend_from_slice(&0u32.to_le_bytes()); // Scene object link
         bytes.extend_from_slice(&2u32.to_le_bytes());
         if ver >= 0x0a00_0106 {
             bytes.extend_from_slice(&1u32.to_le_bytes());
@@ -752,6 +752,8 @@ fn collision_data_convert_copy_stream_and_clone() {
         bytes.push(has_abv);
         bytes.extend_from_slice(&2u32.to_le_bytes());
         let stream = alloc_stream(e, ver, &bytes);
+        let groups = e.mem.alloc(4);
+        e.mem.set_u32(stream + 0xcc, groups);
         let vol = object(e, 0x20);
         let world = object(e, 0x20);
         set_answers(e, vol, world, [0; 4]);
@@ -778,8 +780,13 @@ fn collision_data_convert_copy_stream_and_clone() {
         e.mem.set_u32(s + 0xb8, data);
         e.mem.set_u32(cd + 0x08, s);
         e.mem.set_u32(cd + 0x28, 1);
-        e.register_double(0x00a6_3430, move |_, _| ret(s));
         let stream = alloc_stream(e, case.word(0), &[]);
+        let objects = e.mem.alloc(4);
+        e.mem.set_u32(objects, s);
+        e.mem.set_u32(stream + 0x1f0, objects);
+        e.mem.set_u32(stream + 0x1f4, 1);
+        e.mem.set_u32(stream + 0x1f8, 1);
+        e.mem.set_u32(stream + 0x25c, 1);
         vec![cd, stream]
     })
     .run()

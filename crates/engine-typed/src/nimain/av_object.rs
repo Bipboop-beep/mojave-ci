@@ -41,13 +41,6 @@ const STREAM_NIF_VERSION: u32 = 0xd8;
 const STREAM_AV_OBJECT_FLAGS: u32 = 0x284;
 const STREAM_COMPARED_NAME: u32 = 0x3bc;
 
-/// Callees not yet native.
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const CREATE_OBJECT_BY_NAME: u32 = 0x00a6_34b0;
-
 /// Viewer-string labels.
 const TEXT_APP_CULLED: u32 = 0x0109_b204;
 const TEXT_ALWAYS_DRAW: u32 = 0x0109_b1f8;
@@ -316,8 +309,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiAVObject>, stream: Ptr) {
         stream_io_one(e, stream, false, this.addr() + LOCAL_SCALE, 4, argument, 4);
 
         if nif_version(e, stream) >= 0x0500_0013 {
-            e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
-            e.call(STREAM_READ_LINK_ID, &args![stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4670,
+                super::stream::read_multiple_link_ids(e, stream.cast())
+            );
+            typed_call!(
+                super::FAMILY,
+                0x00a6_45b0,
+                super::stream::read_link_id(e, stream.cast())
+            );
         } else {
             let value = e.mem.u32(flags_addr);
             for i in 0..3 {
@@ -331,7 +332,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiAVObject>, stream: Ptr) {
                 0x00a5_9be0,
                 color::color_load_binary(e, Ptr::new(velocity), stream)
             );
-            e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4670,
+                super::stream::read_multiple_link_ids(e, stream.cast())
+            );
             if nif_version(e, stream) < 0x0401_0000 {
                 stream_io_one(e, stream, false, bound_word, 4, size_slot, 4);
                 let present = e.mem.u32(bound_word) != 0;
@@ -359,9 +364,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiAVObject>, stream: Ptr) {
                 )
                 || e.mem.u16(mode) != 2;
             if create {
-                let object = e
-                    .call(CREATE_OBJECT_BY_NAME, &args![COLLISION_DATA_NAME])
-                    .u32();
+                let object = typed_call!(
+                    super::FAMILY,
+                    0x00a6_34b0,
+                    super::stream::create_object(e, COLLISION_DATA_NAME)
+                );
                 if object != 0 {
                     let collision_slot = this.addr() + 0x1c;
                     typed_call!(
@@ -419,13 +426,21 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiAVObject>, stream: Ptr) {
         0x00a5_c0e0,
         object_net::link_object(e, this.cast(), stream)
     );
-    let mut count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let mut count = typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, stream.cast())
+    );
     let old_layout = nif_version(e, stream) < 0x0401_0008;
     e.with_stack(4, |e, pointer| {
         e.mem.set_u32(pointer.addr(), stream.addr());
         while count != 0 {
             count -= 1;
-            let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let object = typed_call!(
+                super::FAMILY,
+                0x00a6_3430,
+                super::stream::get_object_from_link_id(e, stream.cast())
+            );
             e.mem.set_u32(pointer.addr(), object);
             if object != 0 {
                 add_ref(e, object);
@@ -456,7 +471,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiAVObject>, stream: Ptr) {
     if old_layout || nif_version(e, stream) < 0x0500_0013 {
         return;
     }
-    let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     let collision_slot = this.addr() + 0x1c;
     typed_call!(
         crate::scene::FAMILY,

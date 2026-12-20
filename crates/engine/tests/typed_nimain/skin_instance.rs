@@ -91,9 +91,8 @@ fn skin_instance_factory_streaming_link_and_post_link() {
         .setup(|e, c| {
             setup_skin_instance_world(e);
             let obj = e.mem.alloc(0x10);
-            e.register_double(0x00a6_3430, move |_, _| obj.into_ret());
-            e.register(0x00a6_3460, |_, _| 2u32.into_ret());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            super::math_world::stream_links(e, stream, &[], 2, &[], obj);
             vec![e.mem.alloc(0x34), stream]
         })
         .run()

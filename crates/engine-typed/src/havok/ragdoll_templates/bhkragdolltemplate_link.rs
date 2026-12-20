@@ -54,8 +54,6 @@ fn rescale_and_construct(
     constraint
 }
 
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-
 // Typed from 00cba6f0
 pub fn rebuilds_the_body_and_the_constraints_from_the_template(
     e: &mut Engine,
@@ -253,7 +251,11 @@ pub fn bhk_ragdoll_template_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
     );
     let mut index = 0;
     while index < count {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
         index += 1;
     }
 }

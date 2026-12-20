@@ -78,17 +78,6 @@ const SLOT_RENDERER_CREATE_SOURCE_TEXTURE_DATA: u32 = 0x13c;
 
 /// Non-native `NiTexture`, `NiFixedString` and `NiStream` callees.
 const FIXED_STRING_FROM: u32 = 0x00a5_b690;
-const STREAM_SET_TEXTURE: u32 = 0x00a6_33b0;
-const STREAM_GET_TEXTURE: u32 = 0x00a6_33d0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_NEXT_PATH: u32 = 0x00a6_36b0;
-const STREAM_SET_SEARCH_PATH: u32 = 0x00a6_36f0;
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_SET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_4700;
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const STREAM_LOAD_C_STRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
 
 /// `NiStream` version offset and file-version gates.
 const STREAM_VERSION: u32 = 0xd8;
@@ -255,12 +244,21 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiSourceTexture>, stream: Ptr) {
             stream
         )
     );
-    if e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32() == 0 {
+    if typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, stream.cast())
+    ) == 0
+    {
         return;
     }
     let persistent = e.mem.u32(stream.addr() + STREAM_VERSION) >= VERSION_20_2_0_4
         && e.get(this, NiSourceTexture::m_bSrcRendererDataIsPersistent) != 0;
-    let object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     if persistent {
         typed_call!(
             crate::dispatch::FAMILY,
@@ -638,13 +636,22 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiSourceTexture>, stream: Ptr) {
         if version < VERSION_10_0_1_4 {
             stream_io(e, stream, false, old_external, 1, found, 1);
             if e.mem.u8(old_external) != 0 {
-                e.call(
-                    STREAM_LOAD_C_STRING_AS_FIXED_STRING,
-                    &args![stream, name_slot],
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_4ea0,
+                    super::stream::load_c_string_as_fixed_string(
+                        e,
+                        stream.cast(),
+                        Ptr::new(name_slot)
+                    )
                 );
                 release_and_clear(e, base + FIELD_PIXEL_DATA);
                 e.mem.set_u8(external, 1);
-                e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, 0u32]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_4700,
+                    super::stream::set_number_of_link_ids(e, stream.cast(), 0u32)
+                );
             } else {
                 let old = e.mem.u32(name_slot);
                 if old != 0 {
@@ -655,25 +662,54 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiSourceTexture>, stream: Ptr) {
                 e.mem.set_u32(found, 1);
                 stream_io(e, stream, false, byte_03, 1, found, 1);
                 if e.mem.u8(byte_03) == 0 {
-                    e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, 0u32]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_4700,
+                        super::stream::set_number_of_link_ids(e, stream.cast(), 0u32)
+                    );
                 } else {
-                    e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, 1u32]);
-                    e.call(STREAM_READ_LINK_ID, &args![stream]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_4700,
+                        super::stream::set_number_of_link_ids(e, stream.cast(), 1u32)
+                    );
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_45b0,
+                        super::stream::read_link_id(e, stream.cast())
+                    );
                 }
             }
             release_and_clear(e, base + FIELD_PERSISTENT_DATA);
         } else {
             stream_io(e, stream, false, external, 1, found, 1);
             if version < VERSION_20_1_0_1 {
-                e.call(
-                    STREAM_LOAD_C_STRING_AS_FIXED_STRING,
-                    &args![stream, name_slot],
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_4ea0,
+                    super::stream::load_c_string_as_fixed_string(
+                        e,
+                        stream.cast(),
+                        Ptr::new(name_slot)
+                    )
                 );
             } else {
-                e.call(STREAM_LOAD_FIXED_STRING, &args![stream, name_slot]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_4df0,
+                    super::stream::load_fixed_string(e, stream.cast(), Ptr::new(name_slot))
+                );
             }
-            e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, 1u32]);
-            e.call(STREAM_READ_LINK_ID, &args![stream]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4700,
+                super::stream::set_number_of_link_ids(e, stream.cast(), 1u32)
+            );
+            typed_call!(
+                super::FAMILY,
+                0x00a6_45b0,
+                super::stream::read_link_id(e, stream.cast())
+            );
         }
         if e.mem.u32(name_slot) != 0 {
             typed_call!(
@@ -690,17 +726,32 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiSourceTexture>, stream: Ptr) {
         let mut release_found = true;
         if e.mem.u8(external) != 0 {
             let platform = e.mem.u32(platform_slot);
-            e.call(STREAM_SET_SEARCH_PATH, &args![stream, platform]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_36f0,
+                super::stream::set_file_path(e, stream.cast(), Ptr::new(platform))
+            );
             e.mem.set_u8(LOOKING_FOR_FILE, 1);
             e.mem.set_u32(found, 0);
             loop {
-                let more = e
-                    .call(STREAM_NEXT_PATH, &args![stream, path, PATH_BUFFER_SIZE])
-                    .bool();
+                let more = typed_call!(
+                    super::FAMILY,
+                    0x00a6_36b0,
+                    super::stream::take_default_path(
+                        e,
+                        stream.cast(),
+                        Ptr::new(path),
+                        PATH_BUFFER_SIZE
+                    )
+                );
                 if !more {
                     break;
                 }
-                e.call(STREAM_GET_TEXTURE, &args![stream, path, found]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_33d0,
+                    super::stream::get_texture(e, stream.cast(), path, Ptr::new(found))
+                );
                 if e.mem.u32(found) != 0 {
                     break;
                 }
@@ -716,9 +767,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiSourceTexture>, stream: Ptr) {
                 e.vcall(stream_addr, SLOT_STREAM_FOUND_TEXTURE, &args![texture]);
             } else {
                 e.mem.set_u8(LOOKING_FOR_FILE, 1);
-                let mut more = e
-                    .call(STREAM_NEXT_PATH, &args![stream, path, PATH_BUFFER_SIZE])
-                    .bool();
+                let mut more = typed_call!(
+                    super::FAMILY,
+                    0x00a6_36b0,
+                    super::stream::take_default_path(
+                        e,
+                        stream.cast(),
+                        Ptr::new(path),
+                        PATH_BUFFER_SIZE
+                    )
+                );
                 while more {
                     if typed_call!(
                         crate::crt::FAMILY,
@@ -734,12 +792,23 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiSourceTexture>, stream: Ptr) {
                                 path
                             )
                         );
-                        e.call(STREAM_SET_TEXTURE, &args![stream, this]);
+                        typed_call!(
+                            super::FAMILY,
+                            0x00a6_33b0,
+                            super::stream::set_texture(e, stream.cast(), this.addr())
+                        );
                         break;
                     }
-                    more = e
-                        .call(STREAM_NEXT_PATH, &args![stream, path, PATH_BUFFER_SIZE])
-                        .bool();
+                    more = typed_call!(
+                        super::FAMILY,
+                        0x00a6_36b0,
+                        super::stream::take_default_path(
+                            e,
+                            stream.cast(),
+                            Ptr::new(path),
+                            PATH_BUFFER_SIZE
+                        )
+                    );
                 }
             }
         } else {
@@ -748,10 +817,18 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiSourceTexture>, stream: Ptr) {
                 release_found = false;
             } else {
                 e.mem.set_u32(found, 0);
-                e.call(STREAM_GET_TEXTURE, &args![stream, platform, found]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_33d0,
+                    super::stream::get_texture(e, stream.cast(), platform, Ptr::new(found))
+                );
                 let texture = e.mem.u32(found);
                 if texture == 0 {
-                    e.call(STREAM_SET_TEXTURE, &args![stream, this]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a6_33b0,
+                        super::stream::set_texture(e, stream.cast(), this.addr())
+                    );
                 } else {
                     e.vcall(stream_addr, SLOT_STREAM_FOUND_TEXTURE, &args![texture]);
                 }
@@ -822,9 +899,10 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiSourceTexture>, stream: Ptr) {
     let external = e.get(this, NiSourceTexture::m_spPersistentSrcRendererData) == 0
         && e.get(this, NiSourceTexture::m_spSrcPixelData) == 0;
     write_byte(e, stream, u8::from(external));
-    e.call(
-        STREAM_SAVE_FIXED_STRING,
-        &args![stream, this.addr() + FIELD_FILENAME],
+    typed_call!(
+        super::FAMILY,
+        0x00a6_41f0,
+        super::stream::save_fixed_string(e, stream.cast(), Ptr::new(this.addr() + FIELD_FILENAME))
     );
     let linked = if e.get(this, NiSourceTexture::m_bSrcRendererDataIsPersistent) != 0 {
         e.get(this, NiSourceTexture::m_spPersistentSrcRendererData)

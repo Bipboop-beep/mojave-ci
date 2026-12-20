@@ -25,8 +25,6 @@ const CLONE_MAP_SET: u32 = 0x00b5_7ea0;
 const STREAM_SAVE_STUB: u32 = 0x00a8_9af0;
 const EXTRA_LOAD_HELPER_A: u32 = 0x0053_9f50;
 const EXTRA_LOAD_HELPER_B: u32 = 0x00a4_71d0;
-const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 const FAKE_READ_TWO: u32 = 0x00ff_7320;
 const FAKE_READ_ZERO: u32 = 0x00ff_7324;
 const FAKE_WRITE: u32 = 0x00ff_7328;
@@ -74,11 +72,6 @@ fn setup_world(e: &mut Engine) {
     e.register(STRCPY_S, |e, a| {
         let bytes = e.mem.bytes(a[2], a[1]);
         e.mem.write(a[0], &bytes);
-        Ret::default()
-    });
-    e.register(STREAM_SAVE_STRING, |_, _| Ret::default());
-    e.register(STREAM_LOAD_C_STRING, |e, a| {
-        e.mem.set_u32(a[1], 0x0abc_0000);
         Ret::default()
     });
     e.register(FAKE_READ_TWO, |e, a| {

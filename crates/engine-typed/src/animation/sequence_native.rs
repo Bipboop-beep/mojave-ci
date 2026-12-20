@@ -75,12 +75,6 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 /// `NiObject`'s constructor (`00a5d3a0`), destructor body (`00a5d3d0`) and `LoadBinary`
 /// (`00a5d610`, the stream); the base `LinkObject` `00a89af0` (the stream).
 const OBJECT_LINK_OBJECT: u32 = 0x00a8_9af0;
-/// `NiStream::LoadCString` (`00a64ce0`, `thiscall` on the stream, the address of the
-/// pointer), the link-ID read `00a645b0` and `NiStream::GetObjectFromLinkID` (`00a63430`;
-/// both `thiscall` on the stream, no arguments).
-const STREAM_LOAD_CSTRING: u32 = 0x00a6_4ce0;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `NiStream`'s input `NiBinaryStream` (+0x24c): its position (+4) and read function (+8).
 const STREAM_INPUT: u32 = 0x24c;
 const STREAM_POSITION: u32 = 0x04;
@@ -97,10 +91,6 @@ const SLOT_DELETE_THIS: u32 = 0x04;
 /// `NiSequenceStreamHelper` vtable and size.
 const SEQUENCE_STREAM_HELPER_VTABLE: u32 = 0x0109_83bc;
 const SEQUENCE_STREAM_HELPER_SIZE: u32 = 0x18;
-/// `NiStream` lifecycle methods for loading a sequence from file (`00a48070`).
-const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
-const STREAM_LOAD: u32 = 0x00a6_3be0;
-const STREAM_DESTRUCT: u32 = 0x00a6_5300;
 /// `NiRTTI` records checked during `NiSequence` stream-helper conversion and lookup.
 const SEQUENCE_STREAM_HELPER_RTTI: u32 = 0x011f_3f38;
 const TEXT_KEY_EXTRA_DATA_RTTI: u32 = 0x011f_3f28;
@@ -229,12 +219,20 @@ pub fn ni_sequence_load_binary(e: &mut Engine, this: Ptr<NiSequence>, stream: u3
     let t = this.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_d610, crate::nimain::object::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
     e.set(this, NiSequence::m_pcName, 0);
-    e.call(STREAM_LOAD_CSTRING, &args![stream, t.wrapping_add(8)]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4ce0,
+        crate::nimain::stream::load_c_string(e, Ptr::new(stream), Ptr::new(t.wrapping_add(8)))
+    );
     e.with_stack(8, |e, slots| {
         let local = slots.addr();
         let argument = local.wrapping_add(4);
         read_word(e, stream, t.wrapping_add(0x30), argument);
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+        );
         read_word(e, stream, local, argument);
         let names = t.wrapping_add(NAMES);
         let count = e.mem.u32(local);
@@ -242,7 +240,11 @@ pub fn ni_sequence_load_binary(e: &mut Engine, this: Ptr<NiSequence>, stream: u3
         let mut index = 0u32;
         while index < e.mem.u32(local) {
             e.mem.set_u32(argument, 0);
-            e.call(STREAM_LOAD_CSTRING, &args![stream, argument]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_4ce0,
+                crate::nimain::stream::load_c_string(e, Ptr::new(stream), Ptr::new(argument))
+            );
             let name = e.mem.u32(argument);
             let offset = index.wrapping_mul(4);
             if index >= u32::from(e.mem.u16(names.wrapping_add(ARRAY_SIZE))) {
@@ -269,7 +271,11 @@ pub fn ni_sequence_load_binary(e: &mut Engine, this: Ptr<NiSequence>, stream: u3
             }
             let array = e.mem.u32(names.wrapping_add(ARRAY_BASE));
             e.mem.set_u32(array.wrapping_add(offset), name);
-            e.call(STREAM_READ_LINK_ID, &args![stream]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_45b0,
+                crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+            );
             index = index.wrapping_add(1);
         }
     });
@@ -422,7 +428,11 @@ pub fn fn_00a47a20(e: &mut Engine, this: Ptr<NiSequence>, name: u32, controller:
 pub fn ni_sequence_link_object(e: &mut Engine, this: Ptr<NiSequence>, stream: u32) {
     let t = this.addr();
     e.call(OBJECT_LINK_OBJECT, &args![this, stream]);
-    let keys = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let keys = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     let old = e.get(this, NiSequence::m_spTextKeys);
     if old != keys {
         if old != 0 {
@@ -442,7 +452,11 @@ pub fn ni_sequence_link_object(e: &mut Engine, this: Ptr<NiSequence>, stream: u3
         let local = local.addr();
         e.mem.set_u32(local, t);
         for index in 0..count {
-            let controller = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let controller = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
             e.mem.set_u32(local, controller);
             if controller != 0 {
                 e.call(INTERLOCKED_INCREMENT, &args![controller.wrapping_add(4)]);
@@ -927,8 +941,17 @@ pub fn create_from_stream(e: &mut Engine, stream: Ptr, index: u32, result: Ptr, 
 /// `result` (the /GS stack cookie is omitted, matching the translation).
 pub fn create_from_file(e: &mut Engine, file_name: u32, index: u32, result: Ptr, name: u32) {
     e.with_stack(0x5c4, |e, stream| {
-        e.call(STREAM_CONSTRUCT, &args![stream]);
-        if e.call(STREAM_LOAD, &args![stream, file_name]).bool() {
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_6150,
+            crate::nimain::stream::construct(e, stream.cast())
+        );
+        if typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3be0,
+            crate::nimain::stream::load_from_file(e, stream.cast(), Ptr::new(file_name))
+        ) != 0
+        {
             typed_call!(
                 FAMILY,
                 0x00a4_7f40,
@@ -937,6 +960,10 @@ pub fn create_from_file(e: &mut Engine, file_name: u32, index: u32, result: Ptr,
         } else {
             release_and_clear(e, result.addr());
         }
-        e.call(STREAM_DESTRUCT, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_5300,
+            crate::nimain::stream::destruct(e, stream.cast())
+        );
     });
 }

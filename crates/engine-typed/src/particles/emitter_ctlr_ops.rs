@@ -51,8 +51,6 @@ const NI_BLEND_BOOL_INTERPOLATOR_RTTI: u32 = 0x011f_407c;
 /// Unconverted callees.
 const SET_REALLOCATE: u32 = 0x00c1_beb0;
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 
 /// Vtable slots.
 const STREAM_SAVE_LINK_ID_SLOT: u32 = 0x30;
@@ -347,7 +345,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_71a0,
         modifier_ctlr::load_binary(e, this, stream)
     );
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00c1be10
@@ -510,7 +512,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         modifier_ctlr::link_object(e, this, stream)
     );
     if e.mem.u32(stream.addr() + STREAM_VERSION) < OLD_STREAM_VERSION {
-        let data = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let data = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         if data == 0 {
             return;
         }
@@ -580,7 +586,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         return;
     }
     randomize_phase(e, this.cast());
-    let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let linked = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_ref_counted(e, this.addr() + ACTIVE_INTERPOLATOR, linked);
 }
 

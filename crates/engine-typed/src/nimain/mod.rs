@@ -4,7 +4,7 @@
 //! The classes are `NiPalette`, `NiParticleMeshes`, `NiParticleMeshesData`, `NiParticles`,
 //! `NiParticlesData`, `NiPersistentSrcTextureRendererData`, `NiPixelData`, `NiPixelFormat`,
 //! `NiPlane`, `NiPoint3`, `NiPointLight`, `NiProperty` and `NiQuaternion`, from the Xbox PDB's
-//! `NiMain` units (`crates/engine-gamebryo`).
+//! `NiMain` units (`crates/engine-gamebryo`), and `NiStream`, the model-file loader and saver.
 //!
 //! The objects are loaded by the main thread (and by the streaming threads when a cell's
 //! textures and particle meshes load) and their maths also runs in the renderer and the scene
@@ -120,6 +120,7 @@ pub mod source_texture;
 pub mod specular_property;
 pub mod spot_light;
 pub mod stencil_property;
+pub mod stream;
 pub mod string;
 pub mod string_extra_data;
 pub mod strings_extra_data;
@@ -262,6 +263,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(specular_property::funcs());
     all.extend(spot_light::funcs());
     all.extend(stencil_property::funcs());
+    all.extend(stream::funcs());
     all.extend(string::funcs());
     all.extend(string_extra_data::funcs());
     all.extend(strings_extra_data::funcs());

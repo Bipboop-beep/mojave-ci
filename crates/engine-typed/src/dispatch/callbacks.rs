@@ -279,7 +279,11 @@ pub fn destroy_tasklet_data(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c53cd0
 pub fn register_bone_loader(e: &mut Engine) {
-    e.call(0x00a6_4900, &args![0x010c_1318, 0x00c5_37f0]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4900,
+        crate::nimain::stream::register_loader(e, 0x010c_1318, 0x00c5_37f0)
+    );
 }
 
 // Typed from 00c61450

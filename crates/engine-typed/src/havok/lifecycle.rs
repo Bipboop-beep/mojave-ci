@@ -794,7 +794,11 @@ pub fn bhk_extra_data_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a7_b4a0,
         crate::nimain::extra_data::load_binary(e, this, crate::word_as(stream))
     );
-    e.call(0x00a6_4670, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
 }
 
 // Typed from 00cc2ac0

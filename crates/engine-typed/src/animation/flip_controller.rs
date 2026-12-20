@@ -72,11 +72,6 @@ const BASE_SAVE_BINARY: u32 = 0x00a5_7c00;
 /// at that index of the array at +0x2C, or 0.
 const MAP_SET_TEXTURE: u32 = 0x004d_c540;
 const TEXTURING_PROPERTY_SHADER_MAP: u32 = 0x00a4_63e0;
-/// `NiStream::GetObjectFromLinkID` (`00a63430`), `GetNumberOfLinkIDs` (`00a63460`) and
-/// `ReadMultipleLinkIDs` (`00a64670`), `thiscall` on the stream with no stack word.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 /// `00aa3e40` (`thiscall` on the memory manager `011f6238`: size).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -507,7 +502,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             argument_word,
         );
         if e.mem.u32(stream_addr.wrapping_add(STREAM_FILE_VERSION)) >= VERSION_10_1_0_104 {
-            e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+            typed_call!( crate::nimain::FAMILY, 0x00a6_4670, crate::nimain::stream::read_multiple_link_ids(e, stream.cast()));
             return;
         }
         transfer_word(
@@ -526,7 +521,7 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             step_word,
             argument_word,
         );
-        let count = e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]).u32();
+        let count = typed_call!( crate::nimain::FAMILY, 0x00a6_4670, crate::nimain::stream::read_multiple_link_ids(e, stream.cast()));
         let data = typed_call!(
             crate::crt::FAMILY,
             0x00aa_13e0,
@@ -785,7 +780,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(object.wrapping_add(TARGET)) == 0 {
         return;
     }
-    let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, stream.cast())
+    );
     let array = object.wrapping_add(TEXTURES);
     typed_call!(
         crate::scripts::FAMILY,
@@ -794,7 +793,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     e.with_stack(4, |e, held| {
         for index in 0..count {
-            let texture = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let texture = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+            );
             e.mem.set_u32(held.addr(), texture);
             if texture != 0 {
                 e.call(INTERLOCKED_INCREMENT, &args![texture.wrapping_add(4)]);

@@ -854,7 +854,11 @@ pub fn bhk_list_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     const FIELD_10: u32 = 0x10;
     const FIELD_4: u32 = 4;
     let me = this.addr();
-    e.call(0x00a6_4670, &args![stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_4d00,
@@ -977,10 +981,18 @@ pub fn bhk_rigid_body_link_object(e: &mut Engine, this: Ptr, stream: u32) {
         0x00c8_59e0,
         crate::havok::world_object::link_object(e, crate::word_as(this), crate::word_as(stream))
     );
-    let mut remaining = e.call(0x00a6_3460, &args![stream]).u32();
+    let mut remaining = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, Ptr::new(stream))
+    );
     if remaining != 0 {
         loop {
-            let linked = e.call(0x00a6_3430, &args![stream]).u32();
+            let linked = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
             if linked != 0 {
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_ef80, crate::havok::ragdoll_motion::add_act_con(e, crate::word_as(this), crate::word_as(linked)); inline);
             }

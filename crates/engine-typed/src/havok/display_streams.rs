@@ -53,7 +53,6 @@ const SLOT_UPDATE_BEHAVIOR: u32 = 0x1c;
 const SLOT_UPDATE_CAMERA: u32 = 0x18;
 const SLOT_UPDATE_GEOMETRY: u32 = 0x10;
 const SNPRINTF: u32 = 0x00cb_0f60;
-const STREAM_AFTER_LOAD: u32 = 0x00a6_45b0;
 const TAIL_MASK: i32 = 0x8000_01ff_u32 as i32;
 
 fn send_object_request(
@@ -528,7 +527,11 @@ pub fn bhk_extended_mesh_shape_load_binary(e: &mut Engine, this: Ptr, stream: u3
         let reader = e.mem.u32(stream + STREAM_INPUT);
         super::bshavok::stream_transfer(e, reader, READ_SLOT, cinfo + 0x10, 0x10, Some(4), 1);
     });
-    e.call(STREAM_AFTER_LOAD, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
 }
 
 // Typed from 00ca9ce0

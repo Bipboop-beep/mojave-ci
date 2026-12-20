@@ -32,10 +32,6 @@ const POINTER_ASSIGN: u32 = 0x00a5_f860;
 const BASE_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a6_2130;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const STREAM_SET_COUNT: u32 = 0x00a6_4700;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -165,15 +161,6 @@ fn setup_world(e: &mut Engine) {
     e.register(BASE_SAVE_BINARY, |_, _| Ret::default());
     e.register(BASE_REGISTER_STREAMABLES, |_, _| 1u32.into_ret());
     e.register(BASE_IS_EQUAL, |_, _| 1u32.into_ret());
-    e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-    e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
-    e.register(STREAM_SET_COUNT, |_, _| Ret::default());
-    e.register(STREAM_LOAD_C_STRING, |e, a| {
-        let p = e.mem.alloc(8);
-        e.mem.set_cstr(p, b"f.dds");
-        e.mem.set_u32(a[1], p);
-        Ret::default()
-    });
     e.register(FILE_ACCESS, |_, _| 0u32.into_ret());
     e.register(SEARCH_PATH_CONSTRUCT, |e, a| {
         let vt = e.mem.alloc(0x10);
@@ -411,16 +398,10 @@ fn source_cube_map_load_faces_and_link_object() {
             let stream = make_stream(e, ver, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             if c.word(0) == 0 {
                 let faces: Vec<u32> = (0..6u8).map(|i| make_face_pixel_data(e, 1, i)).collect();
-                let idx = Rc::new(Cell::new(0usize));
-                e.register(STREAM_GET_COUNT, |_, _| 6u32.into_ret());
-                e.register_double(STREAM_GET_OBJECT, move |_, _| {
-                    let i = idx.get();
-                    idx.set(i + 1);
-                    faces[i % 6].into_ret()
-                });
+                super::math_world::stream_links(e, stream, &[], 6, &faces, 0);
             } else if c.word(0) == 1 {
                 e.mem.set_u32(map + 0x3c, 0x5555);
-                e.register(STREAM_GET_COUNT, |_, _| 5u32.into_ret());
+                super::math_world::stream_links(e, stream, &[], 5, &[], 0);
             }
             vec![map, stream]
         })
@@ -652,6 +633,8 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         .family(&NIMAIN)
         .goes_by_address(&[
             BASE_LOAD_BINARY,
+            0x00a6_1b90,
+            0x00a6_1c50,
             NI_ALLOC,
             NI_FREE,
             NI_NEW,
@@ -669,7 +652,16 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             setup_world(e);
-            let map = make_counted(e, 2);
+            // The newer format delegates to NiSourceTexture and consults the palette.
+            e.register(0x00a5_b690, |e, a| {
+                let name = e.mem.cstr(a[0]);
+                make_handle(e, 1, &name).into_ret()
+            });
+            e.register(0x00a6_1b90, |_, _| false.into_ret());
+            e.register(0x00a6_1c50, |_, _| Ret::default());
+            let map = e.mem.alloc(SOURCE_CUBE_MAP_SIZE);
+            e.mem.set_u32(map, SOURCE_CUBE_MAP_VTABLE);
+            e.mem.set_u32(map + 4, 2);
             e.mem.set_u32(map + 0x30, EMPTY_HANDLE);
             e.mem.set_u32(map + 0x34, EMPTY_HANDLE);
             let ver = if c.word(0) == 2 {
@@ -683,6 +675,8 @@ fn source_cube_map_factories_destructor_load_and_viewer() {
                     e.mem.set_u8(a[1], ext);
                 } else if a[2] == 4 {
                     e.mem.set_u32(a[1], 3);
+                } else if a[2] == 3 {
+                    e.mem.write(a[1], b"dds");
                 }
                 a[2].into_ret()
             });

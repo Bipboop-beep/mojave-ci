@@ -53,10 +53,6 @@ const SLOT_DATA_DUPLICATE: u32 = 0x94;
 const SLOT_DATA_CHILD_FOR_LEVEL: u32 = 0x98;
 const SLOT_CHILD_UPDATE: u32 = 0xa4;
 
-/// Callees not yet native.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// Initializes a freshly allocated `NiLODNode` block.
 fn initialize(e: &mut Engine, node: u32) {
     typed_call!(
@@ -173,7 +169,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr() + STREAM_FILE_VERSION) < LOD_LINK_VERSION {
         return;
     }
-    let data = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_ref_counted(e, this.addr() + FIELD_LOD_DATA, data);
 }
 
@@ -295,7 +295,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         switch_node::load_binary(e, this.cast(), stream.addr())
     );
     if e.mem.u32(s + STREAM_FILE_VERSION) >= LOD_LINK_VERSION {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
         return;
     }
     let block = ni_new(e, RANGE_LOD_DATA_SIZE);

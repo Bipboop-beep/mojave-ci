@@ -90,8 +90,6 @@ const LAST_SHADER_INDEX: u32 = 0x22;
 
 const SHADER_1D_SELECT: u32 = 0x011f_94a6;
 
-const NI_STREAM_REGISTER_LOADER: u32 = 0x00a6_4900;
-
 const STREAMABLES: [(u32, u32); 20] = [
     // "BSShaderProperty"
     (0x010a_93a0, 0x00ba_9250),
@@ -710,7 +708,11 @@ pub fn set_shadow_node(e: &mut Engine, this: Ptr, index: u8) {
 // Typed from 00b4f1a0
 pub fn register_streamables(e: &mut Engine) {
     for (name, loader) in STREAMABLES {
-        e.call(NI_STREAM_REGISTER_LOADER, &args![name, loader]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4900,
+            crate::nimain::stream::register_loader(e, name, loader)
+        );
     }
 }
 

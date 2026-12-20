@@ -1,8 +1,8 @@
 //! Differential tests for `NiFogProperty` (`00a99e50`..`00a9a2a0`).
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings, object_world,
-    register_stream_doubles, ROUNDING_BY_THREAD,
+    absorb_net_reads, all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings,
+    object_world, register_stream_doubles, ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -201,7 +201,6 @@ fn fog_property_equality_streaming_and_viewer_strings() {
         .setup(|e, c| {
             object_world(e);
             register_stream_doubles(e);
-            e.register(0x00a6_34e0, |_, _| 0u32.into_ret());
             e.register(0x00ff_2410, |_, _| Ret::default());
             let vt = e.mem.alloc(0x100);
             e.mem.set_u32(vt + 0x84, 0x00ff_2410);
@@ -220,6 +219,7 @@ fn fog_property_equality_streaming_and_viewer_strings() {
                 a[2].into_ret()
             });
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             e.mem.set_u16(stream + 0x288, 0x001a);
             vec![this, stream]
         })
@@ -236,6 +236,7 @@ fn fog_property_equality_streaming_and_viewer_strings() {
             e.register(PROPERTY_SAVE_BINARY, |_, _| Ret::default());
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let this = e.mem.alloc(0x2c);
             e.mem.set_u16(this + 0x18, 5);
             e.mem.set_f32(this + 0x1c, 1.75);

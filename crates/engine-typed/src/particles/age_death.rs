@@ -14,10 +14,6 @@ const SPAWN_ON_DEATH_NAME: u32 = 0x010c_03b8;
 const SPAWN_MODIFIER_NAME: u32 = 0x010c_03a8;
 const NONE_TEXT: u32 = 0x0102_909c;
 
-/// `NiStream` link helpers and `NiCloningProcess` map lookup.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// Vtable slots for `NiStream::SaveLinkID` (+0x30) and `NiObject::IsEqual` (+0x5c).
 const SAVE_LINK_ID_SLOT: u32 = 0x30;
 const IS_EQUAL_SLOT: u32 = 0x5c;
@@ -44,7 +40,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, stream: Pt
         0x00c3_1650,
         modifier_base::link_object(e, Ptr::new(this.addr()), stream)
     );
-    let spawner = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let spawner = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.set(this, NiPSysAgeDeathModifier::m_pkSpawnModifier, spawner);
 }
 
@@ -139,7 +139,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPSysAgeDeathModifier>, stream: Pt
         let spawn = u8::from(e.mem.u8(argument_slot) != 0);
         e.set(this, NiPSysAgeDeathModifier::m_bSpawnOnDeath, spawn);
     });
-    e.call(READ_LINK_ID, &args![stream_addr]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream_addr))
+    );
 }
 
 // Typed from 00c2ef80

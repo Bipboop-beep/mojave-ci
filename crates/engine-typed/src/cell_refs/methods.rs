@@ -486,7 +486,11 @@ pub fn ni_stream_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const BS_STREAM_VTABLE: u32 = 0x0101_6904;
     const SP_NODE_REFERENCES: u32 = 0x5c8;
     const P_OBJECT_REF_MAP: u32 = 0x5c4;
-    e.call(0x00a6_6150, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_6150,
+        crate::nimain::stream::construct(e, this.cast())
+    );
     e.mem.set_u32(this.addr(), BS_STREAM_VTABLE);
     let references = this.byte_add(SP_NODE_REFERENCES);
     engine_core::typed_call!(

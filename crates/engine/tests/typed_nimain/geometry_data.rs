@@ -4,7 +4,7 @@
 
 use super::math_world::{
     all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
-    FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD,
+    stream_objects_all, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -24,7 +24,6 @@ const COLORS_DIFFER: u32 = 0x004a_4c90;
 const UVS_DIFFER: u32 = 0x0051_c330;
 const BOUNDS_DIFFER: u32 = 0x00a9_26b0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const FAKE_READ: u32 = 0x00ff_2a00;
 const FAKE_WRITE: u32 = 0x00ff_2a04;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2a08;
@@ -613,8 +612,8 @@ fn geometry_data_sort_equality_streaming_and_viewer_strings() {
             object_world(e);
             let vt = make_gd_vtable(e);
             let linked = make_agd(e, vt, false, 0, false);
-            e.register_double(STREAM_GET_OBJECT, move |_, _| linked.into_ret());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            stream_objects_all(e, stream, linked);
             vec![e.mem.alloc(0x40), stream]
         })
         .run()

@@ -14,8 +14,6 @@ const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const STRCPY_S: u32 = 0x00ec_65a6;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
-const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_31a0;
 const FAKE_WRITE: u32 = 0x00ff_31a4;
@@ -211,10 +209,6 @@ fn switch_string_extra_data_streaming_and_viewer_strings() {
         object_world(e);
         register_stream_doubles(e);
         e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
-        e.register(STREAM_LOAD_C_STRING, |e, a| {
-            e.mem.set_u32(a[1], 0x0abc_0000);
-            Ret::default()
-        });
         let this = e.mem.alloc(0x18);
         let count = c.word(0);
         e.register_double(FAKE_READ, move |e, a| {
@@ -239,7 +233,6 @@ fn switch_string_extra_data_streaming_and_viewer_strings() {
         object_world(e);
         register_stream_doubles(e);
         e.register(NOTHING_STUB, |_, _| Ret::default());
-        e.register(STREAM_SAVE_STRING, |_, _| Ret::default());
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
         vec![make_switch_strings(e, &[Some(b"a"), None], 1), stream]

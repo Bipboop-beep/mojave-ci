@@ -60,8 +60,6 @@ const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
 const BASE_POST_LINK_OBJECT: u32 = 0x00a8_9af0;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`) and the link-id read (`00a645b0`), and the
 /// stream's vtable slot a linked object is saved through.
-pub(super) const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-pub(super) const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 pub(super) const STREAM_SAVE_LINK_SLOT: u32 = 0x30;
 /// `NiTPointerMap::GetAt` (`00a53c30`), the pointer array's `SetSize` (`00a90180`) and `SetAt`
 /// (`00ba3aa0`), and `NiTSet<NiNode*>::Realloc` (`00a311e0`).
@@ -333,7 +331,11 @@ pub(super) fn link_bones(e: &mut Engine, object: u32, stream: Ptr) {
         if set != 0 {
             let mut item = 0u32;
             while item < e.mem.u32(set.wrapping_add(SET_USED)) {
-                let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+                let linked = engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_3430,
+                    crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+                );
                 if item < e.mem.u32(set.wrapping_add(SET_USED)) {
                     let base = e.mem.u32(set.wrapping_add(SET_BASE));
                     e.mem
@@ -364,10 +366,18 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
             let mut item = 0u32;
             while item < e.mem.u32(set.wrapping_add(SET_USED)) {
                 let info = set_item(e, set, item);
-                let geometry = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+                let geometry = engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_3430,
+                    crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+                );
                 e.mem
                     .set_u32(info.wrapping_add(SKIN_INFO_GEOMETRY), geometry);
-                let instance = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+                let instance = engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_3430,
+                    crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+                );
                 assign_pointer(e, info.wrapping_add(SKIN_INFO_INSTANCE), instance);
                 item += 1;
             }
@@ -377,7 +387,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let geometries = object.wrapping_add(SKIN_SET);
     let mut item = 0u32;
     while item < e.mem.u32(geometries.wrapping_add(SET_USED)) {
-        let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let linked = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         if item < e.mem.u32(geometries.wrapping_add(SET_USED)) {
             let base = e.mem.u32(geometries.wrapping_add(SET_BASE));
             e.mem
@@ -820,7 +834,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             let mut item = 0u32;
             while item < e.mem.u32(inner) {
                 set_add_inline(e, set, object);
-                e.call(STREAM_READ_LINK_ID, &args![stream]);
+                engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_45b0,
+                    crate::nimain::stream::read_link_id(e, stream.cast())
+                );
                 item += 1;
             }
             index += 1;
@@ -838,8 +856,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 let info = new_skin_info(e);
                 e.mem.set_u32(component, info);
                 set_add_inline(e, set, info);
-                e.call(STREAM_READ_LINK_ID, &args![stream]);
-                e.call(STREAM_READ_LINK_ID, &args![stream]);
+                engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_45b0,
+                    crate::nimain::stream::read_link_id(e, stream.cast())
+                );
+                engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    0x00a6_45b0,
+                    crate::nimain::stream::read_link_id(e, stream.cast())
+                );
                 item += 1;
             }
             index += 1;
@@ -849,7 +875,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let mut item = 0u32;
         while item < e.mem.u32(geometry_count) {
             set_add_inline(e, object.wrapping_add(SKIN_SET), object);
-            e.call(STREAM_READ_LINK_ID, &args![stream]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_45b0,
+                crate::nimain::stream::read_link_id(e, stream.cast())
+            );
             item += 1;
         }
     });

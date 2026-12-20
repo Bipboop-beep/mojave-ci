@@ -13,8 +13,6 @@ const TOOL_MODE: u32 = 0x011f_5f00;
 const NEW_BLOCK: u32 = 0x00aa_1070;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
 const OBJECT_STREAM_BASE: u32 = 0x00a8_9af0;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 const PIXEL_FORMAT_COMPARE: u32 = 0x00a7_65c0;
 const PIXEL_FORMAT_LOAD: u32 = 0x00a7_ced0;
 const PIXEL_FORMAT_SAVE: u32 = 0x00a7_d1a0;
@@ -22,8 +20,10 @@ const MEMCPY: u32 = 0x00ec_44d0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const SIZED_DELETE: u32 = 0x00aa_1460;
-const UNREGISTER_NAME: u32 = 0x00a6_3520;
-const REGISTER_LOADER: u32 = 0x00a6_4900;
+/// The loader map's pointer and its `RemoveAt` and `SetAt`.
+const LOADERS: u32 = 0x011f_4784;
+const LOADER_MAP_REMOVE_AT: u32 = 0x00e9_1fd0;
+const LOADER_MAP_SET_AT: u32 = 0x00a6_42a0;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const ARRAY_SET_AT: u32 = 0x0096_ae90;
 const ARRAY_ADD: u32 = 0x0096_a610;
@@ -68,6 +68,29 @@ fn data(e: &mut Engine, size: u32) -> u32 {
     }
     e.mem.set_u32(this + 0x60, pixels);
     this
+}
+
+/// A stream for the real `GetObjectFromLinkID` (`00a63430`, native in the same family, so no
+/// double): every link id it hands out is 0, and object 0 is `linked`.
+fn linked_stream(e: &mut Engine, linked: u32) -> u32 {
+    let stream = e.mem.alloc(0x5c4);
+    let ids = e.mem.alloc(0x20);
+    e.mem.set_u32(stream + 0x254, ids);
+    e.mem.set_u32(stream + 0x258, 8);
+    e.mem.set_u32(stream + 0x25c, 8);
+    let objects = e.mem.alloc(8);
+    e.mem.set_u32(objects, linked);
+    e.mem.set_u32(stream + 0x1f0, objects);
+    stream
+}
+
+/// Room in a stream's link id set for the real `ReadLinkID` (`00a645b0`, native in the same family,
+/// so no double): it reads the id from the stream and adds it there.
+fn link_id_room(e: &mut Engine, stream: u32) {
+    let ids = e.mem.alloc(0x40);
+    e.mem.set_u32(stream + 0x254, ids);
+    e.mem.set_u32(stream + 0x258, 0x10);
+    e.mem.set_u32(stream + 0x25c, 0);
 }
 
 #[test]
@@ -141,7 +164,6 @@ fn persistent_link_object() {
             1 => 0,
             _ => palette,
         };
-        e.register_double(GET_OBJECT_FROM_LINK_ID, move |_, _| answer.into_ret());
         let this = e.mem.alloc(0x94);
         let old = e.mem.alloc(0x20);
         e.mem.set_u32(old + 4, 1);
@@ -153,7 +175,8 @@ fn persistent_link_object() {
         if c.word(0) == 2 {
             e.mem.set_u32(this + 0x90, palette);
         }
-        vec![this, 0x4444]
+        let stream = linked_stream(e, answer);
+        vec![this, stream]
     })
     .run()
     .assert_same();
@@ -267,11 +290,24 @@ fn persistent_is_equal() {
 #[test]
 fn persistent_register_loader() {
     Diff::new(entry!(0x00a9_8460, persistent::register_loader()))
+        .goes_by_address(&[LOADER_MAP_SET_AT, LOADER_MAP_REMOVE_AT])
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
-            e.register(UNREGISTER_NAME, |_, _| Ret::default());
-            e.register(REGISTER_LOADER, |_, _| Ret::default());
+            // UnregisterLoader and RegisterLoader are native in this family and run for real: the
+            // loader map they reach (`[011f4784]`) records the name removed and the pair set.
+            e.map(0x011f_4000, 0x1000);
+            let map = e.mem.alloc(0x10);
+            e.mem.set_u32(LOADERS, map);
+            e.register(LOADER_MAP_REMOVE_AT, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                0u32.into_ret()
+            });
+            e.register(LOADER_MAP_SET_AT, |e, a| {
+                e.mem.set_u32(a[0] + 4, a[1]);
+                e.mem.set_u32(a[0] + 8, a[2]);
+                Ret::default()
+            });
             vec![]
         })
         .run()
@@ -330,6 +366,7 @@ fn stream(e: &mut Engine, version: u32, words: Vec<u32>) -> u32 {
     e.mem.set_u32(stream + 0x24c, file);
     e.mem.set_u32(stream + 0x250, file);
     e.mem.set_u32(stream + 0xd8, version);
+    link_id_room(e, stream);
     stream
 }
 
@@ -375,7 +412,6 @@ fn persistent_load_binary() {
     .setup(|e, c| {
         e.map(0x011f_5000, 0x1000);
         e.register(PIXEL_FORMAT_LOAD, |_, _| Ret::default());
-        e.register(READ_LINK_ID, |_, _| Ret::default());
         e.register(MEMCPY, |e, a| {
             for i in 0..a[2] {
                 let byte = e.mem.u8(a[1] + i);
@@ -383,8 +419,13 @@ fn persistent_load_binary() {
             }
             Ret::default()
         });
-        // Levels 2, stride 1, (4, 2, 0), (2, 1, 8), last 10, pad 12, faces 1, platform 3.
-        let stream = stream(e, 0x1402_0006, vec![2, 1, 4, 2, 0, 2, 1, 8, 10, 12, 1, 3]);
+        // The link id ReadLinkID takes, then levels 2, stride 1, (4, 2, 0), (2, 1, 8), last 10,
+        // pad 12, faces 1, platform 3.
+        let stream = stream(
+            e,
+            0x1402_0006,
+            vec![7, 2, 1, 4, 2, 0, 2, 1, 8, 10, 12, 1, 3],
+        );
         if c.word(0) == 1 {
             e.mem.set_u8(TOOL_MODE, 1);
             e.register(NEW_BLOCK, |e, a| e.mem.alloc(a[0].max(4)).into_ret());

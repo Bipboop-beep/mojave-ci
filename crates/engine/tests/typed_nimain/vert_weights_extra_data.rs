@@ -132,7 +132,6 @@ fn vert_weights_extra_data_destructor_load_and_viewers() {
     .setup(|e, c| {
         object_world(e);
         register_stream_doubles(e);
-        e.register(0x00a6_34e0, |_, _| 0u32.into_ret());
         e.register(FAKE_SET_GROUP, |_, _| Ret::default());
         let vt = e.mem.alloc(0x90);
         e.mem.set_u32(vt + 0x84, FAKE_SET_GROUP);
@@ -141,12 +140,12 @@ fn vert_weights_extra_data_destructor_load_and_viewers() {
         e.register_double(FAKE_READ, move |e, a| {
             let step = s.get();
             s.set(step + 1);
-            // The group ID precedes the legacy weight count.
+            // The group ID and empty name precede the legacy weight count.
             e.mem.set_u32(
                 a[1],
                 match step {
-                    0 => 0,
-                    1 => 3,
+                    0 | 1 => 0,
+                    2 => 3,
                     _ => 0x3f80_0000 + step,
                 },
             );

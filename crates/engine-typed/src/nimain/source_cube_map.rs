@@ -46,11 +46,6 @@ const SLOT_RENDERER_CREATE_CUBE_MAP_DATA: u32 = 0x144;
 const STREAM_VERSION: u32 = 0xd8;
 const STREAM_SEARCH_PATH: u32 = 0x1e8;
 const VERSION_10_3_0_6: u32 = 0x0a03_0006;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_SET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_4700;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 
 fn alloc_cube_map(e: &mut Engine) -> u32 {
     let block = ni_new(e, SOURCE_CUBE_MAP_SIZE);
@@ -304,9 +299,18 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     e.with_stack(0x18, |e, faces| {
         let faces = faces.addr();
-        if e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32() == FACE_COUNT {
+        if typed_call!(
+            super::FAMILY,
+            0x00a6_3460,
+            super::stream::get_number_of_link_ids(e, stream.cast())
+        ) == FACE_COUNT
+        {
             for index in 0..FACE_COUNT {
-                let face = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+                let face = typed_call!(
+                    super::FAMILY,
+                    0x00a6_3430,
+                    super::stream::get_object_from_link_id(e, stream.cast())
+                );
                 assign_ref_counted(e, faces + 4 * index, face);
             }
         }
@@ -593,11 +597,23 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 e.mem.set_u32(names + 4 * index, 0);
             }
             for index in 0..FACE_COUNT {
-                e.call(STREAM_LOAD_C_STRING, &args![stream, names + 4 * index]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_4ce0,
+                    super::stream::load_c_string(e, stream.cast(), Ptr::new(names + 4 * index))
+                );
             }
-            e.call(STREAM_SET_NUMBER_OF_LINK_IDS, &args![stream, FACE_COUNT]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4700,
+                super::stream::set_number_of_link_ids(e, stream.cast(), FACE_COUNT)
+            );
             for _ in 0..FACE_COUNT {
-                e.call(STREAM_READ_LINK_ID, &args![stream]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00a6_45b0,
+                    super::stream::read_link_id(e, stream.cast())
+                );
             }
             if e.mem.u8(external) != 0 {
                 let search_path = Ptr::new(e.mem.u32(stream_addr + STREAM_SEARCH_PATH));

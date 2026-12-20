@@ -20,11 +20,6 @@ const LABEL_NAME: u32 = 0x0105_ac4c;
 const LABEL_ORDER: u32 = 0x010c_0a70;
 const LABEL_ACTIVE: u32 = 0x0109_c938;
 
-/// Unconverted stream and clone map helpers.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// `NiStream` vtable slots.
 const STREAM_REGISTER_FIXED_STRING: u32 = 0x20;
 const STREAM_SAVE_LINK_ID: u32 = 0x30;
@@ -46,7 +41,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiPSysModifier>, stream: Ptr) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, Ptr::new(this.addr()), stream.addr())
     );
-    e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00c31670
@@ -248,7 +247,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPSysModifier>, stream: Ptr) {
             4,
             size_slot,
         );
-        e.call(READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
         e.mem.set_u32(argument_slot, stream.addr());
         stream_read(e, stream.addr(), argument_slot, 1, 1, size_slot);
         let active = u8::from(e.mem.u8(argument_slot) != 0);
@@ -263,12 +266,14 @@ pub fn save_binary(e: &mut Engine, this: Ptr<NiPSysModifier>, stream: Ptr) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, Ptr::new(this.addr()), stream.addr())
     );
-    e.call(
-        SAVE_FIXED_STRING,
-        &args![
-            stream,
-            this.addr().wrapping_add(NiPSysModifier::m_kName.off)
-        ],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_41f0,
+        crate::nimain::stream::save_fixed_string(
+            e,
+            stream.cast(),
+            Ptr::new(this.addr().wrapping_add(NiPSysModifier::m_kName.off))
+        )
     );
     e.with_stack(8, |e, frame| {
         let local = frame.addr();

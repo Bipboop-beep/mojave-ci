@@ -20,11 +20,6 @@ const LOADED_ORDER: u32 = 0x1964;
 const VERSION_POOLS: u32 = 0x0a01_0000;
 const STREAM_VERSION: u32 = 0xd8;
 
-/// Unconverted `NiStream` link helpers.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-
 /// Offsets on `NiPSysModifier`, `NiPSysMeshUpdateModifier`, `NiPSysData`, `NiMeshPSysData`,
 /// `NiNode` and `NiAVObject`.
 const MODIFIER_ORDER: u32 = 0x0c;
@@ -100,7 +95,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     e.mem
         .set_u32(this.addr().wrapping_add(MODIFIER_ORDER), LOADED_ORDER);
-    e.call(READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, stream.cast())
+    );
 }
 
 // Typed from 00c20f30
@@ -468,7 +467,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_1650,
         modifier_base::link_object(e, Ptr::new(this.addr()), stream)
     );
-    let count = e.call(GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, stream.cast())
+    );
     let array = meshes(this);
     typed_call!(
         crate::scripts::FAMILY,
@@ -477,7 +480,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     e.with_stack(4, |e, slot| {
         for i in 0..count {
-            let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+            let object = typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+            );
             e.mem.set_u32(slot.addr(), object);
             if object != 0 {
                 add_ref(e, object);

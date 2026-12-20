@@ -856,7 +856,11 @@ pub fn bs_stream_destructor(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(references))
     );
-    e.call(0x00a6_5300, &args![this]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_5300,
+        crate::nimain::stream::destruct(e, this.cast())
+    );
 }
 
 // Typed from 0043d540

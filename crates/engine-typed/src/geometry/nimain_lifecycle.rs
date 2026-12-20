@@ -427,8 +427,6 @@ const SECOND_CHAIN_HEAD: u32 = 0x011f_6034;
 const SECOND_CHAIN_COUNT: u32 = 0x011f_6038;
 /// Byte `011f5b80`: set by the module initializer; the shutdown runs only while it is set.
 const MODULE_INITIALIZED: u32 = 0x011f_5b80;
-/// `00a63520` (`cdecl`, one word): unregisters a class-name string.
-const UNREGISTER_NAME: u32 = 0x00a6_3520;
 /// `NiLinesData`'s vtable, size and flags offset, and its base constructors.
 const NI_LINES_DATA_VTABLE: u32 = 0x0109_f23c;
 const NI_LINES_DATA_SIZE: u32 = 0x44;
@@ -570,7 +568,11 @@ pub fn shutdown_module(e: &mut Engine) {
     }
     e.mem.set_u8(MODULE_INITIALIZED, 0);
     for name in SHUTDOWN_NAMES {
-        e.call(UNREGISTER_NAME, &args![name]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3520,
+            crate::nimain::stream::unregister_loader(e, name)
+        );
     }
     typed_call!(
         crate::nimain::FAMILY,

@@ -152,17 +152,33 @@ pub(super) fn make_viewer_strings(e: &mut Engine, cap: u16, grow: u16) -> u32 {
 pub(super) const FAKE_STREAM_REG_STR: u32 = 0x00ff_2000;
 pub(super) const FAKE_STREAM_REG_OBJ: u32 = 0x00ff_2004;
 
-/// Registers the `NiStream` string/link/point/base-save doubles needed by `NiObjectNET`/`NiAVObject`.
+/// Registers the doubles of what `NiObjectNET`'s and `NiAVObject`'s stream functions reach outside the
+/// family: the pooled string from a C string (the empty string) and the
+/// primitive set's growth. `NiStream`'s fixed-string and link-id functions (`LoadFixedString`,
+/// `LoadCStringAsFixedString`, `SaveFixedString`, `ReadLinkID`, `ReadMultipleLinkIDs`) are the
+/// family's and run on both sides, on the tables [`make_stream`] gives the stream.
 pub(super) fn register_stream_doubles(e: &mut Engine) {
-    e.register(0x00a6_34e0, |_, _| 0u32.into_ret());
-    e.register(0x00a6_4df0, |_, _| Ret::default());
-    e.register(0x00a6_4ea0, |_, _| Ret::default());
-    e.register(0x00a6_41f0, |_, _| Ret::default());
-    e.register(0x00a6_45b0, |_, _| Ret::default());
-    e.register(0x00a6_4670, |_, _| Ret::default());
+    e.register(0x00a5_b690, |_, _| Ret::default());
+    // `NiTPrimitiveSet::Realloc(set, size)`: a new base of `size` words with the used ones copied.
+    e.register(0x00a3_11e0, |e, a| {
+        let size = a[1].max(1);
+        let base = e.mem.alloc(size * 4);
+        let old = e.mem.u32(a[0]);
+        for i in 0..e.mem.u32(a[0] + 8).min(size) {
+            let word = e.mem.u32(old + 4 * i);
+            e.mem.set_u32(base + 4 * i, word);
+        }
+        e.mem.set_u32(a[0], base);
+        e.mem.set_u32(a[0] + 4, size);
+        Ret::default()
+    });
 }
 
-/// Allocates a `NiStream` with version, binary input/output callbacks, and stream vtable slots.
+/// Fixed strings in a stream's table ([`make_stream`]): pooled handles (a count word before each).
+pub(super) const STREAM_FIXED_STRINGS: u32 = 0x100;
+
+/// Allocates a `NiStream` with version, binary input/output callbacks, and stream vtable slots, and
+/// the tables `NiStream`'s own functions read ([`stream_tables`]).
 pub(super) fn make_stream(
     e: &mut Engine,
     version: u32,
@@ -176,7 +192,7 @@ pub(super) fn make_stream(
     e.mem.set_u32(vt + 0x20, FAKE_STREAM_REG_STR);
     e.mem.set_u32(vt + 0x24, FAKE_STREAM_REG_OBJ);
     e.mem.set_u32(vt + 0x30, save_link_fn);
-    let stream = e.mem.alloc(0x3d0);
+    let stream = e.mem.alloc(0x5c4);
     let input = e.mem.alloc(0x10);
     e.mem.set_u32(input + 4, 4);
     e.mem.set_u32(input + 8, read_fn);
@@ -187,7 +203,177 @@ pub(super) fn make_stream(
     e.mem.set_u32(stream + 0xd8, version);
     e.mem.set_u32(stream + 0x24c, input);
     e.mem.set_u32(stream + 0x250, output);
+    stream_tables(e, stream);
     stream
+}
+
+/// The tables `NiStream`'s own functions read, in a stream block of at least 0x5c4 bytes:
+/// [`STREAM_FIXED_STRINGS`] pooled fixed strings, room for 0x100 link ids and link-id blocks, and
+/// 0x100 empty groups and objects.
+pub(super) fn stream_tables(e: &mut Engine, stream: u32) {
+    let strings = e.mem.alloc(4 * STREAM_FIXED_STRINGS);
+    let pooled = e.mem.alloc(0x10);
+    e.mem.set_u32(pooled, 2);
+    for i in 0..STREAM_FIXED_STRINGS {
+        e.mem.set_u32(strings + 4 * i, pooled + 8);
+    }
+    e.mem.set_u32(stream + 0x238, strings);
+    e.mem.set_u32(stream + 0x23c, STREAM_FIXED_STRINGS);
+    e.mem.set_u32(stream + 0x240, STREAM_FIXED_STRINGS);
+    e.mem.set_u32(stream + 0x244, STREAM_FIXED_STRINGS);
+    for set in [0x254u32, 0x264] {
+        let base = e.mem.alloc(0x400);
+        e.mem.set_u32(stream + set, base);
+        e.mem.set_u32(stream + set + 4, 0x100);
+        e.mem.set_u32(stream + set + 8, 0);
+    }
+    // The groups (`m_kGroups` +0xc8) and objects (`m_kObjects` +0x1ec): 0x100 empty slots each, so
+    // `GetGroupFromID` and `GetObjectFromLinkID` (the family's) answer null for the ids a read gives.
+    let groups = e.mem.alloc(0x400);
+    e.mem.set_u32(stream + 0xcc, groups);
+    e.mem.set_u16(stream + 0xd0, 0x100);
+    let objects = e.mem.alloc(0x400);
+    e.mem.set_u32(stream + 0x1f0, objects);
+    e.mem.set_u32(stream + 0x1f4, 0x100);
+    e.mem.set_u32(stream + 0x1f8, 0x100);
+}
+
+pub(super) const STREAM_LIFECYCLE: &[u32] = &[
+    0x00aa_1070,
+    0x00aa_10f0,
+    0x00ec_61c0,
+    0x00a4_7600,
+    0x00b6_01a0,
+    0x00c1_d790,
+];
+
+/// What `NiStream`'s constructor, destructor and `RemoveAllObjects` (the family's) reach outside it:
+/// the Ni allocation (a fresh block) and free, the register map's `RemoveAll`, and the object and
+/// fixed-string arrays' storage frees (nothing). The clean-up critical section is [`sync_doubles`]';
+/// the versions the constructor reads (`011a9b08`..`011a9b10`) are on a mapped page.
+pub(super) fn stream_lifecycle_doubles(e: &mut Engine) {
+    sync_doubles(e);
+    e.map(0x011a_9000, 0x1000);
+    e.map(0x011f_4000, 0x1000);
+    e.register(0x00ec_61c0, |e, a| {
+        e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
+        a[0].into_ret()
+    });
+    e.register(0x00c1_d790, |e, a| e.mem.alloc(a[0] * 4).into_ret());
+    e.register(0x00aa_1070, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
+    for addr in [0x00aa_10f0u32, 0x00b6_01a0, 0x00a4_7600, 0x00a6_44a0] {
+        e.register(addr, |_, _| Ret::default());
+    }
+}
+
+/// The stream's own reads of `NiObject`'s and `NiObjectNET`'s load, before a class's own fields: the
+/// group id (versions `0x05000006` up to `0x0a010072`), the name (a fixed-string index, or a C string's
+/// length), and the extra data and controller links (two words: two links, or a count and a link).
+/// `NiStream`'s functions that read them are the family's, so they run on both sides and read from the
+/// file: [`absorb_net_reads`] answers these with 0 and passes the rest on, so the class's own reads
+/// see what the test's read function gives, as before.
+pub(super) fn net_reads(version: u32) -> u32 {
+    let group = u32::from((0x0500_0006..0x0a01_0072).contains(&version));
+    group + 3
+}
+
+/// The read function of a [`make_stream`] stream wrapped: its first [`net_reads`] four-byte reads
+/// answer 0 (the counts and links of `NiObjectNET`'s load are then none), the others go to the read
+/// function it had.
+pub(super) fn absorb_net_reads(e: &mut Engine, stream: u32) {
+    const WRAPPER: u32 = 0x00ff_2f10;
+    let input = e.mem.u32(stream + 0x24c);
+    let inner = e.mem.u32(input + 8);
+    let left = std::cell::Cell::new(net_reads(e.mem.u32(stream + 0xd8)));
+    e.register_double(WRAPPER, move |e, a| {
+        if left.get() > 0 && a[2] == 4 {
+            left.set(left.get() - 1);
+            e.mem.set_u32(a[1], 0);
+            return 4u32.into_ret();
+        }
+        e.call(inner, a)
+    });
+    e.mem.set_u32(input + 8, WRAPPER);
+}
+
+/// A [`make_stream`] stream's link tables in the order `GetNumberOfLinkIDs` and `GetObjectFromLinkID`
+/// (the family's) take them: the block counts `counts` then `count_rest`, the link ids 0, 1, 2... and
+/// the objects they name `objects` then `object_rest`.
+pub(super) fn stream_links(
+    e: &mut Engine,
+    stream: u32,
+    counts: &[u32],
+    count_rest: u32,
+    objects: &[u32],
+    object_rest: u32,
+) {
+    let blocks = e.mem.u32(stream + 0x264);
+    let ids = e.mem.u32(stream + 0x254);
+    let table = e.mem.u32(stream + 0x1f0);
+    for (k, i) in (0..0x100u32).zip(0usize..) {
+        let count = counts.get(i).copied().unwrap_or(count_rest);
+        e.mem.set_u32(blocks + 4 * k, count);
+        e.mem.set_u32(ids + 4 * k, k);
+        let object = objects.get(i).copied().unwrap_or(object_rest);
+        e.mem.set_u32(table + 4 * k, object);
+    }
+}
+
+/// Every slot of a [`make_stream`] stream's objects table holds `object`: `GetObjectFromLinkID`
+/// answers it for any link id.
+pub(super) fn stream_objects_all(e: &mut Engine, stream: u32, object: u32) {
+    let objects = e.mem.u32(stream + 0x1f0);
+    for i in 0..0x100 {
+        e.mem.set_u32(objects + 4 * i, object);
+    }
+}
+
+/// Every slot of a [`make_stream`] stream's groups table holds `group(id)`: `GetGroupFromID` answers
+/// it.
+pub(super) fn stream_groups_all(e: &mut Engine, stream: u32, group: impl Fn(u32) -> u32) {
+    let groups = e.mem.u32(stream + 0xcc);
+    for i in 0..0x100 {
+        e.mem.set_u32(groups + 4 * i, group(i));
+    }
+}
+
+/// The loader map `NiStream::ms_pkLoaders` (`011f4784`) for `NiStream::CreateObject` (the family's):
+/// empty with no `creator` (it finds no class and answers null), else holding one class whose
+/// creation function is `creator` (the key comparison, slot 8, matches any name). The hash (slot 4)
+/// answers bucket 0; `RegisterLoader`'s `SetAt` stores into the first item, or makes one from the list
+/// node pool ([`pool_world`]). [`object_world`] maps its page.
+pub(super) fn loader_map(e: &mut Engine, creator: Option<u32>) {
+    const HASH: u32 = 0x00ff_2f00;
+    const IS_KEY_EQUAL: u32 = 0x00ff_2f04;
+    const SET_VALUE: u32 = 0x00ff_2f08;
+    let vt = e.mem.alloc(0x10);
+    e.mem.set_u32(vt + 4, HASH);
+    e.mem.set_u32(vt + 8, IS_KEY_EQUAL);
+    e.mem.set_u32(vt + 0xc, SET_VALUE);
+    e.register(HASH, |_, _| Ret::default());
+    e.register(IS_KEY_EQUAL, |_, _| 1u32.into_ret());
+    // A new item's key and value (`SetAt`, for `NiStream::RegisterLoader`).
+    e.register(SET_VALUE, |e, a| {
+        e.mem.set_u32(a[1] + 4, a[2]);
+        e.mem.set_u32(a[1] + 8, a[3]);
+        Ret::default()
+    });
+    let buckets = e.mem.alloc(4);
+    if let Some(creator) = creator {
+        let item = e.mem.alloc(0xc);
+        e.mem.set_u32(item + 8, creator);
+        e.mem.set_u32(buckets, item);
+    }
+    let map = e.mem.alloc(0x10);
+    e.mem.set_u32(map, vt);
+    e.mem.set_u32(map + 4, 1);
+    e.mem.set_u32(map + 8, buckets);
+    e.mem.set_u32(0x011f_4784, map);
+}
+
+/// [`loader_map`] with no class.
+pub(super) fn empty_loader_map(e: &mut Engine) {
+    loader_map(e, None);
 }
 
 /// Allocates a `NiRTTI` record pointing to a NUL-terminated name string.
@@ -265,7 +451,6 @@ pub(super) fn stream_object(e: &mut Engine, size: u32, class_name: &[u8]) -> u32
     let rtti = make_rtti(e, class_name, 0);
     e.register_double(GET_RTTI, move |_, _| rtti.into_ret());
     e.register(SET_GROUP, |_, _| Ret::default());
-    e.register(0x00a6_34e0, |_, _| Ret::default());
     let vt = e.mem.alloc(0x88);
     e.mem.set_u32(vt + 8, GET_RTTI);
     e.mem.set_u32(vt + 0x84, SET_GROUP);

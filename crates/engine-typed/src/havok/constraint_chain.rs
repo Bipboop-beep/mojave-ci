@@ -21,11 +21,6 @@ use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// `NiStream::ReadMultipleLinkIDs` (`00a64670`), `GetNumberOfLinkIDs` (`00a63460`) and
-/// `GetObjectFromLinkID` (`00a63430`).
-const READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// Reference count decrement of a Havok object (`00c905b0`) and `hkArrayUtil::_reserve`
 /// (`00c908c0`, a family member).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -74,7 +69,11 @@ fn set_array_size(e: &mut Engine, array: u32, wanted: u32) {
 /// `hkConstraintChainCinfo::LoadBinary`, `(stream)`: reads the link ids from the stream
 /// (`00a64670`), then the base Cinfo load (`00c8a230`).
 pub fn hk_constraint_chain_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) -> u32 {
-    e.call(READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, stream.cast())
+    );
     typed_call!(
         FAMILY,
         0x00c8_a230,
@@ -499,7 +498,11 @@ pub fn bhk_constraint_chain_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
 /// base link (`00c89860`).
 pub fn bhk_constraint_chain_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     let scope = enter_scope(e);
-    let count = e.call(GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, stream.cast())
+    );
     // The virtual `+0xb4` takes the address of a stack word (the parameter's own slot).
     let answer = e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), stream.addr());
@@ -514,7 +517,11 @@ pub fn bhk_constraint_chain_link_object(e: &mut Engine, this: Ptr, stream: Ptr) 
     set_array_size(e, array, count);
     let mut index = 0u32;
     while index < count {
-        let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let object = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         let entity = e.mem.u32(object + 8);
         let data = e.mem.u32(array);
         e.mem.set_u32(data + 4 * index, entity);

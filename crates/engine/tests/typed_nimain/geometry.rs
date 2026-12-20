@@ -2,9 +2,9 @@
 //! `00a9b1c0`), including 24-bit vs 53-bit rounding coverage on `ApplyTransform`.
 
 use super::math_world::{
-    all_viewer_doubles, build_pointer_list, make_pointer_map, make_rtti, make_stream,
-    make_viewer_strings, object_world, register_stream_doubles, with_cw, FAKE_STREAM_REG_OBJ,
-    ROUNDING_BY_THREAD, WORKER_THREAD,
+    absorb_net_reads, all_viewer_doubles, build_pointer_list, empty_loader_map, make_pointer_map,
+    make_rtti, make_stream, make_viewer_strings, object_world, register_stream_doubles,
+    stream_links, with_cw, FAKE_STREAM_REG_OBJ, ROUNDING_BY_THREAD, WORKER_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -26,7 +26,6 @@ const AV_DESTRUCT: u32 = 0x00a5_a390;
 const AV_SET_SELECTIVE: u32 = 0x00a5_a450;
 const AV_CONSTRUCT: u32 = 0x00a5_aa20;
 const SHADER_GET_NAME: u32 = 0x00a6_2660;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const BOUND_COMPUTE: u32 = 0x00a7_ee30;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
@@ -706,20 +705,8 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
             let s = e.mem.alloc(0x20);
             e.mem.set_u32(d, vt);
             e.mem.set_u32(s, vt);
-            let idx = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let ic = idx.clone();
-            e.register_double(STREAM_GET_OBJECT, move |_, _| {
-                let n = ic.get();
-                ic.set(n + 1);
-                match n {
-                    0 => 0,
-                    1 => d,
-                    _ => s,
-                }
-                .into_ret()
-            });
-            e.register(0x00a6_3460, |_, _| 0u32.into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            stream_links(e, stream, &[], 0, &[0, d], s);
             vec![e.mem.alloc(0xc4), stream]
         })
         .run()
@@ -727,14 +714,15 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
 
     Diff::new(entry!(0x00a8_0bf0, geometry::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
-        .goes_by_address(&[0x0043_9090, 0x00a5_3c30, 0x00cc_0760, 0x00a2_6df0])
+        .family(&engine_typed::animation::ANIMATION)
+        .goes_by_address(&[0x0043_9090, 0x00cc_0760, 0x00a2_6df0])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             object_world(e);
             register_stream_doubles(e);
-            e.register(0x00a6_34b0, |_, _| 0u32.into_ret());
-            e.mem.set_u32(0x0109_b220, 0x0109_b228);
+            empty_loader_map(e);
+            e.register(0x0043_9090, |_, _| false.into_ret());
             e.register(STREAM_READ_SHADER_EXTRA, |_, _| Ret::default());
             let mode = c.word(0);
             let version = match mode {
@@ -744,19 +732,20 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
                 3 => 0x1402_0005,
                 _ => 0x1402_0007,
             };
-            let reads = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let rc = reads.clone();
+            let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            let mut material_count = mode >= 3;
             e.register_double(FAKE_READ, move |e, a| {
-                let n = rc.get();
-                rc.set(n + 1);
                 if a[2] == 1 {
                     e.mem.set_u8(a[1], 1);
                 } else if a[2] == 4 {
-                    e.mem.set_u32(a[1], if mode >= 3 && n == 1 { 2 } else { 0 });
+                    // The controller, collision object, geometry data and skin precede the materials.
+                    let count = material_count && e.mem.u32(stream + 0x25c) == 4;
+                    material_count &= !count;
+                    e.mem.set_u32(a[1], if count { 2 } else { 0 });
                 }
                 a[2].into_ret()
             });
-            let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let vt = make_stub_vtable(e);
             let this = e.mem.alloc(0xc4);
             e.mem.set_u32(this, vt);
@@ -775,6 +764,7 @@ fn geometry_streaming_equality_process_clone_and_viewer_strings() {
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let this = e.mem.alloc(0xc4);
             e.mem.set_u32(this + 0xb8, 0x4100);
             e.mem.set_u32(this + 0xbc, 0x4200);

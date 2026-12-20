@@ -136,8 +136,16 @@ fn color_extra_data_streaming_and_viewer_strings() {
         .inputs(&[Input::Of(&[0x0401_0000, 0x0500_000e])])
         .setup(|e, c| {
             setup_world(e);
-            e.register(FAKE_READ, |e, a| {
-                e.mem.set_u32(a[1], 0x7f80_0001);
+            let mut prefix = 2;
+            e.register_double(FAKE_READ, move |e, a| {
+                // Legacy link and size, or group ID and name length.
+                let word = if prefix > 0 {
+                    prefix -= 1;
+                    0
+                } else {
+                    0x7f80_0001
+                };
+                e.mem.set_u32(a[1], word);
                 a[2].into_ret()
             });
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);

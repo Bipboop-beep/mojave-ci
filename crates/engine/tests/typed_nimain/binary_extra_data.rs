@@ -1,8 +1,8 @@
 //! Differential tests for `NiBinaryExtraData` (`00a7f870`..`00a7fa90`, `00a89ae0`).
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings, object_world,
-    register_stream_doubles, FAKE_STREAM_REG_OBJ, FAKE_STREAM_REG_STR,
+    absorb_net_reads, all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings,
+    object_world, register_stream_doubles, FAKE_STREAM_REG_OBJ, FAKE_STREAM_REG_STR,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -156,6 +156,7 @@ fn binary_extra_data_clone_stream_and_viewer_strings() {
             a[2].into_ret()
         });
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        absorb_net_reads(e, stream);
         vec![e.mem.alloc(0x14), stream]
     })
     .run()
@@ -175,6 +176,7 @@ fn binary_extra_data_clone_stream_and_viewer_strings() {
         e.register(SCENE_NOTHING, |_, _| Ret::default());
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        absorb_net_reads(e, stream);
         let this = e.mem.alloc(0x14);
         let len = c.word(0);
         if len != 0 {

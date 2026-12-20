@@ -18,9 +18,6 @@ const RTTI: u32 = 0x0120_2790;
 const DEFAULT_AXIS: u32 = 0x011a_946c;
 const OBJECT_NAME: u32 = 0x08;
 
-/// Unconverted stream and clone-map callees.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_SAVE_LINK_ID_SLOT: u32 = 0x30;
 
 /// Viewer-string labels and enum text pointers.
@@ -56,7 +53,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiPSysBombModifier>, stream: Ptr) {
         0x00c3_1650,
         modifier_base::link_object(e, this.cast(), stream)
     );
-    let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.set(this, NiPSysBombModifier::m_pkBombObj, object);
 }
 
@@ -186,7 +187,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPSysBombModifier>, stream: Ptr) {
         0x00c3_18b0,
         modifier_base::load_binary(e, this.cast(), stream)
     );
-    e.call(READ_LINK_ID, &args![s]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(s))
+    );
     let axis = this
         .addr()
         .wrapping_add(NiPSysBombModifier::m_kBombAxis.off);

@@ -1,8 +1,8 @@
 //! Differential tests for `NiFloatExtraData` (`00a99d30`, `00a9a3f0`..`00a9a520`).
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings, object_world,
-    register_stream_doubles, ROUNDING_BY_THREAD,
+    absorb_net_reads, all_viewer_doubles, make_pointer_map, make_stream, make_viewer_strings,
+    object_world, register_stream_doubles, ROUNDING_BY_THREAD,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -118,6 +118,7 @@ fn float_extra_data_equality_streaming_and_viewer_strings() {
                 4u32.into_ret()
             });
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             vec![e.mem.alloc(0x10), stream]
         })
         .run()
@@ -133,6 +134,7 @@ fn float_extra_data_equality_streaming_and_viewer_strings() {
             e.register(SCENE_NOTHING, |_, _| Ret::default());
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let this = e.mem.alloc(0x10);
             e.mem.set_f32(this + 0x0c, -6.25);
             vec![this, stream]

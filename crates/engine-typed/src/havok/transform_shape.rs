@@ -21,12 +21,6 @@ use engine_core::{args, typed_call, Engine};
 /// The pooled allocator object at `011f6238` and its allocate method `(size)` (`00aa3e40`).
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-/// `bhkShape` methods: destructor body, `LoadBinary`, `SaveBinary`, `CopyMembers`
-/// `(source, process)`, `CopyCinfo`, `Link`, `CanShare`, `LinkObject`, `GetViewerStrings`.
-/// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result
-/// unused by `LoadBinary`) and `GetObjectFromLinkID` (`00a63430`).
-const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const COPY_VECTOR: u32 = 0x004b_4db0;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
@@ -221,7 +215,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
 
 // Typed from 00c8c1e0
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(STREAM_UNNAMED_READ, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_4d00,
@@ -272,7 +270,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 // Typed from 00c8c330
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let cinfo = cinfo_of(e, this);
-    let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let linked = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     let object = if linked != 0 {
         e.mem.u32(linked + 8)
     } else {

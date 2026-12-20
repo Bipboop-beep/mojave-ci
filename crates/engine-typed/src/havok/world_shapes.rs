@@ -2108,7 +2108,11 @@ pub fn bhk_ni_tri_strips_shape_link_object(e: &mut Engine, this: Ptr, stream: Pt
     let cinfo = e.with_stack(FRAME_BYTES, |e, created| {
         e.vcall(this.addr(), SLOT, &args![created]).u32()
     });
-    let count = e.call(0x00a6_3460, &args![stream]).u32();
+    let count = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, stream.cast())
+    );
     let array = cinfo + FIELD_8;
     if (e.mem.u32(stream.addr() + FIELD_4)) < LIMIT {
         engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_47f0, crate::havok::triangle_and_weapon_shapes::hknitristripsshape_service::ni_t_large_array_hk_ni_tri_strips_data_set_size(e,crate::word_as(array),crate::word_as(count)));
@@ -2133,7 +2137,11 @@ pub fn bhk_ni_tri_strips_shape_link_object(e: &mut Engine, this: Ptr, stream: Pt
         }
     }
     for index in 0..count {
-        let object = e.call(0x00a6_3430, &args![stream]).u32();
+        let object = engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         engine_core::typed_call!(
             crate::geometry::FAMILY,
             0x00a6_7000,
@@ -3253,10 +3261,18 @@ pub fn bhk_extra_data_link_object(e: &mut Engine, this: Ptr, stream: u32) {
         0x00a7_b3b0,
         crate::nimain::extra_data::link_object(e, this, crate::word_as(stream))
     );
-    let mut remaining = e.call(0x00a6_3460, &args![stream]).u32();
+    let mut remaining = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3460,
+        crate::nimain::stream::get_number_of_link_ids(e, Ptr::new(stream))
+    );
     if remaining > 0 {
         loop {
-            let object = e.call(0x00a6_3430, &args![stream]).u32();
+            let object = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_3430,
+                crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+            );
             if object != 0 {
                 engine_core::typed_call!(
                     crate::havok::FAMILY,

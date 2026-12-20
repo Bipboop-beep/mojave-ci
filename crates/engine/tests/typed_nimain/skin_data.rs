@@ -24,7 +24,6 @@ const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const SPHERE_LOAD_BINARY: u32 = 0x00a6_9ac0;
 const SPHERE_SAVE_BINARY: u32 = 0x00eb_5410;
-const SET_LAST_ERROR: u32 = 0x00a6_32e0;
 const SPRINTF: u32 = 0x00ec_623a;
 const MESSAGE_CALLBACK: u32 = 0x011a_c2ac;
 
@@ -55,7 +54,6 @@ fn setup_skin_data_world(e: &mut Engine) {
     e.register(TRANSFORM_SAVE, |_, _| Ret::default());
     e.register(SPHERE_LOAD_BINARY, |_, _| Ret::default());
     e.register(SPHERE_SAVE_BINARY, |_, _| Ret::default());
-    e.register(SET_LAST_ERROR, |_, _| Ret::default());
     e.register(SPRINTF, |_, _| 0u32.into_ret());
     e.register(FAKE_DELETE_THIS, |_, _| Ret::default());
     e.register(FAKE_MSG_CB, |_, _| Ret::default());
@@ -88,7 +86,6 @@ fn skin_data_rtti_factory_link_destructor_and_realloc() {
         .inputs(&[Input::Of(&[0x0400_0000, 0x0a00_0000, 0x0a01_0065])])
         .setup(|e, c| {
             setup_skin_data_world(e);
-            e.register(0x00a6_3430, |_, _| Ret::default());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0x48), stream]
         })

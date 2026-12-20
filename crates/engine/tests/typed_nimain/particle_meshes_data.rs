@@ -22,8 +22,6 @@ const FAKE_RTTI: u32 = 0x0330_0008;
 const FAKE_READ: u32 = 0x0330_0100;
 const FAKE_WRITE: u32 = 0x0330_0104;
 const FAKE_SAVE_LINK: u32 = 0x0330_0108;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const NODE_CONSTRUCTOR: u32 = 0x00a5_ecb0;
 const QUATERNION_TO_ROTATION: u32 = 0x004f_0180;
@@ -87,6 +85,29 @@ fn data(e: &mut Engine, active: u16, vertices: u16) -> (u32, u32) {
     (this, node)
 }
 
+/// A stream for the real `GetObjectFromLinkID` (`00a63430`, native in the same family, so no
+/// double): every link id it hands out is 0, and object 0 is `linked`.
+fn linked_stream(e: &mut Engine, linked: u32) -> u32 {
+    let stream = e.mem.alloc(0x5c4);
+    let ids = e.mem.alloc(0x20);
+    e.mem.set_u32(stream + 0x254, ids);
+    e.mem.set_u32(stream + 0x258, 8);
+    e.mem.set_u32(stream + 0x25c, 8);
+    let objects = e.mem.alloc(8);
+    e.mem.set_u32(objects, linked);
+    e.mem.set_u32(stream + 0x1f0, objects);
+    stream
+}
+
+/// Room in a stream's link id set for the real `ReadLinkID` (`00a645b0`, native in the same family,
+/// so no double): it reads the id from the stream and adds it there.
+fn link_id_room(e: &mut Engine, stream: u32) {
+    let ids = e.mem.alloc(0x40);
+    e.mem.set_u32(stream + 0x254, ids);
+    e.mem.set_u32(stream + 0x258, 0x10);
+    e.mem.set_u32(stream + 0x25c, 0);
+}
+
 #[test]
 fn particle_meshes_data_get_rtti() {
     Diff::new(entry!(
@@ -113,11 +134,11 @@ fn particle_meshes_data_load_binary() {
         e.register(READ_FLOATS, |_, _| Ret::default());
         e.register(MEMSET, |_, _| Ret::default());
         e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
-        e.register(READ_LINK_ID, |_, _| Ret::default());
         let (this, _) = data(e, 0, 0);
         let stream = e.mem.alloc(0x260);
         let input = e.mem.alloc(0x10);
         e.mem.set_u32(stream + 0x24c, input);
+        link_id_room(e, stream);
         e.mem.set_u32(input + 8, 0x00ff_2a00);
         e.register(0x00ff_2a00, |e, a| {
             for i in 0..a[2] {
@@ -407,9 +428,8 @@ fn particle_meshes_data_link_object() {
         } else {
             0
         };
-        e.register_double(GET_OBJECT_FROM_LINK_ID, move |_, _| linked.into_ret());
         let (this, _) = data(e, 0, 0);
-        let stream = make_stream(e, 0x0a00_0000, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        let stream = linked_stream(e, linked);
         vec![this, stream]
     })
     .run()

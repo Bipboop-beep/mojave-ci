@@ -23,7 +23,6 @@ const MAX_DISTANCE_SQR: u32 = 0x2c;
 
 /// `NiObjectNET::m_kName` (+8), `NiStream::ReadLinkID` and `SaveLinkID` vtable slot.
 const OBJECT_NAME: u32 = 0x08;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 
 /// Viewer string labels and fallback `"None"` text.
@@ -117,7 +116,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_18b0,
         modifier_base::load_binary(e, this.cast(), stream)
     );
-    e.call(READ_LINK_ID, &args![s]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(s))
+    );
     e.with_stack(8, |e, frame| {
         let local = frame.addr();
         let argument_slot = local.wrapping_add(4);

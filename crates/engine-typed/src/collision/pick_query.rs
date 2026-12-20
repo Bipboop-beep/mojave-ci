@@ -19,8 +19,6 @@ const SDM_USE_COUNT: u32 = 0x0126_fa60;
 const OBJECTS_BUILT: u32 = 0x0126_fa5c;
 const SDM_EXIT_HANDLER: u32 = 0x00e9_8ff0;
 const SDM_EXIT_HANDLER_ARGUMENT: u32 = 0x00e9_9260;
-const REGISTER_LOADER: u32 = 0x00a6_4900;
-const RELEASE_LOADER: u32 = 0x00a6_3520;
 const NI_COLLISION_DATA_CLASS_NAME: u32 = 0x0109_b0e8;
 const NI_COLLISION_DATA_CREATE: u32 = 0x00ea_d090;
 
@@ -186,9 +184,14 @@ pub fn sdm_init(e: &mut Engine) {
         return;
     }
     e.mem.set_u8(OBJECTS_BUILT, 1);
-    e.call(
-        REGISTER_LOADER,
-        &args![NI_COLLISION_DATA_CLASS_NAME, NI_COLLISION_DATA_CREATE],
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4900,
+        crate::nimain::stream::register_loader(
+            e,
+            NI_COLLISION_DATA_CLASS_NAME,
+            NI_COLLISION_DATA_CREATE
+        )
     );
     for (address, function) in FUNCTION_GLOBALS {
         e.mem.set_u32(address, function);
@@ -213,7 +216,11 @@ pub fn sdm_shutdown(e: &mut Engine) {
         return;
     }
     e.mem.set_u8(OBJECTS_BUILT, 0);
-    e.call(RELEASE_LOADER, &args![NI_COLLISION_DATA_CLASS_NAME]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3520,
+        crate::nimain::stream::unregister_loader(e, NI_COLLISION_DATA_CLASS_NAME)
+    );
     let first = e.mem.u32(OBJECT_GLOBALS[0]);
     for (address, _) in FUNCTION_GLOBALS {
         e.mem.set_u32(address, 0);

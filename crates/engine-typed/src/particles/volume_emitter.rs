@@ -19,10 +19,6 @@ const VTABLE: u32 = 0x010c_0a8c;
 const RTTI: u32 = 0x0120_27d8;
 /// The order the constructor passes on in place of its second word.
 const EMITTER_ORDER: u32 = 0x3e8;
-/// `NiStream::GetObjectFromLinkID` (`00a63430`), `00a645b0` (which reads a link id into the
-/// stream's list) and the cloning process's map lookup (`00a53c30`).
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 /// The stream's `SaveLinkID` slot (+0x30).
 const SAVE_LINK_ID_SLOT: u32 = 0x30;
 /// The destructor body (`00c31750`) and the sized delete (`00aa1460`).
@@ -85,7 +81,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c2_23b0,
         super::emitter_base::load_binary(e, this, stream)
     );
-    e.call(READ_LINK_ID, &args![stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00c31b40
@@ -97,7 +97,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c2_d6d0,
         super::bound_update::link_object(e, this, stream)
     );
-    let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.mem.set_u32(this.addr() + EMITTER_OBJECT, object);
 }
 

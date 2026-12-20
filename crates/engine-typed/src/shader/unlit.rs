@@ -13,8 +13,6 @@ const RTTI: u32 = 0x011f_a05c;
 
 const STRIP_PARTICLE_SYSTEM_RTTI: u32 = 0x0120_2560;
 
-const STREAM_READ_STRING: u32 = 0x00a6_4ce0;
-
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 
@@ -77,7 +75,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         e.mem.set_u32(count, 4);
         stream_read_word(e, stream, this + 0x6c, count);
         e.mem.set_u32(slot, 0);
-        e.call(STREAM_READ_STRING, &args![stream, slot]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ce0,
+            crate::nimain::stream::load_c_string(e, Ptr::new(stream), Ptr::new(slot))
+        );
         let text = e.mem.u32(slot);
         typed_call!(
             crate::magic::FAMILY,
@@ -333,8 +335,6 @@ const SLOT_IS_NODE: u32 = 0x0c;
 
 const SCENE_RENDERER: u32 = 0x011f_4748;
 
-const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
-
 const LABEL_BASE_TEXTURE: u32 = 0x010a_e79c;
 const FALLOFF_LABELS: [u32; 4] = [0x010a_e788, 0x010a_e774, 0x010a_e75c, 0x010a_e744];
 
@@ -429,7 +429,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     stream_write(e, stream, this.addr() + 0x6c, 4);
 
     let name = e.mem.u32(this.addr() + 0x64);
-    e.call(STREAM_SAVE_STRING, &args![stream, name]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4160,
+        crate::nimain::stream::save_c_string(e, Ptr::new(stream), name)
+    );
     stream_write(e, stream, this.addr() + 0x70, 0x10);
 }
 

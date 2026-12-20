@@ -2,8 +2,8 @@
 //! `00a9b180`..`00a9b1a0`).
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_rtti, make_stream, make_viewer_strings,
-    object_world, register_stream_doubles, FAKE_STREAM_REG_OBJ,
+    absorb_net_reads, all_viewer_doubles, make_pointer_map, make_rtti, make_stream,
+    make_viewer_strings, object_world, register_stream_doubles, FAKE_STREAM_REG_OBJ,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -22,8 +22,6 @@ const NOTHING_STUB: u32 = 0x00a8_9af0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const FAKE_READ: u32 = 0x00ff_2840;
 const FAKE_WRITE: u32 = 0x00ff_2844;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2848;
@@ -158,8 +156,6 @@ fn lines_streaming_equality_and_viewer_strings() {
         .control_words(&[MAIN_THREAD])
         .setup(|e, _| {
             object_world(e);
-            e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-            e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0xc4), stream]
         })
@@ -205,6 +201,7 @@ fn lines_streaming_equality_and_viewer_strings() {
             register_stream_doubles(e);
             e.register(FAKE_READ, |_, a| a[2].into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             vec![e.mem.alloc(0xc4), stream]
         })
         .run()
@@ -244,6 +241,7 @@ fn lines_streaming_equality_and_viewer_strings() {
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             vec![e.mem.alloc(0xc4), stream]
         })
         .run()

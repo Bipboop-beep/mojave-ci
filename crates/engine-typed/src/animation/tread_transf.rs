@@ -61,9 +61,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
 const QUAT_TRANSFORM_LOAD_BINARY: u32 = 0x00a3_8bb0;
 const QUAT_TRANSFORM_SAVE_BINARY: u32 = 0x00a3_8b60;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -407,7 +404,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         while word(e, argument) < word(e, object.wrapping_add(NUM_LINKS)) {
             let links = word(e, object.wrapping_add(LINKS));
             let name = links.wrapping_add(offset + LINK_NAME);
-            e.call(STREAM_SAVE_FIXED_STRING, &args![stream, name]);
+            typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_41f0,
+                crate::nimain::stream::save_fixed_string(e, stream.cast(), Ptr::new(name))
+            );
             let start = word(e, object.wrapping_add(LINKS)).wrapping_add(offset);
             e.call(QUAT_TRANSFORM_SAVE_BINARY, &args![start, stream]);
             let end = word(e, object.wrapping_add(LINKS)).wrapping_add(offset + LINK_END);
@@ -531,9 +532,14 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let mut offset = 0u32;
     while index < word(e, object.wrapping_add(NUM_LINKS)) {
         let item = word(e, object.wrapping_add(LINKS)).wrapping_add(offset);
-        e.call(
-            STREAM_LOAD_FIXED_STRING,
-            &args![stream, item.wrapping_add(LINK_NAME)],
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4df0,
+            crate::nimain::stream::load_fixed_string(
+                e,
+                stream.cast(),
+                Ptr::new(item.wrapping_add(LINK_NAME))
+            )
         );
         let item = word(e, object.wrapping_add(LINKS)).wrapping_add(offset);
         e.call(QUAT_TRANSFORM_LOAD_BINARY, &args![item, stream]);
@@ -545,7 +551,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         index = index.wrapping_add(1);
         offset = offset.wrapping_add(LINK_INFO_SIZE);
     }
-    let data = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     assign_object(e, object.wrapping_add(LERP_DATA), data);
 }
 

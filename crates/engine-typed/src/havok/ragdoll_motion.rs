@@ -194,7 +194,6 @@ const SIGN_LANES: u32 = 0x010c_44d0;
 const SIGN_XYZ_LANES: u32 = 0x010c_4c00;
 const SKIPPED_TYPE: u32 = 0x0126_817c;
 const SMOOTHING_SCALE: u32 = 0x0126_7db4;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRING_COPY: u32 = 0x00a5_b690;
 const TARGET_CLAMP_DISTANCE: u32 = 0x011b_05a8;
@@ -5702,7 +5701,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<BhkRigidBody>, stream: u32) {
             e.mem.set_u8(cinfo + 0xd4, 4);
         }
     }
-    e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4670,
+        crate::nimain::stream::read_multiple_link_ids(e, Ptr::new(stream))
+    );
     let input = e.mem.u32(stream + 0x24c);
     let read = e.mem.u32(input + 8);
     let flags = this.addr() + BhkRigidBody::iFlags.off;

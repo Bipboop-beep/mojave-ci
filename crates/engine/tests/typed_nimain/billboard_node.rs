@@ -2,8 +2,8 @@
 //! `00a93c40`, `00a9a730`).
 
 use super::math_world::{
-    all_viewer_doubles, make_pointer_map, make_rtti, make_stream, make_viewer_strings,
-    object_world, register_stream_doubles, FAKE_STREAM_REG_OBJ,
+    absorb_net_reads, all_viewer_doubles, empty_loader_map, make_pointer_map, make_rtti,
+    make_stream, make_viewer_strings, object_world, register_stream_doubles, FAKE_STREAM_REG_OBJ,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -16,11 +16,8 @@ const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
-const CREATE_OBJECT_BY_NAME: u32 = 0x00a6_34b0;
 const CHILD_ARRAY_SET_SIZE: u32 = 0x0060_bef0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 const FAKE_READ: u32 = 0x00ff_2240;
@@ -138,8 +135,6 @@ fn billboard_node_streaming_and_viewer_strings() {
         .setup(|e, _| {
             object_world(e);
             e.register(CHILD_ARRAY_SET_SIZE, |_, _| Ret::default());
-            e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-            e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
             vec![e.mem.alloc(0xb4), stream]
         })
@@ -148,13 +143,14 @@ fn billboard_node_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a7_e7b0, billboard_node::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
         .goes_by_address(&[0x0043_9090])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0x0401_0000, 0x0500_0000, 0x1402_0007])])
         .setup(|e, c| {
             object_world(e);
             register_stream_doubles(e);
-            e.register(CREATE_OBJECT_BY_NAME, |_, _| 0u32.into_ret());
+            empty_loader_map(e);
             e.register(0x0043_9090, |_, _| 0u32.into_ret());
             e.register(FAKE_READ, |e, a| {
                 if a[2] == 2 {
@@ -163,6 +159,7 @@ fn billboard_node_streaming_and_viewer_strings() {
                 a[2].into_ret()
             });
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             e.mem.set_u16(stream + 0x284, 0xabcd);
             vec![e.mem.alloc(0xb4), stream]
         })
@@ -179,6 +176,7 @@ fn billboard_node_streaming_and_viewer_strings() {
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let this = e.mem.alloc(0xb4);
             e.mem.set_u16(this + 0xac, 0x000b);
             vec![this, stream]
