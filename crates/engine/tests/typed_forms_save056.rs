@@ -6,3 +6,5 @@ mod catalog;
 mod created;
 #[path = "typed_forms_save056/diagnostics.rs"]
 mod diagnostics;
+#[path = "typed_forms_save056/prune.rs"]
+mod prune;

@@ -290,7 +290,11 @@ pub fn save_game(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr, collect_stats:
         }
         let lock: u32 = e.global(0x0120_2d98);
         e.call(0x00c3_e310, &args![lock]);
-        e.call(0x0086_27b0, &args![game]);
+        typed_call!(
+            FAMILY,
+            0x0086_27b0,
+            super::prune_changes::prune_changes(e, game)
+        );
         let stream = if measuring(e, game) {
             Ptr::NULL
         } else {

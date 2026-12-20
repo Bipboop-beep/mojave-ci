@@ -257,6 +257,7 @@ pub mod package_save;
 pub mod package_target;
 pub mod parameters;
 pub mod plugin_loading;
+pub mod prune_changes;
 pub mod quest_log;
 pub mod queued_maps;
 pub mod ragdoll;
@@ -1536,6 +1537,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(save_cells::funcs());
     all.extend(save_arrays::funcs());
     all.extend(save_created::funcs());
+    all.extend(prune_changes::funcs());
     all.extend(save_diagnostics::funcs());
     all.extend(save_history::funcs());
     all.extend(load_queue::funcs());
