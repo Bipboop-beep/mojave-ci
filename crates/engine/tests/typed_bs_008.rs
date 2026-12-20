@@ -1029,11 +1029,28 @@ mod bscompoundfrustum_cases {
                 bscompoundfrustum::fn_00c47b50(Ptr<BSCompoundFrustum>, Ptr, u32)
             ))
             .goes_by_address(&[NI_POINT3_DOT])
-            .inputs(&[Input::Flag])
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
                 engine(e);
                 let f = new_frustum(e);
-                let plane = occlusion_plane(e, 0, if c.word(0) == 1 { 20.0 } else { 12.0 }, 10.0);
+                let (x, constant) = match c.word(0) {
+                    0 => (20.25, 10.1),
+                    1 => (12.125, 10.1),
+                    2 => (5.0, -0.000_000_1),
+                    _ => (f32::from_bits(0x7f80_0001), 0.25),
+                };
+                let plane = occlusion_plane(e, 0, x, constant);
+                load_planes(e, f, 2);
+                e.set(f, BSCompoundFrustum::iFreePlane, 0);
+                set_plane_mask(e, f, 1, 0x1234);
+                e.register_double(FABS, move |e, a| {
+                    e.set(f, BSCompoundFrustum::iFreePlane, 1);
+                    Ret {
+                        st0: f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32)).abs(),
+                        ..Ret::default()
+                    }
+                });
                 vec![f.addr(), plane, 0xdead]
             })
             .goes_by_address(&[0x00a6_99d0, 0x00ec_6cde])
@@ -1188,14 +1205,51 @@ mod bscompoundfrustum_cases {
                     Ptr,
                 )
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .setup(|e, c| {
                 engine(e);
                 let frustum = new_frustum(e);
-                let plane = occlusion_plane(e, 0, 1.0, 0.0);
-
+                load_planes(e, frustum, 10);
+                e.set(frustum, BSCompoundFrustum::iFreePlane, 0);
+                let case = c.word(0);
+                let kind = match case {
+                    0 | 5 => 0,
+                    6 => 2,
+                    _ => 1,
+                };
+                let plane = occlusion_plane(e, kind, 1.25, 0.0);
+                if case != 0 {
+                    let joined = occlusion_plane(e, 0, if case == 4 { -1.25 } else { 1.25 }, 0.5);
+                    let offset = match case {
+                        2 => 0xf8,
+                        5 => 0xec,
+                        6 => 0xf4,
+                        _ => 0xf0,
+                    };
+                    e.mem.set_u32(plane + offset, joined);
+                    e.mem.set_u32(joined + 0x40, u32::from(case != 3));
+                }
+                let mut calls = 0;
+                e.register_double(OCCLUSION_GET_FRUSTUM_PLANES, move |e, a| {
+                    let view = frustum.at(BSCompoundFrustum::kViewPosition).addr();
+                    e.mem.set_u32(a[4], a[0]);
+                    e.mem.set_u32(a[4] + 4, a[1]);
+                    e.mem.set_u32(a[4] + 0x60, 0x3f);
+                    calls += 1;
+                    e.mem.set_f32(view, calls as f32 + 0.25);
+                    e.set(frustum, BSCompoundFrustum::iFreePlane, calls);
+                    Ret::default()
+                });
                 args![frustum, plane].to_vec()
             })
-            .goes_by_address(&[0x00c3_5980, 0x00c3_3870])
+            .goes_by_address(&[
+                OCCLUSION_GET_JOINED_PLANE_TYPE,
+                OCCLUSION_GET_FRUSTUM_PLANES,
+                NI_FRUSTUM_PLANES_CONSTRUCT,
+                NI_PLANE_FROM_POINTS,
+                OCCLUSION_GET_VERTICES,
+                PLANE_SIDE_OF_POINT,
+            ])
             .run()
             .assert_same();
         }
@@ -1206,12 +1260,17 @@ mod bscompoundfrustum_cases {
                 0x00c4_93a0,
                 bscompoundfrustum::fn_00c493a0(Ptr<BSCompoundFrustum>, Ptr) -> bool
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(|e, c| {
                 engine(e);
                 let frustum = new_frustum(e);
                 let target = tester_object(e);
-                single_test_program(e, frustum, OP_PORTAL);
-                set_plane_mask(e, frustum, 0, 0x2);
+                let case = c.word(0);
+                e.set(frustum, BSCompoundFrustum::bSkipViewFrustum, case >= 2);
+                if case != 4 {
+                    single_test_program(e, frustum, if case < 2 { OP_PORTAL } else { 8 });
+                    set_plane_mask(e, frustum, 0, [2, 0, 3, 2][case as usize]);
+                }
                 // The view frustum has planes active (0x3f): slot 0x9c passes;
                 args![frustum, target].to_vec()
             })
@@ -1225,7 +1284,8 @@ mod bscompoundfrustum_cases {
                 0x00c4_9560,
                 bscompoundfrustum::fn_00c49560(Ptr<BSCompoundFrustum>, Ptr) -> bool
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(|e, c| {
                 engine(e);
                 let frustum = new_frustum(e);
                 e.register(OCCLUSION_TEST_AGAINST_VIEW, returns_true);
@@ -1241,12 +1301,16 @@ mod bscompoundfrustum_cases {
                 e.set_global(VIEW_POSITION_GLOBAL + 4, 2.0f32);
                 e.set_global(VIEW_POSITION_GLOBAL + 8, 3.0f32);
                 let plane = e.mem.alloc(0x110);
-                single_test_program(e, frustum, OP_PORTAL);
-                set_plane_mask(e, frustum, 0, 0x2);
+                let case = c.word(0);
+                e.set(frustum, BSCompoundFrustum::bSkipViewFrustum, case >= 2);
+                if case != 4 {
+                    single_test_program(e, frustum, if case < 2 { OP_PORTAL } else { 8 });
+                    set_plane_mask(e, frustum, 0, [2, 0, 3, 2][case as usize]);
+                }
 
                 args![frustum, plane].to_vec()
             })
-            .goes_by_address(&[0x00c3_3cf0])
+            .goes_by_address(&[OCCLUSION_WITHIN_FRUSTUM, OCCLUSION_TEST_PLANES])
             .run()
             .assert_same();
         }
@@ -1257,11 +1321,20 @@ mod bscompoundfrustum_cases {
                 0x00c4_9850,
                 bscompoundfrustum::bs_compound_frustum_prethread_op_list(Ptr<BSCompoundFrustum>)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
                 engine(e);
                 let frustum = new_frustum(e);
-                load_ops(e, frustum, &[[8, 0, 0], [0, 0, 0]]);
-
+                let codes: &[i32] = match c.word(0) {
+                    0 => &[8, 0],
+                    1 => &[4, 7, 0, 5, 8, 1, 7, 2, 6, 6],
+                    2 => &[5, 4, 7, 0, 6, 8, 1, 6],
+                    3 => &[4, 7, 0],
+                    4 => &[4, 6],
+                    _ => &[],
+                };
+                let ops: Vec<_> = codes.iter().map(|&code| [code, 0, 0]).collect();
+                load_ops(e, frustum, &ops);
                 args![frustum].to_vec()
             })
             .goes_by_address(&[0x00ec_61c0])
