@@ -61,6 +61,16 @@ fn stream_diff(diff: Diff) -> Diff {
     ])
 }
 
+// Check the exe result on each path even when both implementations could agree on a mistake.
+fn check_stream(check: impl Fn(&mut Engine)) {
+    for spec in ["off", "nimain"] {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&NIMAIN], spec);
+        world2(&mut e);
+        check(&mut e);
+    }
+}
+
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
@@ -721,6 +731,23 @@ fn stream_fixed_strings_set_at() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let array = e.mem.alloc(0x18);
+        // The size store turns the source into the empty handle before the occupancy test.
+        e.mem.set_u32(EMPTY_FIXED_STRING, 2);
+        large_array(e, array, &[2, 2], 1, 0);
+        e.call(0x00a6_3730, &[array, 1, array + 0xc]);
+        assert_eq!(e.mem.u32(array + 0x10), 0);
+        assert_eq!(e.mem.u32(e.mem.u32(array + 4) + 4), 2);
+
+        // Growing the occupancy changes the source again before the reference is taken.
+        e.mem.set_u32(EMPTY_FIXED_STRING, EMPTY);
+        large_array(e, array, &[EMPTY], 1, STRING_A - 1);
+        e.call(0x00a6_3730, &[array, 0, array + 0x10]);
+        assert_eq!(e.mem.u32(e.mem.u32(array + 4)), STRING_A);
+        assert_eq!(e.mem.u32(STRING_A - 8), 4);
+    });
 }
 
 #[test]
@@ -834,22 +861,26 @@ fn world2(e: &mut Engine) {
         e.mem.set_u8(a[0] + s.len() as u32, 0);
         0u32.into_ret()
     });
-    e.register(READ_FUNCTION, |e, a| {
-        let at = e.mem.u32(a[0] + READ_AT);
-        let data = e.mem.u32(a[0] + DATA);
-        let bytes = e.mem.bytes(data + at, a[2]);
-        e.mem.write(a[1], &bytes);
-        e.mem.set_u32(a[0] + READ_AT, at + a[2]);
-        a[2].into_ret()
-    });
-    e.register(WRITE_FUNCTION, |e, a| {
-        let length = e.mem.u32(a[0] + WRITTEN_LENGTH);
-        let out = e.mem.u32(a[0] + WRITTEN);
-        let bytes = e.mem.bytes(a[1], a[2]);
-        e.mem.write(out + length, &bytes);
-        e.mem.set_u32(a[0] + WRITTEN_LENGTH, length + a[2]);
-        a[2].into_ret()
-    });
+    e.register(READ_FUNCTION, binary_read);
+    e.register(WRITE_FUNCTION, binary_write);
+}
+
+fn binary_read(e: &mut Engine, a: &[u32]) -> Ret {
+    let at = e.mem.u32(a[0] + READ_AT);
+    let data = e.mem.u32(a[0] + DATA);
+    let bytes = e.mem.bytes(data + at, a[2]);
+    e.mem.write(a[1], &bytes);
+    e.mem.set_u32(a[0] + READ_AT, at + a[2]);
+    a[2].into_ret()
+}
+
+fn binary_write(e: &mut Engine, a: &[u32]) -> Ret {
+    let length = e.mem.u32(a[0] + WRITTEN_LENGTH);
+    let out = e.mem.u32(a[0] + WRITTEN);
+    let bytes = e.mem.bytes(a[1], a[2]);
+    e.mem.write(out + length, &bytes);
+    e.mem.set_u32(a[0] + WRITTEN_LENGTH, length + a[2]);
+    a[2].into_ret()
 }
 
 /// A binary stream over `data` (to read) with room for 0x200 written bytes, its vtable holding
@@ -892,6 +923,27 @@ fn pointer_map(e: &mut Engine, buckets: u32, keys: &[u32], copy: u8) -> u32 {
     map
 }
 
+fn check_shrinking_map(destruct: u32) {
+    check_stream(|e| {
+        let first = text(e, "first");
+        let second = text(e, "second");
+        let map = pointer_map(e, 2, &[first, second], 1);
+        let table = e.mem.u32(map + 8);
+        e.register_double(FREE, move |e, a| {
+            assert_ne!(a[0], second);
+            if a[0] == first {
+                e.mem.set_u32(map + 4, 1);
+            } else {
+                assert_eq!(a[0], table);
+                assert_eq!(e.mem.u32(map + 4), 1);
+            }
+            Ret::default()
+        });
+        e.call(destruct, &[map]);
+        assert_eq!(e.mem.u32(map + 4), 1);
+    });
+}
+
 fn map_destructor_inputs() -> Vec<Input> {
     vec![Input::Flag, Input::Of(&[0, 1, 3])]
 }
@@ -917,6 +969,7 @@ fn stream_loader_map_destruct() {
     .setup(map_destructor_setup)
     .run()
     .assert_same();
+    check_shrinking_map(0x00a6_3850);
 }
 
 #[test]
@@ -930,6 +983,7 @@ fn stream_name_map_destruct() {
     .setup(map_destructor_setup)
     .run()
     .assert_same();
+    check_shrinking_map(0x00a6_3910);
 }
 
 #[test]
@@ -1111,27 +1165,31 @@ fn file_inputs() -> Vec<Input> {
 
 fn file_setup(e: &mut Engine, c: &Case, slot: u32) -> Vec<u32> {
     world2(e);
+    file_args(e, slot, c.word(0), c.word(1), c.word(2) == 0)
+}
+
+fn file_args(e: &mut Engine, slot: u32, state: u32, result: u32, empty_path: bool) -> Vec<u32> {
+    e.mem.write(0x0109_bd70, b"Cannot open file.\0");
     e.register(STRNCPY_S, strncpy_s);
     e.register(NI_PATH_STANDARDIZE, |_, _| Ret::default());
     e.register(FILE_DELETE, |e, a| {
         e.mem.set_u32(a[0] + 0xc, a[1] + 0x40);
         Ret::default()
     });
-    let usable = c.word(0) == 2;
+    let usable = state == 2;
     e.register_double(FILE_IS_VALID, move |_, _| usable.into_ret());
-    let file = if c.word(0) == 0 {
+    let file = if state == 0 {
         0
     } else {
         ni_stream(e, &[(0, FILE_DELETE), (4, FILE_IS_VALID)])
     };
     e.register_double(NI_FILE_GET_FILE, move |_, _| file.into_ret());
-    let result = c.word(1);
     e.register_double(SLOT_TARGET, move |e, a| {
         e.mem.set_u32(a[0] + LAST_ERROR, a[1]);
         result.into_ret()
     });
     let this = ni_stream(e, &[(slot, SLOT_TARGET)]);
-    let path = if c.word(2) == 0 {
+    let path = if empty_path {
         text(e, "")
     } else {
         text(e, "Meshes\\Clutter\\Bucket.nif")
@@ -1150,6 +1208,15 @@ fn stream_load_from_file() {
     .setup(move |e, c| file_setup(e, c, 4))
     .run()
     .assert_same();
+
+    for state in [0, 1] {
+        check_stream(|e| {
+            let args = file_args(e, 4, state, 1, false);
+            assert_eq!(e.call(0x00a6_3be0, &args).u8(), 0);
+            assert_eq!(e.mem.u32(args[0] + LAST_ERROR), 1);
+            assert_eq!(c_string(e, args[0] + LAST_ERROR + 4), b"Cannot open file.");
+        });
+    }
 }
 
 #[test]
@@ -1217,6 +1284,25 @@ fn stream_mark_subtree() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let first = scene_object(e, None, 0);
+        let stale = scene_object(e, None, 0);
+        let added = scene_object(e, None, 0);
+        let root = scene_object(e, Some(&[first, stale, stale]), 0);
+        let children = words(e, &[first, added, stale]);
+        e.register_double(AS_NODE, move |e, a| {
+            if a[0] == first {
+                e.mem.set_u32(root + 0xa0, children);
+                e.mem.set_u16(root + 0xa6, 2);
+            }
+            (if a[0] == root { root } else { 0 }).into_ret()
+        });
+        let this = ni_stream(e, &[]);
+        e.call(0x00a6_3cb0, &[this, root]);
+        assert_eq!(e.mem.u32(added + 0x30), 0xffff_000f);
+        assert_eq!(e.mem.u32(stale + 0x30), 0xffff_0011);
+    });
 }
 
 #[test]
@@ -1290,6 +1376,31 @@ fn stream_save_top_level_objects() {
     })
     .run()
     .assert_same();
+
+    for change_in_writer in [true, false] {
+        check_stream(|e| {
+            let this = saving_stream(e, &[], &[(0x30, SLOT_TARGET)]);
+            large_array(e, this + TOP_OBJECTS, &[1, 2, 3], 3, 3);
+            e.register_double(WRITE_FUNCTION, move |e, a| {
+                assert_eq!(e.mem.u32(a[1]), 3);
+                e.mem.set_u32(CONFIG, a[1]);
+                if change_in_writer {
+                    e.mem.set_u32(a[1], 1);
+                }
+                binary_write(e, a)
+            });
+            e.register_double(SLOT_TARGET, move |e, a| {
+                assert_eq!(a[1], 1);
+                if !change_in_writer {
+                    e.mem.set_u32(e.mem.u32(CONFIG), 1);
+                }
+                e.mem.set_u32(CONFIG + 4, e.mem.u32(CONFIG + 4) + 1);
+                Ret::default()
+            });
+            e.call(0x00a6_3d80, &[this]);
+            assert_eq!(e.mem.u32(CONFIG + 4), 1);
+        });
+    }
 }
 
 const GET_POSITION: u32 = 0x0340_0a00;
@@ -1325,6 +1436,27 @@ fn stream_pre_save_object_size_table() {
     })
     .run()
     .assert_same();
+
+    for shrink in [true, false] {
+        check_stream(|e| {
+            position_doubles(e);
+            let this = saving_stream(e, &[(0xc, GET_POSITION)], &[]);
+            large_array(e, this + OBJECTS, &[1, 2, 3], 3, 3);
+            e.register_double(WRITE_FUNCTION, move |e, a| {
+                let ret = binary_write(e, a);
+                if shrink {
+                    e.mem.set_u32(this + OBJECTS + 0xc, 1);
+                }
+                e.mem.set_u32(a[1], 42);
+                ret
+            });
+            assert_eq!(e.call(0x00a6_3df0, &[this]).u32(), 0x100);
+            let output = e.mem.u32(this + OSTR);
+            let expected = if shrink { le(&[0]) } else { le(&[0, 42, 42]) };
+            let length = e.mem.u32(output + WRITTEN_LENGTH);
+            assert_eq!(e.mem.bytes(e.mem.u32(output + WRITTEN), length), expected);
+        });
+    }
 }
 
 #[test]
@@ -1348,6 +1480,20 @@ fn stream_save_object_size_table() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        position_doubles(e);
+        let this = saving_stream(e, &[(8, SEEK), (0xc, GET_POSITION)], &[]);
+        large_array(e, this + OBJECT_SIZES, &[0x30, 0, 0x50], 3, 2);
+        e.register_double(WRITE_FUNCTION, move |e, a| {
+            e.mem.set_u32(this + OBJECT_SIZES + 0xc, 1);
+            binary_write(e, a)
+        });
+        assert!(e.call(0x00a6_3e60, &[this, 0x100]).bool());
+        let output = e.mem.u32(this + OSTR);
+        assert_eq!(e.mem.u32(output + WRITTEN_LENGTH), 4);
+        assert_eq!(e.mem.u32(e.mem.u32(output + WRITTEN)), 0x30);
+    });
 }
 
 /// Pooled strings with their length in the word in front of the characters.
@@ -1377,6 +1523,23 @@ fn stream_save_fixed_strings() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let this = saving_stream(e, &[], &[]);
+        let handle = pooled(e, "Bip01");
+        large_array(e, this + FIXED_STRINGS, &[handle], 1, 1);
+        e.register(WRITE_FUNCTION, |e, a| {
+            if e.mem.u32(a[0] + WRITTEN_LENGTH) == 8 {
+                assert_eq!(e.mem.u32(a[1]), 5);
+                e.mem.set_u32(a[1], 2);
+            }
+            binary_write(e, a)
+        });
+        e.call(0x00a6_3ee0, &[this]);
+        let output = e.mem.u32(this + OSTR);
+        assert_eq!(e.mem.u32(output + WRITTEN_LENGTH), 14);
+        assert_eq!(e.mem.bytes(e.mem.u32(output + WRITTEN) + 12, 2), b"Bi");
+    });
 }
 
 #[test]
@@ -1421,6 +1584,26 @@ fn stream_save_c_string() {
     })
     .run()
     .assert_same();
+
+    for length in [2, 0] {
+        check_stream(|e| {
+            let this = saving_stream(e, &[], &[]);
+            let string = text(e, "Armor01");
+            e.register_double(WRITE_FUNCTION, move |e, a| {
+                if e.mem.u32(a[0] + WRITTEN_LENGTH) == 0 {
+                    assert_eq!(e.mem.u32(a[1]), 7);
+                    e.mem.set_u32(a[1], length);
+                } else {
+                    assert_ne!(length, 0);
+                    assert_eq!((a[1], a[2]), (string, length));
+                }
+                binary_write(e, a)
+            });
+            e.call(0x00a6_4160, &[this, string]);
+            let output = e.mem.u32(this + OSTR);
+            assert_eq!(e.mem.u32(output + WRITTEN_LENGTH), 4 + length);
+        });
+    }
 }
 
 #[test]
@@ -1524,6 +1707,25 @@ fn stream_name_map_set_at() {
     })
     .run()
     .assert_same();
+
+    for copy in [0, 1] {
+        check_stream(|e| {
+            name_map_doubles(e);
+            let old = text(e, "NiNode");
+            let new = text(e, "NiNode");
+            assert_ne!(old, new);
+            let map = pointer_map(e, 1, &[old], copy);
+            e.mem.set_u32(map, NAME_MAP_VTABLE);
+            e.register(KEYS_EQUAL, |e, a| {
+                (c_string(e, a[1]) == c_string(e, a[2])).into_ret()
+            });
+            let node = e.mem.u32(e.mem.u32(map + 8));
+            e.call(0x00a6_43e0, &[map, new, 7]);
+            assert_eq!(e.mem.u32(map + 0xc), 1);
+            assert_eq!(e.mem.u32(node + 4), if copy == 0 { new } else { old });
+            assert_eq!(e.mem.u16(node + 8), 7);
+        });
+    }
 }
 
 #[test]
@@ -1548,6 +1750,18 @@ fn stream_remove_all_objects() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let this = ni_stream(e, &[]);
+        let sizes = this + OBJECT_SIZES;
+        // The first zero clears the loop bound. The third word must survive.
+        e.mem.set_u32(sizes + 4, sizes + 0xc);
+        e.mem.set_u32(sizes + 0xc, 3);
+        e.mem.set_u32(sizes + 0x14, 8);
+        e.call(0x00a6_44f0, &[this]);
+        assert_eq!(e.mem.u32(sizes + 0xc), 0);
+        assert_eq!(e.mem.u32(sizes + 0x14), 8);
+    });
 }
 
 #[test]
@@ -1584,17 +1798,19 @@ fn loading_stream(e: &mut Engine, data: &[u8]) -> u32 {
 }
 
 fn set_doubles(e: &mut Engine) {
-    e.register(SET_REALLOC, |e, a| {
-        let used = e.mem.u32(a[0] + 8);
-        let old = e.mem.u32(a[0]);
-        let block = e.mem.alloc(4 * a[1]);
-        for i in 0..used {
-            e.mem.set_u32(block + 4 * i, e.mem.u32(old + 4 * i));
-        }
-        e.mem.set_u32(a[0], block);
-        e.mem.set_u32(a[0] + 4, a[1]);
-        Ret::default()
-    });
+    e.register(SET_REALLOC, resize_set);
+}
+
+fn resize_set(e: &mut Engine, a: &[u32]) -> Ret {
+    let used = e.mem.u32(a[0] + 8);
+    let old = e.mem.u32(a[0]);
+    let block = e.mem.alloc(4 * a[1]);
+    for i in 0..used {
+        e.mem.set_u32(block + 4 * i, e.mem.u32(old + 4 * i));
+    }
+    e.mem.set_u32(a[0], block);
+    e.mem.set_u32(a[0] + 4, a[1]);
+    Ret::default()
 }
 
 /// Fills a `NiTPrimitiveSet` at `at` with `values` and room for `capacity`.
@@ -1629,6 +1845,29 @@ fn stream_read_link_id() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let this = loading_stream(e, &le(&[7, 9]));
+        let set = this + LINK_IDS;
+        primitive_set(e, set, &[], 0);
+        e.register(READ_FUNCTION, |e, a| {
+            e.mem.set_u32(CONFIG, a[1]);
+            binary_read(e, a)
+        });
+        e.register(SET_REALLOC, |e, a| {
+            e.mem.set_u32(e.mem.u32(CONFIG), 42);
+            resize_set(e, a)
+        });
+        e.call(0x00a6_45b0, &[this]);
+        assert_eq!(e.mem.u32(e.mem.u32(set)), 42);
+        assert_eq!(e.mem.u32(set + 8), 1);
+
+        // The destination aliases the used count, so the increment follows the store.
+        e.mem.set_u32(set, set + 8);
+        e.mem.set_u32(set + 8, 0);
+        e.call(0x00a6_45b0, &[this]);
+        assert_eq!(e.mem.u32(set + 8), 10);
+    });
 }
 
 #[test]
@@ -1667,6 +1906,28 @@ fn stream_read_multiple_link_ids() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let this = loading_stream(e, &le(&[3, 7, 8, 9]));
+        primitive_set(e, this + LINK_IDS, &[], 3);
+        primitive_set(e, this + LINK_BLOCKS, &[], 0);
+        e.register(READ_FUNCTION, |e, a| {
+            if e.mem.u32(a[0] + READ_AT) == 0 {
+                e.mem.set_u32(CONFIG, a[1]);
+            } else {
+                e.mem.set_u32(e.mem.u32(CONFIG), 1);
+            }
+            binary_read(e, a)
+        });
+        e.register(SET_REALLOC, |e, a| {
+            e.mem.set_u32(e.mem.u32(CONFIG), 2);
+            resize_set(e, a)
+        });
+        assert_eq!(e.call(0x00a6_4670, &[this]).u32(), 1);
+        assert_eq!(e.mem.u32(e.mem.u32(this + LINK_BLOCKS)), 2);
+        assert_eq!(e.mem.u32(this + LINK_IDS + 8), 1);
+        assert_eq!(e.mem.u32(e.mem.u32(this + LINK_IDS)), 7);
+    });
 }
 
 #[test]
@@ -1689,6 +1950,35 @@ fn stream_set_number_of_link_ids() {
     .assert_same();
 }
 
+// 00864280 retains the used prefix, dropping nonzero entries past the new capacity.
+fn resize_sizes(e: &mut Engine, a: &[u32]) -> Ret {
+    let array = a[0];
+    let capacity = a[1];
+    if capacity == e.mem.u32(array + 8) {
+        return Ret::default();
+    }
+    let old = e.mem.u32(array + 4);
+    let used = e.mem.u32(array + 0xc);
+    let retained = used.min(capacity);
+    for i in retained..used {
+        if e.mem.u32(old + 4 * i) != 0 {
+            e.mem.set_u32(array + 0x10, e.mem.u32(array + 0x10) - 1);
+        }
+    }
+    let block = if capacity == 0 {
+        0
+    } else {
+        e.mem.alloc(4 * capacity)
+    };
+    for i in 0..retained {
+        e.mem.set_u32(block + 4 * i, e.mem.u32(old + 4 * i));
+    }
+    e.mem.set_u32(array + 4, block);
+    e.mem.set_u32(array + 8, capacity);
+    e.mem.set_u32(array + 0xc, retained);
+    Ret::default()
+}
+
 #[test]
 fn stream_load_object_size_table() {
     Diff::new(entry!(
@@ -1699,16 +1989,11 @@ fn stream_load_object_size_table() {
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag])
     .setup(|e, c| {
         world2(e);
-        e.register(SIZES_ARRAY_SET_SIZE, |e, a| {
-            let block = e.mem.alloc(4 * a[1].max(1));
-            e.mem.set_u32(a[0] + 4, block);
-            e.mem.set_u32(a[0] + 8, a[1]);
-            Ret::default()
-        });
+        e.register(SIZES_ARRAY_SET_SIZE, resize_sizes);
         let this = loading_stream(e, &le(&[0x30, 0, 0x50]));
         let size = c.word(0);
         large_array(e, this + OBJECTS, &[1, 2, 3], size, size);
-        // With the flag, the sizes already hold values (one of them non-zero) where the table goes.
+        // With the flag, the sizes already hold values (two of them non-zero) where the table goes.
         if c.word(1) != 0 {
             large_array(e, this + OBJECT_SIZES, &[9, 9, 0], 3, 2);
         }
@@ -1716,6 +2001,25 @@ fn stream_load_object_size_table() {
     })
     .run()
     .assert_same();
+
+    for (values, count) in [
+        (&[0x30, 0, 0x50][..], 2),
+        (&[0, 0, 0x50][..], 1),
+        (&[0x30][..], 1),
+    ] {
+        check_stream(|e| {
+            e.register(SIZES_ARRAY_SET_SIZE, resize_sizes);
+            let this = loading_stream(e, &le(values));
+            let size = values.len() as u32;
+            large_array(e, this + OBJECTS, &[1, 2, 3], size, size);
+            let sizes = this + OBJECT_SIZES;
+            large_array(e, sizes, &[9, 9, 0], 3, 2);
+            assert!(e.call(0x00a6_4740, &[this]).bool());
+            assert_eq!(e.mem.u32(sizes + 0x10), count);
+            assert_eq!(e.mem.u32(sizes + 0xc), size);
+            assert_eq!(e.mem.bytes(e.mem.u32(sizes + 4), size * 4), le(values));
+        });
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -1806,6 +2110,17 @@ fn game_object(e: &mut Engine, name: u32, group: u32) -> u32 {
     o
 }
 
+fn save_binary(e: &mut Engine, a: &[u32]) -> Ret {
+    let output = e.mem.u32(a[1] + OSTR);
+    let out = e.mem.u32(output + WRITTEN);
+    let length = e.mem.u32(output + WRITTEN_LENGTH);
+    e.mem.set_u32(out + length, a[0]);
+    e.mem.set_u32(output + WRITTEN_LENGTH, length + 4);
+    let position = e.mem.u32(output + 4);
+    e.mem.set_u32(output + 4, position + 4);
+    Ret::default()
+}
+
 fn game_object_doubles(e: &mut Engine) {
     e.register(OBJECT_DELETE, |e, a| {
         e.mem.set_u32(a[0] + 8, 0xdead);
@@ -1827,16 +2142,7 @@ fn game_object_doubles(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x1c, n | 2);
         Ret::default()
     });
-    e.register(OBJECT_SAVE_BINARY, |e, a| {
-        let output = e.mem.u32(a[1] + OSTR);
-        let out = e.mem.u32(output + WRITTEN);
-        let length = e.mem.u32(output + WRITTEN_LENGTH);
-        e.mem.set_u32(out + length, a[0]);
-        e.mem.set_u32(output + WRITTEN_LENGTH, length + 4);
-        let position = e.mem.u32(output + 4);
-        e.mem.set_u32(output + 4, position + 4);
-        Ret::default()
-    });
+    e.register(OBJECT_SAVE_BINARY, save_binary);
     e.register(OBJECT_IS_PLACEHOLDER, |e, a| {
         (e.mem.u32(a[0] + 0x14) != 0).into_ret()
     });
@@ -2002,6 +2308,34 @@ fn stream_save_header() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        e.map(0x011a_9000, 0x1000);
+        e.mem.set_u32(NIF_MAX_USER_VERSION, 11);
+        e.register(SET_ENDIAN_SWAP, |_, _| Ret::default());
+        e.register(WRITE_STRING, |_, _| Ret::default());
+        let this = saving_stream(e, &[(0x10, SET_ENDIAN_SWAP)], &[]);
+        for field in [AUTHOR, 0x48, EXPORT_SCRIPT] {
+            e.mem.write(this + field, b"Test\0");
+        }
+        let mut call = 0;
+        e.register_double(WRITE_FUNCTION, move |e, a| {
+            // Five binary header fields precede the three prefix and payload pairs.
+            if matches!(call, 5 | 7 | 9) {
+                assert_eq!(e.mem.u8(a[1]), 5);
+                e.mem.set_u8(a[1], 2);
+            }
+            call += 1;
+            binary_write(e, a)
+        });
+        e.call(0x00a6_4940, &[this]);
+        let output = e.mem.u32(this + OSTR);
+        assert_eq!(e.mem.u32(output + WRITTEN_LENGTH), 26);
+        assert_eq!(
+            e.mem.bytes(e.mem.u32(output + WRITTEN) + 17, 9),
+            b"\x02Te\x02Te\x02Te"
+        );
+    });
 }
 
 #[test]
@@ -2011,7 +2345,7 @@ fn stream_prepare_groups() {
         stream::prepare_groups(Ptr<stream::NiStream>)
     ))
     .with(stream_diff)
-    .inputs(&[Input::Of(&[0, 1, 4])])
+    .inputs(&[Input::Of(&[0, 1, 4, 5])])
     .setup(|e, c| {
         world2(e);
         game_object_doubles(e);
@@ -2079,6 +2413,31 @@ fn stream_load_c_string() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let this = loading_stream(e, &prefixed(5, "Bip01"));
+        let out = words(e, &[0]);
+        let redirected = words(e, &[u32::MAX, u32::MAX]);
+        e.register_double(READ_FUNCTION, move |e, a| {
+            if e.mem.u32(a[0] + READ_AT) == 0 {
+                e.mem.set_u32(CONFIG, a[1]);
+            } else {
+                assert_eq!(a[2], 3);
+                assert_eq!(a[1], e.mem.u32(out));
+                e.mem.set_u32(e.mem.u32(CONFIG), 2);
+                e.mem.set_u32(out, redirected);
+            }
+            binary_read(e, a)
+        });
+        e.register(ALLOCATE, |e, a| {
+            assert_eq!(a[0], 6);
+            e.mem.set_u32(e.mem.u32(CONFIG), 3);
+            e.mem.alloc(a[0]).into_ret()
+        });
+        e.call(0x00a6_4ce0, &[this, out]);
+        assert_eq!(e.mem.u32(out), redirected);
+        assert_eq!(e.mem.bytes(redirected, 6), [255, 255, 0, 255, 255, 255]);
+    });
 }
 
 #[test]
@@ -2097,6 +2456,21 @@ fn stream_load_c_string_into() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let this = loading_stream(e, &prefixed(5, "NiNode"));
+        let destination = words(e, &[u32::MAX, u32::MAX]);
+        e.register(READ_FUNCTION, |e, a| {
+            if e.mem.u32(a[0] + READ_AT) == 0 {
+                e.mem.set_u32(CONFIG, a[1]);
+            } else {
+                e.mem.set_u32(e.mem.u32(CONFIG), 2);
+            }
+            binary_read(e, a)
+        });
+        e.call(0x00a6_4d80, &[this, destination]);
+        assert_eq!(e.mem.bytes(destination, 6), b"Ni\0od\xff");
+    });
 }
 
 /// `FIXED_STRING_FROM_CSTRING` for the tests: the empty handle for null or an empty string,
@@ -2130,6 +2504,19 @@ fn stream_load_fixed_string() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        let this = loading_stream(e, &le(&[u32::MAX]));
+        let out = words(e, &[0]);
+        e.register(FIXED_STRING_FROM_CSTRING, |_, _| {
+            panic!("pooled a null handle")
+        });
+        e.register(INTERLOCKED_DECREMENT, |_, _| {
+            panic!("released a null handle")
+        });
+        e.call(0x00a6_4df0, &[this, out]);
+        assert_eq!(e.mem.u32(out), 0);
+    });
 }
 
 #[test]
@@ -2139,7 +2526,10 @@ fn stream_load_c_string_as_fixed_string() {
         stream::load_c_string_as_fixed_string(Ptr<stream::NiStream>, Ptr)
     ))
     .with(stream_diff)
-    .inputs(&[Input::Of(&[0, 5, 0x400]), Input::Of(&[0, 1, 2])])
+    .inputs(&[
+        Input::Of(&[0, 5, 0x3ff, 0x400, u32::MAX]),
+        Input::Of(&[0, 1, 2]),
+    ])
     .setup(|e, c| {
         world2(e);
         fixed_string_doubles(e);
@@ -2417,6 +2807,45 @@ fn stream_load_header() {
     })
     .run()
     .assert_same();
+
+    for (version, user, endian, bs, accepted) in [
+        (0x0402_00ff, 0, 1, 0, false),
+        (0x0402_0100, 0, 1, 0, true),
+        (0x1402_0007, 0, 1, 0, true),
+        (0x1402_0007, 11, 0, 0x15, true),
+        (0x1402_0007, 11, 1, 0x14, false),
+        (0x1402_0007, 12, 1, 0x22, false),
+        (0x1402_0008, 11, 1, 0x22, false),
+    ] {
+        check_stream(|e| {
+            array_doubles(e);
+            header_doubles(e);
+            e.mem.set_u32(NIF_MIN_VERSION, 0x0402_0100);
+            e.mem.set_u32(NIF_MIN_USER_VERSION, 0);
+            e.mem.set_u32(NIF_MAX_USER_VERSION, 11);
+            e.register(ENDIAN_FLAG_FUNCTION, |_, _| false.into_ret());
+            let mut data = le(&[version]);
+            if version >= 0x1400_0003 {
+                data.push(endian);
+                data.extend(le(&[user]));
+            }
+            data.extend(le(&[3, bs]));
+            data.extend_from_slice(b"\x04Lau\0\x01\0\x03Ex\0");
+            let this = loading_stream(e, &data);
+            let input = e.mem.u32(this + ISTR);
+            let line = text(e, "Gamebryo File Format, Version 20.2.0.7");
+            e.mem.set_u32(input + 0x20, line);
+            e.mem.set_u32(e.mem.u32(input) + 0x10, SET_ENDIAN_SWAP);
+            assert_eq!(e.call(0x00a6_5400, &[this]).bool(), accepted);
+            if accepted {
+                assert_eq!(e.mem.u32(input + 0x24), 0x100 + u32::from(endian != 1));
+                assert_eq!(e.mem.u32(this + BS_VERSION), bs);
+            } else {
+                let too_new = version > 0x1402_0007 || user > 11;
+                assert_eq!(e.mem.u32(this + LAST_ERROR), if too_new { 4 } else { 3 });
+            }
+        });
+    }
     assert!(
         rewritten.get(),
         "10.0.1.2 header never reached the author field"
@@ -2520,6 +2949,51 @@ fn stream_load_rtti() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        array_doubles(e);
+        game_object_doubles(e);
+        let data = [
+            class_table(&["bhkConvexListShape", "NiTriShape", "NiNode"]),
+            class_indices(&[0, 1, 0, 1, 0x8002]),
+        ]
+        .concat();
+        let this = loading_stream(e, &data);
+        e.mem.set_u32(this + FILE_VERSION, 0x1402_0007);
+        large_array(e, this + OBJECTS, &[0; 5], 0, 0);
+        e.mem.set_u32(this + OBJECTS + 8, 5);
+        // Lookup can both remove and introduce the name that suppresses construction.
+        e.register(MAP_GET_AT, |e, a| {
+            let creator = match c_string(e, a[1]).as_slice() {
+                b"bhkConvexListShape" => {
+                    e.mem.write(a[1], b"NiNode\0");
+                    CREATE_GAME_OBJECT
+                }
+                b"NiTriShape" => CREATOR,
+                b"NiNode" => {
+                    e.mem.write(a[1], b"bhkConvexListShape\0");
+                    CREATE_GAME_OBJECT
+                }
+                _ => panic!("unexpected class"),
+            };
+            e.mem.set_u32(a[2], creator);
+            true.into_ret()
+        });
+        e.register(CREATOR, |e, _| {
+            let object = game_object(e, 0, 0);
+            e.mem.set_u32(object + 4, 0);
+            e.mem.set_u32(object + 0x18, 1);
+            object.into_ret()
+        });
+        assert!(e.call(0x00a6_5800, &[this]).bool());
+        let base = e.mem.u32(this + OBJECTS + 4);
+        for index in 0..4 {
+            let object = e.mem.u32(base + 4 * index);
+            assert_ne!(object, 0);
+            assert_eq!(e.mem.u32(object + 0x18), index % 2);
+        }
+        assert_eq!(e.mem.u32(base + 16), 0);
+    });
 }
 
 #[test]
@@ -2555,12 +3029,14 @@ const LOAD_SIZE_TABLE: u32 = 0x0340_1400;
 fn stream_load_stream() {
     let skipped = std::rc::Rc::new(std::cell::Cell::new(false));
     let observed = skipped.clone();
+    let resumed = std::rc::Rc::new(std::cell::Cell::new(false));
+    let processed = resumed.clone();
     Diff::new(entry!(
         0x00a6_5c60,
         stream::load_stream(Ptr<stream::NiStream>) -> bool
     ))
     .with(stream_diff)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(move |e, c| {
         world2(e);
         array_doubles(e);
@@ -2639,7 +3115,7 @@ fn stream_load_stream() {
         }
         let thread = words(e, &[0]);
         e.mem.set_u32(this + THREAD, thread);
-        if case >= 5 {
+        if matches!(case, 5 | 6) {
             large_array(e, this + OBJECTS, &[0, 0], 0, 0);
         } else {
             let a = game_object(e, 0, 0);
@@ -2647,6 +3123,31 @@ fn stream_load_stream() {
             large_array(e, this + OBJECTS, &[a, b], 2, 2);
         }
         e.mem.set_u32(this + OBJECTS + 8, 2);
+        if case == 7 {
+            // Request suspension afresh at each pass, including after the last post-link.
+            e.mem.set_u32(this + LOAD_STATUS, 3);
+            e.register_double(THREAD_SUSPEND, move |e, a| {
+                assert_eq!(a[0], thread);
+                assert_eq!(e.mem.u32(this + LOAD_STATUS), 4);
+                e.mem.set_u32(thread, e.mem.u32(thread) + 1);
+                Ret::default()
+            });
+            for (slot, bit) in [(OBJECT_LINK, 1), (OBJECT_POST_LINK, 2)] {
+                e.register_double(slot, move |e, a| {
+                    e.mem.set_u32(a[0] + 0x1c, e.mem.u32(a[0] + 0x1c) | bit);
+                    e.mem.set_u32(this + LOAD_STATUS, 3);
+                    Ret::default()
+                });
+            }
+            let processed = processed.clone();
+            e.register_double(POST_PROCESS, move |e, a| {
+                assert_eq!(e.mem.u32(thread), 5);
+                processed.set(true);
+                assert_eq!(e.mem.u32(this + LOAD_STATUS), 4);
+                e.mem.set_u32(a[1] + 0x1c, e.mem.u32(a[1] + 0x1c) | 4);
+                Ret::default()
+            });
+        }
         if case == 6 {
             // The first object has no loader. GetPosition advances the load index before Seek.
             e.register_double(GET_POSITION, move |e, a| {
@@ -2672,6 +3173,7 @@ fn stream_load_stream() {
     .run()
     .assert_same();
     assert!(skipped.get(), "the placeholder was never skipped");
+    assert!(resumed.get(), "suspended load never reached postprocessing");
 }
 
 #[test]
@@ -2785,6 +3287,23 @@ fn stream_construct() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        allocation_doubles(e);
+        e.map(0x011a_9000, 0x1000);
+        let this = e.mem.alloc(0x5c4);
+        e.register_double(ALLOCATE, move |e, a| {
+            assert_eq!(a[0], 0x94);
+            e.mem.set_u32(this + REGISTER_MAP + 4, 3);
+            let block = e.mem.alloc(a[0]);
+            e.mem.write(block, &[0xcc; 0x94]);
+            block.into_ret()
+        });
+        assert_eq!(e.call(0x00a6_6150, &[this]).u32(), this);
+        let buckets = e.mem.u32(this + REGISTER_MAP + 8);
+        assert_eq!(e.mem.bytes(buckets, 12), [0; 12]);
+        assert_eq!(e.mem.bytes(buckets + 12, 0x88), [0xcc; 0x88]);
+    });
 }
 
 #[test]
@@ -2817,6 +3336,21 @@ fn stream_insert_object() {
     .assert_same();
 }
 
+fn registration_doubles(e: &mut Engine) {
+    e.register(MAP_GET_AT, |e, a| {
+        let known = e.mem.u32(a[0] + 0x14);
+        if known == a[1] {
+            e.mem.set_u32(a[2], 0);
+        }
+        (known == a[1]).into_ret()
+    });
+    e.register(REGISTER_MAP_SET_AT, |e, a| {
+        e.mem.set_u32(a[0] + 0x14, a[1]);
+        e.mem.set_u32(a[0] + 0x10, a[2]);
+        Ret::default()
+    });
+}
+
 #[test]
 fn stream_register_save_object() {
     Diff::new(entry!(
@@ -2829,18 +3363,7 @@ fn stream_register_save_object() {
         world2(e);
         array_doubles(e);
         game_object_doubles(e);
-        e.register(MAP_GET_AT, |e, a| {
-            let known = e.mem.u32(a[0] + 0x14);
-            if known == a[1] {
-                e.mem.set_u32(a[2], 0);
-            }
-            (known == a[1]).into_ret()
-        });
-        e.register(REGISTER_MAP_SET_AT, |e, a| {
-            e.mem.set_u32(a[0] + 0x14, a[1]);
-            e.mem.set_u32(a[0] + 0x10, a[2]);
-            Ret::default()
-        });
+        registration_doubles(e);
         let this = ni_stream(e, &[]);
         let known = game_object(e, 0, 0);
         large_array(e, this + OBJECTS, &[known], 1, 1);
@@ -2854,6 +3377,44 @@ fn stream_register_save_object() {
     })
     .run()
     .assert_same();
+
+    for null in [false, true] {
+        check_stream(|e| {
+            array_doubles(e);
+            registration_doubles(e);
+            game_object_doubles(e);
+            let this = ni_stream(e, &[]);
+            let known = game_object(e, 0, 0);
+            let object = if null { 0 } else { game_object(e, 0, 0) };
+            let map = this + REGISTER_MAP;
+            e.mem.set_u32(map + 0x14, known);
+            let array = this + OBJECTS;
+            large_array(e, array, &[known], 1, 1);
+            e.mem.set_u32(array + 8, 1);
+            let old = e.mem.u32(array + 4);
+            // Releasing the original array balances the copy's reference on the retained object.
+            e.register_double(OBJECT_ARRAY_FREE_STORAGE, move |e, a| {
+                assert_eq!(a[0], old);
+                assert_eq!(e.mem.u32(known + 4), 2);
+                e.call(INTERLOCKED_DECREMENT, &[known + 4]);
+                Ret::default()
+            });
+            assert!(e.call(0x00a6_63e0, &[this, object]).bool());
+            assert_eq!(e.mem.u32(map + 0x14), object);
+            assert_eq!(e.mem.u32(map + 0x10), 1);
+            let base = e.mem.u32(array + 4);
+            assert_ne!(base, old);
+            assert_eq!(e.mem.u32(array + 8), 5);
+            assert_eq!(e.mem.u32(array + 0xc), 2);
+            assert_eq!(e.mem.u32(array + 0x10), if null { 1 } else { 2 });
+            assert_eq!(e.mem.u32(base), known);
+            assert_eq!(e.mem.u32(base + 4), object);
+            assert_eq!(e.mem.u32(known + 4), 1);
+            if !null {
+                assert_eq!(e.mem.u32(object + 4), 2);
+            }
+        });
+    }
 }
 
 #[test]
@@ -2873,6 +3434,25 @@ fn stream_register_fixed_string() {
     })
     .run()
     .assert_same();
+
+    for empty in [true, false] {
+        check_stream(|e| {
+            let this = ni_stream(e, &[]);
+            let array = this + FIXED_STRINGS;
+            if empty {
+                fixed_array(e, array, &[EMPTY, EMPTY], 0);
+            } else {
+                fixed_array(e, array, &[STRING_A, STRING_B, EMPTY], 2);
+            }
+            let value = words(e, &[STRING_B]);
+            assert!(e.call(0x00a6_6480, &[this, value]).bool());
+            let size = if empty { 1 } else { 2 };
+            assert_eq!(e.mem.u32(array + 0xc), size);
+            assert_eq!(e.mem.u32(array + 0x10), size);
+            assert_eq!(e.mem.u32(e.mem.u32(array + 4) + (size - 1) * 4), STRING_B);
+            assert_eq!(e.mem.u32(STRING_B - 8), if empty { 6 } else { 5 });
+        });
+    }
 }
 
 #[test]
@@ -2961,6 +3541,80 @@ fn stream_save_rtti() {
     })
     .run()
     .assert_same();
+
+    check_stream(|e| {
+        game_object_doubles(e);
+        name_map_doubles(e);
+        allocation_doubles(e);
+        let this = saving_stream(e, &[], &[]);
+        let objects = named_objects(e);
+        large_array(e, this + OBJECTS, &objects, 2, 2);
+        // On the first traversal hash, move the second class beyond the old bucket count.
+        e.register(HASH, |e, a| {
+            let map = a[0];
+            let size = e.mem.u32(map + 4);
+            if size == 37 && e.mem.u32(map + 0xc) == 2 {
+                let old = e.mem.u32(map + 8);
+                let table = e.mem.alloc(38 * 4);
+                e.mem.set_u32(table, e.mem.u32(old));
+                e.mem.set_u32(table + 37 * 4, e.mem.u32(old + 4));
+                e.mem.zero(old, 37 * 4);
+                e.mem.set_u32(map + 4, 38);
+                e.mem.set_u32(map + 8, table);
+            }
+            let bucket: u32 = if c_string(e, a[1]) == b"NiNode" {
+                0
+            } else if size == 37 {
+                1
+            } else {
+                37
+            };
+            bucket.into_ret()
+        });
+        e.call(0x00a6_65f0, &[this]);
+        let output = e.mem.u32(this + OSTR);
+        let expected = [
+            class_table(&["NiNode", "NiTriShape"]),
+            class_indices(&[0, 1]),
+        ]
+        .concat();
+        let length = e.mem.u32(output + WRITTEN_LENGTH);
+        assert_eq!(e.mem.bytes(e.mem.u32(output + WRITTEN), length), expected);
+    });
+
+    for change_during_name in [false, true] {
+        check_stream(|e| {
+            game_object_doubles(e);
+            name_map_doubles(e);
+            allocation_doubles(e);
+            let this = saving_stream(e, &[], &[]);
+            let objects = named_objects(e);
+            large_array(e, this + OBJECTS, &objects, 2, 2);
+            e.register_double(WRITE_FUNCTION, move |e, a| {
+                match e.mem.u32(a[0] + WRITTEN_LENGTH) {
+                    0 => {
+                        assert_eq!(e.mem.u16(a[1]), 2);
+                        e.mem.set_u32(CONFIG, a[1]);
+                        if !change_during_name {
+                            e.mem.set_u16(a[1], 1);
+                        }
+                    }
+                    2 if change_during_name => e.mem.set_u16(e.mem.u32(CONFIG), 1),
+                    _ => {}
+                }
+                binary_write(e, a)
+            });
+            e.call(0x00a6_65f0, &[this]);
+            let output = e.mem.u32(this + OSTR);
+            let mut expected = class_table(&["NiNode"]);
+            if change_during_name {
+                expected[0] = 2;
+            }
+            expected.extend(class_indices(&[0, 1]));
+            let length = e.mem.u32(output + WRITTEN_LENGTH);
+            assert_eq!(e.mem.bytes(e.mem.u32(output + WRITTEN), length), expected);
+        });
+    }
 }
 
 const REGISTER_OBJECTS: u32 = 0x0340_1500;
@@ -2976,19 +3630,14 @@ fn stream_save_stream() {
         stream::save_stream(Ptr<stream::NiStream>) -> bool
     ))
     .with(stream_diff)
-    .inputs(&[Input::Of(&[0, 1, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world2(e);
         game_object_doubles(e);
         name_map_doubles(e);
         array_doubles(e);
         position_doubles(e);
-        e.register(SIZES_ARRAY_SET_SIZE, |e, a| {
-            let block = e.mem.alloc(4 * a[1].max(1));
-            e.mem.set_u32(a[0] + 4, block);
-            e.mem.set_u32(a[0] + 8, a[1]);
-            Ret::default()
-        });
+        e.register(SIZES_ARRAY_SET_SIZE, resize_sizes);
         for addr in [REGISTER_OBJECTS, SAVE_HEADER, SAVE_TOP_LEVEL_OBJECTS] {
             e.register(addr, |e, a| {
                 let n = e.mem.u32(CONFIG);
@@ -3017,6 +3666,25 @@ fn stream_save_stream() {
         e.mem.set_u32(objects[1] + 0x10, group);
         let size = c.word(0);
         large_array(e, this + OBJECTS, &objects, size, size);
+        if size == 2 {
+            let original = objects[0];
+            let replacement = game_object(e, 0, 0);
+            let base = e.mem.u32(this + OBJECTS + 4);
+            let mut first = true;
+            e.register_double(GET_POSITION, move |e, a| {
+                if first {
+                    e.mem.set_u32(base, replacement);
+                    first = false;
+                }
+                e.mem.u32(a[0] + 4).wrapping_add(0x100).into_ret()
+            });
+            e.register_double(OBJECT_SAVE_BINARY, move |e, a| {
+                assert_eq!(e.mem.u32(base), replacement);
+                let index = e.mem.u32(this + OBJECT_SIZES + 0xc);
+                assert_eq!(a[0], if index == 0 { original } else { objects[1] });
+                save_binary(e, a)
+            });
+        }
         large_array(e, this + OBJECT_SIZES, &[], 0, 0);
         large_array(e, this + FIXED_STRINGS, &[STRING_A], 1, 1);
         groups_array(e, this + GROUPS, &[]);
