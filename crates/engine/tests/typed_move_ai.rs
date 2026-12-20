@@ -507,3 +507,215 @@ fn search_travel_wait_failure_and_arrival() {
         .run()
         .assert_same();
 }
+
+const RANGED_G91_SITE: u32 = 0x009d_10f3;
+const RANGED_G91_MODE: u32 = 0x011a_0800;
+
+fn ranged_g91_seam(e: &mut Engine, _: &[u32]) -> Option<u32> {
+    match e.mem.u32(RANGED_G91_MODE) {
+        1 => Some(1),
+        2 => Some(0x100),
+        _ => None,
+    }
+}
+
+#[test]
+fn ranged_update_and_g91_seam() {
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+    Diff::new(entry!(0x009d_0a30, ai::ranged::update(Ptr)))
+        .family(&ai::AI)
+        .family(&engine_typed::ai_queries::AI_QUERIES)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::collision::COLLISION)
+        .family(&engine_typed::crt::CRT)
+        .family(&dispatch::DISPATCH)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .family(&engine_typed::extra_data::EXTRA_DATA)
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .family(&engine_typed::havok::HAVOK)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::multibound::MULTIBOUND)
+        .family(&engine_typed::pathing::PATHING)
+        .family(&scene::SCENE)
+        .family(&scripts::SCRIPTS)
+        .family(&engine_typed::sky::SKY)
+        .goes_by_address(&[
+            0x0052_5a90,
+            0x0064_5c80,
+            0x0097_ee90,
+            0x0043_90c0,
+            0x0070_f490,
+            0x0051_f5f0,
+            0x0064_5c60,
+            0x00fd_f044,
+        ])
+        .ignore_calls(&[0x0040_19d0, 0x00ec_6054, 0x00ed_27c5, 0x00ec_605d])
+        .inputs(&[
+            // jip mode: 0 = off, 1 = installed only, 2 = fixes + Some(1),
+            // 3 = fixes + Some(0x100), 4 = fixes + None
+            Input::Of(&[0, 1, 2, 3, 4]),
+            // target present (1) or null (0)
+            Input::Flag,
+            // procedure state: 0 idle, 1 firing, 2 cooldown, 3 suppressive
+            Input::Of(&[0, 1, 2, 3]),
+            // weapon present (1) or missing (0)
+            Input::Flag,
+        ])
+        .setup(|e, c| {
+            for page in [
+                0x0101_1000,
+                0x0101_2000,
+                0x0101_6000,
+                0x0101_7000,
+                0x0101_a000,
+                0x0101_e000,
+                0x0101_f000,
+                0x0102_3000,
+                0x0108_4000,
+                0x0109_0000,
+                0x011a_0000,
+                0x011c_3000,
+                0x011c_5000,
+                0x011c_6000,
+                0x011c_a000,
+                0x011c_e000,
+                0x011c_f000,
+                0x011d_e000,
+                0x011d_f000,
+                0x011f_1000,
+                0x011f_4000,
+                0x0126_7000,
+                0x0126_8000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f32(0x0101_62c0, 2.0);
+            e.mem.set_u64(0x0101_7cf8, 0x3eb0_c6f7_a000_0000);
+            e.mem.set_f64(0x0101_a6b0, -1.0);
+            e.mem.set_f32(0x0101_e580, 15.0);
+            e.mem.set_f32(0x0101_ff50, core::f32::consts::TAU);
+            e.mem.set_f32(0x0109_0e90, f32::MAX);
+            e.mem.set_f64(0x0101_1588, 0.5);
+            e.mem.set_f64(0x0101_2060, 0.0);
+            e.mem.set_f64(0x0102_3128, core::f64::consts::PI / 180.0);
+            e.mem.set_f32(0x011f_1bf0, 10.0);
+            let p = e.mem.alloc(0x60);
+            let controller = e.mem.alloc(0x200);
+            let attacker = e.mem.alloc(0x200);
+            let target = e.mem.alloc(0x200);
+            let weapon = e.mem.alloc(0x200);
+            let style = e.mem.alloc(0x100);
+            let group = e.mem.alloc(0x100);
+            let animation = e.mem.alloc(0x100);
+            let object = e.mem.alloc(0x100);
+            let projectile = e.mem.alloc(0x100);
+            let position = e.mem.alloc(0x10);
+            let target_pos = e.mem.alloc(0x10);
+            e.mem.set_f32(position, 0.0);
+            e.mem.set_f32(position + 4, 0.0);
+            e.mem.set_f32(position + 8, 0.0);
+            e.mem.set_f32(target_pos, 100.0);
+            e.mem.set_f32(target_pos + 4, 25.0);
+            e.mem.set_f32(target_pos + 8, 0.0);
+            let state = e.mem.alloc(0x120);
+            let actor_vt = e.mem.alloc(0x800);
+            let obj_vt = e.mem.alloc(0x800);
+            let dialogue_mgr = e.mem.alloc(0x40);
+            let combat_mgr = e.mem.alloc(0x40);
+
+            e.mem.set_u32(0x011f_1708, dialogue_mgr);
+            e.mem.set_u32(0x011f_1958, combat_mgr);
+
+            // Provide safe defaults for any vtable slot invoked by sub-helpers.
+            e.register_double(0xdead_0000, |_, _| 0u32.into_ret());
+            for off in (0..0x800).step_by(4) {
+                e.mem.set_u32(actor_vt + off, 0xdead_0000);
+            }
+            for off in (0..0x800).step_by(4) {
+                e.mem.set_u32(obj_vt + off, 0xdead_0000);
+            }
+            e.mem.set_u32(actor_vt + 0x1d8, 0xdead_01d8);
+            e.mem.set_u32(actor_vt + 0x1dc, 0xdead_01dc);
+            e.mem.set_u32(actor_vt + 0x1e4, 0xdead_01e4);
+            e.mem.set_u32(actor_vt + 0x1f4, 0xdead_01f4);
+            e.mem.set_u32(obj_vt + 0x3f8, 0xdead_03f8);
+            e.mem.set_u32(obj_vt + 0x3e4, 0xdead_03e4);
+            e.mem.set_u32(obj_vt + 0x438, 0xdead_0438);
+            e.mem.set_u32(obj_vt + 0x43c, 0xdead_043c);
+            e.register_double(0xdead_01d8, |_, a| a[1].into_ret());
+            e.register_double(0xdead_01dc, |_, a| a[1].into_ret());
+            e.register_double(0xdead_01e4, move |_, _| animation.into_ret());
+            e.register_double(0xdead_01f4, move |_, a| {
+                if a[0] == target {
+                    target_pos.into_ret()
+                } else {
+                    position.into_ret()
+                }
+            });
+            e.register_double(0xdead_03f8, |_, _| 1u32.into_ret());
+            e.register_double(0xdead_03e4, |_, _| u32::MAX.into_ret());
+            e.register_double(0xdead_0438, |_, _| 1u32.into_ret());
+            e.register_double(0xdead_043c, |_, _| 0u32.into_ret());
+
+            e.mem.set_u32(attacker, actor_vt);
+            e.mem.set_u32(attacker + 0x68, object);
+            e.mem.set_u32(target, actor_vt);
+            e.mem.set_u32(object, obj_vt);
+            let cell = e.mem.alloc(0x100);
+            e.mem.set_u32(attacker + 0x40, cell);
+            e.mem.set_u32(target + 0x40, cell);
+
+            e.mem.set_u32(p + 4, controller);
+            e.mem.set_u32(p + 0x10, c.word(2));
+            e.mem.set_u32(controller + 0x80, group);
+            e.mem.set_u32(controller + 0x9c, state);
+            e.mem.set_u32(controller + 0xbc, attacker);
+            e.mem
+                .set_u32(controller + 0xc0, if c.word(1) != 0 { target } else { 0 });
+            e.mem
+                .set_u32(controller + 0xf0, if c.word(3) != 0 { weapon } else { 0 });
+            e.mem.set_u32(controller + 0xf4, style);
+
+            e.register_double(0x0052_5a90, move |_, _| projectile.into_ret());
+            e.register_double(0x0064_5c80, |_, _| 0u32.into_ret());
+            e.register_double(0x0097_ee90, |_, _| 0u32.into_ret());
+            e.register_double(0x0043_90c0, |_, _| 0u32.into_ret());
+            e.register_double(0x0070_f490, |_, _| 0u32.into_ret());
+            e.register_double(0x0051_f5f0, |_, _| 0x20u32.into_ret());
+            e.register_double(0x0064_5c60, |_, _| 1.0f32.to_bits().into_ret());
+            let fallback_buf = e.mem.alloc(0x40);
+            e.register_double(0x00fd_f044, move |_, _| fallback_buf.into_ret());
+
+            e.on_site(SiteSlot::new(Owner::Jip, RANGED_G91_SITE), ranged_g91_seam);
+            match c.word(0) {
+                0 => {
+                    e.set_jip_patches(0);
+                    e.mem.set_u32(RANGED_G91_MODE, 1);
+                }
+                1 => {
+                    e.set_jip_patches(jip_patches::INSTALLED);
+                    e.mem.set_u32(RANGED_G91_MODE, 1);
+                }
+                2 => {
+                    e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES);
+                    e.mem.set_u32(RANGED_G91_MODE, 1);
+                }
+                3 => {
+                    e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES);
+                    e.mem.set_u32(RANGED_G91_MODE, 2);
+                }
+                _ => {
+                    e.set_jip_patches(jip_patches::INSTALLED | jip_patches::FIXES);
+                    e.mem.set_u32(RANGED_G91_MODE, 0);
+                }
+            }
+            vec![p]
+        })
+        .run()
+        .assert_same();
+}

@@ -329,6 +329,7 @@ pub mod process_actions;
 pub mod process_lists;
 pub mod process_tasks;
 pub mod projectile;
+pub mod ranged;
 pub mod ranged_debug;
 pub mod records;
 pub mod run_008c51f0;
@@ -2540,6 +2541,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(evade::funcs());
     all.extend(hiding::funcs());
     all.extend(in_cover::funcs());
+    all.extend(ranged::funcs());
     all.extend(ranged_debug::funcs());
     all.extend(search_debug::funcs());
     all.extend(search::funcs());
