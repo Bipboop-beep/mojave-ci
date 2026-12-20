@@ -40,8 +40,12 @@ const BATCH_NATIVES: &[u32] = &[
     0x0040_37d0,
     0x0040_4d80,
     0x0043_8170,
+    0x0044_abd0,
     0x0044_b130,
+    0x0048_3710,
+    0x006e_6da0,
     0x0082_f1f0,
+    0x008c_71b0,
     0x00a5_ff10,
 ];
 
@@ -113,6 +117,7 @@ const UNIT: &[u32] = &[
     0x0065_17e0,
     0x0065_1450,
     0x0065_7a80,
+    0x0065_cfb0,
     0x0065_7af0,
     0x0065_1e30,
     0x0065_1830,
@@ -401,8 +406,6 @@ fn world(e: &mut Engine) {
         0x005b_5e40, // the message printer
         0x0043_81b0, // the fixed string's destructor
         0x0065_f060, // the byte vector's destructor
-        0x0065_cfb0, // the vector of parts' base destructor
-        0x0065_d3a0, // the vector's allocator
         0x0044_d6c0, // std::bad_alloc
         0x00ec_7894, // _CxxThrowException
         0x0065_0a30, // the model map's teardown
@@ -425,6 +428,7 @@ fn world(e: &mut Engine) {
 /// constructor, the control file reader (its answers from the case), the pixel data's pixels (a
 /// block of their own), the vector's length error and deallocation.
 fn other_units(e: &mut Engine) {
+    e.register(0x0065_cfb0, noted);
     e.register(0x0065_7a30, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x0065_7a50, |e, a| ret(e.mem.u32(a[0] + 4)));
     e.register(0x00aa_a7d0, |e, a| {

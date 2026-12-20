@@ -25,6 +25,8 @@ const LOCKFREE_HELPERS: &[u32] = &[
     0x0044_d670,
     0x0044_e010,
     0x0044_e360,
+    0x0065_d6e0,
+    0x0065_dc90,
 ];
 
 const LOG: u32 = 0x0300_0000;

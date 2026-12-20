@@ -2321,7 +2321,15 @@ pub fn messagemenu_update_allocator_copy(
     let kept = e.with_stack(FRAME_BYTES, |e, frame| {
         let slot = frame.addr();
         e.mem.set_u32(slot, this);
-        e.call(0x0065_de30, &args![slot, allocator]);
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_de30,
+            crate::facegen::unplaced_a_007::allocator_copy_construct(
+                e,
+                crate::word_as(slot),
+                allocator
+            )
+        );
         e.mem.u32(slot)
     });
     engine_core::typed_call!(

@@ -141,7 +141,9 @@ pub fn fn_0065d050(e: &mut Engine, this: Ptr) {
     vector_tidy(
         e,
         this,
-        &|e, first, last| fn_0065db60(e, this, first, last),
+        &|e, first, last| {
+            e.call(0x0065_db60, &args![this, first, last]);
+        },
         ElementCount::Divide(0xc),
     );
 }
@@ -179,7 +181,9 @@ pub fn fn_0065d240(e: &mut Engine, this: Ptr) {
     vector_tidy(
         e,
         this,
-        &|e, first, last| fn_0065dbf0(e, this, first, last),
+        &|e, first, last| {
+            e.call(0x0065_dbf0, &args![this, first, last]);
+        },
         ElementCount::Shift(3),
     );
 }
@@ -217,10 +221,13 @@ pub fn fn_0065d3a0(e: &mut Engine, this: Ptr, allocator: u32) -> Ptr {
         let pushed = frame.addr() + 4;
         e.mem.set_u32(argument, allocator);
         e.mem.set_u32(pushed, this.addr());
-        fn_0065de30(e, Ptr::new(pushed), argument);
+        e.call(0x0065_de30, &args![pushed, argument]);
         let word = e.mem.u32(pushed);
-        fn_0065dc90(e, this, word);
-        fn_0065de30(e, this.byte_add(VECTOR_ALLOCATOR), argument);
+        e.call(0x0065_dc90, &args![this, word]);
+        e.call(
+            0x0065_de30,
+            &args![this.byte_add(VECTOR_ALLOCATOR), argument],
+        );
     });
     this
 }
@@ -259,7 +266,9 @@ pub fn fn_0065d560(e: &mut Engine, this: Ptr) {
     vector_tidy(
         e,
         this,
-        &|e, first, last| fn_0065de00(e, this, first, last),
+        &|e, first, last| {
+            e.call(0x0065_de00, &args![this, first, last]);
+        },
         ElementCount::Divide(0x34),
     );
 }
@@ -277,7 +286,9 @@ pub fn fn_0065d660(e: &mut Engine, this: Ptr) {
     vector_tidy(
         e,
         this,
-        &|e, first, last| fn_0065de80(e, this, first, last),
+        &|e, first, last| {
+            e.call(0x0065_de80, &args![this, first, last]);
+        },
         ElementCount::Divide(0x38),
     );
 }
@@ -312,9 +323,12 @@ fn vector_erase(
         // frame + 8: the first iterator (EBP-8); frame + 0: the last iterator (EBP-0x10).
         let first_iterator = frame.byte_add(8);
         let last_iterator = frame;
-        fn_0065ded0(e, this, first_iterator, first_base, first);
-        fn_0065ded0(e, this, last_iterator, last_base, last);
-        if fn_0065dfd0(e, first_iterator, last_iterator) as u8 != 0 {
+        e.call(0x0065_ded0, &args![this, first_iterator, first_base, first]);
+        e.call(0x0065_ded0, &args![this, last_iterator, last_base, last]);
+        if e.call(0x0065_dfd0, &args![first_iterator, last_iterator])
+            .u8()
+            != 0
+        {
             let source = e.mem.u32(last_iterator.addr() + 4);
             let end = e.mem.u32(this.addr() + VECTOR_LAST);
             let destination = e.mem.u32(first_iterator.addr() + 4);
@@ -352,7 +366,9 @@ pub fn fn_0065d740(
         last_base,
         last,
         fn_0065e1f0,
-        fn_0065df10,
+        |e, this, first, last| {
+            e.call(0x0065_df10, &args![this, first, last]);
+        },
     )
 }
 
@@ -369,7 +385,9 @@ pub fn fn_0065d860(e: &mut Engine, this: Ptr) {
     vector_tidy(
         e,
         this,
-        &|e, first, last| fn_0065df10(e, this, first, last),
+        &|e, first, last| {
+            e.call(0x0065_df10, &args![this, first, last]);
+        },
         ElementCount::Divide(0x1c),
     );
 }
@@ -395,7 +413,9 @@ pub fn fn_0065d8e0(
         last_base,
         last,
         fn_0065e260,
-        fn_0065df80,
+        |e, this, first, last| {
+            e.call(0x0065_df80, &args![this, first, last]);
+        },
     )
 }
 
@@ -412,7 +432,9 @@ pub fn fn_0065da00(e: &mut Engine, this: Ptr) {
     vector_tidy(
         e,
         this,
-        &|e, first, last| fn_0065df80(e, this, first, last),
+        &|e, first, last| {
+            e.call(0x0065_df80, &args![this, first, last]);
+        },
         ElementCount::Divide(0x58),
     );
 }
@@ -519,7 +541,7 @@ pub fn fn_0065dc90(e: &mut Engine, this: Ptr, allocator: u32) -> Ptr {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, this));
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), allocator);
-        fn_0065de30(e, this.byte_add(4), argument.addr());
+        e.call(0x0065_de30, &args![this.byte_add(4), argument.addr()]);
     });
     let count = e
         .call(ALLOCATOR_0044ABD0, &args![this.addr() + 4, 1u32])
@@ -558,7 +580,7 @@ pub fn fn_0065de80(e: &mut Engine, this: Ptr, first: u32, last: u32) {
 /// words: the result, the by-value iterator's base word, which it does not read, and its
 /// pointer; `RET 0xc`): `0065e000(result, pointer, this)`. Returns `result`.
 pub fn fn_0065ded0(e: &mut Engine, this: Ptr, result: Ptr, _unused_2: u32, pointer: u32) -> Ptr {
-    fn_0065e000(e, result, pointer, this.addr());
+    e.call(0x0065_e000, &args![result, pointer, this.addr()]);
     result
 }
 
@@ -589,7 +611,7 @@ pub fn fn_0065dfd0(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
 /// Unnamed: the checked iterator's constructor (thiscall, two words: the pointer and the
 /// vector, `RET 8`), forwarding to `0065da80`. Returns `this`.
 pub fn fn_0065e000(e: &mut Engine, this: Ptr, pointer: u32, vector: u32) -> Ptr {
-    fn_0065da80(e, this, pointer, vector);
+    e.call(0x0065_da80, &args![this, pointer, vector]);
     this
 }
 
@@ -1113,7 +1135,7 @@ const MEMBER_DTOR_00657F60: u32 = 0x0065_7f60;
 /// A destructor (thiscall): `0065f430(this)`, then the base's `0065cfb0(this)`.
 pub fn fn_0065ee70(e: &mut Engine, this: Ptr) {
     e.call(MEMBER_DTOR_0065F430, &args![this]);
-    fn_0065cfb0(e, this);
+    e.call(0x0065_cfb0, &args![this]);
 }
 
 // Translated from 0065f060 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1121,7 +1143,7 @@ pub fn fn_0065ee70(e: &mut Engine, this: Ptr) {
 /// A destructor (thiscall): `00657f60(this)`, then the base's `0065cfb0(this)`.
 pub fn fn_0065f060(e: &mut Engine, this: Ptr) {
     e.call(MEMBER_DTOR_00657F60, &args![this]);
-    fn_0065cfb0(e, this);
+    e.call(0x0065_cfb0, &args![this]);
 }
 
 /// `std::vector<T>::max_size()` for one element size (thiscall on the vector): the

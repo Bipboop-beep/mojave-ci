@@ -54,9 +54,7 @@ const ALLOCATE_PAIRS: u32 = 0x0065_e3a0;
 const ALLOCATE_QUADS: u32 = 0x0064_e430;
 /// The triples' and the words' vector bases (`thiscall`: the allocator's word, which the exe
 /// pushes as `this`) and the triples' buy (`thiscall`: the count; answers `AL`).
-const TRIPLES_BASE: u32 = 0x0065_dc90;
 const WORDS_BASE: u32 = 0x00ad_33c0;
-const BUY_TRIPLES: u32 = 0x0065_cfd0;
 /// The length error of the triples, pairs and quads (no words; it throws in the game).
 const LENGTH_ERROR: u32 = 0x0065_f640;
 /// `memmove_s` (`cdecl`: the destination, its size, the source, the count).
@@ -1712,9 +1710,17 @@ fn source_range(e: &mut Engine, source: u32) -> (u32, u32, u32, u32) {
 /// new first pointer ([`construct_triples`]), which sets the last pointer. Answers `this`.
 pub fn copy_triples_vector(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     let vector = this.addr();
-    e.call(TRIPLES_BASE, &args![vector, vector]);
+    typed_call!(
+        FAMILY,
+        0x0065_dc90,
+        super::unplaced_a_007::construct_container_proxy(e, this, vector)
+    );
     let count = size_of(e, source.addr(), TRIPLES);
-    if e.call(BUY_TRIPLES, &args![vector, count]).u8() == 0 {
+    if !typed_call!(
+        FAMILY,
+        0x0065_cfd0,
+        super::unplaced_a_007::buy_0c(e, this, count)
+    ) {
         return this;
     }
     let (_, begin, _, end) = source_range(e, source.addr());
@@ -1814,7 +1820,11 @@ pub fn assign_triples(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER, first]);
     }
     let wanted = size_of(e, source, TRIPLES);
-    if e.call(BUY_TRIPLES, &args![vector, wanted]).u8() == 0 {
+    if !typed_call!(
+        FAMILY,
+        0x0065_cfd0,
+        super::unplaced_a_007::buy_0c(e, this, wanted)
+    ) {
         return this;
     }
     let first = field(e, vector, FIRST);

@@ -844,3 +844,6 @@ fn facegen_keyframe_update_to_target_leaves_a_nan_target_alone() {
     // short of the distance 0.6, so 0.2 + 0.5.
     assert_eq!(e.mem.f32(a + 4), 0.2f32 + 0.5f32);
 }
+
+#[path = "typed_facegen/unplaced_a_007.rs"]
+mod unplaced_a_007;

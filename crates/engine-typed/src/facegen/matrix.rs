@@ -248,8 +248,6 @@ const BEGIN: u32 = 0x0044_a170;
 const END: u32 = 0x0065_f550;
 const CONST_BEGIN: u32 = 0x0065_fd10;
 const CONST_END: u32 = 0x0065_fd40;
-const MAKE_ITERATOR: u32 = 0x0065_da80;
-const ITERATORS_DIFFER: u32 = 0x0065_dfd0;
 const DEREFERENCE: u32 = 0x0064_dbd0;
 const DEREFERENCE_CONST: u32 = 0x0064_dda0;
 const ITERATORS_COMPATIBLE: u32 = 0x004b_0460;
@@ -491,7 +489,13 @@ pub fn times(e: &mut Engine, this: Ptr, result: Ptr, factor: f32) -> Ptr {
         e.call(BEGIN, &args![copy, copy_it]);
         loop {
             let end = e.call(CONST_END, &args![this, end_slot]).u32();
-            if !e.call(ITERATORS_DIFFER, &args![source_it, end]).bool() {
+            if typed_call!(
+                super::FAMILY,
+                0x0065_dfd0,
+                super::unplaced_a_007::iterator_ne(e, Ptr::new(source_it), Ptr::new(end))
+            ) & 0xff
+                == 0
+            {
                 break;
             }
             let from = e.call(DEREFERENCE_CONST, &args![source_it]).u32();
@@ -553,7 +557,13 @@ pub fn add(e: &mut Engine, this: Ptr, result: u32, other: u32) -> u32 {
         e.call(CONST_BEGIN, &args![other, theirs]);
         loop {
             let end = e.call(CONST_END, &args![this, at(0x64)]).u32();
-            if !e.call(ITERATORS_DIFFER, &args![own, end]).bool() {
+            if typed_call!(
+                super::FAMILY,
+                0x0065_dfd0,
+                super::unplaced_a_007::iterator_ne(e, Ptr::new(own), Ptr::new(end))
+            ) & 0xff
+                == 0
+            {
                 break;
             }
             let a = e.call(DEREFERENCE_CONST, &args![own]).u32();
@@ -599,7 +609,13 @@ pub fn scale_assign(e: &mut Engine, this: Ptr, scale: f32) -> Ptr {
         e.call(BEGIN, &args![this, iterator]);
         loop {
             let end = e.call(END, &args![this, end]).u32();
-            if e.call(ITERATORS_DIFFER, &args![iterator, end]).u8() == 0 {
+            if typed_call!(
+                super::FAMILY,
+                0x0065_dfd0,
+                super::unplaced_a_007::iterator_ne(e, Ptr::new(iterator), Ptr::new(end))
+            ) & 0xff
+                == 0
+            {
                 break;
             }
             let element = e.call(DEREFERENCE, &args![iterator]).u32();
@@ -820,15 +836,42 @@ pub fn subtract(e: &mut Engine, this: Ptr, result: u32, other: Ptr) -> u32 {
             )
         );
         let first = e.mem.u32(temporary + FIRST);
-        e.call(MAKE_ITERATOR, &args![at_out, first, temporary]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_da80,
+            super::unplaced_a_007::iterator_construct_checked(
+                e,
+                Ptr::new(at_out),
+                first,
+                temporary
+            )
+        );
         let first = e.mem.u32(a.wrapping_add(FIRST));
-        e.call(MAKE_ITERATOR, &args![at_a, first, a]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_da80,
+            super::unplaced_a_007::iterator_construct_checked(e, Ptr::new(at_a), first, a)
+        );
         let first = e.mem.u32(b.wrapping_add(FIRST));
-        e.call(MAKE_ITERATOR, &args![at_b, first, b]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_da80,
+            super::unplaced_a_007::iterator_construct_checked(e, Ptr::new(at_b), first, b)
+        );
         loop {
             let last = e.mem.u32(a.wrapping_add(LAST));
-            e.call(MAKE_ITERATOR, &args![at_end, last, a]);
-            if e.call(ITERATORS_DIFFER, &args![at_a, at_end]).u8() == 0 {
+            typed_call!(
+                super::FAMILY,
+                0x0065_da80,
+                super::unplaced_a_007::iterator_construct_checked(e, Ptr::new(at_end), last, a)
+            );
+            if typed_call!(
+                super::FAMILY,
+                0x0065_dfd0,
+                super::unplaced_a_007::iterator_ne(e, Ptr::new(at_a), Ptr::new(at_end))
+            ) & 0xff
+                == 0
+            {
                 break;
             }
             let destination = e.call(DEREFERENCE_CONST, &args![at_out]).u32();
@@ -887,21 +930,37 @@ pub fn subtract_assign(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
         let end_a = locals.addr() + 0x10;
         let end_b = locals.addr() + 0x18;
         let first = e.mem.u32(a.wrapping_add(FIRST));
-        e.call(MAKE_ITERATOR, &args![at_a, first, a]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_da80,
+            super::unplaced_a_007::iterator_construct_checked(e, Ptr::new(at_a), first, a)
+        );
         e.call(CONST_BEGIN, &args![b, at_b]);
         loop {
             let last = e.mem.u32(a.wrapping_add(LAST));
             let proxy = checked_iterator(e, a, last);
             e.mem.set_u32(end_a, proxy);
             e.mem.set_u32(end_a + 4, last);
-            if e.call(ITERATORS_DIFFER, &args![at_a, end_a]).u8() == 0 {
+            if typed_call!(
+                super::FAMILY,
+                0x0065_dfd0,
+                super::unplaced_a_007::iterator_ne(e, Ptr::new(at_a), Ptr::new(end_a))
+            ) & 0xff
+                == 0
+            {
                 break;
             }
             let last = e.mem.u32(b.wrapping_add(LAST));
             let proxy = checked_iterator(e, b, last);
             e.mem.set_u32(end_b, proxy);
             e.mem.set_u32(end_b + 4, last);
-            if e.call(ITERATORS_DIFFER, &args![at_b, end_b]).u8() == 0 {
+            if typed_call!(
+                super::FAMILY,
+                0x0065_dfd0,
+                super::unplaced_a_007::iterator_ne(e, Ptr::new(at_b), Ptr::new(end_b))
+            ) & 0xff
+                == 0
+            {
                 break;
             }
             let target = e.call(DEREFERENCE_CONST, &args![at_a]).u32();

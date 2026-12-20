@@ -71,6 +71,11 @@ const LOCKFREE_HELPERS: &[u32] = &[
     0x0044_d670,
     0x0044_e010,
     0x0044_e360,
+    0x0065_cfb0,
+    0x0065_d3a0,
+    0x0065_ded0,
+    0x0065_dfd0,
+    0x0065_e000,
 ];
 
 /// The stand-in slots: `VT_FN + slot`, each answering the word at `SLOT_ANSWERS + slot`.

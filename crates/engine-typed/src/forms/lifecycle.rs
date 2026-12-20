@@ -1263,7 +1263,15 @@ pub fn globalfunc_destruct_2(e: &mut Engine, this: Ptr) {
 pub fn globalfunc_invoke_allocator_empty_constructor(e: &mut Engine, this: Ptr, item: u32) {
     const OFFSET_8: u32 = 8;
     const FIELD_C: u32 = 0xc;
-    e.call(0x0065_de30, &args![item.wrapping_add(OFFSET_8), 0u32]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_de30,
+        crate::facegen::unplaced_a_007::allocator_copy_construct(
+            e,
+            crate::word_as(item.wrapping_add(OFFSET_8)),
+            0u32
+        )
+    );
     engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x006b_8310,

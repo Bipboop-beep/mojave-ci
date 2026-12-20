@@ -99,8 +99,6 @@ const HEAD_PART_TEXTURE: u32 = 0x0060_4310;
 /// The vector's base constructor (`thiscall`: the allocator word) and destructor; the length
 /// error (none); the allocator's deallocation (`thiscall`: block, count); the iterator category
 /// (`thiscall` on the first word: the two words); `_invalid_parameter_noinfo`.
-const VECTOR_BASE_CONSTRUCT: u32 = 0x0065_d3a0;
-const VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const LENGTH_ERROR: u32 = 0x0065_f640;
 const DEALLOCATE: u32 = 0x0064_df10;
 const ITERATOR_CATEGORY: u32 = 0x0065_e750;
@@ -1104,7 +1102,11 @@ pub fn statistics_construct(e: &mut Engine, this: Ptr) -> Ptr {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, slot));
         e.mem.u32(slot.addr())
     });
-    e.call(VECTOR_BASE_CONSTRUCT, &args![this, allocator]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_d3a0,
+        super::unplaced_a_007::construct_vector_base(e, this, allocator)
+    );
     typed_call!(super::FAMILY, 0x0065_7cd0, statistics_reserve(e, this, 0));
     this
 }
@@ -1114,7 +1116,11 @@ pub fn statistics_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// the base destructor (`0065cfb0`).
 pub fn statistics_destruct(e: &mut Engine, this: Ptr) {
     typed_call!(super::FAMILY, 0x0065_7d50, statistics_release(e, this));
-    e.call(VECTOR_BASE_DESTRUCT, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_cfb0,
+        super::unplaced_a_007::destroy_vector_base(e, this)
+    );
 }
 
 // Typed from 00657a30
