@@ -1,6 +1,8 @@
 //! Bethesda particle controllers and modifiers from bs-013.
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-use super::cp9_support::{make_stream, make_viewer_strings, setup_cp9_world, CP9_BY_ADDRESS};
+use super::cp9_support::{
+    make_stream, make_viewer_strings, setup_cp9_world, CP9_BY_ADDRESS, CP9_SCRATCH,
+};
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 #[path = "../bs_test_support/mod.rs"]
@@ -194,30 +196,86 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .goes_by_address(&[0x00c5_c790])
-            .inputs(&[
-                engine_core::typed::diff::Input::Flag,
-                engine_core::typed::diff::Input::Flag,
-            ])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14,
+            ])])
             .setup(|e, c| {
                 setup_cp9_world(e);
                 let (this, _, _) = controller(e);
                 let master = e.get(this, C::pMasterParticleSystem);
-                if c.word(0) == 0 {
-                    e.mem.set_u16(master + 0xb8, 0);
-                } else {
-                    e.set(this, C::m_fStartTime, (-f32::MAX).to_bits());
-                    e.set(this, C::m_fLastTime, 1.0f32.to_bits());
-                    e.set(this, C::m_fFrequency, 1.0f32.to_bits());
-                    e.set(this, C::m_fHiKeyTime, 4.0f32.to_bits());
-                    e.set(this, C::m_fLastScaledTime, 0.25f32.to_bits());
-                }
                 let time = e.mem.alloc(4);
                 e.mem.set_f32(time, 2.0);
-                if c.word(1) != 0 {
-                    e.mem.set_f32(time, 2.103_567);
-                    e.set(this, C::m_fFrequency, 0.731_255f32.to_bits());
+                e.set(this, C::m_fStartTime, (-f32::MAX).to_bits());
+                e.set(this, C::m_fLastTime, 1.0f32.to_bits());
+                e.set(this, C::m_fFrequency, 1.0f32.to_bits());
+                e.set(this, C::m_fHiKeyTime, 4.0f32.to_bits());
+                e.set(this, C::m_fLastScaledTime, 0.25f32.to_bits());
+                match c.word(0) {
+                    0 => {
+                        e.mem.set_u16(master + 0xb8, 0);
+                        e.mem.set_u32(time, 0x7f80_1234);
+                    }
+                    1 => {}
+                    2 => {
+                        e.mem.set_f32(time, 2.103_567);
+                        e.set(this, C::m_fFrequency, 0.731_255f32.to_bits());
+                    }
+                    3 => e.set(this, C::m_pkTarget, 0),
+                    4 => e.set(this, C::m_pkModifier, 0),
+                    5 => e.set(this, C::m_uFlags, 0x80),
+                    6 | 7 => {
+                        e.mem.set_f32(time, 1.0);
+                        if c.word(0) == 7 {
+                            e.set(this, C::m_uFlags, 0x88);
+                        }
+                    }
+                    8 => {
+                        e.set(this, C::m_fLastTime, (-f32::MAX).to_bits());
+                        e.set(this, C::m_fHiKeyTime, 0);
+                        e.set(this, C::m_fLastScaledTime, (-f32::MAX).to_bits());
+                    }
+                    9 => {
+                        // Reverse time resets the previous scaled time before wrapping into range.
+                        e.mem.set_f32(time, 0.125);
+                        e.set(this, C::m_fStartTime, 0);
+                    }
+                    10 => e.mem.set_u32(this.addr() + 0x34, 0),
+                    11 => e.register(INTERPOLATOR_RATE, |_, _| word(0x100)),
+                    12 | 13 => {
+                        let wrapped = c.word(0) == 12;
+                        if wrapped {
+                            e.set(this, C::m_fLastScaledTime, 2.75f32.to_bits());
+                        }
+                        e.register_double(INTERPOLATOR_RATE, move |e, a| {
+                            e.set(this, C::m_fHiKeyTime, 2.5f32.to_bits());
+                            e.set(this, C::m_fLastScaledTime, 0.625f32.to_bits());
+                            e.set(this, C::m_fScaledTime, 1.375f32.to_bits());
+                            e.mem.set_f32(a[3], 3.125);
+                            word(1)
+                        });
+                        e.register_double(0x00c5_c790, move |e, a| {
+                            let expected = if wrapped { 2.5f32 } else { 1.375f32 };
+                            assert_eq!(a[2], expected.to_bits());
+                            assert_eq!(
+                                &a[3..],
+                                &[0.625f32.to_bits(), 0, 2.5f32.to_bits(), 3.125f32.to_bits()]
+                            );
+                            e.set(this, C::m_fScaledTime, 0x7f80_1234);
+                            Ret::default()
+                        });
+                    }
+                    _ => {
+                        // The remainder call separates two reads of the comparison constant.
+                        e.register(MATH_00EC9130, |e, _| {
+                            e.set_global(DOUBLE_ZERO, 1.5f64);
+                            st0(1.0)
+                        });
+                        e.register(0x00c5_c790, |_, a| {
+                            assert_eq!(a[2], 5.0f32.to_bits());
+                            Ret::default()
+                        });
+                    }
                 }
-
                 args![this, time].to_vec()
             })
             .goes_by_address(&[0x00ec_9130, 0x0063_9b60, 0x0055_9450])
@@ -241,10 +299,13 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .goes_by_address(&[0x00c5_ce40])
-            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
+            ])])
             .setup(|e, c| {
                 setup_cp9_world(e);
-                let (this, _, _) = controller(e);
+                let (this, emitter, particles) = controller(e);
+                let master = e.get(this, C::pMasterParticleSystem);
                 e.register(AGES_ADD_00C1C240, |e, a| {
                     let value = e.mem.u32(a[1]);
                     let used = e.mem.u32(a[0] + 8);
@@ -253,11 +314,59 @@ mod bspsysmultitargetemitterctlr_cases {
                     Ret::default()
                 });
                 e.map(0x0003_0000, 0x100);
-                if c.word(0) == 0 {
-                    args![this, 1.25f32, 1.0f32, 0.25f32, 0.0f32, 4.0f32, 10.0f32].to_vec()
-                } else {
-                    args![this, 1.347f32, 1.0753f32, 0.351f32, 0.111f32, 3.1f32, 7.135f32].to_vec()
+                let mut args = [1.25f32, 1.0, 0.25, 0.0, 4.0, 10.0];
+                match c.word(0) {
+                    0 => {}
+                    1 => args = [1.347, 1.0753, 0.351, 0.111, 3.1, 7.135],
+                    2 => e.set(this, C::pMasterParticleSystem, 0),
+                    3 => args[5] = 0.0,
+                    4 => args[4] = 0.0,
+                    5 => args[1] = 0.0,
+                    6 => args[2] = 4.0,
+                    7 => e.mem.set_u16(master + 0xb8, 0),
+                    8 => args[1] = 0.25,
+                    9 => {
+                        args[1] = 5.0;
+                        args[2] = -0.5;
+                        e.set_global(MAX_PER_TARGET, 3u16);
+                    }
+                    10 => {
+                        e.set(this, C::usMaxFullEmitters, 1);
+                        e.mem.set_u16(master + 0xb8, 3);
+                        args[5] = 1.25;
+                    }
+                    11 => e.set(this, C::usMaxFullEmitters, 0),
+                    12 => {
+                        // Skip empty and disabled nodes. Only the two live visits consume the quota.
+                        let first = e.mem.u32(master + 0xc0);
+                        let empty = e.mem.alloc(0xc);
+                        let disabled = e.mem.alloc(0xc);
+                        let inactive = e.mem.alloc(0x70);
+                        e.mem.set_u32(inactive + 0x30, 1);
+                        e.mem.set_u32(empty, disabled);
+                        e.mem.set_u32(disabled, first);
+                        e.mem.set_u32(disabled + 8, inactive);
+                        e.mem.set_u32(master + 0xc0, empty);
+                        e.mem.set_u16(master + 0xb8, 2);
+                        e.mem.set_u32(emitter + 0x50, 0x7f80_3456);
+                        e.register_double(EMITTER_SET_SYSTEM, move |e, a| {
+                            e.mem.set_u32(a[0] + 0x54, a[1]);
+                            if a[1] == particles {
+                                e.mem.set_f32(particles + 0x64, 3.75);
+                                e.set(this, C::m_kParticleAges, 0x0003_0000);
+                            }
+                            Ret::default()
+                        });
+                        e.register(EMITTER_EMIT, |e, a| {
+                            assert_eq!(e.mem.f32(a[0] + 0x50), 3.75);
+                            assert_eq!(a[3], 0x0003_0000);
+                            Ret::default()
+                        });
+                    }
+                    _ => args[5] = f32::from_bits(0x7f80_4321),
                 }
+                let [age, end, last, low, span, rate] = args;
+                args![this, age, end, last, low, span, rate].to_vec()
             })
             .goes_by_address(&[0x00c1_c240])
             .control_words(super::super::ROUNDING_BY_THREAD)
@@ -267,18 +376,18 @@ mod bspsysmultitargetemitterctlr_cases {
 
         #[test]
         fn fn_00c5cbb0_matches() {
-            Diff::new(
-                entry!(0x00c5_cbb0,bspsysmultitargetemitterctlr::fn_00c5cbb0() -> Ptr<BSPSysMultiTargetEmitterCtlr>),
-            )
-            .family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
-                setup_cp9_world(e);
-                let block = e.mem.alloc(0x64);
-                e.register_double(NI_NEW, move |_, _a| word(block));
-                args![].to_vec()
-            })
-            .run()
-            .assert_same();
+            Diff::new(entry!(0x00c5_cbb0, bspsysmultitargetemitterctlr::fn_00c5cbb0() -> Ptr<C>))
+                .family(&PARTICLES)
+                .goes_by_address(CP9_BY_ADDRESS)
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
+                    setup_cp9_world(e);
+                    let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x64) };
+                    e.register_double(NI_NEW, move |_, _a| word(block));
+                    args![].to_vec()
+                })
+                .run()
+                .assert_same();
         }
 
         #[test]
@@ -292,11 +401,13 @@ mod bspsysmultitargetemitterctlr_cases {
             ))
             .family(&PARTICLES)
             .goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x8002])])
+            .setup(|e, c| {
                 setup_cp9_world(e);
                 let this = e.new_object::<C>();
-                e.register(STREAM_LOAD_SHORT_00A30370, |e, a| {
-                    e.mem.set_u16(a[1], 0);
+                let most = c.word(0) as u16;
+                e.register_double(STREAM_LOAD_SHORT_00A30370, move |e, a| {
+                    e.mem.set_u16(a[1], most);
                     Ret::default()
                 });
                 e.register(STREAM_RESOLVE_LINK_ID, |_, _| word(0x9000));
@@ -319,13 +430,15 @@ mod bspsysmultitargetemitterctlr_cases {
                     BSPSysMultiTargetEmitterCtlr,
                 >
             ))
-            .family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
+            .family(&PARTICLES)
+            .goes_by_address(CP9_BY_ADDRESS)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
                 setup_cp9_world(e);
                 let this = e.new_object::<C>();
                 e.register(NI_DELETE, |_, _| Ret::default());
 
-                args![this, 1u32].to_vec()
+                args![this, c.word(0)].to_vec()
             })
             .run()
             .assert_same();
@@ -336,7 +449,8 @@ mod bspsysmultitargetemitterctlr_cases {
             Diff::new(entry!(0x00c5_ce40,bspsysmultitargetemitterctlr::fn_00c5ce40(Ptr) -> u32))
                 .family(&PARTICLES)
                 .goes_by_address(CP9_BY_ADDRESS)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     setup_cp9_world(e);
                     let master = e.mem.alloc(0xe0);
                     let second = e.mem.alloc(0xc);
@@ -345,7 +459,8 @@ mod bspsysmultitargetemitterctlr_cases {
                     e.mem.set_u32(first, second);
                     e.mem.set_u32(first + 8, 0x11);
                     e.mem.set_u32(master + 0xac, first);
-                    e.mem.set_u32(master + 0xc0, first);
+                    e.mem
+                        .set_u32(master + 0xc0, if c.word(0) == 0 { first } else { second });
                     args![master].to_vec()
                 })
                 .run()
@@ -360,7 +475,8 @@ mod bspsysmultitargetemitterctlr_cases {
             ))
             .family(&PARTICLES)
             .goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2, 3, 4])])
+            .setup(|e, c| {
                 setup_cp9_world(e);
                 let set = e.mem.alloc(0xc);
                 let old = e.mem.alloc(8);
@@ -372,9 +488,13 @@ mod bspsysmultitargetemitterctlr_cases {
                 e.register(NI_ALLOC, |e, a| word(e.mem.alloc(a[0])));
                 e.register(NI_FREE, |_, _| Ret::default());
 
-                args![set, 4u32].to_vec()
+                if c.word(0) == 3 {
+                    e.mem.set_u32(set + 8, 0);
+                }
+                args![set, c.word(0)].to_vec()
             })
             .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
+            .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -421,6 +541,31 @@ mod bspsysmultitargetemitterctlr_cases {
         }
 
         #[test]
+        fn failed_emitter_clone_still_copies_into_null() {
+            Diff::new(entry!(
+                0x00c5_ca90,
+                bspsysmultitargetemitterctlr::bs_psys_multi_target_emitter_ctlr_create_clone(
+                    Ptr<BSPSysMultiTargetEmitterCtlr>,
+                    u32,
+                )
+                    -> Ptr<
+                    BSPSysMultiTargetEmitterCtlr,
+                >
+            ))
+            .setup(|e, _| {
+                e.register(NI_NEW, |_, _| Ret::default());
+                e.register(0x00c5_cb20, |_, a| {
+                    assert_eq!(&a[1..], &[0, 0x5555]);
+                    Ret::default()
+                });
+                args![controller(e, 0x7000, 12), 0x5555u32].to_vec()
+            })
+            .goes_by_address(&[NI_NEW, 0x00c5_cb20])
+            .run()
+            .assert_same();
+        }
+
+        #[test]
         fn bs_psys_multi_target_emitter_ctlr_process_clone_matches() {
             Diff::new(entry!(
                 0x00c5_cb50,
@@ -435,18 +580,27 @@ mod bspsysmultitargetemitterctlr_cases {
                 setup_cp9_world(e);
                 let this = controller(e, 0x7000, 1);
                 let clone = controller(e, 0x7000, 1);
+                let cloning = e.mem.alloc(8);
                 e.register_double(CLONE_MAP_LOOKUP, move |e, a| {
                     if a[1] == this.addr() {
                         e.mem.set_u32(a[2], clone.addr());
+                        let next = a[0] + 0x10;
+                        e.mem.set_u32(cloning, next);
+                        e.set(
+                            this,
+                            BSPSysMultiTargetEmitterCtlr::pMasterParticleSystem,
+                            0x7001,
+                        );
                         return 1u32.into_ret();
                     }
-                    if a[1] == 0x7000 {
+                    if a[1] == 0x7001 {
+                        assert_eq!(a[0], e.mem.u32(cloning));
                         e.mem.set_u32(a[2], 0x7100);
                         return 1u32.into_ret();
                     }
                     0u32.into_ret()
                 });
-                let cloning = e.mem.alloc(8);
+
                 e.mem.set_u32(cloning, 0x9900);
                 args![this, cloning].to_vec()
             })
@@ -464,9 +618,12 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
                     -> bool
             ))
-            .family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
+            .family(&PARTICLES)
+            .goes_by_address(CP9_BY_ADDRESS)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0x100, 0x101])])
+            .setup(|e, c| {
                 setup_cp9_world(e);
+                e.mem.set_u32(CP9_SCRATCH + 8, c.word(0));
                 vec![e.mem.alloc(0x100), make_stream(e, 0x1402_0007, &[])]
             })
             .run()
@@ -513,13 +670,17 @@ mod bspsysmultitargetemitterctlr_cases {
             ))
             .family(&PARTICLES)
             .goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 setup_cp9_world(e);
                 let this = controller(e, 0x7000, 3);
-                let same = controller(e, 0x7000, 3);
-                let _other_master = controller(e, 0x7001, 3);
-                let _other_most = controller(e, 0x7000, 4);
-                args![this, same].to_vec()
+                e.mem.set_u32(CP9_SCRATCH + 8, u32::from(c.word(0) != 0));
+                let other = match c.word(0) {
+                    1 => controller(e, 0x7001, 3),
+                    2 => controller(e, 0x7000, 4),
+                    _ => controller(e, 0x7000, 3),
+                };
+                args![this, other].to_vec()
             })
             .run()
             .assert_same();
@@ -683,18 +844,25 @@ mod bspsyssimplecolormodifier_cases {
         fn bs_psys_simple_color_modifier_create_clone_matches() {
             Diff::new(entry!(
                 0x00c6_0670,
-                bspsyssimplecolormodifier::bs_psys_simple_color_modifier_create_clone(Ptr, u32) -> Ptr
+                bspsyssimplecolormodifier::bs_psys_simple_color_modifier_create_clone(
+                    Ptr,
+                    u32,
+                ) -> Ptr
             ))
-            .family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).inputs(&[engine_core::typed::diff::Input::Flag])
-                .setup(|e, c| {
+            .family(&PARTICLES)
+            .goes_by_address(CP9_BY_ADDRESS)
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 setup_cp9_world(e);
-        let log = Log::default();
-        let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x60) };
-        logged(e, &log, NI_ALLOCATE, block);
-        let this = e.mem.alloc(0x60);
-args![this, e.mem.alloc(0x100)].to_vec()
-}).expect_stops(|c| c.word(0) == 0)
-.run().assert_same();
+                let log = Log::default();
+                let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x60) };
+                logged(e, &log, NI_ALLOCATE, block);
+                let this = e.mem.alloc(0x60);
+                args![this, e.mem.alloc(0x100)].to_vec()
+            })
+            .expect_stops(|c| c.word(0) == 0)
+            .run()
+            .assert_same();
         }
 
         #[test]
@@ -723,15 +891,22 @@ args![this, e.mem.alloc(0x100)].to_vec()
         fn bs_psys_simple_color_modifier_scalar_deleting_destructor_matches() {
             Diff::new(entry!(
                 0x00c6_0d10,
-                bspsyssimplecolormodifier::bs_psys_simple_color_modifier_scalar_deleting_destructor(Ptr, u32) -> Ptr
+                bspsyssimplecolormodifier::bs_psys_simple_color_modifier_scalar_deleting_destructor(
+                    Ptr,
+                    u32,
+                ) -> Ptr
             ))
-            .family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).inputs(&[engine_core::typed::diff::Input::Flag])
-                .setup(|e, c| {
+            .family(&PARTICLES)
+            .goes_by_address(CP9_BY_ADDRESS)
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 setup_cp9_world(e);
-        let log = Log::default();
-        logged(e, &log, NI_SIZED_DELETE, 0);
-args![e.mem.alloc(0x100), c.word(0)].to_vec()
-}).run().assert_same();
+                let log = Log::default();
+                logged(e, &log, NI_SIZED_DELETE, 0);
+                args![e.mem.alloc(0x100), c.word(0)].to_vec()
+            })
+            .run()
+            .assert_same();
         }
     }
     mod n068_tests {
@@ -932,50 +1107,72 @@ mod bspsysstripupdatemodifier_cases {
 
         #[test]
         fn bs_psys_strip_update_modifier_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00c6_00c0,bspsysstripupdatemodifier::bs_psys_strip_update_modifier_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).inputs(&[engine_core::typed::diff::Input::Flag])
-.setup(|e, c| {
+            Diff::new(entry!(
+                0x00c6_00c0,
+                bspsysstripupdatemodifier::bs_psys_strip_update_modifier_scalar_deleting_destructor(
+                    Ptr,
+                    u32,
+                ) -> Ptr
+            ))
+            .family(&PARTICLES)
+            .goes_by_address(CP9_BY_ADDRESS)
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 setup_cp9_world(e);
-
-
-        let log = Log::default();
-        logged(e, &log, NI_SIZED_DELETE, 0);
-        let block = e.mem.alloc(0x1c);
-        logged(e, &log, NI_ALLOCATE, block);
-
-
-
-        e.mem.set_u32(block, 0);
-vec![block,c.word(0)]
-}).run().assert_same();
+                let log = Log::default();
+                logged(e, &log, NI_SIZED_DELETE, 0);
+                let block = e.mem.alloc(0x1c);
+                logged(e, &log, NI_ALLOCATE, block);
+                e.mem.set_u32(block, 0);
+                vec![block, c.word(0)]
+            })
+            .run()
+            .assert_same();
         }
 
         #[test]
         fn failed_strip_clone_still_copies_into_null() {
-            Diff::new(entry!(0x00c5_fe30, bspsysstripupdatemodifier::bs_psys_strip_update_modifier_create_clone(Ptr, u32) -> Ptr))
-            .setup(|e,_| {
-                e.register(NI_ALLOCATE,|_,_| Ret::default());
-                e.register(0x00c5_fec0, |_,a| {
-                    assert_eq!(&a[1..], &[0,0x5555]);
+            Diff::new(entry!(
+                0x00c5_fe30,
+                bspsysstripupdatemodifier::bs_psys_strip_update_modifier_create_clone(
+                    Ptr,
+                    u32,
+                ) -> Ptr
+            ))
+            .setup(|e, _| {
+                e.register(NI_ALLOCATE, |_, _| Ret::default());
+                e.register(0x00c5_fec0, |_, a| {
+                    assert_eq!(&a[1..], &[0, 0x5555]);
                     Ret::default()
                 });
-                vec![e.mem.alloc(0x1c),0x5555]
+                vec![e.mem.alloc(0x1c), 0x5555]
             })
-            .goes_by_address(&[NI_ALLOCATE,0x00c5_fec0])
-            .run().assert_same();
+            .goes_by_address(&[NI_ALLOCATE, 0x00c5_fec0])
+            .run()
+            .assert_same();
         }
         #[test]
         fn bs_psys_strip_update_modifier_create_clone_matches() {
-            Diff::new(entry!(0x00c5_fe30,bspsysstripupdatemodifier::bs_psys_strip_update_modifier_create_clone(Ptr, u32) -> Ptr)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).setup(|e, _| {
+            Diff::new(entry!(
+                0x00c5_fe30,
+                bspsysstripupdatemodifier::bs_psys_strip_update_modifier_create_clone(
+                    Ptr,
+                    u32,
+                ) -> Ptr
+            ))
+            .family(&PARTICLES)
+            .goes_by_address(CP9_BY_ADDRESS)
+            .setup(|e, _| {
                 setup_cp9_world(e);
-
-
-        let log = Log::default();
-        let block = e.mem.alloc(0x1c);
-        logged(e, &log, NI_ALLOCATE, block);
-        let this = e.mem.alloc(0x1c);
-        e.mem.set_f32(this + UPDATE_DELTA_TIME, 0.5);
-args![this, e.mem.alloc(0x100)].to_vec()
-}).run().assert_same();
+                let log = Log::default();
+                let block = e.mem.alloc(0x1c);
+                logged(e, &log, NI_ALLOCATE, block);
+                let this = e.mem.alloc(0x1c);
+                e.mem.set_f32(this + UPDATE_DELTA_TIME, 0.5);
+                args![this, e.mem.alloc(0x100)].to_vec()
+            })
+            .run()
+            .assert_same();
         }
 
         #[test]
@@ -1071,19 +1268,36 @@ args![this, e.mem.alloc(0x100)].to_vec()
 
         #[test]
         fn bs_psys_strip_update_modifier_is_equal_matches() {
-            Diff::new(entry!(0x00c6_0000,bspsysstripupdatemodifier::bs_psys_strip_update_modifier_is_equal(Ptr, u32) -> bool)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).control_words(super::super::ROUNDING_BY_THREAD)
-.inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3])]).setup(|e, c| {
+            Diff::new(entry!(
+                0x00c6_0000,
+                bspsysstripupdatemodifier::bs_psys_strip_update_modifier_is_equal(
+                    Ptr,
+                    u32,
+                ) -> bool
+            ))
+            .family(&PARTICLES)
+            .goes_by_address(CP9_BY_ADDRESS)
+            .control_words(super::super::ROUNDING_BY_THREAD)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 setup_cp9_world(e);
-
-
-        let this = e.mem.alloc(0x1c);
-        let other = e.mem.alloc(0x1c);
-        e.mem.set_f32(this + UPDATE_DELTA_TIME, 0.25);
-        let case=c.word(0);
-        e.register_double(0x00a5_d470, move |_,_| (case!=3).into_ret());
-        e.mem.set_f32(other + UPDATE_DELTA_TIME, match case {1=>0.375,2=>f32::from_bits(0x7f80_1234),_=>0.25});
-args![this, other].to_vec()
-}).run().assert_same();
+                let this = e.mem.alloc(0x1c);
+                let other = e.mem.alloc(0x1c);
+                e.mem.set_f32(this + UPDATE_DELTA_TIME, 0.25);
+                let case = c.word(0);
+                e.register_double(0x00a5_d470, move |_, _| (case != 3).into_ret());
+                e.mem.set_f32(
+                    other + UPDATE_DELTA_TIME,
+                    match case {
+                        1 => 0.375,
+                        2 => f32::from_bits(0x7f80_1234),
+                        _ => 0.25,
+                    },
+                );
+                args![this, other].to_vec()
+            })
+            .run()
+            .assert_same();
         }
 
         #[test]
