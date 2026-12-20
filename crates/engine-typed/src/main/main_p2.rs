@@ -1019,7 +1019,7 @@ pub fn main_update_offscreen_interface(e: &mut Engine, _this: Ptr) {
                     crate::scene::trees::set_app_culled(
                         e,
                         crate::word_as(reference),
-                        crate::word_as(reference_u32::from(flag))
+                        crate::word_as(reference_flag as u32)
                     )
                 );
             }
@@ -3387,7 +3387,7 @@ fn draw_rest_in(
                 typed_call!(crate::ai::FAMILY, 0x0093_6aa0, crate::ai::mobile_object_dialogue::set_callback_success(e, crate::word_as(held), 0u8));
                 typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(pointer_c), engine_core::Ptr::new(0)));
                 let holder = typed_call!(crate::dispatch::FAMILY, 0x0043_b230, crate::dispatch::scene::first_controller(e, crate::word_as(overlay_node))).addr();
-                typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(holder), crate::word_as(saved_u32::from(flag))));
+                typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(holder), crate::word_as(saved_flag as u32)));
                 typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(pointer_c)));
             }
         }
@@ -3742,7 +3742,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         let player_value = player(e);
         if u8::from(typed_call!(crate::ai::FAMILY, 0x0096_7ae0, crate::ai::playercharacter_p4::player_character_is_pipboy_active(e, crate::word_as(player_value)))) != 0 {
             typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(menu_screen), crate::word_as(point)));
-            typed_call!(crate::cell_refs::FAMILY, 0x0054_6780, crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(e, crate::word_as(menu_screen), crate::word_as(u32::from(flag))));
+            typed_call!(crate::cell_refs::FAMILY, 0x0054_6780, crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(e, crate::word_as(menu_screen), crate::word_as(flag as u32)));
             if scene_node != 0 {
                 let owner = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(scene_node)));
                 if owner != 0 {

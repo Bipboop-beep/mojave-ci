@@ -1,5 +1,4 @@
 //! Menu construction, template ownership and the menu-state hook.
-use super::FAMILY;
 use engine_core::prelude::*;
 
 pub use super::menu_archive::Menu;
