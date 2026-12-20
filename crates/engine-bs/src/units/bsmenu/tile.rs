@@ -6052,7 +6052,7 @@ pub fn extra_destructor(e: &mut Engine, this: Ptr<Extra>) {
     let tile = e.get(this, Extra::pTile);
     if !tile.is_null() {
         let node = e.get(this, Extra::pNode);
-        let parent_node = Ptr::new(e.mem.u32(node.addr() + 0x18));
+        let parent_node = e.mem.u32(node.addr() + 0x18);
         let parent_tile = e.call(0x00a0_1630, &args![parent_node]).ptr::<Tile>();
         e.set(tile, Tile::pParent, parent_tile);
         e.call(NI_POINTER_ASSIGN, &args![tile.addr() + 0x2c, 0u32]);
