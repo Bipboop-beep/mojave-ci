@@ -2812,16 +2812,26 @@ pub fn player_character_get_current_target_list(e: &mut Engine, this: Ptr) -> u3
     }
     let dirty = e.mem.u8(player + FIELD_206) != 0;
     if dirty
-        || (!e
-            .call(
-                0x0060_efd0,
-                &args![quest, player + FIELD_6C4, player + FIELD_6BC],
+        || !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_efd0,
+            crate::forms::quest_log::targets_match(
+                e,
+                Ptr::new(quest),
+                player + FIELD_6C4,
+                player + FIELD_6BC
             )
-            .bool())
+        )
     {
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0060_f110,
-            &args![quest, player + FIELD_6C4, player + FIELD_6BC],
+            crate::forms::quest_log::set_quest_targets(
+                e,
+                Ptr::new(quest),
+                player + FIELD_6C4,
+                player + FIELD_6BC
+            )
         );
         e.mem.set_u8(player + FIELD_206, 0);
     }

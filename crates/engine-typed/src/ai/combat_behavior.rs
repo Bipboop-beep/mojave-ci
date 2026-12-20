@@ -3324,9 +3324,15 @@ pub fn playercharacter_update_frame_bytes(e: &mut Engine, this: Ptr, buffer: u32
     e.call(0x0094_80c0, &args![this]);
     let quest = e.mem.u32(player + FIELD_6B8);
     if quest != 0 {
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0060_f110,
-            &args![quest, player + FIELD_6C4, player + FIELD_6BC],
+            crate::forms::quest_log::set_quest_targets(
+                e,
+                Ptr::new(quest),
+                player + FIELD_6C4,
+                player + FIELD_6BC
+            )
         );
     }
     engine_core::typed_call!(

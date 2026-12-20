@@ -501,7 +501,11 @@ pub fn script_reset_quest(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if form != 0 {
-        e.call(0x0060_d720, &args![form]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_d720,
+            crate::forms::quest_log::reset_quest(e, crate::word_as(form))
+        );
     }
     true
 }

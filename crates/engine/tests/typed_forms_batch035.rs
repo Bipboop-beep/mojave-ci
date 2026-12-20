@@ -1,7 +1,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
-use engine_typed::forms::{idle, shared_queries, skill_topic};
+use engine_typed::forms::{idle, quest_log, shared_queries, skill_topic};
 
 fn idle_tree(e: &mut Engine, case: u32) -> (u32, u32) {
     let root = e.mem.alloc(0x70);
@@ -105,6 +105,12 @@ fn text_setter_compares_the_stack_copy_before_writing() {
             vec![idle, text]
         }
     };
+    Diff::new(entry!(0x0060_dab0,quest_log::set_quest_editor_id(Ptr,Ptr)->bool))
+        .goes_by_address(&[0x0044_a670, 0x0040_6d30, 0x0040_8a80, 0x0040_37f0])
+        .inputs(&[Input::Of(&[0, 15, 16, 31, 32]), Input::Of(&[0, 1])])
+        .setup(setup(0x64))
+        .run()
+        .assert_same();
     Diff::new(entry!(0x0061_84f0,skill_topic::set_editor_id(Ptr,Ptr)->bool))
         .goes_by_address(&[0x0044_a670, 0x0040_6d30, 0x0040_8a80, 0x0040_37f0])
         .inputs(&[Input::Of(&[0, 15, 16, 31, 32]), Input::Of(&[0, 1])])
@@ -603,6 +609,677 @@ fn topic_load_tracks_quest_entries_merges_info_and_restores_defaults() {
                 e.register_double(address, |_, _| Ret::default());
             }
             vec![topic, file]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn reset_quest_clears_stages_targets_and_existing_locals() {
+    Diff::new(entry!(0x0060_d720, quest_log::reset_quest(Ptr)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x005d_43c0,
+            0x0067_fdb0,
+            0x0040_7800,
+            0x007b_3fa0,
+            0x005d_43e0,
+            0x005e_c5d0,
+            0x005a_bf60,
+            0x0060_d8d0,
+            0x0060_c9c0,
+            0x0060_ca30,
+            0x0060_caf0,
+            0x005e_c700,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let quest = e.mem.alloc(0x70);
+            let stage = e.mem.alloc(16);
+            let entry = e.mem.alloc(0x70);
+            let mode = c.word(0);
+            e.mem.set_u8(quest + 0x60, 55);
+            e.mem.set_u32(quest + 0x1c, 0x5000);
+            if mode != 0 {
+                e.mem.set_u32(quest + 0x44, stage);
+                e.mem.set_u32(quest + 0x4c, entry);
+                e.mem.set_u32(stage + 4, entry);
+            }
+            if mode > 1 {
+                e.mem.set_u32(entry + 0x68, 0x4500);
+            }
+            if mode == 3 {
+                e.mem.set_u32(quest + 0x5c, 0x5500);
+            }
+            e.register_double(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
+            e.register_double(0x005d_43e0, |_, a| (a[0] + 0x4c).into_ret());
+            e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x0040_7800, |e, a| {
+                e.mem.set_u32(a[0] + 0x68, a[1]);
+                Ret::default()
+            });
+            e.register_double(0x005a_bf60, |_, a| {
+                assert_eq!(a, [0x5000]);
+                0x5600u32.into_ret()
+            });
+            e.register_double(0x0060_d8d0, move |_, _| (mode == 3).into_ret());
+            for addr in [
+                0x0067_fdb0,
+                0x007b_3fa0,
+                0x005e_c5d0,
+                0x0041_af70,
+                0x0061_9b60,
+                0x0060_c9c0,
+                0x0060_ca30,
+                0x0060_caf0,
+                0x005e_c700,
+            ] {
+                e.register_double(addr, |_, _| Ret::default());
+            }
+            vec![quest]
+        })
+        .run()
+        .assert_same();
+}
+
+fn target_list(e: &mut Engine, mode: u32) -> Vec<u32> {
+    let quest = e.mem.alloc(0x70);
+    let list = e.mem.alloc(16);
+    let objective = e.mem.alloc(0x40);
+    let target = e.mem.alloc(16);
+    e.mem.set_u32(quest + 0x4c, objective);
+    e.mem.set_u32(objective + 0x20, u32::from(mode != 1));
+    e.mem.set_u32(objective + 0x14, target);
+    if mode != 2 {
+        e.mem
+            .set_u32(list, if mode == 3 { objective } else { target });
+    }
+    if mode == 4 {
+        e.mem.set_u32(list + 4, list + 8);
+        e.mem.set_u32(list + 8, target);
+    }
+    e.register_double(0x005d_43e0, |_, a| (a[0] + 0x4c).into_ret());
+    e.register_double(0x005f_65d0, move |_, a| {
+        assert_eq!(a[1], quest + 0x4c);
+        (mode != 5).into_ret()
+    });
+    e.register_double(0x007d_6bb0, |_, a| (a[0] + 0x14).into_ret());
+    e.register_double(0x0061_01b0, |_, _| 0x88u32.into_ret());
+    e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+    e.register_double(0x0068_0c30, move |_, a| {
+        assert_eq!(a, [target + 4, 0x88, 0]);
+        (mode != 6).into_ret()
+    });
+    e.register_double(0x0047_0470, |e, a| {
+        e.mem.set_u32(a[0], 0);
+        Ret::default()
+    });
+    e.register_double(0x0059_e400, move |_, _| (mode == 1).into_ret());
+    e.register_double(0x005e_c500, |e, a| {
+        e.mem.set_u32(a[1], a[0]);
+        Ret::default()
+    });
+    vec![quest, if mode == 0 { 0 } else { list }, 0x7700]
+}
+
+#[test]
+fn targets_match_checks_missing_extra_and_filtered_entries() {
+    Diff::new(entry!(0x0060_efd0,quest_log::targets_match(Ptr,u32,u32)->bool))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x005d_43e0,
+            0x005f_65d0,
+            0x007d_6bb0,
+            0x0061_01b0,
+            0x0068_0c30,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+        .setup(|e, c| target_list(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn set_targets_checks_jip_minimap_after_early_exits() {
+    Diff::new(entry!(
+        0x0060_f110,
+        quest_log::set_quest_targets(Ptr, u32, u32)
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0047_0470,
+        0x0059_e400,
+        0x005d_43e0,
+        0x005f_65d0,
+        0x005e_c500,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 5, 7]),
+        Input::Of(&[0, engine_core::extend::jip_patches::INSTALLED]),
+    ])
+    .setup(|e, c| {
+        e.set_jip_patches(c.word(1));
+        e.map(0x011d_ea3c, 4);
+        e.on_site_for_test(0x0060_f13a, |e, a| {
+            assert!(a.is_empty());
+            e.mem.set_u32(0x011d_ea3c, 1);
+            None
+        });
+        target_list(e, c.word(0))
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn quest_log_filters_seen_quests_and_inserts_at_either_end() {
+    Diff::new(entry!(
+        0x0060_d8f0,
+        quest_log::fill_quest_log(Ptr, u32, u8, u8, u8)
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(&[
+        0x0047_0470,
+        0x0096_a2d0,
+        0x0060_da90,
+        0x005e_3fa0,
+        0x0059_e400,
+        0x005f_65d0,
+        0x0060_fdb0,
+        0x0090_5820,
+        0x0046_ffb0,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5]),
+        Input::Of(&[0, 1]),
+        Input::Of(&[0, 1]),
+    ])
+    .setup(|e, c| {
+        let mode = c.word(0);
+        let list = e.mem.alloc(8);
+        let nodes = e.mem.alloc(32);
+        let objectives = e.mem.alloc(4 * 0x70);
+        for i in 0..4 {
+            e.mem.set_u32(nodes + i * 8, objectives + i * 0x70);
+            if i < 3 {
+                e.mem.set_u32(nodes + i * 8 + 4, nodes + i * 8 + 8);
+            }
+            if i != 0 {
+                e.mem.set_u32(objectives + i * 0x70 + 0x68, 0x3333);
+            }
+        }
+        e.map(0x011d_ea3c, 4);
+        e.mem.set_u32(0x011d_ea3c, 0x4000);
+        e.register_double(0x0060_da90, move |_, _| nodes.into_ret());
+        e.register_double(0x005e_3fa0, move |_, a| {
+            match (a[0] - objectives) / 0x70 {
+                0 => 0u32,
+                1 | 2 => 0x5000,
+                _ => 0x6000,
+            }
+            .into_ret()
+        });
+        e.register_double(0x0059_e400, |_, a| (a[0] == 0x5000).into_ret());
+        e.register_double(0x005f_65d0, |e, a| {
+            (e.mem.u32(a[0]) == e.mem.u32(a[1])).into_ret()
+        });
+        e.register_double(0x0060_fdb0, move |_, _| u32::from(mode != 5).into_ret());
+        for addr in [0x005a_e3d0, 0x0090_5820] {
+            e.register_double(addr, |e, a| {
+                let v = e.mem.u32(a[1]);
+                e.mem.set_u32(a[0], v);
+                Ret::default()
+            });
+        }
+        for addr in [0x0047_0470, 0x0096_a2d0, 0x0046_ffb0] {
+            e.register_double(addr, |e, a| {
+                e.mem.set_u32(a[0], 0);
+                a[0].into_ret()
+            });
+        }
+        vec![
+            if mode == 0 { 0 } else { list },
+            if mode == 2 { 0x5000 } else { 0 },
+            c.word(1),
+            c.word(2),
+            u32::from(mode == 4),
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn quest_save_size_wraps_and_reports_with_or_without_a_record() {
+    Diff::new(entry!(0x0060_dba0,quest_log::quest_save_size(Ptr,u32)->u16))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0048_4bf0,
+            0x0086_2110,
+            0x005d_43c0,
+            0x005a_94f0,
+            0x0040_8d60,
+            0x004f_d3e0,
+            0x0048_39c0,
+        ])
+        .inputs(&[
+            Input::Of(&[0, 2, 0x8000_0000, 0x4000_0000, 0xc000_0002]),
+            Input::Of(&[0, 1, 2, 3]),
+        ])
+        .setup(|e, c| {
+            let quest = e.mem.alloc(0x70);
+            let stage = e.mem.alloc(16);
+            let record = e.mem.alloc(12);
+            let form = e.mem.alloc(8);
+            let enabled = e.mem.alloc(4);
+            let mode = c.word(1);
+            e.map(0x011d_e45c, 4);
+            e.mem.set_u32(0x011d_e45c, 0x9900);
+            e.mem.set_u32(quest + 0x44, stage);
+            e.mem.set_u32(quest + 0x5c, 0x3400);
+            e.mem.set_u8(enabled, u8::from(mode != 0));
+            e.mem.set_u32(record, 0x1101);
+            e.mem.set_u32(record + 5, 0xabcd);
+            let mut slots = [0u32; 77];
+            slots[76] = 0x0f00_1000;
+            e.put_vtable(0x0f00_0000, &slots);
+            e.mem.set_u32(form, 0x0f00_0000);
+            e.register_double(0x0f00_1000, |_, _| 0x5050u32.into_ret());
+            e.register_double(0x0048_4bf0, move |_, _| {
+                if mode == 3 { 0xfffeu32 } else { 10 }.into_ret()
+            });
+            e.register_double(0x0086_2110, move |_, _| (mode >= 2).into_ret());
+            e.register_double(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
+            e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x005a_e380, move |_, _| {
+                if mode == 3 { u32::MAX } else { 3 }.into_ret()
+            });
+            e.register_double(0x005a_94f0, |_, _| 8u32.into_ret());
+            e.register_double(0x0040_8d60, move |_, _| enabled.into_ret());
+            e.register_double(0x004f_d3e0, move |_, _| {
+                if mode == 1 { 0 } else { record }.into_ret()
+            });
+            e.register_double(0x0048_39c0, move |_, _| form.into_ret());
+            vec![quest, c.word(0)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn revert_quest_deletes_before_unlinking_and_tests_each_flag() {
+    Diff::new(entry!(0x0060_ee40, quest_log::revert_quest(Ptr, Ptr)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0045_34f0,
+            0x0042_ce30,
+            0x0042_80f0,
+            0x0067_fdb0,
+            0x007b_3fa0,
+            0x0040_7800,
+            0x005a_a090,
+            0x0050_f9c0,
+        ])
+        .inputs(&[
+            Input::Of(&[0, 0x8000_0000, 0x4000_0000, 0x2000_0000, 0xe000_0000]),
+            Input::Of(&[0, 1]),
+        ])
+        .setup(|e, c| {
+            let quest = e.mem.alloc(0x70);
+            let buffer = e.mem.alloc(4);
+            let stage = e.mem.alloc(16);
+            let entry = e.mem.alloc(0x70);
+            e.mem.set_u32(buffer, c.word(0));
+            e.mem.set_u32(quest + 0x44, stage);
+            e.mem.set_u32(quest + 0x4c, entry);
+            e.mem.set_u8(quest + 0x60, 11);
+            e.mem.set_u32(stage + 4, entry);
+            if c.word(1) != 0 {
+                e.mem.set_u32(entry + 0x68, 0x9988);
+                e.mem.set_u32(quest + 0x5c, 0x1234);
+            }
+            e.register_double(0x0042_ce30, |e, a| {
+                let flags = e.mem.u32(a[0]);
+                e.mem.set_u32(a[1], flags);
+                a[1].into_ret()
+            });
+            e.register_double(0x0042_80f0, |e, a| (e.mem.u32(a[0]) & a[1] != 0).into_ret());
+            e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x007b_3fa0, move |e, a| {
+                assert_eq!(e.mem.u32(entry + 0x68), a[0]);
+                0u32.into_ret()
+            });
+            e.register_double(0x0040_7800, |e, a| {
+                e.mem.set_u32(a[0] + 0x68, a[1]);
+                Ret::default()
+            });
+            for addr in [0x0045_34f0, 0x0067_fdb0, 0x005a_a090, 0x0050_f9c0] {
+                e.register_double(addr, |_, _| Ret::default());
+            }
+            vec![quest, buffer]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn save_quest_writes_nested_counts_optional_objects_and_active_objectives() {
+    Diff::new(entry!(0x0060_e810, quest_log::save_quest(Ptr, Ptr)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0048_4d60,
+            0x0042_8110,
+            0x0042_80f0,
+            0x0086_5e50,
+            0x0086_5f20,
+            0x0086_5ff0,
+            0x0093_73f0,
+            0x005d_c960,
+            0x005d_c980,
+            0x005a_9db0,
+        ])
+        .inputs(&[
+            Input::Of(&[0, 6, 0x8000_0000, 0x4000_0000, 0x2000_0000, 0xe000_0006]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let quest = e.mem.alloc(0x70);
+            let stage = e.mem.alloc(24);
+            let entry = e.mem.alloc(0x70);
+            let buffer = e.mem.alloc(0x100);
+            let object = e.mem.alloc(4);
+            e.mem.set_u32(buffer, c.word(0));
+            e.mem.set_u32(buffer + 4, 8);
+            e.mem.set_u8(quest + 0x3c, 0x45);
+            e.mem.set_u32(quest + 0x40, 0x1234);
+            if c.word(1) != 0 {
+                e.mem.set_u32(quest + 0x44, stage);
+                e.mem.set_u32(quest + 0x4c, entry);
+                e.mem.set_u32(stage + 4, entry);
+                e.mem.set_u32(entry + 4, 0x5555);
+            }
+            if c.word(1) == 2 {
+                e.mem.set_u32(entry + 0x68, object);
+                e.mem.set_u32(object, 0x3456);
+                e.mem.set_u32(entry + 0x20, 3);
+            }
+            e.register_double(0x0042_8110, |e, a| {
+                let v = e.mem.u32(a[0]);
+                e.mem.set_u32(a[1], v);
+                a[1].into_ret()
+            });
+            e.register_double(0x0042_80f0, |e, a| (e.mem.u32(a[0]) & a[1] != 0).into_ret());
+            e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x0086_5f20, |e, a| {
+                let offset = e.mem.u32(a[0] + 4);
+                e.mem.set_u32(a[0] + 4, offset + 4);
+                offset.into_ret()
+            });
+            e.register_double(0x0086_5ff0, |e, a| {
+                e.mem.set_u32(a[0] + a[2], a[1]);
+                Ret::default()
+            });
+            e.register_double(0x0086_5e50, |e, a| {
+                let offset = e.mem.u32(a[0] + 4);
+                for i in 0..a[2] {
+                    let b = e.mem.u8(a[1] + i);
+                    e.mem.set_u8(a[0] + offset + i, b);
+                }
+                e.mem.set_u32(a[0] + 4, offset + a[2]);
+                Ret::default()
+            });
+            for (addr, v) in [
+                (0x0048_4d60, 0u32),
+                (0x0093_73f0, 8),
+                (0x005d_c960, 9),
+                (0x005d_c980, 10),
+                (0x005a_9db0, 0),
+            ] {
+                e.register_double(addr, move |_, _| v.into_ret());
+            }
+            vec![quest, buffer]
+        })
+        .run()
+        .assert_same();
+}
+
+fn quest_stream(e: &mut Engine, mode: u32) -> (u32, u32, u32) {
+    let quest = e.mem.alloc(0x80);
+    let stream = e.mem.alloc(0x200);
+    let stage = e.mem.alloc(0x20);
+    let entry = e.mem.alloc(0x70);
+    let object = e.mem.alloc(4);
+    let locals = e.mem.alloc(0x20);
+    let record = e.mem.alloc(12);
+    let data = stream + 0x40;
+    e.map(0x011d_e45c, 4);
+    e.mem.set_u32(0x011d_e45c, stream);
+    e.mem.set_u32(stream + 4, data);
+    e.mem.set_u8(stream + 8, u8::from(mode >= 2));
+    e.mem.set_u32(quest + 0x44, stage);
+    e.mem.set_u32(stage + 4, entry);
+    e.mem.set_u8(quest + 0x3c, 0x55);
+    e.mem.set_u32(record, 0x9911);
+    e.mem.set_u32(record + 5, 0xaabb);
+    e.mem.set_u8(record + 9, 0x4d);
+    if mode == 1 || mode == 3 {
+        e.mem.set_u32(entry + 0x68, object);
+        e.mem.set_u32(quest + 0x5c, locals);
+    }
+    e.mem.set_u32(object, 0x1234);
+    let mut slots = [0u32; 79];
+    slots[76] = 0x0f00_1000;
+    slots[78] = 0x0f00_1010;
+    e.put_vtable(0x0f00_0000, &slots);
+    e.mem.set_u32(quest, 0x0f00_0000);
+    for addr in [0x0f00_1000, 0x0f00_1010] {
+        e.register_double(addr, |_, _| 0x7700u32.into_ret());
+    }
+    e.register_double(0x0086_2110, move |_, _| (mode >= 2).into_ret());
+    e.register_double(0x0082_5c00, move |e, _| e.mem.u32(stream + 4).into_ret());
+    e.register_double(0x0040_8d60, move |_, _| (stream + 8).into_ret());
+    for addr in [0x004f_d3e0, 0x004f_d3c0] {
+        e.register_double(addr, move |_, _| {
+            if mode == 3 { record } else { 0 }.into_ret()
+        });
+    }
+    e.register_double(0x0048_39c0, move |_, _| quest.into_ret());
+    e.register_double(0x008d_f040, |_, _| 5u32.into_ret());
+    e.register_double(0x005a_8080, move |_, _| (quest + 0x3c).into_ret());
+    e.register_double(0x005d_43c0, move |_, _| (quest + 0x44).into_ret());
+    e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+    e.register_double(0x0060_db40, move |_, _| {
+        if mode == 2 { 0 } else { stage }.into_ret()
+    });
+    e.register_double(0x0060_f2c0, move |_, _| {
+        if mode == 4 { 0 } else { entry }.into_ret()
+    });
+    e.register_double(0x0060_c8e0, move |_, _| entry.into_ret());
+    e.register_double(0x0040_1000, move |e, a| {
+        if mode == 5 { 0 } else { e.mem.alloc(a[0]) }.into_ret()
+    });
+    e.register_double(0x004b_0fa0, |e, a| {
+        e.mem.set_u32(a[0], 0);
+        a[0].into_ret()
+    });
+    e.register_double(0x004b_1000, |e, a| {
+        let v = e.mem.u32(a[1]);
+        e.mem.set_u32(a[0], v);
+        a[0].into_ret()
+    });
+    e.register_double(0x004b_1030, |e, a| e.mem.u16(a[0]).into_ret());
+    e.register_double(0x004b_1050, |e, a| e.mem.u16(a[0] + 2).into_ret());
+    e.register_double(0x0040_7800, |e, a| {
+        e.mem.set_u32(a[0] + 0x68, a[1]);
+        Ret::default()
+    });
+    e.register_double(0x005a_8b80, |_, a| a[0].into_ret());
+    e.register_double(0x0067_fdb0, |e, a| {
+        e.mem.set_u8(a[0] + 1, a[1] as u8);
+        Ret::default()
+    });
+    e.register_double(0x0050_f9c0, |e, a| {
+        e.mem.set_u32(a[0] + 0x20, a[1]);
+        Ret::default()
+    });
+    for addr in [
+        0x0048_4c20,
+        0x0048_4c50,
+        0x0048_4da0,
+        0x0048_3710,
+        0x005a_9670,
+        0x005a_9950,
+        0x005a_9f20,
+        0x005a_8bc0,
+        0x0041_af70,
+        0x0060_e680,
+        0x0060_d670,
+        0x007b_3fa0,
+        0x005b_5e40,
+        0x0084_5cc0,
+    ] {
+        e.register_double(addr, |_, _| Ret::default());
+    }
+    for addr in [
+        0x0048_4ce0,
+        0x0085_79b0,
+        0x0048_4d00,
+        0x0085_79e0,
+        0x0086_4980,
+    ] {
+        e.register_double(addr, move |e, a| {
+            let pos = e.mem.u32(stream + 4);
+            let (src, dst) = if matches!(addr, 0x0048_4ce0 | 0x0085_79b0) {
+                (a[1], pos)
+            } else {
+                (pos, a[1])
+            };
+            for i in 0..a[2] {
+                let b = e.mem.u8(src + i);
+                e.mem.set_u8(dst + i, b);
+            }
+            e.mem.set_u32(stream + 4, pos + a[2]);
+            Ret::default()
+        });
+    }
+    (quest, stream, data)
+}
+
+const QUEST_IO: &[u32] = &[
+    0x0048_4c20,
+    0x0048_4c50,
+    0x0048_4da0,
+    0x0048_3710,
+    0x005a_9670,
+    0x005a_9950,
+    0x005a_9f20,
+    0x005a_8bc0,
+    0x0060_e680,
+    0x0060_d670,
+    0x007b_3fa0,
+    0x0048_4ce0,
+    0x0085_79b0,
+    0x0048_4d00,
+    0x0085_79e0,
+    0x0086_4980,
+    0x0086_2110,
+    0x0082_5c00,
+    0x0040_8d60,
+    0x004f_d3e0,
+    0x004f_d3c0,
+    0x0048_39c0,
+    0x008d_f040,
+    0x005a_8080,
+    0x005d_43c0,
+    0x0060_db40,
+    0x0060_f2c0,
+    0x0060_c8e0,
+    0x0040_1000,
+    0x004b_0fa0,
+    0x004b_1000,
+    0x004b_1030,
+    0x004b_1050,
+    0x0040_7800,
+    0x005a_8b80,
+    0x0067_fdb0,
+    0x0050_f9c0,
+];
+
+#[test]
+fn legacy_quest_save_patches_sizes_counts_and_missing_values() {
+    Diff::new(entry!(0x0060_dd50, quest_log::save_legacy_quest(Ptr, u32)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(QUEST_IO)
+        .goes_by_address(&[0x0093_73f0, 0x005d_c960, 0x005d_c980])
+        .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 2, 0xc000_0002])])
+        .setup(|e, c| {
+            let (quest, _, _) = quest_stream(e, c.word(0));
+            for (addr, v) in [(0x0093_73f0, 4u32), (0x005d_c960, 2), (0x005d_c980, 9)] {
+                e.register_double(addr, move |_, _| v.into_ret());
+            }
+            vec![quest, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn legacy_quest_load_handles_block_mismatches_and_item_replacement() {
+    Diff::new(entry!(
+        0x0060_e0d0,
+        quest_log::load_legacy_quest(Ptr, u32, u32)
+    ))
+    .family(&engine_core::typed::leaf::LEAVES)
+    .goes_by_address(QUEST_IO)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
+    .setup(|e, c| {
+        let mode = c.word(0);
+        let (quest, _, mut data) = quest_stream(e, mode);
+        if mode >= 2 {
+            e.mem.set_u32(data, if mode == 4 { 0x424c_4f4b } else { 0 });
+            e.mem.set_u16(data + 4, if mode == 3 { 4 } else { 20 });
+            data += 6;
+        }
+        for (i, b) in (0u32..).zip([0x77, 1, 4, 2, 1, 9]) {
+            e.mem.set_u8(data + i, b);
+        }
+        e.mem
+            .set_u32(data + 6, if c.word(1) == 0 { 0 } else { 0x1234_0000 });
+        vec![quest, 0xc000_0002, 17]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn quest_buffer_load_consumes_missing_stages_and_temporary_locals() {
+    Diff::new(entry!(0x0060_eaf0, quest_log::load_quest(Ptr, Ptr)))
+        .goes_by_address(QUEST_IO)
+        .goes_by_address(&[0x0042_8110, 0x0042_80f0, 0x0086_4a60])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            let (quest, buffer, data) = quest_stream(e, c.word(0));
+            let present = c.word(1);
+            e.mem.set_u32(buffer, 0xe000_0006);
+            e.mem.set_u8(data, 0x55);
+            e.mem.set_u32(data + 1, 0x1234);
+            e.mem.set_u8(data + 5, 4);
+            e.mem.set_u8(data + 6, 2);
+            e.mem.set_u8(data + 7, 9);
+            e.mem.set_u8(data + 8, present as u8);
+            if present != 0 {
+                e.mem.set_u32(data + 9, 0x3344);
+            }
+            let pair = data + 9 + 4 * present;
+            e.mem.set_u32(pair, 0x334455);
+            e.mem.set_u32(pair + 4, 3);
+            e.register_double(0x0042_8110, |e, a| {
+                let v = e.mem.u32(a[0]);
+                e.mem.set_u32(a[1], v);
+                a[1].into_ret()
+            });
+            e.register_double(0x0042_80f0, |e, a| (e.mem.u32(a[0]) & a[1] != 0).into_ret());
+            e.register_double(0x0086_4a60, |_, _| 1u32.into_ret());
+            vec![quest, buffer]
         })
         .run()
         .assert_same();

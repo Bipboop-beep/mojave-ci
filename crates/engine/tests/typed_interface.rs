@@ -7367,6 +7367,8 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, behind the
     // same extender test as the translation's.
     const KEPT: &[(u32, &str)] = &[
+        // JIP MiniMap refreshes markers before the objective walk.
+        (0x0060_f13a, "forms"),
         // JohnnyGuitar's fame and infamy icons for point and level changes.
         (0x0061_5855, "forms"),
         (0x0061_594c, "forms"),

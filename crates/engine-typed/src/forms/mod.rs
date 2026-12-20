@@ -233,6 +233,7 @@ pub mod package_record;
 pub mod package_save;
 pub mod package_target;
 pub mod plugin_loading;
+pub mod quest_log;
 pub mod queued_maps;
 pub mod ragdoll;
 pub mod record_streams;
@@ -1449,6 +1450,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(acoustic::funcs());
     all.extend(challenge::funcs());
     all.extend(idle::funcs());
+    all.extend(quest_log::funcs());
     all.extend(reputation::funcs());
     all.extend(shared_queries::funcs());
     all.extend(skill_topic::funcs());

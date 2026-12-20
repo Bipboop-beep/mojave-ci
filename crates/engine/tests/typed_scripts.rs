@@ -2652,7 +2652,7 @@ fn script_commands_p4_null_condition_commands() {
 #[test]
 fn script_commands_p4_quest_log_commands() {
     Diff::new(entry!(0x005c_bbb0, commands::c::fn_005cbbb0(commands::ScriptArgs) -> bool))
-        .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x008d_8520])
+        .goes_by_address(&[0x0060_d8f0, 0x0068_15c0, 0x0072_6070, 0x008d_8520])
         .goes_by_address(&[
             0x0040_3d30,
             0x0040_3df0,
@@ -2722,7 +2722,7 @@ fn script_commands_p4_quest_log_commands() {
         .assert_same();
     // The walk ends at a node without data.
     Diff::new(entry!(0x005c_bdb0, commands::c::fn_005cbdb0(commands::ScriptArgs) -> bool))
-        .goes_by_address(&[0x0068_15c0, 0x0072_6070, 0x008d_8520])
+        .goes_by_address(&[0x0060_d8f0, 0x0068_15c0, 0x0072_6070, 0x008d_8520])
         .goes_by_address(&[0x0046_ffb0, 0x0096_a2d0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
