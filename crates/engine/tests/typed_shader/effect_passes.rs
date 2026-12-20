@@ -653,6 +653,7 @@ fn borrow_textures() {
     ))
     .setup(|e, _| {
         b054_rig(e, &[BORROW_RENDERED_TEXTURE]);
+        record_set_at(e);
         let this = e.mem.alloc(0x80);
         args![this, 0u32].to_vec()
     })
@@ -772,6 +773,7 @@ fn setup_pair() {
     ))
     .setup(|e, _| {
         setup_rig(e);
+        record_set_at(e);
         let manager = manager(e);
         let this = e.mem.alloc(0x60);
         e.mem.set_u32(this + 0x58, 3);
@@ -803,6 +805,7 @@ fn setup_composite() {
     ))
     .setup(|e, _| {
         setup_rig(e);
+        record_set_at(e);
         let manager = manager(e);
         let this = e.mem.alloc(0x80);
         args![this, manager, 0u32].to_vec()
