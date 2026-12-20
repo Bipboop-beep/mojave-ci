@@ -68,6 +68,19 @@ fn setup_allocator(e: &mut Engine) {
     e.register(0x00c4_2180, |_, a| a[0].into_ret());
 }
 
+fn fail_allocation(e: &mut Engine, failure: u32) {
+    setup_allocator(e);
+    let mut allocation = 0;
+    e.register_double(ALLOCATE, move |e, a| {
+        allocation += 1;
+        if allocation == failure {
+            0u32.into_ret()
+        } else {
+            alloc(e, a)
+        }
+    });
+}
+
 fn setup_destructor(e: &mut Engine) {
     e.register(DEALLOCATE, no_op);
 }
@@ -561,8 +574,9 @@ fn bucket_sum_includes_last() {
 fn priority_queue_constructor_allocates_one_interface() {
     Diff::new(entry!(0x00c3_e8b0,io_tasks::fn_00c3e8b0(Ptr, u32, u32, Ptr) -> Ptr))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
-            setup_allocator(e);
+        .inputs(&[Input::Of(&[0, 2, 3, 4, 5])])
+        .setup(|e, c| {
+            fail_allocation(e, c.word(0));
             let queue = block(e, 0x10);
             args![queue, 1, 1, Ptr::<()>::new(0)].to_vec()
         })
@@ -614,8 +628,9 @@ fn empty_lock_free_pop_clears_hazards() {
 fn map_constructor_sets_capacity_and_arrays() {
     Diff::new(entry!(0x00c3_ec80,io_tasks::fn_00c3ec80(Ptr, u32, u32, u32) -> Ptr))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
-            setup_allocator(e);
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            fail_allocation(e, c.word(0));
             let map = block(e, 0x28);
             args![map, 2, 1, 4].to_vec()
         })
@@ -643,8 +658,9 @@ fn thread_constructor_sets_manager() {
 fn queue_interface_constructor_sets_sentinel() {
     Diff::new(entry!(0x00c3_eeb0,io_tasks::fn_00c3eeb0(Ptr, u32, Ptr) -> Ptr))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
-            setup_allocator(e);
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            fail_allocation(e, c.word(0));
             let interface = block(e, 0x40);
             args![interface, 2, Ptr::<()>::new(0x1234)].to_vec()
         })
@@ -1116,7 +1132,8 @@ fn map_constructor_signed_decrement_skips_high_bit_capacity() {
 fn queue_pop_rereads_item_after_release_callback() {
     Diff::new(entry!(0x00c3_ea60,io_tasks::fn_00c3ea60(Ptr, Ptr) -> bool))
         .family(&io_tasks::IO_TASKS)
-        .setup(|e, _| {
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| {
             setup_atomics(e);
             let interface = block(e, 0x20);
             let queue = block(e, 0x10);
@@ -1132,14 +1149,41 @@ fn queue_pop_rereads_item_after_release_callback() {
             set_word(e, interface, 4, hazard_head.addr());
             set_word(e, interface, 8, hazard_next.addr());
             set_word(e, queue, 4, head.addr());
-            set_word(e, queue, 8, next.addr());
+            let lagging = c.word(0) != 0;
+            let lost_head = c.word(1) != 0;
+            set_word(e, queue, 8, if lagging { head.addr() } else { next.addr() });
             set_word(e, queue, 0x0c, 2);
             set_word(e, head, 0, next.addr());
             set_word(e, next, 4, first_item.addr());
             set_word(e, output, 0, previous_item.addr());
             e.put_vtable(0x7600_0000, &[0, 0, 0, 0x7600_000c]);
             set_word(e, queue, 0, 0x7600_0000);
-            e.register(0x7600_000c, no_op);
+            let competing_head = block(e, 8);
+            set_word(e, competing_head, 0, next.addr());
+            let mut lost = false;
+            e.register_double(INTERLOCKED_COMPARE_EXCHANGE, move |e, a| {
+                if a[0] == queue.addr() + 4 && lost_head && !lost {
+                    // Simulate another worker changing the sentinel before this exchange.
+                    set_word(e, queue, 4, competing_head.addr());
+                    lost = true;
+                }
+                compare_exchange(e, a)
+            });
+            e.register_double(0x7600_000c, move |e, _| {
+                assert_eq!(e.mem.u32(queue.addr() + 4), next.addr());
+                assert_eq!(e.mem.u32(queue.addr() + 8), next.addr());
+                assert_eq!(e.mem.u32(output.addr()), replacement_item.addr());
+                assert_eq!(e.mem.u32(replacement_item.addr() + 8), 1);
+                assert_eq!(
+                    e.mem.u32(hazard_head.addr()),
+                    if lost_head {
+                        competing_head.addr()
+                    } else {
+                        head.addr()
+                    }
+                );
+                Ret::default()
+            });
             let old_addr = previous_item.addr();
             let next_addr = next.addr();
             let replacement_addr = replacement_item.addr();
