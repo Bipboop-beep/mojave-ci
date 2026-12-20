@@ -572,7 +572,7 @@ pub fn lights(
     flag: u32,
     transform: Ptr,
 ) {
-    let value = packet::lighting_word(e, property.addr(), 0x6c);
+    let value = engine_core::x87::x87_quiet_bits(packet::lighting_word(e, property.addr(), 0x6c));
     if packet::shader_mode(e) == 0xf {
         let held = packet::held_accumulator(e);
         for k in 0..4u32 {
@@ -580,6 +580,16 @@ pub fn lights(
             own::set_constant_word(e, AMBIENT + 4 * k, word);
         }
         return;
+    }
+    // The shader reads live memory. Packet replay needs the captured lights and owned constants.
+    if !capture::is_open(e) && !capture::viewing(e) {
+        return typed_call!(
+            shader::FAMILY,
+            0x00bb_c0a4,
+            shader::lighting_programs::setup_lights(
+                e, property, value, pass, pass_type, material, matrix, flag, transform
+            )
+        );
     }
     light_set_up(
         e,
