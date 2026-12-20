@@ -436,7 +436,11 @@ pub fn a_star_search_combat_plan_scalar_deleting_destructor(
 
 // Typed from 00983100
 pub fn combat_cover_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0098_3130, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_3130,
+        super::cover::destroy_cover_map(e, this)
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

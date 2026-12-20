@@ -66,7 +66,6 @@ const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
-const START_DIALOGUE: u32 = 0x0098_39b0;
 const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 
 const LIST_ADD: u32 = 0x005a_e3d0;
@@ -855,10 +854,7 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
         });
         if nearest != 0 {
             let dialogue: u32 = e.global(COMBAT_DIALOGUE_MANAGER);
-            e.call(
-                START_DIALOGUE,
-                &args![dialogue, nearest, this, 2u32, 0xbu32, 1u32, 0u32],
-            );
+            engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(dialogue),crate::word_as(nearest),crate::word_as(this),crate::word_as(2u32),crate::word_as(0xbu32),crate::word_as(1u32),crate::word_as(0u32)); words dialogue, nearest, this, 2u32, 0xbu32, 1u32, 0u32);
         }
     }
     if group != 0 && handled != 0 {

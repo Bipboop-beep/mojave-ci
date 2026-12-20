@@ -2673,11 +2673,7 @@ pub fn combat_dialogue_manager_start_dialogue(
         0x0097_ae90,
         super::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
     );
-    e.call(
-        0x0098_39b0,
-        &args![this, actor, word, dialogue_type, subtype, flag, controller],
-    )
-    .bool()
+    engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(this),crate::word_as(actor),crate::word_as(word),crate::word_as(dialogue_type),crate::word_as(subtype),crate::word_as(flag),crate::word_as(controller)); words this, actor, word, dialogue_type, subtype, flag, controller)
 }
 
 // Typed from 009865b0

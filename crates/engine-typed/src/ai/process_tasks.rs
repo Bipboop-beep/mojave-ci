@@ -4399,21 +4399,7 @@ pub fn combatcovermap_test_lock_for_read(
         }
         if result {
             let location = e.mem.u32(out.addr());
-            result = e
-                .inline_helper()
-                .call(
-                    0x0098_27c0,
-                    &args![
-                        Ptr::<()>::new(search),
-                        word,
-                        owner,
-                        engine_core::x87::x87_quiet(width),
-                        location,
-                        a,
-                        b
-                    ],
-                )
-                .bool();
+            result = engine_core::typed_call!(super::FAMILY,0x0098_27c0,super::cover::find_slots(e,Ptr::new(search),word,owner,engine_core::x87::x87_quiet(width),location,a,b); inline);
         }
         result
     });
@@ -4427,7 +4413,12 @@ pub fn initialize_globals(e: &mut Engine) {
     const GOALS: u32 = 0x011f_17a0;
     const VALUE: u32 = 4;
     for kind in 0..COUNT {
-        let goal = e.call(0x0098_4490, &args![kind]).u32();
+        let goal = engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_4490,
+            super::factories::create_goal(e, kind)
+        )
+        .addr();
         e.mem.set_u32(GOALS + VALUE * kind, goal);
     }
 }

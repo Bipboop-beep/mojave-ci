@@ -8714,7 +8714,6 @@ pub fn fn_008a0680(e: &mut Engine, this: Ptr<Actor>, first: u32, second: u32) {
 
 /// `CombatDialogueManager::StartDialogue_ov2` (Xbox PDB): thiscall on the
 /// manager with the speaker, the target and four numbers.
-const COMBAT_DIALOGUE_START_DIALOGUE: u32 = 0x0098_39b0;
 /// The `CombatDialogueManager` singleton pointer.
 const COMBAT_DIALOGUE_MANAGER: u32 = 0x011f_1708;
 /// Returns the object at `this + 0x30` of a base form (`005d8a70` is called
@@ -9000,10 +8999,7 @@ fn detect_in_frame(e: &mut Engine, this: Ptr<Actor>, target: Ptr<Actor>, param: 
                             return;
                         }
                         let manager = e.global::<u32>(COMBAT_DIALOGUE_MANAGER);
-                        e.call(
-                            COMBAT_DIALOGUE_START_DIALOGUE,
-                            &args![manager, this, target, 2u32, 2u32, 1u32, 0u32],
-                        );
+                        engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(manager),crate::word_as(this),crate::word_as(target),crate::word_as(2u32),crate::word_as(2u32),crate::word_as(1u32),crate::word_as(0u32)); words manager, this, target, 2u32, 2u32, 1u32, 0u32);
                         return;
                     }
                 }
@@ -11328,10 +11324,7 @@ fn play_death_voice(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Ac
     }
     let manager = e.global::<u32>(COMBAT_DIALOGUE_MANAGER);
     if !e.vcall(this.addr(), ACTOR_SLOT_21C, &args![]).bool() {
-        e.call(
-            COMBAT_DIALOGUE_START_DIALOGUE,
-            &args![manager, this, attacker, 2u32, 6u32, 1u32, 0u32],
-        );
+        engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(manager),crate::word_as(this),crate::word_as(attacker),crate::word_as(2u32),crate::word_as(6u32),crate::word_as(1u32),crate::word_as(0u32)); words manager, this, attacker, 2u32, 6u32, 1u32, 0u32);
         return;
     }
     let mut creature = 0u32;
@@ -11345,10 +11338,7 @@ fn play_death_voice(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Ac
         0
     };
     if sound == 0 {
-        e.call(
-            COMBAT_DIALOGUE_START_DIALOGUE,
-            &args![manager, this, attacker, 2u32, 6u32, 1u32, 0u32],
-        );
+        engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(manager),crate::word_as(this),crate::word_as(attacker),crate::word_as(2u32),crate::word_as(6u32),crate::word_as(1u32),crate::word_as(0u32)); words manager, this, attacker, 2u32, 6u32, 1u32, 0u32);
         return;
     }
     let handle = ebp - 0x1f8;
@@ -19663,12 +19653,7 @@ fn hit_me_finish(e: &mut Engine, s: &mut HitMe) {
 /// controller.
 fn start_hit_line(e: &mut Engine, this: u32, aggressor: u32, controller: u32) {
     let manager = e.global::<u32>(COMBAT_DIALOGUE_MANAGER);
-    let _said = e
-        .call(
-            COMBAT_DIALOGUE_START_DIALOGUE,
-            &args![manager, this, aggressor, 2u32, 2u32, 1u32, controller],
-        )
-        .bool();
+    let _said = engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(manager),crate::word_as(this),crate::word_as(aggressor),crate::word_as(2u32),crate::word_as(2u32),crate::word_as(1u32),crate::word_as(controller)); words manager, this, aggressor, 2u32, 2u32, 1u32, controller);
 }
 
 /// `HitMe`'s cooldown test of the hit's combat line (`0x89D425`): the deadline (`011df684`) is

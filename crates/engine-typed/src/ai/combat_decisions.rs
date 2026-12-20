@@ -3734,7 +3734,11 @@ pub fn load_combat_procedure(e: &mut Engine, this: Ptr, slot: Ptr, buffer: Ptr) 
     if kind == -1 {
         return;
     }
-    let procedure = e.call(0x0099_6f10, &args![kind]).u32();
+    let procedure = engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_6f10,
+        super::factories::create_procedure(e, kind as u32)
+    );
     e.mem.set_u32(slot.addr(), procedure);
     let procedure = e.mem.u32(slot.addr());
     e.vcall(procedure, 0x08, &args![this]);

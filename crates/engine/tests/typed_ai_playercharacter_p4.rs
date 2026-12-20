@@ -341,7 +341,6 @@ const CALLEES: &[u32] = &[
     0x008a_8170,
     0x0095_0a60,
     0x0096_afc0,
-    0x0098_39b0,
     0x00aa_1070,
     0x00aa_10f0,
     0x00ec_62c0,
@@ -361,6 +360,11 @@ fn stand_ins(e: &mut Engine) {
     for addr in CALLEES {
         e.register(*addr, generic);
     }
+    // Let the combat dialogue manager run with speech disabled.
+    if !e.mem.is_mapped(0x011f_1768) {
+        e.map(0x011f_1000, 0x1000);
+    }
+    e.mem.set_u8(0x011f_1768, 1);
     // Every slot of a stand-in vtable is a stand-in too; the zero page's first word is a vtable,
     // so a slot call on a null object lands on one as well.
     for at in (0..VT_SLOTS).step_by(4) {

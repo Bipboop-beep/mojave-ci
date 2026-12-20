@@ -372,7 +372,7 @@ fn update_dodge() {
                 e.mem.set_u32(a[0] + 0x100, a[1]);
                 0u32.into_ret()
             });
-            e.register_double(0x0098_39b0, |_, _| true.into_ret());
+            e.mem.set_u8(0x011f_1768, 1);
             e.mem.set_u32(p + 0x10, if case == 0 { 1 } else { 2 });
             e.mem.set_f32(0x011f_1bf0, 10.0);
             e.mem.set_f32(p + 0x2c, if case == 1 { 9.0 } else { 10.0 });
@@ -1046,7 +1046,7 @@ fn decide_combat() {
                 e.mem.set_u8(a[8], 1);
                 if case == 9 { 0xffu32 } else { 0x20 }.into_ret()
             });
-            e.register_double(0x0098_39b0, |_, _| true.into_ret());
+            e.mem.set_u8(0x011f_1768, 1);
             e.register_double(0x009c_ce70, |e, a| {
                 e.mem.set_u32(a[0] + 0x1c, a[1]);
                 ().into_ret()

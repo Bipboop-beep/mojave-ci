@@ -184,7 +184,6 @@ const GROUP_MINUS_ONE: u32 = 0x0101_2054;
 const GROUP_OPERATOR_DELETE: u32 = 0x0040_1030;
 const GROUP_OPERATOR_NEW: u32 = 0x00aa_13e0;
 const GROUP_SAVE_BYTES: u32 = 0x0086_5e50;
-const GROUP_START_DIALOGUE: u32 = 0x0098_39b0;
 const HALF_FLOAT: u32 = 0x0101_6248;
 const HANDLE_COUNT: u32 = 0x7000_0010;
 const HANDLE_END: u32 = 0x7000_0018;
@@ -1158,6 +1157,11 @@ fn add_process_fakes(e: &mut Engine) {
 }
 
 fn add_search_fakes(e: &mut Engine) {
+    // Let the combat dialogue manager run with speech disabled.
+    if !e.mem.is_mapped(0x011f_1768) {
+        e.map(0x011f_1000, 0x1000);
+    }
+    e.mem.set_u8(0x011f_1764, 1);
     for page in [
         0x011d_e000u32,
         0x0102_e000,
@@ -2966,7 +2970,6 @@ fn search_step_engine(e: &mut Engine) {
             ANGLE_ARRAY_ADD,
             TIMER_RESET,
             ARRAY_CLEAR,
-            GROUP_START_DIALOGUE,
         ],
     );
 }
@@ -4084,7 +4087,6 @@ fn prepare_invalid_targets_are_dropped_and_a_lone_one_is_commented_on(e: &mut En
     e.set_global(0x011c_e744u32, 10.0f32);
     e.set_global(0x011f_1708u32, 0x4444u32);
     e.set_global(ONE_MILLION_FLOAT, 1.0e6f32);
-    record(e, &[GROUP_START_DIALOGUE]);
     let (stale, fresh, speaker) = (actor(e, 1), actor(e, 2), actor(e, 3));
     place_actor(e, speaker, 0, 5.0, 0);
     let group = group_with(e, &[stale, fresh], &[speaker]);

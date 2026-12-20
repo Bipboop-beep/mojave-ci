@@ -1078,3 +1078,118 @@ fn check_projectile_arc_ov2_straight_and_arc_attempts() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn grenade_aim() {
+    Diff::new(entry!(0x009c_b460,engine_typed::ai::grenade::grenade_aim(Ptr,Ptr,Ptr)->bool))
+        .los_families()
+        .goes_by_address(&[
+            0x0040_30b0,
+            0x0070_31c0,
+            0x004f_d3c0,
+            0x0058_6150,
+            0x004a_3fb0,
+            0x004a_39f0,
+            0x004a_3a20,
+            0x004f_d420,
+            0x004a_3f70,
+            0x0055_3ee0,
+            0x004b_5820,
+            0x004b_54c0,
+        ])
+        .control_words(&ROUNDING_BY_THREAD)
+        .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3]), Input::Flag])
+        .setup(|e, c| {
+            install_filter_and_pick_stubs(e);
+            let actor = make_flat_ref(e, [0., 0., 10.], 0., 20.);
+            let target = make_flat_ref(e, [100., 50., 10.], 0., 20.);
+            let cell = e.mem.alloc(32);
+            e.mem.set_u32(actor + 0x40, cell);
+            let p = e.mem.alloc(0x40);
+            let owner = e.mem.alloc(0x200);
+            let state = e.mem.alloc(0x200);
+            let projectile = e.mem.alloc(PROJECTILE_SIZE);
+            let from = e.mem.alloc(12);
+            let out = e.mem.alloc(12);
+            e.mem.set_u32(p + 4, owner);
+            e.mem
+                .set_u32(owner + 0xbc, if c.word(1) == 0 { 0 } else { actor });
+            e.mem
+                .set_u32(owner + 0xc0, if c.word(1) == 1 { 0 } else { target });
+            e.mem.set_u32(owner + 0x9c, state);
+            e.mem.set_u32(owner + 0xf0, projectile);
+            e.mem.set_u8(p + 20, c.word(0).to_le_bytes()[0]);
+            e.mem.set_u8(p + 48, c.word(2).to_le_bytes()[0]);
+            put_vec3(e, p + 24, [100., 50., 12.]);
+            put_vec3(e, from, [1., 2., 3.]);
+            e.mem.set_f32(0x0101_2054, 0.5);
+            e.set_global(GRAVITY_FACTOR, 1.0f32);
+            e.mem.set_u32(SETTING_AIMING_NUM_ITERATIONS + 4, 1);
+            e.mem
+                .set_f32(SETTING_GRENADE_HIGH_ARC_SPEED_PERCENTAGE + 4, 0.8);
+            e.mem
+                .set_u32(SETTING_BALLISTIC_PROJECTILE_PATH_PICK_SEGMENTS + 4, 2);
+            prepare_projectile(
+                e,
+                projectile,
+                if c.word(1) == 3 { 9.81 } else { 0. },
+                300.,
+                false,
+            );
+            e.register_double(0x0052_5a90, move |_, _| ret(projectile));
+            impact_pick(e, None);
+            vec![p, out, from]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn update_grenade() {
+    Diff::new(entry!(
+        0x009c_afe0,
+        engine_typed::ai::grenade::update_grenade(Ptr)
+    ))
+    .los_families()
+    .goes_by_address(&[0x0040_30b0, 0x0070_31c0, 0x0058_6150])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag, Input::Flag])
+    .setup(|e, c| {
+        let case = c.word(0);
+        let p = e.mem.alloc(0x40);
+        let owner = e.mem.alloc(0x200);
+        let actor = e.mem.alloc(0x200);
+        let process = e.mem.alloc(0x100);
+        let vt = e.mem.alloc(0x400);
+        let state = e.mem.alloc(0x200);
+        let weapon = e.mem.alloc(PROJECTILE_SIZE);
+        e.mem.set_u32(p + 4, owner);
+        e.mem.set_u32(p + 16, c.word(1));
+        e.mem.set_u8(p + 20, c.word(2).to_le_bytes()[0]);
+        e.mem.set_u8(p + 48, 1);
+        e.mem.set_u32(owner + 0xbc, actor);
+        e.mem.set_u32(owner + 0x9c, state);
+        if case != 0 {
+            e.mem.set_u32(owner + 0xf0, weapon);
+        }
+        e.mem.set_u32(actor, vt);
+        e.mem.set_u32(actor + 0x68, process);
+        e.mem.set_u32(process, vt);
+        e.mem.set_u32(vt + 0x1e4, 0x11e4);
+        e.mem.set_u32(vt + 0x3e4, 0x13e4);
+        e.register_double(0x11e4, move |_, _| ret(if case == 1 { 0 } else { actor }));
+        e.register_double(0x13e4, move |_, _| {
+            ret(match case {
+                3 => u32::MAX,
+                4 => 4,
+                _ => 0,
+            })
+        });
+        e.register_double(0x0052_5a90, move |_, _| {
+            ret(if case == 2 { 0 } else { weapon })
+        });
+        e.register_double(0x0097_ee90, |_, _| ret(0));
+        vec![p]
+    })
+    .run()
+    .assert_same();
+}

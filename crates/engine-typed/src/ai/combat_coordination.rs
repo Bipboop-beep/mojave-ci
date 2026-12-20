@@ -657,7 +657,6 @@ const FOOD: u32 = 0x35;
 const FOUR_DOUBLE: u32 = 0x0101_db80;
 const FURNITURE_MARKER_FIND: u32 = 0x00c5_4400;
 const GET_MARKER_USED: u32 = 0x0056_7f80;
-const GROUP_START_DIALOGUE: u32 = 0x0098_39b0;
 const GUARD_RESPOND: u32 = 0x2c;
 const HALF_FLOAT: u32 = 0x0101_6248;
 const HOURS_PER_DAY: u32 = 0x0103_56d8;
@@ -4099,10 +4098,7 @@ pub fn update_group_search(e: &mut Engine, this: Ptr<CombatGroup>) {
         .f32();
         seen = stamp != -e.global::<f32>(MAX_FLOAT);
     }
-    e.call(
-        GROUP_START_DIALOGUE,
-        &args![manager, chosen, target, 4u32, seen as u32, 0u32, 0u32],
-    );
+    engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(manager),crate::word_as(chosen),crate::word_as(target),crate::word_as(4u32),crate::word_as(seen as u32),crate::word_as(0u32),crate::word_as(0u32)); words manager, chosen, target, 4u32, seen as u32, 0u32, 0u32);
 }
 
 // Typed from 0098add0
@@ -4618,10 +4614,7 @@ pub fn drop_invalid_targets(e: &mut Engine, this: Ptr<CombatGroup>) {
                         8u32
                     };
                     let manager = e.global::<u32>(DIALOGUE_MANAGER);
-                    e.call(
-                        GROUP_START_DIALOGUE,
-                        &args![manager, speaker, actor, 4u32, kind, 1u32, 0u32],
-                    );
+                    engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(manager),crate::word_as(speaker),crate::word_as(actor),crate::word_as(4u32),crate::word_as(kind),crate::word_as(1u32),crate::word_as(0u32)); words manager, speaker, actor, 4u32, kind, 1u32, 0u32);
                 }
             }
             engine_core::typed_call!(
@@ -5500,7 +5493,7 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                             typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, goal));
                         if e.call(0x0099_4830, &args![value]).bool() {
                             let state = e.mem.u32(n.wrapping_add(8));
-                            value = e.call(0x0098_4470, &args![state, value]).u32();
+                            value = engine_core::typed_call!(super::FAMILY,0x0098_4470,super::factories::indexed_state(e,Ptr::new(state),value));
                         }
                         engine_core::typed_call!(super::FAMILY, 0x0099_5760, super::fields::combatplanner_install_vtable(e, crate::word_as(Ptr::<()>::new(f))));
                         let holder = e.mem.u32(me.wrapping_add(0x2058));

@@ -4334,8 +4334,7 @@ pub fn combatcovermap_update_lock_for_write(e: &mut Engine, this: Ptr, owner: u3
     const FIELD_14: u32 = 0x14;
     e.call(0x00aa_6060, &args![this.addr() + FIELD_14]);
     let location = component_location_for(e, this, second);
-    e.inline_helper()
-        .call(0x0098_2e70, &args![Ptr::<()>::new(location), owner, second]);
+    engine_core::typed_call!(super::FAMILY,0x0098_2e70,super::cover::reserve_slots(e,Ptr::new(location),owner,second); inline);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0067_fdb0, crate::forms::schedule::set_day_of_week(e, crate::word_as(second), 1u8); words second, 1u32);
     e.call(0x00aa_62e0, &args![this.addr() + FIELD_14]);
 }
@@ -4350,10 +4349,7 @@ pub fn combatcovermap_test_lock_for_write(
     const FIELD_14: u32 = 0x14;
     e.call(0x00aa_6060, &args![this.addr() + FIELD_14]);
     let location = component_location_for(e, this, second);
-    let added = e
-        .inline_helper()
-        .call(0x0098_2f40, &args![Ptr::<()>::new(location), owner, second])
-        .bool();
+    let added = engine_core::typed_call!(super::FAMILY,0x0098_2f40,super::cover::try_reserve_slots(e,Ptr::new(location),owner,second); inline);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0067_fdb0, crate::forms::schedule::set_day_of_week(e, crate::word_as(second), crate::word_as(u32::from(added))); words second, u32::from(added));
     e.call(0x00aa_62e0, &args![this.addr() + FIELD_14]);
     added

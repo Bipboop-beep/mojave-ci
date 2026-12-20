@@ -4665,6 +4665,7 @@ fn decision_load_combat_procedure() {
         0x0098_23c0,
         combat_decisions::load_combat_procedure(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0099_6f10])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

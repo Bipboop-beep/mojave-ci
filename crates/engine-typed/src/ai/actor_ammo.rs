@@ -649,10 +649,7 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
     }
     if start_dialogue != 0 {
         let dialogue = e.mem.u32(DIALOGUE);
-        e.call(
-            0x0098_39b0,
-            &args![dialogue, actor, 0u32, 2u32, 2u32, 0u32, 0u32],
-        );
+        engine_core::typed_call!(super::FAMILY,0x0098_39b0,super::dialogue::start_line(e,crate::word_as(dialogue),crate::word_as(actor),crate::word_as(0u32),crate::word_as(2u32),crate::word_as(2u32),crate::word_as(0u32),crate::word_as(0u32)); words dialogue, actor, 0u32, 2u32, 2u32, 0u32, 0u32);
     }
 }
 

@@ -7598,6 +7598,8 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         // AddGroupMember and AddPretendCombatant.
         (0x0097_d55f, "ai"),
         (0x0097_d71f, "ai"),
+        // Combat dialogue keeps JIP G101 and its speaker override (typed_dialogue::start_line).
+        (0x0098_4156, "ai"),
         (0x0099_21c2, "ai"),
         (0x0099_2352, "ai"),
         (0x0099_2416, "ai"),

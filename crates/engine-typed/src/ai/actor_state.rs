@@ -1949,18 +1949,14 @@ pub fn combat_goal_is_active(e: &mut Engine, this: Ptr, state: Ptr) -> bool {
             engine_core::typed::leaf::word_at_4(e, item)
         );
         if kind == LIMIT {
-            if e.inline_helper()
-                .call(0x0098_4470, &args![state, value])
-                .u32()
+            if engine_core::typed_call!(super::FAMILY,0x0098_4470,super::factories::indexed_state(e,state,value); inline)
                 != 0
             {
                 return false;
             }
         } else {
             if kind == LIMIT_2 {
-                if e.inline_helper()
-                    .call(0x0098_4470, &args![state, value])
-                    .u32()
+                if engine_core::typed_call!(super::FAMILY,0x0098_4470,super::factories::indexed_state(e,state,value); inline)
                     == 0
                 {
                     return false;
