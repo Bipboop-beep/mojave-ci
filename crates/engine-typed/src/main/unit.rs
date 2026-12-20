@@ -664,7 +664,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x00aa_20b0,
         crate::crt::ni_system::startup(e, 0u32)
     );
-    e.call(0x00c5_d4e0, &args![]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_d4e0,
+        crate::geometry::noise::startup(e)
+    );
     {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7920, crate::forms::impact_records::fixed_strings_init_sdm(e); registers )
     };
@@ -1905,7 +1909,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0045_b050,
         crate::cell_refs::tes_p2::fn_0045b050(e)
     );
-    e.call(0x00c5_d520, &args![]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_d520,
+        crate::geometry::noise::shutdown(e)
+    );
     {
         engine_core::typed_call!(crate::forms::FAMILY, 0x004b_8cf0, crate::forms::impact_records::release_fixed_strings(e); registers )
     };

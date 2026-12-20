@@ -147,7 +147,7 @@ pub fn fn_00bc2e00(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     } else {
         0
     };
-    fn_00bc2c50(e, this, copy, process);
+    e.call(0x00bc_2c50, &args![this, copy, process]);
     copy
 }
 

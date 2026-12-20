@@ -232,10 +232,6 @@ const BACKPACK_HANDLE: u32 = 0x0126_8174;
 
 const BACKPACK_TEXT: u32 = 0x0101_f5cc;
 
-const FIND_BY_TEXT: u32 = 0x00c4_b310;
-
-const GET_OBJECT_BY_NAME: u32 = 0x00c4_b470;
-
 const INTERN_STRING: u32 = 0x00a5_b690;
 
 const WEAPON_TEXT: u32 = 0x0101_3be8;
@@ -340,7 +336,17 @@ pub fn weapon_object_update_constraints(
     root: u32,
     mode: u32,
 ) {
-    let weapon = e.call(FIND_BY_TEXT, &args![root, WEAPON_TEXT, 0u32]).u32();
+    let weapon = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b310,
+        crate::geometry::utilities::lookup_text(
+            e,
+            crate::word_as(root),
+            crate::word_as(WEAPON_TEXT),
+            crate::word_as(0u32)
+        );
+        words root, WEAPON_TEXT, 0u32
+    );
     constrain_found(e, (create, filter, root, mode), weapon);
     let guard = e.mem.u32(BACKPACK_GUARD);
     if guard & 1 == 0 {
@@ -353,9 +359,18 @@ pub fn weapon_object_update_constraints(
             crate::crt::runtime::atexit(e, crate::word_as(BACKPACK_DESTRUCTOR))
         );
     }
-    let backpack = e
-        .call(GET_OBJECT_BY_NAME, &args![root, BACKPACK_HANDLE, 0u32])
-        .u32();
+    let backpack = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b470,
+        crate::geometry::utilities::lookup_handle(
+            e,
+            crate::word_as(root),
+            crate::word_as(BACKPACK_HANDLE),
+            crate::word_as(0u32)
+        );
+        words root, BACKPACK_HANDLE, 0u32
+    )
+    .addr();
     constrain_found(e, (create, filter, root, mode), backpack);
 }
 

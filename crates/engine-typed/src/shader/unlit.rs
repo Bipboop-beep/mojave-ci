@@ -340,7 +340,6 @@ const SCENE_RENDERER: u32 = 0x011f_4748;
 
 const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
 
-const GET_TEXTURE_NAME: u32 = 0x00c4_bb40;
 const LABEL_BASE_TEXTURE: u32 = 0x010a_e79c;
 const FALLOFF_LABELS: [u32; 4] = [0x010a_e788, 0x010a_e774, 0x010a_e75c, 0x010a_e744];
 
@@ -468,7 +467,11 @@ fn append_class(e: &mut Engine, strings: u32, rtti: u32) {
 
 fn texture_string(e: &mut Engine, strings: u32, field: u32) {
     let texture = e.mem.u32(field);
-    let name = e.call(GET_TEXTURE_NAME, &args![texture]).u32();
+    let name = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_bb40,
+        crate::geometry::utilities::texture_name(e, crate::word_as(texture))
+    );
     let text = if name != 0 {
         typed_call!(
             nimain::FAMILY,

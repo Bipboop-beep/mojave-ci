@@ -39,7 +39,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const GET_TEXTURE_NAME: u32 = 0x00c4_bb40;
 const FORMAT: u32 = 0x0040_6d00;
 /// The viewer-string labels and the `double` 255 the colour channels are scaled by.
 const SO_TYPE_LABEL: u32 = 0x010b_8de8;
@@ -452,7 +451,7 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         add_viewer_string(e, strings, element, text);
 
         let map = word(e, base + SkyShaderProperty::sp_base_map.off);
-        let map_name = e.call(GET_TEXTURE_NAME, &args![map]).u32();
+        let map_name = engine_core::typed_call!(crate::geometry::FAMILY, 0x00c4_bb40, crate::geometry::utilities::texture_name(e, crate::word_as(map)));
         let text = if map_name != 0 {
             engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d5e0, crate::nimain::viewer_strings::str_value(e, crate::word_as(BASE_TEXTURE_LABEL), crate::word_as(map_name)); registers BASE_TEXTURE_LABEL, map_name)
                 .u32()

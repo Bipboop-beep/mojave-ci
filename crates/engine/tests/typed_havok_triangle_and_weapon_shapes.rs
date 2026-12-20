@@ -1036,6 +1036,7 @@ mod weaponobject_link {
             args![0u32, 0x11u32 + case.word(0), root, 1u32].to_vec()
         })
         .goes_by_address(&[0x00ec_658f])
+        .goes_by_address(&[FIND_BY_TEXT, GET_OBJECT_BY_NAME])
         .run()
         .assert_same();
     }

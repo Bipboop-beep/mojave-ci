@@ -17,6 +17,8 @@ use engine as _;
 #[path = "typed_dispatch/ni_allocator.rs"]
 mod ni_allocator;
 
+#[path = "typed_geometry/decal_groups.rs"]
+mod decal_groups;
 #[path = "typed_geometry/dismember.rs"]
 mod dismember;
 #[path = "typed_geometry/nimain.rs"]
@@ -31,14 +33,22 @@ mod nimain_lifecycle;
 mod nimain_texture;
 #[path = "typed_geometry/nimain_transform.rs"]
 mod nimain_transform;
+#[path = "typed_geometry/noise.rs"]
+mod noise;
 #[path = "typed_geometry/occlusion.rs"]
 mod occlusion;
+#[path = "typed_geometry/ordered.rs"]
+mod ordered;
 #[path = "typed_geometry/packed_agd.rs"]
 mod packed_agd;
 #[path = "typed_geometry/polygon.rs"]
 mod polygon;
+#[path = "typed_geometry/scene_init.rs"]
+mod scene_init;
 #[path = "typed_geometry/test_objects.rs"]
 mod test_objects;
+#[path = "typed_geometry/utilities.rs"]
+mod utilities;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::{entry, Engine};

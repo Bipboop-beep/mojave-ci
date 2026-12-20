@@ -124,6 +124,7 @@ mod bhkragdollcontroller_ragdoll_pose {
 
                 args![base, record, setup].to_vec()
             })
+            .goes_by_address(&[0x00c4_b470])
             .run()
             .assert_same();
     }

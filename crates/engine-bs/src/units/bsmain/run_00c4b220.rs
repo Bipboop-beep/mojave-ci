@@ -120,7 +120,7 @@ pub fn fn_00c4b220(e: &mut Engine, object: Ptr) {
     while index < u32::from(e.mem.u16(node.wrapping_add(CHILDREN_SIZE))) {
         let children = e.mem.u32(node.wrapping_add(CHILDREN));
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
-        fn_00c4b220(e, Ptr::new(child));
+        e.call(0x00c4_b220, &args![child]);
         index = index.wrapping_add(1);
     }
 }

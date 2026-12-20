@@ -4254,12 +4254,14 @@ pub fn forenderedmenu_update_float_function(e: &mut Engine, this: Ptr, time: f32
         .wide(),
     )
     .to_bits();
-    let wave = e
-        .call(
-            0x00c5_d320,
-            &args![engine_core::x87::x87_quiet_bits(product)],
+    let wave = f64::from(engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_d320,
+        crate::geometry::noise::sample(
+            e,
+            crate::word_as(engine_core::x87::x87_quiet_bits(product))
         )
-        .f64();
+    ));
     let doubled = crate::native::to_float(
         (crate::native::Main24::narrow(wave) + crate::native::Main24::narrow(wave)).wide(),
     )

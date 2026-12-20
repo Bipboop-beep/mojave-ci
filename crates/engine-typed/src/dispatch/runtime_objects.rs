@@ -800,7 +800,16 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) -> u32 {
             );
         }
     }
-    engine_core::typed_call!(crate::geometry::FAMILY, 0x00a6_7c70, crate::geometry::lifecycle::destruct(e, crate::word_as(this)); registers this).u32()
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00a6_7c70,
+        crate::geometry::lifecycle::destruct(
+            e,
+            crate::word_as(this)
+        );
+        registers this
+    )
+    .u32()
 }
 
 // Typed from 00aa1070
@@ -2184,9 +2193,11 @@ pub fn update_wave(e: &mut Engine, this: Ptr, now: u32) {
         .wide(),
     )
     .to_bits();
-    let wave = e
-        .call(0x00c5_d320, &args![engine_core::x87::x87_quiet_bits(phase)])
-        .f64();
+    let wave = f64::from(engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_d320,
+        crate::geometry::noise::sample(e, crate::word_as(engine_core::x87::x87_quiet_bits(phase)))
+    ));
     let wave = crate::native::to_float(
         (crate::native::Main24::narrow(wave) + crate::native::Main24::narrow(wave)).wide(),
     )

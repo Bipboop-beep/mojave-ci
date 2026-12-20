@@ -43,7 +43,6 @@ const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
 const FIND_TEXTURE_PATH_OFFSET: u32 = 0x00af_4170;
 const TEX_MAP_CONSTRUCTOR: u32 = 0x00a6_1590;
-const FILE_ENTRY_OF_TEXTURE: u32 = 0x00c5_d560;
 /// Overridable (`overridable.tsv`): always by address.
 const TEX_MAP_REMOVE: u32 = 0x00a6_1890;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -644,7 +643,11 @@ pub fn set_texture(e: &mut Engine, texture: u32, file_entry: u32) {
         let entry = if file_entry != 0 {
             file_entry
         } else {
-            e.call(FILE_ENTRY_OF_TEXTURE, &args![texture]).u32()
+            engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c5_d560,
+                crate::geometry::noise::lookup(e, crate::word_as(texture))
+            )
         };
         if entry != 0 {
             let entry_map = Ptr::new(e.mem.u32(ENTRY_MAP));

@@ -988,12 +988,17 @@ pub fn bgssceneinfo_forward_array_element_address(e: &mut Engine, this: Ptr, ind
 
 // Typed from 004aae30
 pub fn bipedanim_forward_find_object_by_name(e: &mut Engine, node: Ptr, name: Ptr) -> Ptr {
-    const BIPEDANIM_FORWARD_FIND_OBJECT_BY_NAME_TARGET: u32 = 0x00c4_b310;
-    e.call(
-        BIPEDANIM_FORWARD_FIND_OBJECT_BY_NAME_TARGET,
-        &args![node, name, 1u32],
-    )
-    .ptr()
+    Ptr::new(engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b310,
+        crate::geometry::utilities::lookup_text(
+            e,
+            crate::word_as(node),
+            crate::word_as(name),
+            crate::word_as(1u32)
+        );
+        words node, name, 1u32
+    ))
 }
 
 // Typed from 004add50
@@ -1019,12 +1024,18 @@ pub fn bipedanim_forward_to_member_strncpy_s(
 
 // Typed from 004ade00
 pub fn ni_fixed_string_forward_get_object_by_name(e: &mut Engine, root: Ptr, name: Ptr) -> Ptr {
-    const NI_FIXED_STRING_FORWARD_GET_OBJECT_BY_NAME_TARGET: u32 = 0x00c4_b470;
-    e.call(
-        NI_FIXED_STRING_FORWARD_GET_OBJECT_BY_NAME_TARGET,
-        &args![root, name, 1u32],
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b470,
+        crate::geometry::utilities::lookup_handle(
+            e,
+            crate::word_as(root),
+            crate::word_as(name),
+            crate::word_as(1u32)
+        );
+        words root, name, 1u32
     )
-    .ptr()
+    .cast()
 }
 
 // Typed from 004afb00
