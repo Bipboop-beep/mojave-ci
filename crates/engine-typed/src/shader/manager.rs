@@ -1950,15 +1950,11 @@ pub fn reset(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00b54630
 pub fn shutdown(e: &mut Engine, full: u8) {
     if full != 0 {
-        for address in [
-            0x00b6_2a20u32,
-            0x00b5_9940,
-            0x00ba_50d0,
-            0x00bc_0940,
-            0x00bc_4610,
-        ] {
-            e.call(address, &args![]);
-        }
+        typed_call!(FAMILY, 0x00b6_2a20, super::grass::clear_caches(e));
+        e.call(0x00b5_9940, &args![]);
+        typed_call!(FAMILY, 0x00ba_50d0, super::effect_passes::release_global(e));
+        e.call(0x00bc_0940, &args![]);
+        e.call(0x00bc_4610, &args![]);
         for global in [
             0x011f_950c,
             TEXTURE_011F9510,
