@@ -798,9 +798,10 @@ mod tests {
                 0x00c459d0,
                 GUARD_ENTER,
                 TRY_ENTER_CRITICAL_SECTION,
-                // The slot cleared by the counted store (`00c46270`, by address: native).
+                0x00c4_6080,
                 0x00c4_6270,
                 INTERLOCKED_DECREMENT,
+                0x00c4_5a80,
                 LEAVE_CRITICAL_SECTION
             ]
         );
