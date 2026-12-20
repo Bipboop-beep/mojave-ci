@@ -1070,7 +1070,8 @@ fn facegen_small_helpers_and_bound_computation() {
     .family(&CRT)
     .family_with_doubles(&CELL_REFS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 4])])
+    .translation_calls_plainly(&[0x0040_19d0])
+    .inputs(&[Input::Of(&[0, 1, 4])])
     .setup(|e, case| {
         map_facegen_globals(e);
         let bound = alloc_sentinel(e, 0x14);
@@ -1198,7 +1199,11 @@ fn setup_head_build_doubles(e: &mut Engine, archive_hit: bool, skinned: bool) ->
     e.register(0x0040_8da0, |_, _| 0x5400u32.into_ret());
     e.register(0x0045_68c0, |e, a| {
         let tex = e.mem.alloc(0x30);
-        e.mem.set_u32(tex + 0x24, 0);
+        // The format holder is embedded at +0x14 in the renderer data.
+        let renderer = alloc_sentinel(e, 0x20);
+        e.mem
+            .set_u32(renderer + 0x18, if a[3] == 1 { 5 } else { 2 });
+        e.mem.set_u32(tex + 0x24, renderer);
         e.mem.set_u32(a[2], tex);
         Ret::default()
     });
@@ -1419,6 +1424,7 @@ fn attach_hair_eyes_build_head_and_update_head() {
     .family_with_doubles(&AI)
     .family_with_doubles(&CRT)
     .control_words(ROUNDING_BY_THREAD)
+    .translation_calls_plainly(&[0x00ed_4563])
     .inputs(&[Input::Of(&[0, 1, 2])]) // 0: null node, 1: detail found + tint, 2: detail not found + default texture
     .setup(|e, case| {
         let mode = case.word(0);
@@ -1707,6 +1713,44 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
 // Group 6: BSFaceGenModelExtraData & EGM/file-size helpers (6 functions)
 // ---------------------------------------------------------------------------
 
+/// The file id and path both fit inline in a seven-word string. The binary
+/// file constructor checks the id length and writes its version character.
+fn model_file_doubles(e: &mut Engine) {
+    fn inline(e: &mut Engine, at: u32, text: &[u8]) {
+        assert!(text.len() < 16);
+        e.mem.zero(at, 0x1c);
+        e.mem.set_cstr(at + 4, text);
+        e.mem.set_u32(at + 0x14, text.len() as u32);
+        e.mem.set_u32(at + 0x18, 15);
+    }
+    for addr in [0x0040_4eb0, 0x0040_4ee0, 0x00ec_782f, 0x0040_1030] {
+        e.register(addr, |_, _| Ret::default());
+    }
+    for addr in [0x0044_a730, 0x0044_a540] {
+        e.register(addr, |e, a| {
+            inline(e, a[0], b"");
+            a[0].into_ret()
+        });
+    }
+    e.register(0x0044_a4c0, |e, a| {
+        let text = e.mem.cstr(a[1]);
+        inline(e, a[0], &text);
+        a[0].into_ret()
+    });
+    for addr in [0x0044_a500, 0x0044_a580] {
+        e.register(addr, |e, a| {
+            let text = e.mem.cstr(a[1] + 4);
+            inline(e, a[0], &text);
+            a[0].into_ret()
+        });
+    }
+    e.register(0x00af_df20, |e, a| {
+        let path = e.mem.cstr(a[0]);
+        assert!(path == b"head.egm" || path == b"head.egt");
+        0u32.into_ret()
+    });
+}
+
 #[test]
 fn model_extra_data_egm_and_file_size_helpers() {
     // 0065bee0
@@ -1771,7 +1815,13 @@ fn model_extra_data_egm_and_file_size_helpers() {
         .family_with_doubles(&MAGIC)
         .family_with_doubles(&CRT)
         .family_with_doubles(&ARCHIVES)
-        .goes_by_address(&[0x0044_a4c0, 0x0044_a500, 0x0044_a540, 0x0044_a730])
+        .goes_by_address(&[
+            0x0044_a4c0,
+            0x0044_a500,
+            0x0044_a540,
+            0x0044_a580,
+            0x0044_a730,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             map_facegen_globals(e);
@@ -1780,25 +1830,7 @@ fn model_extra_data_egm_and_file_size_helpers() {
             e.map(0x011f_6000, 0x1000);
             e.mem.set_u32(0x011f_6c88, 1);
             let mode = case.word(0);
-            for addr in [
-                0x0040_4eb0,
-                0x0040_4ee0,
-                0x00ec_782f,
-                0x0044_a540,
-                0x0044_a730,
-                0x0044_a7f0,
-                0x0044_a580,
-                0x0040_1030,
-            ] {
-                e.register(addr, |_, _| Ret::default());
-            }
-            for addr in [0x0044_a4c0, 0x0044_a500] {
-                e.register(addr, |e, a| {
-                    e.mem.write(a[0], &[0u8; 0x1c]);
-                    a[0].into_ret()
-                });
-            }
-            e.register(0x00af_df20, |_, _| 0u32.into_ret());
+            model_file_doubles(e);
             let this = alloc_sentinel(e, 0x10);
             let data = alloc_sentinel(e, 0x10);
             let fname = e.mem.alloc(0x10);
@@ -1906,7 +1938,13 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
         .family_with_doubles(&MAGIC)
         .family_with_doubles(&CRT)
         .family_with_doubles(&ARCHIVES)
-        .goes_by_address(&[0x0044_a4c0, 0x0044_a500, 0x0044_a540, 0x0044_a730])
+        .goes_by_address(&[
+            0x0044_a4c0,
+            0x0044_a500,
+            0x0044_a540,
+            0x0044_a580,
+            0x0044_a730,
+        ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             map_facegen_globals(e);
@@ -1915,25 +1953,7 @@ fn egt_data_sdm_tag_and_std_vector_helpers() {
             e.map(0x011f_6000, 0x1000);
             e.mem.set_u32(0x011f_6c88, 1);
             let mode = case.word(0);
-            for addr in [
-                0x0040_4eb0,
-                0x0040_4ee0,
-                0x00ec_782f,
-                0x0044_a540,
-                0x0044_a730,
-                0x0044_a7f0,
-                0x0044_a580,
-                0x0040_1030,
-            ] {
-                e.register(addr, |_, _| Ret::default());
-            }
-            for addr in [0x0044_a4c0, 0x0044_a500] {
-                e.register(addr, |e, a| {
-                    e.mem.write(a[0], &[0u8; 0x1c]);
-                    a[0].into_ret()
-                });
-            }
-            e.register(0x00af_df20, |_, _| 0u32.into_ret());
+            model_file_doubles(e);
             e.register(0x0040_1000, |e, a| {
                 let p = e.mem.alloc(a[0].max(0x34));
                 e.mem.write(p, &vec![0u8; a[0].max(0x34) as usize]);
