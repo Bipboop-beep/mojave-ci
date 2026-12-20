@@ -1439,6 +1439,7 @@ fn constructs_load_task_and_passes_the_relative_file_path_to_base() {
 fn task_destructor_fixture(diff: Diff, deleting: bool, reached: Rc<Cell<[u32; 2]>>) -> Diff {
     diff.family(&DISTANT_TERRAIN)
         .family(&draw_f::DRAW_F)
+        .goes_by_address(&[QUEUED_FILE_ENTRY_DESTRUCT])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(move |e, case| {
             let this = storage(e, BGSDistantTreeBlockLoadTask::SIZE);
@@ -1820,6 +1821,7 @@ fn geometry_services(e: &mut Engine, max: u32, allocation_fails: bool, builds: R
 
 fn tree_io_diff(diff: Diff) -> Diff {
     diff.family(&DISTANT_TERRAIN)
+        .goes_by_address(&[MAX_TREE_INSTANCES])
         .family(&cell_refs::CELL_REFS)
         .family(&draw_f::DRAW_F)
         .family(&leaf::LEAVES)
@@ -2646,6 +2648,7 @@ fn sets_visible_hidden_and_unused_shader_records_with_count_clamping() {
         tree_block::setup_shader_property(Ptr<BGSDistantTreeBlock>, u32, Ptr<TreeGroup>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[MAX_TREE_INSTANCES])
     .family(&leaf::LEAVES)
     .family(&pathing::PATHING)
     .family(&extra_data::EXTRA_DATA)
@@ -2697,6 +2700,7 @@ fn updates_only_stale_shader_properties_that_are_present() {
         tree_block::update_shader_properties(Ptr<BGSDistantTreeBlock>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[MAX_TREE_INSTANCES])
     .family(&leaf::LEAVES)
     .family(&pathing::PATHING)
     .goes_by_address(&[SHADER_PROPERTY_TYPE])

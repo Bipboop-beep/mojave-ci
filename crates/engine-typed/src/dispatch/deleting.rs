@@ -430,7 +430,11 @@ pub fn delete_particle_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00baced0
 pub fn delete_tall_grass_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00ba_a570, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a570,
+        crate::shader::grass_programs::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x1e0)
 }
 
@@ -446,13 +450,21 @@ pub fn delete_hdr(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bb2bb0
 pub fn delete_leaf_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bb_1c10, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_1c10,
+        crate::shader::leaf_programs::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x38c)
 }
 
 // Typed from 00bb6e00
 pub fn delete_distant_tree_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bb_6300, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_6300,
+        crate::shader::tree_programs::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xfc)
 }
 

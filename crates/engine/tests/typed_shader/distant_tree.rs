@@ -2,7 +2,7 @@
 //! translations: the RTTI getter, the clone, the instance filler, the create function, the
 //! deleting destructor, `GetRenderPasses` and `GetViewerStrings`.
 //!
-//! What stands in: the allocation, the class constructor, the base property's destructor body and
+//! What stands in: the allocation, the instance allocation, the base property's destructor body and
 //! member copy, the memory manager's deallocation, the sized free, `SetAlpha`, the render-pass
 //! list makers and `Add`, the viewer-string maker and the array's grow and set, and the C
 //! runtime's sine and cosine. The object's virtual slots are test functions past `.text` that
@@ -49,7 +49,7 @@ fn distant_tree_rtti() {
     .assert_same();
 }
 
-/// The clone and create world: the allocation (a block or none), the constructor and the
+/// The clone and create world: the allocation (a block or none), the instance buffer and the
 /// member copy stood in.
 fn clone_world(e: &mut Engine, case: &Case) {
     e.map(0, 0x1000);
@@ -58,7 +58,10 @@ fn clone_world(e: &mut Engine, case: &Case) {
     e.register_double(0x00aa_13e0, move |_, a| {
         ret(if block == 0 { 0 } else { a[0] })
     });
-    e.register(0x00bb_7170, |_, a| ret(a[0]));
+    e.map(0x0120_0000, 0x1000);
+    set(e, 0x0120_07b8, 4);
+    e.register(0x00a5_c200, |_, a| ret(a[0]));
+    e.register(0x00aa_3e40, |_, _| ret(INSTANCES));
     e.register(0x00a5_d7a0, |_, _| Ret::default());
 }
 

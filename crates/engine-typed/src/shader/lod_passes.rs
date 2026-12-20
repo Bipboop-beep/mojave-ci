@@ -14,8 +14,6 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
 const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
 
-const SET_SHADER_CONSTANTS_00BB2F50: u32 = 0x00bb_2f50;
-
 const DISTANT_LOD_VERTEX_010BC23C: u32 = 0x010b_c23c;
 
 const HIGH_DETAIL_PIXEL_010B8B7C: u32 = 0x010b_8b7c;
@@ -170,7 +168,11 @@ pub fn create_branch_maps(e: &mut Engine, this: Ptr) {
     copy_pointer(e, base + 0x84, base + 0x30);
     copy_pointer(e, base + 0x88, base + 0x34);
     let map = e.mem.u32(base + 0x34);
-    e.call(SET_SHADER_CONSTANTS_00BB2F50, &args![map, 0x2au32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_2f50,
+        crate::shader::tree_constants::set(e, crate::word_as(map), 0x2a)
+    );
 }
 
 // Typed from 00bd4ed0

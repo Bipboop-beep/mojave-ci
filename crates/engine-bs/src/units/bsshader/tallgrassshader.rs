@@ -1837,7 +1837,7 @@ pub fn fn_00baa850(e: &mut Engine, this: Ptr, word: u32, transform: u32) {
 /// `00bac160` (the passes).
 pub fn fn_00bac8b0(e: &mut Engine, this: Ptr) {
     e.vcall(this.addr(), 0x13c, &args![]);
-    fn_00bac160(e, this);
+    e.call(0x00ba_c160, &args![this]);
 }
 
 /// This unit's translated functions, by exe address.
