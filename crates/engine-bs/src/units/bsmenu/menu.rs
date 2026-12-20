@@ -335,7 +335,7 @@ fn delete_build_storage(e: &mut Engine, storage: u32) {
 fn archive_lookup(e: &mut Engine, map: u32, key: u32) -> u32 {
     e.with_stack(4, |e, value| {
         e.mem.set_u32(value.addr(), 0);
-        fn_00a1e380(e, Ptr::new(map), key, value.addr());
+        e.call(0x00a1_e380, &args![map, key, value]);
         e.mem.u32(value.addr())
     })
 }

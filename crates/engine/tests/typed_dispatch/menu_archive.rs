@@ -330,6 +330,7 @@ fn check(entry: (u32, AbiFn)) -> Diff {
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&engine_typed::interface::INTERFACE)
+        .family_with_doubles(&engine_typed::leaf::LEAVES)
 }
 
 #[test]
