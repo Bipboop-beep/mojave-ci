@@ -784,6 +784,16 @@ fn text_setup(e: &mut Engine) -> (Ptr<Font>, Ptr<FontManager>) {
     (f, m)
 }
 
+fn fractional_metrics(e: &mut Engine, font: Ptr<Font>) {
+    let data = e.get(font, Font::pFontData);
+    e.mem.set_f32(data, 15.7);
+    e.set(font, Font::iFontNum, 2);
+    set_f32_at(e, 0x0101_e570, 3.0);
+    for c in b"ABab -" {
+        set_letter(e, data, *c, [8.7, 18.7, 0.1, 1.3, 2.3]);
+    }
+}
+
 fn manager_info(e: &mut Engine) -> Ptr<ManagerTextData> {
     let info: Ptr<ManagerTextData> = e.new_object();
     e.set(info, ManagerTextData::iWidth, 1000);
@@ -950,12 +960,32 @@ fn make_string() {
             u8,
         ) -> u32
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         let (font, _) = text_setup(e);
-        let text = bs_string(e, b"AB");
+        let raise = c.word(0);
+        let text = if raise == 0 {
+            bs_string(e, b"AB")
+        } else {
+            fractional_metrics(e, font);
+            let data = e.get(font, Font::pFontData);
+            e.mem.set_f32(data, 2.3);
+            e.mem.set_f32(data + 0x850, 15.7);
+            set_letter(e, data, b'A', [8.7, 12.1, 0.1, 1.3, 0.0]);
+            e.register(NI_BOUND_COMPUTE_FROM_DATA, |e, a| {
+                let expected = match engine_core::x87::control_word() {
+                    0x007f | 0x087f => 0x4292_999a,
+                    0x027f | 0x047f | 0x0c7f => 0x4292_9999,
+                    word => panic!("unexpected control word {word:x}"),
+                };
+                assert_eq!(e.mem.u32(a[2] + 8), expected);
+                ret(0)
+            });
+            bs_string(e, b"A\tB\nA")
+        };
         let width = e.mem.alloc(4);
         let color = e.mem.alloc(16);
-        args![font, 5.0f32, 100.0f32, 1.0f32, text, width, 0u32, color, 0u8, 1u8].to_vec()
+        args![font, 5.0f32, 100.1f32, 1.0f32, text, width, 0u32, color, raise, 1u8].to_vec()
     })
     .run()
     .assert_same();
@@ -966,9 +996,16 @@ fn create_text() {
         0x00a1_2880,
         text_layout::create_text(Ptr<Font>, Ptr, Ptr, Ptr, i32, i32, i32, u8, u32, Ptr, Ptr)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 2, 4])])
+    .setup(|e, c| {
         let (font, _) = text_setup(e);
-        let source = cstr(e, b"AB");
+        let alignment = c.word(0);
+        let source = if alignment == 0 {
+            cstr(e, b"AB")
+        } else {
+            fractional_metrics(e, font);
+            cstr(e, b"A\tB\nA")
+        };
         let text = e.mem.alloc(4);
         e.mem.set_u32(text, source);
         let width = e.mem.alloc(4);
@@ -976,7 +1013,7 @@ fn create_text() {
         let shape_out = e.mem.alloc(4);
         let icons_out = e.mem.alloc(4);
         let color = e.mem.alloc(16);
-        args![font, text, width, height, 0i32, 0i32, 0i32, b'\n', color, shape_out, icons_out]
+        args![font, text, width, height, 0i32, 0i32, alignment, b'\n', color, shape_out, icons_out]
             .to_vec()
     })
     .run()
@@ -988,14 +1025,21 @@ fn prep_text() {
         0x00a1_2fb0,
         text_layout::prep_text(Ptr<Font>, u32, Ptr<TextData>)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 1, 3])])
+    .setup(|e, c| {
         let (font, _) = text_setup(e);
         e.register(FIND_TEXT_REPLACEMENT_STRING, find_replacement_double);
         e.register(TEST_CONSTANT_FOR_GAME_SETTINGS, |_, _| ret(0));
         let data: Ptr<TextData> = e.new_object();
         e.set(data, TextData::iWidth, 25);
         e.set(data, TextData::cLineSep, b'\n');
-        let text = cstr(e, b"ab cd");
+        let text = if c.word(0) == 0 {
+            cstr(e, b"ab cd")
+        } else {
+            fractional_metrics(e, font);
+            e.set(data, TextData::iLineEnd, c.word(0).cast_signed());
+            cstr(e, b"a\nb~ab ab")
+        };
         args![font, text, data].to_vec()
     })
     .run()
@@ -1026,7 +1070,8 @@ fn add_char() {
         0x00a1_42d0,
         text_layout::add_char(Ptr<Font>, u32, u32, u32, Ptr, u32)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         engine(e);
         geometry(e);
         let font: Ptr<Font> = e.new_object();
@@ -1048,6 +1093,14 @@ fn add_char() {
         e.mem.set_f32(pen, 10.0);
         e.mem.set_f32(pen + 4, 5.0);
         e.mem.set_f32(pen + 8, 100.0);
+        if c.word(0) != 0 {
+            e.mem.set_f32(l + 0x24, 15.7);
+            e.mem.set_f32(l + 0x28, 18.7);
+            e.mem.set_f32(l + 0x2c, 0.0);
+            e.mem.set_f32(l + 0x30, 3.0);
+            e.mem.set_f32(pen, -18.7);
+            e.mem.set_f32(pen + 8, 15.7);
+        }
         args![font, l, 1u32, shape, pen, 0u32].to_vec()
     })
     .run()
@@ -1059,7 +1112,8 @@ fn add_icon() {
         0x00a1_4650,
         text_layout::add_icon(Ptr<Font>, u32, u32, Ptr)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         engine(e);
         geometry(e);
         let font: Ptr<Font> = e.new_object();
@@ -1076,6 +1130,10 @@ fn add_icon() {
         e.mem.set_f32(pen, 10.0);
         e.mem.set_f32(pen + 4, 5.0);
         e.mem.set_f32(pen + 8, 100.0);
+        if c.word(0) != 0 {
+            e.mem.set_f32(icons, 15.7);
+            e.mem.set_f32(pen, -18.7);
+        }
         args![font, 0u32, shape, pen].to_vec()
     })
     .run()
@@ -1312,13 +1370,22 @@ fn manager_text_doc_render() {
         0x00a1_9060,
         text_layout::manager_text_doc_render(Ptr<TextDoc>, u32, u32)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
         let (_, m) = text_setup(e);
         let info = manager_info(e);
         let text = bs_string(e, b"ab");
         let doc = e
             .call(0x00a1_8a30, &args![m, text, info.addr()])
             .ptr::<TextDoc>();
+        if c.word(0) == 1 {
+            e.mem.set_u32(doc.addr() + 8, 0);
+        } else if c.word(0) == 2 {
+            e.set(doc, TextDoc::iPageNum, 1);
+        }
+        e.register(0x00a1_8ff0, |_, _| {
+            panic!("render walks the page list directly")
+        });
         let out = out_node(e);
         args![doc, out, info.addr()].to_vec()
     })
@@ -1415,7 +1482,8 @@ fn manager_make_image() {
         0x00a1_a800,
         text_layout::manager_make_image(Ptr<FontManager>, u32, u32, f32, f32, f32, i32, i32) -> u32
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         use std::cell::RefCell;
         use std::rc::Rc;
         engine(e);
@@ -1427,18 +1495,35 @@ fn manager_make_image() {
         e.mem.set_u32(vtable + 0x94, 0x7000_0094);
         e.mem.set_u32(vtable + 0x98, 0x7000_0098);
         e.mem.set_u32(texture, vtable);
-        e.register(0x7000_0094, |_, _| ret(64));
+        let fractional = c.word(0) != 0;
+        if fractional {
+            e.register(0x7000_0094, |_, _| ret(100));
+            e.register(BS_SCISSOR_TRI_SHAPE_CONSTRUCTOR, |e, a| {
+                let expected = match engine_core::x87::control_word() {
+                    0x007f | 0x047f | 0x0c7f => 0x3efc_9606,
+                    0x027f => 0x3efc_9607,
+                    0x087f => 0x3efc_9608,
+                    word => panic!("unexpected control word {word:x}"),
+                };
+                assert_eq!(e.mem.u32(a[5] + 0x10), expected);
+                assert_eq!(e.mem.u32(a[5] + 0x18), expected);
+                scissor_constructor_double(e, a)
+            });
+        } else {
+            e.register(0x7000_0094, |_, _| ret(64));
+        }
         e.register(0x7000_0098, |_, _| ret(32));
         let paths = Rc::new(RefCell::new(Vec::new()));
         let seen = paths.clone();
         e.register_double(TILE_IMAGE_ADD_TO_TES_TEXTURES, move |e, a| {
             seen.borrow_mut().push(e.mem.cstr(a[0]));
-            e.mem.set_f32(a[1], 2.0);
+            e.mem.set_f32(a[1], if fractional { 1.33333 } else { 2.0 });
             e.mem.set_u32(a[2], texture);
             ret(0)
         });
         let name = cstr(e, b"a/b.dds");
-        args![0u32, name, 7 | 7 << 16, 1.0f32, 2.0f32, 3.0f32, 16i32, 8i32].to_vec()
+        let width = if fractional { 37i32 } else { 16 };
+        args![0u32, name, 7 | 7 << 16, 1.0f32, 2.0f32, 3.0f32, width, 8i32].to_vec()
     })
     .run()
     .assert_same();
@@ -1484,11 +1569,23 @@ fn manager_calculate_string_dimensions() {
             i32,
         ) -> Ptr
     ))
-    .setup(|e, _| {
-        let (_, m) = text_setup(e);
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .setup(|e, c| {
+        let (font, m) = text_setup(e);
         let result = e.mem.alloc(12);
-        let text = cstr(e, b"aaa a");
-        args![m, result, text, 1i32, 25.0f32, 0i32].to_vec()
+        let source: &[u8] = match c.word(0) {
+            0 => b"aaa a",
+            1 => b"a\tb\na",
+            2 => b"a~bb",
+            3 => b"a ab",
+            _ => b"aaaa",
+        };
+        if c.word(0) != 0 {
+            fractional_metrics(e, font);
+        }
+        let number = e.get(font, Font::iFontNum);
+        let text = cstr(e, source);
+        args![m, result, text, number, 25.0f32, 0i32].to_vec()
     })
     .run()
     .assert_same();

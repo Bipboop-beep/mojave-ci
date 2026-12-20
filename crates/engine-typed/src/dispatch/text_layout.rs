@@ -298,10 +298,6 @@ fn line_width(e: &Engine, list: u32, line: i32) -> i32 {
     }
 }
 
-fn x87_above(a: f64, b: f64) -> bool {
-    a > b
-}
-
 fn compute_geometry_bound(e: &mut Engine, geometry: u32) {
     let data = e.mem.u32(geometry + 0xb8);
     let vertices = e.mem.u32(data + 0x20);
@@ -510,7 +506,7 @@ fn load_letter_metrics(e: &mut Engine, this: Ptr<Font>, tallest: &mut f32) {
         let candidate = crate::native::to_float(
             f64::from(e.mem.f32(at + 0x15c)) - f64::from(e.mem.f32(at + 0x150)),
         );
-        let replace = !x87_above(f64::from(candidate), f64::from(drop));
+        let replace = candidate.partial_cmp(&drop) != Some(std::cmp::Ordering::Greater);
         e.set(this, Font::fMaxDrop, if replace { candidate } else { drop });
     }
 }
@@ -609,15 +605,12 @@ fn manager_font(e: &Engine, index: i32) -> u32 {
         .u32(manager.wrapping_add((index.cast_unsigned()).wrapping_mul(4)))
 }
 
-fn x87_is_zero(value: f64) -> bool {
-    value == 0.0
-}
-
 fn letter_extent(e: &Engine, at: u32) -> f32 {
-    crate::native::to_float(
-        (f64::from(e.mem.f32(at + 0x2c)) + f64::from(e.mem.f32(at + 0x24)))
-            + f64::from(e.mem.f32(at + 0x30)),
-    )
+    let width = x87_add(
+        f64::from(e.mem.f32(at + 0x2c)),
+        f64::from(e.mem.f32(at + 0x24)),
+    );
+    crate::native::to_float(x87_add(width, f64::from(e.mem.f32(at + 0x30))))
 }
 
 fn x87_keep_larger(current: f32, candidate: f32) -> f32 {
@@ -629,8 +622,9 @@ fn x87_keep_larger(current: f32, candidate: f32) -> f32 {
 }
 
 fn add_dash_extent(e: &Engine, letters: u32, value: f64) -> f64 {
-    ((value + f64::from(e.mem.f32(letters + 0xa04))) + f64::from(e.mem.f32(letters + 0x9fc)))
-        + f64::from(e.mem.f32(letters + 0xa08))
+    let left = x87_add(value, f64::from(e.mem.f32(letters + 0xa04)));
+    let right = x87_add(left, f64::from(e.mem.f32(letters + 0x9fc)));
+    x87_add(right, f64::from(e.mem.f32(letters + 0xa08)))
 }
 
 fn new_text_doc(e: &mut Engine, info: Ptr<ManagerTextData>) -> Ptr<TextDoc> {
@@ -1025,7 +1019,8 @@ fn keep_max(e: &mut Engine, line: Ptr<TextLine>, field: Field<TextLine, i32>, va
 }
 
 fn scaled_uv(scale: f32, size: i32, dimension: u32) -> f32 {
-    crate::native::to_float((f64::from(scale) * f64::from(size)) / f64::from(dimension))
+    let scaled = x87_mul(f64::from(scale), f64::from(size));
+    crate::native::to_float(x87_div(scaled, f64::from(dimension)))
 }
 
 fn release_reference(e: &mut Engine, object: u32) {
@@ -1075,7 +1070,7 @@ pub fn get_line_offsets(
     let entry = e.mem.f32(offset.addr());
     let zero: f64 = e.global(ZERO_DOUBLE);
 
-    let not_above = !x87_above(f64::from(entry), zero);
+    let not_above = f64::from(entry).partial_cmp(&zero) != Some(std::cmp::Ordering::Greater);
     let limit = if not_above {
         x87_quiet(e.global::<f32>(FLOAT_MAX))
     } else {
@@ -1176,8 +1171,11 @@ pub fn make_string(
         e.mem.set_f32(depth_at, x87_quiet(z));
         if raise != 0 {
             let data = e.get(this, Font::pFontData);
-            let rise = f64::from(e.mem.f32(data + 0x850)) - f64::from(e.mem.f32(data));
-            let line_y = f64::from(e.mem.f32(line_y_at)) - (rise + rise);
+            let rise = x87_sub(
+                f64::from(e.mem.f32(data + 0x850)),
+                f64::from(e.mem.f32(data)),
+            );
+            let line_y = x87_sub(f64::from(e.mem.f32(line_y_at)), x87_add(rise, rise));
             e.mem.set_f32(line_y_at, crate::native::to_float(line_y));
         }
 
@@ -1234,7 +1232,10 @@ pub fn make_string(
                     crate::crt::crt_d::fmod(e, f64::from(at), tab)
                 ));
                 let tab_double: f64 = e.global(TAB_WIDTH_DOUBLE);
-                let next = (tab_double - f64::from(rem)) + f64::from(e.mem.f32(cursor));
+                let next = x87_add(
+                    x87_sub(tab_double, f64::from(rem)),
+                    f64::from(e.mem.f32(cursor)),
+                );
                 e.mem.set_f32(cursor, crate::native::to_float(next));
             } else if c == b'\n' {
                 e.mem.set_f32(
@@ -1343,9 +1344,9 @@ pub fn create_text(
         let first = aligned_line_start(e, widths, alignment, 0).unwrap_or(0);
         e.mem.set_f32(cursor, crate::native::to_float(f64::from(first)));
         let font_data = e.get(this, Font::pFontData);
-        let top = f64::from(e.mem.f32(font_data)) - f64::from(e.get(this, Font::fFontHeight));
+        let top = x87_sub(f64::from(e.mem.f32(font_data)), f64::from(e.get(this, Font::fFontHeight)));
         let y_at = cursor + 8;
-        e.mem.set_f32(y_at, crate::native::to_float(top + top));
+        e.mem.set_f32(y_at, crate::native::to_float(x87_add(top, top)));
         e.mem.set_f32(cursor + 4, 0.0);
         let count = e.get(data_ptr, TextData::iCharCount).cast_unsigned();
         let shape = typed_call!(FAMILY,0x00a1_4a20,make_tri_shape(e,this,count,shape_arg,1));
@@ -1388,15 +1389,15 @@ pub fn create_text(
                     e.mem.set_f32(cursor, crate::native::to_float(f64::from(x)));
                 }
                 let font_data = e.get(this, Font::pFontData);
-                let step = f64::from(e.mem.f32(font_data)) + f64::from(padding);
-                let y = f64::from(e.mem.f32(y_at)) - step;
+                let step = x87_add(f64::from(e.mem.f32(font_data)), f64::from(padding));
+                let y = x87_sub(f64::from(e.mem.f32(y_at)), step);
                 e.mem.set_f32(y_at, crate::native::to_float(y));
             } else if c == b'\t' {
                 let at = x87_quiet(e.mem.f32(cursor));
                 let tab = f64::from(e.global::<f32>(TAB_WIDTH_FLOAT));
                 let rem = crate::native::to_float(typed_call!(crate::crt::FAMILY, 0x00ec_9130, crate::crt::crt_d::fmod(e, f64::from(at), tab)));
                 let tab_double: f64 = e.global(TAB_WIDTH_DOUBLE);
-                let next = (tab_double - f64::from(rem)) + f64::from(e.mem.f32(cursor));
+                let next = x87_add(x87_sub(tab_double, f64::from(rem)), f64::from(e.mem.f32(cursor)));
                 e.mem.set_f32(cursor, crate::native::to_float(next));
             }
             let s = e.mem.u32(data_ptr.addr());
@@ -1594,7 +1595,8 @@ pub fn prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<TextData>
 
         let next_line = |e: &Engine, height: f32| -> f32 {
             let font_data = e.mem.u32(this.addr() + 0x38);
-            crate::native::to_float((f64::from(e.mem.f32(font_data)) + f64::from(padding)) + f64::from(height))
+            let step = x87_add(f64::from(e.mem.f32(font_data)), f64::from(padding));
+            crate::native::to_float(x87_add(step, f64::from(height)))
         };
         let mut j: u32 = 0;
         while j < len && e.mem.u8(source.wrapping_add(j)) != 0 {
@@ -1747,8 +1749,8 @@ pub fn prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<TextData>
                 }
                 e.mem.set_u8(dest.wrapping_add(pos), 0);
                 let font_data = e.get(this, Font::pFontData);
-                let step = f64::from(e.mem.f32(font_data)) + f64::from(padding);
-                height = crate::native::to_float(f64::from(height) - step);
+                let step = x87_add(f64::from(e.mem.f32(font_data)), f64::from(padding));
+                height = crate::native::to_float(x87_sub(f64::from(height), step));
                 break;
             }
             j = j.wrapping_add(1);
@@ -1859,8 +1861,11 @@ pub fn add_char(
         crate::native::to_float(f64::from(e.mem.f32(letter + 0x34)) + f64::from(e.mem.f32(pos + 8)))
     };
     let bottom = |e: &Engine| {
-        let top = f64::from(e.mem.f32(letter + 0x34)) + f64::from(e.mem.f32(pos + 8));
-        crate::native::to_float(top - f64::from(e.mem.f32(letter + 0x28)))
+        let top = x87_add(
+            f64::from(e.mem.f32(letter + 0x34)),
+            f64::from(e.mem.f32(pos + 8)),
+        );
+        crate::native::to_float(x87_sub(top, f64::from(e.mem.f32(letter + 0x28))))
     };
     let corner = |e: &Engine, right: bool, low: bool| -> [f32; 3] {
         let x = if right {
@@ -1896,7 +1901,8 @@ pub fn add_char(
     } else {
         0.0
     };
-    let x = (f64::from(letter_width) + f64::from(spacing)) + f64::from(e.mem.f32(pos));
+    let advance = x87_add(f64::from(letter_width), f64::from(spacing));
+    let x = x87_add(advance, f64::from(e.mem.f32(pos)));
     e.mem.set_f32(pos, crate::native::to_float(x));
 }
 
@@ -1933,7 +1939,8 @@ pub fn add_icon(e: &mut Engine, this: Ptr<Font>, index: u32, shape: u32, pos: Pt
     }
     store_quad_triangles(e, data, index);
     let at = icon(e);
-    let x = (f64::from(size) + f64::from(e.mem.f32(at + 0x0c))) + f64::from(e.mem.f32(pos));
+    let advance = x87_add(f64::from(size), f64::from(e.mem.f32(at + 0x0c)));
+    let x = x87_add(advance, f64::from(e.mem.f32(pos)));
     e.mem.set_f32(pos, crate::native::to_float(x));
 }
 
@@ -2768,11 +2775,7 @@ pub fn manager_prep_text(
         if !doc.is_null() {
             store_page_measurements(e, info, doc);
         }
-        typed_call!(
-            crate::dispatch::FAMILY,
-            0x00a1_b970,
-            crate::dispatch::templates::destroy_glyph(e, crate::word_as(data))
-        );
+        super::templates::clear_text(e, data.addr() + 0x1c);
     });
     doc
 }
@@ -2835,11 +2838,7 @@ pub fn manager_create_text(
 
 // Typed from 00a19060
 pub fn manager_text_doc_render(e: &mut Engine, this: Ptr<TextDoc>, out: u32, info: u32) {
-    let page = typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a1_8ff0,
-        crate::dispatch::font::current_page(e, crate::word_as(this))
-    );
+    let page = super::font::page_at_cursor(e, this.addr());
     if page == 0 {
         return;
     }
@@ -3641,8 +3640,11 @@ pub fn manager_calculate_string_dimensions(
         }
 
         if (f64::from(max_width)) < f64::from(x) || c == b'\n' {
-            if !x87_above(f64::from(break_x), 0.0) {
-                let without = (f64::from(x) - f64::from(advance)) - f64::from(previous);
+            if break_x <= 0.0 || break_x.is_nan() {
+                let without = x87_sub(
+                    x87_sub(f64::from(x), f64::from(advance)),
+                    f64::from(previous),
+                );
                 break_x = crate::native::to_float(add_dash_extent(e, letters, without));
                 x = crate::native::to_float(f64::from(advance) + f64::from(previous));
             } else {
@@ -3651,16 +3653,21 @@ pub fn manager_calculate_string_dimensions(
                     if c == b'\n' {
                         x = 0.0;
                     } else {
-                        let space = (f64::from(e.mem.f32(letters + 0x72c))
-                            + f64::from(e.mem.f32(letters + 0x724)))
-                            + f64::from(e.mem.f32(letters + 0x730));
-                        x = crate::native::to_float(f64::from(x) - space);
+                        let width = x87_add(
+                            f64::from(e.mem.f32(letters + 0x72c)),
+                            f64::from(e.mem.f32(letters + 0x724)),
+                        );
+                        let space = x87_add(width, f64::from(e.mem.f32(letters + 0x730)));
+                        x = crate::native::to_float(x87_sub(f64::from(x), space));
                     }
                 }
             }
             widest = x87_keep_larger(widest, break_x);
             let base = f64::from(e.mem.f32(e.mem.u32(font_ptr(e) + 0x38)));
-            height = crate::native::to_float((f64::from(padding) + base) + f64::from(height));
+            height = crate::native::to_float(x87_add(
+                x87_add(f64::from(padding), base),
+                f64::from(height),
+            ));
             break_x = 0.0;
             lines = lines.wrapping_add(1);
         }
@@ -3715,7 +3722,7 @@ pub fn construct_char(
     let font_data = e.mem.u32(manager_font(e, index) + 0x38);
     let l = letter(font_data, e.get(this, CharData::cChar));
     let width = f64::from(e.mem.f32(l + 0x24));
-    let advance = if x87_is_zero(width + width) {
+    let advance = if width == 0.0 {
         0.0
     } else {
         f64::from(e.mem.f32(l + 0x2c)) + f64::from(e.mem.f32(l + 0x30))
@@ -3798,12 +3805,15 @@ pub fn set_char(e: &mut Engine, this: Ptr<CharData>, c: u8) {
         let index = e.get(this, CharData::iFontIndex);
         let font_data = e.mem.u32(manager_font(e, index) + 0x38);
         let l = letter(font_data, e.get(this, CharData::cChar));
-        let extra = if x87_is_zero(f64::from(e.mem.f32(l + 0x24))) {
+        let extra = if e.mem.f32(l + 0x24) == 0.0 {
             0.0
         } else {
-            f64::from(e.mem.f32(l + 0x30)) + f64::from(e.mem.f32(l + 0x2c))
+            x87_add(
+                f64::from(e.mem.f32(l + 0x30)),
+                f64::from(e.mem.f32(l + 0x2c)),
+            )
         };
-        let width = f64::from(e.mem.f32(l + 0x24)) + extra;
+        let width = x87_add(f64::from(e.mem.f32(l + 0x24)), extra);
         let width = super::tile_text::truncate(e, width);
         e.set(this, CharData::iWidth, width);
         let index = e.get(this, CharData::iFontIndex);

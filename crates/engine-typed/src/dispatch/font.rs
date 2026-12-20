@@ -235,8 +235,12 @@ pub fn current_page(e: &mut Engine, this: Ptr) -> u32 {
     if e.mem.u32(this.addr() + 8) == 0 {
         return 0;
     }
-    let mut index = e.mem.i32(this.addr() + 20);
-    let mut link = e.mem.u32(this.addr());
+    page_at_cursor(e, this.addr())
+}
+
+pub(super) fn page_at_cursor(e: &Engine, doc: u32) -> u32 {
+    let mut index = e.mem.i32(doc + 20);
+    let mut link = e.mem.u32(doc);
     while link != 0 {
         if index == 0 {
             return e.mem.u32(link + 8);
