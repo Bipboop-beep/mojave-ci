@@ -104,7 +104,7 @@ pub(super) fn component_set_int(e: &mut Engine, tile: u32, trait_id: u32, value:
     );
 }
 
-fn component_is_visible(e: &mut Engine, tile: u32) -> bool {
+pub(super) fn component_is_visible(e: &mut Engine, tile: u32) -> bool {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_40a0,

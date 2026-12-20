@@ -9,6 +9,7 @@ use super::control::{
     component_set_float as set_float, component_set_string_2 as set_string,
     component_setting_float as setting_float,
 };
+use super::inventory_dialog::mark_tile;
 use super::inventory_dialog::{
     delete_item, first_node, menu_tile as menu_root, not_above, static_trait, StaticTrait,
 };
@@ -1515,15 +1516,6 @@ fn make_password_file_body(e: &mut Engine, this: Ptr<HackingMenu>, text: Ptr) {
         )
     );
     e.set(this, HackingMenu::eStage, 1);
-}
-
-fn mark_tile(e: &mut Engine, tile: u32, flag: u32) {
-    engine_core::typed_call!(crate::interface::FAMILY, 0x0071_aa60, crate::interface::item_list_box::fn_0071aa60(e, crate::word_as(tile), crate::word_as(flag)); words tile, flag);
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_7530,
-        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(tile), 8)
-    );
 }
 
 fn me_hacking(e: &Engine) -> u32 {

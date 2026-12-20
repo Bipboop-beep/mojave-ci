@@ -2,6 +2,7 @@
 use super::bits;
 use super::character_menus::node_item;
 use super::character_menus::word_at_four;
+use super::components::component_is_visible as is_visible;
 use super::components::component_set_int as dialog_set_int;
 use super::components::component_set_int as set_int;
 use super::components::component_set_trait_from_int as inventory_set_trait_from_int;
@@ -1966,20 +1967,12 @@ fn is_actor(e: &mut Engine, reference: u32) -> bool {
     e.vcall(reference, 0x100, &args![]).bool()
 }
 
-fn is_visible(e: &mut Engine, tile: u32) -> bool {
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_40a0,
-        crate::dispatch::tile_graph::is_visible(e, crate::word_as(tile))
-    )
-}
-
 fn item_tile(e: &mut Engine, tile: u32) -> u32 {
     let slot = e.call(LIST_ITEM_TILE, &args![tile.wrapping_add(4)]).u32();
     e.mem.u32(slot)
 }
 
-fn mark_tile(e: &mut Engine, tile: u32, flag: u32) {
+pub(super) fn mark_tile(e: &mut Engine, tile: u32, flag: u32) {
     engine_core::typed_call!(crate::interface::FAMILY, 0x0071_aa60, crate::interface::item_list_box::fn_0071aa60(e, crate::word_as(tile), crate::word_as(flag)); words tile, flag);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
