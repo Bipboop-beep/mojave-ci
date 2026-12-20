@@ -396,6 +396,7 @@ fn effects() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00ba_a570)))
         .run()
         .assert_same();
@@ -411,6 +412,7 @@ fn effects() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00bb_1c10)))
         .run()
         .assert_same();
@@ -418,6 +420,7 @@ fn effects() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00bb_6300)))
         .run()
         .assert_same();
