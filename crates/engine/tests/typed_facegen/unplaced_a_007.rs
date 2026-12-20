@@ -6,7 +6,7 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::facegen::{self, unplaced_a_007};
-use engine_typed::{pathing, scripts};
+use engine_typed::{cell_refs, crt, dispatch, draw_f, forms, lockfree, pathing, scripts};
 
 /// Scratch page holding stand-in counters and flags.
 const TEST_PAGE: u32 = 0x0310_0000;
@@ -45,28 +45,7 @@ const PLAIN_CALLEES: &[u32] = &[
     0x0065_e700,
 ];
 
-/// Natives in other families not named in `.family(...)` (so stand-ins for CRT / allocation /
-/// throw never collide with named families).
-const OTHER_NATIVES: &[u32] = &[
-    0x0040_1000,
-    0x0040_1030,
-    0x0040_6ce0,
-    0x0040_6d30,
-    0x0040_6d50,
-    0x0043_b1d0,
-    0x0044_10f0,
-    0x0044_abd0,
-    0x0044_ac20,
-    0x0044_d600,
-    0x0044_d670,
-    0x0044_d6c0,
-    0x0044_dee0,
-    0x0048_3710,
-    0x0060_b980,
-    0x008c_71b0,
-    0x00ec_7894,
-    0x00ec_7c56,
-];
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 /// Callees that existing `facegen::colours` natives skip in place: `0064de90` (`max_size`)
 /// returns `MAX_SIZE` without calling `0064e2d0`, and `0064dee0` (`destroy`) skips the empty
@@ -95,7 +74,12 @@ impl UnplacedA007 for Diff {
             .family(&leaf::LEAVES)
             .family(&pathing::PATHING)
             .family(&scripts::SCRIPTS)
-            .goes_by_address(OTHER_NATIVES)
+            .family(&forms::FORMS)
+            .family(&cell_refs::CELL_REFS)
+            .family_with_doubles(&lockfree::LOCKFREE)
+            .family_with_doubles(&crt::CRT)
+            .family_with_doubles(&dispatch::DISPATCH)
+            .family_with_doubles(&draw_f::DRAW_F)
             .ignore_calls(IN_PLACE_CALLEES)
             .translation_calls_plainly(PLAIN_CALLEES)
             .max_cases(128)
@@ -104,13 +88,12 @@ impl UnplacedA007 for Diff {
     /// Differential coverage for one `_Buy` function across count = 0, small counts, exact
     /// `max_size`, `max_size + 1`, and `u32::MAX`.
     fn buy_case(self, max_size: u32) -> Diff {
-        let counts: &'static [u32] =
-            vec![0, 1, 3, max_size, max_size.wrapping_add(1), u32::MAX].leak();
+        let counts = [0, 1, 3, max_size, max_size + 1, u32::MAX];
         self.batch()
-            .inputs(&[Input::Of(counts)])
-            .setup(|e, case: &Case| {
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(move |e, case: &Case| {
                 world(e);
-                vec![sentinel(e, 0x18), case.word(0)]
+                vec![sentinel(e, 0x18), counts[case.word(0) as usize]]
             })
     }
 
@@ -118,6 +101,7 @@ impl UnplacedA007 for Diff {
     /// with extra capacity, and a reversed end < first span to verify signed `IDIV`/`SAR`.
     fn tidy_case(self, stride: u32) -> Diff {
         self.batch()
+            .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
             .setup(move |e, case: &Case| {
                 world(e);
@@ -142,6 +126,7 @@ impl UnplacedA007 for Diff {
     /// ranges.
     fn destroy_case(self, stride: u32) -> Diff {
         self.batch()
+            .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 3])])
             .setup(move |e, case: &Case| {
                 world(e);
@@ -156,13 +141,12 @@ impl UnplacedA007 for Diff {
     /// Differential coverage for one `allocator::allocate(count)` across 0, 1, 4, `max_size`,
     /// `max_size + 1` (triggers `std::bad_alloc` throw), and `u32::MAX`.
     fn allocate_case(self, max_size: u32) -> Diff {
-        let counts: &'static [u32] =
-            vec![0, 1, 4, max_size, max_size.wrapping_add(1), u32::MAX].leak();
+        let counts = [0, 1, 4, max_size, max_size + 1, u32::MAX];
         self.batch()
-            .inputs(&[Input::Of(counts)])
-            .setup(|e, case: &Case| {
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(move |e, case: &Case| {
                 world(e);
-                vec![sentinel(e, 0x10), case.word(0)]
+                vec![sentinel(e, 0x10), counts[case.word(0) as usize]]
             })
     }
 
@@ -184,6 +168,7 @@ impl UnplacedA007 for Diff {
     /// middle slice, head slice, tail slice, and full range.
     fn erase_case(self, stride: u32) -> Diff {
         self.batch()
+            .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
             .setup(move |e, case: &Case| {
                 world(e);
@@ -297,7 +282,7 @@ fn sentinel(e: &mut Engine, size: u32) -> u32 {
     p
 }
 
-/// Builds a valid empty SSO `std::string` at `at` (0x1c bytes) with distinct inline bytes.
+/// Builds a one-character SSO `std::string` at `at` (0x1c bytes) with distinct inline bytes.
 fn init_sso_string(e: &mut Engine, at: u32, tag: u8) {
     let proxy = e.mem.alloc(4);
     e.mem.set_u32(proxy, at);
@@ -323,11 +308,12 @@ fn init_empty_vector(e: &mut Engine, at: u32) {
 /// Builds a valid vector element of `stride` bytes at `elem` so real destructors and copy
 /// constructors execute without hitting unmapped memory.
 fn init_element(e: &mut Engine, elem: u32, stride: u32, idx: u32) {
-    for off in (0..stride).step_by(4) {
+    for off in (0..stride - 3).step_by(4) {
         e.mem
             .set_u32(elem + off, 0x1100_0000u32.wrapping_add(idx * 0x100 + off));
     }
     match stride {
+        6 => e.mem.set_u16(elem + 4, 0x2500 + idx as u16),
         0x20 => init_sso_string(e, elem + 4, idx as u8),
         0x2c => init_sso_string(e, elem + 0x10, idx as u8),
         0x34 => {
@@ -513,6 +499,38 @@ fn vector_destroy_all_sizes() {
     .destroy_case(0x58)
     .run()
     .assert_same();
+}
+
+/// The nested destructor loops belong to the translated range helpers. Count their
+/// effects independently so a missing iteration on both sides cannot pass unnoticed.
+#[test]
+fn destroy_visits_every_member() {
+    let mut e = Engine::new_untyped_for_test();
+    world(&mut e);
+    let records = make_vector(&mut e, 0x34, 3, 5);
+    unplaced_a_007::tidy_34(&mut e, Ptr::new(records));
+    assert_eq!(e.mem.u32(MEMBER_DTOR_CALLS), 3);
+
+    let morphs = make_vector(&mut e, 0x58, 4, 5);
+    let proxy = e.mem.u32(morphs);
+    let first = e.mem.u32(morphs + 0x0c);
+    let result = sentinel(&mut e, 8);
+    let returned = unplaced_a_007::erase_58(
+        &mut e,
+        Ptr::new(morphs),
+        Ptr::new(result),
+        proxy,
+        first,
+        proxy,
+        first + 2 * 0x58,
+    );
+    assert_eq!(returned.addr(), result);
+    assert_eq!(e.mem.u32(result), proxy);
+    assert_eq!(e.mem.u32(result + 4), first);
+    assert_eq!(e.mem.u32(morphs + 0x10), first + 2 * 0x58);
+    assert_eq!(e.mem.f32(first), -1.25);
+    assert_eq!(e.mem.f32(first + 0x58), -0.625);
+    assert_eq!(e.mem.u32(BYTE_VEC_DTOR_CALLS), 2 * 3);
 }
 
 #[test]

@@ -344,7 +344,11 @@ pub(super) fn check_iterator(e: &mut Engine, this: Ptr) {
         0x005c_a4f0,
         crate::scripts::commands::a::fn_005ca4f0(e, crate::word_as(this))
     ) {
-        e.call(INVALID_PARAMETER, &[]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7c56,
+            crate::crt::runtime::invalid_parameter_noinfo(e)
+        );
     }
     let owner = typed_call!(
         crate::forms::FAMILY,
@@ -353,7 +357,11 @@ pub(super) fn check_iterator(e: &mut Engine, this: Ptr) {
     );
     let pointer = e.mem.u32(this.addr().wrapping_add(4));
     if pointer >= e.mem.u32(owner.wrapping_add(LAST)) {
-        e.call(INVALID_PARAMETER, &[]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7c56,
+            crate::crt::runtime::invalid_parameter_noinfo(e)
+        );
     }
 }
 

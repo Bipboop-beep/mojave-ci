@@ -343,15 +343,17 @@ pub(super) fn erase_with(
         ) & 0xff
             != 0
         {
+            let target = e.mem.u32(at(from, 4));
             let old_last = e.mem.u32(at(vector, LAST));
-            let (source, target) = (e.mem.u32(at(to, 4)), e.mem.u32(at(from, 4)));
+            let source = e.mem.u32(at(to, 4));
             let new_last = copy(e, source, old_last, target);
             let old_last = e.mem.u32(at(vector, LAST));
             destroy_tail(e, this, new_last, old_last);
             e.mem.set_u32(at(vector, LAST), new_last);
         }
-        let (owner, pointer) = (e.mem.u32(from), e.mem.u32(at(from, 4)));
+        let owner = e.mem.u32(from);
         e.mem.set_u32(out.addr(), owner);
+        let pointer = e.mem.u32(at(from, 4));
         e.mem.set_u32(at(out.addr(), 4), pointer);
     });
     out
