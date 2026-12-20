@@ -594,7 +594,6 @@ const SAVED_MOD_MODELS: [(u32, [u8; 4], [u8; 4]); 7] = [
 const SCABBARD_NAME: u32 = 0x0101_fa04;
 const SCOPE_MODEL: u32 = 0x1E8;
 const SCRIPTABLE_FORM: u32 = 0x68;
-const SCRIPTABLE_FORM_SAVE: u32 = 0x0048_cca0;
 const SETTING_ARROW_GRAVITY_BASE: u32 = 0x011c_f044;
 const SETTING_ARROW_GRAVITY_MULT: u32 = 0x011c_ec88;
 const SETTING_ARROW_WEAK_GRAVITY: u32 = 0x011c_fdf0;
@@ -5763,7 +5762,11 @@ pub fn tes_object_weap_save(e: &mut Engine, this: Ptr<TesObjectWeap>) {
             crate::word_as(tag(b"MICO"))
         )
     );
-    e.call(SCRIPTABLE_FORM_SAVE, &args![weapon + SCRIPTABLE_FORM]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(weapon + SCRIPTABLE_FORM))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_bd70,

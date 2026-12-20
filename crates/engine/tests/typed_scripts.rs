@@ -5723,6 +5723,7 @@ fn scripts_quest_data_bit_4() {
 #[test]
 fn scripts_quest_saves_its_components_and_lists() {
     Diff::new(entry!(0x0060cd60, quest_state::tes_quest_save(Ptr<_>)))
+        .goes_by_address(&[0x0048_cca0])
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[

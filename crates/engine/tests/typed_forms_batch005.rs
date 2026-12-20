@@ -1564,6 +1564,7 @@ fn constructible_object_load_of_a_null_object() {
 #[test]
 fn constructible_object_save() {
     Diff::new(entry!(0x004f_9a90, bgs_constructible_object::save(Ptr)))
+        .goes_by_address(&[0x0048_cca0])
         .goes_by_address(&[0x0048_55a0, 0x0048_5680, 0x0048_5910, 0x0084_e3a0])
         .goes_by_address(&[0x0048_5e00])
         .goes_by_address(&[0x0047_a240, 0x0048_7010, 0x0048_e370])

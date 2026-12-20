@@ -4575,7 +4575,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                 ));
                                 if distance < radius_squared as f64 {
                                     let kind = e.mem.i8(cast.wrapping_add(0x50)) as i32;
-                                    let sound_form = e.call(0x005e_2a70, &args![kind]).u32();
+                                    let sound_form = typed_call!(
+                                        crate::forms::FAMILY,
+                                        0x005e_2a70,
+                                        crate::forms::tes_sounds::pass_through(e, kind)
+                                    );
                                     if sound_form != 0 {
                                         e.with_stack(12, |e, found| {
                                             let id = e.mem.u32(sound_form.wrapping_add(0xc));

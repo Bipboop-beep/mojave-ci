@@ -3162,7 +3162,11 @@ pub fn tes_object_ligh_save(e: &mut Engine, this: Ptr) {
             crate::word_as(SIG_MODS)
         )
     );
-    e.call(0x0048_cca0, &args![base + FIELD_78]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_78))
+    );
     {
         let arg0 = base + FIELD_94;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
@@ -5264,9 +5268,11 @@ pub fn tesresponse_test_form_type(
             0x007a_f430,
             engine_core::typed::leaf::word_at_20(e, speaker)
         ));
-        return e
-            .call(0x0061_6fa0, &args![this, form, quest, topic, info, result])
-            .bool();
+        return engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6fa0,
+            crate::forms::voice_paths::full_path(e, this, form, quest, topic, info, result)
+        );
     }
     false
 }

@@ -277,7 +277,11 @@ fn save_model_parts(e: &mut Engine, form: Ptr, layout: ObjectLayout) {
 }
 pub(super) fn save_object_parts(e: &mut Engine, form: Ptr, layout: ObjectLayout) {
     save_model_parts(e, form, layout);
-    e.call(0x0048_cca0, &args![form.byte_add(layout.script)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(form.byte_add(layout.script)))
+    );
     if let Some(offset) = layout.inventory {
         typed_call!(
             FAMILY,
@@ -761,7 +765,11 @@ pub fn save_armor(e: &mut Engine, form: Ptr) {
         0x0048_7010,
         super::methods::tes_full_name_save(e, form.byte_add(0x30))
     );
-    e.call(0x0048_cca0, &args![base + 0x3c]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + 0x3c))
+    );
     typed_call!(
         FAMILY,
         0x0047_bd70,
@@ -1050,7 +1058,11 @@ pub fn save_misc_item(e: &mut Engine, form: Ptr) {
         0x0047_a240,
         super::methods::bgs_message_icon_save(e, form.byte_add(0x8c), u32::from_le_bytes(*b"MICO"))
     );
-    e.call(0x0048_cca0, &args![form.byte_add(0x68)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(form.byte_add(0x68)))
+    );
     typed_call!(
         FAMILY,
         0x0047_7f20,

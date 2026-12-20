@@ -88,7 +88,6 @@ const TAG_DATA: u32 = 0x4154_4144;
 /// `RET 0xc`), `TESTexture::Save` (a tag), `BGSMessageIcon::Save` (a tag),
 /// `TESScriptableForm::Save`, `BGSDestructibleObjectForm::Save`, `BGSPickupPutdownSounds::Save`,
 /// `BGSEquipType::Save`.
-const SCRIPT_SAVE: u32 = 0x0048_cca0;
 /// The `MagicItem` slot of the chunk tag (`GetChunkID`) and of the data block (`GetData`).
 const SLOT_CHUNK_ID: u32 = 0x24;
 const SLOT_DATA: u32 = 0x28;
@@ -244,7 +243,11 @@ pub fn save_components(e: &mut Engine, this: u32) {
             crate::word_as(TAG_MICO)
         )
     );
-    e.call(SCRIPT_SAVE, &args![this.wrapping_add(SCRIPT)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(this.wrapping_add(SCRIPT)))
+    );
     {
         let arg0 = this.wrapping_add(DESTRUCTIBLE);
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)

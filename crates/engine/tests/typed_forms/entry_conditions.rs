@@ -1083,7 +1083,7 @@ fn tes_skill_save_paths() {
             ],
             false,
         )
-        .translation_calls_plainly(&[0x0061_80a0])
+        .goes_by_address(&[0x0061_80a0])
         .run()
         .assert_same();
 }

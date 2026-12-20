@@ -2855,7 +2855,11 @@ pub fn tes_ammo_save(e: &mut Engine, this: Ptr) {
             crate::word_as(RECORD_5)
         )
     );
-    e.call(0x0048_cca0, &args![base + FIELD_9C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_9C))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_7f20,
@@ -3823,7 +3827,11 @@ pub fn tes_object_book_save(e: &mut Engine, this: Ptr) {
         )
     );
     {
-        e.call(0x0048_cca0, &args![base + FIELD_68]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cca0,
+            crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_68))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_bd70,
@@ -4030,7 +4038,11 @@ pub fn tes_object_clot_save(e: &mut Engine, this: Ptr) {
             0x0048_7010,
             crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FIELD_30))
         );
-        e.call(0x0048_cca0, &args![base + FIELD_3C]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_cca0,
+            crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_3C))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_bd70,

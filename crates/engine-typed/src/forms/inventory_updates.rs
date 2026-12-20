@@ -1983,7 +1983,11 @@ pub fn bgstalkingactivator_invoke_start_form(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MODS)
         )
     );
-    e.call(0x0048_cca0, &args![base + SCRIPTABLE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + SCRIPTABLE))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_7f20,

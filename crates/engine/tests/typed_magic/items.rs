@@ -311,6 +311,7 @@ impl Items for Diff {
             .family(&scripts::SCRIPTS)
             .family(&scene::SCENE)
             .goes_by_address(&FORMS_BY_ADDRESS)
+            .goes_by_address(&[0x0048_cca0])
             .goes_by_address(FORM_FLAG_TEST)
             .goes_by_address(&super::ITEM_COST_CALLS)
     }

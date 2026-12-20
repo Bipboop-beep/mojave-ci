@@ -2540,8 +2540,7 @@ pub fn tes_response_get_audio_filename(
         return;
     }
     e.with_stack(FRAME_BYTES, |e, buffer| {
-        e.inline_helper()
-            .call(0x0061_72c0, &args![quest, topic, buffer, PATH_SIZE]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_72c0, crate::forms::voice_paths::quest_topic(e, quest, topic, buffer, PATH_SIZE); inline);
         let id = (engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0084_e3a0,

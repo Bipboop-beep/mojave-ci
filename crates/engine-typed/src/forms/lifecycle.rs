@@ -2594,7 +2594,11 @@ pub fn tesflora_invoke_form_start(e: &mut Engine, this: Ptr) {
             crate::word_as(ARGUMENT_4)
         )
     );
-    e.call(0x0048_cca0, &args![base + FIELD_5C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_5C))
+    );
     {
         let arg0 = base + OFFSET_68;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
@@ -2723,7 +2727,11 @@ pub fn tesfurniture_invoke_start_form(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MODS)
         )
     );
-    e.call(0x0048_cca0, &args![base + FIELD_5C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + FIELD_5C))
+    );
     {
         let arg0 = base + OFFSET_68;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
@@ -4314,7 +4322,11 @@ pub fn tes_object_imod_save(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MICO)
         )
     );
-    e.call(0x0048_cca0, &args![base + SCRIPT]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(base + SCRIPT))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_2cb0,
@@ -6025,7 +6037,11 @@ pub fn tes_caravan_card_save(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MICO)
         )
     );
-    e.call(0x0048_cca0, &args![at + OFFSET_80]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(at + OFFSET_80))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_b560,

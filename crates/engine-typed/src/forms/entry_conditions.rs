@@ -67,8 +67,7 @@ fn component_swap_saved_data(e: &mut Engine, base: u32) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.inline_helper()
-            .call(0x0061_80a0, &args![Ptr::<()>::new(base.wrapping_add(STEP))]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_80a0, crate::forms::record_loaders::swap_skill(e, Ptr::new(base.wrapping_add(STEP))); inline);
     }
 }
 
@@ -1196,7 +1195,11 @@ pub fn tes_challenge_save(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MICO)
         )
     );
-    e.call(0x0048_cca0, &args![at + FIELD_2C]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(at + FIELD_2C))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_2cb0,

@@ -19414,3 +19414,6 @@ mod reactions;
 
 #[path = "typed_forms/recipe.rs"]
 mod recipe;
+
+#[path = "typed_forms/voice_paths.rs"]
+mod voice_paths;

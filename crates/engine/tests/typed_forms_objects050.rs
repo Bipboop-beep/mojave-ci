@@ -309,6 +309,7 @@ fn armor_init_preserves_both_jip_fixes_sites_and_lookup_fallbacks() {
         .assert_same();
 }
 const SAVE: &[u32] = &[
+    0x0048_cca0,
     0x0048_55a0,
     0x0048_7010,
     0x0047_7f20,

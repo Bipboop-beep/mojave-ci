@@ -12,6 +12,9 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0061_6290,load_reputation(Ptr,Ptr)->bool),
         entry!(0x0061_65f0,reputation_size(Ptr,u32)->u16),
         entry!(0x0061_6710,reputation_title(Ptr)->u32),
+        entry!(0x0048_cca0, save_script(Ptr)),
+        entry!(0x0061_80a0, swap_skill(Ptr)),
+        entry!(0x0061_8130,load_skill(Ptr,Ptr)->bool),
         entry!(0x0050_caf0,load_light(Ptr,Ptr)->bool),
         entry!(0x005a_68d0, load_screen_record(Ptr,Ptr) -> bool),
         entry!(0x005a_6ec0, can_display_screen(Ptr,Ptr) -> bool),
@@ -1399,4 +1402,69 @@ pub fn reputation_title(e: &mut Engine, form: Ptr) -> u32 {
             crate::game_update::readers::setting_string(e, setting)
         )
     })
+}
+
+// Typed from 0048cca0
+pub fn save_script(e: &mut Engine, component: Ptr) {
+    let script = e.mem.u32(component.addr() + 4);
+    if script != 0 {
+        let id = location_id(e, script);
+        typed_call!(
+            FAMILY,
+            0x0048_5910,
+            tesform::add_chunk_word(e, u32::from_le_bytes(*b"SCRI"), id)
+        );
+    }
+}
+// Typed from 006180a0
+pub fn swap_skill(e: &mut Engine, data: Ptr) {
+    for offset in (0..20).step_by(4) {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_1080,
+            crate::crt::game_wrappers::swap_word_in_place(
+                e,
+                Ptr::new(data.addr().wrapping_add(offset)),
+                0u32
+            )
+        );
+    }
+}
+// Typed from 00618130
+pub fn load_skill(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    if form_type(e, file) != 0xf {
+        return false;
+    }
+    read_components(e, form, file, 0, Layout::Aligned, |e, tag| {
+        let data = form.addr().wrapping_add(0x2c);
+        let description = match tag {
+            b"DESC" => component(form, 0x18),
+            b"ANAM" => form.addr().wrapping_add(0x40),
+            b"JNAM" => form.addr().wrapping_add(0x48),
+            b"ENAM" => form.addr().wrapping_add(0x50),
+            b"MNAM" => form.addr().wrapping_add(0x58),
+            b"ICON" => {
+                e.call(0x0048_e3d0, &args![component(form, 0x20), file]);
+                return;
+            }
+            b"DATA" => {
+                typed_call!(
+                    FAMILY,
+                    0x0048_61f0,
+                    tesform::load_data(e, form.addr(), file.addr(), data, 20u16)
+                );
+                if convert_endian(e, file) {
+                    typed_call!(FAMILY, 0x0061_80a0, swap_skill(e, Ptr::new(data)); inline);
+                }
+                return;
+            }
+            _ => return,
+        };
+        typed_call!(
+            FAMILY,
+            0x0048_2d50,
+            methods::tes_description_load_description_data(e, Ptr::new(description), file)
+        );
+    });
+    true
 }

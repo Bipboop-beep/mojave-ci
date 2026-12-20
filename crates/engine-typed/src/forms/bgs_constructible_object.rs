@@ -29,8 +29,6 @@ const MISSING_CREATED_ITEM_FORMAT: u32 = 0x0102_4728;
 /// `TESTexture::LoadTextureChunk`.
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 
-const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
-
 /// Chunk signatures, as the little-endian words of their four letters.
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_DATA: u32 = 0x4154_4144;
@@ -376,7 +374,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MICO)
         )
     );
-    e.call(SCRIPTABLE_SAVE, &args![object + SCRIPTABLE_OFFSET]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(object + SCRIPTABLE_OFFSET))
+    );
     {
         let arg0 = object + DESTRUCTIBLE_OFFSET;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)

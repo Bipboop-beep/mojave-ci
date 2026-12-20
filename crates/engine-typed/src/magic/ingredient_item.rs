@@ -18,7 +18,6 @@ const MAGIC_ITEM: u32 = 0x30;
 /// The components' saves (thiscall on the component): `TESModelTextureSwap::Save` (three tags,
 /// `RET 0xc`), `TESTexture::Save` (a tag), `TESScriptableForm::Save`,
 /// `BGSDestructibleObjectForm::Save`, `BGSEquipType::Save`.
-const SCRIPT_SAVE: u32 = 0x0048_cca0;
 /// The chunk tags `MODL`, `MODT`, `MODS` and `ICON`.
 const TAG_MODL: u32 = 0x4c44_4f4d;
 const TAG_MODT: u32 = 0x5444_4f4d;
@@ -57,7 +56,11 @@ pub fn save_components(e: &mut Engine, this: u32) {
             crate::word_as(TAG_ICON)
         )
     );
-    e.call(SCRIPT_SAVE, &args![this.wrapping_add(0x48)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cca0,
+        crate::forms::record_loaders::save_script(e, crate::word_as(this.wrapping_add(0x48)))
+    );
     {
         let arg0 = this.wrapping_add(0x64);
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)

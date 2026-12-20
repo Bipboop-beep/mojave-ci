@@ -841,3 +841,226 @@ fn reputation_load_reads_icons_and_endian_sensitive_amount() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn skill_data_swaps_all_five_words_in_order() {
+    Diff::new(entry!(0x0061_80a0, record_loaders::swap_skill(Ptr)))
+        .goes_by_address(&[0x0040_1080])
+        .setup(|e, _| {
+            let data = e.mem.alloc(20);
+            for i in 0..5 {
+                e.mem.set_u32(data + i * 4, 0xabc00000 + i);
+            }
+            e.register_double(0x0040_1080, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
+                Ret::default()
+            });
+            vec![data]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn skill_record_checks_type_and_routes_all_four_rank_descriptions() {
+    Diff::new(entry!(0x0061_8130,record_loaders::load_skill(Ptr,Ptr)->bool))
+        .goes_by_address(COMMON)
+        .goes_by_address(&[0x0048_e3d0, 0x0048_2d50, 0x0061_80a0, 0x0040_1080])
+        .inputs(&[CASES])
+        .setup(|e, c| {
+            let args = record(
+                e,
+                0xf,
+                c.word(0),
+                &[
+                    b"EDID", b"OBND", b"DESC", b"ICON", b"DATA", b"ANAM", b"JNAM", b"ENAM",
+                    b"MNAM", b"FULL",
+                ],
+            );
+            e.register_double(0x0048_2d50, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[1]));
+                Ret::default()
+            });
+            e.register_double(0x0040_1080, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
+                Ret::default()
+            });
+            args
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn script_chunk_uses_the_attached_form_id_or_emits_nothing() {
+    Diff::new(entry!(0x0048_cca0, record_loaders::save_script(Ptr)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0048_5910])
+        .inputs(&[Input::Of(&[0, 1])])
+        .setup(|e, c| {
+            let script = e.mem.alloc(16);
+            let owner = e.mem.alloc(12);
+            e.mem.set_u32(script + 12, 0xff123456);
+            if c.word(0) != 0 {
+                e.mem.set_u32(owner + 4, script)
+            }
+            e.register_double(0x0048_5910, move |e, a| {
+                e.mem.set_u32(owner, a[0]);
+                e.mem.set_u32(owner + 8, a[1]);
+                Ret::default()
+            });
+            vec![owner]
+        })
+        .run()
+        .assert_same();
+}
+
+use engine_typed::forms::tes_sounds;
+#[test]
+fn brush_sound_uses_walk_without_player_and_prioritizes_sneaking() {
+    Diff::new(entry!(0x005e_2a70,tes_sounds::pass_through(i32)->u32))
+        .goes_by_address(&[
+            0x0049_97b0,
+            0x0088_4730,
+            0x005e_2b50,
+            0x0040_6d00,
+            0x0046_16c0,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, u32::MAX])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            e.map(0x011d_e000, 4096);
+            e.map(0x011c_3000, 4096);
+            e.set_global(0x011d_ea3c, mode);
+            e.set_global(0x011c_3f2c, 0x4000u32);
+            e.register_double(0x0049_97b0, move |_, _| {
+                (0x100 | u32::from(mode == 3)).into_ret()
+            });
+            e.register_double(0x0088_4730, move |_, _| (mode >= 2).into_ret());
+            e.register_double(0x005e_2b50, |_, a| a[0].wrapping_add(10).into_ret());
+            e.register_double(0x0040_6d00, |e, a| {
+                e.mem
+                    .set_u32(a[0], a[3] ^ a.get(4).copied().unwrap_or_default());
+                Ret::default()
+            });
+            e.register_double(0x0046_16c0, |e, a| e.mem.u32(a[1]).into_ret());
+            vec![c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn sound_comparison_skips_padding_and_defers_component_checks_until_fields_match() {
+    Diff::new(entry!(0x005e_2d90,tes_sounds::differs(Ptr,u32)->bool))
+        .goes_by_address(&[0x00ec_43fb, 0x0048_5270])
+        .inputs(&[
+            Input::Of(&[
+                0, 1, 0x44, 0x45, 0x46, 0x47, 0x48, 0x4c, 0x4f, 0x50, 0x59, 0x5a, 0x5c, 0x60, 0x67,
+                0x68,
+            ]),
+            Input::Of(&[0, 1]),
+        ])
+        .setup(|e, c| {
+            let a = e.mem.alloc(112);
+            let b = e.mem.alloc(112);
+            let offset = c.word(0);
+            let result = c.word(1);
+            e.mem.set_u8(b + offset, 0x80);
+            e.register_double(0x00ec_43fb, move |_, a| {
+                if offset == 0 { 0 } else { a[0] }.into_ret()
+            });
+            e.register_double(0x0048_5270, move |_, _| (0x100 | result).into_ret());
+            vec![a, b]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn sound_output_reads_the_swap_flag_on_both_sides_of_the_data_chunk() {
+    Diff::new(entry!(0x005e_2fa0, tes_sounds::save_sound(Ptr)))
+        .goes_by_address(&[
+            0x0048_55a0,
+            0x0048_cea0,
+            0x0048_58f0,
+            0x0040_1500,
+            0x005e_3020,
+            0x0048_5990,
+            0x0048_5680,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let sound = e.mem.alloc(128);
+            e.mem.set_u8(sound + 104, 0xfd);
+            e.mem.set_u32(sound + 72, 0x12345678);
+            for addr in [0x0048_55a0, 0x0048_cea0, 0x0048_58f0, 0x0048_5680] {
+                e.register_double(addr, |_, _| Ret::default());
+            }
+            e.register_double(0x0040_1500, move |e, _| {
+                (mode == 1 || mode == 2 && e.mem.u32(sound + 108) == 0).into_ret()
+            });
+            e.register_double(0x005e_3020, |e, a| {
+                e.mem.set_u32(a[0] + 4, e.mem.u32(a[0] + 4).swap_bytes());
+                Ret::default()
+            });
+            e.register_double(0x0048_5990, move |e, a| {
+                e.mem.set_u32(sound + 108, e.mem.u32(a[1] + 4));
+                Ret::default()
+            });
+            vec![sound]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn sound_input_preserves_legacy_padding_and_replaces_only_the_default_curve() {
+    Diff::new(entry!(0x005e_3160,tes_sounds::load_sound(Ptr,Ptr)->bool))
+        .goes_by_address(COMMON)
+        .goes_by_address(&[0x005e_3020, 0x005e_3510, 0x0040_7a90])
+        .inputs(&[CASES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let args = record(
+                e,
+                13,
+                mode,
+                &[
+                    b"EDID", b"OBND", b"FNAM", b"SNDD", b"SNDX", b"ANAM", b"RNAM", b"GNAM",
+                    b"HNAM", b"????",
+                ],
+            );
+            let table = e.mem.alloc(20);
+            e.mem.set_u32(args[0] + 48, table);
+            e.mem.set_u32(table + 16, 0xef000010);
+            e.register_double(0xef000010, |_, _| Ret::default());
+            e.register_double(0x0048_61f0, move |e, a| {
+                for i in 0..a[3] {
+                    e.mem.set_u8(a[2] + i, (i + a[3]) as u8)
+                }
+                if a[3] == 10 && mode < 5 {
+                    for (i, value) in [100u16, 75, 50, 25, 0].into_iter().enumerate() {
+                        e.mem.set_u16(
+                            a[2] + 2 * i as u32,
+                            if mode & 1 == 0 {
+                                value
+                            } else {
+                                value.swap_bytes()
+                            },
+                        );
+                    }
+                }
+                Ret::default()
+            });
+            e.register_double(0x0040_7a90, |e, a| {
+                e.mem.set_u16(a[0], e.mem.u16(a[0]).swap_bytes());
+                Ret::default()
+            });
+            for addr in [0x005e_3020, 0x005e_3510] {
+                e.register_double(addr, |e, a| {
+                    e.mem.set_u32(a[0] + 4, e.mem.u32(a[0] + 4).swap_bytes());
+                    Ret::default()
+                });
+            }
+            args
+        })
+        .run()
+        .assert_same();
+}
