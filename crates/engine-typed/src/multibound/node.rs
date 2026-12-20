@@ -37,7 +37,6 @@ const CULL_MODE_LABEL: u32 = 0x010c_1e28;
 const CULL_MODE_NORMAL: u32 = 0x0109_0d1c;
 const CULL_MODE_ALLPASS: u32 = 0x010c_1e3c;
 const CULL_MODE_ALLFAIL: u32 = 0x010c_1e34;
-const OCCLUSION_PLANE_GET_FRUSTUM_PLANES: u32 = 0x00c3_3870;
 /// The frustum-planes local's size.
 const FRUSTUM_PLANES_SIZE: u32 = 0x6c;
 /// `BSMultiBoundNode` fields (PC offsets): `spMultiBound` +0xac, `CullingMode` +0xb0,
@@ -392,9 +391,17 @@ pub fn visible_against_active_occluders(
                 crate::word_as(planes)
             )
         );
-        e.call(
-            OCCLUSION_PLANE_GET_FRUSTUM_PLANES,
-            &args![occluder, x, y, z, planes],
+        engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c3_3870,
+            crate::geometry::occlusion::frustum_planes(
+                e,
+                crate::word_as(occluder),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(z),
+                crate::word_as(planes)
+            )
         );
         let shape = e.mem.u32(
             e.mem

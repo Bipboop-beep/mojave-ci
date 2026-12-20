@@ -5,7 +5,9 @@ use engine_core::{
 };
 use engine_typed::multibound::{portals, MULTIBOUND};
 fn portal(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry).family(&MULTIBOUND)
+    Diff::new(entry)
+        .family(&MULTIBOUND)
+        .goes_by_address(&[0x00c3_35d0])
 }
 fn set(e: &mut Engine, p: u32, v: u32) {
     e.mem.set_u32(p, v);

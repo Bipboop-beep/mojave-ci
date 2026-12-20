@@ -9092,6 +9092,7 @@ fn scene_tes_object_cell_attach_reference_3d() {
         2 => prepare_attach_3d_attaches_both_roots_of_the_player(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c3_35d0])
     .run()
     .assert_same();
 }

@@ -790,7 +790,8 @@ fn bhk_rigid_body_create_display_geometry_paths() {
             ],
             true,
         )
-        .run()
+        .goes_by_address(&[0x00c5_9200])
+.run()
         .assert_same();
 }
 

@@ -296,9 +296,9 @@ pub fn bs_occlusion_plane_create_clone(e: &mut Engine, this: Plane, clone_proces
     let clone = if block.is_null() {
         Ptr::NULL
     } else {
-        bs_occlusion_plane_bs_occlusion_plane(e, block)
+        e.call(0x00c3_35d0, &args![block]).ptr()
     };
-    bs_occlusion_plane_copy_members(e, this, clone, clone_process);
+    e.call(0x00c3_37c0, &args![this, clone, clone_process]);
     clone
 }
 
@@ -431,7 +431,7 @@ pub fn bs_occlusion_plane_get_frustum_planes(
         e.mem.set_f32(view, x);
         e.mem.set_f32(view + 4, y);
         e.mem.set_f32(view + 8, z);
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         e.mem.set_u32(out.addr() + ACTIVE_PLANES, 0x3f);
         e.call(
             NI_PLANE_FROM_POINTS,
@@ -505,8 +505,8 @@ pub fn bs_occlusion_plane_viewer_on_correct_side(
         e.mem.set_f32(view + 4, y);
         e.mem.set_f32(view + 8, z);
         e.call(NI_FRUSTUM_PLANES_CONSTRUCT, &args![frustum]);
-        bs_occlusion_plane_get_frustum_planes(e, this, x, y, z, Ptr::new(frustum));
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_3870, &args![this, x, y, z, frustum]);
+        e.call(0x00c3_5c10, &args![this, vertices]);
         e.call(
             NI_PLANE_FROM_POINTS,
             &args![plane, vertices, vertices + 0x0c, vertices + 0x18],
@@ -664,7 +664,7 @@ pub fn bs_occlusion_plane_within_frustum(
         e.mem.set_f32(view, x);
         e.mem.set_f32(view + 4, y);
         e.mem.set_f32(view + 8, z);
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
 
         let active = e.mem.u32(planes.addr() + ACTIVE_PLANES);
         let mut masks = [0u32; 4];
@@ -692,7 +692,12 @@ pub fn bs_occlusion_plane_within_frustum(
         // True when no plane 2 to 5 lets the edge from `a` to `b` through.
         let no_crossing = |e: &mut Engine, a: Ptr, b: Ptr| {
             for index in 2..6u32 {
-                if fn_00c35ae0(e, this, a, b, Ptr::new(plane_at(planes, index)), planes) {
+                if e.call(
+                    0x00c3_5ae0,
+                    &args![this, a, b, plane_at(planes, index), planes],
+                )
+                .bool()
+                {
                     return false;
                 }
             }
@@ -714,9 +719,17 @@ pub fn bs_occlusion_plane_within_frustum(
             return true;
         }
         for index in 2..6u32 {
-            let candidate = Ptr::new(plane_at(planes, index));
-            if fn_00c35ae0(e, this, vertex(0), vertex(2), candidate, planes)
-                || fn_00c35ae0(e, this, vertex(1), vertex(3), candidate, planes)
+            let candidate = plane_at(planes, index);
+            if e.call(
+                0x00c3_5ae0,
+                &args![this, vertex(0), vertex(2), candidate, planes],
+            )
+            .bool()
+                || e.call(
+                    0x00c3_5ae0,
+                    &args![this, vertex(1), vertex(3), candidate, planes],
+                )
+                .bool()
             {
                 return true;
             }
@@ -747,7 +760,7 @@ pub fn bs_occlusion_plane_within_frustum_full_test(
 ) -> bool {
     e.with_stack(0x30, |e, stack| {
         let vertices = stack.addr();
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         let active = e.mem.u32(planes.addr() + ACTIVE_PLANES);
         let mut masks = [0u32; 4];
         let mut inside = true;
@@ -790,7 +803,7 @@ pub fn fn_00c344c0(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> bool
         let plane = vertices + 0x30;
         let scaled = plane + 0x10;
         let projected = scaled + 0x0c;
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         e.call(
             NI_PLANE_FROM_POINTS,
             &args![plane, vertices, vertices + 0x0c, vertices + 0x18],
@@ -828,7 +841,8 @@ pub fn fn_00c344c0(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> bool
         let x = float_at(e, projected);
         let y = float_at(e, projected + 4);
         let z = float_at(e, projected + 8);
-        bs_occlusion_plane_within_frustum(e, this, planes, 1, x, y, z)
+        e.call(0x00c3_3cf0, &args![this, planes, 1u32, x, y, z])
+            .bool()
     })
 }
 
@@ -838,7 +852,7 @@ pub fn fn_00c344c0(e: &mut Engine, this: Plane, planes: Ptr, point: Ptr) -> bool
 pub fn fn_00c347d0(e: &mut Engine, this: Plane, planes: Ptr) -> bool {
     e.with_stack(0x30, |e, stack| {
         let vertices = stack.addr();
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         let active = e.mem.u32(planes.addr() + ACTIVE_PLANES);
         for index in 0..6u32 {
             if (1 << index) & active == 0 {
@@ -967,7 +981,7 @@ pub fn bs_occlusion_plane_make_debug_geom(
         e.mem.set_f32(view + 4, view_y);
         e.mem.set_f32(view + 8, view_z);
 
-        bs_occlusion_plane_get_vertices(e, this, Ptr::new(vertices));
+        e.call(0x00c3_5c10, &args![this, vertices]);
         // Far corners: each corner pushed away from the viewpoint.
         let far_distance = float_at(e, DEBUG_FAR_DISTANCE);
         for corner in 0..4u32 {

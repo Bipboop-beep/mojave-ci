@@ -31,10 +31,14 @@ mod nimain_lifecycle;
 mod nimain_texture;
 #[path = "typed_geometry/nimain_transform.rs"]
 mod nimain_transform;
+#[path = "typed_geometry/occlusion.rs"]
+mod occlusion;
 #[path = "typed_geometry/packed_agd.rs"]
 mod packed_agd;
 #[path = "typed_geometry/polygon.rs"]
 mod polygon;
+#[path = "typed_geometry/test_objects.rs"]
+mod test_objects;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::{entry, Engine};

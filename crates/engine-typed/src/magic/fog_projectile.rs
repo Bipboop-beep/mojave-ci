@@ -24,8 +24,6 @@ const STRING_CONSTRUCT: u32 = 0x0043_8170;
 const MAGIC_AREA_DISPLAY: u32 = 0x0107_a898;
 /// The setting at `011d15e0` whose float value scales the area.
 const AREA_SETTING: u32 = 0x011d_15e0;
-/// `BSTestObjects::CreateSphere` (`00c56680`; `cdecl`, four words).
-const CREATE_SPHERE: u32 = 0x00c5_6680;
 /// `00a5b950` (`thiscall`, one word: a string): names the object.
 /// Three words at `011f426c` (a point).
 const GLOBAL_POINT: u32 = 0x011f_426c;
@@ -192,9 +190,18 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
             crate::ai::fields::combatprocedureattackmelee_read_f32_at_64(e, crate::word_as(object))
         ));
         let radius = x87_store32(x87_div(product, divisor));
-        let sphere = e
-            .call(CREATE_SPHERE, &args![radius, 0xau32, 0xau32, 0u32])
-            .u32();
+        let sphere = engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c5_6680,
+            crate::geometry::test_objects::sphere(
+                e,
+                crate::word_as(radius),
+                crate::word_as(0xau32),
+                crate::word_as(0xau32),
+                0
+            );
+            words radius, 0xau32, 0xau32, 0u32
+        );
         let name = e
             .call(STRING_CONSTRUCT, &args![second_name, MAGIC_AREA_DISPLAY])
             .u32();

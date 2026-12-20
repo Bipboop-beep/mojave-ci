@@ -721,7 +721,11 @@ pub fn bound_kind(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00c4f8e0
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x00c3_35d0, &args![this]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c3_35d0,
+        crate::geometry::occlusion::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), 0x0101_e82c);
     let slot = this.addr().wrapping_add(0x104);
     e.mem.set_u32(slot, 0);

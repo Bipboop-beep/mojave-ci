@@ -7763,6 +7763,7 @@ fn xf_load_chunk() {
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
     .setup(|e, case| xf_load_world(e, case.word(0), case.word(1)))
     .goes_by_address(&[0x0047_2890])
+    .goes_by_address(&[0x00c3_35d0])
     .run()
     .assert_same();
 }

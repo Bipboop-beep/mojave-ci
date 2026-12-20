@@ -207,7 +207,6 @@ const PATH_MANAGER_DEBUG: u32 = 0x006e_bbd0;
 const NODE_CTOR: u32 = 0x00a5_ecb0;
 const ROOT_SET: u32 = 0x0066_b0d0;
 const COLOUR: u32 = 0x0041_4430;
-const CREATE_SPHERE: u32 = 0x00c5_6680;
 const SET_TRANSLATE: u32 = 0x0044_0460;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PARENT_LINK: u32 = 0x007d_6bb0;
@@ -1833,9 +1832,18 @@ fn draw_pov(e: &mut Engine, ebp: u32, lists: u32, list: u32, index: u32) {
     );
     let pov = pov_at(e, lists, list, index);
     let radius = e.mem.u32(pov + 0x10);
-    let sphere = e
-        .call(CREATE_SPHERE, &args![radius, 10u32, 10u32, colour])
-        .u32();
+    let sphere = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_6680,
+        crate::geometry::test_objects::sphere(
+            e,
+            crate::word_as(radius),
+            crate::word_as(10u32),
+            crate::word_as(10u32),
+            crate::word_as(colour)
+        );
+        words radius, 10u32, 10u32, colour
+    );
     let pointer = ebp - 0x48;
     e.call(POINTER_SET, &args![pointer, sphere]);
     let pov = pov_at(e, lists, list, index);

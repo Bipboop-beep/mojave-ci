@@ -1507,6 +1507,7 @@ fn scene_node_update_occlusion_plane_visibility() {
         );
         vec![w.node, camera]
     })
+    .goes_by_address(&[0x00c3_3cf0, 0x00c3_58a0])
     .run()
     .assert_same();
 }

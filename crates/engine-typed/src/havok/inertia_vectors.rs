@@ -1005,12 +1005,18 @@ pub fn bhk_sphere_shape_build_display_geometry(
     let scaled = engine_core::x87::x87_quiet(crate::native::to_float(
         f64::from(radius) * f64::from(scale),
     ));
-    let sphere = e
-        .call(
-            0x00c5_6680,
-            &args![scaled.to_bits(), ARGUMENT, ARGUMENT, 0u32],
-        )
-        .u32();
+    let sphere = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_6680,
+        crate::geometry::test_objects::sphere(
+            e,
+            crate::word_as(scaled.to_bits()),
+            crate::word_as(ARGUMENT),
+            crate::word_as(ARGUMENT),
+            0
+        );
+        words scaled.to_bits(), ARGUMENT, ARGUMENT, 0u32
+    );
     if sphere == 0 {
         return;
     }

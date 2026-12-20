@@ -405,6 +405,7 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&multibound::MULTIBOUND)
+            .goes_by_address(&[0x00c3_3870])
             .family(&DISTANT_TERRAIN)
             .goes_by_address(crate::SCENE_HELPERS)
             .family(&dispatch::DISPATCH)
@@ -2326,7 +2327,7 @@ fn multibound_node_members() {
         node::visible_against_active_occluders(Ptr, u32, u32, u32, Ptr, Ptr) -> bool
     ))
     .family(&multibound::MULTIBOUND)
-    .goes_by_address(&[0x0045_c620])
+    .goes_by_address(&[0x0045_c620, 0x00c3_3870])
     .inputs(&[
         Input::Of(&[0, 1, 3, 4]),
         Input::Of(&[0, 1]),

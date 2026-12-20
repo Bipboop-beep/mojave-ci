@@ -207,11 +207,6 @@ const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 /// `006815c0`: the `NiPoint3` constructor the iterator runs.
 const POINT_CONSTRUCT: u32 = 0x0068_15c0;
-/// `MakeTriangle` (engine map), `cdecl`: three points by value, a colour, a flag.
-/// `00c58f00` (`cdecl`: radius, segments, colour) and `00c58d30` (`cdecl`: three floats, two
-/// counts, colour): the circle and the marker geometry.
-const MAKE_CIRCLE: u32 = 0x00c5_8f00;
-const MAKE_MARKER: u32 = 0x00c5_8d30;
 /// `004bc1f0` (`thiscall`, `RET 0xC`): an object's translation from x, y, z.
 const SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 /// `00440460` (`thiscall`, `RET 4`): an object's translation from a point.
@@ -705,9 +700,17 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
         let step = double_global(e, CIRCLE_STEP);
         for k in 0..5u32 {
             let radius = pushed_float(e, this.addr() + 0x48);
-            let circle = e
-                .call(MAKE_CIRCLE, &args![radius, 0x24u32, circle_color])
-                .u32();
+            let circle = engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c5_8f00,
+                crate::geometry::test_objects::circle(
+                    e,
+                    crate::word_as(radius),
+                    crate::word_as(0x24u32),
+                    crate::word_as(circle_color)
+                );
+                words radius, 0x24u32, circle_color
+            );
             let height = circle_height::<R>(e.mem.u32(this.addr() + 0x44), k, step);
             let x = pushed_float(e, this.addr() + 0x3c);
             let y = pushed_float(e, this.addr() + 0x40);
@@ -716,12 +719,20 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
         }
         let size = pushed_float(e, MARKER_SIZE);
         let height = pushed_float(e, MARKER_HEIGHT);
-        let marker = e
-            .call(
-                MAKE_MARKER,
-                &args![size, size, height, 10u32, 10u32, circle_color],
-            )
-            .u32();
+        let marker = engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c5_8d30,
+            crate::geometry::test_objects::capped_cylinder(
+                e,
+                crate::word_as(size),
+                crate::word_as(size),
+                crate::word_as(height),
+                crate::word_as(10u32),
+                crate::word_as(10u32),
+                crate::word_as(circle_color)
+            );
+            words size, size, height, 10u32, 10u32, circle_color
+        );
         e.call(SET_TRANSLATE, &args![marker, this.addr() + 0x3c]);
         e.vcall(circles, ATTACH_CHILD_SLOT, &args![marker, 1u32]);
         {
