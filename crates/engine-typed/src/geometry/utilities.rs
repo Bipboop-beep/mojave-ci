@@ -2,6 +2,7 @@
 use super::FAMILY;
 use crate::culling::layout::NiAVObject;
 use engine_core::prelude::*;
+use engine_core::x87::x87_quiet as quiet;
 
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const NI_NODE_RTTI: u32 = 0x011f_4428;
@@ -103,16 +104,6 @@ pub fn mark_tree(e: &mut Engine, object: Ptr) {
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
         typed_call!(FAMILY, 0x00c4_b220, mark_tree(e, Ptr::new(child)));
         index = index.wrapping_add(1);
-    }
-}
-
-#[cfg(test)]
-
-fn quiet(value: f32) -> f32 {
-    if value.is_nan() {
-        f32::from_bits(value.to_bits() | 0x0040_0000)
-    } else {
-        value
     }
 }
 

@@ -2,6 +2,7 @@
 use super::FAMILY;
 use crate::native::to_float;
 use engine_core::prelude::*;
+use engine_core::x87::x87_quiet as quiet;
 
 const SIX: u32 = 0x0103_4208;
 const FIFTEEN: u32 = 0x0101_5a38;
@@ -16,14 +17,6 @@ const GRADIENTS: u32 = 0x0120_3350;
 const GRADIENTS_COPY: u32 = 0x0120_3750;
 const TABLES_BUILT: u32 = 0x0120_4360;
 const REGISTRIES_STARTED: u32 = 0x0120_4364;
-
-fn quiet(value: f32) -> f32 {
-    if value.is_nan() {
-        f32::from_bits(value.to_bits() | 0x0040_0000)
-    } else {
-        value
-    }
-}
 
 // Typed from 00c5d2b0
 pub fn fade(e: &mut Engine, t: f32) -> f32 {
