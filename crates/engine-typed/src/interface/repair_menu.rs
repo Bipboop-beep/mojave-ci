@@ -42,9 +42,6 @@ const REPAIR_LIST: u32 = 0x5c;
 /// Tile traits.
 const TRAIT_0XFA9: i32 = 0xfa9;
 
-/// The list box's destructor body.
-/// `Tile::TextToTrait` (cdecl, one word).
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `Tile::RemoveFadeControl` (`this`, trait).
 const TILE_REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
 /// `Tile::ReadFile` (`this` + file name), `Tile::GetMenu`.
@@ -168,7 +165,14 @@ pub fn repair_menu_repair_menu(e: &mut Engine, this: Ptr) -> Ptr {
         (0x0107_0244, ENABLED_TRAIT),
         (0x0107_5c44, IS_REPAIR_ITEM_TRAIT),
     ] {
-        let id = e.call(TILE_TEXT_TO_TRAIT, &args![name]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(slot, id);
     }
     this
@@ -1377,7 +1381,14 @@ fn show_gains(e: &mut Engine, this: Ptr, condition_gain: u32, value_gain: u32, t
 /// Sets `_line_alpha` of the tile at +0x54 of `this` to the `float` at `alpha`.
 fn set_line_alpha(e: &mut Engine, this: Ptr, alpha: u32) {
     let value = x87_quiet_bits(e.global::<u32>(alpha));
-    let line_alpha = e.call(TILE_TEXT_TO_TRAIT, &args![LINE_ALPHA_TEXT]).u32();
+    let line_alpha = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(LINE_ALPHA_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let tile = e.mem.u32(this.addr() + 0x54);
     set_float(e, tile, line_alpha as i32, value);
 }

@@ -110,7 +110,6 @@ const PICK_TRANSLATE: u32 = 0xd8;
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const PRINT_FORMATTED: u32 = 0x0040_6d00;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`), the sound lookup and play.
@@ -1088,7 +1087,14 @@ fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
     e.mem.set_u32(menu + LOCK_TARGET, target);
     e.mem.set_u32(menu + LOCK_LEVEL, level);
-    let trait_id = e.call(TILE_TEXT_TO_TRAIT, &args![TRAIT_NAME_74438]).u32();
+    let trait_id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(TRAIT_NAME_74438))
+        )
+        .to_ne_bytes(),
+    );
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
     let tile = e.mem.u32(menu.wrapping_add(4));
     typed_call!(

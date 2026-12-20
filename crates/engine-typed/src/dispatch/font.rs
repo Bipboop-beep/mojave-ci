@@ -45,7 +45,11 @@ pub fn construct(e: &mut Engine, this: Ptr, number: i32, filename: u32, load: u8
         }
         e.mem.set_i32(font + 8, number);
         if load != 0 {
-            e.call(0x00a1_5320, &args![this]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_5320,
+                crate::dispatch::text_layout::load(e, crate::word_as(this))
+            );
         }
     });
     this
@@ -274,7 +278,7 @@ pub fn reset_character(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_i32(glyph + 24, 1);
     clear_text(e, glyph + 28);
-    e.call(0x00a1_b7f0, &args![this, b' ']);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_b7f0, crate::dispatch::text_layout::set_char(e, crate::word_as(this), crate::word_as(b' ')); words this, b' ');
 }
 
 // Typed from 00a1bc70
@@ -289,7 +293,16 @@ pub fn init_page(e: &mut Engine, this: Ptr, doc: Ptr, glyph: u32, width: i32, he
         e.mem.set_u32(page + 32 + 4 * i, 0);
     }
     e.mem.set_u32(page + 28, 35);
-    e.call(0x00a1_9c00, &args![this, glyph, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_9c00,
+        crate::dispatch::text_layout::page_add_char(
+            e,
+            crate::word_as(this),
+            crate::word_as(glyph),
+            0
+        )
+    );
     this
 }
 
@@ -312,7 +325,7 @@ pub fn init_line(
         e.mem.set_u32(line + offset, 0);
     }
     e.mem.set_i32(line + 28, skipped);
-    e.call(0x00a1_9f70, &args![this, glyph, 0u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_9f70, crate::dispatch::text_layout::line_add_char(e, crate::word_as(this), crate::word_as(glyph), crate::word_as(0u32)); words this, glyph, 0u32);
     this
 }
 

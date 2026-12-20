@@ -1918,10 +1918,6 @@ const SCREEN_RATIO_CACHE: u32 = 0x011d_8a48;
 /// The byte at `011c70eb`, returned by `00707b50`.
 const RETURNED_FLAG: u32 = 0x011c_70eb;
 
-/// `BSStringT<char>` (8 bytes: characters pointer, length word, capacity
-/// word): constructor, `Set(characters, 0)`, length, destructor.
-/// `Tile::TextToTrait` (Xbox PDB), `cdecl`: the trait id of a name.
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// Names (strings in the exe) `00707be0` looks up or turns into traits.
 const TAB_BUTTON_TEMPLATE: u32 = 0x0106_ecb4;
 const LEFT_LINE_LENGTH_NAME: u32 = 0x0106_eca4;
@@ -2406,11 +2402,23 @@ pub fn initialize_tabline(
         let divisor = count.wrapping_add(1) as i32;
         let share = super::narrow(f64::from(difference) / f64::from(divisor));
         let left_line_length = double_to_int(e, f64::from(share));
-        let trait_id = e
-            .call(TILE_TEXT_TO_TRAIT, &args![LEFT_LINE_LENGTH_NAME])
-            .u32();
+        let trait_id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(LEFT_LINE_LENGTH_NAME))
+            )
+            .to_ne_bytes(),
+        );
         tile_set_int(e, tile, trait_id, super::bits(left_line_length));
-        let trait_id = e.call(TILE_TEXT_TO_TRAIT, &args![BUTTON_COUNT_NAME]).u32();
+        let trait_id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(BUTTON_COUNT_NAME))
+            )
+            .to_ne_bytes(),
+        );
         tile_set_int(e, tile, trait_id, count);
 
         engine_core::typed_call!(
@@ -2439,7 +2447,14 @@ pub fn initialize_tabline(
                 dispatch::tile::child_by_name(e, Ptr::new(tile), Ptr::new(characters))
             )
             .addr();
-            let trait_id = e.call(TILE_TEXT_TO_TRAIT, &args![X_NAME]).u32();
+            let trait_id = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(X_NAME))
+                )
+                .to_ne_bytes(),
+            );
             tile_set_int(e, child, trait_id, super::bits(position));
             let size = tile_float(e, child, TRAIT_0FB1);
             position = float_to_int(e, size)
@@ -2603,8 +2618,22 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
     let weight_text = frame + FRAME_WEIGHT_TEXT;
 
     let mut flags: u32;
-    let title_trait = e.call(TILE_TEXT_TO_TRAIT, &args![TITLE_NAME]).u32();
-    let value_trait = e.call(TILE_TEXT_TO_TRAIT, &args![VALUE_NAME]).u32();
+    let title_trait = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(TITLE_NAME))
+        )
+        .to_ne_bytes(),
+    );
+    let value_trait = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(VALUE_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let meter_trait: u32 = 0x1009;
     let mut height_a: f32 = 0.0;
     let mut height_b: f32 = 0.0;

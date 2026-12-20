@@ -41,7 +41,6 @@ const MODDING_UNEQUIPPED: u32 = 0x011d_9f40;
 /// The check that all fourteen tiles from +0x28 are set (`007273f0`).
 const ALL_TILES_SET: u32 = 0x0072_73f0;
 
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
 const TILE_REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
@@ -205,7 +204,14 @@ pub fn item_mod_menu_item_mod_menu(e: &mut Engine, this: Ptr) -> Ptr {
         (0x0107_0244, ENABLED_TRAIT),
         (0x0107_3b64, ITEM_MOD_TRAIT),
     ] {
-        let id = e.call(TILE_TEXT_TO_TRAIT, &args![name]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(slot, id);
     }
     e.set_global(MODDING_UNEQUIPPED, 0u8);
@@ -682,9 +688,14 @@ pub fn item_mod_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, _unused_2: u32
     let image = e.mem.u32(me(e).wrapping_add(0x34));
     set_string(e, image, 0xfcc, icon);
     let value = x87_quiet_bits(e.global::<u32>(DESCRIPTION_FLOAT));
-    let trait_id = e
-        .call(TILE_TEXT_TO_TRAIT, &args![DESCRIPTION_TRAIT_NAME])
-        .u32();
+    let trait_id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(DESCRIPTION_TRAIT_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let tile = e.mem.u32(base + 0x54);
     set_float(e, tile, trait_id as i32, value);
 }

@@ -610,9 +610,18 @@ pub fn interfacemanager_test_offset(e: &mut Engine, this: Ptr, text: u32) -> boo
         crate::scripts::fields::tesscriptfunctions_read_debug_line_array(e)
     );
     let width = e.with_stack(FRAME_BYTES, |e, size| {
-        e.call(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
             0x00a1_b020,
-            &args![font_manager, size, text, font, unlimited, 0u32],
+            crate::dispatch::text_layout::manager_calculate_string_dimensions(
+                e,
+                crate::word_as(font_manager),
+                crate::word_as(size),
+                crate::word_as(text),
+                crate::word_as(font),
+                crate::word_as(unlimited),
+                crate::word_as(0u32)
+            )
         );
         e.mem.f32(size.addr())
     });
@@ -738,7 +747,14 @@ pub fn recipe_menu_recipe_menu(e: &mut Engine, this: Ptr) -> Ptr {
         (TABLE_TEXT, TABLE_TRAIT),
         (IS_RECIPE_SELECTED_TEXT, IS_RECIPE_SELECTED_TRAIT),
     ] {
-        let id = e.call(0x00a0_1860, &args![name]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+            )
+            .to_ne_bytes(),
+        );
         e.mem.set_u32(slot, id);
     }
     e.mem.set_u32(SELECTED_RECIPE, 0u32);
@@ -1685,7 +1701,14 @@ pub fn hud_main_menu_set_region_text(e: &mut Engine, region: Ptr) {
         && (component_hud_float(e, display_tile, ARGUMENT_3) == 0.0f32))
         && e.call(0x00a0_7fc0, &args![display_tile, ARGUMENT_3]).bool()
     {
-        let hold = e.call(0x00a0_1860, &args![RECORD]).u32();
+        let hold = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(RECORD))
+            )
+            .to_ne_bytes(),
+        );
         component_hud_trait(e, region_tile, hold, 0);
         component_hud_set_text(e, region_tile, region.addr() + FIELD_4);
         if has_previous_text {
@@ -1776,7 +1799,14 @@ pub fn hud_main_menu_set_worldspace_text(e: &mut Engine, text: Ptr) {
     if (e.mem.u32(GLOBAL) & 1) == 0 {
         let flags = e.mem.u32(GLOBAL);
         e.mem.set_u32(GLOBAL, flags | 1);
-        let hold = e.call(0x00a0_1860, &args![RECORD]).u32();
+        let hold = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(RECORD))
+            )
+            .to_ne_bytes(),
+        );
         e.mem.set_u32(GLOBAL_2, hold);
     }
     if text.is_null() {
@@ -1792,7 +1822,14 @@ pub fn hud_main_menu_set_worldspace_text(e: &mut Engine, text: Ptr) {
             .mem
             .u32((e.mem.u32(GLOBAL_3) + FIELD_28) + ARGUMENT_3 * STEP);
         component_hud_set_text(e, region_tile, text.addr());
-        let hold = e.call(0x00a0_1860, &args![RECORD]).u32();
+        let hold = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(RECORD))
+            )
+            .to_ne_bytes(),
+        );
         component_hud_trait(e, region_tile, hold, 1);
     }
 }
@@ -2155,7 +2192,14 @@ pub fn inventory_menu_inventory_menu(e: &mut Engine, this: Ptr) -> Ptr {
         (NAME_4, TRAIT_FROM_NAME_4),
         (NAME_5, TRAIT_FROM_NAME_5),
     ] {
-        let id = e.call(0x00a0_1860, &args![name]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+            )
+            .to_ne_bytes(),
+        );
         e.mem.set_u32(slot, id);
     }
     for i in 0..COUNT {
@@ -2949,7 +2993,14 @@ pub fn sleep_wait_menu_do_gamepad(e: &mut Engine, this: Ptr, button: i32, _unuse
     let trait_id = e.mem.u32(CURRENT_VALUE_TRAIT);
     let tile = e.mem.u32(base + TILE_1);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(engine_core::x87::x87_quiet_bits(moved)), 0u8); words tile, trait_id, engine_core::x87::x87_quiet_bits(moved), 0u32);
-    let trait_id = e.call(0x00a0_1860, &args![SET_IN_CODE_TEXT]).u32();
+    let trait_id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SET_IN_CODE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let tile = e.mem.u32(base + TILE_1);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

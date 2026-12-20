@@ -988,7 +988,6 @@ const TEXTURE_FOLDER: u32 = 0x0101_d7fc;
 const TEXTURE_FORMAT: u32 = 0x0101_996c;
 const TEXTURE_LOADER: u32 = 0x011d_ea10;
 const TEXTURE_PATH_FORMAT: u32 = 0x0106_57f8;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const THIRTY: u32 = 0x0101_db88;
 const THOUSAND: u32 = 0x0101_3974;
 const THOUSAND_DOUBLE: u32 = 0x0101_7b70;
@@ -3101,7 +3100,14 @@ fn show_chosen_limb(e: &mut Engine, this: Ptr, old: i32) {
     let player = e.global::<u32>(SURGERY_PLAYER);
     let condition = e.vcall(player + 0xa4, 0xc, &args![limb]).f64();
     let shown = x87_store32(x87_div(condition, e.global::<f64>(HUNDRED_DOUBLE)));
-    let which = e.call(TEXT_TO_TRAIT, &args![VALUE_TRAIT_NAME]).u32();
+    let which = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(VALUE_TRAIT_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let tile = e.mem.u32(base + 0x70);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(which), crate::word_as(x87_quiet_bits(shown)), 1u8); words tile, which, x87_quiet_bits(shown), 1u32);
     let limb = e.mem.u32(base + 0xc0);
@@ -7434,7 +7440,14 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
         )
     ) != 0)
     {
-        let which = e.call(TEXT_TO_TRAIT, &args![IS_TOP_MENU_NAME]).u32();
+        let which = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(IS_TOP_MENU_NAME))
+            )
+            .to_ne_bytes(),
+        );
         let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base));
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -7448,7 +7461,14 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
         );
         return;
     }
-    let which = e.call(TEXT_TO_TRAIT, &args![IS_TOP_MENU_NAME]).u32();
+    let which = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(IS_TOP_MENU_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -7627,7 +7647,7 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
             SPRINTF_S,
             &args![text, 0x100u32, HEALTH_FORMAT, health, most],
         );
-        let which = e.call(TEXT_TO_TRAIT, &args![VALUE_TRAIT_NAME]).u32();
+        let which = u32::from_ne_bytes(engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(VALUE_TRAIT_NAME))).to_ne_bytes());
         let tile = e.mem.u32(base + 0x48);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(which), crate::word_as(text), 1u8); words tile, which, text, 1u32);
     });
@@ -7749,7 +7769,7 @@ pub fn surgery_menu_burn_flesh(e: &mut Engine, this: Ptr) {
     e.with_stack(0x100, |e, buffer| {
         let text = buffer.addr();
         e.call(SPRINTF_S, &args![text, 0x100u32, PERCENT_FORMAT, luck]);
-        let which = e.call(TEXT_TO_TRAIT, &args![VALUE_TRAIT_NAME]).u32();
+        let which = u32::from_ne_bytes(engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(VALUE_TRAIT_NAME))).to_ne_bytes());
         let tile = e.mem.u32(base + 0x50);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(which), crate::word_as(text), 1u8); words tile, which, text, 1u32);
     });
@@ -8644,7 +8664,14 @@ pub fn surgery_menu_get_limb_percent_from_sequences(e: &mut Engine, this: Ptr) -
     let base = this.addr();
     let wound = typed_call!(crate::interface::FAMILY, 0x007e_5720, crate::interface::character_menus::surgery_menu_get_current_limb_wound(e, this); inline);
     if wound == 0 {
-        let which = e.call(TEXT_TO_TRAIT, &args![VALUE_TRAIT_NAME]).u32();
+        let which = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(VALUE_TRAIT_NAME))
+            )
+            .to_ne_bytes(),
+        );
         let tile = e.mem.u32(base + 0x70);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(which), crate::word_as(x87_store32(1.0)), 1u8); words tile, which, x87_store32(1.0), 1u32);
         let limb = e.mem.u32(base + 0xc0);

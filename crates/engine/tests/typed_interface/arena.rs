@@ -802,6 +802,10 @@ const READY: u32 = 0x0093_73f0;
 const ENTER_STACK: u32 = 0x0071_4f70;
 
 const OTHER_FAMILIES: &[u32] = &[
+    0x00a0_1860,
+    0x00a1_2fb0,
+    0x00a1_60c0,
+    0x00a1_b020,
     0x0070_edf0,
     0x00a0_f8b0,
     0x00a1_c4a0,

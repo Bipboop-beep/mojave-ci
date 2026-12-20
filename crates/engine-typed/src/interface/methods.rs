@@ -1605,7 +1605,14 @@ pub fn sleep_wait_menu_sleep_wait_menu(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u8(base + RESTING_ACTIVE, 0);
     e.mem.set_u32(base + PREV_QUANTITY, 0.0f32.to_bits());
     e.mem.set_u8(base + BUTTON_RELEASED, 0);
-    let id = e.call(0x00a0_1860, &args![CURRENT_VALUE_TEXT]).u32();
+    let id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(CURRENT_VALUE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     e.mem.set_u32(CURRENT_VALUE_TRAIT, id);
     this
 }

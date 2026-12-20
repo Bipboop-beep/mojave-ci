@@ -100,6 +100,8 @@ pub mod scene;
 pub mod settings;
 pub mod string_map;
 pub mod templates;
+pub mod text_layout;
+pub mod text_traits;
 pub mod tile;
 pub mod tile_3d;
 pub mod tile_image;
@@ -140,6 +142,36 @@ pub(crate) fn copy_words(e: &mut engine_core::Engine, from: u32, to: u32, count:
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = vec![
+        entry!(0x00a0_1860, text_traits::lookup(Ptr) -> i32),
+        entry!(0x00a0_1a20, text_traits::suffix(Ptr) -> i32),
+        entry!(0x00a1_2370, text_layout::get_line_offsets(Ptr<text_layout::Font>, u32, Ptr, u32, u32, u32)),
+        entry!(0x00a1_2460, text_layout::make_string(Ptr<text_layout::Font>, f32, f32, f32, Ptr<engine_core::types::BSStringT>, Ptr, u32, u32, u8, u8) -> u32),
+        entry!(0x00a1_2880, text_layout::create_text(Ptr<text_layout::Font>, Ptr, Ptr, Ptr, i32, i32, i32, u8, u32, Ptr, Ptr)),
+        entry!(0x00a1_2fb0, text_layout::prep_text(Ptr<text_layout::Font>, u32, Ptr<text_layout::TextData>)),
+        entry!(0x00a1_4170, text_layout::measure_icon(Ptr<text_layout::Font>, Ptr, u32)),
+        entry!(0x00a1_42d0, text_layout::add_char(Ptr<text_layout::Font>, u32, u32, u32, Ptr, u32)),
+        entry!(0x00a1_4650, text_layout::add_icon(Ptr<text_layout::Font>, u32, u32, Ptr)),
+        entry!(0x00a1_4a20, text_layout::make_tri_shape(Ptr<text_layout::Font>, u32, u32, u8) -> u32),
+        entry!(0x00a1_4da0, text_layout::make_icons_tri_shape(Ptr<text_layout::Font>) -> u32),
+        entry!(0x00a1_5320, text_layout::load(Ptr<text_layout::Font>)),
+        entry!(0x00a1_5ee0, text_layout::keep_line(u32, Ptr<engine_core::types::BSStringT>, i32)),
+        entry!(0x00a1_60c0, text_layout::line_break_text(Ptr<text_layout::Font>, Ptr<engine_core::types::BSStringT>, Ptr, Ptr, u32, u8) -> i32),
+        entry!(0x00a1_6ea0, text_layout::manager_collect_to(Ptr<text_layout::FontManager>, Ptr<engine_core::types::BSStringT>, u32, Ptr, u32, u32, Ptr, Ptr, u8) -> Ptr<engine_core::types::BSStringT>),
+        entry!(0x00a1_7390, text_layout::manager_prep_hypertext(Ptr<text_layout::FontManager>, Ptr<engine_core::types::BSStringT>, Ptr<text_layout::ManagerTextData>) -> Ptr<text_layout::TextDoc>),
+        entry!(0x00a1_8a30, text_layout::manager_prep_text(Ptr<text_layout::FontManager>, Ptr<engine_core::types::BSStringT>, u32) -> Ptr<text_layout::TextDoc>),
+        entry!(0x00a1_8f00, text_layout::manager_create_text(Ptr<text_layout::FontManager>, u32, u32, u32, u32) -> bool),
+        entry!(0x00a1_9060, text_layout::manager_text_doc_render(Ptr<text_layout::TextDoc>, u32, u32)),
+        entry!(0x00a1_9a10, text_layout::manager_text_doc_add_char(Ptr<text_layout::TextDoc>, u32, u32, u8)),
+        entry!(0x00a1_9b00, text_layout::manager_text_page_get_char_count_for_font(Ptr<text_layout::TextPage>, i32) -> i32),
+        entry!(0x00a1_9c00, text_layout::page_add_char(Ptr<text_layout::TextPage>, u32, u32) -> u32),
+        entry!(0x00a1_9f70, text_layout::line_add_char(Ptr<text_layout::TextLine>, u32, u8) -> u32),
+        entry!(0x00a1_a800, text_layout::manager_make_image(Ptr<text_layout::FontManager>, u32, u32, f32, f32, f32, i32, i32) -> u32),
+        entry!(0x00a1_aee0, text_layout::add_text_icon(Ptr<text_layout::Font>, u32)),
+        entry!(0x00a1_b020, text_layout::manager_calculate_string_dimensions(Ptr<text_layout::FontManager>, Ptr, u32, i32, f32, i32) -> Ptr),
+        entry!(0x00a1_b450, text_layout::construct_char(Ptr<text_layout::CharData>, i32, u8, u32, u32, u32, u32, i32) -> Ptr<text_layout::CharData>),
+        entry!(0x00a1_b660, text_layout::copy_char(Ptr<text_layout::CharData>) -> Ptr<text_layout::CharData>),
+        entry!(0x00a1_b7f0, text_layout::set_char(Ptr<text_layout::CharData>, u8)),
+        entry!(0x00a1_be10, text_layout::split_page(Ptr<text_layout::TextPage>, Ptr<text_layout::TextDoc>, Ptr<text_layout::TextLine>, i32, i32) -> Ptr<text_layout::TextPage>),
         entry!(0x00a0_df80, debug_queue::tick()),
         entry!(0x00a0_e2a0, debug_queue::reset(Ptr<debug_queue::DebugText>)),
         entry!(0x00a0_e770, debug_queue::drain(Ptr<debug_queue::DebugText>)),

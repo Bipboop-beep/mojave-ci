@@ -548,7 +548,15 @@ pub fn system_color_manager_find(e: &mut Engine, this: Ptr, id: u32) -> u32 {
                     0x007f_a950,
                     crate::ai_queries::queries::held_package(e, crate::word_as(color))
                 );
-                if e.call(0x00a0_1860, &args![text]).u32() == id {
+                if u32::from_ne_bytes(
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_1860,
+                        crate::dispatch::text_traits::lookup(e, crate::word_as(text))
+                    )
+                    .to_ne_bytes(),
+                ) == id
+                {
                     found = color;
                     break;
                 }

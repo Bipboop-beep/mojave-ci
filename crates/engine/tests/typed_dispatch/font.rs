@@ -109,7 +109,7 @@ fn files(e: &mut Engine, c: &Case) -> u32 {
 #[test]
 fn load_fonts() {
     Diff::new(entry!(0x00a1_b410, font::init_texture(Ptr)))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .setup(|e, _| {
             let slot = e.mem.alloc(4);
             e.mem.set_u32(slot, 0x1111);
@@ -118,7 +118,7 @@ fn load_fonts() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_2020, font::construct(Ptr,i32,u32,u8) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&CRT)
         .inputs(&[
             Input::Of(&[0]),
@@ -140,7 +140,7 @@ fn load_fonts() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_67c0, font::init_manager()))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&CRT)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 36, 84]), Input::Of(&[0, 1, 8]), Input::Flag])
@@ -152,7 +152,7 @@ fn load_fonts() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_68b0, font::construct_manager(Ptr) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&CRT)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 84]), Input::Of(&[0, 1, 8])])
@@ -294,17 +294,17 @@ fn layout(e: &mut Engine, _: &Case) -> Vec<u32> {
 #[test]
 fn pages() {
     Diff::new(entry!(0x00a1_bc70, font::init_page(Ptr,Ptr,u32,i32,i32) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .setup(layout)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_bd40, font::init_line(Ptr,Ptr,u32,i32,i32) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .setup(layout)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_8ff0, font::current_page(Ptr) -> u32))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, u32::MAX])])
         .setup(|e, c| {
             let doc = e.mem.alloc(24);
@@ -321,7 +321,7 @@ fn pages() {
 #[test]
 fn defaults() {
     Diff::new(entry!(0x00a1_b3a0, font::line_padding(Ptr,i32) -> f32))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 6, 7, 8]), Input::Flag])
         .setup(|e, c| {
@@ -341,7 +341,7 @@ fn defaults() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_b770, font::reset_character(Ptr)))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&MAGIC)
         .family(&DRAW_F)
         .control_words(ROUNDING_BY_THREAD)

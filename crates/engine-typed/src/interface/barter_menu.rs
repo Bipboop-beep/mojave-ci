@@ -123,7 +123,6 @@ const KEEP_ITEM_TILES: u32 = 0x011d_8909;
 /// (`cdecl`), the float setter `00a012d0` (`RET 0xc`), `00a01290` (`RET 8`), the float
 /// getter `00a011b0` (`RET 4`, `ST0`), `00a01230` (`RET 4`, a `bool`).
 const ADD_USER_TRAIT: u32 = 0x00a0_0940;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `00715c60` (`thiscall`, `RET 8`): sets an integer value of a tile (the interface manager's).
 const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
 /// `Tile::GetMenuTile`-like `00a03d40` and `Tile::GetMenu` `00a03c90` (`thiscall`).
@@ -449,7 +448,14 @@ pub fn list_box_item_change_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
     e.set(this, ListBox::usNextIndex, 0);
     e.set(this, ListBox::fTotalListHeight, 0.0);
     if e.get(this, ListBox::pContainerRect) != 0 {
-        let num_filtered = e.call(TEXT_TO_TRAIT, &args![NUM_FILTERED_TEXT]).u32();
+        let num_filtered = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT))
+            )
+            .to_ne_bytes(),
+        );
         let container = e.get(this, ListBox::pContainerRect);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -625,7 +631,14 @@ pub fn list_box_item_change_restore_list_state(e: &mut Engine, this: Ptr<ListBox
         return;
     }
     let saved_value = e.get(this, ListBox::fSavedScrollbarValue);
-    let current_value = e.call(TEXT_TO_TRAIT, &args![CURRENT_VALUE_TEXT]).u32();
+    let current_value = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(CURRENT_VALUE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let scroll_bar = e.get(this, ListBox::pScrollBar);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -638,7 +651,14 @@ pub fn list_box_item_change_restore_list_state(e: &mut Engine, this: Ptr<ListBox
             0u8
         )
     );
-    let set_in_code = e.call(TEXT_TO_TRAIT, &args![SET_IN_CODE_TEXT]).u32();
+    let set_in_code = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SET_IN_CODE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let scroll_bar = e.get(this, ListBox::pScrollBar);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -934,7 +954,14 @@ pub fn barter_menu_barter_menu(e: &mut Engine, this: Ptr<BarterMenu>) -> Ptr<Bar
         ),
         (ARROW_DIRECTION_TEXT, ARROW_DIRECTION_TRAIT),
     ] {
-        let id = e.call(TEXT_TO_TRAIT, &args![name]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(cache, id);
     }
     e.set_global(BARTER_CURRENT_ITEM, 0u32);
@@ -1209,7 +1236,14 @@ fn finish_barter_create(
     let text = in_place::setting_text(e, 0x011d_33fcu32);
     let tile = barter_tile(e, barter_menu(e), 0x13);
     set_string(e, tile, 0xfc4, text);
-    let title = e.call(TEXT_TO_TRAIT, &args![TITLE_TEXT]).u32();
+    let title = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(TITLE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     for (name, setting) in [
         (WEIGHT_INFO_NAME, 0x011d_2aa8u32),
         (VALUE_INFO_NAME, 0x011d_26a0),
@@ -1441,7 +1475,14 @@ pub fn barter_menu_do_click(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
             e.set_global(ITEM_ENTERED, 0u8);
             let item = e.global::<u32>(BARTER_CURRENT_ITEM);
             let count = item_count(e, item) as i32;
-            let numbered = e.call(TEXT_TO_TRAIT, &args![NUM_BARTERED_TEXT]).u32();
+            let numbered = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_BARTERED_TEXT))
+                )
+                .to_ne_bytes(),
+            );
             let value = f64::from(typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
@@ -2668,7 +2709,14 @@ pub fn barter_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         } else {
             0
         };
-        let numbered = e.call(TEXT_TO_TRAIT, &args![NUM_BARTERED_TEXT]).u32();
+        let numbered = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_BARTERED_TEXT))
+            )
+            .to_ne_bytes(),
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0070_0320,
@@ -3673,7 +3721,14 @@ pub fn barter_menu_filter_mode_func(e: &mut Engine, item: u32) -> bool {
             let item = e.mem.u32(argument);
             let count = item_count(e, item) as i32;
             let count = f64::from(count);
-            let numbered = e.call(TEXT_TO_TRAIT, &args![NUM_BARTERED_TEXT]).u32();
+            let numbered = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_BARTERED_TEXT))
+                )
+                .to_ne_bytes(),
+            );
             let bartered = f64::from(typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
@@ -3776,7 +3831,14 @@ fn page_step(e: &mut Engine, this: Ptr<ListBox>, up: bool) -> i32 {
         crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(0xfb0u32))
     ));
     let numerator = if up { -extent } else { extent };
-    let scroll_delta = e.call(TEXT_TO_TRAIT, &args![SCROLL_DELTA_TEXT]).u32();
+    let scroll_delta = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let container = e.get(this, ListBox::pContainerRect);
     let delta = f64::from(typed_call!(
         crate::dispatch::FAMILY,

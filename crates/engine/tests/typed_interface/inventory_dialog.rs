@@ -743,6 +743,9 @@ const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZOOM_PERCENT: u32 = 0x011a_008c;
 const INTERACTION_CALLS: &[u32] = &[
+    0x00a0_1860,
+    0x00a1_2fb0,
+    0x00a1_b020,
     0x00a1_ca20,
     0x00a1_d910,
     0x00a1_dc20,

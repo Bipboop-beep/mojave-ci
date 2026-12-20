@@ -588,7 +588,11 @@ pub(super) fn ftol2(e: &mut Engine, value: f64) -> i32 {
 /// A trait's id by name (`Tile::TextToTrait`, by address).
 #[inline]
 pub(super) fn trait_by_name(e: &mut Engine, name: u32) -> i32 {
-    e.call(TEXT_TO_TRAIT, &args![name]).i32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1860,
+        crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+    )
 }
 
 /// `Tile::IsTrue(tile, Tile::AddUserTrait("_enabled", -1))`.
