@@ -7,6 +7,7 @@ const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 mod pool_map_cases {
     use super::*;
+    use engine_core::typed::diff::Input;
     use engine_typed::bs_core::{pool_map, BS_CORE};
     const POOLS_BY_SIZE: u32 = 0x011f_67b8;
     const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
@@ -20,14 +21,22 @@ mod pool_map_cases {
         fn fn_00aa4960_matches() {
             Diff::new(entry!(0x00aa_4960,pool_map::fn_00aa4960(u32) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[
+                    Input::Of(&[0x11, 0x12b, 0x12c, 0x1ff, 0x200, 0x23f, 0x240, u32::MAX]),
+                    Input::Flag,
+                ])
+                .setup(|e, c| {
                     e.map(0x011f_6000, 0x1000);
-                    // Entry i holds 0x1000 + i.
                     for i in 0..0x100u32 {
                         e.mem.set_u32(POOLS_BY_SIZE + 4 * i, 0x1000 + i);
                     }
-                    let _entry = |size: u32| 0x1000 + size / 4;
-                    args![0x11u32].to_vec()
+                    // At 0x12c an empty 0x130 pool sends the request to the 0x140 pool.
+                    // Below that boundary the same empty slot must return null.
+                    if c.word(1) != 0 {
+                        e.mem.set_u32(POOLS_BY_SIZE + 0x130, 0);
+                        e.mem.set_u32(POOLS_BY_SIZE + 0x240, 0);
+                    }
+                    vec![c.word(0)]
                 })
                 .run()
                 .assert_same();
@@ -90,12 +99,12 @@ mod pool_map_cases {
         fn fn_00aa4ae0_matches() {
             Diff::new(entry!(0x00aa_4ae0, pool_map::fn_00aa4ae0(Ptr)))
                 .family(&BS_CORE)
-                .setup(|e, _| {
-                    e.register(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
+                .inputs(&[Input::Flag])
+                .setup(|e, c| {
+                    e.register_double(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
                     let map = e.mem.alloc(0x10);
-                    e.mem.set_u32(map + 8, 0x7000);
-
-                    args![map].to_vec()
+                    e.mem.set_u32(map + 8, 0x7000 * c.word(0));
+                    vec![map]
                 })
                 .run()
                 .assert_same();
@@ -105,16 +114,12 @@ mod pool_map_cases {
         fn fn_00aa4b50_matches() {
             Diff::new(entry!(0x00aa_4b50,pool_map::fn_00aa4b50(Ptr, u32) -> Ptr))
                 .family(&BS_CORE)
-                .setup(|e, _| {
-                    e.register(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
+                .inputs(&[Input::Flag, Input::Of(&[2, 3])])
+                .setup(|e, c| {
+                    e.register_double(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
                     let map = e.mem.alloc(0x10);
-                    e.mem.set_u32(map + 8, 0x7000);
-
-                    e.call(0x00aa_4ae0, &args![map]);
-
-                    // The deleting destructor: table, then (bit 0) the object.
-
-                    args![map, 1u32].to_vec()
+                    e.mem.set_u32(map + 8, 0x7000 * c.word(0));
+                    vec![map, c.word(1)]
                 })
                 .run()
                 .assert_same();
@@ -124,14 +129,20 @@ mod pool_map_cases {
         fn fn_00aa4bb0_matches() {
             Diff::new(entry!(0x00aa_4bb0,pool_map::fn_00aa4bb0(Ptr, u32) -> Ptr))
                 .family(&BS_CORE)
-                .setup(|e, _| {
-                    e.register(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
-                    e.register(MAP_REMOVE_ALL, |_, _| Ret::default());
+                .inputs(&[Input::Flag, Input::Of(&[2, 3])])
+                .setup(|e, c| {
+                    e.register_double(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
                     let map = e.mem.alloc(0x10);
-
-                    args![map, 0u32].to_vec()
+                    e.mem.set_u32(map + 8, 0x7000 * c.word(0));
+                    e.register_double(MAP_REMOVE_ALL, |e, a| {
+                        // Drop or replace the table while clearing its elements.
+                        let old = e.mem.u32(a[0] + 8);
+                        e.mem.set_u32(a[0] + 8, if old == 0 { 0x8000 } else { 0 });
+                        Ret::default()
+                    });
+                    vec![map, c.word(1)]
                 })
-                .goes_by_address(&[0x00ae_91f0])
+                .goes_by_address(&[MAP_REMOVE_ALL])
                 .run()
                 .assert_same();
         }
@@ -140,10 +151,11 @@ mod pool_map_cases {
         fn fn_00aa4be0_matches() {
             Diff::new(entry!(0x00aa_4be0,pool_map::fn_00aa4be0(u32) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[Input::Of(&[3, 0x100])])
+                .setup(|e, c| {
                     e.map(WARNING_FLAGS & !0xfff, 0x1000);
-                    e.mem.set_u8(WARNING_FLAGS + 3, 7);
-                    args![3u32].to_vec()
+                    e.mem.set_u8(WARNING_FLAGS + c.word(0), 7);
+                    vec![c.word(0)]
                 })
                 .run()
                 .assert_same();
@@ -153,14 +165,11 @@ mod pool_map_cases {
         fn fn_00aa4c10_matches() {
             Diff::new(entry!(0x00aa_4c10,pool_map::fn_00aa4c10(Ptr, u32) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[Input::Of(&[3, 0x100])])
+                .setup(|e, c| {
                     e.map(WARNING_FLAGS & !0xfff, 0x1000);
-                    e.mem.set_u8(WARNING_FLAGS + 3, 7);
-
-                    // The upper bytes of `EAX` keep the argument's.
-                    e.mem.set_u8(WARNING_FLAGS + 0x100, 1);
-
-                    args![0u32, 3u32].to_vec()
+                    e.mem.set_u8(WARNING_FLAGS + c.word(0), 7);
+                    vec![0, c.word(0)]
                 })
                 .run()
                 .assert_same();
@@ -170,14 +179,11 @@ mod pool_map_cases {
         fn fn_00aa4bf0_matches() {
             Diff::new(entry!(0x00aa_4bf0,pool_map::fn_00aa4bf0(u32, u8) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[Input::Of(&[3, 0x100])])
+                .setup(|e, c| {
                     e.map(WARNING_FLAGS & !0xfff, 0x1000);
-                    e.mem.set_u8(WARNING_FLAGS + 3, 7);
-
-                    // The upper bytes of `EAX` keep the argument's.
-                    e.mem.set_u8(WARNING_FLAGS + 0x100, 1);
-
-                    args![5u32, 0x109u32].to_vec()
+                    e.mem.set_u8(WARNING_FLAGS + c.word(0), 7);
+                    vec![c.word(0), 0x109]
                 })
                 .run()
                 .assert_same();
@@ -187,14 +193,11 @@ mod pool_map_cases {
         fn fn_00aa4c40_matches() {
             Diff::new(entry!(0x00aa_4c40,pool_map::fn_00aa4c40(Ptr, u32) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[Input::Of(&[3, 0x100])])
+                .setup(|e, c| {
                     e.map(WARNING_FLAGS & !0xfff, 0x1000);
-                    e.mem.set_u8(WARNING_FLAGS + 3, 7);
-
-                    // The upper bytes of `EAX` keep the argument's.
-                    e.mem.set_u8(WARNING_FLAGS + 0x100, 1);
-
-                    args![0u32, 6u32].to_vec()
+                    e.mem.set_u8(WARNING_FLAGS + c.word(0), 7);
+                    vec![0, c.word(0)]
                 })
                 .run()
                 .assert_same();
