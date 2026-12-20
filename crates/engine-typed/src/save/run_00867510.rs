@@ -4,20 +4,19 @@
 //! methods (constructor, global clearing and lookup with the hour folded into days passed).
 //!
 //! **Floats.** The record's floats are moved as x87 would store them (signalling NaNs quieted);
-//! the calendar lookup computes in `f64` and rounds to `f32` where the exe stores a float.
+//! the calendar lookup rounds each arithmetic operation under the active control word.
 
 use super::calendar::{self, Calendar};
 use super::FAMILY;
 use engine_core::layout;
 use engine_core::ptr::Ptr;
-use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::{x87_add, x87_div, x87_load32, x87_m32, x87_quiet_bits, X87Ext};
 use engine_core::{typed_call, Engine};
 
 /// `-1.0f` (a `float` in the exe's constant data).
 const MINUS_ONE: u32 = 0x0101_2054;
 /// `24.0` (`double`).
 const HOURS_PER_DAY: u32 = 0x0103_56d8;
-/// `TESGlobal` value getter and setter.
 /// The form numbers of the six calendar globals (year, month, day, hour, days passed, time
 /// scale).
 const CALENDAR_GLOBAL_FORMS: [u32; 6] = [0x35, 0x36, 0x37, 0x38, 0x39, 0x3a];
@@ -178,11 +177,15 @@ pub fn fn_00867890(e: &mut Engine, this: Ptr<Calendar>) {
     .ptr();
     e.set(this, Calendar::pTimeScale, time_scale);
 
-    let hour_value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(hour)); registers hour).f32();
-    let days_value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(days_passed)); registers days_passed).f32();
+    let hour = e.get(this, Calendar::pGameHour);
+    let hour_value = X87Ext::load64(engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(hour)); registers hour).f64()).store32();
+    let days_passed = e.get(this, Calendar::pGameDaysPassed);
+    let days_value = X87Ext::load64(engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(days_passed)); registers days_passed).f64()).store32();
     let hours_per_day: f64 = e.global(HOURS_PER_DAY);
-    #[allow(clippy::cast_possible_truncation)] // The days stored as the x87 stores them.
-    let total_days = (f64::from(hour_value) / hours_per_day + f64::from(days_value)) as f32;
+    let elapsed = x87_div(x87_load32(hour_value), hours_per_day);
+    let total_days =
+        f32::from_bits(X87Ext::load64(x87_add(elapsed, x87_m32(days_value))).store32());
+    let days_passed = e.get(this, Calendar::pGameDaysPassed);
     typed_call!(
         crate::forms::FAMILY,
         0x0046_dce0,

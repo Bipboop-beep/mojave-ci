@@ -820,6 +820,7 @@ fn record_00867840_clears_the_globals() {
 
 #[test]
 fn record_00867890_folds_the_hour_into_days() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     Diff::new(entry!(
         0x00867890,
         run_00867510::fn_00867890(Ptr<calendar::Calendar>)
@@ -827,7 +828,9 @@ fn record_00867890_folds_the_hour_into_days() {
     .goes_by_address(&[0x0086_7a20])
     .goes_by_address(&[0x0048_39c0])
     .goes_by_address(&[0x0046_dce0])
-    .setup(|e, _| {
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         e.map(0x0103_5000, 0x1000);
         e.set_global(0x0103_56d8, 24.0f64);
         let globals: Vec<u32> = (0..6).map(|_| e.mem.alloc(0x28)).collect();
@@ -845,6 +848,29 @@ fn record_00867890_folds_the_hour_into_days() {
         e.mem.set_f32(globals[4] + 0x24, 100.0);
         let calendar = e.mem.alloc(0x20);
         e.mem.set_u32(calendar + 0x18, 9);
+        if c.word(0) != 0 {
+            let hour = e.mem.alloc(0x28);
+            let days = e.mem.alloc(0x28);
+            let destination = e.mem.alloc(0x28);
+            e.mem.set_f32(hour + 0x24, 17.312_51);
+            e.mem.set_f32(days + 0x24, 42.316_75);
+            e.register_double(0x0048_39c0, move |e, a| {
+                if a[0] == 0x3a {
+                    e.mem.set_u32(calendar + 0xc, hour);
+                }
+                ret(globals[(a[0] - 0x35) as usize])
+            });
+            e.register_double(0x0052_6ac0, move |e, a| {
+                let next = if a[0] == hour { days } else { destination };
+                e.mem.set_u32(calendar + 0x10, next);
+                e.mem.f32(a[0] + 0x24).into_ret()
+            });
+            e.register_double(0x0046_dce0, move |e, a| {
+                assert_eq!(a[0], destination);
+                e.mem.set_u32(a[0] + 0x24, a[1]);
+                Ret::default()
+            });
+        }
         vec![calendar]
     })
     .goes_by_address(&[0x0052_6ac0])
