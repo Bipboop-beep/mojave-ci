@@ -740,7 +740,15 @@ pub fn tes_biped_model_form_init_item(e: &mut Engine, this: Ptr, form: u32) {
     const FIELD_2C: u32 = 0x2c;
     const FIELD_6C: u32 = 0x6c;
     for offset in [FIELD_C, FIELD_4C, FIELD_2C, FIELD_6C] {
-        e.call(0x0048_aa80, &args![this.addr() + offset, form]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_aa80,
+            crate::forms::texture_swaps::resolve(
+                e,
+                crate::word_as(this.addr() + offset),
+                crate::word_as(form)
+            )
+        );
     }
 }
 
@@ -1020,9 +1028,7 @@ pub fn tes_model_texture_swap_save(
         let size = out.addr() + FIELD_4;
         e.mem.set_u32(block, 0);
         e.mem.set_u32(size, 0);
-        if e.inline_helper()
-            .call(0x0048_a590, &args![this, block, size])
-            .bool()
+        if engine_core::typed_call!(crate::forms::FAMILY,0x0048_a590,crate::forms::texture_swaps::pack(e,crate::word_as(this),crate::word_as(block),crate::word_as(size)); inline)
         {
             let data = e.mem.u32(block);
             let length = e.mem.u32(size);
@@ -2941,7 +2947,15 @@ pub fn tes_object_ligh_init_item(e: &mut Engine, this: Ptr) {
         let arg1 = this;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     if e.mem.u32(base + FIELD_B8) != 0 {
         e.with_stack(FRAME_BYTES, |e, id_at| {
             let id = e.mem.u32(base + FIELD_B8);
@@ -3368,7 +3382,15 @@ pub fn tes_object_anio_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_aa80, &args![base + FIELD_18, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_18),
+            crate::word_as(this)
+        )
+    );
     let loaded = e.mem.u32(base + FIELD_38);
     if loaded != 0 {
         let id = e.with_stack(FRAME_BYTES, |e, slot| {
@@ -3762,7 +3784,15 @@ pub fn tes_object_misc_init_item(e: &mut Engine, this: Ptr) {
         let arg1 = this;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_b6a0, &args![base + FIELD_9C, this]);
     let loaded = e.mem.u32(base + FIELD_A8);
     if loaded != 0 {
@@ -3832,7 +3862,15 @@ pub fn tes_object_stat_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_aa80, &args![base + FIELD_30, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_30),
+            crate::word_as(this)
+        )
+    );
     let loaded = e.mem.u32(base + FIELD_54);
     if loaded != 0 {
         let id = e.with_stack(FRAME_BYTES, |e, slot| {

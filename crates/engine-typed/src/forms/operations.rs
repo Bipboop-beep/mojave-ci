@@ -939,7 +939,11 @@ pub fn tes_model_texture_swap_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 0048a500
 pub fn tes_model_texture_swap_clear_data_component(e: &mut Engine, this: Ptr) {
-    e.call(0x0048_ade0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_ade0,
+        crate::forms::texture_swaps::clear(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_90e0,

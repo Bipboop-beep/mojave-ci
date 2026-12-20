@@ -3361,7 +3361,15 @@ pub fn tes_object_acti_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     e.with_stack(FRAME_BYTES, |e, id_at| {
         for (offset, target, message) in [
             (FIELD_74, TARGET, MESSAGE),
@@ -3735,7 +3743,15 @@ pub fn tes_object_book_init_item(e: &mut Engine, this: Ptr) {
                 crate::word_as(this)
             )
         );
-        e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_aa80,
+            crate::forms::texture_swaps::resolve(
+                e,
+                crate::word_as(base + FIELD_3C),
+                crate::word_as(this)
+            )
+        );
         e.call(0x0047_b6a0, &args![base + FIELD_B4, this]);
     };
     if e.mem.i8(base + FIELD_C1) != (-1) {
@@ -4097,7 +4113,15 @@ pub fn tes_object_cont_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0048_aa80, &args![base + FIELD_48, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_48),
+            crate::word_as(this)
+        )
+    );
     component_resolve_sound(e, this, ARGUMENT, MISSING_OPEN_SOUND);
     component_resolve_sound(e, this, ARGUMENT_2, MISSING_OPEN_SOUND);
     component_resolve_sound(e, this, ARGUMENT_3, MISSING_LOOPING_SOUND);

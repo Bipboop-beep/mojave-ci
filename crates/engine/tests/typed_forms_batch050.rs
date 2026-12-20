@@ -392,3 +392,335 @@ fn texture_array_load_tracks_offsets_names_and_swapped_counts() {
     .run()
     .assert_same();
 }
+use engine_typed::forms::texture_swaps;
+fn swap_list(e: &mut Engine, mode: u32) -> u32 {
+    let model = object(e, 0x14, 0x1234);
+    let head = model + 0x18;
+    let tail = e.mem.alloc(8);
+    let set = e.mem.alloc(16);
+    e.mem.set_u32(set + 12, 0x8877);
+    if mode != 0 {
+        for (node, index) in [(head, 0u32), (tail, 1u32)] {
+            let entry = e.mem.alloc(0x88);
+            e.mem.set_u32(node, entry);
+            e.mem
+                .set_u32(entry, if mode == 2 && index == 0 { 0 } else { set });
+            e.mem.set_u32(
+                entry + 4,
+                if mode == 3 && index == 1 {
+                    u32::MAX
+                } else {
+                    index
+                },
+            );
+            e.mem.set_u32(entry + 8, 0x0063_6261);
+        }
+        e.mem.set_u32(head + 4, tail);
+    }
+    heap(e);
+    e.register_double(0x0050_0940, |_, a| (a[0] + 24).into_ret());
+    e.register_double(0x0044_a670, |_, _| 3u32.into_ret());
+    e.register_double(0x0040_1460, |e, a| {
+        for offset in 0..a[2] {
+            e.mem.set_u8(a[0] + offset, e.mem.u8(a[1] + offset));
+        }
+        a[0].into_ret()
+    });
+    e.register_double(0x0063_f7b0, |e, a| {
+        let next = e.mem.u32(a[0] + 4);
+        let entry = if next == 0 { 0 } else { e.mem.u32(next) };
+        e.mem.set_u32(a[0], entry);
+        e.mem.set_u32(a[0] + 4, 0);
+        Ret::default()
+    });
+    e.register_double(0x005b_5e40, |_, _| Ret::default());
+    model
+}
+#[test]
+fn swap_pack_records_lengths_ids_and_original_count_swaps() {
+    Diff::new(entry!(0x0048_a590,texture_swaps::pack(Ptr,u32,u32)->bool))
+        .family(&LEAVES)
+        .goes_by_address(&[
+            0x0050_0940,
+            0x0044_a670,
+            0x0040_1000,
+            0x0040_1500,
+            0x0040_1080,
+            0x0040_1460,
+        ])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let model = swap_list(e, mode);
+            e.register_double(0x0040_1500, move |_, _| (mode & 1).into_ret());
+            e.register_double(0x0040_1080, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
+                Ret::default()
+            });
+            vec![model, e.mem.alloc(4), e.mem.alloc(4)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn swap_unpack_rejects_truncation_and_accepts_legacy_indices() {
+    Diff::new(entry!(0x0048_a7b0,texture_swaps::unpack(Ptr,u32,u32,u32)->bool))
+        .goes_by_address(&[0x0040_1460, 0x0048_ae30])
+        .inputs(&[MODES, Input::Of(&[0, 4, 5, 8, 10, 11, 14, 15, 18, 19, 32])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let model = swap_list(e, 0);
+            let data = e.mem.alloc(32);
+            e.mem.set_u32(data, if mode == 2 { 2 } else { 1 });
+            e.mem.set_u32(data + 4, if mode == 3 { 0x104 } else { 3 });
+            e.mem
+                .set_u32(data + 8, if mode == 4 { 0 } else { 0x0063_6261 });
+            e.mem.set_u32(data + 11, if mode == 5 { 0 } else { 0x7890 });
+            e.mem.set_u32(data + 15, 0x8000_0004);
+            e.register_double(0x0048_ae30, |e, a| {
+                e.mem.set_u32(a[0] + 8, a[2]);
+                Ret::default()
+            });
+            vec![
+                model,
+                if mode == 0 { 0 } else { data },
+                c.word(1),
+                if mode == 1 { 14 } else { 15 },
+            ]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn swap_load_routes_numbered_chunks_and_falls_back_to_models() {
+    Diff::new(entry!(0x0048_a990, texture_swaps::load(Ptr, Ptr)))
+        .goes_by_address(&[
+            0x0047_26b0,
+            0x0040_1660,
+            0x0047_2890,
+            0x0040_3570,
+            0x0048_a7b0,
+            0x0048_9280,
+            0x0048_92d0,
+        ])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let tags = [
+                b"MODS", b"MO2S", b"MO3S", b"MO4S", b"MODL", b"PNAM", b"????", b"MODS", b"MODS",
+            ];
+            let tag = u32::from_le_bytes(*tags[mode as usize]);
+            e.register_double(0x0047_26b0, move |_, _| tag.into_ret());
+            e.register_double(0x0040_1660, |_, _| 17u32.into_ret());
+            e.register_double(0x0047_2890, |e, a| {
+                e.mem.set_u8(a[1] + 16, 1);
+                true.into_ret()
+            });
+            e.register_double(0x0040_3570, |_, _| 0x1000_000fu32.into_ret());
+            e.register_double(0x0048_a7b0, |_, _| false.into_ret());
+            e.register_double(0x0048_9280, move |_, _| (mode == 4).into_ret());
+            e.register_double(0x0048_92d0, |_, _| Ret::default());
+            vec![
+                if mode == 7 { 0 } else { 123 },
+                if mode == 8 { 0 } else { 456 },
+            ]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn swap_clear_pops_and_releases_all_entries() {
+    Diff::new(entry!(0x0048_ade0, texture_swaps::clear(Ptr)))
+        .family(&LEAVES)
+        .goes_by_address(&[0x0063_f7b0, 0x0040_1030])
+        .inputs(&[MODES])
+        .setup(|e, c| vec![swap_list(e, c.word(0))])
+        .run()
+        .assert_same();
+}
+#[test]
+fn swap_add_updates_existing_or_inserts_new_named_entry() {
+    Diff::new(entry!(0x0048_ae30, texture_swaps::add(Ptr, u32, i32, u32)))
+        .goes_by_address(&[0x0048_ad70, 0x0040_1000, 0x0048_af10, 0x0040_6d30])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let model = swap_list(e, mode);
+            let found = e.mem.u32(model + 0x18);
+            let name = e.mem.alloc(4);
+            e.mem.set_u32(name, 0x0063_6261);
+            e.register_double(0x0048_ad70, move |_, _| {
+                if mode == 3 { found } else { 0 }.into_ret()
+            });
+            e.register_double(0x0048_af10, |_, a| a[0].into_ret());
+            e.register_double(0x0040_6d30, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[2]));
+                0u32.into_ret()
+            });
+            e.register_double(0x005a_e3d0, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[1]));
+                Ret::default()
+            });
+            vec![
+                model,
+                if mode == 0 { 0 } else { name },
+                if mode == 2 { u32::MAX } else { 7 },
+                if mode == 1 { 0 } else { 123 },
+            ]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn swap_resolve_removes_missing_head_and_later_entries() {
+    Diff::new(entry!(0x0048_aa80, texture_swaps::resolve(Ptr, Ptr)))
+        .family(&LEAVES)
+        .goes_by_address(&[
+            0x0050_0940,
+            0x0048_4e60,
+            0x0048_5d50,
+            0x0048_39c0,
+            0x00ec_43fb,
+            0x0090_5330,
+            0x0063_f7b0,
+            0x0040_1030,
+        ])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let model = swap_list(e, mode);
+            let owner = object(e, 0x130, 0x1234);
+            let calls = e.mem.alloc(4);
+            e.register_double(0x0048_4e60, |_, _| 456u32.into_ret());
+            e.register_double(0x0048_5d50, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[0]) | 0x1000_0000);
+                Ret::default()
+            });
+            e.register_double(0x0048_39c0, |_, a| a[0].into_ret());
+            e.register_double(0x00ec_43fb, move |e, a| {
+                let index = e.mem.u32(calls);
+                e.mem.set_u32(calls, index + 1);
+                if mode & (1 << index) == 0 { 0 } else { a[0] }.into_ret()
+            });
+            e.register_double(0x0090_5330, |e, a| {
+                e.mem.set_u32(a[0] + 4, 0);
+                Ret::default()
+            });
+            vec![model, owner]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn swap_apply_reports_invalid_and_unused_indices_and_restores_warnings() {
+    Diff::new(entry!(0x0048_afe0, texture_swaps::apply(Ptr, u32)))
+        .family(&LEAVES)
+        .goes_by_address(&[
+            0x0046_e8a0,
+            0x0043_b2b0,
+            0x0048_b380,
+            0x0050_0940,
+            0x006f_9a80,
+            0x0048_b130,
+            0x0048_b460,
+        ])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let model = swap_list(e, mode);
+            let warnings = e.mem.alloc(4);
+            e.register_double(0x0046_e8a0, move |e, _| e.mem.u32(warnings).into_ret());
+            e.register_double(0x0043_b2b0, |_, _| Ret::default());
+            e.register_double(0x0048_b380, |e, a| {
+                e.mem.set_u32(a[0] + 12, 0);
+                a[0].into_ret()
+            });
+            e.register_double(0x006f_9a80, |e, a| {
+                e.mem.set_u32(a[0] + 12, e.mem.u32(a[0] + 12) + 1);
+                Ret::default()
+            });
+            e.register_double(0x0048_b130, move |e, a| {
+                e.mem.set_u32(a[1] + 12, mode & 1);
+                true.into_ret()
+            });
+            e.register_double(0x005b_5e40, move |e, _| {
+                e.mem.set_u32(warnings, e.mem.u32(warnings) + 1);
+                Ret::default()
+            });
+            e.register_double(0x0048_b460, |_, _| Ret::default());
+            vec![model, if mode == 8 { 0 } else { 123 }]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn swap_visit_stops_on_last_match_and_filters_shader_types() {
+    Diff::new(entry!(0x0048_b130,texture_swaps::visit_swap_node(u32,u32,u32)->bool))
+        .family(&LEAVES)
+        .goes_by_address(&[
+            0x0043_b480,
+            0x0043_b4a0,
+            0x0048_b130,
+            0x0085_3130,
+            0x0059_3220,
+            0x0045_0f90,
+            0x00a5_9d30,
+            0x0044_1110,
+            0x0059_2d20,
+            0x0048_b2f0,
+            0x0040_5430,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let node = object(e, 0x18, u32::from(mode != 2));
+            let table = e.mem.u32(node);
+            e.mem.set_u32(table + 12, 0x00ab_0070);
+            e.register_double(0x00ab_0070, move |_, _| {
+                if mode >= 11 { 123u32 } else { 0 }.into_ret()
+            });
+            let shader = object(e, 0x108, 0);
+            let swaps = e.mem.alloc(16);
+            let entry = e.mem.alloc(12);
+            e.mem.set_u32(entry, 0x3456);
+            e.mem.set_u32(swaps + 12, 2);
+            let index = e.mem.alloc(4);
+            e.mem.set_u32(index, u32::MAX);
+            e.register_double(0x0043_b480, |_, _| 3u32.into_ret());
+            let child = object(e, 0x18, 1);
+            let child_table = e.mem.u32(child);
+            e.mem.set_u32(child_table + 12, 0x00ab_0074);
+            e.register_double(0x00ab_0074, |_, _| 0u32.into_ret());
+            e.register_double(0x0043_b4a0, move |_, a| {
+                if a[1] == 0 { 0 } else { child }.into_ret()
+            });
+            e.register_double(0x0085_3130, move |e, a| {
+                e.mem.set_u32(a[2], if mode == 4 { 0 } else { entry });
+                (mode != 3).into_ret()
+            });
+            e.register_double(0x0059_3220, move |_, _| {
+                if mode == 5 { 0x3456u32 } else { 0 }.into_ret()
+            });
+            e.register_double(0x0045_0f90, |_, _| Ret::default());
+            e.register_double(0x00a5_9d30, move |_, _| {
+                if mode == 6 { 0 } else { shader }.into_ret()
+            });
+            e.register_double(0x0044_1110, move |_, _| {
+                if mode == 10 { 13 } else { mode }.into_ret()
+            });
+            e.register_double(0x0059_2d20, |_, _| 0x1111u32.into_ret());
+            e.register_double(0x0048_b2f0, |_, _| Ret::default());
+            e.register_double(0x00b6_6ad0, |_, _| Ret::default());
+            e.register_double(0x0040_5430, move |e, a| {
+                e.mem.set_u32(a[0] + 12, mode & 1);
+                true.into_ret()
+            });
+            vec![
+                if mode == 0 { 0 } else { node },
+                if mode == 1 { 0 } else { swaps },
+                index,
+            ]
+        })
+        .run()
+        .assert_same();
+}

@@ -26,8 +26,6 @@ const MISSING_ITEM_LIST_FORMAT: u32 = 0x0102_4780;
 /// "MASTERFILE: Could not find created item (%08X) on constructible object '%s' (%08X)."
 const MISSING_CREATED_ITEM_FORMAT: u32 = 0x0102_4728;
 
-/// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// `TESTexture::LoadTextureChunk`.
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 
@@ -260,15 +258,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x0040_3570,
                         crate::magic::alchemy_item::form_version(e, crate::word_as(file))
                     );
-                    e.call(
-                        UNPACK_TEXTURE_SWAP,
-                        &args![
-                            object.wrapping_add(MODEL_OFFSET),
-                            buffer,
-                            size,
-                            u32::from(word)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_a7b0,crate::forms::texture_swaps::unpack(e,crate::word_as(object.wrapping_add(MODEL_OFFSET)),crate::word_as(buffer),crate::word_as(size),crate::word_as(u32::from(word))));
                 });
             }
             CHUNK_ICON => {

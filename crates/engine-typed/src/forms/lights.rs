@@ -130,14 +130,14 @@ pub fn attenuate(e: &mut Engine, key: u32, radius: u32) {
         );
     }
 }
-fn child_count(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn child_count(e: &mut Engine, node: u32) -> u32 {
     typed_call!(
         dispatch::FAMILY,
         0x0043_b480,
         dispatch::scene::child_count(e, Ptr::new(node)); registers node)
     .u32()
 }
-fn child_at(e: &mut Engine, node: u32, index: u32) -> Ptr {
+pub(super) fn child_at(e: &mut Engine, node: u32, index: u32) -> Ptr {
     typed_call!(
         dispatch::FAMILY,
         0x0043_b4a0,

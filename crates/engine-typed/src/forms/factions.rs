@@ -41,7 +41,7 @@ fn ranks(e: &mut Engine, form: Ptr) -> u32 {
         multibound::getters::address_3c(e, form)
     )
 }
-fn occupied(e: &mut Engine, node: u32) -> bool {
+pub(super) fn occupied(e: &mut Engine, node: u32) -> bool {
     node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
 }
 fn title_differs(e: &mut Engine, a: u32, b: u32) -> bool {

@@ -229,7 +229,17 @@ pub fn load_chips(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                 0x0040_3570,
                 magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
             );
-            e.call(0x0048_a7b0, &args![form.byte_add(0x3c), buf, size, version]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_a7b0,
+                crate::forms::texture_swaps::unpack(
+                    e,
+                    crate::word_as(form.byte_add(0x3c)),
+                    crate::word_as(buf),
+                    crate::word_as(size),
+                    crate::word_as(version)
+                )
+            );
         }),
         _ => {}
     });
@@ -652,7 +662,17 @@ pub fn load_flora(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                     0x0040_3570,
                     magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
                 );
-                e.call(0x0048_a7b0, &args![form.byte_add(0x3c), buf, size, version]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_a7b0,
+                    crate::forms::texture_swaps::unpack(
+                        e,
+                        crate::word_as(form.byte_add(0x3c)),
+                        crate::word_as(buf),
+                        crate::word_as(size),
+                        crate::word_as(version)
+                    )
+                );
             });
         }
         b"SCRI" => {
@@ -915,7 +935,17 @@ pub fn load_furniture(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                         0x0040_3570,
                         magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
                     );
-                    e.call(0x0048_a7b0, &args![form.byte_add(0x3c), buf, size, version]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_a7b0,
+                        crate::forms::texture_swaps::unpack(
+                            e,
+                            crate::word_as(form.byte_add(0x3c)),
+                            crate::word_as(buf),
+                            crate::word_as(size),
+                            crate::word_as(version)
+                        )
+                    );
                 }
             }
             b"OBND" => {
@@ -1234,7 +1264,17 @@ pub fn load_light(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                         0x0040_3570,
                         magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
                     );
-                    e.call(0x0048_a7b0, &args![form.byte_add(0x3c), buf, size, version]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_a7b0,
+                        crate::forms::texture_swaps::unpack(
+                            e,
+                            crate::word_as(form.byte_add(0x3c)),
+                            crate::word_as(buf),
+                            crate::word_as(size),
+                            crate::word_as(version)
+                        )
+                    );
                 });
             }
             b"SCRI" => {

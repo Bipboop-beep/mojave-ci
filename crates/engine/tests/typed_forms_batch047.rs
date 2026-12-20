@@ -147,6 +147,7 @@ fn furniture_loads_script_swaps_and_marker_bits() {
         .goes_by_address(&[0x0040_3570])
         .inputs(&[MODES])
         .goes_by_address(&[0x0048_92d0])
+        .goes_by_address(&[0x0048_a7b0])
         .setup(|e, c| {
             for &at in PARTS {
                 e.register_double(at, |_, _| Ret::default());
@@ -808,6 +809,7 @@ fn light_load_handles_script_sound_and_data_defaults() {
         ])
         .inputs(&[MODES])
         .goes_by_address(&[0x0048_92d0])
+        .goes_by_address(&[0x0048_a7b0])
         .setup(|e, c| {
             let mode = c.word(0);
             let args = stream(

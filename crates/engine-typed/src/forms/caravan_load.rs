@@ -62,7 +62,17 @@ fn read_buffer(e: &mut Engine, file: Ptr, form: Ptr, editor: bool) {
                 0x0040_3570,
                 magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
             );
-            e.call(0x0048_a7b0, &args![form.byte_add(0x3c), data, size, count]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_a7b0,
+                crate::forms::texture_swaps::unpack(
+                    e,
+                    crate::word_as(form.byte_add(0x3c)),
+                    crate::word_as(data),
+                    crate::word_as(size),
+                    crate::word_as(count)
+                )
+            );
         }
     });
 }

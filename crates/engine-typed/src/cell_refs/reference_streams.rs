@@ -682,7 +682,15 @@ pub fn biped_anim_clone_helmet(
         if !part.is_null() {
             let swap = e.vcall(part.addr(), SLOT, &args![]).u32();
             if swap != 0 {
-                e.call(0x0048_afe0, &args![swap, copy]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_afe0,
+                    crate::forms::texture_swaps::apply(
+                        e,
+                        crate::word_as(swap),
+                        crate::word_as(copy)
+                    )
+                );
             }
         }
         let form = Ptr::<()>::new(e.mem.u32(current.addr()));

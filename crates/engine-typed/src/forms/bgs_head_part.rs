@@ -11,8 +11,6 @@ use super::{tesform, FAMILY};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// Adds the word at the pointer argument to a list. `RET 4`.
 const LIST_ADD: u32 = 0x005a_e3d0;
 /// The form type of a head part record.
@@ -139,10 +137,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x0040_3570,
                         crate::magic::alchemy_item::form_version(e, crate::word_as(file))
                     );
-                    e.call(
-                        UNPACK_TEXTURE_SWAP,
-                        &args![part + 0x24, buffer, size, u32::from(word)],
-                    );
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_a7b0,crate::forms::texture_swaps::unpack(e,crate::word_as(part + 0x24),crate::word_as(buffer),crate::word_as(size),crate::word_as(u32::from(word))));
                 });
             }
             CHUNK_DATA => {
@@ -192,7 +187,11 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_aa80, &args![part + 0x24, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(e, crate::word_as(part + 0x24), crate::word_as(this))
+    );
     let mut node = e.call(0x0062_4700, &args![this]).u32();
     let mut previous = 0u32;
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {

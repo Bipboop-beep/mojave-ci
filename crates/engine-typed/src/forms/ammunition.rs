@@ -168,7 +168,15 @@ pub fn init_item(e: &mut Engine, ammo: Ptr) {
             ammo
         )
     );
-    e.call(0x0048_aa80, &args![ammo.byte_add(0x3c), ammo]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(ammo.byte_add(0x3c)),
+            crate::word_as(ammo)
+        )
+    );
     e.call(0x0047_b6a0, &args![ammo.byte_add(0x90), ammo]);
     e.with_stack(4, |e, slot| {
         let id = projectile(e, ammo);

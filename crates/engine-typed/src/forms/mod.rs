@@ -265,6 +265,7 @@ pub mod skill_topic;
 pub mod sound_records;
 pub mod std_exceptions;
 pub mod tesform;
+pub mod texture_swaps;
 pub mod unplaced_members;
 pub mod word_vector;
 
@@ -1492,6 +1493,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(land_records::funcs());
     all.extend(lights::funcs());
     all.extend(models::funcs());
+    all.extend(texture_swaps::funcs());
     all.extend(furniture_use::funcs());
     all.extend(image_modifier::funcs());
     all.extend(impact_records::funcs());

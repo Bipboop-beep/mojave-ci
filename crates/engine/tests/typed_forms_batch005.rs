@@ -1522,6 +1522,7 @@ fn constructible_object_load() {
     .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0, 0x0047_a290])
     .inputs(&[Input::Of(&[0])])
     .goes_by_address(&[0x0048_92d0])
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, _| {
         let (this, file) = co_load_world(e, chunks);
         vec![this, file]
@@ -1543,6 +1544,7 @@ fn constructible_object_load_of_a_null_object() {
     .goes_by_address(&[0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0])])
     .goes_by_address(&[0x0048_92d0])
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, _| {
         let (_, file) = co_load_world(
             e,
@@ -1686,6 +1688,7 @@ fn head_part_load() {
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[8, 9])])
         .goes_by_address(&[0x0048_92d0])
+        .goes_by_address(&[0x0048_a7b0])
         .setup(move |e, case| {
             let chunks = if case.word(1) == 9 && case.word(0) == 0 {
                 chunks
@@ -1763,6 +1766,7 @@ fn head_part_init_item() {
         ])
         .goes_by_address(&[0x0040_13e0, 0x0072_6c60])
         .inputs(&[Input::Of(&[0])])
+        .goes_by_address(&[0x0048_aa80])
         .setup(|e, _| {
             let (part, _) = hp_init_world(e, &[0x1, 0x12, 0x3]);
             vec![part]

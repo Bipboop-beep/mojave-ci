@@ -94,7 +94,6 @@ const SLOT_CHUNK_ID: u32 = 0x24;
 const SLOT_DATA: u32 = 0x28;
 /// The form's slot of its editor id.
 const SLOT_EDITOR_ID: u32 = 0x130;
-const MODEL_INIT: u32 = 0x0048_aa80;
 const SOUNDS_INIT: u32 = 0x0047_b6a0;
 /// `__RTDynamicCast` (cdecl: object, offset, from, to, is a reference) and the type descriptors it
 /// is given: `TESForm`, `SpellItem`, `TESSound`, `MagicItem`, `AlchemyItem`.
@@ -113,7 +112,6 @@ const MISSING_CONSUMPTION_SOUND: u32 = 0x0101_1d80;
 /// destructible data; the texture swap list's unpack (thiscall: buffer, size, form version); a
 /// component's store of a form id (`006ecd40`, thiscall).
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
-const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// The components' offsets from the `MagicItem` subobject: model, icon, message icon, script,
 /// equip type, destructible data, pickup and putdown sounds.
 const MODEL: u32 = 0x1c;
@@ -408,7 +406,11 @@ pub fn init_item(e: &mut Engine, this: Ptr<AlchemyItem>) {
         let arg1 = this;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(MODEL_INIT, &args![at(MODEL), this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(e, crate::word_as(at(MODEL)), crate::word_as(this))
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0040_c9d0,
@@ -481,10 +483,7 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             e.with_stack(size.wrapping_add(15) & !15, |e, buffer| {
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
                 let version = typed_call!(FAMILY, 0x0040_3570, form_version(e, file));
-                e.call(
-                    UNPACK_TEXTURE_SWAP,
-                    &args![this.wrapping_add(MODEL), buffer, size, u32::from(version)],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY,0x0048_a7b0,crate::forms::texture_swaps::unpack(e,crate::word_as(this.wrapping_add(MODEL)),crate::word_as(buffer),crate::word_as(size),crate::word_as(u32::from(version))));
             });
         }
         TAG_ICON => {

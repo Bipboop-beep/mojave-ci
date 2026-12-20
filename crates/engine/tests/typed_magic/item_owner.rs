@@ -282,6 +282,7 @@ fn load_object_component() {
         Input::Flag,
     ])
     .goes_by_address(&[0x0048_92d0])
+    .goes_by_address(&[0x0048_a7b0])
     .setup(move |e, c| {
         for &addr in CALLS {
             e.register(addr, |_, _| ret(0));

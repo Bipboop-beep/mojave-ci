@@ -2549,9 +2549,16 @@ pub fn load_object_component(e: &mut Engine, this: Ptr, file: Ptr, tag: u32) {
                     0x0040_3570,
                     super::alchemy_item::form_version(e, file.cast())
                 );
-                e.call(
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
                     0x0048_a7b0,
-                    &args![this.byte_add(0x1c), temp, size, u32::from(version)],
+                    crate::forms::texture_swaps::unpack(
+                        e,
+                        crate::word_as(this.byte_add(0x1c)),
+                        crate::word_as(temp),
+                        crate::word_as(size),
+                        crate::word_as(u32::from(version))
+                    )
                 );
             });
         }

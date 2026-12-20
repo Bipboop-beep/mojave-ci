@@ -693,6 +693,7 @@ fn bgs_004f8c90_addon_node_init_item() {
         0x0048_5d50,
     ])
     .inputs(&[Input::Of(&[0, 1, 2])])
+    .goes_by_address(&[0x0048_aa80])
     .setup(|e, case| {
         let w0 = case.word(0);
         acoustic_world(e, 0x4000);
@@ -725,6 +726,7 @@ fn bgs_004f8d50_addon_node_reader() {
     .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .goes_by_address(&[0x0048_92d0])
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, case| {
         let w0 = case.word(0);
         let this = addon_node(e);

@@ -64,7 +64,15 @@ pub fn bgs_addon_node_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_aa80, &args![this.addr() + MODEL_TEXTURE_SWAP, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(this.addr() + MODEL_TEXTURE_SWAP),
+            crate::word_as(this)
+        )
+    );
     let sound = e.mem.u32(this.addr() + SOUND);
     if sound != 0 {
         let id = e.with_stack(4, |e, slot| {
@@ -210,15 +218,7 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x0040_3570,
                         crate::magic::alchemy_item::form_version(e, crate::word_as(file))
                     );
-                    e.call(
-                        0x0048_a7b0,
-                        &args![
-                            this.addr() + MODEL_TEXTURE_SWAP,
-                            data,
-                            size,
-                            u32::from(word)
-                        ],
-                    );
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_a7b0,crate::forms::texture_swaps::unpack(e,crate::word_as(this.addr() + MODEL_TEXTURE_SWAP),crate::word_as(data),crate::word_as(size),crate::word_as(u32::from(word))));
                 });
             }
             CHUNK_DNAM => {

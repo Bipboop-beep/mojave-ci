@@ -539,6 +539,7 @@ fn ammunition_resolves_projectile_consumption_and_effect_list() {
             0x0048_4ab0,
         ])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .goes_by_address(&[0x0048_aa80])
         .setup(|e, c| {
             let ammo = e.mem.alloc(0xdc);
             let table = e.mem.alloc(0x134);
@@ -775,6 +776,7 @@ fn caravan_card_reads_components_and_repeated_values() {
         ])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .goes_by_address(&[0x0048_92d0])
+        .goes_by_address(&[0x0048_a7b0])
         .setup(|e, c| {
             caravan_file(
                 e,

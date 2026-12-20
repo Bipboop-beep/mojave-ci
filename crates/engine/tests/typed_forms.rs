@@ -16951,9 +16951,9 @@ fn caravan_deck_compare() {
 }
 
 /// What the money's destructor (0059afc0) and its member and base destructors reach outside the
-/// forms family: the component base destructor, the string member's destructor, the swap list's
-/// clear and the model's forward.
-const CARAVAN_MONEY_LEAVES: [u32; 4] = [0x0048_3710, 0x0040_2c40, 0x0048_ade0, 0x0048_90e0];
+/// forms family: the component base destructor, the string member's destructor, and
+/// the model's forward.
+const CARAVAN_MONEY_LEAVES: [u32; 3] = [0x0048_3710, 0x0040_2c40, 0x0048_90e0];
 
 #[test]
 fn caravan_thunk_to_base_deleting_destructor() {

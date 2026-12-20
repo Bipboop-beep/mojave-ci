@@ -1176,6 +1176,7 @@ fn tes_object_refr_load_3d() {
             Input::Of(&[0, 1, 0x100]),
         ])
         .max_cases(LOAD_SEEDS.len() * 3)
+        .goes_by_address(&[0x0048_afe0])
         .setup(|e, case| vec![load_world(e, case.word(0)), case.word(1)])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0047_7780, 0x008d_a1a0, 0x00c6_a040, 0x0047_6f50])

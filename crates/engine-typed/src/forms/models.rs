@@ -100,7 +100,7 @@ fn missing_texture(e: &mut Engine, form: u32, name: u32) {
         e.call(0x005b_5e40, &args![0x0101_d020u32, name, label, id]);
     }
 }
-fn allocate(e: &mut Engine, bytes: u32) -> u32 {
+pub(super) fn allocate(e: &mut Engine, bytes: u32) -> u32 {
     typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, bytes)).addr()
 }
 // Typed from 00489670
@@ -173,7 +173,7 @@ pub fn load_textures(e: &mut Engine, list: Ptr, file: u32, form: u32, name: u32)
     e.mem.free(buffer);
 }
 use super::{actor_base_data::node_next, component_parts, debug_string, unplaced_members::item};
-fn free(e: &mut Engine, block: u32) {
+pub(super) fn free(e: &mut Engine, block: u32) {
     typed_call!(
         draw_f::FAMILY,
         0x0040_1030,

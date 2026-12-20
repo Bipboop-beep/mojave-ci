@@ -1144,7 +1144,7 @@ pub fn tes_model_texture_swap_copy_component(e: &mut Engine, this: Ptr, other: u
     if source == 0 {
         return;
     }
-    e.inline_helper().call(0x0048_ade0, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY,0x0048_ade0,crate::forms::texture_swaps::clear(e,crate::word_as(this)); inline);
     let mut node = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x0050_0940,
@@ -1165,10 +1165,7 @@ pub fn tes_model_texture_swap_copy_component(e: &mut Engine, this: Ptr, other: u
         let entry = e.mem.u32(data);
         let texture_set = e.mem.u32(entry);
         let index = e.mem.i32(entry + FIELD_4);
-        e.inline_helper().call(
-            0x0048_ae30,
-            &args![this, entry + FIELD_8, index, texture_set],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY,0x0048_ae30,crate::forms::texture_swaps::add(e,crate::word_as(this),crate::word_as(entry + FIELD_8),crate::word_as(index),crate::word_as(texture_set)); inline);
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,

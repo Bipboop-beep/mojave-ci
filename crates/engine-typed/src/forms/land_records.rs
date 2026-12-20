@@ -70,7 +70,7 @@ pub fn different_land(e: &mut Engine, form: Ptr, other: Ptr) -> bool {
     }
     mine != theirs
 }
-fn compiled_form(e: &mut Engine, slot: Ptr, file: u32) -> (u32, u32) {
+pub(super) fn compiled_form(e: &mut Engine, slot: Ptr, file: u32) -> (u32, u32) {
     typed_call!(
         FAMILY,
         0x0048_5d50,
@@ -95,7 +95,7 @@ fn missing(e: &mut Engine, land: Ptr, message: u32, slot: Ptr) {
     let missing_id = e.mem.u32(slot.addr());
     e.call(0x005b_5e40, &args![message, missing_id, name, id]);
 }
-fn remove_head(e: &mut Engine, node: u32) {
+pub(super) fn remove_head(e: &mut Engine, node: u32) {
     typed_call!(
         sky::FAMILY,
         0x0063_f7b0,

@@ -3303,7 +3303,15 @@ pub fn init_item_invoke_offset(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_aa80, &args![this.addr() + FIELD_30, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(this.addr() + FIELD_30),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, true);
 }
 
@@ -3531,7 +3539,15 @@ pub fn tes_casino_chips_init_item(e: &mut Engine, this: Ptr) {
         let arg1 = this;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_b6a0, &args![base + FIELD_88, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
@@ -3936,7 +3952,15 @@ pub fn tes_lev_creature_init_item(e: &mut Engine, this: Ptr) {
         0x0048_8570,
         super::land_records::resolve_leveled(e, Ptr::new(this.addr() + FIELD_30), this)
     );
-    e.call(0x0048_aa80, &args![this.addr() + FIELD_4C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(this.addr() + FIELD_4C),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -4628,7 +4652,11 @@ pub fn tes_object_imod_init_item(e: &mut Engine, this: Ptr) {
         let arg1 = this;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(0x0048_aa80, &args![base + MODEL, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(e, crate::word_as(base + MODEL), crate::word_as(this))
+    );
     e.call(0x0047_b6a0, &args![base + SOUNDS, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
@@ -5781,7 +5809,15 @@ pub fn tes_caravan_card_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_cd90,
@@ -5807,7 +5843,15 @@ pub fn tes_caravan_money_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        crate::forms::texture_swaps::resolve(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_b6a0, &args![base + FIELD_80, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }

@@ -495,7 +495,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 const MODEL: u32 = 0x3C;
 const MODEL_GET_MODEL_SLOT: u32 = 0x14;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_TEXTURE_SWAP_INIT_ITEM: u32 = 0x0048aa80;
 const MORPHER_CONTROLLER_CLASS: u32 = 0x011f_3728;
 const NAME_LENGTH: u32 = 0x0047_4cb0;
 const NOTIFIED_OBJECT: u32 = 0x011e_0e80;
@@ -1640,7 +1639,17 @@ fn load_stage_chunk(e: &mut Engine, file: Ptr, data: Ptr<DestructibleObjectData>
                     let version = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_3570, crate::magic::alchemy_item::form_version(e, crate::word_as(file)); registers file).u32() & 0xffff;
                     let stage = stage_at(e, data, index as u32);
                     let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
-                    e.call(0x0048_a7b0, &args![model, buffer, size, version]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_a7b0,
+                        crate::forms::texture_swaps::unpack(
+                            e,
+                            crate::word_as(model),
+                            crate::word_as(buffer),
+                            crate::word_as(size),
+                            crate::word_as(version)
+                        )
+                    );
                 }
                 _ => {}
             }
@@ -4194,7 +4203,15 @@ pub fn bgs_destructible_object_form_init_item(
         let stage = stage_at(e, data, index);
         let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
         if !model.is_null() {
-            e.call(0x0048_aa80, &args![model, owner]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_aa80,
+                crate::forms::texture_swaps::resolve(
+                    e,
+                    crate::word_as(model),
+                    crate::word_as(owner)
+                )
+            );
         }
         index += 1;
     }
@@ -5553,7 +5570,11 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
             Ptr::new(weapon)
         )
     );
-    e.call(MODEL_TEXTURE_SWAP_INIT_ITEM, &args![weapon + MODEL, weapon]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_aa80,
+        super::texture_swaps::resolve(e, Ptr::new(weapon + MODEL), Ptr::new(weapon))
+    );
     {
         let arg0 = weapon + REPAIR_ITEM_LIST;
         let arg1 = weapon;

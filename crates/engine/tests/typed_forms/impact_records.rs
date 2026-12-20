@@ -8946,6 +8946,7 @@ fn records_bgs_destructible_object_form_init_item() {
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
+    .goes_by_address(&[0x0048_aa80])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_init_item_resolves_the_ids_and_logs_what_it_cannot_find(e),
         1 => {
@@ -9005,6 +9006,7 @@ fn records_bgs_destructible_object_form_load_chunk() {
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_a_stage_record_fills_its_stage_and_the_model_chunks_follow(e),
         1 => prepare_a_stage_record_beyond_the_stage_count_is_ignored(e),
@@ -9319,7 +9321,7 @@ fn records_tes_object_weap_init_item() {
         0x0051_e420,
         impact_records::tes_object_weap_init_item(Ptr<TesObjectWeap>)
     ))
-    .goes_by_address(&[0x0048_cd90])
+    .goes_by_address(&[0x0048_cd90, MODEL_TEXTURE_SWAP_INIT_ITEM])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])

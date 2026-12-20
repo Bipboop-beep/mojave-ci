@@ -494,6 +494,7 @@ fn magic_alchemy_item_init_item() {
         Input::Of(&[0, 1, 2, 3]),
         Input::Flag,
     ])
+    .goes_by_address(&[0x0048_aa80])
     .setup(|e, c| {
         world(e);
         let object = alchemy(
@@ -528,6 +529,7 @@ fn magic_alchemy_item_load_chunk() {
     .goes_by_address(&[0x0047_27f0])
     .inputs(&[Input::Of(TAGS), Input::Of(&[0, 0x21, 0x40])])
     .goes_by_address(&[0x0048_92d0])
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c| {
         world(e);
         e.mem.set_u32(CHUNK_WORD, 0x0100_0042);
@@ -565,6 +567,7 @@ fn magic_alchemy_item_load_chunk_of_a_null_object() {
     .goes_by_address(&[0x0047_a290])
     .inputs(&[Input::Of(COMPONENT_TAGS)])
     .goes_by_address(&[0x0048_92d0])
+    .goes_by_address(&[0x0048_a7b0])
     .setup(|e, c| {
         world(e);
         let file = file(e, 0xbeef, 3);
@@ -753,6 +756,7 @@ fn magic_ingredient_item_init_item() {
         .goes_by_address(&[0x0048_4ab0])
         .goes_by_address(&[0x0048_4ab0])
         .inputs(&[Input::Flag])
+        .goes_by_address(&[0x0048_aa80])
         .setup(|e, c| {
             world(e);
             let object = ingredient(e);
