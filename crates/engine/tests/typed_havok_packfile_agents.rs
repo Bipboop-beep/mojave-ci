@@ -2750,7 +2750,10 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 assert_eq!(load(e, plain + 0x10)[..3], [0.0, 1.0, 0.0]);
                 assert_eq!(load(e, plain + 0x20)[..3], [2.0, 0.0, 0.0]);
                 assert_eq!(e.mem.f32(plain + 0x2c), 10.0);
-                assert_eq!(e.mem.f32(plain + 0x1c), 0.4);
+                assert_eq!(
+                    e.mem.u32(plain + 0x1c),
+                    x87_store32(x87_div(4.0, 10.0))
+                );
                 assert_eq!(e.mem.f32(plain + 0xc), 1.5);
 
                 assert_eq!(e.mem.f32(plain), 0.0);
@@ -2784,7 +2787,10 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 assert_eq!(load(e, plain + 0x10)[..3], [0.0, 1.0, 0.0]);
                 assert_eq!(load(e, plain + 0x20)[..3], [2.0, 0.0, 0.0]);
                 assert_eq!(e.mem.f32(plain + 0x2c), 10.0);
-                assert_eq!(e.mem.f32(plain + 0x1c), 0.4);
+                assert_eq!(
+                    e.mem.u32(plain + 0x1c),
+                    x87_store32(x87_div(4.0, 10.0))
+                );
                 assert_eq!(e.mem.f32(plain + 0xc), 1.5);
 
                 assert_eq!(e.mem.f32(plain), 0.0);

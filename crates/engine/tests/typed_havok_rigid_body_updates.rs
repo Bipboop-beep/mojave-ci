@@ -129,7 +129,7 @@ mod bhkrigidbody_dispatch {
 
             args![strings, c.word(0)].to_vec()
         })
-        .goes_by_address(&[0x0096_ae90])
+        .goes_by_address(&[0x0096_ae90, 0x0096_a610])
         .run()
         .assert_same();
     }

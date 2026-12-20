@@ -3724,7 +3724,7 @@ mod hkserverprocesshandler_object {
                 let name = e.mem.alloc(16);
                 e.mem.set_cstr(name, b"physics");
                 let len = if case.word(0) == 2 { 0x10005u32 } else { 7u32 };
-                e.register(STRING_LEN, move |_, _| answer(len));
+                e.register_double(STRING_LEN, move |_, _| answer(len));
 
                 args![this, name, 0x99u32+case.word(0)].to_vec()
             })

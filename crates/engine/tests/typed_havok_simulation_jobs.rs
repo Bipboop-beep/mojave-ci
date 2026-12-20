@@ -789,7 +789,7 @@ mod hkpcylindershape_geometry {
 
     #[test]
     fn hkp_cylinder_shape_cast_ray_impl() {
-        Diff::new(entry!(0x00d5_7d50, hkpcylindershape_geometry::hkp_cylinder_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr)).havok_float().goes_by_address(&[0x00ed_2808,0x00ed_2795]).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).goes_by_address(&[0x00ec_6040])
+        Diff::new(entry!(0x00d5_7d50, hkpcylindershape_geometry::hkp_cylinder_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr)).havok_float().goes_by_address(&[0x00ed_2808,0x00ed_2795,0x00ed_5ae4,0x00ed_5abb,0x00ec_6040]).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])])
             .setup(|e,case|{
 
 
@@ -3927,7 +3927,7 @@ mod hkpcylindershape_vector {
             e.set_global(TINY_LENGTH_SQUARED, f32::from_bits(0x2880_0000));
             e.set_global(INDEX_SLOPE, f32::from_bits(0x402b_fe8d));
             e.set_global(ID_ANGLE_SCALE, f32::from_bits(0x3ebe_8495));
-            e.set_global(INDEX_OFFSET, -1.0f32);
+            e.set_global(INDEX_OFFSET, 0.5f32);
             e.set_global(INDEX_BIAS, f64::from_bits(0x3fa9_9999_a000_0000));
             e.set_global(HALF_DOUBLE, 0.5f64);
             e.set_global(FOUR_DOUBLE, 4.0f64);

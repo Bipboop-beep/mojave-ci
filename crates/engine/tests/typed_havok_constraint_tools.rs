@@ -2186,6 +2186,7 @@ mod hkpcontinuousgsk_link {
                 Ptr, Ptr, Ptr, u32, u32, u32, u32, u32, Ptr
             ) -> f32
         ))
+        .goes_by_address(&[0x00db_4b50])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])

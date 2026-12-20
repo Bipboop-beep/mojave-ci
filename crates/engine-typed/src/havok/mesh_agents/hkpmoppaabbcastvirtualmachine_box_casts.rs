@@ -143,17 +143,6 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
     ray: Ptr,
     bits: u32,
 ) {
-    visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(e, this, query, code, ray, bits)
-}
-
-fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-    e: &mut Engine,
-    this: Ptr,
-    query: Ptr,
-    code: Ptr,
-    ray: Ptr,
-    bits: u32,
-) {
     let me = this.addr();
     let ray = ray.addr();
     // The frame is laid out like the exe's: the local query record at +0x50, scratch words
@@ -560,13 +549,17 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                 set_vec4(e, copy, start);
                 set_vec4(e, copy + 0x10, clipped);
                 let other = pc.wrapping_add(far).wrapping_sub(near);
-                visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-                    e,
-                    this,
-                    Ptr::new(query),
-                    Ptr::new(other),
-                    Ptr::new(copy),
-                    bits,
+                typed_call!(
+                    FAMILY,
+                    0x00da_71c0,
+                    hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
+                        e,
+                        this,
+                        Ptr::new(query),
+                        Ptr::new(other),
+                        Ptr::new(copy),
+                        bits,
+                    )
                 );
                 if let Some(t) = clip_t(c0, c1) {
                     let new_start = lerp(vec4(e, ray), vec4(e, ray + 0x10), t);
@@ -586,13 +579,17 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                 }
                 set_vec4(e, copy, start);
                 set_vec4(e, copy + 0x10, clipped);
-                visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-                    e,
-                    this,
-                    Ptr::new(query),
-                    Ptr::new(pc),
-                    Ptr::new(copy),
-                    bits,
+                typed_call!(
+                    FAMILY,
+                    0x00da_71c0,
+                    hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
+                        e,
+                        this,
+                        Ptr::new(query),
+                        Ptr::new(pc),
+                        Ptr::new(copy),
+                        bits,
+                    )
                 );
                 if let Some(t) = clip_t(d0, d1) {
                     let new_start = lerp(vec4(e, ray), vec4(e, ray + 0x10), t);

@@ -2024,6 +2024,7 @@ mod support_21_a_known_body_is_not_added_state {
             0x00cb_9810,
             support_21_a_known_body_is_not_added_state::a_known_body_is_not_added(u32, u32, u32)
         ))
+        .goes_by_address(&[ADD_BODY_PAIR])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {

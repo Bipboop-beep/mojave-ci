@@ -999,7 +999,7 @@ mod hkpcharactermovementutil_link {
             0x00d6_aef0,
             hkpcharactermovementutil_link::hkp_character_movement_util_calculate_movement(Ptr, Ptr)
         ))
-        .goes_by_address(&[0x004b_4ab0, 0x00c7_f700])
+        .goes_by_address(&[0x004b_4ab0, 0x00c7_f700, 0x00ec_6040])
         .allow_nan_payloads()
         .max_calls(2000)
         .control_words(crate::ROUNDING_BY_THREAD)

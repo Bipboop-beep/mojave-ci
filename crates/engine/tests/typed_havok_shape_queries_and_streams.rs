@@ -617,7 +617,7 @@ mod bhksimpleshapephantom_object {
                 e.register(CLONE_LOCK, |_, _| Ret::default());
                 e.register(CLONE_UNLOCK, |_, _| Ret::default());
                 let fail_alloc = case.word(0) == 1;
-                e.register(HEAP_ALLOCATE, move |e, a| {
+                e.register_double(HEAP_ALLOCATE, move |e, a| {
                     if fail_alloc {
                         0u32.into_ret()
                     } else {
@@ -791,7 +791,7 @@ mod bhkspcollisionobject_object {
 
             e.register(REFRESH_WORLD_TRANSFORM, |_, _| Ret::default());
             let lock_count = if case.word(0) == 1 { 1u32 } else { 2u32 };
-            e.register(LOCK_ACQUIRE, move |e, _| {
+            e.register_double(LOCK_ACQUIRE, move |e, _| {
                 e.mem.set_u32(LOCK, 0x1234);
                 e.mem.set_u32(LOCK + 4, lock_count);
                 Ret::default()

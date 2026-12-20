@@ -2966,7 +2966,7 @@ mod hkppaircollisionfilter_sdk {
             0x00de_f1e0,
             hkppaircollisionfilter_sdk::counters_keep_their_high_half(Ptr, u32, u32) -> u32
         ))
-        .goes_by_address(&[0x00c8_5750])
+        .goes_by_address(&[0x00c8_5750, 0x00cb_2000])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {

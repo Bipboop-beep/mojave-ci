@@ -21,7 +21,6 @@ mod hkpboxboxcollisiondetection_box_axes {
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpboxboxcollisiondetection_box_axes;
-    use engine_typed::havok::HAVOK;
     use std::cell::RefCell;
     use std::rc::Rc;
     const THREE_F32: u32 = 0x0101_7718;
@@ -725,6 +724,15 @@ mod hkpboxboxcollisiondetection_box_refresh {
             e.mem.set_u8(manifold + 0x22, 0xaa);
             store_vec(e, manifold + 0x30, [1.0, 0.0, 0.0, 0.0]);
             e.register_double(PREPARE_QUERY, |_, _| Ret::default());
+            let mut next_point = 0x100u32;
+            e.register_double(CREATE_POINT, move |_, _| {
+                next_point += 1;
+                Ret {
+                    eax: next_point,
+                    ..Ret::default()
+                }
+            });
+            e.register_double(DROP_POINT, |_, _| Ret::default());
             if case.word(0) == 0 {
                 e.mem.set_u8(manifold + 0x23, 1);
                 e.mem.set_u32(manifold + 0x24, 0x8080_80f4);
@@ -942,7 +950,8 @@ mod hkpboxboxagent_collection {
                 );
                 args![a, b, input, 0x7777u32].to_vec()
             })
-            .goes_by_address(&[0x00c8_5750,0x00db_0920]).run()
+            .goes_by_address(&[0x00c8_5750, 0x00db_0920, 0x00da_cc00])
+            .run()
             .assert_same();
     }
 }
@@ -951,7 +960,6 @@ mod hkpboxmotion_contact {
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpboxmotion_contact;
-    use engine_typed::havok::HAVOK;
     use std::rc::Rc;
     type Log = crate::Observations<(u32, Vec<u32>)>;
 
