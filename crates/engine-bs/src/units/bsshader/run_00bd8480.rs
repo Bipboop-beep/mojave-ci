@@ -300,7 +300,7 @@ pub fn fn_00bd86a0(e: &mut Engine, this: Ptr, settings: u32) {
 /// x87: each instruction is one helper call, in the exe's operand order.
 pub fn fn_00bd8750(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let count = e.mem.u16(base + 0x12);
+    let count = e.mem.i16(base + 0x12);
     let start = if count == 0 {
         0.0
     } else {

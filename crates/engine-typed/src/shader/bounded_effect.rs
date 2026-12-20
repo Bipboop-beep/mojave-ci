@@ -56,10 +56,6 @@ const RTTI_012024C0: u32 = 0x0120_24c0;
 
 const RTTI_012024B8: u32 = 0x0120_24b8;
 
-const GEOMETRY_CONSTRUCT_00C1A480: u32 = 0x00c1_a480;
-
-const GEOMETRY_CONSTRUCT_00C1A660: u32 = 0x00c1_a660;
-
 const ADDITIONAL_DATA_CONSTRUCT: u32 = 0x00ba_63e0;
 
 const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
@@ -334,21 +330,7 @@ pub fn construct_entries(e: &mut Engine, this: Ptr, source: u32, word: u32, flag
         e.mem.set_u32(base, 0);
     }
     let first = e.mem.u32(source + 8);
-    let constructor = if e.mem.u8(source + 0xc) == 1 {
-        GEOMETRY_CONSTRUCT_00C1A480
-    } else {
-        GEOMETRY_CONSTRUCT_00C1A660
-    };
-    let block = typed_call!(
-        crate::crt::FAMILY,
-        0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, 0xd8)
-    );
-    let geometry = if block != 0 {
-        e.call(constructor, &args![block, first]).u32()
-    } else {
-        0
-    };
+    let geometry = super::cube_entries::new_geometry(e, first, e.mem.u8(source + 0xc) == 1);
     super::bs_shader::assign_pointer(e, base, geometry);
     let property = if e.global::<i32>(SHADER_MODEL_011F91C0) >= 2 {
         e.mem.u32(source + 0x1c)

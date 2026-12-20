@@ -187,6 +187,7 @@ fn check(entry: (u32, AbiFn)) -> Diff {
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::multibound::MULTIBOUND)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
 }
 #[test]
@@ -356,6 +357,21 @@ fn set_settings() {
 }
 #[test]
 fn update_bound() {
+    for count in [0u16, 2, 0x8000, 0xffff] {
+        check(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+            .setup(move |e, _| {
+                let this = bound(e, &[0x1]);
+                e.mem.set_u16(this + 0x12, count);
+                e.register(LOOKUP_00653290, |_, a| a[0].into_ret());
+                e.register_double(COUNT_SLOT, move |_, a| {
+                    assert_eq!(a[1], u32::from(count));
+                    Ret::default()
+                });
+                [this].to_vec()
+            })
+            .run()
+            .assert_same();
+    }
     check(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
         .setup(|e, _| {
             let this = bound(e, &[0x1, GEOMETRY_RTTI_012024C0]);
@@ -462,7 +478,9 @@ fn constructor_engine(e: &mut Engine) {
 
 #[test]
 fn construct() {
-    for (byte30, level, flag) in [(1u8, 2i32, 1u8), (0, 1, 0)] {
+    for (byte30, level, flag, fail_aabb) in
+        [(1u8, 2i32, 1u8, false), (0, 1, 0, false), (0, 2, 0, true)]
+    {
         check(entry!(0x00bd_8ae0, cube_entries::construct(Ptr,u32,u32,u32,u8) ->Ptr))
             .setup(move |e, _| {
                 constructor_engine(e);
@@ -481,7 +499,10 @@ fn construct() {
                 e.mem.set_u32(source + 0x14, texture);
                 let this = e.mem.alloc(0x48);
 
-                e.register(ALLOCATE, |e, a| {
+                e.register_double(ALLOCATE, move |e, a| {
+                    if fail_aabb && a[0] == 0x24 {
+                        return 0u32.into_ret();
+                    }
                     let block = e.mem.alloc(a[0]);
                     if a[0] == 0xb4 {
                         let vtable = e.mem.alloc(0xe0);

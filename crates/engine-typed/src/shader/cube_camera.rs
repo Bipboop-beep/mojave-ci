@@ -187,7 +187,7 @@ fn render_face_mode_7(e: &mut Engine, this: Ptr) {
         )
     );
     let list = e.mem.u32(base + 0x134);
-    assign_from(e, base + POINTER_130, list + 0x10c);
+    super::bs_shader::assign_pointer(e, base + POINTER_130, e.mem.u32(list + 0x10c));
     let list = e.mem.u32(base + 0x134);
     typed_call!(FAMILY, 0x00bd_7620, accumulate(e, this, list));
 }
@@ -424,7 +424,7 @@ pub fn render_faces(e: &mut Engine, this: Ptr) {
                 e.with_stack(0xc8, |e, culler| {
                     let culler = culler.addr();
                     make_culler(e, culler, base);
-                    assign_from(e, culler + 0xc4, base + ACCUMULATOR);
+                    super::bs_shader::assign_pointer(e, culler + 0xc4, e.mem.u32(base + ACCUMULATOR));
                     let scene = e.mem.u32(base + POINTER_138);
                     typed_call!(FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(this), crate::word_as(scene), crate::word_as(culler)));
                     let accumulator = e.mem.u32(base + ACCUMULATOR);

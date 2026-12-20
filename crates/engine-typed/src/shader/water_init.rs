@@ -6,8 +6,6 @@ const WATER_SHADER_PROPERTY_VTABLE: u32 = 0x010a_e438;
 
 const VALUE_FOR_124: u32 = 0x010a_e4fc;
 
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
 // Typed from 00b6abb0
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
@@ -28,14 +26,6 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u32(base + offset, 0);
     }
 
-    let previous = 0u32;
-    if previous != 0 {
-        let count = e.call(INTERLOCKED_DECREMENT, &args![previous + 4]).u32();
-        if count == 0 {
-            e.vcall(previous, 4, &args![]);
-        }
-        e.mem.set_u32(base + 0x148, 0);
-    }
     e.mem.set_u32(base + 0x6c, one);
     e.mem.set_u8(base + 0x7f, 1);
     e.mem.set_u8(base + 0x80, 1);

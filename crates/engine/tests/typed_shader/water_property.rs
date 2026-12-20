@@ -98,8 +98,16 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn passes() {
-    check(entry!(0x00b6_9ff0, water_property::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
-        .setup(|e, _| {
+    // Six independent flags select the two 16-way tables and their alternate passes.
+    // The local and global overrides bypass those tables.
+    let rebuild = (0u8..64)
+        .chain([0x40, 0x48, 0x80])
+        .map(|flags| (flags, true, false));
+    for (flags, enabled, cached) in rebuild.chain([(1, false, false), (1, true, true)]) {
+        check(
+            entry!(0x00b6_9ff0, water_property::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
+        )
+        .setup(move |e, _| {
             e.map(0x011a_d000, 0x1000);
             e.map(0x011f_f000, 0x1000);
             let tls = e.tls();
@@ -118,89 +126,28 @@ fn passes() {
             });
             let list = e.mem.alloc(0x14);
             let data = e.mem.alloc(0x2c);
-            e.mem.set_u32(data + 0x28, 1);
             let geometry = e.mem.alloc(0xbc);
             e.mem.set_u32(geometry + 0xb8, data);
             let this = e.mem.alloc(0x158);
             e.mem.set_u32(this + 0x3c, list);
-            e.mem.set_u8(this + 0x7e, 1);
-            e.mem.set_u8(this + 0x83, 1);
-            e.mem.set_u32(this + 0x130, 1);
-            let words = args![this, geometry, 0u32, 0u32, 0u32, 0u32, 0u32];
-            words.to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_9ff0, water_property::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
-        .setup(|e, _| {
-            e.map(0x011a_d000, 0x1000);
-            e.map(0x011f_f000, 0x1000);
-            let tls = e.tls();
-            e.mem.set_u32(tls + TLS_CONTEXT, 7);
-            e.register(CHECK_CREATE_RENDER_PASS_ARRAY, |_, _| Ret::default());
-            e.register_double(RENDER_PASS_ARRAY_ADD, move |e, _| {
-                assert_eq!(e.mem.u32(tls + TLS_CONTEXT), 0x1d);
-                Ret::default()
-            });
-            let second = e.mem.alloc(8);
-            e.mem.set_u32(second, 0x4444);
-            e.mem.set_u16(second + 4, 0x123);
-            e.register_double(SECOND_PASS_B69F30, move |_, _| Ret {
-                eax: second,
-                ..Ret::default()
-            });
-            let list = e.mem.alloc(0x14);
-            let data = e.mem.alloc(0x2c);
-            e.mem.set_u32(data + 0x28, 1);
-            let geometry = e.mem.alloc(0xbc);
-            e.mem.set_u32(geometry + 0xb8, data);
-            let this = e.mem.alloc(0x158);
-            e.mem.set_u32(this + 0x3c, list);
-            e.mem.set_u8(this + 0x7e, 1);
-            e.mem.set_u8(this + 0x83, 1);
-            e.mem.set_u32(this + 0x130, 1);
-            let words = args![this, geometry, 0u32, 0u32, 0u32, 0u32, 0u32];
-            e.set_global(WATER_PASSES_ENABLED, 1u8);
-            e.mem.set_u32(list + 0x10, 3);
-            words.to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_9ff0, water_property::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
-        .setup(|e, _| {
-            e.map(0x011a_d000, 0x1000);
-            e.map(0x011f_f000, 0x1000);
-            let tls = e.tls();
-            e.mem.set_u32(tls + TLS_CONTEXT, 7);
-            e.register(CHECK_CREATE_RENDER_PASS_ARRAY, |_, _| Ret::default());
-            e.register_double(RENDER_PASS_ARRAY_ADD, move |e, _| {
-                assert_eq!(e.mem.u32(tls + TLS_CONTEXT), 0x1d);
-                Ret::default()
-            });
-            let second = e.mem.alloc(8);
-            e.mem.set_u32(second, 0x4444);
-            e.mem.set_u16(second + 4, 0x123);
-            e.register_double(SECOND_PASS_B69F30, move |_, _| Ret {
-                eax: second,
-                ..Ret::default()
-            });
-            let list = e.mem.alloc(0x14);
-            let data = e.mem.alloc(0x2c);
-            e.mem.set_u32(data + 0x28, 1);
-            let geometry = e.mem.alloc(0xbc);
-            e.mem.set_u32(geometry + 0xb8, data);
-            let this = e.mem.alloc(0x158);
-            e.mem.set_u32(this + 0x3c, list);
-            e.mem.set_u8(this + 0x7e, 1);
-            e.mem.set_u8(this + 0x83, 1);
-            e.mem.set_u32(this + 0x130, 1);
-            let words = args![this, geometry, 0u32, 0u32, 0u32, 0u32, 0u32];
-            e.set_global(WATER_PASSES_ENABLED, 1u8);
+            e.mem.set_u8(this + 0x83, u8::from(flags != 0x40));
+            e.mem.set_u32(this + 0x130, u32::from(flags != 0x48));
+            e.set_global(WATER_PASSES_ENABLED, u8::from(enabled));
+            e.mem.set_u32(data + 0x28, u32::from(flags & 1));
+            e.mem.set_u8(this + 0x60, (flags >> 1) & 1);
+            e.set_global(0x011f_f101, (flags >> 2) & 1);
+            e.mem.set_u8(this + 0x80, (flags >> 3) & 1);
+            e.mem.set_u8(this + 0x81, (flags >> 4) & 1);
+            e.mem.set_u8(this + 0x63, (flags >> 5) & 1);
+            e.mem.set_u8(this + 0x61, (flags >> 6) & 1);
+            e.set_global(0x011f_f104, flags >> 7);
+            e.mem.set_u8(this + 0x7e, (flags >> 7) ^ u8::from(!cached));
             e.mem.set_u32(list + 0x10, 2);
-            words.to_vec()
+            args![this, geometry, 0u32, 0u32, 0u32, 0u32, 0u32].to_vec()
         })
         .run()
         .assert_same();
+    }
 }
 #[test]
 fn destroy() {

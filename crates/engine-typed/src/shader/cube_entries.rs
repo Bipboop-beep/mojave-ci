@@ -10,8 +10,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const ENTRIES_IN_USE: u32 = 0x011f_9ef8;
@@ -26,15 +24,7 @@ const GEOMETRY_RTTI_012024C0: u32 = 0x0120_24c0;
 
 const LOOKUP_ARGUMENT_012024B8: u32 = 0x0120_24b8;
 
-const GEOMETRY_CONSTRUCTOR_00C1A480: u32 = 0x00c1_a480;
-
-const GEOMETRY_CONSTRUCTOR_00C1A660: u32 = 0x00c1_a660;
-
-const PROPERTY_CONSTRUCTOR_00B60CB0: u32 = 0x00b6_0cb0;
-
 const ADDITIONAL_DATA_CONSTRUCTOR: u32 = 0x00ba_63e0;
-
-const MULTI_BOUND_NODE_CONSTRUCTOR: u32 = 0x00c4_6970;
 
 const MULTI_BOUND_CONSTRUCTOR: u32 = 0x00c3_5e00;
 
@@ -44,12 +34,8 @@ const RENDERER_LEVEL_011F91C0: u32 = 0x011f_91c0;
 
 const RENDERER_FLAG_011F941E: u32 = 0x011f_941e;
 fn release(e: &mut Engine, object: u32) {
-    if object != 0
-        && e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-            .u32()
-            == 0
-    {
-        e.vcall(object, 4, &args![]);
+    if object != 0 {
+        super::bs_shader::release_reference(e, object);
     }
 }
 
@@ -73,7 +59,7 @@ fn release_and_clear(e: &mut Engine, slot: u32) {
     }
 }
 
-fn new_object(e: &mut Engine, size: u32, construct: u32, words: &[u32]) -> u32 {
+fn new_object(e: &mut Engine, size: u32, construct: impl FnOnce(&mut Engine, u32) -> u32) -> u32 {
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -82,9 +68,30 @@ fn new_object(e: &mut Engine, size: u32, construct: u32, words: &[u32]) -> u32 {
     if block == 0 {
         return 0;
     }
-    let mut all = vec![block];
-    all.extend_from_slice(words);
-    e.call(construct, &all).u32()
+    construct(e, block)
+}
+
+pub(super) fn new_geometry(e: &mut Engine, data: u32, strips: bool) -> u32 {
+    new_object(e, 0xd8, |e, block| {
+        let geometry = if strips {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c1_a480,
+                crate::dispatch::lifecycle::ni_tri_strips_ov2(e, Ptr::new(block), Ptr::new(data))
+            )
+        } else {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c1_a660,
+                crate::dispatch::lifecycle::tall_grass_tri_shape_construct(
+                    e,
+                    Ptr::new(block),
+                    data
+                )
+            )
+        };
+        geometry.addr()
+    })
 }
 
 fn set_property_bit(e: &mut Engine, object: u32, bit: u32, on: bool) {
@@ -227,7 +234,7 @@ pub fn set_settings(e: &mut Engine, this: Ptr, settings: u32) {
 // Typed from 00bd8750
 pub fn update_bound(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let count = e.mem.u16(base + 0x12);
+    let count = e.mem.i16(base + 0x12);
     let start = if count == 0 {
         0.0
     } else {
@@ -430,12 +437,7 @@ pub fn construct(
     release_and_clear(e, base);
 
     let data = e.mem.u32(source + 8);
-    let constructor = if e.mem.u8(source + 0x30) == 1 {
-        GEOMETRY_CONSTRUCTOR_00C1A480
-    } else {
-        GEOMETRY_CONSTRUCTOR_00C1A660
-    };
-    let geometry = new_object(e, 0xd8, constructor, &[data]);
+    let geometry = new_geometry(e, data, e.mem.u8(source + 0x30) == 1);
     assign(e, base, geometry, true);
 
     let property =
@@ -470,7 +472,14 @@ pub fn construct(
         );
     }
 
-    let shader = new_object(e, 0x98, PROPERTY_CONSTRUCTOR_00B60CB0, &[]);
+    let shader = new_object(e, 0x98, |e, block| {
+        typed_call!(
+            FAMILY,
+            0x00b6_0cb0,
+            super::grass::construct(e, Ptr::new(block))
+        )
+        .addr()
+    });
     let held = e.mem.u32(shader.wrapping_add(0x84));
     if held != e.mem.u32(source + 0x14) {
         release(e, held);
@@ -510,7 +519,10 @@ pub fn construct(
         .mem
         .u32(source + 0x10)
         .wrapping_mul(e.mem.u32(source + 0x2c));
-    let additional = new_object(e, 0x2c, ADDITIONAL_DATA_CONSTRUCTOR, &[floats, 1]);
+    let additional = new_object(e, 0x2c, |e, block| {
+        e.call(ADDITIONAL_DATA_CONSTRUCTOR, &args![block, floats, 1u32])
+            .u32()
+    });
     typed_call!(
         crate::nimain::FAMILY,
         0x00a7_2ca0,
@@ -537,10 +549,21 @@ pub fn construct(
     let geometry = e.mem.u32(base);
     typed_call!(FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(geometry), crate::word_as(0u32), crate::word_as(0u32)); words geometry, 0u32, 0u32);
 
-    let node = new_object(e, 0xb4, MULTI_BOUND_NODE_CONSTRUCTOR, &[]);
+    let node = new_object(e, 0xb4, |e, block| {
+        typed_call!(
+            crate::multibound::FAMILY,
+            0x00c4_6970,
+            crate::multibound::node::construct(e, Ptr::new(block))
+        )
+        .addr()
+    });
     assign(e, base + 4, node, true);
-    let multi_bound = new_object(e, 0x10, MULTI_BOUND_CONSTRUCTOR, &[]);
-    let aabb = new_object(e, 0x24, MULTI_BOUND_AABB_CONSTRUCTOR, &[]);
+    let multi_bound = new_object(e, 0x10, |e, block| {
+        e.call(MULTI_BOUND_CONSTRUCTOR, &args![block]).u32()
+    });
+    let aabb = new_object(e, 0x24, |e, block| {
+        e.call(MULTI_BOUND_AABB_CONSTRUCTOR, &args![block]).u32()
+    });
     assign(e, multi_bound.wrapping_add(0xc), aabb, true);
     let node = e.mem.u32(base + 4);
     assign(e, node.wrapping_add(0xac), multi_bound, true);

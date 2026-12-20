@@ -364,6 +364,11 @@ fn render_selected() {
         .setup(|e, _| {
             n070_rig(e);
             let (this, accumulator) = faces_rig(e);
+            let list = e.mem.alloc(0x114);
+            e.mem.set_u16(list + 0x110, 1 << 3);
+            e.mem.set_u32(this + 0x134, list);
+            e.mem.set_u32(accumulator + 0x19c, 7);
+            e.set_global(0x0101_7a3c, 0.5f32);
             e.mem.set_u32(accumulator + 4, 1);
             e.set_global(ANGLE_0101FF40, f64::from(std::f32::consts::PI));
             args![this, 3u32].to_vec()
