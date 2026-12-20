@@ -4,3 +4,5 @@ mod arrays;
 mod catalog;
 #[path = "typed_forms_save056/created.rs"]
 mod created;
+#[path = "typed_forms_save056/diagnostics.rs"]
+mod diagnostics;

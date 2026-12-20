@@ -155,7 +155,7 @@ fn load_plugin_reference(e: &mut Engine, file: Ptr) -> u32 {
     );
     reference
 }
-fn reference_angles(e: &mut Engine, r: u32) -> u32 {
+pub(super) fn reference_angles(e: &mut Engine, r: u32) -> u32 {
     typed_call!(
         extra_data::FAMILY,
         0x0043_0830,

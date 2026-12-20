@@ -2792,7 +2792,6 @@ const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
-const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
 
 /// `_ftol2` of a world-space bound shifted down to cell units.
 pub(super) fn world_space_bound_in_cells(e: &mut Engine, getter: u32, world_space: u32) -> i32 {
@@ -3330,7 +3329,11 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
     if mode == 4 || mode == 5 {
         let save_load: u32 = e.global(SAVE_LOAD_GAME);
         let mode: u32 = e.global(TEST_MODE);
-        e.call(SAVE_LOAD_GAME_TEST_ALL_CELLS, &args![save_load, mode]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0086_1f20,
+            crate::forms::save_diagnostics::test_all_cells(e, Ptr::new(save_load), mode)
+        );
     }
     e.mem.free(position);
 }

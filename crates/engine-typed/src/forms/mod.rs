@@ -273,6 +273,7 @@ pub mod save_catalog;
 pub mod save_cells;
 pub mod save_changes;
 pub mod save_created;
+pub mod save_diagnostics;
 pub mod save_files;
 pub mod save_header;
 pub mod save_history;
@@ -1535,6 +1536,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(save_cells::funcs());
     all.extend(save_arrays::funcs());
     all.extend(save_created::funcs());
+    all.extend(save_diagnostics::funcs());
     all.extend(save_history::funcs());
     all.extend(load_queue::funcs());
     all.extend(save_output::funcs());

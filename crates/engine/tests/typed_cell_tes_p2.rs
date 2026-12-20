@@ -3233,6 +3233,7 @@ fn tes_test_cell_logs_and_loads() {
         0x0096_d810,
         0x0096_eb40,
     ])
+    .goes_by_address(&[0x0086_1f20])
     .goes_by_address(&[0x0040_8da0, 0x0055_9450])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {

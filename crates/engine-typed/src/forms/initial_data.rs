@@ -211,7 +211,11 @@ pub fn load_initial(e: &mut Engine, game: Ptr, form: Ptr, flags: u32) {
             return;
         }
         e.call(0x0057_5830, &args![reference, data.byte_add(4)]);
-        e.call(0x0086_24e0, &args![game, reference]);
+        typed_call!(
+            FAMILY,
+            0x0086_24e0,
+            super::save_diagnostics::repair_transform(e, game, Ptr::new(reference))
+        );
         let place = typed_call!(FAMILY, 0x0048_39c0, super::tesform::form_by_id(e, id));
         let cell = cast_form(e, place, CELL);
         let world = cast_form(e, place, WORLD);

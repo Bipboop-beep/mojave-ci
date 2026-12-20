@@ -2344,7 +2344,11 @@ pub fn tes_test_cell(e: &mut Engine, _this: Ptr<TES>, cell: Ptr, mode: u32, star
     );
     if (4..=5).contains(&mode) {
         let save_load: u32 = e.global(SAVE_LOAD_GAME);
-        e.call(0x0086_1f20, &args![save_load, mode]);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0086_1f20,
+            crate::forms::save_diagnostics::test_all_cells(e, Ptr::new(save_load), mode)
+        );
     }
 }
 
