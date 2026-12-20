@@ -38,7 +38,6 @@ pub(super) fn release_after_use(e: &mut Engine, handle: u32, f: impl FnOnce(&mut
     });
 }
 
-const BS_SHADER_MANAGER_GET_SHADER: u32 = 0x00b5_5560;
 const FILE_FINDER: u32 = 0x011f_81dc;
 
 const STRSTR: u32 = 0x00ec_7750;
@@ -456,7 +455,7 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileImage>) -> Ptr {
         let property = e.get(this, TileImage::spTSP);
         let geometry = e.mem.u32(geometry_slot.addr());
         typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(geometry), crate::word_as(property)));
-        let shader = e.call(BS_SHADER_MANAGER_GET_SHADER, &args![0x20u32]).u32();
+        let shader = engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5560, crate::shader::manager::get_shader(e, 0x20)).addr();
 
         let geometry = e.mem.u32(geometry_slot.addr());
         e.mem.set_u32(geometry + 0xc0, shader);

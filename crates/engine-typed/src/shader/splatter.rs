@@ -44,7 +44,6 @@ const BLOOD_SPLATTER_VTABLE: u32 = 0x010a_f760;
 const INITIAL_POSITION: u32 = 0x0101_77e8;
 const LIGHT_WEIGHT: u32 = 0x0101_e2bc;
 const FLOATS: u32 = 0x011f_ed94;
-const GET_TEXTURE: u32 = 0x00b5_5840;
 const TEXTURE_NAME: u32 = 0x010a_f89c;
 const TEXTURE_POINTER: u32 = 0x011f_edc4;
 
@@ -74,10 +73,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.set_global::<u32>(FLOATS + 4, first);
     e.set_global::<f32>(FLOATS + 8, 0.0);
     e.set_global::<u32>(FLOATS + 0xc, second);
-    e.call(
-        GET_TEXTURE,
-        &args![TEXTURE_NAME, 1u32, TEXTURE_POINTER, 1u32, 0u32],
-    );
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(TEXTURE_NAME), crate::word_as(1u32), crate::word_as(TEXTURE_POINTER), crate::word_as(1u32), crate::word_as(0u32)); words TEXTURE_NAME, 1u32, TEXTURE_POINTER, 1u32, 0u32);
     this
 }
 const VERTEX_SOURCE: u32 = 0x010a_f738;

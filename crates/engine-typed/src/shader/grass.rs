@@ -125,10 +125,7 @@ pub fn post_link(e: &mut Engine, this: Ptr, stream: u32) {
     );
     let name = e.mem.u32(this.addr() + NAME);
     if name != 0 {
-        e.call(
-            0x00b5_5840,
-            &args![name, 1u32, this.addr() + TEXTURE, 1u32, 0u32],
-        );
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(name), crate::word_as(1u32), crate::word_as(this.addr() + TEXTURE), crate::word_as(1u32), crate::word_as(0u32)); words name, 1u32, this.addr() + TEXTURE, 1u32, 0u32);
     }
 }
 

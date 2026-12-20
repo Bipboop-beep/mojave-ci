@@ -112,6 +112,8 @@ mod lighting_textures;
 mod loaders;
 #[path = "typed_shader/lod_stream.rs"]
 mod lod_stream;
+#[path = "typed_shader/manager.rs"]
+mod manager;
 #[path = "typed_shader/materials.rs"]
 mod materials;
 #[path = "typed_shader/misc.rs"]

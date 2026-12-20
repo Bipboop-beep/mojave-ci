@@ -127,7 +127,6 @@ const HAIR_VTABLE: u32 = 0x010b_bb50;
 const SHADER_LEVEL: u32 = 0x011f_91c0;
 const DESTROY_BASE: u32 = 0x00b7_9de0;
 const RESET_BASE: u32 = 0x00be_0870;
-const GET_SHADER: u32 = 0x00b5_5560;
 const HAIR_STAGES: [(u32, [u32; 3]); 5] = [
     (0, [1, 2, 1]),
     (1, [1, 2, 1]),
@@ -2070,7 +2069,12 @@ pub fn reset_hair(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00bd1090
 pub fn hair_constants(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let source = e.call(GET_SHADER, &args![1u32]).u32();
+    let source = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5560,
+        crate::shader::manager::get_shader(e, 1)
+    )
+    .addr();
     let first = e.mem.u32(source + 0x30);
     if first != 0 {
         e.call(0x00fd_f1c0, &args![first + 4]);

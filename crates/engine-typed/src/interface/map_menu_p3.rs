@@ -3819,7 +3819,6 @@ const SCISSOR_TRI_SHAPE_CONSTRUCT: u32 = 0x00c5_cf30;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const ALPHA_BLEND_MODE: u16 = 6;
-const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// A node's virtual slot that attaches a child (+0xdc), an object's name slot (+0x130), a texture
 /// object's surface slot (+0x9c).
 const ATTACH_CHILD_SLOT: u32 = 0xdc;
@@ -4468,7 +4467,7 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
             crate::word_as(alpha)
         )
     );
-    e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
 }
 
 /// The TES object's world space (`004fd3e0`, the multibound family's).

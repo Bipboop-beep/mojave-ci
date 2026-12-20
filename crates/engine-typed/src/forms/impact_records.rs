@@ -517,7 +517,6 @@ const POINT3_SCALED: u32 = 0x004a_3760;
 const POINT_MAP_NEXT: u32 = 0x004b_9bf0;
 const POINT_MAP_SET_AT: u32 = 0x004b_9a20;
 const POINT_NEAR_NODE: u32 = 0x004b_61d0;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PRINT_ERROR: u32 = 0x005b_5e40;
 const PROCESS_GET_WEAPON_NODE_SLOT: u32 = 0x190;
 const QUAD_BOX_INDICES: [u16; 72] = [
@@ -1353,7 +1352,7 @@ fn finish_shape(e: &mut Engine, shape: u32, add_property: bool) -> u32 {
             let arg1 = property;
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
         };
-        e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     }
     shape
 }
@@ -5257,7 +5256,7 @@ pub fn prepare_object_with_no_lighting_recurse(e: &mut Engine, object: Ptr) {
             0x00a5_a040,
             crate::scene::properties::update_properties(e, crate::word_as(object))
         );
-        e.call(PREPARE_OBJECT, &args![object, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(object), crate::word_as(0u32), crate::word_as(0u32)); words object, 0u32, 0u32);
         return;
     }
     let children = children_of(e, object);

@@ -989,14 +989,16 @@ pub fn second_subclass_pair_textures(e: &mut Engine, this: Ptr, pass_type: u32) 
     pair_textures_by(e, this, pass_type, second_pair_stages(pass_type));
 }
 
-/// `BSShaderManager::GetShader` (`00b55560`, by address: it reads the shader table, made at load).
-const GET_SHADER: u32 = 0x00b5_5560;
-
 /// The fallback both subclasses' pass choices share: the shadow light shader's (`00b7af80`) with the type, then
 /// shader table entry 1's slot 0xf0 with it.
 fn other_pass(e: &mut Engine, this: Ptr, pass_type: u32) {
     typed_call!(FAMILY, 0x00b7_af80, select_pass(e, this, pass_type));
-    let shader = e.call(GET_SHADER, &args![1u32]).u32();
+    let shader = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5560,
+        crate::shader::manager::get_shader(e, 1)
+    )
+    .addr();
     e.vcall(shader, 0xf0, &args![pass_type]);
 }
 

@@ -26,7 +26,6 @@ const NODE_RTTI: u32 = 0x011f_4a40;
 const ATMOSPHERE_PATH: u32 = 0x0104_eba0;
 const CANNOT_LOAD_MESSAGE: u32 = 0x0104_eb7c;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const SET_FOG_PROPERTY: u32 = 0x00b5_5540;
 const SKY_COLOR_1: u32 = 0x0062_4700;
 /// The player (a pointer global), its parent cell (`+0x40`) and the relevant water height; a
 /// node's world position (`0045bb80`).
@@ -267,7 +266,11 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         e.mem.free(model);
     }
     pointer_set(e, base + 0xc, fog);
-    e.call(SET_FOG_PROPERTY, &args![0u32, fog]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5540,
+        crate::shader::manager::set_fog_property(e, 0, crate::word_as(fog))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_d090,
@@ -301,7 +304,11 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
     );
     if current != pointer_get(e, base + 0xc) {
         let fog = pointer_get(e, base + 0xc);
-        e.call(SET_FOG_PROPERTY, &args![0u32, fog]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_5540,
+            crate::shader::manager::set_fog_property(e, 0, crate::word_as(fog))
+        );
     }
     typed_call!(
         crate::ai::FAMILY,

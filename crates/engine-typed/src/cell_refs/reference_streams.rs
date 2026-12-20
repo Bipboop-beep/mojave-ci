@@ -212,7 +212,7 @@ pub fn queued_tree_use_distant_3d(e: &mut Engine, this: Ptr) {
     );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_10d0, crate::cell_refs::queue::set_byte_38(e, crate::word_as(data), crate::word_as(ARGUMENT_2)); words data, ARGUMENT_2);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_10f0, crate::cell_refs::queue::set_byte_39(e, crate::word_as(data), 1u8); words data, 1u32);
-    e.call(0x00b5_7e30, &args![child, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(child), crate::word_as(0u32), crate::word_as(0u32)); words child, 0u32, 0u32);
     let mut property = 0u32;
     if engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -919,7 +919,11 @@ pub fn tesobjectcell_invoke_form_type(e: &mut Engine, this: Ptr, reference: Ptr)
         engine_core::typed_call!(crate::save::FAMILY, 0x0084_4700, crate::save::refs::set_at(e, crate::word_as(loaded.byte_add(EMITTANCE_LIGHT_REF_MAP)), crate::word_as(reference), crate::word_as(value)));
         return;
     }
-    e.call(0x00b5_7c60, &args![node]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_7c60,
+        crate::shader::manager::clone_material_recurse(e, crate::word_as(node))
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x00a5_a040,
@@ -956,7 +960,15 @@ pub fn tesobjectcell_invoke_form_type(e: &mut Engine, this: Ptr, reference: Ptr)
             crate::word_as(ARGUMENT)
         )
     );
-    e.call(0x00b5_5480, &args![node, value]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5480,
+        crate::shader::manager::update_material_recurse(
+            e,
+            crate::word_as(node),
+            crate::word_as(value)
+        )
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0084_4700,

@@ -360,7 +360,7 @@ pub fn menu_setup(e: &mut Engine, this: Ptr, manager: u32, _unused: u32) {
     e.mem.set_u32(base + 0x58, texture);
     if e.mem.u8(0x011f_941e) == 0 {
         e.with_stack(4, |e, local| {
-            e.call(0x00b5_5840, &args![0x010b_ca84u32, 1u32, local, 0u32, 0u32]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, Ptr::new(0x010b_ca84), crate::word_as(1u32), crate::word_as(local), crate::word_as(0u32), crate::word_as(0u32)); words 0x010b_ca84u32, 1u32, local, 0u32, 0u32);
             let loaded = e.mem.u32(local.addr());
             let texture = e.mem.u32(base + 0x58);
             engine_core::typed_call!(

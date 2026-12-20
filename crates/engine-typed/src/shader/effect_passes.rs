@@ -74,8 +74,6 @@ const PIXEL_OUTPUT_010B8050: u32 = 0x010b_8050;
 
 const VERTEX_PROFILE_010A93E4: u32 = 0x010a_93e4;
 
-const PIXEL_PROFILE_00B4F380: u32 = 0x00b4_f380;
-
 const CURRENT_PASS_0126F74C: u32 = 0x0126_f74c;
 
 const RENDERER_011F4748: u32 = 0x011f_4748;
@@ -1065,7 +1063,7 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             false,
         );
         super::bs_shader::assign_pointer(e, base + 0x7c, shader);
-        let profile = e.call(PIXEL_PROFILE_00B4F380, &args![1u32]).u32();
+        let profile = engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
         set_up_sources(
             e,
             frame,

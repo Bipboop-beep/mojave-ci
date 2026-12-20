@@ -1955,7 +1955,7 @@ pub fn make_tri_shape(e: &mut Engine, this: Ptr<Font>, count: u32, color: u32, p
         e.mem.set_u32(property + 0x68 + 4 * k, v);
     }
     if prepare != 0 {
-        e.call(BS_SHADER_MANAGER_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     }
     let texture = font_texture(e, this);
     engine_core::typed_call!(
@@ -2011,7 +2011,7 @@ pub fn make_icons_tri_shape(e: &mut Engine, this: Ptr<Font>) -> u32 {
         let v: u32 = e.global(ICON_SHADER_COLOR + 4 * k);
         e.mem.set_u32(property + 0x68 + 4 * k, v);
     }
-    e.call(BS_SHADER_MANAGER_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     e.with_stack(0x208, |e, buffers| {
         let name = buffers.addr();
         let path = name + 0x104;
@@ -3462,7 +3462,7 @@ pub fn manager_make_image(
                 crate::word_as(property)
             )
         );
-        let shader = e.call(BS_SHADER_MANAGER_GET_SHADER, &args![0x20u32]).u32();
+        let shader = engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5560, crate::shader::manager::get_shader(e, 0x20)).addr();
         e.mem.set_u32(shape + 0xc0, shader);
         typed_call!(
             crate::scene::FAMILY,
