@@ -373,9 +373,8 @@ mod containers {
             containers::find_container_by_name(Ptr, u32, u32) -> u32
         ))
         .goes_by_address(&[0x00cb_0fa0])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(STRING_COMPARE, |e, a| {
                 let (x, y) = (e.mem.cstr(a[0]), e.mem.cstr(a[1]));
@@ -396,16 +395,14 @@ mod containers {
             e.mem.set_u32(this + 0x1c, e.mem.u32(record));
             e.mem.set_u32(this + 0x20, 3);
             let a = text(e, b"a");
-            args![
-                this,
-                a,
-                if case.word(0) == 0 {
-                    0u32
-                } else {
-                    containers[0]
-                }
-            ]
-            .to_vec()
+            let z = text(e, b"z");
+            let (name, after) = match case.word(0) {
+                0 => (a, 0u32),
+                1 => (a, containers[0]),
+                2 => (0u32, containers[0]),
+                _ => (z, 0u32),
+            };
+            args![this, name, after].to_vec()
         })
         .run()
         .assert_same();
@@ -418,7 +415,6 @@ mod containers {
             containers::finish_container(Ptr, u32) -> Ptr
         ))
         .goes_by_address(&[0x00cb_0a70])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, case| {

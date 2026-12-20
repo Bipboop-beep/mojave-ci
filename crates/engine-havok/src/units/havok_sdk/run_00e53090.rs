@@ -19463,8 +19463,8 @@ pub fn fn_00e58b10(e: &mut Engine, this: Ptr, out: Ptr, source: Ptr, scratch: Pt
 // Translated from 00e58b50 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Sparse matrix constructor (thiscall, `RET 8`): three empty hkArray-like records (data pointer 0,
 /// size 0, capacity word `0x80000000`) at `+0`, `+0xc` and `+0x18`, and the two dimensions at
-/// `+0x24` and `+0x28`.
-pub fn fn_00e58b50(e: &mut Engine, this: Ptr, rows: u32, columns: u32) {
+/// `+0x24` and `+0x28`. Returns `this`.
+pub fn fn_00e58b50(e: &mut Engine, this: Ptr, rows: u32, columns: u32) -> Ptr {
     e.with_stack(0x200, |e, frame| {
         let mut esp = frame.addr() + 0x100;
         e.mem.set_u32(esp.wrapping_add(4), rows);
@@ -19498,7 +19498,7 @@ pub fn fn_00e58b50(e: &mut Engine, this: Ptr, rows: u32, columns: u32) {
                     edx = e.mem.u32(esp.wrapping_add(0x8)); // 00e58b77
                     e.mem.set_u32(eax.wrapping_add(0x24), ecx); // 00e58b7b
                     e.mem.set_u32(eax.wrapping_add(0x28), edx); // 00e58b7e
-                    return; // 00e58b81
+                    return Ptr::new(eax); // 00e58b81
                 }
                 _ => unreachable!("no block at {pc:08x}"),
             }
@@ -21674,7 +21674,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00e589e0, fn_00e589e0(Ptr)),
         entry!(0x00e58a20, fn_00e58a20(Ptr, Ptr, Ptr, Ptr)),
         entry!(0x00e58b10, fn_00e58b10(Ptr, Ptr, Ptr, Ptr)),
-        entry!(0x00e58b50, fn_00e58b50(Ptr, u32, u32)),
+        entry!(0x00e58b50, fn_00e58b50(Ptr, u32, u32) -> Ptr),
         entry!(0x00e58b90, fn_00e58b90(Ptr)),
         entry!(0x00e58c30, fn_00e58c30(Ptr, u32, u32, f32) -> u32),
         entry!(0x00e58cf0, fn_00e58cf0(Ptr, i32, i32, u32) -> Ptr),

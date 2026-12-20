@@ -5,6 +5,7 @@ use engine_core::{
     typed::diff::{Diff, Input},
 };
 use engine_typed::havok::spline_fitting as havok;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 fn buffers(e: &mut Engine) -> [u32; 8] {
     e.map(0x0100_0000, 0x0030_0000);
     for (p, n) in [
@@ -839,10 +840,9 @@ mod factorial {
         factorial::factorial_table_and_product(i32) -> i32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1])])
-        .setup(|_, case| args![6i32 - case.word(0) as i32].to_vec())
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .setup(|_, case| args![[-1i32, 0, 5, 6, 10, 13][case.word(0) as usize]].to_vec())
         .run()
         .assert_same();
     }
@@ -1123,7 +1123,7 @@ mod dense_matrix {
     }
     #[test]
     fn new_sparse() {
-        Diff::new(entry!(0x00e5_8b50, matrix::new_sparse(Ptr, u32, u32)))
+        Diff::new(entry!(0x00e5_8b50, matrix::new_sparse(Ptr, u32, u32) -> Ptr))
             .family(&HAVOK)
             .inputs(&[Input::Of(&[0, 1])])
             .setup(|e, case| {
@@ -1216,12 +1216,37 @@ mod dense_matrix {
         matrix::difference(Ptr, Ptr, Ptr) -> Ptr
         ))
         .goes_by_address(&[0x00e5_8df0, 0x00e5_87e0])
+        .control_words(super::ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
-            let a = dense(e, [5.0 + case.word(0) as f32, 2.0, -3.0, 4.0, 0.0, 1.0]);
+            let a = dense(
+                e,
+                [
+                    if case.word(0) == 0 {
+                        f32::from_bits(0x3f80_0000)
+                    } else {
+                        f32::from_bits(0xbf80_0000)
+                    },
+                    f32::from_bits(0x3f80_0001),
+                    -2.5,
+                    f32::from_bits(0x4b00_0001),
+                    f32::from_bits(0xbf80_0001),
+                    1.375,
+                ],
+            );
             let out: Ptr = Ptr::new(e.mem.alloc(44));
             heap(e);
-            let b = dense(e, [1.0, -1.0, 2.5, 0.25, 4.0, 8.0]);
+            let b = dense(
+                e,
+                [
+                    f32::from_bits(0x3380_0000),
+                    f32::from_bits(0x33c0_0000),
+                    2.5,
+                    f32::from_bits(0x3f00_0000),
+                    f32::from_bits(0x3380_0000),
+                    0.125,
+                ],
+            );
             args![a, out, b].to_vec()
         })
         .run()
@@ -1617,12 +1642,32 @@ mod vector {
         vector::vector_sum_into_a_result(Ptr, Ptr, Ptr) -> Ptr
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
-            let a = vector(e, [1.0 - case.word(0) as f32, 2.0, 3.0, 4.0]);
-            let b = vector(e, [4.0, 3.0, 2.0, 1.0]);
+            let a = vector(
+                e,
+                [
+                    if case.word(0) == 0 {
+                        f32::from_bits(0x3f80_0000)
+                    } else {
+                        f32::from_bits(0xbf80_0000)
+                    },
+                    f32::from_bits(0x3f80_0001),
+                    f32::from_bits(0x4b00_0001),
+                    f32::from_bits(0xbf80_0001),
+                ],
+            );
+            let b = vector(
+                e,
+                [
+                    f32::from_bits(0x3380_0000),
+                    f32::from_bits(0x33c0_0000),
+                    f32::from_bits(0x3f00_0000),
+                    f32::from_bits(0xb380_0000),
+                ],
+            );
             let r = vector(e, [0.0; 4]);
             args![a, r, b].to_vec()
         })
@@ -1636,12 +1681,32 @@ mod vector {
             entry!(0x00e5_32b0, vector::vector_difference_into_a_result(Ptr, Ptr, Ptr) -> Ptr),
         )
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
-            let a = vector(e, [5.0 - case.word(0) as f32, 5.0, 5.0, 5.0]);
-            let b = vector(e, [1.0, 2.0, 3.0, 4.0]);
+            let a = vector(
+                e,
+                [
+                    if case.word(0) == 0 {
+                        f32::from_bits(0x3f80_0000)
+                    } else {
+                        f32::from_bits(0xbf80_0000)
+                    },
+                    f32::from_bits(0x3f80_0001),
+                    f32::from_bits(0x4b00_0001),
+                    f32::from_bits(0xbf80_0001),
+                ],
+            );
+            let b = vector(
+                e,
+                [
+                    f32::from_bits(0x3380_0000),
+                    f32::from_bits(0x33c0_0000),
+                    f32::from_bits(0x3f00_0000),
+                    f32::from_bits(0x3380_0000),
+                ],
+            );
             let r = vector(e, [0.0; 4]);
             args![a, r, b].to_vec()
         })
@@ -1713,11 +1778,10 @@ mod vector {
         vector::next_changed_knot(i32, Ptr, i32) -> i32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
-            let knots = float_record(e, &[0.0, 0.0, 1.0, 1.0, 2.0]);
+            let knots = float_record(e, &[0.125, 0.125, 1.375, 1.375, 2.625]);
             args![case.word(0) * 2, knots, 4].to_vec()
         })
         .run()
@@ -1731,9 +1795,8 @@ mod vector {
             vector::remove_a_word_from_an_array(i32, Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let a = record(e, &[10, 20, 30, 40]);
             args![1 + case.word(0), a].to_vec()
@@ -1755,7 +1818,6 @@ mod binomial {
         binomial::binomial_coefficient(i32, i32) -> i32
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|_, case| args![5 + case.word(0), 2].to_vec())
