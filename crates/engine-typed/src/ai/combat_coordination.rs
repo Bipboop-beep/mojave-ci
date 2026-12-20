@@ -2137,7 +2137,7 @@ fn insert_tree_item(e: &mut Engine, window: u32, insert: u32) -> u32 {
         .u32()
 }
 
-fn int_setting(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn int_setting(e: &mut Engine, setting: u32) -> u32 {
     let value = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -4567,8 +4567,10 @@ pub fn drop_invalid_targets(e: &mut Engine, this: Ptr<CombatGroup>) {
             super::combat_roster::target_at(e, this.cast(), index)
         )
         .cast::<CombatTarget>();
-        let parameters = args![this, target];
-        if e.inline_helper().call(0x0098_7220, &parameters).bool() {
+        if engine_core::typed_call!(
+            super::FAMILY, 0x0098_7220,
+            super::group::should_drop(e, this, target); inline
+        ) {
             if targets == 1 {
                 let radius: f32 = e.global(ONE_MILLION_FLOAT);
                 let actor = e.get(target, CombatTarget::pActor);

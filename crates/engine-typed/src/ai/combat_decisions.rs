@@ -217,7 +217,6 @@ const FAST_SLOT_INDEX: u32 = 0x011e_0618;
 const FLAG_COMPLETED: u32 = 0x90;
 const GAME_TIMER: u32 = 0x011f_6394;
 const GENERIC_SECOND_LOCATION: u32 = 0x9c;
-const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
 const GROUP_CHOOSE_TARGET: u32 = 0x0098_6c60;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 const ITEM_BY_INDEX: u32 = 0x0083_bac0;
@@ -3671,7 +3670,11 @@ pub fn combat_controller_init_load_game(e: &mut Engine, this: Ptr<CombatControll
         ) {
             let group = e.get(this, CombatController::pCombatGroup);
             let attacker = e.get(this, CombatController::pAttacker);
-            if !e.call(0x0098_67d0, &args![group, attacker]).bool() {
+            if !engine_core::typed_call!(
+                super::FAMILY,
+                0x0098_67d0,
+                super::group::add_member(e, crate::word_as(group), crate::word_as(attacker))
+            ) {
                 e.set(this, CombatController::pCombatGroup, Ptr::NULL);
             }
         }
@@ -3689,7 +3692,11 @@ pub fn combat_controller_init_load_game(e: &mut Engine, this: Ptr<CombatControll
         .u32();
         e.set(this, CombatController::pCombatGroup, Ptr::new(group));
         let attacker = e.get(this, CombatController::pAttacker);
-        e.call(0x0098_67d0, &args![group, attacker]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_67d0,
+            super::group::add_member(e, crate::word_as(group), crate::word_as(attacker))
+        );
         if !e.get(this, CombatController::pTarget).is_null() {
             let group = e.get(this, CombatController::pCombatGroup);
             let target = e.get(this, CombatController::pTarget);
@@ -3778,7 +3785,11 @@ pub fn combat_manager_add_combatant(
             let parameters = args![this];
             e.inline_helper().call(0x0099_1e80, &parameters).u32()
         };
-        e.call(GROUP_ADD_MEMBER, &args![group, actor]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_67d0,
+            super::group::add_member(e, crate::word_as(group), crate::word_as(actor))
+        );
         let controller = new_controller(e, 0x0099_21c2, actor, group, 0);
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -3806,14 +3817,24 @@ pub fn combat_manager_add_group_member(e: &mut Engine, _this: Ptr, actor: Ptr, g
                 0x004f_b070,
                 crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
             );
-            if old != group.addr() && e.call(0x0098_7530, &args![group, old]).bool() {
+            if old != group.addr()
+                && engine_core::typed_call!(
+                    super::FAMILY,
+                    0x0098_7530,
+                    super::group::merge(e, group.cast(), Ptr::new(old))
+                )
+            {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
                     0x0098_6bd0,
                     crate::ai::combat_roster::unregister_members(e, crate::word_as(old))
                 );
             }
-        } else if e.call(GROUP_ADD_MEMBER, &args![group, actor]).bool() {
+        } else if engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_67d0,
+            super::group::add_member(e, crate::word_as(group), crate::word_as(actor))
+        ) {
             controller = new_controller(e, 0x0099_2352, actor, group.addr(), 0);
         }
         controller
@@ -3831,7 +3852,11 @@ pub fn combat_manager_add_pretend_combatant(
         let parameters = args![this];
         e.inline_helper().call(0x0099_1e80, &parameters).u32()
     };
-    e.call(GROUP_ADD_MEMBER, &args![group, actor]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_67d0,
+        super::group::add_member(e, crate::word_as(group), crate::word_as(actor))
+    );
     new_controller(e, 0x0099_2416, actor, group, flag)
 }
 

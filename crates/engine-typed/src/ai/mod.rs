@@ -298,6 +298,7 @@ pub mod components;
 pub mod destroy;
 pub mod detailed_paths;
 pub mod fields;
+pub mod group;
 pub mod lifecycle;
 pub mod low_process;
 pub mod methods;
@@ -2513,6 +2514,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(attached_arrows::funcs());
     all.extend(back_up::funcs());
     all.extend(camera_shake::funcs());
+    all.extend(group::funcs());
     all.extend(package_data::funcs());
     all.extend(combat_behavior::funcs());
     all.extend(actor_state::funcs());

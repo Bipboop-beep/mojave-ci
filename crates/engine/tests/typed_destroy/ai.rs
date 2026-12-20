@@ -185,7 +185,26 @@ fn destroy_from_00937130() {
         .assert_same();
     Diff::new(entry!(0x0099_14d0, destroy::scalar_deleting_destructor_77(Ptr, u32) -> Ptr))
         .family(&AI)
-        .with_destroy(0x0098_5f90)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::scripts::SCRIPTS)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::draw_f::DRAW_F)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[
+            0,
+            1,
+            2,
+            3,
+            0xffff_fffe,
+            u32::MAX,
+        ])])
+        .setup(|e, c| {
+            super::allocator(e);
+            e.register_double(0x0098_78b0, |e, a| {
+                e.mem.set_u32(a[0], super::BODY_MARK);
+                engine_core::Ret::default()
+            });
+            vec![e.mem.alloc(0x15c), c.word(0)]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(0x0099_3850, destroy::ni_t_map_actor_int64_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0099_3b60).run().assert_same();

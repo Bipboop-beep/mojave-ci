@@ -2236,7 +2236,10 @@ pub fn combat_group_merge_group(
             .call(MEMBER_AT, &args![other_members, index])
             .ptr::<CombatMember>();
         let actor = e.get(member, CombatMember::pActor);
-        if combat_group_add_member(e, this, actor) {
+        if e.inline_helper()
+            .call(0x0098_67d0, &args![this, actor])
+            .bool()
+        {
             e.vcall(actor.addr(), 0x3fc, &args![this]);
             let mine: Ptr = e.call(0x0098_65f0, &engine_core::args![this, actor]).ptr();
             if !mine.is_null() {
@@ -4907,7 +4910,10 @@ pub fn fn_0098d030(e: &mut Engine, this: Ptr<CombatGroup>) {
         let target = e
             .call(0x0098_71c0, &args![this, index])
             .ptr::<CombatTarget>();
-        if fn_00987220(e, this, target) {
+        if e.inline_helper()
+            .call(0x0098_7220, &args![this, target])
+            .bool()
+        {
             if targets == 1 {
                 let radius: f32 = e.global(ONE_MILLION_FLOAT);
                 let actor = e.get(target, CombatTarget::pActor);

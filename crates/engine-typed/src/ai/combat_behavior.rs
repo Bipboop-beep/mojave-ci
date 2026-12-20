@@ -4836,7 +4836,7 @@ let mut index = 0u32;
 while index < component_group_count(e, manager) {
 let group = component_group_at(e, manager, index);
 if (group != 0) && (!engine_core::typed_call!(crate::ai::FAMILY, 0x0098_6c40, crate::ai::combat_roster::members_empty(e, crate::word_as(group)))) {
-e.call(0x0098_6150, &args![group]);
+engine_core::typed_call!(super::FAMILY, 0x0098_6150, super::group::update(e, Ptr::new(group)));
 }
 index += FIELD_1;
 };
@@ -4918,7 +4918,7 @@ engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helper
 let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(GROUP_SIZE))).addr();
 let group = if block != 0 { let number = e.mem.u32(me.wrapping_add(NEXT_GROUP)); // 00991ee2 saves the constructor argument before 00991eeb reloads the counter.
 let next = e.mem.u32(me.wrapping_add(NEXT_GROUP)).wrapping_add(1);
-e.mem.set_u32(me.wrapping_add(NEXT_GROUP), next); e.call(0x0098_5d10, &args![block, number]).u32() } else { 0u32 };
+e.mem.set_u32(me.wrapping_add(NEXT_GROUP), next); engine_core::typed_call!(super::FAMILY, 0x0098_5d10, super::group::construct(e, Ptr::new(block), number)).addr() } else { 0u32 };
 let guard_output = e.with_stack(FRAME_BYTES, |e, slot| {
 e.mem.set_u32(slot.addr(), group);
 let index = engine_core::typed_call!(super::FAMILY, 0x0099_38d0, combatmanager_update_array_set_at_grow(e, crate::word_as(Ptr::<()>::new(me)), crate::word_as(slot)); inline);
@@ -4962,7 +4962,11 @@ pub fn combat_manager_split_player_combat_group(e: &mut Engine, this: Ptr, targe
         );
         group = engine_core::typed_call!(super::FAMILY, 0x0099_1e80, combat_manager_create_combat_group(e, crate::word_as(this)); inline);
         let player = e.mem.u32(PLAYER_POINTER);
-        e.call(0x0098_67d0, &args![group, player]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_67d0,
+            super::group::add_member(e, crate::word_as(group), crate::word_as(player))
+        );
         let player = e.mem.u32(PLAYER_POINTER);
         e.vcall(player, SLOT_2, &args![group]);
         engine_core::typed_call!(
@@ -4991,7 +4995,11 @@ pub fn combat_manager_split_player_combat_group(e: &mut Engine, this: Ptr, targe
                 super::movement::force_next_update(e, crate::word_as(member))
             ) != 0)
             {
-                if e.call(0x0098_67d0, &args![group, member]).bool() {
+                if engine_core::typed_call!(
+                    super::FAMILY,
+                    0x0098_67d0,
+                    super::group::add_member(e, crate::word_as(group), crate::word_as(member))
+                ) {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
                         0x0098_69a0,
@@ -5022,7 +5030,11 @@ pub fn combat_manager_split_player_combat_group(e: &mut Engine, this: Ptr, targe
         crate::ai::combat_roster::add_target(e, crate::word_as(group), crate::word_as(target))
     );
     let new_group = engine_core::typed_call!(super::FAMILY, 0x0099_1e80, combat_manager_create_combat_group(e, crate::word_as(this)); inline);
-    e.call(0x0098_67d0, &args![new_group, target]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_67d0,
+        super::group::add_member(e, crate::word_as(new_group), crate::word_as(target))
+    );
     new_group
 }
 
@@ -5117,7 +5129,7 @@ engine_core::typed_call!(crate::save::FAMILY, 0x0086_4980, crate::save::load_gam
 e.mem.set_u32(f + FIELD_4, 0);
 engine_core::typed_call!(crate::save::FAMILY, 0x0086_4980, crate::save::load_game_buffer::load_raw(e, crate::word_as(buffer), crate::word_as(f + FIELD_4), crate::word_as(ARGUMENT)));
 let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(ARGUMENT_2))).addr();
-let group = if block != 0 { e.call(0x0098_5d10, &args![block, 0u32]).u32() } else { 0u32 };
+let group = if block != 0 { engine_core::typed_call!(super::FAMILY, 0x0098_5d10, super::group::construct(e, Ptr::new(block), 0u32)).addr() } else { 0u32 };
 e.mem.set_u32(f + FIELD_8, group);
 let index = e.mem.u32(f);
 engine_core::typed_call!(crate::save::FAMILY, 0x0053_7e90, crate::save::unloaded_form_buffer::bgs_unloaded_form_buffer_bgs_unloaded_form_buffer(e, crate::word_as(group), crate::word_as(index)));

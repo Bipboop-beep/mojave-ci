@@ -2477,7 +2477,11 @@ pub fn player_character_add_actor_to_player_combat_list(e: &mut Engine, this: Pt
         e.mem
             .set_u32(this.byte_add(P_COMBAT_GROUP).addr(), group.addr());
         let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
-        e.call(0x0098_67d0, &args![group, this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_67d0,
+            super::group::add_member(e, crate::word_as(group), crate::word_as(this))
+        );
     }
     let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
     engine_core::typed_call!(
@@ -3839,7 +3843,11 @@ pub fn combat_group_data_get_members_targets_intersecting(e: &mut Engine, this: 
     let field = this.addr() + DATA_TARGETS_INTERSECTING;
     if e.mem.u32(field) == u32::MAX {
         let group = Ptr::<()>::new(e.mem.u32(this.addr()));
-        let intersecting = e.call(0x0098_99a0, &args![group]).bool();
+        let intersecting = engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_99a0,
+            super::group::intersect(e, group)
+        );
         e.mem.set_u32(field, u32::from(intersecting));
     }
     e.mem.u32(field) == 1

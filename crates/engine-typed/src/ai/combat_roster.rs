@@ -101,11 +101,11 @@ const TARGET_ARRAY_INSTANCE: ArrayInstance = ArrayInstance {
     move_tail: 0x0098_f960,
 };
 const TARGET_COUNT: u32 = 0x005a_4320;
-const TINT_SETTING: u32 = 0x011f_1878;
+pub(super) const TINT_SETTING: u32 = 0x011f_1878;
 const TWO_FLOAT: u32 = 0x0101_62c0;
 const ZERO_POINT: u32 = 0x011f_426c;
 
-fn add_avoid_node(e: &mut Engine, array: Ptr, point: Ptr, first: f32, second: f32) {
+pub(super) fn add_avoid_node(e: &mut Engine, array: Ptr, point: Ptr, first: f32, second: f32) {
     e.with_stack(0x24, |e, node| {
         engine_core::typed_call!(
             crate::pathing::FAMILY,
@@ -280,7 +280,7 @@ fn array_set_size(
     }
 }
 
-fn avoid_array_or_new(e: &mut Engine, array: Ptr) -> Ptr {
+pub(super) fn avoid_array_or_new(e: &mut Engine, array: Ptr) -> Ptr {
     if !array.is_null() {
         return array;
     }
@@ -301,7 +301,7 @@ fn avoid_array_or_new(e: &mut Engine, array: Ptr) -> Ptr {
     }
 }
 
-fn bool_setting(e: &mut Engine, setting: u32) -> bool {
+pub(super) fn bool_setting(e: &mut Engine, setting: u32) -> bool {
     let value = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_8d60,
@@ -467,7 +467,7 @@ fn expand_corners(
     e.mem.free(position);
 }
 
-fn log_actor_message(e: &mut Engine, actor: Ptr, format: u32) {
+pub(super) fn log_actor_message(e: &mut Engine, actor: Ptr, format: u32) {
     let name = if e.call(0x0047_4cb0, &args![actor]).u32() != 0 {
         e.vcall(actor.addr(), 0x130, &args![]).u32()
     } else {

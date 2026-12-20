@@ -708,6 +708,7 @@ const WRITE_POSITION: u32 = 0x0082_5c00;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const COORDINATION_CALLS: &[u32] = &[
+    0x0043_5e00,
     CHOICE_ARRAY_DESTROY_ITEMS,
     CHOICE_ARRAY_MOVE_ITEMS,
     0x0040_1460,
@@ -7348,7 +7349,6 @@ fn coordination_drop_invalid_targets() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_7220])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)

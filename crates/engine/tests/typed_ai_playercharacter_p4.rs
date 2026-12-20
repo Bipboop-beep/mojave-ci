@@ -37,7 +37,6 @@ const LENGTH_VALUE: u32 = SCRATCH + 0x10;
 const RADIUS_VALUE: u32 = SCRATCH + 0x14;
 const TARGET_ANSWER: u32 = SCRATCH + 0x18;
 const ATTACK_ANSWER: u32 = SCRATCH + 0x1c;
-const CREATED_GROUP: u32 = SCRATCH + 0x20;
 const ACTOR_NODE: u32 = SCRATCH + 0x24;
 const ENTRIES_WORD: u32 = SCRATCH + 0x28;
 const TIME_SCALE: u32 = SCRATCH + 0x2c;
@@ -343,7 +342,6 @@ const CALLEES: &[u32] = &[
     0x0095_0a60,
     0x0096_afc0,
     0x0098_39b0,
-    0x0098_67d0,
     0x00aa_1070,
     0x00aa_10f0,
     0x00ec_62c0,
@@ -398,11 +396,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0056_8cb0, |e: &mut Engine, _| {
         ret(e.mem.f32(RADIUS_VALUE).to_bits())
-    });
-    // `CombatManager::CreateCombatGroup` (`00991e80`) runs; its group constructor answers the
-    // created group.
-    e.register(0x0098_5d10, |e: &mut Engine, _| {
-        ret(e.mem.u32(CREATED_GROUP))
     });
     e.register(0x0086_7950, |e: &mut Engine, _| {
         st0(f64::from(e.mem.f32(TIME_SCALE)))
@@ -1403,9 +1396,9 @@ fn pc_p4_combat_clean_up() {
         e.mem.set_u32(TARGET_ANSWER, u32::from(scenario != 0));
         e.mem
             .set_u32(ATTACK_ANSWER, u32::from(scenario == 1 || scenario == 4));
-        let created_member = object(e, 0x40);
-        let created = combat_group(e, &[created_member], &[]);
-        e.mem.set_u32(CREATED_GROUP, created);
+        // A newly constructed group copies the search origin.
+        e.map(0x011f_4000, 0x1000);
+        e.mem.set_f32(0x0108_d540, f32::MAX);
         // The actors whose packages are evaluated.
         let actor2 = e.mem.alloc(0x40);
         let package = e.mem.alloc(0x40);

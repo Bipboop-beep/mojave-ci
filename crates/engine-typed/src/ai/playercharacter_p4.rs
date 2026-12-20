@@ -66,7 +66,6 @@ const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
-const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
 const START_DIALOGUE: u32 = 0x0098_39b0;
 const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 
@@ -693,7 +692,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                             )
                         );
                     } else if created != 0 {
-                        e.call(GROUP_ADD_MEMBER, &args![created, member]);
+                        engine_core::typed_call!(
+                            super::FAMILY,
+                            0x0098_67d0,
+                            super::group::add_member(
+                                e,
+                                crate::word_as(created),
+                                crate::word_as(member)
+                            )
+                        );
                     }
                 }
             } else {

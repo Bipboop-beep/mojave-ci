@@ -498,7 +498,7 @@ pub fn scalar_deleting_destructor_76(e: &mut Engine, this: Ptr, flags: u32) -> P
 
 // Typed from 009914d0
 pub fn scalar_deleting_destructor_77(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0098_5f90, &args![this]);
+    engine_core::typed_call!(super::FAMILY, 0x0098_5f90, super::group::destroy(e, this));
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
