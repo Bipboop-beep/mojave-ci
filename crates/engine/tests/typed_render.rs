@@ -1637,6 +1637,8 @@ fn render_passes_take_out_a_dead_light_and_rebuild() {
     }
 }
 
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 #[test]
 fn decal_render_passes() {
     Diff::new(entry!(
@@ -1644,6 +1646,7 @@ fn decal_render_passes() {
         render::decal::decal_passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common(true)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[7, 8, 9, 15]),
         Input::Of(&[0, 2, 0x8000, 0x0010_0000]),
@@ -1683,6 +1686,7 @@ fn install_pass_renderer(e: &mut Engine) {
 fn decal_shadow_passes() {
     Diff::new(entry!(0x00bb_4740,render::decal::decal_passes(Ptr,u32,u32,u32,u32,u32,u32)->u32))
         .common(true)
+        .control_words(ROUNDING_BY_THREAD)
         .goes_by_address(&[0x005b_f7b0, 0x00b7_0590, 0x00b7_0680, 0x0044_1130])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -1716,4 +1720,70 @@ fn decal_shadow_passes() {
         })
         .run()
         .assert_same();
+}
+
+/// Keep the same pass key while recomputing the camera distance and material fade.
+/// The lit pass grows from one light to three. The other passes take the first
+/// non-shadow light and the first shadow light respectively.
+#[test]
+fn decal_refreshes_cached_lights_during_fade() {
+    Diff::new(entry!(
+        0x00bb_4740,
+        render::decal::decal_passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32
+    ))
+    .common(true)
+    .family(&engine_typed::scene::SCENE)
+    .family(&engine_typed::draw::DRAW)
+    .goes_by_address(&[0x00b7_0390])
+    .translation_calls_plainly(&[0x0040_19d0])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[1, 0x80, 0x0002_0000, 0x0400_0000]), Input::Flag])
+    .setup(|e, c| {
+        let (property, geometry, accumulator) = property_world(e);
+        set(e, property + 0x20, c.word(0));
+        set(e, property + 0x28, 0.75f32.to_bits());
+        set(e, property + 0x2c, 0.812_531f32.to_bits());
+        set(e, property + 0x34, 3.25f32.to_bits());
+        set(e, property + 0x38, 0x1003);
+        e.mem.set_u8(property + 0x74, 1);
+        let bound = e.mem.u32(geometry + 0x20);
+        for (i, v) in [4.127_31f32, -0.317, 0.812_53, 0.417_59]
+            .into_iter()
+            .enumerate()
+        {
+            set(e, bound + 4 * i as u32, v.to_bits());
+        }
+        let shader = e.mem.alloc(0x1a0);
+        let object = e.mem.alloc(0x130);
+        set(e, 0x011f_95ec, shader);
+        set(e, shader + 8, object);
+        set(e, object + 0x110, 1.218_731f32.to_bits());
+        set(e, shader + 0x194, object);
+        set(e, object + 0xe0, 0x1234);
+        set(e, 0x011f_946c, 2.125f32.to_bits());
+        if c.word(1) != 0 {
+            let material = e.mem.alloc(0x40);
+            set(e, material + 0x3c, 0.739_17f32.to_bits());
+            set(e, geometry + 0xa4, material);
+        }
+        let list = e.mem.u32(e.mem.u32(property + 0x3c) + 4);
+        let mut next = 0;
+        for i in (0..3u32).rev() {
+            let light = e.mem.alloc(0x114);
+            let data = e.mem.alloc(0x34);
+            set(e, light + 0xf8, data);
+            e.mem.set_u8(light + 0xec, u8::from(i == 0));
+            let node = e.mem.alloc(12);
+            set(e, node, next);
+            set(e, node + 8, light);
+            next = node;
+            let pass = e.mem.u32(list + 4 * i);
+            e.mem.set_u16(pass + 4, [0x180, 0x1bd, 0x1c4][i as usize]);
+            e.mem.set_u8(pass + 9, 1);
+        }
+        set(e, property + 0x60, next);
+        vec![property, geometry, 3, 0, 0x10, accumulator, 0]
+    })
+    .run()
+    .assert_same();
 }
