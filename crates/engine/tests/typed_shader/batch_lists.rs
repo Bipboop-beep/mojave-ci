@@ -316,6 +316,7 @@ fn construct() {
         0x00b9_aa80,
         batch_lists::construct(Ptr<BSBatchRenderer>)
     ))
+    .translation_calls_plainly(&[0x00b9_9bc0])
     .setup(|e, _| {
         engine(e);
         for addr in [

@@ -685,6 +685,7 @@ fn normals() {
         0x00b6_4570,
         accumulator_passes::normals(Ptr<BSShaderAccumulator>, u32, u32) -> bool
     ))
+    .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -700,6 +701,7 @@ fn normals() {
         0x00b6_4570,
         accumulator_passes::normals(Ptr<BSShaderAccumulator>, u32, u32) -> bool
     ))
+    .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -741,6 +743,7 @@ fn render_group() {
         0x00b6_4a00,
         accumulator_passes::render_group(Ptr<BSShaderAccumulator>, u32, u32)
     ))
+    .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -759,6 +762,7 @@ fn render_group() {
         0x00b6_4a00,
         accumulator_passes::render_group(Ptr<BSShaderAccumulator>, u32, u32)
     ))
+    .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -789,6 +793,7 @@ fn register_object() {
         0x00b6_5550,
         accumulator_passes::register_object(Ptr<BSShaderAccumulator>, u32, u32, u32)
     ))
+    .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -807,6 +812,7 @@ fn register_object() {
         0x00b6_5550,
         accumulator_passes::register_object(Ptr<BSShaderAccumulator>, u32, u32, u32)
     ))
+    .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -937,6 +943,7 @@ fn clear_caches() {
         0x00b6_5660,
         accumulator_passes::clear_caches(Ptr<BSShaderAccumulator>)
     ))
+    .translation_calls_plainly(&[0x00b6_3e90])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -955,6 +962,7 @@ fn destroy() {
         0x00b6_56e0,
         accumulator_passes::destroy(Ptr<BSShaderAccumulator>)
     ))
+    .translation_calls_plainly(&[0x00b6_3e90])
     .setup(|e, _| {
         let (this,) = engine(e, 2);
         let base = this.addr();
@@ -985,6 +993,7 @@ fn render_mode() {
         0x00b6_5dc0,
         accumulator_passes::render_mode(Ptr<BSShaderAccumulator>)
     ))
+    .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -997,6 +1006,7 @@ fn render_mode() {
         0x00b6_5dc0,
         accumulator_passes::render_mode(Ptr<BSShaderAccumulator>)
     ))
+    .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -1618,6 +1628,7 @@ fn apply_mode() {
         0x00b6_4530,
         accumulator_passes::apply_mode(Ptr<BSShaderAccumulator>)
     ))
+    .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         rig(e);
         let (this, _renderer) = accumulator(e);
@@ -1631,6 +1642,7 @@ fn apply_mode() {
         0x00b6_4530,
         accumulator_passes::apply_mode(Ptr<BSShaderAccumulator>)
     ))
+    .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         rig(e);
         let (this, _renderer) = accumulator(e);
@@ -1648,6 +1660,7 @@ fn add_pass() {
         0x00b6_5ec0,
         accumulator_passes::add_pass(Ptr<BSShaderAccumulator>)
     ))
+    .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         rig(e);
         let (this, _renderer) = accumulator(e);
