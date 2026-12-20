@@ -4654,8 +4654,7 @@ fn master_in_the_walk() {
         0x00a5_dd70,
         scene::update_downward(Ptr<_>, u32, u32)
     ))
-    .common(0x00a5_dd70)
-    .goes_by_address(&[0x00a9_23a0, 0x00a6_69e0])
+    .master(0x00a5_dd70)
     .inputs(&master_walk_inputs())
     .max_cases(120)
     .setup(master_walk_world)
@@ -4665,8 +4664,7 @@ fn master_in_the_walk() {
         0x00a5_ded0,
         scene::update_selected_downward(Ptr<_>, u32, u32)
     ))
-    .common(0x00a5_ded0)
-    .goes_by_address(&[0x00a9_23a0, 0x00a6_69e0])
+    .master(0x00a5_ded0)
     .inputs(&master_walk_inputs())
     .max_cases(120)
     .setup(master_walk_world)
@@ -4676,8 +4674,7 @@ fn master_in_the_walk() {
         0x00a5_e1f0,
         passes::node_update_rigid(Ptr<_>, u32, u32)
     ))
-    .common(0x00a5_e1f0)
-    .goes_by_address(&[0x00a9_23a0, 0x00a6_69e0])
+    .master(0x00a5_e1f0)
     .inputs(&master_walk_inputs())
     .max_cases(120)
     .setup(master_walk_world)
