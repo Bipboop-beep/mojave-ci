@@ -480,7 +480,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u32(base + 0x34) == 0 {
         super::property::make_constant_map(e, base, 0x34, 0);
-        add_constant_entry(
+        super::property::add_constant_entry(
             e,
             base,
             0x34,
@@ -497,7 +497,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                 0,
             ],
         );
-        add_constant_entry(
+        super::property::add_constant_entry(
             e,
             base,
             0x34,

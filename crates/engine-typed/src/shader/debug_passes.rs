@@ -630,7 +630,7 @@ pub fn initialize(e: &mut Engine, this: Ptr) -> bool {
     });
     if e.mem.u32(base + 0x30) == 0 {
         super::property::make_constant_map(e, base, 0x30, 2);
-        add_constant_entry(
+        super::property::add_constant_entry(
             e,
             base,
             0x30,
