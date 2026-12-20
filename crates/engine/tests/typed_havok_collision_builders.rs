@@ -2322,11 +2322,15 @@ args![Ptr::<()>::new(a),
             for (index, value) in [2.3f32, 7.1, 3.7, 4.3, 8.9, 9.3].into_iter().enumerate() {
                 e.mem.set_f32(block + 4 * index as u32, value);
             }
-            let state = e.mem.alloc(0x10);
+            let record = e.mem.alloc(0x40);
+            let state = if case.word(0) == 0 {
+                e.mem.alloc(0x10)
+            } else {
+                record + 0x1c
+            };
             e.mem.set_f32(state + 4, (case.word(0) as f32 + 1.0) * 0.3);
             e.mem.set_f32(state + 8, 10.7);
             let begin = e.mem.alloc(0x40);
-            let record = e.mem.alloc(0x40);
             e.mem.set_f32(record, 2.0);
             let cursor = cell(e, record);
             args![
@@ -2749,11 +2753,11 @@ args![Ptr::<()>::new(block), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_ve
         .goes_by_address(&[0x00d7_2190])
         .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0,1])])
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 2, 4, 5])])
         .goes_by_address(&[0x00d6_f460])
         .setup(|e, case| {
 
-        let kind = [0x16u16,0x10][case.word(0) as usize];
+        let kind = [0x16u16, 0x10, 0x17][case.word(0) as usize];
 
         solver_globals(e);
 
@@ -2782,16 +2786,28 @@ args![Ptr::<()>::new(block), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_ve
             ] {
                 e.mem.set_f32(info + offset, value);
             }
-            let (atom, node) = modifier_atom(e, kind);
+            let (atom, child) = modifier_atom(e, kind);
+            let node = if kind == 0x17 {
+                let node = e.mem.alloc(0x100);
+                e.mem.set_u16(node, 0x16);
+                e.mem.set_u32(child + 0x14, node);
+                node
+            } else {
+                child
+            };
             e.mem.set_f32(atom + 0x20, 0.3);
             e.mem.set_f32(atom + 0x24, 0.7);
-            e.mem.set_u16(node + 4, 2);
+            e.mem.set_u16(node + 4, case.word(1) as u16);
             e.mem.set_u16(node + 6, 1);
             e.mem.set_u8(node + 0xa, 0x20);
             e.mem.set_f32(node + 0x4c, 1.3);
             e.mem.set_f32(node + 0x6c, 10.7);
             e.mem.set_f32(node + 0x60, 100.0);
             e.mem.set_f32(node + 0x80, 5.3);
+            for entry in 2..case.word(1) {
+                e.mem.set_f32(node + 0x4c + entry * 0x20, entry as f32 + 0.3);
+                e.mem.set_f32(node + 0x60 + entry * 0x20, 100.0);
+            }
             let record = e.mem.alloc(0x40);
             let cursor = cell(e, record + 0x10);
 args![Ptr::<()>::new(info), Ptr::<()>::new(atom), Ptr::<()>::new(cursor)].to_vec()

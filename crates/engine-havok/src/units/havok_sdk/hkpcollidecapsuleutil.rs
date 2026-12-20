@@ -1074,7 +1074,7 @@ pub fn hk_collide_capsule_util_clostest_point_caps_vs_caps(
         let distance_bits = x87_store32(distance_ret.st0);
         let normal = out + 0x10;
         let found = if status != 0 {
-            let positive = 0.0 < squared;
+            let positive = 0.0 < e.mem.f32(frame + SEGMENTS + 0x20);
             if positive {
                 for word in 0..4 {
                     let value = e.mem.u32(frame + SEGMENTS + 0x10 + 4 * word);
@@ -1083,7 +1083,7 @@ pub fn hk_collide_capsule_util_clostest_point_caps_vs_caps(
             }
             positive
         } else {
-            let product = cross(direction_a, direction_b);
+            let product = cross(load(e, frame + DIRECTION_A), load(e, frame + DIRECTION_B));
             let usable = EPSILON < dot3(product, product);
             if usable {
                 let answer = load(e, frame + SEGMENTS + 0x10);

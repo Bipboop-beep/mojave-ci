@@ -376,15 +376,18 @@ pub fn hk1d_angular_velocity_motor_commit_jacobian(
     let record = e.mem.u32(cursor.addr());
     add_epsilon(e, record);
     e.mem.set_u8(record, 0xf);
+    let first = x87_load32(e.mem.u32(block + 8));
     e.mem.set_u32(cursor.addr(), record + 0x40);
-    let scale = x87_m32(e.mem.u32(state + 4));
     e.mem.set_u32(
         record + 0x20,
-        x87_store32(x87_mul(x87_load32(e.mem.u32(block + 8)), scale)),
+        x87_store32(x87_mul(first, x87_m32(e.mem.u32(state + 4)))),
     );
     e.mem.set_u32(
         record + 0x24,
-        x87_store32(x87_mul(x87_load32(e.mem.u32(block + 0xc)), scale)),
+        x87_store32(x87_mul(
+            x87_load32(e.mem.u32(block + 0xc)),
+            x87_m32(e.mem.u32(state + 4)),
+        )),
     );
     for (to, from) in [(0x28, 4), (0x2c, 0x10), (0x30, 0x14)] {
         let value = x87_quiet(e.mem.f32(block + from));
@@ -1332,7 +1335,7 @@ pub fn fn_00d6e6b0(e: &mut Engine, first: Ptr, second: Ptr, info: Ptr, third: Pt
 /// `u = atom.float[9] * info.float[1] * info.float[0] / atom.float[8] + entry` and
 /// lowers the float at `node + 0x30 + (skip << 5) + stride j + 0x10` to `u` when `u` is smaller.
 /// Then builds the Jacobian of the next atom: a contact atom (type 0x16) through
-/// `hkSimpleContactConstraintDataBuildJacobian` (the flag is `count & 0xff00 | 1`), any other
+/// `hkSimpleContactConstraintDataBuildJacobian` (the flag's low byte is 1), any other
 /// through `hkSolverBuildJacobianFromAtomsNotContact` with the id at `atom + 0x12`.
 pub fn fn_00d6ea70(e: &mut Engine, info: Ptr, atom: Ptr, cursor: Ptr) {
     let (info, atom) = (info.addr(), atom.addr());
@@ -1384,7 +1387,13 @@ pub fn fn_00d6ea70(e: &mut Engine, info: Ptr, atom: Ptr, cursor: Ptr) {
         }
         let next = e.mem.u32(atom + 0x14);
         if e.mem.u16(next) == 0x16 {
-            let flag = (count & 0xff00) | 1;
+            // The tail loop reuses the count slot for its first target address.
+            let slot = if count & 3 == 0 {
+                count
+            } else {
+                targets.wrapping_add(stride * (count & !3) + 0x10)
+            };
+            let flag = (slot & !0xff) | 1;
             e.call(BUILD_CONTACT_JACOBIAN, &args![next, copy, flag, cursor]);
         } else {
             e.call(BUILD_NOT_CONTACT_JACOBIAN, &args![next, id, copy, cursor]);
@@ -4537,7 +4546,8 @@ mod continuation_tests {
             let scaled = [2.5f32, 3.5, 5.5].map(f32::to_bits);
             if contact {
                 let [call] = calls(&log, BUILD_CONTACT_JACOBIAN).try_into().unwrap();
-                assert_eq!([call[0], call[2], call[3]], [node, 1, cursor]);
+                let flag = ((node + 0x60) & !0xff) | 1;
+                assert_eq!([call[0], call[2], call[3]], [node, flag, cursor]);
                 assert_eq!(call[4..], scaled);
                 assert!(calls(&log, BUILD_NOT_CONTACT_JACOBIAN).is_empty());
             } else {
@@ -5872,7 +5882,7 @@ mod atom_container_tests {
         assert_eq!(e.mem.f32(node + 0xc0), 6.0);
         let (words, block) = &calls(&seen, BUILD_CONTACT_JACOBIAN)[0];
         assert_eq!(words[0], node);
-        assert_eq!(words[2] & 0xff, 1);
+        assert_eq!(words[2], ((node + 0xc0) & !0xff) | 1);
         // The copy's float[9] is 3 * 2.
         assert_eq!(f32::from_bits(block[0x20 + 9]), 6.0);
         // The cursor backed up over the opening record.

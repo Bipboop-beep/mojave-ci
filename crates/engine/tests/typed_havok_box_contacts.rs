@@ -645,7 +645,7 @@ mod hkpboxboxcollisiondetection_box_refresh {
             hkpboxboxcollisiondetection_box_refresh::calc_manifold(Ptr, Ptr)
         ))
         .rounded()
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -725,10 +725,16 @@ mod hkpboxboxcollisiondetection_box_refresh {
             store_vec(e, manifold + 0x30, [1.0, 0.0, 0.0, 0.0]);
             e.register_double(PREPARE_QUERY, |_, _| Ret::default());
             let mut next_point = 0x100u32;
-            e.register_double(CREATE_POINT, move |_, _| {
+            let mode = case.word(0);
+            e.register_double(CREATE_POINT, move |e, _| {
+                if mode == 4 && next_point == 0x100 {
+                    let replacement = e.mem.alloc(0x10 + 0x30 * 16);
+                    e.mem.set_u32(replacement, replacement + 0x10);
+                    e.mem.set_u32(t + 0x10, replacement);
+                }
                 next_point += 1;
                 Ret {
-                    eax: next_point,
+                    eax: if mode == 3 { 0xffff } else { next_point },
                     ..Ret::default()
                 }
             });
@@ -736,7 +742,7 @@ mod hkpboxboxcollisiondetection_box_refresh {
             if case.word(0) == 0 {
                 e.mem.set_u8(manifold + 0x23, 1);
                 e.mem.set_u32(manifold + 0x24, 0x8080_80f4);
-            } else if case.word(0) == 2 {
+            } else if case.word(0) >= 2 {
                 store_vec(e, t + 0x60, [1.3, 1.7, 1.1, 0.0]);
                 store_vec(e, t + 0x70, [0.7, 0.9, 0.6, 0.0]);
                 e.mem.set_f32(t + 0xb0, 0.37);
@@ -1661,6 +1667,9 @@ mod hkpballgun_geometry {
         .goes_by_address(&[0x00cf_5ea0, 0x00cd_8160, 0x00cf_07a0, 0x00ca_8c90])
         .setup(|e, case| {
             let probe = fire_setup(e, &[], 1, 1);
+            if case.word(0) == 0x8888 {
+                probe.e.mem.set_f32(probe.gun + BULLET_MASS, f32::MAX);
+            }
             let oldest = body_in_world(probe.e, case.word(0));
             let queue = probe.queue;
             let data = probe.e.mem.u32(queue);

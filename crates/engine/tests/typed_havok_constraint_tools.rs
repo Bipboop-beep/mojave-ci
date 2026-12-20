@@ -490,7 +490,7 @@ mod continuous_impact_havok {
         .control_words(crate::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let [a, b, c, d, u, v, w, x] = buffers(e);
             e.mem.set_u32(a, b);
@@ -509,7 +509,15 @@ mod continuous_impact_havok {
             let result = e.mem.alloc(0x4000);
             e.mem.set_f32(v, 1.);
             e.mem.set_f32(v + 16, (case.word(0) as f32 + 1.0) * 0.1);
-            args![a, v, x, 0u32, w, u, 0f32, 1f32, 3f32, 1f32, result].to_vec()
+            if case.word(0) >= 2 {
+                e.mem.set_f32(result + 0x3030, 10.0);
+                e.mem.set_f32(u + 0x54, 8.0);
+                e.mem.set_f32(u + 0x58, 1.3);
+                e.mem
+                    .set_f32(v + 0xc, if case.word(0) == 2 { 1.7 } else { 0.1 });
+            }
+            let upper = if case.word(0) == 3 { 0.3f32 } else { 1.0 };
+            args![a, v, x, 0u32, w, u, 0f32, 1f32, 3f32, upper, result].to_vec()
         })
         .run()
         .assert_same();

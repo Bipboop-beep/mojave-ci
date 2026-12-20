@@ -459,15 +459,18 @@ pub fn hk1d_angular_velocity_motor_commit_jacobian(
     let record = e.mem.u32(cursor.addr());
     add_epsilon(e, record);
     e.mem.set_u8(record, 0xf);
+    let first = x87_load32(e.mem.u32(block + 8));
     e.mem.set_u32(cursor.addr(), record + 0x40);
-    let scale = x87_m32(e.mem.u32(state + 4));
     e.mem.set_u32(
         record + 0x20,
-        x87_store32(x87_mul(x87_load32(e.mem.u32(block + 8)), scale)),
+        x87_store32(x87_mul(first, x87_m32(e.mem.u32(state + 4)))),
     );
     e.mem.set_u32(
         record + 0x24,
-        x87_store32(x87_mul(x87_load32(e.mem.u32(block + 0xc)), scale)),
+        x87_store32(x87_mul(
+            x87_load32(e.mem.u32(block + 0xc)),
+            x87_m32(e.mem.u32(state + 4)),
+        )),
     );
     for (to, from) in [(0x28, 4), (0x2c, 0x10), (0x30, 0x14)] {
         let value = x87_quiet(e.mem.f32(block + from));
@@ -962,7 +965,13 @@ pub fn the_lowering_modifier_scales_the_info_copy_and_caps_the_node_entries(
             }
         let next = e.mem.u32(atom + 0x14);
         if e.mem.u16(next) == 0x16 {
-            let flag = (count & 0xff00) | 1;
+            // The tail loop reuses the count slot for its first target address.
+            let slot = if count & 3 == 0 {
+                count
+            } else {
+                targets.wrapping_add(stride * (count & !3) + 0x10)
+            };
+            let flag = (slot & !0xff) | 1;
             engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(next),crate::word_as(copy),crate::word_as(flag),crate::word_as(cursor)); words next, copy, flag, cursor);
         } else {
             typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(next), id, Ptr::new(copy), cursor));

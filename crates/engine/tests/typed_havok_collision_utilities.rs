@@ -283,16 +283,26 @@ mod hkpcollidecapsuleutil_callback {
 
     #[test]
     fn hk_collide_capsule_util_clostest_point_caps_vs_caps() {
-        Diff::new(entry!(0x00cd_6260, hkpcollidecapsuleutil_callback::hk_collide_capsule_util_clostest_point_caps_vs_caps(Ptr, f32, Ptr, f32, f32, Ptr) -> u32)).goes_by_address(&[0x00d2_2e40]).allow_nan_payloads().max_calls(2000).control_words(crate::ROUNDING_BY_THREAD).inputs(&[Input::Of(&[0,1,4])]).goes_by_address(&[0x00ec_6040,0x00ed_2808,0x00ed_2795,0x00ed_5ae4,0x00ed_5abb])
+        Diff::new(entry!(0x00cd_6260, hkpcollidecapsuleutil_callback::hk_collide_capsule_util_clostest_point_caps_vs_caps(Ptr, f32, Ptr, f32, f32, Ptr) -> u32)).goes_by_address(&[0x00d2_2e40]).allow_nan_payloads().max_calls(2000).control_words(crate::ROUNDING_BY_THREAD).inputs(&[Input::Of(&[0,1,2,4])]).goes_by_address(&[0x00ec_6040,0x00ed_2808,0x00ed_2795,0x00ed_5ae4,0x00ed_5abb])
             .setup(|e,case|{
 let end_a: [f32; 3] = [2.0, 0.0, 0.0];
-let reply=SegmentReply {status:0,point:[1.0,0.0,0.0],difference:[0.0,1.0,0.0],squared:1.37};
+let reply=SegmentReply {status:u32::from(case.word(0)==1),point:[1.0,0.0,0.0],difference:[0.0,1.0,0.0],squared:1.31};
 let radii: (f32, f32, f32) = (0.3, 0.47, 0.23 + case.word(0) as f32 * 0.17);
 
 
         exe_constants(e);
 
-        segments(e, vec![reply]);
+        if case.word(0) == 4 {
+            e.register_double(CLOSEST_LINE_SEG_LINE_SEG, move |e, a| {
+                put(e, a[1], [0.0, 0.0, 2.0]);
+                put(e, a[4], reply.point);
+                put(e, a[4] + 0x10, reply.difference);
+                e.mem.set_f32(a[4] + 0x20, reply.squared);
+                Ret::default()
+            });
+        } else {
+            segments(e, vec![reply]);
+        }
         let a = capsule(e, [0.0, 0.0, 0.0], end_a);
         let b = capsule(e, [1.0, 1.0, -1.0], [1.0, 1.0, 1.0]);
         let out = e.mem.alloc(0x20);
@@ -336,9 +346,19 @@ args![a, radii.0, b, radii.1, radii.2, out].to_vec()
                 ],
             );
 
-            let tri = triangle(e, [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], [4.0, 0.0, 0.0]]);
+            let third = if case.word(0) == 0 {
+                [4.0, 0.0, 0.0]
+            } else {
+                [0.0, 4.0, 0.0]
+            };
+            let tri = triangle(e, [[0.0, 0.0, 0.0], [2.0, 0.0, 0.0], third]);
             let scales = cache(e, [1.3, 0.7, 1.1, 0.9, 0.3]);
-            let capsule = capsule(e, [1.1, 1.3, 0.0], [1.1, 1.3, 2.1]);
+            let start = if case.word(0) == 1 {
+                [1.1, 1.3, -0.4]
+            } else {
+                [1.4, 1.3, 0.1]
+            };
+            let capsule = capsule(e, start, [1.1, 1.3, 2.1]);
             let (out, features) = outputs(e);
             e.mem.write(out, &[0x6b; 0x60]);
             args![
@@ -348,7 +368,7 @@ args![a, radii.0, b, radii.1, radii.2, out].to_vec()
                 0.17f32,
                 scales,
                 case.word(0) as f32 * 0.13,
-                0u32,
+                u32::from(case.word(0) == 4),
                 out,
                 features
             ]
@@ -500,7 +520,8 @@ mod hkpcollectioncollectionagent3_contact_features {
             .family(&HAVOK)
             .allow_nan_payloads()
             .max_calls(2000)
-            .inputs(&[Input::Of(&[0,30,50])]).setup(|e,case| {
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(&[0,30,50,60])]).setup(|e,case| {
                 let body = e.mem.alloc(128);
                 let input = e.mem.alloc(128);
                 let source = e.mem.alloc(32);
@@ -515,7 +536,33 @@ mod hkpcollectioncollectionagent3_contact_features {
                 e.mem.set_u32(keys, 73);
                 e.mem.set_u32(cache, 30);
                 e.mem.set_u32(cache + 16, case.word(0));
-                args![body, 1u32, 0u32, input, out].to_vec()
+                let iter = e.mem.alloc(4);
+                if case.word(0) == 60 {
+                    e.mem.set_u32(body + 0x20, 1);
+                    e.mem.set_u32(source + 16, 0);
+                    e.map(0x0100_0000, 0x0030_0000);
+                    for lane in 0..4 {
+                        e.mem.set_u32(0x011b_6d70 + lane * 4, 0x4eff_fc00);
+                        e.mem.set_f32(input + 0x40 + lane * 4, 1.5);
+                    }
+                    let table = e.mem.alloc(0x20);
+                    let shape = e.mem.alloc(4);
+                    e.mem.set_u32(iter, table);
+                    e.mem.set_u32(shape, table);
+                    for (slot, value) in [(8, 73), (0xc, u32::MAX), (0x14, shape)] {
+                        let address = 0x0200_0100 + slot;
+                        e.mem.set_u32(table + slot, address);
+                        e.register_double(address, move |_, _| Ret { eax: value, ..Ret::default() });
+                    }
+                    e.mem.set_u32(table + 0x1c, 0x0200_011c);
+                    e.register_double(0x0200_011c, |e, a| {
+                        for lane in 0..8 {
+                            e.mem.set_f32(a[3] + lane * 4, lane as f32 + 0.25);
+                        }
+                        Ret::default()
+                    });
+                }
+                args![body, 1u32, iter, input, out].to_vec()
             })
             .run()
             .assert_same();
@@ -2167,16 +2214,18 @@ mod hkpcompressedsampledheightfieldshape_utility {
 
     #[test]
     fn collide_points_outside_the_grid_keep_the_default_vector() {
-        engine_core::typed::diff::Diff::new(entry!(0x00e4_9530, hkpcompressedsampledheightfieldshape_utility::collide_points_outside_the_grid_keep_the_default_vector(Ptr, Ptr, Ptr))).havok_float().inputs(&[Input::Of(&[0,1])]).setup(|e,case|{
+        engine_core::typed::diff::Diff::new(entry!(0x00e4_9530, hkpcompressedsampledheightfieldshape_utility::collide_points_outside_the_grid_keep_the_default_vector(Ptr, Ptr, Ptr))).havok_float().inputs(&[Input::Of(&[0,1,2,3])]).setup(|e,case|{
 
         let points = [
             [9.5, 3.3, 4.7, 0.3],
             [2.3, 3.1, 9.5, 0.7],
             [-1.1, 3.7, 4.3, 0.9],
             [2.3, 3.1, 4.7, 0.3],
+            [2.1, 2.7, 4.1, 0.5],
+            [2.6, 2.3, 4.3, 0.2],
         ];
-        let diagonal=case.word(0) as u8;
-let flagged: u8 =  0;
+        let diagonal=(case.word(0) & 1) as u8;
+let flagged = (case.word(0) >> 1) as u8;
 let points: &[[f32; 4]] =  &points;
 
 
