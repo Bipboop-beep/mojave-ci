@@ -258,11 +258,8 @@ const BYTE_SCALE: u32 = 0x0101_e568;
 /// `ST0`) and the clamps `0068b050` (a `double`, a float) and `00b719c0` (two `double`s), each in `ST0`.
 const ALPHA_TEST: u32 = 0x004a_2020;
 const FIRST_ACTIVE_LIGHT: u32 = 0x00b7_0600;
-const VECTOR_LENGTH: u32 = 0x00b7_19e0;
 const TRANSFORM_POINT: u32 = 0x0043_9ef0;
 const LENGTH: u32 = 0x0045_7990;
-
-const CLAMP_HIGH: u32 = 0x00b7_19c0;
 
 /// The alpha scaled by the light (the material constants' alpha in the pass types 0x1bd to 0x1c3 outside
 /// mode 10): the property's alpha times its slot 0x110's factor (a float), or 1.0 when not below 1.0;
@@ -296,7 +293,7 @@ fn light_alpha(e: &mut Engine, fallback: u32, property: u32) {
             let word = packet::sun_light_colour_word(e, k);
             e.set_global(vector + 4 * k, word);
         }
-        let length = narrow(e.call(VECTOR_LENGTH, &args![vector]).f64());
+        let length = narrow(f64::from(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19e0, crate::shader::pass_settings::intensity(e, crate::word_as(vector)))));
         if light != 0 {
             // The property list's light (the cut copies it, its light and their values): its light (+0xf8), that
             // light's position (+0x8c) and colour (+0xd4) handed by pointer, strength +0xc4 and radius +0xe0, all
@@ -323,9 +320,9 @@ fn light_alpha(e: &mut Engine, fallback: u32, property: u32) {
                 distance / f64::from(f32::from_bits(packet::light_value_word(e, data, 0xe0))),
             );
             let low = engine_core::typed_call!(crate::magic::FAMILY, 0x0068b050, crate::magic::effect_updates::larger_value(e, 0.0f64, crate::word_as(ratio.to_bits())); registers 0.0f64, ratio.to_bits()).f64();
-            let clamped = narrow(e.call(CLAMP_HIGH, &args![1.0f64, low]).f64());
+            let clamped = narrow(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19c0, crate::shader::pass_settings::minimum(e, 1.0f64, low)));
             let rest = 1.0 - clamped;
-            let other_length = e.call(VECTOR_LENGTH, &args![other]).f64();
+            let other_length = f64::from(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19e0, crate::shader::pass_settings::intensity(e, crate::word_as(other))));
             best = narrow(other_length * f64::from(rest));
         }
         let chosen = if length < best { best } else { length };

@@ -126,10 +126,16 @@ mod package;
 mod particle_property;
 #[path = "typed_shader/pass_list.rs"]
 mod pass_list;
+#[path = "typed_shader/pass_reset.rs"]
+mod pass_reset;
+#[path = "typed_shader/pass_settings.rs"]
+mod pass_settings;
 #[path = "typed_shader/passes_1x.rs"]
 mod passes_1x;
 #[path = "typed_shader/passes_2x.rs"]
 mod passes_2x;
+#[path = "typed_shader/post_process.rs"]
+mod post_process;
 #[path = "typed_shader/pp_lighting.rs"]
 mod pp_lighting;
 #[path = "typed_shader/program_creator_hlsl.rs"]
@@ -144,6 +150,8 @@ mod reloads;
 mod render_targets;
 #[path = "typed_shader/render_workers.rs"]
 mod render_workers;
+#[path = "typed_shader/screen_quad.rs"]
+mod screen_quad;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
 #[path = "typed_shader/sky.rs"]

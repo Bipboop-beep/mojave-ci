@@ -133,15 +133,20 @@ pub fn stage_shared_texture(e: &mut Engine, index: u32) {
     engine_core::real_threads::device_set_sampler_state(e, device, index, 8, value);
 }
 
-/// The texture getter `00c02f30` (unnamed, `stdcall`, two words: the property and an index).
-const TEXTURE_GETTER: u32 = 0x00c0_2f30;
-
 // Typed from 00b7c290
 /// Unnamed in the engine map, `stdcall` with three words: the shader property, a stage index and a
 /// word. The stage gets `00c02f30(property, word)` and the address modes of clamp mode 0.
 pub fn stage_fourth_texture(e: &mut Engine, property: u32, stage: u32, word: u32) {
     let stage = pass_stage(e, stage);
-    let texture = e.call(TEXTURE_GETTER, &args![property, word]).u32();
+    let texture = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_2f30,
+        crate::shader::post_process::update_accumulator(
+            e,
+            crate::word_as(property),
+            crate::word_as(word)
+        )
+    );
     set_stage_texture(e, stage, texture);
     typed_call!(
         FAMILY,

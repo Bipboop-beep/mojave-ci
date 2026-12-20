@@ -11,7 +11,11 @@ fn set_tables(e: &mut Engine, this: Ptr, tables: [u32; 2]) {
 }
 
 fn construct(e: &mut Engine, this: Ptr, tables: [u32; 2], textures: u32) -> Ptr {
-    e.call(0x00c0_4570, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_4570,
+        crate::shader::screen_quad::construct(e, crate::word_as(this))
+    );
     set_tables(e, this, tables);
     typed_call!(
         nimain::FAMILY,
@@ -1654,7 +1658,11 @@ const MASK_TABLES: [u32; 2] = [0x010b_5978, 0x010b_5954];
 
 // Typed from 00b922d0
 pub fn construct_mask(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x00c0_4570, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_4570,
+        crate::shader::screen_quad::construct(e, crate::word_as(this))
+    );
     set_tables(e, this, MASK_TABLES);
     let slot = this.addr() + 0xd0;
     e.mem.set_u32(slot, 0);

@@ -500,19 +500,31 @@ pub fn delete_shader_74a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c033f0
 pub fn delete_effect_33c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c0_3270, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_3270,
+        crate::shader::post_process::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00c03890
 pub fn delete_effect_3810(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c0_3580, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_3580,
+        crate::shader::post_process::destroy_pair(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00c04710
 pub fn delete_effect_4600(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c0_4620, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00c0_4620,
+        crate::shader::screen_quad::destroy_effect(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

@@ -142,7 +142,6 @@ const HAIR_GLOBALS: [(u32, u32); 4] = [
 ];
 const HAIR_ARRAYS: [(u32, u32); 4] = [(0x94, 7), (0xbc, 7), (0xb0, 3), (0xd8, 3)];
 const HAIR_RTTI: u32 = 0x0120_2330;
-const VISIT_BASE: u32 = 0x00b7_1b90;
 fn clear_pointer_arrays(e: &mut Engine, arrays: &[(u32, u32)]) {
     for (array, count) in arrays {
         for index in 0..*count {
@@ -222,7 +221,11 @@ pub fn reload_parallax(e: &mut Engine, this: Ptr) {
 pub fn visit_parallax(e: &mut Engine, this: Ptr) {
     call_each(e, this.addr(), 0x8c, 0x14, 0xa0);
     call_each(e, this.addr(), 0xdc, 0x21, 0x88);
-    e.call(VISIT_BASE, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_1b90,
+        crate::shader::pass_reset::reset(e, crate::word_as(this))
+    );
 }
 const PARALLAX_VERTICES: [ShaderSource; 20] = [
     ShaderSource {
@@ -1101,7 +1104,11 @@ pub fn delete_parallax(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn visit_skin(e: &mut Engine, this: Ptr) {
     call_each(e, this.addr(), 0x8c, 0x1a, 0xa0);
     call_each(e, this.addr(), 0xf4, 0xd, 0x88);
-    e.call(VISIT_BASE, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_1b90,
+        crate::shader::pass_reset::reset(e, crate::word_as(this))
+    );
 }
 const SKIN_VERTICES: [ShaderSource; 26] = [
     ShaderSource {
@@ -1789,7 +1796,11 @@ pub fn visit_hair(e: &mut Engine, this: Ptr) {
         call_each(e, base, 0xb0 + 4 * index, 1, 0x88);
         call_each(e, base, 0xd8 + 4 * index, 1, 0x88);
     }
-    e.call(VISIT_BASE, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_1b90,
+        crate::shader::pass_reset::reset(e, crate::word_as(this))
+    );
 }
 const HAIR_VERTICES: [ShaderSource; 14] = [
     ShaderSource {
