@@ -299,6 +299,7 @@ pub fn scrap_heap_deallocate(e: &mut Engine, this: Ptr<ScrapHeap>, block: u32) {
             0x00aa_5e90,
             scrap_heap_manager_decommit_tail(e, manager, start, committed, half)
         );
+        let heap_end = e.get(this, ScrapHeap::pEndHeap);
         e.set(this, ScrapHeap::pEndHeap, heap_end.wrapping_sub(half));
     }
 }
@@ -556,7 +557,8 @@ pub fn scrap_heap_manager_free_buffers(
             0x00aa_5f30,
             scrap_heap_manager_free_buffer(e, this, buffer, size)
         );
-        e.set(this, ScrapHeapManager::iBufferCount, last);
+        let count = e.get(this, ScrapHeapManager::iBufferCount);
+        e.set(this, ScrapHeapManager::iBufferCount, count.wrapping_sub(1));
     }
     let total = e.get(this, ScrapHeapManager::iBufferTotalSize);
     e.set(

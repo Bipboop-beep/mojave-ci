@@ -803,10 +803,19 @@ mod bsmultibound_cases {
                 bsmultibound::fn_00c35eb0(Ptr<BSMultiBound>)
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 test_engine(e);
                 let object: Ptr<BSMultiBound> = e.new_object();
-                let shape = shape_with(e, &[]);
+                let shape = shape_with(e, &[(4, 0x00de_0007)]);
+                if c.word(0) != 0 {
+                    e.mem.set_u32(shape.addr() + 4, c.word(0));
+                    e.register(NI_POINTER_ASSIGN, |_, a| a[0].into_ret());
+                    e.register(0x00de_0007, |e, a| {
+                        assert_eq!(e.mem.u32(a[0] + 4), 0);
+                        Ret::default()
+                    });
+                }
                 e.set(object, BSMultiBound::spShape, shape);
 
                 args![object].to_vec()
@@ -826,8 +835,16 @@ mod bsmultibound_cases {
                 ) -> Ptr<BSMultiBound>
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 test_engine(e);
+                if c.word(0) == 0 {
+                    e.register(OPERATOR_NEW, |_, _| Ret::default());
+                    e.register(NI_POINTER_ASSIGN, |_, a| {
+                        assert_eq!(a[0], 12);
+                        a[0].into_ret()
+                    });
+                }
                 let source: Ptr<BSMultiBound> = e.new_object();
 
                 // The source has a shape whose CreateClone returns a fixed object.
@@ -891,12 +908,17 @@ mod bsmultibound_cases {
                 bsmultibound::bs_multi_bound_register_streamables(Ptr<BSMultiBound>, Ptr) -> bool
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 test_engine(e);
                 let object: Ptr<BSMultiBound> = e.new_object();
                 let shape = shape_with(e, &[(SLOT_REGISTER_STREAMABLES, 0x00de_0003)]);
                 e.register(0x00de_0003, |_, _| Ret::default());
-                e.set(object, BSMultiBound::spShape, shape);
+                let accept = c.word(0) == 1;
+                e.register_double(NI_OBJECT_REGISTER_STREAMABLES, move |e, _| {
+                    e.set(object, BSMultiBound::spShape, shape);
+                    accept.into_ret()
+                });
 
                 // The base class refuses: no shape call, result false.
 
@@ -936,7 +958,8 @@ mod bsmultibound_cases {
                 bsmultibound::bs_multi_bound_is_equal(Ptr<BSMultiBound>, Ptr<BSMultiBound>) -> bool
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 test_engine(e);
                 // The base reports "not equal"; the result is overwritten anyway.
                 e.register(NI_OBJECT_IS_EQUAL, |_, _| Ret::default());
@@ -945,6 +968,12 @@ mod bsmultibound_cases {
                 for object in [a, b] {
                     e.set(object, BSMultiBound::spShape, Ptr::new(0x100));
                     e.set(object, BSMultiBound::uiBoundFrameCount, 4);
+                }
+                if c.word(0) == 1 {
+                    e.set(b, BSMultiBound::spShape, Ptr::NULL);
+                }
+                if c.word(0) == 2 {
+                    e.set(b, BSMultiBound::uiBoundFrameCount, 5);
                 }
                 args![a, b].to_vec()
             })
@@ -957,9 +986,13 @@ mod bsmultibound_cases {
         fn fn_00c361a0_matches() {
             Diff::new(entry!(0x00c3_61a0,bsmultibound::fn_00c361a0() -> Ptr<BSMultiBound>))
                 .family(&MULTIBOUND)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     test_engine(e);
 
+                    if c.word(0) == 0 {
+                        e.register(OPERATOR_NEW, |_, _| Ret::default());
+                    }
                     args![].to_vec()
                 })
                 .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0, 0x0066_b0d0])
@@ -992,9 +1025,19 @@ mod bsmultibound_cases {
                 bsmultibound::bs_multi_bound_q_point_within(Ptr<BSMultiBound>, Ptr) -> bool
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 test_engine(e);
                 let object: Ptr<BSMultiBound> = e.new_object();
+                if c.word(0) != 0 {
+                    let shape = shape_with(e, &[(0xb4, 0x00de_0006)]);
+                    let within = c.word(0) == 2;
+                    e.register_double(0x00de_0006, move |_, a| {
+                        assert_eq!(a[1], 0x9000);
+                        within.into_ret()
+                    });
+                    e.set(object, BSMultiBound::spShape, shape);
+                }
                 args![object, 0x9000u32].to_vec()
             })
             .run()
@@ -1012,13 +1055,14 @@ mod bsmultibound_cases {
                     -> Ptr<BSMultiBound>
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 test_engine(e);
                 let object: Ptr<BSMultiBound> = e.new_object();
 
-                args![object, 0u32].to_vec()
+                args![object, c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x0066_b0d0, 0x00a5_d3d0])
+            .goes_by_address(&[0x0066_b0d0, 0x00a5_d3d0, OPERATOR_DELETE_SIZED])
             .run()
             .assert_same();
         }
@@ -1027,11 +1071,21 @@ mod bsmultibound_cases {
         fn fn_00c362c0_matches() {
             Diff::new(entry!(0x00c3_62c0, bsmultibound::fn_00c362c0(Ptr)))
                 .family(&MULTIBOUND)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     test_engine(e);
                     let holder: Ptr = Ptr::new(e.mem.alloc(4));
                     // Empty holder: nothing happens.
 
+                    if c.word(0) > 0 {
+                        let shape = shape_with(e, &[(4, 0x00de_0007)]);
+                        e.mem.set_u32(holder.addr(), shape.addr());
+                        e.mem.set_u32(shape.addr() + 4, c.word(0));
+                        e.register(0x00de_0007, |e, a| {
+                            assert_eq!(e.mem.u32(a[0] + 4), 0);
+                            Ret::default()
+                        });
+                    }
                     args![holder].to_vec()
                 })
                 .run()

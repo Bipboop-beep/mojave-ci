@@ -302,6 +302,7 @@ pub fn scrap_heap_deallocate(e: &mut Engine, this: Ptr<ScrapHeap>, block: u32) {
     if half < heap_end.wrapping_sub(top) && committed > SHRINK_FLOOR {
         let manager = instance(e);
         e.call(0x00aa_5e90, &args![manager, start, committed, half]);
+        let heap_end = e.get(this, ScrapHeap::pEndHeap);
         e.set(this, ScrapHeap::pEndHeap, heap_end.wrapping_sub(half));
     }
 }
@@ -562,7 +563,8 @@ pub fn scrap_heap_manager_free_buffers(
         let size = e.get(entry, ScrapHeapBuffer::iCommittedSize);
         freed = freed.wrapping_add(size);
         e.call(0x00aa_5f30, &args![this, buffer, size]);
-        e.set(this, ScrapHeapManager::iBufferCount, last);
+        let count = e.get(this, ScrapHeapManager::iBufferCount);
+        e.set(this, ScrapHeapManager::iBufferCount, count.wrapping_sub(1));
     }
     let total = e.get(this, ScrapHeapManager::iBufferTotalSize);
     e.set(

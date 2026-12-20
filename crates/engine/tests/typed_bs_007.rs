@@ -1323,6 +1323,7 @@ args![this, 0x100u32, 0x80u32, 0x5000u32, 0x10000u32].to_vec()
 }
 mod scrapheap_cases {
     use super::*;
+    use engine_core::typed::diff::Input;
     use engine_typed::bs_core::{scrapheap, BS_CORE};
     const MANAGER_INSTANCE: u32 = 0x0086_6d10;
     const MANAGER_GLOBAL: u32 = 0x011f_63b4;
@@ -1394,10 +1395,11 @@ mod scrapheap_cases {
                 scrapheap::fn_00aa5410(Ptr<ScrapHeap>, u32) -> Ptr<ScrapHeap>
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[Input::Of(&[0x10000, 0x10001])])
+            .setup(|e, c| {
                 let _manager = scrap_engine(e);
                 let heap: Ptr<ScrapHeap> = e.new_object();
-                args![heap, 0x1_0001u32].to_vec()
+                args![heap, c.word(0)].to_vec()
             })
             .run()
             .assert_same();
@@ -1426,13 +1428,18 @@ mod scrapheap_cases {
             ))
             .family(&BS_CORE)
             .inputs(&[
-                engine_core::typed::diff::Input::Of(&[1, 8, 15, 32, 64, 256, 1024]),
+                engine_core::typed::diff::Input::Of(&[
+                    1, 8, 15, 32, 64, 256, 1024, 0xff8, 0x6000, 0x800000,
+                ]),
                 engine_core::typed::diff::Input::Of(&[0, 8, 16, 32]),
             ])
             .setup(|e, c| {
                 let _manager = scrap_engine(e);
                 let heap = heap_over(e, 0x1000);
-                let _start = e.get(heap, ScrapHeap::pMemHeap);
+                if c.word(0) == 0x800000 {
+                    let start = e.get(heap, ScrapHeap::pMemHeap);
+                    e.set(heap, ScrapHeap::pEndHeap, start + 0x800000);
+                }
                 args![heap, c.word(0), c.word(1)].to_vec()
             })
             .run()
@@ -1462,14 +1469,32 @@ mod scrapheap_cases {
                 scrapheap::scrap_heap_deallocate(Ptr<ScrapHeap>, u32)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 let _manager = scrap_engine(e);
-                let heap = heap_over(e, 0x1000);
-                let _start = e.get(heap, ScrapHeap::pMemHeap);
-                let _a = e.call(0x00aa_54a0, &args![heap, 0x20u32, 0u32]).u32();
-                let b = e.call(0x00aa_54a0, &args![heap, 0x20u32, 0u32]).u32();
-                let _c = e.call(0x00aa_54a0, &args![heap, 0x20u32, 0u32]).u32();
-                args![heap, b].to_vec()
+
+                let heap = heap_over(e, if c.word(0) == 3 { 0x40000 } else { 0x1000 });
+                let first = e.call(0x00aa_54a0, &args![heap, 0x20u32, 0u32]).u32();
+                let second = e.call(0x00aa_54a0, &args![heap, 0x20u32, 0u32]).u32();
+                let block = match c.word(0) {
+                    0 => 0,
+                    1 => first,
+                    2 => {
+                        e.mem.set_u32(second - 8, 0x80000020);
+                        second
+                    }
+                    _ => {
+                        e.mem.set_u32(first - 8, 0x80000020);
+                        e.register_double(VIRTUAL_FREE, move |e, a| {
+                            assert_eq!(a[1], 0x20000);
+                            let end = e.get(heap, ScrapHeap::pEndHeap);
+                            e.set(heap, ScrapHeap::pEndHeap, end + 0x10000);
+                            1u32.into_ret()
+                        });
+                        second
+                    }
+                };
+                args![heap, block].to_vec()
             })
             .run()
             .assert_same();
@@ -1482,11 +1507,15 @@ mod scrapheap_cases {
                 scrapheap::fn_00aa5710(Ptr<ScrapHeap>, u32) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 let _manager = scrap_engine(e);
                 let heap = heap_over(e, 0x1000);
                 let block = e.call(0x00aa_54a0, &args![heap, 0x30u32, 0u32]).u32();
-                args![heap, block].to_vec()
+                if c.word(0) == 2 {
+                    e.mem.set_u32(block - 8, 0x80000030);
+                }
+                args![heap, if c.word(0) == 0 { 0 } else { block }].to_vec()
             })
             .run()
             .assert_same();
@@ -1514,9 +1543,15 @@ mod scrapheap_cases {
         fn fn_00aa5770_matches() {
             Diff::new(entry!(0x00aa_5770, scrapheap::fn_00aa5770(Ptr<ScrapHeap>)))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     let _manager = scrap_engine(e);
                     let heap = heap_over(e, 0x1000);
+                    if c.word(0) == 1 {
+                        let block = e.call(0x00aa_54a0, &args![heap, 0x20u32, 0u32]).u32();
+                        e.mem.set_u32(block - 8, 0x80000020);
+                        e.call(0x00aa_54a0, &args![heap, 0x30u32, 0u32]);
+                    }
                     args![heap].to_vec()
                 })
                 .run()
@@ -1547,9 +1582,15 @@ mod scrapheap_cases {
                 scrapheap::fn_00aa5800(Ptr<ScrapHeap>) -> i32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 let _manager = scrap_engine(e);
                 let heap = heap_over(e, 0x1000);
+                if c.word(0) == 1 {
+                    let block = e.call(0x00aa_54a0, &args![heap, 0x20u32, 0u32]).u32();
+                    e.mem.set_u32(block - 8, 0x80000020);
+                    e.call(0x00aa_54a0, &args![heap, 0x30u32, 0u32]);
+                }
                 args![heap].to_vec()
             })
             .run()
@@ -1596,8 +1637,15 @@ mod scrapheap_cases {
         fn fn_00aa58d0_matches() {
             Diff::new(entry!(0x00aa_58d0, scrapheap::fn_00aa58d0()))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     e.map(0x011f_6000, 0x1000);
+                    let ptr = if c.word(0) == 0 {
+                        0
+                    } else {
+                        e.mem.alloc(0x240)
+                    };
+                    e.register_double(0x00aa_3e40, move |_, _| ptr.into_ret());
                     args![].to_vec()
                 })
                 .run()
@@ -1608,10 +1656,14 @@ mod scrapheap_cases {
         fn fn_00aa5950_matches() {
             Diff::new(entry!(0x00aa_5950, scrapheap::fn_00aa5950()))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     let manager = scrap_engine(e);
                     e.map(0x011f_6000, 0x1000);
-                    e.set_global(MANAGER_GLOBAL, manager.addr());
+                    e.set_global(
+                        MANAGER_GLOBAL,
+                        if c.word(0) == 0 { 0 } else { manager.addr() },
+                    );
                     add_buffer(e, manager, 0x6000_0000, 0x1_0000);
                     e.register(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
 
@@ -1629,13 +1681,22 @@ mod scrapheap_cases {
                 scrapheap::scrap_heap_manager_request_buffer(Ptr<ScrapHeapManager>, Ptr) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[Input::Of(&[0x20000, 0x90000, 0x100000])])
+            .setup(|e, c| {
                 let manager = scrap_engine(e);
                 add_buffer(e, manager, 0x6000_0000, 0x1_0000);
                 add_buffer(e, manager, 0x6100_0000, 0x4_0000);
                 add_buffer(e, manager, 0x6200_0000, 0x8_0000);
                 let size: Ptr = Ptr::new(e.mem.alloc(4));
-                e.mem.set_u32(size.addr(), 0x2_0000);
+                e.mem.set_u32(size.addr(), c.word(0));
+                if c.word(0) == 0x100000 {
+                    e.register_double(LOCK, move |e, a| {
+                        e.set(manager, ScrapHeapManager::iBufferCount, 0);
+                        e.mem.set_u32(a[0], 1);
+                        e.mem.set_u32(a[0] + 4, 2);
+                        Ret::default()
+                    });
+                }
                 args![manager, size].to_vec()
             })
             .goes_by_address(&[0x0040_fbf0])
@@ -1650,9 +1711,11 @@ mod scrapheap_cases {
                 scrapheap::scrap_heap_manager_release_buffer(Ptr<ScrapHeapManager>, u32, u32)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[Input::Of(&[0, 64])])
+            .setup(|e, c| {
                 let manager = scrap_engine(e);
 
+                e.set(manager, ScrapHeapManager::iBufferCount, c.word(0));
                 args![manager, 0x6000_0000u32, 0x2_0000u32].to_vec()
             })
             .goes_by_address(&[0x0040_fbf0])
@@ -1667,12 +1730,16 @@ mod scrapheap_cases {
                 scrapheap::scrap_heap_manager_free_all_buffers(Ptr<ScrapHeapManager>)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[Input::Of(&[0, 2])])
+            .setup(|e, c| {
                 let manager = scrap_engine(e);
-                // Empty table: nothing, not even the lock.
+                for i in 0..c.word(0) {
+                    add_buffer(e, manager, 0x60000000 + i * 0x10000, 0x10000);
+                }
 
                 args![manager].to_vec()
             })
+            .goes_by_address(&[LOCK])
             .run()
             .assert_same();
         }
@@ -1684,10 +1751,22 @@ mod scrapheap_cases {
                 scrapheap::scrap_heap_manager_free_buffers(Ptr<ScrapHeapManager>, u32) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[Input::Of(&[0, 1, 0x10000, 0x40000])])
+            .setup(|e, c| {
                 let manager = scrap_engine(e);
-                args![manager, 1u32].to_vec()
+                if c.word(0) != 0 {
+                    add_buffer(e, manager, 0x60000000, 0x10000);
+                    add_buffer(e, manager, 0x61000000, 0x20000);
+                    if c.word(0) == 1 {
+                        e.register_double(VIRTUAL_FREE, move |e, _| {
+                            add_buffer(e, manager, 0x62000000, 0x10000);
+                            1u32.into_ret()
+                        });
+                    }
+                }
+                args![manager, c.word(0)].to_vec()
             })
+            .goes_by_address(&[LOCK])
             .run()
             .assert_same();
         }
