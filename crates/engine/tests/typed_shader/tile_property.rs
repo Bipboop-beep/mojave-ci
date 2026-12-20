@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{tile_property, SHADER};
 
 use tile_property::TileShaderProperty;
@@ -156,7 +156,8 @@ fn passes() {
         0x00bb_7a60,
         tile_property::passes(Ptr<TileShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         e.register(CHECK_CREATE_RENDER_PASS_ARRAY, |_, _| Ret::default());
         e.register(RENDER_PASS_ARRAY_ADD, |e, a| {
             let pass = e.mem.alloc(0x10);
@@ -171,34 +172,8 @@ fn passes() {
         let buffer = e.mem.alloc(0x10);
         e.mem.set_u32(list + 4, buffer);
         e.mem.set_u32(this + 0x3c, list);
-        let words = args![this, 0x5000u32, 7u32, 1u32, 3u32, 2u32, 9u32];
-        words.to_vec()
-    })
-    .run()
-    .assert_same();
-    check(entry!(
-        0x00bb_7a60,
-        tile_property::passes(Ptr<TileShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32
-    ))
-    .setup(|e, _| {
-        e.register(CHECK_CREATE_RENDER_PASS_ARRAY, |_, _| Ret::default());
-        e.register(RENDER_PASS_ARRAY_ADD, |e, a| {
-            let pass = e.mem.alloc(0x10);
-            let count = e.mem.u32(a[0] + 0x10);
-            let buffer = e.mem.u32(a[0] + 4);
-            e.mem.set_u32(buffer + 4 * count, pass);
-            e.mem.set_u32(a[0] + 0x10, count + 1);
-            Ret::default()
-        });
-        let this = e.mem.alloc(0xb0);
-        let list = e.mem.alloc(0x14);
-        let buffer = e.mem.alloc(0x10);
-        e.mem.set_u32(list + 4, buffer);
-        e.mem.set_u32(this + 0x3c, list);
-        let words = args![this, 0x5000u32, 7u32, 1u32, 3u32, 2u32, 9u32];
-        let pass = e.mem.u32(buffer);
-        e.mem.set_u32(this + 0x38, 0);
-        words.to_vec()
+        e.mem.set_u32(list + 0x10, c.word(0));
+        args![this, 0x5000u32, 7u32, 1u32, 3u32, 2u32, 9u32].to_vec()
     })
     .run()
     .assert_same();

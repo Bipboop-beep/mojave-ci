@@ -182,13 +182,10 @@ pub fn destroy_map(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 00b7fce0
 pub fn keys_equal(e: &mut Engine, _this: Ptr, key1: u32, key2: u32) -> bool {
-    u32::from_ne_bytes(
-        typed_call!(
-            crate::crt::FAMILY,
-            0x00aa_1360,
-            crate::crt::ni_system::ni_stricmp(e, crate::word_as(key1), crate::word_as(key2))
-        )
-        .to_ne_bytes(),
+    typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_1360,
+        crate::crt::ni_system::ni_stricmp(e, crate::word_as(key1), crate::word_as(key2))
     ) == 0
 }
 
@@ -290,6 +287,7 @@ pub fn load(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
     e.vcall(file, 0x20, &args![0u32, 0u32]);
     e.with_stack(PACKAGE_HEADER_BYTES + 4, |e, header| {
         let header = header.addr();
+        e.mem.write(header, &[0; PACKAGE_HEADER_BYTES as usize]);
         let argument_slot = header.wrapping_add(PACKAGE_HEADER_BYTES);
         e.mem.set_u32(argument_slot, 1);
         let read = e.mem.u32(file.wrapping_add(8));

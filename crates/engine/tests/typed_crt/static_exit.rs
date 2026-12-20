@@ -497,11 +497,13 @@ fn global_from_00fda000() {
         .assert_same();
     Diff::new(entry!(0x00fd_cc40, static_exit::destroy_global_8()))
         .with_global(0x011f_965c)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_cc80, static_exit::destroy_global_9()))
         .with_global(0x011f_9f08)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();

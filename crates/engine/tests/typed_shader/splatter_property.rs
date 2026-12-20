@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::layout::BSShaderProperty;
 use engine_typed::shader::{splatter_property, SHADER};
 use splatter_property::Splatter;
@@ -204,7 +204,8 @@ fn passes() {
         0x00b8_1330,
         splatter_property::passes(Ptr<BSShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 0x312])])
+    .setup(|e, c| {
         rig(e);
         e.map(0x011f_e000, 0x2000);
         let this = e.new_object::<Splatter>();
@@ -214,6 +215,7 @@ fn passes() {
         e.mem.set_u32(list + 4, passes);
         e.mem.set_u32(list + 0x10, 3);
         e.mem.set_u32(this.addr() + 0x3c, list);
+        e.mem.set_u32(this.addr() + 0x38, c.word(0));
         e.mem.set_u32(this.addr() + 0x64, 1);
         args![this, 0x900u32, 0x12u32, 0u32, 0x3u32, 0u32, 0u32].to_vec()
     })

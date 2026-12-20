@@ -5569,7 +5569,6 @@ pub fn forward_free_2(e: &mut Engine, _unused_opaque: u32, block: u32) {
 
 // Typed from 00ba8650
 pub fn forward_32(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    const FORWARD_32_TARGET: u32 = 0x00b6_6780;
     engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6780, crate::shader::lighting_links::link(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).u32()
 }
 

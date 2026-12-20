@@ -16,8 +16,6 @@ crate::image! {
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
 const BLOOD_SPLATTER_VTABLE: u32 = 0x010a_f8e8;
 
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
@@ -34,15 +32,6 @@ const SOURCE_TEXTURE_RTTI: u32 = 0x011f_444c;
 
 const RENDERED_TEXTURE_RTTI: u32 = 0x011f_4ac4;
 pub type Splatter = BSShaderBloodSplatterProperty;
-
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
-}
 
 pub(super) fn rtti_chain_has(e: &Engine, rtti: u32, wanted: u32) -> bool {
     let mut rtti = rtti;
@@ -68,7 +57,7 @@ pub fn destroy(e: &mut Engine, this: Ptr<Splatter>) {
         let slot = base + 0x60 + 4 * index;
         let texture = e.mem.u32(slot);
         if texture != 0 {
-            release(e, texture);
+            super::bs_shader::release_reference(e, texture);
             e.mem.set_u32(slot, 0);
         }
     }
@@ -155,7 +144,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr<Splatter>, clone: u32, process: u3
             continue;
         }
         if old != 0 {
-            release(e, old);
+            super::bs_shader::release_reference(e, old);
         }
         let texture = e.mem.u32(source);
         e.mem.set_u32(target, texture);

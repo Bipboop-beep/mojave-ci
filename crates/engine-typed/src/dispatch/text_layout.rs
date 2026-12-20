@@ -172,11 +172,7 @@ pub(crate) const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 pub(crate) const INTERFACE_TEXT_NAME: u32 = 0x0109_50b4;
 
-pub(crate) const TILE_SHADER_PROPERTY_CONSTRUCTOR: u32 = 0x00bb_7c30;
-
 pub(crate) const BS_SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
-
-pub(crate) const TILE_SHADER_PROPERTY_SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 
 pub(crate) const INTERFACE_TEXT_ICONS_NAME: u32 = 0x0109_50c4;
 

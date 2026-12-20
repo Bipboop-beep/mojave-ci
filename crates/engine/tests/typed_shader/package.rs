@@ -50,7 +50,7 @@ fn package_rig(e: &mut Engine) {
     });
 }
 
-fn file_rig(e: &mut Engine, version: u32, count: u32, header_got: u32, block_got: u32) -> (u32,) {
+fn file_rig(e: &mut Engine, version: u32, count: u32, header_got: u32, block_got: u32) {
     package_rig(e);
     let file = e.mem.alloc(0x10);
     let mut slots = vec![0u32; 9];
@@ -70,7 +70,9 @@ fn file_rig(e: &mut Engine, version: u32, count: u32, header_got: u32, block_got
         assert_eq!(e.mem.bytes(a[1], 12), vec![0; 12]);
         e.mem.set_u32(a[1], version);
         e.mem.set_u32(a[1] + 4, count);
-        e.mem.set_u32(a[1] + 8, 0x20c);
+        if header_got == 12 {
+            e.mem.set_u32(a[1] + 8, 0x20c);
+        }
         header_got.into_ret()
     });
 
@@ -79,7 +81,6 @@ fn file_rig(e: &mut Engine, version: u32, count: u32, header_got: u32, block_got
         block_got.into_ret()
     });
     e.register(SHADER_MAP_SET_AT, |_, _| Ret::default());
-    (file,)
 }
 
 fn map_rig(e: &mut Engine, owns: u8) -> (u32,) {
@@ -177,30 +178,22 @@ fn construct() {
 }
 #[test]
 fn load() {
-    check(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
-        .setup(|e, _| {
-            let (_file,) = file_rig(e, 100, 2, 12, 0x20c);
-            let this = e.mem.alloc(0x1c);
-            args![this, 0x5000u32].to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
-        .setup(|e, _| {
-            let (_file,) = file_rig(e, 100, 2, 12, 0x20b);
-            let this = e.mem.alloc(0x1c);
-            args![this, 0x5000u32].to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
-        .setup(|e, _| {
-            let (_,) = file_rig(e, 100, 0, 12, 0x20c);
-            let this = e.mem.alloc(0x1c);
-            args![this, 0x5000u32].to_vec()
-        })
-        .run()
-        .assert_same();
+    for (version, count, header, block) in [
+        (100, 2, 12, 0x20c),
+        (100, 2, 12, 0x20b),
+        (100, 0, 12, 0x20c),
+        (100, 2, 8, 0x20c),
+        (101, 2, 12, 0x20c),
+    ] {
+        check(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
+            .setup(move |e, _| {
+                file_rig(e, version, count, header, block);
+                let this = e.mem.alloc(0x1c);
+                args![this, 0x5000u32].to_vec()
+            })
+            .run()
+            .assert_same();
+    }
     check(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
         .setup(|e, _| {
             package_rig(e);
