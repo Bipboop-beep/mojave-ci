@@ -182,7 +182,7 @@ fn setup() {
             pass_rig(e);
             e.map(0x011a_d000, 0x1000);
             e.set_global::<u8>(THIRD_PASS_ENABLED_011AD80E, 1);
-            let (this, [vertex_a, _vertex_b, _pixel_a, pixel_b]) = shader(e);
+            let (this, _) = shader(e);
             args![this].to_vec()
         })
         .run()
