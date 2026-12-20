@@ -35,6 +35,8 @@ use occlusion::{BSOcclusionPlane, Plane};
 use std::collections::BTreeSet;
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        // scene::maths::zero writes the three columns in place.
+        .ignore_calls(&[0x004b_4660])
         .family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -101,6 +103,7 @@ fn set_rtti(e: &mut Engine, plane: Plane, exact: bool) {
 }
 fn world(e: &mut Engine) -> u32 {
     let globals = [
+        0x010f_2a98,
         DEFAULT_CENTER,
         DEFAULT_HALF_EXTENT,
         DEFAULT_ROTATION,
@@ -121,6 +124,7 @@ fn world(e: &mut Engine) -> u32 {
     for page in pages {
         e.map(page, 0x1000);
     }
+    e.mem.set_u16(0x010f_2a98, 0x027f);
     e.set_global(PLANE_TOLERANCE, -0.0001f64);
     e.set_global(ZERO, 0.0f64);
     e.set_global(ONE, 1.0f64);

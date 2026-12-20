@@ -38,6 +38,8 @@ use engine_typed::geometry::{test_objects, GEOMETRY};
 
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .family(&leaf::LEAVES)
+        .translation_calls_plainly(&[0x0040_19d0])
         .family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -49,6 +51,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
         .family_with_doubles(&engine_typed::scene::SCENE)
 }
 fn world(e: &mut Engine) -> u32 {
+    e.map(0x010f_2a98, 2);
+    e.mem.set_u16(0x010f_2a98, 0x027f);
     e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1].max(4)).into_ret());
     for f in [NI_NEW, NI_MALLOC] {
         e.register(f, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
