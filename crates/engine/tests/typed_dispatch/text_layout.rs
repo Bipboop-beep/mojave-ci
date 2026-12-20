@@ -911,6 +911,7 @@ fn check(entry: (u32, AbiFn)) -> Diff {
         .family_with_doubles(&engine_typed::magic::MAGIC)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
         .family_with_doubles(&engine_typed::scene::SCENE)
+        .family_with_doubles(&engine_typed::shader::SHADER)
 }
 #[test]
 fn get_line_offsets() {
