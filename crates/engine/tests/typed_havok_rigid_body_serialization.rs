@@ -397,7 +397,6 @@ mod bhkragdollconstraint_conversion {
             entry!(0x00cc_69d0, bhkragdollconstraint_conversion::bhk_ragdoll_constraint_create_clone(Ptr, u32) -> Ptr),
         )
 
-            .allow_nan_payloads()
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1830,7 +1829,7 @@ mod bhkragdollconstraint_object {
     fn factory_builds_the_object_or_answers_null() {
         Diff::new(entry!(0x00cc_67a0, bhkragdollconstraint_object::factory_builds_the_object_or_answers_null() -> Ptr))
 
-            .goes_by_address(&[0x00c8_7c30]).allow_nan_payloads()
+            .goes_by_address(&[0x00c8_7c30])
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1912,7 +1911,7 @@ mod bhkragdolllimitsconstraint_object {
     fn new_builds_the_object_and_counts_it_or_answers_zero() {
         Diff::new(entry!(0x00cc_60b0, bhkragdolllimitsconstraint_object::new_builds_the_object_and_counts_it_or_answers_zero() -> u32))
 
-            .goes_by_address(&[0x00c8_7c30]).allow_nan_payloads()
+            .goes_by_address(&[0x00c8_7c30])
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -1935,7 +1934,7 @@ mod bhkragdolllimitsconstraint_object {
     fn bhk_ragdoll_limits_constraint_create_clone() {
         Diff::new(entry!(0x00cc_6140, bhkragdolllimitsconstraint_object::bhk_ragdoll_limits_constraint_create_clone(Ptr, u32) -> u32))
 
-            .goes_by_address(&[0x00c8_7c30]).allow_nan_payloads()
+            .goes_by_address(&[0x00c8_7c30])
             .max_calls(2000)
 
             .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
@@ -2934,7 +2933,7 @@ mod bhkrigidbodyt_service {
 
     #[test]
     fn allocates_an_aligned_block_and_constructs_it() {
-        Diff::new(entry!(0x00cb_39d0, bhkrigidbodyt_service::allocates_an_aligned_block_and_constructs_it() -> Ptr)).goes_by_address(&[0x00cb_3860]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
+        Diff::new(entry!(0x00cb_39d0, bhkrigidbodyt_service::allocates_an_aligned_block_and_constructs_it() -> Ptr)).goes_by_address(&[0x00cb_3860]).max_calls(2000).inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
