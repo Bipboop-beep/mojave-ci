@@ -444,6 +444,12 @@ fn setup_map_walk(e: &mut Engine, rows: &[(u32, u32, u32)]) -> Vec<u32> {
         items.push((key, entry));
     }
     let state = Rc::new(RefCell::new((items, 0usize)));
+    let done = state.clone();
+    e.register_double(0x0082_f1f0, move |_, _| {
+        let walk = done.borrow();
+        assert_eq!(walk.1, walk.0.len(), "GetNext calls before unlocking");
+        Ret::default()
+    });
     let first = state.clone();
     e.register_double(0x004b_9ba0, move |_, _| {
         let mut s = first.borrow_mut();
@@ -461,7 +467,6 @@ fn setup_map_walk(e: &mut Engine, rows: &[(u32, u32, u32)]) -> Vec<u32> {
     });
     for addr in [
         0x0045_38e0,
-        0x0082_f1f0,
         0x0045_cec0,
         0x0040_1030,
         0x00ec_5fce,
@@ -1037,6 +1042,7 @@ fn facegen_small_helpers_and_bound_computation() {
         unplaced_a_009::vertex_cursor_read(Ptr, Ptr)
     ))
     .family(&FACEGEN)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let src = alloc_sentinel(e, 0x10);
@@ -1096,7 +1102,6 @@ fn facegen_small_helpers_and_bound_computation() {
         });
         vec![bound, iter, case.word(0)]
     })
-    .allow_nan_payloads()
     .run()
     .assert_same();
 }
@@ -1637,6 +1642,8 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
     .run()
     .assert_same();
 
+    let visits = Rc::new(RefCell::new(Vec::new()));
+    let runs = visits.clone();
     // 006588a0 (sum of squares over 2x3 matrix across all 5 rounding modes)
     Diff::new(entry!(
         0x0065_88a0,
@@ -1647,7 +1654,7 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
     .family_with_doubles(&ENV)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
-    .setup(|e, case| {
+    .setup(move |e, case| {
         let this = alloc_sentinel(e, 0x24);
         let data = e.mem.alloc(4 * 6);
         let shift = if case.word(0) != 0 { 0.125f32 } else { 0.0 };
@@ -1655,11 +1662,15 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
         for (i, &v) in vals.iter().enumerate() {
             e.mem.set_f32(data + 4 * i as u32, v + shift);
         }
-        e.mem.set_u32(this + 0x10, data);
+        e.mem.set_u32(this + 0xc, data);
+        e.mem.set_u32(this + 0x10, data + 24);
         e.mem.set_u32(this + 0x18, 2);
         e.mem.set_u32(this + 0x1c, 3);
-        e.register(0x0060_b370, |e, a| {
-            let d = e.mem.u32(a[0] + 0x10);
+        let calls = Rc::new(std::cell::Cell::new(0));
+        runs.borrow_mut().push(calls.clone());
+        e.register_double(0x0060_b370, move |e, a| {
+            calls.set(calls.get() + 1);
+            let d = e.mem.u32(a[0] + 0xc);
             let cols = e.mem.u32(a[0] + 0x1c);
             e.mem.set_u32(a[1], d + 4 * a[2] * cols);
             e.mem.set_u32(a[1] + 4, cols);
@@ -1670,6 +1681,10 @@ fn matrix_add_assign_transpose_sum_squares_and_string_map_ctor() {
     })
     .run()
     .assert_same();
+
+    for calls in visits.borrow().iter() {
+        assert_eq!(calls.get(), 6, "row lookups for the 2 by 3 matrix");
+    }
 
     // 00658aa0
     Diff::new(entry!(

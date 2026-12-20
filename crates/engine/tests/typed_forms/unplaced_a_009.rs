@@ -640,7 +640,7 @@ fn av_derive_linear_constant_table_unarmed_and_skill_callbacks() {
     .setup(|e, case| {
         map_constants_and_settings(e);
         let av = case.word(0);
-        let owner = setup_av_owner(e, f64::from(av));
+        let owner = setup_av_owner(e, f64::from(av) + 0.375);
         vec![owner, 7]
     })
     .run()
@@ -752,7 +752,7 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
         // 0: health <= 0 early exit
         // 1: ranged weapon (type 3), item with mods, explicit ammo, skill_override=-1, perks=1, NPC refraction
         // 2: thrown weapon (type 10), projectile dmg override, skill_override=75, JIP O18 seam triggers
-        // 3: melee weapon (type 1), no item, owner=0, crit_chance>0, flag_a/b=1
+        // 3: melee weapon (type 1), no item, NPC owner, crit_chance>0, flag_a/b=1
         // 4: unarmed player character
         // 5: unarmed NPC with owner
         // 6: health = NaN (enters body), type 13, rate == 0

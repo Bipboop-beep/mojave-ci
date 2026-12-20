@@ -63,7 +63,6 @@ fn sun_occlusion_query_body(e: &mut Engine, this: Ptr, first: u32, accumulator: 
                 0x006f_a820,
                 distant_terrain::runs::held_at_10(e, this)
             );
-            let scale = e.global::<f64>(SCALE_25);
             let value = x87_load32(
                 typed_call!(
                     ai::FAMILY,
@@ -72,6 +71,7 @@ fn sun_occlusion_query_body(e: &mut Engine, this: Ptr, first: u32, accumulator: 
                 )
                 .to_bits(),
             );
+            let scale = e.global::<f64>(SCALE_25);
             let lowered = x87_quiet_bits(x87_store32(x87_div(value, scale)));
             typed_call!(
                 FAMILY,

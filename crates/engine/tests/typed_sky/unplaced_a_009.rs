@@ -59,7 +59,7 @@ fn sun_occlusion_query_scales_radius_and_guards_branches() {
     ])
     .setup(|e, case| {
         e.map(0x0104_f000, 0x1000);
-        e.set_global::<f64>(SCALE_25, 25.0);
+        e.set_global::<f64>(SCALE_25, 7.25);
         let this = alloc_sentinel(e, 0x40);
         let object = alloc_sentinel(e, 0xb0);
         let acc = alloc_sentinel(e, 0x20);
@@ -75,18 +75,19 @@ fn sun_occlusion_query_scales_radius_and_guards_branches() {
             a[0].into_ret()
         });
         e.register(FLOAT_AT_98, |e, a| {
+            e.set_global::<f64>(SCALE_25, 25.0);
             f64::from(f32::from_bits(e.mem.u32(a[0] + 0x98))).into_ret()
         });
         e.register(DO_SUN_OCCLUSION_QUERY, |e, a| {
             // Observe scaled-down radius at +0x98 and record it in acc+0.
             let mid = e.mem.u32(a[1] + 0x98);
             e.mem.set_u32(a[0], mid);
+            e.set_global::<f64>(SCALE_25, 13.75);
             Ret::default()
         });
         let passed_acc = if mode == 2 { 0 } else { acc };
         vec![this, 0x17, passed_acc, 0x29]
     })
-    .allow_nan_payloads()
     .run()
     .assert_same();
 }

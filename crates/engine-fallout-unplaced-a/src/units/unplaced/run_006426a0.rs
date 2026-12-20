@@ -63,8 +63,8 @@ fn sun_query_in(e: &mut Engine, this: Ptr, first: u32, accumulator: Ptr, third: 
                 &args![this.addr() + 0x28, accumulator],
             );
             let object = e.call(OBJECT_006FA820, &args![this]).u32();
-            let scale = e.global::<f64>(SCALE_25);
             let value = e.call(FLOAT_AT_98, &args![object]).f64();
+            let scale = e.global::<f64>(SCALE_25);
             let lowered = x87_quiet_bits(x87_store32(x87_div(value, scale)));
             e.call(0x0064_27a0, &args![object, f32::from_bits(lowered)]);
             e.call(
@@ -114,16 +114,20 @@ mod tests {
         let mut e = Engine::new();
         e.call_log = Some(vec![]);
         e.map(SCALE_25, 8);
-        e.set_global::<f64>(SCALE_25, 25.0);
+        e.set_global::<f64>(SCALE_25, 7.25);
         let object = e.mem.alloc(0x9c);
         e.mem.set_f32(object + 0x98, 50.0);
         e.register_double(OBJECT_006FA820, move |_, _| Ret {
             eax: object,
             ..Ret::default()
         });
-        e.register(FLOAT_AT_98, |e, a| Ret {
-            st0: f64::from(e.mem.f32(a[0] + 0x98)),
-            ..Ret::default()
+        e.register(FLOAT_AT_98, |e, a| {
+            // The scale is read after each getter, even on the first pass.
+            e.set_global::<f64>(SCALE_25, 25.0);
+            Ret {
+                st0: f64::from(e.mem.f32(a[0] + 0x98)),
+                ..Ret::default()
+            }
         });
         e.register(DO_SUN_OCCLUSION_QUERY, |e, a| {
             assert_eq!(e.mem.f32(a[1] + 0x98), 2.0);
