@@ -39,11 +39,6 @@ pub(super) fn release_after_use(e: &mut Engine, handle: u32, f: impl FnOnce(&mut
     });
 }
 
-const TILE_INIT: u32 = 0x009f_f600;
-const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-const TILE_GET_PARENT_MODEL: u32 = 0x00a0_89c0;
-const TILE_FINAL_POST_PARSE: u32 = 0x00a0_37e0;
 const BS_SHADER_MANAGER_GET_SHADER: u32 = 0x00b5_5560;
 const FILE_FINDER: u32 = 0x011f_81dc;
 
@@ -101,7 +96,17 @@ pub fn init(
     name: Ptr,
     set_parent_arg: u32,
 ) {
-    e.call(TILE_INIT, &args![this, parent, name, set_parent_arg]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f600,
+        crate::dispatch::tile_graph::init(
+            e,
+            crate::word_as(this),
+            crate::word_as(parent),
+            crate::word_as(name),
+            crate::word_as(set_parent_arg)
+        )
+    );
     for trait_id in [
         TRAIT_BRIGHTNESS,
         TRAIT_RED,
@@ -137,7 +142,11 @@ pub fn init(
             words this, trait_id, 1.0f32, 1u32
         );
     }
-    e.call(TILE_SET_NEEDS_UPDATE, &args![this, 3u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_74d0,
+        crate::dispatch::tile_graph::set_needs_update(e, crate::word_as(this), 3)
+    );
     e.set(this, TileImage::fScale, 1.0);
     typed_call!(
         crate::scene::FAMILY,
@@ -371,7 +380,12 @@ fn put_floats(e: &mut Engine, address: u32, values: &[u32]) {
 // Typed from 00a1fd50
 pub fn make_node(e: &mut Engine, this: Ptr<TileImage>) -> Ptr {
     let tile = this.cast::<Tile>();
-    let mut parent = e.call(TILE_GET_PARENT_MODEL, &args![this]).u32();
+    let mut parent = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_89c0,
+        crate::dispatch::tile_graph::get_parent_model(e, crate::word_as(this))
+    )
+    .addr();
     e.with_stack(4, |e, geometry_slot| {
 
 
@@ -503,14 +517,11 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileImage>) -> Ptr {
         let model = e.get(tile, Tile::spModel);
         typed_call!(crate::nimain::FAMILY, 0x00a5_bca0, crate::nimain::object_net::add_extra_data_unnamed(e, crate::word_as(model), crate::word_as(extra)));
         let depth = typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(this), crate::word_as(TRAIT_DEPTH)));
-        e.call(
-            TILE_FINAL_POST_PARSE,
-            &args![this, TRAIT_DEPTH, depth, 0u32],
-        );
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_37e0, crate::dispatch::tile_graph::final_post_parse(e, crate::word_as(this), crate::word_as(TRAIT_DEPTH), crate::word_as(depth), 0));
         if typed_call!(crate::dispatch::FAMILY, 0x00a0_1230, crate::dispatch::tile::is_true(e, crate::word_as(this), crate::word_as(TRAIT_CLIPS))) {
-            e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 0x100u32]);
+            engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_7530, crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 0x100));
         }
-        e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 0x3du32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_7530, crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 0x3d));
         let model = e.get(tile, Tile::spModel);
         let geometry = e.mem.u32(geometry_slot.addr());
         release_object(e, geometry);
@@ -529,9 +540,17 @@ pub fn post_parse(
 ) -> u32 {
     let flags = e.get(this.cast::<Tile>(), Tile::uiFlags);
     if (trait_id == TRAIT_X || trait_id == TRAIT_Y) && flags & 1 == 0 {
-        e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_7530,
+            crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 1)
+        );
     } else if (trait_id == TRAIT_WIDTH || trait_id == TRAIT_HEIGHT) && flags & 0x10 == 0 {
-        e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 0x10u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_7530,
+            crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 0x10)
+        );
     } else if trait_id == TRAIT_FILENAME
         && typed_call!(
             crate::dispatch::FAMILY,
@@ -545,7 +564,11 @@ pub fn post_parse(
         .addr()
             != 0
     {
-        e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 0x10u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_7530,
+            crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 0x10)
+        );
     }
     0
 }
@@ -573,5 +596,9 @@ pub fn set_source_texture(e: &mut Engine, this: Ptr<TileImage>, texture: Ptr) {
             crate::word_as(texture)
         )
     );
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 0x30u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 0x30)
+    );
 }

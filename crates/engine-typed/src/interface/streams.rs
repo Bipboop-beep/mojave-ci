@@ -772,7 +772,15 @@ pub fn tutorial_menu_set_title_and_text(e: &mut Engine, this: Ptr, message: u32)
     }
     let value_tile = e.mem.u32(this.addr() + ARGUMENT_3);
     if value_tile != 0 {
-        let user_trait = e.call(0x00a0_0940, &args![CURRENT_VALUE_NAME, -1]).i32();
+        let user_trait = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(CURRENT_VALUE_NAME),
+                crate::word_as(-1)
+            )
+        );
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(value_tile), crate::word_as(user_trait), 0.0f32, crate::word_as(false)); words value_tile, user_trait, 0.0f32, false);
     }
 }

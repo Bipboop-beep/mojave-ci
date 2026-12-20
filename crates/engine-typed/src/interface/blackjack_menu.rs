@@ -2366,10 +2366,6 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     );
 }
 
-/// `Tile::GetMenuByClass` (`00a09030`, cdecl), the bet limits the menu is opened with
-/// (`0119fe40`, `0119fe3c`; named by their use: the bet is kept at or above the first
-/// and at or below the second), and the value trait id static (`011d9048`).
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const MINIMUM_BET: u32 = 0x0119_fe40;
 const MAXIMUM_BET: u32 = 0x0119_fe3c;
 const VALUE_TRAIT: u32 = 0x011d_9048;
@@ -2385,14 +2381,11 @@ const MESSAGE_TIME: u32 = 0x0101_62c0;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_PLAY: u32 = 0x00ad_8830;
 const POPUP_SOUND: u32 = 0x0102_5cc4;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_FILE_NAME: u32 = 0x0107_0c38;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const PRINT_FAILURE: u32 = 0x005b_5e40;
 const CREATION_FAILED_TEXT: u32 = 0x0107_0be0;
 const DEPTH_TRAIT_6006: u32 = 0x0107_04f0;
 const DEPTH_TRAIT_102: u32 = 0x0107_04e8;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const SHUFFLE_SOUND: u32 = 0x0107_0bc0;
 /// `ActorValueOwner::GetClampedActorValue` (`0066ef20`, `RET 4`; on the player's
 /// +0xa4), the named child tile (`00a08b20`, cdecl) `"BJM_TotalEarningsValue"`
@@ -2447,9 +2440,11 @@ pub fn black_jack_menu_create(
     e.with_stack(0x510, |e, frame| {
         let ebp = frame.addr() + 0x510;
         let local = |offset: u32| ebp - offset;
-        let open = e
-            .call(GET_MENU_BY_CLASS, &args![BLACKJACK_MENU_CLASS])
-            .u32();
+        let open = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(BLACKJACK_MENU_CLASS))
+        );
         let manager = e.mem.u32(MANAGER_SINGLETON);
         e.set_global(CASINO, casino);
         e.set_global(MINIMUM_BET, minimum_bet);
@@ -2604,8 +2599,22 @@ pub fn black_jack_menu_create(
             crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(manager))
         )
         .addr();
-        let tile = e.call(TILE_READ_FILE, &args![file, MENU_FILE_NAME]).u32();
-        let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+        let tile = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1b00,
+            crate::dispatch::tile_graph::read_file(
+                e,
+                crate::word_as(file),
+                crate::word_as(MENU_FILE_NAME)
+            )
+        )
+        .addr();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr();
         e.set_global(BLACKJACK_MENU, menu);
         let me = |e: &Engine| blackjack_menu(e);
         if me(e) != 0 {
@@ -2659,7 +2668,11 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
         depth == e.global::<f64>(DEPTH_TRAIT_102)
     };
     if deep {
-        let maximum = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let maximum = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,

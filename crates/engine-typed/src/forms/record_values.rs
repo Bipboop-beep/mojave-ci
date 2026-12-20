@@ -1692,8 +1692,17 @@ pub fn misc_stat_manager_mod_val(e: &mut Engine, id: i32, amount: i32) {
             0x004d_5e00,
             crate::forms::fields::miscstats_return_constant(e)
         );
-        let tile = e.call(0x00a0_9030, &args![class]).u32();
-        let menu = e.call(0x00a0_3c90, &args![tile]).u32();
+        let tile = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(class))
+        );
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr();
         if menu != 0 {
             engine_core::typed_call!(
                 crate::interface::FAMILY,

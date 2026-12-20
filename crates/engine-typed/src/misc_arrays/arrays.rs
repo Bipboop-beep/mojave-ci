@@ -50,8 +50,6 @@ const CURSOR_SHOWN: u32 = 0x011a_3014;
 const ACTIVATE_TARGET: u32 = 0x00a2_3c00;
 /// `0070ec00` (plain `RET`, no stack words): tested on deactivation.
 const MENU_IS_OPEN: u32 = 0x0070_ec00;
-/// `Tile::GetMenuByClass` (engine map, `00a09030`, `cdecl`, one word).
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const HUD_SYSTEM: u32 = 0x011d_eb30;
 /// `00871d10` (`thiscall` on `Main`, `RET 8`): the mouse
 /// position (x, y) of `WM_MOUSEMOVE`; true when it handled it.
@@ -989,8 +987,16 @@ fn deactivate(e: &mut Engine) {
         crate::dispatch::refs::extra_kind(e, crate::word_as(main))
     ) != 0)
         && !e.call(MENU_IS_OPEN, &args![]).bool()
-        && e.call(GET_MENU_BY_CLASS, &args![0x3f5u32]).u32() == 0
-        && e.call(GET_MENU_BY_CLASS, &args![0x3efu32]).u32() == 0
+        && engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x3f5u32))
+        ) == 0
+        && engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x3efu32))
+        ) == 0
     {
         typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, 6u32, 0u32, 0u32, 0u32, 1u32); words 6u32, 0u32, 0u32, 0u32, 1u32; unused 0u32);
     }

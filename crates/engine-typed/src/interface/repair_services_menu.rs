@@ -53,20 +53,6 @@ const VENDOR_REPAIR_SKILL: u32 = 0x9c;
 /// The player.
 const PLAYER: u32 = 0x011d_ea3c;
 
-/// Interface functions: the interface manager (`004b7210`), its tile reader (`00586150`),
-/// `Tile::ReadFile` (`RET 4`), `Tile::GetMenu`, `Tile::GetMenuByClass` (`cdecl`),
-/// `Menu::SetMenuTile` (`RET 8`), `Tile::GetMaximumDepth` (`ST0`),
-/// `Menu::PrepForVisibility` (`RET 4`), `Menu::StartFadeOut`, the word at +4 (`00726070`),
-/// `Tile::GetChildByName` (`RET 4`), `Tile::GetChildByID` (`RET 4`), `Tile::TextToTrait`
-/// (`cdecl`), `Tile::Poke` (`RET 8`), `Tile::IsTrue` (`RET 4`), the float getter
-/// (`00a011b0`, `ST0`) and setter (`00a012d0`, `RET 0xc`), the string setter (`00a01350`,
-/// `RET 0xc`), `ListBox<unsigned int>::Initialize` (`RET 8`), `DialogMenu::ServiceStart` and
-/// `ServiceEnd` (`cdecl`), `TESTopic::GetTopic` (`cdecl`, two words), the error report
-/// `0040fbe0` and the print function `005b5e40` (`cdecl`).
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The list box (`ListBox<ItemChange *>`) helpers: the current item (`007a1910`), the walk
 /// (`007314c0`, `RET 0xc`), the fill from an inventory (`00719ef0`, `RET 0x18`).
@@ -311,8 +297,22 @@ pub fn repair_services_menu_create(e: &mut Engine, vendor: u32) -> u32 {
         e.vcall(old, 0, &args![1u32]);
     }
     let reader = in_place::menus_root(e, interface);
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE_TEXT]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![root]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(SERVICES_MENU, menu);
     if services_me(e) != 0 {
         let class = e.vcall(services_me(e), 0x34, &args![]).u32();
@@ -365,7 +365,11 @@ fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
         again == e.global::<f64>(STACKING_TYPE_TWO)
     };
     if matches {
-        let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -616,7 +620,16 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
             1u8
         )
     );
-    let child = e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0x12u32]).u32();
+    let child = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3eb0,
+        crate::dispatch::tile_graph::get_child_by_id(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0x12u32)
+        )
+    )
+    .addr();
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_12d0,
@@ -664,7 +677,16 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     ));
     let factor: f64 = e.global(SIX_TENTHS_DOUBLE);
     let bar = x87_store32(x87_mul(health, factor));
-    let child = e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0x12u32]).u32();
+    let child = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3eb0,
+        crate::dispatch::tile_graph::get_child_by_id(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0x12u32)
+        )
+    )
+    .addr();
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_12d0,

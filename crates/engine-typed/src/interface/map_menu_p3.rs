@@ -301,21 +301,16 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const SOURCE_TYPE: u32 = 0x0118_3028;
 const TARGET_TYPE: u32 = 0x0118_3fd0;
 const TILE_SET_COUNT: u32 = 0x0071_5c60;
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
 const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
-const TILE_RELEASE: u32 = 0x009f_f690;
-const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
-const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
 const TELEPORT_PATH_DESTRUCT: u32 = 0x006f_4930;
 const STATION_NAME: u32 = 0x0055_d520;
 const TEXT_COMPARE_NAMES: u32 = 0x0040_4dc0;
 const SPRINTF: u32 = 0x00ec_623a;
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 const ATAN2: u32 = 0x004b_5550;
 
 // ---- Helpers --------------------------------------------------------------------------------
@@ -2360,7 +2355,18 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(at.wrapping_add(MAP_TO_X), x);
     e.mem.set_u32(at.wrapping_add(MAP_TO_Y), y);
     let tile = map_tile(e, at, 4);
-    if e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0x1au32]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3eb0,
+        crate::dispatch::tile_graph::get_child_by_id(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0x1au32)
+        )
+    )
+    .addr()
+        == 0
+    {
         let root = field(e, at, ROOT_SPACE);
         let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -2817,7 +2823,16 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
 fn remove_map_children(e: &mut Engine, at: u32, id: u32) {
     e.with_stack(4, |e, slot| loop {
         let map = field(e, at, MAP_TILE);
-        let child = e.call(TILE_GET_CHILD_BY_ID, &args![map, id]).u32();
+        let child = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3eb0,
+            crate::dispatch::tile_graph::get_child_by_id(
+                e,
+                crate::word_as(map),
+                crate::word_as(id)
+            )
+        )
+        .addr();
         e.mem.set_u32(slot.addr(), child);
         if child == 0 {
             break;
@@ -2839,7 +2854,11 @@ fn remove_child(e: &mut Engine, at: u32, slot: u32) {
         )
     );
     let child = e.mem.u32(slot);
-    e.call(TILE_RELEASE, &args![child]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f690,
+        crate::dispatch::tile_graph::release(e, crate::word_as(child))
+    );
     let child = e.mem.u32(slot);
     if child != 0 {
         e.vcall(child, DELETE_SLOT, &args![1u32]);
@@ -2918,9 +2937,16 @@ fn player_icon(e: &Engine, at: u32) -> u32 {
 fn follow_trait(e: &mut Engine, tile: u32, id: i32, source: u32) {
     let value = get_value(e, tile, id);
     clear_actions(e, value);
-    e.call(
-        VALUE_ADD_ACTION_TILE,
-        &args![value, 0x7d0u32, source, id as u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9130,
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(value),
+            crate::word_as(0x7d0u32),
+            crate::word_as(source),
+            crate::word_as(id)
+        )
     );
     calculate(e, value);
 }
@@ -3013,9 +3039,16 @@ pub fn map_menu_add_quest_markers(e: &mut Engine, this: Ptr) {
             let value = get_value(e, tile, 0xff5);
             clear_actions(e, value);
             let icon = player_icon(e, at);
-            e.call(
-                VALUE_ADD_ACTION_TILE,
-                &args![value, 0x7d0u32, icon, 0xff5u32],
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_9130,
+                crate::dispatch::tile_graph::add_reference_action(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(0x7d0u32),
+                    crate::word_as(icon),
+                    crate::word_as(0xff5u32)
+                )
             );
             calculate(e, value);
         }
@@ -3145,18 +3178,41 @@ fn follow_marker(e: &mut Engine, label: u32, marker: u32) {
     let along_x = get_value(e, label, 0xfa1);
     let along_y = get_value(e, label, 0xfa2);
     clear_actions(e, along_x);
-    e.call(
-        VALUE_ADD_ACTION_TILE,
-        &args![along_x, 0x7d0u32, marker, 0xfa1u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9130,
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(along_x),
+            crate::word_as(0x7d0u32),
+            crate::word_as(marker),
+            crate::word_as(0xfa1u32)
+        )
     );
     calculate(e, along_x);
     clear_actions(e, along_y);
-    e.call(
-        VALUE_ADD_ACTION_TILE,
-        &args![along_y, 0x7d0u32, marker, 0xfa2u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9130,
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(along_y),
+            crate::word_as(0x7d0u32),
+            crate::word_as(marker),
+            crate::word_as(0xfa2u32)
+        )
     );
     let height = float_constant(e, LABEL_HEIGHT_FLOAT);
-    e.call(VALUE_ADD_ACTION_FLOAT, &args![along_y, 0x7d1u32, height]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9080,
+        crate::dispatch::tile_graph::value_add_action(
+            e,
+            crate::word_as(along_y),
+            crate::word_as(0x7d1u32),
+            crate::word_as(height)
+        )
+    );
     calculate(e, along_y);
 }
 
@@ -3226,7 +3282,11 @@ fn update_companion_label(e: &mut Engine, at: u32, companion: u32, tracked: u32,
     if marker != 0 {
         follow_marker(e, label, marker);
     }
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![label, 0x3ffu32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(label), 0x3ff)
+    );
 }
 
 // ---- The player marker, the tracking reference, the sound list --------------------------------
@@ -3356,7 +3416,16 @@ pub fn map_menu_delete_player_marker(e: &mut Engine, this: Ptr) {
     let at = this.addr();
     e.with_stack(4, |e, slot| {
         let map = field(e, at, MAP_TILE);
-        let child = e.call(TILE_GET_CHILD_BY_ID, &args![map, 0x1cu32]).u32();
+        let child = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3eb0,
+            crate::dispatch::tile_graph::get_child_by_id(
+                e,
+                crate::word_as(map),
+                crate::word_as(0x1cu32)
+            )
+        )
+        .addr();
         e.mem.set_u32(slot.addr(), child);
         if child != 0 {
             remove_child(e, at, slot.addr());
@@ -3992,7 +4061,11 @@ fn local_map_step(e: &mut Engine, save: u8, position: u32) {
         e.call(OBJECT_SET_FLAG, &args![other, 0u32]);
     }
     let tile = map_tile(e, singleton(e), 2);
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![tile, 0x108u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(tile), 0x108)
+    );
     for id in [0xfcd, 0xfce] {
         set_int(e, map_tile(e, singleton(e), 2), id, span as u32);
     }

@@ -291,13 +291,6 @@ const HIGHLIGHTED_SLOT: u32 = 4;
 const NODE_ITEM_SLOT: u32 = 0xe8;
 const ALLOCATE_SLOT: u32 = 4;
 
-/// The by-address callees.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
-const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
-const TILE_REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
@@ -644,8 +637,22 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
         e.vcall(old, DELETE_SLOT, &args![1u32]);
     }
     let root = in_place::menus_root(e, manager);
-    let tile = e.call(TILE_READ_FILE, &args![root, MAP_MENU_XML]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(root),
+            crate::word_as(MAP_MENU_XML)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.mem.set_u32(SINGLETON, menu);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -692,7 +699,11 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
         f64::from(tile_float(e, tile, 0xfa7)) == second
     };
     if top {
-        let depth = narrow(e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64());
+        let depth = narrow(f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        )));
         tile_set_float(e, tile, 0xfad, depth);
     }
     let menu_id = typed_call!(super::FAMILY, 0x0072_0df0, menu_manager::fn_00720df0(e));
@@ -907,7 +918,16 @@ pub fn map_menu_update_menu(e: &mut Engine) {
             }
             let name = in_place::setting_text(e, MAP_TAB_SETTING);
             let tabline = map_tile(e, singleton(e), 17);
-            let child = e.call(TILE_GET_CHILD_BY_ID, &args![tabline, 0x24u32]).u32();
+            let child = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3eb0,
+                crate::dispatch::tile_graph::get_child_by_id(
+                    e,
+                    crate::word_as(tabline),
+                    crate::word_as(0x24u32)
+                )
+            )
+            .addr();
             set_text(e, child, 0xfc4, name);
             let headline = in_place::setting_text(e, HEADLINE_SETTING);
             let menu_tile = e.mem.u32(singleton(e).wrapping_add(4));
@@ -1147,13 +1167,25 @@ pub fn map_menu_clear_map_memory(e: &mut Engine) {
         index = index.wrapping_add(1);
     }
     let tile = map_tile(e, singleton(e), 2);
-    e.call(TILE_DELETE_CHILDREN, &args![tile]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_4150,
+        crate::dispatch::tile_graph::delete_children(e, crate::word_as(tile))
+    );
     for index in [2u32, 3] {
         let tile = map_tile(e, singleton(e), index);
         tile_set_int(e, tile, 0xfa3, 0);
     }
     let tile = map_tile(e, singleton(e), 3);
-    e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, 0xff5u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7dc0,
+        crate::dispatch::tile_graph::remove_fade_control(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xff5u32)
+        )
+    );
     let list = singleton(e).wrapping_add(MARKERS_B);
     typed_call!(
         scene::FAMILY,
@@ -1161,9 +1193,21 @@ pub fn map_menu_clear_map_memory(e: &mut Engine) {
         scene::containers::list_clear(e, Ptr::new(list))
     );
     let tile = map_tile(e, singleton(e), 4);
-    e.call(TILE_DELETE_CHILDREN, &args![tile]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_4150,
+        crate::dispatch::tile_graph::delete_children(e, crate::word_as(tile))
+    );
     let tile = map_tile(e, singleton(e), 5);
-    e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, 0xff5u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7dc0,
+        crate::dispatch::tile_graph::remove_fade_control(
+            e,
+            crate::word_as(tile),
+            crate::word_as(0xff5u32)
+        )
+    );
     let list = singleton(e).wrapping_add(MARKERS_A);
     typed_call!(
         scene::FAMILY,

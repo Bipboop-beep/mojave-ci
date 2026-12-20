@@ -31,9 +31,6 @@ use super::FAMILY;
 /// The constant colour the draw routines hand to `00712e60`.
 const CONSTANT_COLOR: u32 = 0x011a_d840;
 
-/// `Tile::GetMenuByClass`, cdecl: menu id.
-const GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-
 /// `BSTimer::Enable` / `BSTimer::Disable`.
 const TIMER_ENABLE: u32 = 0x00aa_5040;
 const TIMER_DISABLE: u32 = 0x00aa_50a0;
@@ -975,9 +972,21 @@ pub fn main_update_offscreen_interface(e: &mut Engine, _this: Ptr) {
             crate::interface::FAMILY,
             0x0070_7b30,
             crate::interface::interface_cpp_p2::interface_is_current_rendered_menu_topmost(e)
-        ) || e.call(GET_MENU_BY_CLASS, &args![0x3e9u32]).u32() != 0
-            || e.call(GET_MENU_BY_CLASS, &args![0x3f8u32]).u32() != 0
-            || e.call(GET_MENU_BY_CLASS, &args![0x423u32]).u32() != 0;
+        ) || engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x3e9u32))
+        ) != 0
+            || engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_9030,
+                crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x3f8u32))
+            ) != 0
+            || engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_9030,
+                crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x423u32))
+            ) != 0;
         if typed_call!(
             crate::interface::FAMILY,
             0x0070_79b0,
@@ -988,7 +997,11 @@ pub fn main_update_offscreen_interface(e: &mut Engine, _this: Ptr) {
             let mut reference = 0u32;
             let mut reference_flag = 0u8;
             if marked {
-                let menu = e.call(GET_MENU_BY_CLASS, &args![0x3e9u32]).u32();
+                let menu = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_9030,
+                    crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x3e9u32))
+                );
                 reference = typed_call!(
                     crate::scene::FAMILY,
                     0x0056_c7f0,

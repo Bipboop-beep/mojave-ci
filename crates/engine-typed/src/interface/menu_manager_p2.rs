@@ -81,8 +81,6 @@ pub(super) const ACTION_COPY: u32 = 0x7d0;
 /// (thiscall, a word; an `overridable.tsv` row).
 pub(super) const VALUE_ADD_ACTION: u32 = 0x00a0_9130;
 pub(super) const VALUE_CALCULATE: u32 = 0x00a0_9410;
-/// `Tile::AddNeedsUpdate` (thiscall, flags).
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 /// A tile's byte at +0x35 (`0071aa80` reads it, `0071aa60` stores it).
 pub(super) const TILE_BYTE_35: u32 = 0x35;
 /// `SetTotalListHeight`'s rounding (`004e4430`, cdecl: a float, in `ST0`).
@@ -596,7 +594,15 @@ pub(super) fn trait_by_name(e: &mut Engine, name: u32) -> i32 {
 
 /// `Tile::IsTrue(tile, Tile::AddUserTrait("_enabled", -1))`.
 fn tile_enabled(e: &mut Engine, tile: u32) -> bool {
-    let enabled = e.call(ADD_USER_TRAIT, &args![ENABLED_TEXT, u32::MAX]).i32();
+    let enabled = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_0940,
+        crate::dispatch::tile_graph::add_user_trait(
+            e,
+            crate::word_as(ENABLED_TEXT),
+            crate::word_as(u32::MAX)
+        )
+    );
     typed_call!(
         dispatch::FAMILY,
         0x00a0_1230,
@@ -613,7 +619,18 @@ pub(super) fn static_trait(e: &mut Engine, guard: u32, bit: u32, cache: u32, nam
         return e.mem.i32(cache);
     }
     e.mem.set_u32(guard, word | bit);
-    let id = e.call(ADD_USER_TRAIT, &args![name, u32::MAX]).u32();
+    let id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(name),
+                crate::word_as(u32::MAX)
+            )
+        )
+        .to_ne_bytes(),
+    );
     e.mem.set_u32(cache, id);
     id as i32
 }
@@ -967,7 +984,11 @@ pub(super) fn mark_tile(e: &mut Engine, tile: u32, flag: u8) {
         0x0071_aa60,
         super::item_list_box::fn_0071aa60(e, Ptr::new(tile), flag)
     );
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![tile, 8u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(tile), 8)
+    );
 }
 
 /// `ListBox<T>::UpdateHighlightBoxPos` (Xbox PDB): the `"_highlight_y"` and `"_selected_height"` ids
@@ -1004,9 +1025,16 @@ pub(super) fn update_highlight_box_pos(e: &mut Engine, of: Of, this: Ptr) {
     );
     for (value, from) in [(y_value, TRAIT_Y), (height_value, 0xfb0)] {
         let highlighted = e.mem.u32(at.wrapping_add(HIGHLIGHTED));
-        e.call(
-            VALUE_ADD_ACTION,
-            &args![value, ACTION_COPY, highlighted, from],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9130,
+            crate::dispatch::tile_graph::add_reference_action(
+                e,
+                crate::word_as(value),
+                crate::word_as(ACTION_COPY),
+                crate::word_as(highlighted),
+                crate::word_as(from)
+            )
         );
         e.call(VALUE_CALCULATE, &args![value, 0u32]);
     }

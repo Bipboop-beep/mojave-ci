@@ -60,11 +60,6 @@ crate::image! {
     }
 }
 
-const TILE_INIT: u32 = 0x009f_f600;
-const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-const TILE_GET_PARENT_MODEL: u32 = 0x00a0_89c0;
-
 pub const UIO_TEXT_SCALE_SITE: u32 = 0x00a2_21f8;
 const FONT_MANAGER: u32 = 0x011f_33f8;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
@@ -98,7 +93,17 @@ pub fn init(
     name: Ptr,
     set_parent_arg: u32,
 ) {
-    e.call(TILE_INIT, &args![this, parent, name, set_parent_arg]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f600,
+        crate::dispatch::tile_graph::init(
+            e,
+            crate::word_as(this),
+            crate::word_as(parent),
+            crate::word_as(name),
+            crate::word_as(set_parent_arg)
+        )
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1350,
@@ -144,7 +149,11 @@ pub fn init(
         );
         words this, TRAIT_VISIBLE, 1.0f32, 1u32
     );
-    e.call(TILE_SET_NEEDS_UPDATE, &args![this, 3u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_74d0,
+        crate::dispatch::tile_graph::set_needs_update(e, crate::word_as(this), 3)
+    );
 }
 
 fn place_text_shape(e: &mut Engine, this: Ptr<TileText>, shape: u32, x: u32, y: u32) {
@@ -165,7 +174,12 @@ fn clamped_length(length: u32) -> u16 {
 // Typed from 00a21af0
 pub fn make_node(e: &mut Engine, this: Ptr<TileText>) -> Ptr {
     let tile = this.cast::<Tile>();
-    let mut parent = e.call(TILE_GET_PARENT_MODEL, &args![this]).u32();
+    let mut parent = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_89c0,
+        crate::dispatch::tile_graph::get_parent_model(e, crate::word_as(this))
+    )
+    .addr();
     let x = x87_store32(trait_value(e, this, TRAIT_X));
     let y = x87_store32(-trait_value(e, this, TRAIT_Y));
     let value = trait_value(e, this, TRAIT_WRAP_WIDTH);
@@ -507,13 +521,13 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileText>) -> Ptr {
             );
             words this, TRAIT_HEIGHT, x87_store32(f64::from(height)), 1u32
         );
-        e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 9u32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_7530, crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 9));
         if typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1230,
             crate::dispatch::tile::is_true(e, crate::word_as(this), crate::word_as(TRAIT_CLIPS))
         ) {
-            e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 0x100u32]);
+            engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_7530, crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 0x100));
         }
         if parent == 0 {
             parent = typed_call!(
@@ -622,13 +636,21 @@ pub fn post_parse(
                 .to_ne_bytes(),
             ) == 0
         {
-            e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 2u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_7530,
+                crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 2)
+            );
             return this;
         }
     } else if trait_id == TRAIT_JUSTIFY {
         let current = trait_value(e, this, TRAIT_JUSTIFY);
         if x87_load32(value.to_bits()) != current {
-            e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 2u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_7530,
+                crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 2)
+            );
             return this;
         }
     }

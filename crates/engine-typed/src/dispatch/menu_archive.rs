@@ -63,14 +63,7 @@ const RENDER_BUILD_STORAGE: u32 = 0x011f_32d0;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const MAP_NEXT: u32 = 0x00a0_c850;
-const MAP_SET_AT: u32 = 0x00a0_c900;
 const MAP_REMOVE_ALL: u32 = 0x00ae_91f0;
-const TILE_PARSE_FILE: u32 = 0x00a0_1e20;
-const TILE_INSERT_INCLUDED_FILES: u32 = 0x00a0_2d40;
-const TILE_BUILD_AND_NAME_TREE: u32 = 0x00a0_31b0;
-const TILE_CONNECT_TRAITS_TO_TREE: u32 = 0x00a0_33b0;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const FILE_READ_FUNCTION: u32 = 0x08;
 const FILE_WRITE_FUNCTION: u32 = 0x0c;
 const FILE_OPENED: u32 = 0x2c;
@@ -274,9 +267,23 @@ fn write_final_master(e: &mut Engine, header: u32, storages: u32, names: u32) ->
         let first = first_map_node(e, XML_HASH);
         e.mem.set_u32(node, first);
         while e.mem.u32(node) != 0 {
-            e.call(MAP_NEXT, &args![XML_HASH, node, key, value]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_c850,
+                crate::dispatch::tile_graph::next_entry(
+                    e,
+                    crate::word_as(XML_HASH),
+                    crate::word_as(node),
+                    crate::word_as(key),
+                    crate::word_as(value)
+                )
+            );
             let storage = e.mem.u32(value);
-            e.call(TILE_INSERT_INCLUDED_FILES, &args![storage]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_2d40,
+                crate::dispatch::tile_graph::insert_included_files(e, crate::word_as(storage))
+            );
             let index = u32::from(e.mem.u16(storages + 0xa));
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -439,7 +446,17 @@ pub fn clear(e: &mut Engine) {
         let first = first_map_node(e, XML_HASH);
         e.mem.set_u32(node, first);
         while e.mem.u32(node) != 0 {
-            e.call(MAP_NEXT, &args![XML_HASH, node, key, value]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_c850,
+                crate::dispatch::tile_graph::next_entry(
+                    e,
+                    crate::word_as(XML_HASH),
+                    crate::word_as(node),
+                    crate::word_as(key),
+                    crate::word_as(value)
+                )
+            );
             let storage = e.mem.u32(value);
             if storage != 0 {
                 typed_call!(
@@ -456,7 +473,17 @@ pub fn clear(e: &mut Engine) {
         let first = first_map_node(e, XML_PARSED_HASH);
         e.mem.set_u32(node, first);
         while e.mem.u32(node) != 0 {
-            e.call(MAP_NEXT, &args![XML_PARSED_HASH, node, key, value]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_c850,
+                crate::dispatch::tile_graph::next_entry(
+                    e,
+                    crate::word_as(XML_PARSED_HASH),
+                    crate::word_as(node),
+                    crate::word_as(key),
+                    crate::word_as(value)
+                )
+            );
             let storage = e.mem.u32(value);
             delete_build_storage(e, storage);
         }
@@ -481,7 +508,16 @@ pub fn get_xml(e: &mut Engine, path: Ptr, store: bool) -> Ptr<XmlStorage> {
     if storage == 0 {
         storage = typed_call!(FAMILY, 0x00a1_ce70, compress_and_store(e, path, Ptr::NULL)).addr();
         if store {
-            e.call(MAP_SET_AT, &args![XML_HASH, name, storage]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_c900,
+                crate::dispatch::tile_graph::set_at(
+                    e,
+                    crate::word_as(XML_HASH),
+                    crate::word_as(name),
+                    crate::word_as(storage)
+                )
+            );
         }
     }
     Ptr::new(storage)
@@ -587,7 +623,16 @@ pub fn read_master(e: &mut Engine) -> i32 {
                 compress_and_store(e, name, Ptr::new(text))
             );
             let key = typed_call!(FAMILY, 0x00a1_c970, strip_file_name(e, name));
-            e.call(MAP_SET_AT, &args![XML_HASH, key, storage]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_c900,
+                crate::dispatch::tile_graph::set_at(
+                    e,
+                    crate::word_as(XML_HASH),
+                    crate::word_as(key),
+                    crate::word_as(storage)
+                )
+            );
         });
         count = count.wrapping_add(1);
         text = separator.wrapping_add(4);
@@ -747,12 +792,17 @@ pub fn read_packed(e: &mut Engine) -> bool {
         let mut index = 0;
         while index < count {
             let length = e.mem.u32(entry + 0x80);
-            let storage = e
-                .call(
-                    TILE_PARSE_FILE,
-                    &args![entry, entry + PACKED_ENTRY_HEADER, length],
+            let storage = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1e20,
+                crate::dispatch::tile_graph::parse_file(
+                    e,
+                    crate::word_as(entry),
+                    crate::word_as(entry + PACKED_ENTRY_HEADER),
+                    crate::word_as(length)
                 )
-                .u32();
+            )
+            .addr();
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a1_cb60,
@@ -1047,10 +1097,25 @@ pub fn render_template(
                 crate::word_as(template)
             )
         );
-        root = e
-            .call(TILE_BUILD_AND_NAME_TREE, &args![parent, template])
-            .u32();
-        e.call(TILE_CONNECT_TRAITS_TO_TREE, &args![root, template]);
+        root = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_31b0,
+            crate::dispatch::tile_graph::build_and_name_tree(
+                e,
+                crate::word_as(parent),
+                crate::word_as(template)
+            )
+        )
+        .addr();
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_33b0,
+            crate::dispatch::tile_graph::connect_traits_to_tree(
+                e,
+                crate::word_as(root),
+                crate::word_as(template)
+            )
+        );
         let current = e.global::<u32>(RENDER_BUILD_STORAGE);
         e.mem.set_u32(current, 0);
         let current = e.global::<u32>(RENDER_BUILD_STORAGE);
@@ -1074,10 +1139,23 @@ pub fn max_depth(e: &mut Engine) -> f32 {
         let item = node + 8;
         node = e.mem.u32(node);
         let tile = e.mem.u32(item);
-        if tile == 0 || e.call(TILE_GET_MENU, &args![tile]).u32() == 0 {
+        if tile == 0
+            || engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+            )
+            .addr()
+                == 0
+        {
             continue;
         }
-        let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr();
         let thickness = e.mem.i32(menu + 0x18);
         let depth = trait_float(e, tile, TRAIT_DEPTH);
         let candidate = crate::native::to_float(depth + f64::from(thickness));

@@ -54,11 +54,7 @@ const BACKGROUND_ALPHA_SETTING: u32 = 0x011d_3bc8;
 /// [`quantity_menu_do_idle`].
 const JIP_QUANTITY_CALLBACK: u32 = 0x007a_becc;
 const JIP_WHEEL_HOOK: u32 = 0x007a_c179;
-/// The calls by address no family types.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`) and the sound handle's
@@ -154,8 +150,22 @@ pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: 
     }
     let on_top = typed_call!(super::FAMILY, 0x0070_23c0, interface_get_top_menu_id(e)) != 0;
     let reader = in_place::menus_root(e, interface);
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE_TEXT]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![root]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(QUANTITY_MENU, menu);
     if quantity_me(e) != 0 {
         let class = e.vcall(quantity_me(e), 0x34, &args![]).u32();
@@ -197,7 +207,11 @@ pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: 
                 again == e.global::<f64>(STACKING_TYPE_TWO)
             };
             if matches {
-                let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+                let depth = f64::from(engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1530,
+                    crate::dispatch::tile_graph::get_maximum_depth(e)
+                ));
                 set_float(e, root, 0xfad, x87_store32(depth));
             }
             let limit = smaller(maximum as i32, count) as u32;

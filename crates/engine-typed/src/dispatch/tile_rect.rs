@@ -17,10 +17,6 @@ crate::image! {
 const NI_FIXED_STRING_EMPTY: u32 = 0x0109_b220;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 
-const TILE_INIT: u32 = 0x009f_f600;
-const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
-const TILE_GET_PARENT_MODEL: u32 = 0x00a0_89c0;
-const TILE_FINAL_POST_PARSE: u32 = 0x00a0_37e0;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const TILE_EXTRA_VTABLE: u32 = 0x0109_4cfc;
 const TILE_EXTRA_NAME: u32 = 0x0109_54cc;
@@ -28,7 +24,17 @@ const ONE: f32 = 1.0;
 
 // Typed from 00a1f370
 pub fn init(e: &mut Engine, this: Ptr<Tile>, parent: Ptr<Tile>, name: Ptr, set_parent_arg: u32) {
-    e.call(TILE_INIT, &args![this, parent, name, set_parent_arg]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f600,
+        crate::dispatch::tile_graph::init(
+            e,
+            crate::word_as(this),
+            crate::word_as(parent),
+            crate::word_as(name),
+            crate::word_as(set_parent_arg)
+        )
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_12d0,
@@ -41,12 +47,21 @@ pub fn init(e: &mut Engine, this: Ptr<Tile>, parent: Ptr<Tile>, name: Ptr, set_p
         );
         words this, TRAIT_VISIBLE, ONE, 1u32
     );
-    e.call(TILE_SET_NEEDS_UPDATE, &args![this, 3u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_74d0,
+        crate::dispatch::tile_graph::set_needs_update(e, crate::word_as(this), 3)
+    );
 }
 
 // Typed from 00a1f3b0
 pub fn make_node(e: &mut Engine, this: Ptr<Tile>) -> Ptr {
-    let mut parent = e.call(TILE_GET_PARENT_MODEL, &args![this]).u32();
+    let mut parent = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_89c0,
+        crate::dispatch::tile_graph::get_parent_model(e, crate::word_as(this))
+    )
+    .addr();
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -152,7 +167,17 @@ pub fn make_node(e: &mut Engine, this: Ptr<Tile>) -> Ptr {
             0x00a0_11b0,
             crate::dispatch::tile::get_float(e, crate::word_as(this), crate::word_as(trait_id))
         );
-        e.call(TILE_FINAL_POST_PARSE, &args![this, trait_id, value, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_37e0,
+            crate::dispatch::tile_graph::final_post_parse(
+                e,
+                crate::word_as(this),
+                crate::word_as(trait_id),
+                crate::word_as(value),
+                0
+            )
+        );
     }
     e.get(this, Tile::spModel)
 }

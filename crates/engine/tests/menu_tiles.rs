@@ -967,7 +967,6 @@ fn tile_getters_diff() {
         dispatch::tile::get_float(Ptr<_>, i32) -> f32
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_0f30])
     .inputs(&inputs)
     .setup(setup)
     .run()
@@ -977,7 +976,6 @@ fn tile_getters_diff() {
         dispatch::tile::get_string(Ptr<_>, i32) -> Ptr
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_0f30])
     .inputs(&inputs)
     .setup(setup)
     .run()
@@ -987,7 +985,6 @@ fn tile_getters_diff() {
         dispatch::tile::is_true(Ptr<_>, i32) -> bool
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_0f30])
     .inputs(&inputs)
     .setup(setup)
     .run()
@@ -1038,7 +1035,6 @@ fn tile_setters_diff() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&crt::CRT)
-    .translation_calls_plainly(&[0x00a0_1000])
     .inputs(&[
         Input::Of(&[0, 1, 2, 5, 100, 101]),
         Input::Of(SET_IDS),
@@ -1055,7 +1051,6 @@ fn tile_setters_diff() {
         dispatch::tile::set_string(Ptr<_>, i32, Ptr<_>, u8)
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_1000])
     .inputs(&[
         Input::Of(&[0, 1, 2, 5, 100, 101]),
         Input::Of(SET_IDS),
@@ -1090,7 +1085,6 @@ fn tile_set_int_diff() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&crt::CRT)
-    .translation_calls_plainly(&[0x00a0_1000])
     .inputs(&[
         Input::Of(&[0, 2, 5, 101]),
         Input::Of(SET_IDS),
@@ -1114,7 +1108,7 @@ fn tile_poke_diff() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&crt::CRT)
-    .translation_calls_plainly(&[0x00a0_12d0, 0x00a0_1000])
+    .translation_calls_plainly(&[0x00a0_12d0])
     .inputs(&[Input::Of(&[0, 2, 5, 101]), Input::Of(SET_IDS), Input::F32])
     .setup(|e, case| {
         setter_world(e);
@@ -1184,7 +1178,6 @@ fn tile_absolute_position_diff() {
         dispatch::tile::absolute_x(Ptr<_>) -> f32
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_11b0, 0x00a0_0f30])
     .inputs(&inputs)
     .float_sweep(32)
     .setup(setup)
@@ -1195,7 +1188,6 @@ fn tile_absolute_position_diff() {
         dispatch::tile::absolute_y(Ptr<_>) -> f32
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_11b0, 0x00a0_0f30])
     .inputs(&inputs)
     .float_sweep(32)
     .setup(setup)
@@ -1395,14 +1387,14 @@ fn c_string(e: &mut Engine, text: &[u8]) -> u32 {
     at
 }
 
-fn text_table(e: &mut Engine) {
+fn text_table(e: &mut Engine, entries: &[(&[u8], u32)]) {
     let table = 0x011f_32f4;
     let vtable = e.mem.alloc(0x20);
     e.mem.set_u32(vtable + 4, 0x00a0_d1b0);
     e.mem.set_u32(vtable + 8, 0x00a0_d180);
     let buckets = e.mem.alloc(4);
     let mut head = 0;
-    for &(word, code) in LINK_WORDS.iter().rev() {
+    for &(word, code) in entries.iter().rev() {
         let key = c_string(e, word);
         let node = e.mem.alloc(12);
         e.mem.set_u32(node, head);
@@ -1414,7 +1406,7 @@ fn text_table(e: &mut Engine) {
     e.mem.set_u32(table, vtable);
     e.mem.set_u32(table + 4, 1);
     e.mem.set_u32(table + 8, buckets);
-    e.mem.set_u32(table + 0xc, LINK_WORDS.len() as u32);
+    e.mem.set_u32(table + 0xc, entries.len() as u32);
 }
 
 /// A tile (0x40 bytes) named `name` (none for an empty name) under `parent` (0 for none), added
@@ -1489,7 +1481,7 @@ const SEARCHED: &[&[u8]] = &[
 /// The searches' words: the tile (by its index in [`tile_tree`]) and the searched text.
 fn search_words(e: &mut Engine, case: &engine_core::typed::diff::Case) -> Vec<u32> {
     world(e);
-    text_table(e);
+    text_table(e, LINK_WORDS);
     let tiles = tile_tree(e);
     let text = c_string(e, SEARCHED[case.word(1) as usize]);
     vec![tiles[case.word(0) as usize], text]
@@ -1542,7 +1534,7 @@ fn find_by_path_diff() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&crt::CRT)
-    .translation_calls_plainly(&[0x00a0_18d0, 0x00a0_3d40, 0x00a0_3da0, 0x00a0_8f20])
+    .translation_calls_plainly(&[0x00a0_3da0, 0x00a0_8f20])
     .inputs(&[
         Input::Of(&[1, 2, 3, 5, 7, 8, 9]),
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]),
@@ -1606,12 +1598,9 @@ fn calculate_words(e: &mut Engine, case: &engine_core::typed::diff::Case) -> Vec
     int_map(e, 0x011f_3358, 37, 0, false);
     int_map(e, 0x011f_3308, 37, 0, false);
     let answer = case.word(3);
-    // `Tile::FinalPostParse` (a value that changed on a tile whose `PostParse` answers 0) queues
-    // its updates with `Tile::AddNeedsUpdate` (`00a07530`): a logging stand-in, so what it is
-    // given compares and the update list's node pool (its lock asks `GetCurrentThreadId`) is left
-    // to that function's own translation.
+    // Run the flag update and dirty queue; log insertion at the list node allocator boundary.
     e.map(LOG, 0x4000);
-    e.register(0x00a0_7530, logging);
+    e.register(0x004e_d8c0, logging);
     e.register(0x00fd_0500, |_, _| ret(0x385));
     e.register_double(0x00fd_0504, move |_, _| ret(answer));
     let vtable = e.mem.alloc(0x20);
@@ -1667,12 +1656,12 @@ fn calculate_value_diff() {
     // `_ctrlfp` (`00ed5abb`), which `floor`'s x87 body reaches with `typed_call!`.
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x00ad_87c0])
-    // `Tile::FinalPostParse`: the translation's plain call. And `floor`'s x87 body (`00ed4563`):
+    // `floor`'s x87 body (`00ed4563`):
     // both sides call `floor` (`00ec6940`) by address; its translation (the translation side) jumps
     // to the body with a plain Rust call, its typed version (the C runtime family, on for the typed
     // side) by address, as `typed_crt.rs`'s `floor` test declares. The body runs on both sides and
     // its own calls (`_ctrlfp` loading and putting back the round-down control word) compare.
-    .translation_calls_plainly(&[0x00a0_37e0, 0x00ed_4563])
+    .translation_calls_plainly(&[0x00ed_4563])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
         Input::Of(&[0, 1, 2, 3]),
@@ -1798,7 +1787,7 @@ fn calc_scene(
     e.mem.set_u32(0x0109_4c44, 0x00a0_c020);
     e.mem.set_u32(0x0109_4c48, 0x00a0_c060);
     e.map(LOG, 0x4000);
-    e.register(0x00a0_7530, logging);
+    e.register(0x004e_d8c0, logging);
     // The parentheses' stack of floats (`BSSimpleArray<float>`, vtable `0106cc64`) grows through
     // its vtable's allocate (+4), free (+8) and reallocate (+0xC): stand-ins as [`tile_with_ids`]'s.
     e.map(0x0106_c000, 0x1000);
@@ -1841,15 +1830,29 @@ fn calc_scene(
         }
         value
     };
-    // `GetUnderscoreValue(tile, trait, number)`: a value for an even number, null for an odd one.
+    // Resolve _Slot4 through the actual text table and the tile's sorted trait array.
+    text_table(
+        e,
+        &[(b"_Slot", 10_010), (b"_Other", 10_012), (b"_Slot4", 0xfa3)],
+    );
     let found = make(e, 0xfa3, 8.0, b"uv");
-    e.register_double(0x00a0_a0b0, move |_, w| {
-        ret(if w[2] % 2 == 0 { found } else { 0 })
-    });
+    let buffer = e.mem.alloc(4);
+    e.mem.set_u32(buffer, found);
+    e.mem.set_u32(tile + 0x14, buffer);
+    e.mem.set_u32(tile + 0x18, 1);
+    e.mem.set_u32(tile + 0x1c, 1);
     // `sprintf_s(buffer, size, "%d", n)`: the integer's digits. `00406d00` is the crt family's, so
     // the tests of this setup send that family by address ([`crt_members`]).
     e.register_double(0x0040_6d00, |e, w| {
-        let digits = (w[3] as i32).to_string();
+        let digits = if w[2] == 0x0109_4c50 {
+            format!(
+                "{}{}",
+                String::from_utf8(e.mem.cstr(w[3])).unwrap(),
+                w[4].cast_signed()
+            )
+        } else {
+            w[3].cast_signed().to_string()
+        };
         e.mem.write(w[0], digits.as_bytes());
         e.mem.set_u8(w[0] + digits.len() as u32, 0);
         ret(digits.len() as u32)
@@ -1921,7 +1924,7 @@ fn calculate_value_scenes_diff() {
     .goes_by_address(&crt_members())
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x00ad_87c0])
-    .translation_calls_plainly(&[0x00a0_37e0, 0x00ed_4563])
+    .translation_calls_plainly(&[0x00ed_4563])
     .goes_by_address(&[0x0072_ba80])
     .inputs(&[
         Input::Of(SCENE_INDEXES),
@@ -1992,7 +1995,7 @@ fn calculate_value_float_sweep_diff() {
     .goes_by_address(&crt_members())
     .family(&leaf::LEAVES)
     .ignore_calls(&[0x00ad_87c0])
-    .translation_calls_plainly(&[0x00a0_37e0, 0x00ed_4563])
+    .translation_calls_plainly(&[0x00ed_4563])
     .goes_by_address(&[0x0072_ba80])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::F32, Input::F32, Input::Flag])
     .max_cases(300)

@@ -198,9 +198,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The `StatusDataList` vtable.
 const STATUS_DATA_LIST_VTABLE: u32 = 0x0101_2650;
-/// The fade controls: add (`00a07c60`, thiscall: trait, target, from, over, loop) and remove.
-const ADD_FADE_CONTROL: u32 = 0x00a0_7c60;
-const REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
 /// `FadeControlCallback`, the callback the fade object's groups are walked with.
 const FADE_CONTROL_CALLBACK: u32 = 0x007d_c040;
 
@@ -223,13 +220,7 @@ const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const COMPARE_NAMES: u32 = 0x0040_4dc0;
 /// The perk list's sort, `UpdatePerks` adds with.
 const PERK_SORT: u32 = 0x007e_04e0;
-/// `AddItem`'s callees: `Tile::GetMenu`, `Menu::RenderTemplate` (thiscall: parent, template, 0),
-/// the list's insert (`007a7eb0`: item, compare) and append of the pointed-to word (`00905820`);
-/// `"_number_of_visible_items"`, the value action with a float operand (`00a09080`) and the copy and
-/// multiply operators (`CalculateValue`'s `0x7d0` and `0x7d3`).
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const VISIBLE_ITEMS_TEXT: u32 = 0x0106_f860;
-const VALUE_ADD_FLOAT: u32 = 0x00a0_9080;
 const ACTION_COPY: u32 = 0x7d0;
 const ACTION_MULTIPLY: u32 = 0x7d3;
 
@@ -497,12 +488,29 @@ pub fn fn_007dbfe0(e: &mut Engine, this: Ptr, flag: u32) {
 pub fn stats_menu_fade_control_callback(e: &mut Engine, tile: u32, flag: u32) -> bool {
     if flag != 0 {
         let target = load_float(e, FADE_TARGET);
-        e.call(
-            ADD_FADE_CONTROL,
-            &args![tile, super::bits(TRAIT_ALPHA), target, 0.0f32, 1.0f32, 1u32],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_7c60,
+            crate::dispatch::tile_graph::add_fade_control(
+                e,
+                crate::word_as(tile),
+                crate::word_as(super::bits(TRAIT_ALPHA)),
+                crate::word_as(target),
+                crate::word_as(0.0f32),
+                crate::word_as(1.0f32),
+                crate::word_as(1u32)
+            )
         );
     } else {
-        e.call(REMOVE_FADE_CONTROL, &args![tile, super::bits(TRAIT_ALPHA)]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_7dc0,
+            crate::dispatch::tile_graph::remove_fade_control(
+                e,
+                crate::word_as(tile),
+                crate::word_as(super::bits(TRAIT_ALPHA))
+            )
+        );
         tile_set_int(e, tile, TRAIT_ALPHA, 0xff);
     }
     true
@@ -1662,7 +1670,12 @@ pub(super) fn add_item_of(
     } else {
         template
     };
-    let menu = e.call(TILE_GET_MENU, &args![container]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(container))
+    )
+    .addr();
     let tile = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a1_ddb0,
@@ -1776,7 +1789,16 @@ pub(super) fn add_item_of(
                 .i32();
             let container = field(e, at, CONTAINER);
             let count = tile_float(e, container, visible);
-            e.call(VALUE_ADD_FLOAT, &args![value, ACTION_MULTIPLY, count]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_9080,
+                crate::dispatch::tile_graph::value_add_action(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(ACTION_MULTIPLY),
+                    crate::word_as(count)
+                )
+            );
             e.call(VALUE_CALCULATE, &args![value, 0u32]);
         }
     }
@@ -1849,7 +1871,6 @@ const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const AUDIO: u32 = 0x011f_6d98;
 const BUTTON_SOUND: u32 = 0x0106_f380;
-const UPDATE_TILE: u32 = 0x00a0_4640;
 const REPUTATION_TITLE: u32 = 0x0061_6710;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const MOVE_KNOB: u32 = 0x007f_8610;
@@ -1943,7 +1964,7 @@ fn scroll_scale(e: &mut Engine, scroll: u32) -> f32 {
 /// `004e4430`; that plus 1.0 the scroll tile's first trait, its second 0.0 (flag 0), its third poked
 /// with 1.0.
 fn update_description_scroll(e: &mut Engine, text: u32, scroll: u32, scale: f32) {
-    e.call(UPDATE_TILE, &args![text, 0u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4640, crate::dispatch::tile_graph::update_tile(e, crate::word_as(text), crate::word_as(0u32)); words text, 0u32);
     let height = tile_float(e, text, TRAIT_HEIGHT);
     let child = e.mem.u32(text.wrapping_add(0x28));
     let child_height = tile_float(e, child, TRAIT_HEIGHT);
@@ -2786,16 +2807,6 @@ pub fn fn_007e16d0(
 
 /// The stats menu's class (`004d5e00` answers it).
 const STATS_MENU_CLASS: i32 = 0x3eb;
-/// `Create`'s callees: `Tile::GetMaximumDepth` (`ST0`), `Tile::ReadFile` (cdecl: the root, the
-/// file), `Menu::RemoveFromXMLArchive` (cdecl: the file, the menu), `00867a20` (cdecl, the menu),
-/// `Menu::SetMenuTile` (`RET 8`), the debug message (cdecl), the tutorial's message (`RET 0xc`), the
-/// radiation stage for a level (cdecl, a float), a tile's integer value (`00715c60`, `RET 8`), a list
-/// box's `Initialize` (`RET 8`), the actor values' section count, the value of a section's index
-/// and the name (cdecl), the actor value list box's `AddItem` (`RET 0x10`), a misc stat's name
-/// (cdecl), the default object (cdecl), the meter label (`007b52a0`, cdecl: a string) and
-/// `Menu::PrepForVisibility` (`RET 4`).
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const RADIATION_STAGE: u32 = 0x0059_2220;
 const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
@@ -2938,8 +2949,6 @@ const KNOB_STEPS: [u32; 5] = [
 /// (`RET 4`), `Tile::IsVisible`, the controls' stick (`00a23390`, `RET 8`) and its magnitude
 /// (`00408820`, cdecl, a float); the dead zone (a double) and the time the scroll repeats at.
 const PLAY_MENU_SOUND: u32 = 0x0071_7280;
-const PLAY_TILE_SOUND: u32 = 0x00a0_b110;
-const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
 const STICK: u32 = 0x00a2_3390;
 const STICK_MAGNITUDE: u32 = 0x0040_8820;
 const DEAD_ZONE: u32 = 0x0107_45f8;
@@ -2963,7 +2972,6 @@ const STATUS_BUTTONS: [(u32, u32); 6] = [
 const DEHYDRATION_STAGE: u32 = 0x0040_18b0;
 const SLEEP_STAGE: u32 = 0x0040_2760;
 const HUNGER_STAGE: u32 = 0x0040_2030;
-const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
 const TYPE_WORLD: u32 = 0x0118_3060;
 const USAGE_MONITOR_SETTING: u32 = 0x011c_33f4;
 /// `UpdateActiveEffects`'s texts: the stage template, `"%+d"`, `", "`, `"%s %+d"`; the setting the
@@ -3053,10 +3061,28 @@ pub fn stats_menu_create(e: &mut Engine) -> u32 {
         e.vcall(existing, 0, &args![1u32]);
     }
     let manager = in_place::manager(e);
-    let depth = super::narrow(e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64());
+    let depth = super::narrow(f64::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1530,
+        crate::dispatch::tile_graph::get_maximum_depth(e)
+    )));
     let root = in_place::menus_root(e, manager);
-    let tile = e.call(TILE_READ_FILE, &args![root, MENU_FILE_TEXT]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(root),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.mem.set_u32(OPEN_MENU, menu);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -3660,7 +3686,15 @@ pub fn stats_menu_do_gamepad(e: &mut Engine, this: Ptr, key: u32, value: f32) ->
             0x007d_ff40,
             stats_menu_set_current_page(e, this, page)
         );
-        e.call(PLAY_TILE_SOUND, &args![field(e, at, TILES), TRAIT_SOUND]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_b110,
+            crate::dispatch::tile_graph::play_tile_sound(
+                e,
+                crate::word_as(field(e, at, TILES)),
+                crate::word_as(TRAIT_SOUND)
+            )
+        );
         return true;
     }
     if typed_call!(super::FAMILY, 0x007d_cc00, fn_007dcc00(e, this)) == 4 {
@@ -3739,7 +3773,15 @@ fn sub_page_sound(e: &mut Engine, this: Ptr, target: i32) {
                 && e.mem.i32(status.addr()) == target
             {
                 let tile = field(e, this.addr(), offset);
-                e.call(PLAY_TILE_SOUND, &args![tile, TRAIT_SOUND]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_b110,
+                    crate::dispatch::tile_graph::play_tile_sound(
+                        e,
+                        crate::word_as(tile),
+                        crate::word_as(TRAIT_SOUND)
+                    )
+                );
                 break;
             }
         }
@@ -3762,7 +3804,11 @@ fn scroll_with_the_stick(e: &mut Engine, this: Ptr) {
         return;
     }
     let list = field(e, at, EFFECTS_LIST + 0x14);
-    if !e.call(TILE_IS_VISIBLE, &args![list]).bool() {
+    if !engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_40a0,
+        crate::dispatch::tile_graph::is_visible(e, crate::word_as(list))
+    ) {
         let (_, scroll) = description_tiles(e, at);
         if !typed_call!(
             dispatch::FAMILY,
@@ -4212,7 +4258,11 @@ fn stage_lines(e: &mut Engine, this: Ptr, text: u32, slot: u32, tile_offset: u32
         tile_set_int(e, field(e, at, tile_offset), TRAIT_VISIBLE, 0);
         return;
     }
-    e.call(TILE_DELETE_CHILDREN, &args![field(e, at, tile_offset)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_4150,
+        crate::dispatch::tile_graph::delete_children(e, crate::word_as(field(e, at, tile_offset)))
+    );
     let mut index = 0i32;
     let mut node = first_node(field(e, at, slot).wrapping_add(4));
     while node != 0 && item(e, node) != 0 {
