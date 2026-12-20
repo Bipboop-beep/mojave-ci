@@ -746,19 +746,12 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 const BARTER_MENU_VTABLE: u32 = 0x0107_06ec;
 const BARTER_MENU_CLASS: u32 = 0x41d;
 
-/// The `Menu` destructor body (`00a1c520`).
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
 /// `Tile::ReadFile` (`00a01b00`, `RET 4`), `Tile::GetMenuByClass` (`00a09030`, cdecl),
 /// `Tile::GetChildByName` (`00a03da0`, `RET 4`), the string trait setter (`00a01350`,
 /// `RET 0xc`), `Tile::GetString` (`00a011f0`, `RET 4`) and `Tile::GetMaximumDepth`
 /// (`00a01530`, no arguments, `ST0`).
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-/// `Menu::SetMenuTile` (`00a1dc70`, `RET 8`), `Menu::PrepForVisibility` (`00a1dc20`,
-/// `RET 4`), `Menu::StartFadeOut` (`00a1d910`).
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 /// The print function a missing vendor or menu is reported with (`005b5e40`, cdecl).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// A setting's string (`00403df0`) and value address (`0043d4d0`), `thiscall` on the
@@ -1047,7 +1040,11 @@ pub fn fn_0072d0a0(e: &mut Engine, this: Ptr<BarterMenu>) {
         0x0073_08e0,
         fn_007308e0(e, Ptr::new(base + 0xa8))
     );
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0072d250
@@ -1113,7 +1110,17 @@ fn finish_barter_create(
     discount: i32,
 ) -> u32 {
     let me = barter_menu(e).addr();
-    e.call(MENU_SET_MENU_TILE, &args![me, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(me),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words me, root, 0u32
+    );
     let me = barter_menu(e).addr();
     if !typed_call!(
         crate::interface::FAMILY,
@@ -1250,7 +1257,16 @@ fn finish_barter_create(
     e.call(GET_BARTER_MULTIPLIERS, &args![value, me + 0x94, me + 0x98]);
     e.call(MANAGER_PLAY_MENU_SOUND, &args![0x24u32]);
     let me = barter_menu(e).addr();
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![me, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(me),
+            crate::word_as(0u32)
+        );
+        words me, 0u32
+    );
     let me = barter_menu(e);
     // `0x72D661` (JIP LN NVSE's `InitBarterMenuHook`, G56, with the fix row on): JIP titles the
     // vendor's tab (`SetFilterModeTitle(pTiles[8])`) before the fill; the answer is not used.
@@ -1313,7 +1329,11 @@ pub fn fn_0072d6d0(e: &mut Engine) {
         )
     );
     let me = barter_menu(e).addr();
-    e.call(MENU_START_FADE_OUT, &args![me]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(me))
+    );
 }
 
 /// The filter-tab steps of `DoClick` for one side: plays the filter sound, then moves the

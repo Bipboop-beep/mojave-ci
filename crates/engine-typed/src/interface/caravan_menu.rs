@@ -125,7 +125,6 @@ const CAPS_FORM_ID: u32 = 0xf;
 /// (`00a1f810`), the last slot of an array (`006f2270`), and a list's head removal and delete
 /// (`007a2ca0`, `004702f0`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 const ARRAY_LAST_SLOT: u32 = 0x006f_2270;
 /// `pCamera` (`011d91a8`): cleared by the destructor.
 const CAMERA_POINTER: u32 = 0x011d_91a8;
@@ -2102,7 +2101,11 @@ pub fn caravan_menu_destructor(e: &mut Engine, this: Ptr<CaravanMenu>) {
         0x0075_30a0,
         fn_007530a0(e, Ptr::new(menu + LIST_OF_COINS))
     );
-    e.call(MENU_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00749560
@@ -3686,8 +3689,6 @@ pub fn fn_0074d190(e: &mut Engine, this: Ptr<CaravanMenu>, player: u8) {
     });
 }
 
-/// The `Menu` constructor body (`this` only): `00a1c4a0`.
-const MENU_CONSTRUCTOR: u32 = 0x00a1_c4a0;
 /// The constructor and destructor of the `BSSimpleArray<int,1024>` instance
 /// (`intlistbills`, `intlistcoins`, `jokerLocations`).
 const INT_ARRAY_CONSTRUCT: u32 = 0x0069_4de0;
@@ -3710,7 +3711,11 @@ const INT_LIST_COINS: u32 = 0x174;
 // Typed from 0073b7e0
 pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<CaravanMenu> {
     let menu = this.addr();
-    e.call(MENU_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(menu, CARAVAN_MENU_VTABLE);
     typed_call!(
         super::FAMILY,
@@ -4661,7 +4666,6 @@ const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_FILE: u32 = 0x0107_170c;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const WORD_AT_0X24: u32 = 0x0059_bb30;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const MISSING_TILE_MESSAGE: u32 = 0x0107_16b8;
 const STACKING_TYPE_ONE: u32 = 0x0107_04f0;
@@ -4670,7 +4674,6 @@ const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const METER_START: u32 = 0x0101_8f7c;
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const SET_IN_CODE_TRAIT_NAME: u32 = 0x0107_0250;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 const HELP_EDITOR_ID: u32 = 0x0101_8dec;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -4930,7 +4933,17 @@ pub fn caravan_menu_create(
                 me(e).addr() + BET_PERCENTAGE,
                 x87_quiet_bits(bet_percentage),
             );
-            e.call(MENU_SET_MENU_TILE, &args![me(e), root, 0u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_dc70,
+                crate::dispatch::menu_archive::set_tile(
+                    e,
+                    crate::word_as(me(e)),
+                    crate::word_as(root),
+                    crate::word_as(0u32)
+                );
+                words me(e), root, 0u32
+            );
             if !typed_call!(
                 super::FAMILY,
                 0x0074_14c0,
@@ -5001,7 +5014,16 @@ pub fn caravan_menu_create(
                 0x0073_bab0,
                 caravan_menu_set_flag(e, me(e), CAF_DISABLE_ALLCONTROLS, 0)
             );
-            e.call(MENU_PREP_FOR_VISIBILITY, &args![me(e), 0u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_dc20,
+                crate::dispatch::menu_archive::prepare_visibility(
+                    e,
+                    crate::word_as(me(e)),
+                    crate::word_as(0u32)
+                );
+                words me(e), 0u32
+            );
             let interface = super::interface_cpp::in_place::manager(e);
             let tutorials = interface.wrapping_add(0x4d4);
             if !engine_core::typed_call!(

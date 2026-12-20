@@ -523,10 +523,13 @@ pub fn menu_strip_file_name(e: &mut Engine, path: Ptr) -> Ptr {
 /// reads and compresses the file ([`menu_compress_and_store_xml`]) and, with
 /// `store`, enters the result into the map.
 pub fn menu_get_xml(e: &mut Engine, path: Ptr, store: bool) -> Ptr<XmlStorage> {
-    let name = menu_strip_file_name(e, path);
+    let name = e.call(0x00a1_c970, &args![path]).ptr::<()>();
     let mut storage = archive_lookup(e, XML_HASH, name.addr());
     if storage == 0 {
-        storage = menu_compress_and_store_xml(e, path, Ptr::NULL).addr();
+        storage = e
+            .call(0x00a1_ce70, &args![path, 0u32])
+            .ptr::<XmlStorage>()
+            .addr();
         if store {
             e.call(MAP_SET_AT, &args![XML_HASH, name, storage]);
         }
@@ -542,7 +545,7 @@ pub fn menu_get_xml(e: &mut Engine, path: Ptr, store: bool) -> Ptr<XmlStorage> {
 /// (`bDeleteTemplates`), the menu takes that over: the storage's flag is
 /// cleared and the menu's `bDeleteTemplates` set.
 pub fn menu_remove_from_xml_archive(e: &mut Engine, path: Ptr, menu: Ptr<Menu>) {
-    let name = menu_strip_file_name(e, path).addr();
+    let name = e.call(0x00a1_c970, &args![path]).ptr::<()>().addr();
     let storage = archive_lookup(e, XML_HASH, name);
     if storage != 0 {
         e.call(
@@ -622,8 +625,8 @@ pub fn fn_00a1cb80(e: &mut Engine) -> i32 {
             let length = end.wrapping_sub(start);
             e.call(MEMCPY, &args![name, start, length]);
             e.mem.set_u8(separator, 0);
-            let storage = menu_compress_and_store_xml(e, name, Ptr::new(text));
-            let key = menu_strip_file_name(e, name);
+            let storage = e.call(0x00a1_ce70, &args![name, text]).ptr::<XmlStorage>();
+            let key = e.call(0x00a1_c970, &args![name]).ptr::<()>();
             e.call(MAP_SET_AT, &args![XML_HASH, key, storage]);
         });
         count = count.wrapping_add(1);
@@ -1022,10 +1025,10 @@ pub fn menu_prep_for_visibility(e: &mut Engine, this: Ptr<Menu>, skip_fade: bool
     let tile = menu_tile(e, this).addr();
     set_trait(e, tile, TRAIT_VISIBLE, 0.0);
     if !skip_fade {
-        menu_start_fade_in(e, this);
+        e.call(0x00a1_db20, &args![this]);
     }
     e.call(INTERFACE_SET_CURRENT_FOCUS_TARGET, &args![0u32]);
-    menu_get_max_depth(e);
+    e.call(0x00a1_dfb0, &args![]).f32();
 }
 
 // Translated from 00a1dc70 (decompiled, FalloutNV.exe 1.4.0.525)

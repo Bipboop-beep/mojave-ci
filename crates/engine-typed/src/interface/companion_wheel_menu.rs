@@ -83,16 +83,11 @@ const TYPE_RADIALTILE: u32 = 0x0119_ff74;
 const OPEN_WHEEL: u32 = 0x011d_92b8;
 const PLAYER: u32 = 0x011d_ea3c;
 const COMPANION_WHEEL_MENU_VTABLE: u32 = 0x0107_1d0c;
-/// The `Menu` destructor body (`00a1c520`, `thiscall`).
-const MENU_DESTROY: u32 = 0x00a1_c520;
 /// `Tile::ReadFile` (engine map, `00a01b00`; `thiscall`, one word), `Menu::SetMenuTile`
 /// (`00a1dc70`, two words), `Menu::PrepForVisibility` (`00a1dc20`, one word),
 /// `Menu::StartFadeOut` (`00a1d910`) and `Tile::GetMaximumDepth` (`00a01530`, no arguments,
 /// `ST0`).
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 /// The debug message printer (`005b5e40`, `cdecl`).
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
@@ -404,7 +399,11 @@ pub fn fn_00754c60(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
     }
     e.set_global(OPEN_WHEEL, 0u32);
     // The bark handle's destructor (`00483710`) does nothing, done in place.
-    e.call(MENU_DESTROY, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00754c30
@@ -518,7 +517,11 @@ pub fn companion_wheel_menu_close(e: &mut Engine, fade: u8) {
     let tile = e.mem.u32(menu.wrapping_add(4));
     set_int(e, tile, 0x1772, 1);
     let menu = open_wheel(e);
-    e.call(MENU_START_FADE_OUT, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 007552e0
@@ -880,7 +883,17 @@ pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
         }
     }
     let menu = open_wheel(e);
-    e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     let menu = open_wheel(e);
     if !typed_call!(
         crate::interface::FAMILY,
@@ -909,7 +922,16 @@ pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
         );
     }
     let menu = open_wheel(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     tile
 }
 

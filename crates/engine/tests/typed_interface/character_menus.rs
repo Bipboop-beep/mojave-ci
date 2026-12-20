@@ -1324,6 +1324,10 @@ const WOUND_FORMULA: u32 = 0x0064_8d70;
 const XBOX_IMAGES: u32 = 0x0070_9d40;
 const ZOOM_RATE_DOUBLE: u32 = 0x0107_5af8;
 const CHARACTER_CALLS: &[u32] = &[
+    0x00a1_d910,
+    0x00a1_d9e0,
+    0x00a1_dc20,
+    0x00a1_dc70,
     WOBBLE,
     0x0094_4300,
     0x0044_0460,

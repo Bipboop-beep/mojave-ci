@@ -18,8 +18,6 @@ const TILE_INIT: u32 = 0x009f_f600;
 const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
 const TILE_RELEASE: u32 = 0x009f_f690;
 const TILE_DESTRUCTOR: u32 = 0x009f_f340;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_GET_MAX_DEPTH: u32 = 0x00a1_dfb0;
 const MENU_ID_SLOT: u32 = 0x34;
 const MENU_USER_TRAIT_SLOT: u32 = 0x40;
 const TILE_MENU_VTABLE: u32 = 0x0106_ed44;
@@ -112,7 +110,17 @@ pub fn destroy(e: &mut Engine, this: Ptr<TileMenu>) {
             crate::dispatch::menu_arrays::set_menu_tile_by_id(e, crate::word_as(id), 0)
         );
         let menu = e.get(this, TileMenu::pMenu);
-        e.call(MENU_SET_MENU_TILE, &args![menu, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_dc70,
+            crate::dispatch::menu_archive::set_tile(
+                e,
+                crate::word_as(menu),
+                Ptr::new(0),
+                crate::word_as(0u32)
+            );
+            words menu, 0u32, 0u32
+        );
         let menu = e.get(this, TileMenu::pMenu);
         if !menu.is_null() {
             e.vcall(menu.addr(), 0, &args![1u32]);
@@ -158,7 +166,17 @@ pub fn post_parse(
             );
         } else {
             let menu = e.get(this, TileMenu::pMenu);
-            e.call(MENU_SET_MENU_TILE, &args![menu, this, 0u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_dc70,
+                crate::dispatch::menu_archive::set_tile(
+                    e,
+                    crate::word_as(menu),
+                    crate::word_as(this),
+                    crate::word_as(0u32)
+                );
+                words menu, this, 0u32
+            );
             let menu = e.get(this, TileMenu::pMenu);
             let id = menu_id(e, menu);
             e.mem.set_i32(menu.addr() + 0x20, id);
@@ -189,7 +207,11 @@ pub fn post_parse(
                 let menu = e.get(this, TileMenu::pMenu);
                 let id = menu_id(e, menu);
                 e.mem.set_i32(menu.addr() + 0x14, id);
-                let depth = e.call(MENU_GET_MAX_DEPTH, &args![]).f32();
+                let depth = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_dfb0,
+                    crate::dispatch::menu_archive::max_depth(e)
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x00a0_12d0,

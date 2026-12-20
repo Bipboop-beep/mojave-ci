@@ -228,7 +228,6 @@ const PERK_SORT: u32 = 0x007e_04e0;
 /// `"_number_of_visible_items"`, the value action with a float operand (`00a09080`) and the copy and
 /// multiply operators (`CalculateValue`'s `0x7d0` and `0x7d3`).
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const VISIBLE_ITEMS_TEXT: u32 = 0x0106_f860;
 const VALUE_ADD_FLOAT: u32 = 0x00a0_9080;
 const ACTION_COPY: u32 = 0x7d0;
@@ -1664,9 +1663,18 @@ pub(super) fn add_item_of(
         template
     };
     let menu = e.call(TILE_GET_MENU, &args![container]).u32();
-    let tile = e
-        .call(RENDER_TEMPLATE, &args![menu, container, template, 0u32])
-        .u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(container),
+            crate::word_as(template),
+            Ptr::new(0)
+        )
+    )
+    .addr();
     let id = typed_call!(
         dispatch::FAMILY,
         0x00a0_0f30,
@@ -2792,13 +2800,10 @@ const STATS_MENU_CLASS: i32 = 0x3eb;
 /// `Menu::PrepForVisibility` (`RET 4`).
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const RADIATION_STAGE: u32 = 0x0059_2220;
 const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
 const METER_LABEL: u32 = 0x007b_52a0;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 /// `Create`'s texts: the menu file, the failure message, the list template, the black image, the
 /// effects template and `"_Title"`; the doubles 6006.0 and 102.0 the depth trait is compared with.
 const MENU_FILE_TEXT: u32 = 0x0107_730c;
@@ -3057,9 +3062,14 @@ pub fn stats_menu_create(e: &mut Engine) -> u32 {
     let tile = e.call(TILE_READ_FILE, &args![root, MENU_FILE_TEXT]).u32();
     let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
     e.mem.set_u32(OPEN_MENU, menu);
-    e.call(
-        MENU_REMOVE_FROM_XML_ARCHIVE,
-        &args![MENU_FILE_TEXT, open_menu(e)],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ca20,
+        crate::dispatch::menu_archive::remove_xml(
+            e,
+            crate::word_as(MENU_FILE_TEXT),
+            crate::word_as(open_menu(e))
+        )
     );
     typed_call!(
         crate::save::FAMILY,
@@ -3074,7 +3084,17 @@ pub fn stats_menu_create(e: &mut Engine) -> u32 {
         }
         return 0;
     }
-    e.call(MENU_SET_MENU_TILE, &args![open_menu(e), tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(open_menu(e)),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words open_menu(e), tile, 0u32
+    );
     let menu = Ptr::new(open_menu(e));
     if !typed_call!(super::FAMILY, 0x007d_b340, fn_007db340(e, menu)) {
         e.call(DEBUG_MESSAGE, &args![CREATION_FAILED_TEXT]);
@@ -3424,7 +3444,16 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
         };
         set_text(e, target, id, label);
     }
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![open_menu(e), 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(open_menu(e)),
+            crate::word_as(1u32)
+        );
+        words open_menu(e), 1u32
+    );
     typed_call!(
         crate::magic::FAMILY,
         0x0040_37d0,
@@ -4192,12 +4221,18 @@ fn stage_lines(e: &mut Engine, this: Ptr, text: u32, slot: u32, tile_offset: u32
     let mut node = first_node(field(e, at, slot).wrapping_add(4));
     while node != 0 && item(e, node) != 0 {
         let parent = field(e, at, tile_offset);
-        let line = e
-            .call(
-                RENDER_TEMPLATE,
-                &args![this, parent, STAGE_TEMPLATE_TEXT, 0u32],
+        let line = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_ddb0,
+            crate::dispatch::menu_archive::render_template(
+                e,
+                crate::word_as(this),
+                crate::word_as(parent),
+                crate::word_as(STAGE_TEMPLATE_TEXT),
+                Ptr::new(0)
             )
-            .u32();
+        )
+        .addr();
         tile_set_int(e, line, TRAIT_INDEX, index);
         index = index.wrapping_add(1);
         typed_call!(

@@ -50,7 +50,11 @@ pub fn delete_button_icon_array(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00a1e170
 pub fn delete_menu(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

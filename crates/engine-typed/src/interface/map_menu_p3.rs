@@ -306,7 +306,6 @@ const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
 const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const TILE_RELEASE: u32 = 0x009f_f690;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
@@ -2460,12 +2459,18 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
         return;
     }
     let menu = singleton(e);
-    let tile = e
-        .call(
-            MENU_RENDER_TEMPLATE,
-            &args![menu, map_tile(e, at, 4), MAP_MARKER_TEMPLATE, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(map_tile(e, at, 4)),
+            crate::word_as(MAP_MARKER_TEMPLATE),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     if tile == 0 {
         return;
     }
@@ -2764,12 +2769,7 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
             return;
         }
         let menu = singleton(e);
-        let tile = e
-            .call(
-                MENU_RENDER_TEMPLATE,
-                &args![menu, map_tile(e, at, 2), MAP_MARKER_TEMPLATE, 0u32],
-            )
-            .u32();
+        let tile = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_ddb0, crate::dispatch::menu_archive::render_template(e, crate::word_as(menu), crate::word_as(map_tile(e, at, 2)), crate::word_as(MAP_MARKER_TEMPLATE), Ptr::new(0))).addr();
         let teleport = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_8e50,
@@ -2891,12 +2891,18 @@ fn quest_marker_tile(e: &mut Engine, at: u32, point: (u32, u32)) -> u32 {
         LOCAL_QUEST_MARKER_TEMPLATE
     };
     let menu = singleton(e);
-    let tile = e
-        .call(
-            MENU_RENDER_TEMPLATE,
-            &args![menu, field(e, at, MAP_TILE), template, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(field(e, at, MAP_TILE)),
+            crate::word_as(template),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     let id = static_id(e, TRAIT_X);
     set_float(e, tile, id, x87_quiet_bits(point.0));
     let id = static_id(e, TRAIT_Y);
@@ -3476,12 +3482,18 @@ fn reference_map_point(e: &mut Engine, at: u32, reference: u32) -> (u32, u32) {
 /// A `"WaypointTemplate"` tile under the map tile at a map point, kind `id`.
 fn new_waypoint(e: &mut Engine, at: u32, point: (u32, u32), id: u32) -> u32 {
     let menu = singleton(e);
-    let tile = e
-        .call(
-            MENU_RENDER_TEMPLATE,
-            &args![menu, field(e, at, MAP_TILE), WAYPOINT_TEMPLATE, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(field(e, at, MAP_TILE)),
+            crate::word_as(WAYPOINT_TEMPLATE),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     let x_id = static_id(e, TRAIT_X);
     set_float(e, tile, x_id, x87_quiet_bits(point.0));
     let y_id = static_id(e, TRAIT_Y);
@@ -3613,12 +3625,18 @@ pub fn map_menu_create_waypoint_path(
             }
             if reference != 0 && !interior(e, reference) {
                 let menu = singleton(e);
-                let tile = e
-                    .call(
-                        MENU_RENDER_TEMPLATE,
-                        &args![menu, field(e, at, MAP_TILE), WAYPOINT_TEMPLATE, 0u32],
+                let tile = engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_ddb0,
+                    crate::dispatch::menu_archive::render_template(
+                        e,
+                        crate::word_as(menu),
+                        crate::word_as(field(e, at, MAP_TILE)),
+                        crate::word_as(WAYPOINT_TEMPLATE),
+                        Ptr::new(0)
                     )
-                    .u32();
+                )
+                .addr();
                 let point = reference_map_point(e, at, reference);
                 let x_id = static_id(e, TRAIT_X);
                 set_float(e, tile, x_id, x87_quiet_bits(point.0));
@@ -3659,12 +3677,18 @@ fn join_waypoints(e: &mut Engine, list: u32, id: u32, scale: (u32, u32)) {
     let mut node = list;
     while node != 0 && item(e, node) != 0 && next(e, node) != 0 {
         let menu = singleton(e);
-        let line = e
-            .call(
-                MENU_RENDER_TEMPLATE,
-                &args![menu, item(e, node), PATH_LINE_TEMPLATE, 0u32],
+        let line = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_ddb0,
+            crate::dispatch::menu_archive::render_template(
+                e,
+                crate::word_as(menu),
+                crate::word_as(item(e, node)),
+                crate::word_as(PATH_LINE_TEMPLATE),
+                Ptr::new(0)
             )
-            .u32();
+        )
+        .addr();
         let (ax, ay) = node_point(e, node, false);
         let (bx, by) = node_point(e, node, true);
         set_int(e, line, 0xfaa, id);

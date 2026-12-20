@@ -285,9 +285,6 @@ const MENU_INVENTORY: i32 = 0x3ea;
 const MENU_REPAIR: i32 = 0x40b;
 const MENU_ITEM_MOD: i32 = 0x425;
 const MENU_MAP: i32 = 0x3ff;
-/// `Menu::StartFadeOut` / `Menu::StartFadeIn` (Xbox PDB), on a menu.
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const MENU_START_FADE_IN: u32 = 0x00a1_db20;
 /// State the menus are put in when they are hidden.
 const MENU_STATE_HIDDEN: u32 = 4;
 /// Trait of the menus root tile that holds the id of the menu the pause
@@ -945,9 +942,21 @@ pub fn fn_007031e0(e: &mut Engine, reference: u32) {
                 crate::dispatch::debug_text::instance(e, 1u8)
             )
             .addr();
-            e.call(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
                 0x00a0_f8b0,
-                &args![debug_text, characters, x, y as f32, 2u32, -1i32, minus_one, 0u32, 0u32],
+                crate::dispatch::debug_queue::print(
+                    e,
+                    crate::word_as(debug_text),
+                    crate::word_as(characters),
+                    crate::word_as(x),
+                    crate::native::to_float(f64::from(y)),
+                    crate::word_as(2u32),
+                    crate::word_as(-1i32),
+                    crate::word_as(minus_one),
+                    crate::word_as(0u32),
+                    Ptr::new(0)
+                )
             );
         }
         // The exe asks 004b7210 for the manager again after the four calls.
@@ -1048,13 +1057,21 @@ fn with_va_list_cell<R>(e: &mut Engine, words: &[u32], f: impl FnOnce(&mut Engin
 /// `Menu::StartFadeOut`).
 fn menu_fade_out(e: &mut Engine, tile: u32) {
     let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-    e.call(MENU_START_FADE_OUT, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 /// The same with `Menu::StartFadeIn`.
 fn menu_fade_in(e: &mut Engine, tile: u32) {
     let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-    e.call(MENU_START_FADE_IN, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_db20,
+        crate::dispatch::menu_archive::start_fade_in(e, crate::word_as(menu))
+    );
 }
 
 /// Writes the menu id into the menus root's [`TRAIT_CURRENT_MENU`].

@@ -775,7 +775,11 @@ pub fn recipe_menu_destruct(e: &mut Engine, this: Ptr) {
         0x0072_9a70,
         crate::interface::menu_lists::destroy_recipe_list(e, Ptr::new(this.addr() + RECIPE_LIST))
     );
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00727430
@@ -819,7 +823,11 @@ pub fn recipe_menu_close(e: &mut Engine) {
         )
     );
     let menu = e.mem.u32(RECIPE_MENU);
-    e.call(0x00a1_d910, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 00728a30
@@ -1170,7 +1178,11 @@ pub fn credits_menu_destructor(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(this.addr().wrapping_add(STEP)))
     );
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0075f600
@@ -1247,7 +1259,11 @@ pub fn creditsmenu_read_global(e: &mut Engine) {
                 crate::word_as(1u32)
             )
         );
-        e.call(0x00a1_d910, &args![menu]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d910,
+            crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+        );
         let lock = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_c3f0,
@@ -1386,7 +1402,11 @@ pub fn dialog_menu_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(Ptr::<()>::new(this.addr() + FIELD_40))
         )
     );
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007624d0
@@ -1449,7 +1469,11 @@ pub fn dialog_menu_service_start(e: &mut Engine) {
         e.mem.set_u8(speaker + FIELD_7C, 1);
     }
     let menu = e.mem.u32(OPEN_MENU);
-    e.call(0x00a1_d910, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 007643c0
@@ -1607,7 +1631,11 @@ pub fn hacking_menu_close(e: &mut Engine) {
             crate::word_as(1u32)
         )
     );
-    e.call(0x00a1_d910, &args![e.mem.u32(HACKING_MENU)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(e.mem.u32(HACKING_MENU)))
+    );
     let now = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0045_7fe0,
@@ -1834,7 +1862,11 @@ pub fn level_up_menu_destruct(e: &mut Engine, this: Ptr) {
         0x0072_1150,
         crate::interface::menu_manager_p2::fn_00721150(e, crate::word_as(base + SKILLS_LIST))
     );
-    e.call(0x00a1_c520, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00786550
@@ -2488,7 +2520,11 @@ pub fn sleep_wait_menu_close(e: &mut Engine) {
         )
     );
     let menu = e.mem.u32(OPEN_MENU);
-    e.call(0x00a1_d910, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 007c5fb0
@@ -2848,7 +2884,11 @@ pub fn initialize_globals(e: &mut Engine) {
         )
     );
     let this = Ptr::<()>::new(e.mem.u32(TEXT_EDIT_MENU));
-    e.call(0x00a1_d910, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     e.mem.set_u32(TEXT_EDIT_MENU, 0u32);
 }
 

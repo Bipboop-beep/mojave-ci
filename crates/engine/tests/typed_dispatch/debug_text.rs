@@ -77,7 +77,7 @@ fn columns(e: &mut Engine, c: &Case) -> Vec<u32> {
 #[test]
 fn column_positions() {
     Diff::new(entry!(0x00a0_e430, debug_text::skip_lines(Ptr, i32, i32)))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 2, u32::MAX, 0x4000_0000]),
@@ -91,7 +91,7 @@ fn column_positions() {
     Diff::new(
         entry!(0x00a0_e4f0, debug_text::va_print_x(Ptr, i32, i32, i32, u32, u32, u32) -> u32),
     )
-    .family(&DISPATCH)
+    .family_with_doubles(&DISPATCH)
     .goes_by_address(&[0x00ec_ddf1])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -103,7 +103,7 @@ fn column_positions() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00a0_e5c0, debug_text::va_print_line(Ptr, i32, i32, u32, u32, u32) -> u32))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .goes_by_address(&[0x00ec_ddf1])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -235,7 +235,7 @@ fn billboard(e: &mut Engine, mode: u32) -> u32 {
 fn floating_text() {
     let heights = Input::Of(&[u32::MAX, 0, 1, 2, 3, 4]);
     Diff::new(entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 0x100])])
         .setup(|e, c| {

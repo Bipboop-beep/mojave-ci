@@ -111,8 +111,6 @@ const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const PRINT_FORMATTED: u32 = 0x0040_6d00;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`), the sound lookup and play.
@@ -175,7 +173,6 @@ const FRUSTUM_SCALE: u32 = 0x0101_6264;
 const HALF_70C80: u32 = 0x0107_0c80;
 // The sweet spot's callees and data.
 const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const RANDOM_FLOAT: u32 = 0x004d_ff60;
 const SWEET_SPOT_TEMPLATE: u32 = 0x0107_4648;
 const SPOT_COLOR_SCALE: u32 = 0x0101_e568;
@@ -213,7 +210,6 @@ const TICKS_PER_SECOND: u32 = 0x0101_7b70;
 const LOOP_SOUND_EXIT: u32 = 0x00fd_8000;
 const INTERFACE_MANAGER_TUTORIALS: u32 = 0x4d4;
 const UNLOCK_SOUND: u32 = 0x0102_b13c;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const SOUND_FADE_OUT: u32 = 0x00ad_8da0;
 const CONTROL_RUMBLE: u32 = 0x00a2_55b0;
 const GET_EXPERIENCE: u32 = 0x0067_05b0;
@@ -248,8 +244,6 @@ const NO_PICKS_SOUND: u32 = 0x0104_9638;
 const KARMA_SETTING: u32 = 0x011c_de20;
 const STICK_SCALE: u32 = 0x0102_9790;
 const NODE_SLOT_DETACH_CHILD: u32 = 0xe8;
-/// thiscall on a node: removes its lights (`00572160`).
-const MENU_DESTROY: u32 = 0x00a1_c520;
 
 fn tile_at(e: &Engine, base: u32, index: u32) -> u32 {
     e.mem.u32(base + TILES + 4 * index)
@@ -429,7 +423,11 @@ pub fn fn_0078e0f0(e: &mut Engine, this: Ptr) {
         0x00b5_d180,
         crate::scene_node::lists::queue_all_removals(e, crate::word_as(root))
     );
-    e.call(MENU_DESTROY, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00790290
@@ -1070,7 +1068,17 @@ fn resize_root(e: &mut Engine, root: u32) {
 /// The part of [`lock_pick_menu_create`] once the menu is the lock pick menu.
 fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32) -> u32 {
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
-    e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words menu, root, 0u32
+    );
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
     if !typed_call!(super::FAMILY, 0x0078_e090, fn_0078e090(e, Ptr::new(menu))) {
         e.call(PRINT_MESSAGE, &args![CREATION_FAILED_MESSAGE]);
@@ -1292,7 +1300,16 @@ fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32
         lock_pick_menu_create_sweet_spot(e, Ptr::new(menu))
     );
     let menu = e.global::<u32>(LOCK_PICK_MENU_ME);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     root
 }
 
@@ -1933,12 +1950,18 @@ pub fn lock_pick_menu_create_sweet_spot(e: &mut Engine, this: Ptr) {
                         crate::sky::precipitation::word_at_3c(e, crate::word_as(menu_tile))
                     );
                     let spot = tile_at(e, base, 14);
-                    let made = e
-                        .call(
-                            MENU_RENDER_TEMPLATE,
-                            &args![menu, spot, SWEET_SPOT_TEMPLATE, 0u32],
+                    let made = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a1_ddb0,
+                        crate::dispatch::menu_archive::render_template(
+                            e,
+                            crate::word_as(menu),
+                            crate::word_as(spot),
+                            crate::word_as(SWEET_SPOT_TEMPLATE),
+                            Ptr::new(0)
                         )
-                        .u32();
+                    )
+                    .addr();
                     typed_call!(
                         crate::dispatch::FAMILY,
                         0x0070_0320,
@@ -3472,7 +3495,11 @@ fn idle_closing(e: &mut Engine, idle: &Idle) {
             crate::word_as(1u32)
         )
     );
-    e.call(MENU_START_FADE_OUT, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(base))
+    );
 }
 
 /// Plays a sound by name the way the exe does; the handle's empty destructor is done in place.

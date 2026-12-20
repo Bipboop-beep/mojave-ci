@@ -217,10 +217,6 @@ const DIALOGUE_ITEM_CURRENT_RESPONSE: u32 = 0x0083_c820;
 const DIALOG_ENABLED_TEXT: u32 = 0x0107_0244;
 const DIALOG_GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const DIALOG_MENU_CLASS: u32 = 0x3f1;
-const DIALOG_MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const DIALOG_MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
-const DIALOG_MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const DIALOG_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const DIALOG_TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 const DIALOG_TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const DIALOG_TILE_GET_MENU: u32 = 0x00a0_3c90;
@@ -304,8 +300,6 @@ const INVENTORY_LIST: u32 = 0xb8;
 const INVENTORY_MENU: u32 = 0x011d_9ea4;
 const INVENTORY_MENU_CLASS: u32 = 0x3ea;
 const INVENTORY_MENU_FILE: u32 = 0x0107_3a70;
-const INVENTORY_MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const INVENTORY_MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const INVENTORY_MESSAGE_TIME: u32 = 0x0101_62c0;
 const INVENTORY_MISSING_TILE_MESSAGE: u32 = 0x0107_3a18;
 const INVENTORY_PLAYER: u32 = 0x011d_ea3c;
@@ -360,11 +354,7 @@ const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
 const LIST_ITEM_TILE: u32 = 0x007b_5370;
 const MENU_FILE: u32 = 0x0107_2258;
 const MENU_FILE_TEXT: u32 = 0x0107_266c;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const MENU_SINGLETON: u32 = 0x011d_9334;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const MESSAGE_TEXT_ONE: u32 = 0x0102_08a0;
 const MESSAGE_TEXT_TWO: u32 = 0x0107_3a94;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
@@ -485,8 +475,6 @@ const TERMINAL_AUDIO_SOUND_BY_NAME: u32 = 0x00ae_5680;
 const TERMINAL_HACK_VALUE: u32 = 0x0050_1270;
 const TERMINAL_IS_UNLOCKED: u32 = 0x0050_1ae0;
 const TERMINAL_MENU_FILE: u32 = 0x0107_20e8;
-const TERMINAL_MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const TERMINAL_MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const TERMINAL_MESSAGE_TIME: u32 = 0x0101_62c0;
 const TERMINAL_PLAYER: u32 = 0x011d_ea3c;
 const TERMINAL_PRINT_MESSAGE: u32 = 0x005b_5e40;
@@ -1394,7 +1382,17 @@ fn fill_list(e: &mut Engine, list: u32, reference: u32) {
 
 fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode: i32) -> u32 {
     let this = me(e);
-    e.call(MENU_SET_MENU_TILE, &args![this, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(this),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words this, root, 0u32
+    );
     if !typed_call!(
         crate::interface::FAMILY,
         0x0075_b710,
@@ -1482,7 +1480,16 @@ fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode
         }
     }
     let this = me(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        );
+        words this, 0u32
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0075_c280,
@@ -1794,7 +1801,17 @@ fn inventory_current_item(e: &Engine) -> u32 {
 
 fn inventory_finish_create(e: &mut Engine, root: u32) -> u32 {
     let menu = inventory_me(e);
-    e.call(INVENTORY_MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words menu, root, 0u32
+    );
     let menu = inventory_me(e);
     engine_core::typed_call!(
         crate::save::FAMILY,
@@ -1908,7 +1925,16 @@ fn inventory_finish_create(e: &mut Engine, root: u32) -> u32 {
         }
     }
     let menu = inventory_me(e);
-    e.call(INVENTORY_MENU_PREP_FOR_VISIBILITY, &args![menu, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(1u32)
+        );
+        words menu, 1u32
+    );
     root
 }
 
@@ -2985,7 +3011,17 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
                 crate::interface::fields::computersmenu_return_constant(e)
             )
     {
-        e.call(TERMINAL_MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_dc70,
+            crate::dispatch::menu_archive::set_tile(
+                e,
+                crate::word_as(menu),
+                crate::word_as(tile),
+                crate::word_as(0u32)
+            );
+            words menu, tile, 0u32
+        );
         e.set_global(MENU_SINGLETON, menu);
         let missing = e.with_stack(4, |e, index| {
             let me = e.global::<u32>(MENU_SINGLETON);
@@ -3071,7 +3107,16 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
                 crate::interface::inventory_dialog::computers_menu_display_intro(e, me)
             );
         }
-        e.call(TERMINAL_MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_dc20,
+            crate::dispatch::menu_archive::prepare_visibility(
+                e,
+                crate::word_as(menu),
+                crate::word_as(0u32)
+            );
+            words menu, 0u32
+        );
         return tile;
     }
     if menu != 0 && word_at_four(e, menu) != 0 && menu != 0 {
@@ -4423,7 +4468,11 @@ pub fn container_menu_close(e: &mut Engine) {
     let tile = tile_at(e, me(e), 4);
     set_trait_from_int(e, tile, 0x1772, 1);
     let this = me(e);
-    e.call(MENU_START_FADE_OUT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     let player = player_actor(e);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
     if e.vcall(process, 0x474, &args![1u32]).bool() {
@@ -5891,7 +5940,17 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         return fail(e);
     }
     let menu = open_menu(e);
-    e.call(DIALOG_MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     let menu = open_menu(e);
     if !typed_call!(
         crate::interface::FAMILY,
@@ -6184,7 +6243,16 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         );
     }
     let menu = open_menu(e);
-    e.call(DIALOG_MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0076_2150,
@@ -6316,7 +6384,11 @@ pub fn dialog_menu_close(e: &mut Engine) {
         let root = menu_tile(e, menu);
         dialog_set_int(e, root, 0xfa3, 1);
         let menu = open_menu(e);
-        e.call(DIALOG_MENU_START_FADE_OUT, &args![menu]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d910,
+            crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+        );
     }
     let audio = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -7280,12 +7352,18 @@ pub fn list_box_int_add_item(
     let container = e.get(this, ListBox::pContainerRect);
     let menu = e.call(DIALOG_TILE_GET_MENU, &args![container]).u32();
     let container = e.get(this, ListBox::pContainerRect);
-    let tile = e
-        .call(
-            DIALOG_MENU_RENDER_TEMPLATE,
-            &args![menu, container, name, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(container),
+            crate::word_as(name),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     if engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_0f30,
@@ -7811,9 +7889,14 @@ pub fn inventory_menu_create(e: &mut Engine) -> u32 {
     let menu = e.call(INVENTORY_TILE_GET_MENU, &args![root]).u32();
     e.set_global(INVENTORY_MENU, menu);
     let menu = inventory_me(e);
-    e.call(
-        MENU_REMOVE_FROM_XML_ARCHIVE,
-        &args![INVENTORY_MENU_FILE, menu],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ca20,
+        crate::dispatch::menu_archive::remove_xml(
+            e,
+            crate::word_as(INVENTORY_MENU_FILE),
+            crate::word_as(menu)
+        )
     );
     if inventory_me(e) != 0 {
         let class = e.vcall(inventory_me(e), 0x34, &args![]).u32();

@@ -361,7 +361,6 @@ const BOOK_CONTROLLER_RTTI: u32 = 0x011f_36ac;
 const BOOK_GEOMETRY: u32 = 0x5c;
 const BOOK_GET_CONTROLLER: u32 = 0x00a5_c570;
 const BOOK_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
-const BOOK_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const BOOK_MODEL_PATH: u32 = 0x0107_689c;
 const BOOK_PLAYER: u32 = 0x011d_ea3c;
 const BOOK_ROTATION_Z: u32 = 0x0106_503c;
@@ -521,8 +520,6 @@ const MAX_BET: u32 = 0x011a_0828;
 const MENU_FADE_STATE: u32 = 0x0059_bb30;
 const MENU_FILE: u32 = 0x0107_59bc;
 const MENU_FILE_TEXT: u32 = 0x0107_6670;
-const MENU_INSTANT_FADE_OUT: u32 = 0x00a1_d9e0;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_IMAGE: u32 = 0x0107_4c40;
 const MESSAGE_VALUE: u32 = 0x0101_62c0;
@@ -934,9 +931,6 @@ const SLOTS_CAMERA_VALUE: u32 = 0x0103_0ff4;
 const SLOTS_GET_CONTROLLER: u32 = 0x00a5_c570;
 const SLOTS_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SLOTS_MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-const SLOTS_MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const SLOTS_MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const SLOTS_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const SLOTS_ONE_DOUBLE: u32 = 0x0101_2070;
 const SLOTS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const SLOTS_SPRINTF_S: u32 = 0x0040_6d00;
@@ -1850,7 +1844,11 @@ fn idle_closing(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
             crate::word_as(1u32)
         )
     );
-    e.call(SLOTS_MENU_START_FADE_OUT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     let casino = e.global::<u32>(CASINO);
     let item = engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -3411,7 +3409,17 @@ pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
     }
     let menu = e.call(TILE_GET_MENU, &args![root]).u32();
     e.set_global(RACE_SEX_MENU_ME, menu);
-    e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words menu, root, 0u32
+    );
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, CAPTION_A)) == 0 {
         for (caption, setting) in [
             (CAPTION_A, SETTING_FOR_CAPTION_A),
@@ -3613,7 +3621,11 @@ pub fn race_sex_menu_close(e: &mut Engine) {
             )
         );
         let me: u32 = e.global(RACE_SEX_MENU_ME);
-        e.call(MENU_INSTANT_FADE_OUT, &args![me]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d9e0,
+            crate::dispatch::menu_archive::hide_now(e, crate::word_as(me))
+        );
         e.set_global(RACE_SEX_MENU_ME, 0u32);
         if engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3650,7 +3662,7 @@ pub fn race_sex_menu_close(e: &mut Engine) {
             }
         }
         let flag = e.mem.u8(SAVED_PLAYER_FLAG);
-        engine_core::typed_call!(crate::ai::FAMILY, 0x008a_6840, crate::ai::actor_packages::set_weapon_out(e, crate::word_as(player), crate::word_as(flag as u32)); words player, flag as u32);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x008a_6840, crate::ai::actor_packages::set_weapon_out(e, crate::word_as(player), crate::word_as(u32::from(flag))); words player, u32::from(flag));
         engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dcc0, crate::interface::fields::racesexmenu_write_u8_at_75d(e, crate::word_as(Ptr::<()>::new(player)), crate::word_as(1u8)); words Ptr::<()>::new(player), 1u8);
     }
 }
@@ -5490,7 +5502,17 @@ pub fn slot_machine_menu_create(
         return 0;
     }
     let menu = slot_menu(e);
-    e.call(SLOTS_MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     let me = Ptr::<SlotMachineMenu>::new(slot_menu(e));
     if !typed_call!(crate::interface::FAMILY, 0x007c_1450, crate::interface::character_menus::slot_tiles_ready(e, me); inline)
     {
@@ -5656,7 +5678,16 @@ pub fn slot_machine_menu_create(
     let me = Ptr::<SlotMachineMenu>::new(slot_menu(e));
     typed_call!(crate::interface::FAMILY, 0x007c_1af0, crate::interface::character_menus::slot_machine_menu_prepare_3d_elements(e, me); inline);
     let menu = slot_menu(e);
-    e.call(SLOTS_MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     tile
 }
 
@@ -6467,7 +6498,11 @@ pub fn special_book_menu_close(e: &mut Engine) {
             )
         );
         let book: u32 = e.global(SPECIAL_BOOK_MENU);
-        e.call(BOOK_MENU_START_FADE_OUT, &args![book]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d910,
+            crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(book))
+        );
     }
 }
 

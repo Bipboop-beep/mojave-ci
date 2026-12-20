@@ -57,17 +57,28 @@ fn formatted(
         crate::crt::stdio::vsnprintf(e, Ptr::new(buffer), 200u32, Ptr::new(format), list)
     );
     let never = e.mem.u32(NEVER);
-    let result = e
-        .call(
-            0x00a0_f8b0,
-            &args![this, buffer, x, y, justify, -1i32, never, 0u32, color],
+    let result = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_f8b0,
+        crate::dispatch::debug_queue::print(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(justify),
+            crate::word_as(-1i32),
+            crate::word_as(never),
+            crate::word_as(0u32),
+            crate::word_as(color)
         )
-        .u32();
+    );
     e.mem.free(buffer);
     result
 }
 
 // Typed from 00a0e4f0
+#[allow(clippy::too_many_arguments)]
 pub fn va_print_x(
     e: &mut Engine,
     this: Ptr,
@@ -177,7 +188,19 @@ fn owning_node(e: &mut Engine, object: Ptr) -> u32 {
 // Typed from 00a11470
 pub fn attach_text(e: &mut Engine, object: Ptr, text: u32, height: i32, die: f32) -> bool {
     let node = owning_node(e, object);
-    node != 0 && e.call(0x00a1_0c00, &args![node, text, height, die]).bool()
+    let die = engine_core::x87::x87_quiet(die);
+    node != 0
+        && engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_0c00,
+            crate::dispatch::debug_queue::update_floating(
+                e,
+                crate::word_as(node),
+                crate::word_as(text),
+                crate::word_as(height),
+                crate::word_as(die)
+            )
+        )
 }
 
 // Typed from 00a11560

@@ -1158,7 +1158,9 @@ fn handle_text_update(e: &mut Engine, this: Ptr<DebugText>, print_data: Ptr<SPri
         let x = e.get(entry, DebugTextData::fX);
         let y = e.get(entry, DebugTextData::fY);
         let justify = e.get(entry, DebugTextData::iJustify);
-        let node = debug_text_create_debug_text(e, this, text, x, y, justify, 0, Ptr::NULL);
+        let node = e
+            .call(0x00a0_fe20, &args![this, text, x, y, justify, 0u32, 0u32])
+            .ptr::<()>();
         set_node(e, entry.addr() + DebugTextData::spNode.off, node.addr());
         e.call(0x00a1_1840, &[]);
     }
@@ -1314,8 +1316,12 @@ fn handle_print_item(
             let y = e.get(data, DebugTextData::fY);
             let justify = e.get(data, DebugTextData::iJustify);
             let color = data.at(DebugTextData::Color).cast();
-            let node =
-                debug_text_create_debug_text(e, this, text_pointer, x, y, justify, font, color);
+            let node = e
+                .call(
+                    0x00a0_fe20,
+                    &args![this, text_pointer, x, y, justify, font, color],
+                )
+                .ptr::<()>();
             set_node(e, entry.addr() + DebugTextData::spNode.off, node.addr());
         } else {
             set_node(e, entry.addr() + DebugTextData::spNode.off, 0);
@@ -1994,7 +2000,8 @@ pub fn fn_00a11470(e: &mut Engine, object: Ptr, text: u32, height: i32, die: f32
     if node == 0 {
         return false;
     }
-    fn_00a10c00(e, Ptr::new(node), text, height, die)
+    let die = crate::x87::x87_quiet(die);
+    e.call(0x00a1_0c00, &args![node, text, height, die]).bool()
 }
 
 // Translated from 00a11560 (decompiled, FalloutNV.exe 1.4.0.525)

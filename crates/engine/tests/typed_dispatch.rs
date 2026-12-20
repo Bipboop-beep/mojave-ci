@@ -16,6 +16,8 @@ mod allocator;
 mod answers;
 #[path = "typed_dispatch/callbacks.rs"]
 mod callbacks;
+#[path = "typed_dispatch/debug_queue.rs"]
+mod debug_queue;
 #[path = "typed_dispatch/debug_text.rs"]
 mod debug_text;
 #[path = "typed_dispatch/deleting.rs"]
@@ -26,8 +28,12 @@ mod fields;
 mod font;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
+#[path = "typed_dispatch/menu_archive.rs"]
+mod menu_archive;
 #[path = "typed_dispatch/menu_arrays.rs"]
 mod menu_arrays;
+#[path = "typed_dispatch/menu_lifetime.rs"]
+mod menu_lifetime;
 #[path = "typed_dispatch/menu_maps.rs"]
 mod menu_maps;
 #[path = "typed_dispatch/platform.rs"]
