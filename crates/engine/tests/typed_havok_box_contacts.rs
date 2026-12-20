@@ -752,6 +752,11 @@ mod hkpboxboxcollisiondetection_box_refresh {
             0x004b_4ab0,
             0x00d9_75d0,
             0x00db_0ec0,
+            0x00db_0900,
+            0x00db_1ed0,
+            0x00c7_f700,
+            0x00db_0960,
+            0x00db_09b0,
         ])
         .run()
         .assert_same();

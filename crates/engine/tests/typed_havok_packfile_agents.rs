@@ -2749,10 +2749,11 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 e.call(0x00dc_f720, &args![atoms, data_check, plain, 3.0f32]);
                 assert_eq!(load(e, plain + 0x10)[..3], [0.0, 1.0, 0.0]);
                 assert_eq!(load(e, plain + 0x20)[..3], [2.0, 0.0, 0.0]);
-                assert_eq!(e.mem.f32(plain + 0x2c), 10.0);
+                let denom = x87_store32(x87_add(10.0, 1.0 / 8_388_608.0));
+                assert_eq!(e.mem.u32(plain + 0x2c), denom);
                 assert_eq!(
                     e.mem.u32(plain + 0x1c),
-                    x87_store32(x87_div(4.0, 10.0))
+                    x87_store32(x87_div(4.0, x87_load32(denom)))
                 );
                 assert_eq!(e.mem.f32(plain + 0xc), 1.5);
 
@@ -2786,10 +2787,11 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 e.call(0x00dc_f720, &args![atoms, data_check, plain, 3.0f32]);
                 assert_eq!(load(e, plain + 0x10)[..3], [0.0, 1.0, 0.0]);
                 assert_eq!(load(e, plain + 0x20)[..3], [2.0, 0.0, 0.0]);
-                assert_eq!(e.mem.f32(plain + 0x2c), 10.0);
+                let denom = x87_store32(x87_add(10.0, 1.0 / 8_388_608.0));
+                assert_eq!(e.mem.u32(plain + 0x2c), denom);
                 assert_eq!(
                     e.mem.u32(plain + 0x1c),
-                    x87_store32(x87_div(4.0, 10.0))
+                    x87_store32(x87_div(4.0, x87_load32(denom)))
                 );
                 assert_eq!(e.mem.f32(plain + 0xc), 1.5);
 

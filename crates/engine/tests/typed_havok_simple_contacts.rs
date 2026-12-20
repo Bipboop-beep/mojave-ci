@@ -2740,22 +2740,16 @@ args![this, result, 0x300u32+case.word(0)].to_vec()
                 Ptr, u32
             )
         ))
-        .family(&HAVOK)
+        .goes_by_address(&[FIRE_COLLIDABLE_REMOVED])
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.map(0x00fd_f000, 0x1000);
 
-            let listener_vtable = e.mem.alloc(0x10);
-            e.mem.set_u32(listener_vtable + 4, 0x0900_0520);
-            let listener = e.mem.alloc(0x10);
-            e.mem.set_u32(listener, listener_vtable);
-            let listeners = pointer_array(e, &[listener]);
-            e.register_double(0x0900_0520, |_, _| Ret::default());
+            let log = new_log();
+            log_calls(e, FIRE_COLLIDABLE_REMOVED, &log, 0);
             let this = e.mem.alloc(0x180);
-            e.mem.set_u32(this + 0x8c, listeners);
-            e.mem.set_u32(this + 0x90, 1);
             let collidables: Vec<u32> = (0..4)
                 .map(|_| {
                     let collidable = e.mem.alloc(0x10);
