@@ -815,3 +815,29 @@ fn flora_harvest_roll_script_allocation_and_player_messages() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn reputation_load_reads_icons_and_endian_sensitive_amount() {
+    Diff::new(entry!(0x0061_6290,record_loaders::load_reputation(Ptr,Ptr)->bool))
+        .goes_by_address(COMMON)
+        .goes_by_address(&[0x0048_e3d0, 0x0047_a290, 0x0050_3210])
+        .inputs(&[CASES])
+        .setup(|e, c| {
+            let args = record(
+                e,
+                0,
+                c.word(0),
+                &[
+                    b"EDID", b"OBND", b"FULL", b"ICON", b"MICO", b"DATA", b"????",
+                ],
+            );
+            e.register_double(0x0047_a290, |_, _| Ret::default());
+            e.register_double(0x0050_3210, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
+                Ret::default()
+            });
+            args
+        })
+        .run()
+        .assert_same();
+}

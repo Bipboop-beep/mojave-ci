@@ -800,7 +800,6 @@ const EXTRA_LIST_VTABLE_DELETE: u32 = 0;
 const FACTION_FORM_ID: u32 = 0x13;
 const FACTION_GLOBAL: u32 = 0x011c_b550;
 const FACTION_LIST_ACCESSOR: u32 = 0x0087_1a30;
-const FACTION_SET_RANK_NAME_STEP: u32 = 0x0048_bfc0;
 const FACTION_TYPE_DESCRIPTOR_FOR_DEFAULTS: u32 = 0x0118_4704;
 const FALLBACK_HEADER_VERSION: u32 = 0x0101_9de0;
 const FILE_FLAGS_SEQUENTIAL_SCAN: u32 = 0x0800_0001;
@@ -3974,9 +3973,10 @@ fn make_default_faction(e: &mut Engine, this: Ptr<TESDataHandler>) {
     e.set_global(FACTION_GLOBAL, form);
     name_new_form(e, form, FACTION_FORM_ID, 0x0101_9304);
     add_form_to_list(e, this, FACTION_LIST_ACCESSOR, form, FACTION_GLOBAL);
-    e.call(
-        FACTION_SET_RANK_NAME_STEP,
-        &args![form + 0x24, form, 0x64u32],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bfc0,
+        crate::forms::reactions::set_modifier(e, Ptr::new(form + 0x24), form, 0x64u32)
     );
     typed_call!(
         crate::forms::FAMILY,

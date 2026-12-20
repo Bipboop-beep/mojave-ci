@@ -5672,7 +5672,11 @@ pub fn tes_form_invoke_rank_list(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FIELD_18))
     );
-    e.call(0x0048_bb70, &args![base + FIELD_24]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bb70,
+        crate::forms::reactions::save_records(e, Ptr::new(base + FIELD_24))
+    );
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1500,

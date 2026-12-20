@@ -515,6 +515,7 @@ fn common(diff: Diff, extra: &[Input], words: Words, crt: bool, ai: bool) -> Dif
     inputs.extend_from_slice(extra);
     diff.family(&leaf::LEAVES)
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x0048_bf50])
         .goes_by_address(&[0x0047_02f0])
         .max_calls(2000)
         .inputs(&inputs)

@@ -1828,7 +1828,6 @@ const AUDIO: u32 = 0x011f_6d98;
 const BUTTON_SOUND: u32 = 0x0106_f380;
 const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const UPDATE_TILE: u32 = 0x00a0_4640;
-const REPUTATION_TITLE: u32 = 0x0061_6710;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_SPEED_SETTING: u32 = 0x011d_b358;
@@ -2117,7 +2116,11 @@ pub fn fn_007dcb40(e: &mut Engine, this: Ptr, reputation: u32) {
     }
     let name = name_characters(e, reputation.wrapping_add(0x18));
     set_text(e, field(e, at, 0x15c), TRAIT_STRING, name);
-    let title = e.call(REPUTATION_TITLE, &args![reputation]).u32();
+    let title = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_6710,
+        crate::forms::record_loaders::reputation_title(e, crate::word_as(reputation))
+    );
     set_text(e, field(e, at, 0x150), TRAIT_STRING, title);
 }
 

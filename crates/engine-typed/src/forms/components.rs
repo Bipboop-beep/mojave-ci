@@ -4361,9 +4361,11 @@ pub fn tesfaction_query_form_changed_size(e: &mut Engine, this: Ptr, flags: u32)
         0x0048_4bf0,
         crate::forms::tesform::flags_save_size(e, crate::word_as(this), crate::word_as(flags))
     );
-    let reactions = e
-        .call(0x0048_c2e0, &args![this.addr() + FIELD_24, flags])
-        .u16();
+    let reactions = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c2e0,
+        crate::forms::reaction_io::save_size(e, Ptr::new(this.addr() + FIELD_24), flags)
+    );
     size = size.wrapping_add(reactions);
     if (flags & MASK) != 0 {
         size = size.wrapping_add(STEP);

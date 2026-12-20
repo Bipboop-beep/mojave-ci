@@ -7290,7 +7290,16 @@ pub fn tesfaction_invoke_form(e: &mut Engine, this: Ptr, first: u32, second: u32
             crate::word_as(second)
         )
     );
-    e.call(0x0048_c930, &args![this.addr() + OFFSET_24, first, second]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c930,
+        crate::forms::reaction_io::resolve_loaded(
+            e,
+            Ptr::new(this.addr() + OFFSET_24),
+            first,
+            second
+        )
+    );
 }
 
 // Typed from 005fd7d0

@@ -7780,7 +7780,11 @@ pub fn tes_race_init_item(e: &mut Engine, this: Ptr) {
         });
     }
     e.call(0x0048_d400, &args![base + 0x2c, this]);
-    e.call(0x0048_bc30, &args![base + 0x40, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bc30,
+        crate::forms::reactions::resolve(e, Ptr::new(base + 0x40), this)
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 

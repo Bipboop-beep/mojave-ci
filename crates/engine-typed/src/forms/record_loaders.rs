@@ -9,6 +9,9 @@ use engine_core::prelude::*;
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0061_6290,load_reputation(Ptr,Ptr)->bool),
+        entry!(0x0061_65f0,reputation_size(Ptr,u32)->u16),
+        entry!(0x0061_6710,reputation_title(Ptr)->u32),
         entry!(0x0050_caf0,load_light(Ptr,Ptr)->bool),
         entry!(0x005a_68d0, load_screen_record(Ptr,Ptr) -> bool),
         entry!(0x005a_6ec0, can_display_screen(Ptr,Ptr) -> bool),
@@ -1316,4 +1319,84 @@ pub fn load_light(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
         })
     });
     true
+}
+
+const REPUTATION_TITLES: [u32; 16] = [
+    0x011c_bce4,
+    0x011c_bd28,
+    0x011c_bbb0,
+    0x011c_bc08,
+    0x011c_bd74,
+    0x011c_bbf0,
+    0x011c_bc60,
+    0x011c_bb2c,
+    0x011c_bc40,
+    0x011c_ba88,
+    0x011c_bb58,
+    0x011c_bbd8,
+    0x011c_bcfc,
+    0x011c_bd84,
+    0x011c_bb04,
+    0x011c_ba0c,
+];
+// Typed from 00616290
+pub fn load_reputation(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    read_components(e, form, file, 0x18, Layout::Standard, |e, tag| match tag {
+        b"ICON" => {
+            e.call(0x0048_e3d0, &args![component(form, 0x24), file]);
+        }
+        b"MICO" => message_icon(e, form, 0x30, file),
+        b"DATA" => {
+            let amount = form.addr() + 0x40;
+            typed_call!(
+                FAMILY,
+                0x0048_61f0,
+                tesform::load_data(e, form.addr(), file.addr(), amount, 4u16)
+            );
+            if convert_endian(e, file) {
+                e.call(0x0050_3210, &args![amount]);
+            }
+        }
+        _ => {}
+    });
+    true
+}
+// Typed from 006165f0
+pub fn reputation_size(e: &mut Engine, form: Ptr, flags: u32) -> u16 {
+    typed_call!(
+        FAMILY,
+        0x0048_4bf0,
+        tesform::flags_save_size(e, form.addr(), flags)
+    )
+    .wrapping_add(8)
+}
+// Typed from 00616710
+pub fn reputation_title(e: &mut Engine, form: Ptr) -> u32 {
+    e.with_stack(0x48, |e, frame| {
+        let base = frame.addr();
+        let table = base + 8;
+        e.mem.set_u32(base, form.addr());
+        for (offset, setting) in (0..64).step_by(4).zip(REPUTATION_TITLES) {
+            e.mem.set_u32(table + offset, setting);
+        }
+        e.mem.set_u8(base + 6, 0);
+        e.mem.set_u8(base + 7, 0);
+        for (offset, positive) in [(6, 1i32), (7, 0i32)] {
+            let level = typed_call!(
+                FAMILY,
+                0x0061_6950,
+                component_queries::tes_reputation_query_in_order(e, form, positive)
+            );
+            e.mem.set_u8(base + offset, level);
+        }
+        // Signed indices can reach the saved frame preceding the title table.
+        let row = i32::from(e.mem.i8(base + 7));
+        let column = i32::from(e.mem.i8(base + 6));
+        let setting = e.mem.u32(table.wrapping_add_signed(row * 16 + column * 4));
+        typed_call!(
+            crate::game_update::FAMILY,
+            0x0040_3df0,
+            crate::game_update::readers::setting_string(e, setting)
+        )
+    })
 }

@@ -761,7 +761,7 @@ pub fn tes_reaction_form_load_game(e: &mut Engine, this: Ptr, flags: u32, _unuse
             save_load_read(e, modifier_at, 4);
             let form = e.mem.u32(id_at);
             let modifier = e.mem.u32(modifier_at);
-            fn_0048bfc0(e, this, form, modifier);
+            e.call(0x0048_bfc0, &args![this, form, modifier]);
             index += 1;
         }
         if !uses_save_game_blocks(e) {

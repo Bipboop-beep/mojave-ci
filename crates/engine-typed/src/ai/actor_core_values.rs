@@ -944,9 +944,15 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
         if target_form != 0 && other_base != 0 {
             let mut reaction = 0;
             if e.vcall(other, 0x218, &[]).bool() {
-                reaction = e
-                    .call(0x0048_bf50, &args![cached_37c.wrapping_add(0x40), own_37c])
-                    .u32();
+                reaction = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_bf50,
+                    crate::forms::reactions::modifier(
+                        e,
+                        Ptr::new(cached_37c.wrapping_add(0x40)),
+                        own_37c
+                    )
+                );
             }
             let (outcome, first) = relationship(e, actor, other);
             let mut hostile = 0;
@@ -1026,9 +1032,15 @@ pub fn disposition_score(e: &mut Engine, this: Ptr, other: Ptr, cached: Ptr) -> 
         if base_form(e, other) != 0 && base != 0 {
             let mut reaction = 0;
             if cached_37c != 0 && own_37c != 0 {
-                reaction = e
-                    .call(0x0048_bf50, &args![cached_37c.wrapping_add(0x40), own_37c])
-                    .u32();
+                reaction = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_bf50,
+                    crate::forms::reactions::modifier(
+                        e,
+                        Ptr::new(cached_37c.wrapping_add(0x40)),
+                        own_37c
+                    )
+                );
             }
             let (outcome, first) = relationship(e, actor, other);
             let weapon_drawn = u32::from(typed_call!(

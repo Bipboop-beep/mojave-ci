@@ -3317,12 +3317,11 @@ pub fn forward_9(e: &mut Engine, this: Ptr) {
 // Typed from 005fd3b0
 pub fn tesfaction_forward_to_member(e: &mut Engine, this: Ptr, form: u32) -> u32 {
     const OFFSET: u32 = 0x24;
-    const TESFACTION_FORWARD_TO_MEMBER_TARGET: u32 = 0x0048_bf50;
-    e.call(
-        TESFACTION_FORWARD_TO_MEMBER_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), form],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bf50,
+        crate::forms::reactions::modifier(e, this.byte_add(OFFSET), form)
     )
-    .u32()
 }
 
 // Typed from 005fe030

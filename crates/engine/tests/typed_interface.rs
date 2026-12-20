@@ -9289,7 +9289,7 @@ fn stats_menu_fn_007dcb40_diff() {
         interface::stats_menu::fn_007dcb40(Ptr, u32)
     ))
     .in_stats(&[Arg::Object, Arg::Ptr])
-    .goes_by_address(&[0x0061_66e0])
+    .goes_by_address(&[0x0061_66e0, 0x0061_6710])
     .run()
     .assert_same();
 }
@@ -10154,7 +10154,7 @@ fn stats_menu_do_enter_every_page_diff() {
         put_stats_enter,
     )
     .goes_by_address(&[0x0066_e9b0, 0x0066_e9f0, 0x0066_ea20])
-    .goes_by_address(&[0x0061_66e0])
+    .goes_by_address(&[0x0061_66e0, 0x0061_6710])
     .goes_by_address(&[0x004e_4430])
     .max_cases(100)
     .max_calls(2000)

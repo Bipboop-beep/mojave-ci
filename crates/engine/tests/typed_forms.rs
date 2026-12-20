@@ -19408,3 +19408,9 @@ fn location_init_load_game() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_forms/reactions.rs"]
+mod reactions;
+
+#[path = "typed_forms/recipe.rs"]
+mod recipe;

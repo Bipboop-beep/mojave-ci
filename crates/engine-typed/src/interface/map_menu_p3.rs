@@ -305,7 +305,6 @@ const TILE_SET_COUNT: u32 = 0x0071_5c60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
-const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
 const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const TILE_RELEASE: u32 = 0x009f_f690;
@@ -2490,7 +2489,11 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
     let data = marker_data(e, marker);
     let reputation = e.mem.u32(data.wrapping_add(0x10));
     if reputation != 0 {
-        let title = e.call(REPUTATION_GET_TITLE, &args![reputation]).u32();
+        let title = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6710,
+            crate::forms::record_loaders::reputation_title(e, crate::word_as(reputation))
+        );
         let name = marker_name(e, marker);
         e.with_stack(0x100, |e, text| {
             e.call(

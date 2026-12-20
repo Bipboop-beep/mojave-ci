@@ -6720,7 +6720,11 @@ pub fn tesfaction_invoke_reaction(e: &mut Engine, this: Ptr, form: u32, value: u
     const FIELD_24: u32 = 0x24;
     const SLOT: u32 = 0x48;
     const ARGUMENT: u32 = 4;
-    e.call(0x0048_bfc0, &args![this.addr() + FIELD_24, form, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bfc0,
+        crate::forms::reactions::set_modifier(e, Ptr::new(this.addr() + FIELD_24), form, value)
+    );
     e.vcall(this.addr(), SLOT, &args![ARGUMENT]);
 }
 
@@ -6729,7 +6733,11 @@ pub fn tesfaction_invoke_reaction_2(e: &mut Engine, this: Ptr, form: u32, value:
     const FIELD_24: u32 = 0x24;
     const SLOT: u32 = 0x48;
     const ARGUMENT: u32 = 4;
-    e.call(0x0048_c0b0, &args![this.addr() + FIELD_24, form, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c0b0,
+        crate::forms::reactions::adjust(e, Ptr::new(this.addr() + FIELD_24), form, value)
+    );
     e.vcall(this.addr(), SLOT, &args![ARGUMENT]);
 }
 
@@ -6738,7 +6746,11 @@ pub fn tesfaction_invoke_offset(e: &mut Engine, this: Ptr, form: u32, reaction: 
     const FIELD_24: u32 = 0x24;
     const SLOT: u32 = 0x48;
     const ARGUMENT: u32 = 4;
-    e.call(0x0048_c220, &args![this.addr() + FIELD_24, form, reaction]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c220,
+        crate::forms::reactions::set_kind(e, Ptr::new(this.addr() + FIELD_24), form, reaction)
+    );
     e.vcall(this.addr(), SLOT, &args![ARGUMENT]);
 }
 
@@ -6753,7 +6765,11 @@ pub fn tesfaction_invoke_form_save_game(e: &mut Engine, this: Ptr, flags: u32) {
         0x0048_4c20,
         crate::forms::tesform::save_flags(e, crate::word_as(this), crate::word_as(flags))
     );
-    e.call(0x0048_c400, &args![this.addr() + FIELD_24, flags]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c400,
+        crate::forms::reaction_io::save_game(e, Ptr::new(this.addr() + FIELD_24), flags)
+    );
     if (flags & MASK) != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -6784,7 +6800,11 @@ pub fn tesfaction_invoke_form_load_game(e: &mut Engine, this: Ptr, flags: u32, s
             crate::word_as(second)
         )
     );
-    e.call(0x0048_c640, &args![this.addr() + FIELD_24, flags, second]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c640,
+        crate::forms::reaction_io::load_game(e, Ptr::new(this.addr() + FIELD_24), flags, second)
+    );
     if (flags & MASK) != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,

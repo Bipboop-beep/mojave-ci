@@ -8770,6 +8770,7 @@ fn records_swap_platform_language_textures() {
 #[test]
 fn records_tes_race_init_item() {
     Diff::new(entry!(0x0061_28c0, impact_records::tes_race_init_item(Ptr)))
+        .goes_by_address(&[0x0048_bc30])
         .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
