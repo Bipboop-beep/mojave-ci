@@ -129,7 +129,12 @@ fn world(e: &mut Engine, control: [u32; 6]) {
         ret(1)
     });
     stand_in(e, CELL_TARGET, 4);
-    e.register(0x00aa_14d0, |e, a| {
+    e.mem.set_u32(0x011a_c224, CELL_TARGET);
+    e.mem.set_u32(0x011a_c228, CELL_TARGET);
+}
+
+fn mock_open(e: &mut Engine) {
+    e.register_double(0x00aa_14d0, |e, a| {
         log(e, 0x14d0, a);
         // As 00aa14d0 leaves it: good only with an open handle, the mode and buffer size from
         // its words, no buffer (the access test asks for size 0).
@@ -144,8 +149,6 @@ fn world(e: &mut Engine, control: [u32; 6]) {
         }
         ret(a[0])
     });
-    e.mem.set_u32(0x011a_c224, CELL_TARGET);
-    e.mem.set_u32(0x011a_c228, CELL_TARGET);
 }
 
 /// x87 control words at 64-bit precision, one per rounding direction.
@@ -170,6 +173,84 @@ fn file(e: &mut Engine, mode: u32, pos: u32, read_size: u32, alloc: u32, good: u
 }
 
 type Setup = Box<dyn Fn(&mut Engine, &Case) -> Vec<u32>>;
+
+#[test]
+fn open_file() {
+    Diff::new(entry!(0x00aa_14d0, ni_file::open_buffered_file(u32, u32, u32, u32) -> u32))
+        .family(&engine_typed::wrapped::WRAPPED)
+        .goes_by_address(&[0x00aa_1d10, 0x00aa_1b30, 0x00ec_9a5e, 0x00aa_1070])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 7]),
+            Input::Of(&[0, 32]),
+            Input::Flag,
+            Input::Of(&[0, OPEN_HANDLE]),
+            Input::Of(&[0, BUFFER]),
+        ])
+        .setup(|e, c| {
+            world(e, [0, 0, c.word(4), 0, 0, 0]);
+            let error = c.word(2);
+            let handle = c.word(3);
+            e.register_double(0x00ec_9a5e, move |e, a| {
+                log(e, 0x9a5e, a);
+                e.mem.set_u32(a[0], handle);
+                ret(error)
+            });
+            stand_in(e, 0x00aa_1070, 2);
+            vec![THIS, PATH, c.word(0), c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn file_size() {
+    Diff::new(entry!(0x00aa_15f0, ni_file::file_size(u32) -> u32))
+        .family(&engine_typed::wrapped::WRAPPED)
+        .goes_by_address(&[0x00ec_b562, 0x00ec_b65a])
+        .inputs(&[
+            Input::Of(&[0, 31, u32::MAX]),
+            Input::Of(&[0, 77, 0x8000_0000]),
+        ])
+        .setup(|e, c| {
+            world(e, [c.word(0), c.word(1), 0, 0, 0, 0]);
+            file(e, 0, 3, 8, 16, 1, OPEN_HANDLE);
+            e.register_double(0x00ec_b562, |e, a| {
+                log(e, 0xb562, a);
+                let answer = e.mem.u32(CONTROL);
+                e.mem.set_u32(CONTROL, e.mem.u32(CONTROL + 4));
+                e.mem.set_u32(THIS + 0x24, a[0] + 1);
+                ret(answer)
+            });
+            stand_in(e, 0x00ec_b65a, 2);
+            vec![THIS]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn seek() {
+    Diff::new(entry!(0x00aa_16d0, ni_file::seek(u32, i32, i32)))
+        .family(&engine_typed::wrapped::WRAPPED)
+        .goes_by_address(&[0x00aa_15a0, 0x00ec_b562])
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[0xffff_fffc, 0xffff_fffd, 4, 5, 6]),
+            Input::Flag,
+            Input::Flag,
+            Input::Flag,
+        ])
+        .setup(|e, c| {
+            world(e, [0, 3, 0x732, c.word(4), 0, 0]);
+            file(e, c.word(2), 3, 8, 16, c.word(3), OPEN_HANDLE);
+            e.mem.set_u32(THIS + 4, 0x115);
+            stand_in(e, 0x00aa_85c0, 3);
+            stand_in(e, 0x00ec_b562, 2);
+            vec![THIS, c.word(1), c.word(0)]
+        })
+        .run()
+        .assert_same();
+}
 
 #[test]
 fn normalize_path() {
@@ -458,6 +539,7 @@ fn thunks_and_access() {
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| {
             world(e, [0, 0, 0, 0, 0, c.word(1)]);
+            mock_open(e);
             vec![PATH, c.word(0)]
         })
         .goes_by_address(&[0x00aa_10f0])

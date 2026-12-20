@@ -1730,7 +1730,16 @@ pub fn queued_texture_queue_me(e: &mut Engine, this: Ptr) {
 
 // Typed from 0043c650
 pub fn queued_texture_cancel(e: &mut Engine, this: Ptr, first: u32, second: u32) {
-    e.call(0x00c3_cb70, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     component_leave_texture_map(e, this);
 }
 
@@ -2877,7 +2886,11 @@ pub fn tesobjectcell_query_node_allocate(e: &mut Engine, this: Ptr) -> Ptr {
             let graph = if block.is_null() {
                 Ptr::<()>::NULL
             } else {
-                e.call(0x00c5_a9d0, &args![block]).ptr::<()>()
+                engine_core::typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00c5_a9d0,
+                    crate::geometry::scene_init::portal_graph(e, crate::word_as(block))
+                )
             };
             component_slot_assign(e, slot, graph);
         } else {
@@ -3991,7 +4004,7 @@ pub fn bhk_simple_shape_phantom_bhk_simple_shape_phantom(
         crate::cell_refs::components::tesobjectrefr_construct(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), VTABLE_BHK_SIMPLE_SHAPE_PHANTOM);
-    e.call(0x00c9_f050, &args![this, cinfo]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_f050, crate::havok::shape_queries_and_streams::bhksimpleshapephantom_object::bhk_simple_shape_phantom_init(e,crate::word_as(this),crate::word_as(cinfo)));
     component_bump_counter(e, COUNT_BHK_SIMPLE_SHAPE_PHANTOM);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

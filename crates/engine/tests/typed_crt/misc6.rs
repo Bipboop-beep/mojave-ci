@@ -92,6 +92,126 @@ fn area(e: &mut Engine) {
     e.map(0x0127_1000, 0x1000);
 }
 
+#[test]
+fn allocation_retries() {
+    use engine_typed::wrapped;
+    const INPUTS: &[Input] = &[
+        Input::Of(&[0, 999, 1000, 2001]),
+        Input::Of(&[0, 1, 2, 4]),
+        Input::Of(&[0, 13]),
+        Input::Flag,
+    ];
+    let retries = |target| {
+        move |e: &mut Engine, case: &Case| {
+            area(e);
+            let failures = case.word(1);
+            let size = case.word(2);
+            let shorten = case.word(3) != 0;
+            e.mem.set_u32(0x0126_fdfc, case.word(0));
+            e.register_double(target, move |e, a| {
+                for &arg in a {
+                    log(e, target, arg);
+                }
+                let n = e.mem.u32(COUNT);
+                e.mem.set_u32(COUNT, n + 1);
+                ret(if n >= failures { HEAP } else { 0 })
+            });
+            e.register_double(CRTB_SLEEP, move |e, a| {
+                log(e, CRTB_SLEEP, a[0]);
+                if shorten {
+                    e.mem.set_u32(0x0126_fdfc, 0);
+                }
+                ret(0)
+            });
+            if target == 0x00ec_cf5d {
+                vec![PAGE, size]
+            } else {
+                vec![PAGE, 3, size]
+            }
+        }
+    };
+    Diff::new(entry!(0x00ed_0d70, wrapped::realloc_crt(u32, u32) -> u32))
+        .family(&wrapped::WRAPPED)
+        .inputs(INPUTS)
+        .setup(retries(0x00ec_cf5d))
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00ed_0dbe, wrapped::recalloc_crt(u32, u32, u32) -> u32))
+        .goes_by_address(&[0x00ee_1700])
+        .inputs(INPUTS)
+        .setup(retries(0x00ee_1700))
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn calloc() {
+    Diff::new(entry!(0x00ed_dd7d, misc6::calloc(u32,u32) -> u32))
+        .by_address()
+        .family(&engine_typed::wrapped::WRAPPED)
+        .inputs(&[
+            Input::Of(&[0, HEAP]),
+            Input::Of(&[0, 12]),
+            Input::Of(&[0, OUT]),
+        ])
+        .setup(|e, case| {
+            area(e);
+            let result = case.word(0);
+            let code = case.word(1);
+            let slot = case.word(2);
+            e.register_double(0x00ee_15e2, move |e, a| {
+                log(e, a[0], a[1]);
+                if code != 0 {
+                    e.mem.set_u32(a[2], code);
+                }
+                ret(result)
+            });
+            e.register_double(0x00ec_85e3, move |e, _| {
+                let n = e.mem.u32(COUNT);
+                e.mem.set_u32(COUNT, n + 1);
+                ret(slot + 4 * n)
+            });
+            vec![7, 11]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn recalloc() {
+    Diff::new(entry!(0x00ee_1700, misc6::recalloc(u32,u32,u32) -> u32))
+        .by_address()
+        .family(&engine_typed::wrapped::WRAPPED)
+        .inputs(&[
+            Input::Of(&[0, PAGE]),
+            Input::Of(&[0, 3, 0x1fff_fffc, 0x1fff_fffd]),
+            Input::Of(&[12, 24, 31]),
+            Input::Of(&[0, HEAP]),
+        ])
+        .setup(|e, case| {
+            area(e);
+            let old = case.word(2);
+            let result = case.word(3);
+            e.register_double(0x00ec_85e3, |_, _| ret(OUT));
+            e.register_double(0x00ec_7c30, |e, _| {
+                log(e, 1, e.mem.u32(OUT));
+                ret(0)
+            });
+            e.register_double(0x00ec_d31f, move |e, a| {
+                log(e, 2, a[0]);
+                ret(old)
+            });
+            e.register_double(0x00ec_cf5d, move |e, a| {
+                log(e, a[0], a[1]);
+                ret(if a[1] > 100 { 0 } else { result })
+            });
+            e.mem.write(HEAP, &[0x77; 32]);
+            vec![case.word(0), case.word(1), 8]
+        })
+        .run()
+        .assert_same();
+}
+
 /// The pairs, and one equal through the terminator with units apart after it (9).
 #[test]
 fn wcsncmp() {

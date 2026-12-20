@@ -553,7 +553,11 @@ fn relax_bone_lod(e: &mut Engine, process: u32) {
         actor_p3::fn_0089d620(e, Ptr::new(process))
     );
     if bone != 0 && typed_call!(FAMILY, 0x005f_36f0, movement::word_at_34(e, Ptr::new(bone))) != 0 {
-        e.call(0x00c5_2960, &args![bone, 0u32]);
+        engine_core::typed_call!(
+            crate::animation::FAMILY,
+            0x00c5_2960,
+            crate::animation::bs_bone_lod::set_bone_lod(e, Ptr::new(bone), 0)
+        );
     }
 }
 
@@ -954,7 +958,7 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
         0
     };
     let weapon_object = if found != 0 {
-        e.call(0x00c8_9050, &[mode, link_value, root, keep]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_9050, crate::havok::triangle_and_weapon_shapes::weaponobject_link::weapon_object_update_constraints(e, mode, link_value, root, keep));
         found
     } else {
         let made = engine_core::typed_call!(
@@ -969,7 +973,7 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
             )
         );
         if made != 0 && mode == 0 {
-            e.call(0x00c8_9050, &[mode, link_value, root, keep]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_9050, crate::havok::triangle_and_weapon_shapes::weaponobject_link::weapon_object_update_constraints(e, mode, link_value, root, keep));
         }
         made
     };
@@ -982,7 +986,7 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
         || e.vcall(actor, 0x2e8, &[]).u8() != 0
         || e.vcall(actor, 0x230, &[]).u8() != 0;
     if weapon_object != 0 && needs_children {
-        e.call(0x00c8_91c0, &args![weapon_object]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_91c0, crate::havok::triangle_and_weapon_shapes::weaponobject_object::weapon_object_update_child_rb3d(e,crate::word_as(weapon_object)));
     }
     0
 }

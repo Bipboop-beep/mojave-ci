@@ -11501,7 +11501,7 @@ pub fn swap_eyes(e: &mut Engine, this: Ptr<TESNPC>, eyes: Ptr) {
                 let node = e.vcall(head, 0x9c, &args![name]).u32();
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(fixed)));
                 if node != 0 {
-                    e.call(0x00b5_7e30, &args![node, 0u32, 0u32]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(node), crate::word_as(0u32), crate::word_as(0u32)); words node, 0u32, 0u32);
                 }
             }
         }

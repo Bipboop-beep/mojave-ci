@@ -38,10 +38,7 @@ const FINDER_DESTRUCT: u32 = 0x00aa_1690;
 /// (`00b01c00`), `atexit` destructor (`00fdc3e0`) and `_atexit` (`00ec658f`).
 const FILE_CACHE: u32 = 0x011f_81e8;
 const FILE_CACHE_GUARD: u32 = 0x011f_824c;
-const FILE_CACHE_CONSTRUCT: u32 = 0x00b0_1c00;
 const FILE_CACHE_ATEXIT: u32 = 0x00fd_c3e0;
-/// The file cache's destructor body (`00b01020`) and the word `00b01370` clears (+0x60).
-const FILE_CACHE_DESTRUCT: u32 = 0x00b0_1020;
 const CLEARED_WORD: u32 = 0x60;
 
 /// `BSFile`: its base constructor (`00aa14b0`), vtable (`010a4764`), the words the constructor
@@ -314,7 +311,11 @@ pub fn file_cache_singleton(e: &mut Engine) -> u32 {
     if e.mem.u32(FILE_CACHE_GUARD) & 1 == 0 {
         let guard = e.mem.u32(FILE_CACHE_GUARD);
         e.mem.set_u32(FILE_CACHE_GUARD, guard | 1);
-        e.call(FILE_CACHE_CONSTRUCT, &args![FILE_CACHE]);
+        engine_core::typed_call!(
+            crate::archives::FAMILY,
+            0x00b0_1c00,
+            crate::archives::file_cache::construct_win32_cache(e, crate::word_as(FILE_CACHE))
+        );
         typed_call!(
             crt::FAMILY,
             0x00ec_658f,
@@ -359,7 +360,11 @@ fn free_if_asked(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `BSFileCache`'s scalar deleting destructor (`thiscall`, `RET 4`): the destructor body
 /// (`00b01020`), then freed on bit 0 of `flags`. Answers `this`.
 pub fn file_cache_scalar_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(FILE_CACHE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_1020,
+        crate::archives::file_cache::destroy_cache(e, crate::word_as(this))
+    );
     free_if_asked(e, this, flags)
 }
 

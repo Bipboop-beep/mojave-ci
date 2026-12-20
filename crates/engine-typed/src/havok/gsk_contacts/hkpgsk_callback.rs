@@ -7,7 +7,7 @@ const LABEL_CAST_RAY_START: u32 = 0x010d_51b4;
 
 type Vec4 = [f32; 4];
 
-pub(super) fn monitor_record(e: &mut Engine, label: u32) {
+pub(in crate::havok) fn monitor_record(e: &mut Engine, label: u32) {
     let index: u32 = e.global(MONITOR_SLOT);
     let stream = e.call(TLS_GET_VALUE, &args![index]).u32();
     let cursor = e.mem.u32(stream + 4);

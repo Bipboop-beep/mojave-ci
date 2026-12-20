@@ -276,9 +276,14 @@ pub fn sample_individual_float_tracks(
         let next = e
             .mem
             .f32(base.wrapping_add(total.wrapping_add(track as u32).wrapping_mul(4)));
-        let value = f64::from(next) * f64::from(delta) + f64::from(current) * f64::from(rest);
-        e.mem
-            .set_f32(out.addr().wrapping_add(index.wrapping_mul(4)), value as f32);
+        let value = x87_add(
+            x87_mul(f64::from(next), f64::from(delta)),
+            x87_mul(f64::from(current), f64::from(rest)),
+        );
+        e.mem.set_u32(
+            out.addr().wrapping_add(index.wrapping_mul(4)),
+            x87_store32(value),
+        );
     }
 }
 
@@ -381,12 +386,18 @@ pub fn sample_partial_with_data_chunks(
         let record = c.wrapping_add(index * 12);
         let current = u32::from(e.mem.u8(record + 8)).wrapping_add(e.mem.u32(record));
         let next = current.wrapping_add(floats.wrapping_mul(4));
-        let rest = (1.0 - f64::from(delta)) as f32;
+        let rest = x87_load32(x87_store32(x87_sub(1., f64::from(delta))));
         for value in 0..num_floats {
             let step = value.wrapping_mul(4);
-            let blended = f64::from(e.mem.f32(current.wrapping_add(step))) * f64::from(rest)
-                + f64::from(delta) * f64::from(e.mem.f32(next.wrapping_add(step)));
-            e.mem.set_f32(floats_out.wrapping_add(step), blended as f32);
+            let blended = x87_add(
+                x87_mul(x87_load32(e.mem.u32(current.wrapping_add(step))), rest),
+                x87_mul(
+                    f64::from(delta),
+                    x87_load32(e.mem.u32(next.wrapping_add(step))),
+                ),
+            );
+            e.mem
+                .set_u32(floats_out.wrapping_add(step), x87_store32(blended));
         }
     }
 }

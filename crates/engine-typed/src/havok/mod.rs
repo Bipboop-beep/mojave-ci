@@ -76,10 +76,13 @@ macro_rules! at_precision {
     };
 }
 
+pub mod aabb_tree_ops;
 pub mod acoustic_space;
 pub mod actions;
 pub mod agents;
 pub mod allocator_tables;
+pub mod animation_and_bounds;
+pub mod animation_and_ragdoll;
 pub mod animation_tracks;
 pub mod area_bound;
 pub mod arrays;
@@ -128,6 +131,8 @@ pub mod constraint_manager;
 pub mod constraint_motor;
 pub mod constraint_tools;
 pub mod constraints;
+pub mod constraints_and_entities;
+pub mod contact_storage;
 pub mod contacts;
 pub mod continuous_monitor;
 pub mod convex_geometry;
@@ -150,11 +155,13 @@ pub mod entity_simulation;
 pub mod fields;
 pub mod filter;
 pub mod finish;
+pub mod geometry_support;
 pub mod geometry_vectors;
 pub mod gsk;
 pub mod gsk_contacts;
 pub mod height_field;
 pub mod height_field_bv_tree;
+pub mod hinge_constraints;
 pub mod hit_caster;
 pub mod hkdataobject_a;
 pub mod hkdataobject_b;
@@ -188,48 +195,78 @@ pub mod hkpworld_h;
 pub mod hkpworld_i;
 pub mod hkpworld_j;
 pub mod hkpworld_k;
+pub mod hkpworld_l;
 pub mod inertia_tensor;
 pub mod inertia_vectors;
 pub mod island_activation;
+pub mod island_partition;
+pub mod island_solver;
 pub mod keyframe;
 pub mod lifecycle;
 pub mod linear_casting;
 pub mod listeners;
 pub mod maths;
+pub mod matrix_four;
 pub mod melee_casters;
 pub mod mesh_agents;
 pub mod mesh_geometry;
 pub mod mesh_pools;
+pub mod mesh_support;
 pub mod methods;
 pub mod mopp;
 pub mod mopp_assembler;
+pub mod mopp_queries;
+pub mod mopp_shapes_and_actions;
 pub mod motion;
+pub mod multi_shape;
 pub mod object_patches;
 pub mod objects;
 pub mod operations;
 pub mod packfile_agents;
 pub mod phantom;
+pub mod physics_context;
 pub mod proxy_integration;
 pub mod ragdoll;
+pub mod ragdoll_controller_ops;
+pub mod ragdoll_look_at;
 pub mod ragdoll_motion;
+pub mod ragdoll_templates;
 pub mod ray_collector;
 pub mod raycast_jobs;
 pub mod records;
 pub mod reorient_action;
 pub mod report_entries;
+pub mod resource_lookup;
 pub mod rigid_body;
+pub mod rigid_body_serialization;
+pub mod rigid_body_updates;
 pub mod run_0061fba0;
+pub mod runtime_helpers;
+pub mod scene_attributes;
 pub(crate) mod sdk;
+pub mod serialization_and_statistics;
+pub mod serialized_blocks;
+pub mod shape_queries_and_streams;
 pub mod shape_resources;
 pub mod shapes;
+pub mod shapes_objects_and_actions;
+pub mod simple_contacts;
 pub mod simulation_jobs;
 pub mod simulation_operations;
 pub mod solver;
+pub mod spline_fitting;
+pub mod springs_and_storage;
+pub mod streams_and_strings;
+pub mod strings_and_transforms;
 pub mod symmetric_agents;
+pub mod transform_and_triangle;
 pub mod transform_shape;
+pub mod triangle_and_weapon_shapes;
 pub mod triangle_shape;
 pub mod unary_action;
 pub mod vector_geometry;
+pub mod vehicle_controls;
+pub mod vehicle_instance;
 pub mod vehicle_meshes;
 pub mod velocity_constraint_motor;
 pub mod viewers;
@@ -239,9 +276,11 @@ pub mod wind_listener;
 pub mod world;
 pub mod world_m;
 pub mod world_object;
+pub mod world_object_updates;
 pub mod world_queries;
 pub mod world_shapes;
 pub mod world_simulation;
+pub mod world_utilities;
 pub mod zone_target;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -1083,6 +1122,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c9_82e0, hkpworld_d::ray_caster_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c9_8350, hkpworld_d::simple_world_ray_caster_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c9_0e40, hkpworld_e::contact_mgr_factory_calc_content_statistics(Ptr, Ptr, u32)),
+        entry!(0x00c9_0f40, hkpworld_f::filter_pair(u32, u32, u32)),
         entry!(0x00c9_10d0, hkpworld_e::set_broad_phase_border(Ptr, Ptr)),
         entry!(0x00c9_1470, hkpworld_e::queue_simulation_operation(Ptr, u32, u32, u32)),
         entry!(0x00c9_1b10, hkpworld_e::step_delta_time(Ptr, f32) -> u32),
@@ -1122,6 +1162,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c9_8340, hkpworld_j::deleting_destructor_thunk(Ptr, u32) -> u32),
         entry!(0x00c9_2db0, hkpworld_k::calc_content_statistics(Ptr, u32, u32)),
         entry!(0x00c9_3e50, hkpworld_k::destructor(Ptr)),
+        entry!(0x00c9_4bd0, hkpworld_l::add_entity_batch(Ptr,u32,i32,i32)),
+        entry!(0x00c9_5800, hkpworld_l::remove_phantom_batch(Ptr,u32,i32)),
+        entry!(0x00c9_5a80, hkpworld_l::construct(Ptr,Ptr,u32)->Ptr),
+        entry!(0x00c9_6a20, hkpworld_l::shift_broad_phase(Ptr,u32,u32,u32)),
         entry!(0x00c9_46e0, hkpworld_k::update_collision_filter_on_entity(Ptr, u32, i32, u32)),
         entry!(0x00c9_51b0, hkpworld_k::remove_entity_batch(Ptr, u32, i32)),
         entry!(0x00c9_6ff0, hkpworld_k::update_collision_filter_on_world(Ptr, i32, u32)),
@@ -1733,6 +1777,42 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_builders::funcs());
     all.extend(packfile_agents::funcs());
     all.extend(box_contacts::funcs());
+    all.extend(mopp_shapes_and_actions::funcs());
+    all.extend(shapes_objects_and_actions::funcs());
+    all.extend(ragdoll_controller_ops::funcs());
+    all.extend(ragdoll_look_at::funcs());
+    all.extend(ragdoll_templates::funcs());
+    all.extend(rigid_body_updates::funcs());
+    all.extend(rigid_body_serialization::funcs());
+    all.extend(shape_queries_and_streams::funcs());
+    all.extend(world_object_updates::funcs());
+    all.extend(triangle_and_weapon_shapes::funcs());
+    all.extend(aabb_tree_ops::funcs());
+    all.extend(animation_and_bounds::funcs());
+    all.extend(animation_and_ragdoll::funcs());
+    all.extend(hinge_constraints::funcs());
+    all.extend(constraints_and_entities::funcs());
+    all.extend(streams_and_strings::funcs());
+    all.extend(serialization_and_statistics::funcs());
+    all.extend(world_utilities::funcs());
+    all.extend(strings_and_transforms::funcs());
+    all.extend(runtime_helpers::funcs());
+    all.extend(scene_attributes::funcs());
+    all.extend(vehicle_controls::funcs());
+    all.extend(vehicle_instance::funcs());
+    all.extend(transform_and_triangle::funcs());
+    all.extend(springs_and_storage::funcs());
+    all.extend(island_solver::funcs());
+    all.extend(resource_lookup::funcs());
+    all.extend(island_partition::funcs());
+    all.extend(mesh_support::funcs());
+    all.extend(geometry_support::funcs());
+    all.extend(spline_fitting::funcs());
+    all.extend(mopp_queries::funcs());
+    all.extend(simple_contacts::funcs());
+    all.extend(contact_storage::funcs());
+    all.extend(physics_context::funcs());
+    all.extend(multi_shape::funcs());
     all.extend(mesh_agents::funcs());
     all.extend(gsk_contacts::funcs());
     all.extend(linear_casting::funcs());
@@ -1771,6 +1851,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(constraint_context::funcs());
     all.extend(convex_hulls::funcs());
     all.extend(records::funcs());
+    all.extend(matrix_four::funcs());
+    all.extend(serialized_blocks::funcs());
     all.extend(simulation_operations::funcs());
     all.extend(vehicle_meshes::funcs());
     all.extend(world_simulation::funcs());

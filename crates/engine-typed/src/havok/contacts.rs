@@ -25,13 +25,6 @@ type Vec4 = [f32; 4];
 
 /// The sign mask of the vector negation (`010c44d0`).
 const SIGN_MASK: u32 = 0x010c_44d0;
-/// The lookup of a modifier of a given type on an instance (`00d277c0`, cdecl: instance, type);
-/// answers the modifier or 0.
-const FIND_MODIFIER: u32 = 0x00d2_77c0;
-/// Adds a modifier block to an instance (`00d27960`, cdecl: instance, owner, block).
-const ADD_MODIFIER: u32 = 0x00d2_7960;
-/// Removes the modifier of a type from an instance (`00d27690`, cdecl: instance, owner, type).
-const REMOVE_MODIFIER: u32 = 0x00d2_7690;
 
 /// The profiling labels of the three response-modifier functions.
 const LABEL_SET_SURFACE_VELOCITY: u32 = 0x010c_b7dc;
@@ -52,7 +45,7 @@ const SECOND_BASE_VTABLE: u32 = 0x010c_925c;
 const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 
 /// `SHUFPS dst, src, imm`: lanes 0 and 1 from `dst`, lanes 2 and 3 from `src`.
-pub(super) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
@@ -125,8 +118,7 @@ pub fn response_modifier_set_surface_velocity(
             vector[lane] ^= mask[lane];
         }
     }
-    let modifier = e
-        .call(FIND_MODIFIER, &args![instance, TYPE_SURFACE_VELOCITY])
+    let modifier = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_77c0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_find_modifier(e,crate::word_as(instance),crate::word_as(TYPE_SURFACE_VELOCITY)); registers instance, TYPE_SURFACE_VELOCITY)
         .u32();
     if modifier != 0 {
         for lane in 0..4u32 {
@@ -144,7 +136,7 @@ pub fn response_modifier_set_surface_velocity(
             e.mem
                 .set_u32(block.wrapping_add(0x20 + 4 * lane), vector[lane as usize]);
         }
-        e.call(ADD_MODIFIER, &args![instance, owner, block]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7960, crate::havok::world_utilities::hkpworldconstraintutil_service::hkp_world_constraint_util_add_modifier(e,crate::word_as(instance),crate::word_as(owner),crate::word_as(block)));
     }
     profile_record(e, PROFILE_END);
 }
@@ -153,10 +145,10 @@ pub fn response_modifier_set_surface_velocity(
 pub fn response_modifier_disable_constraint(e: &mut Engine, instance: Ptr, owner: Ptr) {
     e.vcall(owner.addr(), 0x18, &args![]);
     profile_record(e, LABEL_DISABLE_CONSTRAINT);
-    let found = e.call(FIND_MODIFIER, &args![instance, TYPE_DISABLE]).u32();
+    let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_77c0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_find_modifier(e,crate::word_as(instance),crate::word_as(TYPE_DISABLE)); registers instance, TYPE_DISABLE).u32();
     if found == 0 {
         let block = allocate_modifier(e, TYPE_DISABLE, 0x20);
-        e.call(ADD_MODIFIER, &args![instance, owner, block]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7960, crate::havok::world_utilities::hkpworldconstraintutil_service::hkp_world_constraint_util_add_modifier(e,crate::word_as(instance),crate::word_as(owner),crate::word_as(block)));
     }
     profile_record(e, PROFILE_END);
 }
@@ -165,7 +157,7 @@ pub fn response_modifier_disable_constraint(e: &mut Engine, instance: Ptr, owner
 pub fn response_modifier_enable_constraint(e: &mut Engine, instance: Ptr, owner: Ptr) {
     e.vcall(owner.addr(), 0x18, &args![]);
     profile_record(e, LABEL_ENABLE_CONSTRAINT);
-    e.call(REMOVE_MODIFIER, &args![instance, owner, TYPE_DISABLE]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7690, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_remove_and_delete_modifier(e,crate::word_as(instance),crate::word_as(owner),crate::word_as(TYPE_DISABLE)));
     let internal = e.mem.u32(instance.addr().wrapping_add(0x30));
     let results = e.mem.u32(internal.wrapping_add(0x1c));
     if results != 0 {

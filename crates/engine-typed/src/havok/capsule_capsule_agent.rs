@@ -34,7 +34,7 @@ pub(super) fn load_matrix(e: &Engine, motion: u32) -> [Vec4; 4] {
 
 /// Lane-exact `x * row0 + y * row1 + z * row2 + row3` the way the exe's SSE loop does it:
 /// `((y * r1) + (x * r0)) + ((z * r2) + t)`, every lane of the rows.
-pub(super) fn transform_point(rows: &[Vec4; 4], point: Vec4) -> Vec4 {
+pub(in crate::havok) fn transform_point(rows: &[Vec4; 4], point: Vec4) -> Vec4 {
     let by_y = zip_with([point[1]; 4], rows[1], |a, b| a * b);
     let by_x = zip_with([point[0]; 4], rows[0], |a, b| a * b);
     let by_z = zip_with([point[2]; 4], rows[2], |a, b| a * b);

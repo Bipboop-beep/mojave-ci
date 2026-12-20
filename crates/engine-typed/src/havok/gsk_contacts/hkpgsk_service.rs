@@ -99,11 +99,14 @@ pub fn find_closest_triangle(e: &mut Engine, triangle: Ptr, point: Ptr, scale: f
     let mut ratios = [0f32; 3];
     for (i, v) in [a, b, c].into_iter().enumerate() {
         let squares = vmul(v, v);
-        let length_squared = x87_quiet(sum3(squares));
+        let length_squared = x87_load32(sum3(squares).to_bits());
         ratios[i] = if length_squared == 0.0 {
             big
         } else {
-            crate::native::to_float(f64::from(d_squared[i]) / f64::from(length_squared))
+            f32::from_bits(x87_store32(x87_div(
+                x87_m32(d_squared[i].to_bits()),
+                length_squared,
+            )))
         };
     }
     let ratios = ratios.map(x87_quiet);
@@ -122,10 +125,10 @@ pub fn find_closest_triangle(e: &mut Engine, triangle: Ptr, point: Ptr, scale: f
         index = 2;
         (largest_of_two, ratios[2])
     };
-    if e.mem.f32(NEAR_ZERO) > largest {
+    if load_float(e, NEAR_ZERO) > largest {
         return -1;
     }
-    if f64::from(second) * e.mem.f64(TIE_FACTOR) < f64::from(largest) {
+    if x87_mul(f64::from(second), f64::from_bits(e.mem.u64(TIE_FACTOR))) < f64::from(largest) {
         return index;
     }
     e.with_stack(0x10, |e, weights| {

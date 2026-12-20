@@ -315,7 +315,7 @@ pub fn fn_00bb6300(e: &mut Engine, this: Ptr) {
 /// (vtable `010b9aa8` slot +0), `thiscall`, `RET 4`. Runs the destructor (`00bb6300`) and, when
 /// bit 0 of the flags is set, frees the 0xfc bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bb6e00(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb6300(e, this);
+    e.call(0x00bb_6300, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0xfcu32]);
     }
@@ -501,8 +501,8 @@ pub fn fn_00bb6490(_e: &mut Engine, _this: Ptr) -> u32 {
 /// `BSDistantTreeShader::ReloadShaders` (Xbox PDB), `thiscall`, no stack words: `LoadShaders`,
 /// then `LoadStagesAndPasses` (a tail jump: its answer is this function's).
 pub fn bs_distant_tree_shader_reload_shaders(e: &mut Engine, this: Ptr) -> bool {
-    bs_distant_tree_shader_load_shaders(e, this);
-    bs_distant_tree_shader_load_stages_and_passes(e, this)
+    e.call(0x00bb_6060, &args![this]);
+    e.call(0x00bb_64a0, &args![this]).bool()
 }
 
 /// The leaf texture the stage takes (`012007c4`) and the stage functions `00e7de90`
@@ -720,7 +720,7 @@ pub fn fn_00bb6b90(e: &mut Engine, this: Ptr, geometry: Ptr) {
     let records = e.mem.u32(property + 0x64);
     let block = e.mem.u32(base + 0xa8);
     e.call(MEMCPY_00EC44D0, &args![block, records, used << 5]);
-    let count = bs_distant_tree_shader_get_max_instances(e);
+    let count = e.call(0x00bb_6030, &args![]).u32();
     if used < count {
         let hidden = x87_quiet_bits(e.global::<u32>(HIDDEN_010B9BE8));
         let mut offset = used << 5;

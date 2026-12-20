@@ -790,7 +790,8 @@ fn bhk_rigid_body_create_display_geometry_paths() {
             ],
             true,
         )
-        .run()
+        .goes_by_address(&[0x00c5_9200])
+.run()
         .assert_same();
 }
 
@@ -3833,18 +3834,26 @@ fn hkpsimulationisland_update_memory_router_paths() {
     Diff::new(
         entry!(0x00d0_77d0, entity_simulation::hkpsimulationisland_update_memory_router(Ptr) -> u8),
     )
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 0x50),
-            Region(2, 4),
-            Region(6, 4),
-            Answer(0x00c8_5750, &[At(2), At(6)]),
-            Answer(0x00d2_7f70, &[Sample(4)]),
-            Answer(0x00d0_74c0, &[Sample(5)]),
-        ]],
-        false,
-    )
+    .inputs(&[Input::Of(SEEDS)])
+    .goes_by_address(&[0x00c8_5750, 0x00d0_74c0])
+    .setup(|e, c| {
+        let island = e.mem.alloc(0x50);
+        let router = e.mem.alloc(4);
+        let top = e.mem.alloc(0x100);
+        e.mem.set_u32(router, top);
+        e.register_double(0x00c8_5750, move |_, _| Ret {
+            eax: router,
+            ..Ret::default()
+        });
+        let seed = c.word(0);
+        e.register_double(0x00d2_7f70, move |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            e.mem.set_u32(a[0] + 4, a[2]);
+            e.mem.set_u32(e.mem.u32(a[1]), seed);
+            Ret::default()
+        });
+        vec![island]
+    })
     .run()
     .assert_same();
 }

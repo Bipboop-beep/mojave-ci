@@ -32,7 +32,6 @@ const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// Non-native callees kept as `e.call`.
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 pub(crate) const REPORT_ERROR: u32 = 0x00aa_0020;
-const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 
 /// String constants in `.rdata`.
 pub(crate) const EMPTY_STRING: u32 = 0x0101_1584;
@@ -194,7 +193,7 @@ pub(crate) fn free_sized_if_deleting<T>(
 }
 
 /// Scalar deleting destructor tail for `MemoryManager::Deallocate` (`00aa4060`, overridable).
-fn free_mm_if_deleting<T>(e: &mut Engine, this: Ptr<T>, flags: u32) -> Ptr<T> {
+pub(crate) fn free_mm_if_deleting<T>(e: &mut Engine, this: Ptr<T>, flags: u32) -> Ptr<T> {
     if flags & DELETE_FLAG != 0 {
         e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER_OBJECT, this]);
     }
@@ -277,10 +276,7 @@ fn alloc_string_map(
     map
 }
 
-/// Shared destructor body for the three `NiTStringTemplateMap` instances (`00e93400`, `00e934d0`,
-/// `00e93540`).
-fn string_template_map_destruct(e: &mut Engine, this: Ptr<StringMap>, vtables: [u32; 3]) {
-    e.set(this, StringMap::vtable, vtables[0]);
+pub(crate) fn free_owned_keys(e: &mut Engine, this: Ptr<StringMap>) {
     if e.get(this, StringMap::m_bCopy) != 0 {
         let mut index = 0u32;
         while index < e.get(this, StringMap::m_uiHashSize) {
@@ -297,6 +293,13 @@ fn string_template_map_destruct(e: &mut Engine, this: Ptr<StringMap>, vtables: [
             index = index.wrapping_add(1);
         }
     }
+}
+
+/// Shared destructor body for the three `NiTStringTemplateMap` instances (`00e93400`, `00e934d0`,
+/// `00e93540`).
+fn string_template_map_destruct(e: &mut Engine, this: Ptr<StringMap>, vtables: [u32; 3]) {
+    e.set(this, StringMap::vtable, vtables[0]);
+    free_owned_keys(e, this);
     e.set(this, StringMap::vtable, vtables[1]);
     map_remove_all(e, this.addr());
     e.set(this, StringMap::vtable, vtables[2]);
@@ -626,7 +629,11 @@ pub fn unregister_shader_creator(e: &mut Engine, creator: u32) {
             let map = e.mem.u32(CREATOR_MAP_SLOT);
             e.mem.set_u32(key_slot, 0);
             e.mem.set_u32(value_slot, 0);
-            e.call(MAP_GET_NEXT, &args![map, position, key_slot, value_slot]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00b5_7f20,
+                crate::misc_arrays::arrays::next_word(e, map, position, key_slot, value_slot)
+            );
             if e.mem.u32(value_slot) == creator {
                 let key = e.mem.u32(key_slot);
                 let map = e.mem.u32(CREATOR_MAP_SLOT);

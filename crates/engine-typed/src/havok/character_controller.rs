@@ -630,7 +630,7 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// `NiPointer` release: `InterlockedDecrement(&object->m_uiRefCount)`, then
 /// `DeleteThis` (slot 4) when it reached 0.
-pub(super) fn release_ni_object(e: &mut Engine, object: u32) {
+pub(in crate::havok) fn release_ni_object(e: &mut Engine, object: u32) {
     let count = e
         .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
         .i32();
@@ -1026,9 +1026,6 @@ pub fn fn_00c6e030(e: &mut Engine, this: Ptr) {
     }
 }
 
-/// `hkpWorldObject::addProperty` (`00cd2be0`, `(key, value low, value high)`).
-const ADD_PROPERTY: u32 = 0x00cd_2be0;
-
 // Typed from 00c6e050
 pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     let phantom = e.get(this, Ctl::spShapePhantom);
@@ -1045,7 +1042,17 @@ pub fn fn_00c6e050(e: &mut Engine, this: Ptr<Ctl>, key: u32, value: i32) {
     if hk != 0 {
         typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
         let high = (value >> 31) as u32;
-        e.call(ADD_PROPERTY, &args![hk, key, value as u32, high]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cd_2be0,
+            crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(
+                e,
+                crate::word_as(hk),
+                crate::word_as(key),
+                crate::word_as(value as u32),
+                crate::word_as(high)
+            )
+        );
         typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
     }
 }
@@ -2006,7 +2013,11 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
         release_ref_slot(e, me + field.off);
     }
     e.mem.set_u32(word, saved);
-    e.call(LIST_DESTRUCT, &args![me + Ctl::DamageImpacts.off]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_df30,
+        crate::culling::fade::clear_parents(e, crate::word_as(me + Ctl::DamageImpacts.off))
+    );
     free_hk_array(e, me + Ctl::LastManifold.off, 0x70);
     for field in [
         Ctl::spBumpedCharProxy,
@@ -2213,9 +2224,6 @@ pub fn fn_00c6e680(e: &mut Engine, this: Ptr<Ctl>, index: u32, out: Ptr) {
     });
 }
 
-/// List destructor of the `bsfadenode` unit (`00b4df30`, `this` only).
-const LIST_DESTRUCT: u32 = 0x00b4_df30;
-
 // Typed from 00c70bd0
 pub fn fn_00c70bd0(e: &mut Engine, this: Ptr<Ctl>) {
     loop {
@@ -2238,7 +2246,11 @@ pub fn fn_00c70bd0(e: &mut Engine, this: Ptr<Ctl>) {
             let moved = e.mem.u32(next);
             e.set(this, Ctl::DamageImpacts, moved);
             e.mem.set_u32(next + 4, 0);
-            e.call(LIST_DESTRUCT, &args![next]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00b4_df30,
+                crate::culling::fade::clear_parents(e, crate::word_as(next))
+            );
             e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, next]);
         } else {
             e.set(this, Ctl::DamageImpacts, 0);
@@ -2827,7 +2839,6 @@ pub fn bhk_character_controller_kill_display_geometry(e: &mut Engine, this: Ptr<
 /// get `controller + 0x410` as `this`.
 const LISTENER: u32 = 0x410;
 /// The triangle preparation (`00cd72a0`) and the capsule-triangle collision (`00cd6520`).
-const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
 /// `double` 3.0.
 const DOUBLE_THREE: u32 = 0x0102_1928;
 
@@ -3054,7 +3065,7 @@ fn capsule_against_triangle(
         });
         store4(e, f + 0xc0 + 0x10 * k, out);
     }
-    e.call(TRIANGLE_PREPARE, &args![f + 0xc0, f + 0x3c]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_72a0, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::edge_lengths_and_normal_length_are_inverted(e,crate::word_as(f + 0xc0),crate::word_as(f + 0x3c)));
     let contact = load4(e, f + 0xb0);
     store4(e, f + 0x80, contact);
     store4(e, f + 0x90, contact);

@@ -499,6 +499,25 @@ const ZERO: u32 = 0x0101_2060;
 const ZERO_THREE_WORDS: u32 = 0x00b5_7e70;
 const LOADER_CALLS: &[u32] = &[
     FILE_ENTRY_GET_SIZE,
+    BS_STREAM_LOAD,
+    STREAM_FREE_ALL_OBJECTS,
+    TASK_THREAD_CONSTRUCT,
+    TASK_THREAD_DESTRUCT,
+    JOB_QUEUED_FILE_ENTRY_CONSTRUCT,
+    JOB_QUEUED_FILE_ENTRY_DESTRUCT,
+    JOB_QUEUED_FILE_ENTRY_GET_FILE,
+    QUEUED_FILE_ADD_ADDITIONAL_PARENT,
+    QUEUED_FILE_ADD_CHILD,
+    QUEUED_FILE_CANCEL,
+    QUEUED_FILE_CHECK_FINISHED,
+    QUEUED_FILE_DESTRUCT,
+    QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
+    QUEUED_FILE_ENTRY_SET_FILE_ENTRY,
+    QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    TASKS_QUEUED_FILE_CONSTRUCT,
+    FADE_NODE_SET_RANGE,
+    JOB_FADE_NODE_SET_LOD_MULT_TYPE,
+    THREAD_START,
     0x0043_baf0,
     0x0043_bd10,
     0x0043_ef10,
@@ -6511,6 +6530,7 @@ fn loader_queued_tree_billboard_create_billboard() {
         1 => prepare_tree_billboard_creates_the_distant_node_and_deletes_it_again(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[ZERO_THREE_WORDS, 0x00b5_9ae0])
     .run()
     .assert_same();
 }
@@ -7003,7 +7023,7 @@ fn loader_model_init_model() {
         11 => prepare_init_model_runs_the_editor_branch_only_when_the_flag_is_set(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004b_5bf0, 0x004b_5d10])
+    .goes_by_address(&[0x004b_5bf0, 0x004b_5d10, 0x00b5_7e30])
     .goes_by_address(&[0x00a5_b230])
     .run()
     .assert_same();

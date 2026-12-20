@@ -367,7 +367,11 @@ pub fn bs_temp_node_manager_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0xb0;
-    e.call(0x00c4_4e20, &args![this]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x00c4_4e20,
+        crate::garbage::deferred::destroy_temp_nodes(e, this)
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -383,7 +387,11 @@ pub fn tes_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -
 
 // Typed from 00450bc0
 pub fn tes_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c4_4b70, &args![this]);
+    engine_core::typed_call!(
+        crate::task_queue::FAMILY,
+        0x00c4_4b70,
+        crate::task_queue::parallel::destroy(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -470,7 +478,11 @@ pub fn bgsdecalmanager_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, f
 
 // Typed from 004a4410
 pub fn scalar_deleting_destructor_9(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c4_ed40, &args![this]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c4_ed40,
+        crate::multibound::portals::release_query(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

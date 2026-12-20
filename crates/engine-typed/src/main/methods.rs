@@ -593,7 +593,11 @@ pub fn bgs_movie_player_check_continue_playing(e: &mut Engine, this: Ptr, skip: 
     const MANAGER: u32 = 0x011d_ea0c;
     const ARGUMENT: u32 = 5;
     const ARGUMENT_2: u32 = 0x1c;
-    if e.call(0x00ec_1840, &args![this, u32::from(skip)]).u8() == 0 {
+    if !engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_1840,
+        crate::draw::movie::continue_playing(e, this, u32::from(skip))
+    ) {
         return false;
     }
     let renderer = engine_core::typed_call!(
@@ -645,8 +649,16 @@ pub fn bgs_movie_player_check_continue_playing(e: &mut Engine, this: Ptr, skip: 
         .u32()
             != 0)
     {
-        if e.call(0x00ec_17c0, &args![this]).u8() != 0 {
-            e.call(0x00ec_29b0, &args![this]);
+        if engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x00ec_17c0,
+            crate::draw::movie::sequence_active(e, this)
+        ) {
+            engine_core::typed_call!(
+                crate::draw::FAMILY,
+                0x00ec_29b0,
+                crate::draw::movie::stop_sequence(e, crate::word_as(this))
+            );
         }
         e.call(0x00a2_3010, &args![controls]);
         return false;

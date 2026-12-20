@@ -11,8 +11,6 @@ const DEFAULT_NAME: u32 = 0x010e_ee94;
 const DEFAULT_SHADER_VTABLE: u32 = 0x010e_ecac;
 const DEFAULT_SHADER_SIZE: u32 = 0x5c;
 
-const PASS_LOAD: u32 = 0x00e8_04d0;
-
 const CURRENT_PASS: u32 = 0x0126_f74c;
 const STAGE_LIMIT_BLEND: u32 = 0x011b_f558;
 const STAGE_LIMIT_TEXTURES: u32 = 0x011b_f55c;
@@ -221,7 +219,11 @@ pub fn default_shader_open_pass(
         let pass_at = local.addr();
         e.mem.set_u32(pass_at, 0);
         e.mem.set_u32(CURRENT_PASS, 0);
-        e.call(PASS_LOAD, &args![pass_at]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(pass_at))
+        );
         let pass = e.mem.u32(pass_at);
         let slot = pass.wrapping_add(0x30);
         e.mem.set_u32(CURRENT_PASS, pass);

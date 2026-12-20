@@ -8,6 +8,9 @@
 //! the TLS slot (a guest word), and the map's lock (its entry and exit do nothing here; they are
 //! still called, and the calls compare).
 
+#[path = "typed_lockfree/queued_files.rs"]
+mod queued_files;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -2562,15 +2565,12 @@ const TASK_VT_FN: u32 = 0x00ff_2000;
 /// (`0084b950`, translated).
 const KEY_NOT_BELOW: u32 = 0x00c3_f6b0;
 const KEYS_EQUAL: u32 = 0x0084_b950;
-/// `00c41f40`, the retirement of an unlinked node: a stand-in that keeps the node it was given.
-const RETIRE_TASK_NODE: u32 = 0x00c4_1f40;
 /// A stand-in key compare below `00c3f6b0` (inside `00c3f690`, not a function's start), so a test of
 /// the slot that is not exactly `00c3f6b0` shows.
 const LOW_COMPARE: u32 = 0x00c3_f6a0;
-/// Words the task map's stand-ins keep: the node last retired, what the compare changes when it
+/// Words the task map's stand-ins keep: what the compare changes when it
 /// meets the node with key 5 (0 nothing, 1 the node after it marked deleted, 2 the node after it
 /// unlinked; once), and that node's address; the address of bucket 3's first node.
-const W_RETIRED: u32 = WORLD + 0x40;
 const W_MEANWHILE: u32 = WORLD + 0x44;
 const W_FIVE: u32 = WORLD + 0x48;
 const W_SEVEN: u32 = WORLD + 0x4c;
@@ -2630,15 +2630,15 @@ fn stand_in_compare(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 /// The task map's stand-ins: the key compare past `.text` and below `00c3f6b0`, the equality (junk
-/// above the low byte too) and the retirement.
+/// above the low byte too) and the retired task reference.
 fn register_task_map_functions(e: &mut Engine) {
     e.register(TASK_VT_FN + 0x34, stand_in_compare);
     e.register(LOW_COMPARE, stand_in_compare);
     e.register(TASK_VT_FN + 0x38, |_, a| {
         ret(0x5a00 | u32::from(a[1] == a[3] && a[2] == a[4]))
     });
-    e.register(RETIRE_TASK_NODE, |e, a| {
-        e.mem.set_u32(W_RETIRED, a[1]);
+    e.register(0x0044_dd60, |e, a| {
+        e.mem.set_u32(a[0] + 8, e.mem.u32(a[0] + 8) - 1);
         ret(0)
     });
 }
@@ -2731,6 +2731,7 @@ fn task_map_search() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
+    .goes_by_address(&[0x0044_dd60])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[
@@ -2764,6 +2765,7 @@ fn task_map_search_meanwhile() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
+    .goes_by_address(&[0x0044_dd60])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[
@@ -2798,6 +2800,7 @@ fn task_map_search_next_link_changed() {
         task_map::search(Ptr, u32, u32, u32) -> bool
     ))
     .family(&lockfree::LOCKFREE)
+    .goes_by_address(&[0x0044_dd60])
     .ignore_calls(INLINED)
     .max_calls(MAX_CALLS)
     .inputs(&[Input::Of(TASK_KEY_PICKS), Input::Of(&[0, 1])])

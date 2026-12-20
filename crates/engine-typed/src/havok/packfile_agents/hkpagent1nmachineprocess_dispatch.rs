@@ -1,6 +1,5 @@
 use super::hkpagent1nmachineprocess_agent_tracks::store_flipped;
 use engine_core::prelude::*;
-const SWEPT_LERP2: u32 = 0x00cf_1510;
 
 // Typed from 00da4920
 pub fn hk_agent1n_machine_flip_input(e: &mut Engine, destination: Ptr, source: Ptr) {
@@ -26,10 +25,10 @@ pub fn hk_agent1n_machine_init_input_at_time(e: &mut Engine, source: Ptr, block:
     let (src, block, out) = (source.addr(), block.addr(), output.addr());
     let first = e.mem.u32(e.mem.u32(src) + 8) + 0x40;
     let time = x87_quiet_bits(e.mem.u32(e.mem.u32(src + 0xc) + 0x50));
-    e.call(SWEPT_LERP2, &args![first, time, block + 0x20]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(first),crate::word_as(time),crate::word_as(block + 0x20)));
     let second = e.mem.u32(e.mem.u32(src + 4) + 8) + 0x40;
     let time = x87_quiet_bits(e.mem.u32(e.mem.u32(src + 0xc) + 0x50));
-    e.call(SWEPT_LERP2, &args![second, time, block + 0x60]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(second),crate::word_as(time),crate::word_as(block + 0x60)));
     e.mem.set_u32(out, block);
     let record = block.wrapping_add(0x10);
     e.mem.set_u32(out + 4, record);

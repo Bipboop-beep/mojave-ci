@@ -10,6 +10,7 @@ use super::helpers::{
 use super::{av_object, frustum, geometry, matrix3, point3};
 use crate::native::{directed_rounding, float_precision, Main24, Real};
 use engine_core::ptr::Ptr;
+use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 const NI_CAMERA_RTTI: u32 = 0x011f_4a18;
@@ -814,7 +815,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, target: Ptr, copy_process: u32) {
     );
     copy_words(e, target.addr() + FIELD_PORT, this.addr() + FIELD_PORT, 4);
     for offset in [FIELD_LOD_ADJUST, FIELD_MIN_NEAR, FIELD_MAX_FAR_NEAR_RATIO] {
-        let word = e.mem.u32(this.addr() + offset);
+        let word = x87_quiet_bits(e.mem.u32(this.addr() + offset));
         e.mem.set_u32(target.addr() + offset, word);
     }
 }

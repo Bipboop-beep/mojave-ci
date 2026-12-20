@@ -352,6 +352,7 @@ fn pool_add_block_appends_tasks_to_the_pool() {
     // A failed header allocation leaves a null block the exe reads and writes through.
     .expect_stops(|case| case.word(3) == 0)
     .goes_by_address(&[0x00aa_1420])
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 }
@@ -395,6 +396,7 @@ fn clear_releases_and_returns_the_task_to_the_pool() {
             }
             vec![task]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 }

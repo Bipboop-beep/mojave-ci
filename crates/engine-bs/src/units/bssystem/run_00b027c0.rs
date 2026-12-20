@@ -64,7 +64,7 @@ pub fn fn_00b02920(e: &mut Engine, this: u32, _unused: u32) {
 /// word: the flags, `RET 4`): [`fn_00b02860`], then with bit 0 of the flags the block is freed
 /// (`00aa4060`). Answers `this`.
 pub fn fn_00b02970(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    fn_00b02860(e, this);
+    e.call(0x00b0_2860, &args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }

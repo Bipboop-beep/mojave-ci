@@ -23,7 +23,16 @@ fn byte(e: &Engine, at: u32) -> u32 {
 }
 
 fn ld(e: &Engine, at: u32) -> f64 {
-    f64::from(engine_core::x87::x87_quiet(e.mem.f32(at)))
+    x87_load32(e.mem.u32(at))
+}
+
+fn clip_t(a: f32, b: f32) -> Option<f32> {
+    let (a, b) = (f64::from(a), f64::from(b));
+    if x87_mul(b, a) < 0.0 {
+        Some(f32::from_bits(x87_store32(x87_div(a, x87_sub(a, b)))))
+    } else {
+        None
+    }
 }
 
 fn lerp(a: [f32; 4], b: [f32; 4], t: f32) -> [f32; 4] {
@@ -134,17 +143,6 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
     ray: Ptr,
     bits: u32,
 ) {
-    visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(e, this, query, code, ray, bits)
-}
-
-fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-    e: &mut Engine,
-    this: Ptr,
-    query: Ptr,
-    code: Ptr,
-    ray: Ptr,
-    bits: u32,
-) {
     let me = this.addr();
     let ray = ray.addr();
     // The frame is laid out like the exe's: the local query record at +0x50, scratch words
@@ -188,12 +186,14 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                         far_corner[i] = end_vector[i] * scale;
                     }
                     let word = e.mem.u32(query + 0x24).wrapping_add(op);
-                    let width = crate::native::to_float(
-                        f64::from(e.mem.f32(query + 0x28)) * f64::from(scale),
-                    );
-                    let depth = crate::native::to_float(
-                        f64::from(scale) * f64::from(e.mem.f32(query + 0x20)),
-                    );
+                    let width = f32::from_bits(x87_store32(x87_mul(
+                        ld(e, query + 0x28),
+                        x87_load32(scale.to_bits()),
+                    )));
+                    let depth = f32::from_bits(x87_store32(x87_mul(
+                        x87_load32(scale.to_bits()),
+                        x87_m32(e.mem.u32(query + 0x20)),
+                    )));
                     let last = e.mem.u32(query + 0x30);
                     let second = e.mem.u32(query + 0x2c);
                     set_vec4(e, local, corner);
@@ -254,11 +254,11 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                 }
                 0x10..=0x12 => {
                     let a = op - 0x10;
-                    let bound = ld(e, query + 0x10 + 4 * a);
+                    let bound = x87_m32(e.mem.u32(query + 0x10 + 4 * a));
                     axis = a as i32;
                     let clip = Clip {
-                        lo: crate::native::to_float(f64::from(byte(e, pc + 2)) - bound),
-                        hi: crate::native::to_float(f64::from(byte(e, pc + 1)) + bound),
+                        lo: f32::from_bits(x87_store32(x87_sub(f64::from(byte(e, pc + 2)), bound))),
+                        hi: f32::from_bits(x87_store32(x87_add(f64::from(byte(e, pc + 1)), bound))),
                         r0: engine_core::x87::x87_quiet(e.mem.f32(ray + 4 * a)),
                         r1: engine_core::x87::x87_quiet(e.mem.f32(ray + 0x10 + 4 * a)),
                         near: byte(e, pc + 3),
@@ -271,26 +271,32 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                     let b1 = byte(e, pc + 1) as i32;
                     let b2 = byte(e, pc + 2) as i32;
                     let p = |i: u32| ld(e, ray + 4 * i);
+                    let pm = |i: u32| x87_m32(e.mem.u32(ray + 4 * i));
                     let (center, high, low, r0, r1) = match op {
                         0x13..=0x18 => {
                             let (x, y) = match op {
-                                0x13 | 0x14 => (ld(e, query + 0x18), ld(e, query + 0x14)),
-                                0x15 | 0x16 => (ld(e, query + 0x18), ld(e, query + 0x10)),
-                                _ => (ld(e, query + 0x14), ld(e, query + 0x10)),
+                                0x13 | 0x14 => {
+                                    (ld(e, query + 0x18), x87_m32(e.mem.u32(query + 0x14)))
+                                }
+                                0x15 | 0x16 => {
+                                    (ld(e, query + 0x18), x87_m32(e.mem.u32(query + 0x10)))
+                                }
+                                _ => (ld(e, query + 0x14), x87_m32(e.mem.u32(query + 0x10))),
                             };
-                            let center = crate::native::to_float((x + y) * 2.0);
+                            let sum = x87_add(x, y);
+                            let center = f32::from_bits(x87_store32(x87_add(sum, sum)));
                             let (i1, i2) = if op & 1 == 1 {
                                 (2 * b1, 2 * b2)
                             } else {
                                 (2 * b1 - 255, 2 * b2 - 255)
                             };
                             let (r0, r1) = match op {
-                                0x13 => (p(2) + p(1), p(6) + p(5)),
-                                0x14 => (p(1) - p(2), p(5) - p(6)),
-                                0x15 => (p(2) + p(0), p(6) + p(4)),
-                                0x16 => (p(0) - p(2), p(4) - p(6)),
-                                0x17 => (p(1) + p(0), p(5) + p(4)),
-                                _ => (p(0) - p(1), p(4) - p(5)),
+                                0x13 => (x87_add(p(2), pm(1)), x87_add(p(6), pm(5))),
+                                0x14 => (x87_sub(p(1), pm(2)), x87_sub(p(5), pm(6))),
+                                0x15 => (x87_add(p(2), pm(0)), x87_add(p(6), pm(4))),
+                                0x16 => (x87_sub(p(0), pm(2)), x87_sub(p(4), pm(6))),
+                                0x17 => (x87_add(p(1), pm(0)), x87_add(p(5), pm(4))),
+                                _ => (x87_sub(p(0), pm(1)), x87_sub(p(4), pm(5))),
                             };
                             (center, i1, i2, r0, r1)
                         }
@@ -302,19 +308,34 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                                 _ => (3 * (b1 - 0xaa), 3 * (b2 - 0xaa)),
                             };
                             let (r0, r1) = match op {
-                                0x19 => ((p(1) + p(0)) + p(2), (p(5) + p(4)) + p(6)),
-                                0x1a => ((p(1) + p(0)) - p(2), (p(5) + p(4)) - p(6)),
-                                0x1b => ((p(0) - p(1)) + p(2), (p(4) - p(5)) + p(6)),
-                                _ => ((p(0) - p(1)) - p(2), (p(4) - p(5)) - p(6)),
+                                0x19 => (
+                                    x87_add(x87_add(p(1), pm(0)), pm(2)),
+                                    x87_add(x87_add(p(5), pm(4)), pm(6)),
+                                ),
+                                0x1a => (
+                                    x87_sub(x87_add(p(1), pm(0)), pm(2)),
+                                    x87_sub(x87_add(p(5), pm(4)), pm(6)),
+                                ),
+                                0x1b => (
+                                    x87_add(x87_sub(p(0), pm(1)), pm(2)),
+                                    x87_add(x87_sub(p(4), pm(5)), pm(6)),
+                                ),
+                                _ => (
+                                    x87_sub(x87_sub(p(0), pm(1)), pm(2)),
+                                    x87_sub(x87_sub(p(4), pm(5)), pm(6)),
+                                ),
                             };
                             (center, m1, m2, r0, r1)
                         }
                     };
                     let clip = Clip {
-                        lo: crate::native::to_float(f64::from(low) - f64::from(center)),
-                        hi: crate::native::to_float(f64::from(center) + f64::from(high)),
-                        r0: crate::native::to_float(r0),
-                        r1: crate::native::to_float(r1),
+                        lo: f32::from_bits(x87_store32(x87_sub(f64::from(low), f64::from(center)))),
+                        hi: f32::from_bits(x87_store32(x87_add(
+                            f64::from(center),
+                            f64::from(high),
+                        ))),
+                        r0: f32::from_bits(x87_store32(r0)),
+                        r1: f32::from_bits(x87_store32(r1)),
                         near: byte(e, pc + 3),
                         far: 0,
                     };
@@ -324,12 +345,15 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                 0x20..=0x22 => {
                     let a = op - 0x20;
                     let b1 = f64::from(byte(e, pc + 1));
-                    let bound = ld(e, query + 0x10 + 4 * a);
-                    let widened = crate::native::to_float(1.0 + b1);
+                    let bound = x87_m32(e.mem.u32(query + 0x10 + 4 * a));
+                    let widened = f32::from_bits(x87_store32(x87_add(1.0, b1)));
                     axis = a as i32;
                     let clip = Clip {
-                        lo: crate::native::to_float(b1 - bound),
-                        hi: crate::native::to_float(bound + f64::from(widened)),
+                        lo: f32::from_bits(x87_store32(x87_sub(b1, bound))),
+                        hi: f32::from_bits(x87_store32(x87_add(
+                            ld(e, query + 0x10 + 4 * a),
+                            x87_m32(widened.to_bits()),
+                        ))),
                         r0: engine_core::x87::x87_quiet(e.mem.f32(ray + 4 * a)),
                         r1: engine_core::x87::x87_quiet(e.mem.f32(ray + 0x10 + 4 * a)),
                         near: byte(e, pc + 2),
@@ -340,11 +364,11 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                 }
                 0x23..=0x25 => {
                     let a = op - 0x23;
-                    let bound = ld(e, query + 0x10 + 4 * a);
+                    let bound = x87_m32(e.mem.u32(query + 0x10 + 4 * a));
                     axis = a as i32;
                     let clip = Clip {
-                        lo: crate::native::to_float(f64::from(byte(e, pc + 2)) - bound),
-                        hi: crate::native::to_float(f64::from(byte(e, pc + 1)) + bound),
+                        lo: f32::from_bits(x87_store32(x87_sub(f64::from(byte(e, pc + 2)), bound))),
+                        hi: f32::from_bits(x87_store32(x87_add(f64::from(byte(e, pc + 1)), bound))),
                         r0: engine_core::x87::x87_quiet(e.mem.f32(ray + 4 * a)),
                         r1: engine_core::x87::x87_quiet(e.mem.f32(ray + 0x10 + 4 * a)),
                         near: big_endian(e, pc + 5, 2),
@@ -357,26 +381,28 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                     let (a, lo, hi);
                     if op <= 0x28 {
                         a = op - 0x26;
-                        let bound = ld(e, query + 0x10 + 4 * a);
-                        lo = crate::native::to_float(f64::from(byte(e, pc + 1)) - bound);
-                        hi = crate::native::to_float(f64::from(byte(e, pc + 2)) + bound);
+                        let bound = x87_m32(e.mem.u32(query + 0x10 + 4 * a));
+                        lo =
+                            f32::from_bits(x87_store32(x87_sub(f64::from(byte(e, pc + 1)), bound)));
+                        hi =
+                            f32::from_bits(x87_store32(x87_add(f64::from(byte(e, pc + 2)), bound)));
                         pc = pc.wrapping_add(3);
                     } else {
                         a = op - 0x29;
-                        let inverse = f64::from(e.mem.f32(me + 0x14));
-                        let scale = f64::from(e.mem.f32(query + 0x28));
+                        let inverse = x87_m32(e.mem.u32(me + 0x14));
+                        let scale = x87_m32(e.mem.u32(query + 0x28));
                         let first = f64::from(big_endian(e, pc + 1, 3));
                         let second = f64::from(big_endian(e, pc + 4, 3));
-                        let low_bound = ld(e, query + 4 * a);
-                        let high_bound = ld(e, query + 0x10 + 4 * a);
-                        let t1 = crate::native::to_float(first * inverse);
-                        let t2 = crate::native::to_float(f64::from(t1) * scale);
-                        let t3 = crate::native::to_float(f64::from(t2) - low_bound);
-                        lo = crate::native::to_float(f64::from(t3) - high_bound);
-                        let u1 = crate::native::to_float(second * inverse);
-                        let u2 = crate::native::to_float(f64::from(u1) * scale);
-                        let u3 = crate::native::to_float(f64::from(u2) - low_bound);
-                        hi = crate::native::to_float(f64::from(u3) + high_bound);
+                        let low_bound = x87_m32(e.mem.u32(query + 4 * a));
+                        let high_bound = x87_m32(e.mem.u32(query + 0x10 + 4 * a));
+                        let t1 = x87_load32(x87_store32(x87_mul(first, inverse)));
+                        let t2 = x87_load32(x87_store32(x87_mul(t1, scale)));
+                        let t3 = x87_load32(x87_store32(x87_sub(t2, low_bound)));
+                        lo = f32::from_bits(x87_store32(x87_sub(t3, high_bound)));
+                        let u1 = x87_load32(x87_store32(x87_mul(second, inverse)));
+                        let u2 = x87_load32(x87_store32(x87_mul(u1, scale)));
+                        let u3 = x87_load32(x87_store32(x87_sub(u2, low_bound)));
+                        hi = f32::from_bits(x87_store32(x87_add(u3, high_bound)));
                         pc = pc.wrapping_add(7);
                     }
                     let r0 = engine_core::x87::x87_quiet(e.mem.f32(ray + 4 * a));
@@ -395,22 +421,16 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
                     };
                     let start = vec4(e, ray);
                     let end = vec4(e, ray + 0x10);
-                    let d0 = crate::native::to_float(f64::from(r0) - f64::from(hi));
-                    let d1 = crate::native::to_float(f64::from(r1) - f64::from(hi));
-                    if f64::from(d1) * f64::from(d0) < 0.0 {
-                        let t = crate::native::to_float(
-                            f64::from(d0) / (f64::from(d0) - f64::from(d1)),
-                        );
+                    let d0 = f32::from_bits(x87_store32(x87_sub(f64::from(r0), f64::from(hi))));
+                    let d1 = f32::from_bits(x87_store32(x87_sub(f64::from(r1), f64::from(hi))));
+                    if let Some(t) = clip_t(d0, d1) {
                         // The slot of the side that lies beyond the upper bound.
                         let at = if side == 0 { ray + 0x10 } else { ray };
                         set_vec4(e, at, lerp(start, end, t));
                     }
-                    let e0 = crate::native::to_float(f64::from(r0) - f64::from(lo));
-                    let e1 = crate::native::to_float(f64::from(r1) - f64::from(lo));
-                    if f64::from(e1) * f64::from(e0) < 0.0 {
-                        let t = crate::native::to_float(
-                            f64::from(e0) / (f64::from(e0) - f64::from(e1)),
-                        );
+                    let e0 = f32::from_bits(x87_store32(x87_sub(f64::from(r0), f64::from(lo))));
+                    let e1 = f32::from_bits(x87_store32(x87_sub(f64::from(r1), f64::from(lo))));
+                    if let Some(t) = clip_t(e0, e1) {
                         let at = if side == 0 { ray } else { ray + 0x10 };
                         set_vec4(e, at, lerp(start, end, t));
                     }
@@ -515,71 +535,69 @@ fn visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
             }
             let start = vec4(e, ray);
             let end = vec4(e, ray + 0x10);
-            let d0 = crate::native::to_float(f64::from(r0) - f64::from(hi));
-            let d1 = crate::native::to_float(f64::from(r1) - f64::from(hi));
-            let c0 = crate::native::to_float(f64::from(r0) - f64::from(lo));
-            let c1 = crate::native::to_float(f64::from(r1) - f64::from(lo));
+            let d0 = f32::from_bits(x87_store32(x87_sub(f64::from(r0), f64::from(hi))));
+            let d1 = f32::from_bits(x87_store32(x87_sub(f64::from(r1), f64::from(hi))));
+            let c0 = f32::from_bits(x87_store32(x87_sub(f64::from(r0), f64::from(lo))));
+            let c1 = f32::from_bits(x87_store32(x87_sub(f64::from(r1), f64::from(lo))));
             let copy = f + 0xb0;
             if d1 > d0 {
                 // The far block first, with the ray clipped at the upper bound.
                 let mut clipped = end;
-                if f64::from(d1) * f64::from(d0) < 0.0 {
-                    let t =
-                        crate::native::to_float(f64::from(d0) / (f64::from(d0) - f64::from(d1)));
+                if let Some(t) = clip_t(d0, d1) {
                     clipped = lerp(start, end, t);
                 }
                 set_vec4(e, copy, start);
                 set_vec4(e, copy + 0x10, clipped);
                 let other = pc.wrapping_add(far).wrapping_sub(near);
-                visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-                    e,
-                    this,
-                    Ptr::new(query),
-                    Ptr::new(other),
-                    Ptr::new(copy),
-                    bits,
+                typed_call!(
+                    FAMILY,
+                    0x00da_71c0,
+                    hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
+                        e,
+                        this,
+                        Ptr::new(query),
+                        Ptr::new(other),
+                        Ptr::new(copy),
+                        bits,
+                    )
                 );
-                if f64::from(c1) * f64::from(c0) < 0.0 {
-                    let t =
-                        crate::native::to_float(f64::from(c0) / (f64::from(c0) - f64::from(c1)));
+                if let Some(t) = clip_t(c0, c1) {
                     let new_start = lerp(vec4(e, ray), vec4(e, ray + 0x10), t);
                     set_vec4(e, ray, new_start);
                 }
                 if e.mem.f32(me + 0x1c) < e.mem.f32(me + 0x20) {
                     update_best(e, me, query, ray);
-                    if axis < 3 && lo > crate::native::to_float(ld(e, ray + 0x10 + 4 * axis as u32))
-                    {
+                    if axis < 3 && lo > x87_quiet(e.mem.f32(ray + 0x10 + 4 * axis as u32)) {
                         return;
                     }
                 }
             } else {
                 // The near block first, with the ray clipped at the lower bound.
                 let mut clipped = end;
-                if f64::from(c1) * f64::from(c0) < 0.0 {
-                    let t =
-                        crate::native::to_float(f64::from(c0) / (f64::from(c0) - f64::from(c1)));
+                if let Some(t) = clip_t(c0, c1) {
                     clipped = lerp(start, end, t);
                 }
                 set_vec4(e, copy, start);
                 set_vec4(e, copy + 0x10, clipped);
-                visit_hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
-                    e,
-                    this,
-                    Ptr::new(query),
-                    Ptr::new(pc),
-                    Ptr::new(copy),
-                    bits,
+                typed_call!(
+                    FAMILY,
+                    0x00da_71c0,
+                    hkp_mopp_aabb_cast_virtual_machine_query_ray_on_tree(
+                        e,
+                        this,
+                        Ptr::new(query),
+                        Ptr::new(pc),
+                        Ptr::new(copy),
+                        bits,
+                    )
                 );
-                if f64::from(d1) * f64::from(d0) < 0.0 {
-                    let t =
-                        crate::native::to_float(f64::from(d0) / (f64::from(d0) - f64::from(d1)));
+                if let Some(t) = clip_t(d0, d1) {
                     let new_start = lerp(vec4(e, ray), vec4(e, ray + 0x10), t);
                     set_vec4(e, ray, new_start);
                 }
                 if e.mem.f32(me + 0x1c) < e.mem.f32(me + 0x20) {
                     update_best(e, me, query, ray);
-                    if axis < 3 && crate::native::to_float(ld(e, ray + 0x10 + 4 * axis as u32)) > hi
-                    {
+                    if axis < 3 && x87_quiet(e.mem.f32(ray + 0x10 + 4 * axis as u32)) > hi {
                         return;
                     }
                 }
@@ -599,7 +617,7 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_aabb_cast(
 ) {
     let me = this.addr();
     if e.mem.u8(LICENSE_FLAG) == 0 {
-        e.call(0x00df_22f0, &args![Ptr::<()>::new(LICENSE_FLAG)])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00df_22f0, crate::havok::island_solver::hkpsolvercheck_dispatch::hkp_process_flying_colors(e,crate::word_as(Ptr::<()>::new(LICENSE_FLAG))); registers Ptr::<()>::new(LICENSE_FLAG))
             .u32();
         if e.mem.u8(LICENSE_FLAG) == 0 {
             return;
@@ -617,9 +635,8 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_aabb_cast(
     e.mem.set_u32(me + 0x18, word);
     let code_bytes = e.mem.u32(code_object + 0x20);
     let unit = ld(e, code_object + 0x1c);
-    e.mem
-        .set_f32(me + 0x14, crate::native::to_float(1.0 / unit));
-    let scale = crate::native::to_float(unit * SCALE_SHIFT);
+    e.mem.set_u32(me + 0x14, x87_store32(x87_div(1.0, unit)));
+    let scale = f32::from_bits(x87_store32(x87_mul(unit, SCALE_SHIFT)));
     e.with_stack(0x6c, |e, frame| {
         let b = frame.addr();
         // The query record at +0x2C of the frame, the ray at +0xC.
@@ -633,7 +650,8 @@ pub fn hkp_mopp_aabb_cast_virtual_machine_aabb_cast(
         }
         set_vec4(e, query + 0x10, scaled);
         let sum = scaled[2] + (scaled[1] + scaled[0]);
-        e.mem.set_f32(query + 0x20, crate::native::to_float(f64::from(sum) * THREE));
+        e.mem
+            .set_u32(query + 0x20, x87_store32(x87_mul(x87_load32(sum.to_bits()), THREE)));
         e.mem.set_u32(query + 0x24, 0);
         e.mem.set_f32(query + 0x28, scale);
         e.mem.set_u32(query + 0x2c, 0);

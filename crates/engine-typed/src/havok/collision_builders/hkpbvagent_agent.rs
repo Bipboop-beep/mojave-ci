@@ -1,7 +1,7 @@
 use crate::havok::box_contacts::hkpboxboxagent_link::time_stamp_low;
 use crate::havok::caching_shape_phantom::profile_record;
 use engine_core::prelude::*;
-pub(super) fn set_cd_body(
+pub(in crate::havok) fn set_cd_body(
     e: &mut Engine,
     body: u32,
     shape: u32,
@@ -17,7 +17,7 @@ pub(super) fn set_cd_body(
 
 const BV_AGENT_VTABLE: u32 = 0x010c_f3cc;
 
-pub(super) fn create_function(e: &Engine, input: u32, type_a: u32, type_b: u32) -> u32 {
+pub(in crate::havok) fn create_function(e: &Engine, input: u32, type_a: u32, type_b: u32) -> u32 {
     let dispatcher = e.mem.u32(input);
     let row = if e.mem.u32(input + 0x14) == 0 {
         0x1a0
@@ -87,7 +87,13 @@ const CLOSEST_CONTACT_COLLECTOR_VTABLE: u32 = 0x010c_ebe0;
 
 const LARGE_FLOAT: u32 = 0x0104_da48;
 
-pub(super) fn static_function(e: &Engine, input: u32, type_a: u32, type_b: u32, slot: u32) -> u32 {
+pub(in crate::havok) fn static_function(
+    e: &Engine,
+    input: u32,
+    type_a: u32,
+    type_b: u32,
+    slot: u32,
+) -> u32 {
     let dispatcher = e.mem.u32(input);
     let index = u32::from(
         e.mem.u8((type_a.wrapping_add(0xd) << 5)

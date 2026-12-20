@@ -465,6 +465,13 @@ const ZONE_MAP_NEXT: u32 = 0x006b_7f20;
 const ZONE_MAP_SET_AT: u32 = 0x0084_4700;
 const SCENE_CALLS: &[u32] = &[
     0x0043_8af0,
+    0x00c4_f460,
+    0x00c5_b140,
+    0x00c5_aef0,
+    FADE_NODE_SET_RANGE,
+    FADE_NODE_CHECK_FADE_RADIUS,
+    FADE_NODE_CONSTRUCT,
+    NO_LIGHTING_PROPERTY_CONSTRUCT,
     0x0040_1000,
     0x0040_1030,
     0x0040_1050,
@@ -8343,6 +8350,7 @@ fn scene_tes_object_refr_add_master_particle_addon_nodes() {
 2=>prepare_master_particle_addon_nodes_are_switched_on_and_off(e, 2),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00c5_05c0])
        .run().assert_same();
 }
 
@@ -8833,6 +8841,7 @@ fn scene_set_node_direction() {
         0x0057_6d50,
         scene_effects::set_node_direction(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00ca_36a0, 0x00ca_4120])
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -9026,7 +9035,7 @@ fn scene_bgs_primitive_sphere_build() {
         1 => prepare_sphere_build_makes_the_geometry_once(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_1130])
+    .goes_by_address(&[0x0044_1130, 0x00b5_7e30])
     .goes_by_address(&[0x00a5_b950])
     .goes_by_address(&[0x00a7_1c40])
     .run()
@@ -9090,6 +9099,7 @@ fn scene_tes_object_cell_attach_reference_3d() {
         2 => prepare_attach_3d_attaches_both_roots_of_the_player(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c3_35d0])
     .run()
     .assert_same();
 }

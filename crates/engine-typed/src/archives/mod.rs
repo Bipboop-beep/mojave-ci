@@ -27,6 +27,7 @@ use engine_core::{entry, AbiFn};
 
 pub mod archive_object;
 pub mod extension;
+pub mod file_cache;
 pub mod file_list;
 pub mod file_queries;
 pub mod files;
@@ -35,8 +36,11 @@ pub mod find_file;
 pub mod finder;
 pub mod invalidation;
 pub mod lookup;
+pub mod loose;
+pub mod member;
 pub mod opening;
 pub mod paths;
+pub mod records;
 pub mod registry;
 pub mod search_paths;
 pub mod settings;
@@ -62,6 +66,76 @@ pub static ARCHIVES: Family = Family {
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
+        entry!(0x00af_bfa0, member::set_swap(Ptr, bool)),
+        entry!(0x00af_c620, member::set_compressed_swap(Ptr, bool)),
+        entry!(0x00af_bc70, member::transfer_30(Ptr, u32, u32) -> u32),
+        entry!(0x00af_bde0, member::transfer_2c(Ptr, u32, u32) -> u32),
+        entry!(0x00af_b780, member::size(Ptr) -> u32),
+        entry!(0x00af_c0a0, member::unpacked_size(Ptr) -> u32),
+        entry!(0x00af_c0c0, member::unpacked_length(Ptr) -> u32),
+        entry!(0x00af_bf60, member::attached(Ptr) -> bool),
+        entry!(0x00af_c410, member::compressed_attached(Ptr) -> bool),
+        entry!(0x00af_b5f0, member::open(Ptr, u8, u8) -> bool),
+        entry!(0x00af_c060, member::open_compressed(Ptr, u8, u8) -> bool),
+        entry!(0x00af_b670, member::seek(Ptr, u32, u32)),
+        entry!(0x00af_b520, member::destroy(Ptr)),
+        entry!(0x00af_bfe0, member::destroy_compressed(Ptr)),
+        entry!(0x00af_b7a0, member::read_at(Ptr, Ptr, u32, u32) -> u32),
+        entry!(0x00af_bbf0, member::read(Ptr, Ptr, u32) -> u32),
+        entry!(0x00af_bf80, member::read_callback(Ptr, Ptr, u32) -> u32),
+        entry!(0x00af_c660, member::inflate_callback(Ptr, Ptr, u32) -> u32),
+        entry!(0x00af_b300, member::construct(Ptr, Ptr, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00af_c430, member::construct_compressed(Ptr, Ptr, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00af_c0e0, member::read_compressed(Ptr, Ptr, u32) -> u32),
+        entry!(0x00af_c720, records::destroy_pointer(Ptr)),
+        entry!(0x00af_c770, records::copy_pointer(Ptr, Ptr) -> Ptr),
+        entry!(0x00af_d1b0, records::assign(Ptr, u32) -> Ptr),
+        entry!(0x00af_c7f0, records::destroy_list(Ptr)),
+        entry!(0x00af_c880, records::insert_before(Ptr, Ptr)),
+        entry!(0x00af_cc10, records::append(Ptr, Ptr)),
+        entry!(0x00af_c960, records::remove(Ptr, Ptr)),
+        entry!(0x00af_caf0, records::clear(Ptr)),
+        entry!(0x00af_c680, records::delete_archive(Ptr, u32) -> Ptr),
+        entry!(0x00af_ce80, records::delete_reference(u32, u32) -> Ptr),
+        entry!(0x00af_cce0, records::init_hash_array(Ptr) -> Ptr),
+        entry!(0x00af_cdc0, records::destroy_hash_array(Ptr) -> u32),
+        entry!(0x00af_ce90, records::compare(Ptr, Ptr) -> i32),
+        entry!(0x00af_cf00, records::compare_name(Ptr, Ptr) -> i32),
+        entry!(0x00af_b170, records::name_mode(Ptr, u8, u32) -> u8),
+        entry!(0x00af_d020, records::keeps_names(Ptr) -> bool),
+        entry!(0x00af_d8b0, records::init_header(Ptr) -> Ptr),
+        entry!(0x00af_a8e0, records::collision(Ptr, Ptr, Ptr, u32) -> u32),
+        entry!(0x00b0_1510, loose::object_exists(u32, u32) -> u8),
+        entry!(0x00b0_1af0, loose::exists(u32) -> u8),
+        entry!(0x00b0_1b60, loose::last_write(u32, u32) -> u8),
+        entry!(0x00b0_1bc0, loose::allow_loose(Ptr, u32, u32) -> u32),
+        entry!(0x00b0_1be0, loose::allow_search(Ptr, u32, u32) -> u32),
+        entry!(0x00b0_1590, loose::count_newer(u32, u32, u32, u32) -> u32),
+        entry!(0x00b0_1930, loose::add_loose_files(u32, u32, u32)),
+        entry!(0x00b0_1800, loose::buffered_read(Ptr, u32, u32) -> u32),
+        entry!(0x00b0_06b0, file_cache::set_directory(Ptr, u32) -> u32),
+        entry!(0x00b0_0720, file_cache::next_file(Ptr, Ptr) -> u32),
+        entry!(0x00b0_07d0, file_cache::close_search(Ptr) -> u32),
+        entry!(0x00b0_0820, file_cache::construct_search(Ptr, u32) -> Ptr),
+        entry!(0x00b0_0860, file_cache::destroy_search(Ptr) -> u32),
+        entry!(0x00b0_08d0, file_cache::package_name(Ptr) -> u32),
+        entry!(0x00b0_0900, file_cache::construct_system_file(Ptr, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00b0_0950, file_cache::close_system_file(Ptr)),
+        entry!(0x00b0_0980, file_cache::invoke_callback(u32, u32, u32) -> u8),
+        entry!(0x00b0_0ec0, file_cache::destroy_tasklet_data(Ptr)),
+        entry!(0x00b0_0f20, file_cache::construct_cache(Ptr) -> Ptr),
+        entry!(0x00b0_1020, file_cache::destroy_cache(Ptr)),
+        entry!(0x00b0_1040, file_cache::start_cache(Ptr) -> u32),
+        entry!(0x00b0_1080, file_cache::pause_worker(u32)),
+        entry!(0x00b0_10d0, file_cache::request_pause(u32)),
+        entry!(0x00b0_1130, file_cache::stop_worker(u32)),
+        entry!(0x00b0_11b0, file_cache::is_redirected(Ptr, u32) -> bool),
+        entry!(0x00b0_11e0, file_cache::redirected_at(Ptr, i32) -> bool),
+        entry!(0x00b0_1220, file_cache::enter_guard(Ptr, u32) -> Ptr),
+        entry!(0x00b0_12a0, file_cache::leave_guard(Ptr)),
+        entry!(0x00b0_12f0, file_cache::set_paths(Ptr, u32, u32)),
+        entry!(0x00b0_1c00, file_cache::construct_win32_cache(Ptr) -> Ptr),
+        entry!(0x00b0_1c20, file_cache::destroy_win32_cache(Ptr)),
         entry!(0x00af_dbc0, lookup::directory_holds(u32, u32) -> bool),
         entry!(0x00af_dc00, lookup::archive_holds(Ptr, u32) -> bool),
         entry!(0x00af_6910, lookup::owner_of(Ptr, u32) -> u32),

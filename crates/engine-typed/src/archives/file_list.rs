@@ -5,7 +5,7 @@
 
 use super::file_queries::{
     ANY_TYPE, ARCHIVE_LIST, ARCHIVE_LOCK, BACKSLASH, DIRECTORIES, ENTRY_FILES, ENTRY_FILE_TABLE,
-    ENTRY_SHIFT, HASH_COMPARE, NODE_NEXT, PATH_SIZE, STRCPY_S, STRLEN, STRRCHR,
+    ENTRY_SHIFT, NODE_NEXT, PATH_SIZE, STRCPY_S, STRLEN, STRRCHR,
 };
 use super::find_file::{construct_hash, hash_path_parts, trimmed};
 use super::lookup::{add_ref, release, type_matches};
@@ -175,7 +175,15 @@ pub fn add_archive_files(
             let entry = (file << ENTRY_SHIFT)
                 .wrapping_add(e.mem.u32(directory.wrapping_add(ENTRY_FILE_TABLE)));
             if e.call(VALID_FILE, &args![archive, entry, 0u32]).bool() {
-                let compared = e.call(HASH_COMPARE, &args![pattern_hash, entry]).i32();
+                let compared = typed_call!(
+                    FAMILY,
+                    0x00af_cf00,
+                    super::records::compare_name(
+                        e,
+                        crate::word_as(pattern_hash),
+                        crate::word_as(entry)
+                    )
+                );
                 if compared == 0 {
                     if count == 0 || !listed(e, names, count, entry) {
                         let index = e.mem.u32(directory_index);

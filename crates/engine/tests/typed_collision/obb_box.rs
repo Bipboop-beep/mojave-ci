@@ -156,7 +156,7 @@ fn obb_box_transform_normal_and_ray() {
     ))
     .family(&COLLISION)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         map_collision_globals(e);
         let root = make_root(e, 1, 1.0, [0.0; 3]);
@@ -166,7 +166,9 @@ fn obb_box_transform_normal_and_ray() {
             1 => ([-3.0, 5.0, 0.0], [1.0, 0.0, 0.0]),  // parallel miss
             2 => ([3.0, 0.0, 0.0], [1.0, 0.0, 0.0]),   // behind origin
             3 => ([-3.0, 0.0, 0.0], [1.0, 2.0, 0.0]),  // slab miss
-            _ => ([0.0, 0.0, 0.0], [0.0, 0.0, -1.0]),  // starts inside, reversed far<near
+            5 => ([-3.0, 0.0, 0.0], [1e-7, 0.0, 0.0]),
+            6 => ([-3.0, 0.0, 0.0], [f32::from_bits(0x33d6_bf96), 0.0, 0.0]),
+            _ => ([0.0, 0.0, 0.0], [0.0, 0.0, -1.0]), // starts inside, reversed far<near
         };
         let o = alloc_floats(e, &orig);
         let d = alloc_floats(e, &dir);

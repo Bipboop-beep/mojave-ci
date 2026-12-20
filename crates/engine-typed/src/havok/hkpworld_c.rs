@@ -26,7 +26,6 @@ const WORLD_CRITICAL_OPERATIONS_LOCK_COUNT: u32 = 0x94;
 const WORLD_IS_LOCKED: u32 = 0xbc;
 
 /// Callees outside this group, by address.
-const LOCK_ENTER: u32 = 0x00c9_0490;
 const QUEUE_FLUSH_PENDING: u32 = 0x00cf_7c10;
 const QUEUE_FLUSH_BODY_PENDING: u32 = 0x00cf_7ae0;
 const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
@@ -105,7 +104,7 @@ pub fn enqueue_operation(e: &mut Engine, this: Ptr, operation: Ptr) {
 // Typed from 00c91180
 /// Unnamed. Calls `00c90490` on the world, then counts `m_isLocked` up.
 pub fn lock_world(e: &mut Engine, this: Ptr) {
-    e.call(LOCK_ENTER, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0490, crate::havok::world_utilities::hkreferencedobject_dispatch::lock_enter_takes_the_critical_section_once_and_recurses(e); words this);
     let locked = e.mem.i32(this.addr().wrapping_add(WORLD_IS_LOCKED));
     e.mem.set_i32(
         this.addr().wrapping_add(WORLD_IS_LOCKED),

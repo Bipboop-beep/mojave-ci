@@ -714,7 +714,7 @@ pub fn bs_shader_lighting_property_get_viewer_strings(
         .call(VIEWER_STRING_SHORT, &args![LABEL_LIGHT_COUNT, count])
         .u32();
     viewer_strings_add(e, strings, text);
-    let active = u32::from(bs_shader_lighting_property_get_numberof_active_lights(e, this) as u16);
+    let active = u32::from(e.call(0x00b7_0790, &args![this]).u16());
     let text = e
         .call(VIEWER_STRING_SHORT, &args![LABEL_ACTIVE_LIGHTS, active])
         .u32();

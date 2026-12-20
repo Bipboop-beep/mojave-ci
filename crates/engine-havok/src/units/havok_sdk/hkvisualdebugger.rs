@@ -435,7 +435,7 @@ pub fn hk_visual_debugger_step(e: &mut Engine, this: Ptr, delta: f32) {
                 write_text(e, stream, TEXT_CLIENT_DIED);
             });
             timer_end(e);
-            hk_visual_debugger_delete_client(e, this, index as u32);
+            e.call(0x00cd0e60, &engine_core::args![this, index as u32]);
         }
         index = index.wrapping_sub(1);
     }
@@ -546,7 +546,7 @@ pub fn hk_visual_debugger_shutdown(e: &mut Engine, this: Ptr) {
     while index >= 0 {
         e.inline_helper()
             .call(0x00cd_0e00, &args![this, index as u32, 0.0f32]);
-        hk_visual_debugger_delete_client(e, this, index as u32);
+        e.call(0x00cd0e60, &engine_core::args![this, index as u32]);
         report_message(e, 0x51, |e, stream| {
             write_text(e, stream, TEXT_CLIENT_DELETED);
         });
@@ -576,7 +576,7 @@ pub fn fn_00cd12b0(e: &mut Engine, this: Ptr) {
                 .wrapping_add((index as u32).wrapping_mul(8)),
         );
         if first == 0 {
-            hk_visual_debugger_delete_client(e, this, index as u32);
+            e.call(0x00cd0e60, &engine_core::args![this, index as u32]);
         }
         index = index.wrapping_sub(1);
     }
@@ -758,7 +758,10 @@ pub fn hk_visual_debugger_poll_for_new_clients(e: &mut Engine, this: Ptr) {
             report_message(e, 0xe8, |e, stream| {
                 write_text(e, stream, TEXT_NEW_CLIENT);
             });
-            hk_visual_debugger_create_client(e, this, client, client + 8, client + 0x14);
+            e.call(
+                0x00cd1440,
+                &engine_core::args![this, client, client + 8, client + 0x14],
+            );
         }
     }
     if e.mem.u8(base + 0x5c) != 0 {
@@ -882,7 +885,7 @@ pub fn hk_visual_debugger_hk_visual_debugger(
 pub fn hk_visual_debugger_destructor(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VISUAL_DEBUGGER_VTABLE);
-    hk_visual_debugger_shutdown(e, this);
+    e.call(0x00cd11a0, &engine_core::args![this]);
     let mut index = 0i32;
     while index < e.mem.i32(base + 0x20) {
         let process = e.mem.u32(

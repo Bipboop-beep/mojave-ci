@@ -36,7 +36,6 @@ const FORCE_FULL_LOD: u32 = 0x011d_5d00;
 const CANOPY_SHADOW_SCALE: u32 = 0x011d_5d98;
 
 /// The constructors of `NiMaterialProperty` and `BSXFlags`, and `NiMaterialProperty::SetEmittance`.
-const FLAGS_CONSTRUCT: u32 = 0x00c4_2ff0;
 pub(super) const SET_EMITTANCE: u32 = 0x004b_c450;
 
 /// The shader's copy of the canopy shadow texture, an `NiPointer<NiTexture>`.
@@ -63,8 +62,6 @@ const SLOT_REMOVE: u32 = 0x14;
 const SLOT_CREATE_ART: u32 = 0x0c;
 /// Whether a tree form's `TESModel` has a model, and a reference's tree seed and scale.
 const REFERENCE_TREE_SEED: u32 = 0x0056_92d0;
-/// Deletes a tree node a loader thread made.
-const RELEASE_TREE: u32 = 0x00c4_5830;
 
 image! {
     /// `BSTreeManager` (Xbox PDB).
@@ -252,7 +249,12 @@ pub fn construct(e: &mut Engine, this: Ptr<BSTreeManager>) -> Ptr<BSTreeManager>
     tree_model::set_alpha_blending(e, alpha, 0);
 
     let flags = new_object(e, 0x10, |e, at| {
-        e.call(FLAGS_CONSTRUCT, &args![at, 3u32]).u32()
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00c4_2ff0,
+            crate::nimain::flags::construct_with_value(e, engine_core::Ptr::new(at), 3u32)
+        )
+        .addr()
     });
     assign(e, member(BSTreeManager::spHavokFlags.off), flags);
 
@@ -858,7 +860,11 @@ pub fn add_background_loaded_tree(
 pub fn remove_background_loaded_tree(e: &mut Engine, this: Ptr<BSTreeManager>, reference: u32) {
     if let Some(tree) = take_background_loaded(e, this, reference) {
         if tree != 0 {
-            e.call(RELEASE_TREE, &args![tree]);
+            engine_core::typed_call!(
+                crate::garbage::FAMILY,
+                0x00c4_5830,
+                crate::garbage::deferred::enqueue(e, crate::word_as(tree))
+            );
         }
     }
 }

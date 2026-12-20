@@ -92,7 +92,7 @@ fn set_capacity(
     this: Ptr<SimpleArray>,
     count: u32,
     stride: u32,
-    resize: impl Fn(&mut Engine, Ptr<SimpleArray>, u32, u32),
+    resize_buffer: impl Fn(&mut Engine, Ptr<SimpleArray>, u32, u32),
 ) {
     if count == e.get(this, SimpleArray::capacity) {
         return;
@@ -113,7 +113,7 @@ fn set_capacity(
         e.set(this, SimpleArray::size, count);
     }
     let size = e.get(this, SimpleArray::size);
-    resize(e, this, count, size);
+    resize_buffer(e, this, count, size);
     e.set(this, SimpleArray::capacity, count);
 }
 

@@ -54,20 +54,12 @@ const BACKGROUND_ALPHA_SETTING: u32 = 0x011d_3bc8;
 /// [`quantity_menu_do_idle`].
 const JIP_QUANTITY_CALLBACK: u32 = 0x007a_becc;
 const JIP_WHEEL_HOOK: u32 = 0x007a_c179;
-/// The calls by address no family types.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`) and the sound handle's
 /// empty destructor (`00483710`, done in place).
 const AUDIO: u32 = 0x011f_6d98;
-const MENU_INSTANT_FADE_OUT: u32 = 0x00a1_d9e0;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 
 /// The open menu.
 #[inline]
@@ -158,14 +150,38 @@ pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: 
     }
     let on_top = typed_call!(super::FAMILY, 0x0070_23c0, interface_get_top_menu_id(e)) != 0;
     let reader = in_place::menus_root(e, interface);
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE_TEXT]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![root]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(QUANTITY_MENU, menu);
     if quantity_me(e) != 0 {
         let class = e.vcall(quantity_me(e), 0x34, &args![]).u32();
         if class == typed_call!(super::FAMILY, 0x007a_bda0, fn_007abda0(e)) {
             let menu = quantity_me(e);
-            e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_dc70,
+                crate::dispatch::menu_archive::set_tile(
+                    e,
+                    crate::word_as(menu),
+                    crate::word_as(root),
+                    crate::word_as(0u32)
+                );
+                words menu, root, 0u32
+            );
             if !typed_call!(
                 super::FAMILY,
                 0x007a_bdb0,
@@ -191,7 +207,11 @@ pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: 
                 again == e.global::<f64>(STACKING_TYPE_TWO)
             };
             if matches {
-                let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+                let depth = f64::from(engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1530,
+                    crate::dispatch::tile_graph::get_maximum_depth(e)
+                ));
                 set_float(e, root, 0xfad, x87_store32(depth));
             }
             let limit = smaller(maximum as i32, count) as u32;
@@ -248,7 +268,16 @@ pub fn quantity_menu_create(e: &mut Engine, count: i32, callback: u32, maximum: 
                 set_float(e, background, 0xfa9, x87_quiet_bits(alpha));
             }
             let menu = quantity_me(e);
-            e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_dc20,
+                crate::dispatch::menu_archive::prepare_visibility(
+                    e,
+                    crate::word_as(menu),
+                    crate::word_as(0u32)
+                );
+                words menu, 0u32
+            );
             return root;
         }
     }
@@ -274,9 +303,17 @@ pub fn quantity_menu_close(e: &mut Engine) {
         crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e)
     ) != 0
     {
-        e.call(MENU_INSTANT_FADE_OUT, &args![menu]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d9e0,
+            crate::dispatch::menu_archive::hide_now(e, crate::word_as(menu))
+        );
     } else {
-        e.call(MENU_START_FADE_OUT, &args![menu]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d910,
+            crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+        );
     }
 }
 

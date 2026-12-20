@@ -71,7 +71,6 @@ const UNKNOWN_MENU_CLASS_TEXT: u32 = 0x0106_ff64;
 /// The `Menu` base's vtable (its constructor `00a1c4a0` stores it, [`menu_base`]) and its destructor
 /// (thiscall; JIP LN's menu state site is in it, so it stays a call).
 const MENU_VTABLE: u32 = 0x0109_5484;
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
 
 /// `MenuManager`'s single instance, and the table its constructor body grows to `0x54` entries
 /// (`0096ad30`).
@@ -113,8 +112,6 @@ const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const POINTER_CONSTRUCT_DEFAULT: u32 = 0x0066_94e0;
 
-/// `Tile::GetMenu` (Xbox PDB).
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// `__RTDynamicCast` (cdecl: object, offset, from type, to type, is a reference) and the type
 /// descriptors `ReloadMenu` casts with.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -415,7 +412,11 @@ pub fn tutorial_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 pub fn fn_0071f310(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), TUTORIAL_MENU_VTABLE);
     e.mem.set_u32(TUTORIAL_MENU_GLOBAL, 0);
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0071f340
@@ -631,7 +632,11 @@ pub fn fn_0071f700(e: &mut Engine, this: Ptr) {
         VECTOR_DESTRUCT,
         &args![base.wrapping_add(0x28), 0x10u32, 4u32, 0x0071_f4e0u32],
     );
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0071f8c0
@@ -775,7 +780,11 @@ pub fn fn_0071fb60(e: &mut Engine, this: Ptr) {
             crate::word_as(this.addr().wrapping_add(0x34))
         )
     );
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0071fbc0
@@ -865,7 +874,11 @@ pub fn fn_0071fef0(e: &mut Engine, this: Ptr) {
         );
     }
     destruct_pointer_array(e, base.wrapping_add(0xc8), 6);
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0071ffe0
@@ -1027,7 +1040,11 @@ pub fn fn_00720420(e: &mut Engine, this: Ptr) {
         VECTOR_DESTRUCT,
         &args![base.wrapping_add(0x60), 0x20u32, 9u32, 0x0072_03c0u32],
     );
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00720550
@@ -1127,7 +1144,11 @@ pub fn fn_00720860(e: &mut Engine, this: Ptr) {
     typed_call!(super::FAMILY, 0x0072_4020, fn_00724020(e, glows));
     let light_bulbs = Ptr::new(base.wrapping_add(0x64));
     typed_call!(super::FAMILY, 0x0072_3fd0, fn_00723fd0(e, light_bulbs));
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007209e0
@@ -1166,7 +1187,11 @@ pub fn quantity_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 pub fn fn_00720a70(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), QUANTITY_MENU_VTABLE);
     e.mem.set_u32(QUANTITY_MENU_GLOBAL, 0);
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 /// The steps after `ReloadMenu` creates one of the five menus with a timer: the created tile's
@@ -1174,9 +1199,19 @@ pub fn fn_00720a70(e: &mut Engine, this: Ptr) {
 /// gets the state 8 (`007037c0`). The tile.
 fn reload_with_timer(e: &mut Engine, tile: u32) -> u32 {
     let delay = tile_float(e, tile, TRAIT_TIMER);
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.call(NEW_TIMER, &args![menu, delay.to_bits()]);
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.mem.set_u32(menu.wrapping_add(MENU_STATE), STATE_RELOADED);
     tile
 }
@@ -1322,7 +1357,12 @@ pub fn menu_manager_get_frontmost_menu(e: &mut Engine, _this: Ptr) -> u32 {
         let menu = if tile == 0 {
             0
         } else {
-            e.call(TILE_GET_MENU, &args![tile]).u32()
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+            )
+            .addr()
         };
         if menu != 0 {
             let menu_tile = e.mem.u32(menu.wrapping_add(MENU_TILE));
@@ -1356,7 +1396,12 @@ pub fn menu_manager_is_menu_open(e: &mut Engine, _this: Ptr, class: u32) -> bool
         if tile == 0 {
             continue;
         }
-        let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr();
         if menu == 0
             || e.mem.u32(menu.wrapping_add(MENU_TILE)) == 0
             || e.vcall(menu, 0x34, &args![]).u32() != class

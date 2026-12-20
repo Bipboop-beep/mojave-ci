@@ -54,11 +54,11 @@ pub fn hk_ls_do_simple_collision_response(
         let tolerance = x87_quiet_bits(e.mem.u32(SIMPLE_RESPONSE_TOLERANCE));
         let extra = x87_quiet_bits(extra_float.to_bits());
         let first_setting = table_value(e, index_24);
-        let scale: f64 = e.global(SIMPLE_RESPONSE_SCALE);
+        let scale = f64::from_bits(e.mem.u64(SIMPLE_RESPONSE_SCALE));
         e.mem.set_u32(settings, first_setting);
-        e.mem.set_f32(
+        e.mem.set_u32(
             settings + 4,
-            crate::native::to_float(scale_25 as f64 * scale),
+            x87_store32(x87_mul(f64::from(scale_25), scale)),
         );
         let third = if selector_26 == 0 {
             x87_quiet_bits(e.mem.u32(SIMPLE_RESPONSE_DEFAULT))
@@ -70,18 +70,7 @@ pub fn hk_ls_do_simple_collision_response(
         e.mem.set_u32(settings + 0x10, tolerance);
         e.mem.set_u32(settings + 0x14, extra);
         let time = x87_quiet_bits(e.mem.u32(event + EVENT_TIME));
-        e.call(
-            0x00d9_f250,
-            &args![
-                event + 0x50,
-                f32::from_bits(time),
-                settings,
-                body_a + ENTITY_MOTION,
-                body_b + ENTITY_MOTION,
-                manager,
-                result
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_f250, crate::havok::simple_contacts::hkpsimplecollisionresponse_agent::hk_simple_collision_response_solve_single_contact(e,crate::word_as(event + 0x50),crate::word_as(f32::from_bits(time)),crate::word_as(settings),crate::word_as(body_a + ENTITY_MOTION),crate::word_as(body_b + ENTITY_MOTION),crate::word_as(manager),crate::word_as(result)));
         if e.mem.u8(result + 0x38) != 0 {
             e.mem.set_u16(report, 2);
             e.mem.set_u16(report + 2, 1);

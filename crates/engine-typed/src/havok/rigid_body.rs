@@ -54,7 +54,6 @@ const MOTION_CONSTRUCT: u32 = 0x00c8_6530;
 /// `hkpEntity::isActive` (`00c9bff0`, `this` = the entity, `(out)`).
 /// `hkpSimulation::collideEntitiesBroadPhaseDiscrete` (`00cf9c60`, cdecl
 /// `(entities, count, world)`).
-const COLLIDE_ENTITIES_BROAD_PHASE: u32 = 0x00cf_9c60;
 /// `hkUFloat8::operator=(const float&)` (`00ca9360`, `this`, `(pointer to float)`).
 const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 /// The motion constructors `createDynamicRigidMotion` selects (`this` = the buffer,
@@ -386,7 +385,7 @@ pub fn rigid_body_warped(e: &mut Engine, body: Ptr) {
         e.mem.set_u32(entities.addr(), body.addr());
         e.vcall(simulation, 0x20, &args![entities, 1u32, world, 7u32]);
         if e.mem.u32(body.addr().wrapping_add(0x10)) != 0 {
-            e.call(COLLIDE_ENTITIES_BROAD_PHASE, &args![entities, 1u32, world]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_9c60, crate::havok::simple_contacts::hkpsimulation_simulation_steps::hkp_simulation_collide_entities_broad_phase_discrete(e,crate::word_as(entities),crate::word_as(1u32),crate::word_as(world)));
         }
     });
     let active = e.with_stack(4, |e, out| {

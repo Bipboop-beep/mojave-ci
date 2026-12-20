@@ -204,6 +204,7 @@ impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&process::PROCESS)
             .goes_by_address(&[
+                0x00c4_4c90,
                 0x0040_7800,
                 0x005a_c740,
                 0x0086_7c60,

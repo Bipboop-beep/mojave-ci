@@ -419,6 +419,7 @@ fn setting_collection_map_add_paths() {
         0x0040_4de0,
         effect_processing::setting_collection_map_add(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00c3_35a0])
     .family(&MAGIC)
     .family(&LEAVES)
     .with_paths(

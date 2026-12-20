@@ -68,13 +68,13 @@ fn set_word(e: &mut Engine, this: u32, offset: u32, value: u32) {
 
 /// Element `index` of the buffer at `buffer` (pointer-sized elements).
 #[inline]
-fn slot_at(buffer: u32, index: u32) -> u32 {
+pub(crate) fn slot_at(buffer: u32, index: u32) -> u32 {
     buffer.wrapping_add(index.wrapping_mul(4))
 }
 
 /// A buffer of `capacity` elements from the array's vtable (slot 1).
 #[inline]
-fn new_buffer(e: &mut Engine, this: u32, capacity: u32) -> u32 {
+pub(crate) fn new_buffer(e: &mut Engine, this: u32, capacity: u32) -> u32 {
     e.vcall(this, SLOT_ALLOCATE, &args![capacity]).u32()
 }
 
@@ -516,12 +516,23 @@ pub fn move_words(e: &mut Engine, _this: u32, destination: u32, source: u32, cou
 /// reallocation of the buffer. Otherwise a new buffer from the vtable, `count` words moved to it,
 /// the old one freed and the new one set.
 pub fn reallocate_buffer(e: &mut Engine, this: u32, capacity: u32, count: u32) {
+    resize_words(e, this, capacity, count, free_buffer);
+}
+
+pub(crate) fn resize_words(
+    e: &mut Engine,
+    this: u32,
+    capacity: u32,
+    count: u32,
+    release_storage: fn(&mut Engine, u32),
+) {
     let buffer = word(e, this, BUFFER);
     if buffer == 0 {
         let fresh = new_buffer(e, this, capacity);
         set_word(e, this, BUFFER, fresh);
         set_word(e, this, CAPACITY, capacity);
     } else if count == word(e, this, CAPACITY) {
+        let buffer = word(e, this, BUFFER);
         let fresh = e
             .vcall(this, SLOT_REALLOCATE, &args![buffer, capacity])
             .u32();
@@ -530,7 +541,7 @@ pub fn reallocate_buffer(e: &mut Engine, this: u32, capacity: u32, count: u32) {
         let fresh = new_buffer(e, this, capacity);
         let old = word(e, this, BUFFER);
         typed_call!(FAMILY, 0x0042_fb60, move_words(e, this, fresh, old, count));
-        free_buffer(e, this);
+        release_storage(e, this);
         set_word(e, this, BUFFER, fresh);
     }
 }

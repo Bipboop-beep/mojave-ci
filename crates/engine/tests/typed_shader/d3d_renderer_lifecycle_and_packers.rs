@@ -209,7 +209,7 @@ fn renderer_transform_draw_and_lifecycle() {
         0x00e6_fda0,
         life::set_skinned_model_transform(Ptr, Ptr, Ptr, Ptr)
     ))
-    .family(&SHADER)
+    .family_with_doubles(&SHADER)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[3, 4, 5]), Input::F32])
     .float_sweep(8)
@@ -249,7 +249,7 @@ fn renderer_transform_draw_and_lifecycle() {
         0x00e7_15a0,
         life::render_geometry_passes(Ptr, Ptr, u32, u32, u32, u32, u32)
     ))
-    .family(&SHADER)
+    .family_with_doubles(&SHADER)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_lifecycle(e);
@@ -320,7 +320,7 @@ fn renderer_transform_draw_and_lifecycle() {
     .assert_same();
 
     Diff::new(entry!(0x00e7_54a0, life::renderer_construct(Ptr) -> Ptr))
-        .family(&SHADER)
+        .family_with_doubles(&SHADER)
         .goes_by_address(&[RENDERER_BASE_CONSTRUCT, NI_ALLOC, MEMSET])
         .setup(|e, _| {
             setup_lifecycle(e);
@@ -330,7 +330,7 @@ fn renderer_transform_draw_and_lifecycle() {
         .assert_same();
 
     Diff::new(entry!(0x00e7_5a70, life::renderer_destruct(Ptr)))
-        .family(&SHADER)
+        .family_with_doubles(&SHADER)
         .goes_by_address(&[
             NI_FREE,
             NI_DELETE,
@@ -452,7 +452,7 @@ fn renderer_transform_draw_and_lifecycle() {
         0x00e7_6660,
         life::declaration_add_element(Ptr, Ptr, u32) -> u32
     ))
-    .family(&SHADER)
+    .family_with_doubles(&SHADER)
     .inputs(&[Input::Of(&[0, 3, 0x11, 0x12])])
     .setup(|e, c| {
         setup_lifecycle(e);

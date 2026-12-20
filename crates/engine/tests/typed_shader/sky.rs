@@ -45,7 +45,7 @@ fn sky_hdr_update_params() {
             0x00ba_e560,
             shader::sky::hdr_update_params(Ptr<_>, u32) -> bool
         ))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00ba_39a0])
         .control_words(&[control])
         .allow_nan_payloads()
@@ -108,7 +108,7 @@ fn sky_property_slots() {
         0x00ba_e740,
         shader::sky::post_link_object(Ptr<_>, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&inputs)
     .setup(|e, case| {
         pages(e);
@@ -129,7 +129,7 @@ fn sky_property_slots() {
         0x00ba_e780,
         shader::sky::setup_geometry(Ptr<_>, u32) -> bool
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00a5_a040])
     .inputs(&[Input::Flag, Input::Of(&[0xffff_ff64, 0x0e00_0000])])
     .setup(|e, case| {
@@ -157,17 +157,16 @@ fn sky_render_passes() {
         shader::sky::get_render_passes(Ptr<_>, u32, u32, u32, u32, u32, u32) -> u32
     ))
     .common()
+    .family(&engine_typed::scene::SCENE)
     .inputs(&inputs)
     .setup(|e, case| {
         pages(e);
         e.mem.set_u8(0x011f_f8c4, case.word(1) as u8);
         e.mem.set_u8(0x011f_941e, case.word(2) as u8);
-        e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1].max(4))));
-        e.register(0x00ba_94b0, |_, _| ret(1));
-        e.register(0x00ba_9ee0, |_, _| Ret::default());
+        super::pass_list::heap(e, false);
         let this = e.mem.alloc(0x90);
         set(e, this + 0x8c, case.word(0));
-        let passes = e.mem.alloc(0x20);
+        let passes = super::pass_list::empty(e, 4);
         if case.word(3) != 0 {
             set(e, passes + 0x10, 1);
         }

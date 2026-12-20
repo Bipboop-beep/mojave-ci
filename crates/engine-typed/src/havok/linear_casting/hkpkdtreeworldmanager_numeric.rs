@@ -312,6 +312,8 @@ pub fn runs_a_job_on_the_queue_and_waits(
 pub fn update_from_world(e: &mut Engine, this: Ptr, job_queue: Ptr, workers: Ptr) {
     profile_start_record(e, LABEL_UPDATE, LABEL_GATHER);
     e.with_stack(0xc, |e, array| {
+        e.mem.set_u32(array.addr(), 0);
+        e.mem.set_u32(array.addr() + 4, 0);
         e.mem.set_u32(array.addr() + 8, NOT_OWNED);
         typed_call!(FAMILY,0x00d0_a6a0, crate::havok::linear_casting::hkpkdtreeworldmanager_numeric::gather_collidables_from_world(e, this, array));
         profile_record(e, LABEL_REBUILD);

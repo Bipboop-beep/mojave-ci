@@ -3933,6 +3933,7 @@ fn animation_small_node_accessors() {
         e.register(0x00c4_b310, |_e: &mut Engine, a: &[u32]| ret(a[2]));
         vec![0x1000, 0x2000, case.word(0)]
     })
+    .goes_by_address(&[0x00c4_b310])
     .run()
     .assert_same();
 

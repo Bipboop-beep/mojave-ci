@@ -98,7 +98,7 @@ pub fn fn_00c43a30(e: &mut Engine) -> Ptr {
     if block == 0 {
         return Ptr::new(0);
     }
-    bs_value_node_construct(e, Ptr::new(block))
+    Ptr::new(e.call(0x00c4_3660, &args![block]).u32())
 }
 
 // Translated from 00c43660 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -126,10 +126,9 @@ pub fn bs_value_node_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     });
     e.mem.set_u32(node.wrapping_add(VALUE), value);
     if e.mem.u32(stream.addr().wrapping_add(STREAM_USER_VERSION)) > 0x18 {
-        ni_stream_load_binary_unsigned_char_ov2(
-            e,
-            Ptr::new(stream.addr()),
-            Ptr::new(node.wrapping_add(VALUE_NODE_FLAGS)),
+        e.call(
+            0x00a6_43b0,
+            &args![stream, node.wrapping_add(VALUE_NODE_FLAGS)],
         );
     }
 }
@@ -144,9 +143,9 @@ pub fn bs_value_node_create_clone(e: &mut Engine, this: Ptr, cloning: u32) -> Pt
     let node = if block == 0 {
         Ptr::new(0)
     } else {
-        bs_value_node_construct(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c4_3660, &args![block]).u32())
     };
-    bs_value_node_copy_members(e, this, node, cloning);
+    e.call(0x00c4_3850, &args![this, node, cloning]);
     node
 }
 
@@ -298,10 +297,9 @@ pub fn bs_value_node_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem.set_u32(local.addr(), value);
         e.call(STREAM_SAVE_WORD, &args![stream, local]);
     });
-    ni_stream_save_binary_unsigned_char(
-        e,
-        Ptr::new(stream.addr()),
-        Ptr::new(this.addr().wrapping_add(VALUE_NODE_FLAGS)),
+    e.call(
+        0x00a2_9550,
+        &args![stream, this.addr().wrapping_add(VALUE_NODE_FLAGS)],
     );
 }
 
@@ -738,6 +736,7 @@ mod n068_tests {
                 0x00c4_3950,
                 NI_NODE_SAVE_BINARY,
                 STREAM_SAVE_WORD,
+                0x00a2_9550,
                 0x00aa_2f10
             ]
         );

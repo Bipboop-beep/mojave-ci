@@ -9,6 +9,9 @@
 //! node's candidate, the portal graph's and the queued objects' calls, the list walk. Everything else
 //! runs translated.
 
+#[path = "typed_multibound/portals.rs"]
+mod portals;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
@@ -402,6 +405,7 @@ trait Common {
 impl Common for Diff {
     fn common(self) -> Diff {
         self.family(&multibound::MULTIBOUND)
+            .goes_by_address(&[0x00c3_3870])
             .family(&DISTANT_TERRAIN)
             .goes_by_address(crate::SCENE_HELPERS)
             .family(&dispatch::DISPATCH)
@@ -477,7 +481,7 @@ fn multibound_add() {
     Diff::new(entry!(0x0045_b070, pass::add(Ptr<_>, u32)))
         .goes_by_address(BATCH_NATIVES)
         .common()
-        .goes_by_address(&[0x0045_bc40, 0x0045_bc60, 0x0045_c620])
+        .goes_by_address(&[0x0045_bc40, 0x0045_bc60, 0x0045_c620, 0x00b5_f170])
         .goes_by_address(&[0x0041_fd00])
         .inputs(&pass_inputs())
         .max_cases(320)
@@ -1113,49 +1117,46 @@ fn multibound_sphere_forwarders_and_members() {
         .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
         .run()
         .assert_same();
-    // The streaming slots.
+}
+
+#[test]
+fn sphere_streams_center_and_radius() {
     Diff::new(entry!(0x00c4_fc10, sphere::load_binary(Ptr, Ptr)))
+        .family(&engine_typed::anim_keys::ANIM_KEYS)
+        .family(&engine_typed::nimain::NIMAIN)
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, case| {
-            for callee in [
-                0x00a5_d610,
-                0x00a5_d2f0,
-                0x00a89af0,
-                0x00a59be0,
-                0x00a69780,
-                0x00a26df0,
-                0x00a3da50,
-            ] {
-                e.register(callee, |_, _| Ret::default());
-            }
-            vec![block(e, 0x1c, &[]), case.word(0)]
+            let stream = e.mem.alloc(0x254);
+            let input = block(e, 0x10, &[0, case.word(0), 0x0341_0000]);
+            e.mem.set_u32(stream + 0x24c, input);
+            e.register_double(0x0341_0000, |e, a| {
+                e.mem.set_u32(a[1], 0x3f80_0000 + e.mem.u32(a[0] + 4));
+                ret(a[2])
+            });
+            vec![block(e, 0x1c, &[]), stream]
         })
-        .goes_by_address(&[0x00a89af0, 0x00a26df0, 0x00a5_d610])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a5_9be0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_fca0, sphere::save_binary(Ptr, Ptr)))
+        .family(&engine_typed::anim_keys::ANIM_KEYS)
+        .family(&engine_typed::nimain::NIMAIN)
+        .family(&engine_typed::scene::SCENE)
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Of(&[0, 0x100])])
         .setup(|e, case| {
-            for callee in [
-                0x00a5_d610,
-                0x00a5_d2f0,
-                0x00a89af0,
-                0x00a59be0,
-                0x00a69780,
-                0x00a26df0,
-                0x00a3da50,
-            ] {
-                e.register(callee, |_, _| Ret::default());
-            }
-            vec![block(e, 0x1c, &[]), case.word(0)]
+            let stream = e.mem.alloc(0x254);
+            let output = block(e, 0x10, &[0, case.word(0), 0, 0x0341_0000]);
+            e.mem.set_u32(stream + 0x250, output);
+            e.register_double(0x0341_0000, |_, a| ret(a[2]));
+            vec![sphere_at(e, [1.0, 2.0, 3.0], 4.0), stream]
         })
-        .goes_by_address(&[0x00a89af0, 0x00a26df0])
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00a6_9780])
         .run()
         .assert_same();
+}
+
+#[test]
+fn sphere_equality_factory_and_bounds() {
     // IsEqual: the shape's answer, then the centres and the radius (a NaN is never equal).
     Diff::new(entry!(0x00c4_fce0, sphere::is_equal(Ptr, Ptr) -> bool))
         .family(&multibound::MULTIBOUND)
@@ -2326,7 +2327,7 @@ fn multibound_node_members() {
         node::visible_against_active_occluders(Ptr, u32, u32, u32, Ptr, Ptr) -> bool
     ))
     .family(&multibound::MULTIBOUND)
-    .goes_by_address(&[0x0045_c620])
+    .goes_by_address(&[0x0045_c620, 0x00c3_3870])
     .inputs(&[
         Input::Of(&[0, 1, 3, 4]),
         Input::Of(&[0, 1]),
@@ -2413,7 +2414,6 @@ fn multibound_room_members() {
         .setup(|e, _| {
             e.map(0x0109_b000, 0x1000);
             e.map(0x011f_4000, 0x1000);
-            e.register(0x00c3_a220, |_, _| Ret::default());
             e.register(0x0066_b0d0, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 Ret::default()
@@ -2453,7 +2453,13 @@ fn multibound_room_members() {
             e.mem.set_u32(r + 0xcc, case.word(0) * 0x9000);
             vec![r]
         })
-        .goes_by_address(&[0x00b5_af80, 0x0066_b0d0, 0x00c5_faa0, 0x00fd_f1c4])
+        .goes_by_address(&[
+            0x00c3_a2e0,
+            0x00b5_af80,
+            0x0066_b0d0,
+            0x00c5_faa0,
+            0x00fd_f1c4,
+        ])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
@@ -2493,6 +2499,7 @@ fn multibound_room_members() {
         .inputs(&[Input::Flag])
         .setup(occluder_list)
         .local_at(0x00c3_a250, 1, 4)
+        .goes_by_address(&[0x00c3_a250])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
@@ -2501,6 +2508,7 @@ fn multibound_room_members() {
         .inputs(&[Input::Flag])
         .setup(occluder_list)
         .local_at(0x00c3_a250, 1, 4)
+        .goes_by_address(&[0x00c3_a250])
         .goes_by_address(&[0x00a7_d330, 0x00a7_d5e0])
         .run()
         .assert_same();
@@ -2596,6 +2604,35 @@ fn multibound_room_members() {
         .run()
         .assert_same();
     // The light array's destructor and deleting destructor.
+    Diff::new(entry!(0x00c3_a220,room::light_array_new(Ptr) -> Ptr))
+        .family(&multibound::MULTIBOUND)
+        .setup(|e, _| {
+            let array = e.mem.alloc(16);
+            e.mem.write(array, &[0x6b; 16]);
+            vec![array]
+        })
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00c3_a350, room::init_light_array(Ptr, u32, u32)))
+        .family(&multibound::MULTIBOUND)
+        .inputs(&[Input::Of(&[0, 4]), Input::Of(&[0, 3])])
+        .setup(|e, c| {
+            let array = e.mem.alloc(16);
+            e.mem.write(array, &[0x6b; 16]);
+            e.mem.set_u32(array, 0x010c_117c);
+            e.put_vtable(0x010c_117c, &[0, 0x00ff_5100]);
+            e.register(0x00ff_5100, |e, a| {
+                let data = e.mem.alloc(4 * a[1]);
+                e.mem.write(data, &vec![0xb3; 4 * a[1] as usize]);
+                Ret {
+                    eax: data,
+                    ..Ret::default()
+                }
+            });
+            vec![array, c.word(0), c.word(1)]
+        })
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00c3_a620, room::light_array_destruct(Ptr)))
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Flag])
@@ -2649,6 +2686,7 @@ fn multibound_room_members() {
         vec![block(e, 0xec, &[]), case.word(0)]
     })
     .goes_by_address(&[
+        0x00c3_a2e0,
         0x00b5_af80,
         0x0066_b0d0,
         0x00c5_faa0,
@@ -2979,3 +3017,6 @@ impl ShapeSetter for Diff {
         })
     }
 }
+
+#[path = "gamebryo/configure.rs"]
+mod configure;

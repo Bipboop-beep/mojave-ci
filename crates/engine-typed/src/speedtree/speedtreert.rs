@@ -190,12 +190,7 @@ fn throw_formatted<const N: usize>(e: &mut Engine, format: u32, arguments: [u32;
         typed_call!(
             FAMILY,
             0x00b1_8860,
-            frondengine::format_string(
-                e,
-                text,
-                Ptr::new(format),
-                frondengine::FormatCall(arguments)
-            )
+            frondengine::format_string(e, text, Ptr::new(format), crate::varargs::Call(arguments))
         );
         let reserve = e.mem.u32(text.addr() + 0x18);
         let characters = if reserve >= 0x10 {
@@ -240,12 +235,7 @@ pub(super) fn set_error_formatted<const N: usize>(
         typed_call!(
             FAMILY,
             0x00b1_8860,
-            frondengine::format_string(
-                e,
-                text,
-                Ptr::new(format),
-                frondengine::FormatCall(arguments)
-            )
+            frondengine::format_string(e, text, Ptr::new(format), crate::varargs::Call(arguments))
         );
         let characters = if e.mem.u32(text.addr() + 0x18) >= 0x10 {
             e.mem.u32(text.addr() + 4)

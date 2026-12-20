@@ -67,8 +67,6 @@ const STRING_ASSIGN: u32 = 0x0044_a580;
 const STRING_ERASE: u32 = 0x0044_a690;
 const STRING_TIDY: u32 = 0x0044_a730;
 const STRING_GROW: u32 = 0x0044_a8d0;
-const STRING_APPEND_TEXT: u32 = 0x00a0_c430;
-const STRING_APPEND_STRING: u32 = 0x00a0_c570;
 /// The string's `_Xlen` and `_Xran` (no words; they throw in the game).
 const STRING_TOO_LONG: u32 = 0x00ec_30b0;
 const STRING_OUT_OF_RANGE: u32 = 0x00ec_30e8;
@@ -210,6 +208,100 @@ fn characters(e: &Engine, string: u32) -> u32 {
 /// A word's low byte.
 fn low_byte(word: u32) -> u8 {
     word.to_le_bytes()[0]
+}
+
+// Typed from 00a0c300
+pub fn find_last_text(e: &mut Engine, string: u32, needle: u32, pos: u32, count: u32) -> u32 {
+    let size = e.mem.u32(string + STRING_LENGTH);
+    if count == 0 {
+        return pos.min(size);
+    }
+    if let Some(last) = size.checked_sub(count) {
+        let base = characters(e, string);
+        for offset in (0..=last.min(pos)).rev() {
+            let at = base.wrapping_add(offset);
+            if e.mem.u8(at) == e.mem.u8(needle)
+                && typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_4835,
+                    crate::crt::mem::memcmp(e, at, needle, count)
+                ) == 0
+            {
+                return offset;
+            }
+        }
+    }
+    e.mem.u32(STRING_NPOS)
+}
+
+// Typed from 00a0c430
+pub fn append_text_range(e: &mut Engine, string: u32, text: u32, count: u32) -> u32 {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x0044_ab90,
+        crate::forms::debug_string::string_holds(e, string, text)
+    ) {
+        let offset = text.wrapping_sub(characters(e, string));
+        return typed_call!(
+            super::FAMILY,
+            0x00a0_c570,
+            append_substring(e, string, string, offset, count)
+        );
+    }
+    append_bytes(e, string, count, |_| text)
+}
+
+// Typed from 00a0c570
+pub fn append_substring(e: &mut Engine, string: u32, other: u32, offset: u32, count: u32) -> u32 {
+    if offset > e.mem.u32(other + STRING_LENGTH) {
+        e.call(STRING_OUT_OF_RANGE, &[]);
+    }
+    let available = e.mem.u32(other + STRING_LENGTH).wrapping_sub(offset);
+    // A self-append may move the source from inline storage to the heap.
+    append_bytes(e, string, count.min(available), |e| {
+        characters(e, other).wrapping_add(offset)
+    })
+}
+
+fn append_bytes(
+    e: &mut Engine,
+    string: u32,
+    count: u32,
+    source: impl FnOnce(&Engine) -> u32,
+) -> u32 {
+    let length = e.mem.u32(string + STRING_LENGTH);
+    let limit = e.mem.u32(STRING_NPOS);
+    let (end, overflow) = length.overflowing_add(count);
+    if limit.wrapping_sub(length) <= count || overflow {
+        e.call(STRING_TOO_LONG, &[]);
+    }
+    if count != 0
+        && typed_call!(
+            crate::forms::FAMILY,
+            0x0044_a8d0,
+            crate::forms::debug_string::grow_storage(e, string, end, false)
+        )
+    {
+        let src = source(e);
+        let dst = characters(e, string);
+        let capacity = e.mem.u32(string + STRING_CAPACITY);
+        let at = e.mem.u32(string + STRING_LENGTH);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7c66,
+            crate::crt::mem::memcpy_s(
+                e,
+                Ptr::new(dst.wrapping_add(at)),
+                capacity.wrapping_sub(at),
+                Ptr::new(src),
+                count
+            )
+        );
+        e.mem.set_u32(string + STRING_LENGTH, end);
+        let base = characters(e, string);
+        e.mem.set_u8(base.wrapping_add(end), 0);
+    }
+    string
 }
 
 // Typed from 00aadeb0
@@ -825,7 +917,11 @@ fn split_csv_line(e: &mut Engine, row: u32, line: u32, character: u32) -> bool {
                     }
                     e.mem.set_u8(character, next);
                     let length = e.call(STRLEN, &args![character]).u32();
-                    e.call(STRING_APPEND_TEXT, &args![field, character, length]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x00a0_c430,
+                        append_text_range(e, field, character, length)
+                    );
                 }
                 cursor = cursor.wrapping_add(1);
             }
@@ -1520,7 +1616,7 @@ fn erase(
     out: Ptr,
     first: u32,
     last: u32,
-    remove_range: impl FnOnce(&mut Engine, u32, u32, u32) -> u32,
+    erase_range: impl FnOnce(&mut Engine, u32, u32, u32) -> u32,
 ) -> Ptr {
     let vector = this.addr();
     let start = vector_iterator(e, vector, first);
@@ -1534,7 +1630,7 @@ fn erase(
         e.mem.set_u32(end_at + 4, end.1);
         if e.call(ITERATORS_DIFFER, &args![start_at, end_at]).bool() {
             let old_last = e.mem.u32(vector + LAST);
-            let new_last = remove_range(e, start.1, end.1, old_last);
+            let new_last = erase_range(e, start.1, end.1, old_last);
             e.mem.set_u32(vector + LAST, new_last);
         }
     });
@@ -2899,7 +2995,11 @@ fn concatenate(
 pub fn concat_text(e: &mut Engine, out: u32, left: u32, text: u32) -> u32 {
     concatenate(e, out, left, |e, copy| {
         let length = e.call(STRLEN, &args![text]).u32();
-        e.call(STRING_APPEND_TEXT, &args![copy, text, length]).u32()
+        typed_call!(
+            super::FAMILY,
+            0x00a0_c430,
+            append_text_range(e, copy, text, length)
+        )
     })
 }
 
@@ -2909,11 +3009,11 @@ pub fn concat_text(e: &mut Engine, out: u32, left: u32, text: u32) -> u32 {
 /// Answers the result.
 pub fn concat_strings(e: &mut Engine, out: u32, left: u32, right: u32) -> u32 {
     concatenate(e, out, left, |e, copy| {
-        e.call(
-            STRING_APPEND_STRING,
-            &args![copy, right, 0u32, 0xffff_ffffu32],
+        typed_call!(
+            super::FAMILY,
+            0x00a0_c570,
+            append_substring(e, copy, right, 0u32, u32::MAX)
         )
-        .u32()
     })
 }
 
@@ -3322,6 +3422,9 @@ pub fn table_uninitialized_copy(
 #[rustfmt::skip]
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00a0_c300, find_last_text(u32, u32, u32, u32) -> u32),
+        entry!(0x00a0_c430, append_text_range(u32, u32, u32) -> u32),
+        entry!(0x00a0_c570, append_substring(u32, u32, u32, u32) -> u32),
         entry!(0x00aa_deb0, append_fill(Ptr, u32, u8) -> Ptr),
         entry!(0x00aa_e180, chassign(Ptr, u32, u32, u8)),
         entry!(0x00ab_a370, resize_to(Ptr, u32, u8)),

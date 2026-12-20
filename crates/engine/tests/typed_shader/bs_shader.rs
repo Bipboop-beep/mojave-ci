@@ -29,7 +29,7 @@ fn pages(e: &mut Engine) {
     e.map(0, 0x1000);
 }
 
-fn interlocked(e: &mut Engine) {
+pub(super) fn interlocked(e: &mut Engine) {
     e.register(0x00fd_f1c4, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_sub(1);
         e.mem.set_u32(a[0], n);
@@ -43,7 +43,7 @@ fn interlocked(e: &mut Engine) {
 }
 
 /// A counted object with a vtable of stand-ins.
-fn counted(e: &mut Engine, count: u32) -> u32 {
+pub(super) fn counted(e: &mut Engine, count: u32) -> u32 {
     let o = e.mem.alloc(0x10);
     let vt = vtable(e, &[]);
     set(e, o, vt);
@@ -75,7 +75,7 @@ fn bs_shader_construct() {
         0x00bb_04b0,
         shader::bs_shader::shader_construct(Ptr<_>) -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     .setup(|e, _| {
         pages(e);
         set(e, 0x011a_9b7c, 0x3f80_0000);
@@ -94,7 +94,7 @@ fn bs_shader_construct() {
 fn bs_shader_create() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00bb_0660, shader::bs_shader::make_shader_1e() -> Ptr<_>))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -141,7 +141,7 @@ fn bs_shader_destroy_and_release() {
         0x00bb_0550,
         shader::bs_shader::shader_destroy(Ptr<_>)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Flag, Input::Of(&[0, 2, 1])])
     .setup(|e, case| {
         pages(e);
@@ -179,7 +179,7 @@ fn bs_shader_destroy_and_release() {
         0x00bb_0a50,
         shader::bs_shader::shader_delete(Ptr<_>, u32) -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     // The translation calls the destructor as a plain Rust function.
     .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
@@ -248,7 +248,7 @@ fn bs_shader_precipitation_pass() {
         0x00bb_0770,
         shader::bs_shader::precipitation_pass(Ptr<_>) -> bool
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Of(&[1, 2]), Input::Flag])
     .setup(|e, case| {
         let w = world(e);

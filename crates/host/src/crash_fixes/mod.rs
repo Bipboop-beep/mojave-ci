@@ -8,14 +8,15 @@
 //! which follows the preset. A part that is off registers nothing and sets nothing, so the game's
 //! code runs as the original. A part that is on registers its own functions at the exe addresses
 //! in [`Part::addresses`] only (each listed in `crates/engine-core/data/overridable.tsv`), or,
-//! where the function it fixes is native code, turns on that code's guard for the run and
-//! registers nothing (its addresses none: a body registered over a native function would send
-//! its whole family by address). The translations do what they did; where one called a part's
+//! for native functions outside the `wrapped` fallback family, turns on a guard and registers
+//! nothing. The texture hooks replace `wrapped` fallbacks without disabling direct calls in
+//! the render family. The translations do what they did; where one called a part's
 //! function directly, it calls it by its address, so the part is reached on every path (a ratchet
 //! in `overridable.tsv` holds the direct calls left).
 //!
 //! The parts, by the game's system: [`menus`] (the Pip-Boy inventory, containers, repair and the
-//! companion wheel), [`textures`] (the texture list) and [`pathing`] (navmesh lookups).
+//! companion wheel), [`textures`] (the texture list), [`pathing`] (navmesh lookups) and
+//! [`MISSING_ANIM_FORM`] (actor animation selection).
 //!
 //! Written clean-room from behaviour specs.
 
@@ -41,6 +42,15 @@ pub struct Part {
     pub install: fn(&mut Engine),
 }
 
+/// Guard the transition at 008956eb inside Actor::PickAnimations, not the shared getter.
+const MISSING_ANIM_FORM: Part = Part {
+    name: "queued animation with a missing form",
+    env: "NV_CRASH_FIX_MISSING_ANIM_FORM",
+    addresses: &[],
+    summary: "an actor whose equipped item is missing skips the queued animation transition instead of stopping the game",
+    install: |e| e.missing_anim_form_guard = true,
+};
+
 /// The parts, in the order they are installed.
 pub static PARTS: &[Part] = &[
     menus::INVENTORY_USE,
@@ -53,6 +63,7 @@ pub static PARTS: &[Part] = &[
     textures::TEXTURE_ENTRIES,
     textures::TEXTURE_LOOKUPS,
     pathing::NAVMESH_FALLBACK,
+    MISSING_ANIM_FORM,
 ];
 
 /// Every part's addresses, once each (a test holds it to [`PARTS`]).
@@ -101,7 +112,11 @@ mod tests {
     use super::*;
 
     /// The parts whose fix is a native function's guard: they register at no address.
-    const NATIVE_GUARDS: &[&str] = &[menus::NAMELESS_ITEM.env, menus::REPAIR_TARGET.env];
+    const NATIVE_GUARDS: &[&str] = &[
+        menus::NAMELESS_ITEM.env,
+        menus::REPAIR_TARGET.env,
+        MISSING_ANIM_FORM.env,
+    ];
 
     #[test]
     fn the_rows_addresses_are_the_parts_once_each() {
@@ -115,22 +130,40 @@ mod tests {
         assert_eq!(row, parts);
     }
 
-    /// A part registers only over the game's translated functions: a body registered over a
-    /// native family's function would run in place of the native code and send that whole family
-    /// by address. A part whose function went native turns on a guard in that code instead.
+    /// Only the two texture hooks replace native fallbacks. No ordinary family can lose its
+    /// direct calls when a crash fix is installed.
     #[test]
-    fn no_part_registers_over_a_native_function() {
-        drop(Engine::new()); // the typed crates provide their families
-        let native: std::collections::BTreeSet<u32> = engine::typed::all_families()
-            .iter()
-            .flat_map(|f| (f.funcs)())
-            .map(|(address, _)| address)
-            .collect();
-        assert!(native.contains(&0x0071_9ef0), "the list's fill is native");
-        for part in PARTS {
-            for address in part.addresses {
-                assert!(!native.contains(address), "{} at {address:08x}", part.name);
+    fn only_texture_hooks_replace_native_fallbacks() {
+        let mut e = Engine::new();
+        let families = engine::typed::all_families();
+        let mut hooks = Vec::new();
+        for family in &families {
+            for (address, _) in (family.funcs)() {
+                if ADDRESSES.contains(&address) {
+                    hooks.push((family.name, address));
+                }
             }
+        }
+        hooks.sort_unstable();
+        assert_eq!(
+            hooks,
+            [
+                ("wrapped", textures::TEX_MAP_REMOVE),
+                ("wrapped", textures::ENTRY_MAP_FIND)
+            ]
+        );
+        let direct: Vec<_> = families
+            .iter()
+            .filter(|f| f.name != "wrapped" && e.typed_family_direct(f.id))
+            .collect();
+        assert!(!direct.is_empty());
+        install_every_part(&mut e);
+        for family in direct {
+            assert!(
+                e.typed_family_direct(family.id),
+                "{} lost direct calls",
+                family.name
+            );
         }
     }
 
@@ -148,6 +181,28 @@ mod tests {
                 part.env
             );
             assert!(crate::fixes::FIXES.iter().all(|f| f.env != part.env));
+        }
+    }
+
+    #[test]
+    fn missing_anim_form_guard_follows_the_preset_and_override() {
+        for (preset, override_value, expected) in [
+            ("vanilla", None, false),
+            ("fixes", None, true),
+            ("fixes", Some("0"), false),
+            ("vanilla", Some("1"), true),
+        ] {
+            let choice = Choice::from_parts(None, |name| match name {
+                "NV_PRESET" => Some(preset.into()),
+                "NV_CRASH_FIX_MISSING_ANIM_FORM" => override_value.map(String::from),
+                _ => None,
+            })
+            .unwrap();
+            let mut e = Engine::new();
+            if choice.is_part_on(&MISSING_ANIM_FORM) {
+                (MISSING_ANIM_FORM.install)(&mut e);
+            }
+            assert_eq!(e.missing_anim_form_guard, expected);
         }
     }
 

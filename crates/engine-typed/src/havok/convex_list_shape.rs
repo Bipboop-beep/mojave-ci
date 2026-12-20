@@ -71,7 +71,7 @@ pub(super) fn increment_count(e: &mut Engine, counter: u32) {
 }
 
 /// The Havok list shape of `this`, or 0 when `this` or the shape is null.
-fn list_object(e: &Engine, this: Ptr) -> u32 {
+pub(in crate::havok) fn list_object(e: &Engine, this: Ptr) -> u32 {
     if this.is_null() {
         0
     } else {

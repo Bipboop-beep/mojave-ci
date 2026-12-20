@@ -1,5 +1,4 @@
 use super::hkpballgun_geometry::load_vec;
-use super::hkpboxboxagent_collection::rounded;
 use crate::havok::contacts::shufps;
 use engine_core::prelude::*;
 const ANGULAR_VELOCITY: u32 = 0xe0;
@@ -66,7 +65,7 @@ fn unpcklps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], b[0], a[1], b[1]]
 }
 
-fn sum3_sse(v: Vec4) -> f32 {
+pub(in crate::havok) fn sum3_sse(v: Vec4) -> f32 {
     engine_core::sse::add(v[2], engine_core::sse::add(v[1], v[0]))
 }
 
@@ -97,10 +96,6 @@ pub fn hkp_box_motion_get_projected_point_velocity(
     let sum = sum3_sse(weighted);
     // `FLD [+0xCC]`, `FADD` the scratch float (the x87 choice of NaN).
     let base = x87_load32(e.mem.u32(motion + INVERSE_INERTIA + 0xc));
-    let mass = rounded(base + x87_m32(sum.to_bits()));
-    e.mem.set_u32(mass_factor.addr(), store_float(mass));
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
+    let mass = x87_add(base, x87_m32(sum.to_bits()));
+    e.mem.set_u32(mass_factor.addr(), x87_store32(mass));
 }

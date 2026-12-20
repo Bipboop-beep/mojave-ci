@@ -30,7 +30,6 @@ const LABEL_END: u32 = 0x010c_41f8;
 /// `hkCollideCapsuleUtilCapsVsTri` (cdecl, 9 words: capsule ends, capsule radius, triangle
 /// vertices, triangle radius, cache, tolerance, search manifold, out contacts, features).
 /// Makes the cache of a triangle (cdecl: the triangle's vertices, the cache).
-const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
 /// The linear cast of the bounding-volume pair (cdecl: two bodies, input, two collectors).
 /// `hkpCollisionDispatcher` agent registrations (`this` = dispatcher, `RET 0xC`).
 const REGISTER_AGENT: u32 = 0x00cf_bbe0;
@@ -69,7 +68,7 @@ struct Pair {
     cache: u32,
 }
 
-pub(super) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(from + 4 * lane);
         e.mem.set_u32(to + 4 * lane, word);
@@ -99,7 +98,7 @@ fn collide(e: &mut Engine, frame: u32, out: u32, pair: Pair, search_manifold: u3
 /// (`shape + 0x20`) into the frame.
 fn make_cache(e: &mut Engine, frame: u32, body_b: u32) -> u32 {
     let shape = e.mem.u32(body_b);
-    e.call(TRIANGLE_PREPARE, &args![shape + 0x20, frame + CACHE]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_72a0, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::edge_lengths_and_normal_length_are_inverted(e,crate::word_as(shape + 0x20),crate::word_as(frame + CACHE)));
     frame + CACHE
 }
 
@@ -308,7 +307,7 @@ pub fn create_agent(
     e.mem.set_u16(block + 0x10, 0xffff);
     e.mem.set_u32(block, 0x010c_eefc);
     let shape = e.mem.u32(body_a);
-    e.call(TRIANGLE_PREPARE, &args![shape + 0x20, block + 0x14]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_72a0, crate::havok::runtime_helpers::support_90_right_angle_triangle_factors_contact::edge_lengths_and_normal_length_are_inverted(e,crate::word_as(shape + 0x20),crate::word_as(block + 0x14)));
     e.mem.set_u32(block, 0x010c_ef38);
     block
 }

@@ -1013,7 +1013,7 @@ fn destruct_template_array(e: &mut Engine, array: u32) {
     let buffer = e.mem.u32(array + ARRAY_BUFFER);
     if buffer != 0 {
         let size = e.mem.u32(array + ARRAY_SIZE);
-        fn_00cba0d0(e, Ptr::new(array), buffer, size);
+        e.call(0x00cb_a0d0, &args![array, buffer, size]);
         let buffer = e.mem.u32(array + ARRAY_BUFFER);
         free_array_buffer(e, array, buffer);
     }
@@ -1127,7 +1127,7 @@ pub fn fn_00cbaf90(e: &mut Engine, this: Ptr) {
     let buffer = e.mem.u32(me + 0x10);
     if buffer != 0 {
         let size = e.mem.u32(array + ARRAY_SIZE);
-        fn_00cba0d0(e, Ptr::new(array), buffer, size);
+        e.call(0x00cb_a0d0, &args![array, buffer, size]);
         let buffer = e.mem.u32(array + ARRAY_BUFFER);
         free_array_buffer(e, array, buffer);
     }

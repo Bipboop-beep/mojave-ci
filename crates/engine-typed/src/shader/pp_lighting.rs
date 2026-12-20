@@ -13,21 +13,10 @@ use super::FAMILY;
 /// The class's vtable (`010b9910`) and RTTI record (`012007b0`).
 const VTABLE: u32 = 0x010b_9910;
 const RTTI: u32 = 0x0120_07b0;
-/// The base class's constructor (`00b66f50`) and destructor (`00b67380`), and the allocation
-/// (`00aa13e0`).
-const PP_LIGHTING_CONSTRUCTOR: u32 = 0x00b6_6f50;
-const PP_LIGHTING_DESTRUCTOR: u32 = 0x00b6_7380;
 /// The class's own pass word (+0x100).
 const OWN_PASS: u32 = 0x100;
-/// The base methods the jumps reach: `00b68dc0`, `00b667e0`, `PostLinkObject` (`00b68fe0`)
-/// and `GetViewerStrings` (`00b690d0`).
-const PP_LIGHTING_SET_STATE: u32 = 0x00b6_8dc0;
-const PP_LIGHTING_TEST_GEOMETRY: u32 = 0x00b6_67e0;
-const PP_LIGHTING_POST_LINK_OBJECT: u32 = 0x00b6_8fe0;
 /// The pass list's maker (`00ba97b0`) at +0x50, and `RenderPassArray::Add` (`00ba9ee0`).
-const CHECK_CREATE_PASSES: u32 = 0x00ba_97b0;
 const PASSES: u32 = 0x50;
-const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
 /// The flags word at +0x20 (bit 1 read).
 const FLAGS: u32 = 0x20;
 
@@ -35,7 +24,11 @@ const FLAGS: u32 = 0x20;
 /// The default constructor: the base constructor, the vtable, then the pass at +0x100 cleared.
 /// Answers `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(PP_LIGHTING_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6f50,
+        crate::shader::lighting_textures::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     e.mem.set_u32(this.addr() + OWN_PASS, 0);
     this
@@ -44,27 +37,47 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00bb44f0
 /// A vtable entry: a jump to `00b68dc0` with the same `this` and word.
 pub fn jump_68dc0(e: &mut Engine, this: Ptr, word: u32) {
-    e.call(PP_LIGHTING_SET_STATE, &args![this, word]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_8dc0,
+        crate::shader::lighting_textures::load(e, crate::word_as(this), crate::word_as(word))
+    );
 }
 
 // Typed from 00bb4500
 /// A vtable entry: a jump to `00b667e0` with the same `this` and word; answers its bool.
 pub fn jump_667e0(e: &mut Engine, this: Ptr, word: u32) -> bool {
-    e.call(PP_LIGHTING_TEST_GEOMETRY, &args![this, word]).bool()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_67e0,
+        crate::shader::lighting_links::register_streamables(
+            e,
+            crate::word_as(this),
+            crate::word_as(word)
+        )
+    )
 }
 
 // Typed from 00bb4510
 /// A vtable entry: a jump to `BSShaderPPLightingProperty::PostLinkObject` with the same `this`
 /// and word.
 pub fn post_link_object(e: &mut Engine, this: Ptr, word: u32) {
-    e.call(PP_LIGHTING_POST_LINK_OBJECT, &args![this, word]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_8fe0,
+        crate::shader::lighting_textures::post_link(e, crate::word_as(this), crate::word_as(word))
+    );
 }
 
 // Typed from 00bb45b0
 /// The destructor: the vtable, then the base `BSShaderPPLightingProperty` destructor.
 pub fn destroy(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(PP_LIGHTING_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_7380,
+        crate::shader::lighting_textures::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00bb45c0
@@ -108,7 +121,11 @@ pub fn setup_passes(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
     }
     let data = e.mem.u32(geometry + 0xb8);
     let set = e.mem.u32(data + 0x28) != 0;
-    e.call(CHECK_CREATE_PASSES, &args![base, 1u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_97b0,
+        crate::shader::pass_list::ensure_water_fog(e, crate::word_as(base), 1u32)
+    );
     let list = e.mem.u32(base + PASSES);
     if e.mem.u32(list + 0x10) != 0 {
         return e.mem.u32(base + PASSES);
@@ -124,22 +141,16 @@ pub fn setup_passes(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
         (false, false, true) => 0x2db,
         (false, false, false) => 0x2da,
     };
-    e.call(
-        RENDER_PASS_ARRAY_ADD,
-        &args![list, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+    typed_call!(
+        super::FAMILY,
+        0x00ba_9ee0,
+        super::pass_list::add(e, list, geometry, pass, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32)
     );
     e.mem.u32(base + PASSES)
 }
 
-/// The base class's member copy (`00b665d0`), the memory manager (`011f6238`) and its
-/// allocation (`00aa3e40`), the `RenderPass` constructor (`00ba8ec0`), the base
-/// `SetupGeometry` (`00b67a40`), `NiAVObject::GetProperty` (`00a59d30`) and its user
-/// (`00654640`).
-const PP_LIGHTING_COPY_MEMBERS: u32 = 0x00b6_65d0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const RENDER_PASS_CONSTRUCTOR: u32 = 0x00ba_8ec0;
-const PP_LIGHTING_SETUP_GEOMETRY: u32 = 0x00b6_7a40;
 const USE_PROPERTY: u32 = 0x0065_4640;
 /// The thread block's allocation context (+0x2b4).
 const TLS_CONTEXT: u32 = 0x2b4;
@@ -155,7 +166,11 @@ const FLAGS0: u32 = 0x20;
 /// object's vtable slot +0xcc with `this`, then `iShader` 0x1d and `iShaderPropertyType` 0xc.
 /// Answers `this`.
 pub fn construct_with_object(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
-    e.call(PP_LIGHTING_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6f50,
+        crate::shader::lighting_textures::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     e.vcall(object, 0xcc, &args![this]);
     e.mem.set_u32(this.addr() + SHADER, 0x1d);
@@ -168,7 +183,11 @@ pub fn construct_with_object(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
 /// when bit 0 of `flags` is set. Answers `this`.
 pub fn delete_object(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(PP_LIGHTING_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_7380,
+        crate::shader::lighting_textures::destroy(e, crate::word_as(this))
+    );
     if super::low8(flags) & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -196,12 +215,25 @@ pub fn create_clone(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     let clone = if block == 0 {
         Ptr::NULL
     } else {
-        e.call(PP_LIGHTING_CONSTRUCTOR, &args![block]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_6f50,
+            crate::shader::lighting_textures::construct(e, crate::word_as(block))
+        );
         e.mem.set_u32(block, VTABLE);
         e.mem.set_u32(block + OWN_PASS, 0);
         Ptr::new(block)
     };
-    e.call(PP_LIGHTING_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_65d0,
+        crate::shader::lighting_slots::copy_and_apply(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     e.mem.set_u32(tls + TLS_CONTEXT, saved);
     clone
 }
@@ -235,12 +267,7 @@ pub fn own_pass(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
         e.mem.set_u32(this.addr() + OWN_PASS, 0);
         return e.mem.u32(this.addr() + OWN_PASS);
     }
-    let pass = e
-        .call(
-            RENDER_PASS_CONSTRUCTOR,
-            &args![block, geometry, pass_enum, 1u32, 0u32, 0u32],
-        )
-        .u32();
+    let pass = typed_call!(super::FAMILY, 0x00ba_8ec0, super::pass_list::construct_pass(e, crate::word_as(block), geometry, crate::word_as(pass_enum), crate::word_as(1u32), 0u8, 0u32); words block, geometry, pass_enum, 1u32, 0u32, 0u32).addr();
     e.mem.set_u32(this.addr() + OWN_PASS, pass);
     pass
 }
@@ -250,8 +277,7 @@ pub fn own_pass(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
 /// bias becomes 1.0; then the geometry's property 10, when it has one, goes to `00654640` on the
 /// geometry. Answers what `SetupGeometry` answered.
 pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
-    let set_up = e
-        .call(PP_LIGHTING_SETUP_GEOMETRY, &args![this, geometry])
+    let set_up = engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_7a40, crate::shader::lighting_textures::setup_geometry(e, crate::word_as(this), crate::word_as(geometry)); registers this, geometry)
         .u8();
     if e.mem.u32(this.addr() + FLAGS0) & 0x0008_0000 != 0 {
         e.mem.set_u32(this.addr() + DEPTH_BIAS, 1.0f32.to_bits());
@@ -271,16 +297,21 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
     set_up != 0
 }
 
-/// `BSShaderPPLightingProperty::GetViewerStrings` (`00b690d0`), `NiGetViewerString`
-/// (`00a7d330`) and the string array's grow (`0096ad30`) and set (`0096ae90`).
-const PP_LIGHTING_VIEWER_STRINGS: u32 = 0x00b6_90d0;
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 // Typed from 00bb5fa0
 /// `GetViewerStrings`, one word (the string array; `this` only passed in `ECX`): the base's
 /// viewer strings run, then the class name is added at the array's end (grown first when full).
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
-    e.call(PP_LIGHTING_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_90d0,
+        crate::shader::lighting_textures::viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let rtti = e.mem.u32(RTTI);
     let string = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(rtti)); registers rtti).u32();
     let index = u32::from(e.mem.u16(strings + 0xa));

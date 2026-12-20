@@ -7,7 +7,10 @@
 
 #[allow(unused_imports)]
 use crate::prelude::*;
-use crate::x87::rsqrt_estimate;
+use crate::x87::{
+    rsqrt_estimate, x87_add, x87_div, x87_load32, x87_load64, x87_m32, x87_mul, x87_store32,
+    x87_sub,
+};
 
 /// The CRT square root (`00ec6040`, argument in ST0).
 const X87_SQRT: u32 = 0x00ec_6040;
@@ -96,7 +99,6 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
     radius_b: f32,
     out: Ptr,
 ) -> u32 {
-    use engine_core::x87::{x87_add, x87_div, x87_mul, x87_store32, x87_sub};
     let stored = |v| f32::from_bits(x87_store32(v));
     let a_start = load(e, capsule_a.addr());
     let a_end = load(e, capsule_a.addr() + 0x10);
@@ -284,7 +286,8 @@ pub fn hk_collide_capsule_util_manifold_caps_vs_caps(
                 if !(limit_squared > squared) {
                     break 'contact;
                 }
-                let root = e.call(X87_SQRT, &args![f64::from(squared)]).f32();
+                let root_ret = e.call(X87_SQRT, &args![f64::from(squared)]);
+                let root = stored(root_ret.st0);
                 let normal = if EPSILON < squared {
                     normalize_estimate(offset)
                 } else {
@@ -515,7 +518,10 @@ pub fn hk_collide_capsule_util_caps_vs_tri(
             }
         })
     });
-    let first_offset = (f64::from(scale(e, 0x10)) * -f64::from(scale(e, 0))) as f32;
+    let first_offset = f32::from_bits(x87_store32(x87_mul(
+        x87_load32(scale(e, 0x10).to_bits()),
+        -x87_load32(scale(e, 0).to_bits()),
+    )));
     let offset = [first_offset, 0.0, 0.0, 0.0];
     let capsule_start = load(e, capsule.addr());
     let capsule_end = load(e, capsule.addr() + 0x10);
@@ -534,8 +540,15 @@ pub fn hk_collide_capsule_util_caps_vs_tri(
     let capsule_radius = x87_quiet(capsule_radius);
     let triangle_radius = x87_quiet(triangle_radius);
     let tolerance = x87_quiet(tolerance);
-    let radius_sum = (f64::from(capsule_radius) + f64::from(triangle_radius)) as f32;
-    let limit = (f64::from(radius_sum) + f64::from(tolerance)) as f32;
+    let radius_sum_bits = x87_store32(x87_add(
+        x87_load32(capsule_radius.to_bits()),
+        x87_load32(triangle_radius.to_bits()),
+    ));
+    let radius_sum = f32::from_bits(radius_sum_bits);
+    let limit = f32::from_bits(x87_store32(x87_add(
+        x87_load32(radius_sum_bits),
+        x87_load32(tolerance.to_bits()),
+    )));
     let large = x87_quiet(e.mem.f32(LARGE_GAP));
     for slot in 0..3 {
         e.mem.set_f32(out + 0x20 * slot + 0x1c, large);
@@ -569,8 +582,11 @@ pub fn hk_collide_capsule_util_caps_vs_tri(
 
     if (masks[0] ^ masks[1]) & 8 != 0 {
         // The ends are on both sides of the plane: where the axis crosses it.
-        let fraction =
-            (f64::from(start_height) / (f64::from(start_height) - f64::from(end_height))) as f32;
+        let start_h_w = x87_load32(start_height.to_bits());
+        let fraction = f32::from_bits(x87_store32(x87_div(
+            start_h_w,
+            x87_sub(start_h_w, x87_load32(end_height.to_bits())),
+        )));
         let crossing = add(
             mul(sub(load(e, ONES), splat(fraction)), ends[0]),
             mul(ends[1], splat(fraction)),
@@ -618,20 +634,25 @@ fn pierce_contacts(e: &mut Engine, frame: &CapsuleTriangle, start_height: f32) {
             continue;
         }
         let height = frame.ends[end][3];
-        let size = x87_quiet(x87_quiet(height).abs());
-        let depth = (-f64::from(size) - f64::from(radius_sum)) as f32;
+        let height_w = x87_load32(height.to_bits());
+        let size_bits = x87_store32(x87_load32(x87_quiet_bits(height.to_bits()) & 0x7fff_ffff));
+        let depth = f32::from_bits(x87_store32(x87_sub(
+            -x87_load32(size_bits),
+            x87_load32(radius_sum.to_bits()),
+        )));
         if !(x87_quiet(e.mem.f32(contact + 0x1c)) < depth) {
             continue;
         }
+        let tri_r_w = x87_load32(triangle_radius.to_bits());
         let (normal, shift) = if mask & 8 != 0 {
             (
                 frame.normal,
-                (f64::from(triangle_radius) - f64::from(height)) as f32,
+                f32::from_bits(x87_store32(x87_sub(tri_r_w, height_w))),
             )
         } else {
             (
                 flip(e, frame.normal),
-                (-f64::from(triangle_radius) - f64::from(height)) as f32,
+                f32::from_bits(x87_store32(x87_sub(-tri_r_w, height_w))),
             )
         };
         store(e, contact + 0x10, normal);
@@ -643,24 +664,39 @@ fn pierce_contacts(e: &mut Engine, frame: &CapsuleTriangle, start_height: f32) {
     // The axis in the frame: its change in each edge-plane distance and in height.
     let along = sub(frame.ends[1], frame.ends[0]);
     let rise = x87_quiet(along[3]);
-    let rise_squared = f64::from(rise) * f64::from(rise);
-    let (rise_d, start_d) = (f64::from(rise), f64::from(start_height));
+    let rise_w = x87_load32(rise.to_bits());
+    let start_w = x87_load32(start_height.to_bits());
+    let rise_squared = x87_mul(rise_w, rise_w);
+    let radius_sum_w = x87_load32(radius_sum.to_bits());
+    let tri_r_w = x87_load32(triangle_radius.to_bits());
     for edge in 0..3 {
         let component = x87_quiet(along[edge]);
-        let component_d = f64::from(component);
-        let length = (component_d * component_d + rise_squared) as f32;
-        let inverse = (1.0 / f64::from(length)) as f32;
-        let start_distance = f64::from(frame.ends[0][edge]);
-        let crossing = (component_d * start_d - start_distance * rise_d) as f32;
-        let squared = ((f64::from(crossing) * f64::from(crossing)) * f64::from(inverse)) as f32;
-        let gap = x87_quiet(e.mem.f32(contact + 0x1c));
-        let reach = (f64::from(gap) + f64::from(radius_sum)) as f32;
-        if !(f64::from(squared) < f64::from(reach) * f64::from(reach)) {
+        let component_w = x87_load32(component.to_bits());
+        let length_bits = x87_store32(x87_add(x87_mul(component_w, component_w), rise_squared));
+        let inverse_bits = x87_store32(x87_div(1.0, x87_load32(length_bits)));
+        let inverse_w = x87_load32(inverse_bits);
+        let start_distance = x87_m32(frame.ends[0][edge].to_bits());
+        let crossing_bits = x87_store32(x87_sub(
+            x87_mul(component_w, start_w),
+            x87_mul(start_distance, rise_w),
+        ));
+        let crossing_w = x87_load32(crossing_bits);
+        let squared_bits = x87_store32(x87_mul(x87_mul(crossing_w, crossing_w), inverse_w));
+        let squared = f32::from_bits(squared_bits);
+        let gap_w = x87_load32(e.mem.u32(contact + 0x1c));
+        let reach_bits = x87_store32(x87_add(gap_w, radius_sum_w));
+        let reach_w = x87_load32(reach_bits);
+        if !(x87_load32(squared_bits) < x87_mul(reach_w, reach_w)) {
             continue;
         }
-        let projection = (start_distance * component_d + rise_d * start_d) as f32;
-        let parameter = (f64::from(projection) * -f64::from(inverse)) as f32;
-        if !(f64::from(parameter) > e.mem.f64(PARAMETER_BELOW)) {
+        let projection_bits = x87_store32(x87_add(
+            x87_mul(start_distance, component_w),
+            x87_mul(rise_w, start_w),
+        ));
+        let parameter_bits = x87_store32(x87_mul(x87_load32(projection_bits), -inverse_w));
+        let parameter = f32::from_bits(parameter_bits);
+        let param_below = x87_load64(e.mem.f64(PARAMETER_BELOW).to_bits());
+        if !(x87_load32(parameter_bits) > param_below) {
             continue;
         }
         if !(parameter < e.mem.f32(PARAMETER_ABOVE)) {
@@ -682,9 +718,10 @@ fn pierce_contacts(e: &mut Engine, frame: &CapsuleTriangle, start_height: f32) {
             mul(splat(-component), frame.normal),
         );
         store(e, contact + 0x10, normalize(e, normal));
-        let distance = e.call(X87_SQRT, &args![f64::from(squared)]).f32();
-        let negative = -distance;
-        let shift = (f64::from(triangle_radius) - f64::from(negative)) as f32;
+        let distance_ret = e.call(X87_SQRT, &args![f64::from(squared)]);
+        let distance = f32::from_bits(x87_store32(distance_ret.st0));
+        let negative_w = -x87_load32(distance.to_bits());
+        let shift = f32::from_bits(x87_store32(x87_sub(tri_r_w, negative_w)));
         let start = load(e, frame.capsule.addr());
         let end = load(e, frame.capsule.addr() + 0x10);
         let on_axis = add(
@@ -693,8 +730,8 @@ fn pierce_contacts(e: &mut Engine, frame: &CapsuleTriangle, start_height: f32) {
         );
         let normal = load(e, contact + 0x10);
         let position = add(on_axis, mul(splat(shift), normal));
-        let gap = (f64::from(negative) - f64::from(radius_sum)) as f32;
-        e.mem.set_f32(contact + 0x1c, gap);
+        let gap_bits = x87_store32(x87_sub(negative_w, radius_sum_w));
+        e.mem.set_u32(contact + 0x1c, gap_bits);
         store(e, contact, position);
     }
 
@@ -719,24 +756,28 @@ fn end_contacts(e: &mut Engine, frame: &CapsuleTriangle, locals: u32) {
         } else {
             let point = load(e, frame.capsule.addr() + 0x10 * end as u32);
             let height = frame.ends[end][3];
-            let radius = f64::from(frame.triangle_radius);
+            let height_w = x87_load32(height.to_bits());
+            let radius = x87_load32(frame.triangle_radius.to_bits());
             let (shift, normal, signed) = if mask & 8 != 0 {
                 (
-                    (-radius - f64::from(height)) as f32,
+                    f32::from_bits(x87_store32(x87_sub(-radius, height_w))),
                     flip(e, frame.normal),
                     -x87_quiet(height),
                 )
             } else {
                 (
-                    (radius - f64::from(height)) as f32,
+                    f32::from_bits(x87_store32(x87_sub(radius, height_w))),
                     frame.normal,
                     x87_quiet(height),
                 )
             };
             store(e, contact, add(mul(splat(shift), frame.normal), point));
             store(e, contact + 0x10, normal);
-            let gap = (f64::from(signed) - f64::from(frame.radius_sum)) as f32;
-            e.mem.set_f32(contact + 0x1c, gap);
+            let gap_bits = x87_store32(x87_sub(
+                x87_load32(signed.to_bits()),
+                x87_load32(frame.radius_sum.to_bits()),
+            ));
+            e.mem.set_u32(contact + 0x1c, gap_bits);
             if frame.features != 0 {
                 set_face_feature(e, frame.features, end);
             }
@@ -851,9 +892,10 @@ fn edge_contacts(
             let kind = if status & 0xc != 0 { 1 } else { 2 };
             set_edge_feature(e, frame.features, feature_slot, kind, base, tip);
         }
-        let gap = x87_quiet(e.mem.f32(contact + 0x1c));
-        let reach = (f64::from(gap) + f64::from(frame.radius_sum)) as f32;
-        let reach_squared = (f64::from(reach) * f64::from(reach)) as f32;
+        let gap = x87_load32(e.mem.u32(contact + 0x1c));
+        let reach_bits = x87_store32(x87_add(gap, x87_load32(frame.radius_sum.to_bits())));
+        let reach_w = x87_load32(reach_bits);
+        let reach_squared = f32::from_bits(x87_store32(x87_mul(reach_w, reach_w)));
         let squared = x87_quiet(e.mem.f32(result + 0x20));
         if !(reach_squared > squared) {
             continue;
@@ -902,12 +944,16 @@ fn edge_contacts(
         } else {
             (normal, along)
         };
-        let shift = (f64::from(frame.triangle_radius) - f64::from(along)) as f32;
-        let gap = (f64::from(along) - f64::from(frame.radius_sum)) as f32;
+        let along_w = x87_load32(along.to_bits());
+        let shift = f32::from_bits(x87_store32(x87_sub(
+            x87_load32(frame.triangle_radius.to_bits()),
+            along_w,
+        )));
+        let gap_bits = x87_store32(x87_sub(along_w, x87_load32(frame.radius_sum.to_bits())));
         let point = load(e, result);
         store(e, contact, add(mul(splat(shift), normal), point));
         store(e, contact + 0x10, normal);
-        e.mem.set_f32(contact + 0x1c, gap);
+        e.mem.set_u32(contact + 0x1c, gap_bits);
     }
 }
 
@@ -952,12 +998,10 @@ pub fn fn_00cd6120(e: &mut Engine, matrix: Ptr, normal: Ptr, triangle: Ptr, scal
         e.mem.set_u32(matrix + offset, word);
     }
     store(e, matrix + 0x30, [0.0; 4]);
-    let scale = x87_quiet(e.mem.f32(scales + 0x10));
-    let reversed = -x87_quiet(e.mem.f32(scales));
-    e.mem.set_f32(
-        matrix + 0x30,
-        (f64::from(scale) * f64::from(reversed)) as f32,
-    );
+    let scale = x87_load32(e.mem.u32(scales + 0x10));
+    let reversed = -x87_load32(e.mem.u32(scales));
+    e.mem
+        .set_u32(matrix + 0x30, x87_store32(x87_mul(scale, reversed)));
 }
 
 /// The frame of `00cd6260`: the directions of the two segments (`+0x18`, `+0x28`) and the
@@ -1013,16 +1057,24 @@ pub fn hk_collide_capsule_util_clostest_point_caps_vs_caps(
                 ],
             )
             .u32();
-        let radius_sum = (f64::from(x87_quiet(radius_a)) + f64::from(x87_quiet(radius_b))) as f32;
-        let limit = (f64::from(radius_sum) + f64::from(x87_quiet(tolerance))) as f32;
+        let radius_sum_bits = x87_store32(x87_add(
+            x87_load32(radius_a.to_bits()),
+            x87_m32(radius_b.to_bits()),
+        ));
+        let limit_bits = x87_store32(x87_add(
+            x87_load32(radius_sum_bits),
+            x87_m32(tolerance.to_bits()),
+        ));
+        let limit_w = x87_load32(limit_bits);
         let squared = e.mem.f32(frame + SEGMENTS + 0x20);
-        if f64::from(squared) > f64::from(limit) * f64::from(limit) {
+        if x87_load32(squared.to_bits()) > x87_mul(limit_w, limit_w) {
             return 1;
         }
-        let distance = e.call(X87_SQRT, &args![f64::from(squared)]).f32();
+        let distance_ret = e.call(X87_SQRT, &args![f64::from(squared)]);
+        let distance_bits = x87_store32(distance_ret.st0);
         let normal = out + 0x10;
         let found = if status != 0 {
-            let positive = 0.0 < squared;
+            let positive = 0.0 < e.mem.f32(frame + SEGMENTS + 0x20);
             if positive {
                 for word in 0..4 {
                     let value = e.mem.u32(frame + SEGMENTS + 0x10 + 4 * word);
@@ -1031,7 +1083,7 @@ pub fn hk_collide_capsule_util_clostest_point_caps_vs_caps(
             }
             positive
         } else {
-            let product = cross(direction_a, direction_b);
+            let product = cross(load(e, frame + DIRECTION_A), load(e, frame + DIRECTION_B));
             let usable = EPSILON < dot3(product, product);
             if usable {
                 let answer = load(e, frame + SEGMENTS + 0x10);
@@ -1069,11 +1121,15 @@ pub fn hk_collide_capsule_util_clostest_point_caps_vs_caps(
         }
         let unit = normalize(e, load(e, normal));
         store(e, normal, unit);
-        let depth = (f64::from(x87_quiet(radius_b)) - f64::from(distance)) as f32;
+        let distance_w = x87_load32(distance_bits);
+        let depth = f32::from_bits(x87_store32(x87_sub(
+            x87_load32(radius_b.to_bits()),
+            distance_w,
+        )));
         let position = scaled_add(depth, load(e, normal), load(e, frame + SEGMENTS));
         store(e, out, position);
-        let gap = (f64::from(distance) - f64::from(radius_sum)) as f32;
-        e.mem.set_f32(out + 0x1c, gap);
+        let gap_bits = x87_store32(x87_sub(distance_w, x87_m32(radius_sum_bits)));
+        e.mem.set_u32(out + 0x1c, gap_bits);
         0
     })
 }

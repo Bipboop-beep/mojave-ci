@@ -273,7 +273,10 @@ pub fn movie_play(
         go_on = 0;
     }
     let start = e.call(TICK_COUNT, &[]).u32();
-    while movie_update(e, this, go_on, keep_going, open_3) {
+    while e
+        .call(0x00ec_1060, &args![this, go_on, keep_going, open_3])
+        .bool()
+    {
         if has_duration(e, duration) {
             let now = e.call(TICK_COUNT, &[]).u32();
             let elapsed = now.wrapping_sub(start);
@@ -431,14 +434,7 @@ fn movie_frame_in(e: &mut Engine, at: u32, no_viewport: u8) {
     let x = x87_quiet_bits(e.mem.u32(at + 0x18));
     let y = x87_quiet_bits(e.mem.u32(at + 0x1c));
     let scale = x87_quiet_bits(e.mem.u32(at + 0x14));
-    fn_00ebff30(
-        e,
-        Ptr::new(textures),
-        f32::from_bits(x),
-        f32::from_bits(y),
-        f32::from_bits(scale),
-        f32::from_bits(scale),
-    );
+    e.call(0x00eb_ff30, &args![textures, x, y, scale, scale]);
     let settings = e.mem.u32(MOVIE_SETTINGS);
     if !e.vcall(settings, 0x30, &[]).bool() {
         let device = e.mem.u32(at + 4);
@@ -460,7 +456,7 @@ pub fn fn_00ec15e0(e: &mut Engine, this: Ptr) {
     }
     e.call(PLAYER_CLEAN_UP, &args![at]);
     e.mem.set_u32(at + 0x40, NAME_MAP_VTABLE);
-    fn_00ec1a90(e, Ptr::new(at + 0x40));
+    e.call(0x00ec_1a90, &args![at + 0x40]);
     let handle = e.mem.u32(at + 0x34);
     e.call(CLOSE_HANDLE, &args![handle]);
 }
@@ -510,11 +506,6 @@ pub fn ni_t_string_template_map_destruct(e: &mut Engine, this: Ptr) {
     e.call(MAP_BASE_DESTRUCT, &args![at]);
     let buckets = e.mem.u32(at + 8);
     e.call(NI_FREE, &args![buckets]);
-}
-
-/// The address `00ec15e0` calls the map destructor at.
-fn fn_00ec1a90(e: &mut Engine, this: Ptr) {
-    ni_t_string_template_map_destruct(e, this);
 }
 
 // Translated from 00ec1d50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1038,7 +1029,7 @@ pub fn bst_case_insensitive_string_map_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     e.mem.set_u32(this.addr(), NAME_MAP_VTABLE);
-    ni_t_string_template_map_destruct(e, this);
+    e.call(0x00ec_1a90, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -1055,7 +1046,7 @@ pub fn ni_t_string_template_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    ni_t_string_template_map_destruct(e, this);
+    e.call(0x00ec_1a90, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -1140,7 +1131,7 @@ pub fn movie_player_start_sequence(
         } else {
             priority
         };
-        fn_00ec18a0(e, this, priority);
+        e.call(0x00ec_18a0, &args![this, priority]).u32();
         let handle = e.mem.u32(at + 8);
         e.call(RESUME_THREAD, &args![handle]);
         e.mem.set_u32(id.addr(), 0);
@@ -1218,7 +1209,7 @@ pub fn fn_00ec19a0(e: &mut Engine, this: Ptr) {
 /// `RET 4`): [`fn_00ec15e0`], then with bit 0 of the flags the block is freed (`00aa4060`).
 /// Answers `this`.
 pub fn movie_player_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00ec15e0(e, this);
+    e.call(0x00ec_15e0, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -1256,7 +1247,7 @@ pub fn fn_00ec1bb0(e: &mut Engine, this: Ptr) {
 /// vtable `010f1c20`, then `00ec1a90` ([`ni_t_string_template_map_destruct`]).
 pub fn fn_00ec1d30(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NAME_MAP_VTABLE);
-    fn_00ec1a90(e, this);
+    e.call(0x00ec_1a90, &args![this]);
 }
 
 /// This unit's translated functions, by exe address.

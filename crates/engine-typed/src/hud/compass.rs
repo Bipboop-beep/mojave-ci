@@ -34,8 +34,6 @@ const ALPHA_DOWN_NAME: u32 = 0x0107_3500;
 /// `BlinkTile`'s own `_AlphaDown` (its guard bit 1 of `011d9e58`).
 const BLINK_GUARD: u32 = 0x011d_9e58;
 const BLINK_ALPHA_DOWN: u32 = 0x011d_9e54;
-/// `Tile::AddUserTrait(name, id)` (cdecl).
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 
 /// The tile traits: `visible` (`0xfa3`), `alpha` (`0xfa9`), `filename` (`0xfcc`), the tick's
 /// colour (`0xff4`) and the blink's next time (`0x100e`).
@@ -116,7 +114,6 @@ const SETTING_STRING: u32 = 0x0040_3df0;
 const DISCOVERED_TITLE: u32 = 0x011d_2208;
 const DISCOVERED_SOUND: u32 = 0x0106_f370;
 const CLAMP: u32 = 0x0040_ebd0;
-const TILE_MENU: u32 = 0x00a0_3c90;
 const MENU_SHOWN: u32 = 0x0059_bb30;
 const ACTOR_MODE: u32 = 0x0042_5fd0;
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -258,7 +255,18 @@ fn user_trait(e: &mut Engine, guard: u32, bit: u32, slot: u32, name: u32) {
     let flags = e.mem.u32(guard);
     if flags & bit == 0 {
         e.mem.set_u32(guard, flags | bit);
-        let id = e.call(ADD_USER_TRAIT, &args![name, -1i32]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(-1i32)
+                )
+            )
+            .to_ne_bytes(),
+        );
         e.mem.set_u32(slot, id);
     }
 }
@@ -830,7 +838,12 @@ pub fn update_compass(
         set_float(e, tile, trait_in(e, HEADING_TRAIT), x);
         set_float(e, tile, trait_in(e, DISTANCE_TRAIT), distance);
         set_int(e, tile, VISIBLE, 1);
-        let menu = e.call(TILE_MENU, &args![compass]).u32();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(compass))
+        )
+        .addr();
         if e.call(MENU_SHOWN, &args![menu]).u32() == 1 {
             if actor_marker {
                 set_float(e, tile, ALPHA, max_alpha);

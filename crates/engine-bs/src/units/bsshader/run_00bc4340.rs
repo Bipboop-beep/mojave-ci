@@ -286,7 +286,7 @@ pub fn fn_00bc4c00(e: &mut Engine, this: Ptr) {
 /// (vtable `010bad98` slot +0), `thiscall`, `RET 4`. Runs the destructor (`00bc49a0`) and,
 /// when bit 0 of the flags is set, frees the 0xc0 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bc4e70(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bc49a0(e, this);
+    e.call(0x00bc_49a0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0xc0u32]);
     }
@@ -302,7 +302,7 @@ pub fn fn_00bc4ea0(e: &mut Engine, this: Ptr) -> bool {
     if e.mem.u32(base + 0xb4) == 0 {
         e.call(NEW_PASS_00E804D0, &args![base + 0xb4]);
     }
-    fn_00bc4c00(e, this);
+    e.call(0x00bc_4c00, &args![this]);
     true
 }
 

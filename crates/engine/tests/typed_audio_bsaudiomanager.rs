@@ -416,7 +416,6 @@ fn world(e: &mut Engine) {
         let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
         float_ret(value.abs())
     });
-    e.register(0x00a1_b940, |_, _| Ret::default()); // message list constructor
     e.register(0x00a1_bbd0, |_, _| Ret::default()); // message list destructor
     e.register(0x00ec_adb8, |e, _| {
         // _rand: a small generator over its state word at 0x0300_0010.
@@ -812,22 +811,26 @@ trait ManagerWorld {
 
 impl ManagerWorld for Diff {
     fn manager_world(self) -> Self {
-        self.family(&audio::AUDIO).goes_by_address(&[
-            0x0045_cec0,
-            0x0066_b0d0,
-            0x006e_5cc0,
-            0x00a0_c6c0,
-            0x00a1_1db0,
-            0x00a1_e380,
-            0x00aa_2740,
-            0x00ae_7f90,
-            0x00ec_5fce,
-            0x00ec_61c0,
-            0x00ec_62c0,
-            0x00ec_658f,
-            0x00ec_65a6,
-            0x00ec_6cde,
-        ])
+        self.family(&audio::AUDIO)
+            .goes_by_address(&[0x00c4_5830])
+            .goes_by_address(&[
+                0x0045_cec0,
+                0x0066_b0d0,
+                0x006e_5cc0,
+                0x00a0_c6c0,
+                0x00a1_1db0,
+                0x00a1_b940,
+                0x00a1_e240,
+                0x00a1_e380,
+                0x00aa_2740,
+                0x00ae_7f90,
+                0x00ec_5fce,
+                0x00ec_61c0,
+                0x00ec_62c0,
+                0x00ec_658f,
+                0x00ec_65a6,
+                0x00ec_6cde,
+            ])
     }
 }
 
@@ -918,6 +921,7 @@ fn bsaudiomanager_00ad9870() {
         0x00ad9870,
         audio::bsaudiomanager::bs_audio_manager_shutdown(Ptr<BSAudioManager>)
     ))
+    .goes_by_address(&[0x00a0_c850])
     .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1451,6 +1455,7 @@ fn bsaudiomanager_00ada330() {
         0x00ada330,
         audio::bsaudiomanager::bs_audio_manager_synch_voice_states(Ptr<BSAudioManager>)
     ))
+    .goes_by_address(&[0x00a0_c850])
     .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1748,6 +1753,7 @@ fn bsaudiomanager_00adcd80() {
         0x00adcd80,
         audio::bsaudiomanager::fn_00adcd80(Ptr<BSAudioManager>, u32)
     ))
+    .goes_by_address(&[0x00a0_c9f0])
     .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 8, 12]), Input::Word])
     .setup(|e, c| {
@@ -1825,7 +1831,7 @@ fn bsaudiomanager_00add1e0() {
         e.mem.set_u32(0x0300_0010, 1 + shape);
         vec![this.addr(), sound_hash, directory_hash, c.word(2)]
     })
-    .goes_by_address(&[0x00ae_8090])
+    .goes_by_address(&[0x00ae_8090, 0x00a0_c9f0])
     .run()
     .assert_same();
 }
@@ -1932,6 +1938,7 @@ fn bsaudiomanager_00adddd0() {
         0x00adddd0,
         audio::bsaudiomanager::fn_00adddd0(Ptr<BSAudioManager>)
     ))
+    .goes_by_address(&[0x00a0_c850])
     .manager_world()
     // The moving-reference getter and the moving sounds are translations: both sides run them.
     .translation_calls_plainly(&[0x00ae_7ee0, 0x00ae_7e60])

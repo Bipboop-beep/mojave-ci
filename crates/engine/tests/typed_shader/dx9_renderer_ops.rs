@@ -57,7 +57,8 @@ fn init_ops_env(e: &mut Engine) {
     init_dx9_env(e);
     install_sync(e);
     for page in [
-        0x0101_5000u32,
+        0x0101_2000u32,
+        0x0101_5000,
         0x0101_d000,
         0x0102_3000,
         0x0109_d000,
@@ -72,13 +73,14 @@ fn init_ops_env(e: &mut Engine) {
         }
     }
     // Common float/double constants read by ops functions (widths matched to exe).
-    e.mem.set_f64(0x0101_de30, 0.70);
+    e.mem.set_f64(0x0101_de30, 0.75);
     e.mem.set_f64(0x0101_1588, 0.5);
     e.mem.set_f64(0x0101_e568, 255.0);
     e.mem.set_u64(0x0102_31e8, 0x3f70_1010_2000_0000); // f64::from(1.0f32 / 255.0f32)
     e.mem.set_f32(0x0109_9378, 4294967296.0);
-    e.mem.set_u32(0x0101_e2bc, 0xbf80_0000);
-    e.mem.set_u32(0x0101_6410, 0x3f80_0000);
+    e.mem.set_f32(0x0101_2054, -1.0);
+    e.mem.set_f32(0x0101_e2bc, 0.1);
+    e.mem.set_f32(0x0101_6410, 100.0);
     // NiPixelData vtable deleting destructor slot used when release_reference drops to 0.
     set(e, 0x0109_dbb8, VT_FN);
 }

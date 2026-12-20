@@ -13,8 +13,6 @@ const LABEL_LT_INTEGRATE: u32 = 0x010c_c5c4;
 
 const LABEL_ST_SOLVE: u32 = 0x010d_3ea4;
 
-const SOLVE_CONSTRAINTS_BY_THE_STEPS: u32 = 0x00d8_fb70;
-
 fn zero_blocks(e: &mut Engine, at: u32, blocks: u32) {
     for block in 0..blocks {
         for word in 0..4 {
@@ -47,16 +45,18 @@ pub fn zeroes_the_block_only_without_a_selector(
     }
     let flag = e.mem.u32(job + 0x28);
     let selector = e.mem.u32(job + 0x20);
-    e.call(
-        SOLVE_CONSTRAINTS_BY_THE_STEPS,
-        &args![
-            state.wrapping_add(0x1e0),
-            selector,
-            flag,
-            word_c,
-            word_8,
-            data
-        ],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_fb70,
+        crate::havok::island_solver::solver::solve_by_steps(
+            e,
+            crate::word_as(state.wrapping_add(0x1e0)),
+            crate::word_as(selector),
+            crate::word_as(flag),
+            crate::word_as(word_c),
+            crate::word_as(word_8),
+            crate::word_as(data)
+        )
     );
     profile_record(e, LABEL_JOB_END);
     typed_call!(

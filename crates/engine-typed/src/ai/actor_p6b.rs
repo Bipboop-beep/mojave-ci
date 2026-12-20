@@ -866,9 +866,14 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
     let unmasked = forced || !masked;
     typed_call!(crate::scripts::FAMILY, 0x005b_a130, crate::scripts::methods::tesscriptfunctions_set_offset_2(e, crate::word_as(ragdoll), crate::word_as(u32::from(enabled))); words ragdoll, u32::from(enabled));
     let in_range = e.mem.u8(in_range_at) != 0;
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00c7_47d0,
-        &args![ragdoll, u32::from(enabled && in_range && unmasked)],
+        crate::havok::triangle_and_weapon_shapes::scalar_havok::update_ragdoll_state(
+            e,
+            crate::word_as(ragdoll),
+            crate::word_as(u32::from(enabled && in_range && unmasked))
+        )
     );
     typed_call!(
         FAMILY,

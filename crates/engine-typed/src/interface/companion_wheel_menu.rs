@@ -71,8 +71,6 @@ layout! {
 
 /// The companion wheel menu's class (0x433).
 const COMPANION_WHEEL_MENU_CLASS: u32 = 0x433;
-/// `Tile::GetMenu` (engine map, `00a03c90`; `thiscall`, no stack words).
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const TYPE_MENU: u32 = 0x0119_f34c;
 const TYPE_COMPANION_WHEEL_MENU: u32 = 0x0119_ff50;
 const TYPE_TILE: u32 = 0x0119_f4cc;
@@ -83,17 +81,6 @@ const TYPE_RADIALTILE: u32 = 0x0119_ff74;
 const OPEN_WHEEL: u32 = 0x011d_92b8;
 const PLAYER: u32 = 0x011d_ea3c;
 const COMPANION_WHEEL_MENU_VTABLE: u32 = 0x0107_1d0c;
-/// The `Menu` destructor body (`00a1c520`, `thiscall`).
-const MENU_DESTROY: u32 = 0x00a1_c520;
-/// `Tile::ReadFile` (engine map, `00a01b00`; `thiscall`, one word), `Menu::SetMenuTile`
-/// (`00a1dc70`, two words), `Menu::PrepForVisibility` (`00a1dc20`, one word),
-/// `Menu::StartFadeOut` (`00a1d910`) and `Tile::GetMaximumDepth` (`00a01530`, no arguments,
-/// `ST0`).
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 /// The debug message printer (`005b5e40`, `cdecl`).
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 /// `BSAudio::GetSoundHandleByName` (`00ad7550`, three
@@ -403,7 +390,11 @@ pub fn fn_00754c60(e: &mut Engine, this: Ptr<CompanionWheelMenu>) {
     }
     e.set_global(OPEN_WHEEL, 0u32);
     // The bark handle's destructor (`00483710`) does nothing, done in place.
-    e.call(MENU_DESTROY, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00754c30
@@ -427,7 +418,12 @@ pub fn companion_wheel_menu_scalar_deleting_destructor(
 pub fn companion_wheel_menu_create_companion_wheel_menu(e: &mut Engine, argument: u32) -> bool {
     let tile = in_place::menu_by_class(e, COMPANION_WHEEL_MENU_CLASS as i32);
     let menu = if tile != 0 {
-        let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr();
         typed_call!(
             crate::crt::FAMILY,
             0x00ec_43fb,
@@ -517,7 +513,11 @@ pub fn companion_wheel_menu_close(e: &mut Engine, fade: u8) {
     let tile = e.mem.u32(menu.wrapping_add(4));
     set_int(e, tile, 0x1772, 1);
     let menu = open_wheel(e);
-    e.call(MENU_START_FADE_OUT, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 007552e0
@@ -817,8 +817,22 @@ pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
         e.vcall(open, 0, &args![1u32]);
     }
     let root = in_place::menus_root(e, manager);
-    let tile = e.call(TILE_READ_FILE, &args![root, MENU_FILE_TEXT]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(root),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.set_global(OPEN_WHEEL, menu);
     let made = open_wheel(e) != 0 && {
         let class = e.vcall(open_wheel(e), 0x34, &args![]).u32();
@@ -879,7 +893,17 @@ pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
         }
     }
     let menu = open_wheel(e);
-    e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     let menu = open_wheel(e);
     if !typed_call!(
         crate::interface::FAMILY,
@@ -894,7 +918,11 @@ pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
     let second: f64 = e.global(VALUE_102_DOUBLE);
     let matches = float_trait(e, tile, 0xfa7) == first || float_trait(e, tile, 0xfa7) == second;
     if matches {
-        let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         typed_call!(
             dispatch::FAMILY,
             0x00a0_12d0,
@@ -908,7 +936,16 @@ pub fn companion_wheel_menu_create(e: &mut Engine, companion: u32) -> u32 {
         );
     }
     let menu = open_wheel(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     tile
 }
 

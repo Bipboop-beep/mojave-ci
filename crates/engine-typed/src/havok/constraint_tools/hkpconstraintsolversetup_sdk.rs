@@ -5,10 +5,6 @@ use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 
-const BUILD_CONTACT_JACOBIAN: u32 = 0x00d7_2190;
-
-const FIRE_CALLBACKS: u32 = 0x00d9_2900;
-
 // Typed from 00d88580
 pub fn one_step_integrate(
     e: &mut Engine,
@@ -196,7 +192,7 @@ pub fn internal_add_jacobian_schemas(
                 if kind == 0xb {
                     let data = e.mem.u32(constraint + 0xc);
                     let data_word = e.mem.u32(data + 0x28);
-                    e.call(FIRE_CALLBACKS, &args![data, context, data_word, 1u32]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2900, crate::havok::simple_contacts::hkpsimplecontactconstraintdata_contact_callbacks::hk_simple_contact_constraint_data_fire_callbacks(e,crate::word_as(data),crate::word_as(context),crate::word_as(data_word),crate::word_as(1u32)));
                 }
                 let info = e.mem.u32(constraint + 0x30);
                 if e.mem.u8(info + 0x12) & 4 != 0 {
@@ -207,10 +203,7 @@ pub fn internal_add_jacobian_schemas(
                 let size = u32::from(e.mem.u16(info + 0x10));
                 let atoms = e.mem.u32(info + 0xc);
                 if e.mem.u16(atoms) == 0x16 {
-                    e.call(
-                        BUILD_CONTACT_JACOBIAN,
-                        &args![atoms, context, 1u32, stream_slot],
-                    );
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(atoms),crate::word_as(context),crate::word_as(1u32),crate::word_as(stream_slot)));
                 } else {
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e,crate::word_as(atoms),crate::word_as(size),crate::word_as(context),crate::word_as(stream_slot)));
                 }

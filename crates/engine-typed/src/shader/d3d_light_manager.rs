@@ -52,7 +52,7 @@ fn set_render_state(e: &mut Engine, base: u32, state: u32, value: u32) {
     );
 }
 
-fn return_node_to_pool(e: &mut Engine, base: u32, node: u32) {
+pub(super) fn return_node_to_pool(e: &mut Engine, list: u32, node: u32) {
     e.mem.set_u32(node.wrapping_add(8), 0);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -68,25 +68,29 @@ fn return_node_to_pool(e: &mut Engine, base: u32, node: u32) {
     if count == 0 {
         e.mem.set_u32_release(NODE_POOL_LOCK, 0);
     }
-    let left = e.mem.u32(base.wrapping_add(0x18));
-    e.mem.set_u32(base.wrapping_add(0x18), left.wrapping_sub(1));
+    let left = e.mem.u32(list.wrapping_add(8));
+    e.mem.set_u32(list.wrapping_add(8), left.wrapping_sub(1));
 }
 
-fn pop_light_node(e: &mut Engine, base: u32) -> u32 {
-    let node = e.mem.u32(base.wrapping_add(0x10));
-    let next = e.mem.u32(node);
-    e.mem.set_u32(base.wrapping_add(0x10), next);
-    if next != 0 {
-        e.mem.set_u32(next.wrapping_add(4), 0);
-    } else {
-        e.mem.set_u32(base.wrapping_add(0x14), 0);
-    }
+fn pop_light_node(e: &mut Engine, list: u32) -> u32 {
+    let node = e.mem.u32(list);
+    unlink_head(e, list, node);
     let light = e.mem.u32(node.wrapping_add(8));
-    return_node_to_pool(e, base, node);
+    return_node_to_pool(e, list, node);
     light
 }
 
-fn unlink_light_node(e: &mut Engine, base: u32, node: u32) {
+pub(super) fn unlink_head(e: &mut Engine, list: u32, node: u32) {
+    let next = e.mem.u32(node);
+    e.mem.set_u32(list, next);
+    if next != 0 {
+        e.mem.set_u32(next.wrapping_add(4), 0);
+    } else {
+        e.mem.set_u32(list.wrapping_add(4), 0);
+    }
+}
+
+pub(super) fn unlink_middle(e: &mut Engine, list: u32, node: u32) {
     let previous = e.mem.u32(node.wrapping_add(4));
     let next = e.mem.u32(node);
     if previous != 0 {
@@ -95,7 +99,7 @@ fn unlink_light_node(e: &mut Engine, base: u32, node: u32) {
     if next != 0 {
         e.mem.set_u32(next.wrapping_add(4), previous);
     }
-    return_node_to_pool(e, base, node);
+    return_node_to_pool(e, list, node);
 }
 
 fn clear_light_bit(e: &mut Engine, base: u32, index: u32) {
@@ -313,7 +317,7 @@ pub fn light_manager_disable_all(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u32(base.wrapping_add(0x18)) != 0 {
         loop {
-            let light = pop_light_node(e, base);
+            let light = pop_light_node(e, base.wrapping_add(0x10));
             let entry = e.mem.u32(light.wrapping_add(0xec));
             let device = e.mem.u32(base.wrapping_add(0x1c));
             let index = e.mem.u32(entry.wrapping_add(0x6c));
@@ -389,7 +393,7 @@ pub fn light_manager_destruct(e: &mut Engine, this: Ptr) {
         ni_sized_delete(e, entry, LIGHT_ENTRY_SIZE);
     }
     while e.mem.u32(base.wrapping_add(0x18)) != 0 {
-        pop_light_node(e, base);
+        pop_light_node(e, base.wrapping_add(0x10));
     }
     let device = e.mem.u32(base.wrapping_add(0x1c));
     if device != 0 {
@@ -516,7 +520,7 @@ pub fn light_manager_apply_effects(e: &mut Engine, this: Ptr, state: u32) {
         e.vcall(device, SLOT_DEVICE_LIGHT_ENABLE, &args![index, 0u32]);
         e.mem.set_u8(entry.wrapping_add(0x71), 0);
         if current == e.mem.u32(list) {
-            pop_light_node(e, base);
+            pop_light_node(e, base.wrapping_add(0x10));
         } else if current == e.mem.u32(list.wrapping_add(4)) {
             let _: u32 = typed_call!(
                 crate::forms::FAMILY,
@@ -524,7 +528,7 @@ pub fn light_manager_apply_effects(e: &mut Engine, this: Ptr, state: u32) {
                 crate::forms::methods::update_m_pk_tail(e, Ptr::new(list))
             );
         } else {
-            unlink_light_node(e, base, current);
+            unlink_middle(e, base.wrapping_add(0x10), current);
         }
     }
     let mut node = e.mem.u32(list);
@@ -761,7 +765,7 @@ pub fn light_manager_remove_all_lights(e: &mut Engine, this: Ptr) {
                     crate::forms::methods::update_m_pk_tail(e, Ptr::new(list))
                 );
             } else {
-                unlink_light_node(e, base, found);
+                unlink_middle(e, base.wrapping_add(0x10), found);
             }
         }
         e.mem.set_u32(light.wrapping_add(0xec), 0);

@@ -67,10 +67,8 @@ const PLAYER_POSITION_REQUEST: u32 = 0x0093_bea0;
 const PLAYER_MENU_UPDATE: u32 = 0x0094_81d0;
 const PLAYER_FLY_CAMERA: u32 = 0x0094_66d0;
 const DATA_HANDLER_CELL_AT: u32 = 0x0046_1bc0;
-const ACCUMULATOR_REFRESH: u32 = 0x00b6_55b0;
 const PROCESS_LISTS_UPDATE_THREADED: u32 = 0x0097_46c0;
 const PROCESS_LISTS_UPDATE: u32 = 0x0097_4420;
-const PARTICLES_UPDATE: u32 = 0x00c5_0610;
 /// The node update task's slot on the node (0xc0, `UpdateTransformAndBounds`).
 const NODE_UPDATE_DATA_SIZE: u32 = 12;
 
@@ -239,7 +237,7 @@ pub fn update_player(e: &mut Engine, this: u32) {
             crate::render::passes::shader_accumulator(e)
         );
         if accumulator != 0 {
-            e.call(ACCUMULATOR_REFRESH, &args![accumulator]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_55b0, crate::shader::accumulator_passes::clear_volumes(e, crate::word_as(accumulator)));
         }
     });
 }
@@ -356,7 +354,11 @@ pub fn update_process_lists(e: &mut Engine, this: u32) {
             0x0045_a190,
             crate::cell_refs::tes_p2::fn_0045a190(e)
         );
-        e.call(PARTICLES_UPDATE, &args![holder, data]);
+        engine_core::typed_call!(
+            crate::particles::FAMILY,
+            0x00c5_0610,
+            crate::particles::manager::update(e, engine_core::Ptr::new(holder), data.addr())
+        );
     });
 }
 

@@ -67,22 +67,13 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
-const SET_WIREFRAME: u32 = 0x00b6_b910;
-const BSX_FLAGS_CONSTRUCTOR: u32 = 0x00c4_2f70;
 const COLOR_SET: u32 = 0x0041_4430;
-/// `BoltShader::Start` (`00bc18d0`, `cdecl`: node, flag), `BoltShader::Stop` (`00bc1470`,
-/// `cdecl`: two words) and the shader's setters (`thiscall`).
-const BOLT_SHADER_START: u32 = 0x00bc_18d0;
-const BOLT_SHADER_STOP: u32 = 0x00bc_1470;
 const SHADER_SET_821620: u32 = 0x0082_1620;
 const SHADER_SET_507780: u32 = 0x0050_7780;
 const SHADER_SET_5F9B10: u32 = 0x005f_9b10;
 const SHADER_SET_A90: u32 = 0x0080_3a90;
 const SHADER_SET_5077A0: u32 = 0x0050_77a0;
 const SHADER_SET_B50: u32 = 0x0080_3b50;
-const SHADER_FINISH: u32 = 0x00bc_2360;
-const SHADER_UPDATE_SEGMENT: u32 = 0x00bc_2740;
-const SHADER_UPDATE: u32 = 0x00bc_28b0;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
 const EXPLOSION_OFFSET: u32 = 0x011a_9478;
 const TEMP_EFFECT_SET_IDLE: u32 = 0x0068_9920;
@@ -320,7 +311,11 @@ fn configure_shader(
         )
     );
     let target = shader(e);
-    e.call(SHADER_FINISH, &args![target]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_2360,
+        crate::shader::bolt_property::reset(e, crate::word_as(target))
+    );
 }
 
 /// Points the matrix along the difference at `difference` (three `float`s; its z is
@@ -777,7 +772,11 @@ pub fn fn_00811e00(e: &mut Engine, value: u32) {
 fn release_segment(e: &mut Engine, shader_slot: u32, node_slot: u32) {
     let shader = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, shader_slot));
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, node_slot));
-    e.call(BOLT_SHADER_STOP, &args![node, shader]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_1470,
+        crate::shader::bolt::stop(e, crate::word_as(node), crate::word_as(shader))
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -1022,7 +1021,12 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
             crate::crt::ni_file::allocate(e, 0x10u32)
         );
         flags = if block != 0 {
-            e.call(BSX_FLAGS_CONSTRUCTOR, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c4_2f70,
+                crate::nimain::flags::construct(e, engine_core::Ptr::new(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -1077,7 +1081,11 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
         0x0055_9450,
         leaf::word_at_0(e, base.wrapping_add(0xb4))
     );
-    let shader = e.call(BOLT_SHADER_START, &args![node, 1u32]).u32();
+    let shader = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_18d0,
+        crate::shader::bolt::start(e, crate::word_as(node)); words node; unused 1u32
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -1179,15 +1187,17 @@ pub fn fn_00812700(e: &mut Engine, this: Ptr, time: f32, segment: u32) {
             crate::pathing::point::length(e, crate::word_as(difference))
         )));
         let shader = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, segment));
-        e.call(
-            SHADER_UPDATE_SEGMENT,
-            &args![
-                shader,
-                x87_quiet_bits(time.to_bits()),
-                length,
-                speed,
-                u32::from(aged)
-            ],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bc_2740,
+            crate::shader::bolt_property::update(
+                e,
+                crate::word_as(shader),
+                crate::word_as(x87_quiet_bits(time.to_bits())),
+                crate::word_as(length),
+                crate::word_as(speed),
+                crate::word_as(u32::from(aged))
+            )
         );
         aim_matrix(e, matrix, difference);
         engine_core::typed_call!(
@@ -1439,15 +1449,17 @@ fn update_main_shader(
             0x0055_9450,
             leaf::word_at_0(e, base.wrapping_add(0xa8))
         );
-        e.call(
-            SHADER_UPDATE,
-            &args![
-                shader,
-                x87_quiet_bits(time.to_bits()),
-                length,
-                speed,
-                u32::from(moving)
-            ],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bc_28b0,
+            crate::shader::bolt_property::dispatch(
+                e,
+                crate::word_as(shader),
+                crate::word_as(x87_quiet_bits(time.to_bits())),
+                crate::word_as(length),
+                crate::word_as(speed),
+                crate::word_as(u32::from(moving))
+            )
         );
     }
 }
@@ -1958,9 +1970,17 @@ pub fn fn_008133f0(
             0x0055_9450,
             leaf::word_at_0(e, base.wrapping_add(0xa8))
         );
-        e.call(
-            SHADER_UPDATE,
-            &args![shader, hundredth, x87_quiet_bits(length), speed, 0u32],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bc_28b0,
+            crate::shader::bolt_property::dispatch(
+                e,
+                crate::word_as(shader),
+                crate::word_as(hundredth),
+                crate::word_as(x87_quiet_bits(length)),
+                crate::word_as(speed),
+                0
+            )
         );
         if !flag {
             let [px, py, pz] = position_words(e, this);
@@ -2151,7 +2171,11 @@ pub fn fn_008139f0(e: &mut Engine, this: Ptr, target: u32, item: u32) {
     )
     .addr();
     e.vcall(root, 0xdc, &args![node, 1u32]);
-    let shader = e.call(BOLT_SHADER_START, &args![node, 0u32]).u32();
+    let shader = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_18d0,
+        crate::shader::bolt::start(e, crate::word_as(node)); words node; unused 0u32
+    );
     if shader != 0 {
         configure_shader(e, &SEGMENT_SHADER, &move |_: &mut Engine| shader);
     }
@@ -2382,7 +2406,11 @@ pub fn fn_00813f30(e: &mut Engine, this: Ptr) {
                 0x0081_0660,
                 crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
             );
-            e.call(SET_WIREFRAME, &args![object, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b910,
+                crate::shader::shader_util::wireframe(e, crate::word_as(object), 1)
+            );
         }
         typed_call!(
             crate::havok::FAMILY,

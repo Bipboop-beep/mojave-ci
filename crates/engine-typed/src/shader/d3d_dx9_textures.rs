@@ -47,7 +47,6 @@ const TILED_DYNAMIC_FAILED: u32 = 0x010f_06f8;
 const BUFFER_DATA_FAILED_ARG: u32 = 0x0101_1584;
 
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
-const MAKE_PASS: u32 = 0x00e8_04d0;
 
 const RENDERER_DEVICE: u32 = 0x288;
 const RENDERED_TEXTURE_DATA_SIZE: u32 = 0x70;
@@ -757,7 +756,11 @@ pub fn error_shader_create_stages_and_passes(e: &mut Engine, this: Ptr) -> u8 {
         let pass_slot = locals.addr();
         let group_slot = locals.addr() + 4;
         e.mem.set_u32(pass_slot, 0);
-        e.call(MAKE_PASS, &args![pass_slot]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(pass_slot))
+        );
         let pass = e.mem.u32(pass_slot);
         e.mem.set_u32(base + 0x3c, pass);
         e.mem.set_u32(group_slot, 0);

@@ -1114,7 +1114,7 @@ fn step_flash_update() {
         actor_step::flash_update(Ptr<_>, f32, Ptr<_>)
     ))
     .common()
-    .goes_by_address(&[0x0050_7e10, 0x0052_4d10])
+    .goes_by_address(&[0x0050_7e10, 0x0052_4d10, 0x00b6_bb30])
     .inputs(&[Input::Of(&SEEDS), Input::Of(&TIMES), Input::Flag])
     .max_cases(192)
     .setup(|e, case| {
@@ -1133,7 +1133,7 @@ fn step_flash_position() {
         actor_step::flash_position_3d(Ptr<_>, Ptr<_>)
     ))
     .common()
-    .goes_by_address(&[0x0052_4d10])
+    .goes_by_address(&[0x0052_4d10, 0x00b6_bb30])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
@@ -1162,7 +1162,13 @@ fn step_flash_fire() {
 fn step_update_flashes() {
     Diff::new(entry!(0x0097_8890, actor_step::update_flashes(Ptr<_>, f32)))
         .common()
-        .goes_by_address(&[0x0040_1030, 0x0047_02f0, 0x0050_7e10, 0x0052_4d10])
+        .goes_by_address(&[
+            0x0040_1030,
+            0x0047_02f0,
+            0x0050_7e10,
+            0x0052_4d10,
+            0x00b6_bb30,
+        ])
         .goes_by_address(&[
             0x0048_cee0,
             0x004f_d420,
@@ -1186,7 +1192,7 @@ fn step_update_flashes() {
         .family(&leaf::LEAVES)
         .family(&engine_typed::sky::SKY)
         .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x0090_5330, 0x009b_b080])
+        .goes_by_address(&[0x0090_5330, 0x009b_b080, 0x00b6_bb30])
         .ignore_calls(IN_PLACE)
         .goes_by_address(&[0x008d_9f70])
         .max_calls(8000)

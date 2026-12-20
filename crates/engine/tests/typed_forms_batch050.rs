@@ -658,6 +658,7 @@ fn swap_visit_stops_on_last_match_and_filters_shader_types() {
     Diff::new(entry!(0x0048_b130,texture_swaps::visit_swap_node(u32,u32,u32)->bool))
         .family(&LEAVES)
         .goes_by_address(&[
+            0x00b6_6ad0,
             0x0043_b480,
             0x0043_b4a0,
             0x0048_b130,

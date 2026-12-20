@@ -169,7 +169,7 @@ pub fn fn_00ec2ca0(e: &mut Engine, file: u32) -> u32 {
     };
     e.call(MOVIE_OPEN_FILE, &args![movie, file, 1u32, 1u32, 1u32]);
     let settings = e.mem.u32(MOVIE_SETTINGS);
-    fn_00ec2d40(e, Ptr::new(settings), movie);
+    e.call(0x00ec_2d40, &args![settings, movie]);
     0
 }
 

@@ -47,7 +47,6 @@ const POOL_SIZE: u32 = 0x18;
 const POOL_CHUNK_HEADER_SIZE: u32 = 0x0c;
 const PROPERTY_STATE_SIZE: u32 = 0x1c;
 
-const FREE_LIST_REALLOC: u32 = 0x00a3_11e0;
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
@@ -1134,7 +1133,11 @@ pub fn element_pool_grow(e: &mut Engine, this: Ptr, count: u32) {
             } else {
                 1
             };
-            e.call(FREE_LIST_REALLOC, &args![pool, grown]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00a3_11e0,
+                crate::misc_arrays::arrays::resize_word_set(e, pool, grown)
+            );
         }
         let used = e.mem.u32(pool + 8);
         let free = e.mem.u32(pool);

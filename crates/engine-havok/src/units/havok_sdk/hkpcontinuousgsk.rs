@@ -118,8 +118,8 @@ fn transpose_rows(rows: [Lanes; 3]) -> [Lanes; 3] {
 /// `(time - motion[0x4c]) * motion[0x5c]` on the x87 stack, rounded to a float: how far
 /// through its step a motion record is at `time`.
 fn motion_fraction(e: &Engine, motion: u32, time: f64) -> u32 {
-    let start = x87_load32(e.mem.u32(motion + 0x4c));
-    let scale = x87_load32(e.mem.u32(motion + 0x5c));
+    let start = x87_m32(e.mem.u32(motion + 0x4c));
+    let scale = x87_m32(e.mem.u32(motion + 0x5c));
     x87_store32(x87_mul(x87_sub(time, start), scale))
 }
 
@@ -204,7 +204,7 @@ pub fn calc_point_velocity_assuming_angular_velocity_error(
     let value = x87_load32(dot);
     let divide = value > 0.0 || value.is_nan();
     let scaled = scaled_by_divisor(e, dot, divide);
-    let partial = x87_store32(x87_add(scaled, x87_load32(angular_term)));
+    let partial = x87_store32(x87_add(scaled, x87_m32(angular_term)));
 
     let fraction = motion_fraction(e, second_motion.addr(), time);
     let position = blended_position(e, second_motion.addr(), fraction);
@@ -213,7 +213,7 @@ pub fn calc_point_velocity_assuming_angular_velocity_error(
     let value = x87_load32(dot);
     let divide = value < 0.0 || value.is_nan();
     let scaled = scaled_by_divisor(e, dot, divide);
-    f32::from_bits(x87_store32(x87_sub(x87_load32(partial), scaled)))
+    f32::from_bits(x87_store32(x87_sub(x87_m32(partial), scaled)))
 }
 
 // Translated from 00db4b50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -229,8 +229,7 @@ pub fn collide_init_matrices(e: &mut Engine, state: Ptr, fraction: u32, out: Ptr
     let out = out.addr();
     let times = e.mem.u32(state + 0x40);
     let first_body = e.mem.u32(state);
-    let span_value = x87_mul(x87_load32(e.mem.u32(times + 8)), x87_load32(fraction));
-    let span = x87_quiet_bits(x87_store32(span_value));
+    let span = x87_quiet_bits(x87_mul_store32(e.mem.u32(times + 8), fraction));
     let start = x87_quiet_bits(e.mem.u32(times));
     e.call(
         INTERPOLATE_TRANSFORM,
@@ -306,7 +305,8 @@ pub fn collide_point_with_plane_final(
         e.mem.f64(QUARTER),
     ));
     for step in 0..10u32 {
-        let target = x87_load32(e.mem.u32(plane));
+        let target_bits = e.mem.u32(plane);
+        let target = x87_load32(target_bits);
         let near = x87_load32(c);
         if target >= near {
             break;
@@ -315,7 +315,10 @@ pub fn collide_point_with_plane_final(
         if -x87_load32(tolerance) < x87_load32(span) {
             break;
         }
-        fraction = x87_store32(x87_div(x87_sub(target, near), x87_load32(span)));
+        fraction = x87_store32(x87_div(
+            x87_sub(x87_m32(target_bits), near),
+            x87_load32(span),
+        ));
         if step % 2 == 0 {
             let above_lower = x87_load32(fraction) > e.mem.f64(LOWER_FRACTION);
             if !above_lower {
@@ -327,7 +330,7 @@ pub fn collide_point_with_plane_final(
             }
         }
         let weight = x87_load32(fraction);
-        let from_start = x87_mul(x87_sub(1.0, weight), x87_load32(a));
+        let from_start = x87_mul(x87_sub(1.0, weight), x87_m32(a));
         let from_end = x87_mul(weight, x87_load32(b));
         fraction = x87_store32(x87_add(from_start, from_end));
 
@@ -345,7 +348,7 @@ pub fn collide_point_with_plane_final(
             let low = sse(product[1], product[0], add);
             sse(high, low, add)
         });
-        let error = x87_store32(x87_sub(x87_load32(distance), x87_load32(e.mem.u32(plane))));
+        let error = x87_store32(x87_sub(x87_load32(distance), x87_m32(e.mem.u32(plane))));
         if x87_load32(tolerance) > x87_load32(error).abs() {
             break;
         }
@@ -619,8 +622,8 @@ pub fn calc_separating_normal(
         let toward_z = lanes_op(columns[2], spread(2), mul);
         let partial = lanes_op(toward_y, toward_x, add);
         store_lanes(e, out_second.addr(), lanes_op(partial, toward_z, add));
-        let gap = x87_sub(distance, x87_load32(e.mem.u32(shape_a.addr() + 0x10)));
-        let gap = x87_sub(gap, x87_load32(e.mem.u32(shape_b.addr() + 0x10)));
+        let gap = x87_sub(distance, x87_m32(e.mem.u32(shape_a.addr() + 0x10)));
+        let gap = x87_sub(gap, x87_m32(e.mem.u32(shape_b.addr() + 0x10)));
         e.mem.set_u32(out_normal.addr() + 0xc, x87_store32(gap));
     });
 }
@@ -1003,10 +1006,11 @@ pub fn hk4d_gsk_calc_toi_final(
         let time_record = e.mem.u32(this + 0xc) + 0x50;
         let minimal = quiet_word(e, limits + 0xc);
         let stepped = x87_store32(x87_mul(float_at(e, time_record + 8), x87_load32(fraction)));
-        let longer = x87_load32(minimal) > x87_load32(stepped)
-            || x87_load32(minimal).is_nan()
-            || x87_load32(stepped).is_nan();
-        let reach = if longer { minimal } else { stepped };
+        let reach = if x87_load32(minimal) < x87_load32(stepped) {
+            stepped
+        } else {
+            minimal
+        };
         let time = x87_store32(x87_add(float_at(e, time_record), x87_load32(reach)));
         e.mem.set_u32(s + 0x2c, time);
         let best = float_at(e, result + 0x3030);

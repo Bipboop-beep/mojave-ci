@@ -457,15 +457,23 @@ fn obb_leaf_lifecycle_and_triangle_math() {
     ))
     .family(&COLLISION)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, c| {
-        let normal = alloc_floats(e, &[0.0, 0.0, 1.0]);
+        let normal = if c.word(0) == 6 {
+            alloc_floats(e, &[0.13, -0.21, 0.93])
+        } else {
+            alloc_floats(e, &[0.0, 0.0, 1.0])
+        };
         let (p0, p1, vel) = match c.word(0) {
             0 => ([0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]), // start edge on plane
             1 => ([0.0, 0.0, -1.0], [1.0, 0.0, 1.0], [0.0, 0.0, 0.5]), // start crosses + path
             2 => ([0.0, 0.0, -1.0], [1.0, 0.0, -1.0], [0.0, 0.0, 2.0]), // both paths cross
             3 => ([0.0, 0.0, 0.0], [1.0, 0.0, 1.0], [0.0, 0.0, 0.0]), // p0 path stays on plane
             4 => ([0.0, 0.0, -2.0], [1.0, 0.0, -2.0], [0.0, 0.0, 2.0]), // end edge on plane
+            6 => ([0.3, 0.7, -1.7], [1.2, -0.4, -0.6], [-0.3, 0.2, 2.3]), // p1 crosses first
+            7 => ([0.1, 0.7, -0.4], [1.3, 0.2, -1.8], [0.7, -0.1, 1.1]), // path then end edge
+            8 => ([0.2, 0.6, 1.1], [1.7, 0.3, 0.0], [-0.5, 0.4, 0.0]), // p1 stays on plane
+            9 => ([0.2, 0.6, 1.1], [1.7, 0.3, -0.4], [-0.5, 0.4, 0.7]), // start then p1
             _ => ([0.0, 0.0, 2.0], [1.0, 0.0, 3.0], [0.0, 0.0, 1.0]), // no crossing
         };
         let (p0, p1, vel) = (

@@ -327,13 +327,12 @@ pub fn collapse_shape_with_new_shared_data(
     e.with_stack(FRAME_BYTES, |e, shared| {
         let shared = shared.addr();
         component_set_empty_array(e, shared);
-        e.call(0x00d7_38f0, &args![shared, shape]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_38f0, crate::havok::transform_and_triangle::hkptransformcollapseutil_agent::shared_shapes_add_shape(e,crate::word_as(shared),crate::word_as(shape)));
         e.call(0x00d7_4a20, &args![shared]);
-        let collapsed = e
-            .call(0x00d7_39f0, &args![shape, policy, shared, counters])
+        let collapsed = engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_39f0, crate::havok::transform_and_triangle::hkptransformcollapseutil_agent::collapse_transform_shape(e,crate::word_as(shape),crate::word_as(policy),crate::word_as(shared),crate::word_as(counters)); registers shape, policy, shared, counters)
             .u32();
         e.mem.set_u32(out, collapsed);
-        e.call(0x00d7_4aa0, &args![shared]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_4aa0, crate::havok::transform_and_triangle::hkptransformcollapseutil_agent::shared_shapes_clear(e,crate::word_as(shared)));
     });
     0
 }
@@ -572,21 +571,13 @@ pub fn point_to_plane_is_valid(e: &mut Engine, this: Ptr, valid: u32) -> u32 {
     let ok = e.with_stack(FRAME_BYTES, |e, scratch| {
         let result = scratch.addr();
         let epsilon = engine_core::x87::x87_quiet(e.mem.f32(ORTHONORMAL_EPSILON));
-        let got = e
-            .call(
-                0x00cb_2e70,
-                &args![data + ROTATION, result + FIELD_2, epsilon.to_bits()],
-            )
+        let got = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(data + ROTATION),crate::word_as(result + FIELD_2),crate::word_as(epsilon.to_bits())); registers data + ROTATION, result + FIELD_2, epsilon.to_bits())
             .u32();
         if e.mem.u8(got) == 0 {
             return false;
         }
         let epsilon = engine_core::x87::x87_quiet(e.mem.f32(ORTHONORMAL_EPSILON));
-        let got = e
-            .call(
-                0x00cb_2e70,
-                &args![data + BASIS, result + FIELD_3, epsilon.to_bits()],
-            )
+        let got = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(data + BASIS),crate::word_as(result + FIELD_3),crate::word_as(epsilon.to_bits())); registers data + BASIS, result + FIELD_3, epsilon.to_bits())
             .u32();
         e.mem.u8(got) != 0
     });
@@ -1043,7 +1034,7 @@ pub fn hk_bsd_socket_listen(e: &mut Engine, this: Ptr, port: u32) -> u32 {
             if engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ee_6d92, crate::dispatch::forward::forward_57(e, crate::word_as(handle), crate::word_as(ARGUMENT_4))) != (-1) {
                 e.call(0x00cb_bd80, &args![string_buf]);
                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x00ee_6d8c, crate::dispatch::forward::forward_56(e, crate::word_as(host_name), crate::word_as(ARGUMENT_5)));
-                e.call(0x00d6_1c10, &args![string_buf, host_name]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_1c10, crate::havok::streams_and_strings::hkstringbuf_dispatch::hk_string_buf_operator_assign(e,crate::word_as(string_buf),crate::word_as(host_name)));
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1600, crate::havok::methods::hk_err_stream_construct(e, crate::word_as(builder), crate::word_as(message), crate::word_as(ARGUMENT_6)));
                 let text = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_01c0, crate::havok::operations::hkostream_query_offset(e, crate::word_as(builder), crate::word_as(TEXT_LISTENING))).addr();
                 let text = engine_core::typed_call!(crate::havok::FAMILY, 0x00cc_05f0, crate::havok::methods::hkostream_get_offset_2(e, crate::word_as(text), crate::word_as(string_buf))).addr();
@@ -3939,22 +3930,12 @@ pub fn hkp_rotational_constraint_data_is_valid(e: &mut Engine, this: Ptr, valid:
     let tolerance = engine_core::x87::x87_quiet_bits(e.mem.u32(ORTHONORMAL_TOLERANCE));
     let result = e.with_stack(FRAME_BYTES, |e, buffer| {
         let buffer = buffer.addr();
-        let first = e
-            .call(
-                0x00cb_2e70,
-                &args![this.addr().wrapping_add(STEP), buffer, tolerance],
-            )
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(this.addr().wrapping_add(STEP)),crate::word_as(buffer),crate::word_as(tolerance)); registers this.addr().wrapping_add(STEP), buffer, tolerance)
             .u32();
         if e.mem.u8(first) != 0 {
-            let second = e
-                .call(
-                    0x00cb_2e70,
-                    &args![
-                        this.addr().wrapping_add(STEP_2),
+            let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(this.addr().wrapping_add(STEP_2)),crate::word_as(buffer + FIELD_1),crate::word_as(tolerance)); registers this.addr().wrapping_add(STEP_2),
                         buffer + FIELD_1,
-                        tolerance
-                    ],
-                )
+                        tolerance)
                 .u32();
             return e.mem.u8(second) != 0;
         }
@@ -3982,9 +3963,7 @@ pub fn hkx_vertex_buffer_copy(e: &mut Engine, this: Ptr, other: Ptr, resize: u8)
     const STRIDE_5: u32 = 0x48;
     const ELEMENT_3: u32 = 0x10;
     let (base, other_base) = (this.addr(), other.addr());
-    let same = e
-        .call(0x00e3_dee0, &args![base + FIELD_5C, other_base + FIELD_5C])
-        .bool();
+    let same = engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_dee0, crate::havok::scene_attributes::hkxvertexdescription_vertex_match::hkx_vertex_description_operator_eq(e,crate::word_as(base + FIELD_5C),crate::word_as(other_base + FIELD_5C)));
     if resize != 0 {
         let count = e.mem.i32(other_base + FIELD_44);
         e.inline_helper().call(

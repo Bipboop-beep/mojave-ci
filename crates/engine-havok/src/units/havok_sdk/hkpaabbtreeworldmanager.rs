@@ -1192,11 +1192,11 @@ pub fn fn_00d099a0(e: &mut Engine, this: Ptr, array: u32, job_queue: u32, thread
 fn unsigned_to_float(e: &Engine, value: u32) -> f32 {
     let signed = value as i32;
     let bias = if signed < 0 {
-        f64::from(e.mem.f32(UNSIGNED_BIAS))
+        x87_m32(e.mem.u32(UNSIGNED_BIAS))
     } else {
         0.0
     };
-    (f64::from(signed) + bias) as f32
+    f32::from_bits(x87_store32(x87_add(f64::from(signed), bias)))
 }
 
 /// The three integer coordinates at `at`, as the vector `(x, y, z, w)` with `w` the float

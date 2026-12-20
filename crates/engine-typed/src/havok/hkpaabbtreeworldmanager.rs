@@ -17,8 +17,6 @@ use engine_core::typed_call;
 
 type Vec4 = [f32; 4];
 
-const AABB_TREE_CAST_RAY: u32 = 0x00d1_bd00;
-
 const KD_TREE_CAST_RAY: u32 = 0x00d9_8ca0;
 
 const LABEL_ACTIVE_TREE_SPLIT: u32 = 0x010c_d004;
@@ -32,8 +30,6 @@ const LABEL_SPLIT_END: u32 = 0x0107_6f38;
 const MONITOR_SLOT: u32 = 0x0126_835c;
 
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-
-const AABB_TREE_INSERT_ALL: u32 = 0x00d9_ce50;
 
 const BOUNDS_W: u32 = 0x0101_1d78;
 
@@ -69,8 +65,6 @@ const LABEL_WAIT_SEMAPHORE: u32 = 0x010c_d0d0;
 
 const KD_TREE_RESET: u32 = 0x00d9_78d0;
 
-const AABB_TREE_CONSTRUCT: u32 = 0x00d9_c180;
-
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
 
 const LABEL_ACTIVE_TREE: u32 = 0x010c_d224;
@@ -86,8 +80,6 @@ const LABEL_REBUILD: u32 = 0x010c_d140;
 const LABEL_TREE_BUILD_TOTAL: u32 = 0x010c_d234;
 
 const MAP_INSERT: u32 = 0x00cb_1870;
-
-const AABB_TREE_INSERT: u32 = 0x00d9_c610;
 
 const LABEL_ADDED_NODES: u32 = 0x010c_d1ac;
 
@@ -192,7 +184,7 @@ fn collidable_owner(e: &Engine, collidable: u32) -> u32 {
     collidable.wrapping_add(offset as i32 as u32)
 }
 
-fn array_push(e: &mut Engine, array: u32, value: u32) {
+pub(in crate::havok) fn array_push(e: &mut Engine, array: u32, value: u32) {
     let router = typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e));
     let capacity = e.mem.u32(array + 8) & 0x3fff_ffff;
     if e.mem.u32(array + 4) == capacity {
@@ -233,11 +225,11 @@ fn rcp_estimate(x: f32) -> f32 {
 fn unsigned_to_float(e: &Engine, value: u32) -> f32 {
     let signed = value as i32;
     let bias = if signed < 0 {
-        f64::from(e.mem.f32(UNSIGNED_BIAS))
+        x87_m32(e.mem.u32(UNSIGNED_BIAS))
     } else {
         0.0
     };
-    crate::native::to_float(f64::from(signed) + bias)
+    f32::from_bits(x87_store32(x87_add(f64::from(signed), bias)))
 }
 
 fn create_or_reset_kd_tree(e: &mut Engine, slot: u32, info: u32) {
@@ -434,15 +426,17 @@ pub fn cast_ray(e: &mut Engine, this: Ptr, ray: u32, filter_source: u32, collect
         profile_record(e, LABEL_INACTIVE_TREE_SPLIT);
         if e.mem.u8(base + 0x24) != 0 {
             let inactive_tree = e.mem.u32(base + 0xc);
-            e.call(
-                AABB_TREE_CAST_RAY,
-                &args![
-                    inactive_tree,
-                    ray,
-                    ray + 0x10,
-                    ray_collector + 4,
-                    1.0f32.to_bits()
-                ],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d1_bd00,
+                crate::havok::animation_and_bounds::hkaabbtreequeryutils_movement::cast_ray_narrow(
+                    e,
+                    crate::word_as(inactive_tree),
+                    crate::word_as(ray),
+                    crate::word_as(ray + 0x10),
+                    crate::word_as(ray_collector + 4),
+                    crate::word_as(1.0f32.to_bits())
+                )
             );
         }
         profile_record(e, LABEL_SPLIT_END);
@@ -699,9 +693,17 @@ pub fn build_inactive_tree(e: &mut Engine, this: Ptr, array: u32, _unused_2: u32
         if count > 0 {
             let slots = e.mem.u32(b + 0x40);
             let pointers = e.mem.u32(b + 0x30);
-            e.call(
-                AABB_TREE_INSERT_ALL,
-                &args![tree, slots, pointers, count as u32, b + 0x24],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d9_ce50,
+                crate::havok::aabb_tree_ops::hkaabbtree_tree::hk_aabb_tree_aabb16_build(
+                    e,
+                    crate::word_as(tree),
+                    crate::word_as(slots),
+                    crate::word_as(pointers),
+                    crate::word_as(count as u32),
+                    crate::word_as(b + 0x24)
+                )
             );
         }
         profile_record(e, LABEL_END);
@@ -1024,10 +1026,7 @@ pub fn hkp_aabb_tree_world_manager_construct(
         let allocator = router_allocator(e);
         let block = e.vcall(allocator, 4, &args![0x80u32]).u32();
         let tree = if block != 0 {
-            e.call(
-                AABB_TREE_CONSTRUCT,
-                &args![block, bounds, bounds + 0x10, bounds + 0x20],
-            )
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c180, crate::havok::aabb_tree_ops::hkaabbtree_scene::narrow_constructor_answers_this(e,crate::word_as(block),crate::word_as(bounds),crate::word_as(bounds + 0x10),crate::word_as(bounds + 0x20)); registers block, bounds, bounds + 0x10, bounds + 0x20)
             .u32()
         } else {
             0
@@ -1295,8 +1294,7 @@ pub fn incremental_build(e: &mut Engine, this: Ptr, job_queue: u32, thread_pool:
                     let transform = e.mem.u32(collidable + 8);
                     e.vcall(shape, 0x1c, &args![transform, 0u32, b + 0x30]);
                     profile_counter(e, LABEL_ADDED_NODES);
-                    let handle = e
-                        .call(AABB_TREE_INSERT, &args![tree, b + 0x30, collidable])
+                    let handle = engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_c610, crate::havok::aabb_tree_ops::hkaabbtree_tree::hk_aabb_tree_aabb16_add(e,crate::word_as(tree),crate::word_as(b + 0x30),crate::word_as(collidable)); registers tree, b + 0x30, collidable)
                         .u32();
                     let list = e.mem.u32(b + 0x20);
                     let collidable = e.mem.u32(list.wrapping_add(4 * index as u32));

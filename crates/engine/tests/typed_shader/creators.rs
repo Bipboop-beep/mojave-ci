@@ -29,7 +29,7 @@ fn creators_shader_18() {
         0x00ba_58b0,
         shader::creators::make_shader_18() -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     // A null shader is used as it is, and its slot call reads the zero page: both stop there.
     .expect_stops(|case| case.word(0) == 0)
     .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])

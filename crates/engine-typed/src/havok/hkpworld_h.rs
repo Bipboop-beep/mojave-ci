@@ -24,9 +24,7 @@ const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
 const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 /// The phantom removal callback after its listeners (`00d07b50`).
-const PHANTOM_BEFORE_REMOVE: u32 = 0x00d0_7b50;
 /// The step's beginning (`00d022b0`).
-const STEP_BEGIN_ST: u32 = 0x00d0_22b0;
 /// The constraint add's steps (`00cf3e60`, `00cb3ca0`) and the action add (`00c97370`).
 const ADD_CONSTRAINT_SI: u32 = 0x00cb_3ca0;
 const ADD_ACTION: u32 = 0x00c9_7370;
@@ -60,7 +58,7 @@ const BROAD_PHASE_BORDER: u32 = 0x1bc;
 const COLLISION_CALLBACK_UTIL: u32 = 0x1c0;
 
 /// `MOVAPS` copy of a 16-byte vector.
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     let mut bytes = [0; 16];
     e.mem.read(from, &mut bytes);
     e.mem.write(to, &bytes);
@@ -72,12 +70,12 @@ pub(super) fn copy_float(e: &mut Engine, from: u32, to: u32) {
     e.mem.set_f32(to, value);
 }
 
-fn copy_word(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_word(e: &mut Engine, from: u32, to: u32) {
     let value = e.mem.u32(from);
     e.mem.set_u32(to, value);
 }
 
-fn copy_byte(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_byte(e: &mut Engine, from: u32, to: u32) {
     let value = e.mem.u8(from);
     e.mem.set_u8(to, value);
 }
@@ -171,7 +169,7 @@ fn end_critical_section(e: &mut Engine, this: Ptr) {
 
 /// Takes `phantom` out of `m_phantoms`: its slot (-1 when absent, as the exe indexes) gets the
 /// last entry, then the size is one less. Clears the phantom's world pointer first.
-fn remove_phantom_from_list(e: &mut Engine, world: u32, phantom: u32) {
+pub(super) fn remove_phantom_from_list(e: &mut Engine, world: u32, phantom: u32) {
     e.mem.set_u32(phantom.wrapping_add(8), 0);
     let size = e.mem.i32(world.wrapping_add(PHANTOMS_SIZE));
     let data = e.mem.u32(world.wrapping_add(PHANTOMS));
@@ -317,7 +315,14 @@ pub fn remove_phantom(e: &mut Engine, this: Ptr, phantom: u32) {
         0x00d0_0820,
         super::listeners::world_phantom_removed(e, this, phantom)
     );
-    e.call(PHANTOM_BEFORE_REMOVE, &args![phantom]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_7b50,
+        crate::havok::physics_context::hkpphantom_service::hkp_phantom_fire_phantom_removed(
+            e,
+            crate::word_as(phantom)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cb5d00,
@@ -353,7 +358,7 @@ pub fn init_mt_step(e: &mut Engine, this: Ptr, queue: u32, time: f32) -> u32 {
     }
     let time = x87_quiet(time);
     let simulation = e.mem.u32(world.wrapping_add(SIMULATION));
-    e.call(STEP_BEGIN_ST, &args![simulation, queue, time.to_bits()])
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_22b0, crate::havok::multi_shape::hkpmultithreadedsimulation_threaded_steps::step_begin_st(e,crate::word_as(simulation),crate::word_as(queue),crate::word_as(time.to_bits())); registers simulation, queue, time.to_bits())
         .u32()
 }
 

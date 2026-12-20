@@ -35,12 +35,8 @@ trait Hk {
 
 impl Hk for Diff {
     fn hk(self) -> Diff {
-        self.family(&engine_typed::havok::HAVOK).goes_by_address(&[
-            0x00aa_0ad0,
-            0x00c8_4cc0,
-            0x00c8_76f0,
-            0x00c8_7700,
-        ])
+        self.family_with_doubles(&engine_typed::havok::HAVOK)
+            .goes_by_address(&[0x00aa_0ad0, 0x00c8_4cc0, 0x00c8_76f0, 0x00c8_7700])
     }
 }
 
@@ -736,6 +732,7 @@ mod cylinder_shape {
             0x00cc_d2c0,
             cylinder_shape::bhk_cylinder_shape_copy_members(Ptr, u32, u32)
         ))
+        .goes_by_address(&[0x00a5_d450])
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -1334,6 +1331,7 @@ mod convex_list_shape {
             0x00cc_f900,
             list::bhk_convex_list_shape_copy_members(Ptr, u32, u32)
         ))
+        .goes_by_address(&[0x00a5_d450])
         .hk()
         .inputs(&[Input::Word, Input::Word, Input::Word])
         .setup(|e, c| {
@@ -2005,6 +2003,7 @@ mod convex_transform_shape {
             0x00cc_eae0,
             tf::bhk_convex_transform_shape_copy_members(Ptr, u32, u32)
         ))
+        .goes_by_address(&[0x00a5_d450])
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -2671,6 +2670,7 @@ mod convex_vertices_shape {
             0x00cc_dd70,
             cv::bhk_convex_vertices_shape_copy_members(Ptr, u32, u32)
         ))
+        .goes_by_address(&[0x00a5_d450])
         .hk()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {

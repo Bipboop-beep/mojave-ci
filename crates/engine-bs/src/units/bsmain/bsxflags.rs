@@ -138,7 +138,7 @@ fn construct(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_INTEGER_EXTRA_DATA);
     e.mem.set_u32(this.addr() + 0xc, value);
     e.mem.set_u32(this.addr(), VTABLE_BSX_FLAGS);
-    fn_00c43470(e, this);
+    e.call(0x00c4_3470, &args![this]);
     this
 }
 
@@ -177,7 +177,7 @@ pub fn fn_00c430a0(_e: &mut Engine, this: Ptr, _unused_1: u32) -> Ptr {
 /// `BSXFlags::_scalar_deleting_destructor_` (engine map): the destructor (`00c43070`), then,
 /// for bit 0 of `flags`, `00aa1460(this, 0x10)`. Returns `this`.
 pub fn bsx_flags_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    bsx_flags_destructor(e, this);
+    e.call(0x00c4_3070, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x10u32]);
     }
@@ -211,7 +211,7 @@ pub fn fn_00c43190(e: &mut Engine) -> u32 {
     let object = if block == 0 {
         0
     } else {
-        bsx_flags_constructor(e, Ptr::new(block)).addr()
+        e.call(0x00c4_2f70, &args![block]).u32()
     };
     e.call(SET_NAME, &args![object, CREATED_NAME]);
     object
@@ -221,7 +221,7 @@ pub fn fn_00c43190(e: &mut Engine) -> u32 {
 /// `BSXFlags::Find` (engine map; cdecl): the object's `BSXFlags` (`00c43490`) and, when there
 /// is one, `00448a60` on it with `argument`; 0 otherwise.
 pub fn fn_00624b70(e: &mut Engine, object: Ptr, argument: u32) -> u32 {
-    let flags = fn_00c43490(e, object);
+    let flags = Ptr::<()>::new(e.call(0x00c4_3490, &args![object]).u32());
     if flags.addr() == 0 {
         return 0;
     }
@@ -561,6 +561,7 @@ mod b004_tests {
             log_of(&mut e, 0x00c4_2f70),
             vec![
                 (EXTRA_DATA_DEFAULT_CONSTRUCTOR, vec![this]),
+                (0x00c4_3470, vec![this]),
                 (SET_NAME, vec![this, 0x4321]),
             ]
         );
@@ -584,7 +585,13 @@ mod b004_tests {
         for (addr, flags) in [(0x00c4_3620u32, 1u32), (0x00a9_9d00, 1), (0x00c4_3620, 0)] {
             e.call_log = Some(vec![]);
             assert_eq!(e.call(addr, &args![this, flags]).u32(), this);
-            let mut want = vec![(EXTRA_DATA_DESTRUCTOR, vec![this])];
+            // `BSXFlags`' deleting destructor calls its destructor (`00c43070`) by address.
+            let mut want = if addr == 0x00c4_3620 {
+                vec![(0x00c4_3070, vec![this])]
+            } else {
+                vec![]
+            };
+            want.push((EXTRA_DATA_DESTRUCTOR, vec![this]));
             if flags & 1 != 0 {
                 want.push((NI_DELETE, vec![this, 0x10]));
             }

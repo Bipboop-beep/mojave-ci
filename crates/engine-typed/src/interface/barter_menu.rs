@@ -119,16 +119,8 @@ const ITEM_CHANGE_LIST_BOX_VTABLE: u32 = 0x0107_0890;
 /// `004459e0` (`thiscall`, `RET 4`): the item data's deleting call, given 1.
 /// The byte that keeps item tiles alive when set (`011d8909`).
 const KEEP_ITEM_TILES: u32 = 0x011d_8909;
-/// Tile functions (the tile unit): `Tile::AddUserTrait` (`cdecl`), `Tile::TextToTrait`
-/// (`cdecl`), the float setter `00a012d0` (`RET 0xc`), `00a01290` (`RET 8`), the float
-/// getter `00a011b0` (`RET 4`, `ST0`), `00a01230` (`RET 4`, a `bool`).
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `00715c60` (`thiscall`, `RET 8`): sets an integer value of a tile (the interface manager's).
 const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
-/// `Tile::GetMenuTile`-like `00a03d40` and `Tile::GetMenu` `00a03c90` (`thiscall`).
-const TILE_GET_MENU_TILE: u32 = 0x00a0_3d40;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// `00715860` (`thiscall`, `RET 0xc`): the current focus target; `004b71d0` (no
 /// arguments, a `bool`).
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
@@ -449,7 +441,14 @@ pub fn list_box_item_change_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
     e.set(this, ListBox::usNextIndex, 0);
     e.set(this, ListBox::fTotalListHeight, 0.0);
     if e.get(this, ListBox::pContainerRect) != 0 {
-        let num_filtered = e.call(TEXT_TO_TRAIT, &args![NUM_FILTERED_TEXT]).u32();
+        let num_filtered = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT))
+            )
+            .to_ne_bytes(),
+        );
         let container = e.get(this, ListBox::pContainerRect);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -599,9 +598,18 @@ pub fn list_box_item_change_highlight(e: &mut Engine, this: Ptr<ListBox>, tile: 
         ) {
             return false;
         }
-        let enabled = e
-            .call(ADD_USER_TRAIT, &args![ENABLED_TEXT, 0xffff_ffffu32])
-            .u32();
+        let enabled = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(ENABLED_TEXT),
+                    crate::word_as(0xffff_ffffu32)
+                )
+            )
+            .to_ne_bytes(),
+        );
         if !typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1230,
@@ -625,7 +633,14 @@ pub fn list_box_item_change_restore_list_state(e: &mut Engine, this: Ptr<ListBox
         return;
     }
     let saved_value = e.get(this, ListBox::fSavedScrollbarValue);
-    let current_value = e.call(TEXT_TO_TRAIT, &args![CURRENT_VALUE_TEXT]).u32();
+    let current_value = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(CURRENT_VALUE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let scroll_bar = e.get(this, ListBox::pScrollBar);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -638,7 +653,14 @@ pub fn list_box_item_change_restore_list_state(e: &mut Engine, this: Ptr<ListBox
             0u8
         )
     );
-    let set_in_code = e.call(TEXT_TO_TRAIT, &args![SET_IN_CODE_TEXT]).u32();
+    let set_in_code = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SET_IN_CODE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let scroll_bar = e.get(this, ListBox::pScrollBar);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -681,8 +703,18 @@ pub fn list_box_item_change_restore_list_state(e: &mut Engine, this: Ptr<ListBox
     }
     if tile != 0 {
         let container = e.get(this, ListBox::pContainerRect);
-        let menu_tile = e.call(TILE_GET_MENU_TILE, &args![container]).u32();
-        let menu = e.call(TILE_GET_MENU, &args![menu_tile]).u32();
+        let menu_tile = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3d40,
+            crate::dispatch::tile_graph::get_menu_tile(e, crate::word_as(container))
+        )
+        .addr();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(menu_tile))
+        )
+        .addr();
         let value = f64::from(typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_11b0,
@@ -746,19 +778,6 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 const BARTER_MENU_VTABLE: u32 = 0x0107_06ec;
 const BARTER_MENU_CLASS: u32 = 0x41d;
 
-/// The `Menu` destructor body (`00a1c520`).
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
-/// `Tile::ReadFile` (`00a01b00`, `RET 4`), `Tile::GetMenuByClass` (`00a09030`, cdecl),
-/// `Tile::GetChildByName` (`00a03da0`, `RET 4`), the string trait setter (`00a01350`,
-/// `RET 0xc`), `Tile::GetString` (`00a011f0`, `RET 4`) and `Tile::GetMaximumDepth`
-/// (`00a01530`, no arguments, `ST0`).
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-/// `Menu::SetMenuTile` (`00a1dc70`, `RET 8`), `Menu::PrepForVisibility` (`00a1dc20`,
-/// `RET 4`), `Menu::StartFadeOut` (`00a1d910`).
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 /// The print function a missing vendor or menu is reported with (`005b5e40`, cdecl).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// A setting's string (`00403df0`) and value address (`0043d4d0`), `thiscall` on the
@@ -938,7 +957,14 @@ pub fn barter_menu_barter_menu(e: &mut Engine, this: Ptr<BarterMenu>) -> Ptr<Bar
         ),
         (ARROW_DIRECTION_TEXT, ARROW_DIRECTION_TRAIT),
     ] {
-        let id = e.call(TEXT_TO_TRAIT, &args![name]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(cache, id);
     }
     e.set_global(BARTER_CURRENT_ITEM, 0u32);
@@ -1044,7 +1070,11 @@ pub fn fn_0072d0a0(e: &mut Engine, this: Ptr<BarterMenu>) {
         0x0073_08e0,
         fn_007308e0(e, Ptr::new(base + 0xa8))
     );
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0072d250
@@ -1073,11 +1103,23 @@ pub fn barter_menu_create(e: &mut Engine, vendor: u32, discount: i32) -> u32 {
         e.vcall(old, 0, &args![1u32]);
     }
     let reader = in_place::menus_root(e, interface);
-    let root = e
-        .call(TILE_READ_FILE, &args![reader, BARTER_MENU_FILE])
-        .u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(BARTER_MENU_FILE)
+        )
+    )
+    .addr();
     let found = if root != 0 {
-        e.call(TILE_GET_MENU, &args![root]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+        )
+        .addr()
     } else {
         0
     };
@@ -1110,7 +1152,17 @@ fn finish_barter_create(
     discount: i32,
 ) -> u32 {
     let me = barter_menu(e).addr();
-    e.call(MENU_SET_MENU_TILE, &args![me, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(me),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words me, root, 0u32
+    );
     let me = barter_menu(e).addr();
     if !typed_call!(
         crate::interface::FAMILY,
@@ -1134,7 +1186,11 @@ fn finish_barter_create(
         again == e.global::<f64>(STACKING_TYPE_TWO)
     };
     if matches {
-        let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -1199,7 +1255,14 @@ fn finish_barter_create(
     let text = in_place::setting_text(e, 0x011d_33fcu32);
     let tile = barter_tile(e, barter_menu(e), 0x13);
     set_string(e, tile, 0xfc4, text);
-    let title = e.call(TEXT_TO_TRAIT, &args![TITLE_TEXT]).u32();
+    let title = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(TITLE_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     for (name, setting) in [
         (WEIGHT_INFO_NAME, 0x011d_2aa8u32),
         (VALUE_INFO_NAME, 0x011d_26a0),
@@ -1247,7 +1310,16 @@ fn finish_barter_create(
     e.call(GET_BARTER_MULTIPLIERS, &args![value, me + 0x94, me + 0x98]);
     e.call(MANAGER_PLAY_MENU_SOUND, &args![0x24u32]);
     let me = barter_menu(e).addr();
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![me, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(me),
+            crate::word_as(0u32)
+        );
+        words me, 0u32
+    );
     let me = barter_menu(e);
     // `0x72D661` (JIP LN NVSE's `InitBarterMenuHook`, G56, with the fix row on): JIP titles the
     // vendor's tab (`SetFilterModeTitle(pTiles[8])`) before the fill; the answer is not used.
@@ -1310,7 +1382,11 @@ pub fn fn_0072d6d0(e: &mut Engine) {
         )
     );
     let me = barter_menu(e).addr();
-    e.call(MENU_START_FADE_OUT, &args![me]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(me))
+    );
 }
 
 /// The filter-tab steps of `DoClick` for one side: plays the filter sound, then moves the
@@ -1418,7 +1494,14 @@ pub fn barter_menu_do_click(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
             e.set_global(ITEM_ENTERED, 0u8);
             let item = e.global::<u32>(BARTER_CURRENT_ITEM);
             let count = item_count(e, item) as i32;
-            let numbered = e.call(TEXT_TO_TRAIT, &args![NUM_BARTERED_TEXT]).u32();
+            let numbered = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_BARTERED_TEXT))
+                )
+                .to_ne_bytes(),
+            );
             let value = f64::from(typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
@@ -2650,7 +2733,14 @@ pub fn barter_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         } else {
             0
         };
-        let numbered = e.call(TEXT_TO_TRAIT, &args![NUM_BARTERED_TEXT]).u32();
+        let numbered = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_BARTERED_TEXT))
+            )
+            .to_ne_bytes(),
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x0070_0320,
@@ -2700,9 +2790,18 @@ pub fn barter_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
                 0x00a0_1230,
                 crate::dispatch::tile::is_true(e, crate::word_as(tile), crate::word_as(selected))
             ) {
-                let equipped = e
-                    .call(ADD_USER_TRAIT, &args![IS_EQUIPPED_TEXT, 0xffff_ffffu32])
-                    .u32();
+                let equipped = u32::from_ne_bytes(
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_0940,
+                        crate::dispatch::tile_graph::add_user_trait(
+                            e,
+                            crate::word_as(IS_EQUIPPED_TEXT),
+                            crate::word_as(0xffff_ffffu32)
+                        )
+                    )
+                    .to_ne_bytes(),
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0070_0320,
@@ -3655,7 +3754,14 @@ pub fn barter_menu_filter_mode_func(e: &mut Engine, item: u32) -> bool {
             let item = e.mem.u32(argument);
             let count = item_count(e, item) as i32;
             let count = f64::from(count);
-            let numbered = e.call(TEXT_TO_TRAIT, &args![NUM_BARTERED_TEXT]).u32();
+            let numbered = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_BARTERED_TEXT))
+                )
+                .to_ne_bytes(),
+            );
             let bartered = f64::from(typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
@@ -3733,9 +3839,18 @@ pub fn barter_menu_do_idle(e: &mut Engine, this: Ptr<BarterMenu>) {
 /// Whether a tile's `"_enabled"` trait (looked up by `Tile::AddUserTrait` each time) is
 /// true.
 fn tile_enabled(e: &mut Engine, tile: u32) -> bool {
-    let enabled = e
-        .call(ADD_USER_TRAIT, &args![ENABLED_TEXT, 0xffff_ffffu32])
-        .u32();
+    let enabled = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(ENABLED_TEXT),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1230,
@@ -3758,7 +3873,14 @@ fn page_step(e: &mut Engine, this: Ptr<ListBox>, up: bool) -> i32 {
         crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(0xfb0u32))
     ));
     let numerator = if up { -extent } else { extent };
-    let scroll_delta = e.call(TEXT_TO_TRAIT, &args![SCROLL_DELTA_TEXT]).u32();
+    let scroll_delta = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let container = e.get(this, ListBox::pContainerRect);
     let delta = f64::from(typed_call!(
         crate::dispatch::FAMILY,

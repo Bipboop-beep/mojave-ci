@@ -546,7 +546,7 @@ impl InitHavokCase for Diff {
             .family(&ai_queries::AI_QUERIES)
             .family(&dispatch::DISPATCH)
             .family(&distant_terrain::DISTANT_TERRAIN)
-            .family(&havok::HAVOK)
+            .family_with_doubles(&havok::HAVOK)
             .family(&facegen::FACEGEN)
             .family(&engine_typed::crt::CRT)
             .ignore_calls(super::havok_members::RIGID_BODY_MATHS)
@@ -590,6 +590,7 @@ fn init_havok_for_placeable_water() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00a5_bca0])
+    .goes_by_address(&[0x00c4_2f70])
     .run()
     .assert_same();
 }

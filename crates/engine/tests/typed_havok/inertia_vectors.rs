@@ -1868,6 +1868,7 @@ fn bhk_sphere_shape_build_display_geometry_paths() {
         ],
         true,
     )
+    .goes_by_address(&[0x00c5_6680])
     .run()
     .assert_same();
 }

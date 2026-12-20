@@ -64,21 +64,20 @@ fn interlocked(e: &mut Engine) {
 }
 
 /// The base property's callees and the allocations, all stood in.
-fn stand_ins(e: &mut Engine) {
+pub(super) fn stand_ins(e: &mut Engine) {
     pages(e);
     interlocked(e);
     // The vtable's deleting destructor slot.
     e.register(super::VT_FN + 4, |_, _| Ret::default());
     for addr in [
-        0x00ba_8e50,
-        0x00ba_92c0,
-        0x00ba_9380,
-        0x00ba_8b10,
-        0x00ba_9890,
+        0x00a5_c200,
+        0x00a5_c6a0,
+        0x00a9_5190,
+        0x00a8_15c0,
+        0x00a5_d7a0,
         0x00aa_10f0,
         0x00aa_1460,
         0x00aa_4060,
-        0x00ba_a000,
         0x00a5_c240,
         0x00a6_4ce0,
         0x00a6_4160,
@@ -110,6 +109,10 @@ fn property(e: &mut Engine) -> u32 {
     for at in [0x70u32, 0x74, 0x80] {
         set(e, o + at, 0);
     }
+    // The pass lists the base destructor frees (`00baa000`) start empty.
+    for at in (0x3cu32..=0x54).step_by(4) {
+        set(e, o + at, 0);
+    }
     e.mem.set_u16(o + 0x78, 0);
     e.mem.set_u16(o + 0x7a, 0);
     o
@@ -123,6 +126,7 @@ fn sky_property_life() {
         shader::sky_property::construct(Ptr<_>) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         stand_ins(e);
         set(e, 0x011a_9be0, 0x3f80_0000);
@@ -146,6 +150,7 @@ fn sky_property_life() {
         shader::sky_property::get_rtti(Ptr<_>) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .setup(|e, _| {
         let this = e.mem.alloc(0x90);
         vec![this]
@@ -165,6 +170,7 @@ fn sky_property_life() {
         shader::sky_property::set_clamp_mode(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_ffff])])
     .setup(|e, case| {
         let this = e.mem.alloc(0x90);
@@ -184,6 +190,7 @@ fn sky_property_life() {
     // file name none / set.
     Diff::new(entry!(0x00ba_ec90, shader::sky_property::destroy(Ptr<_>)))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1]), Input::Flag])
         .setup(|e, case| {
             stand_ins(e);
@@ -228,6 +235,7 @@ fn sky_property_life() {
     // The factory and the deleting destructor: the allocation succeeds or fails; the flag word.
     Diff::new(entry!(0x00ba_ee40, shader::sky_property::create_object() -> u32))
         .common()
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -254,6 +262,7 @@ fn sky_property_life() {
         shader::sky_property::delete_object(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
@@ -281,6 +290,7 @@ fn sky_property_clone() {
         shader::sky_property::create_clone(Ptr<_>, u32) -> u32
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -330,6 +340,7 @@ fn sky_property_copy_members() {
         shader::sky_property::copy_members(Ptr<_>, u32, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         stand_ins(e);
@@ -383,6 +394,7 @@ fn sky_property_load_save() {
         shader::sky_property::load_binary(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 3, 8])])
     .setup(|e, case| {
         stand_ins(e);
@@ -421,6 +433,7 @@ fn sky_property_load_save() {
         shader::sky_property::save_binary(Ptr<_>, u32)
     ))
     .common()
+    .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .inputs(&[Input::Of(&[0, 0x1234])])
     .setup(|e, case| {
         stand_ins(e);
@@ -456,13 +469,16 @@ fn sky_property_viewer_strings() {
             0x00ba_eee0,
             shader::sky_property::get_viewer_strings(Ptr<_>, u32)
         ))
-        .common()
+        .with_shader_doubles()
+        .goes_by_address(super::base_property::VIEWER)
+        .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x0096_ae90, 0x00ec_62c0])
         .control_words(&[control])
         .allow_nan_payloads()
         .inputs(&inputs)
         .setup(|e, case| {
             stand_ins(e);
+            super::base_property::labels(e);
             set(e, 0x0101_e568, f64::to_bits(255.0) as u32);
             e.mem.set_f64(0x0101_e568, 255.0);
             set(e, 0x0120_05b8, 0x010b_0000);
@@ -506,6 +522,7 @@ fn sky_property_viewer_strings() {
             0x00a7_d5a0,
             0x00a7_d5e0,
         ])
+        .goes_by_address(&[0x00c4_bb40])
         .run()
         .assert_same();
     }

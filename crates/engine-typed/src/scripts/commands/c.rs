@@ -1105,7 +1105,7 @@ pub fn script_move_to_function_base(
             0
         };
         for (i, word) in new_position.iter().enumerate() {
-            e.mem.set_u32(request + 8 + 4 * super::index(i), *word);
+            e.mem.set_u32(request + 8 + 4 * super::word_index(i), *word);
         }
         e.mem.set_u32(request + 0x1c, rotation[2]);
         e.mem.set_u32(request + 0x14, rotation[0]);
@@ -1140,7 +1140,8 @@ pub fn script_move_to_function_base(
         e.with_stack(12, |e, location| {
             let flag = e.vcall(reference, 0xfc, &args![]).bool();
             for (i, word) in new_position.iter().enumerate() {
-                e.mem.set_u32(location.addr() + 4 * super::index(i), *word);
+                e.mem
+                    .set_u32(location.addr() + 4 * super::word_index(i), *word);
             }
             e.call(SET_LOCATION_ON_REFERENCE, &args![reference, location]);
             let tes = e.mem.u32(0x011d_ea10);

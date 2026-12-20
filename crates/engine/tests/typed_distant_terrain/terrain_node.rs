@@ -1450,6 +1450,7 @@ fn deleting_destructors_run_the_body_before_the_flagged_free() {
         0x006f_d8f0,
         terrain_node::delete_chunk(Ptr<BGSTerrainChunk>, u32) -> Ptr<BGSTerrainChunk>
     ))
+    .goes_by_address(&[0x00c4_5830])
     .with_node_cases(&[0, 1, 2, 3], deleting_destructor_seed(0))
     .run()
     .assert_same();
@@ -1460,6 +1461,7 @@ fn deleting_destructors_run_the_body_before_the_flagged_free() {
             u32,
         ) -> Ptr<BGSDistantObjectBlock>
     ))
+    .goes_by_address(&[0x00c4_5830])
     .with_node_cases(&[0, 1, 2, 3], deleting_destructor_seed(1))
     .run()
     .assert_same();
@@ -1467,6 +1469,7 @@ fn deleting_destructors_run_the_body_before_the_flagged_free() {
         0x006f_d950,
         terrain_node::delete_tree_block(Ptr<BGSDistantTreeBlock>, u32) -> Ptr<BGSDistantTreeBlock>
     ))
+    .goes_by_address(&[0x00c4_5830])
     .with_node_cases(&[0, 1, 2, 3], deleting_destructor_seed(2))
     .run()
     .assert_same();
@@ -1522,6 +1525,7 @@ fn unload_mask_and_active_persistence_control_three_resources() {
         0x006f_d7b0,
         terrain_node::unload(Ptr<BGSTerrainNode>, u32)
     ))
+    .goes_by_address(&[0x00c4_5830])
     .with_node_cases(&[0, 1, 2, 3, 4, 5, 6, 7], unload_seed)
     .run()
     .assert_same();
@@ -1585,6 +1589,7 @@ fn destructor_deletes_children_through_the_real_node_deleter() {
         0x006f_d750,
         terrain_node::destruct(Ptr<BGSTerrainNode>)
     ))
+    .goes_by_address(&[0x00c4_5830])
     .with_node_cases(&[0, 1], destruct_seed)
     .run()
     .assert_same();
@@ -1601,6 +1606,7 @@ fn unloading_subtree_clears_children_and_releases_root_tree_data_last() {
         0x006f_d980,
         terrain_node::unload_subtree(Ptr<BGSTerrainNode>, u32)
     ))
+    .goes_by_address(&[0x00c4_5830])
     .with_node_cases(&[0, 1, 2], unload_tree_seed)
     .run()
     .assert_same();
@@ -1629,6 +1635,7 @@ fn persistent_chunk_deletion_visits_the_full_subtree() {
         0x006f_da10,
         terrain_node::delete_persistent_chunks(Ptr<BGSTerrainNode>)
     ))
+    .goes_by_address(&[0x00c4_5830])
     .with_node_cases(&[0, 1], destruct_seed)
     .run()
     .assert_same();
@@ -1794,7 +1801,15 @@ fn update_objects_uses_both_distances_and_preserves_transition_order() {
         terrain_node::update_object_blocks(Ptr<BGSTerrainNode>, Ptr<NiPoint3>, bool)
     ))
     .with_node_services()
-    .goes_by_address(&[BYTE_AT_20, 0x0043_cc60, 0x0044_36c0])
+    .goes_by_address(&[
+        BYTE_AT_20,
+        0x0043_cc60,
+        0x0044_36c0,
+        0x00c3_ce60,
+        0x00c3_cee0,
+        0x00c3_cf60,
+        0x00c4_5830,
+    ])
     .goes_by_address(&[0x006f_74f0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
@@ -1920,7 +1935,12 @@ fn update_trees_compares_distance_and_refreshes_in_order() {
         terrain_node::update_trees(Ptr<BGSTerrainNode>, Ptr<NiPoint3>)
     ))
     .with_node_cases_over_cell_refs_doubles(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], update_trees_seed)
-    .goes_by_address(&[super::world::GET_TEXTURE_BY_PATH])
+    .goes_by_address(&[
+        super::world::GET_TEXTURE_BY_PATH,
+        0x00c3_ce60,
+        0x00c3_cee0,
+        0x00c3_cf60,
+    ])
     .ignore_calls(&[0x00ec_6054])
     .goes_by_address(&[0x0063_3ba0])
     .goes_by_address(&[0x0045_68c0])
@@ -2374,7 +2394,16 @@ fn update_terrain_walks_three_levels_and_orders_both_handoffs() {
         terrain_seed,
     )
     .ignore_calls(&[0x00ec_6054])
-    .goes_by_address(&[0x0044_cbf0, 0x006f_74f0, 0x0043_cc60, 0x0044_36c0])
+    .goes_by_address(&[
+        0x0044_cbf0,
+        0x006f_74f0,
+        0x0043_cc60,
+        0x0044_36c0,
+        0x00c3_ce60,
+        0x00c3_cee0,
+        0x00c3_cf60,
+        0x00c4_5830,
+    ])
     .run()
     .assert_same();
     for control in controls() {

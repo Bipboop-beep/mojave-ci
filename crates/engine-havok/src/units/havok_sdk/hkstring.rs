@@ -166,7 +166,7 @@ pub fn hk_string_snprintf(
     }
     let result = e
         .call(
-            0x00cb_0f50,
+            CRT_VSNPRINTF,
             &engine_core::args![destination, count, format, block],
         )
         .i32();
@@ -617,6 +617,7 @@ mod tests_c {
         let words = [0x1000u32, 0x20, 0x300, 7, 9];
         let got = e.call(0x00cb_0f60, &words).u32();
         assert_eq!(got, 709);
+        assert!(calls_to(&e, 0x00cb_0f50).is_empty());
         let log = calls_to(&e, CRT_VSNPRINTF);
         assert_eq!(log.len(), 1);
         assert_eq!(log[0][..3], [0x1000, 0x20, 0x300]);

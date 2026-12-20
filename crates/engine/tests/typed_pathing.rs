@@ -18372,6 +18372,7 @@ const OPEN_QUEUE_POP: &[u32] = &[0x0099_6ce0];
 /// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
 /// differential tests are in `typed_lockfree.rs`.
 const LOCKFREE_HELPERS: &[u32] = &[
+    0x00b0_0ec0,
     0x0044_ccd0,
     0x0044_cd00,
     0x0044_d580,
@@ -28477,7 +28478,7 @@ fn r6f5_distant_block_new() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .family(&DISTANT_TERRAIN)
-    .goes_by_address(&[0x0063_3c90])
+    .goes_by_address(&[0x0063_3c90, 0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
     .plain(0x006f_5160)
     .goes_by_address(&[0x0052_8cb0])
     .inputs(&[
@@ -28550,7 +28551,7 @@ fn r6f5_distant_block_new() {
 #[test]
 fn r6f5_distant_block_dtor() {
     Diff::new(entry!(0x006f_5370, virtual_node::distant_block_dtor(Ptr)))
-        .goes_by_address(&[0x0044_ac40])
+        .goes_by_address(&[0x0044_ac40, 0x00c4_5830])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .family(&DISTANT_TERRAIN)
@@ -29501,7 +29502,7 @@ fn losm_debug_geometry() {
         .common()
         .by(base)
         .translation_calls_plainly(&[0x006e_1670])
-        .goes_by_address(&[0x0060_bef0])
+        .goes_by_address(&[0x0060_bef0, 0x00b5_7e30])
         .goes_by_address(&[0x0068_c9f0])
         .goes_by_address(&[0x0043_91c0])
         .inputs(&[Input::Of(&[0, 0x4416_0000, 0x7fc0_0000])])
@@ -29542,6 +29543,7 @@ fn losm_debug_geometry() {
         .goes_by_address(&[0x004b_6e90])
         .goes_by_address(&[0x00a7_5650])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x00c5_8f00, 0x00c5_8d30])
         .run()
         .assert_same();
     }
@@ -54516,6 +54518,7 @@ fn b28_run_pov_search() {
         .goes_by_address(&[0x00b0_0a00])
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0099_6840])
+        .goes_by_address(&[0x00c5_6680])
         .run()
         .assert_same();
     }
@@ -62832,6 +62835,7 @@ fn navmeshrender_render_constructor() {
     ))
     .common()
     .translation_calls_plainly(&navmesh_render_plain(0x006a_2a20))
+    .goes_by_address(&[0x00b6_fc90])
     .goes_by_address(&[
         0x0040_1050,
         0x0040_3d30,
@@ -62861,6 +62865,7 @@ fn navmeshrender_init_sdm() {
     Diff::new(entry!(0x006a_2920, navmeshrender::init_sdm()))
         .common()
         .translation_calls_plainly(&navmesh_render_plain(0x006a_2920))
+        .goes_by_address(&[0x00b6_fc90])
         .goes_by_address(&[
             0x0040_1000,
             0x0040_1050,
@@ -63046,6 +63051,7 @@ fn navmeshrender_set_transparent_overlay() {
         }
         vec![render.addr(), case.word(0)]
     })
+    .goes_by_address(&[0x00ba_91a0])
     .run()
     .assert_same();
 }
@@ -63188,6 +63194,7 @@ fn navmeshrender_redraw() {
     ))
     .common()
     .translation_calls_plainly(&navmesh_render_plain(0x006a_5ca0))
+    .goes_by_address(&[0x00b6_fc90])
     .goes_by_address(&[
         0x0043_d410,
         0x0045_7070,
@@ -63240,6 +63247,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
     ))
     .common()
     .translation_calls_plainly(&navmesh_render_plain(0x006a_37a0))
+    .goes_by_address(&[0x00b6_fc90, 0x00b5_7e30])
     .goes_by_address(&[0x0041_4430, 0x0044_1130])
     .goes_by_address(&[
         0x0040_1000,
@@ -63424,6 +63432,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
     .goes_by_address(&[0x004b_6e90])
     .goes_by_address(&[0x00a5_b950, 0x00a7_46e0])
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00c5_5d50, 0x00c5_6680])
     .run()
     .assert_same();
 }

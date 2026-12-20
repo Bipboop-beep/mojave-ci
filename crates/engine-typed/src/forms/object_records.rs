@@ -121,7 +121,7 @@ pub(super) fn load_object_parts(
     form: Ptr,
     file: Ptr,
     layout: ObjectLayout,
-    mut extra: impl FnMut(&mut Engine, &[u8; 4]),
+    mut handle_chunk: impl FnMut(&mut Engine, &[u8; 4]),
 ) {
     start(e, form, file);
     chunks(e, file, |e, tag| match tag {
@@ -180,7 +180,7 @@ pub(super) fn load_object_parts(
             let id = item_id(e, file, layout.aligned);
             script_id(e, form, form.byte_add(layout.script), id);
         }
-        _ => extra(e, tag),
+        _ => handle_chunk(e, tag),
     });
 }
 // Typed from 00510a90

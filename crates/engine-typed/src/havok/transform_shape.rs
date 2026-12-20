@@ -23,9 +23,6 @@ const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 /// `bhkShape` methods: destructor body, `LoadBinary`, `SaveBinary`, `CopyMembers`
 /// `(source, process)`, `CopyCinfo`, `Link`, `CanShare`, `LinkObject`, `GetViewerStrings`.
-const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
-const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result
 /// unused by `LoadBinary`) and `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
@@ -225,7 +222,15 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
 // Typed from 00c8c1e0
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     e.call(STREAM_UNNAMED_READ, &args![stream]);
-    e.call(SHAPE_LOAD_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d00,
+        crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     let cinfo = cinfo_of(e, this);
     e.mem.set_u32(cinfo + 4, 0);
     if e.mem.u8(stream + 0x1e5) != 1 {
@@ -249,7 +254,15 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: u32) {
     if e.mem.u8(stream + 0x1e4) != 1 {
         swap_transform(e, cinfo);
     }
-    e.call(SHAPE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4d50,
+        crate::havok::shape_queries_and_streams::bhkshape_query::bhk_shape_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     e.mem.set_u32(cinfo + 4, 0);
     if e.mem.u8(stream + 0x1e4) != 1 {
         swap_transform(e, cinfo);
@@ -516,7 +529,15 @@ pub fn create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) -> u32 {
 // Typed from 00c8cb20
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, list: u32) {
     let saved = enter_scope(e);
-    e.call(SHAPE_GET_VIEWER_STRINGS, &args![this, list]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_51c0,
+        crate::havok::shape_queries_and_streams::bhkshape_object::bhk_shape_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(list)
+        )
+    );
     let class_text = e.global::<u32>(CLASS_TEXT);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_text)); registers class_text).u32();
     add_viewer_string(e, list, text);

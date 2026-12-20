@@ -1017,7 +1017,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 let root = e.vcall(actor, 0x1d0, &args![]).u32();
                 typed_call!(crate::havok::FAMILY, 0x00c6_a350, crate::havok::display_streams::bhk_world_set_motion(e, crate::word_as(root), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(1u32)));
                 let root = e.vcall(actor, 0x1d0, &args![]).u32();
-                e.call(0x00cb_9650, &args![root]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9650, crate::havok::constraints_and_entities::bhkforcecontroller_link::bhk_force_controller_remove_force(e, crate::word_as(root)); words root);
                 e.call(0x0062_aea0, &args![velocity]);
                 let spread = quiet(e.mem.u32(SPREAD));
                 typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(at(0x220)), crate::word_as(spread)));

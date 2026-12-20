@@ -580,6 +580,7 @@ fn element_array_and_pool_helpers() {
         };
         vec![pool, count]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -1080,6 +1081,7 @@ fn screen_geometry_data_load_and_save_binary() {
         e.mem.set_u16(data + 0x68, 4);
         vec![data, stream]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 }

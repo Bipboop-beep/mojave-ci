@@ -201,13 +201,9 @@ const WORLD_STEP_MULTITHREADED: u32 = 0x00c9_3ae0;
 const WRAPPED_CONSTRAINT_DATA: u32 = 0x00cd_f6c0;
 const WORLD_CALLS: &[u32] = &[
     SET_FILTER_INFO,
-    0x0043_9410,
-    0x00cd_25d0,
-    0x00cb_f6b0,
-    0x00cc_0d60,
-    0x00c8_5770,
     0x0040_3e20,
     0x0040_ebd0,
+    0x0043_9410,
     0x0043_b300,
     0x0043_b4f0,
     0x0045_8840,
@@ -264,6 +260,7 @@ const WORLD_CALLS: &[u32] = &[
     0x00c8_28f0,
     0x00c8_55f0,
     0x00c8_5750,
+    0x00c8_5770,
     0x00c8_5ce0,
     0x00c8_5ef0,
     0x00c8_76a0,
@@ -272,6 +269,7 @@ const WORLD_CALLS: &[u32] = &[
     0x00c8_f510,
     0x00c9_08c0,
     0x00c9_0940,
+    0x00c9_0b80,
     0x00c9_1020,
     0x00c9_1030,
     0x00c9_1040,
@@ -309,11 +307,16 @@ const WORLD_CALLS: &[u32] = &[
     0x00cb_bfb0,
     0x00cb_bfc0,
     0x00cb_f400,
+    0x00cb_f6b0,
     0x00cb_f860,
     0x00cb_fba0,
     0x00cc_00e0,
     0x00cc_04d0,
+    0x00cc_0d60,
     0x00cd_06c0,
+    0x00cd_25d0,
+    0x00cd_2a50,
+    0x00cd_2be0,
     0x00cd_f6c0,
     0x00cd_ff60,
     0x00ce_0020,
@@ -5211,6 +5214,7 @@ fn world_hkp_character_proxy_phantom_removed_callback() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_proxy_phantom_removed_forgets_the_phantom(e))
+    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }
@@ -5852,7 +5856,6 @@ fn world_bhk_world_add_ov2() {
         world_queries::bhk_world_add_ov2(Ptr<BhkWorld>, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_8a40])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5866,6 +5869,7 @@ fn world_bhk_world_add_ov2() {
         7 => prepare_add_ov2_queues_constraints_when_batching(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c6_8a40])
     .run()
     .assert_same();
 }
@@ -5904,6 +5908,7 @@ fn world_object_is_active() {
             5 => prepare_activity_follows_the_tracker_or_the_first_child(e, 5),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c4_3490])
         .run()
         .assert_same();
 }
@@ -6104,6 +6109,7 @@ fn world_flush_phantom_removals() {
     .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_5800])
     .setup(|e, _| prepare_phantom_removal_flush_clears_flag_five(e))
     .run()
     .assert_same();
@@ -6159,6 +6165,7 @@ fn world_bhk_world_shift_broad_phase() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_6a20])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_broad_phase_shift_updates_origin_from_the_shifted_delta(e, 0),
         1 => prepare_broad_phase_shift_updates_origin_from_the_shifted_delta(e, 1),
@@ -6179,6 +6186,7 @@ fn world_destroy_proxy() {
     .max_calls(4096)
     .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_destroys_the_proxy(e))
+    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }
@@ -6293,6 +6301,7 @@ fn world_measure_contact_separation() {
         1 => prepare_proxy_measures_how_far_apart_two_contacts_are(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ca_0c40])
     .run()
     .assert_same();
 }
@@ -6464,6 +6473,7 @@ fn world_hkp_character_proxy_extract_surface_constraint_info() {
         1 => prepare_proxy_extracts_the_surface_constraint_info(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ca_0c40])
     .run()
     .assert_same();
 }
@@ -6504,6 +6514,12 @@ fn world_bhk_world_set_visual_debugger() {
         3 => prepare_set_visual_debugger_creates_and_releases_the_debugger(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[
+        PHYSICS_REGISTER_PROCESSES,
+        PHYSICS_CONTEXT_ADD_WORLD,
+        VISUAL_DEBUGGER_CREATE,
+        VISUAL_DEBUGGER_SERVE,
+    ])
     .run()
     .assert_same();
 }
@@ -6537,6 +6553,7 @@ fn world_flush_entity_additions() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
+    .goes_by_address(&[0x00c9_4bd0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_add_entity_batch_updates_owners_removes_ownerless_and_splits_once(e),
         1 => prepare_add_entity_batch_leaves_quiet_owners_asleep_and_needs_a_world(e, 0),
@@ -6625,6 +6642,7 @@ fn world_initialize_proxy() {
     .max_calls(4096)
     .goes_by_address(&[0x00c9_c670])
     .setup(|e, _| prepare_proxy_sets_the_proxy_up_from_the_cinfo(e))
+    .goes_by_address(&[0x00d0_7c10])
     .run()
     .assert_same();
 }
@@ -6636,7 +6654,6 @@ fn world_bhk_world_update() {
         world_queries::bhk_world_update(Ptr<BhkWorld>) -> bool
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_a540])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6651,6 +6668,7 @@ fn world_bhk_world_update() {
         7 => prepare_update_flushes_an_entity_tail_once_and_runs_a_scheduled_debugger(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c6_a540])
     .run()
     .assert_same();
 }

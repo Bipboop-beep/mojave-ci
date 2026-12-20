@@ -1,7 +1,6 @@
 use super::hkpgsk_callback::st;
 use super::hkpgsk_dispatch::copy16;
 use super::hkpgsk_dispatch::ld;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::collision_utilities::hkpcollidecapsuleutil_callback::dot3;
 use engine_core::prelude::*;
 const NO_HIT: u32 = 0x0104_da48;
@@ -9,10 +8,6 @@ const NO_HIT: u32 = 0x0104_da48;
 const RECORD_VTABLE: u32 = 0x010c_ebe0;
 
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-
-fn load_float(e: &Engine, at: u32) -> f32 {
-    engine_core::x87::x87_quiet(e.mem.f32(at))
-}
 
 type Vec4 = [f32; 4];
 
@@ -56,41 +51,41 @@ pub fn hkp_iterative_linear_cast_agent_linear_cast(
         let hit = f + 0x14;
         let copy = f + 0xc4;
         let motion = f + 0x114;
-        let big = load_float(e, NO_HIT);
-        let raise = load_float(e, inp + 0x64);
+        let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
+        let raise = x87_load32(e.mem.u32(inp + 0x64));
         for i in 0..20 {
             let word = e.mem.u32(inp + 4 * i);
             e.mem.set_u32(copy + 4 * i, word);
         }
-        let raised = crate::native::to_float(f64::from(raise) + f64::from(load_float(e, copy + 8)));
-        e.mem.set_f32(copy + 8, raised);
-        e.mem.set_f32(record + 0x2c, big);
-        e.mem.set_f32(record + 4, big);
+        let raised = x87_store32(x87_add(raise, x87_m32(e.mem.u32(copy + 8))));
+        e.mem.set_u32(copy + 8, raised);
+        e.mem.set_u32(record + 0x2c, big);
+        e.mem.set_u32(record + 4, big);
         e.mem.set_u32(record, RECORD_VTABLE);
         e.mem.set_u8(record + 8, 0);
         e.vcall(t, 0x10, &args![a1, a2, copy, record]);
         if e.mem.u8(record + 8) == 0 {
             return;
         }
-        let mut d = load_float(e, record + 0x2c);
+        let mut d = x87_load32(e.mem.u32(record + 0x2c));
         copy16(e, record + 0x10, hit);
         copy16(e, record + 0x20, hit + 0x10);
         e.mem.set_u32(hit + 0x20, a1);
         e.mem.set_u32(hit + 0x24, a2);
-        let limit = load_float(e, inp + 8);
+        let limit = x87_load32(e.mem.u32(inp + 8));
         if limit > d && out5 != 0 {
             e.vcall(out5, 4, &args![hit]);
-            d = load_float(e, record + 0x2c);
+            d = x87_load32(e.mem.u32(record + 0x2c));
         }
         let direction = ld(e, inp + 0x50);
         st(e, f + 0xb4, direction);
-        let s = engine_core::x87::x87_quiet(dot3(direction, ld(e, record + 0x20)));
-        let f1 = crate::native::to_float(f64::from(d) + f64::from(s));
+        let s = x87_load32(dot3(direction, ld(e, record + 0x20)).to_bits());
+        let f1 = x87_load32(x87_store32(x87_add(d, s)));
         if f1 > 0.0 {
             return;
         }
-        let u = load_float(e, inp + 0x60);
-        let reach = f64::from(s) + f64::from(u);
+        let u = x87_load32(e.mem.u32(inp + 0x60));
+        let reach = x87_add(s, u);
         // daf667..daf672: `TEST AH,1; JZ` leaves only when C0 is clear, so a NaN goes on.
         let below_zero = !(reach)
             .partial_cmp(&(e.mem.f64(ZERO_DOUBLE)))
@@ -99,32 +94,28 @@ pub fn hkp_iterative_linear_cast_agent_linear_cast(
             return;
         }
         let list = e.mem.u32(inp + 0x68);
-        if load_float(e, list) >= d {
+        if x87_load32(e.mem.u32(list)) >= d {
             if 0.0 < d {
-                let fraction =
-                    crate::native::to_float(f64::from(d) / (f64::from(d) - f64::from(f1)));
-                if load_float(e, out4 + 4) < fraction {
+                let fraction = x87_store32(x87_div(d, x87_sub(d, f1)));
+                if x87_load32(e.mem.u32(out4 + 4)) < x87_load32(fraction) {
                     return;
                 }
-                e.mem.set_f32(hit + 0x1c, fraction);
+                e.mem.set_u32(hit + 0x1c, fraction);
             } else {
-                e.mem.set_f32(hit + 0x1c, 0.0);
+                e.mem.set_u32(hit + 0x1c, x87_store32(0.0));
             }
             e.vcall(out4, 4, &args![hit]);
             return;
         }
-        let fraction = crate::native::to_float(f64::from(d) / (f64::from(d) - f64::from(f1)));
-        e.mem.set_f32(hit + 0x1c, fraction);
+        let fraction = x87_store32(x87_div(d, x87_sub(d, f1)));
+        e.mem.set_u32(hit + 0x1c, fraction);
         let second = f + 0x84;
         e.mem.set_u32(second, RECORD_VTABLE);
         e.mem.set_u8(second + 8, 0);
-        e.mem.set_f32(second + 0x2c, big);
-        e.mem.set_f32(second + 4, big);
+        e.mem.set_u32(second + 0x2c, big);
+        e.mem.set_u32(second + 4, big);
         let source_motion = e.mem.u32(a1 + 8);
-        e.call(
-            0x00d4_31b0,
-            &args![Ptr::<()>::new(motion), Ptr::<()>::new(source_motion)],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(Ptr::<()>::new(motion)),crate::word_as(Ptr::<()>::new(source_motion))); registers Ptr::<()>::new(motion), Ptr::<()>::new(source_motion))
         .ptr::<()>();
         let body_record = f + 0x44;
         let first_word = e.mem.u32(a1);
@@ -136,17 +127,18 @@ pub fn hkp_iterative_linear_cast_agent_linear_cast(
         if remaining >= 0 {
             let mut step = ld(e, f + 0xb4);
             loop {
-                e.mem.set_f32(second + 0x2c, big);
-                e.mem.set_f32(second + 4, big);
-                let current = load_float(e, hit + 0x1c);
+                e.mem.set_u32(second + 0x2c, big);
+                e.mem.set_u32(second + 4, big);
+                let current_bits = e.mem.u32(hit + 0x1c);
+                let current = x87_load32(current_bits);
                 e.mem.set_u8(second + 8, 0);
                 let state = e.mem.u32(a1 + 8);
                 let position = ld(e, state + 0x30);
-                let moved = [0, 1, 2, 3].map(|i| current * step[i] + position[i]);
+                let moved = step_lanes(f32::from_bits(x87_store32(current)), step, position);
                 st(e, motion + 0x30, moved);
                 e.vcall(t, 0x10, &args![body_record, a2, copy, second]);
                 step = ld(e, inp + 0x50);
-                let slope = engine_core::x87::x87_quiet(dot3(step, ld(e, second + 0x20)));
+                let slope = x87_load32(dot3(step, ld(e, second + 0x20)).to_bits());
                 // daf7ff..daf808: as above, a NaN goes on.
                 let negative = !(slope)
                     .partial_cmp(&(0.0))
@@ -154,22 +146,21 @@ pub fn hkp_iterative_linear_cast_agent_linear_cast(
                 if !negative {
                     return;
                 }
-                let drop = -slope;
-                let product = crate::native::to_float(f64::from(current) * f64::from(drop));
-                let d2 = load_float(e, second + 0x2c);
-                if f64::from(product) + f64::from(d2) > f64::from(drop) {
+                let drop = x87_load32(x87_store32(-slope));
+                let product = x87_load32(x87_store32(x87_mul(current, drop)));
+                let d2 = x87_load32(e.mem.u32(second + 0x2c));
+                if x87_add(product, d2) > drop {
                     return;
                 }
-                let refined =
-                    crate::native::to_float(f64::from(current) + f64::from(d2) / f64::from(drop));
-                if load_float(e, out4 + 4) < refined {
+                let refined_bits = x87_store32(x87_add(current, x87_div(d2, drop)));
+                if x87_load32(e.mem.u32(out4 + 4)) < x87_load32(refined_bits) {
                     return;
                 }
                 copy16(e, second + 0x20, hit + 0x10);
-                e.mem.set_f32(hit + 0x1c, refined);
+                e.mem.set_u32(hit + 0x1c, refined_bits);
                 copy16(e, second + 0x10, hit);
                 let list_now = e.mem.u32(inp + 0x68);
-                let first = load_float(e, list_now);
+                let first = x87_load32(e.mem.u32(list_now));
                 // daf882..daf889: a NaN takes the next entry.
                 if !(first)
                     .partial_cmp(&(d2))
@@ -209,7 +200,7 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
         let body_record = s + 0x20;
         let motion = s + 0x120;
         // 00daf8ec: FLD [0104da48], FST/FSTP into the record's two distance floats.
-        let big = store_float(x87_load32(e.mem.u32(NO_HIT)));
+        let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
         e.mem.set_u32(record + 0x2c, big);
         e.mem.set_u32(record + 4, big);
         let dispatcher = e.mem.u32(inp);
@@ -218,8 +209,8 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
             let word = e.mem.u32(inp + 4 * i);
             e.mem.set_u32(copy + 4 * i, word);
         }
-        let raised = rounded(raise + x87_m32(e.mem.u32(copy + 8)));
-        e.mem.set_u32(copy + 8, store_float(raised));
+        let raised = x87_add(raise, x87_m32(e.mem.u32(copy + 8)));
+        e.mem.set_u32(copy + 8, x87_store32(raised));
         e.mem.set_u32(record, RECORD_VTABLE);
         e.mem.set_u8(record + 8, 0);
         let type_a = e.mem.u32(e.mem.u32(p1) + 0xc);
@@ -250,12 +241,12 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
         let direction = ld(e, inp + 0x50);
         st(e, s + 0xc0, direction);
         let slope_s = x87_load32(dot3(direction, ld(e, record + 0x20)).to_bits());
-        let f1 = x87_load32(store_float(rounded(d + slope_s)));
+        let f1 = x87_load32(x87_store32(x87_add(d, slope_s)));
         if fcom_status(f1, 0.0) & 0x41 == 0 {
             return;
         }
         // 00dafa33
-        let reach = rounded(slope_s + x87_load32(e.mem.u32(inp + 0x60)));
+        let reach = x87_add(slope_s, x87_load32(e.mem.u32(inp + 0x60)));
         if fcom_status(reach, e.mem.f64(ZERO_DOUBLE)) & 1 == 0 {
             return;
         }
@@ -264,29 +255,26 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
             // 00dafa59
             if !parity_even(fcom_status(0.0, d)) {
                 // 00dafa65
-                let product = rounded(rounded(d - f1) * x87_load32(e.mem.u32(out4 + 4)));
-                let q = x87_load32(store_float(product));
+                let product = x87_mul(x87_sub(d, f1), x87_load32(e.mem.u32(out4 + 4)));
+                let q = x87_load32(x87_store32(product));
                 if !parity_even(fcom_status(q, d)) {
                     return;
                 }
             }
             // 00dafa87 / 00dafa9e: the FLDZ goes to the fraction.
-            e.mem.set_u32(hit + 0x1c, store_float(0.0));
+            e.mem.set_u32(hit + 0x1c, x87_store32(0.0));
             e.vcall(out4, 4, &args![hit]);
             return;
         }
         // 00dafab9
         let source_motion = e.mem.u32(p1 + 8);
         e.mem.set_u32(second, RECORD_VTABLE);
-        let mut fraction = store_float(rounded(d / rounded(d - f1)));
+        let mut fraction = x87_store32(x87_div(d, x87_sub(d, f1)));
         e.mem.set_u8(second + 8, 0);
-        let big = store_float(x87_load32(e.mem.u32(NO_HIT)));
+        let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
         e.mem.set_u32(second + 0x2c, big);
         e.mem.set_u32(second + 4, big);
-        e.call(
-            0x00d4_31b0,
-            &args![Ptr::<()>::new(motion), Ptr::<()>::new(source_motion)],
-        )
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_31b0, crate::havok::transform_and_triangle::hkptransformagent_dispatch::hkp_motion_state_copy_constructor(e,crate::word_as(Ptr::<()>::new(motion)),crate::word_as(Ptr::<()>::new(source_motion))); registers Ptr::<()>::new(motion), Ptr::<()>::new(source_motion))
         .ptr::<()>();
         let first_word = e.mem.u32(p1);
         e.mem.set_u32(body_record + 0xc, p1);
@@ -302,7 +290,7 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
         let mut step = ld(e, s + 0xc0);
         loop {
             // 00dafb20
-            let big = store_float(x87_load32(e.mem.u32(NO_HIT)));
+            let big = x87_store32(x87_load32(e.mem.u32(NO_HIT)));
             let state = e.mem.u32(p1 + 8);
             e.mem.set_u32(second + 0x2c, big);
             e.mem.set_u8(second + 8, 0);
@@ -320,16 +308,16 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
             step = ld(e, inp + 0x50);
             copy16(e, second + 0x10, hit);
             st(e, hit + 0x10, normal);
-            e.mem.set_u32(hit + 0x1c, store_float(current));
+            e.mem.set_u32(hit + 0x1c, x87_store32(current));
             let slope = x87_load32(dot3(step, normal).to_bits());
             if fcom_status(slope, 0.0) & 1 == 0 {
                 return;
             }
             // 00dafbd4: FCHS, through the stack slot.
-            let drop = x87_load32(store_float(-slope));
-            let product = x87_load32(store_float(rounded(drop * current)));
+            let drop = x87_load32(x87_store32(-slope));
+            let product = x87_load32(x87_store32(x87_mul(drop, current)));
             let d2 = x87_load32(e.mem.u32(second + 0x2c));
-            if fcom_status(rounded(product + d2), drop) & 0x41 == 0 {
+            if fcom_status(x87_add(product, d2), drop) & 0x41 == 0 {
                 return;
             }
             // 00dafbfd
@@ -338,7 +326,7 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
                 break;
             }
             // 00dafc0b
-            fraction = store_float(rounded(current + rounded(d2 / drop)));
+            fraction = x87_store32(x87_add(current, x87_div(d2, drop)));
             let refined = x87_load32(fraction);
             let allowed = x87_load32(e.mem.u32(out4 + 4));
             if !parity_even(fcom_status(allowed, refined)) {
@@ -352,8 +340,4 @@ pub fn hkp_iterative_linear_cast_agent_static_linear_cast(
         // 00dafc2f / 00dafc4b
         e.vcall(out4, 4, &args![hit]);
     });
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

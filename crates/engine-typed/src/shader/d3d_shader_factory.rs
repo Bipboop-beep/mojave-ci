@@ -57,7 +57,6 @@ const NO_NAME_TEXT: u32 = 0x010f_0b20;
 const NOT_FOUND_TEXT: u32 = 0x010f_0b54;
 const SHADER_INTERFACE_RTTI: u32 = 0x0126_f75c;
 
-const SHADER_MAP_STEP: u32 = 0x00b5_7f20;
 const FIRST_PROGRAM_DIRECTORY: u32 = 0x00e9_2fe0;
 const ADD_PROGRAM_DIRECTORY: u32 = 0x00e9_3960;
 const REMOVE_PROGRAM_DIRECTORY: u32 = 0x00e9_3bb0;
@@ -120,7 +119,16 @@ fn make_slot_table(
 
 fn string_map_destruct(e: &mut Engine, this: Ptr, tables: [u32; 3]) {
     let base = this.addr();
-    e.mem.set_u32(base, tables[0]);
+    free_string_keys(e, this, tables[0]);
+    map_level_down(e, this, tables[1]);
+    map_level_down(e, this, tables[2]);
+    let buckets = e.mem.u32(base.wrapping_add(8));
+    ni_free(e, buckets);
+}
+
+pub(super) fn free_string_keys(e: &mut Engine, this: Ptr, table: u32) {
+    let base = this.addr();
+    e.mem.set_u32(base, table);
     if e.mem.u8(base.wrapping_add(0x10)) != 0 {
         let mut bucket = 0u32;
         while bucket < e.mem.u32(base.wrapping_add(4)) {
@@ -134,12 +142,6 @@ fn string_map_destruct(e: &mut Engine, this: Ptr, tables: [u32; 3]) {
             bucket += 1;
         }
     }
-    e.mem.set_u32(base, tables[1]);
-    map_remove_all(e, base);
-    e.mem.set_u32(base, tables[2]);
-    map_remove_all(e, base);
-    let buckets = e.mem.u32(base.wrapping_add(8));
-    ni_free(e, buckets);
 }
 
 pub(super) fn map_free(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
@@ -169,7 +171,7 @@ fn assign_by_value_item(e: &mut Engine, item: u32, value: u32) {
     release_if_non_null(e, value);
 }
 
-fn first_map_item(e: &Engine, map: u32) -> u32 {
+pub(super) fn first_map_item(e: &Engine, map: u32) -> u32 {
     let size = e.mem.u32(map.wrapping_add(4));
     if size == 0 {
         return 0;
@@ -585,7 +587,11 @@ pub fn restore_all_shader_renderer_data(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(iterator, first);
         while e.mem.u32(iterator) != 0 {
             let map = e.mem.u32(base.wrapping_add(0x28));
-            e.call(SHADER_MAP_STEP, &args![map, iterator, key, value]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00b5_7f20,
+                crate::misc_arrays::arrays::next_word(e, map, iterator, key, value)
+            );
             let shader = e.mem.u32(value);
             if shader != 0 && !e.vcall(shader, 0x48, &args![]).bool() {
                 let renderer = e.mem.u32(base.wrapping_add(0x24));
@@ -714,6 +720,10 @@ pub fn pointer_map_get_at_ref(e: &mut Engine, this: Ptr, key: u32, result: Ptr) 
 
 // Typed from 00e927f0
 pub fn pointer_map_set_at_ref(e: &mut Engine, this: Ptr, key: u32, value: u32) {
+    set_counted(e, this, key, value, true);
+}
+
+pub(super) fn set_counted(e: &mut Engine, this: Ptr, key: u32, value: u32, string_keys: bool) {
     let base = this.addr();
     let bucket = e.vcall(base, 4, &args![key]).u32();
     let buckets = e.mem.u32(base.wrapping_add(8));
@@ -721,7 +731,7 @@ pub fn pointer_map_set_at_ref(e: &mut Engine, this: Ptr, key: u32, value: u32) {
     while item != 0 {
         let item_key = e.mem.u32(item.wrapping_add(4));
         if e.vcall(base, 8, &args![key, item_key]).u8() != 0 {
-            if e.mem.u8(base.wrapping_add(0x10)) == 0 {
+            if string_keys && e.mem.u8(base.wrapping_add(0x10)) == 0 {
                 e.mem.set_u32(item.wrapping_add(4), key);
             }
             assign_by_value_item(e, item, value);
@@ -730,12 +740,16 @@ pub fn pointer_map_set_at_ref(e: &mut Engine, this: Ptr, key: u32, value: u32) {
         item = e.mem.u32(item);
     }
     let count_at = base.wrapping_add(0xc);
-    let item = typed_call!(
-        crate::draw_f::FAMILY,
-        0x0043_a010,
-        crate::draw_f::helpers::allocate_node(e, Ptr::new(count_at))
-    )
-    .addr();
+    let item = if string_keys {
+        typed_call!(
+            crate::draw_f::FAMILY,
+            0x0043_a010,
+            crate::draw_f::helpers::allocate_node(e, Ptr::new(count_at))
+        )
+        .addr()
+    } else {
+        e.vcall(base, 0x14, &args![]).u32()
+    };
     if value != 0 {
         add_ref(e, value);
     }
@@ -753,6 +767,10 @@ pub fn pointer_map_set_at_ref(e: &mut Engine, this: Ptr, key: u32, value: u32) {
 
 // Typed from 00e92910
 pub fn string_map_set_value_ref(e: &mut Engine, this: Ptr, item: u32, key: u32, value: u32) {
+    set_string_item(e, this, item, key, value);
+}
+
+pub(super) fn set_string_item(e: &mut Engine, this: Ptr, item: u32, key: u32, value: u32) {
     if e.mem.u8(this.addr().wrapping_add(0x10)) != 0 {
         let size = cstr_len(e, key).wrapping_add(1);
         let copy = ni_alloc(e, size);

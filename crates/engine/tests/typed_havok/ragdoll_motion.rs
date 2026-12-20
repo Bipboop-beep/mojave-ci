@@ -257,6 +257,7 @@ const WORLD_TRANSFORM_FETCH: u32 = 0x0062_c250;
 const WRAPPED_DATA: u32 = 0x00cd_f6c0;
 const X87_SQRT: u32 = 0x00ec_6040;
 const MOTION_CALLS: &[u32] = &[
+    GET_OBJECT_BY_NAME,
     0x0040_6d00,
     0x00e9_2760,
     0x0043_f8d0,
@@ -349,13 +350,19 @@ const MOTION_CALLS: &[u32] = &[
     0x00cb_1410,
     0x00cb_1600,
     0x00cb_2450,
+    0x00cb_24c0,
     0x00cb_26e0,
+    0x00cb_2850,
+    0x00cb_2ca0,
     0x00cb_2d90,
     0x00cb_8fe0,
     0x00cc_00e0,
     0x00cc_01c0,
     0x00cc_05a0,
+    0x00cc_81c0,
     0x00cd_8a10,
+    0x00cd_8d90,
+    0x00cd_9fe0,
     0x00cd_a4b0,
     0x00cd_a8d0,
     0x00cd_b290,
@@ -370,6 +377,7 @@ const MOTION_CALLS: &[u32] = &[
     0x00cd_f6c0,
     0x00ce_14b0,
     0x00ce_4a20,
+    0x00ce_5370,
     0x00ec_6040,
     0x00ec_61c0,
     0x00ec_62f6,
@@ -5759,7 +5767,8 @@ fn motion_solve_bone_axis() {
             16 => prepare_the_look_at_pull_needs_the_byte_and_the_second_record(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00cd_a8e0, 0x00cd_ad80])
+        .goes_by_address(&[0x00cd_a8e0, 0x00cd_ad80, 0x00c7_f840])
+        .goes_by_address(&[0x00ce_0290])
         .run()
         .assert_same();
 }
@@ -5785,7 +5794,7 @@ fn motion_adjust_current_target() {
         7 => prepare_the_locals_sit_in_one_aligned_frame_at_the_exe_offsets(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00cd_a180, 0x00cd_a8e0, 0x00c7_f7a0])
+    .goes_by_address(&[0x00cd_a180, 0x00cd_a8e0, 0x00c7_f7a0, 0x00c7_f840])
     .run()
     .assert_same();
 }
@@ -6117,7 +6126,6 @@ fn motion_create_cinfo() {
         ragdoll_motion::create_cinfo(Ptr<BhkRigidBody>, Ptr) -> Ptr<BhkRigidBodyCinfo>
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cd20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6127,6 +6135,7 @@ fn motion_create_cinfo() {
         2 => prepare_create_cinfo_allocates_an_aligned_cinfo_once(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_cd20])
     .run()
     .assert_same();
 }
@@ -6276,6 +6285,7 @@ fn motion_save_binary() {
         0x00c8_d960,
         ragdoll_motion::save_binary(Ptr<BhkRigidBody>, u32)
     ))
+    .goes_by_address(&[0x00c9_d530])
     .goes_by_address(MOTION_CALLS)
     .translation_calls_plainly(&[0x00c8_d0d0])
     .inputs(&[Input::Of(&[0, 1])])
@@ -6415,6 +6425,7 @@ fn motion_load_binary() {
         0x00c8_ea30,
         ragdoll_motion::load_binary(Ptr<BhkRigidBody>, u32)
     ))
+    .goes_by_address(&[0x00c9_d4f0])
     .goes_by_address(MOTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6437,7 +6448,6 @@ fn motion_copy_cinfo() {
     ))
     .goes_by_address(&[0x0057_7b50])
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cd20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6446,6 +6456,7 @@ fn motion_copy_cinfo() {
         1 => prepare_copy_cinfo_reads_the_motion_and_the_velocity_limits(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_cd20])
     .run()
     .assert_same();
 }
@@ -6481,6 +6492,7 @@ fn motion_load_cinfo() {
         1 => prepare_load_cinfo_converts_an_old_cinfo_and_reports_it(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_7710])
     .run()
     .assert_same();
 }
@@ -6675,8 +6687,9 @@ fn motion_set_sg_pose_local_space() {
 #[test]
 fn motion_do_grab_ik() {
     Diff::new(entry!(0x00c7_51f0, ragdoll_motion::do_grab_ik(Ptr, u32)))
+        .goes_by_address(&[0x00c7_f840])
         .goes_by_address(MOTION_CALLS)
-        .translation_calls_plainly(&[0x00c7_4ed0])
+        .goes_by_address(&[0x00c7_4ed0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
@@ -6709,6 +6722,7 @@ fn motion_update_ragdoll_rigid_bodies() {
 6=>prepare_update_ragdoll_rigid_bodies_mode_two_drives_the_controller_and_checks_the_bodies(e, 2),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00ce_3a00, 0x00ce_1ad0, 0x00cd_b7c0])
        .run().assert_same();
 }
 
@@ -6719,7 +6733,7 @@ fn motion_do_ragdoll_anim() {
         ragdoll_motion::do_ragdoll_anim(Ptr, u32)
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c7_4ed0])
+    .goes_by_address(&[0x00c7_4ed0, UPDATE_SYNC_TRANSFORM])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6797,6 +6811,7 @@ fn motion_do_pose_matching() {
         7 => prepare_do_pose_matching_applies_a_stored_index_first(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ce_18f0, 0x00ce_11f0])
     .run()
     .assert_same();
 }
@@ -6812,6 +6827,7 @@ fn motion_destroy_controller_members() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_destroy_controller_members_destroys_the_members_in_order(e))
+    .goes_by_address(&[0x00cd_b6f0])
     .run()
     .assert_same();
 }
@@ -6890,6 +6906,7 @@ fn motion_init_pose_matching() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00cd_d390])
+    .goes_by_address(&[0x00ce_1420])
     .run()
     .assert_same();
 }
@@ -6901,12 +6918,19 @@ fn motion_get_viewer_strings() {
         ragdoll_motion::get_viewer_strings(Ptr<BhkRigidBody>, Ptr)
     ))
     .goes_by_address(MOTION_CALLS)
-    .translation_calls_plainly(&[0x00c8_cd20, 0x00c8_d0d0, 0x00c8_d4a0, 0x00c8_ee20])
+    .translation_calls_plainly(&[0x00c8_d0d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_get_viewer_strings_describes_the_body_and_its_actions(e))
-    .goes_by_address(&[0x00a7_d330, 0x00a7_d510, 0x00a7_d550, 0x00a7_d5e0])
+    .goes_by_address(&[
+        0x00a7_d330,
+        0x00a7_d510,
+        0x00a7_d550,
+        0x00a7_d5e0,
+        0x00c9_d6b0,
+    ])
+    .goes_by_address(&[0x00c8_ee20, 0x00c8_d4a0])
     .run()
     .assert_same();
 }
@@ -6949,6 +6973,7 @@ fn motion_do_ragdoll_feedback() {
         1 => prepare_do_ragdoll_feedback_switches_the_feedback_off_when_the_time_is_up(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ce_18f0, 0x00ce_3a00])
     .run()
     .assert_same();
 }
@@ -7000,6 +7025,7 @@ fn motion_update_debug_lines() {
         3 => prepare_update_debug_lines_places_the_bone_lines_and_colours_them(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ce_18f0])
     .run()
     .assert_same();
 }
@@ -7008,7 +7034,7 @@ fn motion_update_debug_lines() {
 fn motion_init_foot_ik() {
     Diff::new(entry!(0x00c7_c3a0, ragdoll_motion::init_foot_ik(Ptr, u32)))
         .goes_by_address(MOTION_CALLS)
-        .translation_calls_plainly(&[0x00c7_7ac0])
+        .goes_by_address(&[0x00c7_7ac0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
@@ -7022,6 +7048,7 @@ fn motion_init_foot_ik() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x00c8_02d0, 0x00cd_d390])
+        .goes_by_address(&[0x00cd_8920, 0x00cd_8820])
         .run()
         .assert_same();
 }
@@ -7050,6 +7077,14 @@ fn motion_initialize_controller() {
     })
     .goes_by_address(&[0x00c8_02d0, 0x00ce_5310])
     .goes_by_address(&[0x00a5_d3a0])
+    .goes_by_address(&[
+        0x00ce_a030,
+        0x00ce_b2c0,
+        0x00ce_a810,
+        0x00cd_b400,
+        0x00ce_61c0,
+    ])
+    .goes_by_address(&[0x00b5_82b0])
     .run()
     .assert_same();
 }

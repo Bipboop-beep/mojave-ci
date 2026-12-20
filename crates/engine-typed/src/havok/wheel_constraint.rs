@@ -40,7 +40,7 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
 /// `counter += 1`, as `ADD dword ptr [counter], 1` does.
-pub(super) fn bump(e: &mut Engine, counter: u32) {
+pub(in crate::havok) fn bump(e: &mut Engine, counter: u32) {
     let value = e.mem.u32(counter);
     e.mem.set_u32(counter, value.wrapping_add(1));
 }

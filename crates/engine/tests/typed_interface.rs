@@ -23,6 +23,51 @@ use arena::{Arg, InArena};
 /// The forms, game update, scene and AI families' functions these tests reach through
 /// `typed_call!`: their own tests run them, so here they go by address.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x009f_f340,
+    0x009f_f690,
+    0x009f_f8a0,
+    0x00a0_0940,
+    0x00a0_1530,
+    0x00a0_1b00,
+    0x00a0_3c90,
+    0x00a0_3d40,
+    0x00a0_3eb0,
+    0x00a0_40a0,
+    0x00a0_4150,
+    0x00a0_4200,
+    0x00a0_4510,
+    0x00a0_4620,
+    0x00a0_4640,
+    0x00a0_7530,
+    0x00a0_79d0,
+    0x00a0_7c60,
+    0x00a0_7dc0,
+    0x00a0_7ed0,
+    0x00a0_7fc0,
+    0x00a0_80d0,
+    0x00a0_87d0,
+    0x00a0_9030,
+    0x00a0_9080,
+    0x00a0_9130,
+    0x00a0_b110,
+    0x00a0_b350,
+    0x00a0_1860,
+    0x00a1_2fb0,
+    0x00a1_60c0,
+    0x00a1_b020,
+    0x00a0_f8b0,
+    0x00a1_c4a0,
+    0x00a1_c520,
+    0x00a1_ca20,
+    0x00a1_d910,
+    0x00a1_d9e0,
+    0x00a1_db20,
+    0x00a1_dc20,
+    0x00a1_dc70,
+    0x00a1_ddb0,
+    0x00a1_eff0,
+    0x0070_edf0,
+    0x00c3_a8a0,
     0x0045_6540,
     0x0045_6610,
     0x0045_6a20,
@@ -869,7 +914,13 @@ fn fn_00702870_diff() {
         interface::interface_cpp::fn_00702870()
     ))
     .in_arena(&[], CALLEES, &[])
-    .goes_by_address(&[0x004e_a970, 0x007f_a950, 0x00ba_30f0, 0x00ba_3390])
+    .goes_by_address(&[
+        0x004e_a970,
+        0x007f_a950,
+        0x00ba_30f0,
+        0x00ba_3390,
+        0x00ec_17c0,
+    ])
     .run()
     .assert_same();
 }
@@ -880,6 +931,7 @@ fn interface_click_diff() {
         0x0070_28b0,
         interface::interface_cpp::interface_click(u32, u32)
     ))
+    .goes_by_address(&[0x00ec_17c0])
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[0x0070_2940])
     .run()
     .assert_same();
@@ -902,6 +954,7 @@ fn fn_00702960_diff() {
         0x0070_2960,
         interface::interface_cpp::fn_00702960()
     ))
+    .goes_by_address(&[0x00ec_17c0])
     .in_arena(&[], CALLEES, &[])
     .run()
     .assert_same();
@@ -1353,6 +1406,7 @@ fn interface_close_console_diff() {
         interface::interface_cpp::interface_close_console()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }
@@ -1364,6 +1418,7 @@ fn interface_open_console_diff() {
         interface::interface_cpp::interface_open_console()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }
@@ -1547,6 +1602,7 @@ fn interface_close_message_menu_diff() {
         STRING_TIDY,
         STRING_ASSIGN,
     ])
+    .goes_by_address(&[0x0065_de30])
     .run()
     .assert_same();
 }
@@ -1554,6 +1610,7 @@ fn interface_close_message_menu_diff() {
 #[test]
 fn fn_00704010_diff() {
     Diff::new((0x0070_4010, interface::interface_cpp::fn_00704010 as AbiFn))
+        .goes_by_address(&[0x00ec_17c0])
         .in_arena(
             &[
                 Arg::Word,
@@ -2466,7 +2523,7 @@ fn fn_00705dd0_diff() {
 fn interface_create_loading_menu_diff() {
     Diff::new(engine_core::entry!(0x0070_5e00, interface::interface_cpp_p2::interface_create_loading_menu(u32, u8) -> u32))
         .in_arena_and(&[Arg::Word, Arg::Byte], CALLEES, MESSAGE_PLAIN_CALLS, &[0, 1], put_message_entries)
-        .goes_by_address(&[0x0064_8b50])
+        .goes_by_address(&[0x0064_8b50, 0x00a2_0ed0])
         .run()
         .assert_same();
 }
@@ -3344,6 +3401,7 @@ fn interface_populate_item_stats_display_diff() {
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x004b_e330])
     .goes_by_address(&[0x004b_d400])
+    .goes_by_address(&[0x0048_ebc0])
     .run()
     .assert_same();
 }
@@ -3536,6 +3594,7 @@ fn tile_menu_get_type_name_diff() {
 #[test]
 fn tile_menu_scalar_deleting_destructor_diff() {
     Diff::new(engine_core::entry!(0x0070_9a60, interface::interface_cpp_p2::tile_menu_scalar_deleting_destructor(u32, u32) -> u32))
+        .goes_by_address(&[0x00a1_eff0])
         .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
         .run()
         .assert_same();
@@ -3606,7 +3665,7 @@ fn fn_00709b10_diff() {
         interface::interface_cpp_p2::fn_00709b10()
     ))
     .in_arena_without(&[], CALLEES, &[], &[0x0070_9ac0])
-    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0])
+    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0, 0x00b6_bee0])
     .goes_by_address(&[0x0043_c4b0])
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
     .goes_by_address(&[0x00bc_5c20])
@@ -3621,7 +3680,7 @@ fn fn_00709b20_diff() {
         interface::interface_cpp_p2::fn_00709b20()
     ))
     .in_arena_after_without(&[], CALLEES, &[], &[0x0070_9ac0], quiet_increment_setup)
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
     .run()
     .assert_same();
 }
@@ -3633,7 +3692,7 @@ fn fn_00709b30_diff() {
         interface::interface_cpp_p2::fn_00709b30()
     ))
     .in_arena_without(&[], CALLEES, &[], &[0x0070_9ac0])
-    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0])
+    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0, 0x00b6_bee0])
     .goes_by_address(&[0x0043_c4b0])
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
     .goes_by_address(&[0x00bc_5c20])
@@ -5857,11 +5916,21 @@ const BUILT_AROUND_WRAPS: &[&str] = &["script_lines"];
 /// the host's dialogue topic index registers over it (`crates/host/src/topic_index.rs` says the
 /// family then goes by address), JIP LN's dialogue patch wraps it (`patch_rows/dialogue.rs`).
 const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
-    // The host and extenders replace these four entries in the wrapped family.
+    // Keep host and extender replacements separate from the direct CRT and render families.
     ("wrapped", 0x0043_c3b0),
     ("wrapped", 0x0045_12a0),
     ("wrapped", 0x005b_5e40),
     ("wrapped", 0x008d_9300),
+    ("wrapped", 0x00a6_1890),
+    ("wrapped", 0x00a6_1a60),
+    ("wrapped", 0x00aa_14d0),
+    ("wrapped", 0x00aa_15f0),
+    ("wrapped", 0x00aa_16d0),
+    ("wrapped", 0x00ec_89e9),
+    ("wrapped", 0x00ed_0d70),
+    ("wrapped", 0x00ed_0dbe),
+    ("wrapped", 0x00ed_dd7d),
+    ("wrapped", 0x00ee_1700),
     ("topic_search", 0x0061_a310),
     // The families converted since hold addresses that a built-in extender, fix or the
     // host registers over, so their family goes by address while one runs.
@@ -5878,6 +5947,13 @@ const KNOWN_TO_GO_BY_ADDRESS: &[(&str, u32)] = &[
     // xNVSE's ToggleUIMessages writes a `ret` at QueueUIMessage's entry while its script command
     // runs: the interface family goes by address while that runs.
     ("interface", 0x0070_52f0),
+    // NV_HAVOK_REFS installs the lock-free reference operations only when enabled.
+    ("havok", 0x00c9_03a0),
+    ("havok", 0x00c9_03b0),
+    ("havok", 0x00c9_0510),
+    ("havok", 0x00c9_05b0),
+    ("havok", 0x00c9_0670),
+    ("havok", 0x00c9_0740),
 ];
 
 /// A wrap an extender registers over a member of a family (its WRAPS rows, the game patches'
@@ -6257,6 +6333,35 @@ const SLOT_WORDS_NOT_COMPARED: &[(&str, &str)] = &[
     ),
 ];
 
+/// Passing a slot as the entire target of Engine::call dispatches it unconditionally.
+/// A comparison or another use of the same word is still scanned separately.
+fn dispatches_slot(before: &str, after: &str) -> bool {
+    let Some(receiver) = before.trim_end().strip_suffix(".call(") else {
+        return false;
+    };
+    let receiver = receiver.trim_end();
+    let (name, start) = scan_ident_before(receiver, receiver.len());
+    name == "e"
+        && !receiver[..start].trim_end().ends_with('.')
+        && after.trim_start().starts_with(',')
+}
+
+#[test]
+fn slot_dispatch_requires_the_engine_and_the_complete_target_argument() {
+    assert!(dispatches_slot("e.call(", ", &args![])"));
+    assert!(dispatches_slot("let value = e\n .call(  ", " , &words)"));
+    for (before, after) in [
+        ("other.call(", ", &words)"),
+        ("state.e.call(", ", &words)"),
+        ("e.call(other, ", ", &words)"),
+        ("e.call(", " == TARGET, &words)"),
+        ("e.call(", ".wrapping_add(4), &words)"),
+        ("if ", " != TARGET {"),
+    ] {
+        assert!(!dispatches_slot(before, after));
+    }
+}
+
 /// The scan of the typed sources for [`bodies_answered_in_place`].
 struct SlotScan<'a> {
     files: &'a [(String, String)],
@@ -6543,12 +6648,7 @@ impl SlotScan<'_> {
             }
         }
         let before = text[..at].trim_end();
-        // Dispatch through a saved slot compares no address. Follow all other uses of the word.
-        if after.starts_with(", &args![")
-            && before
-                .strip_suffix(".call(")
-                .is_some_and(|receiver| scan_ident_before(receiver, receiver.len()).0 == "e")
-        {
+        if dispatches_slot(before, after) {
             return;
         }
         if before.ends_with("==") || before.ends_with("!=") {
@@ -7066,6 +7166,9 @@ fn no_family_past_its_gate_holds_an_overridable_address() {
         // ITR can replace the character proxy listener notification and manifold update.
         ("havok", 0x00ca_d480),
         ("havok", 0x00ca_f4d0),
+        // ITR can replace simple shape phantom overlap removal and addition.
+        ("havok", 0x00d1_f5a0),
+        ("havok", 0x00d1_f690),
         ("havok", 0x0062_3cb0),
         ("pathing", 0x0068_f320),
         ("havok", 0x00d4_cca0),
@@ -7378,6 +7481,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0061_5f0b, "forms"),
         (0x0061_610a, "forms"),
         (0x0061_6203, "forms"),
+        (0x00ec_c46b, "crt"),
         // NiDynamicEffect::CopyMembers keeps JIP H05's full-word copy at the original site.
         (0x00a6_8d6b, "nimain"),
         // The seams inside members the run converted: each typed body keeps its `e.site`.
@@ -7463,6 +7567,16 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0054_e4e1, "cell_refs"),
         (0x00c6_5b5b, "collision"),
         (0x00c5_244a, "culling"),
+        (0x00a0_1b87, "dispatch"),
+        (0x00a0_3923, "dispatch"),
+        (0x00a1_c573, "dispatch"),
+        (0x00a1_f2f9, "dispatch"),
+        (0x00a2_21f8, "dispatch"),
+        (0x00a1_54dd, "dispatch"),
+        (0x00a1_b032, "dispatch"),
+        (0x00a1_f035, "dispatch"),
+        (0x00a0_8718, "dispatch"),
+        (0x00a0_871c, "dispatch"),
         (0x00a0_968c, "dispatch"),
         (0x006f_6df1, "distant_terrain"),
         (0x006f_67d7, "distant_terrain"),
@@ -7701,6 +7815,14 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     for &(seam, family) in KEPT {
         let Some(&(_, _, start)) = found.iter().find(|f| (f.0, f.1) == (seam, family)) else {
             panic!("{seam:08x} in `{family}` is no member's seam any more");
+        };
+        // Both the host and CRT enter WinMain. G112 runs at the callee's entry, once.
+        let (family, start) = if seam == 0x00ec_c46b {
+            assert_eq!(start, 0x00ec_c35d);
+            assert_eq!(members.get(&0x0086_a850), Some(&"main"));
+            ("main", 0x0086_a850)
+        } else {
+            (family, start)
         };
         let scan = scans
             .entry(family)
@@ -11645,7 +11767,7 @@ fn map_menu_create_diff() {
     ))
     .in_map_menu(&[], &[0, 1, 2, 5, 6, 11, 12], 3000)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0086_7a20, 0x0040_37f0])
+    .goes_by_address(&[0x0086_7a20, 0x0040_37f0, 0x00bb_7a10])
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0])
     .run()
     .assert_same();
@@ -12103,6 +12225,7 @@ fn map_menu_clear_map_memory_diff() {
         0x007a_1490,
         interface::map_menu_p2::map_menu_clear_map_memory()
     ))
+    .goes_by_address(&[0x00bb_7a10])
     .in_map_menu(&[], &[0, 2, 5], 400)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
@@ -12115,6 +12238,7 @@ fn map_menu_clear_world_map_texture_diff() {
         0x007a_1670,
         interface::map_menu_p2::map_menu_clear_world_map_texture()
     ))
+    .goes_by_address(&[0x00bb_7a10])
     .in_map_menu(&[], &[0, 1, 2, 5], 200)
     .run()
     .assert_same();
@@ -13062,7 +13186,7 @@ fn map_menu_fn_0079ffb0_diff() {
     ))
     .in_map_world_by(&[Arg::Byte], &[0, 7, 5, 11], 6000, put_step_world)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00b5_7e30, 0x00bb_7a10, 0x00bb_7c30])
     .goes_by_address(&[0x0087_9d90])
     .goes_by_address(&[0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
@@ -14399,6 +14523,7 @@ fn barter_menu_fn_0072d6d0_diff() {
     .in_arena(&[], CALLEES, &[0x0070_27b0])
     .goes_by_address(&[0x0040_1030])
     .goes_by_address(&[0x0061_a2d0])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -14435,6 +14560,7 @@ fn barter_menu_fn_0072db40_diff() {
     .in_arena(&[], CALLEES, &[0x0070_27b0])
     .goes_by_address(&[0x0040_1030])
     .goes_by_address(&[0x0061_a2d0])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -14517,6 +14643,7 @@ fn barter_menu_player_first_pass_filter_diff() {
     .in_arena(&[Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x0048_cee0])
     .goes_by_address(&[0x0048_1f10])
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -14530,6 +14657,7 @@ fn barter_menu_vendor_first_pass_filter_diff() {
     .in_arena(&[Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x0048_cee0])
     .goes_by_address(&[0x0048_1f10])
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -15540,6 +15668,7 @@ fn repair_close_diff() {
     ))
     .in_arena(&[], REPAIR_CALLEES, &[])
     .goes_by_address(&[0x0061_a2d0])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -15596,6 +15725,7 @@ fn repair_do_click_diff() {
         &[],
     )
     .goes_by_address(&[0x0061_a2d0])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -15877,7 +16007,7 @@ fn roulette_render_diff() {
     // The camera is null, so the camera set-up's native (00709d50) returns before any of its
     // own callees: the render's own calls are all stand-ins.
     .in_arena_after(&[], ROULETTE_CALLEES, &[], clear_roulette_camera)
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
     .run()
     .assert_same();
 }
@@ -17613,7 +17743,7 @@ fn lock_pick_menu_render_diff() {
             });
         },
     )
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
     .run()
     .assert_same();
 }
@@ -17802,6 +17932,7 @@ fn menu_console_toggle_visible_diff() {
         e.mem.set_u32(0x011d_8cfc + 4, 2);
         e.mem.set_u32(this + 4 + 8, 3);
     })
+    .goes_by_address(&[0x00ba_8b70])
     .run()
     .assert_same();
 }

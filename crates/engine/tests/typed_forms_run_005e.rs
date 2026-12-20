@@ -1052,6 +1052,7 @@ fn note_make_fade_node_names_the_node() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00a5_b950])
+    .goes_by_address(&[0x00b4_e150])
     .run()
     .assert_same();
 }

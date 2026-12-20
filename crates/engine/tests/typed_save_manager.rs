@@ -19,6 +19,11 @@ const TICK_COUNT: u32 = 0x0045_7fe0;
 /// `typed_call!` addresses the manager functions reach: a test that runs one with its family
 /// off lists them so the direct branch is accounted for.
 const MANAGER_BY_ADDRESS: &[u32] = &[
+    DIRECTORY_CONSTRUCT,
+    DIRECTORY_NEXT,
+    DIRECTORY_DESTRUCT,
+    FILE_CONSTRUCT,
+    FILE_DESTRUCT,
     0x0085_0100,
     0x0085_0330,
     0x0085_0360,

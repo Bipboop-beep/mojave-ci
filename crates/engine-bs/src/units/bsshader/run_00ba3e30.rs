@@ -256,7 +256,7 @@ pub fn fn_00ba3e30(e: &mut Engine, this: Ptr, index: u32) {
 /// `UpdateParams` (vtable +0x1c) with the third word, then the sub-effect's `Render` (its
 /// slot +4) with the first two words, the effect's parameter `index` and the fourth word.
 fn render_sub_effect(e: &mut Engine, base: u32, index: u32, words: [u32; 4]) {
-    fn_00ba3e30(e, Ptr::new(base), index);
+    e.call(0x00ba_3e30, &args![base, index]);
     e.vcall(base, 0x1c, &args![words[2]]);
     let sub = element(e, base + 0xc, index);
     let param = element(e, base + 0x1c, index);
@@ -360,7 +360,7 @@ pub fn fn_00ba4190(e: &mut Engine, this: Ptr) {
 /// `thiscall` with one stack word (flags): the destructor `00ba4190`, then with bit 0 the
 /// memory manager's free. Answers `this`.
 pub fn fn_00ba46a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00ba4190(e, this);
+    e.call(0x00ba_4190, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![MEMORY_MANAGER, this]);
     }
@@ -389,7 +389,7 @@ pub fn fn_00ba4480(e: &mut Engine, this: Ptr) {
 /// `thiscall` with one stack word (flags): the destructor `00ba4480`, then with bit 0 the
 /// memory manager's free. Answers `this`.
 pub fn fn_00ba4920(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00ba4480(e, this);
+    e.call(0x00ba_4480, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_FREE, &args![MEMORY_MANAGER, this]);
     }
@@ -769,7 +769,7 @@ fn manager_shader(e: &Engine, manager: u32, offset: u32) -> u32 {
 pub fn fn_00ba46c0(e: &mut Engine, this: Ptr, manager: Ptr, _unused_1: u32) {
     let base = this.addr();
     let manager = manager.addr();
-    fn_00ba3f90(e, this, 2);
+    e.call(0x00ba_3f90, &args![this, 2u32]);
     let textures = if e.mem.u8(base + 0x5c) != 0 { 4u32 } else { 3 };
     e.call(
         ARRAY_SET_SIZE_00A90180,
@@ -826,7 +826,7 @@ pub fn fn_00ba46c0(e: &mut Engine, this: Ptr, manager: Ptr, _unused_1: u32) {
 pub fn fn_00ba4940(e: &mut Engine, this: Ptr, manager: Ptr, _unused_1: u32) {
     let base = this.addr();
     let manager = manager.addr();
-    fn_00ba3f90(e, this, 0xb);
+    e.call(0x00ba_3f90, &args![this, 0xbu32]);
     let param = new_shader_param(e);
     e.call(INIT_CONSTANT_MAP, &args![param, 0u32, 0x18u32]);
     e.mem.set_u8(param.wrapping_add(0x55), 0);

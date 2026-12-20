@@ -571,7 +571,15 @@ pub fn modelloader_construct(e: &mut Engine, this: Ptr, name: u32, context: u32)
     const C_FLAGS: u32 = 0x34;
     const FRAME_BYTES: u32 = 0x10c;
     const ARGUMENT: u32 = 0x104;
-    e.call(0x00c3_ce60, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_TEXTURE_VTABLE);
     let texture = this.byte_add(SP_TEXTURE);
     engine_core::typed_call!(
@@ -595,9 +603,17 @@ pub fn modelloader_construct(e: &mut Engine, this: Ptr, name: u32, context: u32)
                 crate::word_as(ARGUMENT)
             )
         );
-        e.call(0x00c3_cee0, &args![this, path]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cee0,
+            crate::lockfree::queued_files::set_name(e, crate::word_as(this), crate::word_as(path))
+        );
     });
-    e.call(0x00c3_cf60, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), 1u32)
+    );
     this
 }
 
@@ -651,7 +667,11 @@ pub fn queued_model_check_finished(e: &mut Engine, this: Ptr) {
         0x0043_caf0,
         crate::cell_refs::lifecycle::modelloader_test_test_flag_bit_4_2(e, crate::word_as(this))
     ) {
-        e.call(0x00c3_c930, &args![this]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_c930,
+            crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
+        );
     } else {
         if engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -669,7 +689,11 @@ pub fn queued_model_check_finished(e: &mut Engine, this: Ptr) {
                 let queue = e.mem.u32(TASK_QUEUE);
                 e.vcall(queue, SLOT, &args![this]);
             } else {
-                e.call(0x00c3_c930, &args![this]);
+                engine_core::typed_call!(
+                    crate::lockfree::FAMILY,
+                    0x00c3_c930,
+                    crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
+                );
             }
         }
     }
@@ -851,7 +875,11 @@ pub fn queued_file_construct(
     const HELMET_CLONED_NODES_OFFSET: u32 = 0xcc;
     const C_FLAGS: u32 = 0x120;
     const P_REF: u32 = 0x11c;
-    e.call(0x00c3_c590, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c590,
+        crate::lockfree::queued_files::construct(e, crate::word_as(this), crate::word_as(context))
+    );
     e.mem.set_u32(this.addr(), QUEUED_HELMET_VTABLE);
     e.mem
         .set_u32(this.byte_add(P_BIPED_ANIM).addr(), biped_anim.addr());
@@ -938,7 +966,11 @@ pub fn queued_file_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(TASK_POINTER_DESTRUCT)
         )
     );
-    e.call(0x00c3_c620, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c620,
+        crate::lockfree::queued_files::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0043fa80

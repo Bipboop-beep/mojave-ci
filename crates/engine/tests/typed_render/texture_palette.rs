@@ -73,7 +73,13 @@ const STRANGER: u32 = 7;
 
 /// The native callees that stand in here (`tolower`, `memset`, the spin lock's entry, the vector
 /// constructor): their own families' tests run them.
-const NATIVE_STAND_INS: &[u32] = &[TOLOWER, MEMSET, SPIN_LOCK_ENTER, VECTOR_CONSTRUCTOR];
+const NATIVE_STAND_INS: &[u32] = &[
+    FILE_ENTRY_OF_TEXTURE,
+    TOLOWER,
+    MEMSET,
+    SPIN_LOCK_ENTER,
+    VECTOR_CONSTRUCTOR,
+];
 
 const SEEDS: &[u32] = &[0, 1, 2, 3, 4, 5];
 /// The seed with no palette.
@@ -516,6 +522,56 @@ fn find_or_add() {
         // The twin keys: "aa.dds" in class 0 is found for "AA.dds" too.
         let twin = class == 0 && i == 4 && present(seed, 0);
         case.word(3) == 1 && !filed && !twin
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn tex_map_remove() {
+    Diff::new(entry!(
+        0x00a6_1890,
+        texture_palette::tex_map_remove(Ptr<_>, u32)
+    ))
+    .family(&engine_typed::wrapped::WRAPPED)
+    .family(&render::RENDER)
+    .goes_by_address(NATIVE_STAND_INS)
+    .inputs(&[Input::Of(SEEDS), Input::Of(TEXTURE_INDEXES), Input::Flag])
+    .setup(|e, c| {
+        let w = world(e, c.word(0));
+        let i = c.word(1) as usize;
+        let item = if w.items[i] != 0 {
+            w.items[i]
+        } else {
+            let stranger = patterned(e, 0x10);
+            e.mem.set_u32(stranger, w.textures[i]);
+            stranger
+        };
+        let class = (TEXTURES[i].4 + c.word(2)) % MAP_COUNT;
+        vec![w.maps + class * MAP_SIZE, item]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn entry_map_find() {
+    Diff::new(entry!(
+        0x00a6_1a60,
+        texture_palette::entry_map_find(Ptr<_>, u32, u32, u32) -> bool
+    ))
+    .family(&engine_typed::wrapped::WRAPPED)
+    .inputs(&[
+        Input::Of(SEEDS),
+        Input::Of(&[0x100, 0x108, 0x104, 0x5550, 0x80, 0x3f10]),
+        Input::Of(&[0, 1, 2]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
+        let w = world(e, c.word(0));
+        let key = c.word(1);
+        let bucket = ((key >> 4) + c.word(3)) % ENTRY_BUCKETS;
+        vec![w.entry_map, bucket, key, holder(e, &w, c.word(2))]
     })
     .run()
     .assert_same();

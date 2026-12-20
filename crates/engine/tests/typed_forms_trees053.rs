@@ -172,6 +172,7 @@ fn build_tree_checks_dimensions_texture_and_extra_property() {
         .family(&LEAVES)
         .goes_by_address(SCOPE)
         .goes_by_address(CALLS)
+        .goes_by_address(&[0x00b6_6ad0])
         .inputs(&[CASES])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -226,6 +227,7 @@ fn distant_tree_handles_rejection_queued_loading_and_immediate_add() {
     .family(&LEAVES)
     .goes_by_address(SCOPE)
     .goes_by_address(CALLS)
+    .goes_by_address(&[0x00b5_7e70, 0x00b5_8720, 0x00b5_9ae0])
     .inputs(&[CASES])
     .setup(|e, c| {
         let mode = c.word(0);

@@ -43,7 +43,7 @@ fn property(e: &mut Engine, node: u32, kind: i32) -> u32 {
 }
 
 fn texture(e: &mut Engine, slot: Ptr, path: u32) -> u32 {
-    e.call(0x00b5_5840, &args![path, 1u32, slot, 1u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(path), crate::word_as(1u32), crate::word_as(slot), crate::word_as(1u32), crate::word_as(0u32)); words path, 1u32, slot, 1u32, 0u32);
     pointer_get(e, slot.addr())
 }
 

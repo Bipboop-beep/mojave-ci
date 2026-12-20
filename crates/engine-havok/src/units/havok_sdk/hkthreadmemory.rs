@@ -82,7 +82,7 @@ pub fn hk_thread_memory_hk_thread_memory(e: &mut Engine, this: Ptr) -> Ptr {
     for word in 0..0x22u32 {
         e.mem.set_u32(base + 0xc + word * 4, 0);
     }
-    fn_00d2c100(e, this);
+    e.call(0x00d2c100, &engine_core::args![this]);
     e.call(0x00d2_c3a0, &engine_core::args![this, 0u32, 8u32]);
     this
 }
@@ -435,7 +435,7 @@ fn block_free(e: &mut Engine, this: Ptr, block: u32, size: i32) {
     let class = class_of(e, base, size);
     let count = e.mem.i32(row_field(base, class, ROW_COUNT));
     if count >= e.mem.i32(base + ROW_LIMIT) {
-        hk_thread_memory_on_row_full(e, this, class, block);
+        e.call(0x00d2c450, &engine_core::args![this, class, block]);
         return;
     }
     push_block(e, base, class, block);
@@ -508,7 +508,7 @@ fn release_cached_memory(e: &mut Engine, this: Ptr) {
     let mut class = 0x10i32;
     while class >= 0 {
         if e.mem.u32(row_field(this.addr(), class, ROW_COUNT)) != 0 {
-            fn_00d2c520(e, this, class);
+            e.call(0x00d2c520, &engine_core::args![this, class]);
         }
         class -= 1;
     }

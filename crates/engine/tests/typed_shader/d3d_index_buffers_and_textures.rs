@@ -116,7 +116,6 @@ const MAKE_CUBE_FACE: u32 = 0x00e7_d390;
 const NI_SHADER_CONSTRUCT: u32 = 0x00a8_f440;
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;
-const MAKE_PASS: u32 = 0x00e8_04d0;
 const SHADER_RENDER_BASE: u32 = 0x00a8_f3e0;
 const RELEASE_GROUP: u32 = 0x00e7_ecd0;
 const SHADER_IFACE_INIT: u32 = 0x00e8_0570;
@@ -994,11 +993,9 @@ fn error_shader_and_texture_manager() {
         e.mem.set_u32(pass + 0x10, 4);
         e.mem.set_u32(pass + 0x14, 0);
         e.mem.set_u32(pass + 0x1c, stages_arr);
-        e.mem.set_u32(pass + 0x64, if drop_to_zero { 1 } else { 3 });
-        e.register_double(MAKE_PASS, move |e, a| {
-            e.mem.set_u32(a[0], pass);
-            Ret::default()
-        });
+        e.mem.set_u32(pass + 0x64, if drop_to_zero { 0 } else { 2 });
+        e.mem.set_u32(pass_elems, pass);
+        e.mem.set_u32(pass_pool + 8, 1);
         e.mem.alloc(0x40)
     };
 

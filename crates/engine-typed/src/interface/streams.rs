@@ -594,7 +594,14 @@ pub fn surgery_menu_show_limb_condition(e: &mut Engine, this: Ptr) -> i32 {
         .wide(),
     )
     .to_bits();
-    let which = e.call(0x00a0_1860, &args![TABLE_TRAIT_NAME]).u32();
+    let which = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(TABLE_TRAIT_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let tile = e.mem.u32(base + FIELD_70);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(which), crate::word_as(engine_core::x87::x87_quiet_bits(shown)), 1u8); words tile, which, engine_core::x87::x87_quiet_bits(shown), 1u32);
     let limb = e.mem.u32(base + FIELD_C0);
@@ -765,7 +772,15 @@ pub fn tutorial_menu_set_title_and_text(e: &mut Engine, this: Ptr, message: u32)
     }
     let value_tile = e.mem.u32(this.addr() + ARGUMENT_3);
     if value_tile != 0 {
-        let user_trait = e.call(0x00a0_0940, &args![CURRENT_VALUE_NAME, -1]).i32();
+        let user_trait = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(CURRENT_VALUE_NAME),
+                crate::word_as(-1)
+            )
+        );
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(value_tile), crate::word_as(user_trait), 0.0f32, crate::word_as(false)); words value_tile, user_trait, 0.0f32, false);
     }
 }

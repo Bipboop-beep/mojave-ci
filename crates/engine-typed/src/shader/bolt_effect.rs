@@ -1,0 +1,457 @@
+//! BSShader: bolt effect.
+use super::FAMILY;
+use engine_core::prelude::*;
+
+const VTABLE: u32 = 0x010b_a350;
+
+const FLOATS: u32 = 0x0120_1f30;
+
+const TEXTURE: u32 = 0x0120_1f40;
+
+const POINTER: u32 = 0x0120_1f58;
+
+const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
+
+const SCANLINES_PATH: u32 = 0x0107_8990;
+
+const DISTORT_PATH: u32 = 0x010b_9f24;
+
+const CONSTANT: u32 = 0x011a_e614;
+
+const BOLT_VERTEX_SOURCE: u32 = 0x010b_a39c;
+
+const BOLT_PIXEL_SOURCE: u32 = 0x010b_a37c;
+
+const BOLT_VERTEX_NAME: u32 = 0x010b_a390;
+
+const BOLT_PIXEL_NAME: u32 = 0x010b_a370;
+
+const PROFILE_VS_1_1: u32 = 0x010a_93ec;
+
+const BOLT_FRAME_BYTES: u32 = 0x2b4;
+
+const BOLT_BUFFERS: ShaderBuffers = ShaderBuffers {
+    name: 0xa8,
+    path: 0x1ac,
+};
+
+const BOLT_VERTEX_BLOCK: ShaderSource = ShaderSource {
+    offset: 0x5c,
+    words: &[BOLT_VERTEX_SOURCE, 0, 0],
+    cleared: 0x40,
+};
+
+const BOLT_PIXEL_BLOCK: ShaderSource = ShaderSource {
+    offset: 0x10,
+    words: &[BOLT_PIXEL_SOURCE, 0, 0],
+    cleared: 0x40,
+};
+
+const SEGMENT_COUNT: u32 = 0x0120_1f50;
+
+const SHADER_MODEL: u32 = 0x011f_91c0;
+
+const MEMORY_MANAGER: u32 = 0x011f_6238;
+
+const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
+
+use super::shader_inline::{compile_source, set_up_sources, ShaderBuffers, ShaderSource};
+
+pub(super) fn destroy_texture(e: &mut Engine, base: u32, index: u32, local: u32) {
+    let elements = e.mem.u32(base + 0x2c);
+    if e.mem.u32(elements + 4 * index) != 0 {
+        let texture = e.mem.u32(elements + 4 * index);
+        if texture != 0 {
+            typed_call!(
+                crate::scene::FAMILY,
+                0x00ba_3a00,
+                crate::scene::frame::image_space_texture_destruct(e, crate::word_as(texture))
+            );
+            e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, texture]);
+        }
+        e.mem.set_u32(local, 0);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00ba_3aa0,
+            crate::scene::frame::texture_array_set_at(
+                e,
+                crate::word_as(base + 0x28),
+                crate::word_as(index),
+                crate::word_as(local)
+            )
+        );
+    }
+}
+
+pub(super) fn delete_parameter(e: &mut Engine, base: u32, index: u32, local: u32) {
+    let elements = e.mem.u32(base + 0x1c);
+    if e.mem.u32(elements + 4 * index) != 0 {
+        let parameter = e.mem.u32(elements + 4 * index);
+        if parameter != 0 {
+            e.vcall(parameter, 0, &args![1u32]);
+        }
+        e.mem.set_u32(local, 0);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00ba_3aa0,
+            crate::scene::frame::texture_array_set_at(
+                e,
+                crate::word_as(base + 0x18),
+                crate::word_as(index),
+                crate::word_as(local)
+            )
+        );
+    }
+}
+
+pub(super) fn new_texture(e: &mut Engine, base: u32, index: u32, local: u32) {
+    let texture = e
+        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x10u32])
+        .u32();
+    if texture != 0 {
+        for offset in 0..3 {
+            e.mem.set_u8(texture + offset, 0);
+        }
+        for offset in [4u32, 8, 0xc] {
+            e.mem.set_u32(texture + offset, 0);
+        }
+    }
+    e.mem.set_u32(local, texture);
+    typed_call!(
+        crate::scene::FAMILY,
+        0x00ba_3aa0,
+        crate::scene::frame::texture_array_set_at(
+            e,
+            crate::word_as(base + 0x28),
+            crate::word_as(index),
+            crate::word_as(local)
+        )
+    );
+}
+
+pub(super) fn texture_at(e: &Engine, base: u32, index: u32) -> u32 {
+    let elements = e.mem.u32(base + 0x2c);
+    e.mem.u32(elements + 4 * index)
+}
+// Typed from 00bc0360
+pub fn destroy(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    e.mem.set_u32(base, VTABLE);
+    for pointer in [TEXTURE, 0x0120_1f44u32, 0x0120_1f48u32] {
+        super::bs_shader::clear_pointer(e, pointer);
+    }
+    e.with_stack(4, |e, local| {
+        let local = local.addr();
+        delete_parameter(e, base, 0, local);
+        for index in [3u32, 4, 2] {
+            destroy_texture(e, base, index, local);
+        }
+    });
+    typed_call!(
+        FAMILY,
+        0x00ba_3d30,
+        crate::shader::effect_base::destroy(e, crate::word_as(base))
+    );
+}
+
+// Typed from 00bc0500
+pub fn release_textures(e: &mut Engine, this: Ptr) {
+    super::bs_shader::clear_pointer(e, 0x0120_1f44u32);
+    clear_texture_slots(e, this.addr());
+}
+
+pub(super) fn clear_texture_slots(e: &mut Engine, base: u32) {
+    for index in 0..5 {
+        let texture = texture_at(e, base, index);
+        if texture != 0 {
+            typed_call!(
+                FAMILY,
+                0x00ba_37f0,
+                crate::shader::effect_texture::set_texture(e, crate::word_as(texture), 0)
+            );
+        }
+    }
+}
+
+// Typed from 00bc0550
+pub fn supply(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
+    let base = this.addr();
+    for (index, shared) in [(3u32, TEXTURE), (4, 0x0120_1f48u32), (2, 0x0120_1f44u32)] {
+        let value = e.global::<u32>(shared);
+        let texture = texture_at(e, base, index);
+        typed_call!(
+            FAMILY,
+            0x00ba_37f0,
+            crate::shader::effect_texture::set_texture(
+                e,
+                crate::word_as(texture),
+                crate::word_as(value)
+            )
+        );
+    }
+    let parameters = e.mem.u32(base + 0x1c);
+    let parameter = e.mem.u32(parameters);
+    let quiet = |e: &Engine, addr: u32| x87_quiet_bits(e.global::<u32>(addr));
+    let words = [
+        quiet(e, CONSTANT),
+        quiet(e, 0x0120_1f2cu32),
+        quiet(e, 0x011a_e618u32),
+        0.0f32.to_bits(),
+    ];
+    typed_call!(
+        FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(parameter),
+            1,
+            crate::word_as(words[0]),
+            crate::word_as(words[1]),
+            crate::word_as(words[2]),
+            crate::word_as(words[3])
+        )
+    );
+    let words = [0u32, 4, 8, 0xc].map(|offset| quiet(e, FLOATS + offset));
+    typed_call!(
+        FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(parameter),
+            2,
+            crate::word_as(words[0]),
+            crate::word_as(words[1]),
+            crate::word_as(words[2]),
+            crate::word_as(words[3])
+        )
+    );
+    false
+}
+
+// Typed from 00bc0600
+pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
+    let base = this.addr();
+    typed_call!(
+        FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(base))
+    );
+    e.mem.set_u32(base, VTABLE);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_0180,
+        crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 5)
+    );
+    e.mem.set_u8(base + 4, 0);
+    for index in [0u32, 3, 1, 2] {
+        e.set_global(FLOATS + 4 * index, 1.0f32);
+    }
+    this
+}
+
+// Typed from 00bc06c0
+pub fn setup(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
+    let base = this.addr();
+    typed_call!(
+        FAMILY,
+        0x00ba_3f90,
+        crate::shader::effect_passes::resize(e, crate::word_as(base), 1)
+    );
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a9_0180,
+        crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 5)
+    );
+    typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(SCANLINES_PATH), crate::word_as(1u32), crate::word_as(TEXTURE), crate::word_as(0u32), crate::word_as(0u32)); words SCANLINES_PATH, 1u32, TEXTURE, 0u32, 0u32);
+    let scanlines = e.global::<u32>(TEXTURE);
+    typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(DISTORT_PATH), crate::word_as(1u32), crate::word_as(0x0120_1f48u32), crate::word_as(0u32), crate::word_as(0u32)); words DISTORT_PATH, 1u32, 0x0120_1f48u32, 0u32, 0u32);
+    e.with_stack(8, |e, locals| {
+        let first = locals.addr();
+        let second = first + 4;
+        let distort = e.global::<u32>(0x0120_1f48u32);
+        e.mem.set_u32(second, distort);
+        new_texture(e, base, 3, first);
+        let texture = texture_at(e, base, 3);
+        typed_call!(
+            FAMILY,
+            0x00ba_37f0,
+            crate::shader::effect_texture::set_texture(
+                e,
+                crate::word_as(texture),
+                crate::word_as(scanlines)
+            )
+        );
+        let texture = texture_at(e, base, 3);
+        typed_call!(
+            FAMILY,
+            0x00ba_3760,
+            crate::shader::misc::set_word_at_c(e, crate::word_as(texture), 3)
+        );
+        new_texture(e, base, 4, first);
+        let distort = e.mem.u32(second);
+        let texture = texture_at(e, base, 4);
+        typed_call!(
+            FAMILY,
+            0x00ba_37f0,
+            crate::shader::effect_texture::set_texture(
+                e,
+                crate::word_as(texture),
+                crate::word_as(distort)
+            )
+        );
+        new_texture(e, base, 2, second);
+        let texture = texture_at(e, base, 2);
+        typed_call!(
+            FAMILY,
+            0x00ba_37f0,
+            crate::shader::effect_texture::set_texture(e, crate::word_as(texture), 0)
+        );
+    });
+    let holder = e.mem.u32(owner.addr() + 8);
+    let pointer = e.mem.u32(holder + 0x12c);
+    let adjusted = if pointer != 0 {
+        pointer.wrapping_sub(0x6c)
+    } else {
+        0
+    };
+    let block = e
+        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
+        .u32();
+    let parameter = if block != 0 {
+        typed_call!(
+            FAMILY,
+            0x00b8_a9e0,
+            crate::shader::effect_parameters::construct(e, crate::word_as(block))
+        )
+        .addr()
+    } else {
+        0
+    };
+    typed_call!(
+        FAMILY,
+        0x00b8_ab10,
+        crate::shader::effect_parameters::init_map(e, crate::word_as(parameter), 0, 3)
+    );
+    e.mem.set_u32(parameter + 0x28, 1);
+    let first = [CONSTANT, 0x0120_1f2cu32, 0x011a_e618u32]
+        .map(|addr| x87_quiet_bits(e.global::<u32>(addr)));
+    typed_call!(
+        FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(parameter),
+            1,
+            crate::word_as(first[0]),
+            crate::word_as(first[1]),
+            crate::word_as(first[2]),
+            crate::word_as(0.0f32)
+        )
+    );
+    let second = [0u32, 1, 2, 3].map(|index| x87_quiet_bits(e.global::<u32>(FLOATS + 4 * index)));
+    typed_call!(
+        FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(parameter),
+            2,
+            crate::word_as(second[0]),
+            crate::word_as(second[1]),
+            crate::word_as(second[2]),
+            crate::word_as(second[3])
+        )
+    );
+    e.with_stack(4, |e, local| {
+        e.mem.set_u32(local.addr(), parameter);
+        typed_call!(
+            crate::scene::FAMILY,
+            0x00ba_3aa0,
+            crate::scene::frame::texture_array_set_at(
+                e,
+                crate::word_as(base + 0x18),
+                0,
+                crate::word_as(local.addr())
+            )
+        );
+    });
+    typed_call!(
+        FAMILY,
+        0x00ba_3c00,
+        crate::shader::effects::set_four_inputs(e, crate::word_as(base), 0, 1, 2, 3, 4, 0, 0, 0, 0)
+    );
+    let pointer = if adjusted != 0 {
+        adjusted.wrapping_add(0x6c)
+    } else {
+        0
+    };
+    typed_call!(
+        FAMILY,
+        0x00ba_3c70,
+        crate::shader::effects::set_effect_words(
+            e,
+            crate::word_as(base),
+            0,
+            crate::word_as(pointer),
+            crate::word_as(parameter),
+            0
+        )
+    );
+}
+
+// Typed from 00bc0940
+pub fn clear_global(e: &mut Engine) {
+    super::bs_shader::clear_pointer(e, POINTER);
+}
+
+// Typed from 00bc0970
+pub fn reset(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    if e.mem.u32(base + 0x28) != 0 {
+        let object = e.mem.u32(base + 0x18c);
+        e.vcall(object, 0xa0, &args![]);
+        let object = e.mem.u32(base + 0x190);
+        e.vcall(object, 0x88, &args![]);
+    }
+    typed_call!(
+        FAMILY,
+        0x00e8_14b0,
+        crate::shader::d3d_render_state_group::d3d_shader_recreate_renderer_data(
+            e,
+            crate::word_as(base)
+        )
+    );
+}
+
+// Typed from 00bc09b0
+pub fn compile(e: &mut Engine, this: Ptr) {
+    let base = this.addr();
+    e.with_stack(BOLT_FRAME_BYTES, |e, frame| {
+        let frame = frame.addr();
+        set_up_sources(e, frame, &[BOLT_VERTEX_BLOCK]);
+        let vertex = compile_source(
+            e, base, frame, &BOLT_BUFFERS, frame + BOLT_VERTEX_BLOCK.offset,
+            BOLT_VERTEX_NAME, None, PROFILE_VS_1_1, false,
+        );
+        super::bs_shader::assign_pointer(e, base + 0x18c, vertex);
+        let profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
+        set_up_sources(e, frame, &[BOLT_PIXEL_BLOCK]);
+        let pixel = compile_source(
+            e, base, frame, &BOLT_BUFFERS, frame + BOLT_PIXEL_BLOCK.offset,
+            BOLT_PIXEL_NAME, None, profile, true,
+        );
+        super::bs_shader::assign_pointer(e, base + 0x190, pixel);
+    });
+}
+
+// Typed from 00bc0b40
+pub fn segment_count(e: &mut Engine) -> u32 {
+    let count = e.global::<u32>(SEGMENT_COUNT);
+    if count != 0 {
+        return count;
+    }
+    let below = u32::from(e.global::<i32>(SHADER_MODEL) < 2);
+    let count = (below.wrapping_sub(1) & 0xa0) + 0x4b;
+    e.set_global(SEGMENT_COUNT, count);
+    count
+}

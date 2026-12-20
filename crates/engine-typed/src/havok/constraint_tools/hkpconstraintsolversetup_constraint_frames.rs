@@ -1,4 +1,3 @@
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::profile_number as profile_value_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
@@ -20,10 +19,9 @@ fn build_record_jacobian(e: &mut Engine, stream: &mut SchemaStream, record: u32)
     if cursor >= stream.limit {
         let header = x87_load32(e.mem.u32(cursor));
         let distance = stream.chained.wrapping_sub(cursor);
-        let epsilon = e.mem.f64(CHAIN_EPSILON);
         e.mem.set_u32(cursor + 4, distance);
         stream.limit = 0xffff_ffff;
-        let bits = store_float(rounded(header + epsilon));
+        let bits = x87_store32(x87_add(header, f64::from_bits(e.mem.u64(CHAIN_EPSILON))));
         e.mem.set_u32(cursor, bits);
         e.mem.set_u8(cursor, 2);
         e.mem.set_u32(stream.cell, stream.chained);
@@ -50,15 +48,7 @@ fn build_record_jacobian(e: &mut Engine, stream: &mut SchemaStream, record: u32)
     let atoms = e.mem.u32(record + 0xc);
     let size = u32::from(e.mem.u16(record + 0x10));
     if e.mem.u16(atoms) == 0x16 {
-        e.call(
-            0x00d7_2190,
-            &args![
-                Ptr::<()>::new(atoms),
-                Ptr::<()>::new(context),
-                1u8,
-                Ptr::<()>::new(stream.cell)
-            ],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(Ptr::<()>::new(atoms)),crate::word_as(Ptr::<()>::new(context)),crate::word_as(1u8),crate::word_as(Ptr::<()>::new(stream.cell))));
     } else {
         typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(atoms), size, Ptr::new(context), Ptr::new(stream.cell)));
     }
@@ -257,15 +247,7 @@ pub fn hkp_constraint_solver_setup_solve(
                         let constraint = e.mem.u32(record);
                         let data = e.mem.u32(constraint + 0xc);
                         let data_word = e.mem.u32(data + 0x28);
-                        e.call(
-                            0x00d9_2900,
-                            &args![
-                                Ptr::<()>::new(data),
-                                Ptr::<()>::new(context),
-                                Ptr::<()>::new(data_word),
-                                2u32
-                            ],
-                        );
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_2900, crate::havok::simple_contacts::hkpsimplecontactconstraintdata_contact_callbacks::hk_simple_contact_constraint_data_fire_callbacks(e,crate::word_as(Ptr::<()>::new(data)),crate::word_as(Ptr::<()>::new(context)),crate::word_as(Ptr::<()>::new(data_word)),crate::word_as(2u32)));
                     }
                     if flags & 4 != 0 {
                         let constraint = e.mem.u32(record);
@@ -384,8 +366,4 @@ pub fn hkp_constraint_solver_setup_solve(
         e.vcall(allocator, 0x10, &args![main_block, main_size]);
     }
     result
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

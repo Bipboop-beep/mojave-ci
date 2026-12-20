@@ -637,7 +637,7 @@ pub fn fn_005c9cf0(e: &mut Engine, a: ScriptArgs) -> bool {
     )
     .addr();
     for (i, flag) in [1u8, 0, 1, 0, 1, 0].into_iter().enumerate() {
-        e.mem.set_u8(connections + super::index(i), flag);
+        e.mem.set_u8(connections + super::word_index(i), flag);
     }
 
     for i in 0..6 {
@@ -667,7 +667,7 @@ pub fn fn_005c9cf0(e: &mut Engine, a: ScriptArgs) -> bool {
                 0x0041_6870,
                 leaf::point3_new(e, temp, x, y, z)
             );
-            copy_words(e, vertices + 0xc * super::index(i), point, 3);
+            copy_words(e, vertices + 0xc * super::word_index(i), point, 3);
         });
     }
 

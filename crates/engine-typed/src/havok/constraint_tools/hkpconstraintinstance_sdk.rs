@@ -2,11 +2,9 @@ use super::hkpconstraintdrawer_link::copy_vector;
 use crate::havok::collision_builders::hkpbroadphaseviewer_dispatch::allocator as memory_allocator;
 use engine_core::prelude::*;
 
-const ADD_MODIFIER: u32 = 0x00d2_7960;
-
 // Typed from 00cf3d00
 pub fn set_modifier_vectors(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    let found = e.call(0x00d2_77c0, &args![this, 0x18u32]).u32();
+    let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_77c0, crate::havok::world_utilities::hkpworldconstraintutil_sdk::hkp_world_constraint_util_find_modifier(e,crate::word_as(this),crate::word_as(0x18u32)); registers this, 0x18u32).u32();
     if found != 0 {
         copy_vector(e, first.addr(), found + 0x20);
         copy_vector(e, second.addr(), found + 0x30);
@@ -21,5 +19,5 @@ pub fn set_modifier_vectors(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) 
     copy_vector(e, first.addr(), record + 0x20);
     copy_vector(e, second.addr(), record + 0x30);
     let owner = e.mem.u32(this.addr() + 8);
-    e.call(ADD_MODIFIER, &args![this, owner, record]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d2_7960, crate::havok::world_utilities::hkpworldconstraintutil_service::hkp_world_constraint_util_add_modifier(e,crate::word_as(this),crate::word_as(owner),crate::word_as(record)));
 }

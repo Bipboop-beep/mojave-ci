@@ -230,12 +230,14 @@ fn finish_object(e: &mut Engine, b: Build, object: u32) {
 
 /// Builds the shape `child` with `transform` into the same array.
 fn build_child(e: &mut Engine, b: Build, child: u32, transform: u32) {
-    hkp_shape_display_builder_build_shape_display(
-        e,
-        Ptr::new(b.this),
-        Ptr::new(child),
-        Ptr::new(transform),
-        Ptr::new(b.array),
+    e.call(
+        0x00dd_fd10,
+        &engine_core::args![
+            Ptr::<()>::new(b.this),
+            Ptr::<()>::new(child),
+            Ptr::<()>::new(transform),
+            Ptr::<()>::new(b.array)
+        ],
     );
 }
 

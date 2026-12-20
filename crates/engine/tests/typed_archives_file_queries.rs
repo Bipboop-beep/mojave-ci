@@ -66,10 +66,6 @@ const DATA_PREFIX_LOWER: u32 = 0x010a_4828;
 /// The name hash's constructor (`00afd390`), which the setup runs translated to make the
 /// fixture's hashes.
 const HASH: u32 = 0x00af_d390;
-const COMPARE: u32 = 0x00af_cf00;
-const ASSIGN: u32 = 0x00af_c770;
-const HEADER: u32 = 0x00af_d8b0;
-const KEEPS_NAMES: u32 = 0x00af_d020;
 const PER_FILE: u32 = 0x00af_ac20;
 const VALID: u32 = 0x00af_b2a0;
 const LIST_ADD: u32 = 0x005a_e3d0;
@@ -456,7 +452,6 @@ fn first_file_entry() {
     Diff::new(entry!(0x00af_6690, file_queries::first_file_entry(u32, u32, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[0x00af_ce90])
         .inputs(&[Input::Of(SEEDS), Input::Of(TYPES)])
         .setup(|e, case| {
             world(e, case.word(0));
@@ -526,7 +521,6 @@ fn random_file_in_directory() {
     Diff::new(entry!(0x00af_7400, file_queries::random_file_in_directory(u32, u32, u32) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[ASSIGN])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 1, 2, 3]),
@@ -543,7 +537,6 @@ fn smallest_file_in_directory() {
     Diff::new(entry!(0x00af_7800, file_queries::smallest_file_in_directory(u32, u32, u32) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[ASSIGN])
         .inputs(&[
             Input::Of(SEEDS),
             Input::Of(&[0, 1, 2, 3]),
@@ -660,7 +653,6 @@ fn name_has_hash() {
     Diff::new(entry!(0x00af_7e80, file_queries::name_has_hash(u32, u32) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[COMPARE])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             stand_ins(e, 0);
@@ -765,7 +757,6 @@ fn add_archive_files() {
     )
     .family(&archives::ARCHIVES)
     .goes_by_address(CRT_BY_ADDRESS)
-    .translation_calls_plainly(&[COMPARE])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(&[0, 1, 2, 3, 5]),
@@ -819,7 +810,6 @@ fn add_to_file_list() {
     ))
     .family(&archives::ARCHIVES)
     .goes_by_address(CRT_BY_ADDRESS)
-    .translation_calls_plainly(&[COMPARE])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(&[0xffff, 1, 5, 0]),
@@ -963,7 +953,6 @@ fn construct() {
     Diff::new(entry!(0x00af_7eb0, archive_object::construct(Ptr, Ptr, u32, u8, u8) -> Ptr))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[HEADER, KEEPS_NAMES])
         .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             let this = constructor_world(e, case.word(0));

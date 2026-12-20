@@ -116,12 +116,16 @@ fn build_convex_vertices_display(
             let plane = load_vec(e, source + index * 16);
             store_vec(e, data + index * 16, plane);
         }
-        let margin = crate::native::to_float(e.mem.f64(RADIUS_MARGIN) - f64::from(radius));
+        let margin = f32::from_bits(x87_quiet_bits(x87_store32(x87_sub(
+            f64::from_bits(e.global::<u64>(RADIUS_MARGIN)),
+            x87_load32(radius.to_bits()),
+        ))));
         if margin < surface {
+            let r = x87_load32(radius.to_bits());
             for index in 0..count {
                 let w = data + index * 16 + 0xc;
-                let moved = crate::native::to_float(f64::from(e.mem.f32(w)) - f64::from(radius));
-                e.mem.set_f32(w, moved);
+                let moved = x87_store32(x87_sub(x87_load32(e.mem.u32(w)), r));
+                e.mem.set_u32(w, moved);
             }
         }
         typed_call!(
@@ -192,7 +196,10 @@ fn build_cylinder_display(e: &mut Engine, shape: u32, transform: u32, out: u32, 
         store_vec(e, second, subps(b, shift));
         let block = allocate(e, 0x90);
         e.mem.set_u16(block + 4, 0x90);
-        let total = crate::native::to_float(f64::from(radius) + f64::from(cylinder_radius));
+        let total = f32::from_bits(x87_quiet_bits(x87_store32(x87_add(
+            x87_load32(radius.to_bits()),
+            x87_m32(cylinder_radius.to_bits()),
+        ))));
         let display = e
             .call(
                 0x00d5_8510,
@@ -247,17 +254,11 @@ fn build_triangle_display(e: &mut Engine, shape: u32, transform: u32, out: u32, 
     let (vertex_a, vertex_b, vertex_c) = (shape + 0x20, shape + 0x30, shape + 0x40);
     let epsilon = engine_core::x87::x87_quiet_bits(e.mem.u32(TRIANGLE_EPSILON));
     let degenerate = e.with_stack(1, |e, flag| {
-        let result = e
-            .call(
-                0x00ce_b8d0,
-                &args![
-                    Ptr::<()>::new(flag.addr()),
+        let result = engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_b8d0, crate::havok::transform_and_triangle::hkptriangleutil_scene::hkp_triangle_util_is_degenerate(e,crate::word_as(Ptr::<()>::new(flag.addr())),crate::word_as(Ptr::<()>::new(vertex_a)),crate::word_as(Ptr::<()>::new(vertex_b)),crate::word_as(Ptr::<()>::new(vertex_c)),crate::word_as(f32::from_bits(epsilon))); registers Ptr::<()>::new(flag.addr()),
                     Ptr::<()>::new(vertex_a),
                     Ptr::<()>::new(vertex_b),
                     Ptr::<()>::new(vertex_c),
-                    f32::from_bits(epsilon)
-                ],
-            )
+                    f32::from_bits(epsilon))
             .ptr::<()>()
             .addr();
         e.mem.u8(result) != 0
@@ -448,7 +449,7 @@ fn sum_of_three(v: Vec4) -> f32 {
 
 const ZERO_VECTOR: u32 = 0x010c_7160;
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
+pub(in crate::havok) fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
     let pick = |from: Vec4, shift: u8| from[usize::from((imm >> shift) & 3)];
     [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }

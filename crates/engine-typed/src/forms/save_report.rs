@@ -281,11 +281,11 @@ pub fn print_stats(e: &mut Engine, stats: Ptr, path: Ptr) {
                 archives::search_paths::system_file_delete(e, frame)
             );
         }
-        e.call(0x00b0_0900, &args![report.file, frame, 1u32, 2u32, 0u32]);
+        engine_core::typed_call!(crate::archives::FAMILY, 0x00b0_0900, crate::archives::file_cache::construct_system_file(e, crate::word_as(report.file), crate::word_as(frame), crate::word_as(1u32), crate::word_as(2u32), crate::word_as(0u32)); words report.file, frame, 1u32, 2u32, 0u32);
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, report.file)) == 0 {
             report.contents(e, frame.byte_add(0x558));
         }
-        e.call(0x00b0_0950, &args![report.file]);
+        engine_core::typed_call!(crate::archives::FAMILY, 0x00b0_0950, crate::archives::file_cache::close_system_file(e, crate::word_as(report.file)); words report.file);
     });
 }
 

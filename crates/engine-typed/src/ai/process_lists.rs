@@ -88,7 +88,6 @@ const LEVEL_0_BYTE: u32 = 0x011e_01dd;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const TASKLET_SETTING: u32 = 0x011f_126c;
 const TASK_MANAGER: u32 = 0x0120_2df4;
-const TASK_RUN: u32 = 0x00c4_4c90;
 const SLOT_350_TASK: u32 = 0x0096_cf60;
 /// The ragdoll pass: an actor's ragdoll controller (+0xac), its test (`00552490`), the node's test
 /// (`00552470`), the dialogue with the player (`00933840`); the fade-in skip
@@ -117,7 +116,6 @@ const REPORT_SETTING: u32 = 0x011d_13c8;
 const TEMP_CHANGE_LIST: u32 = 0x78;
 const DESIRED_LEVEL: u32 = 0x0093_34b0;
 const NODE_LIMIT: u32 = 0x0103_0ff0;
-const NODE_TEST_LIMIT: u32 = 0x00b4_e030;
 /// More actor slots: `SetNeedToChangeProcess` (+0xd8), +0x160, the walk's +0x220 (and +0x224,
 /// `mobile_object::slot_224`; objects that are not actors), +0x22c, the check's +0x2b0, +0x2b4 (a
 /// float) and +0x2b8, the move (+0x348), +0x350 and +0x434; the process's +0x70 (accepts a
@@ -517,7 +515,15 @@ pub fn update_slot_350(e: &mut Engine, this: Ptr) {
                 )
             );
             let manager = e.mem.u32(TASK_MANAGER);
-            e.call(TASK_RUN, &args![manager, task]);
+            engine_core::typed_call!(
+                crate::task_queue::FAMILY,
+                0x00c4_4c90,
+                crate::task_queue::parallel::split(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(task)
+                )
+            );
         }
         typed_call!(FAMILY, 0x0097_8b60, fn_00978b60(e, crate::word_as(scrap)));
     });
@@ -1109,7 +1115,16 @@ pub fn package_check_due(e: &mut Engine, this: Ptr) -> bool {
             crate::forms::methods::tesobjectweap_read_global(e)
         );
         let limit = e.mem.u32(NODE_LIMIT);
-        if !e.call(NODE_TEST_LIMIT, &args![node, first, limit]).bool() {
+        if !engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00b4_e030,
+            crate::culling::fade::within_limit(
+                e,
+                crate::word_as(node),
+                crate::word_as(first),
+                crate::word_as(limit)
+            )
+        ) {
             return true;
         }
     }
@@ -5974,7 +5989,11 @@ pub fn fn_009746c0(e: &mut Engine, this: Ptr, delta: f32) {
                     )
                 );
                 let manager: u32 = e.global(TASK_MANAGER);
-                e.call(TASK_RUN, &args![manager, task.addr()]);
+                engine_core::typed_call!(
+                    crate::task_queue::FAMILY,
+                    0x00c4_4c90,
+                    crate::task_queue::parallel::split(e, crate::word_as(manager), task.addr())
+                );
             });
             let mut position = 0u32;
             while position

@@ -113,7 +113,7 @@ pub fn tile_shader_property_create_object(e: &mut Engine) -> u32 {
 /// `010b9d28`): [`fn_00bb7d70`], then frees the 0xb0-byte object (`00aa1460(this, 0xb0)`)
 /// when bit 0 of the flags is set. Answers `this`.
 pub fn fn_00bb7f60(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb7d70(e, this);
+    e.call(0x00bb_7d70, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![this, 0xb0u32]);
     }

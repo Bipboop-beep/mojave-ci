@@ -1,7 +1,7 @@
 //! The differential tests of the tasklet manager's functions (`engine_typed::archives::tasklets`)
 //! against their translations. Each builds the manager's statics page (filled with 0x6b6b6b6b), a
 //! manager, a group and hook objects whose vtables point at logging doubles, and stands in for the
-//! KERNEL32 imports, `MemoryManager` and the manager's constructor and `_atexit`. Every double logs
+//! KERNEL32 imports, `MemoryManager` and `_atexit`. Every double logs
 //! its tag and words and answers the case's answer word, so a call made twice, missed or reordered
 //! shows in memory as well as in the calls compared.
 
@@ -27,7 +27,7 @@ const SLOTS: u32 = 0x00ab_0000;
 const VTABLE: u32 = 0x0410_0000;
 /// The callees stood in for.
 const STAND_INS: &[u32] = &[
-    0x00b0_1d50, // the manager's constructor
+    0x00fd_f124, // CreateThread
     0x00ec_658f, // _atexit
     0x00aa_3e40, // MemoryManager::Allocate
     0x00aa_4060, // MemoryManager::Deallocate
@@ -477,6 +477,279 @@ fn group_construct() {
             fill(e, g, 0x3c);
             vec![g]
         })
+        .run()
+        .assert_same();
+}
+
+fn worker_world(e: &mut Engine) -> u32 {
+    world(e, 0x153);
+    for target in [0x00fd_f058, 0x00fd_f108, 0x00fd_f148, 0x00fd_f158] {
+        e.register_double(target, move |e, a| {
+            log(e, target, a);
+            Ret::default()
+        });
+    }
+    e.register(0x00fd_f1c4, |e, a| {
+        let n = e.mem.u32(a[0]).wrapping_sub(1);
+        e.mem.set_u32(a[0], n);
+        ret(n)
+    });
+    e.register(0x00fd_f1bc, |e, a| {
+        let old = e.mem.u32(a[0]);
+        if old == a[2] {
+            e.mem.set_u32(a[0], a[1]);
+        }
+        ret(old)
+    });
+    let m = object(e, 0x278);
+    for i in 0..6 {
+        e.mem.set_u32(m + 0x20 + 4 * i, 0x3550 + i);
+        e.mem.set_u32(m + 0x38 + 4 * i, 100 + i);
+    }
+    for i in 0..64 {
+        e.mem.set_u32(m + 0x6c + 4 * i, 0);
+    }
+    e.mem.set_u32(m + 0x1c, 3);
+    e.mem.set_u32(m + 0x270, 0x243);
+    e.mem.set_u32(m + 12, 0x567);
+    m
+}
+#[test]
+fn worker_handles() {
+    Diff::new(entry!(0x00b0_2720, tasklets::init_manager(Ptr) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .setup(|e, _| vec![worker_world(e)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_1d50, tasklets::construct_manager(Ptr, u32) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 6, 9, u32::MAX]), Input::Of(&[1, 3, 7, 9])])
+        .setup(|e, c| {
+            let m = worker_world(e);
+            let fail = c.word(1);
+            let mut count = 0;
+            e.register_double(0x00fd_f124, move |e, a| {
+                count += 1;
+                if count == fail {
+                    return ret(0);
+                }
+                e.mem.set_u32(a[5], 0x517 + count);
+                ret(0x456 + count)
+            });
+            vec![m, c.word(0)]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_1f00, tasklets::destroy_manager(u32)))
+        .family(&archives::ARCHIVES)
+        .setup(|e, _| vec![worker_world(e)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_2600, tasklets::is_worker(u32, u32) -> u8))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[100, 102, 105, 106])])
+        .setup(|e, c| vec![worker_world(e), c.word(0)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_1f50, tasklets::stop_workers(Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Flag, Input::Of(&[0, 3])])
+        .setup(|e, c| {
+            let m = worker_world(e);
+            e.mem.set_u8(m + 5, c.word(0) as u8);
+            e.mem.set_u32(m + 0x1c, c.word(1));
+            vec![m]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_23b0, tasklets::start_workers(u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .inputs(&[Input::Of(&[0, 3])])
+        .setup(|e, c| {
+            let m = worker_world(e);
+            e.mem.set_u32(m + 0x1c, c.word(0));
+            vec![m]
+        })
+        .run()
+        .assert_same();
+}
+fn task_group(e: &mut Engine, priority: u32) -> u32 {
+    let group = object(e, 0x3c);
+    e.mem.set_u32(group + 0x2c, 0x0101);
+    e.mem.set_u32(group + 0x30, priority);
+    e.mem.set_u32(group + 0x34, 4);
+    e.mem.set_u32(group + 0x38, 3);
+    group
+}
+#[test]
+fn manage_group() {
+    Diff::new(entry!(0x00b0_2310, tasklets::seal_group(u32, u32) -> u8))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let m = worker_world(e);
+            let group = task_group(e, 4);
+            e.mem.set_u8(group + 0x2c, c.word(0) as u8);
+            vec![m, group]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_2670, tasklets::complete_task(Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Flag, Input::Of(&[0, 3, 4, u32::MAX])])
+        .setup(|e, c| {
+            worker_world(e);
+            let group = task_group(e, 3);
+            e.mem.set_u8(group + 0x2d, c.word(0) as u8);
+            e.mem.set_u32(group + 0x38, c.word(1));
+            vec![group]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_2860, tasklets::destroy_group(u32)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            worker_world(e);
+            e.put_vtable(0x010a_48d8, &[0, SLOTS + 4]);
+            let group = task_group(e, 3);
+            e.mem.set_u8(group + 4, c.word(0) as u8);
+            vec![group]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_2920, tasklets::join_group(u32, u32)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[3, 4, 5])])
+        .setup(|e, c| {
+            worker_world(e);
+            let group = task_group(e, 3);
+            e.mem.set_u32(group + 0x38, c.word(0));
+            vec![group, 5]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn queue_tasks() {
+    Diff::new(entry!(0x00b0_2130, tasklets::enqueue(Ptr, u32) -> u8))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 12, 63, 64, u32::MAX]), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            let m = worker_world(e);
+            let task = object(e, 0x18);
+            let priority = c.word(0);
+            let group = task_group(e, priority);
+            e.mem
+                .set_u32(task + 8, if c.word(1) == 0 { 0 } else { group });
+            if c.word(1) == 2 {
+                let tail = object(e, 0x18);
+                let index = 4 * priority.min(63);
+                e.mem.set_u32(m + 0x6c + index, tail);
+                e.mem.set_u32(m + 0x16c + index, tail + 0x14);
+            }
+            vec![m, task]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_2220, tasklets::submit(u32, u32, u32, u32) -> u8))
+        .family(&archives::ARCHIVES)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4]),
+            Input::Of(&[0, 1, 0x100, 0x101]),
+        ])
+        .setup(|e, c| {
+            let m = worker_world(e);
+            let task = object(e, 0x18);
+            let group = task_group(e, 9);
+            let scenario = c.word(0);
+            e.mem.set_u32(task + 0x10, u32::from(scenario == 1));
+            e.mem
+                .set_u32(task + 8, if scenario == 2 { group } else { 0 });
+            if scenario == 3 {
+                e.mem.set_u8(group + 0x2c, 0);
+            }
+            if scenario == 4 {
+                e.mem.set_u8(group + 0x2d, 0);
+            }
+            vec![m, group, task, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+fn worker_queue(e: &mut Engine, c: &engine_core::typed::diff::Case) -> Vec<u32> {
+    let m = worker_world(e);
+    let scenario = c.word(0);
+    let group = task_group(e, 63);
+    let task = object(e, 0x18);
+    e.mem.set_u8(m + 0x50, u8::from(scenario == 0));
+    e.mem.set_u32(ENTER_COUNT, 1);
+    e.mem.set_u32(ENTER_HOOKS, group);
+    e.mem.set_u32(LEAVE_COUNT, 1);
+    e.mem.set_u32(LEAVE_HOOKS, task);
+    e.mem
+        .set_u32(task + 8, if scenario == 3 { 0 } else { group });
+    e.mem.set_u32(task + 0x14, 0);
+    e.mem.set_u8(task + 12, u8::from(matches!(scenario, 5 | 6)));
+    e.mem.set_u8(task + 4, u8::from(scenario == 7));
+    e.mem.set_u8(group + 0x2e, u8::from(scenario == 4));
+    e.mem.set_u8(group + 0x2d, 0);
+    if scenario >= 3 {
+        e.mem.set_u32(m + 0x6c + 63 * 4, task);
+    }
+    if scenario == 8 {
+        let first = object(e, 0x18);
+        e.mem.set_u32(first + 8, group);
+        e.mem.set_u32(first + 0x14, 0);
+        e.mem.set_u8(first + 4, 0);
+        e.mem.set_u8(first + 12, 0);
+        e.mem.set_u32(m + 0x6c + 4, first);
+    }
+    e.register_double(SLOTS + 4, move |e, a| {
+        log(e, 0x104, a);
+        ret(if scenario == 5 { 0x100 } else { 0x101 })
+    });
+    e.register_double(0x00fd_f1c8, move |e, a| {
+        log(e, 0x202, a);
+        if scenario == 1 {
+            e.mem.set_u8(m + 0x50, 1);
+        }
+        Ret::default()
+    });
+    let mut sleeps = 0;
+    e.register_double(0x00fd_f104, move |e, _| {
+        sleeps += 1;
+        assert!(sleeps <= 2);
+        if sleeps == 2 || scenario != 8 {
+            e.mem.set_u8(m + 0x50, 1);
+        }
+        Ret::default()
+    });
+    vec![m]
+}
+#[test]
+fn worker_loop() {
+    Diff::new(entry!(0x00b0_23f0, tasklets::worker_entry(u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+        .setup(worker_queue)
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00b0_2460, tasklets::run_worker(Ptr)))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+        .setup(worker_queue)
         .run()
         .assert_same();
 }

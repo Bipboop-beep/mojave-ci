@@ -47,9 +47,6 @@ const TEXTURE_WIDTH_SLOT: u32 = 0x94;
 const TEXTURE_HEIGHT_SLOT: u32 = 0x98;
 /// The byte the debug texture hook tests.
 const DEBUG_TEXTURE_FLAG: u32 = 0x011f_94b0;
-/// The texture's conversion (`00b6bbd0`, cdecl: the texture and the format record `011aa2a0`;
-/// answers the converted texture) and its pixel data (`004b70d0`, `thiscall`).
-const CONVERT_TEXTURE: u32 = 0x00b6_bbd0;
 const FOUR_CHANNELS: u32 = 0x011a_a2a0;
 /// `_invalid_parameter_noinfo` (no words; it reports and comes back).
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
@@ -140,9 +137,15 @@ pub fn colour_vector(e: &mut Engine, this: Ptr) -> u32 {
         return vector;
     }
     let texture = pointee(e, image.wrapping_add(TEXTURE));
-    let converted = e
-        .call(CONVERT_TEXTURE, &args![texture, FOUR_CHANNELS])
-        .u32();
+    let converted = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_bbd0,
+        crate::shader::shader_util::sample_texture(
+            e,
+            crate::word_as(texture),
+            crate::word_as(FOUR_CHANNELS)
+        )
+    );
     e.with_stack(4, |e, pointer| {
         let pointer = pointer.addr();
         e.call(POINTER_CONSTRUCT, &args![pointer, converted]);

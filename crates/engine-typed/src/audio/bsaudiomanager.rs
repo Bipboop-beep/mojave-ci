@@ -126,13 +126,7 @@ const LIST_CLEAR: u32 = 0x00ae_8370;
 const MAP_CONSTRUCTOR_SOUND_LIST: u32 = 0x00ae_7b40;
 const MAP_CONSTRUCTOR_SOUND_STATES: u32 = 0x00ae_7bc0;
 const MAP_CONSTRUCTOR_MOVING_REFERENCES: u32 = 0x00ae_7c40;
-/// `GetNext`: `(map, position slot, key out, value out)`.
-const MAP_GET_NEXT: u32 = 0x00a0_c850;
-/// `RemoveKey`: `(map, key)`.
-const MAP_REMOVE: u32 = 0x00a1_e240;
 
-/// The function `FreeMessage` calls with the pointer a message was holding.
-const RELEASE_MESSAGE_POINTER: u32 = 0x00c4_5830;
 /// `BSThread::Initialize` `(thread, stack size, name, 0)`.
 const THREAD_INITIALIZE: u32 = 0x00aa_6430;
 /// `BSThread::SetName`.
@@ -169,9 +163,6 @@ const AUDIO_SLOT_CREATE_NEW_GAME_SOUND: u32 = 0x14;
 const AUDIO_SLOT_FIX_SOUND_PATH: u32 = 0x18;
 const LISTENER_SLOT_GET_POSITION: u32 = 0x0c;
 const LISTENER_SLOT_AFTER_UPDATE: u32 = 0x10;
-
-/// The pointer-list steps.
-const LIST_ADD_HEAD: u32 = 0x00a0_c9f0;
 
 /// The sound's virtual slots (`BSGameSound`, Xbox PDB vtable offsets).
 const SOUND_SLOT_DESTRUCTOR: u32 = 0x00;
@@ -439,7 +430,15 @@ fn destroy_object(e: &mut Engine, destructor: u32, object: u32) {
 fn list_add_head(e: &mut Engine, list: u32, element: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), element);
-        e.call(LIST_ADD_HEAD, &args![list, slot.addr()]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_c9f0,
+            crate::dispatch::tile_graph::prepend(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot.addr())
+            )
+        );
     });
 }
 
@@ -485,9 +484,16 @@ fn map_next(e: &mut Engine, map: u32, position: &mut u32) -> (u32, u32) {
     let current = *position;
     e.with_stack(12, |e, slots| {
         e.mem.set_u32(slots.addr(), current);
-        e.call(
-            MAP_GET_NEXT,
-            &args![map, slots.addr(), slots.addr() + 4, slots.addr() + 8],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_c850,
+            crate::dispatch::tile_graph::next_entry(
+                e,
+                crate::word_as(map),
+                slots.addr(),
+                crate::word_as(slots.addr() + 4),
+                crate::word_as(slots.addr() + 8)
+            )
         );
         *position = e.mem.u32(slots.addr());
         (e.mem.u32(slots.addr() + 4), e.mem.u32(slots.addr() + 8))
@@ -763,7 +769,11 @@ fn free_message_to(e: &mut Engine, stack: u32, message: Ptr<BSSoundMessage>) {
                     crate::dispatch::refs::release_held(e, crate::word_as(empty.addr()))
                 );
             });
-            e.call(RELEASE_MESSAGE_POINTER, &args![object]);
+            engine_core::typed_call!(
+                crate::garbage::FAMILY,
+                0x00c4_5830,
+                crate::garbage::deferred::enqueue(e, crate::word_as(object))
+            );
             typed_call!(
                 crate::scene::FAMILY,
                 0x0066_b0d0,
@@ -831,7 +841,11 @@ fn precache_callback(
 fn release_followed_object(e: &mut Engine, slot: u32, object: u32) {
     if object != 0 {
         add_reference(e, object);
-        e.call(RELEASE_MESSAGE_POINTER, &args![object]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x00c4_5830,
+            crate::garbage::deferred::enqueue(e, crate::word_as(object))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -1094,7 +1108,11 @@ pub fn bs_audio_manager_shutdown(e: &mut Engine, this: Ptr<BSAudioManager>) {
     while position != 0 {
         let (_key, sound) = map_next(e, sounds.addr(), &mut position);
         let id = e.mem.u32(sound + SOUND_ID);
-        e.call(MAP_REMOVE, &args![sounds.addr(), id]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_e240,
+            crate::dispatch::object_callbacks::remove_key(e, Ptr::new(sounds.addr()), id)
+        );
         let id = e.mem.u32(sound + SOUND_ID);
         typed_call!(
             FAMILY,
@@ -1119,7 +1137,11 @@ pub fn bs_audio_manager_shutdown(e: &mut Engine, this: Ptr<BSAudioManager>) {
             if !found {
                 break;
             }
-            while e.call(MAP_REMOVE, &args![states.addr(), key]).bool() {}
+            while typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_e240,
+                crate::dispatch::object_callbacks::remove_key(e, Ptr::new(states.addr()), key)
+            ) {}
             destroy_object(e, SOUND_INFO_DESTRUCTOR, old);
         }
         destroy_object(e, SOUND_INFO_DESTRUCTOR, update);
@@ -1298,7 +1320,11 @@ pub fn bs_audio_manager_synch_voice_states(e: &mut Engine, this: Ptr<BSAudioMana
             let (found, record) = map_get(e, states.addr(), key, old);
             old = record;
             if found {
-                while e.call(MAP_REMOVE, &args![states.addr(), key]).bool() {}
+                while typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_e240,
+                    crate::dispatch::object_callbacks::remove_key(e, Ptr::new(states.addr()), key)
+                ) {}
                 destroy_object(e, SOUND_INFO_DESTRUCTOR, old);
             }
             if e.mem.u32(update) != 0 {
@@ -2670,7 +2696,11 @@ fn replay_queued_messages(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32)
     let queue = sound + SOUND_QUEUED_MESSAGES;
     e.with_stack(12, |e, local| {
         let list = local.addr();
-        e.call(MESSAGE_LIST_CONSTRUCTOR, &args![list]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_b940,
+            crate::dispatch::templates::init_text_list(e, Ptr::new(list))
+        );
         while e.mem.u32(queue + 8) != 0 {
             let message = typed_call!(
                 crate::shader::FAMILY,
@@ -2728,7 +2758,11 @@ fn finish_sound(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32, id: u32, 
         let context = e.mem.u32(sound + SOUND_COMPLETION_CONTEXT);
         e.call(callback, &args![context, prepared]);
     }
-    e.call(MAP_REMOVE, &args![this.addr() + 0x54, id]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_e240,
+        crate::dispatch::object_callbacks::remove_key(e, Ptr::new(this.addr() + 0x54), id)
+    );
     e.call(
         0x00ae_7e60,
         &args![
@@ -2737,10 +2771,18 @@ fn finish_sound(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32, id: u32, 
             object_slot
         ],
     );
-    e.call(MAP_REMOVE, &args![this.addr() + 0x84, id]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_e240,
+        crate::dispatch::object_callbacks::remove_key(e, Ptr::new(this.addr() + 0x84), id)
+    );
     let object = e.mem.u32(object_slot);
     if object != 0 {
-        e.call(RELEASE_MESSAGE_POINTER, &args![object]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x00c4_5830,
+            crate::garbage::deferred::enqueue(e, crate::word_as(object))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -2822,7 +2864,11 @@ pub fn fn_00adea90(e: &mut Engine, this: Ptr<BSAudioManager>) {
                 }
                 e.vcall(sound, SOUND_SLOT_SET_EMITTER_POSITION, &args![x, y, z]);
             } else if sound == 0 {
-                e.call(MAP_REMOVE, &args![moving.addr(), key]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_e240,
+                    crate::dispatch::object_callbacks::remove_key(e, Ptr::new(moving.addr()), key)
+                );
                 release_followed_object(e, object_slot, object);
             } else if object == 0 {
                 let id = e.mem.u32(sound + SOUND_ID);
@@ -2832,7 +2878,11 @@ pub fn fn_00adea90(e: &mut Engine, this: Ptr<BSAudioManager>) {
                     0x00ad_b1a0,
                     fn_00adb1a0(e, this, 9, id, 0, 0x3e8, 0, fade_x, 0.0, 0.0)
                 );
-                e.call(MAP_REMOVE, &args![moving.addr(), key]);
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_e240,
+                    crate::dispatch::object_callbacks::remove_key(e, Ptr::new(moving.addr()), key)
+                );
                 release_followed_object(e, object_slot, object);
             }
         }

@@ -426,7 +426,7 @@ impl Compare {
     }
 }
 
-/// The x87 register stack (the last element is `ST0`). Values live in double precision; a
+/// The x87 register stack (the last element is `ST0`). Arithmetic uses the thread control word. A
 /// `float` load widens (a signalling NaN is quieted) and a `float` store rounds.
 struct X87 {
     stack: Vec<f64>,
@@ -484,68 +484,68 @@ impl X87 {
 
     /// `FADD ST0, ST(depth)`.
     fn fadd0(&mut self, depth: usize) {
-        self.set(0, self.st(0) + self.st(depth));
+        self.set(0, engine_core::x87::x87_add(self.st(0), self.st(depth)));
     }
 
     /// `FSUB ST0, ST(depth)`.
     fn fsub0(&mut self, depth: usize) {
-        self.set(0, self.st(0) - self.st(depth));
+        self.set(0, engine_core::x87::x87_sub(self.st(0), self.st(depth)));
     }
 
     /// `FSUBR ST0, ST(depth)`: `ST0 = ST(depth) - ST0`.
     fn fsubr0(&mut self, depth: usize) {
-        self.set(0, self.st(depth) - self.st(0));
+        self.set(0, engine_core::x87::x87_sub(self.st(depth), self.st(0)));
     }
 
     /// `FMUL ST0, ST(depth)`.
     fn fmul0(&mut self, depth: usize) {
-        self.set(0, self.st(0) * self.st(depth));
+        self.set(0, engine_core::x87::x87_mul(self.st(0), self.st(depth)));
     }
 
     /// `FDIVR ST0, ST(depth)`: `ST0 = ST(depth) / ST0`.
     fn fdivr0(&mut self, depth: usize) {
-        self.set(0, self.st(depth) / self.st(0));
+        self.set(0, engine_core::x87::x87_div(self.st(depth), self.st(0)));
     }
 
     /// `FADDP ST(depth), ST0`.
     fn faddp(&mut self, depth: usize) {
         let value = self.st(0);
-        self.set(depth, self.st(depth) + value);
+        self.set(depth, engine_core::x87::x87_add(self.st(depth), value));
         self.pop();
     }
 
     /// `FSUBP ST(depth), ST0`: `ST(depth) = ST(depth) - ST0`.
     fn fsubp(&mut self, depth: usize) {
         let value = self.st(0);
-        self.set(depth, self.st(depth) - value);
+        self.set(depth, engine_core::x87::x87_sub(self.st(depth), value));
         self.pop();
     }
 
     /// `FSUBRP ST(depth), ST0`: `ST(depth) = ST0 - ST(depth)`.
     fn fsubrp(&mut self, depth: usize) {
         let value = self.st(0);
-        self.set(depth, value - self.st(depth));
+        self.set(depth, engine_core::x87::x87_sub(value, self.st(depth)));
         self.pop();
     }
 
     /// `FMULP ST(depth), ST0`.
     fn fmulp(&mut self, depth: usize) {
         let value = self.st(0);
-        self.set(depth, self.st(depth) * value);
+        self.set(depth, engine_core::x87::x87_mul(self.st(depth), value));
         self.pop();
     }
 
     /// `FDIVP ST(depth), ST0`: `ST(depth) = ST(depth) / ST0`.
     fn fdivp(&mut self, depth: usize) {
         let value = self.st(0);
-        self.set(depth, self.st(depth) / value);
+        self.set(depth, engine_core::x87::x87_div(self.st(depth), value));
         self.pop();
     }
 
     /// `FDIVRP ST(depth), ST0`: `ST(depth) = ST0 / ST(depth)`.
     fn fdivrp(&mut self, depth: usize) {
         let value = self.st(0);
-        self.set(depth, value / self.st(depth));
+        self.set(depth, engine_core::x87::x87_div(value, self.st(depth)));
         self.pop();
     }
 
@@ -659,29 +659,34 @@ impl Walk<'_> {
     /// `FADD`, `FSUB`, `FSUBR` and `FMUL` with a `float` in the stack frame.
     fn fadd(&mut self, offset: u32) {
         let value = f64::from(x87_quiet(self.e.mem.f32(self.at(offset))));
-        self.x.set(0, self.x.st(0) + value);
+        self.x
+            .set(0, engine_core::x87::x87_add(self.x.st(0), value));
     }
 
     fn fsub(&mut self, offset: u32) {
         let value = f64::from(x87_quiet(self.e.mem.f32(self.at(offset))));
-        self.x.set(0, self.x.st(0) - value);
+        self.x
+            .set(0, engine_core::x87::x87_sub(self.x.st(0), value));
     }
 
     fn fmul(&mut self, offset: u32) {
         let value = f64::from(x87_quiet(self.e.mem.f32(self.at(offset))));
-        self.x.set(0, self.x.st(0) * value);
+        self.x
+            .set(0, engine_core::x87::x87_mul(self.x.st(0), value));
     }
 
     /// `FISUB dword ptr [ESP + offset]`.
     fn fisub(&mut self, offset: u32) {
         let value = f64::from(self.e.mem.i32(self.at(offset)));
-        self.x.set(0, self.x.st(0) - value);
+        self.x
+            .set(0, engine_core::x87::x87_sub(self.x.st(0), value));
     }
 
     /// `FIMUL dword ptr [ESP + offset]`.
     fn fimul(&mut self, offset: u32) {
         let value = f64::from(self.e.mem.i32(self.at(offset)));
-        self.x.set(0, self.x.st(0) * value);
+        self.x
+            .set(0, engine_core::x87::x87_mul(self.x.st(0), value));
     }
 
     /// `FISTP dword ptr [ESP + offset]`.
@@ -794,13 +799,15 @@ impl Walk<'_> {
     /// `FSUBR dword ptr [ESP + offset]`: `ST0 = m32 - ST0`.
     fn fsubr(&mut self, offset: u32) {
         let value = f64::from(x87_quiet(self.e.mem.f32(self.at(offset))));
-        self.x.set(0, value - self.x.st(0));
+        self.x
+            .set(0, engine_core::x87::x87_sub(value, self.x.st(0)));
     }
 
     /// `FADD dword ptr [address]`.
     fn fadd_at(&mut self, address: u32) {
         let value = f64::from(x87_quiet(self.e.mem.f32(address)));
-        self.x.set(0, self.x.st(0) + value);
+        self.x
+            .set(0, engine_core::x87::x87_add(self.x.st(0), value));
     }
 
     /// `FSTP dword ptr [address]`.
@@ -826,7 +833,8 @@ impl Walk<'_> {
     /// `FSUB qword ptr [address]`.
     fn fsub_double(&mut self, address: u32) {
         let value = self.e.mem.f64(address);
-        self.x.set(0, self.x.st(0) - value);
+        self.x
+            .set(0, engine_core::x87::x87_sub(self.x.st(0), value));
     }
 
     /// The vector scaled to unit length the way the exe does it (`RSQRTSS` refined once; the
@@ -1714,7 +1722,8 @@ impl Walk<'_> {
                     self.fstp(0x18);
                     self.fld(0x18);
                     let fraction = f64::from(x87_quiet(self.fraction));
-                    self.x.set(0, self.x.st(0) * fraction);
+                    self.x
+                        .set(0, engine_core::x87::x87_mul(self.x.st(0), fraction));
                     self.x.fsubp(2);
                     self.x.fxch(2);
                     let c = self.x.fcompp();

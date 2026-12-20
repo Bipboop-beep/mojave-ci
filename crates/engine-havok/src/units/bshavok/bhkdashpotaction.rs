@@ -269,7 +269,7 @@ pub fn bhk_dashpot_action_create_cinfo(e: &mut Engine, this: Ptr, created: Ptr) 
         let has_action = e.mem.u32(this.addr() + 8) != 0;
         e.mem.set_u32(this.addr() + 0xc, cinfo);
         if has_action {
-            bhk_dashpot_action_copy_cinfo(e, this, cinfo);
+            e.call(0x00cc3a50, &engine_core::args![this, cinfo]);
         }
     }
     let cinfo = e.mem.u32(this.addr() + 0xc);
@@ -331,7 +331,7 @@ pub fn bhk_dashpot_action_get_viewer_strings(e: &mut Engine, this: Ptr, list: u3
         }
         e.mem.set_u32(cinfo + 0x30, first);
         e.mem.set_u32(cinfo + 0x34, second);
-        bhk_dashpot_action_copy_cinfo(e, this, cinfo);
+        e.call(0x00cc3a50, &engine_core::args![this, cinfo]);
     });
     leave_scope(e, old);
 }

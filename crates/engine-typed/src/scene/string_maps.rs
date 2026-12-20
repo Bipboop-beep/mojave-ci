@@ -151,6 +151,11 @@ pub fn string_map_destruct_outer(e: &mut Engine, this: Ptr) {
 pub fn string_map_destruct(e: &mut Engine, this: Ptr) {
     let map = this.addr();
     e.mem.set_u32(map, STRING_MAP_VTABLE);
+    free_owned_keys(e, map);
+    typed_call!(FAMILY, 0x0048_6d60, form_map_destruct(e, this));
+}
+
+pub(crate) fn free_owned_keys(e: &mut Engine, map: u32) {
     if e.mem.u8(map + OWNS_KEYS) != 0 {
         let mut bucket = 0u32;
         while bucket < e.mem.u32(map + BUCKET_COUNT) {
@@ -168,7 +173,6 @@ pub fn string_map_destruct(e: &mut Engine, this: Ptr) {
             bucket += 1;
         }
     }
-    typed_call!(FAMILY, 0x0048_6d60, form_map_destruct(e, this));
 }
 
 // Typed from 00486d60

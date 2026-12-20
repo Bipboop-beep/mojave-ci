@@ -55,7 +55,7 @@ pub fn hk_cpu_build_jacobians_job(e: &mut Engine, owner: Ptr, second: u32, job: 
             if e.mem.u16(atoms) == 0x16 {
                 e.mem.set_u8(flag_cell, 1);
                 let flag = e.mem.u32(flag_cell);
-                e.call(0x00d7_2190, &args![ Ptr::<()>::new(atoms), Ptr::<()>::new(input), flag.to_le_bytes()[0], Ptr::<()>::new(cursor_cell)]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(Ptr::<()>::new(atoms)),crate::word_as(Ptr::<()>::new(input)),crate::word_as(flag.to_le_bytes()[0]),crate::word_as(Ptr::<()>::new(cursor_cell))));
             } else {
                 typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(atoms), value, Ptr::new(input), Ptr::new(cursor_cell)));
             }
@@ -64,10 +64,10 @@ pub fn hk_cpu_build_jacobians_job(e: &mut Engine, owner: Ptr, second: u32, job: 
         if marker {
             let gap = (limit as i32).wrapping_sub(cursor as i32);
             if gap > 0 {
-                let old = x87_quiet(e.mem.f32(cursor));
+                let old = x87_load32(e.mem.u32(cursor));
                 e.mem.set_u32(cursor + 4, gap as u32);
                 let epsilon: f64 = e.global(EPSILON);
-                e.mem.set_f32(cursor, crate::native::to_float(f64::from(old) + epsilon));
+                e.mem.set_u32(cursor, x87_store32(x87_add(old, epsilon)));
                 e.mem.set_u8(cursor, 2);
             }
         } else {

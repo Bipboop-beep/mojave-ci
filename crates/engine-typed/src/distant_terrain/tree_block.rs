@@ -9,14 +9,11 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 use super::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
     ALPHA_SET_TEST_FUNCTION, ARRAY_APPEND_WORD, BS_FILE_READ, CLEAR_TREES_QUEUED_TO_HIDE,
-    DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
-    GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, NI_ALPHA_PROPERTY_CONSTRUCT,
-    NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL,
-    QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT,
-    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
-    RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT,
-    SET_TREE_SHADER_INSTANCE, SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S,
-    TWO_SIDED_PROPERTY_CONSTRUCT,
+    DESTROY_ELEMENTS, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED,
+    LOD_TREES_OBJECT, NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY,
+    NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_DONE, RESIZABLE_TRI_SHAPE_CONSTRUCT,
+    SAME_WORD, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT, SET_TREE_SHADER_INSTANCE,
+    SHADER_PROPERTY_TYPE, SPRINTF_S, TWO_SIDED_PROPERTY_CONSTRUCT,
 };
 use super::layout::*;
 use super::FAMILY;
@@ -76,7 +73,6 @@ const TREE_TASK_DESCRIPTION_FORMAT: u32 = 0x0106_df00;
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
 
 const TREE_SOURCE: u32 = 0x0106_dd30;
-const MAX_INSTANCES: u32 = 0x00bb_6030;
 
 fn array_word(e: &mut Engine, array: Ptr<SimpleArray>, index: u32) -> u32 {
     let at = array_slot(e, array, index);
@@ -756,7 +752,11 @@ pub fn add_tree(
             let existing = read_group(e);
             let needs_group = found == 0 || existing.is_null() || {
                 let size = array_len(e, existing.at(TreeGroup::instances));
-                size == e.call(MAX_INSTANCES, &args![]).u32()
+                size == engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bb_6030,
+                    crate::shader::tree_programs::max_instances(e)
+                )
             };
             if needs_group {
                 if tree_type >= array_len(e, types) {
@@ -785,7 +785,11 @@ pub fn add_tree(
                 );
                 let index = array_len(e, groups).wrapping_sub(1);
                 e.set(read_group(e), TreeGroup::index, index);
-                let capacity = e.call(MAX_INSTANCES, &args![]).u32();
+                let capacity = engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bb_6030,
+                    crate::shader::tree_programs::max_instances(e)
+                );
                 let instances = read_group(e).at(TreeGroup::instances);
                 typed_call!(
                     FAMILY,
@@ -873,7 +877,11 @@ pub fn construct_load_task(
     _unused: u32,
 ) -> Ptr<BGSDistantTreeBlockLoadTask> {
     let cookie = e.global::<u32>(SECURITY_COOKIE);
-    e.call(QUEUED_FILE_ENTRY_CONSTRUCT, &args![this, BLOCK_FILE_TYPE]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(e, crate::word_as(this), BLOCK_FILE_TYPE)
+    );
     e.set(this, BGSDistantTreeBlockLoadTask::vtable, TREE_TASK_VTABLE);
     e.set(this, BGSDistantTreeBlockLoadTask::block, block);
     e.set(this, BGSDistantTreeBlockLoadTask::finished_queuing, 0);
@@ -894,14 +902,20 @@ pub fn construct_load_task(
                 y & u32::from(u16::MAX)
             )
         );
-        e.call(
-            QUEUED_FILE_ENTRY_SET_FILE_NAME,
-            &args![this, path.addr() + DATA_PATH_PREFIX_LEN],
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cee0,
+            crate::lockfree::queued_files::set_name(
+                e,
+                crate::word_as(this),
+                crate::word_as(path.addr() + DATA_PATH_PREFIX_LEN)
+            )
         );
     });
-    e.call(
-        QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-        &args![this, DEFAULT_ARCHIVE],
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(e, crate::word_as(this), DEFAULT_ARCHIVE)
     );
     e.set(this, BGSDistantTreeBlockLoadTask::file_exists, 0);
     e.call(SECURITY_CHECK_COOKIE, &args![cookie]);
@@ -911,7 +925,11 @@ pub fn construct_load_task(
 // Typed from 006f94a0
 pub fn destroy_load_task(e: &mut Engine, this: Ptr<BGSDistantTreeBlockLoadTask>) {
     e.set(this, BGSDistantTreeBlockLoadTask::vtable, TREE_TASK_VTABLE);
-    e.call(QUEUED_FILE_ENTRY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006f9470
@@ -945,7 +963,11 @@ pub fn check_load_task_finished(e: &mut Engine, this: Ptr<BGSDistantTreeBlockLoa
         let manager = e.global::<u32>(TASK_MANAGER);
         e.vcall(manager, SLOT_TASK_MANAGER_QUEUE, &args![this]);
     } else {
-        e.call(QUEUED_FILE_CHECK_FINISHED, &args![this]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_c930,
+            crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
+        );
     }
 }
 
@@ -957,7 +979,16 @@ pub fn cancel_load_task(
     second: u32,
 ) {
     e.set(this, BGSDistantTreeBlockLoadTask::canceled, 1);
-    e.call(QUEUED_FILE_CANCEL, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 006f9570
@@ -1097,8 +1128,16 @@ fn store_words(e: &mut Engine, address: u32, words: &[u32]) {
 pub fn allocate_static_data_for_tree_type(e: &mut Engine, tree_type: Ptr<TreeType>) {
     with_heap_context(e, HEAP_TREES, TREE_SOURCE, ALLOCATE_TYPE_LINE, |e| {
         e.with_stack(WORD_SIZE, |e, shape_pointer| {
-            let triangles = e.call(MAX_INSTANCES, &args![]).u32() << TREE_TRIANGLE_SHIFT;
-            let vertices = e.call(MAX_INSTANCES, &args![]).u32() << TREE_VERTEX_SHIFT;
+            let triangles = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_6030,
+                crate::shader::tree_programs::max_instances(e)
+            ) << TREE_TRIANGLE_SHIFT;
+            let vertices = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_6030,
+                crate::shader::tree_programs::max_instances(e)
+            ) << TREE_VERTEX_SHIFT;
             let positions = new_points(e, vertices, NiPoint3::SIZE);
             let uvs = new_points(e, vertices, POINT2_SIZE);
             let normals = new_points(e, vertices, NiPoint3::SIZE);
@@ -1397,7 +1436,11 @@ pub fn setup_shader_property(
     group: Ptr<TreeGroup>,
 ) {
     let instances = group.at(TreeGroup::instances);
-    let maximum = e.call(MAX_INSTANCES, &args![]).u32();
+    let maximum = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_6030,
+        crate::shader::tree_programs::max_instances(e)
+    );
     let count = array_len(e, instances);
     let used = typed_call!(
         extra_data::FAMILY,
@@ -1421,7 +1464,13 @@ pub fn setup_shader_property(
         );
     }
     let mut index = used;
-    while index < e.call(MAX_INSTANCES, &args![]).u32() {
+    while index
+        < engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_6030,
+            crate::shader::tree_programs::max_instances(e)
+        )
+    {
         e.call(
             SET_TREE_SHADER_INSTANCE,
             &args![property, index, 0u32, 0u32, 0u32, 0u32, 0u32],
@@ -1643,7 +1692,12 @@ pub fn attach_tree_block(e: &mut Engine, this: Ptr<BGSDistantTreeBlock>) {
                         crate::crt::ni_file::allocate(e, DISTANT_TREE_SHADER_PROPERTY_SIZE)
                     );
                     let property = if buffer != 0 {
-                        e.call(DISTANT_TREE_CONSTRUCT, &args![buffer]).u32()
+                        typed_call!(
+                            crate::shader::FAMILY,
+                            0x00bb_7170,
+                            crate::shader::distant_tree_property::construct(e, Ptr::new(buffer))
+                        )
+                        .addr()
                     } else {
                         0
                     };
@@ -1655,7 +1709,11 @@ pub fn attach_tree_block(e: &mut Engine, this: Ptr<BGSDistantTreeBlock>) {
                     let geometry = held(e, slot);
                     e.call(NI_AV_OBJECT_ATTACH_PROPERTY, &args![geometry, property]);
                     let geometry = held(e, slot);
-                    e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![geometry, 0u32, 0u32]);
+                    typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b5_7e30,
+                        crate::shader::manager::prepare_object(e, geometry, 0, 0)
+                    );
                     for shared in [TREE_SHARED_STENCIL, TREE_SHARED_ALPHA] {
                         let property = held(e, Ptr::new(shared));
                         let geometry = held(e, slot);

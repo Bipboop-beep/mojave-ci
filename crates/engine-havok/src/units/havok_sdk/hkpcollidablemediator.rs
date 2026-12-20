@@ -95,7 +95,7 @@ pub fn hkp_collidable_mediator_get_primitive_id(e: &mut Engine, this: Ptr, index
 /// The x87 `FISTP` of a value already clamped into `0..=2147352576` to a 32-bit word, with
 /// the default round-to-nearest-even control word.
 fn float_to_word(value: f32) -> u32 {
-    crate::x87::fistp(f64::from(value)) as u32
+    crate::x87::x87_fistp32(f64::from(value)) as u32
 }
 
 /// One bounding volume corner: `(offset + corner) * scale` per lane, clamped with `MINPS`
@@ -135,9 +135,9 @@ pub fn hkp_collidable_mediator_project_primitive(
         let world = e.mem.u32(owner + 8);
         let shape = e.mem.u32(base);
         let transform = e.mem.u32(base + 8);
-        let broad_phase = e.mem.u32(world + 0x78);
         e.with_stack(0x20, |e, aabb| {
             e.vcall(shape, 0x1c, &args![transform, 0.0f32, aabb]);
+            let broad_phase = e.mem.u32(world + 0x78);
             let low = load_vec(e, aabb.addr());
             let high = load_vec(e, aabb.addr() + 0x10);
             let offset_low = load_vec(e, broad_phase + 0x20);

@@ -84,7 +84,6 @@ const ARRAY_OBJECT: u32 = 0x0096_8670;
 const SETTING_VALUE: u32 = 0x0040_8d60;
 const TASKLET_SETTING: u32 = 0x011f_1260;
 const TASK_MANAGER: u32 = 0x0120_2df4;
-const TASK_RUN: u32 = 0x00c4_4c90;
 const TASK_BODY: u32 = 0x0096_cb20;
 /// Actor slots: `IsActor` (+0x100), the animation (+0x1e4), the 3D node (+0x1d0).
 const SLOT_IS_ACTOR: u32 = 0x100;
@@ -451,7 +450,15 @@ pub fn parallel_update_animation_scenegraph(e: &mut Engine, this: Ptr) {
                 )
             );
             let manager: u32 = e.global(TASK_MANAGER);
-            e.call(TASK_RUN, &args![manager, task]);
+            engine_core::typed_call!(
+                crate::task_queue::FAMILY,
+                0x00c4_4c90,
+                crate::task_queue::parallel::split(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(task)
+                )
+            );
         }
         typed_call!(
             crate::ai::FAMILY,

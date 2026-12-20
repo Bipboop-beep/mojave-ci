@@ -436,7 +436,7 @@ pub fn fn_00bb2760(e: &mut Engine, this: Ptr, state: Ptr) {
 /// (`00bb1c10`) and, when bit 0 of the flags is set, frees the 0x38c bytes (`00aa1460`).
 /// Answers `this`.
 pub fn fn_00bb2bb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb1c10(e, this);
+    e.call(0x00bb_1c10, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0x38cu32]);
     }
@@ -800,8 +800,9 @@ pub fn fn_00bb2580(
     seventh: u32,
 ) -> u32 {
     e.vcall(this.addr(), 0xec, &args![]);
-    speed_tree_leaf_shader_update_pipeline_for_instance(
-        e, this, first, second, third, fourth, fifth, sixth, seventh,
+    e.call(
+        0x00bb_1f60,
+        &args![this, first, second, third, fourth, fifth, sixth, seventh],
     );
     let pass = e.mem.u32(this.addr() + 0x384);
     e.set_global(PASS_STATE_0126F74C, pass);
@@ -813,7 +814,7 @@ pub fn fn_00bb2580(
 /// the shader's vtable +0x13c, then (a tail jump) `00bb1d40`, the stages and passes.
 pub fn fn_00bb2be0(e: &mut Engine, this: Ptr) {
     e.vcall(this.addr(), 0x13c, &args![]);
-    fn_00bb1d40(e, this);
+    e.call(0x00bb_1d40, &args![this]);
 }
 
 /// This unit's translated functions, by exe address.
@@ -1649,7 +1650,8 @@ mod n071_tests {
         e.call(0x00bb_2be0, &args![this]);
         let log = order(&e);
         assert_eq!(log[1], slot_target(&e, this, 0x13c));
-        assert_eq!(log[2], NEW_PASS_00E804D0);
+        assert_eq!(log[2], SHADER_METHOD_00BB1D40);
+        assert_eq!(log[3], NEW_PASS_00E804D0);
         assert_eq!(calls(&e, NEW_PASS_00E804D0).len(), 2);
     }
 }

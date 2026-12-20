@@ -207,7 +207,7 @@ pub fn hkp_aabb_phantom_remove_overlapping_collidable(e: &mut Engine, this: Ptr,
             crate::word_as(this),
             crate::word_as(collidable),
             crate::word_as(flag)
-        )
+        ); words this, collidable, flag
     );
     if found >= 0 {
         let new_size = e.mem.i32(this.addr() + 0xd4).wrapping_sub(1);

@@ -445,8 +445,8 @@ mod find_tests {
         e.map(0x0104_d000, 0x1000);
         e.map(0x011a_9000, 0x1000);
         e.mem.set_f64(HALF_01011588, 0.5);
-        e.mem.set_f64(TOLERANCE_0101DAE8, 1e-5);
-        e.mem.set_f32(SMALL_0104DA4C, 1.0e-7);
+        e.mem.set_u64(TOLERANCE_0101DAE8, 0x3ee4_f8b5_8000_0000);
+        e.mem.set_u32(SMALL_0104DA4C, 0x3400_0000);
         e.register(CRT_SQRT, |_, a| f64::take(a, &mut 0).sqrt().into_ret());
         e.register(UNITIZE, |e, a| {
             let v = read(e, a[0], 3);

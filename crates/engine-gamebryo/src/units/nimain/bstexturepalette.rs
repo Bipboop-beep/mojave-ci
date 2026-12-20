@@ -419,6 +419,11 @@ pub fn fn_00a617c0(e: &mut Engine, this: Ptr<BSTexMap>, texture: u32) -> u32 {
 /// decrements the count. Nothing happens when the item is not in the
 /// bucket.
 pub fn bs_tex_map_remove(e: &mut Engine, this: Ptr<BSTexMap>, item: u32) {
+    unlink_and_release(e, this, item);
+}
+
+// The crash fix replaces the same address. Dispatching again would re-enter the fix.
+fn unlink_and_release(e: &mut Engine, this: Ptr<BSTexMap>, item: u32) {
     let texture = e.mem.u32(item);
     let (_, key) = texture_key(e, texture);
     let bucket = this.addr() + e.call(0x00a6_1530, &args![key]).u32() * 4;
@@ -485,7 +490,7 @@ pub fn bs_tex_map_remove_with_its_entries(e: &mut Engine, this: Ptr<BSTexMap>, i
         }
         e.mem.set_u32(item + 4, 0);
     }
-    bs_tex_map_remove(e, this, item);
+    unlink_and_release(e, this, item);
 }
 
 // Translated from 00a61920 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -571,6 +576,16 @@ pub fn fn_00a61a60(
     file_entry: u32,
     out: u32,
 ) -> bool {
+    find_in_bucket(e, this, bucket, file_entry, out)
+}
+
+fn find_in_bucket(
+    e: &mut Engine,
+    this: Ptr<BSEntryMap>,
+    bucket: u32,
+    file_entry: u32,
+    out: u32,
+) -> bool {
     let mut node = e.mem.u32(this.addr() + bucket * 4);
     while node != 0 {
         let item = e.mem.u32(node);
@@ -597,7 +612,7 @@ pub fn fn_00a61a60_locked(
     out: u32,
 ) -> bool {
     lock(e);
-    let found = fn_00a61a60(e, this, bucket, file_entry, out);
+    let found = find_in_bucket(e, this, bucket, file_entry, out);
     unlock(e);
     found
 }

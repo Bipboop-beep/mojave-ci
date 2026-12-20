@@ -48,9 +48,6 @@ const LERP: u32 = 0x004b_3ab0;
 const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 /// `cdecl` (`owner, 0x1156, reference, double`).
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
-/// `cdecl` (`float`; `004dc2d0`): the renderer's value set.
-/// `ImageSpaceEffectHDR::ClearAdaptedLight` (Xbox PDB), `cdecl`, no arguments.
-const IMAGE_SPACE_HDR_CLEAR_ADAPTED_LIGHT: u32 = 0x00ba_d4a0;
 
 // ---- Globals ----------------------------------------------------------------------------
 
@@ -1297,7 +1294,11 @@ pub fn fn_005d4740(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005d47c0
 pub fn fn_005d47c0(e: &mut Engine, _args: ScriptArgs) -> bool {
     if e.mem.u8(HDR_ACTIVE_FLAG) != 0 {
-        e.call(IMAGE_SPACE_HDR_CLEAR_ADAPTED_LIGHT, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_d4a0,
+            crate::shader::hdr::clear_adapted_light(e)
+        );
     }
     true
 }
@@ -1399,7 +1400,7 @@ pub fn script_is_player_moving_into_new_space_function(e: &mut Engine, a: Script
 /// A small count (a loop step, a parameter number) as the word the exe's index arithmetic uses.
 #[allow(clippy::cast_possible_truncation)] // Counts far below 2^32.
 #[inline]
-pub(crate) fn index(i: usize) -> u32 {
+pub(crate) fn word_index(i: usize) -> u32 {
     i as u32
 }
 
@@ -1430,11 +1431,11 @@ pub(crate) fn parse_into_unchecked<const N: usize>(
     init: [u32; N],
 ) -> (bool, [u32; N]) {
     // The locals are on the stack, as the game's are.
-    e.with_stack(4 * index(N), |e, block| {
+    e.with_stack(4 * word_index(N), |e, block| {
         let block = block.addr();
         let mut outs = [0u32; N];
         for (i, value) in init.iter().enumerate() {
-            outs[i] = block + 4 * index(i);
+            outs[i] = block + 4 * word_index(i);
             e.mem.set_u32(outs[i], *value);
         }
         let mut words = args![

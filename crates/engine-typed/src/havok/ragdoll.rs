@@ -27,7 +27,7 @@ use engine_core::{args, typed_call, Engine};
 type Vec4 = [f32; 4];
 
 /// A 16-byte copy (`MOVAPS` load and store), bit for bit.
-pub(super) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_vec(e: &mut Engine, from: u32, to: u32) {
     for lane in 0..4 {
         let word = e.mem.u32(from.wrapping_add(4 * lane));
         e.mem.set_u32(to.wrapping_add(4 * lane), word);
@@ -61,7 +61,7 @@ fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
 
 /// The `RSQRTSS` estimate refined once, with the zero guard: `(0.5 r) (3 - (s r) r)`, 0 when
 /// `s == 0`.
-pub(super) fn inverse_length(e: &Engine, sum: f32) -> f32 {
+pub(in crate::havok) fn inverse_length(e: &Engine, sum: f32) -> f32 {
     let zero: f32 = e.global(ZERO_F32);
     let three: f32 = e.global(THREE_F32);
     let half: f32 = e.global(HALF_F32);
@@ -133,7 +133,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `hkpConstraintData::getConstraintInfoUtil` (`00d21a60`, cdecl `(atoms, size, info)`).
 /// `hkRotation::isOrthonormal` (`00cb2e70`, `this` = the rotation, `(result byte, epsilon)`,
 /// `RET 8`).
-const IS_ORTHONORMAL: u32 = 0x00cb_2e70;
 /// `hkMatrix3::setMul` (`00cd55b0`, `this` = the result, `(first, second)`, `RET 8`).
 const MATRIX_SET_MUL: u32 = 0x00cd_55b0;
 /// `hkUFloat8::operator=` (`00ca9360`, `this` = the value, a pointer to the float, `RET 4`).
@@ -455,8 +454,7 @@ pub fn ragdoll_is_valid(e: &mut Engine, this: Ptr, valid: u32) -> u32 {
         e.mem.set_u8(valid, 1);
         for rotation in [data.wrapping_add(0x20), data.wrapping_add(0x60)] {
             let epsilon = x87_quiet(e.global::<f32>(ORTHONORMAL_EPSILON));
-            let got = e
-                .call(IS_ORTHONORMAL, &args![rotation, scratch.addr(), epsilon])
+            let got = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(rotation),crate::word_as(scratch.addr()),crate::word_as(epsilon)); registers rotation, scratch.addr(), epsilon)
                 .u32();
             if e.mem.u8(got) == 0 {
                 return false;
@@ -684,20 +682,12 @@ pub fn ragdoll_limits_is_valid(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
     let tolerance = x87_quiet_bits(e.global::<u32>(ORTHONORMAL_EPSILON));
     e.with_stack(4, |e, flag| {
         e.mem.set_u8(result.addr(), 1);
-        let first = e
-            .call(
-                IS_ORTHONORMAL,
-                &args![me.wrapping_add(0x20), flag, tolerance],
-            )
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(me.wrapping_add(0x20)),crate::word_as(flag),crate::word_as(tolerance)); registers me.wrapping_add(0x20), flag, tolerance)
             .u32();
         let mut valid = e.mem.u8(first) != 0;
         e.mem.set_u8(result.addr(), u8::from(valid));
         if valid {
-            let second = e
-                .call(
-                    IS_ORTHONORMAL,
-                    &args![me.wrapping_add(0x50), flag, tolerance],
-                )
+            let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(me.wrapping_add(0x50)),crate::word_as(flag),crate::word_as(tolerance)); registers me.wrapping_add(0x50), flag, tolerance)
                 .u32();
             valid = e.mem.u8(second) != 0;
         }

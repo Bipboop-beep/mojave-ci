@@ -90,13 +90,17 @@ pub fn fn_00c63330(e: &mut Engine, this: Ptr) -> Ptr {
 /// new 0x3C-byte object from the Gamebryo allocator, constructed; null when
 /// the allocation fails.
 pub fn fn_00c63880(e: &mut Engine) -> Ptr {
+    allocate_parent(e)
+}
+
+fn allocate_parent(e: &mut Engine) -> Ptr {
     let object = e
         .call(NI_ALLOCATE, &args![BS_PARENT_VELOCITY_MODIFIER_SIZE])
         .u32();
     if object == 0 {
         return Ptr::NULL;
     }
-    fn_00c63330(e, Ptr::new(object))
+    Ptr::new(e.call(0x00c6_3330, &args![object]).u32())
 }
 
 // Translated from 00c63840 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -115,8 +119,8 @@ pub fn fn_00c63840(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
 /// `CreateObject` makes it (null when the allocation fails, used as is),
 /// then the members copied into it (`00c63840`).
 pub fn bs_parent_velocity_modifier_create_clone(e: &mut Engine, this: Ptr, cloning: Ptr) -> Ptr {
-    let clone = fn_00c63880(e);
-    fn_00c63840(e, this, clone, cloning);
+    let clone = allocate_parent(e);
+    e.call(0x00c6_3840, &args![this, clone, cloning]);
     clone
 }
 

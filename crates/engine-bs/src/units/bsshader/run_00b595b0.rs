@@ -182,7 +182,7 @@ pub fn fn_00b59890(e: &mut Engine) {
 /// null; then `00b601a0` on the map (not when the map has no items). Last the value local's
 /// reference is released.
 pub fn fn_00b59940(e: &mut Engine) {
-    fn_00b59890(e);
+    e.call(0x00b5_9890, &args![]);
     let map = e.call(SECOND_MAP_00B58670, &args![]).u32();
     let first = first_position(e, map);
     let mut value = 0u32;
@@ -363,7 +363,7 @@ pub fn fn_00b5a3f0(e: &mut Engine, this: Ptr) -> u32 {
 /// `00b5a410` builds, `thiscall`, one word: `00b59c20`, then the memory freed when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00b5a480(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b59c20(e, this);
+    e.call(0x00b5_9c20, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }
@@ -435,7 +435,7 @@ pub fn fn_00b5a4a0(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
 /// `00b5a590` builds, `thiscall`, one word: `00b5a110`, then the memory freed when bit 0 of
 /// `flags` is set. Answers `this`.
 pub fn fn_00b5a700(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b5a110(e, this);
+    e.call(0x00b5_a110, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, this]);
     }
@@ -680,7 +680,9 @@ pub fn fn_00b59ae0(
     while left as u16 != 0 {
         let (room, batch) = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), 0);
-            let room = fn_00b596a0(e, key, position, slot, object);
+            let room = e
+                .call(0x00b5_96a0, &args![key, position, slot, object])
+                .u32();
             (room & 0xffff, e.mem.u32(slot.addr()))
         });
         if batch == 0 {

@@ -163,6 +163,7 @@ fn stage_state_group_and_pool_all_thirteen() {
         }
         vec![]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -193,6 +194,7 @@ fn stage_state_group_and_pool_all_thirteen() {
         e.mem.set_u32(pool + 0x10, 2);
         vec![pool, c.word(0)]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -219,6 +221,7 @@ fn stage_state_group_and_pool_all_thirteen() {
         e.mem.set_u32(0x0126_f9a0, pool);
         vec![]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -574,6 +577,7 @@ fn vb_manager_layout_packers_and_lifecycle() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x00b5_7f20])
     .run()
     .assert_same();
 

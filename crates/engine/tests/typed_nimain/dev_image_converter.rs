@@ -951,7 +951,7 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         dev_image_converter::generate_mipmap_levels(Ptr, u32, u32) -> u32
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS])
+    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS, 0x00b6_6f20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_world(e);
@@ -994,7 +994,7 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         dev_image_converter::convert_for_platform(Ptr, u32, u32, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS])
+    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS, 0x00b6_6f20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
         setup_world(e);
@@ -1029,7 +1029,7 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         dev_image_converter::generate_bump_map(Ptr, Ptr, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS])
+    .goes_by_address(&[NI_ALLOC, NI_NEW, CRT_MEMCPY, FORMAT_EQUALS, 0x00b6_6f20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         setup_world(e);
@@ -1065,7 +1065,7 @@ fn mipmaps_bump_maps_and_platform_conversion() {
         dev_image_converter::generate_mipmap_pyramid_from_files(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_POINTER_ASSIGN, NI_ALLOC, NI_NEW, CRT_MEMCPY])
+    .goes_by_address(&[NI_POINTER_ASSIGN, NI_ALLOC, NI_NEW, CRT_MEMCPY, 0x00b6_6f20])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, c| {
         setup_world(e);
@@ -1128,6 +1128,7 @@ fn convert_pixel_data_and_format() {
         NI_NEW,
         CRT_MEMCPY,
         FORMAT_EQUALS,
+        0x00b6_6f20,
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, c| {
@@ -1170,7 +1171,14 @@ fn convert_pixel_data_and_format() {
         dev_image_converter::convert_pixel_data_format(Ptr, u32, u32, u32) -> bool
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_NEW, CRT_MEMCPY, NI_ALLOC, NI_FREE, FORMAT_EQUALS])
+    .goes_by_address(&[
+        NI_NEW,
+        CRT_MEMCPY,
+        NI_ALLOC,
+        NI_FREE,
+        FORMAT_EQUALS,
+        0x00b6_6f20,
+    ])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     ])])

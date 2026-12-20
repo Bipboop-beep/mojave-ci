@@ -788,6 +788,7 @@ fn collision_hk_to_ni() {
             }
             vec![c]
         })
+        .goes_by_address(&[0x00cb_2850, 0x00c8_de20])
         .run()
         .assert_same();
 }
@@ -814,6 +815,7 @@ fn collision_hk_to_ni_reciprocal_source() {
             words(e, c + 0x18, &[HALF, THIRD, 1]);
             vec![c]
         })
+        .goes_by_address(&[0x00cb_2850, 0x00c8_de20])
         .run()
         .assert_same();
 }

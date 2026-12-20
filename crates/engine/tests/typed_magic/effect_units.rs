@@ -532,6 +532,7 @@ fn character_listener_spell_constructs() {
         0x0080_6eb0,
         effect_classes::character_listener_spell_construct(Ptr, u32, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00c7_41e0])
     .inputs(&[Input::Flag, Input::Word, Input::Word])
     .setup(|e, c| {
         world(e, 0x0080_6eb0);

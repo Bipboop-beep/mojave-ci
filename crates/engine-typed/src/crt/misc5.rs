@@ -8,8 +8,7 @@
 //! `ungetc.c`, `fgetc.c`, `fgetpos.c`, `fsetpos.c`, `setvbuf.c`, `vprintf.c`, `mbstowcs.c`,
 //! `crt0dat.c`, `crt0fp.c`, and the C++ runtime's RTTI, `type_info` and exception sources).
 //!
-//! `isalnum` (`00ec89e9`) stays translated: it is overridable (`data/overridable.tsv`:
-//! ImprovedConsole), and a family on by default may not hold an overridable address.
+//! ImprovedConsole can replace `isalnum`, so `wrapped` registers its fallback.
 //!
 //! The SEH frames of `fputc`, `ungetc`, `fgetc`, `setvbuf` and `_Type_info_dtor` are not modelled,
 //! as in the translations: each calls its `__finally` block on the way out. `_errno`, the
@@ -83,6 +82,15 @@ fn class(e: &mut Engine, c: u32, mask: u32, with_locale: u32) -> u32 {
         return u32::from(e.mem.u16(table.wrapping_add(c.wrapping_mul(2)))) & mask;
     }
     e.call(with_locale, &args![c, 0u32]).u32()
+}
+
+// Typed from 00ec89e9
+pub fn isalnum(e: &mut Engine, c: u32) -> u32 {
+    if e.mem.u32(LOCALE_CHANGED) != 0 {
+        return typed_call!(FAMILY, 0x00ec_8993, super::scanf::isalnum_l(e, c, 0));
+    }
+    let table = e.mem.u32(PCTYPE);
+    u32::from(e.mem.u16(table.wrapping_add(c.wrapping_mul(2)))) & 0x107
 }
 
 /// The `ioinfo` entry of a handle as the stream checks inline it: `__badioinfo` for -1 and -2,

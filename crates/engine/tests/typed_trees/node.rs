@@ -77,7 +77,7 @@ impl Nodes for Diff {
 
 /// The families of [`Nodes::nodes`] past the trees' own.
 fn node_families(d: Diff) -> Diff {
-    d
+    d.goes_by_address(&[0x00b4_dec0, 0x00b4_e150, 0x00b4_e1e0])
         // The CRT computes nonnegative square roots inline in the quaternion conversion.
         .ignore_calls(&[0x00ed_2808, 0x00ec_605d])
         .family(&pathing::PATHING)

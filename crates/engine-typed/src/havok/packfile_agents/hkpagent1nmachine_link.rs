@@ -10,7 +10,10 @@ pub fn contact_comparison_returns_two_for_a_conflict(
     limit: Ptr,
     margin: f32,
 ) -> u32 {
-    let sum = crate::native::to_float(f64::from(tolerance) + f64::from(margin));
+    let sum = f32::from_bits(x87_store32(x87_add(
+        x87_load32(tolerance.to_bits()),
+        x87_m32(margin.to_bits()),
+    )));
     contact_relation(
         e,
         this_contact.addr(),

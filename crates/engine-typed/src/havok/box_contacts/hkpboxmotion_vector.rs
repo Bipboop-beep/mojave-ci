@@ -7,7 +7,7 @@ use engine_core::prelude::*;
 type Vec4 = [f32; 4];
 
 fn reciprocal(x: f32) -> f32 {
-    crate::native::to_float(1.0f64 / f64::from(x87_quiet(x)))
+    f32::from_bits(x87_store32(x87_div(1.0f64, x87_load32(x.to_bits()))))
 }
 
 const ROTATION: u32 = 0x10;
@@ -22,7 +22,10 @@ fn write_diagonal(e: &mut Engine, out: u32, lanes: [f32; 3]) {
     }
     e.mem.set_f32(out, reciprocal(lanes[0]));
     e.mem.set_f32(out + 0x14, reciprocal(lanes[1]));
-    e.mem.set_f32(out + 0x28, reciprocal(lanes[2]));
+    e.mem.set_u32(
+        out + 0x28,
+        x87_store32(x87_div(1.0f64, x87_m32(lanes[2].to_bits()))),
+    );
 }
 
 fn maxps(dst: f32, src: f32) -> f32 {

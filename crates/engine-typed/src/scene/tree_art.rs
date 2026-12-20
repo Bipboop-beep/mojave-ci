@@ -2,8 +2,7 @@
 //! properties its model holds.
 
 use super::tree_geometry::{
-    level_object, ATTACH_PROPERTY, LOAD_TEXTURE_SET, PRECACHE_GEOMETRY, PREPARE_OBJECT, RENDERER,
-    SHAPE_CONSTRUCT,
+    level_object, ATTACH_PROPERTY, PRECACHE_GEOMETRY, RENDERER, SHAPE_CONSTRUCT,
 };
 use super::tree_manager::in_heap_scope;
 use super::tree_model::{
@@ -22,12 +21,8 @@ use engine_core::{args, typed_call, Engine};
 /// `NiTriStrips` from its data, and the bytes of it and of an `NiTriShape`.
 const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1cc0;
 const GEOMETRY_SIZE: u32 = 0xc4;
-/// `BSShaderManager::GetShader` (`cdecl`), and the shaders of branches and leaves.
-const GET_SHADER: u32 = 0x00b5_5560;
 const SHADER_BRANCHES: u32 = 4;
 const SHADER_LEAVES: u32 = 6;
-/// `BSShaderProperty::FreeRenderPasses`.
-const FREE_RENDER_PASSES: u32 = 0x00ba_a000;
 /// `"STBranch"`.
 const TEXT_BRANCH: u32 = 0x0106_6830;
 
@@ -158,7 +153,12 @@ fn create_node(e: &mut Engine, this: Ptr<BSTreeModel>, body: u32, scale: f32) ->
 }
 
 fn shader(e: &mut Engine, shader: u32) -> u32 {
-    e.call(GET_SHADER, &args![shader]).u32()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5560,
+        crate::shader::manager::get_shader(e, crate::word_as(shader))
+    )
+    .addr()
 }
 
 fn set_shader(e: &mut Engine, geometry: u32, shader: u32) {
@@ -196,7 +196,11 @@ fn attach_shader_property(
         return false;
     }
     let property = level_object(e, this, properties, level);
-    e.call(FREE_RENDER_PASSES, &args![property]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_a000,
+        crate::shader::pass_list::free_lists(e, crate::word_as(property))
+    );
     let property = level_object(e, this, properties, level);
     e.call(ATTACH_PROPERTY, &args![geometry, property]);
     true
@@ -284,8 +288,21 @@ fn prepare_branch(e: &mut Engine, this: Ptr<BSTreeModel>, node: u32, level: u16)
     }
     let textures = pointer(e, this.addr() + BSTreeModel::spBranchTextureSet.off);
     let property = level_object(e, this, BSTreeModel::pspBranchShaderProperties, level);
-    e.call(LOAD_TEXTURE_SET, &args![property, TEXT_BRANCH, textures]);
-    e.call(PREPARE_OBJECT, &args![geometry, 0u32, 0u32]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6ad0,
+        crate::shader::lighting_textures::load_texture_set(
+            e,
+            Ptr::new(property),
+            TEXT_BRANCH,
+            textures
+        )
+    );
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_7e30,
+        crate::shader::manager::prepare_object(e, geometry, 0, 0)
+    );
     pack_branch(e, this, level, geometry);
     let data = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::cell_refs::FAMILY,

@@ -357,6 +357,18 @@ fn conditions_from_00a537f0() {
         .goes_by_address(&[0x00a7_b690, 0x00a8_a970])
         .run()
         .assert_same();
+    Diff::new(entry!(0x00a5_40a0, methods::destroy_node_map(u32)))
+        .with_paths(
+            &[&[
+                Arguments(&[At(0)]),
+                Region(0, 0x10),
+                Answer(0x00b6_01a0, &[Sample(3), Sample(4)]),
+                Answer(0x00aa_10f0, &[Sample(6)]),
+            ]],
+            false,
+        )
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00a5_4370, methods::remove_all_destruct(u32, u32) -> u32))
         .with_paths(
             &[
@@ -1982,14 +1994,18 @@ fn slots_from_00802260() {
                     Region(0, 0x10),
                     Set32(Member(0, 8), Bits(1)),
                     Set32(Member(0, 0xc), Bits(1)),
-                    Answer(0x00a0_d0c0, &[Sample(5)]),
+                    Region(1, 4),
+                    Set32(Member(0, 4), At(1)),
+                    Slot(0, 0xc, &[At(1)]),
                 ],
                 &[
                     Arguments(&[At(0)]),
                     Region(0, 0x10),
                     Set32(Member(0, 8), Bits(0xc01)),
                     Set32(Member(0, 0xc), Bits(0xc01)),
-                    Answer(0x00a0_d0c0, &[Sample(5)]),
+                    Region(1, 4),
+                    Set32(Member(0, 4), At(1)),
+                    Slot(0, 0xc, &[At(1)]),
                 ],
             ],
             false,

@@ -254,6 +254,16 @@
           "url": "https://github.com/phase-1ne/nv-rs/commit/dffdfc5c87"
         }
       ]
+    },
+    {
+      "date": "2026-12-19",
+      "title": "Over half of Bethesda's engine functions are native",
+      "text": "The team converted 1,314 more Bethesda engine functions, bringing the total to 2,319 of 4,274. We also fixed two differences that came up in review: how Gamebryo copies cameras and compares vertices.",
+      "url": "https://github.com/phase-1ne/nv-rs/commit/85e9bb8733",
+      "links": [
+        { "label": "Bethesda #57 to #63", "url": "https://github.com/phase-1ne/nv-rs/commit/85e9bb8733" },
+        { "label": "Gamebryo #65", "url": "https://github.com/phase-1ne/nv-rs/pull/65" }
+      ]
     }
   ],
   "people": {

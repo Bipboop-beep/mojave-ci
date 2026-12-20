@@ -544,7 +544,7 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
         }
         let forces = base + 0xe0;
         let impulse = base + 0x100;
-        e.call(0x00cb_9650, &args![body]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9650, crate::havok::constraints_and_entities::bhkforcecontroller_link::bhk_force_controller_remove_force(e, crate::word_as(body)); words body);
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_a350,

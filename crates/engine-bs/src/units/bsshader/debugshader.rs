@@ -454,7 +454,7 @@ pub fn fn_00bd1cf0(e: &mut Engine, this: Ptr, target: Ptr) {
 /// `010bbd08` slot +0), `thiscall`, `RET 4`. Runs the destructor (`00bd1ab0`) and, when bit 0
 /// of the flags is set, frees the 0xc0 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bd23c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bd1ab0(e, this);
+    e.call(0x00bd_1ab0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, 0xc0u32]);
     }
@@ -579,7 +579,7 @@ pub fn debug_shader_initialize(e: &mut Engine, this: Ptr) -> bool {
 /// Unnamed (Ghidra made no function of it): slot 72 of the vtable `010bbd08`, `thiscall`, no
 /// stack words: a jump to `DebugShader::LoadShaders`.
 pub fn fn_00bd1940(e: &mut Engine, this: Ptr) {
-    debug_shader_load_shaders(e, this);
+    e.call(0x00bd_16f0, &args![this]);
 }
 
 /// The current pass (`0126f74c`) and the texture index (`01202338`) `00bd1c50` reads.

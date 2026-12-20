@@ -306,6 +306,7 @@ fn memory_00878250_frees_released_objects() {
         0x00878250,
         memory::memory_level_manager_free_released_objects(u8)
     ))
+    .goes_by_address(&[0x00c4_59d0])
     .goes_by_address(&[
         0x0045_0b80,
         0x0045_2490,
@@ -421,6 +422,7 @@ fn memory_008784b0_stores_the_interface_vtable() {
 #[test]
 fn memory_008784d0_destroys_the_file_manager() {
     Diff::new(entry!(0x008784d0, memory::fn_008784d0(Ptr)))
+        .goes_by_address(&[0x00b0_0950])
         .goes_by_address(&[0x0087_8430])
         .setup(|e, _| {
             e.register_double(0x00b0_0950, |_, _| Ret::default());

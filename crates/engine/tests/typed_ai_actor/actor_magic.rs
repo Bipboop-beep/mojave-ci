@@ -1098,6 +1098,7 @@ fn key(w: &World, case: &Case) -> u32 {
 #[test]
 fn actor_magic_cast_powers_and_refraction() {
     Diff::new(entry!(0x008c_5000, actor_magic::find_cast_power(Ptr, Ptr) -> u32))
+        .goes_by_address(&[0x00b6_8770])
         .on_world(BOTH, &[Input::Of(&[0, 1, 2])], |_, w, case| {
             vec![w.actor, key(w, case)]
         })
@@ -1105,6 +1106,7 @@ fn actor_magic_cast_powers_and_refraction() {
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_4fe0, actor_magic::has_cast_power(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x00b6_8770])
         .on_world(BOTH, &[Input::Of(&[0, 1, 2])], |_, w, case| {
             vec![w.actor, key(w, case)]
         })
@@ -1115,6 +1117,7 @@ fn actor_magic_cast_powers_and_refraction() {
         0x008c_4f90,
         actor_magic::remove_cast_power(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00b6_8770])
     .on_world(BOTH, &[Input::Of(&[0, 1, 2])], |_, w, case| {
         vec![w.actor, key(w, case)]
     })
@@ -1122,6 +1125,7 @@ fn actor_magic_cast_powers_and_refraction() {
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_5090, actor_magic::delete_cast_powers(Ptr)))
+        .goes_by_address(&[0x00b6_8770])
         .on_world(BOTH, &[], |_, w, _| vec![w.actor])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -1130,6 +1134,7 @@ fn actor_magic_cast_powers_and_refraction() {
         0x008c_50f0,
         actor_magic::set_refraction(Ptr, u8, f32)
     ))
+    .goes_by_address(&[0x00b6_8770])
     .on_world(
         PROCESSES,
         &[Input::Flag, Input::Of(FLOATS)],
@@ -1139,6 +1144,7 @@ fn actor_magic_cast_powers_and_refraction() {
     .assert_same();
     // The extra data list: none or one.
     Diff::new(entry!(0x008c_51c0, actor_magic::is_refractive(Ptr) -> bool))
+        .goes_by_address(&[0x00b6_8770])
         .on_world(BOTH, &[Input::Flag], |e, w, case| {
             if case.word(1) == 0 {
                 answer(e, EXTRA_LIST, 0);

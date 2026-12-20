@@ -74,7 +74,7 @@ fn options_fixture(e: &mut Engine, n: u32) -> u32 {
 #[test]
 fn navigate() {
     Diff::new(entry!(0x007b_4260,options::navigate(u32,i32)->bool))
-        .goes_by_address(&[0x0070_6ff0, 0x0073_ac90, 0x0049_c680])
+        .goes_by_address(&[0x0070_6ff0, 0x0073_ac90, 0x0049_c680, 0x00a0_40a0])
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&engine_typed::multibound::MULTIBOUND)
         .inputs(&[Input::Of(&[0, 1, 2, 15, 16]), Input::Of(&[0, 1, 2, 3])])
@@ -285,6 +285,7 @@ const CREATION_CALLS: &[u32] = &[
     0x00a0_11b0,
     0x00a0_12d0,
     0x00a0_0940,
+    0x00a0_4640,
 ];
 
 #[test]
@@ -333,6 +334,7 @@ fn remove_option() {
             0x00a0_11b0,
             0x00a0_12d0,
             0x00a0_0940,
+            0x00a0_4640,
         ])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {

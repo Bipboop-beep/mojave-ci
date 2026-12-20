@@ -825,11 +825,20 @@ trait ReferenceDiff {
 impl ReferenceDiff for Diff {
     fn in_world(self) -> Diff {
         self.family(&REFR_3D)
+            .goes_by_address(&[0x00c4_5830, 0x00c4_b470])
             .family(&leaf::LEAVES)
             .family(&engine_typed::pathing::PATHING)
             .translation_calls_plainly(&[0x0040_19d0])
             // The cell references' biped weapon removal, queued reference test and animation set.
-            .goes_by_address(&[0x0062_40d0, 0x004a_b5b0, 0x0044_5750, 0x0057_2e50])
+            .goes_by_address(&[
+                0x0062_40d0,
+                0x004a_b5b0,
+                0x0044_5750,
+                0x0057_2e50,
+                0x00c5_b060,
+                0x00c5_aec0,
+                0x00c5_b190,
+            ])
             .goes_by_address(&[
                 0x0040_ab30,
                 0x004a_ae30,
@@ -1134,6 +1143,7 @@ fn collision_primitive_uses_the_world_and_layer() {
             Input::Of(&[DEFAULT_LAYER, OTHER_LAYER]),
         ])
         .setup(|e, c| vec![collision_world(e, c.word(0), c.word(1), false)])
+        .goes_by_address(&[0x00c4_2f70])
         .run()
         .assert_same();
 }
@@ -1158,6 +1168,7 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
             });
             vec![r]
         })
+        .goes_by_address(&[0x00c4_2f70])
         .run()
         .assert_same();
 }

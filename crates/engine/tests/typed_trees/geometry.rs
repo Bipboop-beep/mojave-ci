@@ -194,6 +194,7 @@ fn geometry_create_branches() {
         .trees()
         .goes_by_address(&[0x005c_a4f0])
         .goes_by_address(&[0x0096_a610, 0x0096_ae90])
+        .goes_by_address(&[0x00bb_33c0, 0x00bb_3070])
         .goes_by_address(&[0x00a7_5dc0])
         .goes_by_address(&[0x0043_b1d0])
         .inputs(&[Input::Of(BRANCH_CASES)])
@@ -254,6 +255,7 @@ fn geometry_create_branches_floats() {
         .trees()
         .goes_by_address(&[0x005c_a4f0])
         .goes_by_address(&[0x0096_a610, 0x0096_ae90])
+        .goes_by_address(&[0x00bb_33c0, 0x00bb_3070])
         .goes_by_address(&[0x00a7_5dc0])
         .goes_by_address(&[0x0043_b1d0])
         .inputs(&[
@@ -439,6 +441,7 @@ fn geometry_create_leaves() {
     ))
     .trees_crt_by_address()
     .goes_by_address(&[0x0063_f790])
+    .goes_by_address(&[0x00bb_33c0, 0x00bb_3950, 0x00bb_3ba0])
     .inputs(&[Input::Of(LEAF_CASES)])
     .setup(|e, case| {
         let (model, form, _) = leaf_setup(e, case.word(0));
@@ -507,6 +510,7 @@ fn geometry_create_leaves_floats() {
     ))
     .trees_crt_by_address()
     .goes_by_address(&[0x0063_f790])
+    .goes_by_address(&[0x00bb_33c0, 0x00bb_3950, 0x00bb_3ba0])
     .inputs(&[
         Input::Of(&[COMPLETE, LAST_PAIR_DIFFERS]),
         Input::F32,

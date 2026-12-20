@@ -35,8 +35,6 @@ const SCENE_NODE_TABLE: u32 = 0x011f_91c8;
 /// The renderer (`011f4748`) and the texture manager (`011f91a8`).
 const RENDERER: u32 = 0x011f_4748;
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
-/// The texture manager's shadow-map count and the shadow pass's start.
-const SHADOW_MAPS_SET: u32 = 0x00b6_ee70;
 /// The byte settings (each value at +4): the shadows' switch, the player's flag and the light's add.
 const SETTING_KEEP_SAVED: u32 = 0x011c_71dc;
 const SETTING_ADD_OBJECTS: u32 = 0x011c_7664;
@@ -140,7 +138,16 @@ fn caster_limit(e: &Engine) -> u32 {
 fn set_shadow_maps(e: &mut Engine, count: u32) {
     let renderer = e.global::<u32>(RENDERER);
     let factory = e.global::<u32>(TEXTURE_MANAGER);
-    e.call(SHADOW_MAPS_SET, &args![factory, renderer, count]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_ee70,
+        crate::shader::texture_lists::resize(
+            e,
+            crate::word_as(factory),
+            crate::word_as(renderer),
+            crate::word_as(count)
+        )
+    );
 }
 
 // Typed from 00871290

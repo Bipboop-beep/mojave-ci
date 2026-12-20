@@ -7,7 +7,7 @@
 
 use super::FAMILY;
 use crate::draw::capture;
-use crate::shader::{accumulator, layout::BSShaderProperty};
+use crate::shader::{accumulator, layout::BSShaderProperty, passes_2x};
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub};
 use engine_core::{args, typed_call, Engine};
@@ -19,14 +19,6 @@ const GET_PROPERTY: u32 = 0x00a5_9d30;
 /// The texture renderer (`011f4748`).
 const RENDERER: u32 = 0x011f_4748;
 /// The pass arrays' makers and the passes' adders for the special pass types.
-const CHECK_CREATE_DEPTH_MAP_PASSES: u32 = 0x00ba_9660;
-const ADD_DEPTH_MAP_PASS: u32 = 0x00bd_f650;
-const CHECK_CREATE_CONST_ALPHA_PASSES: u32 = 0x00ba_9740;
-const ADD_CONST_ALPHA_PASS: u32 = 0x00bd_a060;
-const CHECK_CREATE_LOCAL_MAP_PASSES: u32 = 0x00ba_96d0;
-const ADD_LOCAL_MAP_PASS: u32 = 0x00bd_e170;
-const CHECK_CREATE_SILHOUETTE_PASSES: u32 = 0x00ba_9820;
-const ADD_SILHOUETTE_PASS: u32 = 0x00bd_f6c0;
 /// The fade distances (`float`s).
 const FADE_FAR_9458: u32 = 0x011f_9458;
 const FADE_FAR_9460: u32 = 0x011f_9460;
@@ -166,16 +158,28 @@ pub fn render_passes(
         if flags & 0x8000 != 0 || flags & 0x0001_0000 != 0 {
             return 0;
         }
-        e.call(CHECK_CREATE_DEPTH_MAP_PASSES, &args![base, 1u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_9660,
+            crate::shader::pass_list::ensure_depth_map(e, crate::word_as(base), 1u32)
+        );
         let array = e.mem.u32(base.wrapping_add(0x40));
         if e.mem.u32(array.wrapping_add(0x10)) != 0 {
             refresh_first_pass(e, array);
         } else if low8(flag_word) != 0 && properties != 0 {
             flag_word = depth_flag(e, geometry, flag_word);
             let has_skin = u32::from(e.mem.u32(geometry.wrapping_add(0xbc)) != 0);
-            e.call(
-                ADD_DEPTH_MAP_PASS,
-                &args![base, geometry, has_skin, flag_word, accumulator],
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00bd_f650,
+                passes_2x::add_depth_map_pass(
+                    e,
+                    Ptr::new(base),
+                    geometry,
+                    has_skin,
+                    flag_word,
+                    accumulator
+                )
             );
         }
         return e.mem.u32(base.wrapping_add(0x40));
@@ -186,7 +190,11 @@ pub fn render_passes(
             && flags & 0x0001_0000 == 0
             && e.mem.u32(base.wrapping_add(0x24)) & 0x10 == 0
         {
-            e.call(CHECK_CREATE_CONST_ALPHA_PASSES, &args![base, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_9740,
+                crate::shader::pass_list::ensure_const_alpha(e, crate::word_as(base), 1u32)
+            );
             let array = e.mem.u32(base.wrapping_add(0x44));
             if e.mem.u32(array.wrapping_add(0x10)) != 0 {
                 refresh_first_pass(e, array);
@@ -195,28 +203,48 @@ pub fn render_passes(
             if e.mem.u32(array.wrapping_add(0x10)) == 0 && low8(flag_word) != 0 && properties != 0 {
                 flag_word = depth_flag(e, geometry, flag_word);
                 let has_skin = u32::from(e.mem.u32(geometry.wrapping_add(0xbc)) != 0);
-                e.call(
-                    ADD_CONST_ALPHA_PASS,
-                    &args![base, geometry, has_skin, flag_word],
+                typed_call!(
+                    crate::shader::FAMILY, 0x00bd_a060,
+                    crate::shader::passes_1x::add_constant_alpha(
+                        e, Ptr::new(base), geometry, crate::word_as(has_skin),
+                        crate::word_as(flag_word)
+                    );
+                    words base, geometry, has_skin, flag_word
                 );
             }
         }
         return e.mem.u32(base.wrapping_add(0x44));
     }
     if pass_type == 9 {
-        e.call(CHECK_CREATE_LOCAL_MAP_PASSES, &args![base, 1u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_96d0,
+            crate::shader::pass_list::ensure_local_map(e, crate::word_as(base), 1u32)
+        );
         let flags = e.mem.u32(base.wrapping_add(0x20));
-        let two = u32::from(flags & 2 != 0);
-        let empty = u32::from(flags & 0x0010_0000 != 0);
-        e.call(ADD_LOCAL_MAP_PASS, &args![base, geometry, two, empty]);
+        let two = u8::from(flags & 2 != 0);
+        let empty = u8::from(flags & 0x0010_0000 != 0);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_e170,
+            passes_2x::add_local_map_pass(e, Ptr::new(base), geometry, two, empty)
+        );
         return e.mem.u32(base.wrapping_add(0x48));
     }
     if pass_type == 0xf {
-        e.call(CHECK_CREATE_SILHOUETTE_PASSES, &args![base, 1u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_9820,
+            crate::shader::pass_list::ensure_silhouette(e, crate::word_as(base), 1u32)
+        );
         let array = e.mem.u32(base.wrapping_add(0x54));
         if e.mem.u32(array.wrapping_add(0x10)) == 0 {
-            let has_skin = u32::from(e.mem.u32(geometry.wrapping_add(0xbc)) != 0);
-            e.call(ADD_SILHOUETTE_PASS, &args![base, geometry, has_skin]);
+            let has_skin = u8::from(e.mem.u32(geometry.wrapping_add(0xbc)) != 0);
+            typed_call!(
+                crate::shader::FAMILY,
+                0x00bd_f6c0,
+                passes_2x::add_hinted_pass(e, Ptr::new(base), geometry, has_skin)
+            );
         }
         return e.mem.u32(base.wrapping_add(0x54));
     }
@@ -409,18 +437,20 @@ pub fn render_passes(
             } else if properties != 0 {
                 let depth_word = depth_flag(e, geometry, flag_word);
                 let skin = e.mem.u32(geometry.wrapping_add(0xbc));
-                e.call(CHECK_CREATE_DEPTH_MAP_PASSES, &args![base, 1u32]);
+                engine_core::typed_call!(crate::shader::FAMILY,0x00ba_9660,crate::shader::pass_list::ensure_depth_map(e,crate::word_as(base), 1u32));
                 let array = e.mem.u32(base.wrapping_add(0x40));
                 e.mem.set_u32(array.wrapping_add(0x10), 0);
-                e.call(
-                    ADD_DEPTH_MAP_PASS,
-                    &args![
-                        base,
+                typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bd_f650,
+                    passes_2x::add_depth_map_pass(
+                        e,
+                        Ptr::new(base),
                         geometry,
                         u32::from(skin != 0),
                         depth_word,
                         accumulator
-                    ],
+                    )
                 );
             }
         }

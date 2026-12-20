@@ -20,14 +20,14 @@ use super::FAMILY;
 const SCOPE_WORD: u32 = 0x2b4;
 
 /// Sets the allocation-scope word to 0x10 and returns its address and old value.
-pub(super) fn enter_scope(e: &mut Engine) -> (u32, u32) {
+pub(in crate::havok) fn enter_scope(e: &mut Engine) -> (u32, u32) {
     let word = e.tls() + SCOPE_WORD;
     let saved = e.mem.u32(word);
     e.mem.set_u32(word, 0x10);
     (word, saved)
 }
 
-pub(super) fn count_up(e: &mut Engine, counter: u32) {
+pub(in crate::havok) fn count_up(e: &mut Engine, counter: u32) {
     let value: u32 = e.global(counter);
     e.set_global(counter, value.wrapping_add(1));
 }
@@ -195,8 +195,6 @@ pub fn bhk_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 
 // ---- bhkBinaryAction ----
 
-const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 /// `NiStream` (the nistream unit): `00a645b0` reads a link id (`this` = the stream, no stack
 /// word) and `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream) reads one and
 /// answers the object.
@@ -312,7 +310,7 @@ pub fn bhk_binary_action_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, pro
             e.mem.set_u32(cinfo + 8, body);
         }
     });
-    e.call(SERIALIZABLE_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_7600, crate::havok::rigid_body_serialization::bhkserializable_object::bhk_serializable_copy_members(e,crate::word_as(this),crate::word_as(clone),crate::word_as(process)));
 }
 
 // Typed from 00c8a910
@@ -428,7 +426,15 @@ pub fn bhk_binary_action_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let owner = entity_owner(e, entity);
         e.vcall(stream.addr(), 0x30, &args![owner]);
     }
-    e.call(SERIALIZABLE_SAVE_BINARY, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7850,
+        crate::havok::rigid_body_serialization::bhkserializable_state::bhk_serializable_save_binary(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
 }
 
 // Typed from 00c8ab30
@@ -532,7 +538,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `bhkRefObject` constructor (`00c87c30`).
 /// `bhkBinaryAction`: the unnamed cinfo copy (`00c8a800`, `(this, cinfo)`) and clone lock.
-const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
 /// `hkpAngularDashpotAction::hkpAngularDashpotAction` (Xbox PDB):
 /// `(this, bodyA, bodyB, 0)`; answers the constructed object.
 /// `hkReferencedObject` release (`00c905b0`, `this` only).
@@ -636,7 +641,7 @@ pub fn bhk_angular_dashpot_action_scalar_deleting_destructor(
 
 // Typed from 00cc4220
 pub fn bhk_angular_dashpot_action_copy_cinfo(e: &mut Engine, this: Ptr, cinfo: Ptr) {
-    e.call(BINARY_ACTION_COPY_CINFO, &args![this, cinfo]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_a800, crate::havok::triangle_and_weapon_shapes::support_21_copies_the_two_words_of_the_inner_object_object::copies_the_two_words_of_the_inner_object(e,crate::word_as(this),crate::word_as(cinfo)));
     let action = if this.addr() == 0 {
         0
     } else {

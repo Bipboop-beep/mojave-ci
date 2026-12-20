@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use super::*;
 use engine_typed::shader::controllers as ctl;
 
@@ -27,10 +28,8 @@ fn property(e: &mut Engine, case: u32) -> Vec<u32> {
         e.mem.set_u32(a[3], bits);
         ret(u32::from(case != 3))
     });
-    e.register(0x00b6_6700, |e, a| {
-        e.mem.set_u32(a[0] + 0xe0, a[1]);
-        ret(0)
-    });
+    e.map(0x0101_2000, 4096);
+    e.mem.set_f64(0x0101_2060, 0.0);
     if case != 0 {
         let curve = e.mem.alloc(24);
         let vt = vtable(e, &[(0x9c, 0x0130_0080), (0xd4, 0x0130_0040)]);
@@ -80,12 +79,12 @@ fn fog(e: &mut Engine, case: u32) -> Vec<u32> {
         ret(if case == 0 { 0 } else { dest })
     });
     e.register(0x00bc_37b0, |_, a| ret(a[0]));
-    e.register(0x00ba_8b10, |_, _| ret(0));
+    e.register(0x00a5_d7a0, |_, _| ret(0));
     vec![src, 123]
 }
 
 fn hair(e: &mut Engine, case: u32) -> Vec<u32> {
-    e.map(0x011f_4000, 4096);
+    super::lighting_textures::engine(e);
     let hair = e.mem.alloc(0x180);
     for off in (0..0x180).step_by(4) {
         e.mem.set_u32(hair + off, 0xffaabbcc);
@@ -100,8 +99,11 @@ fn hair(e: &mut Engine, case: u32) -> Vec<u32> {
     }
     e.register(0x0130_0020, |_, _| ret(0));
     e.register_double(0x00fd_f1c4, move |_, _| ret(case.saturating_sub(1)));
-    e.register(0x00b6_6f50, |_, _| ret(0));
-    e.register(0x00b6_7380, |_, _| ret(0));
+    for offset in [0xa4, 0xac, 0xd0, 0xdc, 0x100] {
+        e.mem.set_u32(hair + offset, 0);
+    }
+    e.register(0x00b7_1720, |_, a| ret(a[0]));
+    e.register(0x00b7_1410, |_, _| ret(0));
     vec![hair]
 }
 #[test]
@@ -176,7 +178,7 @@ fn load_controller() {
 fn clone_fog() {
     Diff::new(entry!(0x00bc_3830,ctl::clone_fog(Ptr,u32)->u32))
         .family(&shader::SHADER)
-        .goes_by_address(&[0x00aa_13e0, 0x00bc_37b0])
+        .goes_by_address(&[0x00aa_13e0, 0x00bc_37b0, 0x00a5_d7a0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| fog(e, c.word(0)))
@@ -187,7 +189,7 @@ fn clone_fog() {
 #[test]
 fn destroy_hair() {
     Diff::new(entry!(0x00bc_39f0, ctl::destroy_hair(Ptr)))
-        .family(&shader::SHADER)
+        .with(super::lighting_textures::check)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| hair(e, c.word(0)))
@@ -197,7 +199,7 @@ fn destroy_hair() {
 #[test]
 fn construct_hair() {
     Diff::new(entry!(0x00bc_3bb0,ctl::construct_hair(Ptr)->Ptr))
-        .family(&shader::SHADER)
+        .with(super::lighting_textures::check)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| hair(e, c.word(0)))

@@ -401,6 +401,7 @@ fn world(e: &mut Engine, seed: u32, with_process: bool) -> World {
 
 /// The other families' typed callees, by address in these tests (stand-ins or their translations).
 const BY_ADDRESS: &[u32] = &[
+    0x00c5_2960,
     0x00c7_d630,
     0x006d_2c00,
     0x0046_1130,
@@ -662,6 +663,7 @@ fn actor_p4_alert_havok_weapon() {
     })
     .goes_by_address(&[0x004b_5260])
     .goes_by_address(&[0x00c8_9540])
+    .goes_by_address(&[0x00c8_91c0, 0x00c8_9050])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -676,6 +678,7 @@ fn actor_p4_alert_havok_weapon() {
     )
     .goes_by_address(&[0x004b_5260])
     .goes_by_address(&[0x00c8_9540])
+    .goes_by_address(&[0x00c8_9050, 0x00c8_91c0])
     .run()
     .assert_same();
 }

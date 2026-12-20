@@ -118,11 +118,6 @@ const SHOW_NOTICE: u32 = 0x0070_52f0;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 const PLAYER_NAME: u32 = 0x0055_d520;
 const FADER_ACTIVE: u32 = 0x0070_1450;
-const DIRECTORY_CONSTRUCT: u32 = 0x00b0_0820;
-const DIRECTORY_NEXT: u32 = 0x00b0_0720;
-const DIRECTORY_DESTRUCT: u32 = 0x00b0_0860;
-const FILE_CONSTRUCT: u32 = 0x00b0_0900;
-const FILE_DESTRUCT: u32 = 0x00b0_0950;
 const COPY_DONE_CALLBACK: u32 = 0x0085_2740;
 const DEBUG_PRINT: u32 = 0x0084_cbd0;
 const COPY_GUARD_OBJECT: u32 = 0x011d_e308;
@@ -1974,10 +1969,10 @@ pub fn bgssaveloadmanager_copy_save_games(e: &mut Engine, this: Ptr, _unused_1: 
 
         append_string(e, folder, PATH_SIZE, COPY_FOLDER);
         append_string(e, folder, PATH_SIZE, COPY_SLASH);
-        e.call(DIRECTORY_CONSTRUCT, &args![walker, folder]);
+        engine_core::typed_call!(crate::archives::FAMILY,0x00b0_0820,crate::archives::file_cache::construct_search(e,crate::word_as(walker),crate::word_as(folder)));
         e.mem.set_u8(finished, 0);
         loop {
-            e.call(DIRECTORY_NEXT, &args![walker, finished]);
+            engine_core::typed_call!(crate::archives::FAMILY,0x00b0_0720,crate::archives::file_cache::next_file(e,crate::word_as(walker),crate::word_as(finished)));
             if e.mem.u8(finished) != 0 {
                 break;
             }
@@ -2016,7 +2011,7 @@ pub fn bgssaveloadmanager_copy_save_games(e: &mut Engine, this: Ptr, _unused_1: 
                 FORMAT,
                 &args![path, PATH_SIZE, COPY_PATH_FORMAT, folder, name],
             );
-            e.call(FILE_CONSTRUCT, &args![file, path, 0u32, 0u32, 0u32]);
+            engine_core::typed_call!(crate::archives::FAMILY,0x00b0_0900,crate::archives::file_cache::construct_system_file(e,crate::word_as(file),crate::word_as(path),0u32,0u32,0u32));
             if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, file)) != 0 {
                 e.call(DEBUG_PRINT, &args![COPY_OPEN_FAILED, path]);
             } else {
@@ -2030,10 +2025,10 @@ pub fn bgssaveloadmanager_copy_save_games(e: &mut Engine, this: Ptr, _unused_1: 
                 };
                 copy_one_save(e, this, &places);
             }
-            e.call(FILE_DESTRUCT, &args![file]);
+            engine_core::typed_call!(crate::archives::FAMILY,0x00b0_0950,crate::archives::file_cache::close_system_file(e,crate::word_as(file)));
         }
         typed_call!(crate::cell_refs::FAMILY, 0x004d_e2d0, crate::cell_refs::operations::renderer_query(e, crate::word_as(COPY_GUARD_OBJECT), crate::word_as(saved_byte as u32)); words COPY_GUARD_OBJECT, saved_byte as u32);
-        e.call(DIRECTORY_DESTRUCT, &args![walker]);
+        engine_core::typed_call!(crate::archives::FAMILY,0x00b0_0860,crate::archives::file_cache::destroy_search(e,crate::word_as(walker)));
     });
 }
 

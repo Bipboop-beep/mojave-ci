@@ -2200,7 +2200,16 @@ pub fn create_clone_query_ni_allocate(e: &mut Engine, this: Ptr, process: u32) -
     } else {
         0u32
     };
-    e.call(0x00b6_65d0, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_65d0,
+        crate::shader::lighting_slots::copy_and_apply(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     clone
 }
 

@@ -33,7 +33,6 @@ const PROFILE_END: u32 = 0x010c_41f8;
 /// `linearCast` (`00cfaed0`).
 const LINEAR_CASTER_VTABLE: u32 = 0x010c_6488;
 const LINEAR_CASTER_DEFAULT: u32 = 0x0104_da4c;
-const LINEAR_CASTER_LINEAR_CAST: u32 = 0x00cf_aed0;
 
 /// The `double` 0.5 the penetration tolerance is computed with and the 0.0 it is clamped at.
 const HALF: u32 = 0x0101_1588;
@@ -334,21 +333,7 @@ pub fn linear_cast(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
                 .set_f32(caster.addr().wrapping_add(0x80), default_value);
             e.mem.set_u32(caster.addr(), LINEAR_CASTER_VTABLE);
             e.mem.set_u32(caster.addr().wrapping_add(0x24), 0);
-            e.call(
-                LINEAR_CASTER_LINEAR_CAST,
-                &args![
-                    caster,
-                    broad_phase,
-                    first,
-                    second,
-                    filter_base,
-                    collision_input,
-                    extra,
-                    0u32,
-                    third,
-                    fourth
-                ],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_aed0, crate::havok::world_utilities::hkpworldlinearcaster_dispatch::hkp_world_linear_caster_linear_cast(e,crate::word_as(caster),crate::word_as(broad_phase),crate::word_as(first),crate::word_as(second),crate::word_as(filter_base),crate::word_as(collision_input),crate::word_as(extra),crate::word_as(0u32),crate::word_as(third),crate::word_as(fourth)));
         });
     }
     agents::profile_record(e, PROFILE_END);

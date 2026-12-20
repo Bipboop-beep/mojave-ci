@@ -3441,11 +3441,10 @@ fn fork(e: &mut Engine, helpers: usize, job: HelperJob<'_>, every: bool) -> bool
 /// puts `f` at `addr` on this engine alone and answers what was there, to be put back the same way
 /// after (the parallel render logs the accumulator calls a fade node makes while main walks its
 /// share, as [`helper_register`] does on a helper). `None`, and nothing changed: on a helper; when
-/// no plain function is registered there; or when `addr` is a typed family's member (a function
-/// registered over a member sends its whole family by address on this engine for good, which a
-/// helper's engine can bear and a game thread's cannot).
+/// no plain function is registered there; or when replacing `addr` would permanently send a
+/// still-direct family by address. A family already running by address needs no such protection.
 pub fn caller_swap(e: &mut Engine, addr: u32, f: AbiFn) -> Option<AbiFn> {
-    if HELPER.with(Cell::get) || e.typed.is_member(addr) {
+    if HELPER.with(Cell::get) || e.typed.would_disable_family(addr) {
         return None;
     }
     let old = e.registered_fn(addr)?;

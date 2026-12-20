@@ -71,7 +71,7 @@ const POSITION_NAME: u32 = 0x010c_6050;
 const ROTATION_NAME: u32 = 0x010c_604c;
 
 /// Copies `len` bytes.
-pub(super) fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
+pub(in crate::havok) fn copy_bytes(e: &mut Engine, to: u32, from: u32, len: u32) {
     let data = e.mem.bytes(from, len);
     e.mem.write(to, &data);
 }
@@ -109,7 +109,7 @@ fn transform_of(e: &Engine, this: Ptr) -> u32 {
 
 /// One lane of `MULPS dest, source`: a NaN in the destination operand wins (quieted), then a
 /// NaN in the source operand, otherwise the product.
-pub(super) fn mulps_lane(dest: u32, source: u32) -> u32 {
+pub(in crate::havok) fn mulps_lane(dest: u32, source: u32) -> u32 {
     let quiet_bit = 0x0040_0000;
     if f32::from_bits(dest).is_nan() {
         dest | quiet_bit

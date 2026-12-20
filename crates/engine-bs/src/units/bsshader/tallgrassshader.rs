@@ -180,7 +180,7 @@ const TALL_GRASS_SIZE: u32 = 0x1e0;
 /// `thiscall`, `RET 4`. Runs the destructor (`00baa570`) and, when bit 0 of the flags is set,
 /// frees the 0x1e0 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00baced0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00baa570(e, this);
+    e.call(0x00ba_a570, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_00AA1460, &args![this, TALL_GRASS_SIZE]);
     }
@@ -1837,7 +1837,7 @@ pub fn fn_00baa850(e: &mut Engine, this: Ptr, word: u32, transform: u32) {
 /// `00bac160` (the passes).
 pub fn fn_00bac8b0(e: &mut Engine, this: Ptr) {
     e.vcall(this.addr(), 0x13c, &args![]);
-    fn_00bac160(e, this);
+    e.call(0x00ba_c160, &args![this]);
 }
 
 /// This unit's translated functions, by exe address.

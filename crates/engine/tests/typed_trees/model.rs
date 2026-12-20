@@ -617,6 +617,7 @@ fn model_create_geometry() {
         0x0066_7190,
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
+    .goes_by_address(&[0x00c3_a8a0])
     .trees_crt_by_address_over_create_tree()
     .goes_by_address(&[0x005c_a4f0])
     .goes_by_address(&[0x0096_a610, 0x0096_ae90, 0x00c8_1380])
@@ -638,7 +639,15 @@ fn model_create_geometry() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b630, 0x006e_5cc0])
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_b630,
+        0x006e_5cc0,
+        0x00bb_33c0,
+        0x00bb_3070,
+        0x00bb_3950,
+        0x00bb_3ba0,
+    ])
     .run()
     .assert_same();
 }
@@ -649,6 +658,7 @@ fn model_create_geometry_trunk() {
         0x0066_7190,
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
+    .goes_by_address(&[0x00c3_a8a0])
     .trees_crt_by_address_over_create_tree()
     .goes_by_address(&[0x005c_a4f0])
     .goes_by_address(&[0x0096_a610, 0x0096_ae90, 0x00c8_1380])
@@ -667,7 +677,15 @@ fn model_create_geometry_trunk() {
     })
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0043_9410, 0x0044_1130, 0x00e7_4120])
-    .goes_by_address(&[0x00a7_4480, 0x00a7_b630, 0x006e_5cc0])
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00a7_b630,
+        0x006e_5cc0,
+        0x00bb_33c0,
+        0x00bb_3070,
+        0x00bb_3950,
+        0x00bb_3ba0,
+    ])
     .run()
     .assert_same();
 }

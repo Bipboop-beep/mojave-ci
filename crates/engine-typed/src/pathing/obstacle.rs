@@ -17,8 +17,6 @@ const TASK_VTABLE: u32 = 0x0106_c7ec;
 /// The `Operations` array's vtable (`0106c8d4`).
 const OPERATIONS_VTABLE: u32 = 0x0106_c8d4;
 
-/// Callees.
-const TASK_BASE_DESTRUCTOR: u32 = 0x00b0_0ec0;
 const HOLDER_DESTRUCTOR: u32 = 0x0042_fa40;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// The `NiPointer` pointer member of an operation: constructor from a pointer word (`0063_3c90`),
@@ -112,7 +110,11 @@ pub fn tasklet_data_scalar_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) 
 /// The task base class's deleting destructor: the base destructor body (`00b00ec0`), then
 /// `operator delete` when bit 0 of `flags` is set. Answers `this`.
 pub fn task_base_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(TASK_BASE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0ec0,
+        crate::archives::file_cache::destroy_tasklet_data(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }
@@ -137,7 +139,11 @@ pub fn obstacle_task_data_dtor(e: &mut Engine, this: Ptr) {
     );
     e.call(HOLDER_DESTRUCTOR, &args![this.addr() + SP_NEW_NAV_MESH]);
     e.call(HOLDER_DESTRUCTOR, &args![this.addr() + SP_SRC_MESH]);
-    e.call(TASK_BASE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0ec0,
+        crate::archives::file_cache::destroy_tasklet_data(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006c7970

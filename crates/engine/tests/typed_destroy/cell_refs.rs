@@ -208,6 +208,7 @@ fn destroy_from_00443240() {
     .assert_same();
     Diff::new(entry!(0x004a_4410, destroy::scalar_deleting_destructor_9(Ptr, u32) -> Ptr))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x00c4_ed40])
         .with_destroy(0x00c4_ed40)
         .run()
         .assert_same();

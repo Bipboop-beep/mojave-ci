@@ -118,6 +118,7 @@ fn single_shader_material_library_lifecycle_and_get_material() {
             .set_u32(slot, if c.word(0) == 0 { empty } else { named });
         vec![this, slot]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -130,6 +131,7 @@ fn single_shader_material_library_lifecycle_and_get_material() {
         setup_lib_world(e);
         vec![e.mem.alloc(0x14)]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 

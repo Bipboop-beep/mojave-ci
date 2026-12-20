@@ -51,7 +51,7 @@ pub(super) fn reserve_more_if_full(e: &mut Engine, array: u32, element_size: u32
     }
 }
 
-pub(super) fn memory_router(e: &mut Engine) -> u32 {
+pub(in crate::havok) fn memory_router(e: &mut Engine) -> u32 {
     typed_call!(FAMILY, 0x00c8_5750, crate::havok::agents::memory_router(e))
 }
 
@@ -178,7 +178,15 @@ pub fn hkp_character_proxy_update_manifold(
         while e.mem.i32(me + 0x9c) > index {
             let phantoms = e.mem.u32(me + 0x98);
             let other = e.mem.u32(phantoms.wrapping_add(4 * index as u32));
-            e.call(0x00d0_7c10, &args![Ptr::<()>::new(other), me + 0xc]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d0_7c10,
+                crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+                    e,
+                    crate::word_as(Ptr::<()>::new(other)),
+                    crate::word_as(me + 0xc)
+                )
+            );
             index += 1;
         }
     }

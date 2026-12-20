@@ -39,7 +39,7 @@ fn visit_draw(e: &mut Engine, constraint: Ptr, entity: Ptr, display: u32) {
     let at = constraint.addr();
     let data = e.mem.u32(at + 0xc);
     let kind = e.vcall(data, 0x20, &args![]).u32();
-    e.call(0x00c9_0490, &args![]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0490, crate::havok::world_utilities::hkreferencedobject_dispatch::lock_enter_takes_the_critical_section_once_and_recurses(e));
     e.with_stack(0x600, |e, frame| {
         let base = frame.addr();
         let drawer = base + 0x54;

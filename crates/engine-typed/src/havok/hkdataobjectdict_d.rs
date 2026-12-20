@@ -19,7 +19,6 @@ const MEMORY_ROUTER: u32 = 0x00c8_5750;
 const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// `hkCachedHashMap<...>` lookup and insert (`0x00d8_7800`, `0x00d8_74d0`).
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
-const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
 
 /// `ObjectTracker::findTrackedObjectsByBase` (`0x00dc_92d0`).
 /// `ObjectTracker::retractCastedObject` (`0x00dc_ab50`).
@@ -41,7 +40,7 @@ fn intern_name(e: &mut Engine, tracker: u32, name: u32) -> u32 {
             0x00cb_1410,
             crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(name))
         );
-        e.call(STRING_MAP_INSERT, &args![map, interned, interned]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(map),crate::word_as(interned),crate::word_as(interned)));
     }
     interned
 }

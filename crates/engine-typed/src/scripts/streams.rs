@@ -331,7 +331,11 @@ pub fn script_toggle_grass_function(e: &mut Engine) -> bool {
     engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(object), crate::word_as(flag)); words object, flag);
     e.mem.set_u8(GRASS_DISPLAY_FLAG, u8::from(!flag));
     if flag {
-        e.call(0x00b6_2a20, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_2a20,
+            crate::shader::grass::clear_caches(e)
+        );
     } else {
         let holder = engine_core::typed_call!(
             crate::game_update::FAMILY,

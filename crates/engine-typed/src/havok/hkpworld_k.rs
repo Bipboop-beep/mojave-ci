@@ -75,7 +75,6 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const ARRAY_GROW: u32 = 0x00c9_0940;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
-const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 const UPDATE_COLLISION_FILTER_ON_PHANTOM: u32 = 0x00c9_44a0;
 const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const REMOVE_ALL: u32 = 0x00c9_3580;
@@ -155,7 +154,7 @@ fn time_stamp_low() -> u32 {
 }
 
 /// Appends a profiling record (`label`, time stamp) to the thread's stream while it has room.
-fn profile_record(e: &mut Engine, label: u32) {
+pub(super) fn profile_record(e: &mut Engine, label: u32) {
     let slot = e.mem.u32(PROFILE_INDEX);
     let stream = e.call(TLS_GET_VALUE, &args![slot]).u32();
     let cursor = e.mem.u32(stream.wrapping_add(4));
@@ -309,7 +308,7 @@ fn bump_array_release(e: &mut Engine, array: u32, saved: u32, element_size: u32)
 
 /// Reserves room for `count` elements (`00c908c0` with the router's second allocator) when the
 /// array holds fewer.
-fn reserve_if_needed(e: &mut Engine, array: u32, count: u32, element_size: u32) {
+pub(super) fn reserve_if_needed(e: &mut Engine, array: u32, count: u32, element_size: u32) {
     let router = e.call(MEMORY_ROUTER, &args![]).u32();
     let capacity = e.mem.u32(array.wrapping_add(8)) & 0x3fff_ffff;
     if (capacity as i32) < count as i32 {
@@ -319,7 +318,7 @@ fn reserve_if_needed(e: &mut Engine, array: u32, count: u32, element_size: u32) 
 }
 
 /// `m_collisionFilter + 8`, or 0 without a filter: the argument the pair creation takes.
-fn filter_base(e: &Engine, world: u32) -> u32 {
+pub(super) fn filter_base(e: &Engine, world: u32) -> u32 {
     match e.mem.u32(world.wrapping_add(WORLD_COLLISION_FILTER)) {
         0 => 0,
         filter => filter.wrapping_add(8),
@@ -349,48 +348,6 @@ fn group_pair_enabled(e: &Engine, world: u32, first_group: i8, second_group: i8)
     e.mem
         .u8(table.wrapping_add(index as u32).wrapping_add(0x1bb0))
         != 0
-}
-
-/// The outlined piece of the phantom filter update (`00c90f40`): the pair is asked of the
-/// filter, the phantom's overlap callbacks follow, and when the other owner is a phantom its
-/// callbacks are called too so that both sides agree. It takes registers the uniform ABI has no
-/// form for, so its body is repeated here.
-fn filter_pair(e: &mut Engine, phantom: u32, other: u32, filter: u32) {
-    e.with_stack(8, |e, frame| {
-        let flag = frame.addr();
-        let scratch = frame.addr() + 4;
-        e.mem.set_u32(scratch, filter);
-        e.vcall(phantom, 0x20, &args![flag, other]);
-        let collidable = phantom.wrapping_add(0x10);
-        let answer = e
-            .vcall(
-                filter.wrapping_add(8),
-                4,
-                &args![scratch, collidable, other],
-            )
-            .u32();
-        let accepted = e.mem.u8(answer) != 0;
-        let was_overlapping = e.mem.u8(flag) != 0;
-        if accepted {
-            if !was_overlapping {
-                e.vcall(phantom, 0x1c, &args![other]);
-            }
-        } else if was_overlapping {
-            e.vcall(phantom, 0x24, &args![other]);
-        }
-        if e.mem.u8(other.wrapping_add(0x18)) == 2 {
-            let body = offset_by_byte(e, other, other.wrapping_add(0x10));
-            e.vcall(body, 0x20, &args![scratch, collidable]);
-            let overlapping = e.mem.u8(scratch) != 0;
-            if accepted {
-                if !overlapping {
-                    e.vcall(body, 0x1c, &args![collidable]);
-                }
-            } else if overlapping {
-                e.vcall(body, 0x24, &args![collidable]);
-            }
-        }
-    });
 }
 
 /// The agent entry walk of `updateCollisionFilterOnWorld` for one island: `collected` receives
@@ -613,7 +570,16 @@ pub fn update_collision_filter_on_entity(
                     let phantom = offset_by_byte(e, owner, owner.wrapping_add(0x10));
                     if phantom != 0 {
                         let filter = e.mem.u32(world.wrapping_add(WORLD_COLLISION_FILTER));
-                        filter_pair(e, phantom, entity.wrapping_add(ENTITY_SHAPE), filter);
+                        typed_call!(
+                            FAMILY,
+                            0x00c9_0f40,
+                            super::hkpworld_f::filter_pair(
+                                e,
+                                phantom,
+                                entity.wrapping_add(ENTITY_SHAPE),
+                                filter
+                            )
+                        );
                         if flag != 0 {
                             e.vcall(phantom, 0x30, &args![]);
                         }
@@ -657,7 +623,7 @@ pub fn update_collision_filter_on_entity(
                 e.mem.set_u32(element.wrapping_add(4), second_handle);
                 entry_index += 1;
             }
-            e.call(REMOVE_DUPLICATE_PAIRS, &args![second, pairs]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_7130, crate::havok::transform_and_triangle::hkptypedbroadphasedispatcher_dispatch::hkp_typed_broad_phase_dispatcher_remove_duplicates(e,crate::word_as(second),crate::word_as(pairs)));
             array_release(e, second, 8, 0x10);
         }
         profile_record(e, PROFILE_CHECK_AGENTS);

@@ -4,14 +4,6 @@ use engine_core::typed_call;
 
 const REGISTER_TREE_PAIR: u32 = 0x00d2_dc70;
 
-const REGISTER_MULTI_RAY_CONVEX: u32 = 0x00d3_77d0;
-
-const REGISTER_TRIANGLE_PAIR: u32 = 0x00d3_89f0;
-
-const REGISTER_SPHERE_TRIANGLE: u32 = 0x00d3_dca0;
-
-const REGISTER_SPHERE_CAPSULE: u32 = 0x00d3_ef70;
-
 // Typed from 00cbfc10
 pub fn first_group_clears_the_flag_around_the_registrations(e: &mut Engine, dispatcher: u32) {
     typed_call!(
@@ -135,9 +127,8 @@ pub fn third_group_passes_the_two_extra_words_to_the_second_registration(
         0x00d3_fd00,
         crate::havok::collision_agents::update_frame_bytes_3(e, crate::word_as(dispatcher))
     );
-    for group in [REGISTER_SPHERE_CAPSULE, REGISTER_SPHERE_TRIANGLE] {
-        e.call(group, &args![dispatcher]);
-    }
+    engine_core::typed_call!(crate::havok::FAMILY,0x00d3_ef70,crate::havok::island_solver::hkpspherecapsuleagent_utility::registration_adds_the_symmetric_then_the_direct_entry(e,crate::word_as(dispatcher)));
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d3_dca0, crate::havok::springs_and_storage::hkpspheretriangleagent_utility::the_other_registration_adds_the_same_entries(e,crate::word_as(dispatcher)));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d3_cef0,
@@ -161,9 +152,18 @@ pub fn third_group_passes_the_two_extra_words_to_the_second_registration(
         0x00d3_9840,
         crate::havok::constraint_context::update_frame_bytes(e, crate::word_as(dispatcher))
     );
-    for group in [REGISTER_TRIANGLE_PAIR, REGISTER_MULTI_RAY_CONVEX] {
-        e.call(group, &args![dispatcher]);
-    }
+    typed_call!(
+        FAMILY,
+        0x00d3_89f0,
+        crate::havok::multi_shape::hkpmultispheretriangleagent_sdk::registration_makes_two_records(
+            e, dispatcher
+        )
+    );
+    typed_call!(
+        FAMILY,
+        0x00d3_77d0,
+        crate::havok::multi_shape::hkpmultirayconvexagent_scene::the_registration_hands_over_two_records(e, Ptr::new(dispatcher))
+    );
     typed_call!(
         FAMILY,
         0x00d2_e760,

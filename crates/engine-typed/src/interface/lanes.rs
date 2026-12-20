@@ -102,7 +102,16 @@ pub fn interface_manager_toggle_safe_zone(e: &mut Engine, this: Ptr, mode: i32) 
             crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(this))
         )
         .addr();
-        let zone = e.call(0x00a0_1b00, &args![root, SAFE_ZONE_PATH]).u32();
+        let zone = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1b00,
+            crate::dispatch::tile_graph::read_file(
+                e,
+                crate::word_as(root),
+                crate::word_as(SAFE_ZONE_PATH)
+            )
+        )
+        .addr();
         e.mem.set_u32(this.byte_add(P_SAFE_ZONE).addr(), zone);
         component_tile_set_int(e, zone, ARGUMENT, 1);
         let zone = e.mem.u32(this.byte_add(P_SAFE_ZONE).addr());
@@ -1175,8 +1184,22 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
         crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(manager))
     )
     .addr();
-    let tile = e.call(0x00a0_1b00, &args![root, MENU_FILE_TEXT]).u32();
-    let menu = e.call(0x00a0_3c90, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(root),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     let made = (menu != 0)
         && (e.vcall(menu, SLOT, &args![]).u32()
             == engine_core::typed_call!(
@@ -1197,7 +1220,17 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
         }
         return;
     }
-    e.call(0x00a1_dc70, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     e.mem.set_u32(SPECIAL_BOOK_MENU, menu);
     let complete = e.with_stack(FRAME_BYTES, |e, missing| {
         let book = e.mem.u32(SPECIAL_BOOK_MENU);
@@ -1231,7 +1264,16 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
         crate::scene::helpers::pointer_assign(e, crate::word_as(POINTER), crate::word_as(camera))
     );
     engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_fcb0, crate::scripts::methods::hud_main_menu_set_hud_main_menu(e, 1u8); words 1u32);
-    e.call(0x00a1_dc20, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
 }
 
 // Typed from 007d0550
@@ -1395,7 +1437,15 @@ pub fn start_menu_set_save_game_screenshot(e: &mut Engine, this: Ptr, entry: u32
         return false;
     }
     let tile = Ptr::<()>::new(e.mem.u32((this.addr() + TILES) + VALUE * TILE_SCREENSHOT));
-    e.call(0x00a2_0610, &args![tile, screenshot]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_0610,
+        crate::dispatch::tile_image::set_source_texture(
+            e,
+            crate::word_as(tile),
+            crate::word_as(screenshot)
+        )
+    );
     let width = e.vcall(screenshot, SLOT, &args![]).u32();
     e.call(0x0071_5c60, &args![tile, TRAIT_0FB0, width]);
     let height = e.vcall(screenshot, SLOT_2, &args![]).u32();

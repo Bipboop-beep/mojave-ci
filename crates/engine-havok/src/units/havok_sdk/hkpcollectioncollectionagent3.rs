@@ -18,7 +18,7 @@ use crate::units::havok_sdk::hkpsphereshape::{
     load_bits, load_vec, maxps, minps, profile_record, store_bits, store_vec, zip_with, Vec4,
     PROFILE_SLOT, TLS_GET_VALUE,
 };
-use crate::x87::fistp;
+use crate::x87::{x87_fistp32, x87_store32};
 
 /// `hkpCollisionDispatcher` agent3 registration (`00cfbd60`: `this` = the dispatcher, `RET 0xC`;
 /// the entry, type a, type b).
@@ -216,7 +216,7 @@ fn widen_box(e: &mut Engine, offset_input: u32, aabb: u32) {
 fn int_lanes(sum: Vec4, scale: Vec4, upper: Vec4, zeros: Vec4) -> [u32; 4] {
     let scaled = zip_with(sum, scale, |a, b| a * b);
     let capped = zip_with(scaled, upper, minps);
-    zip_with(capped, zeros, maxps).map(|lane| fistp(f64::from(lane)) as u32)
+    zip_with(capped, zeros, maxps).map(|lane| x87_fistp32(f64::from(lane)) as u32)
 }
 
 /// The 32-byte integer box (`AabbInt`) at `dst`, made from the box (`min` at `aabb`, `max` at
@@ -432,7 +432,7 @@ fn profile_number(e: &mut Engine, label: u32, value: i32) {
     let cursor = e.mem.u32(stream + 4);
     if cursor < e.mem.u32(stream + 0xc) {
         e.mem.set_u32(cursor, label);
-        e.mem.set_f32(cursor + 4, value as f32);
+        e.mem.set_u32(cursor + 4, x87_store32(f64::from(value)));
         e.mem.set_u32(stream + 4, cursor + 8);
     }
 }

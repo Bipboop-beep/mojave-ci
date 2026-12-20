@@ -189,9 +189,9 @@ fn closest_points(e: &mut Engine, body_a: u32, body_b: u32, collector: u32) {
                 store_vec(e, s + 0x60, normal);
                 let length = f64::from(x87_quiet(e.mem.f32(ray + 0xc)));
                 let margin = f64::from(x87_quiet(e.mem.f32(shape_a + 0x1c)));
-                let distance =
-                    ((f64::from(fraction) - e.mem.f64(DOUBLE_ONE)) * length + margin) as f32;
-                e.mem.set_f32(s + 0x6c, distance);
+                let offset = x87_sub(f64::from(fraction), e.mem.f64(DOUBLE_ONE));
+                let distance = x87_add(x87_mul(offset, length), margin);
+                e.mem.set_u32(s + 0x6c, x87_store32(distance));
                 e.vcall(collector, 4, &args![s + 0x50]);
             }
             ray = ray.wrapping_add(0x20);
@@ -476,9 +476,9 @@ pub fn hkp_multi_ray_convex_agent_process_collision(
                 let length = f64::from(x87_quiet(e.mem.f32(ray + 0xc)));
                 let margin = f64::from(x87_quiet(e.mem.f32(shape_a + 0x1c)));
                 let stored = x87_quiet(e.mem.f32(s + 0xb0));
-                let distance =
-                    ((f64::from(stored) - e.mem.f64(DOUBLE_ONE)) * length + margin) as f32;
-                e.mem.set_f32(contact + 0x1c, distance);
+                let offset = x87_sub(f64::from(stored), e.mem.f64(DOUBLE_ONE));
+                let distance = x87_add(x87_mul(offset, length), margin);
+                e.mem.set_u32(contact + 0x1c, x87_store32(distance));
                 let ids = e.mem.u32(t + 0xc);
                 if e.mem.u16(ids + 2 * index) == 0xffff {
                     let owner = e.mem.u32(t + 8);
@@ -577,7 +577,7 @@ pub fn hkp_symmetric_agent_linear_cast_multi_ray_convex_agent_process_collision(
     let o = output.addr();
     let before = x87_quiet(e.mem.f32(o + 0x3030));
     let mut at = e.mem.u32(o);
-    hkp_multi_ray_convex_agent_process_collision(e, this, a1, a0, a2, output);
+    e.call(0x00d3_78e0, &engine_core::args![this, a1, a0, a2, output]);
     while at < e.mem.u32(o) {
         let position = load_vec(e, at);
         let normal = load_vec(e, at + 0x10);

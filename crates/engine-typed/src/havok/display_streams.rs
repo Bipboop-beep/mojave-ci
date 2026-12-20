@@ -29,7 +29,6 @@ const NODE_CHILDREN: u32 = 0xa0;
 const NODE_COUNT: u32 = 0xa6;
 const WORD: u32 = 4;
 const BLOCK: i32 = 0x200;
-const BASE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const FORMAT_BUFFER_SIZE: u32 = 0x2728;
 const FORMAT_FLOAT: u32 = 0x0109_4cf0;
@@ -39,7 +38,6 @@ const FORMAT_SIGNED: u32 = 0x0102_0774;
 const FORMAT_UINT64: u32 = 0x010c_9328;
 const FORMAT_UNSIGNED: u32 = 0x010c_1a98;
 const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-const OBJECT_RECORD: u32 = 0x00c4_3490;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const REQUEST_CALLBACK_TABLE: u32 = 0x011a_fe88;
 const SLOT_DISPLAY_3D_TEXT: u32 = 0x30;
@@ -92,8 +90,13 @@ fn send_object_request(
     }))
 }
 
-fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
-    let record = e.call(OBJECT_RECORD, &args![object]).u32();
+pub(super) fn object_is_registered(e: &mut Engine, object: Ptr) -> bool {
+    let record = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00c4_3490,
+        crate::nimain::flags::lookup(e, object)
+    )
+    .addr();
     record != 0 && e.mem.u32(record + 0xc) & 2 != 0
 }
 
@@ -511,7 +514,15 @@ pub fn hk_debug_display_display_geometry(
 pub fn bhk_extended_mesh_shape_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     e.with_stack(8, |e, locals| {
         let cinfo = e.vcall(this.addr(), 0xb4, &args![locals.addr() + 3]).u32();
-        e.call(BASE_LOAD_BINARY, &args![this, stream]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_4d00,
+            crate::havok::shape_queries_and_streams::bhkshape_geometry::bhk_shape_load_binary(
+                e,
+                crate::word_as(this),
+                crate::word_as(stream)
+            )
+        );
         let reader = e.mem.u32(stream + STREAM_INPUT);
         super::bshavok::stream_transfer(e, reader, READ_SLOT, cinfo + 8, 4, Some(4), 1);
         let reader = e.mem.u32(stream + STREAM_INPUT);

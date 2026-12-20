@@ -51,7 +51,6 @@ const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const TASK_CONSTRUCT: u32 = 0x00a5_6be0;
 const TASK_DESTRUCT: u32 = 0x00a5_6c10;
 const TASK_ALLOCATE_ARRAY: u32 = 0x00a5_6ce0;
-const SET_REALLOC: u32 = 0x00a3_11e0;
 /// `EnterCriticalSection` / `LeaveCriticalSection` and `InterlockedIncrement` /
 /// `InterlockedDecrement` (import slots).
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
@@ -293,7 +292,11 @@ pub fn pool_add_block(e: &mut Engine, this: Ptr, count: u32) {
             } else {
                 1
             };
-            e.call(SET_REALLOC, &args![pool, grown]);
+            engine_core::typed_call!(
+                crate::misc_arrays::FAMILY,
+                0x00a3_11e0,
+                crate::misc_arrays::arrays::resize_word_set(e, pool, grown)
+            );
         }
         let size = e.mem.u32(pool.wrapping_add(8));
         let data = e.mem.u32(pool);

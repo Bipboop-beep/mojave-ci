@@ -15,10 +15,6 @@ use engine_core::{args, typed_call, Engine};
 use tree_geometry::ATTACH_PROPERTY;
 use tree_model::{assign, hold, new_object, new_pointer_array, release_pointer, BSTreeModel};
 
-/// `BSFadeNode`'s constructor, destructor and `SetLODMultType`.
-const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
-const FADE_NODE_DESTRUCT: u32 = 0x00b4_e1e0;
-const SET_LOD_MULTIPLIER_TYPE: u32 = 0x00b4_dec0;
 /// `BSStringT`'s constructor and destructor.
 /// `NiNode::GetViewerStrings`, `NiGetViewerString` (`cdecl`), the string list's append and the
 /// bounded format (`cdecl(buffer, size, format, ..)`).
@@ -120,12 +116,20 @@ fn level_pointer(e: &Engine, levels: u32, level: u16) -> u32 {
 /// collides with the model's. The exe sets up the billboard node and the collision object even when
 /// their allocation failed.
 pub fn construct(e: &mut Engine, this: Ptr<BSTreeNode>, model: u32, body: u32) -> Ptr<BSTreeNode> {
-    e.call(FADE_NODE_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_e150,
+        crate::culling::fade::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), VTABLE);
     for at in [model_pointer(this), billboard_pointer(this)] {
         hold(e, at, 0);
     }
-    e.call(SET_LOD_MULTIPLIER_TYPE, &args![this, LOD_MULTIPLIER_TREES]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_dec0,
+        crate::culling::fade::set_lod_type(e, crate::word_as(this), LOD_MULTIPLIER_TREES)
+    );
     assign(e, model_pointer(this), model);
     typed_call!(
         crate::animation::FAMILY,
@@ -282,7 +286,11 @@ pub fn destruct(e: &mut Engine, this: Ptr<BSTreeNode>) {
     }
     release_pointer(e, billboard_pointer(this));
     release_pointer(e, model_pointer(this));
-    e.call(FADE_NODE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_e1e0,
+        crate::culling::fade::destroy(e, crate::word_as(this))
+    );
 }
 
 /// Makes `geometry` a level of a part, in place of what was there.

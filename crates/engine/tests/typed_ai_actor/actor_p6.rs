@@ -1187,6 +1187,7 @@ fn actor_p6_constr_template() {
         0x008b_bc40,
         actor_p6::apply_constr_template(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x00cb_a6f0])
     .on_world(&[], |w, _| vec![w.actor, 0x0400_2000])
     .moves_floats()
     .run()

@@ -275,7 +275,7 @@ pub fn fn_00b60d80(e: &mut Engine, this: Ptr) {
 /// destructor, then the 0x38-byte free when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_00b60f30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b60b50(e, this);
+    e.call(0x00b6_0b50, &args![this]);
     if flags as u8 & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x38u32]);
     }
@@ -291,7 +291,7 @@ pub fn fn_00b60f50(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    fn_00b60cb0(e, Ptr::new(block)).addr()
+    e.call(0x00b6_0cb0, &args![block]).u32()
 }
 
 // Translated from 00b60fc0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -395,7 +395,7 @@ pub fn fn_00b61170(e: &mut Engine) -> u32 {
 /// destructor, then the 0x98-byte free when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_00b61220(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b60d80(e, this);
+    e.call(0x00b6_0d80, &args![this]);
     if flags as u8 & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x98u32]);
     }
@@ -469,7 +469,7 @@ pub fn fn_00b61370(e: &mut Engine, key: u32) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_ALLOCATION_CONTEXT);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1c);
-    let map = fn_00b61170(e);
+    let map = e.call(0x00b6_1170, &args![]).u32();
     let first = first_item(e, map);
     e.with_stack(0x10, |e, frame| {
         let (position, slot_key, value, found) = (
@@ -480,12 +480,12 @@ pub fn fn_00b61370(e: &mut Engine, key: u32) {
         );
         e.mem.set_u32(position, first);
         e.mem.set_u32(value, 0);
-        let map = fn_00b61170(e);
+        let map = e.call(0x00b6_1170, &args![]).u32();
         if e.mem.u32(map + 0xc) == 0 || first == 0 {
             return;
         }
         loop {
-            let map = fn_00b61170(e);
+            let map = e.call(0x00b6_1170, &args![]).u32();
             e.call(MAP_GET_NEXT, &args![map, position, slot_key, value]);
             let record = e.mem.u32(value);
             if record != 0 && e.call(MAP_LOOKUP, &args![record + 0x30, key, found]).bool() {
@@ -530,18 +530,18 @@ pub fn fn_00b61570(e: &mut Engine, first: u32, second: u32) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_ALLOCATION_CONTEXT);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1c);
-    let map = fn_00b61170(e);
+    let map = e.call(0x00b6_1170, &args![]).u32();
     let start = first_item(e, map);
     e.with_stack(0xc, |e, frame| {
         let (position, slot_key, value) = (frame.addr(), frame.addr() + 4, frame.addr() + 8);
         e.mem.set_u32(position, start);
         e.mem.set_u32(value, 0);
-        let map = fn_00b61170(e);
+        let map = e.call(0x00b6_1170, &args![]).u32();
         if e.mem.u32(map + 0xc) == 0 || start == 0 {
             return;
         }
         loop {
-            let map = fn_00b61170(e);
+            let map = e.call(0x00b6_1170, &args![]).u32();
             e.call(MAP_GET_NEXT, &args![map, position, slot_key, value]);
             let record = e.mem.u32(value);
             if record != 0 {
@@ -600,7 +600,7 @@ pub fn fn_00b61570(e: &mut Engine, first: u32, second: u32) {
 /// the same local word). Answers the last lookup's result.
 pub fn fn_00b617b0(e: &mut Engine, key: u32, inner: u32) -> bool {
     e.with_stack(4, |e, slot| {
-        let map = fn_00b61170(e);
+        let map = e.call(0x00b6_1170, &args![]).u32();
         if !e.call(MAP_LOOKUP, &args![map, key, slot]).bool() {
             return false;
         }
@@ -669,7 +669,7 @@ pub fn fn_00b61890(e: &mut Engine) -> u32 {
 pub fn fn_00b61940(e: &mut Engine, object: u32, inner: u32) -> bool {
     let key = e.mem.u32(object + 4);
     e.with_stack(4, |e, slot| {
-        let map = fn_00b61170(e);
+        let map = e.call(0x00b6_1170, &args![]).u32();
         if !e.call(MAP_LOOKUP, &args![map, key, slot]).bool() {
             return false;
         }
@@ -684,22 +684,22 @@ pub fn fn_00b61940(e: &mut Engine, object: u32, inner: u32) -> bool {
 /// cache map (`00b61250`, then the memory manager's `Deallocate`), empties
 /// the map and clears the counters `011f9ef4` and `011f9ef8`.
 pub fn fn_00b62970(e: &mut Engine) {
-    let map = fn_00b61170(e);
+    let map = e.call(0x00b6_1170, &args![]).u32();
     let first = first_item(e, map);
     e.with_stack(0xc, |e, frame| {
         let (position, slot_key, value) = (frame.addr(), frame.addr() + 4, frame.addr() + 8);
         e.mem.set_u32(position, first);
         e.mem.set_u32(value, 0);
-        let map = fn_00b61170(e);
+        let map = e.call(0x00b6_1170, &args![]).u32();
         if e.mem.u32(map + 0xc) == 0 || first == 0 {
             return;
         }
         loop {
-            let map = fn_00b61170(e);
+            let map = e.call(0x00b6_1170, &args![]).u32();
             e.call(MAP_GET_NEXT, &args![map, position, slot_key, value]);
             let record = e.mem.u32(value);
             if record != 0 {
-                fn_00b61250(e, Ptr::new(record));
+                e.call(0x00b6_1250, &args![record]);
                 e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, record]);
             }
             if e.mem.u32(position) == 0 {
@@ -707,7 +707,7 @@ pub fn fn_00b62970(e: &mut Engine) {
             }
         }
     });
-    let map = fn_00b61170(e);
+    let map = e.call(0x00b6_1170, &args![]).u32();
     e.call(MAP_REMOVE_ALL, &args![map]);
     e.set_global(ELEMENT_COUNT, 0u32);
     e.set_global(COUNTER_011F9EF8, 0u32);
@@ -722,19 +722,19 @@ pub fn fn_00b62970(e: &mut Engine) {
 /// is an `NiPointer` local, released at the end.
 // Translation incomplete: 00b62a20 - the C++ exception-unwinding frame (FS:[0] chain, handler 00f273e8, state variable) and the security-cookie bookkeeping are not translated.
 pub fn fn_00b62a20(e: &mut Engine) {
-    fn_00b62970(e);
-    let map = fn_00b61890(e);
+    e.call(0x00b6_2970, &args![]);
+    let map = e.call(0x00b6_1890, &args![]).u32();
     let first = first_item(e, map);
     e.with_stack(0xc, |e, frame| {
         let (position, slot_key, value) = (frame.addr(), frame.addr() + 4, frame.addr() + 8);
         e.mem.set_u32(position, first);
         e.mem.set_u32(value, 0);
         let mut entry = 0u32;
-        let map = fn_00b61890(e);
+        let map = e.call(0x00b6_1890, &args![]).u32();
         if e.mem.u32(map + 0xc) != 0 {
             if first != 0 {
                 loop {
-                    let map = fn_00b61890(e);
+                    let map = e.call(0x00b6_1890, &args![]).u32();
                     e.call(POINTER_MAP_GET_NEXT, &args![map, position, slot_key, value]);
                     entry = e.mem.u32(value);
                     if entry != 0 && e.mem.u8(entry + 0x32) == 0 {
@@ -751,7 +751,7 @@ pub fn fn_00b62a20(e: &mut Engine) {
                     }
                 }
             }
-            let map = fn_00b61890(e);
+            let map = e.call(0x00b6_1890, &args![]).u32();
             e.call(MAP_REMOVE_ALL, &args![map]);
         }
         if entry != 0 {
@@ -1323,7 +1323,7 @@ fn source_in_frame(e: &mut Engine, frame: u32, descriptor: u32, key: u32) -> u32
     let entry_slot = frame + FRAME_ENTRY;
     let object_slot = frame + FRAME_OBJECT;
     e.mem.set_u32(entry_slot, 0);
-    let map = fn_00b61890(e);
+    let map = e.call(0x00b6_1890, &args![]).u32();
     let found = e.call(ENTRY_LOOKUP, &args![map, key, entry_slot]).u8() != 0;
     let entry = if found {
         e.mem.u32(entry_slot)
@@ -1332,7 +1332,7 @@ fn source_in_frame(e: &mut Engine, frame: u32, descriptor: u32, key: u32) -> u32
         let made = if block == 0 {
             0
         } else {
-            fn_00b60b10(e, Ptr::new(block)).addr()
+            e.call(0x00b6_0b10, &args![block]).u32()
         };
         e.call(POINTER_ASSIGN, &args![entry_slot, made]);
         let entry = e.mem.u32(entry_slot);
@@ -1348,8 +1348,8 @@ fn source_in_frame(e: &mut Engine, frame: u32, descriptor: u32, key: u32) -> u32
         // The entry passed by value: its copy's count.
         e.call(INTERLOCKED_INCREMENT, &args![entry + 4]);
         let key = e.mem.u32(descriptor);
-        let map = fn_00b61890(e);
-        fn_00b61010(e, Ptr::new(map), key, entry);
+        let map = e.call(0x00b6_1890, &args![]).u32();
+        e.call(0x00b6_1010, &args![map, key, entry]);
         if e.mem.u8(BACKGROUND_LOADING) != 0 {
             start_loader(e, entry, descriptor);
             e.call(ENTRY_RELEASE, &args![entry_slot]);
@@ -1507,14 +1507,14 @@ pub fn fn_00b62bd0(
     let saved = e.mem.u32(tls + TLS_ALLOCATION_CONTEXT);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1c);
     e.mem.set_u32(element, 0);
-    let source = fn_00b61980(e, descriptor);
+    let source = e.call(0x00b6_1980, &args![descriptor]).u32();
     if source == 0 {
         e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, saved);
         return 0;
     }
     let found = e.with_stack(4, |e, slot| {
         let key = e.mem.u32(descriptor + 4);
-        let map = fn_00b61170(e);
+        let map = e.call(0x00b6_1170, &args![]).u32();
         if e.call(MAP_LOOKUP, &args![map, key, slot]).bool() {
             return e.mem.u32(slot.addr());
         }
@@ -1525,12 +1525,12 @@ pub fn fn_00b62bd0(
         let record = if block == 0 {
             0
         } else {
-            fn_00b617f0(e, Ptr::new(block)).addr()
+            e.call(0x00b6_17f0, &args![block]).u32()
         };
         e.call(POINTER_ASSIGN, &args![record + 0x2c, source]);
         e.call(MEMCPY, &args![record, descriptor, 0x20u32]);
         let key = e.mem.u32(descriptor + 4);
-        let map = fn_00b61170(e);
+        let map = e.call(0x00b6_1170, &args![]).u32();
         e.call(MAP_SET_AT, &args![map, key, record]);
         record
     });
@@ -1644,7 +1644,9 @@ pub fn fn_00b62de0(
         let mut index: u32 = 0;
         while remaining > 0 {
             e.mem.set_u32(slot, 0);
-            let room = fn_00b62bd0(e, descriptor, first, second, slot, owner) as u16;
+            let room = e
+                .call(0x00b6_2bd0, &args![descriptor, first, second, slot, owner])
+                .u32() as u16;
             if e.mem.u32(slot) == 0 {
                 return false;
             }
@@ -1714,7 +1716,7 @@ pub fn fn_00b62de0(
         e.vcall(owner, 0xbc, &[]);
         e.with_stack(4, |e, slot| {
             let record_key = e.mem.u32(descriptor + 4);
-            let map = fn_00b61170(e);
+            let map = e.call(0x00b6_1170, &args![]).u32();
             e.call(MAP_LOOKUP, &args![map, record_key, slot]);
             let record = e.mem.u32(slot.addr());
             e.call(MAP_SET_AT, &args![record + 0x30, key, key]);
@@ -1801,11 +1803,11 @@ pub fn fn_00b60e80(e: &mut Engine, this: Ptr, cloning: u32) -> u32 {
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1c);
     let block = e.call(NI_NEW, &args![0x98u32]).u32();
     let clone = if block != 0 {
-        fn_00b60cb0(e, Ptr::new(block)).addr()
+        e.call(0x00b6_0cb0, &args![block]).u32()
     } else {
         0
     };
-    fn_00b60a50(e, this, Ptr::new(clone), cloning);
+    e.call(0x00b6_0a50, &args![this, clone, cloning]);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, saved);
     clone
 }

@@ -1968,9 +1968,16 @@ pub fn hkpvehicleinstance_update_offset(e: &mut Engine, this: Ptr, step_info: u3
     e.with_stack(FRAME_BYTES, |e, local| {
         e.mem.set_u32(local.addr(), first);
         e.mem.set_u32(local.addr() + FIELD_4, second);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00e5_9a40,
-            &args![local.addr(), data + FIELD_A4, argument, t + FIELD_54],
+            crate::havok::geometry_support::paired_rows::solve(
+                e,
+                crate::word_as(local.addr()),
+                crate::word_as(data + FIELD_A4),
+                crate::word_as(argument),
+                crate::word_as(t + FIELD_54)
+            )
         );
     });
 }
@@ -2054,7 +2061,15 @@ pub fn hkp_vehicle_instance_clone(e: &mut Engine, this: Ptr, holder: u32, argume
         .call(0x00e3_8b20, &engine_core::args![block, body])
         .ptr::<()>()
         .addr();
-    e.call(0x00e3_9480, &args![c, t]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_9480,
+        crate::havok::vehicle_instance::hkpvehicleinstance_group::copies_the_instance_state(
+            e,
+            crate::word_as(c),
+            crate::word_as(t)
+        )
+    );
     e.mem.set_u32(c + FIELD_8, 0);
     e.mem.set_u32(c + FIELD_C, 0);
     e.mem.set_u32(c + FIELD_18, body);

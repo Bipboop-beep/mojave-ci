@@ -428,7 +428,11 @@ pub fn bgs_destructible_object_form_preload_replacement_models(
         )
         .addr();
         let file = if block != 0 {
-            e.call(0x00c3_c590, &args![block, ARGUMENT_2]).u32()
+            engine_core::typed_call!(
+                crate::lockfree::FAMILY,
+                0x00c3_c590,
+                crate::lockfree::queued_files::construct(e, crate::word_as(block), ARGUMENT_2)
+            )
         } else {
             0u32
         };

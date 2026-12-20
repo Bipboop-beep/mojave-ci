@@ -260,7 +260,7 @@ fn textured_shape(e: &mut Engine, tree: Ptr, geometry: Ptr, name: Ptr, texture: 
         )
     };
     e.vcall(set.addr(), 0x94, &args![0u32, name]);
-    e.call(0x00b6_6ad0, &args![property, 0x0102_bf34u32, set]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6ad0, crate::shader::lighting_textures::load_texture_set(e, crate::word_as(property), crate::word_as(0x0102_bf34u32), crate::word_as(set)); words property, 0x0102_bf34u32, set);
     e.vcall(property.addr(), 0xe4, &args![0u32]);
     init_pointer(e, texture, 0);
     e.vcall(set.addr(), 0x90, &args![0u32, texture]);
@@ -347,7 +347,7 @@ fn request_geometry(e: &mut Engine, tree: Ptr, path: Ptr, instances: &Instances)
 }
 fn distant_node(e: &mut Engine, tree: Ptr, frame: Ptr, instances: &Instances) -> Option<u32> {
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, tree));
-    if e.call(0x00b5_8720, &args![id]).u8() != 0 {
+    if engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_8720, crate::shader::distant::has_shared(e, crate::word_as(id)); registers id).u8() != 0 {
         return Some(0);
     }
     let texture = frame.byte_add(4);
@@ -412,15 +412,12 @@ pub fn create_distant_tree(
             return;
         };
         let record = frame.addr() + 8;
-        e.call(0x00b5_7e70, &args![record]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e70, crate::shader::distant::init_list(e, crate::word_as(record)); words record);
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, tree));
         e.mem.set_u32(record + 8, id);
         e.mem.set_u32(record + 4, node);
         e.mem.set_u32(record, 0);
-        e.call(
-            0x00b5_9ae0,
-            &args![first, second, third, record, points, words, count & 0xffff],
-        );
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_9ae0, crate::shader::projection::append(e, crate::word_as(first), crate::word_as(second), crate::word_as(third), crate::word_as(record), crate::word_as(points), crate::word_as(words), crate::word_as(count & 0xffff)); words first, second, third, record, points, words, count & 0xffff);
         let held = e.mem.u32(record + 4);
         if held != 0 {
             e.vcall(held, 0, &args![1u32]);

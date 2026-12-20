@@ -964,6 +964,17 @@ fn facegen_skip_gives_the_same_vertices() {
     // to keep, then left out.
     let rest: Vec<(Change, Option<Expect>)> = std::iter::repeat_n((Nothing, None), 40).collect();
     run(&rest, listed.len());
+    // Other tests' engines making passes on their own threads (a Diff makes one per case side)
+    // leave this run's kept arrays alone.
+    std::thread::scope(|s| {
+        s.spawn(|| {
+            let mut others: Vec<Engine> = (0..9).map(|_| Engine::new()).collect();
+            for o in &mut others {
+                let (n, d, g) = head(o);
+                frame(o, n, d, &g, Nothing);
+            }
+        });
+    });
     let after = [(Nothing, Some(Skip))];
     run(&after, listed.len() + 40);
     // A statistical vertex past the count: child 1 is never kept.

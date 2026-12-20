@@ -792,6 +792,7 @@ impl Common for Diff {
             .family(&leaf::LEAVES)
             .family(&CELL_REFS)
             .goes_by_address(&[
+                0x00c4_4c90,
                 0x0040_1020,
                 0x0040_1030,
                 0x0040_1460,
@@ -924,6 +925,7 @@ fn process_lists_update_high() {
     ))
     .level_0(&SEEDS, 256)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x00b4_e030])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -932,6 +934,7 @@ fn process_lists_update_high() {
     ))
     .level_0(&SEEDS[..16], 48)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x00b4_e030])
     .run()
     .assert_same();
 }
@@ -1532,6 +1535,7 @@ fn process_lists_level_0_callees() {
         }
         vec![actor]
     })
+    .goes_by_address(&[0x00b4_e030])
     .run()
     .assert_same();
     // The temporary change list (holding the first actor or not) and each level-0 actor.
@@ -2190,6 +2194,7 @@ fn process_lists_destroy() {
             0x006e_bde0,
             0x0090_64e0,
             0x0043_b460,
+            0x00b0_0ec0,
         ])
         .goes_by_address(&[0x004e_de70, 0x0096_a930, 0x00ec_5fce])
         .inputs(&[])

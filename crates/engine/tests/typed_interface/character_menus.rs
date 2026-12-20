@@ -1326,6 +1326,20 @@ const ZOOM_RATE_DOUBLE: u32 = 0x0107_5af8;
 const CHARACTER_CALLS: &[u32] = &[
     STRING_FORMAT,
     OPTION_LIST_DO_GAMEPAD,
+    0x00a0_0940,
+    0x00a0_1530,
+    0x00a0_1b00,
+    0x00a0_3c90,
+    0x00a0_3eb0,
+    0x00a0_40a0,
+    0x00a0_4200,
+    0x00a0_9030,
+    0x00a0_1860,
+    0x00a1_d910,
+    0x00a1_d9e0,
+    0x00a1_dc20,
+    0x00a1_dc70,
+    WOBBLE,
     0x0094_4300,
     0x0044_0460,
     0x004b_c2e0,
@@ -4751,7 +4765,7 @@ fn character_render_slot_machine() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 1))
-        .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20])
+        .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00b6_bee0])
         .run()
         .assert_same();
 }
@@ -4768,7 +4782,7 @@ fn character_render_book_scene() {
             2 => prepare_render_needs_the_menu_and_the_camera(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00bc_5c20, 0x00b6_bee0])
         .run()
         .assert_same();
 }
@@ -4784,7 +4798,7 @@ fn character_render_surgery_skin() {
             1 => prepare_skin_shading_render_placement_and_switch(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00bc_5c20, 0x00b6_bee0])
         .run()
         .assert_same();
 }
@@ -5817,7 +5831,7 @@ fn character_recolor_hair() {
         2 => prepare_hair_recolour_rebuild_detaches_and_rebuilds_the_head(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0060_62e0, 0x0061_41f0])
+    .goes_by_address(&[0x0060_62e0, 0x0061_41f0, 0x00b5_7e30])
     .run()
     .assert_same();
 }

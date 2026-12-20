@@ -437,9 +437,9 @@ pub fn refine_impact(
             ));
             let start = quiet_word(e, time_record + 0x50);
             let body_a = e.mem.u32(first + 8);
-            e.call(0x00cf_1710, &args![ Ptr::<()>::new(body_a + 0x40), f32::from_bits(start), f32::from_bits(step), Ptr::<()>::new(s + 0xe0)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(Ptr::<()>::new(body_a + 0x40)),crate::word_as(f32::from_bits(start)),crate::word_as(f32::from_bits(step)),crate::word_as(Ptr::<()>::new(s + 0xe0))));
             let body_b = e.mem.u32(second + 8);
-            e.call(0x00cf_1710, &args![ Ptr::<()>::new(body_b + 0x40), f32::from_bits(start), f32::from_bits(step), Ptr::<()>::new(s + 0x220)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(Ptr::<()>::new(body_b + 0x40)),crate::word_as(f32::from_bits(start)),crate::word_as(f32::from_bits(step)),crate::word_as(Ptr::<()>::new(s + 0x220))));
             typed_call!(FAMILY,0x00cb_22f0, crate::havok::maths::set_mul_inverse_mul(e, Ptr::new(s + 0x1e0), Ptr::new(s + 0xe0), Ptr::new(s + 0x220)));
 
             if closest_query != 0 {
@@ -512,10 +512,11 @@ pub fn refine_impact(
         let time_record = e.mem.u32(this + 0xc) + 0x50;
         let minimal = quiet_word(e, limits + 0xc);
         let stepped = x87_store32(x87_mul(float_at(e, time_record + 8), x87_load32(fraction)));
-        let longer = x87_load32(minimal) > x87_load32(stepped)
-            || x87_load32(minimal).is_nan()
-            || x87_load32(stepped).is_nan();
-        let reach = if longer { minimal } else { stepped };
+        let reach = if x87_load32(minimal) < x87_load32(stepped) {
+            stepped
+        } else {
+            minimal
+        };
         let time = x87_store32(x87_add(float_at(e, time_record), x87_load32(reach)));
         e.mem.set_u32(s + 0x2c, time);
         let best = float_at(e, result + 0x3030);
@@ -982,8 +983,8 @@ pub fn find_impact(
                     ));
                     copy_vector(e, closest, s + 0xa0);
                     let start = quiet_word(e, time_record + 0x50);
-                    e.call(0x00cf_1710, &args![ Ptr::<()>::new(body_a + 0x40), f32::from_bits(start), f32::from_bits(step), Ptr::<()>::new(s + 0x210)]);
-                    e.call(0x00cf_1710, &args![ Ptr::<()>::new(body_b + 0x40), f32::from_bits(start), f32::from_bits(step), Ptr::<()>::new(s + 0xd0)]);
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(Ptr::<()>::new(body_a + 0x40)),crate::word_as(f32::from_bits(start)),crate::word_as(f32::from_bits(step)),crate::word_as(Ptr::<()>::new(s + 0x210))));
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(Ptr::<()>::new(body_b + 0x40)),crate::word_as(f32::from_bits(start)),crate::word_as(f32::from_bits(step)),crate::word_as(Ptr::<()>::new(s + 0xd0))));
                     typed_call!(FAMILY,0x00cb_22f0, crate::havok::maths::set_mul_inverse_mul(e, Ptr::new(s + 0x120), Ptr::new(s + 0x210), Ptr::new(s + 0xd0)));
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00da_ad40, crate::havok::gsk_contacts::hkpgsk_numeric::hkp_gsk_get_closest_feature(e,crate::word_as(Ptr::<()>::new(gsk)),crate::word_as(Ptr::<()>::new(shape_a)),crate::word_as(Ptr::<()>::new(shape_b)),crate::word_as(Ptr::<()>::new(s + 0x120)),crate::word_as(Ptr::<()>::new(s + 0xb0))); registers Ptr::<()>::new(gsk), Ptr::<()>::new(shape_a), Ptr::<()>::new(shape_b), Ptr::<()>::new(s + 0x120), Ptr::<()>::new(s + 0xb0)).u32();
 
@@ -1094,8 +1095,8 @@ pub fn find_impact(
                     x87_load32(fraction),
                 ));
                 let start = quiet_word(e, time_record + 0x50);
-                e.call(0x00cf_1710, &args![ Ptr::<()>::new(body_a + 0x40), f32::from_bits(start), f32::from_bits(step), Ptr::<()>::new(s + 0x120)]);
-                e.call(0x00cf_1710, &args![ Ptr::<()>::new(body_b + 0x40), f32::from_bits(start), f32::from_bits(step), Ptr::<()>::new(s + 0x470)]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(Ptr::<()>::new(body_a + 0x40)),crate::word_as(f32::from_bits(start)),crate::word_as(f32::from_bits(step)),crate::word_as(Ptr::<()>::new(s + 0x120))));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1710, crate::havok::strings_and_transforms::hkswepttransformutil_manifold::hk_swept_transform_util_lerp2_ha(e,crate::word_as(Ptr::<()>::new(body_b + 0x40)),crate::word_as(f32::from_bits(start)),crate::word_as(f32::from_bits(step)),crate::word_as(Ptr::<()>::new(s + 0x470))));
                 typed_call!(FAMILY,0x00cb_22f0, crate::havok::maths::set_mul_inverse_mul(e, Ptr::new(s + 0x210), Ptr::new(s + 0x120), Ptr::new(s + 0x470)));
 
                 if query != 0 {

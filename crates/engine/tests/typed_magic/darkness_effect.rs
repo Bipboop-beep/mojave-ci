@@ -111,7 +111,7 @@ fn copy_builds_a_darkness_effect() {
 #[test]
 fn start_darkens_the_actor_within_0_and_1() {
     Diff::new(entry!(0x0080_c570, effect::darkness_effect_start(Ptr)))
-        .goes_by_address(&[0x0082_c000])
+        .goes_by_address(&[0x0082_c000, 0x00b5_5b00])
         .goes_by_address(&[0x0082_2b40])
         .inputs(&[Input::F64])
         .max_cases(64)
@@ -127,7 +127,7 @@ fn start_darkens_the_actor_within_0_and_1() {
 #[test]
 fn finish_darkens_the_actor_again() {
     Diff::new(entry!(0x0080_c650, effect::darkness_effect_finish(Ptr)))
-        .goes_by_address(&[0x0082_c810])
+        .goes_by_address(&[0x0082_c810, 0x00b5_5b00])
         .goes_by_address(&[0x0082_2b40])
         .inputs(&[Input::F64])
         .max_cases(64)
@@ -170,7 +170,7 @@ fn finish_init_load_game_darkens_the_actor_node() {
         0x0080_c7b0,
         effect::darkness_effect_finish_init_load_game(Ptr, u32)
     ))
-    .goes_by_address(&[0x0082_cd10])
+    .goes_by_address(&[0x0082_cd10, 0x00b5_5b00])
     .goes_by_address(&[0x0043_fcd0])
     .inputs(&[Input::F64, Input::Flag])
     .max_cases(64)
@@ -193,7 +193,7 @@ fn revert_sets_the_actor_node_to_full_darkness() {
         0x0080_c850,
         effect::darkness_effect_revert(Ptr, u32)
     ))
-    .goes_by_address(&[0x0043_fcd0, 0x0045_34f0])
+    .goes_by_address(&[0x0043_fcd0, 0x0045_34f0, 0x00b5_5b00])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let (actor, this) = rig(e, 25.0);

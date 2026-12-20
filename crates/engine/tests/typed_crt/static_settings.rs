@@ -109,6 +109,38 @@ fn setting_from_00f40b10() {
         .with_setting(0x011f_33c8, None)
         .run()
         .assert_same();
+    Diff::new(entry!(0x00fb_37f0, static_settings::font_filename_1()))
+        .with_setting(0x011f_3414, None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00fb_3890, static_settings::font_filename_2()))
+        .with_setting(0x011f_3420, None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00fb_3930, static_settings::font_filename_3()))
+        .with_setting(0x011f_342c, None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00fb_39d0, static_settings::font_filename_4()))
+        .with_setting(0x011f_3438, None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00fb_3a70, static_settings::font_filename_5()))
+        .with_setting(0x011f_3444, None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00fb_3b10, static_settings::font_filename_6()))
+        .with_setting(0x011f_3450, None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00fb_3bb0, static_settings::font_filename_7()))
+        .with_setting(0x011f_345c, None)
+        .run()
+        .assert_same();
+    Diff::new(entry!(0x00fb_3c50, static_settings::font_filename_8()))
+        .with_setting(0x011f_3468, None)
+        .run()
+        .assert_same();
     Diff::new(entry!(0x00fb_4390, static_settings::add_setting_3()))
         .with_setting(0x011f_35d0, None)
         .run()

@@ -223,7 +223,11 @@ pub fn recipemenu_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bookmenu_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0107_0ecc;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007593e0
@@ -879,7 +883,11 @@ pub fn trait_select_menu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_78: u32 = 0x78;
     const RECORD: u32 = 0xffff_ffff;
     const FIELD_7C: u32 = 0x7c;
-    e.call(0x00a1_c4a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), TRAIT_SELECT_MENU_VTABLE);
     e.mem.set_u32(this.addr() + OFFSET_78, RECORD);
     e.mem.set_u32(this.addr() + FIELD_7C, RECORD);

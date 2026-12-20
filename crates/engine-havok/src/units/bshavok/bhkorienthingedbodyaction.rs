@@ -269,7 +269,7 @@ pub fn bhk_orient_hinged_body_action_create_cinfo(
         let has_havok_object = !e.get(this, BhkOrientHingedBodyAction::phkObject).is_null();
         e.set(this, BhkOrientHingedBodyAction::pInfo, Ptr::new(block));
         if has_havok_object {
-            fn_00cb84a0(e, this, Ptr::new(block));
+            e.call(0x00cb_84a0, &args![this, block]);
         }
     }
     let info = e.get(this, BhkOrientHingedBodyAction::pInfo);

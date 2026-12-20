@@ -439,7 +439,7 @@ fn level_of_detail(e: &mut Engine, actor: u32, player: u32, skeleton: u32, contr
             let value = !far && f64::from(lod) > 0.0;
             // `0084e3a0`: the form id (+0xc), in place.
             let id = e.mem.u32(actor.wrapping_add(0xc));
-            e.call(0x00b6_5f60, &args![accumulator, id, bound, value]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_5f60, crate::shader::accumulator_passes::add_reference(e, crate::word_as(accumulator), crate::word_as(id), crate::word_as(bound), crate::word_as(value)); words accumulator, id, bound, value);
         }
         if controller != 0 {
             typed_call!(
@@ -492,7 +492,7 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
             )
         });
         let penetration = e.mem.u32(actor.wrapping_add(PENETRATION));
-        e.call(0x00ca_2ad0, &args![penetration, collision, shape]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(penetration),crate::word_as(collision),crate::word_as(shape)));
     }
     typed_call!(
         FAMILY,

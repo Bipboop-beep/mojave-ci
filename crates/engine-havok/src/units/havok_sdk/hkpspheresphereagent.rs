@@ -7,7 +7,7 @@
 //! centre is the translation row at `motion + 0x30` and its radius sits at `shape + 0x10`.
 //! The bodies touch when the squared distance of the centres is below the square of the reach
 //! (the radius sum, plus the tolerance at `input + 8` for the contact queries; the reach is
-//! rounded to a `float` first, its square is not). The contact of `processCollision` and of
+//! stored as a `float` first, then squared at the active x87 precision). The contact of `processCollision` and of
 //! `getClosestPoints` has the normal `(A - B) / distance` (the constant at `01268370` when
 //! the centres coincide), the position `centre of B + radius of B * normal` and, in the normal's
 //! fourth lane, the separating distance. The x87 does the square root (`00ec6040`), the
@@ -73,15 +73,18 @@ struct Contact {
 /// The contact of `processCollision` (`00d3f780`) for squared distance `distance_squared` of
 /// the centres (above zero: the normal is the difference times the inverse distance and the
 /// separating distance the product of the squared distance and the inverse distance, less the
-/// radius sum, all in `f64` until the store; else the normal is the constant at `01268370`
+/// radius sum, all at x87 precision until the store; else the normal is the constant at `01268370`
 /// and the separating distance the negated radius sum).
 fn sphere_contact(e: &mut Engine, s: &Spheres, distance_squared: f32) -> Contact {
-    let radius_sum = f64::from(s.radius_a) + f64::from(s.radius_b);
+    let radius_sum = x87_add(f64::from(s.radius_a), f64::from(s.radius_b));
     let (mut normal, separation) = if distance_squared > 0.0 {
         let inverse = inverse_distance(e, distance_squared);
         (
             mul([inverse; 4], s.difference),
-            (f64::from(distance_squared) * f64::from(inverse) - radius_sum) as f32,
+            x87_sub(
+                x87_mul(f64::from(distance_squared), f64::from(inverse)),
+                radius_sum,
+            ) as f32,
         )
     } else {
         (load_vec(e, COINCIDENT_NORMAL), (-radius_sum) as f32)
@@ -122,7 +125,7 @@ pub fn hkp_sphere_sphere_agent_static_get_penetrations(
     let s = spheres(e, body_a.addr(), body_b.addr());
     let radius_sum = (f64::from(s.radius_a) + f64::from(s.radius_b)) as f32;
     let distance_squared = sum3(mul(s.difference, s.difference));
-    let reach_squared = f64::from(radius_sum) * f64::from(radius_sum);
+    let reach_squared = x87_mul(f64::from(radius_sum), f64::from(radius_sum));
     if f64::from(distance_squared) < reach_squared {
         e.vcall(collector.addr(), 4, &args![body_a, body_b]);
     }
@@ -166,11 +169,12 @@ pub fn hkp_sphere_sphere_agent_process_collision(
     profile_record(e, LABEL_SPHERE_SPHERE);
     let id_at = this.addr() + 0xc;
     let s = spheres(e, body_a.addr(), body_b.addr());
-    let reach = (f64::from(s.radius_a)
-        + f64::from(s.radius_b)
-        + f64::from(e.mem.f32(input.addr() + 8))) as f32;
+    let reach = x87_add(
+        x87_add(f64::from(s.radius_a), f64::from(s.radius_b)),
+        f64::from(e.mem.f32(input.addr() + 8)),
+    ) as f32;
     let distance_squared = sum3(mul(s.difference, s.difference));
-    let reach_squared = f64::from(reach) * f64::from(reach);
+    let reach_squared = x87_mul(f64::from(reach), f64::from(reach));
     if f64::from(distance_squared) < reach_squared {
         let record = e.mem.u32(output.addr());
         let found = sphere_contact(e, &s, distance_squared);
@@ -216,15 +220,16 @@ pub fn hkp_sphere_sphere_agent_process_collision(
 fn closest_points(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, collector: Ptr) {
     profile_record(e, LABEL_SPHERE_SPHERE);
     let s = spheres(e, body_a.addr(), body_b.addr());
-    let reach = (f64::from(s.radius_a)
-        + f64::from(s.radius_b)
-        + f64::from(e.mem.f32(input.addr() + 8))) as f32;
+    let reach = x87_add(
+        x87_add(f64::from(s.radius_a), f64::from(s.radius_b)),
+        f64::from(e.mem.f32(input.addr() + 8)),
+    ) as f32;
     let distance_squared = sum3(mul(s.difference, s.difference));
-    let reach_squared = f64::from(reach) * f64::from(reach);
+    let reach_squared = x87_mul(f64::from(reach), f64::from(reach));
     if f64::from(distance_squared) < reach_squared {
         e.with_stack(0x28, |e, point| {
             let point = point.addr();
-            let radius_sum = f64::from(s.radius_b) + f64::from(s.radius_a);
+            let radius_sum = x87_add(f64::from(s.radius_b), f64::from(s.radius_a));
             let (mut normal, projected) = if distance_squared > 0.0 {
                 let inverse = inverse_distance(e, distance_squared);
                 (
@@ -237,7 +242,7 @@ fn closest_points(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, collecto
                 ([constant[0], constant[1], constant[2], stale], 0.0)
             };
             let position = add(mul([s.radius_b; 4], normal), s.centre_b);
-            normal[3] = (f64::from(projected) - radius_sum) as f32;
+            normal[3] = x87_sub(f64::from(projected), radius_sum) as f32;
             store_vec(e, point, position);
             store_vec(e, point + 0x10, normal);
             e.mem.set_u32(point + 0x20, body_a.addr());

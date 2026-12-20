@@ -87,6 +87,7 @@ mod hkplinearparametriccurve_computation {
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::linear_casting::hkplinearparametriccurve_computation;
     use engine_typed::havok::linear_casting::HkpLinearParametricCurve;
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
     #[test]
     fn append_point_and_accumulated_distance() {
         Diff::new(entry!(
@@ -97,9 +98,10 @@ mod hkplinearparametriccurve_computation {
             )
                 -> u32
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let curve = e.mem.alloc(0x40);
             let points = e.mem.alloc(0x20);
@@ -109,15 +111,17 @@ mod hkplinearparametriccurve_computation {
                 eax: router,
                 ..Ret::default()
             });
+            let count = if case.word(0) == 2 { 0 } else { 1 };
             for (offset, data) in [(0x20, points), (0x2c, distances)] {
                 e.mem.set_u32(curve + offset, data);
-                e.mem.set_u32(curve + offset + 4, 1);
+                e.mem.set_u32(curve + offset + 4, count);
                 e.mem.set_u32(curve + offset + 8, 2);
             }
-            e.mem.set_f32(distances, 2.0);
+            e.mem.set_f32(distances, 2.13);
             let point = e.mem.alloc(16);
-            e.mem.set_f32(point, 3.0 + case.word(0) as f32);
-            e.mem.set_f32(point + 4, 4.0);
+            e.mem.set_f32(point, 3.15 + case.word(0) as f32 * 0.37);
+            e.mem.set_f32(point + 4, 4.29);
+            e.mem.set_f32(point + 8, -0.63);
             args![curve, point].to_vec()
         })
         .goes_by_address(&[0x00c8_5750])
@@ -190,6 +194,7 @@ mod hkplinkedcollidable_dispatch {
             fill_entries(e, collidable, &[(a, 0), (b, 0), (c, 0)]);
             args![collidable].to_vec()
         })
+        .goes_by_address(&[0x00d0_4200])
         .run()
         .assert_same();
     }
@@ -270,17 +275,19 @@ mod hkplinearparametriccurve_geometry {
         }
     }
 
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
     fn tangent_curve(e: &mut Engine) -> Ptr<HkpLinearParametricCurve> {
         let this = curve(
             e,
             &[
-                [0.0; 4],
-                [10.0, 0.0, 0.0, 0.0],
-                [10.0, 10.0, 0.0, 0.0],
-                [10.0, 10.0, 10.0, 0.0],
+                [0.15, -0.2, 0.3, 0.0],
+                [10.37, 0.41, -0.19, 0.0],
+                [9.82, 10.63, 0.57, 0.0],
+                [10.11, 9.74, 10.89, 0.0],
             ],
         );
-        e.mem.set_f32(this.addr() + 8, 0.5);
+        e.mem.set_f32(this.addr() + 8, 0.37);
         this
     }
 
@@ -306,9 +313,10 @@ mod hkplinearparametriccurve_geometry {
                 Ptr,
             )
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(THREE, 3.0f32);
@@ -327,9 +335,10 @@ mod hkplinearparametriccurve_geometry {
             });
 
             let this = tangent_curve(e);
-            let (this, parameter) = (this, 0.25f32);
+            let parameter = [0.25f32, 1.13, 1.87, -0.35, 3.42][case.word(0) as usize];
 
             let out = e.mem.alloc(16);
+            e.mem.write(out, &[0x6b; 16]);
             args![this, parameter, out].to_vec()
         })
         .run()
@@ -373,10 +382,16 @@ mod hkplinearparametriccurve_link {
         }
     }
 
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
     fn corner_curve(e: &mut Engine) -> Ptr<HkpLinearParametricCurve> {
         curve(
             e,
-            &[[0.0; 4], [10.0, 0.0, 0.0, 0.0], [10.0, 10.0, 0.0, 0.0]],
+            &[
+                [0.1, -0.2, 0.05, 0.0],
+                [3.3, 0.15, -0.1, 0.0],
+                [3.1, 4.7, 0.25, 0.0],
+            ],
         )
     }
 
@@ -525,9 +540,10 @@ mod hkplinearparametriccurve_link {
             )
                 -> f32
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(THREE, 3.0f32);
@@ -546,18 +562,23 @@ mod hkplinearparametriccurve_link {
             });
 
             let this = corner_curve(e);
-            if case.word(0) != 2 {
+            if case.word(0) < 2 {
                 e.mem.set_u8(this.addr() + 0xc, 1);
-                let _log = install_slots(e, this, 7.5, None);
+                let _log = install_slots(e, this, 7.53, None);
             }
 
             let query = e.mem.alloc(16);
             let out = e.mem.alloc(16);
+            e.mem.write(out, &[0x6b; 16]);
             let (start, point) = match case.word(0) {
-                0 => (0.0f32, [1.0, 3.0, 0.0, 0.0]),
-                1 => (0.0, [2.0, 3.0, 0.0, 0.0]),
+                0 => (0.17f32, [0.43, 1.37, 0.09, 0.0]),
+                1 => (0.13, [1.91, 4.53, 0.11, 0.0]),
                 // Projection lies before segment 1, so walk back to segment 0.
-                _ => (1.0, [4.0, -3.0, 0.0, 0.0]),
+                2 => (1.15, [4.31, -2.73, 0.17, 0.0]),
+                // Past segment 0 and behind segment 1: hits the vertex angle choice.
+                3 => (0.2, [5.1, -0.8, 0.0, 0.0]),
+                // Past segment 0 and along segment 1: walks forward.
+                _ => (0.2, [3.6, 5.2, 0.2, 0.0]),
             };
             store(e, query, point);
             args![this, start, query, out].to_vec()
@@ -576,10 +597,11 @@ mod hkplinearparametriccurve_link {
             )
                 -> f32
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
         .float_sweep(24)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(THREE, 3.0f32);
@@ -598,8 +620,8 @@ mod hkplinearparametriccurve_link {
             });
 
             let this = tangent_curve(e);
-            set_distances(e, this, &[0.0, 10.0, 25.0, 30.0]);
-            let parameter = [0.0f32, 0.5, 1.0, 1.5, 2.0][c.word(0) as usize];
+            set_distances(e, this, &[0.13, 10.71, 25.37, 31.83]);
+            let parameter = [0.0f32, 0.37, 1.13, 1.67, 2.29, -0.45, 3.41][c.word(0) as usize];
             args![this, parameter].to_vec()
         })
         .run()
@@ -1272,6 +1294,8 @@ mod hkplinearparametriccurve_record {
 
     const FREE: u32 = 0x0900_0103;
 
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
     #[test]
     fn hkp_linear_parametric_curve_get_point() {
         Diff::new(entry!(
@@ -1282,9 +1306,10 @@ mod hkplinearparametriccurve_record {
                 Ptr,
             )
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(THREE, 3.0f32);
@@ -1304,10 +1329,16 @@ mod hkplinearparametriccurve_record {
 
             let this = curve(
                 e,
-                &[[0.0; 4], [10.0, 20.0, 30.0, 40.0], [1.0, 2.0, 3.0, 4.0]],
+                &[
+                    [0.15, -0.25, 0.35, 0.45],
+                    [10.37, 20.19, 30.83, 40.11],
+                    [1.29, 2.71, 3.13, 4.67],
+                ],
             );
             let out = e.mem.alloc(16);
-            args![this, 0.25f32, out].to_vec()
+            e.mem.write(out, &[0x6b; 16]);
+            let parameter = [0.37f32, -0.29, 2.41][case.word(0) as usize];
+            args![this, parameter, out].to_vec()
         })
         .run()
         .assert_same();

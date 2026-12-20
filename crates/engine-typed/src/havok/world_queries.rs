@@ -217,7 +217,6 @@ const BHK_STREAM_LOADERS: [(u32, u32); 54] = [
     (0x010c_3c60, 0x00cb_a2d0), // "bhkRagdollTemplateData"
     (0x010c_3c50, 0x00cc_1290), // "bhkPoseArray"
 ];
-const BODY_POINT_VELOCITY: u32 = 0x00ca_0c40;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CD_POINT_COLLECTOR_VTABLE: u32 = 0x0104_da3c;
 const COLOUR_CALLBACK: u32 = 0x0126_7b64;
@@ -287,9 +286,6 @@ const NO_STORAGE: u32 = 0x8000_0000;
 const ONES_VECTOR: u32 = 0x010e_c7f0;
 const ONE_HUNDREDTH: u32 = 0x0101_3ea4;
 const PHANTOM_LISTENER_VTABLE: u32 = 0x010c_8470;
-const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
-const PHYSICS_CONTEXT_ADD_WORLD: u32 = 0x00cd_2530;
-const PHYSICS_REGISTER_PROCESSES: u32 = 0x00cd_1ed0;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_FREE: u32 = 0x00aa_4060;
 const POOL_OBJECT: u32 = 0x011f_6238;
@@ -328,7 +324,6 @@ const SUPPORT_LIMIT: u32 = 0x010c_851c;
 const SURFACE_RECORD_SIZE: u32 = 0x30;
 const THREAD_SECTION: u32 = 0x0126_7e48;
 const TOLERANCE: u32 = 0x0101_7d00;
-const TRACKER_QUERY: u32 = 0x00c4_3490;
 const TREE_DOUBLE: u32 = 0x0101_2070;
 const TREE_FLOAT: u32 = 0x0101_8180;
 const TYPE_CONSTRAINT: u32 = 0x0126_818c;
@@ -337,14 +332,10 @@ const TYPE_HOLDER: u32 = 0x0120_43f8;
 const TYPE_RAY_SHAPE: u32 = 0x0126_832c;
 const TYPE_SCALED_HOLDER: u32 = 0x0126_7e64;
 const TYPE_TRANSFORMED: u32 = 0x0126_83c8;
-const VISUAL_DEBUGGER_CREATE: u32 = 0x00cd_1780;
-const VISUAL_DEBUGGER_SERVE: u32 = 0x00cd_0d00;
 const VTABLE_ARRAY: u32 = 0x010c_53b4;
 const VTABLE_CINFO: u32 = 0x0108_ffb4;
 const VTABLE_STIFF_SPRING_CINFO: u32 = 0x010c_5398;
 const WORLD_DESTRUCTOR_VTABLE: u32 = 0x010c_40b4;
-const WORLD_OBJECT_ADD_PROPERTY: u32 = 0x00cd_2be0;
-const WORLD_OBJECT_REMOVE_PROPERTY: u32 = 0x00cd_2a50;
 const ZERO_VECTOR: u32 = 0x0126_7e30;
 
 fn add4(a: [f32; 4], b: [f32; 4]) -> [f32; 4] {
@@ -568,7 +559,7 @@ pub(super) fn dot3(a: [f32; 4], b: [f32; 4]) -> f32 {
     product(2) + (product(1) + product(0))
 }
 
-fn enter_scope(e: &mut Engine) -> (u32, u32) {
+pub(in crate::havok) fn enter_scope(e: &mut Engine) -> (u32, u32) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + SCOPE_WORD);
     e.mem.set_u32(tls + SCOPE_WORD, 0x10);
@@ -826,7 +817,7 @@ fn free_hk_array(e: &mut Engine, proxy_array: u32, element_size: u32) {
     e.mem.set_u32(proxy_array + 8, NO_STORAGE);
 }
 
-fn hk_world(e: &mut Engine, this: Ptr) -> u32 {
+pub(in crate::havok) fn hk_world(e: &mut Engine, this: Ptr) -> u32 {
     e.vcall(this.addr(), SLOT_GET_HK_WORLD, &[]).u32()
 }
 
@@ -2010,7 +2001,17 @@ pub fn bhk_world_shift_broad_phase(e: &mut Engine, this: Ptr<BhkWorld>, requeste
         let output = vectors.addr() + 16;
         let world = e.vcall(this.addr(), 0x94, &[]).u32();
         e.vcall(this.addr(), 0x94, &[]);
-        e.call(0x00c9_6a20, &args![world, vectors.addr(), output, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_6a20,
+            crate::havok::hkpworld_l::shift_broad_phase(
+                e,
+                crate::word_as(world),
+                crate::word_as(vectors.addr()),
+                crate::word_as(output),
+                crate::word_as(0u32)
+            )
+        );
         let shifted = e.mem.bytes(output, 16);
         e.vcall(this.addr(), 0x94, &[]);
         let origin = e.mem.bytes(this.addr() + 0x60, 16);
@@ -2304,7 +2305,17 @@ pub fn flush_entity_additions(e: &mut Engine, this: Ptr, entities: Ptr, count: u
             u64::from(count),
         );
     }
-    e.call(0x00c9_4bd0, &args![world, entities, count, 0u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_4bd0,
+        crate::havok::hkpworld_l::add_entity_batch(
+            e,
+            crate::word_as(world),
+            crate::word_as(entities),
+            crate::word_as(count),
+            crate::word_as(0u32)
+        )
+    );
     let mut island_split = false;
     let tolerance = if count != 0 {
         e.global::<f32>(GLOBAL_TOLERANCE)
@@ -2611,7 +2622,16 @@ pub fn flush_phantom_removals(e: &mut Engine, this: Ptr<BhkWorld>) {
         if world != 0 {
             let array = e.get(this, BhkWorld::pPhantomBatch).addr();
             let count = e.get(this, BhkWorld::iPhantomBatchCount);
-            e.call(0x00c9_5800, &args![world, array, count]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_5800,
+                crate::havok::hkpworld_l::remove_phantom_batch(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(array),
+                    crate::word_as(count)
+                )
+            );
             let mut index = 0;
             while index < e.get(this, BhkWorld::iPhantomBatchCount) {
                 let array = e.get(this, BhkWorld::pPhantomBatch).addr();
@@ -2760,7 +2780,7 @@ pub fn clear_world_list(e: &mut Engine, this: Ptr) {
 // Typed from 00c681c0
 pub fn initialize_world_info(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x00c9_0b80, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0b80, crate::havok::runtime_helpers::support_90_constructor_writes_every_default_and_nothing_else_sdk::constructor_writes_every_default_and_nothing_else(e,crate::word_as(this)));
     let unit = e.mem.u32(0x0101_1d78);
     let second = e.mem.u32(0x011a_fed4);
     e.mem.set_u32(base, 0x010c_3c44);
@@ -3473,7 +3493,11 @@ pub fn bhk_world_set_visual_debugger(e: &mut Engine, this: Ptr<BhkWorld>, enable
             e.mem.set_u32(base, 0);
             e.mem.set_u32(base + 4, 0);
             e.mem.set_u32(base + 8, 0x8000_0000);
-            e.call(PHYSICS_REGISTER_PROCESSES, &[]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cd_1ed0,
+                crate::havok::physics_context::hkpphysicscontext_listener::hkp_physics_context_register_all_physics_processes(e)
+            );
             let router = engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00c8_5750,
@@ -3492,7 +3516,7 @@ pub fn bhk_world_set_visual_debugger(e: &mut Engine, this: Ptr<BhkWorld>, enable
             ))
             .u32();
             let world = hk_world(e, this.cast());
-            e.call(PHYSICS_CONTEXT_ADD_WORLD, &args![context, world]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_2530, crate::havok::physics_context::hkpphysicscontext_listener::adding_a_world_hooks_the_deletion_listener_and_tells_the_listeners(e,crate::word_as(context),crate::word_as(world)));
             let entry = if context != 0 { context + 8 } else { 0 };
             let router = engine_core::typed_call!(
                 crate::havok::FAMILY,
@@ -3525,11 +3549,10 @@ pub fn bhk_world_set_visual_debugger(e: &mut Engine, this: Ptr<BhkWorld>, enable
             let allocator = e.mem.u32(router + 0x10);
             let memory = e.vcall(allocator, 4, &args![0x90u32]).u32();
             e.mem.set_u16(memory + 4, 0x90);
-            let created = e
-                .call(VISUAL_DEBUGGER_CREATE, &args![memory, contexts, 0u32])
+            let created = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_1780, crate::havok::scene_attributes::hkvisualdebugger_agent::hk_visual_debugger_hk_visual_debugger(e,crate::word_as(memory),crate::word_as(contexts),crate::word_as(0u32)); registers memory, contexts, 0u32)
                 .u32();
             e.set(this, BhkWorld::pDebugger, Ptr::new(created));
-            e.call(VISUAL_DEBUGGER_SERVE, &args![created, 0x61a9u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_0d00, crate::havok::scene_attributes::hkvisualdebugger_agent::hk_visual_debugger_serve(e,crate::word_as(created),crate::word_as(0x61a9u32)));
             let router = engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00c8_5750,
@@ -3835,10 +3858,15 @@ pub fn bhk_world_update(e: &mut Engine, this: Ptr<BhkWorld>) -> bool {
         let factor = e.global::<f32>(GLOBAL_STEP_FACTOR) as f64;
         e.set_global(GLOBAL_STEP_DELTA, to_float(scale * factor));
         let step_time = e.global::<f32>(GLOBAL_STEP_TIME);
-        {
-            let parameters = args![this, step_time];
-            e.inline_helper().call(0x00c6_a540, &parameters);
-        };
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a540,
+            crate::havok::world_object_updates::bhkworld_world::bhk_world_update_actions(
+                e,
+                this.cast(),
+                step_time
+            )
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_6a00,
@@ -4057,10 +4085,7 @@ pub fn bhk_world_add_ov2(e: &mut Engine, this: Ptr<BhkWorld>, constraint: Ptr) {
         );
     } else {
         if e.get(this, BhkWorld::iConstraintInstanceBatchCount) >= 200 {
-            {
-                let parameters = args![this];
-                e.inline_helper().call(0x00c6_8a40, &parameters);
-            };
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_8a40, crate::havok::world_object_updates::bhkworld_world::flush_of_entity_additions_clamps_and_empties_the_batch(e, this.cast()));
             flush_pending_batches(e, this);
         }
         e.call(HAVOK_ADD_REFERENCE, &args![constraint]);
@@ -4327,8 +4352,7 @@ pub fn object_is_active(e: &mut Engine, object: Ptr) -> bool {
         found = e.vcall(tracker, 0x38, &args![]).u32();
     }
     if found == 0 {
-        let record = e.call(TRACKER_QUERY, &args![me]).u32();
-        if record == 0 || e.mem.u32(record + 0xc) & 2 == 0 {
+        if !super::display_streams::object_is_registered(e, object.cast()) {
             return false;
         }
         let first = if e.mem.u16(me + 0xa6) == 0 {
@@ -5309,7 +5333,7 @@ pub fn hkp_character_proxy_extract_surface_constraint_info(
     if owner != 0 {
         let body_type = e.mem.u8(owner + 0xe8);
         if body_type == 5 || body_type == 4 {
-            e.call(BODY_POINT_VELOCITY, &args![owner, hit, r + 0x10]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(owner),crate::word_as(hit),crate::word_as(r + 0x10)));
         } else {
             let factor = x87_quiet(e.mem.f32(owner + 0x14c));
             let linear = scaled(
@@ -5478,7 +5502,15 @@ pub fn initialize_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr
     while e.mem.i32(me + 0x9c) > index {
         let phantoms = e.mem.u32(me + 0x98);
         let other = e.mem.u32(phantoms.wrapping_add(4 * index as u32));
-        e.call(PHANTOM_REMOVE_LISTENER, &args![other, me + 0xc]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_7c10,
+            crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+                e,
+                crate::word_as(other),
+                crate::word_as(me + 0xc)
+            )
+        );
         index += 1;
     }
     e.mem.set_u32(me + 0x9c, 0);
@@ -5489,9 +5521,16 @@ pub fn initialize_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr
     let has_property = (0..property_count)
         .any(|i| e.mem.u32(properties.wrapping_add(16 * i as u32)) == PROXY_PROPERTY_KEY);
     if !has_property {
-        e.call(
-            WORLD_OBJECT_ADD_PROPERTY,
-            &args![phantom, PROXY_PROPERTY_KEY, me, 0u32],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cd_2be0,
+            crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_add_property(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(PROXY_PROPERTY_KEY),
+                crate::word_as(me),
+                crate::word_as(0u32)
+            )
         );
     }
 }
@@ -5514,7 +5553,15 @@ pub fn hkp_character_proxy_entity_removed_callback(e: &mut Engine, this: Ptr, en
 // Typed from 00cad820
 pub fn hkp_character_proxy_phantom_removed_callback(e: &mut Engine, this: Ptr, phantom: Ptr) {
     let listener = if this.addr() != 0xc { this.addr() } else { 0 };
-    e.call(PHANTOM_REMOVE_LISTENER, &args![phantom, listener]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_7c10,
+        crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+            e,
+            crate::word_as(phantom),
+            crate::word_as(listener)
+        )
+    );
     let proxy = this.addr().wrapping_sub(0xc);
     forget_owner(e, proxy, 2, phantom.addr(), 0x98);
 }
@@ -5573,15 +5620,29 @@ pub fn destroy_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>) {
     while e.mem.i32(me + 0x9c) > index {
         let phantoms = e.mem.u32(me + 0x98);
         let other = e.mem.u32(phantoms.wrapping_add(4 * index as u32));
-        e.call(PHANTOM_REMOVE_LISTENER, &args![other, me + 0xc]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_7c10,
+            crate::havok::physics_context::hkpphantom_sdk::remove_listener_shifts_the_rest_down(
+                e,
+                crate::word_as(other),
+                crate::word_as(me + 0xc)
+            )
+        );
         index += 1;
     }
     let phantom = e.mem.u32(me + 0x30);
     e.mem.set_u32(me + 0x9c, 0);
     e.with_stack(8, |e, removed| {
-        e.call(
-            WORLD_OBJECT_REMOVE_PROPERTY,
-            &args![phantom, removed, PROXY_PROPERTY_KEY],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cd_2a50,
+            crate::havok::world_utilities::hkpworldobject_sdk::hkp_world_object_remove_property(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(removed),
+                crate::word_as(PROXY_PROPERTY_KEY)
+            )
         );
     });
     e.call(REMOVE_REFERENCE, &args![phantom]);
@@ -5786,7 +5847,7 @@ pub fn measure_contact_separation(
     let first_owner = collidable_owner(e, first_collidable, 1);
     if first_owner != 0 {
         e.with_stack(0x10, |e, out| {
-            e.call(BODY_POINT_VELOCITY, &args![first_owner, hit, out]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(first_owner),crate::word_as(hit),crate::word_as(out)));
             velocity_first = load4(e, out.addr());
         });
     }
@@ -5794,7 +5855,7 @@ pub fn measure_contact_separation(
     let second_owner = collidable_owner(e, second_collidable, 1);
     if second_owner != 0 {
         e.with_stack(0x10, |e, out| {
-            e.call(BODY_POINT_VELOCITY, &args![second_owner, other, out]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0c40, crate::havok::triangle_and_weapon_shapes::support_21_adds_the_cross_product_to_the_base_contact::adds_the_cross_product_to_the_base(e,crate::word_as(second_owner),crate::word_as(other),crate::word_as(out)));
             velocity_second = load4(e, out.addr());
         });
     }

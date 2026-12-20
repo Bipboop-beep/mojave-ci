@@ -182,7 +182,7 @@ pub fn fn_00bb2fc0(e: &mut Engine, index: u32, x: f32, y: f32) -> bool {
 /// constructor with `object`, then the vtable, `iShader` 4 and
 /// `iShaderPropertyType` 10. Returns `this`.
 pub fn fn_00bb3070(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
-    fn_00bb3500(e, this, object);
+    e.call(0x00bb_3500, &args![this, object]);
     e.mem.set_u32(this.addr(), VTABLE_010B9338);
     e.mem.set_u32(this.addr() + SHADER, 4);
     e.mem.set_u32(this.addr() + SHADER_PROPERTY_TYPE, 0xa);
@@ -202,7 +202,7 @@ pub fn fn_00bb3130(_e: &mut Engine) -> u32 {
 /// `flags` is set. Returns `this`.
 pub fn fn_00bb3140(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), VTABLE_010B9338);
-    fn_00bb35b0(e, this);
+    e.call(0x00bb_35b0, &args![this]);
     if flags as u8 & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x108u32]);
     }
@@ -223,7 +223,7 @@ pub fn fn_00bb3170(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
     } else {
         let object = e.vcall(this.addr(), 0x11c, &[]).u32();
         let clone = Ptr::new(block);
-        fn_00bb3500(e, clone, object);
+        e.call(0x00bb_3500, &args![clone, object]);
         e.mem.set_u32(block, VTABLE_010B9338);
         e.mem.set_u32(block + SHADER, 4);
         e.mem.set_u32(block + SHADER_PROPERTY_TYPE, 0xa);
@@ -602,7 +602,7 @@ pub fn fn_00bb3b10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// `this`.
 // Translation incomplete: 00bb3ba0 - the C++ exception-unwinding frame (FS:[0] chain, handler 00f2b7f6, state variable) and the security-cookie bookkeeping are not translated.
 pub fn fn_00bb3ba0(e: &mut Engine, this: Ptr, value: u16, first: u32, second: u32) -> Ptr {
-    fn_00bb3660(e, this, first);
+    e.call(0x00bb_3660, &args![this, first]);
     e.mem.set_u32(this.addr(), VTABLE_010B9700);
     e.mem.set_u32(this.addr() + POINTER_88, 0);
     assign(e, this.addr() + POINTER_88, second);
@@ -644,7 +644,7 @@ pub fn fn_00bb3cd0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_010B9700);
     release_and_clear(e, this.addr() + POINTER_88);
     release_member(e, this.addr() + POINTER_88);
-    fn_00bb3790(e, this);
+    e.call(0x00bb_3790, &args![this]);
 }
 
 // Translated from 00bb3d80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -667,7 +667,7 @@ pub fn fn_00bb3d80(e: &mut Engine, this: Ptr, clone: Ptr, process: Ptr) {
 /// destructor, then the 0x90-byte free when bit 0 of `flags` is set.
 /// Returns `this`.
 pub fn fn_00bb3ee0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb3cd0(e, this);
+    e.call(0x00bb_3cd0, &args![this]);
     if flags as u8 & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x90u32]);
     }
@@ -690,9 +690,10 @@ pub fn fn_00bb3f10(e: &mut Engine, this: Ptr, process: Ptr) -> Ptr {
         let second = e.vcall(this.addr(), 0xfc, &[]).u32();
         let first = e.vcall(this.addr(), 0xcc, &[]).u32();
         let value = e.vcall(this.addr(), 0xf8, &[]).u16();
-        fn_00bb3ba0(e, Ptr::new(block), value, first, second)
+        e.call(0x00bb_3ba0, &args![block, value, first, second])
+            .ptr()
     };
-    fn_00bb3d80(e, this, clone, process);
+    e.call(0x00bb_3d80, &args![this, clone, process]);
     clone
 }
 
@@ -725,7 +726,7 @@ pub fn fn_00bb3380(e: &mut Engine, this: Ptr, strings: u32) {
 /// Unnamed in the engine map (not a Ghidra function; vtable entry at `010b9398`): a jump to
 /// `00bb3380`, so `BSShaderPPLightingProperty::GetViewerStrings`.
 pub fn fn_00bb30a0(e: &mut Engine, this: Ptr, strings: u32) {
-    fn_00bb3380(e, this, strings);
+    e.call(0x00bb_3380, &args![this, strings]);
 }
 
 // Translated from 00bb3390 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -740,7 +741,7 @@ pub fn fn_00bb3390(e: &mut Engine, this: Ptr, strings: u32) {
 /// Unnamed in the engine map (not a Ghidra function; vtable entry at `010b9760`): a jump to
 /// `00bb3390`, so `BSShaderLightingProperty::GetViewerStrings`.
 pub fn fn_00bb3940(e: &mut Engine, this: Ptr, strings: u32) {
-    fn_00bb3390(e, this, strings);
+    e.call(0x00bb_3390, &args![this, strings]);
 }
 
 // Translated from 00bb30b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -756,7 +757,7 @@ pub fn fn_00bb30b0(e: &mut Engine, this: Ptr) -> u32 {
         return 0;
     }
     let object = e.vcall(this.addr(), 0x11c, &args![]).u32();
-    fn_00bb3500(e, Ptr::new(block), object);
+    e.call(0x00bb_3500, &args![block, object]);
     e.mem.set_u32(block, VTABLE_010B9338);
     e.mem.set_u32(block + SHADER, 4);
     e.mem.set_u32(block + SHADER_PROPERTY_TYPE, 10);
@@ -883,7 +884,7 @@ pub fn fn_00bb3880(e: &mut Engine, this: Ptr, callback: u32, word: u32) {
 /// at `010b9490`), `thiscall`, `RET 4`. Runs `00bb35b0` and, with bit 0 of the flags, frees the
 /// 0x108 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bb38e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb35b0(e, this);
+    e.call(0x00bb_35b0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x108u32]);
     }
@@ -895,7 +896,7 @@ pub fn fn_00bb38e0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// at `010b95c0`), `thiscall`, `RET 4`. Runs `00bb3790` and, with bit 0 of the flags, frees the
 /// 0x88 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bb3910(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb3790(e, this);
+    e.call(0x00bb_3790, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0x88u32]);
     }
@@ -933,7 +934,8 @@ pub fn fn_00bb3e30(e: &mut Engine, this: Ptr) -> u32 {
         let third = e.vcall(base, 0xfc, &args![]).u32();
         let second = e.vcall(base, 0xcc, &args![]).u32();
         let value = e.vcall(base, 0xf8, &args![]).u16();
-        fn_00bb3ba0(e, Ptr::new(block), value, second, third).addr()
+        e.call(0x00bb_3ba0, &args![block, value, second, third])
+            .u32()
     } else {
         0
     };
@@ -987,7 +989,7 @@ pub fn fn_00bb40c0(e: &mut Engine, this: Ptr) {
 pub fn fn_00bb4140(e: &mut Engine, this: Ptr, word: u32) -> u32 {
     let block = e.call(NI_NEW, &args![0xd4u32]).u32();
     if block != 0 {
-        fn_00bb4080(e, Ptr::new(block));
+        e.call(0x00bb_4080, &args![block]);
     }
     e.call(LIGHTING_COPY_MEMBERS, &args![this, block, word]);
     block
@@ -1128,7 +1130,7 @@ pub fn fn_00bb41e0(
 /// at `010b9828`), `thiscall`, `RET 4`. Runs `00bb40c0` and, with bit 0 of the flags, frees the
 /// 0xd4 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bb4470(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bb40c0(e, this);
+    e.call(0x00bb_40c0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_DELETE, &args![this, 0xd4u32]);
     }
@@ -1225,6 +1227,9 @@ mod tests {
     /// free doubles, and a log.
     fn rig() -> Engine {
         let mut e = Engine::new();
+        for (address, entry) in funcs() {
+            e.register(address, entry);
+        }
         e.register(INTERLOCKED_INCREMENT, |e, a| {
             let v = e.mem.u32(a[0]).wrapping_add(1);
             e.mem.set_u32(a[0], v);
@@ -1331,6 +1336,9 @@ mod tests {
     #[test]
     fn record_getter_returns_the_constant() {
         let mut e = Engine::new();
+        for (address, entry) in funcs() {
+            e.register(address, entry);
+        }
         assert_eq!(e.call(0x00bb_3130, &args![]).u32(), 0x0120_0788);
     }
 

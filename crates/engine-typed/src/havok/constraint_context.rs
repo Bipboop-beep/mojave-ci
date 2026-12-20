@@ -1126,7 +1126,7 @@ pub fn hkpphysicscontext_invoke_withdraw_object(e: &mut Engine, this: Ptr, objec
     const STEP: u32 = 0x50;
     let owner = e.mem.u32(this.addr().wrapping_sub(STEP));
     if owner != 0 {
-        e.call(0x00cd_10a0, &args![owner, object]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(owner),crate::word_as(object)));
     }
 }
 
@@ -1135,7 +1135,7 @@ pub fn hkpphysicscontext_invoke_withdraw_object_2(e: &mut Engine, this: Ptr, obj
     const STEP: u32 = 0x54;
     let owner = e.mem.u32(this.addr().wrapping_sub(STEP));
     if owner != 0 {
-        e.call(0x00cd_10a0, &args![owner, object]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(owner),crate::word_as(object)));
     }
 }
 
@@ -1155,7 +1155,7 @@ pub fn hkpphysicscontext_invoke_withdraw_object_3(e: &mut Engine, this: Ptr, con
     }
     if e.vcall(data, SLOT, &args![]).u32() != LIMIT {
         let owner = e.mem.u32(me.wrapping_sub(STEP));
-        e.call(0x00cd_10a0, &args![owner, constraint]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(owner),crate::word_as(constraint)));
     }
 }
 
@@ -1164,7 +1164,7 @@ pub fn hkpphysicscontext_invoke_withdraw_object_4(e: &mut Engine, this: Ptr, obj
     const STEP: u32 = 0x5c;
     let owner = e.mem.u32(this.addr().wrapping_sub(STEP));
     if owner != 0 {
-        e.call(0x00cd_10a0, &args![owner, object]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_10a0, crate::havok::scene_attributes::hkvisualdebugger_sdk::the_key_removal_calls_the_listeners_only_when_it_found_the_key(e,crate::word_as(owner),crate::word_as(object)));
     }
 }
 
@@ -1219,7 +1219,15 @@ pub fn bhk_shape_collection_get_viewer_strings(e: &mut Engine, this: Ptr, string
     let thread = e.tls();
     let saved = e.mem.u32(thread + SCOPE_WORD);
     e.mem.set_u32(thread + SCOPE_WORD, VALUE);
-    e.call(0x00c8_51c0, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_51c0,
+        crate::havok::shape_queries_and_streams::bhkshape_object::bhk_shape_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let name = e.mem.u32(CLASS_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let array = strings.addr();
@@ -1864,11 +1872,20 @@ pub fn hkp_broad_phase_border_deactivate(e: &mut Engine, this: Ptr) {
     if world == 0 {
         return;
     }
-    e.call(0x00c9_5800, &args![world, border + PHANTOMS, ARGUMENT]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_5800,
+        crate::havok::hkpworld_l::remove_phantom_batch(
+            e,
+            crate::word_as(world),
+            crate::word_as(border + PHANTOMS),
+            crate::word_as(ARGUMENT)
+        )
+    );
     for slot in 0..COUNT {
         let at = (border + PHANTOMS) + VALUE * slot;
         let phantom = e.mem.u32(at);
-        e.call(0x00d0_7c80, &args![phantom, border + FIELD_C]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7c80, crate::havok::physics_context::hkpphantom_sdk::hkp_phantom_remove_phantom_overlap_listener(e,crate::word_as(phantom),crate::word_as(border + FIELD_C)));
         let phantom = e.mem.u32(at);
         e.call(0x00c9_05b0, &args![phantom]);
         e.mem.set_u32(at, 0);
@@ -1991,7 +2008,10 @@ pub fn hkp_sphere_motion_set_inertia_inv_local(e: &mut Engine, this: Ptr, inerti
 // Typed from 00d1e670
 pub fn hkp_box_motion_set_mass(e: &mut Engine, this: Ptr, mass: f32) {
     const SLOT: u32 = 0x10;
-    let inverse = crate::native::to_float(1.0f64 / f64::from(engine_core::x87::x87_quiet(mass)));
+    let inverse = f32::from_bits(engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        1.0f64,
+        engine_core::x87::x87_load32(mass.to_bits()),
+    )));
     e.vcall(this.addr(), SLOT, &args![inverse]);
 }
 
@@ -2006,21 +2026,21 @@ pub fn hkp_box_motion_set_inertia_local(e: &mut Engine, this: Ptr, inertia: Ptr)
     let motion = this.addr();
     let matrix = inertia.addr();
     let inverse_mass = e.mem.u32((motion + INVERSE_INERTIA) + FIELD_C);
-    let x = {
-        let x = e.mem.f32(matrix);
-        crate::native::to_float(1.0f64 / f64::from(engine_core::x87::x87_quiet(x)))
-    };
-    let y = {
-        let reciprocal_x = e.mem.f32(matrix + FIELD_14);
-        crate::native::to_float(1.0f64 / f64::from(engine_core::x87::x87_quiet(reciprocal_x)))
-    };
-    let z = {
-        let reciprocal_x = e.mem.f32(matrix + FIELD_28);
-        crate::native::to_float(1.0f64 / f64::from(engine_core::x87::x87_quiet(reciprocal_x)))
-    };
-    e.mem.set_f32(motion + INVERSE_INERTIA, x);
-    e.mem.set_f32((motion + INVERSE_INERTIA) + FIELD_4, y);
-    e.mem.set_f32((motion + INVERSE_INERTIA) + FIELD_8, z);
+    let x = engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        1.0f64,
+        engine_core::x87::x87_load32(e.mem.u32(matrix)),
+    ));
+    let y = engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        1.0f64,
+        engine_core::x87::x87_load32(e.mem.u32(matrix + FIELD_14)),
+    ));
+    let z = engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        1.0f64,
+        engine_core::x87::x87_m32(e.mem.u32(matrix + FIELD_28)),
+    ));
+    e.mem.set_u32(motion + INVERSE_INERTIA, x);
+    e.mem.set_u32((motion + INVERSE_INERTIA) + FIELD_4, y);
+    e.mem.set_u32((motion + INVERSE_INERTIA) + FIELD_8, z);
     e.mem
         .set_u32((motion + INVERSE_INERTIA) + FIELD_C, inverse_mass);
 }
@@ -2128,7 +2148,19 @@ pub fn hk_sampled_height_field_shape_cast_sphere(
         let sixth =
             crate::native::to_float(f64::from(radius) + f64::from(e.mem.f32(copy + FIELD_14)));
         e.mem.set_f32(copy + FIELD_14, sixth);
-        e.call(0x00d2_4b50, &args![this, copy, extra, 1u32, fraction, hits]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_4b50,
+            crate::havok::contact_storage::terrain_cast_havok::cast(
+                e,
+                crate::word_as(this),
+                crate::word_as(copy),
+                crate::word_as(extra),
+                crate::word_as(1u32),
+                crate::word_as(fraction),
+                crate::word_as(hits)
+            )
+        );
     });
 }
 
@@ -3774,21 +3806,13 @@ pub fn hkp_hinge_limits_data_is_valid(e: &mut Engine, this: Ptr, out: Ptr) -> Pt
     const FIELD_1: u32 = 1;
     let tolerance = engine_core::x87::x87_quiet_bits(e.mem.u32(ORTHONORMAL_TOLERANCE));
     let valid = e.with_stack(FRAME_BYTES, |e, results| {
-        let first = e
-            .call(
-                0x00cb_2e70,
-                &args![this.addr() + FIELD_20, results.addr(), tolerance],
-            )
+        let first = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(this.addr() + FIELD_20),crate::word_as(results.addr()),crate::word_as(tolerance)); registers this.addr() + FIELD_20, results.addr(), tolerance)
             .u32();
         if e.mem.u8(first) == 0 {
             return false;
         }
         let tolerance = engine_core::x87::x87_quiet_bits(e.mem.u32(ORTHONORMAL_TOLERANCE));
-        let second = e
-            .call(
-                0x00cb_2e70,
-                &args![this.addr() + FIELD_50, results.addr() + FIELD_1, tolerance],
-            )
+        let second = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2e70, crate::havok::world_utilities::hkrotation_state::hk_rotation_is_orthonormal(e,crate::word_as(this.addr() + FIELD_50),crate::word_as(results.addr() + FIELD_1),crate::word_as(tolerance)); registers this.addr() + FIELD_50, results.addr() + FIELD_1, tolerance)
             .u32();
         e.mem.u8(second) != 0
     });
@@ -3838,7 +3862,15 @@ pub fn bhk_height_field_shape_get_viewer_strings(e: &mut Engine, this: Ptr, stri
     let word = e.tls() + SCOPE_WORD;
     let saved = e.mem.u32(word);
     e.mem.set_u32(word, VALUE);
-    e.call(0x00c8_51c0, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_51c0,
+        crate::havok::shape_queries_and_streams::bhkshape_object::bhk_shape_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name).u32();
     let size = u32::from(e.mem.u16(strings.addr() + FIELD_A));
@@ -4176,17 +4208,7 @@ pub fn hkptoicontactpointviewer_invoke_offset(e: &mut Engine, this: Ptr, event: 
     let id = e.mem.u32(event + FIELD_4).wrapping_add(STEP);
     let handler = e.mem.u32(this.addr().wrapping_sub(STEP));
     let tag = e.mem.u32(PROCESS_TAG);
-    e.call(
-        0x00d6_83b0,
-        &args![
-            handler,
-            contact.wrapping_add(STEP),
-            contact,
-            ARROW_COLOR,
-            id,
-            tag
-        ],
-    );
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d6_83b0, crate::havok::springs_and_storage::hkptoicontactpointviewer_scene::hk_toi_contact_point_viewer_display_arrow(e,crate::word_as(handler),crate::word_as(contact.wrapping_add(STEP)),crate::word_as(contact),crate::word_as(ARROW_COLOR),crate::word_as(id),crate::word_as(tag)));
 }
 
 // Typed from 00d68940
@@ -4243,7 +4265,7 @@ pub fn build_jacobian_from_viscous_surface_modifier(
         engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2090, crate::havok::lifecycle::hk_simple_contact_constraint_data_add_a_little_surface_viscosity(e, crate::word_as(node + FIELD_10)));
         let next = e.mem.u32(atom.addr() + FIELD_14);
         if e.mem.u16(next) == LIMIT_2 {
-            e.call(0x00d7_2190, &args![next, copy, 1u32, cursor]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(next),crate::word_as(copy),crate::word_as(1u32),crate::word_as(cursor)));
         } else {
             engine_core::typed_call!(crate::havok::FAMILY,0x00d6_f460,crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e,crate::word_as(next),crate::word_as(id),crate::word_as(copy),crate::word_as(cursor)));
         }

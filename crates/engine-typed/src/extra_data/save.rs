@@ -43,7 +43,7 @@ fn big_endian(e: &Engine) -> bool {
 
 /// A simple list that holds nothing, in place (`008256d0`: both words zero).
 #[inline]
-fn list_empty(e: &Engine, list: u32) -> bool {
+pub(crate) fn list_empty(e: &Engine, list: u32) -> bool {
     word_at(e, list, 4) == 0 && word_at(e, list, 0) == 0
 }
 

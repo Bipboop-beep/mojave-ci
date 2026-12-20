@@ -1330,7 +1330,7 @@ pub fn fn_00bc8ed0(e: &mut Engine, this: Ptr, record: Ptr) -> u32 {
 /// no-lighting shader's scalar deleting destructor, `thiscall`, one stack word (the flags). Runs
 /// `00bc7220`; with bit 0 set, frees the 0x1b4 bytes (`00aa1460`). Answers `this`.
 pub fn fn_00bc9390(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bc7220(e, this);
+    e.call(0x00bc_7220, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED_00AA1460, &args![this, 0x1b4u32]);
     }
@@ -1649,8 +1649,8 @@ pub fn fn_00bc6940(e: &mut Engine, this: Ptr) {
 /// `BSShaderNoLighting::ReloadShaders` (Xbox PDB), `thiscall`, no stack words: `LoadShaders`,
 /// then `LoadStagesAndPasses` (a tail jump: its answer is this function's).
 pub fn bs_shader_no_lighting_reload_shaders(e: &mut Engine, this: Ptr) -> bool {
-    bs_shader_no_lighting_load_shaders(e, this);
-    bs_shader_no_lighting_load_stages_and_passes(e, this)
+    e.call(LOAD_SHADERS, &args![this]);
+    e.call(LOAD_STAGES_AND_PASSES, &args![this]).bool()
 }
 
 /// The renderer's `00e6fe30` (unnamed; `thiscall`, five words).

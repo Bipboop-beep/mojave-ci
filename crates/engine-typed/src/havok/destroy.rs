@@ -1,6 +1,6 @@
 //! Scalar deleting destructors.
 use crate::draw_f::memory::{release_after_destruction, Storage};
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{entry, AbiFn, Engine, Ptr};
 
 // Typed from 00c6c410
 pub fn bhk_ni_collision_object_scalar_deleting_destructor(
@@ -65,7 +65,7 @@ pub fn bs_simple_array_bone_transf_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x00c7_a630, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_a630, crate::havok::ragdoll_look_at::bhkragdollcontroller_viewer::simple_array_destructors_free_the_data_through_the_vtable_slot_and_clear_the_array(e,crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -75,7 +75,7 @@ pub fn bs_simple_array_bhk_skeleton_bone_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x00c7_a660, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_a660, crate::havok::ragdoll_look_at::bhkragdollcontroller_viewer::simple_array_destructors_free_the_data_through_the_vtable_slot_and_clear_the_array_ov2(e,crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
@@ -85,19 +85,19 @@ pub fn bs_simple_array_constrained_system_scalar_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    e.call(0x00ca_0d40, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0d40, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_dispatch::the_array_destructor_frees_the_buffer_through_the_static_slot(e,crate::word_as(this)));
     release_after_destruction(e, this, u32::from(flags), Storage::Manager)
 }
 
 // Typed from 00cba030
 pub fn bhk_cinfo_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00cb_9fd0, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9fd0, crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::frees_the_buffer_of_a_cinfo_array(e,crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 
 // Typed from 00cba080
 pub fn bhk_type_array_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00cb_a000, &args![this]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_a000, crate::havok::ragdoll_templates::bhkragdolltemplate_dispatch::frees_the_buffer_of_a_type_array(e,crate::word_as(this)));
     release_after_destruction(e, this, flags, Storage::Manager)
 }
 

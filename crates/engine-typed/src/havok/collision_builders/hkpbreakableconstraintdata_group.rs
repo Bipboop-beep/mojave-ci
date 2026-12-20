@@ -98,7 +98,7 @@ pub fn hkp_breakable_constraint_data_build_jacobian(
         let size = e.mem.u32(info.addr() + 0x14);
         if e.mem.u16(atoms) == CONTACT_ATOM_TYPE {
             let marked = (params_address & 0xffff_ff00) | 1;
-            e.call(0x00d7_2190, &args![ Ptr::<()>::new(atoms), params, marked.to_le_bytes()[0], Ptr::<()>::new(third)]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_2190, crate::havok::simple_contacts::hkpsimplecontactconstraintinfo_link::hk_simple_contact_constraint_data_build_jacobian(e,crate::word_as(Ptr::<()>::new(atoms)),crate::word_as(params),crate::word_as(marked.to_le_bytes()[0]),crate::word_as(Ptr::<()>::new(third))));
         } else {
             typed_call!(FAMILY,0x00d6_f460, crate::havok::collision_builders::hkpbuildjacobianfromatoms_link::hk_solver_build_jacobian_from_atoms_not_contact(e, Ptr::new(atoms), size, params, Ptr::new(third)));
         }
@@ -117,18 +117,20 @@ pub fn hkp_breakable_constraint_data_build_jacobian_callback(
     let flag = u32::from(e.mem.u16(data + RUNTIME_OFFSET)) + results;
     let count = u32::from(e.mem.u16(data + RUNTIME_COUNT));
     if e.mem.u8(flag) == 0 {
-        let mut sum = 0.0f32;
+        let mut sum_bits = 0u32;
         for index in 0..count {
-            let value = f64::from(x87_quiet(e.mem.f32(results + 8 * index)));
-            sum = crate::native::to_float(value * value + f64::from(sum));
+            let value = x87_load32(e.mem.u32(results + 8 * index));
+            sum_bits = x87_store32(x87_add(x87_mul(value, value), x87_m32(sum_bits)));
         }
-        let threshold = f64::from(e.mem.f32(data + THRESHOLD));
-        if threshold * threshold < f64::from(sum) {
-            let magnitude = crate::native::to_float(engine_core::typed_call!(
+        let threshold = x87_load32(e.mem.u32(data + THRESHOLD));
+        let sum = x87_load32(sum_bits);
+        if x87_mul(threshold, threshold) < sum {
+            let magnitude_bits = x87_quiet_bits(x87_store32(engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_6040,
-                crate::crt::math::ci_sqrt(e, f64::from(sum))
-            ));
+                crate::crt::math::ci_sqrt(e, sum)
+            )));
+            let magnitude = f32::from_bits(magnitude_bits);
             let instance = e.mem.u32(params_address + 0x60);
             typed_call!(
                 FAMILY,
@@ -142,10 +144,12 @@ pub fn hkp_breakable_constraint_data_build_jacobian_callback(
                 )
             );
             if e.mem.u8(data + REVERT_VELOCITY) != 0 {
-                let reciprocal = crate::native::to_float(1.0f64 / f64::from(magnitude));
-                let factor = crate::native::to_float(
-                    f64::from(reciprocal) * f64::from(e.mem.f32(data + THRESHOLD)),
-                );
+                let reciprocal_bits = x87_store32(x87_div(1.0, x87_load32(magnitude_bits)));
+                let factor_bits = x87_store32(x87_mul(
+                    x87_load32(reciprocal_bits),
+                    x87_m32(e.mem.u32(data + THRESHOLD)),
+                ));
+                let factor = f32::from_bits(factor_bits);
                 let zero: f32 = e.global(ZERO_F32);
                 let body_a = e.mem.u32(params_address + 0x30);
                 let body_b = e.mem.u32(params_address + 0x34);

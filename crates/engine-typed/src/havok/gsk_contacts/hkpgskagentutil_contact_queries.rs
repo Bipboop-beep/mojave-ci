@@ -41,7 +41,7 @@ fn add_lanes(a: Vec4, b: Vec4) -> Vec4 {
 
 type Vec4 = [f32; 4];
 
-pub(super) fn load_vec(e: &Engine, address: u32) -> Vec4 {
+pub(in crate::havok) fn load_vec(e: &Engine, address: u32) -> Vec4 {
     std::array::from_fn(|lane| {
         e.mem
             .f32(address + 4 * u32::try_from(lane).expect("index fits in a game word"))
@@ -183,12 +183,15 @@ pub fn hkgsk_agent_util_process_collision_no_tim(
             e.mem.set_u32(f + 0x10, shape_b);
             e.mem.set_u32(f + 0x1c4, radius_b);
             copy_words(e, f + 0x20, f + 0x1b0);
-            let sum = (f64::from(f32::from_bits(radius_a)) + f64::from(f32::from_bits(extra)))
-                + f64::from(f32::from_bits(radius_b));
-            let stored = crate::native::to_float(sum);
-            e.mem.set_f32(f + 0x88, stored);
-            let loaded = f64::from(stored);
-            e.mem.set_f32(f + 0x1cc, crate::native::to_float(loaded * loaded));
+            let sum = x87_add(
+                x87_add(x87_load32(radius_a), x87_m32(extra)),
+                x87_m32(radius_b),
+            );
+            let stored = x87_store32(sum);
+            e.mem.set_u32(f + 0x88, stored);
+            let loaded = x87_load32(stored);
+            e.mem
+                .set_u32(f + 0x1cc, x87_store32(x87_mul(loaded, loaded)));
             if count != 0 {
                 let vertices = manifold + count * 8 + 4;
                 let first_group = u32::from(e.mem.u8(manifold));

@@ -4,6 +4,7 @@ use super::hkpcollidecapsuleutil_callback::store;
 use crate::havok::keyframe::mul;
 use crate::havok::keyframe::sub;
 use engine_core::prelude::*;
+use engine_core::x87::{x87_load32, x87_mul, x87_store32};
 
 fn splat(value: f32) -> Vec4 {
     [value; 4]
@@ -50,10 +51,8 @@ pub fn the_triangle_helper_makes_the_normal_and_the_transposed_matrix(
         e.mem.set_u32(matrix + offset, word);
     }
     store(e, matrix + 0x30, [0.0; 4]);
-    let scale = x87_quiet(e.mem.f32(scales + 0x10));
-    let reversed = -x87_quiet(e.mem.f32(scales));
-    e.mem.set_f32(
-        matrix + 0x30,
-        crate::native::to_float(f64::from(scale) * f64::from(reversed)),
-    );
+    let scale = x87_load32(e.mem.u32(scales + 0x10));
+    let reversed = -x87_load32(e.mem.u32(scales));
+    e.mem
+        .set_u32(matrix + 0x30, x87_store32(x87_mul(scale, reversed)));
 }

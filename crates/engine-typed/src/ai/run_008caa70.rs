@@ -1447,7 +1447,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
     }
 }
 
-const OBJECT_WAKE: u32 = 0x00b6_b910;
 const SET_CONTROLLER_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 
@@ -1768,7 +1767,11 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
                 0x0081_0660,
                 crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
             );
-            e.call(OBJECT_WAKE, &args![object, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b910,
+                crate::shader::shader_util::wireframe(e, crate::word_as(object), 1)
+            );
         }
         typed_call!(
             crate::havok::FAMILY,
@@ -1846,8 +1849,6 @@ const DAMAGE: u32 = 0x9c;
 /// `double` 3.0 at `01021928`; the age-limit setting `011ce684`.
 const DOUBLE_THREE: u32 = 0x0102_1928;
 const SETTING_AGE_LIMIT: u32 = 0x011c_e684;
-
-const SET_ALPHA: u32 = 0x00b6_bb30;
 
 // Typed from 008cb3c0
 /// The arrow's update for `seconds`. A pending load-game finish runs first (slot 0x6C with
@@ -1939,7 +1940,15 @@ pub fn update(e: &mut Engine, this: Ptr, seconds: f32) {
             }
             if node != 0 {
                 let alpha = x87_quiet_bits(e.mem.u32(at + FADE_ALPHA));
-                e.call(SET_ALPHA, &args![node, alpha]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_bb30,
+                    crate::shader::shader_util::fade_alpha(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(alpha)
+                    )
+                );
             }
         }
     }
@@ -2368,7 +2377,6 @@ const HIT_ACTOR: u32 = 0x005a_c750;
 const ANGLE_SET: u32 = 0x004a_0c90;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
 
-const RELEASE_FORCE: u32 = 0x00cb_9650;
 const PUSH_BODY: u32 = 0x0062_b660;
 
 // Typed from 008cba30
@@ -3016,7 +3024,7 @@ fn push_target(e: &mut Engine, this: Ptr, node: u32, target_node: u32, local: &d
         )
     ));
     let impulse = x87_store32(impulse);
-    e.call(RELEASE_FORCE, &args![target_node]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9650, crate::havok::constraints_and_entities::bhkforcecontroller_link::bhk_force_controller_remove_force(e, crate::word_as(target_node)); words target_node);
     typed_call!(
         crate::havok::FAMILY,
         0x00c6_a350,

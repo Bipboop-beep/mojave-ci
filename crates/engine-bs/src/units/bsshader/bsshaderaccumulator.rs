@@ -1630,7 +1630,7 @@ pub fn fn_00b65550(
     _unused_2: u32,
 ) {
     engine_core::native_draw::pass(e, engine_core::native_draw::Pass::Water, |e| {
-        fn_00b64a00(e, this, first, second);
+        e.call(0x00b6_4a00, &args![this, first, second]);
     });
 }
 
@@ -1757,10 +1757,10 @@ fn release_kept(e: &mut Engine, slot: u32) {
 pub fn fn_00b656e0(e: &mut Engine, this: Ptr<BSShaderAccumulator>) {
     let base = this.addr();
     e.mem.set_u32(base, ACCUMULATOR_VTABLE);
-    fn_00b65660(e, this);
+    e.call(0x00b6_5660, &args![this]);
     let queries = e.get(this, BSShaderAccumulator::ppOcclusionQuery);
     e.call(MEMORY_DEALLOCATE, &[MEMORY_MANAGER, queries]);
-    bs_shader_accumulator_clear_all_bound_volumes(e, this);
+    e.call(0x00b6_55b0, &args![this]);
     let bound = e.mem.u32(base + 0x13c);
     if bound != 0 {
         if e.call(IMPORT_INTERLOCKED_DECREMENT, &[bound + 4]).u32() == 0 {
@@ -2353,7 +2353,7 @@ pub fn fn_00b63df0(e: &mut Engine, _this: u32, node: u32) {
 /// [`fn_00b63d60`], then the map freed through the memory manager when bit 0 of the flags is
 /// set. Answers `this`.
 pub fn fn_00b63e30(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00b63d60(e, this);
+    e.call(0x00b6_3d60, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -2364,7 +2364,7 @@ pub fn fn_00b63e30(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<
 /// Unnamed in the engine map: the deleting destructor of the room map: [`fn_00b63d80`], then
 /// the map freed through the memory manager when bit 0 of the flags is set. Answers `this`.
 pub fn fn_00b63e70(e: &mut Engine, this: Ptr<NiTPointerMap>, flags: u32) -> Ptr<NiTPointerMap> {
-    fn_00b63d80(e, this);
+    e.call(0x00b6_3d80, &args![this]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -2834,7 +2834,7 @@ pub fn fn_00b651e0(
             e.mem.set_u32(saved + k * 4, zero);
         }
         let owner = fog_owner(e);
-        let fog = fn_00b63c60(e, Ptr::new(owner));
+        let fog = e.call(0x00b6_3c60, &args![owner]).u32();
         e.call(
             RENDER_PASS_CONSTRUCTOR,
             &args![pass, 0u32, 0u32, 1u32, 0u32, 0u32],
@@ -2907,7 +2907,7 @@ pub fn fn_00b651e0(
         e.vcall(renderer, 0xac, &args![saved]);
         e.mem.set_u32(base.wrapping_add(8), old_camera);
         let owner = fog_owner(e);
-        image_space_shader_volumetric_fog_return_volumetric_fog_texture(e, Ptr::new(owner));
+        e.call(0x00b6_3d10, &args![owner]);
         e.call(RENDER_PASS_DESTRUCTOR, &args![pass]);
     });
     u32::from(count != 0)
@@ -2929,9 +2929,9 @@ pub fn fn_00b65ec0(e: &mut Engine, this: Ptr<BSShaderAccumulator>) {
             e.mem.set_u32(second, 0x2f1);
             while i < batch_count(e, base) {
                 let list = batch_renderer(e, base, i).wrapping_add(0x2c);
-                fn_00b63bf0(e, list, first);
+                e.call(0x00b6_3bf0, &args![list, first]);
                 let list = batch_renderer(e, base, i).wrapping_add(0x2c);
-                fn_00b63bf0(e, list, second);
+                e.call(0x00b6_3bf0, &args![list, second]);
                 i += 1;
             }
         }

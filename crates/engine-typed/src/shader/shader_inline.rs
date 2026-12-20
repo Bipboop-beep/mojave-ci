@@ -4,16 +4,13 @@
 //! and the indexed compile loop.
 //!
 //! The loaders (`00bb01c0`, `00bb0360`, `00bb13d0`) fill source blocks on their stack frame and
-//! compile each into a global or member `NiPointer`. Everything goes through the engine's calls by
-//! address, so the differential test compares this code with the translation call by call.
+//! compile each into a global or member `NiPointer`.
 
 pub(super) use super::bs_shader::assign_pointer as ni_pointer_assign;
 pub(super) use super::bs_shader::clear_pointer as ni_pointer_clear;
 use engine_core::{args, Engine};
 
-/// `BSShader::MakePath` (`00be0c00`, `cdecl`: the HLSL file name, the 0x104-byte path buffer) and
-/// the formatter `00406d00` (`cdecl`: buffer, size, format, then the format's words).
-pub(crate) const MAKE_PATH: u32 = 0x00be_0c00;
+/// The formatter `00406d00` (`cdecl`: buffer, size, format, then the format's words).
 pub(crate) const FORMAT: u32 = 0x0040_6d00;
 /// `BSShader::CompileVertexShaderHLSL` (`00be0fe0`) and `::CompilePixelShaderHLSL` (`00be1750`)
 /// (engine map; `thiscall` on the shader: path, macros, profile, compiled file name; they answer
@@ -62,40 +59,50 @@ pub(crate) fn set_up_sources(e: &mut Engine, frame: u32, sources: &[ShaderSource
     }
 }
 
-/// One indexed compile of a loader: `MakePath` of the file at `frame + block` into the path
-/// buffer, the compiled name formatted from `format` with `index` (`00406d00`: buffer, 0x104,
+/// One compile of a loader: `MakePath` of the file at `source` into the path
+/// buffer, the compiled name formatted from `format` with an optional `index` (`00406d00`: buffer, 0x104,
 /// format, index), the vertex or pixel compile (`this`, path, the block's macros at +4, profile,
 /// name); answers the compiled shader.
 #[allow(clippy::too_many_arguments)]
-fn compile_indexed(
+pub(super) fn compile_source(
     e: &mut Engine,
     this: u32,
     frame: u32,
     buffers: &ShaderBuffers,
-    block: u32,
+    source: u32,
     format: u32,
-    index: u32,
+    index: Option<u32>,
     profile: u32,
     pixel: bool,
 ) -> u32 {
-    let file = e.mem.u32(frame + block);
+    let file = e.mem.u32(source);
     let path = frame + buffers.path;
     let name = frame + buffers.name;
-    e.call(MAKE_PATH, &args![file, path]);
-    e.call(FORMAT, &args![name, 0x104u32, format, index]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0c00,
+        crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path))
+    );
+    if let Some(index) = index {
+        e.call(FORMAT, &args![name, 0x104u32, format, index]);
+    } else {
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d00,
+            crate::crt::game_wrappers::sprintf_s(e, &args![name, 0x104u32, format]);
+            words name, 0x104u32, format
+        );
+    }
     let compile = if pixel {
         COMPILE_PIXEL_SHADER
     } else {
         COMPILE_VERTEX_SHADER
     };
-    e.call(
-        compile,
-        &args![this, path, frame + block + 4, profile, name],
-    )
-    .u32()
+    e.call(compile, &args![this, path, source + 4, profile, name])
+        .u32()
 }
 
-/// The loaders' loop step: a block with a file is compiled ([`compile_indexed`]) into the
+/// The loaders' loop step: a block with a file is compiled ([`compile_source`]) into the
 /// `NiPointer` at `slot`; a block without one clears that pointer (releasing what it held).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn compile_indexed_or_clear(
@@ -114,8 +121,16 @@ pub(crate) fn compile_indexed_or_clear(
         ni_pointer_clear(e, slot);
         return;
     }
-    let shader = compile_indexed(
-        e, this, frame, buffers, block, format, index, profile, pixel,
+    let shader = compile_source(
+        e,
+        this,
+        frame,
+        buffers,
+        frame + block,
+        format,
+        Some(index),
+        profile,
+        pixel,
     );
     ni_pointer_assign(e, slot, shader);
 }
@@ -138,7 +153,11 @@ pub(crate) fn compile_pixel_block(
     let path = frame + buffers.path;
     e.call(FORMAT, &args![name, 0x104u32, format, index]);
     let file = e.mem.u32(block);
-    e.call(MAKE_PATH, &args![file, path]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0c00,
+        crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path))
+    );
     let shader = e
         .call(
             COMPILE_PIXEL_SHADER,
@@ -146,4 +165,12 @@ pub(crate) fn compile_pixel_block(
         )
         .u32();
     ni_pointer_assign(e, slot, shader);
+}
+
+pub(super) struct ShaderCompile {
+    pub(super) source: u32,
+    pub(super) output: u32,
+    pub(super) profile: u32,
+    pub(super) pixel: bool,
+    pub(super) slot: u32,
 }

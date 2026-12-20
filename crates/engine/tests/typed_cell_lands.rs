@@ -2380,6 +2380,10 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             0x00a6_7090,
             0x00a7_ee30,
             0x00aa_13e0,
+            0x00b5_7e30,
+            0x00b6_6640,
+            0x00b6_6f50,
+            0x00b6_8660,
         ])
         .goes_by_address(&[0x0062_1e60, 0x0062_1f60])
         .goes_by_address(&[0x0040_19a0])
@@ -2759,6 +2763,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
     .goes_by_address(&[0x0040_1680, 0x0054_1540])
     .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[0x00c3_c590])
     .setup(|e, case| {
         map_unit(e);
         e.register(0x0040_b460, |e, a| {

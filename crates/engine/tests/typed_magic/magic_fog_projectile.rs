@@ -515,6 +515,7 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
         })
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x00a5_9660])
+        .goes_by_address(&[PROCESS_SELECTIVE_UPDATE])
         .run()
         .assert_same();
 }
@@ -556,7 +557,7 @@ fn controller_setup_asks_the_reference_first() {
         .goes_by_address(&[0x004a_3a20, 0x005d_be10])
         .goes_by_address(&[0x0055_3300, 0x0091_85e0])
         .inputs(&[Input::Flag, Input::Flag])
-        .goes_by_address(&[0x0062_1ad0])
+        .goes_by_address(&[0x0062_1ad0, SET_WIREFRAME])
         .setup(|e, case| {
             let has_world = case.word(0) != 0;
             let save_flag = case.word(1) != 0;

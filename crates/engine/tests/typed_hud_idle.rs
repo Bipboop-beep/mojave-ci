@@ -184,14 +184,13 @@ trait Families {
 
 impl Families for Diff {
     fn families(self) -> Diff {
-        self.family(&dispatch::DISPATCH)
+        self.family_with_doubles(&dispatch::DISPATCH)
             .family(&pathing::PATHING)
             .family(&crt::CRT)
             .family(&leaf::LEAVES)
             // The typed update reads the reminder delay's integer itself: the translation's getter
             // (`0043d4d0`) is left out.
             .ignore_calls(&[0x0043_d4d0])
-            .translation_calls_plainly(&[0x00a0_0f30, 0x00a0_1000, 0x00a0_cd50])
             // The main thread's word (the `hud` family's threads).
             .control_words(&[0x007f])
             .float_ulps(ULPS)

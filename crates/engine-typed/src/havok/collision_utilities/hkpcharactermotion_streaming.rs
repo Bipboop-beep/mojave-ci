@@ -1,9 +1,10 @@
 use super::hkpcharactermotion_state::write_diagonal;
 use super::HkpCharacterMotion;
 use engine_core::prelude::*;
+use engine_core::x87::{x87_div, x87_load32, x87_store32};
 fn reciprocal_of_first_lane(e: &Engine, this: Ptr<HkpCharacterMotion>) -> f32 {
-    let m = x87_quiet(e.mem.f32(this.addr() + INERTIA_AND_MASS_INV));
-    crate::native::to_float(1.0f64 / m as f64)
+    let m = e.mem.u32(this.addr() + INERTIA_AND_MASS_INV);
+    f32::from_bits(x87_store32(x87_div(1.0, x87_load32(m))))
 }
 
 const INERTIA_AND_MASS_INV: u32 = 0xc0;

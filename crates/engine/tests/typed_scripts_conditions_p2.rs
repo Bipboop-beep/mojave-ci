@@ -2392,7 +2392,7 @@ fn script_get_vats_target_height_condition_function_is_the_translation() {
     ))
     .common()
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0041_81e0, 0x0066_dde0])
+    .goes_by_address(&[0x0041_81e0, 0x0066_dde0, 0x00c4_b310])
     .goes_by_address(&[0x009c_71c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {

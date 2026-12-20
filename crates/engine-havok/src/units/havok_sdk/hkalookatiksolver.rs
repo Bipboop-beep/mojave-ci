@@ -326,7 +326,7 @@ fn solve_in_frame(
             VECTOR_SET_MUL3,
             &args![frame + 0x60, frame + 0xf0, direction_at],
         );
-        fn_00ce01c0(e, Ptr::new(frame + 0x60));
+        e.call(0x00ce_01c0, &args![frame + 0x60]);
         let fill = e.mem.f32(LAST_LANE);
         let [first, second, third, fourth] =
             [0, 4, 8, 0xc].map(|offset| e.mem.f32(limits + offset));
@@ -335,7 +335,7 @@ fn solve_in_frame(
         let spherical = load_lanes(e, frame + 0x60);
         let clamped = lanes_max(lanes_min(spherical, upper), lower);
         store_lanes(e, frame + 0x50, clamped);
-        fn_00ce0110(e, Ptr::new(frame + 0x50));
+        e.call(0x00ce_0110, &args![frame + 0x50]);
         e.call(
             VECTOR_SET_MUL3,
             &args![direction_at, frame + 0xc0, frame + 0x50],
@@ -1052,9 +1052,15 @@ mod recorded {
         let bone = e.mem.alloc(0x20);
         let result = e.mem.alloc(4);
         for (at, hex) in [
-            (setup, "1f8b3a3bbcff7f3f031cc335e0ff7fbf8c97a43fbb745b3f00000000000000006d8a413d0b5e733f3aff9cbef3c562bf920a863fe07ccd1a80fe9812d0fd9812"),
+            (
+                setup,
+                "1f8b3a3bbcff7f3f031cc335e0ff7fbf8c97a43fbb745b3f00000000000000006d8a413d0b5e733f3aff9cbef3c562bf920a863fe07ccd1a80fe9812d0fd9812",
+            ),
             (target, "44a20e3f25a0cb40804434410d961fc0"),
-            (bone, "4ff51c3eb02f0a3f3ae23641304d5e3e90182bbd547736bf94465b3daeb7323f"),
+            (
+                bone,
+                "4ff51c3eb02f0a3f3ae23641304d5e3e90182bbd547736bf94465b3daeb7323f",
+            ),
         ] {
             for (i, w) in words(hex).into_iter().enumerate() {
                 e.mem.set_u32(at + 4 * i as u32, w);

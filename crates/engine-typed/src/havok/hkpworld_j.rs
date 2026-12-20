@@ -61,8 +61,6 @@ const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 const UPDATE_MOTION_FILTER: u32 = 0x00c9_0ed0;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
-const PHANTOM_SET_AABB: u32 = 0x00d0_7950;
-const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
 const REMOVE_PHANTOM: u32 = 0x00c9_2c70;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
 
@@ -353,7 +351,7 @@ pub fn add_phantom_batch(e: &mut Engine, this: Ptr, phantoms: u32, count: i32) {
                 .mem
                 .u32(bounds)
                 .wrapping_add((index as u32).wrapping_mul(0x20));
-            e.call(PHANTOM_SET_AABB, &args![phantom, slot]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7950, crate::havok::physics_context::hkpphantom_dispatch::hkp_phantom_set_bounding_volume_data(e,crate::word_as(phantom),crate::word_as(slot)));
             e.call(ADD_REFERENCE, &args![phantom]);
             array_push_word(e, world.wrapping_add(WORLD_PHANTOMS), phantom);
             typed_call!(
@@ -361,7 +359,7 @@ pub fn add_phantom_batch(e: &mut Engine, this: Ptr, phantoms: u32, count: i32) {
                 0x00d0_0780,
                 super::listeners::world_phantom_added(e, Ptr::new(world), phantom)
             );
-            e.call(PHANTOM_AFTER_ADD, &args![phantom]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d0_7b90, crate::havok::physics_context::hkpphantom_service::hkp_phantom_fire_phantom_added(e,crate::word_as(phantom)));
             index += 1;
         }
         let capacity = e.mem.u32(world.wrapping_add(WORLD_BROAD_PHASE_ARRAY_SIZE));

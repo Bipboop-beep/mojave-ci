@@ -40,7 +40,6 @@ const MAP_MARKER_DATA_INIT: u32 = 0x0043_8bb0;
 const AUDIO_MARKER_DATA_INIT: u32 = 0x0058_9450;
 const AUDIO_BUOY_MARKER_DATA_INIT: u32 = 0x0068_0890;
 const NAVMESH_PORTAL_INIT: u32 = 0x0069_2870;
-const OCCLUSION_PLANE_INIT: u32 = 0x00c3_35d0;
 /// Other units' loaders and the objects' own calls.
 const MAP_MARKER_DATA_LOAD: u32 = 0x0043_8ca0;
 const RAGDOLL_DATA_LOAD: u32 = 0x004d_94a0;
@@ -240,14 +239,14 @@ fn member_or_new(
     get: fn(&mut Engine, u32) -> u32,
     size: u32,
     construct: u32,
-    set: fn(&mut Engine, u32, u32),
+    set_member: fn(&mut Engine, u32, u32),
 ) -> u32 {
     let mut member = get(e, list);
     if member == 0 {
         member = new_object(e, size, |e, block| {
             super::objects::construct_at(e, construct, block, &[])
         });
-        set(e, list, member);
+        set_member(e, list, member);
     }
     member
 }
@@ -1155,7 +1154,12 @@ fn load_plane(e: &mut Engine, this: u32, file: u32) {
         let plane = if block == 0 {
             0
         } else {
-            e.call(OCCLUSION_PLANE_INIT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c3_35d0,
+                crate::geometry::occlusion::construct(e, crate::word_as(block))
+            )
+            .addr()
         };
         typed_call!(FAMILY, 0x0041_6a30, records::plane_set_size(e, plane, at));
         typed_call!(

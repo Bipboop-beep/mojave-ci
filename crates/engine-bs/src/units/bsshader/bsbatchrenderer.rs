@@ -1305,7 +1305,7 @@ pub fn fn_00b99770(e: &mut Engine, this: Ptr, item: u32, compare: u32) {
             if previous == 0 {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), item);
-                    fn_00b98e20(e, this, slot);
+                    e.call(0x00b9_8e20, &args![this, slot]);
                 });
             } else {
                 let added = e.call(MEMORY_ALLOCATE, &[MEMORY_MANAGER, 8]).u32();
@@ -1904,7 +1904,7 @@ pub fn fn_00b9aa80(e: &mut Engine, this: Ptr<BSBatchRenderer>) {
     for slot in (0x3c..=0x6c).step_by(4).chain([0x70, 0x74]) {
         let group = e.mem.u32(base + slot);
         if group != 0 {
-            bs_batch_renderer_geometry_group_destructor(e, Ptr::new(group));
+            e.call(0x00b9_a410, &args![group]);
             e.call(MEMORY_DEALLOCATE, &[MEMORY_MANAGER, group]);
         }
     }
@@ -1949,7 +1949,9 @@ pub fn fn_00b9abc0(e: &mut Engine, this: Ptr, pass: u32, prepend: u8) {
             let block = e.call(OPERATOR_NEW, &[0x98]).u32();
             let renderer = if block != 0 {
                 let passes = e.mem.u32(base + 4);
-                fn_00b9a5b0(e, Ptr::new(block), passes, 100).addr()
+                e.call(0x00b9_a5b0, &args![block, passes, 100u32])
+                    .ptr::<BSBatchRenderer>()
+                    .addr()
             } else {
                 0
             };
@@ -2145,7 +2147,7 @@ pub fn bs_batch_renderer_stop_grouping_alphas(e: &mut Engine, this: Ptr<BSBatchR
             e.call(ALPHA_LIST_REMOVE, &[base + list, base + slot]);
             let group = e.mem.u32(base + slot);
             if group != 0 {
-                bs_batch_renderer_geometry_group_destructor(e, Ptr::new(group));
+                e.call(0x00b9_a410, &args![group]);
                 e.call(MEMORY_DEALLOCATE, &[MEMORY_MANAGER, group]);
             }
         }

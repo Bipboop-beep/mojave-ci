@@ -352,7 +352,11 @@ pub fn setting_collection_map_add(e: &mut Engine, this: Ptr, setting: Ptr) {
                         0x0044_ddc0,
                         engine_core::typed::leaf::word_at_8(e, setting)
                     ));
-                    e.call(0x00c3_35a0, &args![RECORD_2, key]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY, 0x00c3_35a0,
+                        crate::dispatch::settings::warning(e, &args![RECORD_2, key]);
+                        words RECORD_2, key
+                    );
                 } else {
                     let key = Ptr::<()>::new(engine_core::typed_call!(
                         engine_core::typed::leaf::FAMILY,
@@ -1144,7 +1148,7 @@ pub fn bstempeffectsimpledecal_construct(e: &mut Engine) {
         let file = if memory == 0 {
             0u32
         } else {
-            e.call(0x00c3_c590, &args![memory, ARGUMENT_4]).u32()
+            engine_core::typed_call!(crate::lockfree::FAMILY,0x00c3_c590,crate::lockfree::queued_files::construct(e,crate::word_as(memory),ARGUMENT_4))
         };
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x006f_74f0, crate::cell_refs::queue::task_pointer_assign(e, crate::word_as(PRELOADED_TEXTURE_SETS), crate::word_as(file)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));

@@ -8,6 +8,8 @@
 //!
 //! - [`pass`]: the visibility pass (`0045b070`) and the reset pass (`0045bc80`), with the portal
 //!   graph's held and queued objects;
+//! - [`portals`]: queued attachments and detachments, room and visible object lists, and
+//!   occlusion queries;
 //! - [`occlusion`]: the shadow scene node's test of one multibound node (`00b5bbe0`);
 //! - [`getters`]: the small functions they call for each object, cell and water entry;
 //! - [`shape`]: `BSMultiBoundShape`'s constructor, deleting destructor, `GetRTTI` and the vtable
@@ -40,6 +42,7 @@ pub mod node;
 pub mod obb;
 pub mod occlusion;
 pub mod pass;
+pub mod portals;
 pub mod room;
 pub mod shape;
 pub mod sphere;
@@ -98,6 +101,41 @@ image! {
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00c5_c160, portals::take_head(Ptr, u32) -> u32),
+        entry!(0x00c5_c290, portals::take_tail(Ptr, u32) -> u32),
+        entry!(0x00c5_bfb0, portals::take_at(Ptr, u32, u32) -> u32),
+        entry!(0x00c5_bda0, portals::take_room(Ptr, u32, u32) -> u32),
+        entry!(0x00c5_ae70, portals::add_occluder(Ptr, u32)),
+        entry!(0x00c5_b140, portals::add_portal(Ptr, u32)),
+        entry!(0x00c5_aec0, portals::remove_occluder(Ptr, u32)),
+        entry!(0x00c5_b190, portals::remove_portal(Ptr, u32)),
+        entry!(0x00c5_aef0, portals::add_room(Ptr, u32)),
+        entry!(0x00c5_b060, portals::remove_room(Ptr, u32)),
+        entry!(0x00c5_b1c0, portals::queue_attach(Ptr, u32)),
+        entry!(0x00c5_b370, portals::queue_detach(Ptr, u32)),
+        entry!(0x00c5_b4d0, portals::reset_visible(Ptr)),
+        entry!(0x00c5_b5f0, portals::attach(Ptr, u32)),
+        entry!(0x00c5_b740, portals::detach(Ptr, u32)),
+        entry!(0x00c5_b8d0, portals::drain_queues(Ptr)),
+        entry!(0x00c5_b9a0, portals::add_unbound(Ptr, u32)),
+        entry!(0x00c5_ba50, portals::remove_unbound(Ptr, u32)),
+        entry!(0x00c5_bb60, portals::take_visible(Ptr, Ptr, u32) -> Ptr),
+        entry!(0x00c5_bef0, portals::remove_range(Ptr, u32, u32)),
+        entry!(0x00c5_ac00, portals::destroy_graph(Ptr)),
+        entry!(0x00c4_f390, portals::clone_portal(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_f460, portals::new_shared(Ptr, u32) -> Ptr),
+        entry!(0x00c4_f550, portals::destroy_shared(Ptr)),
+        entry!(0x00c4_f620, portals::clone_shared(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_f6d0, portals::cull_children(Ptr, Ptr)),
+        entry!(0x00c4_f7b0, portals::either_side(Ptr) -> u32),
+        entry!(0x00c4_f860, portals::bound_kind(Ptr) -> u32),
+        entry!(0x00c4_f8e0, portals::construct(Ptr) -> Ptr),
+        entry!(0x00c4_ecf0, portals::new_query(Ptr) -> Ptr),
+        entry!(0x00c4_ed40, portals::release_query(Ptr)),
+        entry!(0x00c4_ed70, portals::begin_query(Ptr) -> bool),
+        entry!(0x00c4_edb0, portals::end_query(Ptr)),
+        entry!(0x00c4_edf0, portals::query_status(Ptr, Ptr, u8) -> u8),
+        entry!(0x00c4_ee40, portals::query_ready(Ptr, Ptr, u8) -> bool),
         entry!(0x0045_b070, pass::add(Ptr<TES>, u32)),
         entry!(0x0045_bc80, pass::remove(Ptr<TES>, u8, u8)),
         entry!(0x00b5_bbe0, occlusion::add_object(Ptr<ShadowSceneNode>, u32, u32, u32, u32, u32)),
@@ -206,6 +244,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_a110, room::slot_4c(Ptr, u32)),
         entry!(0x00c3_a120, room::slot_58(Ptr, u32)),
         entry!(0x00c3_a130, room::slot_54(Ptr, u32) -> bool),
+        entry!(0x00c3_a220,room::light_array_new(Ptr) -> Ptr),
+        entry!(0x00c3_a350,room::init_light_array(Ptr,u32,u32)),
         entry!(0x00c3_a620, room::light_array_destruct(Ptr)),
         entry!(0x00c3_a6a0, room::light_array_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c3_a140, room::scalar_deleting_destructor(Ptr, u32) -> Ptr),

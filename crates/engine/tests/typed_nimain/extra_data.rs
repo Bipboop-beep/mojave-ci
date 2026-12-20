@@ -207,7 +207,7 @@ fn extra_data_stream_equality_and_viewer_strings() {
         .run()
         .assert_same();
 
-    Diff::new(entry!(0x00a7_b3d0, extra_data::is_equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00a7_b3d0, extra_data::is_equal(Ptr, Ptr) -> u32))
         .family(&NIMAIN)
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])

@@ -970,7 +970,7 @@ fn facegen_ninode_on_visible() {
             e.mem.set_u32(culler + 0xc4, accumulator);
             vec![n, culler]
         })
-        .goes_by_address(&[0x00a7_d330, 0x00a7_d550])
+        .goes_by_address(&[0x00a7_d330, 0x00a7_d550, 0x00b6_3090, 0x00b6_3500])
         .run()
         .assert_same();
 }

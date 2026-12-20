@@ -91,7 +91,7 @@ pub fn update_strength(e: &mut Engine, controller: Ptr, data: u32) {
     sample(e, controller.addr(), data, |e, c, result| {
         let strength = x87_quiet_bits(e.mem.u32(result));
         let property = e.mem.u32(c + TARGET);
-        e.call(0x00b6_6700, &args![property, strength]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6700, crate::shader::lighting_slots::set_strength(e, crate::word_as(property), crate::word_as(strength)); words property, strength);
     });
 }
 
@@ -148,7 +148,7 @@ pub fn clone_fog(e: &mut Engine, source: Ptr, process: u32) -> u32 {
         )
         .addr(),
     };
-    e.call(0x00ba_8b10, &args![source, copy, process]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_8b10, crate::shader::base_property::copy_members(e, crate::word_as(source), crate::word_as(copy), crate::word_as(process)); words source, copy, process);
     for offset in (0x60..0x70).step_by(4) {
         let channel = e.mem.u32(source.addr() + offset);
         e.mem.set_u32(copy.wrapping_add(offset), channel);
@@ -183,12 +183,12 @@ pub fn destroy_hair(e: &mut Engine, property: Ptr) {
         let remaining = e.mem.u32(base + field);
         release(e, remaining);
     }
-    e.call(0x00b6_7380, &args![property]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_7380, crate::shader::lighting_textures::destroy(e, crate::word_as(property)); words property);
 }
 
 // Typed from 00bc3bb0
 pub fn construct_hair(e: &mut Engine, property: Ptr) -> Ptr {
-    e.call(0x00b6_6f50, &args![property]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6f50, crate::shader::lighting_textures::construct(e, crate::word_as(property)); words property);
     let base = property.addr();
     e.mem.set_u32(base, HAIR);
     for offset in [0x104, 0x108].into_iter().chain((0x13c..0x180).step_by(4)) {

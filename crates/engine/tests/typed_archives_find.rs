@@ -4,17 +4,19 @@
 //! entries and name tables) and stands in for what does work outside the family: the memory
 //! manager (a bump allocator logging each block), the stream's seek and read (reading from a
 //! name table in guest memory), the CRT string calls, the warning, the overridable `00afb2a0`
-//! and `00afb190`, the file constructors, and under `BSFile`'s destructor (run natively)
+//! and `00afb190`, and under `BSFile`'s destructor (run natively)
 //! `NiFile`'s flush and destructor body and `fclose`.
 
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
-use engine_typed::archives::{self, find, tables};
+use engine_typed::archives::{self, find, records, tables};
 
 /// The CRT functions the typed code calls with `typed_call!` (the CRT family is not named here,
 /// so they go by address to their translations or the stand-ins).
 const CRT_BY_ADDRESS: &[u32] = &[
+    0x00ec_7f1e,
+    0x00aa_1460,
     0x00ec_6130,
     0x00ec_65a6,
     0x00ec_68e4,
@@ -35,11 +37,6 @@ const SPLITPATH_S: u32 = 0x00ec_7f1e;
 const WARNING: u32 = 0x005b_5e40;
 const HAS_DATA: u32 = 0x00af_b2a0;
 const ON_DISK: u32 = 0x00af_b190;
-/// `00afb170`, run translated: the translation calls it plainly.
-const SINGLY: u32 = 0x00af_b170;
-const COMPARE: u32 = 0x00af_ce90;
-const CONSTRUCT: u32 = 0x00af_b300;
-const CONSTRUCT_COMPRESSED: u32 = 0x00af_c430;
 const DELETE_SECTION: u32 = 0x00fd_f058;
 const DECREMENT: u32 = 0x00fd_f1c4;
 /// One level under `BSFile`'s destructor (`00aff240`, run natively): `NiFile`'s flush, the CRT's
@@ -163,17 +160,6 @@ fn stand_ins(e: &mut Engine, seed: u32) {
     e.register(ON_DISK, |e, a| {
         log(e, 6, a[1]);
         ret(u32::from(e.mem.u32(a[1] + 8) & 0x8000_0000 != 0))
-    });
-    // Each logs its own address as the tag.
-    fn construct(e: &mut Engine, a: &[u32], tag: u32) -> Ret {
-        for &w in &a[..6] {
-            log(e, tag, w);
-        }
-        ret(a[0])
-    }
-    e.register(CONSTRUCT, |e, a| construct(e, a, CONSTRUCT));
-    e.register(CONSTRUCT_COMPRESSED, |e, a| {
-        construct(e, a, CONSTRUCT_COMPRESSED)
     });
     e.register(DELETE_SECTION, |e, a| {
         log(e, DELETE_SECTION, a[0]);
@@ -427,7 +413,6 @@ fn file_name() {
     Diff::new(entry!(0x00af_96d0, tables::file_name(Ptr, u32, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[SINGLY])
         .inputs(&[
             Input::Of(&[0, 0x20]),
             Input::Of(HEADERS),
@@ -495,7 +480,6 @@ fn name_of() {
     Diff::new(entry!(0x00af_9ba0, find::name_of(Ptr, u32) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[SINGLY])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 6]), Input::Of(&[0x20, 0])])
         .setup(|e, case| {
             stand_ins(e, 0);
@@ -538,7 +522,6 @@ fn find_directory() {
     Diff::new(entry!(0x00af_9c50, find::find_directory(Ptr, Ptr, Ptr, Ptr) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[COMPARE, SINGLY])
         .max_cases(2048)
         .inputs(&[
             Input::Of(&[0, 1, 0x10]),
@@ -577,7 +560,6 @@ fn find_file() {
     Diff::new(entry!(0x00af_a120, find::find_file(Ptr, u32, Ptr, Ptr, Ptr, bool) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[COMPARE, SINGLY])
         .max_cases(4096)
         .inputs(&[
             Input::Of(&[0, 1, 0x20]),
@@ -631,7 +613,6 @@ fn find_and_find_entry() {
     Diff::new(entry!(0x00af_9bf0, find::find(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[COMPARE, SINGLY])
         .inputs(&inputs)
         .setup(move |e, case| {
             let (a, dh, fh, path) = setup(e, case);
@@ -645,11 +626,144 @@ fn find_and_find_entry() {
     Diff::new(entry!(0x00af_a6e0, find::find_entry(Ptr, Ptr, Ptr, Ptr) -> u32))
         .family(&archives::ARCHIVES)
         .goes_by_address(CRT_BY_ADDRESS)
-        .translation_calls_plainly(&[COMPARE, SINGLY])
         .inputs(&inputs)
         .setup(move |e, case| {
             let (a, dh, fh, path) = setup(e, case);
             vec![a, dh, fh, path]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn archive_deletion() {
+    Diff::new(entry!(0x00af_c680, records::delete_archive(Ptr, u32) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .inputs(&[Input::Of(FLAGS), Input::Flag, Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let archive = setup_archive(e, c, 0, c.word(1) != 0);
+            e.register(0x00aa_1460, |e, a| {
+                assert_eq!(a[1], 0x1d0);
+                log(e, 12, a[0]);
+                ret(0)
+            });
+            vec![archive, c.word(2)]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_ce80, records::delete_reference(u32, u32) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .inputs(&[Input::Of(FLAGS), Input::Flag, Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let archive = setup_archive(e, c, 0, c.word(1) != 0);
+            e.register(0x00aa_1460, |e, a| {
+                assert_eq!(a[1], 0x1d0);
+                log(e, 12, a[0]);
+                ret(0)
+            });
+            vec![archive + 0x158, c.word(2)]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn header_and_modes() {
+    Diff::new(entry!(0x00af_d8b0, records::init_header(Ptr) -> Ptr))
+        .family(&archives::ARCHIVES)
+        .setup(|e, _| {
+            let at = e.mem.alloc(36);
+            e.mem.write(at, &[0x6b; 36]);
+            vec![at]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_b170, records::name_mode(Ptr, u8, u32) -> u8))
+        .family(&archives::ARCHIVES)
+        .inputs(&[Input::Of(&[0, 1, 0xd3]), Input::Of(&[0, 1, 2, u32::MAX])])
+        .setup(|_, c| vec![0, c.word(0), c.word(1)])
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_d020, records::keeps_names(Ptr) -> bool))
+        .family(&archives::ARCHIVES)
+        .inputs(&[
+            Input::Of(&[0]),
+            Input::Of(&[0, 8, 16, 32, 128]),
+            Input::Of(&[0, 16]),
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[0, 2, 8, 32, 0x15]),
+        ])
+        .setup(|e, c| {
+            let a = setup_archive(e, c, 0, false);
+            e.mem.set_u16(a + 0x180, c.word(2) as u16);
+            e.mem.set_u8(COLLISIONS, u8::from(c.word(3) == 1));
+            e.mem.set_u8(0x011a_cdf9, u8::from(c.word(3) == 2));
+            for i in 0..3 {
+                e.mem
+                    .set_u32(0x011a_cdfc + 4 * i, (c.word(4) >> (2 * i)) & 3);
+            }
+            vec![a]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn compare_hashes() {
+    Diff::new(entry!(0x00af_ce90, records::compare(Ptr, Ptr) -> i32))
+        .family(&archives::ARCHIVES)
+        .inputs(&[
+            Input::Of(&[0, 0x2a00_0000, 0xaa00_0080, 0xfffe_0020]),
+            Input::Of(&[0, 1, 0x8080, 0x8000_0080, 0xfffe_0020]),
+            Input::Of(&[1, 0x8000_0001, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            vec![
+                hash(e, c.word(0), c.word(2)),
+                hash(e, c.word(1), 0x8000_0001),
+            ]
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x00af_cf00, records::compare_name(Ptr, Ptr) -> i32))
+        .family(&archives::ARCHIVES)
+        .inputs(&[
+            Input::Of(&[0, 0x2a00_0000, 0xaa00_0080, 0xfffe_0020]),
+            Input::Of(&[0, 1, 0x8080, 0x8000_0080, 0xfffe_0020]),
+            Input::Of(&[1, 0x8000_0001, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            vec![
+                hash(e, c.word(0), c.word(2)),
+                hash(e, c.word(1), 0x8000_0001),
+            ]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn name_collision() {
+    Diff::new(entry!(0x00af_a8e0, records::collision(Ptr, Ptr, Ptr, u32) -> u32))
+        .family(&archives::ARCHIVES)
+        .goes_by_address(CRT_BY_ADDRESS)
+        .inputs(&[
+            Input::Of(&[0x30]),
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Flag,
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[1, 7]),
+        ])
+        .setup(|e, c| {
+            let a = setup_archive(e, c, 0, true);
+            e.mem.set_u8(COLLISIONS, c.word(2) as u8);
+            let path = e.mem.alloc(32);
+            let paths: &[&[u8]] = &[b"meshes\\a.nif", b"meshes\\z.nif", b"bad\\a.nif"];
+            put(e, path, paths[c.word(3) as usize]);
+            vec![a, hash(e, 1, 0), hash(e, c.word(4), 0), path]
         })
         .run()
         .assert_same();

@@ -69,8 +69,6 @@ const RUNNING_TOTAL_ADD: u32 = 0x0080_fae0;
 const RUNNING_TOTAL_TAKE: u32 = 0x0080_fc90;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const SET_WIREFRAME: u32 = 0x00b6_b910;
-const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 /// `"SpecialIdle_Projectile"` and `"AreaEffect"`.
 const TEXT_SPECIAL_IDLE_PROJECTILE: u32 = 0x0107_a874;
@@ -571,7 +569,11 @@ pub fn magic_fog_projectile_init_3d(e: &mut Engine, this: Ptr) {
             )
         );
     });
-    e.call(PROCESS_SELECTIVE_UPDATE, &args![node]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b500,
+        crate::geometry::utilities::selective_update(e, crate::word_as(node))
+    );
     let child = e.with_stack(4, |e, name| {
         let name_pointer = e
             .call(FIXED_STRING_CONSTRUCT, &args![name, TEXT_AREA_EFFECT])
@@ -729,7 +731,11 @@ pub fn fn_00819ca0(e: &mut Engine, this: Ptr) {
                 0x0081_0660,
                 crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
             );
-            e.call(SET_WIREFRAME, &args![object, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b910,
+                crate::shader::shader_util::wireframe(e, crate::word_as(object), 1)
+            );
             e.vcall(base, 0x310, &[]);
         }
         typed_call!(

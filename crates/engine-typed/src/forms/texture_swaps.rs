@@ -392,7 +392,7 @@ fn update_shape(e: &mut Engine, node: u32, entry: u32) {
         0x0048_b2f0,
         dispatch::forward::tesmodeltextureswap_forward_to_member(e, Ptr::new(shader), set)
     );
-    e.call(0x00b6_6ad0, &args![shader, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6ad0, crate::shader::lighting_textures::load_texture_set(e, crate::word_as(shader), crate::word_as(0u32), crate::word_as(0u32)); words shader, 0u32, 0u32);
     e.vcall(shader, 0x108, &[]);
 }
 // Typed from 0048b130

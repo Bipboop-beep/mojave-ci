@@ -50,7 +50,7 @@ pub(super) fn settle_index_offset(e: &mut Engine) {
         let found = typed_call!(FAMILY,0x00d5_71d0, crate::havok::simulation_jobs::hkpcylindershape_dispatch::the_search_stops_at_the_first_step_that_rounds_to_one(e));
         e.set_global(
             INDEX_OFFSET,
-            crate::native::to_float(1.0 - f64::from(found)),
+            f32::from_bits(x87_store32(x87_sub(1.0, x87_load32(found.to_bits())))),
         );
     }
 }
@@ -114,22 +114,26 @@ pub fn directions_follow_the_axis(e: &mut Engine, this: Ptr) {
 // Typed from 00d57890
 pub fn hkp_cylinder_shape_get_collision_spheres_impl(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     let me = this.addr();
-    let r = x87_quiet(e.mem.f32(me + CYLINDER_RADIUS));
+    let r_bits = x87_quiet_bits(e.mem.u32(me + CYLINDER_RADIUS));
     let a = load_vec(e, me + VERTEX_A);
     let b = load_vec(e, me + VERTEX_B);
     let span = zip_with(b, a, |p, q| p - q);
     let span_squared = sum3(zip_with(span, span, |p, q| p * q));
     let four: f64 = e.global(FOUR_DOUBLE);
-    let factor = e.mem.f32(me + RADIUS_FACTOR);
-    // `4 r * r` against `|B - A|^2`: `FCOMPP` then `JP` falls through for "less" and "equal".
-    let (c, end_offset) = if f64::from(r) * four * f64::from(r) <= f64::from(span_squared) {
-        (crate::native::to_float(f64::from(r) * f64::from(factor)), r)
-    } else {
-        (r, 0.0f32)
-    };
+    let factor_bits = e.mem.u32(me + RADIUS_FACTOR);
+    let r_wide = x87_load32(r_bits);
+    let (c_bits, end_offset_bits) =
+        if x87_mul(x87_mul(r_wide, four), r_wide) <= x87_load32(span_squared.to_bits()) {
+            (x87_mul_store32(r_bits, factor_bits), r_bits)
+        } else {
+            (r_bits, 0u32)
+        };
+    let c = f32::from_bits(c_bits);
+    let end_offset = f32::from_bits(end_offset_bits);
     let root_half: f64 = e.global(ROOT_HALF_DOUBLE);
-    let h = crate::native::to_float(f64::from(c) * root_half);
-    let convex_radius = x87_quiet(e.mem.f32(me + CONVEX_RADIUS));
+    let h = f32::from_bits(x87_store32(x87_mul(x87_load32(c_bits), root_half)));
+    let convex_bits = x87_quiet_bits(e.mem.u32(me + CONVEX_RADIUS));
+    let convex_radius = f32::from_bits(convex_bits);
     let direction_u = load_vec(e, me + DIRECTION_U);
     let direction_v = load_vec(e, me + DIRECTION_V);
     // `ANDPS` with the lane mask clears lane 3 and keeps the other three bit for bit.
@@ -175,9 +179,10 @@ pub fn hkp_cylinder_shape_get_collision_spheres_impl(e: &mut Engine, this: Ptr, 
         |p, q| p - q,
     );
     let negated = x87_quiet(-end_offset);
-    let radius_sum = x87_quiet(crate::native::to_float(
-        f64::from(convex_radius) + f64::from(end_offset),
-    ));
+    let radius_sum = f32::from_bits(x87_store32(x87_add(
+        x87_load32(end_offset_bits),
+        x87_load32(convex_bits),
+    )));
     store_vec(
         e,
         out.addr() + 0x100,
@@ -211,6 +216,7 @@ pub fn hkp_cylinder_shape_constructor(
     settle_index_offset(e);
     copy_vec(e, end_a, me + VERTEX_A);
     copy_vec(e, end_b, me + VERTEX_B);
+    let radius = x87_quiet(radius);
     typed_call!(
         FAMILY,
         0x00d5_73e0,
@@ -259,11 +265,14 @@ pub fn hkp_cylinder_shape_get_aabb_impl(
     let limit: f64 = e.global(EXTENT_LIMIT_DOUBLE);
     let mut extent = direction;
     for (slot, component) in extent.iter_mut().zip(direction).take(3) {
-        let rest = crate::native::to_float(limit - f64::from(component) * f64::from(component));
+        let c = x87_load32(component.to_bits());
+        let rest = f32::from_bits(x87_store32(x87_sub(limit, x87_mul(c, c))));
         *slot = x87_sqrt(e, rest);
     }
-    let convex_radius = e.mem.f32(me + CONVEX_RADIUS);
-    let margin = crate::native::to_float(f64::from(convex_radius) + f64::from(tolerance));
+    let margin = f32::from_bits(x87_store32(x87_add(
+        x87_load32(e.mem.u32(me + CONVEX_RADIUS)),
+        x87_m32(tolerance.to_bits()),
+    )));
     let radius = e.mem.f32(me + CYLINDER_RADIUS);
     let widen: Vec4 = extent.map(|lane| margin + radius * lane);
     let highest = zip_with(transformed_a, transformed_b, maxps);

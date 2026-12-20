@@ -3,9 +3,8 @@
 //! The wide `__tsopen_nolock` of the same file is [`super::lowio`]'s, beside the narrow one whose
 //! instructions it shares.
 //!
-//! `__tmainCRTStartup` (`00ecc35d`) stays translated: JIP LN NVSE's seam `0x00ECC46B` (G112, its
-//! call of `WinMain`) lies inside it, and a member of a family on by default holds no seam
-//! (`no_member_of_a_family_on_by_default_holds_a_seam`). `___initmbctable`, the heap's
+//! `__tmainCRTStartup` leaves JIP's G112 to `main` so host and CRT startup each run it once.
+//! As in the translation, the guest SEH frame and exception handlers are not modelled. `___initmbctable`, the heap's
 //! `_malloc_crt` and `free` (overridable) and the imports are called by address.
 //!
 //! No floats.
@@ -278,9 +277,65 @@ pub fn setargv(e: &mut Engine) -> u32 {
     })
 }
 
-/// The file's functions, by exe address.
+// Typed from 00ecc35d
+pub fn tmain_crt_startup(e: &mut Engine) -> u32 {
+    const BASE: u32 = 0x0040_0000;
+    e.with_stack(0x44, |e, info| {
+        let info = info.addr();
+        e.call(0x00fd_f190, &args![info]);
+        let managed = e.mem.u16(BASE) == 0x5a4d && {
+            let pe = BASE.wrapping_add(e.mem.u32(BASE + 0x3c));
+            e.mem.u32(pe) == 0x4550
+                && e.mem.u16(pe.wrapping_add(0x18)) == 0x10b
+                && e.mem.u32(pe.wrapping_add(0x74)) > 14
+                && e.mem.u32(pe.wrapping_add(0xe8)) != 0
+        };
+        if typed_call!(FAMILY, 0x00ed_db6a, super::startup::heap_init(e, 1)) == 0 {
+            typed_call!(FAMILY, 0x00ec_c334, super::misc4::fast_error_exit(e, 0x1c));
+        }
+        if typed_call!(FAMILY, 0x00ed_1327, super::threads::mtinit(e)) == 0 {
+            typed_call!(FAMILY, 0x00ec_c334, super::misc4::fast_error_exit(e, 0x10));
+        }
+        typed_call!(FAMILY, 0x00ed_db1e, super::startup::rtc_initialize(e));
+        if typed_call!(FAMILY, 0x00ed_7e18, super::startup::ioinit(e)) < 0 {
+            typed_call!(FAMILY, 0x00ec_cc55, super::runtime::amsg_exit(e, 0x1b));
+        }
+        let command = e.call(0x00fd_f18c, &args![]).u32();
+        e.mem.set_u32(ACMDLN, command);
+        let env = typed_call!(FAMILY, 0x00ed_d9e7, crt_get_environment_strings_a(e));
+        e.mem.set_u32(0x0126_fdac, env);
+        if signed(typed_call!(FAMILY, 0x00ed_d92c, setargv(e))) < 0 {
+            typed_call!(FAMILY, 0x00ec_cc55, super::runtime::amsg_exit(e, 8));
+        }
+        if typed_call!(FAMILY, 0x00ed_d6b4, super::misc6::setenvp(e)) < 0 {
+            typed_call!(FAMILY, 0x00ec_cc55, super::runtime::amsg_exit(e, 9));
+        }
+        let error = typed_call!(FAMILY, 0x00ec_cd14, super::glue::cinit(e, 1));
+        if error != 0 {
+            typed_call!(FAMILY, 0x00ec_cc55, super::runtime::amsg_exit(e, error));
+        }
+        let args = typed_call!(FAMILY, 0x00ed_d655, super::misc6::wincmdln(e));
+        let show = if e.mem.u8(info + 0x2c) & 1 == 0 {
+            10
+        } else {
+            u32::from(e.mem.u16(info + 0x30))
+        };
+        let result = typed_call!(
+            crate::main_unit::FAMILY,
+            0x0086_a850,
+            crate::main_unit::unit::main(e, BASE, 0, args, show)
+        );
+        if !managed {
+            typed_call!(FAMILY, 0x00ec_cec5, super::glue::exit(e, result));
+        }
+        typed_call!(FAMILY, 0x00ec_cef1, super::misc4::cexit(e));
+        result
+    })
+}
+
 pub(crate) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00ec_c35d, tmain_crt_startup() -> u32),
         entry!(0x00ed_db9a, security_init_cookie()),
         entry!(0x00ed_d9e7, crt_get_environment_strings_a() -> u32),
         entry!(0x00ed_d92c, setargv() -> u32),

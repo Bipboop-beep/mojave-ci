@@ -624,7 +624,7 @@ pub fn fn_00b67380(e: &mut Engine, this: Ptr) {
 /// destructor of the 0x14-byte object `fn_00b66850` destroys): runs `fn_00b66850` and, when bit
 /// 0 is set, frees the object with size 0x14. Answers `this`.
 pub fn fn_00b67580(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b66850(e, this);
+    e.call(0x00b6_6850, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x14u32]);
     }
@@ -643,7 +643,7 @@ const COPY_TO_00B702B0: u32 = 0x00b7_02b0;
 pub fn fn_00b67610(e: &mut Engine, this: Ptr, clone_map: u32) -> u32 {
     let block = e.call(NI_ALLOCATE, &args![0x104u32]).u32();
     let clone = if block != 0 {
-        fn_00b66f50(e, Ptr::new(block)).addr()
+        e.call(0x00b6_6f50, &args![block]).ptr::<()>().addr()
     } else {
         0
     };
@@ -1279,7 +1279,7 @@ pub fn fn_00b68450(e: &mut Engine, this: Ptr) {
 pub fn fn_00b68660(e: &mut Engine, this: Ptr, index: u32, texture_set: u32) {
     let base = this.addr();
     if e.mem.u16(base + 0xa8) < 0xa {
-        fn_00b68450(e, this);
+        e.call(0x00b6_8450, &args![this]);
     }
     let bytes = e.mem.u32(base + 0xcc);
     e.mem.set_u8(index.wrapping_add(bytes), 0);
@@ -1499,7 +1499,7 @@ pub fn fn_00b68d50(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    fn_00b66f50(e, Ptr::new(block)).addr()
+    e.call(0x00b6_6f50, &args![block]).ptr::<()>().addr()
 }
 
 /// The base `LoadBinary` `00b70260` (unnamed, `thiscall`, one stack word) and the stream's
@@ -1550,7 +1550,7 @@ pub fn fn_00b68dc0(e: &mut Engine, this: Ptr, stream: u32) {
 /// deleting destructor): runs `fn_00b67380` and, when bit 0 is set, frees the object with size
 /// 0x104. Answers `this`.
 pub fn fn_00b68fb0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b67380(e, this);
+    e.call(0x00b6_7380, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x104u32]);
     }
@@ -1585,7 +1585,7 @@ pub fn bs_shader_pp_lighting_property_post_link_object(e: &mut Engine, this: Ptr
             };
             e.call(POINTER_ASSIGN_0066B0D0, &args![base + 0xa4, set]);
         }
-        bs_shader_pp_lighting_property_load_texture_set(e, this, stream + 0xe0, 0);
+        e.call(0x00b6_6ad0, &args![this, stream + 0xe0, 0u32]);
     }
     let value = x87_quiet_bits(e.mem.u32(base + 0xe0));
     let limit = e.global::<f64>(LOWER_LIMIT_01012060);
@@ -1838,7 +1838,7 @@ pub fn fn_00b67330(e: &mut Engine, this: Ptr, index: u32, texture: u32) {
 /// destructor, then the sized delete (`00aa1460` with 0x74) when bit 0 of the flags is set.
 /// Answers `this`.
 pub fn fn_00b675a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b669f0(e, this);
+    e.call(0x00b6_69f0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x74u32]);
     }
@@ -1939,14 +1939,16 @@ pub fn bs_shader_pp_lighting_property_set_refraction_recurse(
         let buffer = e.mem.u32(node.wrapping_add(0xa0));
         let child = e.mem.u32(buffer.wrapping_add(index.wrapping_mul(4)));
         if child != 0 {
-            bs_shader_pp_lighting_property_set_refraction_recurse(
-                e,
-                child,
-                flag,
-                x87_quiet_bits(power),
-                fire,
-                x87_quiet_bits(period),
-                second,
+            e.call(
+                0x00b6_8770,
+                &args![
+                    child,
+                    flag,
+                    x87_quiet_bits(power),
+                    fire,
+                    x87_quiet_bits(period),
+                    second
+                ],
             );
         }
         index = index.wrapping_add(1);

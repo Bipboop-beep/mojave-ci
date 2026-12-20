@@ -5,7 +5,7 @@ use crate::havok::capsule_capsule_agent::transform_point;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::fistp;
+use engine_core::x87::x87_fistp32;
 const FRAME_SIZE: u32 = 0x434;
 
 const OFFSET_INPUT: u32 = 0xa0;
@@ -36,9 +36,14 @@ pub(super) fn init_offset_input(e: &mut Engine, body: u32, offset_input: u32) {
         root = parent;
     }
     let motion = e.mem.u32(root + 8);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00cb_ec90,
-        &args![Ptr::<()>::new(motion), Ptr::<()>::new(offset_input)],
+        crate::havok::animation_and_bounds::hkaabbutil_link::hk_aabb_util_init_offset_aabb_input(
+            e,
+            crate::word_as(Ptr::<()>::new(motion)),
+            crate::word_as(Ptr::<()>::new(offset_input))
+        )
     );
 }
 
@@ -119,7 +124,7 @@ fn int_lanes(sum: Vec4, scale: Vec4, upper: Vec4, zeros: Vec4) -> [u32; 4] {
     let scaled = zip_with(sum, scale, |a, b| a * b);
     let capped = zip_with(scaled, upper, minps);
     zip_with(capped, zeros, maxps)
-        .map(|lane| u32::from_ne_bytes(fistp(f64::from(lane)).to_ne_bytes()))
+        .map(|lane| u32::from_ne_bytes(x87_fistp32(f64::from(lane)).to_ne_bytes()))
 }
 
 fn load_matrix(e: &Engine, motion: u32) -> [Vec4; 4] {

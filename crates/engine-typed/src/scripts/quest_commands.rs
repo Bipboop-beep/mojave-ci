@@ -31,8 +31,6 @@ const ACTOR_SLOT_434: u32 = 0x434;
 const ADD_CHANGE_SLOT: u32 = 0x48;
 const ARRAY_AT_4: u32 = 0x0071_7e50;
 const AWARDS_DISABLED: u32 = 0x011d_8ce4;
-const AWARDS_QUERY_INSTANCE: u32 = 0x00af_22d0;
-const AWARDS_UNLOCK: u32 = 0x00af_2420;
 const BS_FILE_OPEN: u32 = 0x00af_f300;
 const BS_FILE_SIZE: u32 = 0x160;
 const CATEGORY_ACTOR: u32 = 0x0103_95c8;
@@ -317,7 +315,6 @@ const MODEL_PATH_SLOT: u32 = 0x14;
 const MOVIE_MUTE_WORD: u32 = 6000;
 const MOVIE_NAME_BUFFER_SIZE: u32 = 0x200;
 const MOVIE_PLAYER: u32 = 0x0126_fac4;
-const MOVIE_PLAYER_PLAY: u32 = 0x00ec_2320;
 const MSG_ADDED_PERK: u32 = 0x0103_c5a4;
 const MSG_ADD_CARD_PARAMETER: u32 = 0x0103_ba88;
 const MSG_ALL_COMBAT_DEBUGGING: u32 = 0x0103_cad4;
@@ -393,7 +390,6 @@ const N045_PICK_SET_END: u32 = 0x004a_3eb0;
 const N045_PICK_SET_START: u32 = 0x004a_3da0;
 const N045_PLAYER: u32 = 0x011d_ea3c;
 const N045_POINT_PLUS: u32 = 0x0043_9e90;
-const N045_ROTATION_TO_VECTOR: u32 = 0x00c4_b8a0;
 const N045_TES: u32 = 0x011d_ea10;
 const NAME_SLOT: u32 = 0x130;
 const NODE_ACTOR: u32 = 0x0103_b178;
@@ -3990,20 +3986,13 @@ pub fn play_movie(e: &mut Engine, a: ScriptArgs) -> bool {
         let io_manager = e.global::<u32>(IO_MANAGER);
         e.call(IO_MANAGER_BEFORE_MOVIE, &args![io_manager]);
         let player = e.global::<u32>(MOVIE_PLAYER);
-        e.call(
-            MOVIE_PLAYER_PLAY,
-            &args![
-                player,
-                buffer,
-                (first != 0) as u32,
-                0u32,
-                0u32,
-                0u32,
-                (fourth != 0) as u32,
-                0u32,
-                (second != 0) as u32,
-                (third != 0) as u32
-            ],
+        engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x00ec_2320,
+            crate::draw::movie::play(
+                e, Ptr::new(player), buffer.addr(), u8::from(first != 0), 0, 0, 0,
+                u8::from(fourth != 0), 0, u8::from(second != 0), u8::from(third != 0)
+            )
         );
         let io_manager = e.global::<u32>(IO_MANAGER);
         e.call(IO_MANAGER_AFTER_MOVIE, &args![io_manager]);
@@ -4379,8 +4368,16 @@ pub fn script_add_achievement(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if e.global::<u8>(AWARDS_DISABLED) == 0 || jip_earns_achievement(e) {
-        let awards = e.call(AWARDS_QUERY_INSTANCE, &args![]).u32();
-        e.call(AWARDS_UNLOCK, &args![awards, achievement]);
+        let awards = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00af_22d0,
+            crate::dispatch::platform::awards(e)
+        );
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00af_2420,
+            crate::dispatch::platform::unlock(e, awards, crate::word_as(achievement))
+        );
     }
     true
 }
@@ -5462,7 +5459,7 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
                 e.mem.u32(at(0x140)),
                 e.mem.u32(at(0x13c)),
             );
-            e.call(N045_ROTATION_TO_VECTOR, &args![at(0x190), x, y, z]);
+            engine_core::typed_call!(crate::geometry::FAMILY, 0x00c4_b8a0, crate::geometry::utilities::rotation_transposed(e, crate::word_as(at(0x190)), crate::word_as(x), crate::word_as(y), crate::word_as(z)));
             engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_92c0, crate::nimain::matrix3::to_euler_angles_xyz(e, crate::word_as(at(0x190)), crate::word_as(at(0x34)), crate::word_as(at(0x30)), crate::word_as(at(0x2c))); registers at(0x190), at(0x34), at(0x30), at(0x2c));
             e.mem.set_u8(at(0x35), 1);
             let arg0 = at(0xf0);

@@ -5,6 +5,7 @@
 
 use crate::image;
 use engine_core::ptr::{Inline, Ptr};
+use engine_core::types::{NiTPointerList, NiTPointerMap};
 
 image! {
     /// `BSShaderProperty::RenderPass` (the engine map's name), as far as read: the geometry, the pass
@@ -88,8 +89,8 @@ image! {
         0x90 pGroupedAlphas: [u32; 2],
     }
 
-    /// `BSShaderAccumulator` (Xbox PDB), as far as read.
-    pub struct BSShaderAccumulator / BSShaderAccumulatorImage: 0x1ac {
+    /// `BSShaderAccumulator` (Xbox PDB), using PC field offsets.
+    pub struct BSShaderAccumulator / BSShaderAccumulatorImage: 0x280 {
         0x000 vtable: u32,
         0x004 unknown_004: u32,
         /// `m_pkCamera` (Gamebryo's `NiAccumulator`): nothing is drawn without one.
@@ -113,10 +114,30 @@ image! {
         0x038 ucCopyReflection: u8,
         0x039 unknown_039: u8,
         0x03a bDoDepthPasses: u8,
-        0x03b unknown_03b: [u8; 0x49],
+        0x03b unknown_03b: u8,
+        0x03c uiSunPixelCount: u32,
+        0x040 bWaitingForSunQueury: u8,
+        0x041 unknown_041: [u8; 3],
+        0x044 fPercentSunOccludedStored: u32,
+        0x048 unknown_048: [u8; 60],
         0x084 bAccumulate: u8,
         0x085 b1stPerson: u8,
-        0x086 unknown_086: [u8; 0xde],
+        0x086 bRenderNoShader: u8,
+        0x087 unknown_087: u8,
+        0x088 usQueryCount: u16,
+        0x08a usQuerySize: u16,
+        0x08c ppOcclusionQuery: u32,
+        0x090 pVolumetricFogGeometry: Inline<NiTPointerList> = [u8; 12],
+        0x09c unknown_09c: [u8; 160],
+        0x13c spBoundTestGeometry: u32,
+        0x140 ReferenceVolumeList: Inline<NiTPointerList> = [u8; 12],
+        0x14c uiLastOcclusionRef: u32,
+        0x150 bLastOcclusionResult: u8,
+        0x151 unknown_151: [u8; 3],
+        0x154 kSilhouetteColor_r: u32,
+        0x158 kSilhouetteColor_g: u32,
+        0x15c kSilhouetteColor_b: u32,
+        0x160 kSilhouetteColor_a: u32,
         /// The register function answers at once for a shader of type 0xd while this is set; the
         /// world draw splits its first pass types at 0x237 with clip planes off for the rest, and it
         /// (or +0x165) sends shadow pass types through the group-clearing draw.
@@ -128,7 +149,8 @@ image! {
         0x167 ucAlphaGroupLate: u8,
         0x168 iRadiusLimit: i32,
         0x16c bRenderDecals: u8,
-        0x16d unknown_16d: [u8; 7],
+        0x16d unknown_16d: [u8; 3],
+        0x170 pInstanceRenderer: u32,
         /// `pBatchRenderer` by thread, `uiBatchRendererCount` of them.
         0x174 pBatchRenderer: [u32; 2],
         /// The pass type range draw's per-renderer state, arrays of `uiBatchRendererCount`:
@@ -139,11 +161,18 @@ image! {
         0x184 pbcurrentFirstPassA: u32,
         0x188 pbcurrentActiveA: u32,
         0x18c uiBatchRendererCount: u32,
-        0x190 unknown_190: [u32; 3],
+        0x190 uiBatchRendererPassCount: u32,
+        0x194 unknown_194: u32,
+        0x198 spWaterFogRenderTarget: u32,
         0x19c eRenderMode: u32,
-        0x1a0 unknown_1a0: u32,
+        0x1a0 spShadowLight: u32,
         /// The pass `00b64f90` draws each sorted geometry through.
         0x1a4 kSortedPass: Inline<RenderPass> = RenderPassImage,
+        0x1ac unknown_1ac: [u32; 2],
+        0x1b4 kRoomSharedMap: Inline<NiTPointerMap> = [u8; 16],
+        0x1c4 unknown_1c4: [u8; 60],
+        0x200 BSCPSharedCrit: u32,
+        0x204 unknown_204: [u8; 124],
     }
 
     /// `NiGeometry` (Xbox PDB), as far as read, with Bethesda's shader at +0xc0.
@@ -459,17 +488,41 @@ image! {
         0x40 fFade: f32,
     }
 
-    /// `ShadowSceneNode` (Xbox PDB), as far as read: its light list and its portal graph.
-    pub struct ShadowSceneNode / ShadowSceneNodeImage: 0x1e4 {
-        0x00 unknown_00: [u32; 45],
+    /// `ShadowSceneNode` (Xbox PDB), using PC field offsets.
+    pub struct ShadowSceneNode / ShadowSceneNodeImage: 0x200 {
+        0x00 unknown_00: [u32; 8],
+        0x20 m_kWorldBound: u32,
+        0x24 unknown_24: [u32; 3],
+        0x30 m_uFlags: u32,
+        0x34 unknown_34: [u32; 32],
         0xb4 kLights_head: u32,
         0xb8 kLights_tail: u32,
         0xbc kLights_count: u32,
-        /// `lShadowLightList` (Xbox PDB) to `bVisibleUnboundSpace`: not read here.
-        0xc0 unknown_c0: [u32; 72],
+        0xc0 unknown_c0: [u32; 4],
+        0xd0 kShadowLightActiveFence: u32,
+        0xd4 kShadowLightFadingInFence: u32,
+        0xd8 kShadowLightActiveFenceObject: u32,
+        0xdc kShadowLightFadingInFenceObject: u32,
+        0xe0 pSunLight: u32,
+        0xe4 unknown_e4: [u32; 15],
+        0x120 cSceneGraphIndex: u8,
+        0x121 unknown_121: [u8; 3],
+        0x124 pWindowReflectionEnvMap: u32,
+        0x128 spCubeMapCamera: u32,
+        0x12c iCurrentCubeMapFace: u32,
+        0x130 bDisableLightUpdate: u8,
+        0x131 bWireframe: u8,
+        0x132 unknown_132: [u8; 2],
+        0x134 spFog: u32,
+        0x138 unknown_138: [u32; 41],
+        0x1dc bVisibleUnboundSpace: u8,
+        0x1dd unknown_1dd: [u8; 3],
         /// `pBSPortalGraph` (Xbox PDB): the occluders, portals and rooms, with the held and queued
         /// objects.
         0x1e0 pBSPortalGraph: u32,
+        0x1e4 unknown_1e4: [u32; 6],
+        0x1fc bAllowLightRemoveQueues: u8,
+        0x1fd unknown_1fd: [u8; 3],
     }
 
     /// `NiTPointerListBase` (Xbox PDB): doubly linked list head, tail and item count.

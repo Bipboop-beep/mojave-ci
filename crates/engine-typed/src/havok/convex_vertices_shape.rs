@@ -37,8 +37,6 @@ use super::FAMILY;
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_RELEASE: u32 = 0x00aa_4060;
-const STREAM_LOAD_ARRAY: u32 = 0x00cf_0f40;
-const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
 /// The Havok convex vertices shape: constructor `(vertices, planes, radius)` (`00d59bd0`),
 /// `getOriginalVertices` `(out)` (`00d59200`) and `getPlaneEquations` (`00d58d50`), and
 /// `hkGeometryUtility::createConvexGeometry` `(vertices, geometry)` (`00d5a5e0`).
@@ -67,7 +65,7 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const NOT_OWNED: u32 = 0x8000_0000;
 
 /// Gives the array an empty state: no data, no size, not owned.
-pub(super) fn init_empty_array(e: &mut Engine, array: u32) {
+pub(in crate::havok) fn init_empty_array(e: &mut Engine, array: u32) {
     e.mem.set_u32(array, 0);
     e.mem.set_u32(array + 4, 0);
     e.mem.set_u32(array + 8, NOT_OWNED);
@@ -291,8 +289,24 @@ pub fn bhk_convex_vertices_shape_load_binary(e: &mut Engine, this: Ptr, stream: 
             )
         );
     }
-    e.call(STREAM_LOAD_ARRAY, &args![stream, cinfo + 8]);
-    e.call(STREAM_LOAD_ARRAY, &args![stream, cinfo + 0x14]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_0f40,
+        crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary(
+            e,
+            crate::word_as(stream),
+            crate::word_as(cinfo + 8)
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_0f40,
+        crate::havok::shape_queries_and_streams::bhkstream_dispatch::bhk_stream_load_binary(
+            e,
+            crate::word_as(stream),
+            crate::word_as(cinfo + 0x14)
+        )
+    );
 }
 
 // Typed from 00ccde60
@@ -521,8 +535,8 @@ pub fn bhk_convex_vertices_shape_save_binary(e: &mut Engine, this: Ptr, stream: 
             0x00c9_fc00,
             super::convex_shape::bhk_convex_shape_save_binary(e, this, stream)
         );
-        e.call(STREAM_SAVE_ARRAY, &args![stream, first]);
-        e.call(STREAM_SAVE_ARRAY, &args![stream, second]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0cf0, crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary(e,crate::word_as(stream),crate::word_as(first)));
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_0cf0, crate::havok::shape_queries_and_streams::bhkstream_shape_actions::bhk_stream_save_binary(e,crate::word_as(stream),crate::word_as(second)));
         let created = e.mem.u32(flag);
         e.vcall(this.addr(), 0xa4, &args![created]);
         if e.mem.u8(flag) == 0 && e.mem.u8(stream + 0x1e4) != 1 {

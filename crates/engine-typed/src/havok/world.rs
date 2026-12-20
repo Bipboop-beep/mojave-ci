@@ -25,7 +25,6 @@ const CAPSULE_TYPE: u32 = 0x0126_832c;
 const SCENE_OBJECT_KEY: u32 = 0x0126_7b70;
 /// `hkpRigidBody`'s broad-phase update after a warp, `hkpMotionState`'s warp and `hkQuaternion`'s
 /// rotation set-up (`hkQuaternion::set`).
-const WARP_TO: u32 = 0x00cf_1f80;
 /// The C runtime's `memcpy`, `_CIsin`, `_CIcos` and `_CIsqrt` (a double in `ST0`).
 const MEMCPY: u32 = 0x00ec_44d0;
 const SINE: u32 = 0x00ec_a0a0;
@@ -363,7 +362,7 @@ pub fn world_rw(e: &mut Engine, this: Ptr) -> u32 {
 /// motion state (+0x10) warped there.
 pub fn motion_set_position_and_rotation(e: &mut Engine, this: Ptr, position: u32, rotation: u32) {
     let state = this.addr().wrapping_add(0x10);
-    e.call(WARP_TO, &args![position, rotation, state]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1f80, crate::havok::strings_and_transforms::hkswepttransformutil_dispatch::hk_swept_transform_util_warp_to(e,crate::word_as(position),crate::word_as(rotation),crate::word_as(state)));
 }
 
 // Typed from 00ca8860

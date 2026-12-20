@@ -757,6 +757,8 @@ fn facegen_head_get_compressed_image() {
         0x00a7_8090,
         0x00a7_aff0,
         0x00a7_b110,
+        0x00b6_b940,
+        0x00b6_bbd0,
     ])
     .goes_by_address(&[0x00a7_c190])
     .inputs(&[

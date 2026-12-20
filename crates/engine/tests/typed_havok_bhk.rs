@@ -94,7 +94,7 @@ trait Hk {
 
 impl Hk for Diff {
     fn hk(self) -> Diff {
-        self.family(&engine_typed::havok::HAVOK)
+        self.family_with_doubles(&engine_typed::havok::HAVOK)
             .goes_by_address(&[
                 0x00a5_3c30,
                 0x00aa_0ad0,
@@ -1724,7 +1724,7 @@ mod constraints_area {
             constraints::bhk_ball_and_socket_constraint_create_clone(Ptr, u32) -> u32
         ))
         .hk()
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00a5_d450])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             map_counters(e);
@@ -2065,6 +2065,7 @@ mod constraints_area {
             e.register(0x0900_0040, |_, _| answer(4));
             vec![this, stream]
         })
+        .goes_by_address(&[0x00cf_0f40])
         .run()
         .assert_same();
     }
@@ -2084,6 +2085,7 @@ mod constraints_area {
             e.register(0x0900_0044, |_, _| answer(4));
             vec![this, stream]
         })
+        .goes_by_address(&[0x00cf_0cf0])
         .run()
         .assert_same();
     }
@@ -2895,6 +2897,7 @@ mod blend_area {
                 vec![root, name]
             })
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[GET_OBJECT_BY_NAME])
             .run()
             .assert_same();
     }
@@ -4702,7 +4705,7 @@ mod blend_controller_area {
                 let clone = crate::members::clone_receiver(e, this);
                 vec![this, clone, process]
             })
-            .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a7_d330, 0x00a5_d450])
             .run()
             .assert_same();
         }
@@ -4905,6 +4908,7 @@ mod blend_controller_area {
             })
             .goes_by_address(&[0x00a5_b950])
             .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[CREATE_BOX])
             .run()
             .assert_same();
         }
@@ -5790,7 +5794,7 @@ mod blend_controller_area {
                 let clone = crate::members::clone_receiver(e, tree.this);
                 vec![tree.this, clone, 0x3000]
             })
-            .goes_by_address(&[0x00a7_d330])
+            .goes_by_address(&[0x00a7_d330, 0x00a5_d450])
             .run()
             .assert_same();
         }

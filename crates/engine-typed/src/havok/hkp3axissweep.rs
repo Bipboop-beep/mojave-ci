@@ -8,7 +8,7 @@
 //! broad phase runs on the main thread and on the Havok threads. **Floats.** The SSE steps keep
 //! the exe's `f32` lane operations (`MINPS`/`MAXPS` keep the exe's operand choice, `RCPPS` goes
 //! through [`engine_core::estimate::rcp`]); x87 sums and products round at the running thread's
-//! precision through [`crate::native::to_float`].
+//! precision through `engine_core::x87` (`x87_add`/`x87_sub`/`x87_mul`/`x87_div`, `x87_fistp32`).
 
 use super::FAMILY;
 use crate::havok::constraint_tools::hkpconstraintdrawer_link::copy_vector as copy_node;
@@ -143,7 +143,28 @@ const WORLD_MIN: u32 = 0x20;
 const ZERO_FLOAT: u32 = 0x0101_1d78;
 
 fn x87_inverse(divisor: f32) -> f32 {
-    crate::native::to_float(1.0f64 / divisor as f64)
+    f32::from_bits(x87_store32(x87_div(1.0, x87_load32(divisor.to_bits()))))
+}
+
+fn x87_inverse_m32(divisor: f32) -> f32 {
+    f32::from_bits(x87_store32(x87_div(1.0, x87_m32(divisor.to_bits()))))
+}
+
+fn x87_fild64_div_m32(value: i64, divisor: f32) -> f32 {
+    if divisor.is_nan() {
+        #[allow(clippy::cast_precision_loss)]
+        return f32::from_bits(x87_store32(x87_div(
+            value as f64,
+            x87_m32(divisor.to_bits()),
+        )));
+    }
+    f32::from_bits(
+        engine_core::x87::x87_fdiv(
+            engine_core::units::crt::cvt::fild64(value),
+            X87Ext::load32(divisor.to_bits()),
+        )
+        .store32(),
+    )
 }
 
 const AXIS_ARRAYS: [u32; 3] = [0xac, 0xb8, 0xc4];
@@ -262,17 +283,20 @@ fn push_word(e: &mut Engine, array: u32, value: u32) {
 }
 
 fn search_exponent_offset(e: &mut Engine, me: u32) -> f32 {
-    let mut upper: f32 = e.global(ELEVEN_FLOAT);
-    let mut lower: f32 = e.global(TEN_FLOAT);
+    let mut upper: f32 = x87_quiet(e.global(ELEVEN_FLOAT));
+    let mut lower: f32 = x87_quiet(e.global(TEN_FLOAT));
     let unit: f32 = e.global(UNIT_FLOAT);
     store_vec4(e, me + SCALE, [unit; 4]);
     let scale = load_vec4(e, me + SCALE);
     let limit = load_vec4(e, QUANTISE_MAX);
     let add_lanes = load_vec4(e, QUANTISE_ADD);
-    let half: f64 = e.global(HALF_DOUBLE);
+    let half: f64 = x87_load64(e.global::<u64>(HALF_DOUBLE));
     for _ in 0..23 {
-        let middle = crate::native::to_float((upper as f64 + lower as f64) * half);
-        let shifted = crate::native::to_float(middle as f64 + 1.0);
+        let middle = x87_store32(x87_mul(
+            x87_add(x87_load32(upper.to_bits()), x87_m32(lower.to_bits())),
+            half,
+        ));
+        let shifted = f32::from_bits(x87_store32(x87_add(x87_load32(middle), 1.0)));
         let value = add4(
             maxps(
                 minps(mul4(add4([shifted; 4], [0.0; 4]), scale), limit),
@@ -286,13 +310,19 @@ fn search_exponent_offset(e: &mut Engine, me: u32) -> f32 {
                 .unwrap(),
         ) >= 0xc
         {
-            upper = middle;
+            upper = f32::from_bits(middle);
         } else {
-            lower = middle;
+            lower = f32::from_bits(middle);
         }
     }
-    let eleven: f64 = e.global(ELEVEN_DOUBLE);
-    crate::native::to_float((upper as f64 + lower as f64) * half - eleven)
+    let eleven: f64 = f64::from_bits(e.global::<u64>(ELEVEN_DOUBLE));
+    f32::from_bits(x87_store32(x87_sub(
+        x87_mul(
+            x87_add(x87_load32(upper.to_bits()), x87_m32(lower.to_bits())),
+            half,
+        ),
+        eleven,
+    )))
 }
 
 const ELEVEN_DOUBLE: u32 = 0x0103_5718;
@@ -309,11 +339,11 @@ const TEN_FLOAT: u32 = 0x0101_7b78;
 
 const UNIT_FLOAT: u32 = 0x0101_2068;
 
-pub(super) fn maxps(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn maxps(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| if a[i] > b[i] { a[i] } else { b[i] })
 }
 
-pub(super) fn minps(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn minps(a: Vec4, b: Vec4) -> Vec4 {
     [0, 1, 2, 3].map(|i| if a[i] < b[i] { a[i] } else { b[i] })
 }
 
@@ -507,7 +537,7 @@ pub fn set_32_bit_offset_and_scale(
     let inverse = [
         x87_inverse(extent[0]),
         x87_inverse(extent[1]),
-        x87_inverse(extent[2]),
+        x87_inverse_m32(extent[2]),
         zero,
     ];
     store_vec4(e, me + SCALE, mul4(inverse, [scale_float; 4]));
@@ -1061,21 +1091,6 @@ fn toggle_bit(e: &mut Engine, bits: u32, value: u32) {
 const QUANTISE_MAX_32: u32 = 0x011b_6d70;
 
 const QUANTISE_MIN_32: u32 = 0x0126_7e30;
-
-fn round_to_even(value: f32) -> i32 {
-    let rounded = if value.is_nan() || value.abs() >= 8388608.0 {
-        value
-    } else if value >= 0.0 {
-        (value + 8388608.0) - 8388608.0
-    } else {
-        (value - 8388608.0) + 8388608.0
-    };
-    if rounded.is_nan() || rounded >= 2147483648.0 || rounded < -2147483648.0 {
-        i32::MIN
-    } else {
-        engine_core::x87::fistp_chop(f64::from(rounded))
-    }
-}
 
 const AXIS_NAME: u32 = 0x0104_4b20;
 
@@ -1652,6 +1667,15 @@ fn quantise_corner(e: &Engine, this: u32, corner: u32, offset: u32) -> [u32; 4] 
     quantise_vec(e, this, load_vec4(e, corner), offset)
 }
 
+fn quantise_corner_first(e: &Engine, this: u32, corner: u32, offset: u32) -> [u32; 4] {
+    let limit = load_vec4(e, QUANTISE_MAX);
+    let add_lanes = load_vec4(e, QUANTISE_ADD);
+    let scale = load_vec4(e, this + SCALE);
+    let sum = add4(load_vec4(e, corner), load_vec4(e, this + offset));
+    let value = add4(maxps(minps(mul4(sum, scale), limit), [0.0; 4]), add_lanes);
+    value.map(|lane| lane.to_bits() >> 7)
+}
+
 fn quantise_vec(e: &Engine, this: u32, corner: Vec4, offset: u32) -> [u32; 4] {
     let limit = load_vec4(e, QUANTISE_MAX);
     let add_lanes = load_vec4(e, QUANTISE_ADD);
@@ -1819,7 +1843,8 @@ pub fn add_object(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, handle: u32, aabb: u
         );
         let converted = maxps(minps(mul4(add4(offset, corner), scale), upper), lower);
         for (lane, value) in converted.iter().enumerate() {
-            integer_box[4 * half + lane] = round_to_even(*value);
+            integer_box[4 * half + lane] =
+                engine_core::x87::x87_fistp32(x87_load32(value.to_bits()));
         }
     }
     e.with_stack(0x20, |e, block| {
@@ -1845,7 +1870,7 @@ pub fn get_aabb_from_node(
     let inverse = [
         x87_inverse(scale[0]),
         x87_inverse(scale[1]),
-        x87_inverse(scale[2]),
+        x87_inverse_m32(scale[2]),
     ];
     let x = e.get(this, Hkp3AxisSweep::x_endpoints);
     let y = e.get(this, Hkp3AxisSweep::y_endpoints);
@@ -1859,7 +1884,7 @@ pub fn get_aabb_from_node(
     let max_z = value(e, z, e.get(node, HkpBpNode::max_z));
     let zero: f32 = e.global(ZERO_FLOAT);
     let offset = load_vec4(e, me + OFFSET_LOW);
-    let product = |v: f64, k: f32| crate::native::to_float(v * k as f64);
+    let product = |v: f64, k: f32| f32::from_bits(x87_store32(x87_mul(v, x87_load32(k.to_bits()))));
     let low = [
         product(min_x, inverse[0]),
         product(min_y, inverse[1]),
@@ -2737,7 +2762,7 @@ pub fn cast_ray(
     e.mem.set_u8(bytes.data, 0x88);
 
     // Each ray, from the origin.
-    let tiny = e.mem.f64(TINY_DOUBLE);
+    let tiny = x87_load64(e.global::<u64>(TINY_DOUBLE));
     let exponent_offset = e.get(this, Hkp3AxisSweep::exponent_offset);
     let mut step = [0i32; 3];
     let mut collector = collectors;
@@ -2761,34 +2786,56 @@ pub fn cast_ray(
             let offset = e
                 .mem
                 .f32(me + OFFSET_LOW + 4 * u32::try_from(axis).expect("index fits in a game word"));
-            let scaled = crate::native::to_float(delta[axis] as f64 * scale as f64);
-            let magnitude = scaled.abs();
-            let origin_scaled =
-                crate::native::to_float((offset as f64 + origin[axis] as f64) * scale as f64);
-            let degenerate = origin_scaled as f64 * tiny > magnitude as f64 || {
-                let end_scaled =
-                    crate::native::to_float((end[axis] as f64 + offset as f64) * scale as f64);
-                end_scaled as f64 * tiny > magnitude as f64
-            };
+            let scaled_bits = x87_store32(x87_mul(
+                x87_load32(delta[axis].to_bits()),
+                x87_m32(scale.to_bits()),
+            ));
+            let scaled = f32::from_bits(scaled_bits);
+            let magnitude_bits = x87_load32(scaled_bits).abs();
+            let magnitude = f32::from_bits(x87_store32(magnitude_bits));
+            let origin_scaled_bits = x87_store32(x87_mul(
+                x87_add(
+                    x87_load32(offset.to_bits()),
+                    x87_m32(origin[axis].to_bits()),
+                ),
+                x87_m32(scale.to_bits()),
+            ));
+            let degenerate = x87_mul(x87_load32(origin_scaled_bits), tiny)
+                > x87_load32(magnitude.to_bits())
+                || {
+                    let end_scaled_bits = x87_store32(x87_mul(
+                        x87_add(x87_load32(end[axis].to_bits()), x87_m32(offset.to_bits())),
+                        x87_m32(scale.to_bits()),
+                    ));
+                    x87_mul(x87_load32(end_scaled_bits), tiny) > x87_load32(magnitude.to_bits())
+                };
             if degenerate {
                 inverse[axis] = 0.0;
                 offset_time[axis] = x87_quiet(e.mem.f32(NEG_TWO_FLOAT));
             } else {
                 step[axis] = 4;
-                let reciprocal = crate::native::to_float(1.0f64 / scaled as f64);
+                let reciprocal_bits = x87_store32(x87_div(1.0, x87_load32(scaled_bits)));
                 if scaled < 0.0 {
                     step[axis] = -4;
                     cursor[axis] = cursor[axis].wrapping_sub(4);
                 }
-                inverse[axis] = reciprocal;
-                let distance =
-                    crate::native::to_float(origin_scaled as f64 - exponent_offset as f64);
-                offset_time[axis] = crate::native::to_float(reciprocal as f64 * distance as f64);
+                inverse[axis] = f32::from_bits(reciprocal_bits);
+                let distance_bits = x87_store32(x87_sub(
+                    x87_load32(origin_scaled_bits),
+                    x87_m32(exponent_offset.to_bits()),
+                ));
+                offset_time[axis] = f32::from_bits(x87_store32(x87_mul(
+                    x87_load32(reciprocal_bits),
+                    x87_m32(distance_bits),
+                )));
             }
         }
         let time_at = |e: &Engine, cursor: u32, axis: usize| {
             let value = e.mem.u16(cursor) as f64;
-            crate::native::to_float(inverse[axis] as f64 * value - offset_time[axis] as f64)
+            f32::from_bits(x87_store32(x87_sub(
+                x87_mul(value, x87_m32(inverse[axis].to_bits())),
+                x87_m32(offset_time[axis].to_bits()),
+            )))
         };
         let mut next = [0f32; 3];
         for axis in 0..3usize {
@@ -3010,7 +3057,7 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
     let to = load_vec4(e, input + 0x10);
     let movement = sub4(to, center);
     let negative_two = x87_quiet(e.mem.f32(NEG_TWO_FLOAT));
-    let tiny = e.mem.f64(TINY_DOUBLE);
+    let tiny = x87_load64(e.global::<u64>(TINY_DOUBLE));
     let exponent_offset = e.get(this, Hkp3AxisSweep::exponent_offset);
     let mut low_side = lower;
     let mut high_side = upper;
@@ -3027,8 +3074,12 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
         let offset = e
             .mem
             .f32(me + OFFSET_LOW + 4 * u32::try_from(axis).expect("index fits in a game word"));
-        let scaled = crate::native::to_float(movement[axis] as f64 * scale as f64);
-        let magnitude = scaled.abs();
+        let scaled_bits = x87_store32(x87_mul(
+            x87_load32(movement[axis].to_bits()),
+            x87_m32(scale.to_bits()),
+        ));
+        let scaled = f32::from_bits(scaled_bits);
+        let magnitude = f32::from_bits(x87_store32(x87_load32(scaled_bits).abs()));
         if scaled > 0.0 {
             step[axis] = 4;
             near_flag[axis] = 0;
@@ -3045,24 +3096,49 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
             near_flag[axis] = 1;
             far_flag[axis] = 0;
         }
-        let low_scaled =
-            crate::native::to_float((low_side[axis] as f64 + offset as f64) * scale as f64);
-        let end_scaled = crate::native::to_float((offset as f64 + to[axis] as f64) * scale as f64);
-        if low_scaled as f64 * tiny > magnitude as f64
-            || end_scaled as f64 * tiny > magnitude as f64
+        let low_scaled_bits = x87_store32(x87_mul(
+            x87_add(
+                x87_load32(low_side[axis].to_bits()),
+                x87_m32(offset.to_bits()),
+            ),
+            x87_m32(scale.to_bits()),
+        ));
+        let end_scaled_bits = x87_store32(x87_mul(
+            x87_add(x87_load32(offset.to_bits()), x87_m32(to[axis].to_bits())),
+            x87_m32(scale.to_bits()),
+        ));
+        if x87_mul(x87_load32(low_scaled_bits), tiny) > x87_load32(magnitude.to_bits())
+            || x87_mul(x87_load32(end_scaled_bits), tiny) > x87_load32(magnitude.to_bits())
         {
             inverse[axis] = 0.0;
             start_time[axis] = negative_two;
             end_time[axis] = negative_two;
         } else {
-            let reciprocal = crate::native::to_float(1.0f64 / scaled as f64);
-            inverse[axis] = reciprocal;
-            let near_distance = crate::native::to_float(low_scaled as f64 - exponent_offset as f64);
-            start_time[axis] = crate::native::to_float(near_distance as f64 * reciprocal as f64);
-            let high_scaled =
-                crate::native::to_float((high_side[axis] as f64 + offset as f64) * scale as f64);
-            let far_distance = crate::native::to_float(high_scaled as f64 - exponent_offset as f64);
-            end_time[axis] = crate::native::to_float(reciprocal as f64 * far_distance as f64);
+            let reciprocal_bits = x87_store32(x87_div(1.0, x87_load32(scaled_bits)));
+            inverse[axis] = f32::from_bits(reciprocal_bits);
+            let near_distance_bits = x87_store32(x87_sub(
+                x87_load32(low_scaled_bits),
+                x87_m32(exponent_offset.to_bits()),
+            ));
+            start_time[axis] = f32::from_bits(x87_store32(x87_mul(
+                x87_load32(near_distance_bits),
+                x87_load32(reciprocal_bits),
+            )));
+            let high_scaled_bits = x87_store32(x87_mul(
+                x87_add(
+                    x87_load32(high_side[axis].to_bits()),
+                    x87_m32(offset.to_bits()),
+                ),
+                x87_m32(scale.to_bits()),
+            ));
+            let far_distance_bits = x87_store32(x87_sub(
+                x87_load32(high_scaled_bits),
+                x87_m32(exponent_offset.to_bits()),
+            ));
+            end_time[axis] = f32::from_bits(x87_store32(x87_mul(
+                x87_load32(reciprocal_bits),
+                x87_m32(far_distance_bits),
+            )));
         }
     }
 
@@ -3075,11 +3151,14 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
         for axis in 0..3usize {
             let near_value = e.mem.u16(near_cursor[axis]) as f64;
             let far_value = e.mem.u16(far_cursor[axis]) as f64;
-            let near = crate::native::to_float(
-                near_value * inverse[axis] as f64 - start_time[axis] as f64,
-            );
-            let far =
-                crate::native::to_float(far_value * inverse[axis] as f64 - end_time[axis] as f64);
+            let near = f32::from_bits(x87_store32(x87_sub(
+                x87_mul(near_value, x87_load32(inverse[axis].to_bits())),
+                x87_m32(start_time[axis].to_bits()),
+            )));
+            let far = f32::from_bits(x87_store32(x87_sub(
+                x87_mul(far_value, x87_load32(inverse[axis].to_bits())),
+                x87_m32(end_time[axis].to_bits()),
+            )));
             e.mem.set_f32(
                 near_times + 4 * u32::try_from(axis).expect("index fits in a game word"),
                 near,
@@ -3143,9 +3222,10 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
                     far_cursor[axis] = next;
                     if e.mem.u16(cursor) != e.mem.u16(next) {
                         let value = e.mem.u16(next) as f64;
-                        let time = crate::native::to_float(
-                            inverse[axis] as f64 * value - end_time[axis] as f64,
-                        );
+                        let time = f32::from_bits(x87_store32(x87_sub(
+                            x87_mul(x87_load32(inverse[axis].to_bits()), value),
+                            x87_m32(end_time[axis].to_bits()),
+                        )));
                         e.mem.set_f32(
                             far_times + 4 * u32::try_from(axis).expect("index fits in a game word"),
                             time,
@@ -3192,9 +3272,10 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
                     near_cursor[axis] = next;
                     if e.mem.u16(cursor) != e.mem.u16(next) {
                         let value = e.mem.u16(next) as f64;
-                        let time = crate::native::to_float(
-                            inverse[axis] as f64 * value - start_time[axis] as f64,
-                        );
+                        let time = f32::from_bits(x87_store32(x87_sub(
+                            x87_mul(x87_load32(inverse[axis].to_bits()), value),
+                            x87_m32(start_time[axis].to_bits()),
+                        )));
                         e.mem.set_f32(
                             near_times
                                 + 4 * u32::try_from(axis).expect("index fits in a game word"),
@@ -3231,7 +3312,7 @@ pub fn shift_all_objects(
         let scale = e
             .mem
             .f32(me + SCALE + 4 * u32::try_from(axis).expect("index fits in a game word"));
-        let product = scale as f64 * lanes[axis] as f64;
+        let product = x87_mul(x87_load32(scale.to_bits()), x87_m32(lanes[axis].to_bits()));
         let raw = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62f6,
@@ -3239,8 +3320,7 @@ pub fn shift_all_objects(
         );
         let even = raw & 0xffff_ffff_ffff_fffe;
         shifts[axis] = i32::from_le_bytes(even.to_le_bytes()[..4].try_into().unwrap());
-        lanes[axis] =
-            crate::native::to_float((i64::from_le_bytes(even.to_le_bytes()) as f64) / scale as f64);
+        lanes[axis] = x87_fild64_div_m32(i64::from_le_bytes(even.to_le_bytes()), scale);
     }
     store_vec4(e, applied, lanes);
     e.with_stack(0xc, |e, exits| {
@@ -3418,8 +3498,8 @@ pub fn add_object_batch(
                 .wrapping_add((index as u32).wrapping_mul(0x20));
             running_min = minps(running_min, load_vec4(e, box_at));
             running_max = maxps(running_max, load_vec4(e, box_at + 0x10));
-            let low = quantise_corner(e, me, box_at, OFFSET_LOW);
-            let high = quantise_corner(e, me, box_at + 0x10, OFFSET_HIGH);
+            let low = quantise_corner_first(e, me, box_at, OFFSET_LOW);
+            let high = quantise_corner_first(e, me, box_at + 0x10, OFFSET_HIGH);
             let handle = e.mem.u32(
                 e.mem
                     .u32(handles)
@@ -3569,13 +3649,15 @@ pub fn add_object_batch(
         e.mem.set_u16(end_key + 4, 0xffff);
         e.mem.set_u16(end_key, 0xffff);
         e.mem.set_u16(end_key + 8, 0xffff);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00d9_fcf0,
-            &args![
-                new_keys.data,
-                (count.wrapping_add(3) as u32 & 0xffff_fffc) as i32,
-                new_scratch.data
-            ],
+            crate::havok::world_utilities::hkradixsort_sdk::hk_radix_sort_sort16(
+                e,
+                crate::word_as(new_keys.data),
+                crate::word_as((count.wrapping_add(3) as u32 & 0xffff_fffc) as i32),
+                crate::word_as(new_scratch.data)
+            )
         );
         for position in 0..count.max(0) as u32 {
             let id = e.mem.u16(new_keys.data + 4 * position + 2) as u32;
@@ -3621,13 +3703,15 @@ pub fn add_object_batch(
         e.mem.set_u16(end_key + 4, 0xffff);
         e.mem.set_u16(end_key, 0xffff);
         e.mem.set_u16(end_key + 8, 0xffff);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00d9_fcf0,
-            &args![
-                old_keys.data,
-                (found.wrapping_add(3) as u32 & 0xffff_fffc) as i32,
-                old_scratch.data
-            ],
+            crate::havok::world_utilities::hkradixsort_sdk::hk_radix_sort_sort16(
+                e,
+                crate::word_as(old_keys.data),
+                crate::word_as((found.wrapping_add(3) as u32 & 0xffff_fffc) as i32),
+                crate::word_as(old_scratch.data)
+            )
         );
         for position in 0..found.max(0) as u32 {
             let id = e.mem.u16(old_keys.data + 4 * position + 2) as u32;
@@ -3747,13 +3831,15 @@ pub fn remove_object_batch(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, objects: u3
         e.mem.set_u16(end_key + 4, 0xffff);
         e.mem.set_u16(end_key, 0xffff);
         e.mem.set_u16(end_key + 8, 0xffff);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00d9_fcf0,
-            &args![
-                keys.data,
-                (removed_count.wrapping_add(3) as u32 & 0xffff_fffc) as i32,
-                scratch.data
-            ],
+            crate::havok::world_utilities::hkradixsort_sdk::hk_radix_sort_sort16(
+                e,
+                crate::word_as(keys.data),
+                crate::word_as((removed_count.wrapping_add(3) as u32 & 0xffff_fffc) as i32),
+                crate::word_as(scratch.data)
+            )
         );
         if removed_count > 0 {
             for position in 0..removed_count as u32 {
@@ -3908,13 +3994,15 @@ pub fn remove_object_batch(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, objects: u3
         e.mem.set_u16(end_candidate, 0xffff);
         e.mem.set_u16(end_candidate + 8, 0xffff);
         e.mem.set_u16(end_candidate + 4, 0xffff);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00d9_fcf0,
-            &args![
-                candidates.data,
-                (survivors.wrapping_add(3) & 0xffff_fffc) as i32,
-                neighbour_scratch.data
-            ],
+            crate::havok::world_utilities::hkradixsort_sdk::hk_radix_sort_sort16(
+                e,
+                crate::word_as(candidates.data),
+                crate::word_as((survivors.wrapping_add(3) & 0xffff_fffc) as i32),
+                crate::word_as(neighbour_scratch.data)
+            )
         );
         for position in 0..survivors {
             let id = e.mem.u16(candidates.data + 4 * position + 2) as u32;

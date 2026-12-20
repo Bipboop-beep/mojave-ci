@@ -190,7 +190,10 @@ pub fn fn_00cebdb0(e: &mut Engine, source: Ptr, destination: Ptr) {
 /// a float.
 pub fn fn_00cebdf0(e: &mut Engine, source: Ptr, mass: f32, destination: Ptr) {
     let (s, base) = (source.addr(), destination.addr() + 0x50);
-    let scale = (f64::from(mass) / load(e, s + 4)) as f32;
+    let scale = f32::from_bits(x87_store32(x87_div(
+        x87_load32(mass.to_bits()),
+        x87_m32(e.mem.u32(s + 4)),
+    )));
     e.mem.set_f32(base + 0x40, x87_quiet(mass));
     for (from, to) in [(0x10, 0x30), (0x20, 0), (0x30, 0x10), (0x40, 0x20)] {
         copy_vec(e, s + from, base + to);
@@ -283,8 +286,10 @@ pub fn fn_00cebf30(e: &mut Engine, offset: Ptr, mass: f32, inertia: Ptr) {
 /// float) and the rows at `props + 0x20` are scaled by `scale` (`00cd4c70`).
 pub fn fn_00cebfd0(e: &mut Engine, props: Ptr, scale: f32) {
     let p = props.addr();
-    let scaled = f64::from(scale) * load(e, p + MASS);
-    store(e, p + MASS, scaled);
+    e.mem.set_u32(
+        p + MASS,
+        x87_mul_store32(scale.to_bits(), e.mem.u32(p + MASS)),
+    );
     scale_rows(e, p + INERTIA, scale);
 }
 
@@ -759,9 +764,12 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
 /// a float.
 pub fn fn_00cecc90(e: &mut Engine, this: Ptr, mass: f32) {
     let t = this.addr();
-    let quiet = x87_quiet(mass);
-    let scale = (f64::from(quiet) / load(e, t + MASS)) as f32;
-    e.mem.set_f32(t + MASS, quiet);
+    let quiet = x87_quiet_bits(mass.to_bits());
+    let scale = f32::from_bits(x87_store32(x87_div(
+        x87_load32(mass.to_bits()),
+        x87_m32(e.mem.u32(t + MASS)),
+    )));
+    e.mem.set_u32(t + MASS, quiet);
     scale_rows(e, t + INERTIA, scale);
 }
 

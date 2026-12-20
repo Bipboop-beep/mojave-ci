@@ -621,7 +621,7 @@ fn message_without_an_id_asks_the_disabled_list() {
     .goes_by_address(&[ARRAY_ELEMENT])
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[0x0040_6d50])
+    .goes_by_address(&[0x0040_6d50, 0x00cb_0fe0])
     .goes_by_address(&[0x0046_2d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1027,7 +1027,7 @@ fn is_report_enabled_looks_for_the_file_and_line() {
     .goes_by_address(&[ARRAY_ELEMENT])
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
-    .goes_by_address(&[0x0040_6d50])
+    .goes_by_address(&[0x0040_6d50, 0x00cb_0fe0])
     .goes_by_address(&[0x0046_2d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1059,7 +1059,7 @@ fn enable_report_removes_the_entry() {
     .family(&env::ENV)
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&facegen::FACEGEN)
-    .goes_by_address(&[0x0040_6d50, 0x0062_6790, 0x00c8_5750])
+    .goes_by_address(&[0x0040_6d50, 0x0062_6790, 0x00c8_5750, 0x00cb_0fe0])
     .goes_by_address(&[0x0046_2d40])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

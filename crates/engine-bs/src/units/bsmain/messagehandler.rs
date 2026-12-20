@@ -70,7 +70,7 @@ pub fn fn_00c3a350(e: &mut Engine, this: Ptr<BSSimpleArray>, reserve: u32, size:
 /// answers `this`.
 pub fn fn_00c3a220(e: &mut Engine, this: Ptr<BSSimpleArray>) -> Ptr<BSSimpleArray> {
     e.mem.set_u32(this.addr(), SIMPLE_ARRAY_VTABLE_010C117C);
-    fn_00c3a350(e, this, 0, 0);
+    e.call(0x00c3_a350, &args![this, 0u32, 0u32]);
     this
 }
 
@@ -181,7 +181,7 @@ pub fn fn_00c3c100(e: &mut Engine, text: u32, caption: u32, flags: u32) -> u32 {
         let mut hooked = false;
         let mut flags = flags;
         if flags & 3 != 0 {
-            fn_00c3c250(e);
+            e.call(0x00c3_c250, &[]);
             if e.global::<u32>(MESSAGE_BOX_HOOK) != 0 {
                 flags = (flags & 0xffff_efff) | 0x2000;
                 hooked = true;
@@ -201,7 +201,9 @@ pub fn fn_00c3c100(e: &mut Engine, text: u32, caption: u32, flags: u32) -> u32 {
 /// flag and answers the box's result.
 pub fn fn_00c3c180(e: &mut Engine, text: u32) -> u32 {
     e.set_global::<u8>(MESSAGE_BOX_ACTIVE, 1);
-    let result = fn_00c3c100(e, text, CONFIRM_CAPTION, 0x2034);
+    let result = e
+        .call(0x00c3_c100, &args![text, CONFIRM_CAPTION, 0x2034u32])
+        .u32();
     e.set_global::<u8>(MESSAGE_BOX_ACTIVE, 0);
     result
 }
@@ -210,7 +212,9 @@ pub fn fn_00c3c180(e: &mut Engine, text: u32) -> u32 {
 /// No map name (`cdecl`, one word): as [`fn_00c3c180`] with flags 0x2033.
 pub fn fn_00c3c1c0(e: &mut Engine, text: u32) -> u32 {
     e.set_global::<u8>(MESSAGE_BOX_ACTIVE, 1);
-    let result = fn_00c3c100(e, text, CONFIRM_CAPTION, 0x2033);
+    let result = e
+        .call(0x00c3_c100, &args![text, CONFIRM_CAPTION, 0x2033u32])
+        .u32();
     e.set_global::<u8>(MESSAGE_BOX_ACTIVE, 0);
     result
 }

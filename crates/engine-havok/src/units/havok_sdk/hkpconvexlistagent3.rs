@@ -575,7 +575,8 @@ pub fn process(e: &mut Engine, pair: Ptr, input: u32, agent: Ptr, query: Ptr, co
                 } else {
                     second_float
                 };
-                let doubled = (f64::from(smaller) + f64::from(smaller)) as f32;
+                let smaller_x87 = x87_load32(smaller.to_bits());
+                let doubled = f32::from_bits(x87_store32(x87_add(smaller_x87, smaller_x87)));
                 let limit = f32::from_bits(e.mem.u32(query + 0xc));
                 // `FCOMPP` then a test of the C0 and C3 bits: only a strictly greater,
                 // ordered value goes on.

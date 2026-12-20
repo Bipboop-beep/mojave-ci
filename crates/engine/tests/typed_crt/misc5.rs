@@ -151,6 +151,20 @@ fn class_world(e: &mut Engine, locale_changed: u32) {
 }
 
 #[test]
+fn isalnum() {
+    Diff::new(entry!(0x00ec_89e9, misc5::isalnum(u32) -> u32))
+        .common()
+        .family(&engine_typed::wrapped::WRAPPED)
+        .inputs(&[Input::Of(CHARACTERS), Input::Flag])
+        .setup(|e, case| {
+            class_world(e, case.word(1));
+            vec![case.word(0)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn isalpha() {
     Diff::new(entry!(0x00ec_86e1, misc5::isalpha(u32) -> u32))
         .common()

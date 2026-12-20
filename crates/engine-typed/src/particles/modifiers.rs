@@ -22,13 +22,13 @@ const SLOT_REMOVE_PARTICLE: u32 = 0xa4;
 const SLOT_SPAWN_PARTICLES: u32 = 0xa4;
 /// A particle's info: 0x1c bytes, the velocity at +0, the age +0x0c, the life span +0x10, the last
 /// update +0x14, the generation +0x18 (a word).
-const INFO_SIZE: u32 = 0x1c;
+pub(super) const INFO_SIZE: u32 = 0x1c;
 const INFO_AGE: u32 = 0x0c;
 const INFO_LIFE_SPAN: u32 = 0x10;
-const INFO_LAST_UPDATE: u32 = 0x14;
+pub(super) const INFO_LAST_UPDATE: u32 = 0x14;
 const INFO_GENERATION: u32 = 0x18;
 /// `NiPoint3::ZERO` (three floats at `011f426c`).
-const POINT_ZERO: u32 = 0x011f_426c;
+pub(super) const POINT_ZERO: u32 = 0x011f_426c;
 /// An object's world transform (+0x68, 0x34 bytes).
 const OBJECT_TRANSFORM: u32 = 0x68;
 const TRANSFORM_SIZE: u32 = 0x34;
@@ -59,6 +59,16 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 pub(crate) fn update(e: &mut Engine, modifier: u32, time: u32, data: u32) {
     let t = f32::from_bits(time);
     match slot_target(e, modifier, SLOT_UPDATE) {
+        0x00c4_65e0 => typed_call!(
+            FAMILY,
+            0x00c4_65e0,
+            super::motion::wind_update(e, Ptr::new(modifier), t, Ptr::new(data))
+        ),
+        0x00c6_3520 => typed_call!(
+            FAMILY,
+            0x00c6_3520,
+            super::motion::parent_update(e, Ptr::new(modifier), t, Ptr::new(data))
+        ),
         0x00c2_e670 => typed_call!(
             FAMILY,
             0x00c2_e670,

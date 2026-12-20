@@ -56,7 +56,7 @@ pub(super) trait Dx9Diff {
 
 impl Dx9Diff for Diff {
     fn dx9_common(self) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .family(&crt::CRT)
             .family(&dispatch::DISPATCH)
             .family(&cell_refs::CELL_REFS)

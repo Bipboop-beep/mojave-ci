@@ -15,12 +15,7 @@
 //! - `hkpWorld` methods are `__thiscall` (`this` in ECX); the uniform form passes it first.
 //! - A float passed through the x87 stack (`FLD`/`FSTP`) goes through [`x87_quiet`], which
 //!   quiets a signalling NaN as the hardware does.
-//! - Pieces the compiler outlined from a bigger function take registers the calling
-//!   convention does not have (`ESI`, `EDI`, `EAX` set by the caller). They cannot be called
-//!   by address in the uniform form: they are translated as plain Rust functions with the
-//!   registers as leading parameters, are not registered, and carry a `Translation
-//!   incomplete` marker saying so. `00c90f40` is such a piece (EDI, ESI and one stack
-//!   argument).
+//! - The phantom pair filter passes EDI and ESI as leading words before its stack argument.
 //! - `RDTSC` (the profiling records of the ray and linear casts) has no model in the engine:
 //!   the host clock stands in for the time stamp, which nothing but the profiler reads.
 
@@ -361,7 +356,10 @@ pub fn fn_00c90e60(e: &mut Engine, this: Ptr, a: f32, b: f32) {
 /// `c` with the whole byte): the first two arguments are complemented when the comparison
 /// says "below", then shifted into the top two bits of the words at +0xA and +0xC.
 pub fn fn_00c90ed0(e: &mut Engine, this: Ptr, a: u32, b: u32, c: i32) {
-    let base = this.addr();
+    set_motion_bits(e, this.addr(), a, b, c);
+}
+
+fn set_motion_bits(e: &mut Engine, base: u32, a: u32, b: u32, c: i32) {
     let reference = e.mem.u8(base + 9) as u32;
     let mut first = a;
     if ((c as u32 & 3) as u8) < (reference & 3) as u8 {
@@ -1904,7 +1902,7 @@ fn group_pair_enabled(e: &Engine, world: u32, first_group: i8, second_group: i8)
 }
 
 // Translated from 00c90f40 (decompiled, FalloutNV.exe 1.4.0.525)
-// Translation incomplete: 00c90f40 - takes EDI (the phantom) and ESI (the other collidable) as register inputs, which have no uniform-ABI form; translated as a Rust function with them as the leading parameters and not registered.
+// The adapter passes the phantom (EDI) and other collidable (ESI) as leading words.
 /// Piece of `hkpWorld::updateCollisionFilterOnPhantom` (Xbox PDB) that the compiler
 /// outlined: `phantom` is in EDI, `other` (the other body's collidable owner, or the entity's
 /// collidable) in ESI and the collision filter is the one stack argument. The pair is asked
@@ -2118,7 +2116,7 @@ pub fn hkp_world_update_collision_filter_on_phantom(
             if collidable != phantom + 0x24 {
                 let owner = offset_by_byte(e, collidable, collidable + 5);
                 let filter = e.mem.u32(world + 0x7c);
-                fn_00c90f40(e, phantom, owner, filter);
+                e.call(0x00c9_0f40, &args![phantom, owner, filter]);
             }
             index += 1;
         }
@@ -2191,7 +2189,7 @@ pub fn hkp_world_update_collision_filter_on_entity(
                     let phantom = offset_by_byte(e, owner, owner + 0x10);
                     if phantom != 0 {
                         let filter = e.mem.u32(world + 0x7c);
-                        fn_00c90f40(e, phantom, entity + 0x10, filter);
+                        e.call(0x00c9_0f40, &args![phantom, entity + 0x10, filter]);
                         if flag != 0 {
                             e.vcall(phantom, 0x30, &args![]);
                         }
@@ -2297,7 +2295,7 @@ pub fn hkp_world_update_collision_filter_on_entity(
 /// constructed with `00d07830` whose flags and id follow `mode`); for every entity gives it
 /// a uid (+0xD4), adds a reference, makes its motion (vtable slot 0x10) when it has none,
 /// resets the swept transform times, clears two words, sets its world and the collision
-/// filter bits from the world's bytes (`00c90ed0`), adds it to the island (`00d07420`; a
+/// filter bits inline from the world's bytes, adds it to the island (`00d07420`; a
 /// type 5 entity goes to the fixed island), asks its shape (slot 0x1c) for the bounding box
 /// from the motion and half the collision input's delta time, and caches its shape data
 /// (`00c9c040`). A new island is then registered with the world (or destroyed when no
@@ -2367,10 +2365,7 @@ pub fn hkp_world_add_entity_batch(
             let first = e.mem.u8(world + DYNAMICS_BYTES_305) as u32;
             let second = e.mem.u8(world + DYNAMICS_BYTES_305 + 1) as u32;
             let third = e.mem.u8(world + DYNAMICS_BYTES_305 + 2) as i32;
-            e.call(
-                0x00c9_0ed0,
-                &args![Ptr::<()>::new(entity + ENTITY_MOTION), first, second, third],
-            );
+            set_motion_bits(e, entity + ENTITY_MOTION, first, second, third);
             if e.mem.u8(entity + 0xe8) == 5 {
                 let fixed = e.mem.u32(world + 0x20);
                 e.call(ISLAND_ADD_ENTITY, &args![fixed, entity]);
@@ -5554,6 +5549,7 @@ pub fn hkp_world_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u3
 /// This unit's translated functions, by exe address.
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x00c9_0f40, fn_00c90f40(u32, u32, u32)),
         entry!(
             0x00c9_0e40,
             hkp_contact_mgr_factory_calc_content_statistics(Ptr, Ptr, u32)
@@ -8453,6 +8449,7 @@ mod tests {
         // Uids, motions and the world.
         assert_eq!(rig.e.mem.u32(first + 0xd4), 11);
         assert_eq!(rig.e.mem.u32(second + 0xd4), 12);
+        assert!(calls_to(&rig.e, 0x00c9_0ed0).is_empty());
         assert_eq!(rig.e.mem.u32(world + 0x104), 12);
         assert_eq!(rig.e.mem.u32(first + 0x18), 0x5555);
         assert_eq!(rig.e.mem.u32(second + 0x18), 0x4444);

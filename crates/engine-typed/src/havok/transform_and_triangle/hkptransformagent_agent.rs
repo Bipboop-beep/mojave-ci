@@ -1,0 +1,172 @@
+use crate::havok::caching_shape_phantom::profile_record;
+use crate::havok::collision_builders::hkpbvagent_agent::set_cd_body;
+use crate::havok::collision_builders::hkpbvagent_agent::static_function;
+use crate::havok::FAMILY;
+use engine_core::prelude::*;
+use engine_core::typed_call;
+const LABEL_END: u32 = 0x010c_41f8;
+
+const LABEL_TRANSFORM: u32 = 0x010c_f2b8;
+
+pub(in crate::havok) fn static_call(
+    e: &mut Engine,
+    body_a: Ptr,
+    body_b: Ptr,
+    input: Ptr,
+    slot: u32,
+    rest: &[u32],
+) {
+    with_child_body(e, body_a, |e, body| {
+        let child = e.mem.u32(body);
+        let type_a = e.mem.u32(child + 0xc);
+        let other_shape = e.mem.u32(body_b.addr());
+        let type_b = e.mem.u32(other_shape + 0xc);
+        let function = static_function(e, input.addr(), type_a, type_b, slot);
+        let mut words = vec![body, body_b.addr(), input.addr()];
+        words.extend_from_slice(rest);
+        e.call(function, &words);
+    });
+}
+
+pub(in crate::havok) fn with_child_body<R>(
+    e: &mut Engine,
+    body_a: Ptr,
+    f: impl FnOnce(&mut Engine, u32) -> R,
+) -> R {
+    let shape = e.mem.u32(body_a.addr());
+    let motion = e.mem.u32(body_a.addr() + 8);
+    e.with_stack(0x50, |e, frame| {
+        let body = frame.addr();
+        let product = body + 0x10;
+        typed_call!(
+            FAMILY,
+            0x00cb_2240,
+            crate::havok::maths::set_mul(
+                e,
+                Ptr::new(product),
+                Ptr::new(motion),
+                Ptr::new(shape + 0x30)
+            )
+        );
+        let child = e.mem.u32(shape + 0x14);
+        set_cd_body(e, body, child, 0, product, body_a.addr());
+        f(e, body)
+    })
+}
+
+// Typed from 00d42b50
+pub fn hkp_transform_agent_process_collision(
+    e: &mut Engine,
+    this: Ptr,
+    body_a: Ptr,
+    body_b: Ptr,
+    input: Ptr,
+    output: Ptr,
+) {
+    profile_record(e, LABEL_TRANSFORM);
+    let shape = e.mem.u32(body_a.addr());
+    let motion = e.mem.u32(body_a.addr() + 8);
+    e.with_stack(0xe0, |e, frame| {
+        let body = frame.addr() + 0x10;
+        let state = frame.addr() + 0x24;
+        typed_call!(
+            FAMILY,
+            0x00cb_2240,
+            crate::havok::maths::set_mul(
+                e,
+                Ptr::new(state),
+                Ptr::new(motion),
+                Ptr::new(shape + 0x30)
+            )
+        );
+        let motion = e.mem.u32(body_a.addr() + 8);
+        let low = e.mem.bytes(motion + 0x40, 0x10);
+        e.mem.write(state + 0x40, &low);
+        let high = e.mem.bytes(motion + 0x50, 0x10);
+        e.mem.write(state + 0x50, &high);
+        typed_call!(
+            FAMILY,
+            0x00c6_6320,
+            crate::havok::maths::quaternion_set_mul(
+                e,
+                Ptr::new(state + 0x60),
+                Ptr::new(motion + 0x60),
+                Ptr::new(shape + 0x20)
+            )
+        );
+        typed_call!(
+            FAMILY,
+            0x00c6_6320,
+            crate::havok::maths::quaternion_set_mul(
+                e,
+                Ptr::new(state + 0x70),
+                Ptr::new(motion + 0x70),
+                Ptr::new(shape + 0x20)
+            )
+        );
+        let lanes = [0u32, 4, 8, 12];
+        let load = |e: &Engine, address: u32| lanes.map(|lane| e.mem.f32(address + lane));
+        let position = load(&*e, motion + 0x80);
+        let translation = load(&*e, shape + 0x60);
+        let (c0, c1, c2) = (
+            load(&*e, shape + 0x30),
+            load(&*e, shape + 0x40),
+            load(&*e, shape + 0x50),
+        );
+        let difference = [0, 1, 2, 3].map(|lane| position[lane] - translation[lane]);
+        let x_terms = [c0[0], c1[0], c2[0], c2[1]];
+        let y_terms = [c0[1], c1[1], c2[1], c2[3]];
+        let z_terms = [c0[2], c1[2], c2[2], c2[3]];
+        for lane in 0..4 {
+            let sum = difference[1] * y_terms[lane] + difference[0] * x_terms[lane];
+            let value = sum + difference[2] * z_terms[lane];
+            e.mem.set_f32(
+                state + 0x80 + 4 * u32::try_from(lane).expect("index fits in a game word"),
+                value,
+            );
+        }
+        let last = e.mem.bytes(motion + 0x90, 0x10);
+        e.mem.write(state + 0x90, &last);
+        let end = x87_quiet(e.mem.f32(motion + 0xa0));
+        e.mem.set_f32(state + 0xa0, end);
+        let child_shape = e.mem.u32(shape + 0x14);
+        set_cd_body(e, body, child_shape, 0, state, body_a.addr());
+        let child = e.mem.u32(this.addr() + 0xc);
+        e.vcall(child, 0x18, &args![body, body_b, input, output]);
+    });
+    profile_record(e, LABEL_END);
+}
+
+// Typed from 00d42d60
+pub fn static_linear_cast_passes_both_collectors(
+    e: &mut Engine,
+    body_a: Ptr,
+    body_b: Ptr,
+    input: Ptr,
+    cast_collector: u32,
+    start_collector: u32,
+) {
+    static_call(
+        e,
+        body_a,
+        body_b,
+        input,
+        0x9ac,
+        &[cast_collector, start_collector],
+    );
+}
+
+// Typed from 00d42fc0
+pub fn hkp_transform_agent_update_shape_collection_filter(
+    e: &mut Engine,
+    this: Ptr,
+    body_a: Ptr,
+    body_b: Ptr,
+    third: u32,
+    fourth: u32,
+) {
+    with_child_body(e, body_a, |e, body| {
+        let child = e.mem.u32(this.addr() + 0xc);
+        e.vcall(child, 0x20, &args![body, body_b, third, fourth]);
+    });
+}

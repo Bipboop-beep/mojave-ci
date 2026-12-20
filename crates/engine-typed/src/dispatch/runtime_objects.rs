@@ -800,7 +800,16 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) -> u32 {
             );
         }
     }
-    engine_core::typed_call!(crate::geometry::FAMILY, 0x00a6_7c70, crate::geometry::lifecycle::destruct(e, crate::word_as(this)); registers this).u32()
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00a6_7c70,
+        crate::geometry::lifecycle::destruct(
+            e,
+            crate::word_as(this)
+        );
+        registers this
+    )
+    .u32()
 }
 
 // Typed from 00aa1070
@@ -1051,7 +1060,15 @@ pub fn get_viewer_strings_update_base_get_viewer_strings(
     const M_US_MAX_SIZE: u32 = 8;
     const M_US_GROW_BY: u32 = 0xe;
     const FRAME_BYTES: u32 = 4;
-    e.call(0x00b6_90d0, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_90d0,
+        crate::shader::lighting_textures::viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let name = e.mem.u32(SPEEDTREE_BILLBOARD_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let size = u32::from(e.mem.u16(strings.byte_add(M_US_SIZE).addr()));
@@ -1110,7 +1127,11 @@ pub fn volumetric_fog_shader_property_construct(e: &mut Engine, this: Ptr) -> Pt
     const FIELD_1C: u32 = 0x1c;
     const VALUE_2: u32 = 0x16;
     let base = this.addr();
-    e.call(0x00ba_8e50, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8e50,
+        crate::shader::base_property::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, FOG_VTABLE);
     let zero = 0.0f32.to_bits();
     for offset in [FIELD_60, FIELD_64, FIELD_68, FIELD_6C] {
@@ -1139,7 +1160,16 @@ pub fn hair_shader_property_update_pp_lighting_copy_members(
     const FIELD_16C: u32 = 0x16c;
     const VALUE: u32 = 4;
     let base = this.addr();
-    e.call(0x00b6_65d0, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_65d0,
+        crate::shader::lighting_slots::copy_and_apply(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     let old = e.mem.u32(clone + FIELD_17C);
     if old != e.mem.u32(base + FIELD_17C) {
         component_release_pointer(e, old);
@@ -1190,7 +1220,11 @@ pub fn effect_motion_blur_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const TABLE: u32 = 0x0101_6248;
     let base = this.addr();
     let zero = 0.0f32.to_bits();
-    e.call(0x00ba_4080, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, RECORD);
     for offset in [FIELD_58, FIELD_5C, FIELD_60, FIELD_64] {
         e.mem.set_u32(base + offset, zero);
@@ -1231,10 +1265,10 @@ pub fn borrow_textures_update_borrow_rendered_texture(
     e.with_stack(FRAME_BYTES, |e, local| {
         let local = local.addr();
         e.mem.set_u32(local, base + FIELD_5C);
-        e.call(0x00ba_3840, &args![base + FIELD_5C, ARGUMENT]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_3840, crate::shader::effect_texture::borrow(e, crate::word_as(base + FIELD_5C), crate::word_as(ARGUMENT)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x00ba_3aa0, crate::scene::frame::texture_array_set_at(e, crate::word_as(base + EFFECT_TEXTURES), crate::word_as(ARGUMENT_2), crate::word_as(local)));
         e.mem.set_u32(local, base + FIELD_6C);
-        e.call(0x00ba_3840, &args![base + FIELD_6C, ARGUMENT]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_3840, crate::shader::effect_texture::borrow(e, crate::word_as(base + FIELD_6C), crate::word_as(ARGUMENT)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x00ba_3aa0, crate::scene::frame::texture_array_set_at(e, crate::word_as(base + EFFECT_TEXTURES), crate::word_as(ARGUMENT_3), crate::word_as(local)); registers base + EFFECT_TEXTURES, ARGUMENT_3, local)
         .u32()
     })
@@ -1248,7 +1282,11 @@ pub fn effect_volumetric_fog_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_60: u32 = 0x60;
     const FIELD_64: u32 = 0x64;
     let base = this.addr();
-    e.call(0x00ba_4080, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, RECORD);
     for offset in [FIELD_58, FIELD_5C, FIELD_60, FIELD_64] {
         e.mem.set_u32(base + offset, 0.0f32.to_bits());
@@ -1264,7 +1302,7 @@ pub fn update_stage_setup(e: &mut Engine, this: Ptr, owner: u32, geometry: u32, 
     let stage = component_owner_stage(e, owner, index);
     let texture = e.vcall(geometry, SLOT, &args![ARGUMENT, 0u32]).u32();
     e.mem.set_u32(stage + FIELD_8, texture);
-    e.call(0x00bb_9640, &args![this, stage, geometry]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_9640, crate::shader::fog_effect::set_stage(e, crate::word_as(this), crate::word_as(stage), crate::word_as(geometry)); registers this, stage, geometry).u32()
 }
 
 // Typed from 00c0bb50
@@ -1329,7 +1367,7 @@ pub fn update_stage_setup_2(
         };
     }
     e.mem.set_u32(stage + FIELD_8, texture);
-    e.call(0x00bb_9640, &args![this, stage, geometry]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_9640, crate::shader::fog_effect::set_stage(e, crate::word_as(this), crate::word_as(stage), crate::word_as(geometry)); registers this, stage, geometry).u32()
 }
 
 // Typed from 00c65490
@@ -1356,9 +1394,14 @@ pub fn bs_attach_points_add_pair(e: &mut Engine, this: Ptr, first: Ptr, second: 
     };
     e.with_stack(FRAME_BYTES, |e, local| {
         e.mem.set_u32(local.addr(), pair);
-        e.call(
+        engine_core::typed_call!(
+            crate::geometry::FAMILY,
             0x00c4_c8d0,
-            &args![this.addr() + ATTACH_POINTS_ARRAY, local],
+            crate::geometry::polygon::append(
+                e,
+                crate::word_as(this.addr() + ATTACH_POINTS_ARRAY),
+                crate::word_as(local)
+            )
         );
     });
 }
@@ -2175,9 +2218,11 @@ pub fn update_wave(e: &mut Engine, this: Ptr, now: u32) {
         .wide(),
     )
     .to_bits();
-    let wave = e
-        .call(0x00c5_d320, &args![engine_core::x87::x87_quiet_bits(phase)])
-        .f64();
+    let wave = f64::from(engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_d320,
+        crate::geometry::noise::sample(e, crate::word_as(engine_core::x87::x87_quiet_bits(phase)))
+    ));
     let wave = crate::native::to_float(
         (crate::native::Main24::narrow(wave) + crate::native::Main24::narrow(wave)).wide(),
     )
@@ -3888,7 +3933,7 @@ pub fn update_compute_planes(e: &mut Engine, source: Ptr) -> u32 {
         e.mem.set_u32(d + FIELD_4, radius);
         let mut shape = 0u32;
         if (e.mem.u32(source.addr() + FIELD_4)) != 0 {
-            e.call(0x00d5_a510, &args![source, d + FIELD_14, d + FIELD_8]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_a510, crate::havok::constraints_and_entities::bhkgeometryutil_sdk::bhk_geometry_util_compute_planes_from_vertices(e,crate::word_as(source),crate::word_as(d + FIELD_14),crate::word_as(d + FIELD_8)));
             let block = engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x00aa_13e0,
@@ -4035,27 +4080,33 @@ pub fn update_movie_manager(
     let movie = e.mem.u32(base);
     let (width, height) = (e.mem.u32(movie), e.mem.u32(movie.wrapping_add(STEP)));
     let manager = e.mem.u32(MOVIE_MANAGER);
-    let scale = e
-        .call(0x00ec_2aa0, &args![manager, width, height, flag])
-        .f64();
+    let scale = engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_2aa0,
+        crate::draw::movie::scale(e, Ptr::new(manager), width, height, flag)
+    );
     e.mem
         .set_u32(base + FIELD_14, crate::native::to_float(scale).to_bits());
     let movie = e.mem.u32(base);
     let width = e.mem.u32(movie);
     let scale_bits = engine_core::x87::x87_quiet_bits(e.mem.u32(base + FIELD_14));
     let manager = e.mem.u32(MOVIE_MANAGER);
-    let across = e
-        .call(0x00ec_2b20, &args![manager, scale_bits, width, flag])
-        .f64();
+    let across = engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_2b20,
+        crate::draw::movie::offset_x(e, Ptr::new(manager), scale_bits, width, flag)
+    );
     e.mem
         .set_u32(base + FIELD_18, crate::native::to_float(across).to_bits());
     let movie = e.mem.u32(base);
     let height = e.mem.u32(movie.wrapping_add(STEP));
     let scale_bits = engine_core::x87::x87_quiet_bits(e.mem.u32(base + FIELD_14));
     let manager = e.mem.u32(MOVIE_MANAGER);
-    let down = e
-        .call(0x00ec_2bb0, &args![manager, scale_bits, height, flag])
-        .f64();
+    let down = engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_2bb0,
+        crate::draw::movie::offset_y(e, Ptr::new(manager), scale_bits, height, flag)
+    );
     e.mem
         .set_u32(base + FIELD_1C, crate::native::to_float(down).to_bits());
     let movie = e.mem.u32(base);

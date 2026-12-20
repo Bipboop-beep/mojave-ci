@@ -583,7 +583,7 @@ pub fn clone_3d(e: &mut Engine, form: Ptr, reference: u32) -> u32 {
             } else if node == 0 {
                 let block = allocate(e, 0xe4);
                 if block != 0 {
-                    node = e.call(0x00b4_e150, &args![block]).u32();
+                    node = engine_core::typed_call!(crate::culling::FAMILY, 0x00b4_e150, crate::culling::fade::construct(e, crate::word_as(block)); registers block).u32();
                 }
             }
             typed_call!(

@@ -770,7 +770,16 @@ pub fn lip_task_cancel(e: &mut Engine, this: Ptr, state: u32, second: u32) {
     const FIELD_30: u32 = 0x30;
     const FIELD_38: u32 = 0x38;
     let base = this.addr();
-    e.call(0x00c3_cb70, &args![this, state, second]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cb70,
+        crate::lockfree::queued_files::cancel(
+            e,
+            crate::word_as(this),
+            crate::word_as(state),
+            crate::word_as(second)
+        )
+    );
     if state != LIMIT {
         let mobile = e.mem.u32(base + FIELD_30);
         let manager = Ptr::<()>::new(e.mem.u32(base + FIELD_38));

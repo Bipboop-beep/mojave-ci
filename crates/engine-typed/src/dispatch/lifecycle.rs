@@ -571,7 +571,11 @@ pub fn ni_color_a_invoke_load_base(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00a29660
 pub fn ni_color_a_query_save_base(e: &mut Engine, stream: Ptr, key: Ptr) -> u32 {
     const OFFSET_4: u32 = 4;
-    e.call(0x00a3_da50, &args![stream, key]);
+    engine_core::typed_call!(
+        crate::anim_keys::FAMILY,
+        0x00a3_da50,
+        crate::anim_keys::key_ops::stream_write_u32(e, stream, key)
+    );
     { let arg0 = key.addr() + OFFSET_4; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
@@ -864,8 +868,19 @@ pub fn get_crc_table(_e: &mut Engine) -> u32 {
 
 // Typed from 00b4f540
 pub fn invoke_render_step(e: &mut Engine, a: u32, b: u32, c: u32, d: u32) {
-    e.call(0x00b9_7d20, &args![a, b, c, d, 1u32]);
-    e.call(0x00b9_84f0, &args![1u32, 1u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b9_7d20,
+        crate::shader::image_setup::scissor(
+            e,
+            crate::word_as(a),
+            crate::word_as(b),
+            crate::word_as(c),
+            crate::word_as(d),
+            crate::word_as(1u32)
+        )
+    );
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b9_84f0, crate::shader::scissor_state::enable(e, crate::word_as(1u32), crate::word_as(1u32)); words 1u32, 1u32);
 }
 
 // Typed from 00b71410
@@ -917,7 +932,11 @@ pub fn ni_rtti_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_58: u32 = 0x58;
     const FIELD_1C: u32 = 0x1c;
     const VALUE: u32 = 0xb;
-    e.call(0x00b6_6f50, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6f50,
+        crate::shader::lighting_textures::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), SPEEDTREE_BILLBOARD_VTABLE);
     e.mem.set_u32(this.addr() + OFFSET_58, 1);
     e.mem.set_u32(this.addr() + FIELD_1C, VALUE);
@@ -926,7 +945,11 @@ pub fn ni_rtti_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00ba8670
 pub fn is_equal_test_base_slot_5_c(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    e.call(0x00b6_65c0, &args![this, other]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_65c0,
+        crate::shader::lighting_slots::equal(e, crate::word_as(this), crate::word_as(other))
+    );
     false
 }
 
@@ -961,7 +984,11 @@ pub fn volumetric_fog_shader_property_query_shader_property_load(
     stream: u32,
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
-    e.call(0x00ba_92c0, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_92c0,
+        crate::shader::base_property::load(e, crate::word_as(this), crate::word_as(stream))
+    );
     { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_9800, crate::nimain::color::color_a_load_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
@@ -973,7 +1000,11 @@ pub fn volumetric_fog_shader_property_query_shader_property_save(
     stream: u32,
 ) -> u32 {
     const OFFSET_60: u32 = 0x60;
-    e.call(0x00ba_9380, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_9380,
+        crate::shader::base_property::save(e, crate::word_as(this), crate::word_as(stream))
+    );
     { let arg0 = this.addr() + OFFSET_60; let arg1 = stream; engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_98a0, crate::nimain::color::color_a_save_binary(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }
         .u32()
 }
@@ -993,7 +1024,14 @@ pub fn hair_shader_property_get_hair_rtti(_e: &mut Engine) -> u32 {
 // Typed from 00be08e0
 pub fn test_pass_step(e: &mut Engine, this: Ptr) -> bool {
     const FIELD_5C: u32 = 0x5c;
-    e.call(0x00e8_04d0, &args![this.addr().wrapping_add(FIELD_5C)]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_04d0,
+        crate::shader::decal_passes::new_pass(
+            e,
+            crate::word_as(this.addr().wrapping_add(FIELD_5C))
+        )
+    );
     true
 }
 
@@ -1027,7 +1065,11 @@ pub fn effect_cinematic_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_60: u32 = 0x60;
     const VTABLE_3: u32 = 0x011a_e694;
     let base = this.addr();
-    e.call(0x00ba_4080, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u8(base + OFFSET_58, 0);
     e.mem.set_u32(base + OFFSET_64, 0);
     e.mem.set_u32(base, VTABLE);
@@ -1059,7 +1101,11 @@ pub fn effect_refraction_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const EFFECT_TEXTURES: u32 = 0x28;
     const ARGUMENT_2_2: u32 = 4;
     let base = this.addr();
-    e.call(0x00ba_4080, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base + OFFSET_58, 0);
     e.mem.set_u32(base, VTABLE);
     e.call(
@@ -1537,7 +1583,11 @@ pub fn initialize_globals_2(e: &mut Engine) {
     const VTABLE_3: u32 = 0x0109_4dbc;
     const VTABLE_4: u32 = 0x0109_4d9c;
     const ARGUMENT_1_2: u32 = 0x00fd_a000;
-    e.call(0x00a0_d5f0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a0_d5f0,
+        super::menu_maps::init_tile_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
@@ -1620,7 +1670,11 @@ pub fn initialize_globals_7(e: &mut Engine) {
     const GLOBAL_2: u32 = 0x011f_34f0;
     const VTABLE_3: u32 = 0x0109_5584;
     const ARGUMENT_1_2: u32 = 0x00fd_a7c0;
-    e.call(0x00a1_eaa0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_eaa0,
+        super::menu_maps::init_xml_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
@@ -1642,7 +1696,11 @@ pub fn initialize_globals_8(e: &mut Engine) {
     const GLOBAL_2: u32 = 0x011f_3504;
     const VTABLE_3: u32 = 0x0109_5604;
     const ARGUMENT_1_2: u32 = 0x00fd_a7e0;
-    e.call(0x00a1_ede0, &args![ARGUMENT_1, ARGUMENT_2]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_ede0,
+        super::menu_maps::init_build_map(e, Ptr::new(ARGUMENT_1), ARGUMENT_2)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     e.mem.set_u32(GLOBAL, VTABLE_2);
     e.mem.set_u8(GLOBAL_2, 1);
@@ -1660,7 +1718,11 @@ pub fn initialize_globals_9(e: &mut Engine) {
     const GLOBAL: u32 = 0x011f_3508;
     const VTABLE: u32 = 0x0109_5684;
     const ARGUMENT_1_2: u32 = 0x00fd_a800;
-    e.call(0x00a1_eeb0, &args![ARGUMENT_1, 0u32, 1u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00a1_eeb0,
+        super::menu_arrays::init_tile_array(e, Ptr::new(ARGUMENT_1), 0u32, 1u32)
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -1860,7 +1922,16 @@ pub fn initialize_globals_16(e: &mut Engine) {
     const GLOBAL: u32 = 0x0120_2e20;
     const VTABLE: u32 = 0x010c_1c54;
     const ARGUMENT_1_2: u32 = 0x00fd_d640;
-    e.call(0x00c4_6530, &args![ARGUMENT_1, 0u32, ARGUMENT_3]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x00c4_6530,
+        crate::garbage::deferred::construct(
+            e,
+            crate::word_as(ARGUMENT_1),
+            crate::word_as(0u32),
+            crate::word_as(ARGUMENT_3)
+        )
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     engine_core::typed_call!(
         crate::crt::FAMILY,

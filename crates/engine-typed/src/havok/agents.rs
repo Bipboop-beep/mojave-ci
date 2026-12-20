@@ -400,7 +400,6 @@ pub fn pred_gsk_process(
     next
 }
 
-const SWEPT_LERP2: u32 = 0x00cf_1510;
 /// The distance a restarted entry keeps (`0104e148`).
 const UNSET_DISTANCE: u32 = 0x0104_e148;
 /// The dispatcher's tables of agent functions, by the entry's agent type (byte +1, 0x50 bytes
@@ -489,7 +488,7 @@ fn fill_input(e: &mut Engine, base: u32, first: u32, second: u32, ctx: u32, entr
 }
 
 /// A float copied through the x87 (`FLD`/`FSTP`).
-pub(super) fn copy_float(e: &mut Engine, from: u32, to: u32) {
+pub(in crate::havok) fn copy_float(e: &mut Engine, from: u32, to: u32) {
     let bits = x87_quiet_bits(e.mem.u32(from));
     e.mem.set_u32(to, bits);
 }
@@ -659,12 +658,12 @@ fn prepare_at_time(e: &mut Engine, base: u32, entry: u32, ctx: u32) {
     e.mem.set_u32(base + 0x128, 0);
     let motion_a = e.mem.u32(first.wrapping_add(8)).wrapping_add(0x40);
     let time = x87_quiet_bits(e.mem.u32(ctx.wrapping_add(0x50)));
-    e.call(SWEPT_LERP2, &args![motion_a, time, base + 0xa0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(motion_a),crate::word_as(time),crate::word_as(base + 0xa0)));
     let second = e.mem.u32(base + 4);
     let motion_b = e.mem.u32(second.wrapping_add(8)).wrapping_add(0x40);
     let input = e.mem.u32(base + 0xc);
     let time = x87_quiet_bits(e.mem.u32(input.wrapping_add(0x50)));
-    e.call(SWEPT_LERP2, &args![motion_b, time, base + 0xe0]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_1510, crate::havok::strings_and_transforms::hkswepttransformutil_link::hk_swept_transform_util_lerp2(e,crate::word_as(motion_b),crate::word_as(time),crate::word_as(base + 0xe0)));
     let word = e.mem.u32(base + 0x10);
     e.mem.set_u32(base + 0x130, word);
     let first_words = [e.mem.u32(first), e.mem.u32(first.wrapping_add(4))];

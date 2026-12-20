@@ -332,7 +332,11 @@ pub fn modelloader_construct(
     const QUEUED_MAGIC_ITEM_VTABLE: u32 = 0x0101_6a18;
     const P_MAGIC_ITEM: u32 = 0x28;
     const P_EFFECT_SETTING: u32 = 0x2c;
-    e.call(0x00c3_c590, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c590,
+        crate::lockfree::queued_files::construct(e, crate::word_as(this), crate::word_as(context))
+    );
     e.mem.set_u32(this.addr(), QUEUED_MAGIC_ITEM_VTABLE);
     e.mem.set_u32(this.addr() + P_MAGIC_ITEM, magic_item.addr());
     e.mem
@@ -445,7 +449,11 @@ pub fn modelloader_construct_2(e: &mut Engine, this: Ptr, animation: Ptr, contex
     const P_ANIM: u32 = 0x28;
     const I_POST_PROCESSING_CHILD_COUNT: u32 = 0x2c;
     const I_POST_PROCESSED_CHILD_COUNT: u32 = 0x30;
-    e.call(0x00c3_c590, &args![this, context]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_c590,
+        crate::lockfree::queued_files::construct(e, crate::word_as(this), crate::word_as(context))
+    );
     e.mem
         .set_u32(this.addr(), QUEUED_REPLACEMENT_KF_LIST_VTABLE);
     e.mem.set_u32(this.addr() + P_ANIM, animation.addr());
@@ -1231,7 +1239,11 @@ pub fn tesland_initialize_field_10(e: &mut Engine, this: Ptr, size: u32, data: u
 
 // Typed from 0053ca60
 pub fn tesland_construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x00b6_00e0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_00e0,
+        crate::shader::grass::init_record(e, this)
+    );
     this
 }
 

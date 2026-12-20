@@ -15,6 +15,8 @@ use engine_typed::magic::{self, telekinesis, telekinesis_effect as tk};
 const BLOCK: u32 = 0x0340_0000;
 const SEEN: u32 = 0x0340_1000;
 const VTABLE: u32 = 0x0340_2000;
+const ADD_ENTITY_LISTENER: u32 = 0x00c9_c540;
+pub(super) const REMOVE_LISTENERS: [u32; 3] = [0x00c9_c140, 0x00c9_c670, 0x00c9_c0f0];
 
 fn nothing(_: &mut Engine, _: &[u32]) -> Ret {
     Ret::default()
@@ -86,7 +88,7 @@ fn listener_world(e: &mut Engine, proxy: bool) {
         0x008c_71b0,
         0x006c_1da0,
         0x006c_1dd0,
-        0x00c9_c540,
+        ADD_ENTITY_LISTENER,
         0x0062_34d0,
         0x0055_4650,
         0x006c_0150,
@@ -113,7 +115,7 @@ fn telekinesis_listener_constructs() {
         0x006c_1da0,
         0x006c_1dd0,
         0x008c_71b0,
-        0x00c9_c540,
+        ADD_ENTITY_LISTENER,
     ])
     .inputs(&[
         Input::Flag,
@@ -138,7 +140,7 @@ fn listener_proxy_add() {
         0x0080_78b0,
         telekinesis::listener_proxy_add(Ptr, u32)
     ))
-    .goes_by_address(&[0x004a_e750, 0x00c9_c540])
+    .goes_by_address(&[0x004a_e750, ADD_ENTITY_LISTENER])
     .inputs(&[Input::Flag, Input::Word, Input::Flag])
     .setup(|e, c| {
         listener_world(e, c.word(2) != 0);
@@ -271,11 +273,11 @@ fn two_array_headers_init() {
 #[test]
 fn entity_steps() {
     Diff::new(entry!(0x0080_7cb0, telekinesis::entity_steps(u32, u32)))
-        .goes_by_address(&[0x00c9_c0f0, 0x00c9_c140, 0x00c9_c670])
+        .goes_by_address(&REMOVE_LISTENERS)
         .inputs(&[Input::Flag, Input::Word])
         .setup(|e, c| {
             e.mem.map(BLOCK, 0x1000);
-            for addr in [0x00c9_c140, 0x00c9_c670, 0x00c9_c0f0] {
+            for addr in REMOVE_LISTENERS {
                 e.register_double(addr, nothing);
             }
             let object = if c.word(0) != 0 {
@@ -632,7 +634,7 @@ fn world(e: &mut Engine) {
     e.register(0x0058_6150, |_, _| 0u32.into_ret());
     e.register(0x0040_3e60, |_, _| 0u32.into_ret());
     e.register(0x004a_e750, |_, a| (a[0] + 0x10).into_ret());
-    e.register(0x00c9_c540, |_, _| Ret::default());
+    e.register(ADD_ENTITY_LISTENER, |_, _| Ret::default());
     e.register(0x006c_1da0, |_, _| Ret::default());
     e.register(0x006c_1dd0, |_, _| Ret::default());
     // The sound handle the effect destructor checks and destroys: always invalid.
@@ -955,10 +957,8 @@ fn create_spring_with_and_without_an_object() {
             0x0096_a350,
             0x0097_3fd0,
             0x00aa_13e0,
-            0x00c9_c540,
         ])
-        .goes_by_address(&[0x0096_1280])
-        .goes_by_address(&[0x0096_1280])
+        .goes_by_address(&[0x0096_1280, ADD_ENTITY_LISTENER])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             world(e);
@@ -1007,6 +1007,7 @@ fn create_spring_with_and_without_an_object() {
             vec![this]
         })
         .goes_by_address(&[0x004b_5260])
+        .goes_by_address(&[0x00b4_dec0])
         .run()
         .assert_same();
 }

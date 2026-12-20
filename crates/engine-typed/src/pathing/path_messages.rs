@@ -964,7 +964,11 @@ pub fn release_task_data(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(this.addr() + 0x18))
     );
-    e.call(0x00b0_0ec0, &args![this]);
+    engine_core::typed_call!(
+        crate::archives::FAMILY,
+        0x00b0_0ec0,
+        crate::archives::file_cache::destroy_tasklet_data(e, crate::word_as(this))
+    );
 }
 
 // Typed from 006eaa30

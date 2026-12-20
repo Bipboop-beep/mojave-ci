@@ -232,9 +232,9 @@ pub fn bs_wind_modifier_create_clone(
     let clone = if block == 0 {
         Ptr::new(0)
     } else {
-        fn_00c465a0(e, Ptr::new(block))
+        Ptr::new(e.call(0x00c4_65a0, &args![block]).u32())
     };
-    fn_00c46700(e, this, clone, cloning);
+    e.call(0x00c4_6700, &args![this, clone, cloning]);
     clone
 }
 
@@ -247,7 +247,7 @@ pub fn fn_00c46740(e: &mut Engine) -> Ptr<BSWindModifier> {
     if block == 0 {
         return Ptr::new(0);
     }
-    fn_00c465a0(e, Ptr::new(block))
+    Ptr::new(e.call(0x00c4_65a0, &args![block]).u32())
 }
 
 // Translated from 00c467c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -266,7 +266,7 @@ pub fn fn_00c467c0(e: &mut Engine, this: Ptr<BSWindModifier>, stream: Ptr) {
 /// `NiPSysModifier::SaveBinary` (`00c31950`), then the strength ([`fn_00a3da50`]).
 pub fn fn_00c46830(e: &mut Engine, this: Ptr<BSWindModifier>, stream: Ptr) {
     e.call(MODIFIER_SAVE_BINARY, &args![this, stream]);
-    fn_00a3da50(e, stream, Ptr::new(this.addr().wrapping_add(0x18)));
+    e.call(0x00a3_da50, &args![stream, this.addr().wrapping_add(0x18)]);
 }
 
 // Translated from 00c46860 (decompiled, FalloutNV.exe 1.4.0.525)

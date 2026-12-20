@@ -336,7 +336,7 @@ pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
         crate::cell_refs::operations::tesobjectcell_query_argument_1(e, 0x30u32)
     );
     let detection = if block != 0 {
-        e.call(0x00ca_0dc0, &args![block]).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_0dc0, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_record::construction_empties_the_util_and_keeps_its_group(e,crate::word_as(block)); registers block).u32()
     } else {
         0
     };
@@ -648,7 +648,15 @@ fn forget(e: &mut Engine, this: Ptr) {
         );
         if accumulator != 0 {
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
-            e.call(0x00b6_6050, &args![accumulator, id]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_6050,
+                crate::shader::accumulator_passes::remove_reference(
+                    e,
+                    crate::word_as(accumulator),
+                    crate::word_as(id)
+                )
+            );
         }
         typed_call!(
             FAMILY,

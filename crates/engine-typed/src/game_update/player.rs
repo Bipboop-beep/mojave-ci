@@ -1364,7 +1364,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         let word_slot = local(frame, -0x6c);
         e.mem.set_u16(word_slot, state_flags & 0xcc00);
         let penetration = e.mem.u32(this.wrapping_add(F_PENETRATION));
-        e.call(0x00ca_1410, &args![penetration]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_1410, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_link::bhk_ragdoll_penetration_util_update(e,crate::word_as(penetration)));
         if e.call(0x0094_45b0, &args![this, delta, 0u32, word_slot, 0u32])
             .bool()
         {

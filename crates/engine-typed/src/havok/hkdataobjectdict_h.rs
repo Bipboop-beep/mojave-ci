@@ -17,8 +17,6 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// and its insert.
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 
-const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
-
 /// `hkArray::reserve` growth as the exe inlines it: when the capacity (without its flag bits) is
 /// below `wanted`, `hkArrayUtil::_reserve` gets the larger of `wanted` and twice the capacity.
 fn array_reserve(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
@@ -46,7 +44,7 @@ pub(super) fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
             0x00cb_1410,
             crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(name))
         );
-        e.call(STRING_MAP_INSERT, &args![map, interned, interned]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_74d0, crate::havok::strings_and_transforms::hkstringmap_native_data::hk_cached_hash_map_insert(e,crate::word_as(map),crate::word_as(interned),crate::word_as(interned)));
     }
     interned
 }

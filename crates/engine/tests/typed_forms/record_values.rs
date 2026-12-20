@@ -6469,7 +6469,7 @@ fn setting_list_viewer_strings() {
     Diff::new(entry!(0x0044_f890,record_values::setting_viewer_strings(Ptr,u32)->i32))
         .family(&FORMS)
         .family(&LEAVES)
-        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
+        .goes_by_address(&[0x00c3_3280, 0x0040_4eb0, 0x0040_4ee0])
         .inputs(&[Input::Of(&[1, 2, 4]), Input::Word])
         .setup(|e, c| {
             let collection = collection_fixture(e, c.word(0));

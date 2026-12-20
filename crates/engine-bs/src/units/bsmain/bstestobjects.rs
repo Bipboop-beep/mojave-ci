@@ -479,17 +479,11 @@ pub fn fn_00c55cd0(e: &mut Engine, point: u32, size: f32, color: u32) -> u32 {
         let y = e.mem.u32(end.wrapping_add(4));
         e.mem.set_u32(end.wrapping_add(4), add32(y, size));
         let width = f32::from_bits(x87_quiet_bits(size));
-        bs_test_objects_create_box_ov2(
-            e,
-            Ptr::new(start),
-            Ptr::new(end),
-            width,
-            width,
-            width,
-            width,
-            Ptr::new(color),
-            Ptr::new(color),
+        e.call(
+            0x00c5_5d50,
+            &args![start, end, width, width, width, width, color, color],
         )
+        .u32()
     })
 }
 
@@ -560,17 +554,25 @@ pub fn fn_00c58d30(
         0
     };
     let quiet = |value: f32| f32::from_bits(x87_quiet_bits(value.to_bits()));
-    let body = bs_test_objects_create_cylinder(
-        e,
-        quiet(bottom_radius),
-        quiet(top_radius),
-        quiet(height),
-        segments,
-        rings,
-        color,
-    );
-    let lower =
-        bs_test_objects_create_cylinder(e, quiet(bottom_radius), 0.0, 0.0, segments, 1, color);
+    let body = e
+        .call(
+            0x00c5_84a0,
+            &args![
+                quiet(bottom_radius),
+                quiet(top_radius),
+                quiet(height),
+                segments,
+                rings,
+                color
+            ],
+        )
+        .u32();
+    let lower = e
+        .call(
+            0x00c5_84a0,
+            &args![quiet(bottom_radius), 0.0f32, 0.0f32, segments, 1u32, color],
+        )
+        .u32();
     let angle = x87_quiet_bits(x87_store32(x87_load32(e.mem.u32(PI))));
     let (sine, cosine) = x87_fsincos32(angle);
     let cosine = x87_quiet_bits(cosine);
@@ -591,8 +593,12 @@ pub fn fn_00c58d30(
         e.mem
             .set_u32(lower.wrapping_add(LOCAL_ROTATE + 4 * k), word);
     }
-    let upper =
-        bs_test_objects_create_cylinder(e, quiet(bottom_radius), 0.0, 0.0, segments, 1, color);
+    let upper = e
+        .call(
+            0x00c5_84a0,
+            &args![quiet(bottom_radius), 0.0f32, 0.0f32, segments, 1u32, color],
+        )
+        .u32();
     let offset = [0, 0, x87_quiet_bits(height.to_bits())];
     set_point(e, upper.wrapping_add(LOCAL_TRANSLATE), offset);
     for child in [body, lower, upper] {
@@ -1074,7 +1080,7 @@ pub fn bs_test_objects_create_dir_arrow(e: &mut Engine, direction: u32, color: u
         let vertices = allocate(e, 0x3c);
         set_point(e, vertices, [0, 0, 0]);
         let width = x87_store32(x87_mul(x87_load32(length), e.mem.f64(ARROW_WIDTH)));
-        let across = ni_point3_perpendicular(e, tip, out);
+        let across = e.call(0x00c5_a800, &args![tip, out]).u32();
         let side = get_point(e, across).map(|c| x87_quiet_bits(mul32(c, width)));
         let back_factor = e.mem.u32(ARROW_BACK);
         let back = get_point(e, tip).map(|c| x87_quiet_bits(mul32(c, back_factor)));
@@ -1174,17 +1180,21 @@ pub fn bs_test_objects_create_3d_arrow(
         // FCOMP 0.0; TEST AH,0x41; JNZ: only an ordered above makes the box.
         if x87_load32(shaft) > e.mem.f64(ZERO_DOUBLE) {
             let quiet = |bits: u32| f32::from_bits(x87_quiet_bits(bits));
-            let shaft_box = bs_test_objects_create_box_ov2(
-                e,
-                Ptr::new(start),
-                Ptr::new(neck),
-                quiet(width),
-                quiet(width),
-                quiet(height),
-                0.0,
-                Ptr::new(first_color),
-                Ptr::new(second_color),
-            );
+            let shaft_box = e
+                .call(
+                    0x00c5_5d50,
+                    &args![
+                        start,
+                        neck,
+                        quiet(width),
+                        quiet(width),
+                        quiet(height),
+                        0.0f32,
+                        first_color,
+                        second_color
+                    ],
+                )
+                .u32();
             e.vcall(node, NODE_ATTACH_CHILD, &args![shaft_box, 1u32]);
         }
         let vertices = allocate(e, 0x48);

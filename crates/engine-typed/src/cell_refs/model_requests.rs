@@ -401,10 +401,8 @@ const BIPED_ANIM_ATTACH_HELMET: u32 = 0x004a_eb20;
 const BIPED_ANIM_CLONE_HELMET: u32 = 0x004a_e910;
 const BIPED_ANIM_LOAD_FACE_GEN_MODEL: u32 = 0x004a_e790;
 const BIP_PATTERN: u32 = 0x0101_666c;
-const BS_STREAM_LOAD: u32 = 0x00c3_a8a0;
 const CELL_COUNT_SETTING: u32 = 0x011c_63cc;
 const CHILD_IDLE_DIRECTORY: u32 = 0x0101_6f58;
-const CREATE_BILLBOARD_INSTANCES: u32 = 0x00b5_9ae0;
 const CREATE_TEXTURE_FROM_FILE: u32 = 0x00a5_fe30;
 const DATA_HANDLER: u32 = 0x011d_df38;
 const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
@@ -415,7 +413,6 @@ const ENVIRONMENT_MAP_SUFFIX: u32 = 0x0101_6838;
 const FACE_COORD_CONSTRUCT: u32 = 0x0044_9610;
 const FACE_COORD_DESTRUCT: u32 = 0x0044_9680;
 const FACE_GEN_CACHE_LOOKUP: u32 = 0x0065_02f0;
-const FADE_NODE_SET_RANGE: u32 = 0x00b4_dfd0;
 const FADE_RANGE_SCALE_SETTING: u32 = 0x011c_3bb8;
 const FEMALE_IDLE_DIRECTORY: u32 = 0x0101_6f38;
 const FILE_ENTRY_OFFSET: u32 = 0x0043_c3b0;
@@ -449,9 +446,7 @@ const HOLSTER_PREFIX_TABLE: u32 = 0x0119_77a4;
 const HURT_DIRECTORY: u32 = 0x0101_70f8;
 const IDLE_ANIMS_WORD: u32 = 0x0101_70ec;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
-const JOB_FADE_NODE_SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
 const JOB_MODEL_LOADER_SOURCE: u32 = 0x0101_6840;
-const JOB_QUEUED_FILE_ENTRY_GET_FILE: u32 = 0x00c3_cff0;
 const JOB_TASK_QUEUE: u32 = 0x0120_2d98;
 const JOB_TES_GLOBAL: u32 = 0x011d_ea10;
 const KF_CONTEXT: u32 = 0x33;
@@ -501,11 +496,7 @@ const NO_FILE_FOR_TEXTURE_NAME_MESSAGE: u32 = 0x0101_67b8;
 const OUTPUT_MODEL_MAP_CONTENTS: u32 = 0x0044_3270;
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 const POWER_ARMOR_HOLSTER_FORMAT: u32 = 0x0101_6f80;
-const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const QUEUED_CACHED_RUN_SLOT: u32 = 0x28;
-const QUEUED_FILE_ADD_ADDITIONAL_PARENT: u32 = 0x00c3_c7e0;
-const QUEUED_FILE_CHECK_FINISHED: u32 = 0x00c3_c930;
-const QUEUED_FILE_ENTRY_SET_FILE_NAME: u32 = 0x00c3_cee0;
 const QUEUED_KF_SIZE: u32 = 0x38;
 const QUEUED_REPLACEMENT_KF_LIST_SIZE: u32 = 0x38;
 const QUEUED_REPLACEMENT_KF_SIZE: u32 = 0x40;
@@ -528,7 +519,7 @@ const SMALL_RADIUS: u32 = 0x0101_6978;
 const SOURCE_TYPE: u32 = 0x0118_31e8;
 const SPECIAL_ANIMS_DIRECTORY: u32 = 0x0101_6f0c;
 const SPECIAL_REFERENCE: u32 = 0x011d_ea3c;
-const STREAM_FREE_ALL_OBJECTS: u32 = 0x00c3_b370;
+
 const STRSTR: u32 = 0x00ec_7750;
 const TASKS_DATA_HANDLER: u32 = 0x011c_3f2c;
 const TASKS_LOADER: u32 = 0x011c_3b3c;
@@ -539,14 +530,12 @@ const TASK_NEEDS_POST_PROCESS_SLOT: u32 = 0x38;
 const TASK_QUEUE: u32 = 0x0120_2d98;
 const TEXTURE_FORMAT_PREFERENCES: u32 = 0x011a_9598;
 const TEXTURE_MAP_CONSTRUCT: u32 = 0x0044_c760;
-const THREAD_START: u32 = 0x00c4_2f50;
 const TREE_QUEUE_MODELS_SOURCE_LINE: u32 = 0x847;
 const RTTI_ANIM_GROUP_SEQUENCE: u32 = 0x011c_7d74;
 const RTTI_CONTROLLER_MANAGER: u32 = 0x011f_36ac;
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 const VISUAL_DISTANCE_SCALE_SETTING: u32 = 0x011c_3be4;
 const ZERO: u32 = 0x0101_2060;
-const ZERO_THREE_WORDS: u32 = 0x00b5_7e70;
 
 struct FaceGenQueue {
     this: Ptr,
@@ -902,11 +891,16 @@ fn fade_range_at_precision<R: crate::native::Real>(
         .call(SETTING_VALUE_POINTER, &args![FADE_RANGE_SCALE_SETTING])
         .u32();
     let far = f32::from_bits((R::load(range.to_bits()) * R::load(e.mem.u32(scale))).store());
-    e.call(FADE_NODE_SET_RANGE, &args![fade_node, far, range]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_dfd0,
+        crate::culling::fade::set_range(e, crate::word_as(fade_node), far, range)
+    );
     let lod_fade_mult = e.get(this, QueuedModel::eLODFadeMult);
-    e.call(
-        JOB_FADE_NODE_SET_LOD_MULT_TYPE,
-        &args![fade_node, lod_fade_mult],
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00b4_dec0,
+        crate::culling::fade::set_lod_type(e, crate::word_as(fade_node), lod_fade_mult)
     );
 }
 
@@ -1865,7 +1859,7 @@ fn queue_texture_by_name(
                         });
                         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x006f_74f0, crate::cell_refs::queue::task_pointer_assign(e, crate::word_as(holder), crate::word_as(job_object)));
                         let task = ni_pointer_value(e, holder);
-                        e.call(QUEUED_FILE_ENTRY_SET_FILE_NAME, &args![task, path]);
+                        engine_core::typed_call!(crate::lockfree::FAMILY,0x00c3_cee0,crate::lockfree::queued_files::set_name(e,crate::word_as(task),crate::word_as(path)));
                     }
                     set_task_parent(e, holder, parent);
                     call_task_slot(e, holder, 0x20);
@@ -1906,9 +1900,11 @@ pub(crate) fn queued_kf_run_in_context(e: &mut Engine, this: Ptr<QueuedKF>) {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_e480, crate::cell_refs::methods::modelloader_call_member_set_flag_bit_1_2(e, crate::word_as(this), crate::word_as(1u8)); words this, 1u8);
         return;
     }
-    let file: Ptr = e
-        .call(JOB_QUEUED_FILE_ENTRY_GET_FILE, &args![this, 0u32, 1u32])
-        .ptr();
+    let file: Ptr = Ptr::new(engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cff0,
+        crate::lockfree::queued_files::open(e, crate::word_as(this), 0u32, 1u32)
+    ));
     e.with_stack(BSStream::SIZE, |e, stream| {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -1918,7 +1914,16 @@ pub(crate) fn queued_kf_run_in_context(e: &mut Engine, this: Ptr<QueuedKF>) {
         let mut loaded = false;
         if !file.is_null() {
             let name = kf_file_name(e, this);
-            loaded = e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool();
+            loaded = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c3_a8a0,
+                crate::nimain::bs_stream::load(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(name),
+                    crate::word_as(file)
+                )
+            ) != 0;
         }
         if loaded {
             let block = engine_core::typed_call!(
@@ -2044,9 +2049,11 @@ pub(crate) fn queued_model_run_in_context(e: &mut Engine, this: Ptr<QueuedModel>
         return;
     }
 
-    let file: Ptr = e
-        .call(JOB_QUEUED_FILE_ENTRY_GET_FILE, &args![this, 0u32, 1u32])
-        .ptr();
+    let file: Ptr = Ptr::new(engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cff0,
+        crate::lockfree::queued_files::open(e, crate::word_as(this), 0u32, 1u32)
+    ));
     e.with_stack(BSStream::SIZE, |e, stream| {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -2058,7 +2065,16 @@ pub(crate) fn queued_model_run_in_context(e: &mut Engine, this: Ptr<QueuedModel>
         let mut create = false;
         if !file.is_null() {
             let name = model_file_name(e, this);
-            create = e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool();
+            create = engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00c3_a8a0,
+                crate::nimain::bs_stream::load(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(name),
+                    crate::word_as(file)
+                )
+            ) != 0;
         }
         if create
             || engine_core::typed_call!(
@@ -2188,9 +2204,11 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
         return;
     }
 
-    let file: Ptr = e
-        .call(JOB_QUEUED_FILE_ENTRY_GET_FILE, &args![this, 1u32, 2u32])
-        .ptr();
+    let file: Ptr = Ptr::new(engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cff0,
+        crate::lockfree::queued_files::open(e, crate::word_as(this), 1u32, 2u32)
+    ));
     if !file.is_null() {
         let name = e.vcall(file.addr(), 0x18, &args![]).u32();
         let saved = {
@@ -2458,7 +2476,11 @@ pub fn model_init_model(
         crate::cell_refs::methods::modelloader_address_of_offset(e, crate::word_as(stream))
     ) == 0
     {
-        e.call(STREAM_FREE_ALL_OBJECTS, &args![stream]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00c3_b370,
+            crate::nimain::bs_stream::free_objects(e, crate::word_as(stream))
+        );
 
         if !e
             .vcall(stream.addr(), 0x60, &args![MARKER_ERROR_NIF, 0u32])
@@ -2734,7 +2756,7 @@ pub fn model_init_model(
         }
     }
     let root = ni_pointer_get(e, object_3d);
-    e.call(PREPARE_OBJECT, &args![root, force as u32, has_morpher]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(root), crate::word_as(force as u32), crate::word_as(has_morpher)); words root, force as u32, has_morpher);
 }
 
 // Typed from 0043b7e0
@@ -3017,7 +3039,11 @@ pub fn queued_tree_billboard_create_billboard(e: &mut Engine, this: Ptr<QueuedTr
     }
 
     e.with_stack(12, |e, record| {
-        e.call(ZERO_THREE_WORDS, &args![record]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_7e70,
+            crate::shader::distant::init_list(e, record)
+        );
         let tree = e.get(data, TreeBillboardData::pTree);
         let count = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, tree));
         e.mem.set_u32(record.addr() + 8, count);
@@ -3029,9 +3055,19 @@ pub fn queued_tree_billboard_create_billboard(e: &mut Engine, this: Ptr<QueuedTr
         let instanced = e.get(data, TreeBillboardData::pInstancedNode);
         let locations = e.get(data, TreeBillboardData::pLocArray);
         let colors = e.get(data, TreeBillboardData::pColorArray);
-        e.call(
-            CREATE_BILLBOARD_INSTANCES,
-            &args![chunk, key, instanced, record, locations, colors, size],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_9ae0,
+            crate::shader::projection::append(
+                e,
+                crate::word_as(chunk),
+                crate::word_as(key),
+                crate::word_as(instanced),
+                crate::word_as(record),
+                crate::word_as(locations),
+                crate::word_as(colors),
+                crate::word_as(size)
+            )
         );
         let node = e.mem.u32(record.addr() + 4);
         if node != 0 {
@@ -3276,7 +3312,11 @@ pub fn queued_helmet_check_finished(e: &mut Engine, this: Ptr<QueuedHelmet>) {
         0x0043_fab0,
         crate::cell_refs::lifecycle::modelloader_test_test_flag_bit_1_3(e, crate::word_as(this))
     ) {
-        e.call(QUEUED_FILE_CHECK_FINISHED, &args![this]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_c930,
+            crate::lockfree::queued_files::check_finished(e, crate::word_as(this))
+        );
         return;
     }
     if engine_core::typed_call!(
@@ -3310,7 +3350,7 @@ pub fn queued_helmet_check_finished(e: &mut Engine, this: Ptr<QueuedHelmet>) {
                 helmet_clone_slot(e, this, frame, index);
             }
         }
-        e.call(QUEUED_FILE_CHECK_FINISHED, &args![this]);
+        engine_core::typed_call!(crate::lockfree::FAMILY,0x00c3_c930,crate::lockfree::queued_files::check_finished(e,crate::word_as(this)));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(spare_pointer)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));
     });
@@ -3543,7 +3583,7 @@ pub fn queued_reference_use_distant_3d(e: &mut Engine, this: Ptr<QueuedReference
                                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(temporary)));
                             });
                         } else if e.vcall(fade_node, 0x10, &args![]).u32() != 0 {
-                            e.call(JOB_FADE_NODE_SET_LOD_MULT_TYPE, &args![fade_node, 6u32]);
+                            engine_core::typed_call!(crate::culling::FAMILY,0x00b4_dec0,crate::culling::fade::set_lod_type(e,crate::word_as(fade_node),6u32));
                         }
                     }
                 }
@@ -3788,12 +3828,16 @@ pub fn queued_file_load_run(e: &mut Engine, this: Ptr<QueuedFileLoad>) {
             0x0044_9050,
             crate::cell_refs::loader_members::kind_index(e, crate::word_as(kind))
         );
-        let file = e
-            .call(
-                JOB_QUEUED_FILE_ENTRY_GET_FILE,
-                &args![this, index, 0xffffu32],
+        let file = engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c3_cff0,
+            crate::lockfree::queued_files::open(
+                e,
+                crate::word_as(this),
+                crate::word_as(index),
+                0xffffu32
             )
-            .u32();
+        );
         if file != 0 {
             let block = engine_core::typed_call!(
                 crate::crt::FAMILY,
@@ -3998,7 +4042,11 @@ pub fn model_loader_model_loader(e: &mut Engine, this: Ptr<ModelLoader>) -> Ptr<
         Ptr::NULL
     };
     e.set(this, ModelLoader::pBackgroundCloneThread, thread);
-    e.call(THREAD_START, &args![thread]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c4_2f50,
+        crate::dispatch::callbacks::resume_worker(e, thread.cast())
+    );
     e.set(this, ModelLoader::bHasDelayedFree, 0);
     if e.global::<u32>(JOB_TASK_QUEUE) != 0 {
         let manager = e.global::<u32>(JOB_TASK_QUEUE);
@@ -4245,7 +4293,15 @@ pub fn take_over_task(
         }
         if !parent.is_null() {
             let task = ni_pointer_value(e, holder);
-            e.call(QUEUED_FILE_ADD_ADDITIONAL_PARENT, &args![task, parent]);
+            engine_core::typed_call!(
+                crate::lockfree::FAMILY,
+                0x00c3_c7e0,
+                crate::lockfree::queued_files::add_parent(
+                    e,
+                    crate::word_as(task),
+                    crate::word_as(parent)
+                )
+            );
         }
         let task = ni_pointer_value(e, holder);
         if !engine_core::typed_call!(

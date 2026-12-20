@@ -1605,6 +1605,7 @@ fn conditions_from_005547c0() {
         0x0057_7ca0,
         methods::tes_object_refr_debug_display_callback(Ptr)
     ))
+    .goes_by_address(&[0x00b6_fc90])
     .with_paths(
         &[
             &[Arguments(&[Zero])],

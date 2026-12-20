@@ -42,7 +42,6 @@ const VTABLE: u32 = 0x010a_e7b0;
 const ONE: u32 = 0x3f80_0000;
 /// By address: `BSShaderProperty`'s constructor (`00ba8e50`) and destructor (`00baa0e0`), the
 /// sized free (`00aa1460`, `cdecl(block, size)`) and the `DebugBreak` import (`00fdf0c8`).
-const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00ba_8e50;
 const DEBUG_BREAK: u32 = 0x00fd_f0c8;
 
 /// The light list's `RemoveAll` (the draw family's `00b71300`).
@@ -217,7 +216,11 @@ pub fn light_count(e: &mut Engine, this: Ptr) -> u16 {
 /// not changed, no fence, shader property type 1. Answers the property.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let property = this.addr();
-    e.call(SHADER_PROPERTY_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8e50,
+        crate::shader::base_property::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(property, VTABLE);
     let list = property.wrapping_add(LIGHT_LIST);
     e.mem.set_u32(list.wrapping_add(LIST_COUNT), 0);
@@ -259,7 +262,6 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 /// The clone's allocation (`00aa13e0`, `cdecl(size)`), the shader property's member copy
 /// (`00ba8b10`, `thiscall(this, copy, process)`) and the property's slot +0xc8 (the copy).
-const SHADER_PROPERTY_COPY: u32 = 0x00ba_8b10;
 const SLOT_COPY_MEMBERS: u32 = 0xc8;
 
 // Typed from 00b71800
@@ -273,7 +275,11 @@ pub fn clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
         crate::crt::ni_file::allocate(e, 0x7cu32)
     );
     if block != 0 {
-        e.call(SHADER_PROPERTY_CONSTRUCT, &args![block]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_8e50,
+            crate::shader::base_property::construct(e, crate::word_as(block))
+        );
         e.mem.set_u32(block, VTABLE);
         let list = block.wrapping_add(LIGHT_LIST);
         e.mem.set_u32(list.wrapping_add(LIST_COUNT), 0);
@@ -286,7 +292,16 @@ pub fn clone(e: &mut Engine, this: Ptr, process: u32) -> u32 {
         e.mem.set_u32(block.wrapping_add(PROPERTY_TYPE), 1);
         e.mem.set_u32(block.wrapping_add(FENCE), 0);
     }
-    e.call(SHADER_PROPERTY_COPY, &args![this, block, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_8b10,
+        crate::shader::base_property::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(block),
+            crate::word_as(process)
+        )
+    );
     e.vcall(this.addr(), SLOT_COPY_MEMBERS, &args![block]);
     block
 }

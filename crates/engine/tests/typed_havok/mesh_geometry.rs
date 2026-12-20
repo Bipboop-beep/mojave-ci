@@ -6318,7 +6318,8 @@ fn mesh_get_num_child_shapes_in_triangles_subpart() {
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
-       .setup(|e,_| prepare_get_num_child_shapes_in_triangles_subpart_skips_degenerate_children(e))
+       .goes_by_address(&[0x00ce_b8d0])
+.setup(|e,_| prepare_get_num_child_shapes_in_triangles_subpart_skips_degenerate_children(e))
        .run().assert_same();
 }
 
@@ -6345,6 +6346,7 @@ fn mesh_first_child_key() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
+        .goes_by_address(&[0x00ce_b8d0])
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_first_key_is_the_first_child_unless_it_is_degenerate(e, 0),
             1 => prepare_first_key_is_the_first_child_unless_it_is_degenerate(e, 1),
@@ -6508,6 +6510,7 @@ fn mesh_add_convex_subpart() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
+        .goes_by_address(&[0x00d4_ad60])
         .setup(|e, _| prepare_add_convex_subpart_adds_a_convex_subpart_and_grows_the_box(e))
         .run()
         .assert_same();
@@ -6809,6 +6812,7 @@ fn mesh_next_child_key() {
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
+        .goes_by_address(&[0x00ce_b8d0])
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_next_key_walks_children_subparts_then_convex_shapes(e, 0),
             1 => prepare_next_key_walks_children_subparts_then_convex_shapes(e, 1),
@@ -7108,6 +7112,7 @@ fn mesh_fit_grid() {
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
+    .goes_by_address(&[0x00de_8da0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_fit_grid_fits_the_points_into_the_grid(e, 0),
         1 => prepare_fit_grid_fits_the_points_into_the_grid(e, 1),
@@ -7120,6 +7125,7 @@ fn mesh_fit_grid() {
 #[test]
 fn mesh_group_regions() {
     Diff::new(entry!(0x00e1_3b00, mesh_geometry::group_regions(Ptr, f32, f32, u8) -> u32))
+        .goes_by_address(&[0x00c7_f520])
         .goes_by_address(MESH_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
@@ -7357,6 +7363,7 @@ fn mesh_mesh_create_offset() {
             1 => prepare_mesh_create_offset_00e1c940_moves_the_clone_along_its_vertex_normals(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00d9_c110, 0x00cb_eb70, 0x00d9_d650, 0x00d1_d890])
         .run()
         .assert_same();
 }
@@ -7414,6 +7421,7 @@ fn mesh_filter_sample_edges() {
         0x00e1_75b0,
         mesh_geometry::filter_sample_edges(Ptr, f32, Ptr)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -7452,13 +7460,14 @@ fn mesh_mesh_split_parts() {
         mesh_geometry::mesh_split_parts(Ptr, u32, u32)
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e1_91a0])
+    .goes_by_address(&[0x00e1_91a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| {
         prepare_mesh_split_parts_00e1aec0_splits_the_second_part_where_the_first_cuts_it(e)
     })
+    .goes_by_address(&[0x00d1_d5a0])
     .run()
     .assert_same();
 }
@@ -7488,6 +7497,7 @@ fn mesh_sample_edges() {
         0x00e1_7010,
         mesh_geometry::sample_edges(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -7509,7 +7519,7 @@ fn mesh_mesh_clip_triangles() {
         entry!(0x00e1_9d60, mesh_geometry::mesh_clip_triangles(Ptr, u32, Ptr, u32, f32) -> u8),
     )
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e1_91a0])
+    .goes_by_address(&[0x00e1_91a0, 0x00c7_f520])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7580,6 +7590,7 @@ fn mesh_mesh_split_geometry() {
         1 => prepare_mesh_split_geometry_00e160f0_cuts_the_pieces_along_the_candidates(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_eb70])
     .run()
     .assert_same();
 }
@@ -7644,7 +7655,7 @@ fn mesh_mesh_append_from_geometry() {
         0x00e1_ce10,
         mesh_geometry::mesh_append_from_geometry(Ptr, Ptr, Ptr, u32)
     ))
-    .goes_by_address(&[0x00d9_d110])
+    .goes_by_address(&[0x00d9_d110, 0x00c7_f520])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7658,6 +7669,7 @@ fn mesh_mesh_append_from_geometry() {
         }
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d9_c110])
     .run()
     .assert_same();
 }

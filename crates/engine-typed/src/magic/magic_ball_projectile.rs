@@ -59,9 +59,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
-/// The matrix from Euler angles (`00a59660`, `RET 0xC`).
-/// `BSUtilities::ProcessSelectiveUpdate` (`00c4b500`, `cdecl`, one word).
-const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
 const FIND_SEQUENCE: u32 = 0x0047_a520;
 /// `"SpecialIdle_Projectile"`, `"SpecialIdle_AreaEffect"` and `"AreaEffect"`.
@@ -86,7 +83,6 @@ const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 /// `RET 4`), `SetPosition` (`005620e0`, `RET 4`), `0070c440` (`RET 4`, fills a word).
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const SET_WIREFRAME: u32 = 0x00b6_b910;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
 /// (the length, `ST0`).
@@ -587,7 +583,11 @@ pub fn magic_ball_projectile_init_3d(e: &mut Engine, this: Ptr) {
             )
         );
     });
-    e.call(PROCESS_SELECTIVE_UPDATE, &args![node]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b500,
+        crate::geometry::utilities::selective_update(e, crate::word_as(node))
+    );
     let manager = controller_manager(e, node);
     if manager == 0 {
         return;
@@ -709,7 +709,11 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
         {
             e.vcall(controller, 0xd0, &args![0u32]);
             let object = typed_call!(FAMILY, 0x0081_0660, fn_00810660(e, Ptr::new(controller)));
-            e.call(SET_WIREFRAME, &args![object, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b910,
+                crate::shader::shader_util::wireframe(e, crate::word_as(object), 1)
+            );
         }
         typed_call!(
             crate::havok::FAMILY,

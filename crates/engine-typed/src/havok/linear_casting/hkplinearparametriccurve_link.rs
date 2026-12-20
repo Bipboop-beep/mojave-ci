@@ -70,7 +70,10 @@ pub fn hkp_linear_parametric_curve_get_nearest_point(
         let d = sub(to, from);
         let along = sum_xyz(mul(sub(q, from), d));
         let length_squared = sum_xyz(mul(d, d));
-        fraction = crate::native::to_float((along as f64) / (length_squared as f64));
+        fraction = f32::from_bits(x87_store32(x87_div(
+            x87_load32(along.to_bits()),
+            x87_m32(length_squared.to_bits()),
+        )));
         if fraction < 0.0 {
             if i == 0 {
                 break;
@@ -107,7 +110,8 @@ pub fn hkp_linear_parametric_curve_get_nearest_point(
         }
         break;
     }
-    let value = crate::native::to_float((i as f64) + (fraction as f64));
+    let value_bits = x87_store32(x87_add(i as f64, x87_m32(fraction.to_bits())));
+    let value = f32::from_bits(value_bits);
     let from = point(e, this, i);
     let to = point(e, this, j);
     let nearest = lerp(e, from, to, fraction);
@@ -115,26 +119,28 @@ pub fn hkp_linear_parametric_curve_get_nearest_point(
     if e.get(this, HkpLinearParametricCurve::m_closedLoop) == 0 {
         return value;
     }
-    let last = total.wrapping_sub(1) as f32 as f64;
+    let last = x87_load32(x87_store32(total.wrapping_sub(1) as f64));
     let quarter: f32 = e.global(QUARTER);
+    let value_f64 = x87_load32(value_bits);
     let wrapped = if value < quarter {
-        Some(last - (1.0 - value as f64))
+        Some(x87_sub(last, x87_sub(1.0, value_f64)))
     } else {
         let limit: f64 = e.global(QUARTER_DOUBLE);
-        if last - limit < value as f64 {
-            Some(1.0 - (last - value as f64))
+        if x87_sub(last, limit) < value_f64 {
+            Some(x87_sub(1.0, x87_sub(last, value_f64)))
         } else {
             None
         }
     };
     match wrapped {
-        Some(wrapped) => e
-            .vcall(
+        Some(wrapped) => x87_quiet(
+            e.vcall(
                 this.addr(),
                 0x10,
-                &args![crate::native::to_float(wrapped), query, result],
+                &args![f32::from_bits(x87_store32(wrapped)), query, result],
             )
             .f32(),
+        ),
         None => value,
     }
 }
@@ -148,27 +154,31 @@ pub fn hkp_linear_parametric_curve_get_length_from_start(
     let mut index = float_to_int(e, parameter);
     let last = count(e, this).wrapping_sub(1);
     let distances = e.mem.u32(this.addr() + 0x2c);
-    let distance = |e: &Engine, index: i32| {
-        e.mem
-            .f32(distances.wrapping_add((u32::from_ne_bytes(index.to_ne_bytes())) << 2))
-    };
+    let distance_bits =
+        |e: &Engine, slot: i32| e.mem.u32(distances.wrapping_add((slot as u32) << 2));
 
     let segment = if index >= last {
         index = last;
-        crate::native::to_float(
-            (distance(e, index) as f64) - (distance(e, index.wrapping_sub(1)) as f64),
-        )
+        x87_store32(x87_sub(
+            x87_load32(distance_bits(e, index)),
+            x87_m32(distance_bits(e, index.wrapping_sub(1))),
+        ))
     } else {
         if index < 0 {
             index = 0;
         }
-        crate::native::to_float(
-            (distance(e, index.wrapping_add(1)) as f64) - (distance(e, index) as f64),
-        )
+        x87_store32(x87_sub(
+            x87_load32(distance_bits(e, index.wrapping_add(1))),
+            x87_m32(distance_bits(e, index)),
+        ))
     };
-    crate::native::to_float(
-        (((parameter as f64) - (index as f64)) * segment as f64) + distance(e, index) as f64,
-    )
+    f32::from_bits(x87_store32(x87_add(
+        x87_mul(
+            x87_sub(x87_load32(parameter.to_bits()), index as f64),
+            x87_m32(segment),
+        ),
+        x87_m32(distance_bits(e, index)),
+    )))
 }
 
 // Typed from 00e47cb0

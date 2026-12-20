@@ -1773,7 +1773,8 @@ mod n034_tests {
     fn half_space_pair_test() {
         let mut e = Engine::new();
         e.map(0x010c_b000, 0x1000);
-        e.mem.set_f64(OPPOSITE_NORMALS_010CB650, -0.999_999);
+        e.mem
+            .set_u64(OPPOSITE_NORMALS_010CB650, 0xbfef_fffd_e000_0000);
         let a = half_space(&mut e, [0.0, 0.0, 1.0], 0.0);
         let b = half_space(&mut e, [0.0, 0.0, -1.0], 5.0);
         let tilted = half_space(&mut e, [0.0, 1.0, 0.0], 5.0);
@@ -2120,7 +2121,7 @@ mod n034_find_tests {
     fn capsule_find_moving_picks_the_nearer_end() {
         let mut e = Engine::new();
         e.map(0x0101_1000, 0x7000);
-        e.mem.set_f64(END_MARGIN_01017CF8, 1e-6);
+        e.mem.set_u64(END_MARGIN_01017CF8, 0x3eb0_c6f7_a000_0000);
         e.mem.set_f64(HALF_01011588, 0.5);
         point_doubles(&mut e);
         let hs = half_space(&mut e, [0.0, 0.0, 1.0], 0.0);
@@ -2156,7 +2157,8 @@ mod n034_find_tests {
     fn half_space_pair_find() {
         let mut e = Engine::new();
         e.map(0x010c_b000, 0x1000);
-        e.mem.set_f64(OPPOSITE_NORMALS_010CB650, -0.999_999);
+        e.mem
+            .set_u64(OPPOSITE_NORMALS_010CB650, 0xbfef_fffd_e000_0000);
         let still = floats(&mut e, &[0.0, 0.0, 0.0]);
         let o = outs(&mut e);
         // Crossing planes: the point on both.

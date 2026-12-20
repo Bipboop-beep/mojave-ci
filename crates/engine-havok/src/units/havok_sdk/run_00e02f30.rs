@@ -58,7 +58,9 @@ fn collect_strings(e: &mut Engine, this: u32, start: u32, shift: u32, array: u32
             if value == u32::MAX {
                 break;
             }
-            let string = fn_00e02f30(e, table, cursor_slot);
+            let string = e
+                .call(0x00e0_2f30, &engine_core::args![table, cursor_slot])
+                .u32();
             let heap = allocator(e);
             let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
             if e.mem.u32(array + 4) == capacity {

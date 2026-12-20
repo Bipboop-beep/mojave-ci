@@ -7,7 +7,7 @@ const HEADER_ADDEND: u32 = 0x010c_9300;
 
 const ONES: u32 = 0x010e_c7f0;
 
-pub(super) fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn add_lanes(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] + b[lane])
 }
 
@@ -44,7 +44,7 @@ pub(super) fn mass_term(e: &Engine, body_a: u32, body_b: u32, first: Lanes, seco
     add_lanes(shuffle(folded, folded, 0xb1), folded)[0]
 }
 
-pub(super) fn mul(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn mul(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] * b[lane])
 }
 
@@ -59,10 +59,6 @@ pub(super) fn rotate(e: &Engine, body: u32, vector: Lanes) -> Lanes {
     )
 }
 
-fn rounded(value: f64) -> f32 {
-    crate::native::to_float(value)
-}
-
 pub(super) fn store(e: &mut Engine, address: u32, lanes: Lanes) {
     for (lane, value) in lanes.iter().enumerate() {
         e.mem.set_f32(
@@ -72,19 +68,13 @@ pub(super) fn store(e: &mut Engine, address: u32, lanes: Lanes) {
     }
 }
 
-pub(super) fn store_quotient(e: &mut Engine, record: u32, numerator: f32, divisor: f32) {
-    e.mem.set_f32(
-        record + 0x1c,
-        rounded(f64::from(numerator) / f64::from(divisor)),
-    );
+pub(super) fn store_quotient(e: &mut Engine, record: u32, numerator_bits: u32, divisor_bits: u32) {
+    let quotient = x87_store32(x87_div(x87_m32(numerator_bits), x87_load32(divisor_bits)));
+    e.mem.set_u32(record + 0x1c, quotient);
 }
 
-pub(super) fn sub(a: Lanes, b: Lanes) -> Lanes {
+pub(in crate::havok) fn sub(a: Lanes, b: Lanes) -> Lanes {
     [0, 1, 2, 3].map(|lane| a[lane] - b[lane])
-}
-
-fn x87_float(e: &Engine, address: u32) -> f32 {
-    x87_quiet(e.mem.f32(address))
 }
 
 type Lanes = [f32; 4];
@@ -109,22 +99,23 @@ pub fn hk_stabilized_ball_socket_constraint_build_jacobian_no_schema(
 ) {
     let bodies = bodies_of(e, data);
     typed_call!(FAMILY,0x00d6_c970, crate::havok::collision_builders::hkpbuildjacobianfromatoms_sweep::plain_axis_records_carry_the_axis_the_angular_terms_and_the_mass(e, Ptr::new(first), Ptr::new(second), Ptr::new(data), Ptr::new(record)));
-    let w = [0x0c, 0x3c, 0x6c].map(|offset| x87_float(e, record + offset));
-    let limit = rounded(f64::from(x87_float(e, data + 0x20)) * f64::from(scale));
-    let squares = [w[0] * w[0], w[1] * w[1], w[2] * w[2]];
+    let w = [0x0c, 0x3c, 0x6c].map(|offset| x87_quiet_bits(e.mem.u32(record + offset)));
+    let limit = x87_mul_store32(e.mem.u32(data + 0x20), scale.to_bits());
+    let wf = w.map(f32::from_bits);
+    let squares = [wf[0] * wf[0], wf[1] * wf[1], wf[2] * wf[2]];
     let length = (squares[2] + (squares[1] + squares[0])).sqrt();
-    if !(limit)
-        .partial_cmp(&(length))
+    if !f32::from_bits(limit)
+        .partial_cmp(&length)
         .is_some_and(|order| order.is_lt())
     {
         return;
     }
-    let mut root = rounded(f64::from(limit) / f64::from(length));
+    let mut root = x87_store32(x87_div(x87_load32(limit), x87_load32(length.to_bits())));
     for _ in 0..2 {
-        root = crate::native::to_float(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(root)); registers f64::from(root)).f64());
+        root = x87_store32(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e, x87_load32(root)); registers x87_load32(root)).f64());
     }
     let ones = load(e, ONES);
-    let weight = [root; 4];
+    let weight = [f32::from_bits(root); 4];
     let remaining = sub(ones, weight);
     let first_position = add_lanes(
         mul(remaining, load(e, bodies[0] + 0x40)),
@@ -135,11 +126,11 @@ pub fn hk_stabilized_ball_socket_constraint_build_jacobian_no_schema(
         mul(load(e, second), weight),
     );
     let difference = sub(second_position, first_position);
-    let addend = e.mem.f64(HEADER_ADDEND);
+    let addend = x87_load64(e.mem.u64(HEADER_ADDEND));
     for index in 0..3u32 {
         let axis = load(e, AXES + 0x10 * index);
-        let numerator = x87_float(e, data + 0x24);
-        let factor = x87_float(e, data + 0x20);
+        let numerator = x87_quiet_bits(e.mem.u32(data + 0x24));
+        let factor = x87_quiet_bits(e.mem.u32(data + 0x20));
         let part = record + 0x30 * index;
         store(e, part, axis);
         let first_offset = sub(first_position, load(e, bodies[0] + 0x40));
@@ -149,17 +140,15 @@ pub fn hk_stabilized_ball_socket_constraint_build_jacobian_no_schema(
         store(e, part + 0x10, first_arm);
         store(e, part + 0x20, second_arm);
         let sum = mass_term(e, bodies[0], bodies[1], first_arm, second_arm);
-        let total = rounded(f64::from(sum) + addend);
-        e.mem.set_f32(part + 0x2c, total);
+        let total = x87_store32(x87_add(x87_load32(sum.to_bits()), addend));
+        e.mem.set_u32(part + 0x2c, total);
         store_quotient(e, part, numerator, total);
         let dot = lane_sum(mul(difference, axis));
         e.mem
-            .set_f32(part + 0xc, rounded(f64::from(dot) * f64::from(factor)));
+            .set_u32(part + 0xc, x87_mul_store32(dot.to_bits(), factor));
     }
     for (index, offset) in [0x0cu32, 0x3c, 0x6c].into_iter().enumerate() {
-        e.mem.set_f32(
-            record + offset,
-            rounded(f64::from(w[index]) * f64::from(root)),
-        );
+        e.mem
+            .set_u32(record + offset, x87_mul_store32(w[index], root));
     }
 }

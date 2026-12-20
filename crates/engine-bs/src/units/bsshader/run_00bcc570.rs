@@ -2283,7 +2283,7 @@ pub fn fn_00bcd5d0(e: &mut Engine, this: Ptr) -> bool {
 /// deleting destructor of the `fn_00bcd390` shader): `fn_00bcd4a0`, then, with bit 0, the
 /// object freed with size 0x160. Answers `this`.
 pub fn fn_00bce7d0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bcd4a0(e, this);
+    e.call(0x00bc_d4a0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x160u32]);
     }
@@ -2438,7 +2438,7 @@ pub fn fn_00bd0420(e: &mut Engine, this: Ptr, geometry: u32, _unused_2: u32) -> 
 /// deleting destructor of the `fn_00bcf7f0` shader): `fn_00bcf920`, then, with bit 0, the
 /// object freed with size 0x128. Answers `this`.
 pub fn fn_00bd0440(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bcf920(e, this);
+    e.call(0x00bc_f920, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0x128u32]);
     }
@@ -2613,7 +2613,7 @@ pub fn fn_00bd1090(e: &mut Engine, this: Ptr) {
 /// deleting destructor of the `fn_00bd12c0` shader): `fn_00bd0ce0`, then, with bit 0, the
 /// object freed with size 0xec. Answers `this`.
 pub fn fn_00bd1480(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00bd0ce0(e, this);
+    e.call(0x00bd_0ce0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_SIZED_DELETE, &args![this, 0xecu32]);
     }

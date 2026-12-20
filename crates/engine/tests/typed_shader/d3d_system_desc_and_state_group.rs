@@ -40,10 +40,9 @@ const DRAW_LIST_REMOVE: u32 = 0x00b7_1300;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const POOL_ADD_UNIQUE: u32 = 0x00e7_ec00;
 const STAGE_RELEASE_DEL: u32 = 0x00e7_ecd0;
-const PASS_LOAD: u32 = 0x00e8_04d0;
 const SCM_EXTRA_CONSTRUCT: u32 = 0x00ee_8910;
 
-fn setup_sys(e: &mut Engine) -> u32 {
+pub(super) fn setup_sys(e: &mut Engine) -> u32 {
     let empty = setup_base(e);
     e.map(0x0110_1000, 0x1000);
     e.map(0x011b_f000, 0x1000);
@@ -797,10 +796,7 @@ fn system_desc_packers_formats_and_rt_helpers() {
         e.mem.set_u32(pass + 0x24, block);
         e.mem.set_u16(pass + 0x28, 4);
         e.mem.set_u32(pass + 0x64, 2);
-        e.register_double(PASS_LOAD, move |e, a| {
-            e.mem.set_u32(a[0], pass);
-            Ret::default()
-        });
+        super::decal_passes::pool(e, &[pass]);
         let stage = e.mem.alloc(0x68);
         let block = e.mem.alloc(0xb8);
         e.mem.set_u32(stage + 0x10, block);
@@ -1133,6 +1129,7 @@ fn render_state_group_and_pools() {
             let pool = e.mem.alloc(0x18);
             vec![pool, 2]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1149,6 +1146,7 @@ fn render_state_group_and_pools() {
             let pool = e.mem.alloc(0x18);
             vec![pool, 2]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1162,6 +1160,7 @@ fn render_state_group_and_pools() {
             }
             vec![]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1183,6 +1182,7 @@ fn render_state_group_and_pools() {
             }
             vec![grp]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 
@@ -1266,6 +1266,7 @@ fn render_state_group_and_pools() {
         }
         vec![]
     })
+    .goes_by_address(&[0x00a3_11e0])
     .run()
     .assert_same();
 
@@ -1310,6 +1311,7 @@ fn render_state_group_and_pools() {
             e.mem.set_u32(grp + 8, ent);
             vec![grp]
         })
+        .goes_by_address(&[0x00a3_11e0])
         .run()
         .assert_same();
 

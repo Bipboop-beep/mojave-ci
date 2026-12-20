@@ -997,7 +997,6 @@ const CHILD_CLAMP_HIGH: u32 = 0x0040_4010;
 const CHILD_HALF: u32 = 0x0101_1588;
 const CHILD_TWO: u32 = 0x0101_1590;
 const CHILD_CORNER: u32 = 0x0101_2054;
-const CHILD_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const CHILD_DECLINATION_RANGE: u32 = 0x0052_6ac0;
 const CHILD_PLANE: u32 = 0x0052_6ae0;
 const CHILD_RTTI_BOX_EMITTER: u32 = 0x0120_2518;
@@ -2382,7 +2381,7 @@ fn build_child_particles(
             crate::word_as(0x1eu32)
         )
     );
-    e.call(CHILD_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b5_7e30, crate::shader::manager::prepare_object(e, crate::word_as(shape), crate::word_as(0u32), crate::word_as(0u32)); words shape, 0u32, 0u32);
     shape
 }
 

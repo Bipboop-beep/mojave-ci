@@ -40,9 +40,6 @@ const MARK: u32 = 1;
 /// key high)`.
 const KEY_NOT_BELOW_SLOT: u32 = 0x34;
 const FOUND_SLOT: u32 = 0x38;
-/// `00c41f40` (`thiscall(interface, node)`): puts a node this thread unlinked on the interface's
-/// free list.
-const RETIRE: u32 = 0x00c4_1f40;
 
 // Typed from 00c3f6b0
 /// `thiscall(map, a low, a high, b low, b high)`: whether the signed 64-bit `a` is not below `b`
@@ -160,7 +157,11 @@ pub fn search(e: &mut Engine, this: Ptr, bucket: u32, key_low: u32, key_high: u3
                     continue 'restart;
                 }
                 let node = field(e, CURRENT) & !MARK;
-                e.call(RETIRE, &args![this, node]);
+                typed_call!(
+                    FAMILY,
+                    0x00c4_1f40,
+                    super::retirement::retire_map_node(e, this, node)
+                );
             }
             let next = field(e, NEXT);
             e.mem.set_u32(this.wrapping_add(CURRENT), next);
@@ -168,4 +169,133 @@ pub fn search(e: &mut Engine, this: Ptr, bucket: u32, key_low: u32, key_high: u3
                 .set_u32(field(e, CURRENT_SLOT), field(e, NEXT) & !MARK);
         }
     }
+}
+
+fn task_bucket(e: &mut Engine, interface: u32, low: u32, high: u32) -> u32 {
+    let map = e.mem.u32(interface);
+    e.vcall(map, 0x24, &args![low, high]).u32()
+}
+
+fn with_task_map(e: &mut Engine, this: Ptr, body: impl FnOnce(&mut Engine, u32) -> bool) -> bool {
+    let lock = this.byte_add(0x20);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_fbf0,
+        crate::dispatch::refs::lock(e, lock.cast(), 0)
+    );
+    let interface = e.call(0x00c3_f750, &args![this]).u32();
+    let result = body(e, interface);
+    let count = lock.addr().wrapping_add(4);
+    e.mem.set_u32(count, e.mem.u32(count).wrapping_sub(1));
+    if e.mem.u32(count) == 0 {
+        e.mem.set_u32(lock.addr(), 0);
+    }
+    result
+}
+
+fn find_task_in(e: &mut Engine, interface: u32, low: u32, high: u32, value: u32) -> bool {
+    let bucket = task_bucket(e, interface, low, high);
+    e.call(0x00c3_fe80, &args![interface, bucket, low, high, value])
+        .bool()
+}
+
+fn insert_task_in(
+    e: &mut Engine,
+    interface: u32,
+    bucket: u32,
+    low: u32,
+    high: u32,
+    value: u32,
+    flag: u32,
+) -> bool {
+    e.call(
+        0x00c3_ffb0,
+        &args![interface, bucket, low, high, value, flag & 0xff],
+    )
+    .bool()
+}
+
+// Typed from 00c3f160
+pub fn find_task(e: &mut Engine, this: Ptr, low: u32, high: u32, value: u32) -> bool {
+    with_task_map(e, this, |e, map| find_task_in(e, map, low, high, value))
+}
+
+// Typed from 00c3f1f0
+pub fn insert_task(e: &mut Engine, this: Ptr, low: u32, high: u32, value: u32, flag: u32) -> bool {
+    with_task_map(e, this, |e, map| {
+        let bucket = task_bucket(e, map, low, high);
+        insert_task_in(e, map, bucket, low, high, value, flag)
+    })
+}
+
+// Typed from 00c3f2b0
+pub fn remove_task(e: &mut Engine, this: Ptr, low: u32, high: u32) -> bool {
+    with_task_map(e, this, |e, map| {
+        let bucket = task_bucket(e, map, low, high);
+        e.call(0x00c4_03d0, &args![map, bucket, low, high]).bool()
+    })
+}
+
+// Typed from 00c3f360
+pub fn visit_held_task(e: &mut Engine, this: Ptr, key: u32, object: u32) -> bool {
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), object);
+        let result = with_task_map(e, this, |e, map| {
+            e.call(0x00c4_0680, &args![map, key, slot]).bool()
+        });
+        let held = e.mem.u32(slot.addr());
+        if held != 0 {
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0044_dd60,
+                crate::forms::queued_maps::release_task(e, held)
+            );
+        }
+        result
+    })
+}
+
+// Typed from 00c3f430
+pub fn insert_task_at(
+    e: &mut Engine,
+    this: Ptr,
+    bucket: u32,
+    low: u32,
+    high: u32,
+    value: u32,
+    flag: u32,
+) -> bool {
+    with_task_map(e, this, |e, map| {
+        insert_task_in(e, map, bucket, low, high, value, flag)
+    })
+}
+
+// Typed from 00c3f4c0
+pub fn find_task_unlocked(e: &mut Engine, this: Ptr, low: u32, high: u32, value: u32) -> bool {
+    let map = e.call(0x00c3_f750, &args![this]).u32();
+    find_task_in(e, map, low, high, value)
+}
+
+// Typed from 00c3f530
+pub fn allocate_task_interface(e: &mut Engine, this: Ptr, index: u32) -> u32 {
+    super::retirement::in_task_context(e, |e| {
+        let block = e.call(0x00aa_3e40, &args![0x011f_6238u32, 0x24u32]).u32();
+        if block != 0 {
+            let entries = e.mem.u32(this.addr().wrapping_add(4));
+            let triple = entries.wrapping_add(index.wrapping_mul(12));
+            e.call(
+                0x00c3_fe00,
+                &args![
+                    block,
+                    this,
+                    triple,
+                    triple.wrapping_add(4),
+                    triple.wrapping_add(8)
+                ],
+            )
+            .u32()
+        } else {
+            0
+        }
+    })
 }

@@ -71,15 +71,15 @@ fn splat_mul(factor: f32, v: Vec4) -> Vec4 {
     v.map(|lane| factor * lane)
 }
 
-fn mul(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn mul(a: Vec4, b: Vec4) -> Vec4 {
     core::array::from_fn(|lane| a[lane] * b[lane])
 }
 
-fn add(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn add(a: Vec4, b: Vec4) -> Vec4 {
     core::array::from_fn(|lane| a[lane] + b[lane])
 }
 
-fn sub(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn sub(a: Vec4, b: Vec4) -> Vec4 {
     core::array::from_fn(|lane| a[lane] - b[lane])
 }
 

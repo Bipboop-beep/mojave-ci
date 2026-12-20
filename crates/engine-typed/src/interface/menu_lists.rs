@@ -225,7 +225,18 @@ fn static_trait(e: &mut Engine, which: StaticTrait) -> u32 {
     if e.mem.u32(which.guard) & which.bit == 0 {
         let guard = e.mem.u32(which.guard);
         e.mem.set_u32(which.guard, guard | which.bit);
-        let id = e.call(0x00a0_0940, &args![which.name, u32::MAX]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(which.name),
+                    crate::word_as(u32::MAX)
+                )
+            )
+            .to_ne_bytes(),
+        );
         e.mem.set_u32(which.cache, id);
     }
     e.mem.u32(which.cache)
@@ -251,7 +262,18 @@ fn tile_index(e: &mut Engine, tile: u32) -> i32 {
 }
 
 fn tile_enabled(e: &mut Engine, tile: u32) -> bool {
-    let enabled = e.call(0x00a0_0940, &args![ENABLED_TEXT, u32::MAX]).u32();
+    let enabled = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(ENABLED_TEXT),
+                crate::word_as(u32::MAX)
+            )
+        )
+        .to_ne_bytes(),
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1230,
@@ -407,7 +429,14 @@ fn clear_list_items(e: &mut Engine, this: Ptr) {
     e.mem.set_u16(this.byte_add(NEXT_INDEX).addr(), 0);
     e.mem.set_f32(this.byte_add(TOTAL_HEIGHT).addr(), 0.0);
     if !Ptr::<()>::new(e.mem.u32(this.byte_add(CONTAINER).addr())).is_null() {
-        let num_filtered = e.call(0x00a0_1860, &args![NUM_FILTERED_TEXT]).u32();
+        let num_filtered = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT))
+            )
+            .to_ne_bytes(),
+        );
         let container = Ptr::<()>::new(e.mem.u32(this.byte_add(CONTAINER).addr()));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(container), crate::word_as(num_filtered), crate::word_as(0.0f32.to_bits()), 1u8); words container, num_filtered, 0.0f32.to_bits(), 1u32);
     }
@@ -450,7 +479,14 @@ fn page_step(e: &mut Engine, this: Ptr, negate: bool) -> i32 {
     }
     let extent = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(LIST_HEIGHT)); registers container, LIST_HEIGHT).f64();
     let numerator = if negate { -extent } else { extent };
-    let scroll_delta = e.call(0x00a0_1860, &args![SCROLL_DELTA_TEXT]).u32();
+    let scroll_delta = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT))
+        )
+        .to_ne_bytes(),
+    );
     let container = Ptr::<()>::new(e.mem.u32(this.byte_add(CONTAINER).addr()));
     let delta = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(scroll_delta)); registers container, scroll_delta)
         .f64();
@@ -665,15 +701,29 @@ fn list_box_update_highlight_box_pos(e: &mut Engine, this: Ptr, kind: RecipeList
     )
     .addr();
     let highlighted = Ptr::<()>::new(e.mem.u32(this.byte_add(HIGHLIGHT).addr()));
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a0_9130,
-        &args![y_value, USER_TRAIT, highlighted, LIST_VALUE],
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(y_value),
+            crate::word_as(USER_TRAIT),
+            crate::word_as(highlighted),
+            crate::word_as(LIST_VALUE)
+        )
     );
     e.call(0x00a0_9410, &args![y_value, 0u32]);
     let highlighted = Ptr::<()>::new(e.mem.u32(this.byte_add(HIGHLIGHT).addr()));
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a0_9130,
-        &args![height_value, USER_TRAIT, highlighted, LIST_HEIGHT],
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(height_value),
+            crate::word_as(USER_TRAIT),
+            crate::word_as(highlighted),
+            crate::word_as(LIST_HEIGHT)
+        )
     );
     e.call(0x00a0_9410, &args![height_value, 0u32]);
     let highlighted = Ptr::<()>::new(e.mem.u32(this.byte_add(HIGHLIGHT).addr()));
@@ -749,13 +799,27 @@ fn list_box_set_total_list_height(e: &mut Engine, this: Ptr, kind: RecipeListBox
             let total_bits = e.mem.u32(this.byte_add(TOTAL_HEIGHT).addr());
             let difference = x87_sub(x87_load32(total_bits), x87_m32(visible));
             let delta = x87_store32(x87_div(difference, f64::from(steps - 1)));
-            let scroll_delta = e.call(0x00a0_1860, &args![SCROLL_DELTA_TEXT]).u32();
+            let scroll_delta = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT))
+                )
+                .to_ne_bytes(),
+            );
             let container = Ptr::<()>::new(e.mem.u32(this.byte_add(CONTAINER).addr()));
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(container), crate::word_as(scroll_delta), crate::word_as(x87_quiet_bits(delta)), 1u8); words container, scroll_delta, x87_quiet_bits(delta), 1u32);
         }
     }
     if !Ptr::<()>::new(e.mem.u32(this.byte_add(SCROLLBAR).addr())).is_null() {
-        let number_of_items = e.call(0x00a0_1860, &args![NUMBER_OF_ITEMS_TEXT]).u32();
+        let number_of_items = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(NUMBER_OF_ITEMS_TEXT))
+            )
+            .to_ne_bytes(),
+        );
         let scroll_bar = Ptr::<()>::new(e.mem.u32(this.byte_add(SCROLLBAR).addr()));
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -787,7 +851,18 @@ fn list_box_num_unfiltered(e: &mut Engine, this: Ptr, kind: RecipeListBox) -> i3
 }
 
 fn user_trait(e: &mut Engine, name: u32) -> u32 {
-    e.call(0x00a0_0940, &args![name, -1i32]).u32()
+    u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(name),
+                crate::word_as(-1i32)
+            )
+        )
+        .to_ne_bytes(),
+    )
 }
 
 fn list_tile_at(e: &mut Engine, list: Ptr, index: i32) -> u32 {
@@ -1074,14 +1149,28 @@ fn update_choice_highlight(
         )
     )
     .addr();
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a0_9130,
-        &args![y_value, USER_TRAIT, highlighted, LIST_VALUE],
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(y_value),
+            crate::word_as(USER_TRAIT),
+            crate::word_as(highlighted),
+            crate::word_as(LIST_VALUE)
+        )
     );
     e.call(0x00a0_9410, &args![y_value, 0u32]);
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a0_9130,
-        &args![height_value, USER_TRAIT, highlighted, LIST_HEIGHT],
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(height_value),
+            crate::word_as(USER_TRAIT),
+            crate::word_as(highlighted),
+            crate::word_as(LIST_HEIGHT)
+        )
     );
     e.call(0x00a0_9410, &args![height_value, 0u32]);
     let flag = u8::from(
@@ -1630,13 +1719,13 @@ fn start_scroll_steps(e: &mut Engine, list: Ptr, count: ListBoxCount) {
             .i32();
         if steps > 1 {
             let delta = ((total - visible) / f64::from(steps - 1)) as f32;
-            let id = e.call(0x00a0_1860, &args![SCROLL_DELTA_TEXT]).u32();
+            let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(SCROLL_DELTA_TEXT)); registers SCROLL_DELTA_TEXT).u32();
             typed_call!(crate::dispatch::FAMILY,0x00a0_12d0,crate::dispatch::tile::set_float(e,crate::word_as(container),crate::word_as(id),crate::word_as(delta),1u8);words container,id,delta,1u32);
         }
     }
     let bar = e.mem.u32(list.addr() + SCROLLBAR);
     if bar != 0 {
-        let id = e.call(0x00a0_1860, &args![NUMBER_OF_ITEMS_TEXT]).u32();
+        let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(NUMBER_OF_ITEMS_TEXT)); registers NUMBER_OF_ITEMS_TEXT).u32();
         typed_call!(
             crate::dispatch::FAMILY,
             0x0070_0320,
@@ -1817,10 +1906,10 @@ pub fn remove_file_node(e: &mut Engine, list: Ptr, node: u32, previous: u32) -> 
         let item = node_item(e, node);
         if e.mem.u8(item + ITEM_FILTERED) != 0 {
             let container = Ptr::<()>::new(e.mem.u32(list.addr() + CONTAINER));
-            let id = e.call(0x00a0_1860, &args![NUM_FILTERED_TEXT]).u32();
+            let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT)); registers NUM_FILTERED_TEXT).u32();
             let value = tile_value(e, container, id);
             let lowered = (value - e.global::<f64>(0x0101_2070)) as f32;
-            let id = e.call(0x00a0_1860, &args![NUM_FILTERED_TEXT]).u32();
+            let id = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1860, crate::dispatch::text_traits::lookup(e, crate::word_as(NUM_FILTERED_TEXT)); registers NUM_FILTERED_TEXT).u32();
             typed_call!(crate::dispatch::FAMILY,0x00a0_12d0,crate::dispatch::tile::set_float(e,crate::word_as(container),crate::word_as(id),lowered,1u8);words container,id,lowered,1u32);
         }
     }
@@ -1964,10 +2053,10 @@ fn bind_row_height(e: &mut Engine, container: Ptr, tile: Ptr) {
             0x00a0_9200,
             crate::dispatch::tile::clear_actions(e, value)
         );
-        e.call(0x00a0_9130, &args![value, 0x7d0u32, tile, LIST_HEIGHT]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_9130, crate::dispatch::tile_graph::add_reference_action(e, crate::word_as(value), crate::word_as(0x7d0u32), crate::word_as(tile), crate::word_as(LIST_HEIGHT)); words value, 0x7d0u32, tile, LIST_HEIGHT);
         let id = user_trait(e, 0x0106_f860);
         let amount = tile_value(e, container, id) as f32;
-        e.call(0x00a0_9080, &args![value, 0x7d3u32, amount]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_9080, crate::dispatch::tile_graph::value_add_action(e, crate::word_as(value), crate::word_as(0x7d3u32), crate::word_as(amount)); words value, 0x7d3u32, amount);
         e.call(0x00a0_9410, &args![value, 0u32]);
     }
 }
@@ -1990,7 +2079,7 @@ fn add_start_row(
     if name == 0 {
         return Ptr::NULL;
     }
-    let menu = e.call(0x00a0_3c90, &args![container]).u32();
+    let menu = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_3c90, crate::dispatch::tile_graph::get_menu(e, crate::word_as(container)); registers container).u32();
     let tile = e
         .call(0x00a1_ddb0, &args![menu, container, name, 0u32])
         .ptr::<()>();

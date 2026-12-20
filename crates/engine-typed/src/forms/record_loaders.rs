@@ -941,7 +941,7 @@ pub fn load_image_space(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                     parameter_block(e, data, 0x98, buf, 0x98);
                 }
                 if convert_endian(e, file) {
-                    e.call(0x00b8_ad00, &args![data]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00b8_ad00, crate::shader::image_manager::endian(e, crate::word_as(data)); words data);
                 }
             }
             _ => {}

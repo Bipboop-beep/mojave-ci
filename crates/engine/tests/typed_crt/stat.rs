@@ -1237,3 +1237,28 @@ fn strtok() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn value_node_name_suffix() {
+    use engine_typed::scene::{value_node, SCENE};
+    Diff::new(entry!(0x00c4_3be0, value_node::parse_name(Ptr) -> bool))
+        .common()
+        .family(&SCENE)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+        .setup(|e, c| {
+            locales(e, 4);
+            e.mem.set_u32(0x011c_2400, INFO);
+            e.mem.set_u32(0x011c_2404, MBC);
+            let names: &[&[u8]] = &[
+                b"", b"tree", b"079", b"tree42", b"A#23", b"B@09", b"0@#9", b"A:3/7",
+            ];
+            let this = e.mem.alloc(0xb8);
+            e.mem.set_u8(OUT + 0xff, b'7');
+            e.mem.set_cstr(OUT + 0x100, names[c.word(0) as usize]);
+            e.mem.set_u32(this + 8, OUT + 0x100);
+            e.mem.set_u32(this + 0xb0, 0x7654_3210);
+            vec![this]
+        })
+        .run()
+        .assert_same();
+}

@@ -162,7 +162,7 @@ pub fn navigate(e: &mut Engine, list: u32, button: i32) -> bool {
         let direction = if matches!(button, 1 | 15) { 2u32 } else { 3u32 };
         for _ in 0..100 {
             let tile = e.mem.u32(e.mem.u32(focus));
-            if e.call(0x00a0_40a0, &args![tile]).u8() != 0 {
+            if engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_40a0, crate::dispatch::tile_graph::is_visible(e, crate::word_as(tile)); registers tile).u8() != 0 {
                 break;
             }
             let menu = e.mem.u32(0x011d_a634);
@@ -207,7 +207,7 @@ fn position_remaining(e: &mut Engine, list: u32, cursor: u32) {
         };
         let item = next_item(e, list, cursor);
         let y = if above == 0 {
-            let top = e.call(0x00a0_0940, &args![0x0107_5b84u32, u32::MAX]).i32();
+            let top = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_0940, crate::dispatch::tile_graph::add_user_trait(e, crate::word_as(0x0107_5b84u32), crate::word_as(u32::MAX)); registers 0x0107_5b84u32, u32::MAX).i32();
             let tile = e.mem.u32(item);
             let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
             trait_value(e, parent, top)
@@ -225,7 +225,7 @@ fn position_remaining(e: &mut Engine, list: u32, cursor: u32) {
             dispatch::tile::set_float(e, Ptr::new(widget), 0xfa2, y, 1)
         );
         let updated = e.mem.u32(item);
-        e.call(0x00a0_4640, &args![updated, 0u32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4640, crate::dispatch::tile_graph::update_tile(e, crate::word_as(updated), crate::word_as(0u32)); words updated, 0u32);
     }
 }
 

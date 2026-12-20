@@ -245,6 +245,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         // gamebryo-016
         entry!(0x00a2_6d70, float_keys::gen_interp_default(f32, Ptr, u32, u32, u32) -> f64),
         entry!(0x00a2_6df0, key_ops::stream_read_u32(Ptr, Ptr)),
+        entry!(0x00a3_da50, key_ops::stream_write_u32(Ptr, Ptr)),
         entry!(0x00a2_6e20, key_tables::register_base_float_key_tables() -> u32),
         entry!(0x00a2_6eb0, key_ops::load_float_key(Ptr, Ptr)),
         entry!(0x00a2_6ef0, key_ops::save_float_key(Ptr, Ptr)),

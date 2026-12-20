@@ -188,25 +188,18 @@ const WARNING_MIDDLE: u32 = 0x010c_7854;
 const WRAPPER_RELEASE_DELETE: u32 = 0x0900_0204;
 const X87_EXP: u32 = 0x00ec_ae6c;
 const SHAPE_CALLS: &[u32] = &[
-    0x00a5_3c30,
-    0x0043_9410,
-    0x004a_3970,
-    0x0096_ae90,
-    0x00aa_1070,
-    0x00c9_c390,
-    0x00ca_49a0,
-    0x00ca_4d20,
-    0x00ca_7310,
-    0x00ed_2795,
-    0x00ed_2808,
     0x0040_6d00,
     0x0043_8170,
+    0x0043_9410,
     0x0045_7910,
     0x0045_8620,
     0x0045_cec0,
+    0x004a_3970,
     0x0056_16d0,
     0x0065_3290,
+    0x0096_ae90,
     0x00a2_9680,
+    0x00a5_3c30,
     0x00a5_9c60,
     0x00a5_9e20,
     0x00a5_a040,
@@ -217,6 +210,7 @@ const SHAPE_CALLS: &[u32] = &[
     0x00a6_8bf0,
     0x00aa_0ad0,
     0x00aa_1000,
+    0x00aa_1070,
     0x00aa_13e0,
     0x00c6_b980,
     0x00c6_bd00,
@@ -239,11 +233,15 @@ const SHAPE_CALLS: &[u32] = &[
     0x00c9_0940,
     0x00c9_c1d0,
     0x00c9_c380,
+    0x00c9_c390,
+    0x00ca_49a0,
+    0x00ca_4d20,
     0x00ca_5310,
     0x00ca_5360,
     0x00ca_5580,
     0x00ca_5620,
     0x00ca_6620,
+    0x00ca_7310,
     0x00ca_73c0,
     0x00cb_0c10,
     0x00cb_c7b0,
@@ -256,11 +254,15 @@ const SHAPE_CALLS: &[u32] = &[
     0x00cc_baa0,
     0x00cc_bce0,
     0x00cc_c440,
+    0x00cd_2a50,
+    0x00cd_2be0,
     0x00cd_2de0,
     0x00cf_0930,
     0x00ec_44d0,
     0x00ec_6040,
     0x00ec_ae6c,
+    0x00ed_2795,
+    0x00ed_2808,
 ];
 
 type Calls = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
@@ -3984,6 +3986,7 @@ fn shape_bhk_list_shape_save_binary() {
         2 => prepare_save_binary_keeps_its_locals_at_the_exe_frame_offsets(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_4d50, 0x00cf_0e90])
     .run()
     .assert_same();
 }
@@ -4307,6 +4310,7 @@ fn shape_bhk_ni_tri_strips_shape_init() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_builds_the_havok_shape_in_an_aligned_block(e))
+    .goes_by_address(&[0x00ca_4bc0])
     .run()
     .assert_same();
 }
@@ -4429,6 +4433,7 @@ fn shape_bhk_packed_ni_tri_strips_shape_copy_cinfo() {
         2 => prepare_copy_cinfo_asks_the_havok_object_or_sets_the_default_scale(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ca_3b20])
     .run()
     .assert_same();
 }
@@ -4664,6 +4669,7 @@ fn shape_bhk_packed_ni_tri_strips_shape_save_binary() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_binary_writes_the_scale_and_the_vector_then_links_the_shape_data(e))
+    .goes_by_address(&[0x00c8_4d50])
     .run()
     .assert_same();
 }
@@ -4700,6 +4706,7 @@ fn shape_bhk_extended_mesh_shape_save_binary() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_binary_writes_the_scale_the_vector_and_the_data(e))
+    .goes_by_address(&[0x00c8_4d50])
     .run()
     .assert_same();
 }
@@ -4840,6 +4847,7 @@ fn shape_bhk_liquid_action_destruct() {
         ),
         _ => unreachable!(),
     })
+    .goes_by_address(&[LIST_CLEAR])
     .run()
     .assert_same();
 }
@@ -5115,6 +5123,8 @@ fn shape_bhk_ni_tri_strips_shape_save_binary() {
         2 => prepare_save_binary_writes_the_links_then_the_words_and_clears_the_info_variant_1(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_4d50])
+    .goes_by_address(&[0x00ca_4b20, 0x00ca_47f0])
     .run()
     .assert_same();
 }
@@ -5160,6 +5170,8 @@ fn shape_bhk_ni_tri_strips_shape_load_binary() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_d610])
+    .goes_by_address(&[0x00c8_4d00])
+    .goes_by_address(&[0x00ca_47f0])
     .run()
     .assert_same();
 }

@@ -1920,7 +1920,7 @@ pub fn bhk_ragdoll_controller_init_foot_ik(e: &mut Engine, this: Ptr, setup: u32
     e.with_stack(FOOT_RECORD_SIZE, |e, record| {
         let record = record.addr();
         e.call(FOOT_RECORD_INIT, &args![record]);
-        let succeeded = fn_00c77ac0(e, this, record, setup);
+        let succeeded = e.call(0x00c7_7ac0, &args![this, record, setup]).bool();
         let mappers = e.mem.u32(base + 0x2a4);
         let skeleton = e.mem.u32(mappers + 0xc);
         if !succeeded {
@@ -2428,7 +2428,7 @@ pub fn bhk_ragdoll_controller_do_grab_ik(e: &mut Engine, this: Ptr, transform: u
             e.call(TRANSFORM_VECTOR, &args![result, transform, entry + 0x10]);
             e.with_stack(0x90, |e, record| {
                 let r = record.addr();
-                fn_00c74ed0(e, record);
+                e.call(0x00c7_4ed0, &args![record]).ptr::<()>();
                 copy_quiet(e, entry + 8, r + 0x28);
                 copy_quiet(e, entry + 8, r + 0x2c);
                 let bones = [0, 2, 4].map(|offset| e.mem.u16(triple + offset));

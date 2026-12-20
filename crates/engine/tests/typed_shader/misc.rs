@@ -1,8 +1,5 @@
 //! The shader layer's small unnamed helpers (`engine_typed::shader::misc`) against the translations:
 //! the borrowed byte and the word at +0xc, and the `SaveBinary` jump.
-//!
-//! The jump's target is a translation, so it runs on both sides; its stream world is left empty, so
-//! both stop at the same place, after the jump's call has been compared.
 
 use super::Common;
 use engine_core::prelude::*;
@@ -43,19 +40,13 @@ fn misc_field_setters() {
 
 #[test]
 fn misc_save_binary_jump_forwards() {
-    // The jump passes the property and the stream on; the target is a translation whose world is
-    // empty here, so both sides stop at the same read after the call is compared.
     Diff::new(entry!(
         0x00bb_7160,
         shader::misc::shader_property_save_binary(Ptr<_>, u32)
     ))
     .common()
-    .expect_stops(|_| true)
-    .inputs(&[Input::Of(&[0, 0x1234])])
-    .setup(|e, case| {
-        let this = e.mem.alloc(0x40);
-        vec![this, case.word(0)]
-    })
+    .goes_by_address(&[0x00a8_15c0])
+    .setup(|e, _| super::base_property::stream(e, 0))
     .run()
     .assert_same();
 }

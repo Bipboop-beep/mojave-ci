@@ -226,7 +226,7 @@ pub fn fn_00b6b100(e: &mut Engine) -> u32 {
 /// `thiscall` with the flags: the destructor, then with bit 0 the 0x40 bytes freed
 /// (`00aa1460`). Answers `this`.
 pub fn fn_00b6b160(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_00b6aef0(e, this);
+    e.call(0x00b6_aef0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_00AA1460, &args![this, 0x40u32]);
     }

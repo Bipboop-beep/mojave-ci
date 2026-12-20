@@ -266,8 +266,7 @@ pub fn compact_collision_list(e: &mut Engine, list: Ptr) {
     compact_short(e, list.addr());
 }
 
-// All three short-list helpers receive the list in EAX. Only the collision
-// and constraint translations expose a pointer entry for address dispatch.
+// Typed from 00d00320
 pub fn compact_island_list(e: &mut Engine, list: Ptr) {
     compact_short(e, list.addr());
 }
@@ -277,7 +276,7 @@ pub fn compact_constraint_list(e: &mut Engine, list: Ptr) {
     compact_short(e, list.addr());
 }
 
-// 00d00370 receives the list in ESI and has no uniform ABI entry.
+// Typed from 00d00370
 pub fn compact_world_list(e: &mut Engine, list: Ptr) {
     let size = list.addr() + SIZE;
     let mut index = e.mem.i32(size).wrapping_sub(1);
@@ -349,7 +348,7 @@ fn notify_world(e: &mut Engine, world: Ptr, offset: u32, callback: Callback, arg
         notify_at(e, list, index, callback, args, receiver);
         index -= 1;
     }
-    compact_world_list(e, Ptr::new(list));
+    typed_call!(FAMILY, 0x00d0_0370, compact_world_list(e, Ptr::new(list)));
 }
 
 fn notify_entity(e: &mut Engine, entity: Ptr, callback: Callback) {
@@ -465,7 +464,7 @@ fn notify_island(e: &mut Engine, world: Ptr, island: Ptr, outer: Callback, inner
                     profile_record(e, PROFILE_END);
                 }
             }
-            compact_island_list(e, Ptr::new(list));
+            typed_call!(FAMILY, 0x00d0_0320, compact_island_list(e, Ptr::new(list)));
         }
         index += 1;
     }
@@ -781,7 +780,7 @@ pub fn world_post_simulation(e: &mut Engine, world: Ptr) {
         );
         index = index.wrapping_sub(1);
     }
-    compact_world_list(e, Ptr::new(list));
+    typed_call!(FAMILY, 0x00d0_0370, compact_world_list(e, Ptr::new(list)));
 }
 
 // Typed from 00d01440
@@ -983,6 +982,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d0_0110, entity_contact_point_added(Ptr, u32)),
         entry!(0x00d0_01c0, entity_contact_point_removed(Ptr, u32)),
         entry!(0x00d0_0270, entity_contact_process(Ptr, u32)),
+        entry!(0x00d0_0320, compact_island_list(Ptr)),
+        entry!(0x00d0_0370, compact_world_list(Ptr)),
         entry!(0x00d0_03c0, world_action_added(Ptr, u32)),
         entry!(0x00d0_0460, world_action_removed(Ptr, u32)),
         entry!(0x00d0_0500, world_entity_added(Ptr, u32)),

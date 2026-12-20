@@ -193,7 +193,7 @@ pub fn bs_utilities_process_selective_update(e: &mut Engine, object: Ptr<NiAVObj
     while i < e.mem.u16(node.wrapping_add(CHILDREN_SIZE)) as u32 {
         let base = e.mem.u32(node.wrapping_add(CHILDREN_BASE));
         let child = e.mem.u32(base.wrapping_add(4 * i));
-        bs_utilities_process_selective_update(e, Ptr::new(child));
+        e.call(0x00c4_b500, &args![child]);
         i = i.wrapping_add(1);
     }
 }
@@ -421,7 +421,7 @@ pub fn fn_00c4bd80(e: &mut Engine, object: Ptr, visitor: u32) {
         while i < e.mem.u16(node + CHILDREN_SIZE) as u32 {
             let base = e.mem.u32(node + CHILDREN_BASE);
             let child = e.mem.u32(base.wrapping_add(4 * i));
-            fn_00c4bd80(e, Ptr::new(child), visitor);
+            e.call(0x00c4_bd80, &args![child, visitor]);
             i = i.wrapping_add(1);
         }
     }

@@ -1102,10 +1102,12 @@ pub fn hk_ls_do_simple_collision_response(
         let tolerance = x87_quiet_bits(e.mem.u32(SIMPLE_RESPONSE_TOLERANCE));
         let extra = x87_quiet_bits(extra_float.to_bits());
         let first_setting = table_value(e, index_24);
-        let scale: f64 = e.global(SIMPLE_RESPONSE_SCALE);
+        let scale = f64::from_bits(e.mem.u64(SIMPLE_RESPONSE_SCALE));
         e.mem.set_u32(settings, first_setting);
-        e.mem
-            .set_f32(settings + 4, (scale_25 as f64 * scale) as f32);
+        e.mem.set_u32(
+            settings + 4,
+            x87_store32(x87_mul(f64::from(scale_25), scale)),
+        );
         let third = if selector_26 == 0 {
             x87_quiet_bits(e.mem.u32(SIMPLE_RESPONSE_DEFAULT))
         } else {

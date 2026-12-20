@@ -3249,11 +3249,15 @@ fn bhklimitedhingeconstraint_create_data_paths() {
 #[test]
 fn bhk_rigid_body_t_create_clone_paths() {
     Diff::new(entry!(0x00cb_3a40, world_shapes::bhk_rigid_body_t_create_clone(Ptr, u32) -> Ptr))
-        .family(&HAVOK)
+        .goes_by_address(&[0x00c8_76f0, 0x00cb_39d0, 0x00cb_30d0, 0x00c8_7700])
         .with_paths(
             &[&[
-                Arguments(&[At(0), Sample(1)]),
-                Region(0, 4),
+                Arguments(&[At(0), At(2)]),
+                Region(0, 0x40),
+                Region(2, 0x20),
+                Set32(Member(2, 0x10), Bits(0x3f80_0000)),
+                Region(3, 0x60),
+                Slot(0, 0xb4, &[At(3)]),
                 Set32(ThreadLocal(0x2b4), Sample(2)),
                 Answer(0x00c8_76f0, &[Sample(3)]),
                 Slot(0, 0xfc, &[Sample(4), Sample(7)]),
@@ -3264,7 +3268,7 @@ fn bhk_rigid_body_t_create_clone_paths() {
                 Set32(Global(0x0126_83c0), Sample(12)),
                 Answer(0x00aa_3e40, &[At(1)]),
                 Answer(0x00fd_f1c0, &[Sample(5)]),
-                Answer(0x00cb_30d0, &[Sample(6)]),
+                Answer(0x00c8_f2a0, &[Sample(6)]),
                 Answer(0x00c8_7700, &[Sample(8)]),
             ]],
             false,
@@ -3659,6 +3663,7 @@ fn bhkextradata_update_interlocked_increment_paths() {
         0x00cc_2080,
         world_shapes::bhkextradata_update_interlocked_increment(Ptr, u32)
     ))
+    .goes_by_address(&[0x00cc_1a10])
     .with_paths(
         &[
             &[Arguments(&[Zero, Zero])],

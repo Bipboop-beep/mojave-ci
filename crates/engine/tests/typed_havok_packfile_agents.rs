@@ -1,6 +1,18 @@
 //! Differential fixtures for Havok packfiles, agents and constraint rows.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+trait FloatDiff {
+    fn havok_float(self) -> Self;
+}
+impl FloatDiff for engine_core::typed::diff::Diff {
+    fn havok_float(self) -> Self {
+        self.family(&engine_typed::havok::HAVOK)
+            .control_words(ROUNDING_BY_THREAD)
+            .allow_nan_payloads()
+            .max_calls(2000)
+    }
+}
 
 mod hkpackfilewriter_agent {
     use engine_core::prelude::*;
@@ -285,7 +297,7 @@ mod hkpackfilewriter_agent {
     #[test]
     fn hkp_packfile_writer_not_duplicate_meta_data() {
         Diff::new(entry!(0x00db_db70, hkpackfilewriter_agent::hkp_packfile_writer_not_duplicate_meta_data(Ptr, u32, u32) -> u32))
-            .goes_by_address(&[0x00d4_6d40, 0x00cb_0fa0])
+            .goes_by_address(&[0x00d4_6d40, 0x00cb_0fa0, 0x00d8_74d0])
             .allow_nan_payloads()
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 1, 2])])
@@ -433,12 +445,12 @@ mod hkpagent1nmachine_agent_tracks {
             e.register_double(function, |_, _| Ret::default());
         }
         let limit = e.mem.alloc(4);
-        e.mem.set_f32(limit, 1.0);
+        e.mem.set_f32(limit, 1.3);
         let holder = e.mem.alloc(0x70);
         e.mem.set_u32(holder, dispatcher);
         e.mem.set_u32(holder + 0x60, limit);
         let world = e.mem.alloc(0x20);
-        e.mem.set_f32(world + 0x10, 1.0);
+        e.mem.set_f32(world + 0x10, 0.3);
         e.mem.set_u32(world + 0xc, 1);
         let ctx0 = e.mem.alloc(0x10);
         e.mem.set_u32(ctx0, world);
@@ -537,10 +549,10 @@ mod hkpagent1nmachine_agent_tracks {
 
     pub(super) fn comparison_constants(e: &mut Engine) {
         e.mem.set_f64(ONE, 1.0);
-        e.mem.set_f64(PARALLEL_DOT, 0.9999);
-        e.mem.set_f64(LOW_DOT, 0.8);
-        e.mem.set_f64(SMALL_DEPTH, 0.1);
-        e.mem.set_f64(TOLERANCE_SCALE, 0.05);
+        e.mem.set_f64(PARALLEL_DOT, f64::from(0.9999f32));
+        e.mem.set_f64(LOW_DOT, f64::from(0.8f32));
+        e.mem.set_f64(SMALL_DEPTH, f64::from(0.1f32));
+        e.mem.set_f64(TOLERANCE_SCALE, f64::from(0.05f32));
         e.mem.set_f64(WELD_ADDEND, 0.0);
         e.mem.set_f32(INITIAL_DOT, 2.0);
     }
@@ -573,8 +585,9 @@ mod hkpagent1nmachine_agent_tracks {
             hkpagent1nmachine_agent_tracks::hk_agent1n_machine_weld(Ptr, Ptr, Ptr)
         ))
         .allow_nan_payloads()
+        .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[7, 0xffff])])
+        .inputs(&[Input::Of(&[7, 0xffff]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let stream = e.mem.alloc(0x10);
@@ -583,12 +596,14 @@ mod hkpagent1nmachine_agent_tracks {
                 eax: stream,
                 ..Ret::default()
             });
-            let first = contact(e, [0.0, 0.0, 1.0], 1.0, 3);
-            let second = contact(e, [0.0, 0.0, 1.0], 1.0, 3);
+            let first = contact(e, [0.3, -0.4, 0.7], -1.3, 0xffff);
+            let second = contact(e, [-0.5, 0.2, 0.8], 0.7, 3);
+            let peer = contact(e, [0.6, 0.1, -0.7], -0.9, 0xffff);
+            let peers: &[u32] = if case.word(1) == 0 { &[] } else { &[peer] };
             let weld = weld_setup(
                 e,
                 &[(first, 0x901), (second, 0x902)],
-                &[],
+                peers,
                 &[case.word(0), 0xffff],
                 [0x40000; 4],
             );
@@ -612,8 +627,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
     pub(crate) const SKIP_CREATE: u32 = 0x0126_9200;
 
     const STATE_REORDER: u32 = 0x00d2_eb50;
-
-    pub(crate) const SWEPT_LERP2: u32 = 0x00cf_1510;
 
     const TENTH: u32 = 0x0101_ffa0;
 
@@ -667,7 +680,6 @@ mod hkpagent1nmachineprocess_agent_tracks {
             eax: flags,
             ..Ret::default()
         });
-        e.register_double(SWEPT_LERP2, |_, _| Ret::default());
         let dispatcher = e.mem.alloc(0x2000);
         let methods = dispatcher + 5 * 0x50;
         e.mem.set_u32(methods + 0x16dc, 0x0900_0128);
@@ -686,6 +698,20 @@ mod hkpagent1nmachineprocess_agent_tracks {
             e.mem.set_u32(shapes[side] + 0xc, 1);
             e.mem.set_u32(collidables[side], shapes[side]);
             e.mem.set_u32(collidables[side] + 8, motions[side]);
+            let sign = if side == 0 { 1.0f32 } else { -1.0f32 };
+            for lane in 0..3u32 {
+                e.mem.set_f32(
+                    motions[side] + 0x40 + 4 * lane,
+                    sign * (0.3 + 0.1 * lane as f32),
+                );
+                e.mem.set_f32(
+                    motions[side] + 0x50 + 4 * lane,
+                    sign * (0.7 - 0.2 * lane as f32),
+                );
+            }
+            e.mem.set_f32(motions[side] + 0x5c, 1.3 + 0.2 * side as f32);
+            e.mem.set_f32(motions[side] + 0x9c, 0.6 + 0.3 * side as f32);
+            e.mem.set_f32(motions[side] + 0xa0, 1.7 - 0.4 * side as f32);
         }
 
         let holder = e.mem.alloc(0x30);
@@ -694,13 +720,13 @@ mod hkpagent1nmachineprocess_agent_tracks {
         e.mem.set_u32(vtable + 4, CREATE_SLOT);
         e.mem.set_u32(holder + 0xc, vtable);
         let object = e.mem.alloc(0x40);
-        e.mem.set_f32(object + 0x18, 4.0);
+        e.mem.set_f32(object + 0x18, 3.7);
         let collision_input = e.mem.alloc(0x100);
         e.mem.set_u32(collision_input, dispatcher);
-        e.mem.set_f32(collision_input + 8, 1.0);
+        e.mem.set_f32(collision_input + 8, 1.3);
         e.mem.set_u32(collision_input + 0xc, holder);
-        e.mem.set_f32(collision_input + 0x50, 1.0);
-        e.mem.set_f32(collision_input + 0x54, 0.5);
+        e.mem.set_f32(collision_input + 0x50, 1.1);
+        e.mem.set_f32(collision_input + 0x54, 0.3);
         e.mem.set_u32(collision_input + 0x60, object);
         let input = e.mem.alloc(0x80);
         e.mem.set_u32(input, collidables[0]);
@@ -710,7 +736,7 @@ mod hkpagent1nmachineprocess_agent_tracks {
         for word in 8..0x18 {
             e.mem.set_u32(input + 4 * word, 0x2000 + word);
         }
-        for (lane, value) in [1.0f32, 0.0, 0.0, 0.5].into_iter().enumerate() {
+        for (lane, value) in [1.3f32, -0.7, 0.4, 0.6].into_iter().enumerate() {
             e.mem.set_f32(input + 0x70 + 4 * lane as u32, value);
         }
         let state = e.mem.alloc(0x3100);
@@ -830,8 +856,8 @@ mod hkpagent1nmachineprocess_agent_tracks {
         e.mem.set_u32(entry + 8, 11);
         if matches!(kind, 4 | 5) {
             e.mem.set_u8(entry + 2, 1);
-            e.mem.set_f32(entry + 12, 1.);
-            for (i, value) in [2., 3., 4., 10.].into_iter().enumerate() {
+            e.mem.set_f32(entry + 12, 0.7);
+            for (i, value) in [2.3, -3.1, 4.7, 10.3].into_iter().enumerate() {
                 e.mem.set_f32(entry + 16 + 4 * i as u32, value);
             }
         } else if kind == 6 {
@@ -854,12 +880,21 @@ mod hkpagent1nmachineprocess_agent_tracks {
         ))
         .goes_by_address(&[0x00da_4920])
         .allow_nan_payloads()
+        .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 2, 3, 4, 5, 6])])
+        .inputs(&[
+            Input::Of(&[1, 2]),
+            Input::Of(&[0, 2, 3, 4, 5, 6]),
+            Input::Of(&[0, 1]),
+        ])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let w = world(e);
             let walked = dispatch_track(e, case.word(0) as usize, case.word(1) as u8);
+            if case.word(2) == 1 && matches!(case.word(1), 4 | 5) {
+                let sector = e.mem.u32(e.mem.u32(walked));
+                e.mem.set_f32(sector + 0x10 + 12, 0.2);
+            }
             args![walked, w.input, w.provider_b, 0u32, w.state].to_vec()
         })
         .goes_by_address(&[0x00c8_5750, STATE_REORDER])
@@ -877,12 +912,21 @@ mod hkpagent1nmachineprocess_agent_tracks {
         ))
         .goes_by_address(&[0x00da_4920])
         .allow_nan_payloads()
+        .control_words(super::ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 2, 3, 4, 5, 6])])
+        .inputs(&[
+            Input::Of(&[1, 2]),
+            Input::Of(&[0, 2, 3, 4, 5, 6]),
+            Input::Of(&[0, 1]),
+        ])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let w = world(e);
             let walked = dispatch_track(e, case.word(0) as usize, case.word(1) as u8);
+            if case.word(2) == 1 && matches!(case.word(1), 4 | 5) {
+                let sector = e.mem.u32(e.mem.u32(walked));
+                e.mem.set_f32(sector + 0x10 + 12, 0.2);
+            }
             args![walked, w.input, w.provider_b, w.provider_a, 0u32, w.state].to_vec()
         })
         .goes_by_address(&[0x00c8_5750, STATE_REORDER])
@@ -931,11 +975,12 @@ mod hkp1dbilateralconstraintbuildjacobian_collection {
     fn hk_stabilized_ball_socket_constraint_build_jacobian_no_schema() {
         Diff::new(entry!(0x00dc_fc00, hkp1dbilateralconstraintbuildjacobian_collection::hk_stabilized_ball_socket_constraint_build_jacobian_no_schema(u32, u32, f32, u32, u32)))
             .allow_nan_payloads()
+            .control_words(super::ROUNDING_BY_THREAD)
             .max_calls(2000)
             .inputs(&[Input::Of(&[0, 1, 4])])
             .goes_by_address(&[0x00ec_6040])
             .setup(|e, case| {
-                let w: [f32; 3] = [0.0, 0.0, 16.0];
+                let w: [f32; 3] = [1.3, -2.7, 16.3];
                 e.map(0x0100_0000, 0x0030_0000);
                 e.register_double(BUILD_BALL_SOCKET, move |e, a| {
                     for (index, offset) in [0x0cu32, 0x3c, 0x6c].into_iter().enumerate() {
@@ -950,12 +995,13 @@ mod hkp1dbilateralconstraintbuildjacobian_collection {
                         ..Ret::default()
                     }
                 });
-                let data = data(e, 4.0, 5.0);
+                let data = data(e, 3.7, 5.3);
                 let record = e.mem.alloc(0x100);
                 let first = e.mem.alloc(0x10);
                 let second = e.mem.alloc(0x10);
-                store(e, second, [0.0, 4.0, 0.0, 0.0]);
-                args![first, second, case.word(0) as f32 * 0.25, data, record].to_vec()
+                store(e, first, [0.3, -0.7, 1.1, 0.0]);
+                store(e, second, [-0.5, 4.3, 0.9, 0.0]);
+                args![first, second, case.word(0) as f32 * 0.3 + 0.1, data, record].to_vec()
             })
             .goes_by_address(&[0x00d6_c970])
             .run()
@@ -1341,10 +1387,10 @@ mod hkpagent1nmachine_contact {
 mod hkp1dbilateralconstraintbuildjacobian_dispatch {
     use super::hkp1dbilateralconstraintbuildjacobian_collection::data;
     use super::hkp1dbilateralconstraintbuildjacobian_collection::store;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch;
-    use engine_typed::havok::HAVOK;
     const HEADER_ADDEND: u32 = 0x010c_9300;
 
     const NEGATION_MASK: u32 = 0x010c_44d0;
@@ -1372,26 +1418,24 @@ mod hkp1dbilateralconstraintbuildjacobian_dispatch {
 
     #[test]
     fn the_one_row_angular_record_negates_the_axis_for_the_second_body() {
-        Diff::new(entry!(0x00dc_ee80, hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(u32, u32, u32)))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        Diff::new(entry!(0x00dc_ee80, hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(u32, u32, u32))).havok_float()
             .inputs(&[Input::Of(&[0, 3, 6])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
-                e.set_global(HEADER_ADDEND, 1.1920929e-7f64);
+                e.set_global(HEADER_ADDEND, 1.0 / 8_388_608.0f64);
                 for lane in 0..4 {
                     e.mem.set_u32(NEGATION_MASK + 4 * lane, 0x8000_0000);
                 }
                 let info = e.mem.alloc(0x80);
                 let mut bodies = [0u32; 2];
-                for body in &mut bodies {
+                for (bi, body) in bodies.iter_mut().enumerate() {
                     *body = e.mem.alloc(0x100);
+                    let m = if bi == 0 { 1.3f32 } else { 2.7f32 };
                     for (row, lanes) in [
                         (0x50u32, [1.0f32, 0.0, 0.0, 0.0]),
                         (0x60, [0.0, 1.0, 0.0, 0.0]),
                         (0x70, [0.0, 0.0, 1.0, 0.0]),
-                        (0x30, [1.0, 1.0, 1.0, 0.0]),
+                        (0x30, [m, m + 0.4, m + 0.9, 0.0]),
                     ] {
                         for (lane, value) in lanes.into_iter().enumerate() {
                             e.mem.set_f32(*body + row + 4 * lane as u32, value);
@@ -1402,19 +1446,19 @@ mod hkp1dbilateralconstraintbuildjacobian_dispatch {
                 e.mem.set_u32(info + 0x34, bodies[1]);
                 let records = e.mem.alloc(0x100);
 
-                e.mem.set_f32(info + 0x20, 0.5);
-                e.mem.set_f32(info + 0x24, case.word(0) as f32);
+                e.mem.set_f32(info + 0x20, 0.3);
+                e.mem.set_f32(info + 0x24, case.word(0) as f32 * 0.7 + 1.1);
                 let block = e.mem.alloc(0x40);
-                for (lane, value) in [0.0f32, 0.0, 1.0, 0.0].into_iter().enumerate() {
+                for (lane, value) in [0.3f32, -0.4, 0.9, 0.0].into_iter().enumerate() {
                     e.mem.set_f32(block + 0x10 + 4 * lane as u32, value);
                 }
                 for (offset, value) in [
-                    (0u32, 2.0f32),
-                    (4, 3.0),
-                    (8, 4.0),
-                    (0x20, 5.0),
-                    (0x24, 6.0),
-                    (0x28, 7.0),
+                    (0u32, 2.3f32),
+                    (4, -3.1),
+                    (8, 4.7),
+                    (0x20, 5.1),
+                    (0x24, 6.7),
+                    (0x28, -7.3),
                 ] {
                     e.mem.set_f32(block + offset, value);
                 }
@@ -1428,10 +1472,7 @@ mod hkp1dbilateralconstraintbuildjacobian_dispatch {
 
     #[test]
     fn hk1d_linear_bilateral_constraint_build_jacobian() {
-        Diff::new(entry!(0x00dc_f280, hkp1dbilateralconstraintbuildjacobian_dispatch::hk1d_linear_bilateral_constraint_build_jacobian(u32, u32, u32)))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        Diff::new(entry!(0x00dc_f280, hkp1dbilateralconstraintbuildjacobian_dispatch::hk1d_linear_bilateral_constraint_build_jacobian(u32, u32, u32))).havok_float()
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -1444,13 +1485,13 @@ mod hkp1dbilateralconstraintbuildjacobian_dispatch {
                 store(e, AXES + 0x20, [0.0, 0.0, 1.0, 0.0]);
 
                 let (cursor, _buffer) = cursor(e);
-                let data = data(e, 0.5, 4.0);
+                let data = data(e, 0.7, 4.3);
                 let atoms = atoms(
                     e,
                     [
-                        [0.0; 4],
-                        [0.0, 0.0, case.word(0) as f32, 0.0],
-                        [0.0, 0.0, 1.0, 0.0],
+                        [0.3, -0.4, 0.5, 0.0],
+                        [0.2, 0.7, case.word(0) as f32 * 0.9 + 0.1, 0.0],
+                        [0.3, -0.4, 0.9, 0.0],
                     ],
                 );
                 args![atoms, data, cursor].to_vec()
@@ -1713,7 +1754,7 @@ mod hkpagent1nmachineprocess_dispatch {
             0x00da_49b0,
             hkpagent1nmachineprocess_dispatch::hk_agent1n_machine_init_input_at_time(Ptr, Ptr, Ptr)
         ))
-        .goes_by_address(&[0x00cb_22f0])
+        .goes_by_address(&[0x00cb_22f0, 0x00cf_1510])
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 0x1234])])
@@ -1751,10 +1792,10 @@ mod hkp1dbilateralconstraintbuildjacobian_group {
     use super::hkp1dbilateralconstraintbuildjacobian_collection::store;
     use super::hkp1dbilateralconstraintbuildjacobian_dispatch::atoms;
     use super::hkp1dbilateralconstraintbuildjacobian_dispatch::cursor;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_group;
-    use engine_typed::havok::HAVOK;
     const AXES: u32 = 0x0126_8370;
 
     const HEADER_ADDEND: u32 = 0x010c_9300;
@@ -1769,9 +1810,7 @@ mod hkp1dbilateralconstraintbuildjacobian_group {
                 u32, u32, u32
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        .havok_float()
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, case| {
             e.map(HEADER_ADDEND, 8);
@@ -1784,13 +1823,13 @@ mod hkp1dbilateralconstraintbuildjacobian_group {
             store(e, AXES + 0x20, [0.0, 0.0, 1.0, 0.0]);
 
             let (cursor, _buffer) = cursor(e);
-            let data = data(e, 0.5, 4.0);
-            e.mem.set_f32(data + 4, 6.0);
-            let atoms = atoms(e, [[0.0; 4], [0.0, 0.0, 1.0, 0.0], [0.0; 4]]);
+            let data = data(e, 0.7, 4.3);
+            e.mem.set_f32(data + 4, 6.1);
+            let atoms = atoms(e, [[0.3, -0.4, 0.5, 0.0], [0.2, -0.3, 1.1, 0.0], [0.0; 4]]);
 
             let pointed = e.mem.alloc(0x10);
-            e.mem.set_f32(pointed + 4, 3.0);
-            e.mem.set_f32(atoms + 0x20, case.word(0) as f32);
+            e.mem.set_f32(pointed + 4, 3.3);
+            e.mem.set_f32(atoms + 0x20, case.word(0) as f32 * 0.7 + 0.3);
             e.mem.set_u32(atoms + 0x24, pointed);
             args![atoms, data, cursor].to_vec()
         })
@@ -1890,10 +1929,10 @@ mod hkpackfilewriter_link {
 mod hkpagent1nmachine_link {
     use super::hkpagent1nmachine_agent_tracks::comparison_constants;
     use super::hkpagent1nmachine_agent_tracks::contact;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkpagent1nmachine_link;
-    use engine_typed::havok::HAVOK;
 
     fn relation(e: &mut Engine, this: u32, other: u32) -> u32 {
         let limit = e.mem.alloc(4);
@@ -1904,11 +1943,8 @@ mod hkpagent1nmachine_link {
 
     #[test]
     fn contact_comparison_returns_two_for_a_conflict() {
-        Diff::new(entry!(0x00da_37d0, hkpagent1nmachine_link::contact_comparison_returns_two_for_a_conflict(Ptr, Ptr, f32, Ptr, f32) -> u32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .inputs(&[Input::Of(&[0, 4, 8])])
+        Diff::new(entry!(0x00da_37d0, hkpagent1nmachine_link::contact_comparison_returns_two_for_a_conflict(Ptr, Ptr, f32, Ptr, f32) -> u32)).havok_float()
+            .inputs(&[Input::Of(&[0, 4, 8]), Input::Of(&[0xffff, 3])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
@@ -1923,18 +1959,21 @@ mod hkpagent1nmachine_link {
                 e.mem.set_f32(other + 0x1c, -0.5);
                 assert_eq!(relation(e, this, other), 0);
 
+                let this = contact(e, [0.3, -0.4, 0.7], -1.3, case.word(1));
+                let other = contact(e, [-0.5, 0.2, 0.8], -0.7, 3);
                 let limit = e.mem.alloc(4);
-                args![this, other, case.word(0) as f32 - 4.0, limit, 1.0f32].to_vec()
+                e.mem.set_f32(limit, 1.7);
+                args![this, other, case.word(0) as f32 * 0.3 - 1.1, limit, 0.7f32].to_vec()
             })
             .run()
             .assert_same();
     }
 }
 mod hkp1dbilateralconstraintbuildjacobian_object {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_object;
-    use engine_typed::havok::HAVOK;
     const HEADER_ADDEND: u32 = 0x010c_9300;
 
     const NEGATION_MASK: u32 = 0x010c_44d0;
@@ -1947,25 +1986,24 @@ mod hkp1dbilateralconstraintbuildjacobian_object {
                 u32, u32, u32
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        .havok_float()
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
-            e.set_global(HEADER_ADDEND, 1.1920929e-7f64);
+            e.set_global(HEADER_ADDEND, 1.0 / 8_388_608.0f64);
             for lane in 0..4 {
                 e.mem.set_u32(NEGATION_MASK + 4 * lane, 0x8000_0000);
             }
             let info = e.mem.alloc(0x80);
             let mut bodies = [0u32; 2];
-            for body in &mut bodies {
+            for (bi, body) in bodies.iter_mut().enumerate() {
                 *body = e.mem.alloc(0x100);
+                let m = if bi == 0 { 1.3f32 } else { 2.7f32 };
                 for (row, lanes) in [
                     (0x50u32, [1.0f32, 0.0, 0.0, 0.0]),
                     (0x60, [0.0, 1.0, 0.0, 0.0]),
                     (0x70, [0.0, 0.0, 1.0, 0.0]),
-                    (0x30, [1.0, 1.0, 1.0, 0.0]),
+                    (0x30, [m, m + 0.4, m + 0.9, 0.0]),
                 ] {
                     for (lane, value) in lanes.into_iter().enumerate() {
                         e.mem.set_f32(*body + row + 4 * lane as u32, value);
@@ -1976,23 +2014,23 @@ mod hkp1dbilateralconstraintbuildjacobian_object {
             e.mem.set_u32(info + 0x34, bodies[1]);
             let records = e.mem.alloc(0x100);
 
-            e.mem.set_f32(info + 4, 3.0);
-            e.mem.set_f32(info + 8, 0.5);
+            e.mem.set_f32(info + 4, 3.1);
+            e.mem.set_f32(info + 8, 0.7);
             let axes = e.mem.alloc(0x20);
-            for (lane, value) in [1.0f32, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0]
+            for (lane, value) in [0.6f32, -0.3, 0.7, 0.0, -0.2, 0.9, 0.4, 0.0]
                 .into_iter()
                 .enumerate()
             {
                 e.mem.set_f32(axes + 4 * lane as u32, value);
             }
             let pairs = e.mem.alloc(0x10);
-            for (i, value) in [10.0f32, 20.0, 30.0, 40.0].into_iter().enumerate() {
+            for (i, value) in [10.3f32, 20.7, 30.1, 40.9].into_iter().enumerate() {
                 e.mem.set_f32(pairs + 4 * i as u32, value);
             }
             let block = e.mem.alloc(0x20);
             e.mem.set_u32(block, axes);
             e.mem.set_u32(block + 4, pairs);
-            e.mem.set_f32(block + 8, 4.0);
+            e.mem.set_f32(block + 8, 4.3);
             e.mem.set_u32(block + 0xc, case.word(0));
             let cursor = e.mem.alloc(8);
             e.mem.set_u32(cursor, records);
@@ -2609,10 +2647,10 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
     use super::hkp1dbilateralconstraintbuildjacobian_collection::store;
     use super::hkp1dbilateralconstraintbuildjacobian_dispatch::atoms;
     use super::hkp1dbilateralconstraintbuildjacobian_dispatch::cursor;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state;
-    use engine_typed::havok::HAVOK;
     const AXES: u32 = 0x0126_8370;
 
     const HEADER_ADDEND: u32 = 0x010c_9300;
@@ -2633,9 +2671,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 u32, u32, u32
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        .havok_float()
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
             e.map(HEADER_ADDEND, 8);
@@ -2649,7 +2685,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
             let (cursor, _buffer) = cursor(e);
             let vector = e.mem.alloc(0x10);
-            store(e, vector, [2.0, 3.0, 4.0, 5.0]);
+            store(e, vector, [2.3, 3.1, 4.7, 5.9]);
             args![vector, case.word(0), cursor].to_vec()
         })
         .run()
@@ -2664,9 +2700,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 u32, u32, u32
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        .havok_float()
         .inputs(&[Input::Of(&[0, 10])])
         .setup(|e, case| {
             e.map(HEADER_ADDEND, 8);
@@ -2682,11 +2716,11 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
             let first = e.mem.alloc(0x30);
             let second = e.mem.alloc(0x30);
             for row in 0..3u32 {
-                store(e, first + 0x10 * row, [row as f32 + 1.0; 4]);
+                store(e, first + 0x10 * row, [row as f32 + 1.3; 4]);
                 store(
                     e,
                     second + 0x10 * row,
-                    [row as f32 + case.word(0) as f32; 4],
+                    [row as f32 + case.word(0) as f32 + 0.7; 4],
                 );
             }
             args![first, second, cursor].to_vec()
@@ -2697,10 +2731,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn scaled_records_agree_and_differ_in_the_header_and_cursor() {
-        Diff::new(entry!(0x00dc_f460, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor(u32, u32, u32, f32)))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        Diff::new(entry!(0x00dc_f460, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor(u32, u32, u32, f32))).havok_float()
             .inputs(&[Input::Of(&[0, 1, 3])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -2712,20 +2743,25 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 store(e, AXES + 0x10, [0.0, 1.0, 0.0, 0.0]);
                 store(e, AXES + 0x20, [0.0, 0.0, 1.0, 0.0]);
 
-                let data = data(e, 0.5, 4.0);
+                let data_check = data(e, 0.5, 4.0);
                 let atoms = atoms(e, [[0.0; 4], [0.0; 4], [0.0, 0.0, 1.0, 0.0]]);
                 let plain = e.mem.alloc(0x100);
-                e.call(0x00dc_f720, &args![atoms, data, plain, 3.0f32]);
+                e.call(0x00dc_f720, &args![atoms, data_check, plain, 3.0f32]);
                 assert_eq!(load(e, plain + 0x10)[..3], [0.0, 1.0, 0.0]);
                 assert_eq!(load(e, plain + 0x20)[..3], [2.0, 0.0, 0.0]);
-                assert_eq!(e.mem.f32(plain + 0x2c), 10.0);
-                assert_eq!(e.mem.f32(plain + 0x1c), 0.4);
+                let denom = x87_store32(x87_add(10.0, 1.0 / 8_388_608.0));
+                assert_eq!(e.mem.u32(plain + 0x2c), denom);
+                assert_eq!(
+                    e.mem.u32(plain + 0x1c),
+                    x87_store32(x87_div(4.0, x87_load32(denom)))
+                );
                 assert_eq!(e.mem.f32(plain + 0xc), 1.5);
 
                 assert_eq!(e.mem.f32(plain), 0.0);
 
                 let orphan = e.mem.alloc(0x100);
-                args![atoms, data, orphan, case.word(0) as f32].to_vec()
+                let data_diff = data(e, 0.7, 4.3);
+                args![atoms, data_diff, orphan, case.word(0) as f32 * 0.7 + 0.3].to_vec()
             })
             .run()
             .assert_same();
@@ -2733,10 +2769,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn scaled_records_agree_and_differ_in_the_header_and_cursor_ov2() {
-        Diff::new(entry!(0x00dc_f5b0, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov2(u32, u32, u32, f32)))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        Diff::new(entry!(0x00dc_f5b0, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov2(u32, u32, u32, f32))).havok_float()
             .inputs(&[Input::Of(&[0, 1, 3])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -2748,26 +2781,31 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 store(e, AXES + 0x10, [0.0, 1.0, 0.0, 0.0]);
                 store(e, AXES + 0x20, [0.0, 0.0, 1.0, 0.0]);
 
-                let data = data(e, 0.5, 4.0);
+                let data_check = data(e, 0.5, 4.0);
                 let atoms = atoms(e, [[0.0; 4], [0.0; 4], [0.0, 0.0, 1.0, 0.0]]);
                 let plain = e.mem.alloc(0x100);
-                e.call(0x00dc_f720, &args![atoms, data, plain, 3.0f32]);
+                e.call(0x00dc_f720, &args![atoms, data_check, plain, 3.0f32]);
                 assert_eq!(load(e, plain + 0x10)[..3], [0.0, 1.0, 0.0]);
                 assert_eq!(load(e, plain + 0x20)[..3], [2.0, 0.0, 0.0]);
-                assert_eq!(e.mem.f32(plain + 0x2c), 10.0);
-                assert_eq!(e.mem.f32(plain + 0x1c), 0.4);
+                let denom = x87_store32(x87_add(10.0, 1.0 / 8_388_608.0));
+                assert_eq!(e.mem.u32(plain + 0x2c), denom);
+                assert_eq!(
+                    e.mem.u32(plain + 0x1c),
+                    x87_store32(x87_div(4.0, x87_load32(denom)))
+                );
                 assert_eq!(e.mem.f32(plain + 0xc), 1.5);
 
                 assert_eq!(e.mem.f32(plain), 0.0);
 
                 let orphan = e.mem.alloc(0x100);
-                e.call(0x00dc_f460, &args![atoms, data, orphan, 3.0f32]);
+                e.call(0x00dc_f460, &args![atoms, data_check, orphan, 3.0f32]);
                 for offset in [0x0c, 0x1c, 0x2c, 0x10, 0x20] {
                     assert_eq!(e.mem.u32(orphan + offset), e.mem.u32(plain + offset));
                 }
 
                 let (cursor, _buffer) = cursor(e);
-                args![atoms, data, cursor, case.word(0) as f32].to_vec()
+                let data_diff = data(e, 0.7, 4.3);
+                args![atoms, data_diff, cursor, case.word(0) as f32 * 0.7 + 0.3].to_vec()
             })
             .run()
             .assert_same();
@@ -2775,10 +2813,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn scaled_records_agree_and_differ_in_the_header_and_cursor_ov3() {
-        Diff::new(entry!(0x00dc_f720, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov3(u32, u32, u32, f32)))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        Diff::new(entry!(0x00dc_f720, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov3(u32, u32, u32, f32))).havok_float()
             .inputs(&[Input::Of(&[0, 1, 3])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -2790,10 +2825,10 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 store(e, AXES + 0x10, [0.0, 1.0, 0.0, 0.0]);
                 store(e, AXES + 0x20, [0.0, 0.0, 1.0, 0.0]);
 
-                let data = data(e, 0.5, 4.0);
-                let atoms = atoms(e, [[0.0; 4], [0.0; 4], [0.0, 0.0, 1.0, 0.0]]);
+                let data = data(e, 0.7, 4.3);
+                let atoms = atoms(e, [[0.3, -0.4, 0.5, 0.0], [0.0; 4], [0.2, -0.3, 0.9, 0.0]]);
                 let plain = e.mem.alloc(0x100);
-                args![atoms, data, plain, case.word(0) as f32].to_vec()
+                args![atoms, data, plain, case.word(0) as f32 * 0.7 + 0.3].to_vec()
             })
             .run()
             .assert_same();
@@ -2801,10 +2836,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn hk1d_linear_bilateral_constraint_user_tau_build_jacobian() {
-        Diff::new(entry!(0x00dc_f880, hkp1dbilateralconstraintbuildjacobian_state::hk1d_linear_bilateral_constraint_user_tau_build_jacobian(u32, u32, u32)))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        Diff::new(entry!(0x00dc_f880, hkp1dbilateralconstraintbuildjacobian_state::hk1d_linear_bilateral_constraint_user_tau_build_jacobian(u32, u32, u32))).havok_float()
             .inputs(&[Input::Of(&[0, 7])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -2817,9 +2849,16 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 store(e, AXES + 0x20, [0.0, 0.0, 1.0, 0.0]);
 
                 let (cursor, _buffer) = cursor(e);
-                let data = data(e, 0.5, 4.0);
-                let atoms = atoms(e, [[0.0; 4], [0.0, 0.0, 2.0, 0.0], [0.0, 0.0, 1.0, 0.0]]);
-                e.mem.set_f32(atoms + 0x30, case.word(0) as f32);
+                let data = data(e, 0.7, 4.3);
+                let atoms = atoms(
+                    e,
+                    [
+                        [0.3, -0.4, 0.5, 0.0],
+                        [0.2, 0.7, 2.3, 0.0],
+                        [0.3, -0.4, 0.9, 0.0],
+                    ],
+                );
+                e.mem.set_f32(atoms + 0x30, case.word(0) as f32 * 0.3 + 0.1);
                 e.mem.set_u32(atoms + 0x34, 0x7f80_0001);
                 args![atoms, data, cursor].to_vec()
             })
@@ -2835,9 +2874,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
                 u32, u32, u32
             )
         ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        .havok_float()
         .inputs(&[Input::Of(&[0, 6, 9])])
         .setup(|e, case| {
             e.map(HEADER_ADDEND, 8);
@@ -2850,10 +2887,17 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
             store(e, AXES + 0x20, [0.0, 0.0, 1.0, 0.0]);
 
             let (cursor, _buffer) = cursor(e);
-            let data = data(e, 0.5, 4.0);
-            let atoms = atoms(e, [[0.0; 4], [0.0, 0.0, 2.0, 0.0], [0.0, 0.0, 1.0, 0.0]]);
-            e.mem.set_f32(atoms + 0x30, 8.0);
-            e.mem.set_f32(atoms + 0x34, case.word(0) as f32);
+            let data = data(e, 0.7, 4.3);
+            let atoms = atoms(
+                e,
+                [
+                    [0.3, -0.4, 0.5, 0.0],
+                    [0.2, 0.7, 2.3, 0.0],
+                    [0.3, -0.4, 0.9, 0.0],
+                ],
+            );
+            e.mem.set_f32(atoms + 0x30, 8.3);
+            e.mem.set_f32(atoms + 0x34, case.word(0) as f32 * 0.7 + 0.3);
             args![atoms, data, cursor].to_vec()
         })
         .run()

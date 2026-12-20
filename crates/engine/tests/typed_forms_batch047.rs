@@ -122,7 +122,7 @@ fn hair_load_accepts_only_exact_type() {
 fn image_space_old_layout_inserts_exposure_before_swap() {
     Diff::new(entry!(0x0052_b440,record_loaders::load_image_space(Ptr,Ptr)->bool))
         .goes_by_address(CALLS)
-        .goes_by_address(&[0x004b_7580])
+        .goes_by_address(&[0x00b8_ad00, 0x004b_7580])
         .inputs(&[MODES])
         .setup(|e, c| {
             e.register_double(0x004b_7580, |e, a| {
@@ -1021,6 +1021,7 @@ fn light_clone_releases_models_and_covers_named_and_fade_nodes() {
             0x0045_cec0,
             0x0048_cee0,
             0x0043_8170,
+            0x00b4_e150,
             0x0050_d4a0,
             0x0056_7400,
             0x00aa_13e0,

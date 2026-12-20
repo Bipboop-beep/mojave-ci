@@ -222,7 +222,11 @@ pub fn script_set_image_space_override(e: &mut Engine, a: ScriptArgs) -> bool {
         0x004e_3270,
         crate::game_update::image_space::image_space_manager(e)
     );
-    e.call(0x00b8_cb00, &args![manager, value]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_cb00,
+        crate::shader::image_space::set_image_override(e, Ptr::new(manager), value)
+    );
     let manager = typed_call!(
         crate::game_update::FAMILY,
         0x004e_3270,
@@ -241,7 +245,11 @@ pub fn script_toggle_motion_blur(e: &mut Engine, a: ScriptArgs) -> bool {
     if !a.this_obj.is_null() {
         let property = e.vcall(a.this_obj.addr(), GET_PROPERTY, &args![]).u32();
         if property != 0 {
-            e.call(0x00ba_90a0, &args![property]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_90a0,
+                crate::shader::base_property::toggle_motion(e, property)
+            );
         }
     }
     true

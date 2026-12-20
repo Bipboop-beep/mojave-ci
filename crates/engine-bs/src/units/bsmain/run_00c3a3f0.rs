@@ -32,11 +32,11 @@ pub fn fn_00c3a3f0(e: &mut Engine, this: Ptr<NiTPointerList>, position: Ptr) -> 
     if node == e.get(this, NiTPointerList::m_pkHead) {
         let next = e.get(item, NiTListItem::m_pkNext);
         e.mem.set_u32(position.addr(), next);
-        return fn_00c3a4b0(e, this);
+        return e.call(0x00c3_a4b0, &args![this]).u32();
     }
     if node == e.get(this, NiTPointerList::m_pkTail) {
         e.mem.set_u32(position.addr(), 0);
-        return fn_00c3a530(e, this);
+        return e.call(0x00c3_a530, &args![this]).u32();
     }
     let previous = e.get(item, NiTListItem::m_pkPrev);
     let next = e.get(item, NiTListItem::m_pkNext);

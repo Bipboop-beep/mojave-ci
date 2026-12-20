@@ -10,8 +10,6 @@ struct Located {
     next: u32,
     previous: u32,
 }
-const CALC_AABB: u32 = 0x00cb_eb70;
-const CALC_AABB_OF_POINTERS: u32 = 0x00cb_ebf0;
 const ELEMENT_NEXT: u32 = 0;
 const ELEMENT_PREVIOUS: u32 = 4;
 const ERROR_REPORTER: u32 = 0x0126_8360;
@@ -21,7 +19,6 @@ const HK_MAP_FIND_KEY: u32 = 0x00cb_18f0;
 const HK_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const HK_MAP_INSERT: u32 = 0x00cb_1870;
 const HK_MAP_RESERVE: u32 = 0x00cb_1fe0;
-const IS_NORMALIZED_3: u32 = 0x00c7_f520;
 const LARGEST_FLOAT: u32 = 0x0104_da48;
 const LOCATE_MESSAGE: u32 = 0x010e_afd4;
 const LOCATE_SOURCE_FILE: u32 = 0x010e_af60;
@@ -46,7 +43,6 @@ const PROJECTION_SCALE: u32 = 0x0104_a494;
 const SMALLEST_FLOAT: u32 = 0x0104_e148;
 const SQUARE_TO_DIRECTION: u32 = 0x00de_9650;
 const THIRD: u32 = 0x0106_c2e0;
-const TREE_BUILD: u32 = 0x00d9_d650;
 const TRIANGLE_INDEX: u32 = 0x30;
 const TRIANGLE_LINK_0: u32 = 0x14;
 const TRIANGLE_PART: u32 = 0x34;
@@ -76,7 +72,7 @@ fn add_located_distance(e: &mut Engine, this: Ptr, point: Vec4, sum_bits: &mut u
     });
 }
 
-pub(super) fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn add_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] + b[lane])
 }
 
@@ -541,8 +537,7 @@ fn hk_map_init(e: &mut Engine, map: u32) {
 }
 
 pub(crate) fn is_normalized_3(e: &mut Engine, vector: u32, flag: u32, tolerance: u32) -> bool {
-    let at = e
-        .call(IS_NORMALIZED_3, &args![vector, flag, tolerance])
+    let at = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f520, crate::havok::strings_and_transforms::hkvector4_map_storage::hk_vector4_is_normalized3(e,crate::word_as(vector),crate::word_as(flag),crate::word_as(tolerance)); registers vector, flag, tolerance)
         .u32();
     e.mem.u8(at) != 0
 }
@@ -720,7 +715,7 @@ pub(crate) fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
     })
 }
 
-pub(super) fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn mul_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] * b[lane])
 }
 
@@ -941,7 +936,7 @@ pub(crate) fn static_zero_pair(e: &mut Engine) -> (u32, u32) {
     (e.mem.u32(0x0126_ebe8), e.mem.u32(0x0126_ebec))
 }
 
-pub(super) fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
+pub(in crate::havok) fn sub_ps(a: Vec4, b: Vec4) -> Vec4 {
     std::array::from_fn(|lane| a[lane] - b[lane])
 }
 
@@ -2333,7 +2328,16 @@ pub fn mesh_enumerate_triangle_overlaps(
         e.mem.set_u32(collector + 4, 0);
         e.mem.set_u32(collector + 8, 0);
         e.mem.set_u32(collector + 0xc, 0x8000_0000);
-        e.call(CALC_AABB, &args![query, 3u32, aabb]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eb70,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(
+                e,
+                crate::word_as(query),
+                crate::word_as(3u32),
+                crate::word_as(aabb)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00d1_d570,
@@ -2415,7 +2419,16 @@ pub fn get_loop_surface_area(e: &mut Engine, edges: Ptr) -> f32 {
         }
         let positions = e.mem.u32(array);
         let size = e.mem.u32(array + 4);
-        e.call(CALC_AABB, &args![positions, size, aabb]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eb70,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(
+                e,
+                crate::word_as(positions),
+                crate::word_as(size),
+                crate::word_as(aabb)
+            )
+        );
         let minimum = load_vec(e, aabb);
         let maximum = load_vec(e, aabb + 0x10);
         let extent = sub_ps(maximum, minimum);
@@ -2632,7 +2645,7 @@ pub fn mesh_rebuild_triangles_tree(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(pointers + 4 * slot, position);
             }
             if is_normalized_3(e, triangle + TRIANGLE_PLANE, flag, tolerance) {
-                e.call(CALC_AABB_OF_POINTERS, &args![pointers, 3u32, bounds]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_ebf0, crate::havok::animation_and_bounds::hkaabbutil_sweep::bounds_of_pointed_to_vectors_for_no_vectors(e,crate::word_as(pointers),crate::word_as(3u32),crate::word_as(bounds)));
                 let minimum = load_vec(e, bounds);
                 let maximum = load_vec(e, bounds + 0x10);
                 let extent = sub_ps(minimum, maximum);
@@ -2668,7 +2681,7 @@ pub fn mesh_rebuild_triangles_tree(e: &mut Engine, this: Ptr) {
         let words = e.mem.u32(triangles);
         e.mem.set_u32(remap, 0);
         e.mem.set_u32(remap + 4, 0);
-        e.call(TREE_BUILD, &args![t + 0x40, aabbs, words, box_count, remap]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_d650, crate::havok::aabb_tree_ops::hkaabbtree_tree::hk_aabb_tree_aabb_uint_build(e,crate::word_as(t + 0x40),crate::word_as(aabbs),crate::word_as(words),crate::word_as(box_count),crate::word_as(remap)));
         let mut triangle = e.mem.u32(t + MESH_TRIANGLE_HEAD);
         while triangle != 0 {
             let number = e.mem.u32(triangle + 0x40);
@@ -2763,6 +2776,33 @@ pub fn center_on_surface(e: &mut Engine, this: Ptr, limit: f32, point: Ptr, coun
         array_free_storage(e, allocator, array, 16);
         x87_quiet(f32::from_bits(distance))
     })
+}
+
+// Typed from 00e191a0
+pub fn split_edge_at_position(
+    e: &mut Engine,
+    this: Ptr,
+    out: Ptr,
+    triangle: u32,
+    edge: u32,
+    position: Ptr,
+    flag: u32,
+) -> Ptr {
+    let vertex = new_vertex_with_position(e, this, position);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00e1_8ed0,
+        crate::havok::mesh_geometry::mesh_split_edge(
+            e,
+            this,
+            out,
+            triangle,
+            edge,
+            vertex,
+            crate::word_as(flag)
+        ); words this, out, triangle, edge, vertex, flag
+    );
+    out
 }
 
 // Typed from 00e19200
@@ -2901,7 +2941,14 @@ pub fn hkgp_mesh_constructor(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(t + 0x2c, 0);
     e.mem.set_u32(t + 0x30, 0);
     e.mem.set_u32(t, 0x010e_b000);
-    e.call(0x00d9_c110, &args![t + 0x40]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_c110,
+        crate::havok::aabb_tree_ops::hkaabbtree_movement::hk_aabb_tree_aabb_uint_construct(
+            e,
+            crate::word_as(t + 0x40)
+        )
+    );
     let tolerance = e.mem.u32(0x010d_51c4);
     for offset in [0xc0u32, 0xcc, 0xd8] {
         e.mem.set_u32(t + offset, 0);
@@ -3340,7 +3387,16 @@ pub fn hkgp_mesh_prism_shape_get_bounding_box(e: &mut Engine, this: Ptr, out: Pt
             point[3] = f32::from_bits(index | 0x3f00_0000);
             store_vec(e, local.addr() + 0x10 * index, point);
         }
-        e.call(CALC_AABB, &args![local, 6u32, out]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_eb70,
+            crate::havok::animation_and_bounds::hkaabbutil_sweep::hk_aabb_util_calc_aabb_ov2(
+                e,
+                crate::word_as(local),
+                crate::word_as(6u32),
+                crate::word_as(out)
+            )
+        );
     });
     out
 }
@@ -4661,6 +4717,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00e1_5ab0, collapse_edge(Ptr, u32, u32, u8)),
         entry!(0x00e1_5e50, mesh_rebuild_triangles_tree(Ptr)),
         entry!(0x00e1_6e50, center_on_surface(Ptr, f32, Ptr, i32) -> f32),
+        entry!(0x00e1_91a0, split_edge_at_position(Ptr, Ptr, u32, u32, Ptr, u32) -> Ptr),
         entry!(0x00e1_9200, split_triangle_at_vertex(Ptr, u32, Ptr, u32) -> u32),
         entry!(0x00e1_92c0, mesh_append(Ptr, Ptr)),
         entry!(0x00e1_b750, hkgp_mesh_constructor(Ptr) -> Ptr),

@@ -15,9 +15,7 @@ const ATMOSPHERE_VTABLE: u32 = 0x0104_eb68;
 /// A global byte (`011f941e`): while it is clear the atmosphere makes the sky quad and the
 /// fog colour is scaled.
 const SKY_QUAD_FLAG: u32 = 0x011f_941e;
-/// `00b899a0` (`cdecl`: the address of the `NiPointer` that receives the sky quad).
-const MAKE_SKY_QUAD: u32 = 0x00b8_99a0;
-const STREAM_LOAD: u32 = 0x00c3_a8a0;
+
 const STREAM_SIZE: u32 = 0x5d4;
 const MODEL_SIZE: u32 = 0x1c;
 const NODE_RTTI: u32 = 0x011f_4a40;
@@ -26,7 +24,6 @@ const NODE_RTTI: u32 = 0x011f_4a40;
 const ATMOSPHERE_PATH: u32 = 0x0104_eba0;
 const CANNOT_LOAD_MESSAGE: u32 = 0x0104_eb7c;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const SET_FOG_PROPERTY: u32 = 0x00b5_5540;
 const SKY_COLOR_1: u32 = 0x0062_4700;
 /// The player (a pointer global), its parent cell (`+0x40`) and the relevant water height; a
 /// node's world position (`0045bb80`).
@@ -133,7 +130,11 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         super::skyobject::sky_object_initialize(e, this, parent)
     );
     if e.global::<u8>(SKY_QUAD_FLAG) == 0 {
-        e.call(MAKE_SKY_QUAD, &args![base + 0x14]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_99a0,
+            crate::shader::sky_programs::create_maps(e, crate::word_as(base + 0x14))
+        );
         let quad = pointer_get(e, base + 0x14);
         typed_call!(
             crate::animation::FAMILY,
@@ -193,9 +194,16 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         0x0043_cfd0,
         crate::cell_refs::methods::ni_stream_construct(e, crate::word_as(stream))
     );
-    let loaded = e
-        .call(STREAM_LOAD, &args![stream, ATMOSPHERE_PATH, 0u32])
-        .u8();
+    let loaded = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00c3_a8a0,
+        crate::nimain::bs_stream::load(
+            e,
+            crate::word_as(stream),
+            crate::word_as(ATMOSPHERE_PATH),
+            0
+        )
+    );
     if loaded != 0 {
         let model = e.mem.alloc(MODEL_SIZE);
         typed_call!(crate::cell_refs::FAMILY, 0x0043_aaf0, crate::cell_refs::operations::model_model(e, crate::word_as(model), crate::word_as(ATMOSPHERE_PATH), crate::word_as(stream), 0u8, 0u8); words model, ATMOSPHERE_PATH, stream, 0u32, 0u32);
@@ -260,7 +268,11 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         e.mem.free(model);
     }
     pointer_set(e, base + 0xc, fog);
-    e.call(SET_FOG_PROPERTY, &args![0u32, fog]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_5540,
+        crate::shader::manager::set_fog_property(e, 0, crate::word_as(fog))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_d090,
@@ -294,7 +306,11 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
     );
     if current != pointer_get(e, base + 0xc) {
         let fog = pointer_get(e, base + 0xc);
-        e.call(SET_FOG_PROPERTY, &args![0u32, fog]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_5540,
+            crate::shader::manager::set_fog_property(e, 0, crate::word_as(fog))
+        );
     }
     typed_call!(
         crate::ai::FAMILY,

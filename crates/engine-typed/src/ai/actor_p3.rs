@@ -5285,7 +5285,9 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                             )
                             .into_ret()
                             .f32() as f64;
-                            if time <= loop_time {
+                            if time <= loop_time
+                                && (!weapon_form.is_null() || !e.missing_anim_form_guard)
+                            {
                                 let mod_active = e
                                     .call(
                                         ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE,
@@ -9367,8 +9369,6 @@ const MAGIC_CASTER_SLOT_40: u32 = 0x40;
 /// Magic caster virtual slot `0x48`.
 const MAGIC_CASTER_SLOT_48: u32 = 0x48;
 const DEBUG_DRAW_SETTING: u32 = 0x011d_f838;
-/// `BSTestObjects::CreateDirArrow` (Xbox PDB), cdecl: vector, colour.
-const CREATE_DIR_ARROW: u32 = 0x00c5_9a50;
 const DEBUG_DRAW_DURATION: u32 = 0x011d_f754;
 /// `800.0f` and `0.1f` (the scales applied to the arrow vector).
 const ARROW_LENGTH_SCALE: u32 = 0x0102_2454;
@@ -9830,7 +9830,15 @@ fn draw_hit_arrow_in_frame(e: &mut Engine, this: Ptr<Actor>, frame: u32) {
     )
     .into_ret()
     .u32();
-    let arrow = e.call(CREATE_DIR_ARROW, &args![arrow_vector, color]).u32();
+    let arrow = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_9a50,
+        crate::geometry::test_objects::direction_arrow(
+            e,
+            crate::word_as(arrow_vector),
+            crate::word_as(color)
+        )
+    );
     typed_call!(
         animation::FAMILY,
         0x0044_0460,
@@ -10730,10 +10738,8 @@ const COMBATANT_COUNT_SETTING: u32 = 0x011d_f780;
 const DROP_WEAPON_CHANCE_SETTING: u32 = 0x011d_055c;
 /// Random number (`00487f50`).
 /// `bhkRagdollPenetrationUtil::Clear` (Xbox PDB).
-const BHK_RAGDOLL_PENETRATION_UTIL_CLEAR: u32 = 0x00ca_20e0;
 /// `00ca2ad0`: thiscall on the penetration utility, taking the collision
 /// object and a value.
-const PENETRATION_UTIL_WORKER: u32 = 0x00ca_2ad0;
 /// The `bool` setting that enables the death report.
 const DEATH_REPORT_SETTING: u32 = 0x011d_f690;
 /// `"'%s' (%08X) was killed by '%s' (%08X)."`.
@@ -11994,7 +12000,7 @@ fn kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
         // The common tail.
         let penetration = e.mem.u32(this.addr() + 0xb0);
         if penetration != 0 {
-            e.call(BHK_RAGDOLL_PENETRATION_UTIL_CLEAR, &args![penetration]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_20e0, crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_link::bhk_ragdoll_penetration_util_clear(e,crate::word_as(penetration)));
             let output = ebp - 0x348;
             let object = typed_call!(
                 FAMILY,
@@ -12009,10 +12015,7 @@ fn kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
                 crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(object))
             );
             let collision = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-            e.call(
-                PENETRATION_UTIL_WORKER,
-                &args![penetration, collision, value],
-            );
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_2ad0, crate::havok::triangle_and_weapon_shapes::support_21_without_nodes_the_attempt_flag_is_raised_and_given_up_after_five_state::without_nodes_the_attempt_flag_is_raised_and_given_up_after_five(e,crate::word_as(penetration),crate::word_as(collision),crate::word_as(value)));
         }
         let report = typed_call!(
             game_update::FAMILY,
@@ -14265,7 +14268,6 @@ const CONTROLLER_TYPE_11F36AC: u32 = 0x011f_36ac;
 const CONTROLLER_OWNER_SLOT_8C: u32 = 0x8c;
 /// `bhkRagdollController::GetEyeOffset` (Xbox PDB): thiscall on the
 /// controller, fills the 12-byte vector at the pointer; returns a byte.
-const RAGDOLL_GET_EYE_OFFSET: u32 = 0x00c7_57b0;
 /// Global words the eye position starts from (`0x011f426c`, three
 /// `float`s).
 const EYE_POSITION_DEFAULT: u32 = 0x011f_426c;
@@ -14692,8 +14694,7 @@ pub fn fn_008a2fa0(e: &mut Engine, this: Ptr<Actor>, out: Ptr) -> u32 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, eye_offset));
             let ragdoll = e.get(this, Actor::pRagdollController).addr();
             if ragdoll != 0
-                && e.call(RAGDOLL_GET_EYE_OFFSET, &args![ragdoll, eye_offset])
-                    .bool()
+                && engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_57b0, crate::havok::ragdoll_controller_ops::bhkragdollcontroller_sdk::bhk_ragdoll_controller_get_eye_offset(e,crate::word_as(ragdoll),crate::word_as(eye_offset)))
             {
                 let z = e.mem.u32(eye_offset + 8);
                 e.mem.set_u32(position + 8, z);
@@ -19717,7 +19718,6 @@ const HIT_REACH: u32 = 0x0101_8f5c;
 const HIT_ACTOR_WORKER_571530: u32 = 0x0057_1530;
 /// `00cb9320`: cdecl, takes the first object `004aae30` found, a vector and
 /// a word.
-const HIT_APPLY_CB9320: u32 = 0x00cb_9320;
 /// `"Hit At %s\r\n"`.
 const HIT_AT_FORMAT: u32 = 0x0108_4d8c;
 
@@ -19974,7 +19974,15 @@ fn hit_me_ov2_body(
             )
             .into_ret()
             .u32();
-            let arrow = e.call(CREATE_DIR_ARROW, &args![arrow_vector, color]).u32();
+            let arrow = engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c5_9a50,
+                crate::geometry::test_objects::direction_arrow(
+                    e,
+                    crate::word_as(arrow_vector),
+                    crate::word_as(color)
+                )
+            );
             typed_call!(
                 animation::FAMILY,
                 0x0044_0460,
@@ -20091,7 +20099,7 @@ fn hit_me_ov2_body(
                 );
                 typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words HIT_AT_FORMAT, text);
             }
-            e.call(HIT_APPLY_CB9320, &args![found, copy_a, picked]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9320, crate::havok::constraints_and_entities::bhkforcecontroller_agent::first_add_force_creates_a_controller_and_stores_the_scaled_vector(e,crate::word_as(found),crate::word_as(copy_a),crate::word_as(picked)));
         }
     }
     if second as f64 != zero && full_hit {
@@ -20128,7 +20136,7 @@ fn hit_me_ov2_body(
         let picked = e
             .call(HIT_ACTOR_WORKER_571530, &args![this, collision, word])
             .u32();
-        e.call(HIT_APPLY_CB9320, &args![found, copy_b, picked]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_9320, crate::havok::constraints_and_entities::bhkforcecontroller_agent::first_add_force_creates_a_controller_and_stores_the_scaled_vector(e,crate::word_as(found),crate::word_as(copy_b),crate::word_as(picked)));
     }
 }
 

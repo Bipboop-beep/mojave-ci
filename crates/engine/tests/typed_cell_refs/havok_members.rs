@@ -79,7 +79,6 @@ fn world(e: &mut Engine, seed: u32) {
     crate::serializable::install(e, ENTITY);
     const RIGID_BODY: u32 = 0x0103_01b4;
     crate::serializable::install(e, RIGID_BODY);
-    e.register(0x00c9_05b0, nothing);
     e.map(0x0126_8000, 0x1000);
     e.map(0x010c_7000, 0x1000);
     e.map(ROUTER, 0x1000);
@@ -283,7 +282,7 @@ fn havok_allocate() {
     // half-word drops.
     Diff::new(entry!(0x0056_d280, havok_members::havok_allocate(u32) -> u32))
         .family(&CELL_REFS)
-        .family(&havok::HAVOK)
+        .family_with_doubles(&havok::HAVOK)
         .family(&facegen::FACEGEN)
         .inputs(&[
             Input::Of(SEEDS),
@@ -431,7 +430,7 @@ fn havok_rigid_body_new() {
         havok_members::rigid_body_new(Ptr, Ptr) -> Ptr
     ))
     .family(&CELL_REFS)
-    .family(&havok::HAVOK)
+    .family_with_doubles(&havok::HAVOK)
     .family(&crt::CRT)
     .ignore_calls(RIGID_BODY_MATHS)
     .goes_by_address(&[0x0056_0dc0, 0x0056_0e50, 0x00ed_2808])

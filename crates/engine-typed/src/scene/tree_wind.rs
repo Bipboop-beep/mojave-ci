@@ -16,7 +16,7 @@ use engine_core::typed::leaf;
 use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The frame timer.
 const TIMER: u32 = 0x011f_6394;
@@ -36,9 +36,6 @@ const FREQUENCIES: u32 = 0x0119_b8cc;
 const WIND_MATRICES: u32 = 4;
 /// The wind matrix whose angles the leaves follow.
 const LEAF_MATRIX: u32 = 2;
-/// Gives the tree shaders a wind matrix (`cdecl(index, angle, angle)`) and the leaves' movement
-/// (`cdecl(rock amount, rustle amount, rock time, rustle time)`).
-const SET_WIND_MATRIX: u32 = 0x00bb_2fc0;
 
 /// `fLeafRockAmountSwayInfluence`, `fLeafRustleAmountSwayInfluence`, `fLeafRockSpeedSwayInfluence` and
 /// `fLeafRustleSpeedSwayInfluence`.
@@ -248,7 +245,16 @@ pub fn update_wind(e: &mut Engine, this: Ptr<BSTreeManager>) {
         }
         let [first, second] =
             [first, second].map(|angle| x87_store32(x87_mul(x87_load32(strength), x87_m32(angle))));
-        e.call(SET_WIND_MATRIX, &args![matrix, first, second]);
+        typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_2fc0,
+            crate::shader::tree_property::translate_wind(
+                e,
+                matrix,
+                f32::from_bits(first),
+                f32::from_bits(second)
+            )
+        );
     }
 
     let [rock, rustle, rock_speed, rustle_speed] =

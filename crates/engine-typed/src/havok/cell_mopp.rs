@@ -44,7 +44,6 @@ const CINFO_SET_SECOND_FLOAT: u32 = 0x0050_76c0;
 const SET_AV_OBJECT_ARGUMENT: u32 = 0x011f_4a20;
 /// Stores four `float`s at `this[0..4]`; the arguments are in memory order.
 const SET_VECTOR4: u32 = 0x004b_4d50;
-const EXTENTS_UPDATE_RANGE: u32 = 0x00ca_fef0;
 const REMOVE_BODY: u32 = 0x0053_80d0;
 /// `00621480`: what the owner lookup returns for the first body's +0x94 value.
 const OWNER_LOOKUP: u32 = 0x0062_1480;
@@ -260,7 +259,7 @@ pub fn cell_mopp_create(
             e.mem.set_u32(ebp.wrapping_sub(0x120), form);
             e.mem
                 .set_u32(ebp.wrapping_sub(0x11c), x87_quiet_bits(scale.to_bits()));
-            e.call(EXTENTS_UPDATE_RANGE, &args![extents]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_fef0, crate::havok::triangle_and_weapon_shapes::support_21_a_missing_array_changes_nothing_object::a_missing_array_changes_nothing(e,crate::word_as(extents)));
 
             let shape_memory = typed_call!(
                 crate::crt::FAMILY,

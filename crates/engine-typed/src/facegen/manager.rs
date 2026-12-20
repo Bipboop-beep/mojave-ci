@@ -135,7 +135,6 @@ const STATISTICS_CONSTRUCT: u32 = 0x0065_7960;
 const STATISTICS_DESTRUCT: u32 = 0x0065_79d0;
 /// The model map's teardown (`00650a30`, one word) and its debug update (`006503b0`).
 const MODEL_MAP_TEARDOWN: u32 = 0x0065_0a30;
-const MODEL_MAP_UPDATE: u32 = 0x0065_03b0;
 
 /// The vector's allocator made on a stack word (`006815c0`), handed to `0065d3a0`; the length
 /// error; the deallocation (allocator: block, count).
@@ -1080,7 +1079,11 @@ pub fn get_instance(e: &mut Engine) -> u32 {
 /// With a manager and a model map, the map's `006503b0` (`thiscall`). No arguments.
 pub fn update_model_map(e: &mut Engine) {
     if let Some(map) = model_map_if_any(e) {
-        e.call(MODEL_MAP_UPDATE, &args![map]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x0065_03b0,
+            crate::shader::shader_util::update_bounds(e, crate::word_as(map))
+        );
     }
 }
 

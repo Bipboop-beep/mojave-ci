@@ -31,13 +31,9 @@ struct RecomposeInput {
     dynamic: u32,
     dynamic_range: u32,
 }
-const ALIGN: u32 = 0x00e3_1850;
 const ALIGNMENTS: u32 = 0x010e_b3b8;
-const ALIGN_FOR_KIND: u32 = 0x00e3_18a0;
-const ANIMATION_CONSTRUCTOR: u32 = 0x00e2_f500;
 const AVERAGE_SLOT: u32 = 0x90;
 const BLOCK_BYTES: u32 = 0x64;
-const BLOCK_DECODE: u32 = 0x00e5_1a60;
 const BLOCK_SIZE: u32 = 0x2c;
 const BOX_MAXIMUM_START: u32 = 0x0104_e148;
 const BOX_MINIMUM_START: u32 = 0x0104_da48;
@@ -65,7 +61,6 @@ const ENDIAN_FRAME_SIZE: u32 = 0x5c;
 const FIRST_FLOAT_ARRAY: u32 = 0x38;
 const FITTED_KNOTS: u32 = 0x40;
 const FITTED_POINTS: u32 = 0x20;
-const FIT_CURVE: u32 = 0x00e5_8740;
 const FLOATS_PER_FRAME: u32 = 0x34;
 const FRAME_SIZE: u32 = 0x400;
 const HALF_F32: u32 = 0x0101_6248;
@@ -75,7 +70,6 @@ const HIGHEST_COPY: u32 = 0x180;
 const HIGHEST_SLOT: u32 = 0xb0;
 const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
 const IDENTITY_SCALE: u32 = 0x0126_8720;
-const INVERSE_DELTA_TRANSFORM: u32 = 0x00e5_92a0;
 const KNOT_ARRAYS: u32 = 0xe8;
 const KNOT_COUNT_SLOT: u32 = 0x74;
 const KNOT_READ: u32 = 0x00e3_2f10;
@@ -110,24 +104,17 @@ const ONES: u32 = 0x010c_7170;
 const ONES_INTERPOLATE: u32 = 0x010e_c7f0;
 const ONE_F32: u32 = 0x0101_2068;
 const ONE_LANES: u32 = 0x010c_7170;
-const PACKED_OFFSETS: u32 = 0x00e5_2fa0;
-const PAD_ZEROS: u32 = 0x00e3_1800;
 const POINT_ARRAYS: u32 = 0xc0;
 const POINT_COUNT_SLOT: u32 = 0x78;
 const PROFILE_END: u32 = 0x010c_41f8;
 const PROFILE_LABEL: u32 = 0x010e_b75c;
-const PUSH_FLOAT: u32 = 0x00e3_1b00;
-const PUSH_WORD: u32 = 0x00e3_1ad0;
 const QUANTISATION_BYTE_0: u32 = 0x30;
 const QUANTISATION_BYTE_1: u32 = 0x31;
-const QUANTISE_BYTE: u32 = 0x00e3_0f70;
-const QUANTISE_WORD: u32 = 0x00e3_0fb0;
 const RAMP: u32 = 0x00e3_1650;
 const RECOMPOSE_DYNAMIC_RANGE: u32 = 0x60;
 const RECOMPOSE_STATIC_RANGE: u32 = 0x5c;
 const REFERENCES: u32 = 0x140;
 const ROTATION_BIAS: u32 = 0x010c_71e0;
-const ROW_PASS: u32 = 0x00e5_1140;
 const SAMPLE_CHUNKS_FRAME_SIZE: u32 = 0x7c;
 const SAMPLE_TRACKS_FRAME_SIZE: u32 = 0x84;
 const SECOND_FLOAT_ARRAY: u32 = 0x3c;
@@ -163,7 +150,6 @@ const TRACK_DESCRIPTION: u32 = 0x4c;
 const TRANSFORM_SIZE: i32 = 0x30;
 const TWO_POW_32_F32: u32 = 0x0109_9378;
 const UNSIGNED_BIAS: u32 = 0x0109_9378;
-const WAVELET_EXPAND_REAL: u32 = 0x00e5_1660;
 const WAVELET_LABEL_CACHE: u32 = 0x010e_b370;
 const WAVELET_LABEL_DECOMPRESS: u32 = 0x010e_b398;
 const WAVELET_LABEL_DECOMPRESS_CHUNK: u32 = 0x010e_b324;
@@ -176,7 +162,6 @@ const WAVELET_LABEL_SAMPLE_CHUNK: u32 = 0x010e_b344;
 const WAVELET_LABEL_STATIC: u32 = 0x010e_b338;
 const WAVELET_PROFILE_END: u32 = 0x010c_41f8;
 const WAVELET_RECOMPOSE: u32 = 0x00e4_f640;
-const WRITE_ELEMENT: u32 = 0x00e3_0f50;
 const XYZ_MASK: u32 = 0x010c_4c10;
 const ZERO_F32: u32 = 0x0101_1d78;
 
@@ -209,7 +194,7 @@ fn allocate_chunk_array(e: &mut Engine, slot: u32, array: u32, count: u32, eleme
     );
 }
 
-fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
+pub(in crate::havok) fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() & mask[lane]))
 }
 
@@ -496,7 +481,15 @@ fn compress_lane(
         };
         engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_1b20, crate::havok::animation_tracks::write_quantized_bounds(e, crate::word_as(this), crate::word_as(u32::from(descriptor)), u32::from(wide), crate::word_as(frame + AVERAGE_SLOT), crate::word_as(frame + LOWEST_SLOT), crate::word_as(frame + HIGHEST_SLOT), crate::word_as(point_count.wrapping_sub(1)), crate::word_as(points)); words this, u32::from(descriptor), u32::from(wide), frame + AVERAGE_SLOT, frame + LOWEST_SLOT, frame + HIGHEST_SLOT, point_count.wrapping_sub(1), points);
     }
-    e.call(ALIGN, &args![4u32, this + 0x74]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1850,
+        crate::havok::mesh_support::padding::pads_to_the_alignment(
+            e,
+            crate::word_as(4u32),
+            crate::word_as(this + 0x74)
+        )
+    );
     release_array(e, knots, 4);
     release_array(e, points, 16);
 }
@@ -547,7 +540,7 @@ fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     store_bits(e, to, bits);
 }
 
-pub(super) fn cross(r: Vec4, v: Vec4) -> Vec4 {
+pub(in crate::havok) fn cross(r: Vec4, v: Vec4) -> Vec4 {
     let minus = mul(shufps(v, v, 0xc9), shufps(r, r, 0xd2));
     let plus = mul(shufps(v, v, 0xd2), shufps(r, r, 0xc9));
     sub(plus, minus)
@@ -599,7 +592,7 @@ fn dot3(a: Vec4, b: Vec4) -> f32 {
     pose_sum3(zip_with(a, b, |x, y| x * y))
 }
 
-fn element(base: u32, index: i32) -> u32 {
+pub(in crate::havok) fn element(base: u32, index: i32) -> u32 {
     base.wrapping_add((index as u32).wrapping_mul(0x30))
 }
 
@@ -641,19 +634,21 @@ fn fit_curve(e: &mut Engine, ctx: &TrackContext, lane: u32, degree: u32, toleran
     let points = e.mem.u32(frame + POINT_ARRAYS + 12 * lane);
     let fitted_knots = e.mem.u32(frame + FITTED_KNOTS);
     let fitted_points = e.mem.u32(frame + FITTED_POINTS);
-    e.call(
-        FIT_CURVE,
-        &args![
-            ctx.frames_in_block as u32,
-            knots,
-            points,
-            degree,
-            tolerance,
-            frame + KNOT_COUNT_SLOT,
-            fitted_knots,
-            frame + POINT_COUNT_SLOT,
-            fitted_points
-        ],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e5_8740,
+        crate::havok::spline_fitting::spline_input::fit_points(
+            e,
+            crate::word_as(ctx.frames_in_block as u32),
+            crate::word_as(knots),
+            crate::word_as(points),
+            crate::word_as(degree),
+            crate::word_as(tolerance),
+            crate::word_as(frame + KNOT_COUNT_SLOT),
+            crate::word_as(fitted_knots),
+            crate::word_as(frame + POINT_COUNT_SLOT),
+            crate::word_as(fitted_points)
+        )
     );
 }
 
@@ -759,7 +754,15 @@ fn initialize_in_frame(
             let step = f64::from(e.mem.f32(this + 0xc)) / f64::from(frame_count);
             let header = e.mem.u32(this + 0x34);
             let ramp_end = (step * f64::from(last_frame)) as f32;
-            e.call(PAD_ZEROS, &args![header, this + 0x74]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1800,
+                crate::havok::mesh_support::padding::appends_zero_bytes(
+                    e,
+                    crate::word_as(header),
+                    crate::word_as(this + 0x74)
+                )
+            );
 
             for kind in 0..2u32 {
                 let count = e.mem.u32(this + if kind == 0 { 0x10 } else { 0x14 }) as i32;
@@ -877,7 +880,15 @@ fn initialize_in_frame(
                 }
             }
             frame_offset = frame_offset.wrapping_add(frames_in_block).wrapping_sub(1);
-            e.call(ALIGN, &args![0x10u32, this + 0x74]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1850,
+                crate::havok::mesh_support::padding::pads_to_the_alignment(
+                    e,
+                    crate::word_as(0x10u32),
+                    crate::word_as(this + 0x74)
+                )
+            );
             block = block.wrapping_add(1);
             if block >= e.mem.u32(this + 0x2c) as i32 {
                 break;
@@ -1100,7 +1111,7 @@ fn mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
-pub(super) fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
+pub(in crate::havok) fn normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
     let estimate = rsqrt_estimate(sum);
     let value = (half * estimate) * (three - (sum * estimate) * estimate);
     if sum == zero {
@@ -1606,7 +1617,7 @@ fn reserve_for(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
     }
 }
 
-fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
+pub(in crate::havok) fn rotate_and_move(e: &Engine, q: Vec4, v: Vec4, t: Vec4) -> Vec4 {
     let half = rotate_half(e, q, v);
     add4(add4(half, half), t)
 }
@@ -1873,7 +1884,7 @@ fn update_local(e: &mut Engine, pose: u32, index: i32, parent: u16) {
     clear_flags(e, pose, index, 0xffff_fffe);
 }
 
-fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
+pub(in crate::havok) fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
 }
 
@@ -2962,15 +2973,11 @@ pub fn decompress(
                 quantised = quantised.wrapping_sub(1);
                 e.mem.set_u32(parameters + 4, quantised);
             }
-            let used = e
-                .call(BLOCK_DECODE, &args![stream, parameters, scratch, step])
+            let used = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1a60, crate::havok::animation_and_bounds::hkablockdecode_packed_samples::hk_block_decode(e,crate::word_as(stream),crate::word_as(parameters),crate::word_as(scratch),crate::word_as(step)); registers stream, parameters, scratch, step)
                 .u32();
             stream = stream.wrapping_add(used);
-            e.call(
-                WAVELET_EXPAND_REAL,
-                &args![scratch, bytes, row_at, block_size],
-            );
-            e.call(ROW_PASS, &args![row_at, block_size]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1660, crate::havok::animation_and_bounds::hkaexpandreal_packed_samples::hk_expand_real(e,crate::word_as(scratch),crate::word_as(bytes),crate::word_as(row_at),crate::word_as(block_size)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1140, crate::havok::geometry_support::wavelet_analysis::forward_transform_of_eight_sums_the_rows(e,crate::word_as(row_at),crate::word_as(block_size)));
             row = row.wrapping_add(1);
             row_at = row_at.wrapping_add(block_size.wrapping_mul(4));
         }
@@ -3571,7 +3578,15 @@ pub fn write_normalized_vectors(
     e.with_stack(0x10, |e, local| {
         let local = local.addr();
         if mask & 0xf0 != 0 {
-            e.call(ALIGN_FOR_KIND, &args![kind, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_18a0,
+                crate::havok::mesh_support::padding::pads_with_the_table_mask(
+                    e,
+                    crate::word_as(kind),
+                    crate::word_as(array)
+                )
+            );
             let size = e.mem.u32(COMPRESSION_ELEMENT_SIZES + 4 * kind);
             if last >= 0 {
                 for index in 0..=last as u32 {
@@ -3583,17 +3598,42 @@ pub fn write_normalized_vectors(
                         0x0056_11c0,
                         crate::havok::maths::normalize(e, crate::word_as(local))
                     );
-                    e.call(PAD_ZEROS, &args![size, array]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e3_1800,
+                        crate::havok::mesh_support::padding::appends_zero_bytes(
+                            e,
+                            crate::word_as(size),
+                            crate::word_as(array)
+                        )
+                    );
                     let destination = e
                         .mem
                         .u32(this + 0x78)
                         .wrapping_sub(size)
                         .wrapping_add(e.mem.u32(array));
-                    e.call(WRITE_ELEMENT, &args![kind, local, destination]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e3_0f50,
+                        crate::havok::mesh_support::pack_table::calls_the_table_entry(
+                            e,
+                            crate::word_as(kind),
+                            crate::word_as(local),
+                            crate::word_as(destination)
+                        )
+                    );
                 }
             }
         } else if mask & 0xf != 0 {
-            e.call(ALIGN_FOR_KIND, &args![kind, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_18a0,
+                crate::havok::mesh_support::padding::pads_with_the_table_mask(
+                    e,
+                    crate::word_as(kind),
+                    crate::word_as(array)
+                )
+            );
             let words = load_bits(e, single);
             let size = e.mem.u32(COMPRESSION_ELEMENT_SIZES + 4 * kind);
             store_bits(e, local, words);
@@ -3602,13 +3642,30 @@ pub fn write_normalized_vectors(
                 0x0056_11c0,
                 crate::havok::maths::normalize(e, crate::word_as(local))
             );
-            e.call(PAD_ZEROS, &args![size, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1800,
+                crate::havok::mesh_support::padding::appends_zero_bytes(
+                    e,
+                    crate::word_as(size),
+                    crate::word_as(array)
+                )
+            );
             let destination = e
                 .mem
                 .u32(this + 0x78)
                 .wrapping_sub(size)
                 .wrapping_add(e.mem.u32(array));
-            e.call(WRITE_ELEMENT, &args![kind, local, destination]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_0f50,
+                crate::havok::mesh_support::pack_table::calls_the_table_entry(
+                    e,
+                    crate::word_as(kind),
+                    crate::word_as(local),
+                    crate::word_as(destination)
+                )
+            );
         }
     });
 }
@@ -3627,17 +3684,49 @@ pub fn write_quantized_bounds(
 ) {
     let array = this.addr() + 0x74;
     let bits = u32::from(mask);
-    e.call(ALIGN, &args![4u32, array]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1850,
+        crate::havok::mesh_support::padding::pads_to_the_alignment(
+            e,
+            crate::word_as(4u32),
+            crate::word_as(array)
+        )
+    );
     for lane in 0..3u32 {
         let bit = 1u32 << lane;
         if bits & (bit << 4) != 0 {
             let value = quiet_word(e, low + 4 * lane);
-            e.call(PUSH_FLOAT, &args![value, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1b00,
+                crate::havok::mesh_support::append_values::stores_the_float_in_the_new_bytes(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(array)
+                )
+            );
             let value = quiet_word(e, high + 4 * lane);
-            e.call(PUSH_FLOAT, &args![value, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1b00,
+                crate::havok::mesh_support::append_values::stores_the_float_in_the_new_bytes(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(array)
+                )
+            );
         } else if bits & bit != 0 {
             let value = quiet_word(e, mean + 4 * lane);
-            e.call(PUSH_FLOAT, &args![value, array]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e3_1b00,
+                crate::havok::mesh_support::append_values::stores_the_float_in_the_new_bytes(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(array)
+                )
+            );
         }
     }
     if mask & 0xf0 != 0 && last >= 0 {
@@ -3651,8 +3740,7 @@ pub fn write_quantized_bounds(
                 let data = e.mem.u32(samples);
                 let value = quiet_word(e, data.wrapping_add((lane + 4 * sample).wrapping_mul(4)));
                 if wide == 0 {
-                    let byte = e
-                        .call(QUANTISE_BYTE, &args![low_word, high_word, value])
+                    let byte = engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_0f70, crate::havok::mesh_support::pack_table::packs_a_byte(e,crate::word_as(low_word),crate::word_as(high_word),crate::word_as(value)); registers low_word, high_word, value)
                         .u32()
                         & 0xff;
                     engine_core::typed_call!(
@@ -3665,11 +3753,18 @@ pub fn write_quantized_bounds(
                         )
                     ; words byte, array);
                 } else {
-                    let word = e
-                        .call(QUANTISE_WORD, &args![low_word, high_word, value])
+                    let word = engine_core::typed_call!(crate::havok::FAMILY, 0x00e3_0fb0, crate::havok::mesh_support::pack_table::packs_a_word(e,crate::word_as(low_word),crate::word_as(high_word),crate::word_as(value)); registers low_word, high_word, value)
                         .u32()
                         & 0xffff;
-                    e.call(PUSH_WORD, &args![word, array]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00e3_1ad0,
+                        crate::havok::mesh_support::append_values::stores_the_word_in_the_new_bytes(
+                            e,
+                            crate::word_as(word),
+                            crate::word_as(array)
+                        )
+                    );
                 }
             }
         }
@@ -3681,7 +3776,15 @@ pub fn write_quantized_track(e: &mut Engine, this: Ptr, first: u32, second: u32,
     let this = this.addr();
     let array = this + 0x74;
     let last = first.wrapping_add(second).wrapping_add(1) as i32;
-    e.call(PUSH_WORD, &args![first, array]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1ad0,
+        crate::havok::mesh_support::append_values::stores_the_word_in_the_new_bytes(
+            e,
+            crate::word_as(first),
+            crate::word_as(array)
+        )
+    ; words first, array);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00e3_17c0,
@@ -3728,7 +3831,15 @@ pub fn hka_spline_compressed_animation_constructor(
     settings: u32,
 ) -> u32 {
     let this = this.addr();
-    e.call(ANIMATION_CONSTRUCTOR, &args![this, source]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_f500,
+        crate::havok::animation_and_bounds::hkaanimation_movement::hka_animation_hka_animation(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
     e.mem.set_u32(this, COMPRESSION_VTABLE);
     for at in [0x44, 0x50, 0x5c, 0x68, 0x74] {
         init_array(e, this + at);
@@ -4242,15 +4353,10 @@ pub fn hka_spline_compressed_animation_sample_partial_tracks(
         let data = e.mem.u32(this + 0x74);
         let offsets = e.mem.u32(this + 0x44);
         let transform_offset = e.mem.u32(this + 0x34);
-        let cursor = e
-            .call(
-                PACKED_OFFSETS,
-                &args![data, offsets, block, transform_offset],
-            )
+        let cursor = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(transform_offset)); registers data, offsets, block, transform_offset)
             .u32();
         e.mem.set_u32(cursor_at, cursor);
-        let headers = e
-            .call(PACKED_OFFSETS, &args![data, offsets, block, 0x8000_0000u32])
+        let headers = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(0x8000_0000u32)); registers data, offsets, block, 0x8000_0000u32)
             .u32();
         if cursor == 0 || headers == 0 {
             profile_record(e, PROFILE_END);
@@ -4322,13 +4428,11 @@ pub fn hka_spline_compressed_animation_sample_individual_transform_tracks(
                     .wrapping_add(i32::from(number) as u32);
                 let table = e.mem.u32(this + 0x5c);
                 let value = e.mem.u32(table.wrapping_add(entry.wrapping_mul(4)));
-                let cursor = e
-                    .call(PACKED_OFFSETS, &args![data, offsets, block, value])
+                let cursor = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(value)); registers data, offsets, block, value)
                     .u32();
                 e.mem.set_u32(cursor_at, cursor);
                 let header_value = (i32::from(number) as u32).wrapping_mul(4);
-                let header_at = e
-                    .call(PACKED_OFFSETS, &args![data, offsets, block, header_value])
+                let header_at = engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_2fa0, crate::havok::mopp_queries::quaternion_dispatch::compute_packed_nurbs_offsets(e,crate::word_as(data),crate::word_as(offsets),crate::word_as(block),crate::word_as(header_value)); registers data, offsets, block, header_value)
                     .u32();
                 let header = header_bytes(e, header_at);
                 let fraction = x87_quiet(e.mem.f32(fraction_at));
@@ -4450,11 +4554,8 @@ pub fn decompress_ov2(
             e.mem.set_u8(record + 1, second_byte);
             e.mem.set_u32(record + 4, from_second);
             e.mem.set_u32(record + 8, from_first);
-            e.call(
-                WAVELET_EXPAND_REAL,
-                &args![data.addr().wrapping_add(offset), record, dest, frames],
-            );
-            e.call(INVERSE_DELTA_TRANSFORM, &args![dest, frames]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_1660, crate::havok::animation_and_bounds::hkaexpandreal_packed_samples::hk_expand_real(e,crate::word_as(data.addr().wrapping_add(offset)),crate::word_as(record),crate::word_as(dest),crate::word_as(frames)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00e5_92a0, crate::havok::animation_and_bounds::hkadelta_packed_samples::hk_inverse_delta_transform(e,crate::word_as(dest),crate::word_as(frames)));
             dest = dest.wrapping_add(stride.wrapping_mul(4));
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::havok::FAMILY,

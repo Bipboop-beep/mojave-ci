@@ -68,7 +68,6 @@ fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
 }
 const ABS_MASK: u32 = 0x0101_7d10;
-const ARRAY_REDUCE: u32 = 0x00c9_09d0;
 const BEST_VOLUME_START: u32 = 0x0101_2054;
 const BUILD_CONFIG_DEFAULT_FLOAT: u32 = 0x0106_ea1c;
 const CONTAINMENT_DISTANCE_LIMIT: u32 = 0x0103_2980;
@@ -140,7 +139,6 @@ const SUPPORT_BUILD: u32 = 0x00de_dcf0;
 const SUPPORT_QUERY: u32 = 0x00de_a810;
 const THIRD_DOUBLE: u32 = 0x0109_9ee0;
 const TOLERANCE_FLOAT: u32 = 0x0101_41cc;
-const VECTOR4_IS_NORMALIZED3: u32 = 0x00c7_f520;
 const VOLUME_DIVISOR: u32 = 0x0103_4208;
 const WIDTH_MARGIN_DOUBLE: u32 = 0x010d_37d8;
 const WIDTH_MINIMUM_FLOAT: u32 = 0x010d_1018;
@@ -3423,8 +3421,7 @@ pub fn expand_by_planar_margin(e: &mut Engine, this: Ptr<HkgpConvexHull>, margin
                     typed_call!(crate::havok::FAMILY, 0x00d7_5b80, crate::havok::convex_hulls::triangle_plane(e, this, Ptr::new(plane_at), Ptr::new(triangle)); inline);
                     let tolerance = x87_quiet_bits(e.mem.u32(TOLERANCE_FLOAT));
                     let flag_at = frame + 0x27;
-                    let answer = e
-                        .call(VECTOR4_IS_NORMALIZED3, &args![plane_at, flag_at, tolerance])
+                    let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f520, crate::havok::strings_and_transforms::hkvector4_map_storage::hk_vector4_is_normalized3(e,crate::word_as(plane_at),crate::word_as(flag_at),crate::word_as(tolerance)); registers plane_at, flag_at, tolerance)
                         .u32();
                     if e.mem.u8(answer) != 0 {
                         for corner in 0..3u32 {
@@ -5328,8 +5325,7 @@ pub fn impl_build_indices(e: &mut Engine, this: Ptr<HkgpConvexHullImpl>) {
                                 .u32();
                             let plane = found.wrapping_shl(4).wrapping_add(e.mem.u32(planes));
                             let tolerance = x87_quiet_bits(e.mem.u32(TOLERANCE_FLOAT));
-                            let answer = e
-                                .call(VECTOR4_IS_NORMALIZED3, &args![plane, flag, tolerance])
+                            let answer = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f520, crate::havok::strings_and_transforms::hkvector4_map_storage::hk_vector4_is_normalized3(e,crate::word_as(plane),crate::word_as(flag),crate::word_as(tolerance)); registers plane, flag, tolerance)
                                 .u32();
                             let merge = if e.mem.u8(answer) == 0 {
                                 true
@@ -5439,10 +5435,7 @@ pub fn impl_build_indices(e: &mut Engine, this: Ptr<HkgpConvexHullImpl>) {
             let size = e.mem.i32(hull_planes + 4);
             if size < capacity {
                 let allocator = e.mem.u32(router + 0x10);
-                e.call(
-                    ARRAY_REDUCE,
-                    &args![allocator, hull_planes, 0x10u32, 0u32, size],
-                );
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_09d0, crate::havok::animation_and_ragdoll::hkarrayutil_group::hk_array_util_reduce(e,crate::word_as(allocator),crate::word_as(hull_planes),crate::word_as(0x10u32),crate::word_as(0u32),crate::word_as(size)));
             }
         }
         e.mem.set_u8(implementation + 0x1b5, 1);

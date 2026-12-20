@@ -353,6 +353,7 @@ fn property_construct() {
             }
             vec![p]
         })
+        .goes_by_address(&[0x00ba_8e50])
         .run()
         .assert_same();
 }
@@ -400,6 +401,7 @@ fn property_clone() {
             vec![p, case.word(1)]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00ba_8b10, 0x00ba_8e50])
         .run()
         .assert_same();
 }
