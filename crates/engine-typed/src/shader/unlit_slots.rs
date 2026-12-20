@@ -16,16 +16,7 @@ fn flag_bit(e: &mut Engine, this: Ptr<BSShaderProperty>, bit: u32) -> bool {
     )
 }
 
-fn rtti_chain_has(e: &Engine, rtti: u32, wanted: u32) -> bool {
-    let mut rtti = rtti;
-    while rtti != 0 {
-        if rtti == wanted {
-            return true;
-        }
-        rtti = e.mem.u32(rtti.wrapping_add(4));
-    }
-    false
-}
+use super::splatter_property::rtti_chain_has;
 // Typed from 00b6f5c0
 pub fn passes(
     e: &mut Engine,

@@ -33,6 +33,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
         .control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
+        .family_with_doubles(&engine_typed::draw::DRAW)
+        .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
 fn delete_accumulator() {

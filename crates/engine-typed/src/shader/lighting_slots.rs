@@ -4,31 +4,33 @@ use engine_core::prelude::*;
 
 const ACCUMULATOR_DESTRUCTOR: u32 = 0x00b6_56e0;
 
-const DEALLOCATE_SIZED: u32 = 0x00aa_1460;
-
-const ACCUMULATOR_PASS_00B65AE0: u32 = 0x00b6_5ae0;
-
-const ACCUMULATOR_PASS_00B65C60: u32 = 0x00b6_5c60;
-
-const HELPER_00B702B0: u32 = 0x00b7_02b0;
-
-const HELPER_00B70290: u32 = 0x00b7_0290;
-
 const ZERO_01012060: u32 = 0x0101_2060;
 
 // Typed from 00b664f0
 pub fn delete_accumulator(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     e.call(ACCUMULATOR_DESTRUCTOR, &[this.addr()]);
     if flags & 1 != 0 {
-        e.call(DEALLOCATE_SIZED, &[this.addr(), 0x280]);
+        typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_1460,
+            crate::crt::ni_file::free_sized(e, this.addr(), 0x280)
+        );
     }
     this
 }
 
 // Typed from 00b665a0
 pub fn draw_default(e: &mut Engine, accumulator: u32) {
-    e.call(ACCUMULATOR_PASS_00B65AE0, &[accumulator]);
-    e.call(ACCUMULATOR_PASS_00B65C60, &[accumulator]);
+    typed_call!(
+        crate::draw::FAMILY,
+        0x00b6_5ae0,
+        crate::draw::drivers::first_half(e, Ptr::new(accumulator))
+    );
+    typed_call!(
+        crate::draw::FAMILY,
+        0x00b6_5c60,
+        crate::draw::drivers::second_half(e, Ptr::new(accumulator))
+    );
 }
 
 // Typed from 00b665c0
@@ -43,13 +45,21 @@ pub fn equal(e: &mut Engine, this: Ptr, other: u32) -> bool {
 
 // Typed from 00b665d0
 pub fn copy_and_apply(e: &mut Engine, this: Ptr, first: u32, second: u32) {
-    e.call(HELPER_00B702B0, &[this.addr(), first, second]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_02b0,
+        crate::shader::lod_stream::copy(e, this, first, second)
+    );
     e.vcall(this.addr(), 0xd0, &[first]);
 }
 
 // Typed from 00b66600
 pub fn load(e: &mut Engine, this: Ptr, value: u32) {
-    e.call(HELPER_00B70290, &[this.addr(), value]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_0290,
+        crate::shader::lod_stream::apply(e, this, value)
+    );
     e.vcall(this.addr(), 0xd0, &[value]);
 }
 

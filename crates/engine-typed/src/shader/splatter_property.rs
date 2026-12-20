@@ -44,7 +44,7 @@ fn release(e: &mut Engine, object: u32) {
     }
 }
 
-fn rtti_chain_has(e: &Engine, rtti: u32, wanted: u32) -> bool {
+pub(super) fn rtti_chain_has(e: &Engine, rtti: u32, wanted: u32) -> bool {
     let mut rtti = rtti;
     while rtti != 0 {
         if rtti == wanted {
