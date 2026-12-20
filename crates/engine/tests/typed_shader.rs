@@ -16924,6 +16924,7 @@ fn second_subclass_select_pass() {
 /// lighting 3.0, its textures +0xb4, its +0x30 float word and its 16-bit light count +0x68; the exe's fallbacks
 /// and the pair textures marked.
 fn stage_property(e: &mut Engine, with_first: bool, flags: u32, count: u32) -> u32 {
+    e.register(VT_FN + 0xe0, |_, _| ret(2));
     let vt = vtable(e, &[]);
     let property = obj(e, 0x100, vt);
     let source = e.mem.alloc(8);
@@ -17446,7 +17447,6 @@ fn lighting30_stage_textures_slot() {
         .setup(|e, c| {
             let p = pass_world(e, &[], 0, c.word(2));
             e.map(GROUP_C_PAGES.0, GROUP_C_PAGES.1);
-            e.register(0x00bb_9640, marked);
             let property = stage_property(e, c.word(1) != 0, 0, c.word(3));
             set(e, property + 0x18, if c.word(6) != 0 { 0x100 } else { 0 });
             stage_light(e, c.word(4), c.word(5) != 0, c.word(6));
@@ -17470,8 +17470,7 @@ fn lighting30_stage_constants() {
             let p = pass_world(e, &[], 0, 0);
             e.map(GROUP_C_PAGES.0, GROUP_C_PAGES.1);
             for addr in [
-                0x00bb_9640u32,
-                0x00c0_bae0,
+                0x00c0_bae0u32,
                 0x00c0_bb20,
                 0x00c0_bb50,
                 0x00c0_bba0,
@@ -17502,7 +17501,6 @@ fn lighting30_emittance_stage() {
         .setup(|e, c| {
             let p = pass_world(e, &[], 0, 0);
             e.map(GROUP_C_PAGES.0, GROUP_C_PAGES.1);
-            e.register(0x00bb_9640, marked);
             e.register(VT_FN + 0xf4, slot_answer::<0xf4>);
             set(e, RETS + 0xf4, if c.word(0) != 0 { 0x7c00_00f4 } else { 0 });
             let property = stage_property(e, true, 0, 0);
@@ -17742,7 +17740,6 @@ fn the_new_set_ups_keep_the_draws_own_state() {
         &[vec![0], vec![1]],
         |e, c| {
             let p = pass_world(e, &[], 0, 0);
-            e.register(0x00bb_9640, marked);
             e.register(VT_FN + 0xf4, slot_answer::<0xf4>);
             set(e, RETS + 0xf4, if c.word(0) != 0 { 0x7c00_00f4 } else { 0 });
             let property = stage_property(e, true, 0, 0);
@@ -17794,7 +17791,6 @@ fn lighting30_stages_read_the_packet() {
         |e, c| {
             let p = pass_world(e, &[], 0, c.word(1));
             e.map(GROUP_C_PAGES.0, GROUP_C_PAGES.1);
-            e.register(0x00bb_9640, marked);
             let property = stage_property(e, true, 0, 2);
             let light = stage_light(e, 1, true, c.word(2));
             let rendering = e.mem.u32(0x011f_91e0);
@@ -17815,7 +17811,6 @@ fn lighting30_stages_read_the_packet() {
         |e, c| {
             let p = pass_world(e, &[], 0, 0);
             e.map(GROUP_C_PAGES.0, GROUP_C_PAGES.1);
-            e.register(0x00bb_9640, marked);
             e.register(VT_FN + 0xf4, slot_answer::<0xf4>);
             set(e, RETS + 0xf4, if c.word(0) != 0 { 0x7c00_00f4 } else { 0 });
             let property = stage_property(e, true, 0, 0);

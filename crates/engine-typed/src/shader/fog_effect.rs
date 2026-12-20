@@ -91,10 +91,6 @@ const OBJECTS_01200C48: u32 = 0x0120_0c48;
 
 const OBJECTS_01200D10: u32 = 0x0120_0d10;
 
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-
 const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
 
 fn inverse_dimension(e: &mut Engine, object: u32, slot: u32) -> f64 {
@@ -106,21 +102,7 @@ fn inverse_dimension(e: &mut Engine, object: u32, slot: u32) -> f64 {
     x87_div(1.0, loaded)
 }
 
-fn new_parameter(e: &mut Engine) -> u32 {
-    let block = e
-        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
-        .u32();
-    if block != 0 {
-        typed_call!(
-            FAMILY,
-            0x00b8_a9e0,
-            crate::shader::effect_parameters::construct(e, crate::word_as(block))
-        )
-        .addr()
-    } else {
-        0
-    }
-}
+use super::effect_passes::new_shader_param;
 
 fn set_pixel_constant(e: &mut Engine, parameter: u32, index: u32, words: [u32; 4]) {
     typed_call!(
@@ -539,7 +521,7 @@ pub fn setup(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
     }
     let mut parameters = [0u32; 2];
     for (which, registers) in [(0usize, 4u32), (1, 5)] {
-        let parameter = new_parameter(e);
+        let parameter = new_shader_param(e);
         parameters[which] = parameter;
         typed_call!(
             FAMILY,
@@ -762,7 +744,7 @@ pub fn setup_overlay(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
         width = x87_store32(inverse_dimension(e, object, 0x94));
         height = x87_store32(inverse_dimension(e, object, 0x98));
     }
-    let parameter = new_parameter(e);
+    let parameter = new_shader_param(e);
     typed_call!(
         FAMILY,
         0x00b8_ab10,
