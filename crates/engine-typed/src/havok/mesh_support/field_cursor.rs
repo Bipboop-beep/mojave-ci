@@ -22,19 +22,19 @@ pub fn steps_over_the_selected_fields(
             typed_call!(
                 FAMILY,
                 0x00e3_1510,
-                crate::havok::allocator_tables::initialize_case(e, 4, cursor)
+                crate::havok::allocator_tables::initialize_case(e, 4, cursor); inline
             );
             typed_call!(
                 FAMILY,
                 0x00e3_1510,
-                crate::havok::allocator_tables::initialize_case(e, 4, cursor)
+                crate::havok::allocator_tables::initialize_case(e, 4, cursor); inline
             );
             counted += 1;
         } else if u32::from(flags) & bit != 0 {
             typed_call!(
                 FAMILY,
                 0x00e3_1510,
-                crate::havok::allocator_tables::initialize_case(e, 4, cursor)
+                crate::havok::allocator_tables::initialize_case(e, 4, cursor); inline
             );
         }
         bit = bit.rotate_left(1);
@@ -55,7 +55,7 @@ pub fn steps_over_the_selected_fields(
                 typed_call!(
                     FAMILY,
                     0x00e3_1510,
-                    crate::havok::allocator_tables::initialize_case(e, size, cursor)
+                    crate::havok::allocator_tables::initialize_case(e, size, cursor); inline
                 );
             }
         }
