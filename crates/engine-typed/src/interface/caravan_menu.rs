@@ -57,8 +57,6 @@ const THINKING_FORMAT: u32 = 0x0107_1004;
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
 /// `double` 2.0 (`01011590`).
 const TWO_DOUBLE: u32 = 0x0101_1590;
-/// `Tile::GetMenuByClass` (cdecl, one word).
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 /// `005ae3d0` (`this`, address of a card slot): adds the card to a list.
 const CARD_LIST_ADD: u32 = 0x005a_e3d0;
 /// `Controls::ClearUserActions` (`this` only).
@@ -100,8 +98,6 @@ const SOUND_PLAY: u32 = 0x00ad_8830;
 /// The win and lose sounds.
 const WIN_SOUND: u32 = 0x0107_16a4;
 const LOSE_SOUND: u32 = 0x0107_1694;
-/// `Tile::AddNeedsUpdate` (cdecl: tile, flags): `00a07530`.
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 /// The results info rectangle's setting, and the growth added to its height (`double` at
 /// `0106c948`).
 const RESULTS_INFO_RECT: u32 = 0x0107_1684;
@@ -387,7 +383,11 @@ fn grow_info_rect(e: &mut Engine, parent: u32, name: u32) {
     let value = float_trait(e, child, 0xfb1);
     let value = x87_store32(x87_add(value, e.global::<f64>(INFO_RECT_GROWTH)));
     set_float_bits(e, child, 0xfb1, x87_quiet_bits(value));
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![child, 0x10u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(child), 0x10)
+    );
 }
 
 /// Pokes `_Value`'s trait of tile `index` with 1.0 (`Tile::Poke`).
@@ -694,7 +694,11 @@ pub fn caravan_menu_close(e: &mut Engine) {
     let menu = me(e);
     e.set(menu, CaravanMenu::eGameState, CA_CLOSING_MENU);
     let class = typed_call!(super::FAMILY, 0x0073_cbe0, fn_0073cbe0(e));
-    let open = e.call(TILE_GET_MENU_BY_CLASS, &args![class]).u32();
+    let open = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(class))
+    );
     if open == 0 || e.get(me(e), CaravanMenu::eActiveMenu) != 1 {
         return;
     }
@@ -3697,8 +3701,6 @@ const INT_ARRAY_DESTRUCT: u32 = 0x0069_4e10;
 /// constructor, destructor) and `eh vector destructor iterator` (stdcall: array, element
 /// size, count, destructor).
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-/// `Tile::AddUserTrait` (cdecl: name, -1).
-const TILE_ADD_USER_TRAIT: u32 = 0x00a0_0940;
 /// The names of the three user traits (`_current_value`, `_Value`, `_x`).
 const CURRENT_VALUE_NAME: u32 = 0x0107_02d8;
 const VALUE_NAME: u32 = 0x0106_ed18;
@@ -3774,7 +3776,18 @@ pub fn caravan_menu_constructor(e: &mut Engine, this: Ptr<CaravanMenu>) -> Ptr<C
         (UT_VALUE, VALUE_NAME),
         (UT_X, X_NAME),
     ] {
-        let id = e.call(TILE_ADD_USER_TRAIT, &args![name, -1i32]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(-1i32)
+                )
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(slot, id);
     }
     e.set(this, CaravanMenu::eGameState, 0);
@@ -4662,15 +4675,12 @@ const SHOW_CORNER_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_ICON: u32 = 0x0104_9638;
 const MESSAGE_TIME: u32 = 0x0101_62c0;
 const POP_UP_SOUND: u32 = 0x0102_5cc4;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_FILE: u32 = 0x0107_170c;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const WORD_AT_0X24: u32 = 0x0059_bb30;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const MISSING_TILE_MESSAGE: u32 = 0x0107_16b8;
 const STACKING_TYPE_ONE: u32 = 0x0107_04f0;
 const STACKING_TYPE_TWO: u32 = 0x0107_04e8;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const METER_START: u32 = 0x0101_8f7c;
 const SET_IN_CODE_TRAIT_NAME: u32 = 0x0107_0250;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
@@ -4869,9 +4879,11 @@ pub fn caravan_menu_create(
     bet_percentage: u32,
     _overwritten_5: u32,
 ) -> u32 {
-    let old = e
-        .call(TILE_GET_MENU_BY_CLASS, &args![CARAVAN_MENU_CLASS])
-        .u32();
+    let old = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(CARAVAN_MENU_CLASS))
+    );
     let interface = super::interface_cpp::in_place::manager(e);
     e.set_global(CARAVAN_INTERFACE, interface);
     let first = typed_call!(
@@ -4917,8 +4929,22 @@ pub fn caravan_menu_create(
         crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(interface))
     )
     .addr();
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![root]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(CARAVAN_MENU, menu);
     if me(e).addr() != 0 {
         let class = e.vcall(me(e).addr(), 0x34, &args![]).u32();
@@ -4958,7 +4984,11 @@ pub fn caravan_menu_create(
                 again == e.global::<f64>(STACKING_TYPE_TWO)
             };
             if matches {
-                let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+                let depth = f64::from(engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1530,
+                    crate::dispatch::tile_graph::get_maximum_depth(e)
+                ));
                 set_float_bits(e, root, 0xfad, x87_store32(depth));
             }
             typed_call!(
@@ -5311,7 +5341,11 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let target = tile(e, this, index);
         set_float_bits(e, target, 0xfa1, x87_quiet_bits(width));
         let target = tile(e, this, index);
-        e.call(TILE_ADD_NEEDS_UPDATE, &args![target, 1u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_7530,
+            crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(target), 1)
+        );
         if adds_button_text
             && !typed_call!(
                 game_update::FAMILY,
@@ -5369,7 +5403,11 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         )
     );
     let navigate = tile(e, this, 39);
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![navigate, 4u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(navigate), 4)
+    );
     typed_call!(
         super::FAMILY,
         0x0074_9740,

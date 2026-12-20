@@ -224,7 +224,7 @@ impl Families for Diff {
     fn families(self) -> Diff {
         self.family(&hud::HUD)
             .goes_by_address(&[0x0077_f9c0])
-            .family(&dispatch::DISPATCH)
+            .family_with_doubles(&dispatch::DISPATCH)
             .family(&pathing::PATHING)
             .family(&crt::CRT)
             .family(&multibound::MULTIBOUND)

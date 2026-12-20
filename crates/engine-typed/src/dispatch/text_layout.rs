@@ -3497,9 +3497,16 @@ pub fn add_text_icon(e: &mut Engine, this: Ptr<Font>, name: u32) {
         }
         let manager: u32 = e.global(TEXTURE_ATLAS_MANAGER);
         let atlas_name = this.addr() + 0x3c;
-        e.call(
-            TILE_GET_TEXTURE_ATLAS_INFO,
-            &args![manager, name, atlas_name, rect],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_6dd0,
+            crate::dispatch::tile_graph::get_texture_atlas_info(
+                e,
+                crate::word_as(manager),
+                crate::word_as(name),
+                crate::word_as(atlas_name),
+                crate::word_as(rect)
+            )
         );
         let mut k = typed_call!(
             crate::crt::FAMILY,

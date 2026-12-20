@@ -66,7 +66,18 @@ fn component_static_trait(e: &mut Engine, guard: u32, slot: u32) -> u32 {
     let flags = e.mem.u32(guard);
     if (flags & 1) == 0 {
         e.mem.set_u32(guard, flags | 1);
-        let id = e.call(0x00a0_0940, &args![SELECTED_TRAIT_NAME, -1]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(SELECTED_TRAIT_NAME),
+                    crate::word_as(-1)
+                )
+            )
+            .to_ne_bytes(),
+        );
         e.mem.set_u32(slot, id);
     }
     e.mem.u32(slot)
@@ -94,11 +105,26 @@ pub(super) fn component_set_int(e: &mut Engine, tile: u32, trait_id: u32, value:
 }
 
 fn component_is_visible(e: &mut Engine, tile: u32) -> bool {
-    e.call(0x00a0_40a0, &args![tile]).bool()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_40a0,
+        crate::dispatch::tile_graph::is_visible(e, crate::word_as(tile))
+    )
 }
 
 pub(super) fn component_add_user_trait(e: &mut Engine, name: u32) -> u32 {
-    e.call(0x00a0_0940, &args![name, u32::MAX]).u32()
+    u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(name),
+                crate::word_as(u32::MAX)
+            )
+        )
+        .to_ne_bytes(),
+    )
 }
 
 fn component_tile_enabled(e: &mut Engine, tile: u32) -> bool {
@@ -232,9 +258,18 @@ fn component_option_list(e: &mut Engine, base: u32, index: u32) -> u32 {
 
 pub(super) fn component_set_selected_trait(e: &mut Engine, this: Ptr, value: f32) {
     const SELECTED_TRAIT_NAME: u32 = 0x0107_1b64;
-    let trait_id = e
-        .call(0x00a0_0940, &args![SELECTED_TRAIT_NAME, u32::MAX])
-        .u32();
+    let trait_id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(SELECTED_TRAIT_NAME),
+                crate::word_as(u32::MAX)
+            )
+        )
+        .to_ne_bytes(),
+    );
     let tile = e.mem.u32(this.addr());
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(value), 1u8); words tile, trait_id, value, 1u32);
 }
@@ -1160,13 +1195,18 @@ pub fn hacking_menu_transition_to_computers_menu(e: &mut Engine, this: Ptr) {
     }
     let reference = e.mem.u32(this.byte_add(P_TERMINAL_REF).addr());
     let tile = engine_core::typed_call!(crate::interface::FAMILY, 0x0075_7b70, crate::interface::inventory_dialog::computers_menu_create(e, crate::word_as(reference)); registers reference).u32();
-    let menu = e.call(0x00a0_3c90, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_7a20,
         crate::save::calendar::fn_00867a20(e, crate::word_as(menu))
     );
-    e.call(0x00a0_4200, &args![0u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4200, crate::dispatch::tile_graph::update_all(e, crate::word_as(0u32)); words 0u32);
     let current = engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_7ad0,

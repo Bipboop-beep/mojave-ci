@@ -27,12 +27,6 @@ const TILE_SHADER_PROPERTY_CONSTRUCTOR: u32 = 0x00bb_7c30;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const NI_FIXED_STRING_EMPTY: u32 = 0x0109_b220;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
-const TILE_INIT: u32 = 0x009f_f600;
-const TILE_RELEASE: u32 = 0x009f_f690;
-const TILE_DESTRUCTOR: u32 = 0x009f_f340;
-const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-const TILE_GET_PARENT_MODEL: u32 = 0x00a0_89c0;
 const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const STRSTR: u32 = 0x00ec_7750;
 const CHILDREN_COMPACT: u32 = 0x004a_fc80;
@@ -129,7 +123,11 @@ pub fn destroy(e: &mut Engine, this: Ptr<Tile3D>) {
         );
     }
     if e.get(tile, Tile::uiFlags) & FLAG_RELEASED == 0 {
-        e.call(TILE_RELEASE, &args![this]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_f690,
+            crate::dispatch::tile_graph::release(e, crate::word_as(this))
+        );
     }
     typed_call!(
         crate::magic::FAMILY,
@@ -151,12 +149,26 @@ pub fn destroy(e: &mut Engine, this: Ptr<Tile3D>) {
             0
         )
     );
-    e.call(TILE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f340,
+        crate::dispatch::tile_graph::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00a20720
 pub fn init(e: &mut Engine, this: Ptr<Tile3D>, parent: Ptr<Tile>, name: Ptr, set_parent_arg: u32) {
-    e.call(TILE_INIT, &args![this, parent, name, set_parent_arg]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f600,
+        crate::dispatch::tile_graph::init(
+            e,
+            crate::word_as(this),
+            crate::word_as(parent),
+            crate::word_as(name),
+            crate::word_as(set_parent_arg)
+        )
+    );
     for trait_id in [
         TRAIT_BRIGHTNESS,
         TRAIT_RED,
@@ -190,7 +202,11 @@ pub fn init(e: &mut Engine, this: Ptr<Tile3D>, parent: Ptr<Tile>, name: Ptr, set
         );
         words this, TRAIT_VISIBLE, 1.0f32, 1u32
     );
-    e.call(TILE_SET_NEEDS_UPDATE, &args![this, 3u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_74d0,
+        crate::dispatch::tile_graph::set_needs_update(e, crate::word_as(this), 3)
+    );
     e.call(BS_TIMER_ENABLE, &args![TIMER]);
     let now = e.call(GET_TICK_COUNT, &args![]).u32();
     e.call(BS_TIMER_TICK, &args![TIMER, now]);
@@ -240,7 +256,12 @@ pub fn make_node(e: &mut Engine, this: Ptr<Tile3D>) -> Ptr {
     typed_call!(FAMILY, 0x00a2_0980, update_nif(e, this));
     if !e.get(tile, Tile::spModel).is_null() {
         let parent_tile = e.get(tile, Tile::pParent);
-        let mut parent = e.call(TILE_GET_PARENT_MODEL, &args![parent_tile]).u32();
+        let mut parent = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_89c0,
+            crate::dispatch::tile_graph::get_parent_model(e, crate::word_as(parent_tile))
+        )
+        .addr();
         if parent == 0 {
             parent = typed_call!(
                 crate::interface::FAMILY,
@@ -390,7 +411,11 @@ pub fn update_nif(e: &mut Engine, this: Ptr<Tile3D>) {
     if flags & UPDATE_NIF_FILE != 0 {
         e.set(tile, Tile::uiFlags, flags ^ UPDATE_NIF_FILE);
     }
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![this, 9u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(this), 9)
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0070_7930,

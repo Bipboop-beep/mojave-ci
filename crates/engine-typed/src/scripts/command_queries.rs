@@ -287,8 +287,6 @@ const TEXT_TREES: u32 = 0x0103_9eb8;
 const TEXT_UNNAMED_SOURCE_TEXTURE: u32 = 0x0103_9664;
 const TEXT_WATER: u32 = 0x0102_36fc;
 const TEXT_YES: u32 = 0x0103_abc8;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const TITLE_INTERFACE: u32 = 0x0103_9d2c;
 const TITLE_INTERFACE_3D_OBJECT: u32 = 0x0103_9d04;
 const TITLE_MENU_OBJECT_3D: u32 = 0x0103_9ce0;
@@ -4325,9 +4323,18 @@ pub fn logarithm(e: &mut Engine, a: ScriptArgs) -> bool {
 
 // Typed from 005dc4e0
 pub fn script_force_terminal_back_function(e: &mut Engine, _a: ScriptArgs) -> bool {
-    let tile = e.call(TILE_GET_MENU_BY_CLASS, &args![0x421u32]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x421u32))
+    );
     let menu = if tile != 0 {
-        e.call(TILE_GET_MENU, &args![tile]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr()
     } else {
         0
     };

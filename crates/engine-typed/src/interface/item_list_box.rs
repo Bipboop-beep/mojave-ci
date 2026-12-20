@@ -76,12 +76,7 @@ const VISIBLE_ITEMS_TEXT: u32 = 0x0106_f860;
 const TRAIT_ID: i32 = 0xfaa;
 const TRAIT_STRING: i32 = 0xfc4;
 const TRAIT_FOCUS: u32 = 0xfc3;
-/// The value action with a float operand (`Tile::Value::AddAction`, thiscall: action, float) and
-/// the multiply operator (`CalculateValue`'s switch: `0x7d1` adds, `0x7d3` multiplies).
-const VALUE_ADD_FLOAT: u32 = 0x00a0_9080;
 const ACTION_MULTIPLY: u32 = 0x7d3;
-/// `Tile::GetMenu` (thiscall) and `Menu::RenderTemplate` (thiscall: parent, template, 0).
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// The allocator (cdecl: size).
 const ALLOCATE: u32 = 0x0040_1000;
 /// The local list's append of the word at an address, its remove-all and destructor (thiscall).
@@ -223,7 +218,12 @@ pub fn list_box_add_item(
     } else {
         template.addr()
     };
-    let menu = e.call(TILE_GET_MENU, &args![container]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(container))
+    )
+    .addr();
     let tile = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a1_ddb0,
@@ -334,7 +334,16 @@ pub fn list_box_add_item(
                 .i32();
             let container = e.mem.u32(at.wrapping_add(CONTAINER));
             let count = tile_float(e, container, visible);
-            e.call(VALUE_ADD_FLOAT, &args![value, ACTION_MULTIPLY, count]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_9080,
+                crate::dispatch::tile_graph::value_add_action(
+                    e,
+                    crate::word_as(value),
+                    crate::word_as(ACTION_MULTIPLY),
+                    crate::word_as(count)
+                )
+            );
             e.call(VALUE_CALCULATE, &args![value, 0u32]);
         }
     }

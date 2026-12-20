@@ -112,8 +112,6 @@ const POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const POINTER_CONSTRUCT_DEFAULT: u32 = 0x0066_94e0;
 
-/// `Tile::GetMenu` (Xbox PDB).
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// `__RTDynamicCast` (cdecl: object, offset, from type, to type, is a reference) and the type
 /// descriptors `ReloadMenu` casts with.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -1201,9 +1199,19 @@ pub fn fn_00720a70(e: &mut Engine, this: Ptr) {
 /// gets the state 8 (`007037c0`). The tile.
 fn reload_with_timer(e: &mut Engine, tile: u32) -> u32 {
     let delay = tile_float(e, tile, TRAIT_TIMER);
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.call(NEW_TIMER, &args![menu, delay.to_bits()]);
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.mem.set_u32(menu.wrapping_add(MENU_STATE), STATE_RELOADED);
     tile
 }
@@ -1349,7 +1357,12 @@ pub fn menu_manager_get_frontmost_menu(e: &mut Engine, _this: Ptr) -> u32 {
         let menu = if tile == 0 {
             0
         } else {
-            e.call(TILE_GET_MENU, &args![tile]).u32()
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_3c90,
+                crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+            )
+            .addr()
         };
         if menu != 0 {
             let menu_tile = e.mem.u32(menu.wrapping_add(MENU_TILE));
@@ -1383,7 +1396,12 @@ pub fn menu_manager_is_menu_open(e: &mut Engine, _this: Ptr, class: u32) -> bool
         if tile == 0 {
             continue;
         }
-        let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+        )
+        .addr();
         if menu == 0
             || e.mem.u32(menu.wrapping_add(MENU_TILE)) == 0
             || e.vcall(menu, 0x34, &args![]).u32() != class

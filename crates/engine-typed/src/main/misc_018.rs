@@ -273,8 +273,6 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
 
 /// The player pointer.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// `Tile::GetMenuByClass`-style lookup (cdecl, one word).
-const LOOKUP_040C: u32 = 0x00a0_9030;
 /// A call on the object with one word.
 const OBJECT_ACTION: u32 = 0x0065_0a30;
 /// The vtable the file object installs.
@@ -323,7 +321,11 @@ pub fn fn_008782b0(e: &mut Engine) {
                     crate::word_as(object)
                 )
             ) != 0
-                && e.call(LOOKUP_040C, &args![0x40cu32]).u32() == 0
+                && engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_9030,
+                    crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(0x40cu32))
+                ) == 0
             {
                 let object = typed_call!(
                     crate::facegen::FAMILY,

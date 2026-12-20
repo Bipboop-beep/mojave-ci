@@ -74,8 +74,12 @@ fn menus() {
         .with_forward(3, 0x00aa_4150, false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00a1_cb60, callbacks::store_xml(Ptr, Ptr)))
-        .with_forward(2, 0x00a0_c900, false)
+    super::tile_graph::check(entry!(0x00a1_cb60, callbacks::store_xml(Ptr, Ptr)))
+        .inputs(&[Input::Word, Input::Word])
+        .setup(|e, c| {
+            super::tile_graph::xml_map(e);
+            vec![c.word(0), c.word(1)]
+        })
         .run()
         .assert_same();
     super::tile_rect::check(entry!(0x00a1_f140, callbacks::make_menu_node(Ptr) -> Ptr))

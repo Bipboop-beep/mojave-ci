@@ -14,7 +14,11 @@ pub fn delete_tile_3d(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00a0c090
 pub fn delete_tile_extra(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00a0_abe0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_abe0,
+        crate::dispatch::tile_graph::extra_destructor(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x14)
 }
 

@@ -68,7 +68,18 @@ pub(super) fn component_set_string(
 }
 
 pub(super) fn component_user_trait(e: &mut Engine, name: u32) -> u32 {
-    e.call(0x00a0_0940, &args![name, -1]).u32()
+    u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(name),
+                crate::word_as(-1)
+            )
+        )
+        .to_ne_bytes(),
+    )
 }
 
 pub(super) fn component_setting_float_bits(e: &mut Engine, setting: u32) -> u32 {

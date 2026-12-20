@@ -48,6 +48,8 @@ mod text_layout;
 mod text_traits;
 #[path = "typed_dispatch/tile_3d.rs"]
 mod tile_3d;
+#[path = "typed_dispatch/tile_graph.rs"]
+mod tile_graph;
 #[path = "typed_dispatch/tile_image.rs"]
 mod tile_image;
 #[path = "typed_dispatch/tile_menu.rs"]

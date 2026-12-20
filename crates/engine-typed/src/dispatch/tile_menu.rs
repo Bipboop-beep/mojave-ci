@@ -14,10 +14,6 @@ crate::image! {
     }
 }
 
-const TILE_INIT: u32 = 0x009f_f600;
-const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
-const TILE_RELEASE: u32 = 0x009f_f690;
-const TILE_DESTRUCTOR: u32 = 0x009f_f340;
 const MENU_ID_SLOT: u32 = 0x34;
 const MENU_USER_TRAIT_SLOT: u32 = 0x40;
 const TILE_MENU_VTABLE: u32 = 0x0106_ed44;
@@ -58,7 +54,17 @@ pub fn init(
     name: Ptr,
     set_parent_arg: u32,
 ) {
-    e.call(TILE_INIT, &args![this, parent, name, set_parent_arg]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f600,
+        crate::dispatch::tile_graph::init(
+            e,
+            crate::word_as(this),
+            crate::word_as(parent),
+            crate::word_as(name),
+            crate::word_as(set_parent_arg)
+        )
+    );
     let set = |e: &mut Engine, trait_id: i32, bits: u32| {
         typed_call!(
             crate::dispatch::FAMILY,
@@ -80,7 +86,11 @@ pub fn init(
     set(e, TRAIT_FC1, initial);
     set(e, TRAIT_SYSTEM_COLOR, 1.0f32.to_bits());
     set(e, TRAIT_VISIBLE, 0.0f32.to_bits());
-    e.call(TILE_SET_NEEDS_UPDATE, &args![this, 3u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_74d0,
+        crate::dispatch::tile_graph::set_needs_update(e, crate::word_as(this), 3)
+    );
     e.set(this, TileMenu::pMenu, Ptr::NULL);
 }
 
@@ -128,13 +138,25 @@ pub fn destroy(e: &mut Engine, this: Ptr<TileMenu>) {
     }
     let tile = this.cast::<Tile>();
     if e.get(tile, Tile::uiFlags) & FLAG_RELEASED == 0 {
-        e.call(TILE_RELEASE, &args![this]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_f690,
+            crate::dispatch::tile_graph::release(e, crate::word_as(this))
+        );
     }
     e.mem.set_u32(this.addr(), TILE_RECT_VTABLE);
     if e.get(tile, Tile::uiFlags) & FLAG_RELEASED == 0 {
-        e.call(TILE_RELEASE, &args![this]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_f690,
+            crate::dispatch::tile_graph::release(e, crate::word_as(this))
+        );
     }
-    e.call(TILE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_f340,
+        crate::dispatch::tile_graph::destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00a1f160
@@ -267,8 +289,6 @@ pub fn post_parse(
     Ptr::NULL
 }
 
-const TILE_FORCE_TEXTURE_RELEASE: u32 = 0x00a0_b020;
-
 // Typed from 00a1f310
 pub fn force_texture_release(e: &mut Engine, this: Ptr<TileMenu>) {
     let menu = e.get(this, TileMenu::pMenu);
@@ -283,5 +303,9 @@ pub fn force_texture_release(e: &mut Engine, this: Ptr<TileMenu>) {
             return;
         }
     }
-    e.call(TILE_FORCE_TEXTURE_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_b020,
+        crate::dispatch::tile_graph::force_texture_release(e, crate::word_as(this))
+    );
 }

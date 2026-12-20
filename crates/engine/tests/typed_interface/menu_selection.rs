@@ -930,6 +930,19 @@ const XUI_IS_UP: u32 = 0x0070_edf0;
 const Y_OFFSET_SMALL_SCREEN: u32 = 0x0104_f2f0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const SELECTION_CALLS: &[u32] = &[
+    0x00a0_0940,
+    0x00a0_1530,
+    0x00a0_1b00,
+    0x00a0_3c90,
+    0x00a0_3d40,
+    0x00a0_3eb0,
+    0x00a0_40a0,
+    0x00a0_7530,
+    0x00a0_7fc0,
+    0x00a0_9030,
+    0x00a0_9080,
+    0x00a0_9130,
+    0x00a0_b110,
     0x00a0_1860,
     0x00a1_b020,
     0x00a1_c520,

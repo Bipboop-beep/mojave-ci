@@ -102,7 +102,16 @@ pub fn interface_manager_toggle_safe_zone(e: &mut Engine, this: Ptr, mode: i32) 
             crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(this))
         )
         .addr();
-        let zone = e.call(0x00a0_1b00, &args![root, SAFE_ZONE_PATH]).u32();
+        let zone = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1b00,
+            crate::dispatch::tile_graph::read_file(
+                e,
+                crate::word_as(root),
+                crate::word_as(SAFE_ZONE_PATH)
+            )
+        )
+        .addr();
         e.mem.set_u32(this.byte_add(P_SAFE_ZONE).addr(), zone);
         component_tile_set_int(e, zone, ARGUMENT, 1);
         let zone = e.mem.u32(this.byte_add(P_SAFE_ZONE).addr());
@@ -1155,8 +1164,22 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
         crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(manager))
     )
     .addr();
-    let tile = e.call(0x00a0_1b00, &args![root, MENU_FILE_TEXT]).u32();
-    let menu = e.call(0x00a0_3c90, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(root),
+            crate::word_as(MENU_FILE_TEXT)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     let made = (menu != 0)
         && (e.vcall(menu, SLOT, &args![]).u32()
             == engine_core::typed_call!(

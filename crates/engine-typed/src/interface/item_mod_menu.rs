@@ -42,12 +42,7 @@ const MODDING_UNEQUIPPED: u32 = 0x011d_9f40;
 const ALL_TILES_SET: u32 = 0x0072_73f0;
 
 const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
-const TILE_REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
 const WEAPON_MOD: u32 = 0x004b_d570;
 const LIST_ADD_ITEM: u32 = 0x0071_a320;
@@ -248,8 +243,22 @@ pub fn item_mod_menu_create(e: &mut Engine) -> u32 {
         e.vcall(old, 0, &args![1u32]);
     }
     let reader = in_place::menus_root(e, interface);
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![root]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(ITEM_MOD_MENU, menu);
     if me(e) != 0 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
@@ -295,7 +304,11 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
         again == e.global::<f64>(STACKING_TYPE_TWO)
     };
     if matches {
-        let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         set_float(e, root, TRAIT_DEPTH, x87_store32(depth));
     }
     let container = e.mem.u32(me(e).wrapping_add(0x2c));
@@ -390,7 +403,11 @@ fn entry_visible(e: &mut Engine, entry: u32) -> bool {
     let word = word_at_0(e, tile.wrapping_add(4));
     // `006317a0` (a list node's item, in place): the node's +8.
     let target = e.mem.u32(word.wrapping_add(8));
-    e.call(TILE_IS_VISIBLE, &args![target]).bool()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_40a0,
+        crate::dispatch::tile_graph::is_visible(e, crate::word_as(target))
+    )
 }
 
 // Typed from 00783810
@@ -904,7 +921,15 @@ pub fn item_mod_menu_reset_menu(e: &mut Engine) {
     e.set_global(MOD_ITEM, 0u32);
     e.vcall(me(e), 0x14, &args![0xfu32, 0u32]);
     let tile = e.mem.u32(me(e) + 0x48);
-    e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, TRAIT_0XFA9]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7dc0,
+        crate::dispatch::tile_graph::remove_fade_control(
+            e,
+            crate::word_as(tile),
+            crate::word_as(TRAIT_0XFA9)
+        )
+    );
     let tile = e.mem.u32(me(e) + 0x48);
     set_int(e, tile, 0xfa3, 0);
 }
@@ -930,7 +955,15 @@ pub fn item_mod_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 pub fn item_mod_menu_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ITEM_MOD_MENU_VTABLE);
     let tile = e.mem.u32(this.addr().wrapping_add(0x48));
-    e.call(TILE_REMOVE_FADE_CONTROL, &args![tile, TRAIT_0XFA9]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7dc0,
+        crate::dispatch::tile_graph::remove_fade_control(
+            e,
+            crate::word_as(tile),
+            crate::word_as(TRAIT_0XFA9)
+        )
+    );
     e.set_global(ITEM_MOD_MENU, 0u32);
     typed_call!(
         crate::interface::FAMILY,

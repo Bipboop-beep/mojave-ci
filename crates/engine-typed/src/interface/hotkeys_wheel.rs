@@ -53,7 +53,6 @@ const TRAIT_STRING: i32 = 0xfc4;
 
 /// The calls no family types (the strings, the inventory changes, the models, the menu buttons).
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
 /// The tick count's field in the tick object (the word at +0x14, `00825c00`), done in place.
 const TICK_COUNT_FIELD: u32 = 0x14;
@@ -222,14 +221,26 @@ pub fn hotkeys_wheel_initialize(e: &mut Engine, this: Ptr, parent: Ptr) {
                 tile,
             );
         }
-        let id = e
-            .call(ADD_USER_TRAIT, &args![SELECTED_HOTKEY_NAME, -1i32])
-            .i32();
+        let id = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(SELECTED_HOTKEY_NAME),
+                crate::word_as(-1i32)
+            )
+        );
         e.mem
             .set_u32(this.addr().wrapping_add(UT_HIGHLIGHTED_HOTKEY), id as u32);
-        let id = e
-            .call(ADD_USER_TRAIT, &args![SELECTED_TEXT_NAME, -1i32])
-            .i32();
+        let id = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(SELECTED_TEXT_NAME),
+                crate::word_as(-1i32)
+            )
+        );
         e.mem
             .set_u32(this.addr().wrapping_add(UT_HIGHLIGHTED_TEXT), id as u32);
         e.mem

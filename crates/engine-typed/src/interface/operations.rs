@@ -117,7 +117,11 @@ pub fn interfacemanager_update_get_setting_value(e: &mut Engine, this: Ptr) {
         0x007f_a950,
         crate::ai_queries::queries::held_package(e, crate::word_as(this))
     );
-    e.call(0x00a0_4510, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_4510,
+        crate::dispatch::tile_graph::wake_tiles(e)
+    );
     e.mem.set_u8(this.addr() + FIELD_DC, 0);
     if engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -128,12 +132,24 @@ pub fn interfacemanager_update_get_setting_value(e: &mut Engine, this: Ptr) {
         0x0070_edf0,
         crate::dispatch::xui::xui_up(e)
     )) {
-        let menu = e.call(0x00a0_9030, &args![ARGUMENT]).u32();
-        e.call(0x00a0_4620, &args![menu, 0u32]);
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_9030,
+            crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(ARGUMENT))
+        );
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_4620,
+            crate::dispatch::tile_graph::update_children(e, crate::word_as(menu), 0)
+        );
     } else {
-        e.call(0x00a0_4200, &args![0u32]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_4200, crate::dispatch::tile_graph::update_all(e, crate::word_as(0u32)); words 0u32);
     }
-    e.call(0x00a0_80d0, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_80d0,
+        crate::dispatch::tile_graph::update_fade_controls(e)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0071_3d60,
@@ -346,7 +362,11 @@ pub fn interface_manager_is_current_rendered_menu_topmost(e: &mut Engine) -> boo
         crate::game_update::readers::platform_swap_word(e)
     );
     let top = e.call(0x0071_4f00, &args![manager_now]).u32();
-    let menu = e.call(0x00a0_9030, &args![top]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(top))
+    );
     let node = if menu != 0 {
         engine_core::typed_call!(
             crate::scene::FAMILY,
@@ -1193,11 +1213,20 @@ pub fn creditsmenu_read_global(e: &mut Engine) {
     const TRAIT_0X1772: u32 = 0x1772;
     const START_MENU: u32 = 0x011d_aac0;
     const RECORD: u32 = 0x0200_0000;
-    let tile = e.call(0x00a0_9030, &args![CREDITS_MENU_CLASS]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_9030,
+        crate::dispatch::tile_graph::get_menu_by_class(e, crate::word_as(CREDITS_MENU_CLASS))
+    );
     if tile == 0 {
         return;
     }
-    let menu = e.call(0x00a0_3c90, &args![tile]).u32();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     if menu != 0 {
         let lock = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -1520,7 +1549,18 @@ pub fn list_box_int_highlight(e: &mut Engine, this: Ptr, tile: u32) -> bool {
         ) {
             return false;
         }
-        let enabled = e.call(0x00a0_0940, &args![ENABLED_TEXT, u32::MAX]).u32();
+        let enabled = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(ENABLED_TEXT),
+                    crate::word_as(u32::MAX)
+                )
+            )
+            .to_ne_bytes(),
+        );
         if !engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1230,
@@ -1928,7 +1968,18 @@ pub fn list_box_bgs_perk_highlight(e: &mut Engine, this: Ptr, tile: u32) -> bool
         ) {
             return false;
         }
-        let enabled = e.call(0x00a0_0940, &args![ENABLED_TEXT, u32::MAX]).u32();
+        let enabled = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(ENABLED_TEXT),
+                    crate::word_as(u32::MAX)
+                )
+            )
+            .to_ne_bytes(),
+        );
         if !engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1230,

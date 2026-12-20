@@ -53,9 +53,6 @@ const TILE_SET_COUNT: u32 = 0x0071_5c60;
 /// `"_current_value"` (the scroll bar's) and `"_SetInCode"`.
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
 const SET_IN_CODE_TEXT: u32 = 0x0107_0250;
-/// `Tile::GetMenuTile` and `Tile::GetMenu` (thiscall).
-const TILE_GET_MENU_TILE: u32 = 0x00a0_3d40;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// `InterfaceManager::SetCurrentFocusTarget` (thiscall: tile, trait, word) and the trait it takes.
 const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 const TRAIT_FOCUS: u32 = 0xfc3;
@@ -420,8 +417,18 @@ pub fn fn_007a3580(e: &mut Engine, this: Ptr, focus: u8) {
     }
     if tile != 0 {
         let container = e.mem.u32(at.wrapping_add(CONTAINER));
-        let menu_tile = e.call(TILE_GET_MENU_TILE, &args![container]).u32();
-        let menu = e.call(TILE_GET_MENU, &args![menu_tile]).u32();
+        let menu_tile = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3d40,
+            crate::dispatch::tile_graph::get_menu_tile(e, crate::word_as(container))
+        )
+        .addr();
+        let menu = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_3c90,
+            crate::dispatch::tile_graph::get_menu(e, crate::word_as(menu_tile))
+        )
+        .addr();
         let id = tile_float(e, tile, TRAIT_ID);
         let id = ftol2(e, f64::from(id));
         e.vcall(menu, MENU_SLOT, &args![id, tile]);

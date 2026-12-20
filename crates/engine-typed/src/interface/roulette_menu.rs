@@ -257,12 +257,8 @@ const EVEN_SETTING: u32 = 0x011d_40c0;
 const ODD_SETTING: u32 = 0x011d_2d30;
 const SNAKE_SETTING: u32 = 0x011d_32f4;
 
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const TILE_CHILD_BY_NAME: u32 = 0x00a0_8b20;
-const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 /// `6006.0` and `102.0` (`double`s).
 const VALUE_6006_DOUBLE: u32 = 0x0107_04f0;
@@ -3622,8 +3618,18 @@ pub fn roulette_menu_create(
         e.vcall(existing, 0, &args![1u32]);
     }
     let root = e.mem.u32(interface.wrapping_add(0x9c));
-    let tile = e.call(TILE_READ_FILE, &args![root, MENU_FILE]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(e, crate::word_as(root), crate::word_as(MENU_FILE))
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(tile))
+    )
+    .addr();
     e.set_global(ROULETTE_MENU, menu);
     let created = roulette_menu(e) != 0 && {
         let menu = roulette_menu(e);
@@ -3701,7 +3707,11 @@ pub fn roulette_menu_create(
         depth == low
     };
     if depth_matches {
-        let maximum_depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let maximum_depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_12d0,
@@ -3814,7 +3824,11 @@ pub fn roulette_menu_create(
     let child = e
         .call(TILE_CHILD_BY_NAME, &args![target, CHIP_CHILD_NAME])
         .u32();
-    e.call(TILE_ADD_NEEDS_UPDATE, &args![child, 8u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_7530,
+        crate::dispatch::tile_graph::add_needs_update(e, crate::word_as(child), 8)
+    );
     let me = roulette_menu(e);
     typed_call!(super::FAMILY, 0x007b_f9e0, fn_007bf9e0(e, Ptr::new(me)));
     for (offset, setting) in CREATE_LABELS {

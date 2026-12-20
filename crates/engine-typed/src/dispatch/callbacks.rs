@@ -51,7 +51,16 @@ pub fn resize_button_icons(e: &mut Engine, _this: Ptr, block: u32, count: u32) -
 
 // Typed from 00a1cb60
 pub fn store_xml(e: &mut Engine, name: Ptr, storage: Ptr) {
-    e.call(0x00a0_c900, &args![0x011f_34f4, name, storage]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_c900,
+        crate::dispatch::tile_graph::set_at(
+            e,
+            Ptr::new(0x011f_34f4),
+            crate::word_as(name),
+            crate::word_as(storage)
+        )
+    );
 }
 
 // Typed from 00a1f140

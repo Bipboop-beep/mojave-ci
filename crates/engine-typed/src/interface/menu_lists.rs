@@ -225,7 +225,18 @@ fn static_trait(e: &mut Engine, which: StaticTrait) -> u32 {
     if e.mem.u32(which.guard) & which.bit == 0 {
         let guard = e.mem.u32(which.guard);
         e.mem.set_u32(which.guard, guard | which.bit);
-        let id = e.call(0x00a0_0940, &args![which.name, u32::MAX]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_0940,
+                crate::dispatch::tile_graph::add_user_trait(
+                    e,
+                    crate::word_as(which.name),
+                    crate::word_as(u32::MAX)
+                )
+            )
+            .to_ne_bytes(),
+        );
         e.mem.set_u32(which.cache, id);
     }
     e.mem.u32(which.cache)
@@ -251,7 +262,18 @@ fn tile_index(e: &mut Engine, tile: u32) -> i32 {
 }
 
 fn tile_enabled(e: &mut Engine, tile: u32) -> bool {
-    let enabled = e.call(0x00a0_0940, &args![ENABLED_TEXT, u32::MAX]).u32();
+    let enabled = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(ENABLED_TEXT),
+                crate::word_as(u32::MAX)
+            )
+        )
+        .to_ne_bytes(),
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1230,
@@ -667,15 +689,29 @@ fn list_box_update_highlight_box_pos(e: &mut Engine, this: Ptr, kind: RecipeList
     )
     .addr();
     let highlighted = Ptr::<()>::new(e.mem.u32(this.byte_add(HIGHLIGHT).addr()));
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a0_9130,
-        &args![y_value, USER_TRAIT, highlighted, LIST_VALUE],
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(y_value),
+            crate::word_as(USER_TRAIT),
+            crate::word_as(highlighted),
+            crate::word_as(LIST_VALUE)
+        )
     );
     e.call(0x00a0_9410, &args![y_value, 0u32]);
     let highlighted = Ptr::<()>::new(e.mem.u32(this.byte_add(HIGHLIGHT).addr()));
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a0_9130,
-        &args![height_value, USER_TRAIT, highlighted, LIST_HEIGHT],
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(height_value),
+            crate::word_as(USER_TRAIT),
+            crate::word_as(highlighted),
+            crate::word_as(LIST_HEIGHT)
+        )
     );
     e.call(0x00a0_9410, &args![height_value, 0u32]);
     let highlighted = Ptr::<()>::new(e.mem.u32(this.byte_add(HIGHLIGHT).addr()));
@@ -803,7 +839,18 @@ fn list_box_num_unfiltered(e: &mut Engine, this: Ptr, kind: RecipeListBox) -> i3
 }
 
 fn user_trait(e: &mut Engine, name: u32) -> u32 {
-    e.call(0x00a0_0940, &args![name, -1i32]).u32()
+    u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(name),
+                crate::word_as(-1i32)
+            )
+        )
+        .to_ne_bytes(),
+    )
 }
 
 fn list_tile_at(e: &mut Engine, list: Ptr, index: i32) -> u32 {
@@ -1090,14 +1137,28 @@ fn update_choice_highlight(
         )
     )
     .addr();
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a0_9130,
-        &args![y_value, USER_TRAIT, highlighted, LIST_VALUE],
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(y_value),
+            crate::word_as(USER_TRAIT),
+            crate::word_as(highlighted),
+            crate::word_as(LIST_VALUE)
+        )
     );
     e.call(0x00a0_9410, &args![y_value, 0u32]);
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x00a0_9130,
-        &args![height_value, USER_TRAIT, highlighted, LIST_HEIGHT],
+        crate::dispatch::tile_graph::add_reference_action(
+            e,
+            crate::word_as(height_value),
+            crate::word_as(USER_TRAIT),
+            crate::word_as(highlighted),
+            crate::word_as(LIST_HEIGHT)
+        )
     );
     e.call(0x00a0_9410, &args![height_value, 0u32]);
     let flag = u8::from(

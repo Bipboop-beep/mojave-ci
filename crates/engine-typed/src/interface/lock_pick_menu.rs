@@ -41,8 +41,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const LOCKPICK_ACTOR_VALUE: u32 = 0x24;
 /// The lockpick skill scale setting (`011d0de0`; its float is at +4).
 const SKILL_SCALE_SETTING: u32 = 0x011d_0de0;
-/// `Tile::AddUserTrait` and `ActorValueOwner::GetClampedActorValue`.
-const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 /// The angle divisor `RotateLock` sets the phase by (`01066808`, a double).
 const ANGLE_OFFSET_66808: u32 = 0x0106_6808;
@@ -61,7 +59,6 @@ const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const RANDOM_UNSIGNED: u32 = 0x00aa_5230;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
-const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const FORCE_LOCK_ANGLE: u32 = 0x0102_49d8;
 const LOCK_BROKEN_TEXT: u32 = 0x0107_4618;
 const FORCE_FAIL_SOUND: u32 = 0x0107_4600;
@@ -107,9 +104,6 @@ const PICK_ROTATE: u32 = 0xb4;
 const PICK_TRANSLATE: u32 = 0xd8;
 
 // The creation's callees.
-const TILE_READ_FILE: u32 = 0x00a0_1b00;
-const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const PRINT_FORMATTED: u32 = 0x0040_6d00;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The audio object (`BSAudio::GetInstance`: the word at `011f6d98`), the sound lookup and play.
@@ -171,7 +165,6 @@ const FOV_SETTING: u32 = 0x0120_3150;
 const FRUSTUM_SCALE: u32 = 0x0101_6264;
 const HALF_70C80: u32 = 0x0107_0c80;
 // The sweet spot's callees and data.
-const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
 const RANDOM_FLOAT: u32 = 0x004d_ff60;
 const SWEET_SPOT_TEMPLATE: u32 = 0x0107_4648;
 const SPOT_COLOR_SCALE: u32 = 0x0101_e568;
@@ -291,13 +284,31 @@ pub fn lock_pick_menu_lock_pick_menu(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     menu_base(e, base);
     e.mem.set_u32(base, LOCK_PICK_MENU_VTABLE);
-    let value = e
-        .call(ADD_USER_TRAIT, &args![VALUE_TRAIT_NAME, 0xffff_ffffu32])
-        .u32();
+    let value = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(VALUE_TRAIT_NAME),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(USER_TRAIT_VALUE, value);
-    let x = e
-        .call(ADD_USER_TRAIT, &args![X_TRAIT_NAME, 0xffff_ffffu32])
-        .u32();
+    let x = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_0940,
+            crate::dispatch::tile_graph::add_user_trait(
+                e,
+                crate::word_as(X_TRAIT_NAME),
+                crate::word_as(0xffff_ffffu32)
+            )
+        )
+        .to_ne_bytes(),
+    );
     e.set_global(USER_TRAIT_X, x);
     let owner = e.global::<u32>(PLAYER).wrapping_add(0xa4);
     let skill = e
@@ -820,9 +831,16 @@ pub fn lock_pick_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _tile: u32) {
                 widen_settings(e, base, SPOT_TABLE_A_LOW, SPOT_TABLE_A_HIGH, step, fraction);
                 for index in 0..6u32 {
                     let parent = e.mem.u32(base + TILES + 4 * 14);
-                    let child = e
-                        .call(TILE_GET_CHILD_BY_ID, &args![parent, index + 0x11])
-                        .u32();
+                    let child = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_3eb0,
+                        crate::dispatch::tile_graph::get_child_by_id(
+                            e,
+                            crate::word_as(parent),
+                            crate::word_as(index + 0x11)
+                        )
+                    )
+                    .addr();
                     let value = f64::from(get_float(e, child, 0xfb1));
                     let wider = x87_store32(x87_add(value, f64::from(step)));
                     set_float(e, child, 0xfb1, wider);
@@ -855,9 +873,16 @@ pub fn lock_pick_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _tile: u32) {
                 let five: f64 = e.global(SPOT_STEPS);
                 for index in 1..6i32 {
                     let parent = e.mem.u32(base + TILES + 4 * 14);
-                    let child = e
-                        .call(TILE_GET_CHILD_BY_ID, &args![parent, (index + 0x11) as u32])
-                        .u32();
+                    let child = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_3eb0,
+                        crate::dispatch::tile_graph::get_child_by_id(
+                            e,
+                            crate::word_as(parent),
+                            crate::word_as(index + 0x11)
+                        )
+                    )
+                    .addr();
                     let value = f64::from(get_float(e, child, 0xfb1));
                     let scaled = x87_mul(x87_mul(f64::from(index), two), f64::from(step));
                     let wider = x87_store32(x87_add(value, x87_div(scaled, five)));
@@ -1031,8 +1056,22 @@ pub fn lock_pick_menu_create(e: &mut Engine, target: u32, level: u32, flag: u32)
         e.vcall(existing, 0, &args![1u32]);
     }
     let reader = in_place::menus_root(e, interface);
-    let root = e.call(TILE_READ_FILE, &args![reader, MENU_FILE]).u32();
-    let menu = e.call(TILE_GET_MENU, &args![root]).u32();
+    let root = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1b00,
+        crate::dispatch::tile_graph::read_file(
+            e,
+            crate::word_as(reader),
+            crate::word_as(MENU_FILE)
+        )
+    )
+    .addr();
+    let menu = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_3c90,
+        crate::dispatch::tile_graph::get_menu(e, crate::word_as(root))
+    )
+    .addr();
     e.set_global(LOCK_PICK_MENU_ME, menu);
     if menu != 0 {
         let class = e.vcall(menu, 0x34, &args![]).u32();
@@ -1059,7 +1098,11 @@ fn resize_root(e: &mut Engine, root: u32) {
         second == e.global::<f64>(ROOT_VALUE_B)
     };
     if resize {
-        let depth = e.call(TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
+        let depth = f64::from(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1530,
+            crate::dispatch::tile_graph::get_maximum_depth(e)
+        ));
         set_float(e, root, 0xfad, x87_store32(depth));
     }
 }
@@ -1869,7 +1912,11 @@ pub fn lock_pick_menu_create_sweet_spot(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(colour + 4 * word, value);
         }
         let spot = tile_at(e, base, 14);
-        e.call(TILE_DELETE_CHILDREN, &args![spot]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_4150,
+            crate::dispatch::tile_graph::delete_children(e, crate::word_as(spot))
+        );
         e.with_stack(8, |e, text| {
             in_place::empty_string(e, text.addr());
             for (low_table, high_table, target) in [
