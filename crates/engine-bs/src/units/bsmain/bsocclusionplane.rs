@@ -568,7 +568,11 @@ pub fn fn_00c35ae0(
         }
         let constant = float_at(e, plane.addr() + 0x0c);
         let along = dot(e, normal, start.addr());
-        let t = ((constant as f64 - along) / denominator as f64) as f32;
+        let distance = x87_sub(x87_load32(constant.to_bits()), along);
+        let t = f32::from_bits(x87_store32(x87_div(
+            distance,
+            x87_m32(denominator.to_bits()),
+        )));
         if outside_unit_range(t as f64, zero, one) {
             return false;
         }
@@ -580,7 +584,7 @@ pub fn fn_00c35ae0(
             if (1 << index) & active != 0 {
                 let candidate = plane_at(planes, index);
                 let constant = float_at(e, candidate + 0x0c);
-                let value = dot(e, candidate, point) - constant as f64;
+                let value = x87_sub(dot(e, candidate, point), x87_m32(constant.to_bits()));
                 if value <= tolerance {
                     return false;
                 }
@@ -616,7 +620,11 @@ pub fn fn_00c359d0(
         }
         let constant = float_at(e, plane.addr() + 0x0c);
         let along = dot(e, normal, start.addr());
-        let t = ((constant as f64 - along) / denominator as f64) as f32;
+        let distance = x87_sub(x87_load32(constant.to_bits()), along);
+        let t = f32::from_bits(x87_store32(x87_div(
+            distance,
+            x87_m32(denominator.to_bits()),
+        )));
         if outside_unit_range(t as f64, zero, one) {
             return false;
         }
@@ -625,7 +633,7 @@ pub fn fn_00c359d0(
         let tolerance = e.global::<f64>(PLANE_TOLERANCE);
         for candidate in [plane_a, plane_b] {
             let constant = float_at(e, candidate.addr() + 0x0c);
-            let value = dot(e, candidate.addr(), point) - constant as f64;
+            let value = x87_sub(dot(e, candidate.addr(), point), x87_m32(constant.to_bits()));
             if less_or_unordered(value, tolerance) {
                 return false;
             }
@@ -928,8 +936,9 @@ pub fn bs_occlusion_plane_test_intersection(e: &mut Engine, this: Plane, bound: 
         let reach = (cosine as f64 * radius as f64) as f32;
         // The second comparison uses the plane-normal component again
         // (`local_y`), as the game does.
-        half_x as f64 >= local_x as f64 - reach as f64
-            && half_y as f64 >= local_y as f64 - reach as f64
+        let reach = x87_m32(reach.to_bits());
+        half_x as f64 >= x87_sub(x87_load32(local_x.to_bits()), reach)
+            && half_y as f64 >= x87_sub(x87_load32(local_y.to_bits()), reach)
     })
 }
 
@@ -1013,7 +1022,7 @@ pub fn bs_occlusion_plane_make_debug_geom(
         let line_colors = e.mem.u32(line_data + 0x28);
         let line_flags = e.mem.u32(line_data + 0x40);
 
-        let marker_alpha = alpha;
+        let marker_alpha = x87_quiet(alpha);
         let marker_color = [
             marker_alpha,
             marker_alpha,
@@ -1671,6 +1680,25 @@ mod tests {
         put3(e, block.addr(), normal);
         e.mem.set_f32(block.addr() + 0x0c, constant);
         block
+    }
+
+    #[test]
+    fn crossing_rounds_plane_distance_before_comparing() {
+        let mut e = test_engine();
+        let this = flat_plane(&mut e);
+        let (start, end) = segment(&mut e, [1., -1., 0.], [1., 1., 0.]);
+        let crossed = single_plane(&mut e, [0., 1., 0.], 0.);
+        // 1 + 2^-25 rounds to the tolerance at 24 bits, but exceeds it at 53 bits.
+        let inside = frustum(&mut e, &[([1., 0., 0.], -f32::from_bits(0x3300_0000))], 1);
+        e.set_global(PLANE_TOLERANCE, 1.0f64);
+        let saved = crate::x87::control_word();
+        let results = [0x007f, 0x027f].map(|word| {
+            crate::x87::set_control_word(word);
+            e.call(0x00c3_5ae0, &args![this, start, end, crossed, inside])
+                .bool()
+        });
+        crate::x87::set_control_word(saved);
+        assert_eq!(results, [false, true]);
     }
 
     #[test]

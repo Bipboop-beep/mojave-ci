@@ -38,6 +38,7 @@ use engine_typed::geometry::{test_objects, GEOMETRY};
 
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .control_words(super::ROUNDING_BY_THREAD)
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&[0x0040_19d0])
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])

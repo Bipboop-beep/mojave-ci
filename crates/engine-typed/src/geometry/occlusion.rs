@@ -552,7 +552,8 @@ pub fn crosses_frustum(
         }
         let constant = float_at(e, plane.addr() + 0x0c);
         let along = dot(e, normal, start.addr());
-        let t = store((constant as f64 - along) / denominator as f64);
+        let distance = x87_sub(x87_load32(constant.to_bits()), along);
+        let t = store(x87_div(distance, x87_m32(denominator.to_bits())));
         if outside_unit_range(t as f64, zero, one) {
             return false;
         }
@@ -583,7 +584,7 @@ pub fn crosses_frustum(
             if (1 << index) & active != 0 {
                 let candidate = plane_at(planes, index);
                 let constant = float_at(e, candidate + 0x0c);
-                let value = dot(e, candidate, point) - constant as f64;
+                let value = x87_sub(dot(e, candidate, point), x87_m32(constant.to_bits()));
                 if value <= tolerance {
                     return false;
                 }
@@ -624,7 +625,8 @@ pub fn crosses_pair(
         }
         let constant = float_at(e, plane.addr() + 0x0c);
         let along = dot(e, normal, start.addr());
-        let t = store((constant as f64 - along) / denominator as f64);
+        let distance = x87_sub(x87_load32(constant.to_bits()), along);
+        let t = store(x87_div(distance, x87_m32(denominator.to_bits())));
         if outside_unit_range(t as f64, zero, one) {
             return false;
         }
@@ -652,7 +654,7 @@ pub fn crosses_pair(
         let tolerance = e.global::<f64>(PLANE_TOLERANCE);
         for candidate in [plane_a, plane_b] {
             let constant = float_at(e, candidate.addr() + 0x0c);
-            let value = dot(e, candidate.addr(), point) - constant as f64;
+            let value = x87_sub(dot(e, candidate.addr(), point), x87_m32(constant.to_bits()));
             if less_or_unordered(value, tolerance) {
                 return false;
             }
@@ -987,8 +989,9 @@ pub fn intersects_bound(e: &mut Engine, this: Plane, bound: Ptr) -> bool {
         ));
         let reach = store(cosine as f64 * radius as f64);
 
-        half_x as f64 >= local_x as f64 - reach as f64
-            && half_y as f64 >= local_y as f64 - reach as f64
+        let reach = x87_m32(reach.to_bits());
+        half_x as f64 >= x87_sub(x87_load32(local_x.to_bits()), reach)
+            && half_y as f64 >= x87_sub(x87_load32(local_y.to_bits()), reach)
     })
 }
 
@@ -1075,7 +1078,7 @@ pub fn debug_geometry(
         let line_colors = e.mem.u32(line_data + 0x28);
         let line_flags = e.mem.u32(line_data + 0x40);
 
-        let marker_alpha = alpha;
+        let marker_alpha = x87_quiet(alpha);
         let marker_color = [
             marker_alpha,
             marker_alpha,

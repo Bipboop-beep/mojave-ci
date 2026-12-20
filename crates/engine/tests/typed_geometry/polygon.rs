@@ -4,11 +4,10 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::geometry::{polygon, GEOMETRY};
 
 use engine_typed::{pathing::layout::SimpleArray, shader::layout::NiTArray};
-const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
-        .control_words(ROUNDING_BY_THREAD)
+        .control_words(super::ROUNDING_BY_THREAD)
         .family(&leaf::LEAVES)
         // The native array movers copy the elements directly instead of calling memmove.
         .ignore_calls(&[0x00ec_7230])

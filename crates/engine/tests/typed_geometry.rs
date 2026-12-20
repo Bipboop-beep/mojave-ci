@@ -14,6 +14,8 @@
 
 use engine as _;
 
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 #[path = "typed_dispatch/ni_allocator.rs"]
 mod ni_allocator;
 

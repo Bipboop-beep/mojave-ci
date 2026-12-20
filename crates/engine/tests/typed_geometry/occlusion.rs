@@ -35,6 +35,7 @@ use occlusion::{BSOcclusionPlane, Plane};
 use std::collections::BTreeSet;
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .control_words(super::ROUNDING_BY_THREAD)
         // scene::maths::zero writes the three columns in place.
         .ignore_calls(&[0x004b_4660])
         .family_with_doubles(&GEOMETRY)
@@ -316,15 +317,24 @@ fn clipping() {
 
     check(entry!(0x00c3_5ae0, occlusion::crosses_frustum(Plane, Ptr, Ptr, Ptr, Ptr) -> bool))
         .inputs(&[
-            Input::Of(&[0, 3]),
+            Input::Of(&[0, 3, 8]),
             Input::Of(&[0xc000_0000, 0xbf80_0000, 0x4000_0000]),
             Input::Of(&[0, 0x4120_0000, 0xc120_0000]),
         ])
         .setup(|e, c| {
             let p = world(e);
             let f = planes(e, c.word(0));
+            if c.word(0) == 8 {
+                e.set_global(PLANE_TOLERANCE, 1.0f64);
+                e.mem.set_f32(f + 32 + 12, -f32::from_bits(0x3300_0000));
+                e.mem.set_u32(f + 96, 1 << 2);
+            }
             let end = f32::from_bits(c.word(1));
-            let x = f32::from_bits(c.word(2));
+            let x = if c.word(0) == 8 {
+                1.
+            } else {
+                f32::from_bits(c.word(2))
+            };
             let v = vector(e, [x, -2., 0.]);
             let w = vector(e, [x, end, 0.]);
             let cut = vector(e, [0., 1., 0.]);
@@ -406,7 +416,12 @@ fn geometry_buffers() {
         0x00c3_4ad0,
         occlusion::debug_geometry(Plane, f32, f32, f32, Ptr, Ptr, f32, f32, f32, f32, u8)
     ))
-    .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
+    .inputs(&[
+        Input::Flag,
+        Input::Of(&[0, 1, 2]),
+        Input::Flag,
+        Input::Of(&[0x3f66_6666, 0x7fa0_1234]),
+    ])
     .setup(|e, c| {
         let p = world(e);
         set_rtti(e, Ptr::new(p), c.word(0) != 0);
@@ -424,7 +439,7 @@ fn geometry_buffers() {
             0.2f32.to_bits(),
             0.3f32.to_bits(),
             0.4f32.to_bits(),
-            0.9f32.to_bits(),
+            c.word(3),
             c.word(2),
         ]
     })

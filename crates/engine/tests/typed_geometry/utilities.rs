@@ -5,6 +5,7 @@ use engine_typed::geometry::{utilities, GEOMETRY};
 
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::animation::ANIMATION)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
