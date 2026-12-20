@@ -2,12 +2,16 @@
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-
-fn havok_float_diff(diff: engine_core::typed::diff::Diff) -> engine_core::typed::diff::Diff {
-    diff.family(&engine_typed::havok::HAVOK)
-        .allow_nan_payloads()
-        .control_words(ROUNDING_BY_THREAD)
-        .max_calls(2000)
+trait FloatDiff {
+    fn havok_float(self) -> Self;
+}
+impl FloatDiff for engine_core::typed::diff::Diff {
+    fn havok_float(self) -> Self {
+        self.family(&engine_typed::havok::HAVOK)
+            .control_words(ROUNDING_BY_THREAD)
+            .allow_nan_payloads()
+            .max_calls(2000)
+    }
 }
 
 mod hkpackfilewriter_agent {
@@ -1383,6 +1387,7 @@ mod hkpagent1nmachine_contact {
 mod hkp1dbilateralconstraintbuildjacobian_dispatch {
     use super::hkp1dbilateralconstraintbuildjacobian_collection::data;
     use super::hkp1dbilateralconstraintbuildjacobian_collection::store;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_dispatch;
@@ -1413,7 +1418,7 @@ mod hkp1dbilateralconstraintbuildjacobian_dispatch {
 
     #[test]
     fn the_one_row_angular_record_negates_the_axis_for_the_second_body() {
-        super::havok_float_diff(Diff::new(entry!(0x00dc_ee80, hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(u32, u32, u32))))
+        Diff::new(entry!(0x00dc_ee80, hkp1dbilateralconstraintbuildjacobian_dispatch::the_one_row_angular_record_negates_the_axis_for_the_second_body(u32, u32, u32))).havok_float()
             .inputs(&[Input::Of(&[0, 3, 6])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -1467,7 +1472,7 @@ mod hkp1dbilateralconstraintbuildjacobian_dispatch {
 
     #[test]
     fn hk1d_linear_bilateral_constraint_build_jacobian() {
-        super::havok_float_diff(Diff::new(entry!(0x00dc_f280, hkp1dbilateralconstraintbuildjacobian_dispatch::hk1d_linear_bilateral_constraint_build_jacobian(u32, u32, u32))))
+        Diff::new(entry!(0x00dc_f280, hkp1dbilateralconstraintbuildjacobian_dispatch::hk1d_linear_bilateral_constraint_build_jacobian(u32, u32, u32))).havok_float()
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -1787,6 +1792,7 @@ mod hkp1dbilateralconstraintbuildjacobian_group {
     use super::hkp1dbilateralconstraintbuildjacobian_collection::store;
     use super::hkp1dbilateralconstraintbuildjacobian_dispatch::atoms;
     use super::hkp1dbilateralconstraintbuildjacobian_dispatch::cursor;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_group;
@@ -1798,12 +1804,13 @@ mod hkp1dbilateralconstraintbuildjacobian_group {
 
     #[test]
     fn hk1d_linear_friction_build_jacobian() {
-        super::havok_float_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00dc_f100,
             hkp1dbilateralconstraintbuildjacobian_group::hk1d_linear_friction_build_jacobian(
                 u32, u32, u32
             )
-        )))
+        ))
+        .havok_float()
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, case| {
             e.map(HEADER_ADDEND, 8);
@@ -1922,6 +1929,7 @@ mod hkpackfilewriter_link {
 mod hkpagent1nmachine_link {
     use super::hkpagent1nmachine_agent_tracks::comparison_constants;
     use super::hkpagent1nmachine_agent_tracks::contact;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkpagent1nmachine_link;
@@ -1935,7 +1943,7 @@ mod hkpagent1nmachine_link {
 
     #[test]
     fn contact_comparison_returns_two_for_a_conflict() {
-        super::havok_float_diff(Diff::new(entry!(0x00da_37d0, hkpagent1nmachine_link::contact_comparison_returns_two_for_a_conflict(Ptr, Ptr, f32, Ptr, f32) -> u32)))
+        Diff::new(entry!(0x00da_37d0, hkpagent1nmachine_link::contact_comparison_returns_two_for_a_conflict(Ptr, Ptr, f32, Ptr, f32) -> u32)).havok_float()
             .inputs(&[Input::Of(&[0, 4, 8]), Input::Of(&[0xffff, 3])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -1962,6 +1970,7 @@ mod hkpagent1nmachine_link {
     }
 }
 mod hkp1dbilateralconstraintbuildjacobian_object {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_object;
@@ -1971,12 +1980,13 @@ mod hkp1dbilateralconstraintbuildjacobian_object {
 
     #[test]
     fn hk1d_angular_friction_build_jacobian() {
-        super::havok_float_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00dc_efb0,
             hkp1dbilateralconstraintbuildjacobian_object::hk1d_angular_friction_build_jacobian(
                 u32, u32, u32
             )
-        )))
+        ))
+        .havok_float()
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -2637,6 +2647,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
     use super::hkp1dbilateralconstraintbuildjacobian_collection::store;
     use super::hkp1dbilateralconstraintbuildjacobian_dispatch::atoms;
     use super::hkp1dbilateralconstraintbuildjacobian_dispatch::cursor;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state;
@@ -2654,12 +2665,13 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn hk_add_velocity_build_jacobian() {
-        super::havok_float_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00dc_edd0,
             hkp1dbilateralconstraintbuildjacobian_state::hk_add_velocity_build_jacobian(
                 u32, u32, u32
             )
-        )))
+        ))
+        .havok_float()
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
             e.map(HEADER_ADDEND, 8);
@@ -2682,12 +2694,13 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn hk_set_center_of_mass_build_jacobian() {
-        super::havok_float_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00dc_ee10,
             hkp1dbilateralconstraintbuildjacobian_state::hk_set_center_of_mass_build_jacobian(
                 u32, u32, u32
             )
-        )))
+        ))
+        .havok_float()
         .inputs(&[Input::Of(&[0, 10])])
         .setup(|e, case| {
             e.map(HEADER_ADDEND, 8);
@@ -2718,7 +2731,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn scaled_records_agree_and_differ_in_the_header_and_cursor() {
-        super::havok_float_diff(Diff::new(entry!(0x00dc_f460, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor(u32, u32, u32, f32))))
+        Diff::new(entry!(0x00dc_f460, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor(u32, u32, u32, f32))).havok_float()
             .inputs(&[Input::Of(&[0, 1, 3])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -2752,7 +2765,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn scaled_records_agree_and_differ_in_the_header_and_cursor_ov2() {
-        super::havok_float_diff(Diff::new(entry!(0x00dc_f5b0, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov2(u32, u32, u32, f32))))
+        Diff::new(entry!(0x00dc_f5b0, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov2(u32, u32, u32, f32))).havok_float()
             .inputs(&[Input::Of(&[0, 1, 3])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -2792,7 +2805,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn scaled_records_agree_and_differ_in_the_header_and_cursor_ov3() {
-        super::havok_float_diff(Diff::new(entry!(0x00dc_f720, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov3(u32, u32, u32, f32))))
+        Diff::new(entry!(0x00dc_f720, hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov3(u32, u32, u32, f32))).havok_float()
             .inputs(&[Input::Of(&[0, 1, 3])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -2815,7 +2828,7 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn hk1d_linear_bilateral_constraint_user_tau_build_jacobian() {
-        super::havok_float_diff(Diff::new(entry!(0x00dc_f880, hkp1dbilateralconstraintbuildjacobian_state::hk1d_linear_bilateral_constraint_user_tau_build_jacobian(u32, u32, u32))))
+        Diff::new(entry!(0x00dc_f880, hkp1dbilateralconstraintbuildjacobian_state::hk1d_linear_bilateral_constraint_user_tau_build_jacobian(u32, u32, u32))).havok_float()
             .inputs(&[Input::Of(&[0, 7])])
             .setup(|e, case| {
                 e.map(HEADER_ADDEND, 8);
@@ -2847,12 +2860,13 @@ mod hkp1dbilateralconstraintbuildjacobian_state {
 
     #[test]
     fn hk1d_linear_limit_build_jacobian() {
-        super::havok_float_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00dc_fa30,
             hkp1dbilateralconstraintbuildjacobian_state::hk1d_linear_limit_build_jacobian(
                 u32, u32, u32
             )
-        )))
+        ))
+        .havok_float()
         .inputs(&[Input::Of(&[0, 6, 9])])
         .setup(|e, case| {
             e.map(HEADER_ADDEND, 8);

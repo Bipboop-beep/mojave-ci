@@ -3,12 +3,16 @@
 mod capsule_constants;
 use engine as _;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-fn havok_float_diff(entry: (u32, engine_core::AbiFn)) -> engine_core::typed::diff::Diff {
-    engine_core::typed::diff::Diff::new(entry)
-        .family(&engine_typed::havok::HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .control_words(ROUNDING_BY_THREAD)
+trait FloatDiff {
+    fn havok_float(self) -> Self;
+}
+impl FloatDiff for engine_core::typed::diff::Diff {
+    fn havok_float(self) -> Self {
+        self.family(&engine_typed::havok::HAVOK)
+            .control_words(ROUNDING_BY_THREAD)
+            .allow_nan_payloads()
+            .max_calls(2000)
+    }
 }
 fn store_vec(e: &mut engine_core::prelude::Engine, at: u32, v: [f32; 4]) {
     for (i, x) in v.into_iter().enumerate() {
@@ -518,12 +522,13 @@ mod hkpcollectioncollectionagent3_contact_features {
     }
 }
 mod hkpcollidetriangleutil_contact_features {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Input;
     use engine_typed::havok::collision_utilities::hkpcollidetriangleutil_contact_features;
     #[test]
     fn hkp_collide_triangle_util_closest_point_triangle() {
-        crate::havok_float_diff(entry!(0x00cd_7850, hkpcollidetriangleutil_contact_features::hkp_collide_triangle_util_closest_point_triangle(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32))
+        engine_core::typed::diff::Diff::new(entry!(0x00cd_7850, hkpcollidetriangleutil_contact_features::hkp_collide_triangle_util_closest_point_triangle(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32)).havok_float()
             .inputs(&[Input::Of(&[1,2])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.mem.set_u64(0x0101_6978, 0x3f50_624d_e000_0000);
@@ -1216,6 +1221,7 @@ args![atom, flag].to_vec()
     }
 }
 mod hkpcollectioncollectionagent3_numeric {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Input;
     use engine_typed::havok::collision_utilities::hkpcollectioncollectionagent3_numeric;
@@ -1287,12 +1293,13 @@ mod hkpcollectioncollectionagent3_numeric {
 
     #[test]
     fn writes_scaled_rounded_and_clamped_boxes() {
-        crate::havok_float_diff(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00d3_4e10,
             hkpcollectioncollectionagent3_numeric::writes_scaled_rounded_and_clamped_boxes(
                 Ptr, Ptr, Ptr, Ptr, i32, Ptr
             )
         ))
+        .havok_float()
         .inputs(&[Input::Of(&[1, 2, 3])])
         .setup(|e, case| {
             let answers = vec![
@@ -1928,6 +1935,7 @@ mod hkpcharactermotion_state {
     }
 }
 mod hkpcharactermotion_streaming {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::collision_utilities::hkpcharactermotion_streaming;
@@ -1935,13 +1943,14 @@ mod hkpcharactermotion_streaming {
     use engine_typed::havok::HAVOK;
     #[test]
     fn hkp_character_motion_get_inertia_local() {
-        crate::havok_float_diff(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00d1_ecc0,
             hkpcharactermotion_streaming::hkp_character_motion_get_inertia_local(
                 Ptr<HkpCharacterMotion>,
                 Ptr,
             )
         ))
+        .havok_float()
         .inputs(&[Input::Of(&[1, 4, 8])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x140);
@@ -1956,13 +1965,14 @@ mod hkpcharactermotion_streaming {
 
     #[test]
     fn hkp_character_motion_get_inertia_world() {
-        crate::havok_float_diff(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00d1_ed00,
             hkpcharactermotion_streaming::hkp_character_motion_get_inertia_world(
                 Ptr<HkpCharacterMotion>,
                 Ptr,
             )
         ))
+        .havok_float()
         .inputs(&[Input::Of(&[1, 4, 8])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x140);
@@ -2070,6 +2080,7 @@ args![0xdead, 0x1000, holders, holders + 4, case.word(0), 0x66, 0x77].to_vec()
     }
 }
 mod hkpcollidecapsuleutil_utility {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Input;
     use engine_typed::havok::collision_utilities::hkpcollidecapsuleutil_utility;
@@ -2082,7 +2093,7 @@ mod hkpcollidecapsuleutil_utility {
 
     #[test]
     fn the_triangle_helper_makes_the_normal_and_the_transposed_matrix() {
-        crate::havok_float_diff(entry!(0x00cd_6120, hkpcollidecapsuleutil_utility::the_triangle_helper_makes_the_normal_and_the_transposed_matrix(Ptr, Ptr, Ptr, Ptr))).inputs(&[Input::Of(&[1,2])]).setup(|e,case|{
+        engine_core::typed::diff::Diff::new(entry!(0x00cd_6120, hkpcollidecapsuleutil_utility::the_triangle_helper_makes_the_normal_and_the_transposed_matrix(Ptr, Ptr, Ptr, Ptr))).havok_float().inputs(&[Input::Of(&[1,2])]).setup(|e,case|{
 
 
         let triangle = e.mem.alloc(0x30);
@@ -2105,6 +2116,7 @@ args![matrix, normal, triangle, scales].to_vec()
     }
 }
 mod hkpcompressedsampledheightfieldshape_utility {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Input;
     use engine_typed::havok::collision_utilities::hkpcompressedsampledheightfieldshape_utility;
@@ -2155,7 +2167,7 @@ mod hkpcompressedsampledheightfieldshape_utility {
 
     #[test]
     fn collide_points_outside_the_grid_keep_the_default_vector() {
-        crate::havok_float_diff(entry!(0x00e4_9530, hkpcompressedsampledheightfieldshape_utility::collide_points_outside_the_grid_keep_the_default_vector(Ptr, Ptr, Ptr))).inputs(&[Input::Of(&[0,1])]).setup(|e,case|{
+        engine_core::typed::diff::Diff::new(entry!(0x00e4_9530, hkpcompressedsampledheightfieldshape_utility::collide_points_outside_the_grid_keep_the_default_vector(Ptr, Ptr, Ptr))).havok_float().inputs(&[Input::Of(&[0,1])]).setup(|e,case|{
 
         let points = [
             [9.5, 3.3, 4.7, 0.3],

@@ -2,14 +2,18 @@
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-
-fn havok_float_diff(entry: (u32, engine_core::abi::AbiFn)) -> engine_core::typed::diff::Diff {
-    engine_core::typed::diff::Diff::new(entry)
-        .family(&engine_typed::havok::HAVOK)
-        .control_words(ROUNDING_BY_THREAD)
-        .allow_nan_payloads()
-        .max_calls(2000)
+trait FloatDiff {
+    fn havok_float(self) -> Self;
 }
+impl FloatDiff for engine_core::typed::diff::Diff {
+    fn havok_float(self) -> Self {
+        self.family(&engine_typed::havok::HAVOK)
+            .control_words(ROUNDING_BY_THREAD)
+            .allow_nan_payloads()
+            .max_calls(2000)
+    }
+}
+
 mod hkpheightfieldagent_agent {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -1441,6 +1445,7 @@ mod hkpgsk_dispatch {
     }
 }
 mod hkpgsk_geometry {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_typed::havok::gsk_contacts::hkpgsk_geometry;
     use std::cell::Cell;
@@ -1578,10 +1583,11 @@ mod hkpgsk_geometry {
 
     #[test]
     fn hk_gsk_recalc_contact_internal() {
-        crate::havok_float_diff(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00da_8a00,
             hkpgsk_geometry::hk_gsk_recalc_contact_internal(Ptr, Ptr, u32, u32, Ptr, Ptr, Ptr)
         ))
+        .havok_float()
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -1630,10 +1636,11 @@ mod hkpgsk_geometry {
 
     #[test]
     fn hkp_gsk_linear_cast() {
-        crate::havok_float_diff(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00da_9b30,
             hkpgsk_geometry::hkp_gsk_linear_cast(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
+        .havok_float()
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -1792,16 +1799,18 @@ args![this].to_vec()
     }
 }
 mod hkpiterativelinearcastagent_linear_queries {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_typed::havok::gsk_contacts::hkpiterativelinearcastagent_linear_queries;
     #[test]
     fn hkp_iterative_linear_cast_agent_linear_cast() {
-        crate::havok_float_diff(entry!(
+        engine_core::typed::diff::Diff::new(entry!(
             0x00da_f540,
             hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_linear_cast(
                 Ptr, Ptr, Ptr, Ptr, Ptr, Ptr
             )
         ))
+        .havok_float()
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             let mode = case.word(0);
@@ -1879,7 +1888,7 @@ mod hkpiterativelinearcastagent_linear_queries {
 
     #[test]
     fn hkp_iterative_linear_cast_agent_static_linear_cast() {
-        crate::havok_float_diff(entry!(0x00da_f8e0, hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_static_linear_cast(Ptr, Ptr, Ptr, Ptr, Ptr)))
+        engine_core::typed::diff::Diff::new(entry!(0x00da_f8e0, hkpiterativelinearcastagent_linear_queries::hkp_iterative_linear_cast_agent_static_linear_cast(Ptr, Ptr, Ptr, Ptr, Ptr))).havok_float()
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])]).setup(|e,case| {
                 let mode = case.word(0);
                 e.map(0x0100_0000, 0x0030_0000);
@@ -1957,6 +1966,7 @@ mod hkpiterativelinearcastagent_linear_queries {
     }
 }
 mod hkpgsk_link {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::gsk_contacts::hkpgsk_link;
@@ -2197,7 +2207,7 @@ args![s, count, 1u32, out, point].to_vec()
 
     #[test]
     fn hkp_gsk_process_edge_triangle() {
-        crate::havok_float_diff(entry!(0x00da_9340, hkpgsk_link::hkp_gsk_process_edge_triangle(Ptr, Ptr, Ptr, Ptr, Ptr, u8, u32) -> u32))
+        engine_core::typed::diff::Diff::new(entry!(0x00da_9340, hkpgsk_link::hkp_gsk_process_edge_triangle(Ptr, Ptr, Ptr, Ptr, Ptr, u8, u32) -> u32)).havok_float()
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -2970,6 +2980,7 @@ mod hkpgskcache_link {
     }
 }
 mod hkpgskmanifoldutil_manifold {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::gsk_contacts::hkpgskmanifoldutil_manifold;
@@ -3039,7 +3050,7 @@ mod hkpgskmanifoldutil_manifold {
 
     #[test]
     fn vertex_against_edge() {
-        crate::havok_float_diff(entry!(0x00da_d720, hkpgskmanifoldutil_manifold::vertex_against_edge(Ptr, Ptr, Ptr) -> u64))
+        engine_core::typed::diff::Diff::new(entry!(0x00da_d720, hkpgskmanifoldutil_manifold::vertex_against_edge(Ptr, Ptr, Ptr) -> u64)).havok_float()
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -3077,7 +3088,7 @@ mod hkpgskmanifoldutil_manifold {
 
     #[test]
     fn edge_against_vertex() {
-        crate::havok_float_diff(entry!(0x00da_d860, hkpgskmanifoldutil_manifold::edge_against_vertex(Ptr, Ptr, Ptr) -> u64))
+        engine_core::typed::diff::Diff::new(entry!(0x00da_d860, hkpgskmanifoldutil_manifold::edge_against_vertex(Ptr, Ptr, Ptr) -> u64)).havok_float()
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -3118,7 +3129,7 @@ mod hkpgskmanifoldutil_manifold {
 
     #[test]
     fn dispatch_simplex_by_vertex_counts() {
-        crate::havok_float_diff(entry!(0x00da_d990, hkpgskmanifoldutil_manifold::dispatch_simplex_by_vertex_counts(Ptr, Ptr, Ptr) -> u32))
+        engine_core::typed::diff::Diff::new(entry!(0x00da_d990, hkpgskmanifoldutil_manifold::dispatch_simplex_by_vertex_counts(Ptr, Ptr, Ptr) -> u32)).havok_float()
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -3159,6 +3170,7 @@ mod hkpgskmanifoldutil_manifold {
     }
 }
 mod hkpgsk_numeric {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_typed::havok::gsk_contacts::hkpgsk_numeric;
     const ABS_MASK: u32 = 0x0101_7d10;
@@ -3245,9 +3257,7 @@ mod hkpgsk_numeric {
 
     #[test]
     fn hkp_gsk_get_closest_feature() {
-        crate::havok_float_diff(
-            entry!(0x00da_ad40, hkpgsk_numeric::hkp_gsk_get_closest_feature(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32),
-        )
+        engine_core::typed::diff::Diff::new(entry!(0x00da_ad40, hkpgsk_numeric::hkp_gsk_get_closest_feature(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32),).havok_float()
             .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
@@ -3896,6 +3906,7 @@ args![object, 30u32+case.word(0)].to_vec()
     }
 }
 mod hkpgsk_service {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_typed::havok::gsk_contacts::hkpgsk_service;
     const ABS_MASK: u32 = 0x0101_7d10;
@@ -3959,9 +3970,10 @@ mod hkpgsk_service {
 
     #[test]
     fn find_closest_triangle() {
-        crate::havok_float_diff(
+        engine_core::typed::diff::Diff::new(
             entry!(0x00da_8fb0, hkpgsk_service::find_closest_triangle(Ptr, Ptr, f32) -> i32),
         )
+        .havok_float()
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);

@@ -2,13 +2,18 @@
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-
-fn havok_float_diff(diff: engine_core::typed::diff::Diff) -> engine_core::typed::diff::Diff {
-    diff.family(&engine_typed::havok::HAVOK)
-        .control_words(ROUNDING_BY_THREAD)
-        .allow_nan_payloads()
-        .max_calls(2000)
+trait FloatDiff {
+    fn havok_float(self) -> Self;
 }
+impl FloatDiff for engine_core::typed::diff::Diff {
+    fn havok_float(self) -> Self {
+        self.family(&engine_typed::havok::HAVOK)
+            .control_words(ROUNDING_BY_THREAD)
+            .allow_nan_payloads()
+            .max_calls(2000)
+    }
+}
+
 mod hkpcpukdtreeraycastjob_agent {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -427,6 +432,7 @@ mod hkpcpubroadphasejob_broad_phase_job {
     }
 }
 mod hkpcylindershape_dispatch {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_dispatch;
@@ -470,7 +476,7 @@ mod hkpcylindershape_dispatch {
 
     #[test]
     fn the_search_stops_at_the_first_step_that_rounds_to_one() {
-        crate::havok_float_diff(Diff::new(entry!(0x00d5_71d0, hkpcylindershape_dispatch::the_search_stops_at_the_first_step_that_rounds_to_one() -> f32)))
+        Diff::new(entry!(0x00d5_71d0, hkpcylindershape_dispatch::the_search_stops_at_the_first_step_that_rounds_to_one() -> f32)).havok_float()
 
             .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -685,6 +691,7 @@ args![0x99u32+case.word(0), w.job].to_vec()
     }
 }
 mod hkpcylindershape_geometry {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_geometry;
@@ -782,7 +789,7 @@ mod hkpcylindershape_geometry {
 
     #[test]
     fn hkp_cylinder_shape_cast_ray_impl() {
-        crate::havok_float_diff(Diff::new(entry!(0x00d5_7d50, hkpcylindershape_geometry::hkp_cylinder_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr))).goes_by_address(&[0x00ed_2808,0x00ed_2795]).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).goes_by_address(&[0x00ec_6040])
+        Diff::new(entry!(0x00d5_7d50, hkpcylindershape_geometry::hkp_cylinder_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr)).havok_float().goes_by_address(&[0x00ed_2808,0x00ed_2795]).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).goes_by_address(&[0x00ec_6040])
             .setup(|e,case|{
 
 
@@ -2330,6 +2337,7 @@ mod hkpendofstepcallbackutil_group {
     }
 }
 mod hkpentityaabbutil_group {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpentityaabbutil_group;
@@ -2421,10 +2429,11 @@ mod hkpentityaabbutil_group {
 
     #[test]
     fn hkp_entity_aabb_util_entity_batch_recalc_aabb() {
-        crate::havok_float_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00d1_a330,
             hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(Ptr, Ptr, i32)
-        )))
+        ))
+        .havok_float()
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_constants(e);
@@ -2456,6 +2465,7 @@ mod hkpentityaabbutil_group {
     }
 }
 mod hkpcylindershape_link {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_link;
@@ -2589,7 +2599,7 @@ mod hkpcylindershape_link {
 
     #[test]
     fn hkp_cylinder_shape_get_collision_spheres_impl() {
-        crate::havok_float_diff(Diff::new(entry!(0x00d5_7890, hkpcylindershape_link::hkp_cylinder_shape_get_collision_spheres_impl(Ptr, Ptr) -> Ptr))).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).setup(|e,case|{
+        Diff::new(entry!(0x00d5_7890, hkpcylindershape_link::hkp_cylinder_shape_get_collision_spheres_impl(Ptr, Ptr) -> Ptr)).havok_float().inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2627,7 +2637,7 @@ args![this, out].to_vec()
 
     #[test]
     fn hkp_cylinder_shape_constructor() {
-        crate::havok_float_diff(Diff::new(entry!(0x00d5_7aa0, hkpcylindershape_link::hkp_cylinder_shape_constructor(Ptr, u32, u32, f32, f32) -> Ptr))).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d5_7aa0, hkpcylindershape_link::hkp_cylinder_shape_constructor(Ptr, u32, u32, f32, f32) -> Ptr)).havok_float().inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2665,10 +2675,11 @@ args![this, end_a, end_b, 0.27f32 + case.word(0) as f32 * 0.37f32, 0.13f32].to_v
 
     #[test]
     fn hkp_cylinder_shape_get_aabb_impl() {
-        crate::havok_float_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00d5_7b70,
             hkpcylindershape_link::hkp_cylinder_shape_get_aabb_impl(Ptr, Ptr, f32, Ptr)
-        )))
+        ))
+        .havok_float()
         .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .goes_by_address(&[0x00ec_6040])
@@ -3433,6 +3444,7 @@ mod hkpcylindershape_sdk {
     }
 }
 mod hkpcylindershape_service {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_service;
@@ -3476,7 +3488,7 @@ mod hkpcylindershape_service {
 
     #[test]
     fn loaded_object_constructor_only_settles_the_constant_when_asked() {
-        crate::havok_float_diff(Diff::new(entry!(0x00d5_7b20, hkpcylindershape_service::loaded_object_constructor_only_settles_the_constant_when_asked(Ptr, u32) -> Ptr))).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d5_7b20, hkpcylindershape_service::loaded_object_constructor_only_settles_the_constant_when_asked(Ptr, u32) -> Ptr)).havok_float().inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3808,6 +3820,7 @@ args![this].to_vec()
     }
 }
 mod hkpcylindershape_vector {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_vector;
@@ -3894,10 +3907,11 @@ mod hkpcylindershape_vector {
 
     #[test]
     fn hkp_cylinder_shape_get_supporting_vertex_impl() {
-        crate::havok_float_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00d5_7400,
             hkpcylindershape_vector::hkp_cylinder_shape_get_supporting_vertex_impl(Ptr, Ptr, Ptr)
-        )))
+        ))
+        .havok_float()
         .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .goes_by_address(&[0x00ec_6040])

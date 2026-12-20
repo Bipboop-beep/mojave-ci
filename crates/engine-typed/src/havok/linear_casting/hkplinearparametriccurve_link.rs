@@ -155,7 +155,7 @@ pub fn hkp_linear_parametric_curve_get_length_from_start(
     let last = count(e, this).wrapping_sub(1);
     let distances = e.mem.u32(this.addr() + 0x2c);
     let distance_bits =
-        |e: &Engine, index: i32| e.mem.u32(distances.wrapping_add((index as u32) << 2));
+        |e: &Engine, slot: i32| e.mem.u32(distances.wrapping_add((slot as u32) << 2));
 
     let segment = if index >= last {
         index = last;

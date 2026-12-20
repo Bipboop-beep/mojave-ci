@@ -2,15 +2,22 @@
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-fn rounded_diff(diff: engine_core::typed::diff::Diff) -> engine_core::typed::diff::Diff {
-    diff.control_words(ROUNDING_BY_THREAD)
-        .allow_nan_payloads()
-        .max_calls(2000)
+trait FloatDiff {
+    fn rounded(self) -> Self;
+    fn havok_float(self) -> Self;
 }
-fn rounded_havok_diff(diff: engine_core::typed::diff::Diff) -> engine_core::typed::diff::Diff {
-    rounded_diff(diff.family(&engine_typed::havok::HAVOK))
+impl FloatDiff for engine_core::typed::diff::Diff {
+    fn rounded(self) -> Self {
+        self.control_words(ROUNDING_BY_THREAD)
+            .allow_nan_payloads()
+            .max_calls(2000)
+    }
+    fn havok_float(self) -> Self {
+        self.family(&engine_typed::havok::HAVOK).rounded()
+    }
 }
 mod hkpboxboxcollisiondetection_box_axes {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpboxboxcollisiondetection_box_axes;
@@ -236,7 +243,7 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn check_intersection() {
-        crate::rounded_havok_diff(Diff::new(entry!(0x00db_0ec0, hkpboxboxcollisiondetection_box_axes::check_intersection(Ptr, Ptr) -> u32)))
+        Diff::new(entry!(0x00db_0ec0, hkpboxboxcollisiondetection_box_axes::check_intersection(Ptr, Ptr) -> u32)).havok_float()
             .inputs(&[Input::Of(&[1,3,10,11])]).goes_by_address(&[0x00ec_6040])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -298,7 +305,7 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn is_valid_edge_edge() {
-        crate::rounded_havok_diff(Diff::new(entry!(0x00db_15a0, hkpboxboxcollisiondetection_box_axes::is_valid_edge_edge(Ptr, Ptr, Ptr) -> Ptr)))
+        Diff::new(entry!(0x00db_15a0, hkpboxboxcollisiondetection_box_axes::is_valid_edge_edge(Ptr, Ptr, Ptr) -> Ptr)).havok_float()
             .inputs(&[Input::Of(&[0x71,0x72,0x32])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -357,10 +364,11 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn add_additional_edge_helper() {
-        crate::rounded_havok_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00db_1990,
             hkpboxboxcollisiondetection_box_axes::add_additional_edge_helper(Ptr, Ptr, Ptr, f32)
-        )))
+        ))
+        .havok_float()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -420,7 +428,7 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn find_closest_point() {
-        crate::rounded_havok_diff(Diff::new(entry!(0x00db_1ed0, hkpboxboxcollisiondetection_box_axes::find_closest_point(Ptr, Ptr, Ptr, Ptr) -> u32)))
+        Diff::new(entry!(0x00db_1ed0, hkpboxboxcollisiondetection_box_axes::find_closest_point(Ptr, Ptr, Ptr, Ptr) -> u32)).havok_float()
             .inputs(&[Input::Of(&[1,2,4,5])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -480,7 +488,7 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn calculate_closest_point() {
-        crate::rounded_diff(Diff::new(entry!(0x00db_2750, hkpboxboxcollisiondetection_box_axes::calculate_closest_point(Ptr, Ptr, Ptr) -> Ptr)))
+        Diff::new(entry!(0x00db_2750, hkpboxboxcollisiondetection_box_axes::calculate_closest_point(Ptr, Ptr, Ptr) -> Ptr)).rounded()
             .inputs(&[Input::Of(&[0,1,3,8])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -563,6 +571,7 @@ mod hkpboxboxcollisiondetection_box_query {
 mod hkpboxboxcollisiondetection_box_refresh {
     use super::hkpboxboxcollisiondetection_box_axes::scene;
     use super::hkpboxboxcollisiondetection_box_axes::transform;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpboxboxcollisiondetection_box_refresh;
@@ -632,10 +641,11 @@ mod hkpboxboxcollisiondetection_box_refresh {
 
     #[test]
     fn calc_manifold() {
-        crate::rounded_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00db_2960,
             hkpboxboxcollisiondetection_box_refresh::calc_manifold(Ptr, Ptr)
-        )))
+        ))
+        .rounded()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
@@ -861,6 +871,7 @@ mod hkpballsocketchaindata_chain_jacobian {
     }
 }
 mod hkpboxboxagent_collection {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpboxboxagent_collection;
@@ -878,7 +889,7 @@ mod hkpboxboxagent_collection {
 
     #[test]
     fn builds_the_agent_when_both_scaled_radii_exceed_the_tolerance() {
-        crate::rounded_diff(Diff::new(entry!(0x00d4_01d0, hkpboxboxagent_collection::builds_the_agent_when_both_scaled_radii_exceed_the_tolerance(u32, u32, u32, u32) -> u32)))
+        Diff::new(entry!(0x00d4_01d0, hkpboxboxagent_collection::builds_the_agent_when_both_scaled_radii_exceed_the_tolerance(u32, u32, u32, u32) -> u32)).rounded()
             .inputs(&[Input::Of(&[1,2,3])]).setup(|e,case| {
                 let tolerance: f32 = if case.word(0) == 3 {
                     f32::from_bits(0x3fbf_e76c)
@@ -936,6 +947,7 @@ mod hkpboxboxagent_collection {
     }
 }
 mod hkpboxmotion_contact {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpboxmotion_contact;
@@ -1002,12 +1014,13 @@ mod hkpboxmotion_contact {
 
     #[test]
     fn hkp_box_motion_get_projected_point_velocity() {
-        crate::rounded_havok_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00d1_eba0,
             hkpboxmotion_contact::hkp_box_motion_get_projected_point_velocity(
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
-        )))
+        ))
+        .havok_float()
         .inputs(&[Input::Of(&[0, 2, 3, 8])])
         .setup(|e, case| {
             let log: Log = Rc::default();
@@ -1356,6 +1369,7 @@ mod hkpboxboxmanifold_dispatch {
 }
 mod hkpballgun_geometry {
     use super::hkpballsocketchaindata_dispatch::log_callees;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpballgun_geometry;
@@ -1625,10 +1639,11 @@ mod hkpballgun_geometry {
 
     #[test]
     fn hkp_ball_gun_fire_gun() {
-        crate::rounded_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00e4_70d0,
             hkpballgun_geometry::hkp_ball_gun_fire_gun(Ptr, u32, Ptr)
-        )))
+        ))
+        .rounded()
         .inputs(&[Input::Of(&[0x7777, 0x8888])])
         .goes_by_address(&[0x00cf_5ea0, 0x00cd_8160, 0x00cf_07a0, 0x00ca_8c90])
         .setup(|e, case| {
@@ -2316,6 +2331,7 @@ mod hkpallrayhitcollector_sdk {
     }
 }
 mod hkpangulardashpotaction_sdk {
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpangulardashpotaction_sdk;
@@ -2401,10 +2417,11 @@ mod hkpangulardashpotaction_sdk {
 
     #[test]
     fn hkp_angular_dashpot_action_apply_action() {
-        crate::rounded_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00d4_dcb0,
             hkpangulardashpotaction_sdk::hkp_angular_dashpot_action_apply_action(Ptr, u32)
-        )))
+        ))
+        .rounded()
         .goes_by_address(&[0x00c6_6320, 0x00c7_4c20, 0x00c9_c1d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -2954,6 +2971,7 @@ mod hkpboxboxagent3_vector {
 }
 mod hkpboxmotion_vector {
     use super::hkpboxmotion_contact::motion;
+    use super::FloatDiff as _;
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
     use engine_typed::havok::box_contacts::hkpboxmotion_vector;
@@ -2994,10 +3012,11 @@ mod hkpboxmotion_vector {
 
     #[test]
     fn hkp_box_motion_get_inertia_local() {
-        crate::rounded_havok_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00d1_e6f0,
             hkpboxmotion_vector::hkp_box_motion_get_inertia_local(Ptr, Ptr)
-        )))
+        ))
+        .havok_float()
         .inputs(&[Input::Of(&[1, 2, 4])])
         .setup(|e, case| {
             let log: Log = Rc::default();
@@ -3077,10 +3096,11 @@ mod hkpboxmotion_vector {
 
     #[test]
     fn hkp_box_motion_get_inertia_world() {
-        crate::rounded_diff(Diff::new(entry!(
+        Diff::new(entry!(
             0x00d1_e8c0,
             hkpboxmotion_vector::hkp_box_motion_get_inertia_world(Ptr, Ptr)
-        )))
+        ))
+        .rounded()
         .inputs(&[Input::Of(&[1, 2, 3, 4])])
         .goes_by_address(&[0x00cd_5880])
         .setup(|e, case| {
