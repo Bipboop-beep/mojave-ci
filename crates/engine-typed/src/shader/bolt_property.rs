@@ -841,8 +841,8 @@ pub fn update(
             ),
             x87_m32(e.get(this, BoltShaderProperty::fSegmentLength)),
         ));
-        let grow = float_to_int(e, x87_load32(segments));
-        typed_call!(FAMILY, 0x00bc_2590, grow(e, this, grow));
+        let count = float_to_int(e, x87_load32(segments));
+        typed_call!(FAMILY, 0x00bc_2590, grow(e, this, count));
         let end = e.get(this, BoltShaderProperty::iBoltEndSegment);
         let long = x87_quiet_bits(e.mem.u32(segment(e, this, end).wrapping_add(4)));
         e.set(this, BoltShaderProperty::fDistanceLong, long);

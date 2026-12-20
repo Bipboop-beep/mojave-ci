@@ -536,11 +536,11 @@ pub fn start(e: &mut Engine, node: u32) -> u32 {
     if node == 0 {
         return 0;
     }
-    let geometry = typed_call!(FAMILY, 0x00bc_15a0, geometry(e));
+    let source = typed_call!(FAMILY, 0x00bc_15a0, geometry(e));
     let clone = typed_call!(
         crate::nimain::FAMILY,
         0x00a5_d680,
-        crate::nimain::object::clone_default(e, crate::word_as(geometry))
+        crate::nimain::object::clone_default(e, crate::word_as(source))
     )
     .addr();
     e.vcall(node, 0xdc, &args![clone, 1u32]);
