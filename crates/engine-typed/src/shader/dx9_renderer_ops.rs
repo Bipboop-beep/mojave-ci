@@ -104,7 +104,6 @@ const COLOR_CONSTRUCT: u32 = 0x004a_7800;
 const SOURCE_TEXTURE_CREATE: u32 = 0x00a5_ff10;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40; // overridable
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060; // overridable
-const NI_POINTER_CONSTRUCT: u32 = 0x00b6_aed0;
 const CREATE_BACK_BUFFER: u32 = 0x00e7_d6b0;
 const GEOMETRY_GROUP_MANAGER_CREATE: u32 = 0x00e8_8eb0;
 const LIGHT_MANAGER_CONSTRUCT: u32 = 0x00e8_bae0;
@@ -3005,7 +3004,7 @@ pub fn initialize(
         e.vcall(group, 0xac, &args![depth]);
         let pointer = e.with_stack(4, |e, slot| {
             let group = e.get(this, NiDX9Renderer::pDefaultRenderTargetGroup);
-            e.call(NI_POINTER_CONSTRUCT, &args![slot, group]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_aed0, crate::shader::target_stack::hold(e, crate::word_as(slot), crate::word_as(group)));
             e.mem.u32(slot.addr())
         });
         typed_call!(

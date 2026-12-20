@@ -31,7 +31,6 @@ const LAST_VERSION_WITHOUT_FLAG: u32 = 0x17;
 const START_GROUPING_ALPHAS: u32 = 0x00b6_3500;
 const STOP_GROUPING_ALPHAS: u32 = 0x00b6_3090;
 const DEFAULT_BOUND_011F4288: u32 = 0x011f_4288;
-const ORDERED_NODE_CONSTRUCTOR_00BC2BD0: u32 = 0x00bc_2bd0;
 const CLASS_RTTI_01201F84: u32 = 0x0120_1f84;
 const LABEL_HAS_STATIC_BOUND: u32 = 0x010b_a848;
 const LABEL_ALPHA_SORT_BOUND: u32 = 0x010b_a834;
@@ -150,8 +149,12 @@ pub fn clone_node(e: &mut Engine, this: Ptr, process: u32) -> u32 {
         crate::crt::ni_file::allocate(e, 0xc0)
     );
     let copy = if block != 0 {
-        e.call(ORDERED_NODE_CONSTRUCTOR_00BC2BD0, &args![block])
-            .u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bc_2bd0,
+            crate::shader::effect_node::construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

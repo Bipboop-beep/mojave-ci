@@ -439,7 +439,6 @@ const TEXTURE_BORROW: u32 = 0x00b6_e110;
 const TEXTURE_RETURN: u32 = 0x00b6_da10;
 const IMAGE_SPACE_RENDER: u32 = 0x00b9_7550;
 const RENDER_TARGET_OF: u32 = 0x00b6_b260;
-const SET_RENDER_TARGET: u32 = 0x00b6_b8d0;
 
 /// Makes the render pass tree when asked (`011f9fc1`): made for the accumulator, given to its owner,
 /// the request cleared.
@@ -478,7 +477,11 @@ pub(crate) fn copy_reflection(e: &mut Engine) {
     );
     let source = e.global::<u32>(super::packet::REFLECTION_SOURCE);
     let target = e.call(RENDER_TARGET_OF, &args![source]).u32();
-    e.call(SET_RENDER_TARGET, &args![0u32, target]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b8d0,
+        crate::shader::render_targets::begin_default(e, 0, crate::word_as(target))
+    );
 }
 
 /// Gives the borrowed reflection copy back and forgets it.

@@ -943,8 +943,6 @@ const SCOPE_LINE: u32 = 0x139;
 const RENDERER_SLOT_DESCRIPTION: u32 = 0xd4;
 const DESCRIPTION_SIZE: u32 = 0x44;
 const RENDER_TARGET_NAME: u32 = 0x0108_3efc;
-/// Creates the render target (nine words).
-const CREATE_RENDER_TARGET: u32 = 0x00b6_b610;
 /// The debug log and its messages.
 const MESSAGE_NO_RENDER_TARGET: u32 = 0x0108_3ec4;
 const MESSAGE_SURFACE_FAILED: u32 = 0x0108_3e8c;
@@ -1205,22 +1203,23 @@ pub fn screenshot_take_save_game_screen_shot(
         );
         let requested_width = e.mem.u32(width.addr());
         let requested_height = e.mem.u32(height.addr());
-        let target = e
-            .call(
-                CREATE_RENDER_TARGET,
-                &args![
-                    name,
-                    requested_width,
-                    requested_height,
-                    record,
-                    0u32,
-                    1u32,
-                    0u32,
-                    0u32,
-                    0u32
-                ],
+        let target = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b610,
+            crate::shader::render_targets::create(
+                e,
+                crate::word_as(name),
+                crate::word_as(requested_width),
+                crate::word_as(requested_height),
+                crate::word_as(record),
+                0,
+                1,
+                0,
+                0,
+                0
             )
-            .u32();
+        )
+        .addr();
         let smart_pointer = base + FRAME_POINTER;
         typed_call!(
             crate::animation::FAMILY,

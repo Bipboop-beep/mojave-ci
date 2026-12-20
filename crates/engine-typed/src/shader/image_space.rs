@@ -24,7 +24,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             release_reference(e, program);
         }
     }
-    e.call(0x00ba_3d30, &args![base + 0x6c]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3d30,
+        crate::shader::effect_base::destroy(e, crate::word_as(base + 0x6c))
+    );
     e.call(0x00be_0f10, &args![base]);
 }
 
@@ -93,7 +97,11 @@ pub fn set_vs_constants(e: &mut Engine, this: Ptr) {
         let texture = if entry == 0 {
             0
         } else {
-            e.call(0x00ba_3780, &args![entry]).u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_3780,
+                crate::shader::effect_texture::texture(e, crate::word_as(entry))
+            )
         };
         if e.mem.u32(base + 0xcc) != 0 {
             let (height, width) = if texture == 0 {
@@ -157,14 +165,14 @@ pub fn render(e: &mut Engine, effect: Ptr, geometry: u32, _unused: u32, param: u
         let renderer = e.global::<u32>(RENDERER);
         if e.mem.u32(renderer + 0x200) == 0 {
             if texture == 0 {
-                e.call(0x00b6_b890, &args![flags, 0u32]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_b890, crate::shader::render_targets::begin_group(e, crate::word_as(flags), 0));
             } else {
                 let group = typed_call!(
                     scene::FAMILY,
                     0x00b6_b260,
                     scene::frame::render_target_group(e, Ptr::new(texture))
                 );
-                e.call(0x00b6_b8d0, &args![flags, group]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_b8d0, crate::shader::render_targets::begin_default(e, crate::word_as(flags), crate::word_as(group)));
             }
         }
         let renderer = e.global::<u32>(RENDERER);
@@ -210,8 +218,17 @@ pub fn render(e: &mut Engine, effect: Ptr, geometry: u32, _unused: u32, param: u
 // Typed from 00b8b190
 pub fn depth_texture(e: &mut Engine, this: Ptr) -> u32 {
     let depth = this.byte_add(0x204);
-    if e.call(0x00ba_3780, &args![depth]).u32() == 0 {
-        e.call(0x00ba_3840, &args![depth, 0x21u32]);
+    if engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3780,
+        crate::shader::effect_texture::texture(e, crate::word_as(depth))
+    ) == 0
+    {
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_3840,
+            crate::shader::effect_texture::borrow(e, crate::word_as(depth), 0x21)
+        );
     }
     typed_call!(
         scene::FAMILY,
@@ -362,7 +379,13 @@ pub fn has_fog_texture(e: &mut Engine, this: Ptr) -> u32 {
         return 0;
     }
     let texture = e.mem.u32(third);
-    u32::from(e.call(0x00ba_3780, &args![texture]).u32() != 0)
+    u32::from(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_3780,
+            crate::shader::effect_texture::texture(e, crate::word_as(texture))
+        ) != 0,
+    )
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

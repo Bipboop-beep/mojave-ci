@@ -84,6 +84,12 @@ mod distant_tree;
 mod dx9_renderer;
 #[path = "typed_shader/dx9_renderer_ops.rs"]
 mod dx9_renderer_ops;
+#[path = "typed_shader/effect_base.rs"]
+mod effect_base;
+#[path = "typed_shader/effect_node.rs"]
+mod effect_node;
+#[path = "typed_shader/effect_texture.rs"]
+mod effect_texture;
 #[path = "typed_shader/effects.rs"]
 mod effects;
 #[path = "typed_shader/grass.rs"]
@@ -92,10 +98,14 @@ mod grass;
 mod image_space;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
+#[path = "typed_shader/lod_stream.rs"]
+mod lod_stream;
 #[path = "typed_shader/materials.rs"]
 mod materials;
 #[path = "typed_shader/misc.rs"]
 mod misc;
+#[path = "typed_shader/node_factory.rs"]
+mod node_factory;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
 #[path = "typed_shader/pass_list.rs"]
@@ -114,6 +124,8 @@ mod program_factory;
 mod property;
 #[path = "typed_shader/reloads.rs"]
 mod reloads;
+#[path = "typed_shader/render_targets.rs"]
+mod render_targets;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
 #[path = "typed_shader/sky.rs"]
@@ -126,6 +138,8 @@ mod splatter;
 mod static_pass;
 #[path = "typed_shader/tall_grass.rs"]
 mod tall_grass;
+#[path = "typed_shader/target_stack.rs"]
+mod target_stack;
 #[path = "typed_shader/tasks.rs"]
 mod tasks;
 #[path = "typed_shader/texture_set.rs"]

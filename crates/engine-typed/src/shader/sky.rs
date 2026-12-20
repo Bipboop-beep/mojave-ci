@@ -22,8 +22,6 @@ const CONSTANT_FLAG: u32 = 0x0120_05a2;
 /// The HDR `ImageSpaceTexture` at `012005a4`, and its `GetTexture` (`00ba3780`),
 /// `ReturnRenderedTexture` (`00ba39a0`) and `ClearTexture` (`00ba38b0`).
 const HDR_TEXTURE: u32 = 0x0120_05a4;
-const TEXTURE_GET: u32 = 0x00ba_3780;
-const TEXTURE_CLEAR: u32 = 0x00ba_38b0;
 /// The object at `011f91ac`: its word at +8 is an object whose word at +0xc gives the constants
 /// block (its vtable slot +0x20).
 const OBJECT: u32 = 0x011f_91ac;
@@ -124,13 +122,23 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     if e.mem.u32(base + 0x6c) == 0 {
         return false;
     }
-    if e.mem.u8(RETURN_TEXTURE_FLAG) != 0 && e.call(TEXTURE_GET, &args![HDR_TEXTURE]).u32() != 0 {
+    if e.mem.u8(RETURN_TEXTURE_FLAG) != 0
+        && engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_3780,
+            crate::shader::effect_texture::texture(e, crate::word_as(HDR_TEXTURE))
+        ) != 0
+    {
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x00ba_39a0,
             crate::scene::frame::return_rendered_texture(e, crate::word_as(HDR_TEXTURE))
         );
-        e.call(TEXTURE_CLEAR, &args![HDR_TEXTURE]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_38b0,
+            crate::shader::effect_texture::clear(e, crate::word_as(HDR_TEXTURE))
+        );
     }
     let object = e.mem.u32(OBJECT);
     let holder = e.mem.u32(object.wrapping_add(8));

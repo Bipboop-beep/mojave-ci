@@ -1039,9 +1039,7 @@ const RENDERER_SINGLETON: u32 = 0x011f_4748;
 const SLOT_GET_CLEAR_COLOUR: u32 = 0xb4;
 const SLOT_SET_CLEAR_COLOUR: u32 = 0xac;
 const CLEAR_COLOUR: u32 = 0x011a_9bd0;
-const CLEAR_TARGET: u32 = 0x00b6_b8d0;
 const STATE_OBJECT: u32 = 0x011f_9508;
-const RENDERER_STEP: u32 = 0x00b6_b790;
 const DEPTH_VALUE: u32 = 0x0101_62c0;
 const DEPTH_VALUE_SET: u32 = 0x0120_03c4;
 const RENDER_MANAGER: u32 = 0x011f_91ac;
@@ -1107,7 +1105,11 @@ fn render_frustum_depth_map_in<R: Real>(
             0x00b6_b260,
             crate::scene::frame::render_target_group(e, Ptr::new(map))
         );
-        e.call(CLEAR_TARGET, &args![7u32, target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b8d0,
+            crate::shader::render_targets::begin_default(e, 7, crate::word_as(target))
+        );
         let renderer = e.global::<u32>(RENDERER_SINGLETON);
         e.vcall(renderer, SLOT_SET_CLEAR_COLOUR, &args![saved]);
     });
@@ -1190,7 +1192,11 @@ fn render_frustum_depth_map_in<R: Real>(
             0x10,
         );
     });
-    e.call(RENDERER_STEP, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b790,
+        crate::shader::render_targets::leave_mode(e)
+    );
     if e.global::<u32>(DEPTH_PASS_FLAG) == 0 {
         depth_pass(e, this);
     }

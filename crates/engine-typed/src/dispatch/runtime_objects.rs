@@ -1244,10 +1244,10 @@ pub fn borrow_textures_update_borrow_rendered_texture(
     e.with_stack(FRAME_BYTES, |e, local| {
         let local = local.addr();
         e.mem.set_u32(local, base + FIELD_5C);
-        e.call(0x00ba_3840, &args![base + FIELD_5C, ARGUMENT]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_3840, crate::shader::effect_texture::borrow(e, crate::word_as(base + FIELD_5C), crate::word_as(ARGUMENT)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x00ba_3aa0, crate::scene::frame::texture_array_set_at(e, crate::word_as(base + EFFECT_TEXTURES), crate::word_as(ARGUMENT_2), crate::word_as(local)));
         e.mem.set_u32(local, base + FIELD_6C);
-        e.call(0x00ba_3840, &args![base + FIELD_6C, ARGUMENT]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_3840, crate::shader::effect_texture::borrow(e, crate::word_as(base + FIELD_6C), crate::word_as(ARGUMENT)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x00ba_3aa0, crate::scene::frame::texture_array_set_at(e, crate::word_as(base + EFFECT_TEXTURES), crate::word_as(ARGUMENT_3), crate::word_as(local)); registers base + EFFECT_TEXTURES, ARGUMENT_3, local)
         .u32()
     })

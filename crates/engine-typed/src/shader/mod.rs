@@ -75,6 +75,9 @@ pub mod distant;
 pub mod distant_tree;
 pub mod dx9_renderer;
 pub mod dx9_renderer_ops;
+pub mod effect_base;
+pub mod effect_node;
+pub mod effect_texture;
 pub mod effects;
 pub mod geometry;
 pub mod grass;
@@ -82,8 +85,10 @@ pub mod image_space;
 pub mod layout;
 pub mod lighting;
 pub mod loaders;
+pub mod lod_stream;
 pub mod materials;
 pub mod misc;
+pub mod node_factory;
 pub mod particle_property;
 pub mod pass_list;
 pub mod passes_1x;
@@ -93,6 +98,7 @@ pub mod program_creator_hlsl;
 pub mod program_factory;
 pub mod property;
 pub mod reloads;
+pub mod render_targets;
 pub mod shader_data;
 mod shader_inline;
 pub mod shadow_maps;
@@ -102,6 +108,7 @@ pub mod splatter;
 pub mod state;
 pub mod static_pass;
 pub mod tall_grass;
+pub mod target_stack;
 pub mod tasks;
 pub mod texture_set;
 pub mod textures;
@@ -178,6 +185,70 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00bc_2cb0, node_factory::create() -> Ptr),
+        entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool),
+        entry!(0x00bc_2bd0, effect_node::construct(Ptr) -> Ptr),
+        entry!(0x00bc_2c20, effect_node::delete(Ptr, u32) -> Ptr),
+        entry!(0x00b7_0260, lod_stream::load(Ptr, Ptr)),
+        entry!(0x00b7_0270, lod_stream::equal(Ptr, u32) -> bool),
+        entry!(0x00b7_0290, lod_stream::apply(Ptr, u32)),
+        entry!(0x00b7_02b0, lod_stream::copy(Ptr, u32, u32)),
+        entry!(
+            0x00ba_3ce0,
+            effect_base::delete_array(
+                Ptr<engine_core::types::NiTArray>,
+                u32,
+            ) -> Ptr<engine_core::types::NiTArray>
+        ),
+        entry!(
+            0x00ba_3d30,
+            effect_base::destroy(Ptr<effect_base::ImageSpaceEffect>)
+        ),
+        entry!(
+            0x00ba_3780,
+            effect_texture::texture(Ptr<effect_texture::ImageSpaceTexture>) -> u32
+        ),
+        entry!(
+            0x00ba_37f0,
+            effect_texture::set_texture(Ptr<effect_texture::ImageSpaceTexture>, u32)
+        ),
+        entry!(
+            0x00ba_3840,
+            effect_texture::borrow(Ptr<effect_texture::ImageSpaceTexture>, u32)
+        ),
+        entry!(
+            0x00ba_38b0,
+            effect_texture::clear(Ptr<effect_texture::ImageSpaceTexture>)
+        ),
+        entry!(
+            0x00ba_38f0,
+            effect_texture::bind(Ptr<effect_texture::ImageSpaceTexture>, u32)
+        ),
+        entry!(
+            0x00ba_3940,
+            effect_texture::assign(
+                Ptr<effect_texture::ImageSpaceTexture>,
+                Ptr<effect_texture::ImageSpaceTexture>,
+            ) -> Ptr<effect_texture::ImageSpaceTexture>
+        ),
+        entry!(0x00b6_b330, render_targets::leave_section(Ptr) -> bool),
+        entry!(0x00b6_b380, render_targets::construct(Ptr, Ptr, u8, u32) -> Ptr),
+        entry!(0x00b6_b610, render_targets::create(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00b6_b6c0, render_targets::release_all()),
+        entry!(0x00b6_b730, render_targets::switch_mode()),
+        entry!(0x00b6_b790, render_targets::leave_mode()),
+        entry!(0x00b6_b7d0, render_targets::begin(u32, u32)),
+        entry!(0x00b6_b840, render_targets::begin_held()),
+        entry!(0x00b6_b890, render_targets::begin_group(u32, u32)),
+        entry!(0x00b6_b8d0, render_targets::begin_default(u32, u32)),
+        entry!(0x00b6_ade0, target_stack::clone_water(Ptr, u32) -> u32),
+        entry!(0x00b6_ae60, target_stack::create_water() -> u32),
+        entry!(0x00b6_aed0, target_stack::hold(Ptr, u32) -> Ptr),
+        entry!(0x00b6_aef0, target_stack::destroy(Ptr)),
+        entry!(0x00b6_b050, target_stack::push(u32)),
+        entry!(0x00b6_b0b0, target_stack::pop()),
+        entry!(0x00b6_b100, target_stack::top() -> u32),
+        entry!(0x00b6_b180, target_stack::select_target(Ptr, Ptr) -> u32),
         entry!(0x00b9_7de0, state::set_z_enable(u8, u32)),
         entry!(0x00b9_7e30, state::set_z_write_enable(u8, u32)),
         entry!(0x00b9_7ed0, state::set_alpha_test_enable(u8, u32)),

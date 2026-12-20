@@ -286,7 +286,11 @@ pub fn delete_shader_targets(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b6b160
 pub fn delete_target_group(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b6_aef0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_aef0,
+        crate::shader::target_stack::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x40)
 }
 
