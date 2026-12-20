@@ -1475,7 +1475,7 @@ pub fn fn_009ff8a0(e: &mut Engine, name: Ptr, id: i32) {
         if e.global::<i32>(TEXT_TABLE_USER_NEXT_ID) <= id {
             e.set_global(TEXT_TABLE_USER_NEXT_ID, id.wrapping_add(1));
         }
-        let suffix = fn_00a01a20(e, name);
+        let suffix = e.call(0x00a0_1a20, &args![name]).i32();
         if suffix != 0 {
             e.call(
                 TRAIT_EXTRA_DATA_ADD,
@@ -2024,7 +2024,7 @@ pub fn fn_00a018d0(e: &mut Engine, name: Ptr, argument: Ptr) -> i32 {
             }
             index += 1;
         }
-        tile_text_to_trait(e, outside)
+        e.call(0x00a0_1860, &args![outside]).i32()
     })
 }
 
@@ -2211,14 +2211,14 @@ fn parse_xml(
                         xml_error(e, path, line, MSG_MISSING_ATTRIBUTE_NAME);
                         return false;
                     }
-                    trait_id = tile_text_to_trait(e, Ptr::new(text));
+                    trait_id = e.call(0x00a0_1860, &args![text]).i32();
                     e.mem.set_u8(text, 0);
                     used = 0;
                     state = 6;
                     after_word = false;
                 } else if c <= 0x20 {
                     if e.mem.i8(text) != 0 {
-                        trait_id = tile_text_to_trait(e, Ptr::new(text));
+                        trait_id = e.call(0x00a0_1860, &args![text]).i32();
                         e.mem.set_u8(text, 0);
                         used = 0;
                         after_word = true;
@@ -4760,9 +4760,9 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
             }
         }
         FADE_NONLINEAR_LONG_DARK_REPEATING | FADE_BLINK_THRICE | FADE_BLINK_FAST_FADE => {
-            let flash_id = tile_text_to_trait(e, Ptr::new(FLASH_COUNT_NAME));
+            let flash_id = e.call(0x00a0_1860, &args![FLASH_COUNT_NAME]).i32();
             let flash = fn_00a011b0(e, tile, flash_id);
-            let total_id = tile_text_to_trait(e, Ptr::new(TOTAL_FLASH_COUNT_NAME));
+            let total_id = e.call(0x00a0_1860, &args![TOTAL_FLASH_COUNT_NAME]).i32();
             let total = fn_00a011b0(e, tile, total_id);
             let mut progress = progress_now(e);
             let three = e.global::<f64>(THREE_DOUBLE);
@@ -4777,7 +4777,7 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                 }
                 if fade_type == FADE_BLINK_THRICE || fade_type == FADE_BLINK_FAST_FADE {
                     let next = (flash as f64 + e.global::<f64>(ONE_DOUBLE)) as f32;
-                    let flash_id = tile_text_to_trait(e, Ptr::new(FLASH_COUNT_NAME));
+                    let flash_id = e.call(0x00a0_1860, &args![FLASH_COUNT_NAME]).i32();
                     fn_00a012d0(e, tile, flash_id, next, 1);
                     if fade_type == FADE_BLINK_THRICE && flash as f64 > three {
                         fn_00a012d0(e, tile, trait_id, end, 1);
@@ -5589,7 +5589,7 @@ pub fn tile_get_underscore_value(
                 number
             ],
         );
-        let trait_id = tile_text_to_trait(e, buffer);
+        let trait_id = e.call(0x00a0_1860, &args![buffer]).i32();
         tile_get_value(e, this, trait_id)
     })
 }
@@ -5760,7 +5760,7 @@ pub fn template_add_pair(
 ) {
     let mut value: f32 = e.global(NO_VALUE_FLOAT);
     if !flag {
-        value = tile_text_to_trait(e, text) as f32;
+        value = e.call(0x00a0_1860, &args![text]).i32() as f32;
     }
     let no_value = e.global::<f64>(NO_TRAIT_VALUE);
     let first = e.mem.i8(text.addr());

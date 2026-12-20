@@ -70,7 +70,6 @@ const TARGET_TIMEOUT: u32 = 0x011c_f87c;
 const REMINDER_DELAY: u32 = 0x011d_2220;
 /// The subtitle's hold trait name (`01073474`, its id through `00a01860`).
 const HOLD_TRAIT_NAME: u32 = 0x0107_3474;
-const TRAIT_ID: u32 = 0x00a0_1860;
 
 /// The callees by address.
 const PROCESS_OF: u32 = 0x008d_6f30;
@@ -369,7 +368,14 @@ fn fades(e: &mut Engine) {
             }
         }
     }
-    let hold = e.call(TRAIT_ID, &args![HOLD_TRAIT_NAME]).u32();
+    let hold = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(HOLD_TRAIT_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let text = hud_tile(e, 0x64);
     if is_true(e, text, hold as i32) {
         let compass = hud_tile(e, 0x128);
@@ -385,7 +391,14 @@ fn fades(e: &mut Engine) {
                 let now = ticks(e, TIMER);
                 let tile = hud_tile(e, 0x64);
                 e.call(SET_TRAIT_TIME, &args![tile, FADE_START, now]);
-                let hold = e.call(TRAIT_ID, &args![HOLD_TRAIT_NAME]).u32();
+                let hold = u32::from_ne_bytes(
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_1860,
+                        crate::dispatch::text_traits::lookup(e, crate::word_as(HOLD_TRAIT_NAME))
+                    )
+                    .to_ne_bytes(),
+                );
                 let tile = hud_tile(e, 0x64);
                 set_int(e, tile, hold as i32, 0);
             }

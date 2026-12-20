@@ -64,10 +64,8 @@ const TILE_INIT: u32 = 0x009f_f600;
 const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
 const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 const TILE_GET_PARENT_MODEL: u32 = 0x00a0_89c0;
-const FONT_CREATE_TEXT: u32 = 0x00a1_2880;
 
 pub const UIO_TEXT_SCALE_SITE: u32 = 0x00a2_21f8;
-const FONT_MANAGER_CREATE_TEXT: u32 = 0x00a1_8f00;
 const FONT_MANAGER: u32 = 0x011f_33f8;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const FULL: u32 = 0x0102_3cd8;
@@ -80,7 +78,7 @@ const DEFAULT_COLOR: [u32; 3] = [0x0109_5268, 0x0109_5264, 0x0109_5260];
 const TRAIT_PAGE_COUNT: i32 = 0xfd5;
 const LINE_SEPARATOR: u32 = 10;
 
-fn truncate(e: &mut Engine, value: f64) -> i32 {
+pub(super) fn truncate(e: &mut Engine, value: f64) -> i32 {
     typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value); registers value).i32()
 }
 
@@ -366,12 +364,7 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileText>) -> Ptr {
             );
             let words = (e.mem.u32(argument), e.mem.u32(argument + 4));
             let manager = e.global::<u32>(FONT_MANAGER);
-            let made = e
-                .call(
-                    FONT_MANAGER_CREATE_TEXT,
-                    &args![manager, words.0, words.1, block, model],
-                )
-                .bool();
+            let made = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_8f00, crate::dispatch::text_layout::manager_create_text(e, crate::word_as(manager), crate::word_as(words.0), crate::word_as(words.1), crate::word_as(block), crate::word_as(model)));
             if !made {
                 typed_call!(
                     crate::magic::FAMILY,
@@ -468,22 +461,7 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileText>) -> Ptr {
                 e.site(UIO_TEXT_SCALE_SITE, &at).is_some()
             };
             if !uio {
-                e.call(
-                    FONT_CREATE_TEXT,
-                    &args![
-                        font_object,
-                        text,
-                        width_at,
-                        limit_at,
-                        0u32,
-                        wrap_lines,
-                        justify,
-                        LINE_SEPARATOR,
-                        color_at,
-                        shape_at,
-                        icons_at
-                    ],
-                );
+                engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_2880, crate::dispatch::text_layout::create_text(e, crate::word_as(font_object), crate::word_as(text), crate::word_as(width_at), crate::word_as(limit_at), crate::word_as(0u32), crate::word_as(wrap_lines), crate::word_as(justify), crate::word_as(LINE_SEPARATOR), crate::word_as(color_at), crate::word_as(shape_at), crate::word_as(icons_at)); words font_object, text, width_at, limit_at, 0u32, wrap_lines, justify, LINE_SEPARATOR, color_at, shape_at, icons_at);
             }
             let shape = e.mem.u32(shape_at);
             for i in 0..3 {

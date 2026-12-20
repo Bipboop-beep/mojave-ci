@@ -184,7 +184,7 @@ trait Families {
 
 impl Families for Diff {
     fn families(self) -> Diff {
-        self.family(&dispatch::DISPATCH)
+        self.family_with_doubles(&dispatch::DISPATCH)
             .family(&pathing::PATHING)
             .family(&crt::CRT)
             .family(&leaf::LEAVES)

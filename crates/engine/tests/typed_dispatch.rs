@@ -42,6 +42,10 @@ mod platform;
 mod radial_tile;
 #[path = "typed_dispatch/templates.rs"]
 mod templates;
+#[path = "typed_dispatch/text_layout.rs"]
+mod text_layout;
+#[path = "typed_dispatch/text_traits.rs"]
+mod text_traits;
 #[path = "typed_dispatch/tile_3d.rs"]
 mod tile_3d;
 #[path = "typed_dispatch/tile_image.rs"]

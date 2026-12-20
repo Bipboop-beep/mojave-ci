@@ -620,8 +620,6 @@ pub fn print_line_entry(e: &mut Engine, words: &[u32]) -> Ret {
 const CONSOLE_TEXT_SET: u32 = 0x0071_dd90;
 const STRING_LIST_ADD_TAIL: u32 = 0x0071_df60;
 const STRING_LIST_REMOVE: u32 = 0x0071_dfa0;
-/// `Font::LineBreakText` (Xbox PDB) and the two console tests before the print.
-const FONT_LINE_BREAK_TEXT: u32 = 0x00a1_60c0;
 /// `iConsoleHistorySize:Menu`.
 const CONSOLE_HISTORY_SIZE: u32 = 0x011d_8cf0;
 
@@ -684,12 +682,7 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
         let font_object = e
             .mem
             .u32(fonts.wrapping_add((font - 1).wrapping_mul(4) as u32));
-        let lines = e
-            .call(
-                FONT_LINE_BREAK_TEXT,
-                &args![font_object, text, size, in_out_word, 0u32, 0u32],
-            )
-            .i32();
+        let lines = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_60c0, crate::dispatch::text_layout::line_break_text(e, crate::word_as(font_object), crate::word_as(text), crate::word_as(size), crate::word_as(in_out_word), 0, crate::word_as(0u32)); words font_object, text, size, in_out_word, 0u32, 0u32);
         if lines == 0 {
             engine_core::typed_call!(
                 crate::magic::FAMILY,

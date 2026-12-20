@@ -23,6 +23,10 @@ use arena::{Arg, InArena};
 /// The forms, game update, scene and AI families' functions these tests reach through
 /// `typed_call!`: their own tests run them, so here they go by address.
 const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x00a0_1860,
+    0x00a1_2fb0,
+    0x00a1_60c0,
+    0x00a1_b020,
     0x00a0_f8b0,
     0x00a1_c4a0,
     0x00a1_c520,

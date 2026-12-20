@@ -67,7 +67,6 @@ const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The list box (`ListBox<ItemChange *>`) helpers: the current item (`007a1910`), the walk
 /// (`007314c0`, `RET 0xc`), the fill from an inventory (`00719ef0`, `RET 0x18`).
@@ -241,7 +240,14 @@ pub fn repair_services_menu_repair_services_menu(e: &mut Engine, this: Ptr) -> P
         (REPAIR_COST_TEXT, REPAIR_COST_TRAIT),
         (CAN_REPAIR_TEXT, CAN_REPAIR_TRAIT),
     ] {
-        let id = e.call(TILE_TEXT_TO_TRAIT, &args![name]).u32();
+        let id = u32::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_1860,
+                crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+            )
+            .to_ne_bytes(),
+        );
         e.set_global(slot, id);
     }
     e.mem.set_u32(this.addr().wrapping_add(REPAIR_ALL_COST), 0);

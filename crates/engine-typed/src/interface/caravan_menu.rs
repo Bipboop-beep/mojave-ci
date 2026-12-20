@@ -4672,7 +4672,6 @@ const STACKING_TYPE_ONE: u32 = 0x0107_04f0;
 const STACKING_TYPE_TWO: u32 = 0x0107_04e8;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const METER_START: u32 = 0x0101_8f7c;
-const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const SET_IN_CODE_TRAIT_NAME: u32 = 0x0107_0250;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 const HELP_EDITOR_ID: u32 = 0x0101_8dec;
@@ -4989,9 +4988,14 @@ pub fn caravan_menu_create(
                     0
                 )
             );
-            let set_in_code = e
-                .call(TILE_TEXT_TO_TRAIT, &args![SET_IN_CODE_TRAIT_NAME])
-                .u32();
+            let set_in_code = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(SET_IN_CODE_TRAIT_NAME))
+                )
+                .to_ne_bytes(),
+            );
             let meter = tile(e, me(e), 0xf);
             typed_call!(
                 dispatch::FAMILY,
@@ -5315,9 +5319,14 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
                 game_update::readers::platform_swap(e)
             )
         {
-            let text_trait = e
-                .call(TILE_TEXT_TO_TRAIT, &args![PC_BUTTON_TEXT_NAME])
-                .u32();
+            let text_trait = u32::from_ne_bytes(
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a0_1860,
+                    crate::dispatch::text_traits::lookup(e, crate::word_as(PC_BUTTON_TEXT_NAME))
+                )
+                .to_ne_bytes(),
+            );
             let target = tile(e, this, index);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,

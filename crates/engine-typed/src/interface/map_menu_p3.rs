@@ -286,7 +286,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
-const FONT_CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
 const TEXT_COMPARE: u32 = 0x00ec_7750;
 const POINT2_SCALE: u32 = 0x006a_d180;
@@ -1523,12 +1522,7 @@ fn set_text_scrollbar(e: &mut Engine, data_text: u32, scrollbar: u32, delta: u32
         let width = float_constant(e, TEXT_WIDTH_FLOAT);
         // The font manager (`005bd5b0`, in place: the word at `011f33f8`).
         let font = e.mem.u32(0x011f_33f8);
-        let result = e
-            .call(
-                FONT_CALCULATE_STRING_DIMENSIONS,
-                &args![font, dimensions, text, 1u32, width, 0u32],
-            )
-            .u32();
+        let result = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_b020, crate::dispatch::text_layout::manager_calculate_string_dimensions(e, crate::word_as(font), crate::word_as(dimensions), crate::word_as(text), crate::word_as(1u32), crate::word_as(width), crate::word_as(0u32))).addr();
         let height = x87_quiet_bits(e.mem.u32(result.wrapping_add(4)));
         let visible = get_float64(e, owner(e, data_text), 0xfb0);
         let overflow = x87_quiet_bits(x87_store32(x87_sub(x87_m32(height), visible)));

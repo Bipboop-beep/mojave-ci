@@ -136,7 +136,7 @@ fn file_transfer(e: &mut Engine, file: u32, member: u32, buffer: u32, size: u32)
     done
 }
 
-fn delete_file(e: &mut Engine, file: u32) {
+pub(super) fn delete_file(e: &mut Engine, file: u32) {
     if file != 0 {
         e.vcall(file, 0, &args![1u32]);
     }

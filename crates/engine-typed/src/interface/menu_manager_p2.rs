@@ -57,8 +57,7 @@ const LIST_BOX_COLLECTION_ADD: u32 = 0x005a_e3d0;
 const LIST_BOX_COLLECTION_REMOVE: u32 = 0x0090_5330;
 /// While this byte is set, `RemoveAll` leaves the items' tiles alone.
 const KEEP_ITEM_TILES: u32 = 0x011d_8909;
-/// `Tile::TextToTrait` (a trait's id by name, cdecl) and `Tile::AddUserTrait` (cdecl: name, -1).
-pub(super) const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
+/// `Tile::AddUserTrait` (cdecl: name, -1).
 pub(super) const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 /// The trait names: `"_num_filtered"`, `"_scroll_delta"`, `"_enabled"`, `"_highlight_y"`,
 /// `"_selected_height"`, `"_number_of_items"`.
@@ -588,7 +587,11 @@ pub(super) fn ftol2(e: &mut Engine, value: f64) -> i32 {
 /// A trait's id by name (`Tile::TextToTrait`, by address).
 #[inline]
 pub(super) fn trait_by_name(e: &mut Engine, name: u32) -> i32 {
-    e.call(TEXT_TO_TRAIT, &args![name]).i32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_1860,
+        crate::dispatch::text_traits::lookup(e, crate::word_as(name))
+    )
 }
 
 /// `Tile::IsTrue(tile, Tile::AddUserTrait("_enabled", -1))`.

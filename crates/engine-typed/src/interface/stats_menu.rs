@@ -1849,7 +1849,6 @@ const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const AUDIO: u32 = 0x011f_6d98;
 const BUTTON_SOUND: u32 = 0x0106_f380;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const UPDATE_TILE: u32 = 0x00a0_4640;
 const REPUTATION_TITLE: u32 = 0x0061_6710;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
@@ -1932,13 +1931,10 @@ fn description_tiles(e: &Engine, this: u32) -> (u32, u32) {
 
 /// A trait's id by name (`Tile::TextToTrait`, by address).
 #[inline]
-fn trait_named(e: &mut Engine, name: u32) -> i32 {
-    e.call(TEXT_TO_TRAIT, &args![name]).i32()
-}
 
 /// The scroll tile's scale (its trait named at `01074eb8`), as the float the exe stores.
 fn scroll_scale(e: &mut Engine, scroll: u32) -> f32 {
-    let id = trait_named(e, SCROLL_SCALE_TEXT);
+    let id = super::menu_manager_p2::trait_by_name(e, SCROLL_SCALE_TEXT);
     tile_float(e, scroll, id)
 }
 
@@ -1959,15 +1955,15 @@ fn update_description_scroll(e: &mut Engine, text: u32, scroll: u32, scale: f32)
     let ratio = range / scale;
     let rounded = typed_call!(crate::cell_refs::FAMILY, 0x004e_4430, crate::cell_refs::operations::teswater_query(e, crate::word_as(ratio)); registers ratio).f64();
     let first = super::narrow(rounded + constant(e, ONE));
-    let id = trait_named(e, SCROLL_FIRST_TEXT);
+    let id = super::menu_manager_p2::trait_by_name(e, SCROLL_FIRST_TEXT);
     tile_set_float(e, scroll, id, first);
-    let id = trait_named(e, SCROLL_SECOND_TEXT);
+    let id = super::menu_manager_p2::trait_by_name(e, SCROLL_SECOND_TEXT);
     typed_call!(
         dispatch::FAMILY,
         0x00a0_12d0,
         dispatch::tile::set_float(e, Ptr::new(scroll), id, 0.0, 0)
     );
-    let id = trait_named(e, SCROLL_THIRD_TEXT);
+    let id = super::menu_manager_p2::trait_by_name(e, SCROLL_THIRD_TEXT);
     typed_call!(
         dispatch::FAMILY,
         0x00a0_1290,
@@ -3796,7 +3792,7 @@ fn scroll_with_the_stick(e: &mut Engine, this: Ptr) {
         } else {
             description_tiles(e, at).1
         };
-        let id = trait_named(e, SCROLL_SECOND_TEXT);
+        let id = super::menu_manager_p2::trait_by_name(e, SCROLL_SECOND_TEXT);
         let current = tile_float(e, tile, id);
         let current = ftol2(e, f64::from(current));
         #[allow(clippy::cast_precision_loss)]
@@ -3808,7 +3804,7 @@ fn scroll_with_the_stick(e: &mut Engine, this: Ptr) {
         );
         let now = tile_float(e, tile, id);
         if f64::from(current) != f64::from(now) {
-            let poke = trait_named(e, SCROLL_THIRD_TEXT);
+            let poke = super::menu_manager_p2::trait_by_name(e, SCROLL_THIRD_TEXT);
             typed_call!(
                 dispatch::FAMILY,
                 0x00a0_1290,
@@ -3969,7 +3965,7 @@ pub fn stats_menu_update_all(e: &mut Engine, this: Ptr) {
     for (name, setting, title) in UPDATE_ALL_CHILDREN {
         let label = in_place::setting_text(e, setting);
         let id = if title {
-            trait_named(e, TITLE_TEXT)
+            super::menu_manager_p2::trait_by_name(e, TITLE_TEXT)
         } else {
             TRAIT_STRING
         };

@@ -59,8 +59,6 @@ const ENTRY_SIZE: u32 = 0x2c;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
-const MAKE_STRING: u32 = 0x00a1_2460;
-const LINE_BREAK_TEXT: u32 = 0x00a1_60c0;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -450,10 +448,7 @@ fn handle_print_item(
             }
             e.mem.set_i32(sizes.addr(), width);
             e.mem.set_i32(sizes.addr() + 4, 0);
-            e.call(
-                LINE_BREAK_TEXT,
-                &args![font_object, text, sizes, sizes.addr() + 4, 0u32, 10u32],
-            );
+            engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_60c0, crate::dispatch::text_layout::line_break_text(e, crate::word_as(font_object), crate::word_as(text), crate::word_as(sizes), crate::word_as(sizes.addr() + 4), 0, crate::word_as(10u32)); words font_object, text, sizes, sizes.addr() + 4, 0u32, 10u32);
         });
     }
     let first_line = e.get(print_data, SPrintData::iLineNumber);
@@ -765,23 +760,7 @@ fn build_floating_text(
         );
         let fonts: u32 = e.global(FONT_MANAGER);
         let font_object = e.mem.u32(fonts.wrapping_add(4));
-        let geometry = e
-            .call(
-                MAKE_STRING,
-                &args![
-                    font_object,
-                    0.0f32,
-                    0.0f32,
-                    0.0f32,
-                    string,
-                    width_slot,
-                    2u32,
-                    FLOATING_TEXT_COLOR,
-                    0u32,
-                    1u32
-                ],
-            )
-            .u32();
+        let geometry = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_2460, crate::dispatch::text_layout::make_string(e, crate::word_as(font_object), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(string), crate::word_as(width_slot), 2, crate::word_as(FLOATING_TEXT_COLOR), crate::word_as(0u32), crate::word_as(1u32)); words font_object, 0.0f32, 0.0f32, 0.0f32, string, width_slot, 2u32, FLOATING_TEXT_COLOR, 0u32, 1u32);
         if geometry == 0 {
             string_set(e, string, 0);
             return false;
@@ -1277,23 +1256,7 @@ pub fn create(
             for (i, lane) in (0u32..).zip(color.iter()) {
                 e.mem.set_f32(color_block + 4 * i, *lane);
             }
-            let geometry = e
-                .call(
-                    MAKE_STRING,
-                    &args![
-                        font_object,
-                        0.0f32,
-                        0.0f32,
-                        0.0f32,
-                        string,
-                        size_slot,
-                        alignment,
-                        color_block,
-                        1u32,
-                        1u32
-                    ],
-                )
-                .u32();
+            let geometry = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_2460, crate::dispatch::text_layout::make_string(e, crate::word_as(font_object), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(string), crate::word_as(size_slot), crate::word_as(alignment), crate::word_as(color_block), crate::word_as(1u32), crate::word_as(1u32)); words font_object, 0.0f32, 0.0f32, 0.0f32, string, size_slot, alignment, color_block, 1u32, 1u32);
             for lane in 0..3u32 {
                 e.mem.set_f32(geometry + 0x58 + 4 * lane, 0.0);
             }
@@ -1481,23 +1444,7 @@ pub fn create_floating(
         );
         let fonts: u32 = e.global(FONT_MANAGER);
         let font_object = e.mem.u32(fonts.wrapping_add(font.wrapping_mul(4)));
-        let geometry = e
-            .call(
-                MAKE_STRING,
-                &args![
-                    font_object,
-                    x,
-                    y,
-                    0.0f32,
-                    string,
-                    width_slot,
-                    alignment,
-                    color,
-                    0u32,
-                    u32::from(flag)
-                ],
-            )
-            .u32();
+        let geometry = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_2460, crate::dispatch::text_layout::make_string(e, crate::word_as(font_object), crate::word_as(x), crate::word_as(y), crate::word_as(0.0f32), crate::word_as(string), crate::word_as(width_slot), crate::word_as(alignment), crate::word_as(color), crate::word_as(0u32), crate::word_as(u32::from(flag))); words font_object, x, y, 0.0f32, string, width_slot, alignment, color, 0u32, u32::from(flag));
         if geometry == 0 {
             string_set(e, string, 0);
             return Ptr::NULL;

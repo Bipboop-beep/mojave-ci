@@ -1705,9 +1705,14 @@ pub fn messagemenu_message_menu_entry(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_i32(this.byte_add(I_Y_POS_OVERRIDE).addr(), -1);
     e.mem
         .set_f32(this.byte_add(F_MILLISECONDS_VISIBLE).addr(), 0.0f32);
-    let id = e
-        .call(0x00a0_1860, &args![BACKGROUND_FILL_ALPHA_NAME])
-        .u32();
+    let id = u32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_1860,
+            crate::dispatch::text_traits::lookup(e, crate::word_as(BACKGROUND_FILL_ALPHA_NAME))
+        )
+        .to_ne_bytes(),
+    );
     let singleton = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_7210,

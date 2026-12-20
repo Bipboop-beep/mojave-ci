@@ -54,7 +54,6 @@ const TRAIT_STRING: i32 = 0xfc4;
 /// The calls no family types (the strings, the inventory changes, the models, the menu buttons).
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const ADD_USER_TRAIT: u32 = 0x00a0_0940;
-const TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
 /// The tick count's field in the tick object (the word at +0x14, `00825c00`), done in place.
 const TICK_COUNT_FIELD: u32 = 0x14;
@@ -330,9 +329,20 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                         )
                     );
                     let path = e.mem.u32(text);
-                    let icon_trait = e.call(TEXT_TO_TRAIT, &args![HOTKEY_ICON_NAME]).i32();
+                    let icon_trait = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_1860,
+                        crate::dispatch::text_traits::lookup(e, crate::word_as(HOTKEY_ICON_NAME))
+                    );
                     set_string(e, tile, icon_trait, path);
-                    let assigned = e.call(TEXT_TO_TRAIT, &args![HOTKEY_ASSIGNED_NAME]).i32();
+                    let assigned = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_1860,
+                        crate::dispatch::text_traits::lookup(
+                            e,
+                            crate::word_as(HOTKEY_ASSIGNED_NAME)
+                        )
+                    );
                     set_trait_from_int(e, tile, assigned, 1);
                     let count = e.mem.u32(entry.wrapping_add(4)) as i32;
                     if count > 1 {
@@ -371,7 +381,14 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
                     let shown = e.mem.u32(text);
                     set_string(e, tile, TRAIT_STRING, shown);
                 } else {
-                    let assigned = e.call(TEXT_TO_TRAIT, &args![HOTKEY_ASSIGNED_NAME]).i32();
+                    let assigned = engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a0_1860,
+                        crate::dispatch::text_traits::lookup(
+                            e,
+                            crate::word_as(HOTKEY_ASSIGNED_NAME)
+                        )
+                    );
                     set_trait_from_int(e, tile, assigned, 0);
                     set_string(e, tile, TRAIT_STRING, EMPTY_STRING);
                 }
