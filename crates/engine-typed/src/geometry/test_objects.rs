@@ -1565,14 +1565,13 @@ pub fn sphere(e: &mut Engine, radius: f32, segments: u16, rings: u16, color: u32
     node
 }
 
-const ZERO_POINT: u32 = 0x011f_426c;
 const QUAD_NORMAL: u32 = 0x011a_9484;
 const SLOT_AFTER_CONSTRUCTION: u32 = 0xe8;
 
 // Typed from 00c55360
 pub fn square(e: &mut Engine, half: f32, center: Ptr, color: Ptr) -> u32 {
     let center = if center.is_null() {
-        ZERO_POINT
+        POINT_ZERO
     } else {
         center.addr()
     };

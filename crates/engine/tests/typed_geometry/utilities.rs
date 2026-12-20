@@ -263,7 +263,7 @@ fn axes() {
         0x00c4_bf40,
         utilities::reflect_camera(Ptr, Ptr, Ptr)
     ))
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.map(0x0101_1000, 0x1000);
         e.set_global(TWO, 2.0f64);
@@ -330,10 +330,13 @@ fn axes() {
         let source = e.mem.alloc(0x100);
         let target = e.mem.alloc(0x100);
         let plane = e.mem.alloc(0x10);
-        // The plane z = 1 (normal (0,0,1), constant 1).
-        e.mem.set_f32(plane + 8, 1.0);
+        if c.word(1) == 0 {
+            e.mem.set_f32(plane + 8, 1.0);
+        } else {
+            e.mem.set_f32(plane, 0.6);
+            e.mem.set_f32(plane + 4, -0.8);
+        }
         e.mem.set_f32(plane + 0x0c, 1.0);
-        // Position (2, 3, 5): its mirror is (2, 3, -3).
         e.mem.set_f32(source + 0x8c, 2.0);
         e.mem.set_f32(source + 0x90, 3.0);
         e.mem.set_f32(source + 0x94, 5.0);

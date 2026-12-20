@@ -81,7 +81,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr, dest: u32, process: u32) {
             crate::word_as(process)
         )
     );
-    let radius = x87_quiet_bits(x87_quiet_bits(e.mem.u32(base + 0xb8)));
+    let radius = x87_quiet_bits(e.mem.u32(base + 0xb8));
     let v = e.mem.u32(base + 0xac);
     e.mem.set_u32(dest.wrapping_add(0xac), v);
     let v = e.mem.u32(base + 0xb0);

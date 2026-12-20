@@ -72,35 +72,25 @@ pub fn lookup_text(e: &mut Engine, object: Ptr, name: Ptr, also_object: bool) ->
 // Typed from 00c4b220
 pub fn mark_tree(e: &mut Engine, object: Ptr) {
     let object = object.addr();
-    if object != 0 {
-        typed_call!(crate::cell_refs::FAMILY, 0x0054_6780, crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(e, crate::word_as(object), crate::word_as(1u32)); words object, 1u32);
-        let flags = e.mem.u32(object.wrapping_add(AV_OBJECT_FLAGS)) | SET_FLAG;
-        e.mem.set_u32(object.wrapping_add(AV_OBJECT_FLAGS), flags);
+    if object == 0 {
+        return;
     }
-    let node = if object == 0 {
-        0
-    } else {
-        let mut rtti = e.vcall(object, 0x8, &args![]).u32();
-        let mut is_node = false;
-        while rtti != 0 {
-            if rtti == NI_NODE_RTTI {
-                is_node = true;
-                break;
-            }
-            rtti = e.mem.u32(rtti.wrapping_add(4));
-        }
-        if is_node {
-            object
-        } else {
-            0
-        }
-    };
-    if node == 0 {
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6780,
+        crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(
+            e, crate::word_as(object), crate::word_as(1u32)
+        );
+        words object, 1u32
+    );
+    let flags = e.mem.u32(object.wrapping_add(AV_OBJECT_FLAGS)) | SET_FLAG;
+    e.mem.set_u32(object.wrapping_add(AV_OBJECT_FLAGS), flags);
+    if !is_kind_of(e, object, NI_NODE_RTTI) {
         return;
     }
     let mut index = 0u32;
-    while index < u32::from(e.mem.u16(node.wrapping_add(CHILDREN_SIZE))) {
-        let children = e.mem.u32(node.wrapping_add(CHILDREN_BASE));
+    while index < u32::from(e.mem.u16(object.wrapping_add(CHILDREN_SIZE))) {
+        let children = e.mem.u32(object.wrapping_add(CHILDREN_BASE));
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
         typed_call!(FAMILY, 0x00c4_b220, mark_tree(e, Ptr::new(child)));
         index = index.wrapping_add(1);
@@ -375,9 +365,7 @@ pub fn rename(e: &mut Engine, object: Ptr, path: u32) {
                     )
                 );
                 let handle = e.mem.u32(handle_slot.addr());
-                if handle != e.global::<u32>(FIXED_STRING_NONE) {
-                    e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
-                }
+                release_name(e, handle);
             })
         })
     });
@@ -387,10 +375,8 @@ pub fn rename(e: &mut Engine, object: Ptr, path: u32) {
 pub fn find_separator(e: &mut Engine, object: Ptr) -> u32 {
     let name = e.mem.u32(object.addr() + 8);
     if name != 0 {
-        let found = e.call(STRSTR, &args![name, NAME_SEPARATOR]).u32();
-        if found != 0 {
-            let _after_separator = found.wrapping_add(2);
-        }
+        // The executable discards the match and returns zero even when it finds a separator.
+        e.call(STRSTR, &args![name, NAME_SEPARATOR]);
     }
     0
 }

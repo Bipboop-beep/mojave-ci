@@ -294,7 +294,7 @@ fn arrows_and_axes() {
         .assert_same();
 
     check(entry!(0x00c5_a0f0, test_objects::solid_arrow(u32, u32, f32, f32, u32, u32) -> u32))
-        .inputs(&[Input::Flag, Input::Of(&[0, 0x42c8_0000])])
+        .inputs(&[Input::Flag, Input::Of(&[0, 0x42c8_0000]), Input::Flag])
         .setup(|e, c| {
             let color = world(e) * c.word(0);
             vec![
@@ -303,21 +303,22 @@ fn arrows_and_axes() {
                 1f32.to_bits(),
                 2f32.to_bits(),
                 color,
-                DEFAULT_COLOR,
+                (DEFAULT_COLOR + 16) * c.word(2),
             ]
         })
         .run()
         .assert_same();
 
     check(entry!(0x00c5_a800, test_objects::perpendicular(u32, u32) -> u32))
-        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
             let v = match c.word(0) {
                 0 => [1., 2., 0.],
                 1 => [0., 1., 2.],
                 2 => [2., 1., 0.],
-                _ => [2., 0., 1.],
+                3 => [2., 0., 1.],
+                _ => [f32::from_bits(0x7fa0_1234), 0., 1.],
             };
             vec![point(e, v), e.mem.alloc(12)]
         })

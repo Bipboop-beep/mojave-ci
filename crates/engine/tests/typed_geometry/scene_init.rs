@@ -5,6 +5,7 @@ use engine_typed::geometry::{scene_init, GEOMETRY};
 
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::ai::AI)
         .family_with_doubles(&engine_typed::forms::FORMS)
@@ -48,7 +49,25 @@ fn modifiers() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c6_0100, scene_init::simple_color(Ptr, u32, Ptr, Ptr, Ptr, f32, f32, f32, f32, f32, f32) -> Ptr)).inputs(&[Input::Of(&[0,1,2])]).setup(|e,c|{let mut args=base(e,c.word(0));for i in 0..3{let color=e.mem.alloc(16);for j in 0..4{e.mem.set_u32(color+4*j,i*16+j);}args.push(color);}args.extend([1,0x7f80_0001,0x8000_0000,3,5,7]);args}).run().assert_same();
+    check(entry!(
+        0x00c6_0100,
+        scene_init::simple_color(Ptr, u32, Ptr, Ptr, Ptr, f32, f32, f32, f32, f32, f32) -> Ptr
+    ))
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        let mut args = base(e, c.word(0));
+        for i in 0..3 {
+            let color = e.mem.alloc(16);
+            for j in 0..4 {
+                e.mem.set_u32(color + 4 * j, i * 16 + j);
+            }
+            args.push(color);
+        }
+        args.extend([1, 0x7f80_0001, 0x8000_0000, 3, 5, 7]);
+        args
+    })
+    .run()
+    .assert_same();
 
     check(entry!(0x00c6_33b0, scene_init::parent_velocity(Ptr, u32) -> Ptr))
         .inputs(&[Input::Of(&[0, 1, 2])])
