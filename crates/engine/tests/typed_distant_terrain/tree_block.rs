@@ -1439,6 +1439,7 @@ fn constructs_load_task_and_passes_the_relative_file_path_to_base() {
 fn task_destructor_fixture(diff: Diff, deleting: bool, reached: Rc<Cell<[u32; 2]>>) -> Diff {
     diff.family(&DISTANT_TERRAIN)
         .family(&draw_f::DRAW_F)
+        .goes_by_address(&[QUEUED_FILE_ENTRY_DESTRUCT])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(move |e, case| {
             let this = storage(e, BGSDistantTreeBlockLoadTask::SIZE);

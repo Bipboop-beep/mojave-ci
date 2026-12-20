@@ -122,6 +122,7 @@ fn n070_object(e: &mut Engine, size: u32) -> u32 {
 }
 
 fn loader_rig(e: &mut Engine) {
+    rig(e);
     n070_rig(e);
     e.register(MEMSET, |e, a| {
         e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
@@ -137,7 +138,7 @@ fn loader_rig(e: &mut Engine) {
         Ret::default()
     });
     fn compile(e: &mut Engine, a: &[u32], pixel: bool) -> Ret {
-        let shader = n070_object(e, 0);
+        let shader = n070_object(e, 0x38);
         let file = e.mem.u32(a[1]);
         e.mem.set_u32(shader + 8, file);
         let output = e.mem.u32(a[4]);
