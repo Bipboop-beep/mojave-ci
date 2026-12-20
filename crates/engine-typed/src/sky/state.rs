@@ -255,14 +255,14 @@ pub fn weather_byte(e: &mut Engine, weather: u32, index: i32) -> u8 {
 /// Stop each sky sound up to the first empty node, following links after playback stops.
 pub fn stop_sounds(e: &mut Engine, sky: u32) {
     let mut node = e.mem.u32(sky + 0xfc);
-    while node != 0 && sound_item(e, node) != 0 {
-        let handle = sound_item(e, node);
+    while node != 0 && list_item(e, node) != 0 {
+        let handle = list_item(e, node);
         e.call(0x00ad_88f0, &args![handle]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }
 
-pub(super) fn sound_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }
@@ -271,10 +271,10 @@ pub(super) fn sound_item(e: &mut Engine, node: u32) -> u32 {
 /// Find a matching sound and weather before the first empty list entry.
 pub fn has_sound(e: &mut Engine, sky: u32, form: u32, weather: u32) -> bool {
     let mut node = e.mem.u32(sky + 0xfc);
-    while node != 0 && sound_item(e, node) != 0 {
-        let sound = sound_item(e, node);
+    while node != 0 && list_item(e, node) != 0 {
+        let sound = list_item(e, node);
         if e.mem.u32(sound + 0x14) == form {
-            let same_form = sound_item(e, node);
+            let same_form = list_item(e, node);
             if e.mem.u32(same_form + 0xc) == weather {
                 return true;
             }
@@ -313,7 +313,7 @@ pub fn reset_weather(e: &mut Engine, sky: u32) {
     }
     typed_call!(FAMILY, 0x0063_e860, accelerate(e, sky, false));
     clear_effects(e, sky);
-    e.call(0x0063_ef20, &args![sky]);
+    typed_call!(FAMILY, 0x0063_ef20, super::hdr::update(e, sky));
 }
 
 // Typed from 0063d0e0
@@ -342,7 +342,7 @@ pub fn force_weather(e: &mut Engine, sky: u32, weather: u32, override_active: bo
     e.mem.set_u32(sky + 0x118, flags | 2);
     let updated = e.mem.u32(sky + 0x118);
     e.mem.set_u32(sky + 0x118, updated & !1);
-    e.call(0x0063_ef20, &args![sky]);
+    typed_call!(FAMILY, 0x0063_ef20, super::hdr::update(e, sky));
     clear_effects(e, sky);
 }
 
@@ -495,8 +495,8 @@ pub fn destroy_sky(e: &mut Engine, sky: u32) {
     }
     pointer_set(e, slot, 0);
     let mut node = e.mem.u32(sky + 0xfc);
-    while node != 0 && sound_item(e, node) != 0 {
-        let item = sound_item(e, node);
+    while node != 0 && list_item(e, node) != 0 {
+        let item = list_item(e, node);
         if item != 0 {
             typed_call!(FAMILY, 0x0063_a3c0, delete_sound(e, Ptr::new(item), 1));
         }
@@ -527,7 +527,7 @@ pub fn destroy_sky(e: &mut Engine, sky: u32) {
 
 fn matching_sound(e: &mut Engine, mut node: u32, weather: u32, form: u32, kind: u32) -> bool {
     while node != 0 {
-        let item = sound_item(e, node);
+        let item = list_item(e, node);
         if item == 0 {
             break;
         }
@@ -582,7 +582,7 @@ pub fn add_sounds(e: &mut Engine, sky: u32, weather: u32) {
     )
     .addr();
     while node != 0 {
-        let desc = sound_item(e, node);
+        let desc = list_item(e, node);
         if desc == 0 {
             break;
         }
@@ -689,14 +689,14 @@ fn hide_nodes(e: &mut Engine, sky: u32, hidden: u8) {
 
 fn drain_sounds(e: &mut Engine, head: u32) {
     while !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
-        let handle = sound_item(e, head);
+        let handle = list_item(e, head);
         if e.call(0x00ad_8930, &args![handle]).bool() {
-            let active = sound_item(e, head);
+            let active = list_item(e, head);
             e.call(0x00ad_88f0, &args![active]);
         }
-        let current = sound_item(e, head);
+        let current = list_item(e, head);
         e.call(0x00ad_8d10, &args![current]);
-        let item = sound_item(e, head);
+        let item = list_item(e, head);
         if item != 0 {
             typed_call!(FAMILY, 0x0063_a3c0, delete_sound(e, Ptr::new(item), 1));
         }
@@ -745,7 +745,7 @@ pub fn set_mode(e: &mut Engine, sky: u32, mode: u32) {
         _ => {}
     }
     e.mem.set_u32(sky + 0xf8, mode);
-    e.call(0x0063_ef20, &args![sky]);
+    typed_call!(FAMILY, 0x0063_ef20, super::hdr::update(e, sky));
 }
 
 fn timed(e: &mut Engine, line: u32, work: impl FnOnce(&mut Engine)) {
@@ -875,7 +875,7 @@ pub fn load_sky(e: &mut Engine, sky: u32, buffer: u32) {
         read_bytes(e, buffer, sky + offset, 4);
     }
     e.call(0x0063_ac70, &args![sky, 0.0f32]);
-    e.call(0x0063_ef20, &args![sky]);
+    typed_call!(FAMILY, 0x0063_ef20, super::hdr::update(e, sky));
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
@@ -884,6 +884,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_c8f0, set_climate(u32, u32, bool)),
         entry!(0x0063_a3f0, set_mode(u32, u32)),
         entry!(0x0063_d040,word_at_14(u32)->u32),
+        entry!(0x0063_d1d0, super::transition::update(u32)),
+        entry!(0x0063_ef20, super::hdr::update(u32)),
         entry!(0x0063_d5e0, super::weather_audio::update(u32)),
         entry!(0x0063_ddb0, add_sounds(u32, u32)),
         entry!(0x0063_a080,delete_sky(u32,u32)->u32),

@@ -84,4 +84,6 @@ pub(crate) fn pointer_make(e: &mut Engine, slot: u32) -> Ptr {
         animation::queued::pointer_init(e, Ptr::new(slot), Ptr::new(0))
     )
 }
+pub mod hdr;
+pub mod transition;
 pub mod weather_audio;

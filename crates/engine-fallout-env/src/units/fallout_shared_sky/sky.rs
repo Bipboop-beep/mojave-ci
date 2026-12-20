@@ -2521,7 +2521,7 @@ fn finish_transition(e: &mut Engine, this: Ptr<Sky>) {
         e.set(this, Sky::fCurrentWeatherPct, 1.0);
         e.call(0x0063_e860, &args![this, false]);
     }
-    sky_update_hdr_values(e, this);
+    e.call(SKY_UPDATE_HDR_VALUES, &args![this]);
 }
 
 // Translated from 0063d5c0 (decompiled, FalloutNV.exe 1.4.0.525)

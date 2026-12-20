@@ -27,7 +27,7 @@ fn discard(e: &mut Engine, sound: u32, release: bool) {
 
 fn contains_form(e: &mut Engine, mut node: u32, sound: u32) -> bool {
     while node != 0 {
-        let candidate = state::sound_item(e, node);
+        let candidate = state::list_item(e, node);
         if candidate == 0 {
             break;
         }
@@ -60,7 +60,7 @@ fn compact(e: &mut Engine, sky: u32) -> u32 {
     e.with_stack(8, |e, temp| {
         new_head(e, temp);
         while node != 0 {
-            let sound = state::sound_item(e, node);
+            let sound = state::list_item(e, node);
             if sound == 0 {
                 break;
             }
@@ -85,7 +85,7 @@ fn compact(e: &mut Engine, sky: u32) -> u32 {
         // The temporary list normally starts empty. Its constructor and cleanup still run.
         let mut pending = temp.addr();
         while pending != 0 {
-            let sound = state::sound_item(e, pending);
+            let sound = state::list_item(e, pending);
             if sound == 0 {
                 break;
             }
@@ -240,7 +240,7 @@ pub fn update(e: &mut Engine, sky: u32) {
         typed_call!(FAMILY, 0x0063_ddb0, state::add_sounds(e, sky, current));
     }
     while node != 0 {
-        let sound = state::sound_item(e, node);
+        let sound = state::list_item(e, node);
         if sound == 0 {
             break;
         }
