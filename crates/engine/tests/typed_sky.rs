@@ -4750,20 +4750,14 @@ mod wind_and_flash {
         use engine_typed::sky::state;
         Diff::new(entry!(0x0063_b0a0, state::short_update(u32, f32)))
             .family(&SKY)
-            .goes_by_address(&[0x004d_ce50])
+            .family(&leaf::LEAVES)
+            .family(&engine_typed::forms::FORMS)
+            .goes_by_address(&[0x004d_ce50, 0x004e_3c40])
             .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 0x3e80_0000])])
             .max_cases(8)
             .setup(|e, c| {
-                quiet_all(
-                    e,
-                    &[
-                        0x0063_b120,
-                        0x0063_bce0,
-                        0x004d_ce50,
-                        0x0f01_0000,
-                        0x0f01_0010,
-                    ],
-                );
+                sky_light_data(e);
+                quiet_all(e, &[0x004d_ce50, 0x0f01_0000, 0x0f01_0010]);
                 let sky = e.mem.alloc(0x140);
                 for (mask, offset, slot) in [(1, 0x20, 0x0f01_0000), (2, 0x28, 0x0f01_0010)] {
                     if c.word(0) & mask != 0 {
@@ -5775,6 +5769,265 @@ fn climate_refresh_override_midnight_and_weather_hook() {
                 4 => e.on_site_for_test(0x0063_d4f5, |_, _| None),
                 _ => {}
             }
+            vec![sky]
+        })
+        .run()
+        .assert_same();
+}
+
+fn sky_light_data(e: &mut Engine) {
+    hdr_hours(e);
+    for page in [
+        0x0101_5000,
+        0x0101_9000,
+        0x0101_e000,
+        0x0101_f000,
+        0x0102_1000,
+        0x0102_3000,
+        0x0103_1000,
+        0x0103_a000,
+        0x0104_e000,
+        0x0119_f000,
+        0x011c_7000,
+        0x011f_4000,
+        0x0120_3000,
+    ] {
+        e.map(page, 0x1000);
+    }
+    e.mem.set_f64(0x0102_31e8, 1.0 / 255.0);
+    e.mem.set_f64(0x0101_e568, 255.0);
+    e.mem.set_f64(0x0103_a480, 163840.0);
+    e.mem.set_f64(0x0104_ee90, 0.25);
+    e.mem.set_f32(0x0103_17c4, 163840.0);
+    e.mem.set_f32(0x011c_cbc4, 0.8);
+    e.mem.set_f32(0x011c_ccd0, 0.5);
+    e.mem.set_f32(0x011c_cc60, 0.125);
+    e.mem.set_f32(0x0120_3148, 100.0);
+    e.mem.set_u8(0x0119_f188, 1);
+    for (address, value) in [
+        (0x0101_ffc0, 0.8),
+        (0x0101_9de0, 0.4),
+        (0x0102_1f44, 0.6),
+        (0x0104_ee30, 0.9),
+        (0x0101_e2bc, 0.1),
+        (0x011f_4998, 0.25),
+        (0x011f_499c, 0.5),
+        (0x011f_49a0, 0.75),
+    ] {
+        e.mem.set_f32(address, value);
+    }
+}
+
+fn lit_sky(e: &mut Engine, mode: u32, previous: bool, hour: f32) -> u32 {
+    sky_light_data(e);
+    let sky = e.mem.alloc(0x140);
+    let owner = e.mem.alloc(0x100);
+    let cell = e.mem.alloc(0x200);
+    let data = e.mem.alloc(0x30);
+    e.mem.set_u32(0x011d_ea10, owner);
+    e.mem.set_u32(owner + 0x34, cell);
+    e.mem.set_u8(cell + 0x24, 1);
+    e.mem.set_u32(cell + 0x48, data);
+    e.mem.set_u32(data, 0x0044_8822);
+    e.mem.set_u32(data + 4, 0x0012_3456);
+    e.mem.set_u32(data + 8, 0x00ab_cdef);
+    e.mem
+        .set_f32(data + 12, if previous { 900.0 } else { 175.0 });
+    e.mem.set_f32(data + 16, 800.0);
+    e.mem.set_f32(data + 0x24, 2.25);
+    e.mem.set_u32(sky + 0xf8, mode);
+    e.mem.set_f32(sky + 0xec, hour);
+    e.mem.set_f32(sky + 0xf4, 0.375);
+    e.mem.set_f32(sky + 0x100, 0.75);
+    e.mem.set_f32(sky + 0x12c, 12.0);
+    for offset in [0x10, 0x14] {
+        if offset == 0x14 && !previous {
+            continue;
+        }
+        let weather = e.mem.alloc(0x370);
+        e.mem.set_u32(sky + offset, weather);
+        for i in (0x50..0x200).step_by(4) {
+            e.mem.set_u32(weather + i, (i + offset) * 0x10101);
+        }
+        e.mem.set_u32(weather + 0x368, 2);
+        for (i, val) in [
+            (0, 150.0),
+            (1, 900.0),
+            (2, 30.0),
+            (3, 450.0),
+            (4, 1.5),
+            (5, 0.5),
+        ] {
+            e.mem.set_f32(
+                weather + 0xf0 + i * 4,
+                if offset == 0x10 { val } else { val * 0.75 },
+            );
+        }
+    }
+    sky
+}
+
+trait LightingCases {
+    fn lighting_families(self) -> Diff;
+}
+impl LightingCases for Diff {
+    fn lighting_families(self) -> Diff {
+        self.family(&SKY)
+            .family(&leaf::LEAVES)
+            .family(&DRAW_F)
+            .family(&DISPATCH)
+            .family(&SCENE)
+            .family(&engine_typed::cell_refs::CELL_REFS)
+            .family(&engine_typed::ai::AI)
+            .family(&engine_typed::ai_queries::AI_QUERIES)
+            .family(&engine_typed::forms::FORMS)
+            .family(&engine_typed::pathing::PATHING)
+            .family(&engine_typed::nimain::NIMAIN)
+            .family(&engine_typed::multibound::MULTIBOUND)
+            .family(&engine_typed::draw::DRAW)
+            .control_words(&[0x027f, 0x007f])
+    }
+}
+
+#[test]
+fn palette_preview_interior_clouds_and_flash() {
+    use engine_typed::sky::palette;
+    Diff::new(entry!(0x0063_b120, palette::update(u32)))
+        .lighting_families()
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4]),
+            Input::Flag,
+            Input::Flag,
+            Input::Of(&[0, 1, 2]),
+        ])
+        .max_cases(60)
+        .setup(|e, c| {
+            let sky = lit_sky(
+                e,
+                c.word(0),
+                c.word(1) != 0,
+                match c.word(3) {
+                    0 => 5.75,
+                    1 => 12.5,
+                    _ => 18.25,
+                },
+            );
+            if c.word(2) != 0 {
+                let layers = e.mem.alloc(0x100);
+                e.mem.set_u16(layers + 0x58, 2);
+                e.mem.set_u32(sky + 0x2c, layers);
+            }
+            if c.word(0) == 4 {
+                e.mem.set_u32(sky + 0x10, 0);
+            }
+            vec![sky]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn fog_cell_weather_camera_and_submersion() {
+    use engine_typed::sky::fog;
+    Diff::new(entry!(0x0063_bce0, fog::update(u32)))
+        .lighting_families()
+        .goes_by_address(&[0x0045_c670, 0x0055_8310, 0x0040_3e20, 0x0042_5fd0])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+            Input::Flag,
+            Input::Of(&[0, 1, 2, 3]),
+        ])
+        .max_cases(256)
+        .setup(|e, c| {
+            let sky = lit_sky(
+                e,
+                c.word(0),
+                c.word(2) != 0,
+                match c.word(3) {
+                    0 => 6.25,
+                    1 => 12.0,
+                    2 => 18.5,
+                    _ => 23.0,
+                },
+            );
+            let scenario = c.word(1);
+            let camera = object_with(e, 0x120, &[(0x100, 0x00fe_3120)]);
+            e.mem.set_u32(0x011d_eb7c, camera);
+            e.register(0x00fe_3120, |_, _| 640.0f32.into_ret());
+            e.mem.set_u8(0x0119_f188, u8::from(scenario != 1));
+            if scenario >= 2 {
+                let node = e.mem.alloc(0x100);
+                let slot = e.mem.alloc(4);
+                e.mem.set_u32(slot, node);
+                e.mem.set_u32(camera + 0xa0, slot);
+                e.mem.set_u16(camera + 0xa6, 1);
+                e.mem.set_f32(
+                    node + 0x94,
+                    match scenario {
+                        2 => 14.0,
+                        3 => 8.0,
+                        4 => 6.0,
+                        5 => 1.0,
+                        _ => 11.0,
+                    },
+                );
+                let water = e.mem.alloc(0x200);
+                let player = e.mem.alloc(0x100);
+                let cell = e.mem.alloc(0x100);
+                e.mem.set_u32(0x011d_ea3c, player);
+                e.mem.set_u32(player + 0x40, cell);
+                e.mem.set_u8(cell + 0x24, 2);
+                e.mem.set_f32(cell + 0x50, 10.0);
+                e.mem.set_u8(0x011c_7a59, u8::from(scenario < 6));
+                e.mem.set_u8(0x011c_7a58, u8::from(scenario >= 6));
+                e.mem.set_f32(0x011c_7a5c, 13.0);
+                if scenario != 7 {
+                    e.mem.set_u32(0x011c_7a3c, water);
+                }
+                e.mem.set_u32(water + 0xac, 0x00aa_8844);
+                e.mem.set_u32(water + 0xb0, 0x0011_3344);
+                e.mem.set_f32(water + 0x114, 3.0);
+                e.mem.set_f32(water + 0x118, 45.0);
+                for offset in [4, 0x20, 0x28, 0x2c] {
+                    let component = e.mem.alloc(0x100);
+                    e.mem.set_u32(sky + offset, component);
+                    for field in [8, 12] {
+                        let child = e.mem.alloc(0x100);
+                        e.mem.set_u32(component + field, child);
+                    }
+                    if offset == 0x2c {
+                        e.mem.set_u16(component + 0x58, 2);
+                    }
+                }
+            }
+            vec![sky]
+        })
+        .run()
+        .assert_same();
+}
+
+// world_root reads its global directly. Exercise that native path separately so
+// the scene-visibility cases above still check every NiPointer call.
+#[test]
+fn fog_native_camera_rescales_near_plane() {
+    use engine_typed::sky::fog;
+    Diff::new(entry!(0x0063_bce0, fog::update(u32)))
+        .lighting_families()
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .ignore_calls(&[0x0055_9450])
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[0, 0x42c8_0000, 0x4420_0000, 0x7fc0_0001]),
+        ])
+        .setup(|e, c| {
+            let sky = lit_sky(e, c.word(0), true, 6.25);
+            let camera = object_with(e, 0x120, &[(0x100, 0x00fe_3120)]);
+            e.mem.set_u32(0x011d_eb7c, camera);
+            let distance = f32::from_bits(c.word(1));
+            e.register_double(0x00fe_3120, move |_, _| distance.into_ret());
+            e.mem.set_u8(0x0119_f188, 0);
             vec![sky]
         })
         .run()

@@ -100,6 +100,10 @@ pub fn pick_weather(e: &mut Engine, base: u32) -> Ptr {
 /// Copy the three channels in order, even when the input overlaps the layer.
 pub fn set_cloud_color(e: &mut Engine, clouds: Ptr, layer: i32, source: u32) {
     let slot = super::clouds::color_slot(clouds, layer);
+    copy_rgb(e, slot, source);
+}
+
+pub(super) fn copy_rgb(e: &mut Engine, slot: u32, source: u32) {
     for offset in [0, 4, 8] {
         let bits = e.mem.u32(source + offset);
         e.mem.set_u32(slot + offset, bits);

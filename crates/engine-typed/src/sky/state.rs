@@ -226,8 +226,8 @@ pub fn init_sound(
 // Typed from 0063b0a0
 /// Refresh colors and fog in the short update, then tick the atmosphere and sun in order.
 pub fn short_update(e: &mut Engine, sky: u32, delta: f32) {
-    e.call(0x0063_b120, &args![sky]);
-    e.call(0x0063_bce0, &args![sky]);
+    typed_call!(FAMILY, 0x0063_b120, super::palette::update(e, sky));
+    typed_call!(FAMILY, 0x0063_bce0, super::fog::update(e, sky));
     for offset in [0x20, 0x28] {
         let component = e.mem.u32(sky + offset);
         if component != 0 {
@@ -902,6 +902,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_c440,cloud_node(u32,i32)->Ptr),
         entry!(0x0063_e290, detach_stars(u32)),
         entry!(0x0063_9bf0,init_sound(u32,u32,u32,u32,u32,u32,u32)->u32),
+        entry!(0x0063_b120, super::palette::update(u32)),
+        entry!(0x0063_bce0, super::fog::update(u32)),
         entry!(0x0063_b0a0, short_update(u32, f32)),
         entry!(0x0063_dd50,weather_byte(u32,i32)->u8),
         entry!(0x0063_e010, stop_sounds(u32)),

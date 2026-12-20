@@ -973,8 +973,8 @@ pub fn sky_update(e: &mut Engine, this: Ptr<Sky>, delta: f32) {
             e.set(this, Sky::uiFlags, flags | 1);
         }
         e.call(SKY_UPDATE_TRANSITION, &args![this]);
-        fn_0063b120(e, this);
-        fn_0063bce0(e, this);
+        e.call(0x0063_b120, &args![this]);
+        e.call(0x0063_bce0, &args![this]);
         e.call(0x0063_c490, &args![this]);
         e.call(SKY_UPDATE_UNKNOWN, &args![this]);
         for field in [Sky::pAtmosphere, Sky::pStars, Sky::pClouds, Sky::pSun] {
