@@ -2791,13 +2791,13 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
 
         _ => {
             if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-                let site = match fade_type {
-                    5 => JIP_FADE_TYPE_5,
-                    6 => JIP_FADE_TYPE_6,
+                let at = [control.addr(), u32::from_ne_bytes(fade_type.to_ne_bytes())];
+                let completed = match fade_type {
+                    5 => e.site(JIP_FADE_TYPE_5, &at),
+                    6 => e.site(JIP_FADE_TYPE_6, &at),
                     _ => return,
                 };
-                let at = [control.addr(), u32::from_ne_bytes(fade_type.to_ne_bytes())];
-                if e.site(site, &at).unwrap_or(0) != 0 {
+                if completed.unwrap_or(0) != 0 {
                     typed_call!(
                         crate::dispatch::FAMILY,
                         0x00a0_c7c0,
