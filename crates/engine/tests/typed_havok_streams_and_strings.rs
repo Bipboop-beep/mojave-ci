@@ -2556,8 +2556,12 @@ mod hkstopwatch_sdk {
             .inputs(&[
                 engine_core::typed::diff::Input::Of(&[0, 1, 3, u32::MAX]),
                 engine_core::typed::diff::Input::Of(&[0, 1, 3, u32::MAX]),
+                engine_core::typed::diff::Input::Of(&[0, 1 << 22, u32::MAX]),
             ])
-            .setup(|_, c| args![c.word(0) as u64, c.word(1) as u64].to_vec())
+            .setup(|_, c| {
+                let high = u64::from(c.word(2)) << 32;
+                args![high | u64::from(c.word(0)), high | u64::from(c.word(1))].to_vec()
+            })
             .run()
             .assert_same();
     }

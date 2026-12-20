@@ -510,6 +510,21 @@ mod continuous_impact_havok {
             e.mem.set_f32(v, 1.);
             e.mem.set_f32(v + 16, (case.word(0) as f32 + 1.0) * 0.1);
             if case.word(0) >= 2 {
+                e.mem.set_f64(0x0101_ffa0, f64::from(0.1f32));
+                e.mem.set_f64(0x0106_b9e8, f64::from(0.9f32));
+                e.mem.set_f32(0x0101_e2bc, 0.1);
+                e.mem.set_f32(0x0101_77e8, 0.9);
+                e.mem.set_f64(0x0102_90f0, f64::from(1.2f32));
+                e.mem.set_u64(0x0104_e138, 0x47ef_fffd_c000_0000);
+                e.mem.set_u32(0x010d_5384, 0x43a0_8000);
+                let callbacks = e.mem.alloc(4);
+                let table = e.mem.alloc(0x24);
+                e.mem.set_u32(a + 0x10, callbacks);
+                e.mem.set_u32(callbacks, table);
+                e.mem.set_u32(table + 0x1c, 0x0200_0094);
+                e.mem.set_u32(table + 0x20, 0x0200_0098);
+                e.register_double(0x0200_0094, |_, _| Ret::default());
+                e.register_double(0x0200_0098, |_, _| Ret::default());
                 e.mem.set_f32(result + 0x3030, 10.0);
                 e.mem.set_f32(u + 0x54, 8.0);
                 e.mem.set_f32(u + 0x58, 1.3);

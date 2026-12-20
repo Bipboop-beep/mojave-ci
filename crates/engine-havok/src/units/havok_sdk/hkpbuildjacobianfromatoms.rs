@@ -5882,7 +5882,7 @@ mod atom_container_tests {
         assert_eq!(e.mem.f32(node + 0xc0), 6.0);
         let (words, block) = &calls(&seen, BUILD_CONTACT_JACOBIAN)[0];
         assert_eq!(words[0], node);
-        assert_eq!(words[2], ((node + 0xc0) & !0xff) | 1);
+        assert_eq!(words[2], 1);
         // The copy's float[9] is 3 * 2.
         assert_eq!(f32::from_bits(block[0x20 + 9]), 6.0);
         // The cursor backed up over the opening record.

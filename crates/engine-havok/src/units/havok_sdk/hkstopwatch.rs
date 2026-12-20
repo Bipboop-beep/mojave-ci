@@ -15,8 +15,9 @@ const SYSTEM_CLOCK: u32 = 0x0126_9cc0;
 /// `ST0`: both are loaded as signed 64-bit integers (`FILD`), divided on the x87 stack, rounded to a
 /// `float` through memory and loaded back (a signalling NaN comes back quieted).
 pub fn hk_stopwatch_divide64(_e: &mut Engine, dividend: u64, divisor: u64) -> f32 {
-    let quotient = x87_div(dividend as i64 as f64, divisor as i64 as f64);
-    x87_quiet(f32::from_bits(x87_store32(quotient)))
+    use engine_core::units::crt::cvt::fild64;
+    let quotient = engine_core::x87::x87_fdiv(fild64(dividend as i64), fild64(divisor as i64));
+    x87_quiet(f32::from_bits(quotient.store32()))
 }
 
 // Translated from 00d60570 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -89,5 +90,12 @@ mod tests {
         assert_eq!(divide(&mut e, 1, 3), 1.0f32 / 3.0f32);
         assert!(divide(&mut e, 1, 0).is_infinite());
         assert!(divide(&mut e, 0, 0).is_nan());
+
+        // Rounding up distinguishes the low bit that an early f64 conversion loses.
+        let saved = engine_core::x87::control_word();
+        engine_core::x87::set_control_word(0x087f);
+        let above_one = divide(&mut e, (1 << 54) + 1, 1 << 54);
+        engine_core::x87::set_control_word(saved);
+        assert_eq!(above_one.to_bits(), 0x3f80_0001);
     }
 }
