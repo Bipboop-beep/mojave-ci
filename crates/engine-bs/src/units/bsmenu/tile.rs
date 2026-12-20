@@ -1881,7 +1881,7 @@ pub fn fn_00a014b0(e: &mut Engine, this: Ptr<Tile>) -> f32 {
         };
         if counts {
             let term = e.call(0x00a0_11b0, &args![ancestor, TRAIT_DEPTH]).f32();
-            sum = (term as f64 + sum as f64) as f32;
+            sum = (x87_add(term as f64, sum as f64)) as f32;
         }
         ancestor = e.get(ancestor, Tile::pParent);
     }
@@ -1908,7 +1908,7 @@ pub fn fn_00a01540(e: &mut Engine, tile: Ptr<Tile>) -> f32 {
         let candidate = if differs_from_zero(e, locus) {
             let own_depth = e.call(0x00a0_11b0, &args![tile, TRAIT_DEPTH]).f32();
             let below = e.call(0x00a0_1540, &args![child]).f32();
-            (below as f64 + own_depth as f64) as f32
+            (x87_add(below as f64, own_depth as f64)) as f32
         } else {
             e.call(0x00a0_1540, &args![child]).f32()
         };
@@ -2798,7 +2798,7 @@ pub fn tile_final_post_parse(
                 let locus = e.call(0x00a0_11b0, &args![ancestor, TRAIT_LOCUS]).f32();
                 if differs_from_zero(e, locus) {
                     let own = e.call(0x00a0_11b0, &args![ancestor, TRAIT_DEPTH]).f32();
-                    total = (own as f64 + total as f64) as f32;
+                    total = (x87_add(own as f64, total as f64)) as f32;
                 }
                 ancestor = parent;
             }
@@ -4110,10 +4110,10 @@ fn update_tile_color(e: &mut Engine, this: Ptr<Tile>, flag: bool) {
     let two_fifty_five = e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE);
     let mut color = [1.0f32; 4];
     let alpha = e.call(0x00a0_11b0, &args![this, TRAIT_ALPHA]).f32();
-    let mut alpha = (alpha as f64 / two_fifty_five) as f32;
+    let mut alpha = (x87_div(alpha as f64, two_fifty_five)) as f32;
     let mut brightness = e.call(0x00a0_11b0, &args![this, TRAIT_BRIGHTNESS]).f32();
     if brightness >= 0.0 {
-        brightness = (brightness as f64 / two_fifty_five) as f32;
+        brightness = (x87_div(brightness as f64, two_fifty_five)) as f32;
     }
     if brightness >= 0.0 {
         let mut entry = 0i32;
@@ -4179,7 +4179,7 @@ fn update_tile_color(e: &mut Engine, this: Ptr<Tile>, flag: bool) {
     if brightness as f64 == e.global::<f64>(MINUS_ONE_DOUBLE) {
         for (slot, trait_id) in [TRAIT_RED, TRAIT_GREEN, TRAIT_BLUE].into_iter().enumerate() {
             let channel = e.call(0x00a0_11b0, &args![this, trait_id]).f32();
-            color[slot] = (channel as f64 / two_fifty_five) as f32;
+            color[slot] = (x87_div(channel as f64, two_fifty_five)) as f32;
         }
     }
     if e.mem.u8(this.addr() + 0x35) != 0 {
@@ -4385,9 +4385,15 @@ fn read_atlas_line(
         let token = e.call(STRTOK, &args![0u32, ATLAS_DELIMITERS]).u32();
         let height = e.call(ATOF, &args![token]).f64() as f32;
         e.mem.set_f32(entry + 0x24, height);
-        let right = (e.mem.f32(entry + 0x1c) as f64 + e.mem.f32(entry + 0x18) as f64) as f32;
+        let right = (x87_add(
+            e.mem.f32(entry + 0x1c) as f64,
+            e.mem.f32(entry + 0x18) as f64,
+        )) as f32;
         e.mem.set_f32(entry + 0x1c, right);
-        let bottom = (e.mem.f32(entry + 0x24) as f64 + e.mem.f32(entry + 0x20) as f64) as f32;
+        let bottom = (x87_add(
+            e.mem.f32(entry + 0x24) as f64,
+            e.mem.f32(entry + 0x20) as f64,
+        )) as f32;
         e.mem.set_f32(entry + 0x24, bottom);
         let entry_subtexture = e.mem.u32(entry + 8);
         if e.call(STRCMP, &args![entry_subtexture, subtexture]).i32() == 0 {
@@ -5012,7 +5018,7 @@ pub fn tile_set_parent(e: &mut Engine, this: Ptr<Tile>, parent: Ptr<Tile>, after
         let count = e
             .call(0x00a0_11b0, &args![old_parent, TRAIT_CHILD_COUNT])
             .f32();
-        let count = (count as f64 - e.global::<f64>(ONE_DOUBLE)) as f32;
+        let count = (x87_sub(count as f64, e.global::<f64>(ONE_DOUBLE))) as f32;
         e.call(
             0x00a0_12d0,
             &args![old_parent, TRAIT_CHILD_COUNT, count, 1u32],
@@ -5024,7 +5030,7 @@ pub fn tile_set_parent(e: &mut Engine, this: Ptr<Tile>, parent: Ptr<Tile>, after
         return;
     }
     let count = e.call(0x00a0_11b0, &args![parent, TRAIT_CHILD_COUNT]).f32();
-    let count = (count as f64 + e.global::<f64>(ONE_DOUBLE)) as f32;
+    let count = (x87_add(count as f64, e.global::<f64>(ONE_DOUBLE))) as f32;
     e.call(0x00a0_12d0, &args![parent, TRAIT_CHILD_COUNT, count, 1u32]);
     let children = parent.addr() + 4;
     let mut placed = false;

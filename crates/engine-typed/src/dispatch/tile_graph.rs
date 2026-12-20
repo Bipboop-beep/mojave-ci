@@ -2286,14 +2286,14 @@ fn update_tile_color(e: &mut Engine, this: Ptr<Tile>, flag: bool) {
         0x00a0_11b0,
         crate::dispatch::tile::get_float(e, crate::word_as(this), crate::word_as(TRAIT_ALPHA))
     );
-    let mut alpha = crate::native::to_float(f64::from(alpha) / two_fifty_five);
+    let mut alpha = crate::native::to_float(x87_div(f64::from(alpha), two_fifty_five));
     let mut brightness = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
         crate::dispatch::tile::get_float(e, crate::word_as(this), crate::word_as(TRAIT_BRIGHTNESS))
     );
     if brightness >= 0.0 {
-        brightness = crate::native::to_float(f64::from(brightness) / two_fifty_five);
+        brightness = crate::native::to_float(x87_div(f64::from(brightness), two_fifty_five));
     }
     if brightness >= 0.0 {
         let mut entry = 0i32;
@@ -2405,7 +2405,7 @@ fn update_tile_color(e: &mut Engine, this: Ptr<Tile>, flag: bool) {
                 0x00a0_11b0,
                 crate::dispatch::tile::get_float(e, crate::word_as(this), crate::word_as(trait_id))
             );
-            color[slot] = crate::native::to_float(f64::from(channel) / two_fifty_five);
+            color[slot] = crate::native::to_float(x87_div(f64::from(channel), two_fifty_five));
         }
     }
     if e.mem.u8(this.addr() + 0x35) != 0 {
@@ -2540,9 +2540,9 @@ fn read_atlas_line(
         let token = typed_call!(crate::crt::FAMILY, 0x00ec_c6e6, crate::crt::string_b::strtok(e, Ptr::new(0), crate::word_as(ATLAS_DELIMITERS))).addr();
         let height = crate::native::to_float(typed_call!(crate::crt::FAMILY, 0x00ec_a573, crate::crt::str2::atof(e, crate::word_as(token))));
         e.mem.set_f32(entry + 0x24, height);
-        let right = crate::native::to_float(f64::from(e.mem.f32(entry + 0x1c)) + f64::from(e.mem.f32(entry + 0x18)));
+        let right = crate::native::to_float(x87_add(f64::from(e.mem.f32(entry + 0x1c)), f64::from(e.mem.f32(entry + 0x18))));
         e.mem.set_f32(entry + 0x1c, right);
-        let bottom = crate::native::to_float(f64::from(e.mem.f32(entry + 0x24)) + f64::from(e.mem.f32(entry + 0x20)));
+        let bottom = crate::native::to_float(x87_add(f64::from(e.mem.f32(entry + 0x24)), f64::from(e.mem.f32(entry + 0x20))));
         e.mem.set_f32(entry + 0x24, bottom);
         let entry_subtexture = e.mem.u32(entry + 8);
         if typed_call!(crate::crt::FAMILY, 0x00ec_6da0, crate::crt::string::strcmp(e, crate::word_as(entry_subtexture), crate::word_as(subtexture))) == 0 {
@@ -3451,7 +3451,7 @@ pub fn depth(e: &mut Engine, this: Ptr<Tile>) -> f32 {
                     crate::word_as(TRAIT_DEPTH)
                 )
             );
-            sum = crate::native::to_float(f64::from(term) + f64::from(sum));
+            sum = crate::native::to_float(x87_add(f64::from(term), f64::from(sum)));
         }
         ancestor = e.get(ancestor, Tile::pParent);
     }
@@ -3494,7 +3494,7 @@ pub fn subtree_depth(e: &mut Engine, tile: Ptr<Tile>) -> f32 {
                 )
             );
             let below = typed_call!(FAMILY, 0x00a0_1540, subtree_depth(e, child));
-            crate::native::to_float(f64::from(below) + f64::from(own_depth))
+            crate::native::to_float(x87_add(f64::from(below), f64::from(own_depth)))
         } else {
             typed_call!(FAMILY, 0x00a0_1540, subtree_depth(e, child))
         };
@@ -4176,7 +4176,7 @@ pub fn final_post_parse(
                             crate::word_as(TRAIT_DEPTH)
                         )
                     );
-                    total = crate::native::to_float(f64::from(own) + f64::from(total));
+                    total = crate::native::to_float(x87_add(f64::from(own), f64::from(total)));
                 }
                 ancestor = parent;
             }
@@ -5200,7 +5200,7 @@ pub fn set_parent(e: &mut Engine, this: Ptr<Tile>, parent: Ptr<Tile>, after: Ptr
                 crate::word_as(TRAIT_CHILD_COUNT)
             )
         );
-        let count = crate::native::to_float(f64::from(count) - e.global::<f64>(ONE_DOUBLE));
+        let count = crate::native::to_float(x87_sub(f64::from(count), e.global::<f64>(ONE_DOUBLE)));
         typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(old_parent), crate::word_as(TRAIT_CHILD_COUNT), crate::word_as(count), crate::word_as(1u32)); words old_parent, TRAIT_CHILD_COUNT, count, 1u32);
         remove_from_list(e, old_parent.addr() + 4, this);
     }
@@ -5217,7 +5217,7 @@ pub fn set_parent(e: &mut Engine, this: Ptr<Tile>, parent: Ptr<Tile>, after: Ptr
             crate::word_as(TRAIT_CHILD_COUNT)
         )
     );
-    let count = crate::native::to_float(f64::from(count) + e.global::<f64>(ONE_DOUBLE));
+    let count = crate::native::to_float(x87_add(f64::from(count), e.global::<f64>(ONE_DOUBLE)));
     typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(parent), crate::word_as(TRAIT_CHILD_COUNT), crate::word_as(count), crate::word_as(1u32)); words parent, TRAIT_CHILD_COUNT, count, 1u32);
     let children = parent.addr() + 4;
     let mut placed = false;
