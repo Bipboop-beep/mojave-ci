@@ -237,6 +237,42 @@ fn check(entry: (u32, AbiFn)) -> Diff {
         .family_with_doubles(&engine_typed::scene::SCENE)
 }
 #[test]
+fn random_lifetime_rounds_before_scaling() {
+    use engine_core::x87::{control_word, set_control_word};
+    let saved = control_word();
+    // The single precision addition of 2^32 rounds the signed draw to 0x80000100.
+    // At double precision all bits of the draw survive until the lifetime store.
+    for (word, expected) in [(0x007f, 0x3f80_0001), (0x027f, 0x3f80_0000)] {
+        let mut e = Engine::new();
+        rig(&mut e, 1, vec![]);
+        e.register(BS_RANDOM_CONSTRUCT, STUB);
+        e.register(BS_RANDOM_UNSIGNED_INT, |_, a| {
+            if a[1] == u32::MAX {
+                0x8000_0081u32.into_ret()
+            } else {
+                0u32.into_ret()
+            }
+        });
+        let this = property(&mut e, 1, &[]);
+        for field in [
+            Particles::fLifetime,
+            Particles::fNormalSpeed,
+            Particles::fTextureCountX,
+            Particles::fTextureCountY,
+        ] {
+            e.set(this, field, 1.0f32.to_bits());
+        }
+        e.set(this, Particles::fLifeVar, 0.45f32.to_bits());
+        e.mem.set_u32(0x0120_03ec, 1);
+        set_control_word(word);
+        particle_data::init(&mut e, this, 0.0);
+        set_control_word(saved);
+        let data = e.get(this, Particles::pInstanceData);
+        assert_eq!(e.mem.u32(data + 0x1c), expected, "control word {word:04x}");
+    }
+}
+
+#[test]
 fn init() {
     check(entry!(
         0x00ba_6e00,

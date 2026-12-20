@@ -164,7 +164,13 @@ impl Property for Diff {
     }
     fn with_vertex_streams(self) -> Self {
         self.tree()
-            .goes_by_address(&[0x00a7_2bb0, 0x00a7_2ca0, 0x00a7_26a0])
+            .goes_by_address(&[
+                0x00a7_2bb0,
+                0x00a7_2ca0,
+                0x00a7_26a0,
+                0x00a5_d3a0,
+                0x0040_1050,
+            ])
             .inputs(&[Input::Of(&[0, 2, 3, 4]), Input::Flag])
             .setup(|e, c| {
                 let this = property(e, c.word(0));
@@ -172,7 +178,9 @@ impl Property for Diff {
                 let data = e.mem.alloc(16);
                 set(e, geometry + 0xb8, data);
                 e.mem.set_u16(data + 8, c.word(0) as u16);
-                e.register(0x00ba_63e0, |_, a| ret(a[0]));
+                e.register(0x00a5_d3a0, |_, a| ret(a[0]));
+                e.register(0x0040_1050, |_, _| ret(0));
+                e.register(0x00aa_3e40, |e, a| ret(e.mem.alloc(a[1])));
                 for addr in [0x00a7_2bb0, 0x00a7_2ca0, 0x00a7_26a0] {
                     e.register(addr, |_, _| ret(1));
                 }

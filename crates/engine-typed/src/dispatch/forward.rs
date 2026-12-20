@@ -1608,7 +1608,6 @@ pub fn teseffectshader_forward_to_member_set_pointer(e: &mut Engine, this: Ptr, 
 
 // Typed from 00507810
 pub fn tes_effect_shader_stop_particle_shader(e: &mut Engine, _this: Ptr, first: u32, second: u32) {
-    const TES_EFFECT_SHADER_STOP_PARTICLE_SHADER_TARGET: u32 = 0x00ba_6290;
     engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00ba_6290,
