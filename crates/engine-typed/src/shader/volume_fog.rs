@@ -6,13 +6,9 @@ const RENDERER_011F9508: u32 = 0x011f_9508;
 
 const VOLUMETRIC_FOG_VTABLE_010BAF60: u32 = 0x010b_af60;
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-
 const DESTRUCT_00B79930: u32 = 0x00b7_9930;
 
 const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
-
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
 
 // Typed from 00bc5320
 pub fn reset(e: &mut Engine, this: Ptr) {
@@ -54,13 +50,21 @@ pub fn reset(e: &mut Engine, this: Ptr) {
             crate::word_as(DESTRUCT_00B79930)
         )
     );
-    e.call(BS_SHADER_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00bc58a0
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, VOLUMETRIC_FOG_VTABLE_010BAF60);
     super::render_targets::construct_pointer_array(e, base + 0x6c, 3, DESTRUCT_00B79930);
     super::render_targets::construct_pointer_array(e, base + 0x78, 2, DESTRUCT_00B66F20);

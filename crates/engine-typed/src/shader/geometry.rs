@@ -1434,12 +1434,6 @@ fn ambient_emittance_now(e: &mut Engine, property: Ptr, rendering: Ptr, block: P
     capture::set_own_at(e, ROWS + 0xc, mul_d(fourth, factor));
 }
 
-/// The two pass set-ups `SetupGeometryConstants` runs for types 4 and 5 (`00b7ad00`) and 0x250 and
-/// 0x251 (`00b7ce90`) (`thiscall`: geometry, property, rendering object). The model-to-world helper
-/// `00c4c2d0` (`cdecl`: transform, skin, matrix out) is the dispatch family's `inverse_4x4`.
-const PASS_SETUP_SHADOW: u32 = 0x00b7_ad00;
-const PASS_SETUP_SPECIAL: u32 = 0x00b7_ce90;
-
 /// A constant map's `SetShaderConstants` (its vtable +0x78, `00e826d0`).
 const SLOT_SET_SHADER_CONSTANTS: u32 = 0x78;
 const SET_SHADER_CONSTANTS: u32 = 0x00e8_26d0;
@@ -1509,14 +1503,28 @@ fn geometry_constants_with(e: &mut Engine, this: Ptr, block: Ptr, transform: u32
             *word = capture::own_at::<u32>(e, matrix_addr + 4 * idx(index));
         }
         if pass_type == 0x250 || pass_type == 0x251 {
-            e.call(
-                PASS_SETUP_SPECIAL,
-                &args![base, geometry, property, rendering],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b7_ce90,
+                crate::shader::shadow_programs::bind(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(geometry),
+                    crate::word_as(property),
+                    crate::word_as(rendering)
+                )
             );
         } else if pass_type == 4 || pass_type == 5 {
-            e.call(
-                PASS_SETUP_SHADOW,
-                &args![base, geometry, property, rendering],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b7_ad00,
+                crate::shader::shadow_programs::setup_geometry(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(geometry),
+                    crate::word_as(property),
+                    crate::word_as(rendering)
+                )
             );
         } else {
             let p = Ptr::new(property);

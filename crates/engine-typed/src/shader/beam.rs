@@ -25,8 +25,6 @@ const BEAM_BUFFERS: ShaderBuffers = ShaderBuffers {
     path: 0x1ac,
 };
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-
 const BEAM_RENDER_STATES: [(u32, u32); 10] = [
     (0x16, 1),
     (0xa8, 0xf),
@@ -87,15 +85,9 @@ const FLAG_LABELS: [(u32, u32); 3] = [
 
 const USE_PROPERTY_00654640: u32 = 0x0065_4640;
 
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
-
 use super::shader_inline::{compile_source, set_up_sources, ShaderBuffers, ShaderSource};
 
 use super::shader_inline::ShaderCompile;
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
 const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
 
@@ -314,7 +306,11 @@ pub fn compile(e: &mut Engine, this: Ptr) {
 // Typed from 00bc4830
 pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, SHADER_VTABLE_010BAD98);
     e.mem.set_u32(base + 0xb4, 0);
     e.mem.set_u32(base + 0xb8, 0);
@@ -361,7 +357,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             );
         }
     }
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00bc4af0
@@ -427,7 +427,7 @@ pub fn create_pass(e: &mut Engine, this: Ptr) {
                 crate::shader::d3d_shader_declaration::create_new_stage(e, crate::word_as(local))
             );
             let stage = e.mem.u32(local);
-            e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 1u32, 2u32, 1u32]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), 0, 1, 2, crate::word_as(1u32)); words stage, 0u32, 1u32, 2u32, 1u32);
             let stage = e.mem.u32(local);
             let target = e.mem.u32(stage + 0x10);
             typed_call!(
@@ -473,7 +473,11 @@ pub fn create_pass(e: &mut Engine, this: Ptr) {
 pub fn setup(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
     if e.mem.u32(base + 0xb4) == 0 {
-        e.call(NEW_PASS_00E804D0, &args![base + 0xb4]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(base + 0xb4))
+        );
     }
     typed_call!(FAMILY, 0x00bc_4c00, create_pass(e, this));
     true

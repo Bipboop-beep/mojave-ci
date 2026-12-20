@@ -908,8 +908,6 @@ const WATER_ASSIGNMENTS: [(u32, u32, u32, u32, u32, WaterAssign); 74] = [
     (0x190, 0x19c, 0x234, 0x011f_f244, 0x4e, WaterAssign::Helpers),
 ];
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-
 const CALL_00BE0870: u32 = 0x00be_0870;
 
 const DEFAULT_WORDS_011A9BD0: u32 = 0x011a_9bd0;
@@ -950,15 +948,11 @@ const DESTRUCT_00B79930: u32 = 0x00b7_9930;
 
 const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
 
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
-
 use super::bs_shader::clear_pass as pass_pointer_clear;
 
 use super::bs_shader::stage_release;
 
 use super::render_targets::construct_pointer_array;
-
-const MAKE_PATH: u32 = 0x00be_0c00;
 
 const COMPILE_VERTEX_SHADER: u32 = 0x00be_0fe0;
 
@@ -977,7 +971,11 @@ fn compile_shader(
     let file = e.mem.u32(block);
     let path = frame + buffers.path;
     let name = frame + buffers.name;
-    e.call(MAKE_PATH, &args![file, path]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0c00,
+        crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path))
+    );
     typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, step.output]); words name, 0x104u32, step.output);
     let compile = if step.pixel {
         COMPILE_PIXEL_SHADER
@@ -1000,10 +998,6 @@ fn compile_shaders(
         super::bs_shader::assign_pointer(e, this + step.slot, shader);
     }
 }
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
 use super::bs_shader::pass_render_state;
 
@@ -1098,7 +1092,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(DESTRUCT_00B79930)
         )
     );
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00b827c0
@@ -1163,7 +1161,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
             if file == 0 {
                 continue;
             }
-            e.call(MAKE_PATH, &args![file, path]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
             typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, W_PIXEL_NAME_FORMAT_010AFB1C, index]); words name, 0x104u32, W_PIXEL_NAME_FORMAT_010AFB1C, index);
             let shader = e
                 .call(
@@ -1187,7 +1185,7 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
             if e.mem.u32(slot) != 0 {
                 continue;
             }
-            e.call(NEW_PASS_00E804D0, &args![slot]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_04d0, crate::shader::decal_passes::new_pass(e, crate::word_as(slot)));
             e.mem.set_u32(local, 0);
             for (stage_index, setup) in [
                 (0u32, [3u32, 2, 1]),
@@ -1205,10 +1203,7 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
                     )
                 );
                 let stage = e.mem.u32(local);
-                e.call(
-                    SETUP_DEFAULT_STAGE,
-                    &args![stage, stage_index, setup[0], setup[1], setup[2]],
-                );
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(stage_index), crate::word_as(setup[0]), crate::word_as(setup[1]), crate::word_as(setup[2])); words stage, stage_index, setup[0], setup[1], setup[2]);
                 let stage = e.mem.u32(local);
                 typed_call!(
                     FAMILY,
@@ -1381,7 +1376,11 @@ pub fn setup(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00b86bd0
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, WATER_SHADER_VTABLE_010AF9E0);
     construct_pointer_array(e, base + 0x6c, 0x4a, DESTRUCT_00B79930);
     for offset in [0x194u32, 0x198, 0x19c] {

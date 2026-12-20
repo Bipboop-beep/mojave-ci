@@ -25,8 +25,6 @@ const SHARED_POINTER_012003F4: u32 = 0x0120_03f4;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-
 const PARTICLE_RENDER_STATES: [(u32, u32); 9] = [
     (0xa8, 0xf),
     (0x1b, 1),
@@ -91,8 +89,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 use super::bs_shader::clear_pass as pass_pointer_clear;
 
 use super::bs_shader::stage_release;
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
 
 use super::effect_passes::allocate_array;
 
@@ -165,7 +161,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         let pass = e.mem.u32(base + offset);
         super::bs_shader::release_pass(e, pass);
     }
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00ba59e0
@@ -445,7 +445,11 @@ pub fn load_pass(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
     for offset in [0x74u32, 0x78] {
         if e.mem.u32(base + offset) == 0 {
-            e.call(NEW_PASS_00E804D0, &args![base + offset]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_04d0,
+                crate::shader::decal_passes::new_pass(e, crate::word_as(base + offset))
+            );
         }
     }
     typed_call!(FAMILY, 0x00ba_59e0, setup_pass(e, this));

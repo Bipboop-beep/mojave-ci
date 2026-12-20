@@ -481,8 +481,6 @@ use super::bs_shader::clear_pass as pass_pointer_clear;
 
 use super::render_targets::construct_pointer_array;
 
-const MAKE_PATH: u32 = 0x00be_0c00;
-
 const COMPILE_PIXEL_SHADER: u32 = 0x00be_1750;
 
 fn fill_block(e: &mut Engine, block: u32, words: &[u32], cleared: u32) {
@@ -633,7 +631,7 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
                 super::bs_shader::clear_pointer(e, slot);
                 continue;
             }
-            e.call(MAKE_PATH, &args![file, frame + PIXEL_PATH]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(frame + PIXEL_PATH)));
             typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![frame + PIXEL_NAME, 0x104u32, FORMAT_STB1_PIXEL_010BC060, index]); words frame + PIXEL_NAME, 0x104u32, FORMAT_STB1_PIXEL_010BC060, index);
             let shader = e
                 .call(

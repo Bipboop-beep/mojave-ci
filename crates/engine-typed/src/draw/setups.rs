@@ -23,11 +23,6 @@ const DEFAULT_STAGE_3: u32 = 0x011f_951c;
 /// The point the passes transform (`011fa2a0`) and 1.0 (a double, `01012070`).
 const ORIGIN_POINT: u32 = 0x011f_a2a0;
 const ONE_DOUBLE: u32 = 0x0101_2070;
-/// The shader's own set-ups these call: the fog upload, the pixel entries, the ambient and the light colour
-/// (`00b7c3a0`, `00b7c510`, `00b7c580`, `00b7c600`, `thiscall(shader)`: this file's) and by address `00b7c850` (`stdcall(matrix, scale)`), `00b7cb00` (`stdcall(matrix, scale,
-/// word)`); `D3DXVec3TransformCoord` (`00ee6df8`) and `D3DXMatrixTranspose` (`00ee6dd4`) are [`super::thunks`].
-const SCALED_LIGHT: u32 = 0x00b7_c850;
-const SCALED_LIGHT_WORD: u32 = 0x00b7_cb00;
 
 /// An array index as a word (0..4 here).
 #[inline(always)]
@@ -175,7 +170,15 @@ pub fn setup_type_ca(e: &mut Engine, this: Ptr, state: Ptr) {
         let local = frame + 0x10;
         let object = view_matrix(e, shader, local);
         let scale = x87_quiet_bits(packet::bone_scale(e, object));
-        e.call(SCALED_LIGHT, &args![local, scale]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b7_c850,
+            crate::shader::shadow_programs::set_constants(
+                e,
+                crate::word_as(local),
+                crate::word_as(scale)
+            )
+        );
         upload_last(e, shader, frame + 0x50, frame);
     });
 }
@@ -198,7 +201,16 @@ pub fn setup_type_d1(e: &mut Engine, this: Ptr, state: Ptr) {
         let object = view_matrix(e, shader, local);
         let scale = x87_quiet_bits(packet::bone_scale(e, object));
         let word = packet::state_property(e, state.addr(), 2);
-        e.call(SCALED_LIGHT_WORD, &args![local, scale, word]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b7_cb00,
+            crate::shader::shadow_programs::set_light_constants(
+                e,
+                crate::word_as(local),
+                crate::word_as(scale),
+                crate::word_as(word)
+            )
+        );
         let byte = packet::rendering_pass_byte9(e, holder);
         let one: f64 = e.global(ONE_DOUBLE);
         let w = x87_store32(x87_sub(f64::from(byte), one));

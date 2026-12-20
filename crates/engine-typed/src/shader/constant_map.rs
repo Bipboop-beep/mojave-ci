@@ -62,7 +62,6 @@ const VECTOR_RESULT_SCRATCH: u32 = 0x0126_f900;
 
 /// Unconverted callees remaining on `e.call`.
 const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
-const DELETE_POINTER_ARRAY: u32 = 0x00b7_ce30;
 
 const KIND_MASK: u32 = 0xf000_0000;
 const KIND_CONSTANT: u32 = 0x1000_0000;
@@ -3007,7 +3006,11 @@ pub fn array_set_size(e: &mut Engine, this: Ptr, capacity: u32) {
             }
         }
     }
-    e.call(DELETE_POINTER_ARRAY, &args![old]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_ce30,
+        crate::shader::shadow_programs::delete_pointers(e, crate::word_as(old))
+    );
 }
 
 // Typed from 00e87690
@@ -3089,10 +3092,18 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x40, 0);
     let elements = e.mem.u32(base + 0x20);
     e.mem.set_u32(base + 0x1c, ENTRY_ARRAY_VTABLE);
-    e.call(DELETE_POINTER_ARRAY, &args![elements]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_ce30,
+        crate::shader::shadow_programs::delete_pointers(e, crate::word_as(elements))
+    );
     let elements = e.mem.u32(base + 0x10);
     e.mem.set_u32(base + 0x0c, ENTRY_ARRAY_VTABLE);
-    e.call(DELETE_POINTER_ARRAY, &args![elements]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_ce30,
+        crate::shader::shadow_programs::delete_pointers(e, crate::word_as(elements))
+    );
     e.mem.set_u32(base, NI_REF_OBJECT_VTABLE);
     e.call(INTERLOCKED_DECREMENT, &args![REF_OBJECT_COUNT]);
 }

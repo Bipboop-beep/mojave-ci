@@ -108,8 +108,6 @@ const LAST_SHADER_INDEX: u32 = 0x22;
 
 const SHADER_1D_SELECT_011F94A6: u32 = 0x011f_94a6;
 
-const SHADER_1D_CREATE: u32 = 0x00bb_d0d0;
-
 const NI_STREAM_REGISTER_LOADER: u32 = 0x00a6_4900;
 
 const STREAMABLES_00B4F1A0: [(u32, u32); 20] = [
@@ -2246,7 +2244,14 @@ pub fn get_shader(e: &mut Engine, index: u32) -> Ptr {
         }
         0x1d => {
             if e.global::<u8>(SHADER_1D_SELECT_011F94A6) != 0 {
-                Some(e.call(SHADER_1D_CREATE, &args![]).u32())
+                Some(
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00bb_d0d0,
+                        crate::shader::lighting_programs::create(e)
+                    )
+                    .addr(),
+                )
             } else {
                 let held = e.mem.u32(slot);
                 if held != 0 {

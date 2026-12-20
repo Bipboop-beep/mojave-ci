@@ -102,6 +102,8 @@ mod d3d_xenon_misc;
 mod debug_passes;
 #[path = "typed_shader/decal.rs"]
 mod decal;
+#[path = "typed_shader/decal_passes.rs"]
+mod decal_passes;
 #[path = "typed_shader/displacement.rs"]
 mod displacement;
 #[path = "typed_shader/displacement_pass.rs"]
@@ -160,6 +162,8 @@ mod image_space;
 mod leaf_programs;
 #[path = "typed_shader/lighting_links.rs"]
 mod lighting_links;
+#[path = "typed_shader/lighting_programs.rs"]
+mod lighting_programs;
 #[path = "typed_shader/lighting_slots.rs"]
 mod lighting_slots;
 #[path = "typed_shader/lighting_textures.rs"]
@@ -232,6 +236,8 @@ mod rendered_group;
 mod scissor_state;
 #[path = "typed_shader/screen_quad.rs"]
 mod screen_quad;
+#[path = "typed_shader/shader_base.rs"]
+mod shader_base;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
 #[path = "typed_shader/shader_flags.rs"]
@@ -240,6 +246,8 @@ mod shader_flags;
 mod shader_slot;
 #[path = "typed_shader/shader_util.rs"]
 mod shader_util;
+#[path = "typed_shader/shadow_programs.rs"]
+mod shadow_programs;
 #[path = "typed_shader/shadow_rooms.rs"]
 mod shadow_rooms;
 #[path = "typed_shader/sky.rs"]

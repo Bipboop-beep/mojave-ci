@@ -90,8 +90,6 @@ const ONE_011ADCD8: u32 = 0x011a_dcd8;
 
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
-
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -1168,7 +1166,11 @@ pub fn assign_pass(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 // Typed from 00ba53f0
 pub fn construct_shader(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, VTABLE_010B80A8);
     for offset in [0x74u32, 0x78, 0x7c, 0x80] {
         e.mem.set_u32(base + offset, 0);

@@ -8,8 +8,6 @@ const LEAF_SHADER_VTABLE_010B9190: u32 = 0x010b_9190;
 
 const FLOATS_01200638: u32 = 0x0120_0638;
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-
 const ONE_BITS: u32 = 0x3f80_0000;
 
 const PASS_STATE_0126F74C: u32 = 0x0126_f74c;
@@ -78,15 +76,9 @@ const DESTRUCT_00B79930: u32 = 0x00b7_9930;
 
 const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
 
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
-
 use super::bs_shader::stage_release;
 
 use super::render_targets::construct_pointer_array;
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
 use super::bs_shader::pass_render_state;
 
@@ -157,7 +149,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00bb1d40
@@ -167,14 +163,14 @@ pub fn load_passes(e: &mut Engine, this: Ptr) {
         let local = local.addr();
         for (pass_offset, vertex) in [(0x384u32, 0x370u32), (0x388, 0x378)] {
             let slot = base + pass_offset;
-            e.call(NEW_PASS_00E804D0, &args![slot]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_04d0, crate::shader::decal_passes::new_pass(e, crate::word_as(slot)));
             typed_call!(
                 FAMILY,
                 0x00e7_edf0,
                 crate::shader::d3d_shader_declaration::create_new_stage(e, crate::word_as(local))
             );
             let stage = e.mem.u32(local);
-            e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 1u32, 2u32, 1u32]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), 0, 1, 2, crate::word_as(1u32)); words stage, 0u32, 1u32, 2u32, 1u32);
             let pass = e.mem.u32(slot);
             let stage = e.mem.u32(local);
             let position = e.mem.u32(pass + 0x14);
@@ -437,7 +433,11 @@ pub fn bind(
 // Typed from 00bb2a00
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, LEAF_SHADER_VTABLE_010B9190);
     construct_pointer_array(e, base + 0x36c, 4, DESTRUCT_00B66F20);
     construct_pointer_array(e, base + 0x37c, 2, DESTRUCT_00B66F20);
