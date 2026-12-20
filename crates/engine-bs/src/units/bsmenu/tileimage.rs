@@ -295,7 +295,7 @@ pub fn tile_image_add_to_tes_textures(
             e.with_stack(0x400, |e, buffer| {
                 e.mem.set_u8(buffer.addr(), 0);
                 e.call(MEMSET, &args![buffer.addr() + 1, 0u32, 0x3ffu32]);
-                fn_00a1f7d0(e, path, scale, hint.to_bits(), buffer);
+                e.call(0x00a1_f7d0,&args![path,scale,hint.to_bits(),buffer]);
                 if e.mem.i8(buffer.addr()) != 0 {
                     let mut handle = fixed_string(e, buffer.addr());
                     e.call(TEXTURE_PALETTE_GET_TEXTURE, &args![handle, texture]);

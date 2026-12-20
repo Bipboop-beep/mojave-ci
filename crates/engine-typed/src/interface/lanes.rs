@@ -1367,7 +1367,15 @@ pub fn start_menu_set_save_game_screenshot(e: &mut Engine, this: Ptr, entry: u32
         return false;
     }
     let tile = Ptr::<()>::new(e.mem.u32((this.addr() + TILES) + VALUE * TILE_SCREENSHOT));
-    e.call(0x00a2_0610, &args![tile, screenshot]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_0610,
+        crate::dispatch::tile_image::set_source_texture(
+            e,
+            crate::word_as(tile),
+            crate::word_as(screenshot)
+        )
+    );
     let width = e.vcall(screenshot, SLOT, &args![]).u32();
     e.call(0x0071_5c60, &args![tile, TRAIT_0FB0, width]);
     let height = e.vcall(screenshot, SLOT_2, &args![]).u32();

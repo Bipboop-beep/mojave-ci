@@ -88,6 +88,7 @@ pub mod misc_018;
 pub mod object_callbacks;
 pub mod operations;
 pub mod platform;
+pub mod radial_tile;
 pub mod ray;
 pub mod refs;
 pub mod runtime_objects;
@@ -97,6 +98,13 @@ pub mod settings;
 pub mod string_map;
 pub mod templates;
 pub mod tile;
+pub mod tile_3d;
+pub mod tile_image;
+pub mod tile_menu;
+pub mod tile_rect;
+pub mod tile_text;
+pub mod widget;
+pub mod xui;
 
 use layout::{LightLock, RefObject};
 
@@ -129,6 +137,37 @@ pub(crate) fn copy_words(e: &mut engine_core::Engine, from: u32, to: u32, count:
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = vec![
+        entry!(0x00a2_1a10, tile_text::init(Ptr<tile_text::TileText>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a2_1af0, tile_text::make_node(Ptr<tile_text::TileText>) -> Ptr),
+        entry!(0x00a2_25b0, tile_text::post_parse(Ptr<tile_text::TileText>, i32, f32, Ptr) -> Ptr<tile_text::TileText>),
+        entry!(0x00a2_1660, radial_tile::construct(Ptr) -> Ptr),
+        entry!(0x00a2_1690, radial_tile::destroy(Ptr) -> u32),
+        entry!(0x00a2_16b0, radial_tile::contains(Ptr, f32, f32) -> bool),
+        entry!(0x00a2_0650, tile_3d::destroy(Ptr<tile_3d::Tile3D>)),
+        entry!(0x00a2_0720, tile_3d::init(Ptr<tile_3d::Tile3D>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a2_0800, tile_3d::make_node(Ptr<tile_3d::Tile3D>) -> Ptr),
+        entry!(0x00a2_0980, tile_3d::update_nif(Ptr<tile_3d::Tile3D>)),
+        entry!(0x00a2_0ba0, tile_3d::remove_properties(Ptr<tile_3d::Tile3D>, Ptr)),
+        entry!(0x00a2_0c50, tile_3d::post_parse(Ptr<tile_3d::Tile3D>, i32, u32, u32) -> u32),
+        entry!(0x00a2_0c80, tile_3d::find_manager(Ptr<tile_3d::Tile3D>, Ptr) -> bool),
+        entry!(0x00a2_0cc0, tile_3d::play(Ptr<tile_3d::Tile3D>, Ptr) -> bool),
+        entry!(0x00a2_0ed0, tile_3d::update_sequence(Ptr<tile_3d::Tile3D>, f32, bool) -> bool),
+        entry!(0x00a2_1340, tile_3d::setup_shaders(Ptr<tile_3d::Tile3D>, Ptr)),
+        entry!(0x00a2_1570, tile_3d::set_color(Ptr<tile_3d::Tile3D>, Ptr, f32, Ptr)),
+        entry!(0x00a1_f6e0, tile_image::init(Ptr<tile_image::TileImage>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a1_f7d0, tile_image::resolve_path(Ptr, Ptr, u32, Ptr)),
+        entry!(0x00a1_fa20, tile_image::register_texture(Ptr, Ptr, Ptr, f32, Ptr)),
+        entry!(0x00a1_fd50, tile_image::make_node(Ptr<tile_image::TileImage>) -> Ptr),
+        entry!(0x00a2_0580, tile_image::post_parse(Ptr<tile_image::TileImage>, i32, u32, u32) -> u32),
+        entry!(0x00a2_0610, tile_image::set_source_texture(Ptr<tile_image::TileImage>, Ptr)),
+        entry!(0x00a1_f370, tile_rect::init(Ptr<widget::Tile>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a1_f3b0, tile_rect::make_node(Ptr<widget::Tile>) -> Ptr),
+        entry!(0x00a1_f610, tile_rect::extra(Ptr<tile_rect::TileExtra>, Ptr<widget::Tile>, Ptr) -> Ptr<tile_rect::TileExtra>),
+        entry!(0x00a1_ef30, tile_menu::init(Ptr<tile_menu::TileMenu>, Ptr<widget::Tile>, Ptr, u32)),
+        entry!(0x00a1_eff0, tile_menu::destroy(Ptr<tile_menu::TileMenu>)),
+        entry!(0x00a1_f160, tile_menu::post_parse(Ptr<tile_menu::TileMenu>, i32, f32, u32) -> Ptr<tile_menu::TileMenu>),
+        entry!(0x00a1_f310, tile_menu::force_texture_release(Ptr<tile_menu::TileMenu>)),
+        entry!(0x0070_edf0, xui::xui_up() -> bool),
         entry!(0x00af_22d0, platform::awards() -> u32),
         entry!(0x00af_2360, platform::start_awards() -> u32),
         entry!(0x00af_2370, platform::stop_awards()),

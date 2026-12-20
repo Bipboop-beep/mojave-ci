@@ -79,7 +79,13 @@ fn menus() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_f140, callbacks::make_menu_node(Ptr) -> Ptr))
-        .with_forward(1, 0x00a1_f3b0, false)
+        .family_with_doubles(&DISPATCH)
+        .inputs(&[Input::Word])
+        .setup(|e, c| {
+            let result = c.word(0);
+            e.register_double(0x00a1_f3b0, move |_, _| result.into_ret());
+            vec![e.mem.alloc(0x40)]
+        })
         .run()
         .assert_same();
 }

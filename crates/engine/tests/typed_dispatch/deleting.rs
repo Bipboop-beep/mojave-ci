@@ -51,7 +51,7 @@ fn extra_data(e: &mut Engine, c: &Case) -> Vec<u32> {
 #[test]
 fn menu() {
     Diff::new(entry!(0x00a0_bde0, deleting::delete_tile_3d(Ptr, u32) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00a2_0650)))
@@ -107,7 +107,7 @@ fn menu() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_19e0, deleting::delete_radial_tile(Ptr, u32) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00a2_1690)))

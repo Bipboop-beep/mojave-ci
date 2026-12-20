@@ -2674,7 +2674,11 @@ pub fn startmenu_destruct(e: &mut Engine, this: Ptr) {
         0x0070_bc00,
         crate::dispatch::forward::forward_14(e, crate::word_as(audio))
     );
-    if e.call(0x0070_edf0, &args![]).bool() {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_edf0,
+        crate::dispatch::xui::xui_up(e)
+    ) {
         engine_core::typed_call!(crate::interface::FAMILY, 0x0076_1460, crate::interface::fields::creditsmenu_write_global_u8(e, 0u8); words 0u32);
         engine_core::typed_call!(
             crate::audio::FAMILY,

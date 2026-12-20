@@ -56,7 +56,12 @@ pub fn store_xml(e: &mut Engine, name: Ptr, storage: Ptr) {
 
 // Typed from 00a1f140
 pub fn make_menu_node(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x00a1_f3b0, &args![this]).ptr()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_f3b0,
+        crate::dispatch::tile_rect::make_node(e, crate::word_as(this))
+    )
+    .cast()
 }
 
 // Typed from 00af2400

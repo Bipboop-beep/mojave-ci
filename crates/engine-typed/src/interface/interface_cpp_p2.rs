@@ -1982,7 +1982,6 @@ const TILE_MENU_VTABLE: u32 = 0x0106_ed44;
 /// `00a1eff0` (the `TileMenu` destructor).
 const TILE_DESTRUCTOR: u32 = 0x009f_f340;
 const TILE_RELEASE: u32 = 0x009f_f690;
-const TILE_MENU_DESTRUCTOR: u32 = 0x00a1_eff0;
 /// `operator delete` (`00401030`), `cdecl`.
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const TILE_MEMBER_AT_2C_SECOND: u32 = 0x0066_b0d0;
@@ -3534,7 +3533,11 @@ pub fn tile_menu_get_type_name(_e: &mut Engine) -> u32 {
 /// destructor (`00a1eff0`), then `operator delete` (`00401030`) when bit 0
 /// of `flags` is set. Returns `this`.
 pub fn tile_menu_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(TILE_MENU_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_eff0,
+        crate::dispatch::tile_menu::destroy(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         e.call(OPERATOR_DELETE, &args![this]);
     }

@@ -171,7 +171,11 @@ pub fn interfacemanager_read_global_worker_object(e: &mut Engine) -> bool {
 pub fn interfacemanager_xui_is_up(e: &mut Engine) -> bool {
     const FLAGS_OWNER: u32 = 0x011d_aac0;
     const ARGUMENT: u32 = 0x0008_0000;
-    if e.call(0x0070_edf0, &args![]).bool() {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_edf0,
+        crate::dispatch::xui::xui_up(e)
+    ) {
         let owner = e.mem.u32(FLAGS_OWNER);
         if engine_core::typed_call!(
             crate::cell_refs::FAMILY,

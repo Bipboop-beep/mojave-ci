@@ -147,7 +147,7 @@ pub fn tile_rect_make_node(e: &mut Engine, this: Ptr<Tile>) -> Ptr {
         Ptr::NULL
     } else {
         let model = e.get(this, Tile::spModel);
-        tile_extra_constructor(e, Ptr::new(block), this, model)
+        e.call(0x00a1_f610, &args![block, this, model]).ptr()
     };
     let model = e.get(this, Tile::spModel);
     e.call(NI_OBJECT_NET_ADD_EXTRA_DATA, &args![model, extra]);
