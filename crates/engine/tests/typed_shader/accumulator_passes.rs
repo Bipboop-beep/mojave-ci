@@ -993,7 +993,13 @@ fn render_mode() {
         0x00b6_5dc0,
         accumulator_passes::render_mode(Ptr<BSShaderAccumulator>)
     ))
-    .translation_calls_plainly(&[0x00b6_3770])
+    .translation_calls_plainly(&[
+        0x00b6_3770,
+        0x00b6_3a50,
+        0x00b6_50c0,
+        0x00b6_4f20,
+        0x00b6_5580,
+    ])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -1006,7 +1012,6 @@ fn render_mode() {
         0x00b6_5dc0,
         accumulator_passes::render_mode(Ptr<BSShaderAccumulator>)
     ))
-    .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
