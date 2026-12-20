@@ -3816,8 +3816,6 @@ const FULL_ALPHA_DOUBLE: u32 = 0x0101_e568;
 const SCREEN_WIDTH: u32 = 0x0071_5d40;
 const SCREEN_HEIGHT: u32 = 0x0071_5da0;
 const SCISSOR_TRI_SHAPE_CONSTRUCT: u32 = 0x00c5_cf30;
-const TILE_SHADER_PROPERTY_CONSTRUCT: u32 = 0x00bb_7c30;
-const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const ALPHA_BLEND_MODE: u16 = 6;
@@ -4388,13 +4386,20 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
         crate::crt::ni_file::allocate(e, 0xb0u32)
     );
     let property = if memory != 0 {
-        e.call(TILE_SHADER_PROPERTY_CONSTRUCT, &args![memory, 0u32])
-            .u32()
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_7c30, crate::shader::tile_property::construct(e, crate::word_as(memory), crate::word_as(0u32)); words memory, 0u32).addr()
     } else {
         0
     };
     let picture = item(e, texture);
-    e.call(SET_TILE_TEXTURE, &args![property, picture]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_7a10,
+        crate::shader::tile_property::set_texture(
+            e,
+            crate::word_as(property),
+            crate::word_as(picture)
+        )
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x008c_c6d0,

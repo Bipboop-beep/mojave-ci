@@ -43,7 +43,7 @@ fn new_property(e: &mut Engine) -> u32 {
         typed_call!(FAMILY, 0x00ba_8e50, construct(e, Ptr::new(block))).addr()
     }
 }
-fn read(e: &mut Engine, stream: u32, dest: u32) {
+pub(super) fn read(e: &mut Engine, stream: u32, dest: u32) {
     e.with_stack(4, |e, count| {
         e.mem.set_u32(count.addr(), 4);
         stream_read_word(e, stream, dest, count.addr());

@@ -397,7 +397,6 @@ const RTTI_TES_LAND_TEXTURE: u32 = 0x0118_6350;
 const RTTI_TES_TEXTURE: u32 = 0x0118_3218;
 const SETTING_GET_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00b6_6f50;
-const SHADER_PROPERTY_SET_FLAGS: u32 = 0x00b6_6640;
 const SHADER_PROPERTY_SET_TEXTURE_SET: u32 = 0x00b6_8660;
 const SHADER_PROPERTY_SIZE: u32 = 0x104;
 const SHADER_PROPERTY_SLOT_UPDATE: u32 = 0x9c;
@@ -620,22 +619,7 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
         };
     }
     let [layer5, layer4, layer3, layer2, layer1, layer0, default_flag] = flag_bytes;
-    e.call(
-        SHADER_PROPERTY_SET_FLAGS,
-        &args![
-            property,
-            default_flag,
-            layer0,
-            layer1,
-            layer2,
-            layer3,
-            layer4,
-            layer5,
-            0u32,
-            0u32,
-            0u32
-        ],
-    );
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6640, crate::shader::lighting_slots::set_channels(e, crate::word_as(property), crate::word_as(default_flag), crate::word_as(layer0), crate::word_as(layer1), crate::word_as(layer2), crate::word_as(layer3), crate::word_as(layer4), crate::word_as(layer5), crate::word_as(0u32), crate::word_as(0u32), 0); words property, default_flag, layer0, layer1, layer2, layer3, layer4, layer5, 0u32, 0u32, 0u32);
     let geometry = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0045_bc00,
@@ -1843,22 +1827,7 @@ fn update_mesh_materials(e: &mut Engine, data: Ptr<LoadedLandData>, mesh: u32, q
         };
     }
     let [layer5, layer4, layer3, layer2, layer1, layer0, default_flag] = flag_bytes;
-    e.call(
-        SHADER_PROPERTY_SET_FLAGS,
-        &args![
-            shader,
-            default_flag,
-            layer0,
-            layer1,
-            layer2,
-            layer3,
-            layer4,
-            layer5,
-            0u32,
-            0u32,
-            0u32
-        ],
-    );
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6640, crate::shader::lighting_slots::set_channels(e, crate::word_as(shader), crate::word_as(default_flag), crate::word_as(layer0), crate::word_as(layer1), crate::word_as(layer2), crate::word_as(layer3), crate::word_as(layer4), crate::word_as(layer5), crate::word_as(0u32), crate::word_as(0u32), 0); words shader, default_flag, layer0, layer1, layer2, layer3, layer4, layer5, 0u32, 0u32, 0u32);
     engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00ba_a000,

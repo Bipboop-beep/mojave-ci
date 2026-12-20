@@ -910,7 +910,11 @@ pub fn ni_rtti_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00ba8670
 pub fn is_equal_test_base_slot_5_c(e: &mut Engine, this: Ptr, other: u32) -> bool {
-    e.call(0x00b6_65c0, &args![this, other]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_65c0,
+        crate::shader::lighting_slots::equal(e, crate::word_as(this), crate::word_as(other))
+    );
     false
 }
 

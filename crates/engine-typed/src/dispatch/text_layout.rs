@@ -405,8 +405,7 @@ fn attach_tile_shader(e: &mut Engine, shape: u32) -> u32 {
         crate::crt::ni_file::allocate(e, 0xb0)
     );
     let property = if block != 0 {
-        e.call(TILE_SHADER_PROPERTY_CONSTRUCTOR, &args![block, 0u32])
-            .u32()
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_7c30, crate::shader::tile_property::construct(e, crate::word_as(block), crate::word_as(0u32)); words block, 0u32).addr()
     } else {
         0
     };
@@ -1969,9 +1968,14 @@ pub fn make_tri_shape(e: &mut Engine, this: Ptr<Font>, count: u32, color: u32, p
         e.call(BS_SHADER_MANAGER_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
     }
     let texture = font_texture(e, this);
-    e.call(
-        TILE_SHADER_PROPERTY_SET_TILE_TEXTURE,
-        &args![property, texture],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_7a10,
+        crate::shader::tile_property::set_texture(
+            e,
+            crate::word_as(property),
+            crate::word_as(texture)
+        )
     );
     typed_call!(
         crate::scene::FAMILY,
@@ -2027,10 +2031,7 @@ pub fn make_icons_tri_shape(e: &mut Engine, this: Ptr<Font>) -> u32 {
         let handle = e.call(NI_FIXED_STRING_CREATE, &args![path]).u32();
         super::tile_image::release_after_use(e, handle, |e, local| {
             let texture = typed_call!(crate::nimain::FAMILY, 0x00a5_fd70, crate::nimain::source_texture::create(e, crate::word_as(local), crate::word_as(TEXTURE_FORMAT_PREFS), 1, 0)).addr();
-            e.call(
-                TILE_SHADER_PROPERTY_SET_TILE_TEXTURE,
-                &args![property, texture],
-            );
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_7a10, crate::shader::tile_property::set_texture(e, crate::word_as(property), crate::word_as(texture)));
         });
     });
     typed_call!(
@@ -3451,15 +3452,11 @@ pub fn manager_make_image(
             crate::crt::ni_file::allocate(e, 0xb0)
         );
         let property = if block != 0 {
-            e.call(TILE_SHADER_PROPERTY_CONSTRUCTOR, &args![block, 0u32])
-                .u32()
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_7c30, crate::shader::tile_property::construct(e, crate::word_as(block), crate::word_as(0u32)); words block, 0u32).addr()
         } else {
             0
         };
-        e.call(
-            TILE_SHADER_PROPERTY_SET_TILE_TEXTURE,
-            &args![property, texture],
-        );
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_7a10, crate::shader::tile_property::set_texture(e, crate::word_as(property), crate::word_as(texture)));
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_9410,

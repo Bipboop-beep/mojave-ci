@@ -21,7 +21,6 @@ crate::image! {
 }
 
 const TEXTURE_FORMAT_PREFS: u32 = 0x011a_9598;
-const TILE_SHADER_PROPERTY_CONSTRUCTOR: u32 = 0x00bb_7c30;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const NI_FIXED_STRING_EMPTY: u32 = 0x0109_b220;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
@@ -459,8 +458,7 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileImage>) -> Ptr {
         let property = if block == 0 {
             0
         } else {
-            e.call(TILE_SHADER_PROPERTY_CONSTRUCTOR, &args![block, 0u32])
-                .u32()
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_7c30, crate::shader::tile_property::construct(e, crate::word_as(block), crate::word_as(0u32)); words block, 0u32).addr()
         };
         typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(this.byte_add(0x40)), crate::word_as(property)));
         let property = e.get(this, TileImage::spTSP);

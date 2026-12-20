@@ -177,14 +177,22 @@ pub fn drop_map_1(e: &mut Engine) {
 pub fn destroy_global_1(e: &mut Engine) {
     const DESTRUCTOR: u32 = 0x004e_d900;
     const GLOBAL: u32 = 0x011f_3318;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_fbe0,
+        crate::shader::package::destroy_base(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fda0f0
 pub fn destroy_global_2(e: &mut Engine) {
     const DESTRUCTOR: u32 = 0x004e_d900;
     const GLOBAL: u32 = 0x011f_3324;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_fbe0,
+        crate::shader::package::destroy_base(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fda140
@@ -196,14 +204,22 @@ pub fn delete_lock_1(e: &mut Engine) {
 pub fn destroy_global_3(e: &mut Engine) {
     const DESTRUCTOR: u32 = 0x00ae_83e0;
     const GLOBAL: u32 = 0x011f_3348;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_fbe0,
+        crate::shader::package::destroy_base(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fda170
 pub fn destroy_global_4(e: &mut Engine) {
     const DESTRUCTOR: u32 = 0x00ae_83e0;
     const GLOBAL: u32 = 0x011f_3350;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_fbe0,
+        crate::shader::package::destroy_base(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fda190
@@ -953,14 +969,22 @@ pub fn destroy_global_7(e: &mut Engine) {
 pub fn destroy_global_8(e: &mut Engine) {
     const DESTRUCTOR: u32 = 0x00b7_fbe0;
     const GLOBAL: u32 = 0x011f_965c_u32;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_fbe0,
+        crate::shader::package::destroy_base(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fdcc80
 pub fn destroy_global_9(e: &mut Engine) {
     const DESTRUCTOR: u32 = 0x00b7_fbe0;
     const GLOBAL: u32 = 0x011f_9f08_u32;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_fbe0,
+        crate::shader::package::destroy_base(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fdcc90

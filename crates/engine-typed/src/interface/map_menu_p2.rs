@@ -295,7 +295,6 @@ const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
-const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
 const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
 const AUDIO: u32 = 0x011f_6d98;
@@ -1225,7 +1224,11 @@ pub fn map_menu_clear_map_memory(e: &mut Engine) {
     e.mem.set_u32(menu.wrapping_add(MAP_TILE), 0);
     let property = tile_shader_property(e, map_tile(e, menu, 16));
     if property != 0 && e.mem.u32(property.wrapping_add(PROPERTY_WORD)) != 0 {
-        e.call(SET_TILE_TEXTURE, &args![property, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_7a10,
+            crate::shader::tile_property::set_texture(e, crate::word_as(property), 0)
+        );
         let tile = map_tile(e, singleton(e), 16);
         set_text(e, tile, 0xfcc, EMPTY_TEXT);
     }
@@ -1252,7 +1255,11 @@ pub fn map_menu_clear_world_map_texture(e: &mut Engine) {
     }
     let property = tile_shader_property(e, map_tile(e, menu, 4));
     if property != 0 && e.mem.u32(property.wrapping_add(PROPERTY_WORD)) != 0 {
-        e.call(SET_TILE_TEXTURE, &args![property, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_7a10,
+            crate::shader::tile_property::set_texture(e, crate::word_as(property), 0)
+        );
         let tile = map_tile(e, singleton(e), 4);
         set_text(e, tile, 0xfcc, EMPTY_TEXT);
         e.mem.set_u8(TEXTURE_CLEARED, 1);

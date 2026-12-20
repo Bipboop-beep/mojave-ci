@@ -442,8 +442,6 @@ pub(crate) const TRAIT_TILE: i32 = 0xfb5;
 
 pub(crate) const FLAG_MANUAL_UPDATE_TRIS: u32 = 0x8000;
 
-const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
-
 const EMPTY_TEXTURE_NAME: u32 = 0x0109_4bc8;
 
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
@@ -1177,7 +1175,11 @@ fn update_tile_release_texture(e: &mut Engine, this: Ptr<Tile>) {
             )
         );
         if property != 0 {
-            e.call(SET_TILE_TEXTURE, &args![property, 0u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_7a10,
+                crate::shader::tile_property::set_texture(e, crate::word_as(property), 0)
+            );
             typed_call!(
                 FAMILY,
                 0x00a0_7530,
@@ -1385,7 +1387,15 @@ fn update_tile_texture(
         }
     }
     if texture != 0 {
-        e.call(SET_TILE_TEXTURE, &args![property, texture]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_7a10,
+            crate::shader::tile_property::set_texture(
+                e,
+                crate::word_as(property),
+                crate::word_as(texture)
+            )
+        );
         let tiled = typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_1230,
@@ -5707,7 +5717,11 @@ pub fn force_texture_release(e: &mut Engine, this: Ptr<Tile>) {
                 )
             );
             if property != 0 {
-                e.call(SET_TILE_TEXTURE, &args![property, 0u32]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bb_7a10,
+                    crate::shader::tile_property::set_texture(e, crate::word_as(property), 0)
+                );
                 typed_call!(
                     FAMILY,
                     0x00a0_7530,

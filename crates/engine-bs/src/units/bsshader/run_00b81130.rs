@@ -171,7 +171,7 @@ pub fn fn_00b81200(e: &mut Engine, this: Ptr<Splatter>) -> Ptr<Splatter> {
 /// flags): `fn_00b81130`, then with bit 0 of the flags the 0x70 bytes freed (`00aa1460`).
 /// Answers `this`.
 pub fn fn_00b81290(e: &mut Engine, this: Ptr<Splatter>, flags: u8) -> Ptr<Splatter> {
-    fn_00b81130(e, this);
+    e.call(0x00b8_1130, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![this, 0x70u32]);
     }
@@ -309,7 +309,7 @@ pub fn fn_00b81420(e: &mut Engine, object: u32, fade_alpha: u32) {
         let children = e.mem.u32(node + 0xa0);
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
         if child != 0 {
-            fn_00b81420(e, child, fade_alpha);
+            e.call(0x00b8_1420, &args![child, fade_alpha]);
         }
         index += 1;
     }
@@ -328,9 +328,9 @@ pub fn fn_00b814a0(e: &mut Engine, this: Ptr<Splatter>, process: u32) -> u32 {
     let clone = if block.is_null() {
         0
     } else {
-        fn_00b81200(e, block).addr()
+        e.call(0x00b8_1200, &args![block]).ptr::<Splatter>().addr()
     };
-    fn_00b812b0(e, this, clone, process);
+    e.call(0x00b8_12b0, &args![this, clone, process]);
     clone
 }
 

@@ -21,7 +21,6 @@ use engine_core::{args, typed_call, Engine};
 /// no-normals message (`010ad730`) and the vector normalize (`004a0c10`, `thiscall`).
 const STRNICMP: u32 = 0x00ec_7ec0;
 const STBB: u32 = 0x0102_bf34;
-const TANGENT_DATA_CONSTRUCT: u32 = 0x00b6_6810;
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 const TANGENT_SPACE_NAME: u32 = 0x010a_d7a8;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
@@ -104,7 +103,7 @@ pub fn create_tangent_space(e: &mut Engine, geometry: u32) -> u32 {
         crate::crt::ni_file::allocate(e, 0x14u32)
     );
     let object = if block != 0 {
-        e.call(TANGENT_DATA_CONSTRUCT, &args![block, 1u32]).u32()
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6810, crate::shader::lighting_links::construct(e, crate::word_as(block), crate::word_as(1u32)); words block, 1u32).addr()
     } else {
         0
     };

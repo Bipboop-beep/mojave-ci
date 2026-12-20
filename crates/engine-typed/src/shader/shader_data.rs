@@ -101,7 +101,7 @@ pub fn new_property(e: &mut Engine, this: Ptr) -> u32 {
             super::grass::construct(e, Ptr::new(block))
         )
         .addr(),
-        8 => e.call(0x00bb_7c30, &args![block, 0u32]).u32(),
+        8 => engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_7c30, crate::shader::tile_property::construct(e, crate::word_as(block), crate::word_as(0u32)); words block, 0u32).addr(),
         _ => typed_call!(
             dispatch::FAMILY,
             0x00c0_5880,
@@ -312,7 +312,15 @@ pub fn convert_geometry(e: &mut Engine, this: Ptr, geometry: u32, flags: u8) {
 pub fn lighting(e: &mut Engine, this: Ptr, property: u32) {
     let base = this.addr();
     let value = x87_quiet_bits(e.mem.u32(base + 0x58));
-    e.call(0x00b6_6700, &args![property, value]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6700,
+        crate::shader::lighting_slots::set_strength(
+            e,
+            crate::word_as(property),
+            crate::word_as(value)
+        )
+    );
     let v = e.mem.u32(base + 0x60);
     e.mem.set_u32(property.wrapping_add(0xe4), v);
     let v = x87_quiet_bits(e.mem.u32(base + 0x74));

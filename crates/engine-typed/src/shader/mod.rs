@@ -81,16 +81,20 @@ pub mod effect_parameters;
 pub mod effect_passes;
 pub mod effect_texture;
 pub mod effects;
+pub mod fog_property;
 pub mod geometry;
 pub mod grass;
 pub mod image_space;
 pub mod layout;
 pub mod lighting;
+pub mod lighting_links;
+pub mod lighting_slots;
 pub mod loaders;
 pub mod lod_stream;
 pub mod materials;
 pub mod misc;
 pub mod node_factory;
+pub mod package;
 pub mod particle_property;
 pub mod pass_list;
 pub mod passes_1x;
@@ -108,6 +112,7 @@ pub mod shadow_maps;
 pub mod sky;
 pub mod sky_property;
 pub mod splatter;
+pub mod splatter_property;
 pub mod state;
 pub mod static_pass;
 pub mod tall_grass;
@@ -116,9 +121,11 @@ pub mod tasks;
 pub mod texture_set;
 pub mod textures;
 pub mod tile;
+pub mod tile_property;
 pub mod tree_property;
 pub mod unlit;
 pub mod unlit_shader;
+pub mod unlit_slots;
 pub mod variants;
 
 use effects::forward_to_effect_0;
@@ -188,6 +195,139 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(
+            0x00b6_f5c0,
+            unlit_slots::passes(Ptr<layout::BSShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32
+        ),
+        entry!(0x00b6_f8d0, unlit_slots::visit_textures(Ptr, u32, u32)),
+        entry!(
+            0x00b6_f930,
+            unlit_slots::fog_passes(Ptr<layout::BSShaderProperty>, u32) -> u32
+        ),
+        entry!(0x00a9_9f40, fog_property::delete(Ptr, u32) -> Ptr),
+        entry!(
+            0x00bb_8180,
+            fog_property::construct(
+                Ptr<fog_property::BSFogProperty>,
+            ) -> Ptr<fog_property::BSFogProperty>
+        ),
+        entry!(
+            0x00bb_7a10,
+            tile_property::set_texture(Ptr<tile_property::TileShaderProperty>, u32)
+        ),
+        entry!(
+            0x00bb_7a60,
+            tile_property::passes(
+                Ptr<tile_property::TileShaderProperty>,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+            ) -> u32
+        ),
+        entry!(
+            0x00bb_7ac0,
+            tile_property::copy_members(
+                Ptr<tile_property::TileShaderProperty>,
+                Ptr<tile_property::TileShaderProperty>,
+                u32,
+            )
+        ),
+        entry!(
+            0x00bb_7b60,
+            tile_property::load(Ptr<tile_property::TileShaderProperty>, u32)
+        ),
+        entry!(
+            0x00bb_7be0,
+            tile_property::save(Ptr<tile_property::TileShaderProperty>, u32)
+        ),
+        entry!(
+            0x00bb_7c30,
+            tile_property::construct(
+                Ptr<tile_property::TileShaderProperty>,
+                u8,
+            ) -> Ptr<tile_property::TileShaderProperty>
+        ),
+        entry!(0x00b6_6780, lighting_links::link(Ptr, Ptr)),
+        entry!(0x00b6_67e0, lighting_links::register_streamables(Ptr, u32) -> bool),
+        entry!(0x00b6_6810, lighting_links::construct(Ptr, u8) -> Ptr),
+        entry!(0x00b6_64f0, lighting_slots::delete_accumulator(Ptr, u8) -> Ptr),
+        entry!(0x00b6_65a0, lighting_slots::draw_default(u32)),
+        entry!(0x00b6_65c0, lighting_slots::equal(Ptr, u32) -> bool),
+        entry!(0x00b6_65d0, lighting_slots::copy_and_apply(Ptr, u32, u32)),
+        entry!(0x00b6_6600, lighting_slots::load(Ptr, u32)),
+        entry!(0x00b6_6620, lighting_slots::reset_texture(Ptr, u32)),
+        entry!(
+            0x00b6_6640,
+            lighting_slots::set_channels(Ptr, u8, u8, u8, u8, u8, u8, u8, u8, u8, u32)
+        ),
+        entry!(0x00b6_66d0, lighting_slots::visit_textures(Ptr, u32)),
+        entry!(0x00b6_6700, lighting_slots::set_strength(Ptr, f32)),
+        entry!(
+            0x00b8_1110,
+            splatter_property::reset_clamp(Ptr<splatter_property::Splatter>, u32)
+        ),
+        entry!(
+            0x00b8_1130,
+            splatter_property::destroy(Ptr<splatter_property::Splatter>)
+        ),
+        entry!(
+            0x00b8_11f0,
+            splatter_property::set_clamp(Ptr<splatter_property::Splatter>, u32)
+        ),
+        entry!(
+            0x00b8_1200,
+            splatter_property::construct(
+                Ptr<splatter_property::Splatter>,
+            ) -> Ptr<splatter_property::Splatter>
+        ),
+        entry!(
+            0x00b8_1290,
+            splatter_property::delete(
+                Ptr<splatter_property::Splatter>,
+                u8,
+            ) -> Ptr<splatter_property::Splatter>
+        ),
+        entry!(
+            0x00b8_12b0,
+            splatter_property::copy_members(Ptr<splatter_property::Splatter>, u32, u32)
+        ),
+        entry!(
+            0x00b8_1330,
+            splatter_property::passes(
+                Ptr<layout::BSShaderProperty>,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+            ) -> u32
+        ),
+        entry!(
+            0x00b8_13b0,
+            splatter_property::visit_textures(Ptr<splatter_property::Splatter>, u32, u32)
+        ),
+        entry!(0x00b8_1420, splatter_property::set_fade(u32, u32)),
+        entry!(
+            0x00b8_14a0,
+            splatter_property::clone_property(Ptr<splatter_property::Splatter>, u32) -> u32
+        ),
+        entry!(0x00b7_fa40, package::init_entry(Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x00b7_fac0, package::lookup(Ptr, u32) -> u32),
+        entry!(0x00b7_faf0, package::index() -> u32),
+        entry!(0x00b7_fbe0, package::destroy_base(Ptr) -> u32),
+        entry!(0x00b7_fc50, package::destroy_map(Ptr) -> u32),
+        entry!(0x00b7_fce0, package::keys_equal(Ptr, u32, u32) -> bool),
+        entry!(0x00b7_fd00, package::delete_base(Ptr, u8) -> Ptr),
+        entry!(0x00b7_fd20, package::delete_map(Ptr, u8) -> Ptr),
+        entry!(0x00b7_fd50, package::destroy(Ptr) -> u32),
+        entry!(0x00b7_fd90, package::append(Ptr, u32, u32, u32)),
+        entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool),
+        entry!(0x00b7_ff40, package::construct(Ptr, i32) -> Ptr),
+        entry!(0x00b8_0040, package::set_blend(Ptr, u32, u32, u32)),
         entry!(0x00ba_3e30, effect_passes::supply_inputs(Ptr, u32)),
         entry!(0x00ba_3f20, effect_passes::render(Ptr, u32, u32, u32, u32)),
         entry!(0x00ba_3f90, effect_passes::resize(Ptr, u32)),

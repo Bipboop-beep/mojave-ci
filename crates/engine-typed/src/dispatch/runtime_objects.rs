@@ -1152,7 +1152,16 @@ pub fn hair_shader_property_update_pp_lighting_copy_members(
     const FIELD_16C: u32 = 0x16c;
     const VALUE: u32 = 4;
     let base = this.addr();
-    e.call(0x00b6_65d0, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_65d0,
+        crate::shader::lighting_slots::copy_and_apply(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     let old = e.mem.u32(clone + FIELD_17C);
     if old != e.mem.u32(base + FIELD_17C) {
         component_release_pointer(e, old);
