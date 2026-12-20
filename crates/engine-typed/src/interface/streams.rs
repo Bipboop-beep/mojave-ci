@@ -97,7 +97,11 @@ fn component_play_sound(e: &mut Engine, handle: u32, name: u32) {
     let sound = e
         .call(0x00ad_7550, &args![audio, handle, name, ARGUMENT])
         .u32();
-    e.call(0x00ad_8830, &args![sound, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,
@@ -899,7 +903,11 @@ pub fn fo_rendered_menu_trigger_burst(
             0x0048_3710,
             crate::dispatch::refs::nothing_1(e, crate::word_as(temporary))
         );
-        e.call(0x00ad_8830, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

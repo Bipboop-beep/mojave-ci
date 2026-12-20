@@ -54,7 +54,6 @@ const NODE_NEXT: u32 = 4;
 const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
 const DELETE_FLAG: u32 = 1;
 /// `TESGlobal`'s value (`ST0`).
-const GLOBAL_VALUE: u32 = 0x0052_6ac0;
 const PERCENT: u32 = 100;
 /// The form vtable slot asked before an item goes into a container (a `bool`).
 const SLOT_CAN_BE_ADDED: u32 = 0xe4;
@@ -215,7 +214,7 @@ pub fn clear_data_component(e: &mut Engine, this: u32) {
 pub fn chance_none(e: &mut Engine, this: u32) -> u8 {
     let global = e.mem.u32(at(this, CHANCE_GLOBAL));
     if global != 0 {
-        let value = e.call(GLOBAL_VALUE, &args![global]).f64();
+        let value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f64();
         fistp_chop(value).to_le_bytes()[0]
     } else {
         e.mem.u8(at(this, CHANCE_NONE))

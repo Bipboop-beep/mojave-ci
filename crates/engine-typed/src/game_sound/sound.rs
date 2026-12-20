@@ -51,10 +51,7 @@ fn truncate(e: &mut Engine, value: f64) -> u32 {
 }
 
 /// `BSGameSound`'s 3D tests.
-const IS_3D: u32 = 0x00ae_9cf0;
-const IS_3D_OTHER: u32 = 0x00ae_9d10;
 /// `BSGameSound`'s after-play step.
-const AFTER_PLAY: u32 = 0x00ae_9af0;
 /// The `double` constants the volume reads: 0, 1, 100, the minimum volume, the decibel scale
 /// (`log10` to hundredths) and the reverb scale; and the `float` floor a quiet sound gets.
 const ZERO: u32 = 0x0101_2060;
@@ -82,14 +79,12 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const FREE: u32 = 0x00aa_4060;
 /// `BSWin32GameSound`'s vtable and `BSGameSound`'s destructor.
 const VTABLE: u32 = 0x010a_3bf4;
-const GAME_SOUND_DESTRUCTOR: u32 = 0x00ae_93f0;
 /// How many second buffers are alive (the destructors count it down).
 const SECOND_BUFFERS: u32 = 0x011f_7128;
 /// `ov_read` / `ov_clear` (the Ogg Vorbis import thunks).
 const OV_READ: u32 = 0x00ee_8204;
 /// `BSGameSound`'s constructor, the memory manager's allocation,
 /// and the point a new sound is placed at.
-const GAME_SOUND_CONSTRUCTOR: u32 = 0x00ae_9360;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const START_POSITION: u32 = 0x011f_426c;
 /// The close warning and the table of `fseek`
@@ -114,7 +109,6 @@ const NEAR_ONLY_LIMIT: u32 = 0x0102_90f8;
 const NARROWEST_RANGE: u32 = 0x0102_0758;
 const QUARTERS: [u32; 3] = [0x0102_90b0, 0x0101_1588, 0x0101_de30];
 /// `BSGameSound`'s step after a sound is opened (`this`, 1).
-const SET_OPENED: u32 = 0x00ae_9c50;
 /// Whether second buffers are allowed (a byte), how many may live, the null GUID, the
 /// interfaces asked for (`IDirectSoundBuffer8`, `IDirectSound3DBuffer`, the effect's) and the
 /// reverb effect's GUID.
@@ -138,7 +132,6 @@ const CHUNK_NOT_FOUND: u32 = 0x109;
 /// `BSGameSound::CalculateHashes`, the placeholders for a missing file (the silent loop, the
 /// voice, the radio), the messages (file missing, forced to 2D, no `smpl` chunk), the HRTF
 /// algorithm's GUID and the double 0.2 (a widened float).
-const CALCULATE_HASHES: u32 = 0x00ae_9d50;
 const SILENT_LOOP: u32 = 0x010a_3d20;
 const MISSING_VOICE: u32 = 0x010a_3d3c;
 const MISSING_RADIO: u32 = 0x010a_3d68;
@@ -157,7 +150,6 @@ const SMPL: u32 = 0x6c70_6d73;
 /// `BSGameSound::Prepare`; the messages when `CreateSoundBuffer` fails (a multi-channel 3D
 /// sound, a buffer too small, `0x887800b4`); the 3D buffer's distance and the start coordinate
 /// (`float`s), `FLT_MAX`; the effect's GUID and interface, and its parameters' sources.
-const GAME_SOUND_PREPARE: u32 = 0x00ae_9de0;
 const MULTI_CHANNEL_3D: u32 = 0x010a_3e10;
 const TOO_SMALL: u32 = 0x010a_3dd0;
 const DSERR_BUFFERTOOSMALL: u32 = 0x8878_00b4;
@@ -169,7 +161,6 @@ const EFFECT_FIRST: u32 = 0x011f_7158;
 const EFFECT_WIDE: u32 = 0x0103_0020;
 const EFFECT_MIDDLE: u32 = 0x010a_3dc4;
 /// `BSGameSound::Copy`.
-const GAME_SOUND_COPY: u32 = 0x00ae_97a0;
 /// `E_FAIL`.
 const E_FAIL: u32 = 0x8000_4005;
 
@@ -299,7 +290,18 @@ fn double_at(e: &Engine, address: u32) -> f64 {
 
 /// `BSGameSound`'s 3D test: either of the two flags.
 fn is_3d(e: &mut Engine, this: Ptr) -> bool {
-    e.call(IS_3D, &args![this]).bool() || e.call(IS_3D_OTHER, &args![this]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_9cf0,
+        crate::bs_audio::bsgamesound::fn_00ae9cf0(e, crate::word_as(this))
+    ))
+    .bool()
+        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_9d10,
+            crate::bs_audio::bsgamesound::fn_00ae9d10(e, crate::word_as(this))
+        ))
+        .bool()
 }
 
 /// Whether the sound has its buffer and its device, the test every buffer call starts with.
@@ -348,7 +350,18 @@ pub fn set_emitter_position(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32) {
 /// `GetEmitterPosition` (slot `0x54`): a 3D sound copies its position (`+0x218`) to `result`,
 /// any other writes zeros. Returns `result`.
 pub fn emitter_position(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
-    let is_3d = e.call(IS_3D, &args![this]).bool() || e.call(IS_3D_OTHER, &args![this]).bool();
+    let is_3d = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_9cf0,
+        crate::bs_audio::bsgamesound::fn_00ae9cf0(e, crate::word_as(this))
+    ))
+    .bool()
+        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_9d10,
+            crate::bs_audio::bsgamesound::fn_00ae9d10(e, crate::word_as(this))
+        ))
+        .bool();
     for word in 0..3 {
         let value = if is_3d {
             field(e, this, POSITION + 4 * word)
@@ -486,7 +499,11 @@ pub fn play(e: &mut Engine, this: Ptr, looping: u32) -> u32 {
         if field(e, this, SECOND_BUFFER) != 0 {
             com(e, this, SECOND_BUFFER, PLAY, &[0, 0, flags]);
         }
-        e.call(AFTER_PLAY, &args![this]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_9af0,
+            crate::bs_audio::bsgamesound::fn_00ae9af0(e, crate::word_as(this))
+        );
     }
     if (result as i32) >= 0 {
         let flags = state(e, this) | 0x20;
@@ -696,7 +713,12 @@ pub fn set_min_max(e: &mut Engine, this: Ptr, min: f32, max: f32) {
             e.vcall(this.addr(), 0x4c, &point);
         }
     }
-    if !e.call(IS_3D, &args![this]).bool()
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_9cf0,
+        crate::bs_audio::bsgamesound::fn_00ae9cf0(e, crate::word_as(this))
+    ))
+    .bool()
         || field(e, this, BUFFER_3D) == 0
         || field(e, this, DIRECT_SOUND) == 0
     {
@@ -843,7 +865,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         free(e, reader);
         set_field(e, this, OGG_READER, 0);
     }
-    e.call(GAME_SOUND_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_93f0,
+        crate::bs_audio::audio_maps::fn_00ae93f0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00af1cc0
@@ -1054,7 +1080,11 @@ fn construct_fields(e: &mut Engine, this: Ptr) {
 /// keeps the sound's form and frequency factor at the end of the name's buffer), then the PC
 /// fields. The `NV_AUDIO_CHECK` diagnostic takes no notes here. Returns `this`.
 pub fn construct_named(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
-    e.call(GAME_SOUND_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_9360,
+        crate::bs_audio::audio_maps::fn_00ae9360(e, crate::word_as(this))
+    );
     set_field(e, this, 0, VTABLE);
     let filename = this.addr() + FILENAME;
     if name == 0 {
@@ -1075,7 +1105,11 @@ pub fn construct_named(e: &mut Engine, this: Ptr, name: u32) -> Ptr {
 /// The constructor without a name (no caller or vtable entry in the exe): `BSGameSound`'s
 /// constructor, the vtable and the PC fields. Returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(GAME_SOUND_CONSTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_9360,
+        crate::bs_audio::audio_maps::fn_00ae9360(e, crate::word_as(this))
+    );
     set_field(e, this, 0, VTABLE);
     construct_fields(e, this);
     this
@@ -1670,7 +1704,7 @@ pub fn open_ogg(e: &mut Engine, this: Ptr) -> u32 {
         let duration = field(e, this, DURATION).wrapping_add(500);
         set_field(e, this, DURATION, duration);
     }
-    e.call(SET_OPENED, &args![this, 1u32]).u32()
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_9c50, crate::bs_audio::bsgamesound::fn_00ae9c50(e,crate::word_as(this),crate::word_as(1u32)); registers this, 1u32).u32()
 }
 
 // Typed from 00af2230
@@ -1863,7 +1897,7 @@ fn loops_or_streams(e: &Engine, this: Ptr) -> bool {
 }
 
 fn opened(e: &mut Engine, this: Ptr, opened: u32) -> u32 {
-    e.call(SET_OPENED, &args![this, opened]).u32()
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_9c50, crate::bs_audio::bsgamesound::fn_00ae9c50(e,crate::word_as(this),crate::word_as(opened)); registers this, opened).u32()
 }
 
 // Typed from 00aeb270
@@ -1890,7 +1924,15 @@ pub fn open(e: &mut Engine, this: Ptr) -> u32 {
 fn reopen_as(e: &mut Engine, this: Ptr, replacement: u32, info: u32) -> u32 {
     let filename = this.addr() + FILENAME;
     copy_name(e, filename, 0x40u32, replacement);
-    e.call(CALCULATE_HASHES, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_9d50,
+        crate::bs_audio::bsgamesound::bs_game_sound_calculate_hashes(
+            e,
+            crate::word_as(this),
+            crate::word_as(1u32)
+        )
+    );
     e.call(MMIO_OPEN, &args![filename, info, 0x10000u32]).u32()
 }
 
@@ -2141,7 +2183,12 @@ pub fn prepare(e: &mut Engine, this: Ptr) -> bool {
     if field(e, this, SOUND_TYPE_FLAGS) & 0x8_0000 != 0 {
         prepare_effect(e, this);
     }
-    e.call(GAME_SOUND_PREPARE, &args![this]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_9de0,
+        crate::bs_audio::bsgamesound::bs_game_sound_prepare(e, crate::word_as(this))
+    ))
+    .bool()
 }
 
 /// The buffer: a streaming sound is split first ([`prepare_stream`]); a short sound (below
@@ -2599,7 +2646,16 @@ pub fn copy(e: &mut Engine, this: Ptr, source: Ptr, load: u32) {
     if field(e, source, SAMPLE_DATA) != 0 {
         e.vcall(source.addr(), 0x28, &[]);
     }
-    e.call(GAME_SOUND_COPY, &args![this, source, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_97a0,
+        crate::bs_audio::bsgamesound::bs_game_sound_copy(
+            e,
+            crate::word_as(this),
+            crate::word_as(source),
+            crate::word_as(1u32)
+        )
+    );
     for offset in [SECOND_BUFFER, BUFFER_1D0, BUFFER_1D8] {
         set_field(e, this, offset, 0);
     }

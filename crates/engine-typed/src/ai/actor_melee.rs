@@ -338,8 +338,18 @@ pub fn play_pickup_sound(e: &mut Engine, this: Ptr, item: Ptr, up: u8, flag: u8)
                 sound_handle_copy(e, handle, result);
                 sound_handle_end(e, found);
             });
-            if !e.call(0x00ad_8930, &args![handle]).bool() {
-                e.call(0x00ad_8830, &args![handle, 0u32]);
+            if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8930,
+                crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+            ))
+            .bool()
+            {
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+                );
             }
         } else {
             e.with_stack(0x10, |e, played| {
@@ -634,7 +644,11 @@ fn play_impact_sound(
     let y = quiet_at(e, contact + 4);
     let x = quiet_at(e, contact);
     e.call(0x00ad_8b60, &args![handle, x, y, z]);
-    e.call(0x00ad_8830, &args![handle, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+    );
 }
 
 // Typed from 008ae660

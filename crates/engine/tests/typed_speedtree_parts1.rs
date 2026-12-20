@@ -1124,6 +1124,7 @@ fn geometry_storage_compute_extents() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b2_fa30, true)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1148,6 +1149,7 @@ fn branchinfo_destructor() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_f620, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1160,6 +1162,7 @@ fn branchinfo_set_disturbance() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_fc80, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1172,6 +1175,7 @@ fn branchinfo_set_gravity() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_fcf0, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1184,6 +1188,7 @@ fn branchinfo_set_flexibility() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_fd60, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1196,6 +1201,7 @@ fn branchinfo_set_flexibility_scale() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_fdd0, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1208,6 +1214,7 @@ fn branchinfo_set_length() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_fe40, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1220,6 +1227,7 @@ fn branchinfo_set_radius() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_feb0, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1232,6 +1240,7 @@ fn branchinfo_set_radius_scale() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_ff20, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1244,6 +1253,7 @@ fn branchinfo_set_start_angle() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b3_ff90, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1256,6 +1266,7 @@ fn branchinfo_set_angle_profile() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .parts(0x00b4_0000, false)
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }
@@ -1415,6 +1426,7 @@ fn extents_union_boxes() {
     Diff::new(entry!(0x00b3_c9a0, extents::union_boxes(Ptr, Ptr, Ptr) -> Ptr))
         .goes_by_address(LOCKFREE_HELPERS)
         .parts(0x00b3_c9a0, true)
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -1424,6 +1436,7 @@ fn extents_include_point() {
     Diff::new(entry!(0x00b3_caa0, extents::include_point(Ptr, Ptr, Ptr) -> Ptr))
         .goes_by_address(LOCKFREE_HELPERS)
         .parts(0x00b3_caa0, true)
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -1879,6 +1892,7 @@ fn rounding_parts_float_stores() {
                     Input::Of(&[0x3eaa_aaab, 0x3f00_0004, 0x0080_0001, 0x7fa1_2345]),
                 ])
                 .setup(move |e, c| inputs(address, e, c))
+                .goes_by_address(&[0x00aa_7830])
                 .run()
                 .assert_same();
         }
@@ -1906,6 +1920,7 @@ fn extents_equal_signed_zeros() {
                 }
                 vec![a, out, b]
             })
+            .goes_by_address(&[0x00aa_7830])
             .run()
             .assert_same();
     }

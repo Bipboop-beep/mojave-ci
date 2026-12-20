@@ -221,6 +221,7 @@ fn bs_ni_allocator_allocate() {
         sizes(e, case.word(1), case.word(2));
         vec![THIS, SIZES, SIZES + 4, case.word(0), 0x11, 0x22, 0x33, 0x44]
     })
+    .goes_by_address(&[0x00aa_4030])
     .run()
     .assert_same();
 }
@@ -252,6 +253,7 @@ fn bs_ni_allocator_allocate_external() {
         sizes(e, case.word(1), case.word(2));
         vec![THIS, SIZES, SIZES + 4, case.word(0), 0x11, 0x22, 0x33, 0x44]
     })
+    .goes_by_address(&[0x00aa_4030])
     .run()
     .assert_same();
 }

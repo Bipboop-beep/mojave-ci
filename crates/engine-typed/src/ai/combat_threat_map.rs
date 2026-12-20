@@ -62,11 +62,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const FLOAT_REMAP: u32 = 0x0064_79a0;
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
 const THREAT_WEIGHT: u32 = 0x009a_49b0;
-const LOCK_INIT: u32 = 0x00aa_5fc0;
-const LOCK_ENTER: u32 = 0x00aa_5ff0;
-const LOCK_FOR_WRITE: u32 = 0x00aa_6060;
-const LOCK_LEAVE: u32 = 0x00aa_62c0;
-const UNLOCK_AFTER_WRITE: u32 = 0x00aa_62e0;
 
 image! {
     /// `CombatThreat` (Xbox PDB), 0x30 bytes.
@@ -974,7 +969,14 @@ pub fn threat_resolve_form(e: &mut Engine, this: Ptr<CombatThreat>, _unused: u32
 pub fn map_construct(e: &mut Engine, this: Ptr<CombatThreatMap>) -> Ptr<CombatThreatMap> {
     typed_call!(FAMILY, 0x009a_5d20, ni_tmap_construct(e, this.cast(), 0x25));
     e.mem.set_u32(this.addr(), VTABLE_COMBAT_THREAT_MAP);
-    e.call(LOCK_INIT, &args![this.byte_add(CombatThreatMap::lock.off)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5fc0,
+        crate::bs_core::pair::fn_00aa5fc0(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
+    );
     this
 }
 
@@ -1008,9 +1010,13 @@ pub fn remove_expired(e: &mut Engine, this: Ptr<CombatThreatMap>) {
     if first == 0 {
         return;
     }
-    e.call(
-        LOCK_FOR_WRITE,
-        &args![this.byte_add(CombatThreatMap::lock.off)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
     );
     let now = f32::from_bits(x87_quiet_bits(current_time_bits(e)));
     for_each_entry(e, this.cast(), first, true, |e, key_slot, threat| {
@@ -1030,9 +1036,13 @@ pub fn remove_expired(e: &mut Engine, this: Ptr<CombatThreatMap>) {
             typed_call!(FAMILY, 0x0040_5430, remove_at(e, this.cast(), key));
         }
     });
-    e.call(
-        UNLOCK_AFTER_WRITE,
-        &args![this.byte_add(CombatThreatMap::lock.off)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
     );
 }
 
@@ -1061,9 +1071,13 @@ pub fn threat_scalar_destruct(
 // Typed from 009a51e0
 /// Removes and destroys the threat entry for `reference` under write lock (`thiscall`, `RET 4`).
 pub fn remove_threat(e: &mut Engine, this: Ptr<CombatThreatMap>, reference: Ptr) {
-    e.call(
-        LOCK_FOR_WRITE,
-        &args![this.byte_add(CombatThreatMap::lock.off)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
     );
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), 0);
@@ -1086,9 +1100,13 @@ pub fn remove_threat(e: &mut Engine, this: Ptr<CombatThreatMap>, reference: Ptr)
             typed_call!(FAMILY, 0x0040_5430, remove_at(e, this.cast(), key));
         }
     });
-    e.call(
-        UNLOCK_AFTER_WRITE,
-        &args![this.byte_add(CombatThreatMap::lock.off)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
     );
 }
 
@@ -1296,9 +1314,13 @@ pub fn add_threat(
     let s = x87_quiet_bits(start_offset.to_bits());
     let end = x87_quiet_bits(end_offset.to_bits());
     let dmg = x87_quiet_bits(damage.to_bits());
-    e.call(
-        LOCK_FOR_WRITE,
-        &args![this.byte_add(CombatThreatMap::lock.off)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
     );
     typed_call!(
         cell_refs::FAMILY,
@@ -1371,9 +1393,13 @@ pub fn add_threat(
             );
         }
     });
-    e.call(
-        UNLOCK_AFTER_WRITE,
-        &args![this.byte_add(CombatThreatMap::lock.off)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
     );
 }
 
@@ -1393,7 +1419,14 @@ pub fn total_threat_at(
     compare: f32,
     fallback: f32,
 ) -> f32 {
-    e.call(LOCK_ENTER, &args![this.byte_add(CombatThreatMap::lock.off)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5ff0,
+        crate::bs_core::pair::fn_00aa5ff0(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
+    );
     let mut total = 0.0f32.to_bits();
     let deadline = deadline_bits(e, time);
     let first = typed_call!(
@@ -1466,7 +1499,14 @@ pub fn total_threat_at(
             }
         }
     });
-    e.call(LOCK_LEAVE, &args![this.byte_add(CombatThreatMap::lock.off)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62c0,
+        crate::bs_core::lock_ops::fn_00aa62c0(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
+    );
     f32::from_bits(total)
 }
 
@@ -1504,7 +1544,14 @@ pub fn avoid_nodes(
     let mut array = Ptr::NULL;
     let mut best = 0u32;
     let mut best_score = 0.0f32;
-    e.call(LOCK_ENTER, &args![this.byte_add(CombatThreatMap::lock.off)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5ff0,
+        crate::bs_core::pair::fn_00aa5ff0(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
+    );
     let first = typed_call!(
         scene::FAMILY,
         0x004b_9ba0,
@@ -1572,7 +1619,14 @@ pub fn avoid_nodes(
             }
         }
     });
-    e.call(LOCK_LEAVE, &args![this.byte_add(CombatThreatMap::lock.off)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62c0,
+        crate::bs_core::lock_ops::fn_00aa62c0(
+            e,
+            crate::word_as(this.byte_add(CombatThreatMap::lock.off))
+        )
+    );
     if array.is_null() && best != 0 {
         array = new_avoid_array(e);
         e.with_stack(0x24, |e, node| {

@@ -262,10 +262,6 @@ const VATS_ENDED_THIRD_PERSON: u32 = 0x011f_21d1;
 const SOUND_HANDLE_CONSTRUCT: u32 = 0x0041_a250;
 const SOUND_HANDLE_ASSIGN: u32 = 0x0041_8900;
 const SOUND_HANDLE_DESTRUCT: u32 = 0x0048_3710;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 
@@ -634,13 +630,22 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         let level_limit: f64 = e.mem.f64(AUDIO_LEVEL_LIMIT);
         if !in_vats {
             e.mem.u32(AUDIO);
-            if e.call(SOUND_HANDLE_IS_VALID, &args![VATS_SOUND_HANDLE])
-                .bool()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(VATS_SOUND_HANDLE))
+            ))
+            .bool()
             {
                 e.mem.u32(AUDIO);
-                e.call(
-                    SOUND_HANDLE_FADE_OUT_AND_RELEASE,
-                    &args![VATS_SOUND_HANDLE, 0x5dcu32],
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8da0,
+                    crate::bs_audio::handle::fade_out_and_release(
+                        e,
+                        crate::word_as(VATS_SOUND_HANDLE),
+                        crate::word_as(0x5dcu32)
+                    )
                 );
             }
             let audio = e.mem.u32(AUDIO);
@@ -676,9 +681,12 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         crate::word_as(volume)
                     )
                 );
-                if !e
-                    .call(SOUND_HANDLE_IS_VALID, &args![VATS_SOUND_HANDLE])
-                    .bool()
+                if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8ce0,
+                    crate::bs_audio::handle::is_valid(e, crate::word_as(VATS_SOUND_HANDLE))
+                ))
+                .bool()
                 {
                     e.with_stack(12, |e, found| {
                         let audio = e.mem.u32(AUDIO);
@@ -692,7 +700,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         e.call(SOUND_HANDLE_DESTRUCT, &args![found]);
                     });
                 }
-                e.call(SOUND_HANDLE_PLAY, &args![VATS_SOUND_HANDLE, 0u32]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(
+                        e,
+                        crate::word_as(VATS_SOUND_HANDLE),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         }
         let cooldown = e.mem.f32(this.wrapping_add(F_KILL_CAM_COOLDOWN));
@@ -715,7 +731,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             e.mem
                 .set_f32(this.wrapping_add(F_SLOW_MO_TIME), remaining - delta);
             let slow_scale: f32 = e.mem.f32(SLOW_MOTION_TIME_SCALE);
-            e.call(0x00aa_4db0, &args![GAME_TIMER, slow_scale, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_4db0,
+                crate::bs_core::bstimer::bs_timer_set_global_time_multiplier(
+                    e,
+                    crate::word_as(GAME_TIMER),
+                    crate::word_as(slow_scale),
+                    crate::word_as(0u32)
+                )
+            );
             if byte(e, this.wrapping_add(F_IGNORES_TIME_MULTIPLIER)) {
                 let strength: f32 = e.mem.f32(SLOW_MOTION_ANIMATION_SPEED);
                 refresh_animation_speed(e, this, strength, true);
@@ -788,7 +813,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 e.mem.set_u8(this.wrapping_add(F_TURBO), 1);
             }
             let scale = setting(e, TURBO_TIME_SCALE_SETTING);
-            e.call(0x00aa_4db0, &args![GAME_TIMER, scale, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_4db0,
+                crate::bs_core::bstimer::bs_timer_set_global_time_multiplier(
+                    e,
+                    crate::word_as(GAME_TIMER),
+                    crate::word_as(scale),
+                    crate::word_as(0u32)
+                )
+            );
             let ratio = f64::from(typed_call!(
                 crate::interface::FAMILY,
                 0x0071_6440,
@@ -1799,7 +1833,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                 0x0041_8a40,
                                 extra_data::access::activate_loop_sound(e, found, handle.addr())
                             );
-                            e.call(SOUND_HANDLE_STOP, &args![handle]);
+                            engine_core::typed_call!(
+                                crate::bs_audio::FAMILY,
+                                0x00ad_88f0,
+                                crate::bs_audio::handle::stop(e, crate::word_as(handle))
+                            );
                             let node = e.vcall(this, 0x1e4, &args![]).u32();
                             engine_core::typed_call!(
                                 crate::ai::FAMILY,
@@ -2029,7 +2067,13 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             0x0082_ec10,
                             crate::main_unit::methods::fallout_audio_get_no_activation_sound(e)
                         ); // -0x124
-                        if !e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() && sound_form != 0
+                        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::bs_audio::FAMILY,
+                            0x00ad_8ce0,
+                            crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+                        ))
+                        .bool()
+                            && sound_form != 0
                         {
                             let name = typed_call!(
                                 crate::dispatch::FAMILY,
@@ -2049,8 +2093,22 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             e.call(SOUND_HANDLE_ASSIGN, &args![handle, result]);
                             e.call(SOUND_HANDLE_DESTRUCT, &args![scratch]);
                         }
-                        if !e.call(0x00ad_8930, &args![handle]).bool() {
-                            e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+                        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::bs_audio::FAMILY,
+                            0x00ad_8930,
+                            crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+                        ))
+                        .bool()
+                        {
+                            engine_core::typed_call!(
+                                crate::bs_audio::FAMILY,
+                                0x00ad_8830,
+                                crate::bs_audio::handle::play(
+                                    e,
+                                    crate::word_as(handle),
+                                    crate::word_as(0u32)
+                                )
+                            );
                         }
                         let found = this.wrapping_add(0x44);
                         typed_call!(
@@ -2354,7 +2412,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     });
                     let position = e.vcall(this, 0x1f4, &args![]).u32();
                     typed_call!(crate::magic::FAMILY, 0x0068_a7d0, crate::magic::methods::bstempeffectparticle_invoke_bs_sound_handle_set_position(e, crate::word_as(handle), crate::word_as(position)));
-                    e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8830,
+                        crate::bs_audio::handle::play(
+                            e,
+                            crate::word_as(handle),
+                            crate::word_as(0u32)
+                        )
+                    );
                     e.vcall(this, 0x340, &args![argument]);
                     if e.mem.u8(this.wrapping_add(F_TEMP_FIRST_PERSON)) == 0 {
                         typed_call!(
@@ -3690,7 +3756,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             &args![audio, found, QUICK_MENU_SOUND_NAME, 0x121u32],
                         )
                         .u32();
-                    e.call(SOUND_HANDLE_PLAY, &args![result, 0u32]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8830,
+                        crate::bs_audio::handle::play(
+                            e,
+                            crate::word_as(result),
+                            crate::word_as(0u32)
+                        )
+                    );
                     e.call(SOUND_HANDLE_DESTRUCT, &args![found]);
                 });
                 e.mem.set_u8(QUICK_MENU_HELD, 0);
@@ -4048,7 +4122,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             0x0082_ec10,
                             crate::main_unit::methods::fallout_audio_get_no_activation_sound(e)
                         );
-                        if !e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() && sound_form != 0 {
+                        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::bs_audio::FAMILY,
+                            0x00ad_8ce0,
+                            crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+                        ))
+                        .bool()
+                            && sound_form != 0
+                        {
                             let name = typed_call!(
                                 crate::dispatch::FAMILY,
                                 0x0051_1840,
@@ -4067,8 +4148,22 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             e.call(SOUND_HANDLE_ASSIGN, &args![sound, result]);
                             e.call(SOUND_HANDLE_DESTRUCT, &args![temporary]);
                         }
-                        if !e.call(0x00ad_8930, &args![sound]).bool() {
-                            e.call(SOUND_HANDLE_PLAY, &args![sound, 0u32]);
+                        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::bs_audio::FAMILY,
+                            0x00ad_8930,
+                            crate::bs_audio::handle::is_playing(e, crate::word_as(sound))
+                        ))
+                        .bool()
+                        {
+                            engine_core::typed_call!(
+                                crate::bs_audio::FAMILY,
+                                0x00ad_8830,
+                                crate::bs_audio::handle::play(
+                                    e,
+                                    crate::word_as(sound),
+                                    crate::word_as(0u32)
+                                )
+                            );
                         }
                         let found = this.wrapping_add(0x44);
                         typed_call!(
@@ -4586,7 +4681,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                                     &args![audio, found, id, 0x101u32],
                                                 )
                                                 .u32();
-                                            e.call(SOUND_HANDLE_PLAY, &args![result, 0u32]);
+                                            engine_core::typed_call!(
+                                                crate::bs_audio::FAMILY,
+                                                0x00ad_8830,
+                                                crate::bs_audio::handle::play(
+                                                    e,
+                                                    crate::word_as(result),
+                                                    crate::word_as(0u32)
+                                                )
+                                            );
                                             e.call(SOUND_HANDLE_DESTRUCT, &args![found]);
                                         });
                                         let now =

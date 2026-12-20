@@ -217,7 +217,7 @@ fn drain_list(e: &mut Engine, list: u32, discard: fn(&mut Engine, u32)) {
 // Typed from 00a0c190
 pub fn destroy_template(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x00a0_ab70, clear_template(e, this));
-    e.call(0x00ae_8370, &args![this.addr() + 8]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_8370, crate::bs_audio::bsaudiomanager::fn_00ae8370(e, crate::word_as(this.addr() + 8)); registers this.addr() + 8);
     let name = e.mem.u32(this.addr());
     release_fixed_string(e, name);
 }
@@ -245,7 +245,7 @@ pub fn destroy_build(e: &mut Engine, this: Ptr) {
         }
     }
     for _ in 0..2 {
-        e.call(0x00ae_83e0, &args![list]);
+        engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_83e0, crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(list)); registers list);
     }
 }
 
@@ -343,7 +343,7 @@ pub fn destroy_text_line(e: &mut Engine, this: Ptr) {
             deallocate(e, value);
         }
     });
-    e.call(0x00ae_8370, &args![this]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_8370, crate::bs_audio::bsaudiomanager::fn_00ae8370(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a1ba50
@@ -354,7 +354,7 @@ pub fn destroy_text_page(e: &mut Engine, this: Ptr) {
             deallocate(e, value);
         }
     });
-    e.call(0x00ae_8370, &args![this]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_8370, crate::bs_audio::bsaudiomanager::fn_00ae8370(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00a1b990
@@ -365,7 +365,7 @@ pub fn destroy_text_doc(e: &mut Engine, this: Ptr) {
             deallocate(e, value);
         }
     });
-    e.call(0x00ae_8370, &args![this]);
+    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_8370, crate::bs_audio::bsaudiomanager::fn_00ae8370(e, crate::word_as(this)); registers this);
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

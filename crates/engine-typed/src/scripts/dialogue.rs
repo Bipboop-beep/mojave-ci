@@ -24,7 +24,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// `Script::SetActionFlag` (engine map), `cdecl`, three words.
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `BSSoundHandle::SetCompletionCallback` (engine map), `thiscall`, two words.
-const SOUND_HANDLE_SET_COMPLETION_CALLBACK: u32 = 0x00ad_8e60;
 /// The completion callback `SayTo` gives the sound (`005790f0`), passed as its address.
 const SAY_TO_COMPLETION_CALLBACK: u32 = 0x0057_90f0;
 /// Size of the sound handle `SayTo` keeps on its stack (`EBP-0x3c..-0x30`).
@@ -153,9 +152,15 @@ pub fn say_to(e: &mut Engine, a: ScriptArgs) -> bool {
                     &args![handle, topic, target, 0u32, 0u32, 0u32, 0u32, say_flag],
                 );
                 let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this_obj));
-                e.call(
-                    SOUND_HANDLE_SET_COMPLETION_CALLBACK,
-                    &args![handle, SAY_TO_COMPLETION_CALLBACK, word],
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8e60,
+                    crate::bs_audio::handle::set_completion_callback(
+                        e,
+                        crate::word_as(handle),
+                        crate::word_as(SAY_TO_COMPLETION_CALLBACK),
+                        crate::word_as(word)
+                    )
                 );
                 typed_call!(
                     crate::dispatch::FAMILY,
@@ -383,9 +388,15 @@ fn say_through(
         &args![handle, topic, listener, subtitles, flag_c, 0u32, 0u32, flag_a],
     );
     let word = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this_obj));
-    e.call(
-        SOUND_HANDLE_SET_COMPLETION_CALLBACK,
-        &args![handle, SAY_TO_COMPLETION_CALLBACK, word],
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8e60,
+        crate::bs_audio::handle::set_completion_callback(
+            e,
+            crate::word_as(handle),
+            crate::word_as(SAY_TO_COMPLETION_CALLBACK),
+            crate::word_as(word)
+        )
     );
 }
 
@@ -508,9 +519,15 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                         );
                         let word =
                             typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this_obj));
-                        e.call(
-                            SOUND_HANDLE_SET_COMPLETION_CALLBACK,
-                            &args![handle, SAY_TO_COMPLETION_CALLBACK, word],
+                        engine_core::typed_call!(
+                            crate::bs_audio::FAMILY,
+                            0x00ad_8e60,
+                            crate::bs_audio::handle::set_completion_callback(
+                                e,
+                                crate::word_as(handle),
+                                crate::word_as(SAY_TO_COMPLETION_CALLBACK),
+                                crate::word_as(word)
+                            )
                         );
                         typed_call!(
                             crate::dispatch::FAMILY,

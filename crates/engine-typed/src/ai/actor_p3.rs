@@ -3676,9 +3676,7 @@ const RTTI_TYPE_IDLE_TARGET: u32 = 0x0118_6a18;
 /// Weapon call (`005224c0`): the weapon's sound set object, or 0.
 const WEAPON_SOUND_SET: u32 = 0x0052_24c0;
 /// `BSSoundHandle::IsValid`.
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
 /// `BSSoundHandle::Play` (flag).
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// Process virtual slot `0x3f4` (a flag).
 const PROCESS_SLOT_3F4: u32 = 0x3f4;
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl: entry point, actor, weapon,
@@ -3792,7 +3790,13 @@ fn play_dry_fire_sound(e: &mut Engine, this: Ptr<Actor>, weapon_form: Ptr, playe
             0x0041_8890,
             extra_data::access::sound(e, word_as(extra), word_as(sound))
         );
-        if !e.call(SOUND_HANDLE_IS_VALID, &args![sound]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+        ))
+        .bool()
+        {
             let flags_and_position = (engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0052_4d10,
@@ -3856,7 +3860,11 @@ fn play_dry_fire_sound(e: &mut Engine, this: Ptr<Actor>, weapon_form: Ptr, playe
                     )
                 );
             }
-            e.call(SOUND_HANDLE_PLAY, &args![sound, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+            );
             let extra = extra_data_list_of(e, this.cast());
             typed_call!(
                 extra_data::FAMILY,
@@ -9382,8 +9390,7 @@ const PROCESS_SLOT_274: u32 = 0x274;
 /// `0097f7d0`: thiscall on the combat controller, taking the target.
 /// `BSSoundHandle::SetPosition` (Xbox PDB): the three coordinates.
 const SOUND_HANDLE_SET_POSITION_XYZ: u32 = 0x00ad_8b60;
-/// `BSSoundHandle::SetObjectToFollow` (Xbox PDB).
-const SOUND_HANDLE_SET_OBJECT_TO_FOLLOW: u32 = 0x00ad_8f20;
+// `BSSoundHandle::SetObjectToFollow` (Xbox PDB).
 
 // Typed from 00899200
 pub fn fn_00899200(e: &mut Engine, this: Ptr<Actor>, flag_a: u8, flag_b: u8) {
@@ -9901,8 +9908,20 @@ fn play_weapon_sound(e: &mut Engine, this: Ptr<Actor>, sound_set: u32) {
         let z = e.mem.u32(position + 8);
         e.call(SOUND_HANDLE_SET_POSITION_XYZ, &args![handle, x, y, z]);
         let node = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-        e.call(SOUND_HANDLE_SET_OBJECT_TO_FOLLOW, &args![handle, node]);
-        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8f20,
+            crate::bs_audio::handle::set_object_to_follow(
+                e,
+                crate::word_as(handle),
+                crate::word_as(node)
+            )
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         typed_call!(
             dispatch::FAMILY,
             0x0048_3710,
@@ -10614,14 +10633,10 @@ const EXTRA_GET_CREATURE_AWAKE_SOUND: u32 = 0x0041_8940;
 /// `ExtraDataList::SetCreatureAwakeSound` (Xbox PDB).
 const EXTRA_SET_CREATURE_AWAKE_SOUND: u32 = 0x0041_a090;
 /// `BSSoundHandle::IsPlaying` (Xbox PDB).
-const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
 /// `BSSoundHandle::FadeOutAndRelease` (Xbox PDB): the fade time in
 /// milliseconds.
-const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 /// `BSSoundHandle::Release` (Xbox PDB).
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 /// `BSSoundHandle::Stop` (Xbox PDB).
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 /// `BSAudio::GetSoundHandleByName` (Xbox PDB): the output handle, the name
 /// and the flags; returns the handle.
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -10784,14 +10799,40 @@ fn forget_actor_sound(
     let extra = extra_data_list_of(e, this.cast());
     e.call(getter, &args![extra, handle]);
     if fade_out {
-        if e.call(SOUND_HANDLE_IS_PLAYING, &args![handle]).bool() {
-            e.call(SOUND_HANDLE_FADE_OUT_AND_RELEASE, &args![handle, 500u32]);
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(handle))
+        ))
+        .bool()
+        {
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8da0,
+                crate::bs_audio::handle::fade_out_and_release(
+                    e,
+                    crate::word_as(handle),
+                    crate::word_as(500u32)
+                )
+            );
         } else {
-            e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8d10,
+                crate::bs_audio::handle::release(e, crate::word_as(handle))
+            );
         }
     } else {
-        e.call(SOUND_HANDLE_STOP, &args![handle]);
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     let extra = extra_data_list_of(e, this.cast());
     e.call(setter, &args![extra, handle]);
@@ -11383,8 +11424,20 @@ fn play_death_voice(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Ac
     let z = e.mem.u32(position + 8);
     e.call(SOUND_HANDLE_SET_POSITION_XYZ, &args![handle, x, y, z]);
     let node = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-    e.call(SOUND_HANDLE_SET_OBJECT_TO_FOLLOW, &args![handle, node]);
-    e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8f20,
+        crate::bs_audio::handle::set_object_to_follow(
+            e,
+            crate::word_as(handle),
+            crate::word_as(node)
+        )
+    );
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+    );
     typed_call!(
         dispatch::FAMILY,
         0x0048_3710,
@@ -11420,7 +11473,11 @@ fn player_dies(e: &mut Engine, ebp: u32, this: Ptr<Actor>) {
             &args![audio, handle, DEATH_MUSIC_NAME, 0x901u32],
         )
         .u32();
-    e.call(SOUND_HANDLE_PLAY, &args![music, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(music), crate::word_as(0u32))
+    );
     typed_call!(
         dispatch::FAMILY,
         0x0048_3710,
@@ -13673,8 +13730,16 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
                 0x0041_8940,
                 extra_data::access::creature_awake_sound(e, word_as(extra), word_as(handle))
             );
-            e.call(SOUND_HANDLE_STOP, &args![handle]);
-            e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88f0,
+                crate::bs_audio::handle::stop(e, crate::word_as(handle))
+            );
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8d10,
+                crate::bs_audio::handle::release(e, crate::word_as(handle))
+            );
             let extra = engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_43c0,
@@ -13865,14 +13930,11 @@ const DIALOGUE_ITEM_GET_CURRENT_RESPONSE: u32 = 0x0083_c820;
 const SAY_TO_COMPLETION_CALLBACK: u32 = 0x0093_5cc0;
 /// `00406d30`: cdecl string copy (destination, size, source).
 /// `BSSoundHandle::SetStaticAttenuation` (Xbox PDB): takes an integer.
-const SOUND_HANDLE_SET_STATIC_ATTENUATION: u32 = 0x00ad_89b0;
 /// `BSSoundHandle::SetCompletionCallback` (Xbox PDB): the callback and a
 /// word.
-const SOUND_HANDLE_SET_COMPLETION_CALLBACK: u32 = 0x00ad_8e60;
 /// `MobileObject::SayToCallBack` (Xbox PDB), cdecl: a form id and a flag.
 const SAY_TO_CALLBACK: u32 = 0x0093_6a20;
 /// `BSSoundHandle::GetDuration` (Xbox PDB).
-const SOUND_HANDLE_GET_DURATION: u32 = 0x00ad_8b30;
 /// Setting whose byte forces the subtitles on (`0x011d8928`).
 const SETTING_SHOW_SUBTITLES: u32 = 0x011d_8928;
 /// Setting whose `float` scales the static attenuation (`0x011e060c`).
@@ -14134,7 +14196,15 @@ fn say_item(
                 let z = e.mem.u32(position + 8);
                 e.call(SOUND_HANDLE_SET_POSITION_XYZ, &args![sound, x, y, z]);
                 let node = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-                e.call(SOUND_HANDLE_SET_OBJECT_TO_FOLLOW, &args![sound, node]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8f20,
+                    crate::bs_audio::handle::set_object_to_follow(
+                        e,
+                        crate::word_as(sound),
+                        crate::word_as(node)
+                    )
+                );
             } else {
                 let scale_ptr = typed_call!(
                     game_update::FAMILY,
@@ -14149,17 +14219,32 @@ fn say_item(
                     typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value))
                         .into_ret()
                         .u32();
-                e.call(
-                    SOUND_HANDLE_SET_STATIC_ATTENUATION,
-                    &args![sound, attenuation],
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_89b0,
+                    crate::bs_audio::handle::set_static_attenuation(
+                        e,
+                        crate::word_as(sound),
+                        crate::word_as(attenuation)
+                    )
                 );
             }
-            e.call(SOUND_HANDLE_PLAY, &args![sound, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+            );
             if notify_when_done != 0 {
                 let this_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
-                e.call(
-                    SOUND_HANDLE_SET_COMPLETION_CALLBACK,
-                    &args![sound, SAY_TO_CALLBACK, this_id],
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8e60,
+                    crate::bs_audio::handle::set_completion_callback(
+                        e,
+                        crate::word_as(sound),
+                        crate::word_as(SAY_TO_CALLBACK),
+                        crate::word_as(this_id)
+                    )
                 );
             }
             e.mem.set_u8(this.addr() + 0x80, 0);
@@ -14172,7 +14257,11 @@ fn say_item(
             );
             // The duration is converted to a `float` local the code never
             // reads again.
-            e.call(SOUND_HANDLE_GET_DURATION, &args![sound]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8b30,
+                crate::bs_audio::handle::get_duration(e, crate::word_as(sound))
+            );
         }
     }
     let always = typed_call!(
@@ -14344,7 +14433,6 @@ const PROCESS_SLOT_48C: u32 = 0x48c;
 /// Process slot `0x2e8` (a test).
 const PROCESS_SLOT_2E8: u32 = 0x2e8;
 /// `BSSoundHandle::IsValid` (Xbox PDB).
-const SOUND_HANDLE_IS_VALID_FN: u32 = 0x00ad_8ce0;
 /// `1.0` as a `float` word.
 const FLOAT_ONE_BITS: u32 = 0x3f80_0000;
 /// Distance setting for the player's head tracking (`0x01013d84`, `float`).
@@ -15327,7 +15415,12 @@ pub fn fn_008a3c50(e: &mut Engine, this: Ptr<Actor>, _unused_1: u32) {
                 let found = e
                     .vcall(process, PROCESS_SLOT_48C, &args![handle, 0u32])
                     .u32();
-                let valid = e.call(SOUND_HANDLE_IS_VALID_FN, &args![found]).bool();
+                let valid = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8ce0,
+                    crate::bs_audio::handle::is_valid(e, crate::word_as(found))
+                ))
+                .bool();
                 let idle = !valid && e.vcall(process, PROCESS_SLOT_2E8, &args![]).u32() == 0;
                 typed_call!(
                     dispatch::FAMILY,
@@ -16227,16 +16320,13 @@ const LIP_SYNC_START_FLOAT: u32 = 0x0101_df44;
 /// `30.0` (`double`), the lip sync frame rate.
 const LIP_SYNC_FRAME_RATE: u32 = 0x0101_db88;
 /// `BSSoundHandle::SetPriority` (Xbox PDB).
-const SOUND_HANDLE_SET_PRIORITY: u32 = 0x00ad_9030;
 /// `BSSoundHandle::SetMinMax` (Xbox PDB): the two distances.
-const SOUND_HANDLE_SET_MIN_MAX: u32 = 0x00ad_8be0;
 /// `200.0` (`double`), added to the height of the sound position.
 const SOUND_HEIGHT_OFFSET: u32 = 0x0101_79e0;
 /// `LipSynchAnim` method `004d5a90`: the animation's length (`float`).
 const LIP_SYNC_LENGTH: u32 = 0x004d_5a90;
 /// `BSSoundHandle::PlayAfter` (Xbox PDB): thiscall on the handle, takes a
 /// delay in milliseconds and a flag.
-const SOUND_HANDLE_PLAY_AFTER: u32 = 0x00ad_8870;
 /// Settings object whose `float` is the seconds per unit of the line
 /// (`0x011cd0bc`).
 const SETTING_11CD0BC: u32 = 0x011c_d0bc;
@@ -16667,7 +16757,15 @@ fn say_line(
             dispatch::refs::nothing_1(e, word_as(found_handle))
         );
     });
-    e.call(SOUND_HANDLE_SET_PRIORITY, &args![out_sound, 0x40u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_9030,
+        crate::bs_audio::handle::set_priority(
+            e,
+            crate::word_as(out_sound),
+            crate::word_as(0x40u32)
+        )
+    );
     if static_sound == 0 {
         let position = e.vcall(this.addr(), ACTOR_SLOT_POSITION, &args![]).u32();
         let x = e.mem.u32(position);
@@ -16683,9 +16781,15 @@ fn say_line(
             0x0057_90b0,
             crate::cell_refs::methods::tesobjectrefr_query_object_sound_range_min(e)
         );
-        e.call(
-            SOUND_HANDLE_SET_MIN_MAX,
-            &args![out_sound, minimum, maximum],
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8be0,
+            crate::bs_audio::handle::set_min_max(
+                e,
+                crate::word_as(out_sound),
+                crate::word_as(minimum),
+                crate::word_as(maximum)
+            )
         );
         let raised = to_float(x87_add(z as f64, e.global::<f64>(SOUND_HEIGHT_OFFSET)));
         e.call(
@@ -16693,16 +16797,29 @@ fn say_line(
             &args![out_sound, x, y, raised],
         );
         let node = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-        e.call(SOUND_HANDLE_SET_OBJECT_TO_FOLLOW, &args![out_sound, node]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8f20,
+            crate::bs_audio::handle::set_object_to_follow(
+                e,
+                crate::word_as(out_sound),
+                crate::word_as(node)
+            )
+        );
     } else {
         let scale = float_setting(e, SETTING_STATIC_ATTENUATION) as f64;
         let value = x87_mul(scale, e.global::<f64>(HUNDRED));
         let attenuation = typed_call!(crt::FAMILY, 0x00ec_62c0, crt::math::ftol2_sse(e, value))
             .into_ret()
             .u32();
-        e.call(
-            SOUND_HANDLE_SET_STATIC_ATTENUATION,
-            &args![out_sound, attenuation],
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_89b0,
+            crate::bs_audio::handle::set_static_attenuation(
+                e,
+                crate::word_as(out_sound),
+                crate::word_as(attenuation)
+            )
         );
     }
     let manager = engine_core::typed_call!(
@@ -16744,7 +16861,16 @@ fn say_line(
         )
         .into_ret()
         .u32();
-        e.call(SOUND_HANDLE_PLAY_AFTER, &args![out_sound, delay, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8870,
+            crate::bs_audio::handle::play_after(
+                e,
+                crate::word_as(out_sound),
+                crate::word_as(delay),
+                crate::word_as(0u32)
+            )
+        );
         let length = e.call(LIP_SYNC_LENGTH, &args![lip_sync]).f64();
         let mut total = to_float(x87_add(
             typed_call!(FAMILY, 0x008a_2d20, fn_008a2d20(e))
@@ -16754,8 +16880,8 @@ fn say_line(
         ));
         if lip_length as f64 > zero {
             total = to_float(x87_add(total as f64, lip_length as f64));
-        } else if e.call(SOUND_HANDLE_GET_DURATION, &args![out_sound]).u32() != 0 {
-            let duration = e.call(SOUND_HANDLE_GET_DURATION, &args![out_sound]).u32() as i32;
+        } else if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(out_sound)); registers out_sound).u32() != 0 {
+            let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(out_sound)); registers out_sound).u32() as i32;
             total = to_float(x87_add(
                 x87_div(duration as f64, e.global::<f64>(THOUSAND_DOUBLE)),
                 total as f64,
@@ -16783,7 +16909,16 @@ fn say_line(
             e.vcall(acquire, ACQUIRE_OBJECT_SLOT_744, &args![lip_sync]);
         }
     } else {
-        e.call(SOUND_HANDLE_PLAY_AFTER, &args![out_sound, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8870,
+            crate::bs_audio::handle::play_after(
+                e,
+                crate::word_as(out_sound),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         let per_unit = float_setting(e, SETTING_11CD0BC) as f64;
         result = to_float(x87_mul(per_unit, arg_18 as f64));
     }
@@ -17010,7 +17145,6 @@ const STUN_DEBUG_FORMAT: u32 = 0x0108_4b7c;
 /// The global the rumble object is read from (`0x011dea0c`).
 const CONTROLS_HOLDER: u32 = 0x011d_ea0c;
 /// `Controls::Rumble` (Xbox PDB): thiscall with seven words.
-const CONTROLS_RUMBLE: u32 = 0x00a2_55b0;
 /// `TESImageSpaceModifier::GetGetHit` (Xbox PDB), no arguments.
 const IMAGE_SPACE_GET_HIT: u32 = 0x005d_2860;
 /// `ImageSpaceModifierInstanceForm::Trigger` (Xbox PDB), cdecl: the modifier,
@@ -18751,18 +18885,20 @@ fn hit_me_rumble(e: &mut Engine, time_setting: u32, pulse_setting: u32, scale: O
     .u32();
     let first = float_setting(e, pulse_setting);
     let second = float_setting(e, pulse_setting);
-    e.call(
-        CONTROLS_RUMBLE,
-        &args![
-            controls,
-            second,
-            first,
-            milliseconds,
-            0u32,
-            0u32,
-            0u32,
-            0u32
-        ],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_55b0,
+        crate::bs_core::xcontrols::controls_rumble(
+            e,
+            crate::word_as(controls),
+            crate::word_as(second),
+            crate::word_as(first),
+            crate::word_as(milliseconds),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
 }
 

@@ -6,7 +6,7 @@
 
 use super::FAMILY;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, Engine};
+use engine_core::{entry, typed_call, Engine};
 
 /// `cQueuedAutosave`.
 const QUEUED_AUTOSAVE: u32 = 0x0f;
@@ -50,7 +50,11 @@ pub(super) fn copy_string(e: &mut Engine, destination: u32, size: u32, source: u
 // Typed from 00850bf0
 pub fn fn_00850bf0(e: &mut Engine, _unused_this: Ptr) {
     let io_manager = e.global::<u32>(IO_MANAGER);
-    e.call(0x00c3_e340, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e340,
+        crate::io_tasks::fn_00c3e340(e, crate::word_as(io_manager))
+    );
     let path_manager = typed_call!(
         crate::forms::FAMILY,
         0x0047_d0b0,

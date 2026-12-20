@@ -3646,7 +3646,15 @@ pub fn tesobjectdoor_invoke_audio(e: &mut Engine, reference: Ptr) {
                                 crate::word_as(ARGUMENT)
                             )
                         );
-                        e.call(0x00ad_8830, &args![handle, 0u32]);
+                        engine_core::typed_call!(
+                            crate::bs_audio::FAMILY,
+                            0x00ad_8830,
+                            crate::bs_audio::handle::play(
+                                e,
+                                crate::word_as(handle),
+                                crate::word_as(0u32)
+                            )
+                        );
                         engine_core::typed_call!(
                             crate::dispatch::FAMILY,
                             0x0048_3710,

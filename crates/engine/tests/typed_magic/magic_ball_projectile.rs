@@ -552,6 +552,7 @@ fn destructor_releases_the_sound_and_the_light() {
             e.mem.set_u32(this + 0xc0, light);
             vec![this]
         })
+        .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
         .run()
         .assert_same();
 }
@@ -1050,6 +1051,7 @@ fn explode_scales_moves_and_finds_targets() {
             u32::from(flag),
         ]
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

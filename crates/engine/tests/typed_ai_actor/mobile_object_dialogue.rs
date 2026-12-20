@@ -421,6 +421,7 @@ fn mobile_object_dialogue_voice_update() {
         vec![b.this, seconds, save_buffer, u32::from(bit(v, 0x80))]
     })
     .goes_by_address(&[0x0054_baf0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -481,6 +482,7 @@ fn mobile_object_dialogue_conversation_end_and_stop() {
             vec![b.this]
         })
         .goes_by_address(&[0x005f_65d0])
+        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_4250, dialogue::stop_current_dialogue(Ptr<_>)))
@@ -503,6 +505,7 @@ fn mobile_object_dialogue_conversation_end_and_stop() {
             set_answer(e, 0x005d_43c0, 0x0067_0000);
             vec![b.this]
         })
+        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -620,6 +623,7 @@ fn mobile_object_dialogue_conversation_starts() {
             6,
         ]
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -660,6 +664,7 @@ fn mobile_object_dialogue_conversation_starts() {
         on(e, b.process, 0x27c, 0x0075_0000);
         vec![b.this, source]
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

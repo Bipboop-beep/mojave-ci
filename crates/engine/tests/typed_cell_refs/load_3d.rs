@@ -1206,6 +1206,7 @@ fn tes_object_refr_load_3d() {
         .goes_by_address(&[0x0047_5400, 0x0047_7560, 0x004b_5b20, 0x004b_7660])
         .goes_by_address(&[0x00a5_8550])
         .goes_by_address(&[0x00ba_9120, 0x00ba_91a0])
+        .goes_by_address(&[0x00ad_8ce0, 0x00ad_8f20])
         .run()
         .assert_same();
 }

@@ -1493,7 +1493,6 @@ const IO_MANAGER: u32 = 0x0120_2d98;
 const CALENDAR_OBJECT: u32 = 0x011d_e7b8;
 const PROCESS_LISTS_OBJECT: u32 = 0x011e_0e80;
 const CENTER_ON_CELL: u32 = 0x0093_db60;
-const IO_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const LOADING_TEXT_0: u32 = 0x0101_7e5c;
 const LOADING_TEXT_1: u32 = 0x0101_7e24;
 const LOADING_TEXT_2: u32 = 0x0101_7f54;
@@ -2280,7 +2279,11 @@ pub fn tes_test_cell(e: &mut Engine, _this: Ptr<TES>, cell: Ptr, mode: u32, star
     let player: u32 = e.global(PLAYER_CHARACTER);
     e.call(CENTER_ON_CELL, &args![player, 0u32, cell]);
     let io_manager: u32 = e.global(IO_MANAGER);
-    e.call(IO_LOAD_QUEUED_PRIORITY, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x0045_6520,
+        crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(io_manager))
+    );
     let after = typed_call!(
         crate::game_update::FAMILY,
         0x0045_7fe0,

@@ -1383,6 +1383,7 @@ fn leaf_table_allocations() {
         e.mem.set_u32(this + 0x44, c.word(1));
         vec![this, c.word(2)]
     })
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }

@@ -828,7 +828,6 @@ const SCROLL_DELTA_TEXT: u32 = 0x0106_f90c;
 /// `BSAudio::GetSoundHandleByName` (`00ad7550`, `RET 0x10`) and `BSSoundHandle::Play`
 /// (`00ad8830`, `RET 4`).
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The security cookie (`.data`).
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
 /// `Script::SetActionFlag` (`005ac750`, cdecl, three words).
@@ -3334,7 +3333,11 @@ fn play_transaction_sound(e: &mut Engine, name: u32) {
         let sound = e
             .call(AUDIO_SOUND_BY_NAME, &args![audio, handle, name, 0x101u32])
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
     });
 }
 

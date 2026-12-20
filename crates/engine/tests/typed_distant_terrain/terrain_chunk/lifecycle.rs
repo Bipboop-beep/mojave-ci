@@ -880,7 +880,8 @@ fn attaches_the_loaded_chunk_and_builds_two_distinct_water_bounds() {
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
     .family(&game_update::GAME_UPDATE)
-    .family(&multibound::MULTIBOUND)
+    // Preserve the water bounds fixture’s custom virtual table and center recorder.
+    .family_with_doubles(&multibound::MULTIBOUND)
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x004a_ff00, 0x0044_1130])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])

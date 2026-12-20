@@ -1327,7 +1327,11 @@ pub fn modelloader_invoke_task_manager_before_cancel(e: &mut Engine, this: Ptr) 
     const FIELD_18: u32 = 0x18;
     const SLOT: u32 = 0x54;
     let manager = e.mem.u32(TASK_MANAGER);
-    e.call(0x00c3_e310, &args![manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e310,
+        crate::io_tasks::fn_00c3e310(e, crate::word_as(manager))
+    );
     e.with_stack(FRAME_BYTES, |e, first| {
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_cc10, crate::cell_refs::components::modelloader_construct_4(e, crate::word_as(first)));
 let map = e.mem.u32(this.addr() + FIELD_8);
@@ -1345,7 +1349,7 @@ component_cancel_tasks_in_map(e, map, third);
 let manager = e.mem.u32(TASK_MANAGER);
 e.vcall(manager, SLOT, &args![]);
 let manager = e.mem.u32(TASK_MANAGER);
-e.call(0x00c3_e340, &args![manager]);
+engine_core::typed_call!(crate::io_tasks::FAMILY, 0x00c3_e340, crate::io_tasks::fn_00c3e340(e,crate::word_as(manager)));
 engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_9a00, crate::lockfree::instances::map_18_iterator_drop(e, crate::word_as(third)));
 });
 engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_99e0, crate::lockfree::instances::anim_idle_iterator_drop(e, crate::word_as(second)));

@@ -52,8 +52,6 @@ pub(super) const BACKSLASH: u8 = b'\\';
 const RANDOM_GENERATOR: u32 = 0x011c_4180;
 const RANDOM_GENERATOR_GUARD: u32 = 0x011c_4b4c;
 const RANDOM_CONSTRUCTED: u32 = 1;
-const BS_RANDOM_CONSTRUCTOR: u32 = 0x00aa_5140;
-const BS_RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 /// What `00af7c40` runs on each archive (`00afac20`, thiscall, three words).
 const ARCHIVE_PER_FILE: u32 = 0x00af_ac20;
 /// CRT: `strlen`, `strcpy_s`, `strrchr`.
@@ -251,9 +249,13 @@ fn random_file(e: &mut Engine, entry: u32) -> u32 {
     if guard & RANDOM_CONSTRUCTED == 0 {
         e.mem
             .set_u32(RANDOM_GENERATOR_GUARD, guard | RANDOM_CONSTRUCTED);
-        e.call(BS_RANDOM_CONSTRUCTOR, &args![RANDOM_GENERATOR]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_5140,
+            crate::bs_core::bsrandom::bs_random_bs_random(e, crate::word_as(RANDOM_GENERATOR))
+        );
     }
-    e.call(BS_RANDOM_UNSIGNED_INT, &args![RANDOM_GENERATOR, count])
+    engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_5230, crate::bs_core::bsrandom::bs_random_unsigned_int(e,crate::word_as(RANDOM_GENERATOR),crate::word_as(count)); registers RANDOM_GENERATOR, count)
         .u32()
 }
 

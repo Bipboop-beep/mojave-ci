@@ -26,7 +26,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const ARRAY_SIZE: u32 = 0x0a;
 
 /// `TESGlobal` value getter (returns the float in ST0).
-const TES_GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 /// `24.0` and `60.0` (`double`s).
 const HOURS_PER_DAY: u32 = 0x0103_56d8;
 const SIXTY: u32 = 0x0101_2638;
@@ -97,7 +96,7 @@ pub fn fn_00867de0(e: &mut Engine, this: Ptr<Calendar>) -> u32 {
     let days_passed = if days_passed_global.is_null() {
         1.0f32
     } else {
-        e.call(TES_GLOBAL_GET_VALUE, &args![days_passed_global])
+        engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(days_passed_global)); registers days_passed_global)
             .f32()
     };
     truncated_word(days_passed)
@@ -109,7 +108,7 @@ fn days_passed_value(e: &mut Engine, this: Ptr<Calendar>) -> f32 {
     if days_passed_global.is_null() {
         1.0f32
     } else {
-        e.call(TES_GLOBAL_GET_VALUE, &args![days_passed_global])
+        engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(days_passed_global)); registers days_passed_global)
             .f32()
     }
 }
@@ -373,8 +372,6 @@ pub fn fn_00dc1660(_e: &mut Engine, _this: Ptr, word: u32) -> u32 {
 // ---------------------------------------------------------------------------------------------
 
 /// The base class constructor and destructor body.
-const BS_SCENE_GRAPH_CONSTRUCT: u32 = 0x00c5_17b0;
-const BS_SCENE_GRAPH_DESTRUCT: u32 = 0x00c5_1df0;
 /// The `SceneGraph` vtable and RTTI.
 const SCENE_GRAPH_VTABLE: u32 = 0x0108_3b5c;
 const SCENE_GRAPH_RTTI: u32 = 0x011d_f0c0;
@@ -400,7 +397,7 @@ pub fn scene_graph_construct(
     flag: u8,
     third: u32,
 ) -> Ptr<SceneGraph> {
-    e.call(BS_SCENE_GRAPH_CONSTRUCT, &args![this, first, flag, third]);
+    engine_core::typed_call!(crate::scene::FAMILY, 0x00c5_17b0, crate::scene::bsscenegraph::bs_scene_graph_bs_scene_graph(e,crate::word_as(this),crate::word_as(first),crate::word_as(flag),crate::word_as(third)); words this, first, flag, third);
     e.mem.set_u32(this.addr(), SCENE_GRAPH_VTABLE);
     this
 }
@@ -438,7 +435,11 @@ pub fn scene_graph_scalar_deleting_destructor(
 /// The destructor body: installs the vtable and runs the base class destructor body.
 pub fn fn_00878690(e: &mut Engine, this: Ptr<SceneGraph>) {
     e.mem.set_u32(this.addr(), SCENE_GRAPH_VTABLE);
-    e.call(BS_SCENE_GRAPH_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c5_1df0,
+        crate::scene::bsscenegraph::fn_00c51df0(e, crate::word_as(this))
+    );
 }
 
 // ---------------------------------------------------------------------------------------------

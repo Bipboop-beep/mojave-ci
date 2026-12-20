@@ -179,6 +179,7 @@ fn destructor_and_deleting_destructor() {
                 world(e, locals, 0x50);
                 vec![effect(e, locals), c.word(0)]
             })
+            .goes_by_address(&[0x00ad_8ce0])
             .run()
             .assert_same();
     }
@@ -190,6 +191,7 @@ fn destructor_and_deleting_destructor() {
             world(e, c.word(0) != 0, 0x50);
             vec![effect(e, c.word(0) != 0)]
         })
+        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
 }

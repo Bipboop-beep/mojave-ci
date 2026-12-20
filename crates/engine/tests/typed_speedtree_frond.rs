@@ -416,6 +416,7 @@ fn construct_and_destruct() {
             }
             vec![at]
         })
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -650,6 +651,7 @@ fn end_guide_rounds_and_selects_texture() {
                 vec![at, scale]
             })
             .expect_stops(|case| case.word(0) == 4)
+            .goes_by_address(&[0x00aa_7830])
             .run()
             .assert_same();
     }
@@ -673,6 +675,7 @@ fn set_profile_releases_previous_owner() {
             e.mem.set_u32(at + 0x40, previous);
             vec![at, new]
         })
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -701,6 +704,7 @@ fn compute_builds_levels_for_blades_and_cross_sections() {
             vec![at, g, 0]
         })
         .goes_by_address(&[0x00ec_7894])
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -960,6 +964,7 @@ fn spline_assignment_copies_each_vector() {
             }
             vec![target, source]
         })
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -992,6 +997,7 @@ fn guide_lods_keep_large_guides_and_stop_at_the_budget() {
             }
             vec![at]
         })
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
@@ -1034,6 +1040,7 @@ fn vector_assign_covers_self_clear_overwrite_extend_reallocate() {
         .frond()
         .inputs(inputs)
         .setup(|e, c| assign_args(e, c, 0x18))
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_d5d0, frondengine::assign_float_vector(Ptr, Ptr) -> Ptr))

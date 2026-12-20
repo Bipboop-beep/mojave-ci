@@ -1103,6 +1103,7 @@ fn process_null_out_target_ref() {
         let (lists, target) = forget_world(e, case.word(0), case.word(1), case.word(2));
         vec![lists, target, case.word(3)]
     })
+    .goes_by_address(&[0x00c5_4550])
     .run()
     .assert_same();
 }

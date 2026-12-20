@@ -56,7 +56,11 @@ pub fn fam_thread_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_44: u32 = 0x44;
     const OFFSET_48: u32 = 0x48;
     let at = this.addr();
-    e.call(0x00aa_6360, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6360,
+        crate::bs_core::bsthread_xenon::bs_thread_bs_thread(e, crate::word_as(this))
+    );
     e.mem.set_u32(at, FAM_THREAD_VTABLE);
     engine_core::typed_call!(
         crate::ai::FAMILY,

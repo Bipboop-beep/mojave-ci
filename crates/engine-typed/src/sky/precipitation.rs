@@ -993,7 +993,6 @@ const CHILD_CLAMP_HIGH: u32 = 0x0040_4010;
 const CHILD_HALF: u32 = 0x0101_1588;
 const CHILD_TWO: u32 = 0x0101_1590;
 const CHILD_CORNER: u32 = 0x0101_2054;
-const CHILD_DECLINATION_RANGE: u32 = 0x0052_6ac0;
 const CHILD_PLANE: u32 = 0x0052_6ae0;
 const CHILD_RTTI_BOX_EMITTER: u32 = 0x0120_2518;
 const CHILD_RTTI_SPHERE_EMITTER: u32 = 0x0120_2510;
@@ -1736,7 +1735,7 @@ fn build_child_particles(
         0x007d_f1f0,
         crate::process::levels::hour_last_processed(e, crate::word_as(emitter))
     ));
-    let range = e.call(CHILD_DECLINATION_RANGE, &args![emitter]).f64();
+    let range = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(emitter)); registers emitter).f64();
     let random = f64::from(typed_call!(FAMILY, 0x0063_97c0, random_scaled(e)));
     let declination = x87_store32(x87_add(x87_mul(random, range), base));
     let base = e.call(CHILD_PLANE, &args![emitter]).f64();

@@ -244,11 +244,6 @@ const LOCATION_ASSIGN: u32 = 0x006d_cce0;
 /// The `BSReadWriteLock` constructor (`00aa5fc0`), `LockForWrite` (engine map, `00aa6060`), the
 /// read lock (`00aa5ff0`) and the two unlocks (`00aa62e0` after a write lock, `00aa62c0` after a
 /// read lock).
-const LOCK_CONSTRUCT: u32 = 0x00aa_5fc0;
-const LOCK_FOR_WRITE: u32 = 0x00aa_6060;
-const LOCK_FOR_READ: u32 = 0x00aa_5ff0;
-const UNLOCK_WRITE: u32 = 0x00aa_62e0;
-const UNLOCK_READ: u32 = 0x00aa_62c0;
 /// The `BSScrapArray<NavMeshPtr,1024>` (0x14 bytes, by its constructor's vtable) constructor
 /// (`006c6c60`) and destructor (`006c6ce0`).
 const NAV_MESH_ARRAY_CONSTRUCT: u32 = 0x006c_6c60;
@@ -669,7 +664,11 @@ pub fn grid_map_ctor(e: &mut Engine, this: Ptr<LosGridMap>) -> Ptr<LosGridMap> {
     e.call(LOCATION_CONSTRUCT, &args![this.byte_add(GRID_MAP_CENTER)]);
     e.set(this, LosGridMap::fRadius, 0.0);
     e.set(this, LosGridMap::fSightRadius, 0.0);
-    e.call(LOCK_CONSTRUCT, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5fc0,
+        crate::bs_core::pair::fn_00aa5fc0(e, crate::word_as(this.byte_add(GRID_MAP_LOCK)))
+    );
     this
 }
 
@@ -716,7 +715,14 @@ pub fn grid_map_dtor(e: &mut Engine, this: Ptr<LosGridMap>) {
 /// any, adds their grids (`006e05f0`); otherwise `fRadius` becomes 0. The radius goes through the
 /// x87 stack (a signalling NaN is stored and passed quiet).
 pub fn set_up(e: &mut Engine, this: Ptr<LosGridMap>, location: Ptr, radius: f32) {
-    e.call(LOCK_FOR_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.byte_add(GRID_MAP_LOCK))
+        )
+    );
     let center = this.byte_add(GRID_MAP_CENTER);
     e.call(LOCATION_ASSIGN, &args![center, location]);
     let radius = x87_quiet_bits(radius.to_bits());
@@ -730,7 +736,11 @@ pub fn set_up(e: &mut Engine, this: Ptr<LosGridMap>, location: Ptr, radius: f32)
         } else {
             e.set(this, LosGridMap::fRadius, 0.0);
         }
-        e.call(UNLOCK_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_62e0,
+            crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.byte_add(GRID_MAP_LOCK)))
+        );
         e.call(NAV_MESH_ARRAY_DESTRUCT, &args![nav_meshes]);
     });
 }
@@ -755,7 +765,14 @@ fn for_each_item(e: &mut Engine, map: Ptr, mut f: impl FnMut(&mut Engine, u32, u
 /// Under the write lock, deletes every grid of the table (`006e0480` with 1) and removes all its
 /// items.
 pub fn clear_grids(e: &mut Engine, this: Ptr<LosGridMap>) {
-    e.call(LOCK_FOR_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.byte_add(GRID_MAP_LOCK))
+        )
+    );
     let table = this.byte_add(8);
     let position = e.call(MAP_FIRST_POSITION, &args![table]).u32();
     e.with_stack(0xc, |e, words| {
@@ -774,7 +791,11 @@ pub fn clear_grids(e: &mut Engine, this: Ptr<LosGridMap>) {
         }
     });
     e.call(REMOVE_ALL, &args![table]);
-    e.call(UNLOCK_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.byte_add(GRID_MAP_LOCK)))
+    );
 }
 
 // Typed from 006e0480
@@ -844,7 +865,14 @@ pub fn reset(e: &mut Engine, this: Ptr<LosGridMap>) {
 /// (`0084e3a0`); a new navmesh gets a new grid (0x14 bytes, `006e0730`, null when the allocation
 /// fails) set in the table, a known one is handed the navmesh again (`006dfba0`). Answers true.
 pub fn add_grids(e: &mut Engine, this: Ptr<LosGridMap>, nav_meshes: Ptr) -> bool {
-    e.call(LOCK_FOR_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.byte_add(GRID_MAP_LOCK))
+        )
+    );
     let table = this.byte_add(8);
     let mut i = 0u32;
     while i < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, nav_meshes)) {
@@ -883,7 +911,11 @@ pub fn add_grids(e: &mut Engine, this: Ptr<LosGridMap>, nav_meshes: Ptr) -> bool
         });
         i = i.wrapping_add(1);
     }
-    e.call(UNLOCK_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.byte_add(GRID_MAP_LOCK)))
+    );
     true
 }
 
@@ -902,7 +934,11 @@ pub fn grid_ctor_from_nav_mesh(e: &mut Engine, this: Ptr<LosGrid>, nav_mesh: Ptr
 /// list (`0042f850`), sets the LOS map the argument points to up from it (`006e1500`), then runs
 /// `006dfd20` with the argument on every grid that has a navmesh. Answers true.
 pub fn fill_los_map(e: &mut Engine, this: Ptr<LosGridMap>, los_map_ptr: Ptr) -> bool {
-    e.call(LOCK_FOR_READ, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5ff0,
+        crate::bs_core::pair::fn_00aa5ff0(e, crate::word_as(this.byte_add(GRID_MAP_LOCK)))
+    );
     let table = this.byte_add(8);
     e.with_stack(0x10, |e, list| {
         e.call(NAV_MESH_POINTERS_CONSTRUCT, &args![list]);
@@ -942,7 +978,11 @@ pub fn fill_los_map(e: &mut Engine, this: Ptr<LosGridMap>, los_map_ptr: Ptr) -> 
                 e.call(NI_POINTER_DESTRUCT, &args![nav_mesh]);
             });
         });
-        e.call(UNLOCK_READ, &args![this.byte_add(GRID_MAP_LOCK)]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_62c0,
+            crate::bs_core::lock_ops::fn_00aa62c0(e, crate::word_as(this.byte_add(GRID_MAP_LOCK)))
+        );
         e.call(NAV_MESH_POINTERS_DESTRUCT, &args![list]);
     });
     true
@@ -967,7 +1007,14 @@ pub fn grid_nav_mesh(e: &mut Engine, this: Ptr<LosGrid>, nav_mesh: Ptr) -> bool 
 /// on the grid with the argument. Finally `fPercentSeen` becomes the LOS map's seen fraction
 /// (`006e0b00`). Answers true.
 pub fn update_from_los_map(e: &mut Engine, this: Ptr<LosGridMap>, los_map_ptr: Ptr) -> bool {
-    e.call(LOCK_FOR_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.byte_add(GRID_MAP_LOCK))
+        )
+    );
     let table = this.byte_add(8);
     let mut i = 0u32;
     loop {
@@ -1015,7 +1062,11 @@ pub fn update_from_los_map(e: &mut Engine, this: Ptr<LosGridMap>, los_map_ptr: P
     let map = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, los_map_ptr));
     let seen = typed_call!(FAMILY, 0x006e_0b00, percent_seen(e, Ptr::new(map)));
     e.set(this, LosGridMap::fPercentSeen, seen);
-    e.call(UNLOCK_WRITE, &args![this.byte_add(GRID_MAP_LOCK)]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.byte_add(GRID_MAP_LOCK)))
+    );
     true
 }
 

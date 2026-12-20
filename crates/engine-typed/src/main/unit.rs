@@ -34,9 +34,6 @@ fn low8(word: u32) -> u8 {
 pub(crate) const FREE_OBJECT: u32 = 0x0040_1030;
 /// Allocates a heap block (cdecl, size).
 pub(crate) const ALLOCATE_OBJECT: u32 = 0x0040_1000;
-/// `BSTimer::Disable` and `BSTimer::Enable` (Xbox PDB), called on [`TIMER`].
-pub(crate) const TIMER_DISABLE: u32 = 0x00aa_50a0;
-pub(crate) const TIMER_ENABLE: u32 = 0x00aa_5040;
 /// Called on the helper: non-zero when bit 3 of the word at +4 is set.
 pub(crate) const HELPER_HAS_FLAG: u32 = 0x0071_1e00;
 /// Called on the helper with one argument (`1`).
@@ -258,7 +255,11 @@ pub fn fn_0086a580(e: &mut Engine, text: u32, caption: u32, flags: u32) -> i32 {
     if e.mem.u8(setting) != 0 {
         return if style == 2 { 5 } else { 6 };
     }
-    e.call(TIMER_DISABLE, &args![TIMER]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_50a0,
+        crate::bs_core::bstimer::bs_timer_disable(e, crate::word_as(TIMER))
+    );
     let mut result: i32 = 6;
 
     let main_object = e.global::<u32>(MAIN_OBJECT);
@@ -274,7 +275,11 @@ pub fn fn_0086a580(e: &mut Engine, text: u32, caption: u32, flags: u32) -> i32 {
         if !message_box_suppressed(e) {
             result = show_windows_message_box(e, text, caption, flags);
         }
-        e.call(TIMER_ENABLE, &args![TIMER]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_5040,
+            crate::bs_core::bstimer::bs_timer_enable(e, crate::word_as(TIMER))
+        );
         return result;
     }
 
@@ -334,7 +339,11 @@ pub fn fn_0086a580(e: &mut Engine, text: u32, caption: u32, flags: u32) -> i32 {
         }
     }
     e.set_global(WARNING_MENU_AVAILABLE, 1u8);
-    e.call(TIMER_ENABLE, &args![TIMER]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5040,
+        crate::bs_core::bstimer::bs_timer_enable(e, crate::word_as(TIMER))
+    );
     result
 }
 
@@ -1415,15 +1424,27 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         );
         // Controls::SetCurrentController (Xbox PDB)
         let controls = e.global::<u32>(0x0126_fac4);
-        e.call(0x00ec_1800, &args![controls]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00ec_1800,
+            crate::bs_core::xcontrols::wait_for_handle(e, crate::word_as(controls))
+        );
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e));
     } else {
         let controls = e.global::<u32>(0x0126_fac4);
-        e.call(0x00ec_1800, &args![controls]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00ec_1800,
+            crate::bs_core::xcontrols::wait_for_handle(e, crate::word_as(controls))
+        );
     }
     let io_manager = e.global::<u32>(0x0120_2d98);
     // IOManager::LoadQueuedPriority (Xbox PDB)
-    e.call(0x0045_6520, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x0045_6520,
+        crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(io_manager))
+    );
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0108_28fcu32);
 
     // The message loop.
@@ -1959,7 +1980,16 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         crate::draw_f::memory::memory_manager(e)
     )
     .addr();
-    e.call(0x00aa_47c0, &args![object, exit_data, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_47c0,
+        crate::bs_core::heap_lookup::fn_00aa47c0(
+            e,
+            crate::word_as(object),
+            crate::word_as(exit_data),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(
         crate::save::FAMILY,
         0x0087_84d0,
@@ -3226,7 +3256,11 @@ fn audio_instance(e: &mut Engine) -> u32 {
 /// Audio set-up of `Main`: `00aea020`, then six callbacks are registered on the object
 /// `00453a70` returns, its slots 0xC and 4 are called, and `0082f830` runs.
 pub fn fn_0086ce40(e: &mut Engine, this: Ptr) {
-    e.call(0x00ae_a020, &args![]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_a020,
+        crate::bs_audio::win_audio::fn_00aea020(e)
+    );
     let audio = audio_instance(e);
     typed_call!(
         crate::forms::FAMILY,
@@ -5497,7 +5531,11 @@ pub fn main_on_idle_poll_controls(e: &mut Engine, this: Ptr) {
         0x007f_df30,
         crate::interface::fields::controls_get_instance(e)
     );
-    e.call(0x00a2_3010, &args![controls]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_3010,
+        crate::bs_core::xcontrols::controls_poll(e, crate::word_as(controls))
+    );
     let seconds = timer_frame_seconds(e);
     let controls = typed_call!(
         crate::interface::FAMILY,
@@ -5544,7 +5582,11 @@ pub fn main_on_idle_poll_controls(e: &mut Engine, this: Ptr) {
         0x007f_df30,
         crate::interface::fields::controls_get_instance(e)
     );
-    e.call(0x00a2_53d0, &args![controls]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00a2_53d0,
+        crate::bs_core::xcontrols::controls_clear_user_actions(e, crate::word_as(controls))
+    );
 }
 
 // Typed from 0086f450

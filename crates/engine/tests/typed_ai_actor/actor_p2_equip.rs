@@ -871,6 +871,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
     ))
     .goes_by_address(&[0x004b_f220])
     .on_world(&UN_EQUIP, false, equip_words)
+    .goes_by_address(&[0x00ad_8930, 0x00ad_8da0, 0x00ad_8d10])
     .run()
     .assert_same();
     Diff::new(entry!(

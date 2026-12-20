@@ -372,7 +372,11 @@ pub fn fn_0082f6c0(e: &mut Engine, this: Ptr) {
     }
     let event = e.mem.u32(this.addr() + 0x30);
     e.call(CLOSE_HANDLE, &args![event]);
-    e.call(0x00aa_63c0, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_63c0,
+        crate::bs_core::bsthread_xenon::fn_00aa63c0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0082f950
@@ -478,17 +482,69 @@ pub fn fallout_audio_media_startup(e: &mut Engine) {
     };
     e.set_global(THREADS, threads);
     let first: u32 = e.global(THREADS);
-    e.call(0x00aa_6430, &args![first, 0x4000u32, 0x0107_cc08u32, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6430,
+        crate::bs_core::bsthread_xenon::bs_thread_initialize(
+            e,
+            crate::word_as(first),
+            crate::word_as(0x4000u32),
+            crate::word_as(0x0107_cc08u32),
+            crate::word_as(0u32)
+        )
+    );
     let first: u32 = e.global(THREADS);
-    e.call(0x00aa_6560, &args![first, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6560,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(
+            e,
+            crate::word_as(first),
+            crate::word_as(1u32)
+        )
+    );
     let second = e.global::<u32>(THREADS).wrapping_add(0x4c);
-    e.call(0x00aa_6430, &args![second, 0x4000u32, 0x0107_cbf0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6430,
+        crate::bs_core::bsthread_xenon::bs_thread_initialize(
+            e,
+            crate::word_as(second),
+            crate::word_as(0x4000u32),
+            crate::word_as(0x0107_cbf0u32),
+            crate::word_as(0u32)
+        )
+    );
     let second = e.global::<u32>(THREADS).wrapping_add(0x4c);
-    e.call(0x00aa_6560, &args![second, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6560,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_priority(
+            e,
+            crate::word_as(second),
+            crate::word_as(1u32)
+        )
+    );
     let first: u32 = e.global(THREADS);
-    e.call(0x00aa_6550, &args![first, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6550,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_processor(
+            e,
+            crate::word_as(first),
+            crate::word_as(0u32)
+        )
+    );
     let second = e.global::<u32>(THREADS).wrapping_add(0x4c);
-    e.call(0x00aa_6550, &args![second, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6550,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_processor(
+            e,
+            crate::word_as(second),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 /// Millisecond clock read from that object (`0063d040`, `thiscall`).

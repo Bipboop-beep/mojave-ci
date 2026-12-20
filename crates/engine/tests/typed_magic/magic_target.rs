@@ -730,6 +730,7 @@ fn magic_target_update_walk() {
         e.mem.set_u32(EFFECT_LIST, head);
         vec![this, 0.25f32.to_bits()]
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }
@@ -767,6 +768,7 @@ fn magic_target_update_gate() {
         e.mem.set_u32(EFFECT_LIST, head);
         vec![this, case.f32(3).to_bits()]
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }
@@ -855,6 +857,7 @@ fn magic_target_update_wear_off() {
         vec![this, 0.5f32.to_bits()]
     })
     .goes_by_address(&[0x0052_9ae0])
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }
@@ -1195,6 +1198,7 @@ fn magic_target_check_addiction() {
         vec![this, if missing == 1 { 0 } else { chem }]
     })
     .goes_by_address(&[0x0052_99a0])
+    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }
@@ -1240,6 +1244,7 @@ fn magic_target_check_addiction_chance() {
         e.mem.set_u32(ROLL, case.word(2));
         vec![this, chem]
     })
+    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }
@@ -1270,6 +1275,7 @@ fn magic_target_check_addiction_usage() {
         e.mem.set_u32(ROLL, 1);
         vec![this, chem]
     })
+    .goes_by_address(&[0x00aa_5230])
     .run()
     .assert_same();
 }

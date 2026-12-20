@@ -569,7 +569,12 @@ pub fn high_process_is_talking(e: &mut Engine, this: Ptr, actor: u32) -> bool {
         }
         (dialogue_package != 0) && (e.mem.u32(dialogue_package + FIELD_94) == actor)
     } else {
-        (e.call(0x00ad_8ce0, &args![this.addr() + FIELD_314]).bool())
+        (engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(this.addr() + FIELD_314))
+        ))
+        .bool())
             || e.vcall(this.addr(), SLOT_2, &args![]).bool()
     }
 }

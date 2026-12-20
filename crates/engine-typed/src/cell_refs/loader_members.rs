@@ -65,7 +65,6 @@ const TIMER_START: u32 = 0;
 const TIMER_LIMIT: u32 = 8;
 const TIMER_WORDS: [u32; 4] = [0, 4, 8, 0xc];
 /// `BSPrecisionTimer::GetTimer` (Xbox PDB, `EDX:EAX`) and the ticks a unit of the limit is.
-const GET_TIMER: u32 = 0x00aa_4d80;
 const TIMER_SCALE: u32 = 0x011a_c39c;
 /// The loader's texture map and its slots: the find (8), the add (0x10) and the removal (0x14).
 const TEXTURE_MAP: u32 = 0x20;
@@ -146,7 +145,12 @@ pub fn timer_new(e: &mut Engine, this: u32) -> u32 {
 /// `BSPrecisionTimer::Reset` (Xbox PDB; `thiscall`, `RET 4`): the start is now (`GetTimer`), the
 /// limit `seconds` times the timer scale, the product truncated to 64 bits by `_ftol2`.
 pub fn timer_reset(e: &mut Engine, this: u32, seconds: f32) {
-    let now = e.call(GET_TIMER, &args![]).u64();
+    let now = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4d80,
+        crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e)
+    ))
+    .u64();
     e.mem.set_u64(this.wrapping_add(TIMER_START), now);
     let scale = e.mem.u32(TIMER_SCALE);
     // Two floats' product is exact in a double; `FMUL` then rounds it to the thread's precision.
@@ -164,7 +168,12 @@ pub fn timer_reset(e: &mut Engine, this: u32, seconds: f32) {
 /// Whether the timer has run out (`thiscall`, `AL`): now (`GetTimer`) less the start above the
 /// limit, both signed 64-bit words (`00448e98`: the high words signed, then the low ones unsigned).
 pub fn timer_expired(e: &mut Engine, this: u32) -> bool {
-    let now = e.call(GET_TIMER, &args![]).u64();
+    let now = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4d80,
+        crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e)
+    ))
+    .u64();
     let elapsed = now.wrapping_sub(e.mem.u64(this.wrapping_add(TIMER_START)));
     let limit = e.mem.u64(this.wrapping_add(TIMER_LIMIT));
     (elapsed as i64) > (limit as i64)

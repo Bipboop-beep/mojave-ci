@@ -655,7 +655,6 @@ const FLEE_TIMER: u32 = 0x90;
 const FLEE_ZERO_POINT: u32 = 0x011f_426c;
 const FOOD: u32 = 0x35;
 const FOUR_DOUBLE: u32 = 0x0101_db80;
-const FURNITURE_MARKER_FIND: u32 = 0x00c5_4400;
 const GET_MARKER_USED: u32 = 0x0056_7f80;
 const GROUP_START_DIALOGUE: u32 = 0x0098_39b0;
 const GUARD_RESPOND: u32 = 0x2c;
@@ -1510,7 +1509,7 @@ fn consider_pickup(
                 }
             }
             if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7790, crate::cell_refs::refr_ownership::owner(e, crate::word_as(reference))) != 0
-                && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_85e0, crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(e, crate::word_as(reference), crate::word_as(search.state_attacker), crate::word_as(1u32)); words reference, search.state_attacker, 1u32)).bool()
+                && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_85e0, crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(e, crate::word_as(reference), crate::word_as(search.state_attacker), crate::word_as(1u32)); registers reference, search.state_attacker, 1u32)).bool()
             {
                 return;
             }
@@ -9119,7 +9118,7 @@ pub fn scan_activity_reference(e: &mut Engine, reference: Ptr, functor: Ptr) -> 
             if model == 0 {
                 return false;
             }
-            let marker = e.call(FURNITURE_MARKER_FIND, &args![model]).u32();
+            let marker = engine_core::typed_call!(crate::scene::FAMILY, 0x00c5_4400, crate::scene::bsfurnituremarker::bs_furniture_marker_find(e,crate::word_as(model)); registers model).u32();
             if marker == 0 {
                 return false;
             }

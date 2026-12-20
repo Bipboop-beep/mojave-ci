@@ -351,6 +351,7 @@ fn save_00850bf0() {
             e.register(0x006e_bcd0, |_, _| Ret::default());
             vec![e.mem.alloc(4)]
         })
+        .goes_by_address(&[0x00c3_e340])
         .run()
         .assert_same();
 }
@@ -1025,6 +1026,7 @@ fn save_00850ba0() {
             vec![e.mem.alloc(4)]
         })
         .goes_by_address(MANAGER_BY_ADDRESS)
+        .goes_by_address(&[0x00c3_e310])
         .run()
         .assert_same();
 }
@@ -1068,6 +1070,7 @@ fn save_00850c20() {
         .goes_by_address(&[0x0052_7fc0])
         .goes_by_address(&[0x0044_8420])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x00aa_4db0])
         .run()
         .assert_same();
 }

@@ -732,6 +732,7 @@ fn scripts_eval_compiled_operands_with_extenders() {
             case.word(1),
         )
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -1148,6 +1149,7 @@ fn scripts_read_operand() {
             case.word(7),
         ]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -4258,6 +4260,7 @@ fn scripts_condition_value_is_the_float_or_the_global() {
         let item = condition_item(e, case.word(0) as u8, case.word(1), 0);
         vec![item]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -4422,6 +4425,7 @@ fn scripts_condition_evaluate_runs_the_item() {
         vec![item, subject, 0x7777, out]
     })
     .goes_by_address(&[0x0056_9b80])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -7116,6 +7120,7 @@ fn scripts_say_to_says_or_runs_the_line() {
         vec![1, 2, speaker, 4, 5, 6, result, 8]
     })
     .goes_by_address(&[0x0061_b320])
+    .goes_by_address(&[0x00ad_8e60])
     .run()
     .assert_same();
 }
@@ -7196,6 +7201,7 @@ fn scripts_say_handler_runs_or_says() {
         vec![1, 2, speaker, 4, 5, 6, result, 8]
     })
     .goes_by_address(&[0x0061_b320])
+    .goes_by_address(&[0x00ad_8e60])
     .run()
     .assert_same();
 }

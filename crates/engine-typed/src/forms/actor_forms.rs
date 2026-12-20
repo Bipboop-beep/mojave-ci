@@ -3310,7 +3310,11 @@ pub fn tes_object_door_door_teleport_player_arrival_callback(
             )
         )
         .addr();
-        e.call(0x00ad_8830, &args![filled, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(filled), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,

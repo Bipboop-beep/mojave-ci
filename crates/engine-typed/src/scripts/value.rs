@@ -22,7 +22,6 @@ const TLS_LAST_REF_LOCALS: u32 = 0x284;
 const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
-const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 const EXTRA_LIST_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 /// `Script::ParseParameters`, by address: a built-in extender wraps it (ADR-0016).
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
@@ -260,7 +259,7 @@ pub fn read_operand(
                 return false;
             }
             if marker == b'G' {
-                let value = e.call(GLOBAL_VALUE_OF, &args![form]).f64();
+                let value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(form)); registers form).f64();
                 e.mem.set_f64(out, value);
                 return true;
             }

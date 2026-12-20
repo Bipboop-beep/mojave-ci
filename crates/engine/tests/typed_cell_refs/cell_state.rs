@@ -7820,6 +7820,7 @@ fn state_tes_object_cell_load_3d() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a5_b950])
+    .goes_by_address(&[0x00c3_5e00, 0x00c3_7ec0])
     .run()
     .assert_same();
 }

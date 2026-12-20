@@ -370,6 +370,7 @@ fn destructor_releases_everything() {
         e.mem.set_u32(this + 0xb0, first);
         vec![this]
     })
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
     .run()
     .assert_same();
 }
@@ -808,6 +809,7 @@ fn update_flies_and_finishes() {
             vec![this, time.to_bits()]
         })
         .goes_by_address(&[0x00a6_d2d0])
+        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
 }
@@ -1352,6 +1354,7 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
     })
     .goes_by_address(&[0x0054_8230])
     .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

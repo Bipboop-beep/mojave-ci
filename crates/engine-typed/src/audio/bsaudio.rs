@@ -128,7 +128,11 @@ pub fn bs_audio_init(e: &mut Engine, this: Ptr<BSAudio>, _unused_1: u32) {
             e.set(this, BSAudio::bAudioEnabled, 0);
             e.set(this, BSAudio::bInitialized, 0);
         } else {
-            e.call(0x00ae_a150, &args![this.addr() + 0x14]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ae_a150,
+                crate::bs_audio::win_audio::fn_00aea150(e, crate::word_as(this.addr() + 0x14))
+            );
             if e.get(this, BSAudio::bMultiThread) != 0 {
                 let p = manager(e);
                 typed_call!(
@@ -217,7 +221,17 @@ pub fn bs_audio_get_sound_handle_by_numeric_id(
 ) -> Ptr {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00ae_5870, &args![p, result, numeric_id, flags]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_5870,
+            crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_numeric_id(
+                e,
+                crate::word_as(p),
+                crate::word_as(result),
+                crate::word_as(numeric_id),
+                crate::word_as(flags)
+            )
+        );
     });
     result
 }
@@ -250,7 +264,17 @@ pub fn bs_audio_get_sound_handle_by_name(
 ) -> Ptr {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00ae_5680, &args![p, result, name, flags]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_5680,
+            crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(
+                e,
+                crate::word_as(p),
+                crate::word_as(result),
+                crate::word_as(name),
+                crate::word_as(flags)
+            )
+        );
     });
     result
 }
@@ -271,9 +295,23 @@ pub fn bs_audio_spawn_sound_reference(
     in_audio_context(e, |e| {
         e.with_stack(12, |e, handle| {
             let p = manager(e);
-            e.call(0x00ae_5870, &args![p, handle, numeric_id, flags]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ae_5870,
+                crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_numeric_id(
+                    e,
+                    crate::word_as(p),
+                    crate::word_as(handle),
+                    crate::word_as(numeric_id),
+                    crate::word_as(flags)
+                )
+            );
             e.call(0x00ad_8b60, &args![handle, x, y, z]);
-            e.call(0x00ad_8830, &args![handle, 1u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(1u32))
+            );
             e.mem.set_u32(result.addr(), e.mem.u32(handle.addr()));
             e.mem.set_u8(result.addr() + 4, e.mem.u8(handle.addr() + 4));
             e.mem
@@ -570,7 +608,16 @@ pub fn fn_00ad7ec0(e: &mut Engine, _this: Ptr<BSAudio>) {
 pub fn bs_audio_get_debug_string(e: &mut Engine, _this: Ptr<BSAudio>, page: u32) -> Ptr {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00ae5ff0, &args![p, page]).ptr()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_5ff0,
+            crate::bs_audio::bsaudiomanager::bs_audio_manager_get_debug_string(
+                e,
+                crate::word_as(p),
+                crate::word_as(page)
+            )
+        ))
+        .ptr()
     })
 }
 
@@ -640,7 +687,15 @@ pub fn bs_audio_precache_ov3(
 pub fn bs_audio_set_audio_cache_size_in_k(e: &mut Engine, _this: Ptr<BSAudio>, size: u32) {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00ae6bf0, &args![p, size]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_6bf0,
+            crate::bs_audio::bsaudiomanager::bs_audio_manager_set_audio_cache_size_in_k(
+                e,
+                crate::word_as(p),
+                crate::word_as(size)
+            )
+        );
     });
 }
 
@@ -649,7 +704,7 @@ pub fn bs_audio_set_audio_cache_size_in_k(e: &mut Engine, _this: Ptr<BSAudio>, s
 pub fn fn_00ad8270(e: &mut Engine, _this: Ptr<BSAudio>) -> u32 {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00ae6c60, &args![p]).u32()
+        engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_6c60, crate::bs_audio::bsaudiomanager::fn_00ae6c60(e,crate::word_as(p)); registers p).u32()
     })
 }
 
@@ -658,7 +713,15 @@ pub fn fn_00ad8270(e: &mut Engine, _this: Ptr<BSAudio>) -> u32 {
 pub fn fn_00ad8320(e: &mut Engine, _this: Ptr<BSAudio>, enabled: u8) {
     in_audio_context(e, |e| {
         let p = manager(e);
-        e.call(0x00ae6ca0, &args![p, enabled]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_6ca0,
+            crate::bs_audio::bsaudiomanager::fn_00ae6ca0(
+                e,
+                crate::word_as(p),
+                crate::word_as(enabled)
+            )
+        );
     });
 }
 
@@ -667,7 +730,7 @@ pub fn fn_00ad8320(e: &mut Engine, _this: Ptr<BSAudio>, enabled: u8) {
 pub fn fn_00ad83d0(e: &mut Engine, _this: Ptr<BSAudio>) -> u8 {
     in_audio_context(e, |e| {
         let p = manager(e);
-        low_byte(e.call(0x00ae6cf0, &args![p]).u32())
+        low_byte(engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_6cf0, crate::bs_audio::bsaudiomanager::fn_00ae6cf0(e,crate::word_as(p)); registers p).u32())
     })
 }
 

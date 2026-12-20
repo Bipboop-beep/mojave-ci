@@ -2365,6 +2365,7 @@ fn scene_node_on_visible() {
             vec![node, culler]
         })
         .goes_by_address(&[0x00a7_4480])
+        .goes_by_address(&[0x00c4_9850])
         .run()
         .assert_same();
 }

@@ -113,13 +113,10 @@ const WHEEL_NODE_NAME: u32 = 0x0107_6348;
 /// `004a0c90` (`RET 4`: a rotation by an angle), `0043fa80` (`RET 4`: the rotation set) and
 /// `004aae30` (`cdecl`: a child by name).
 const ROTATION: u32 = 0x004a_0c90;
-const CULLING_PUSH: u32 = 0x00c4_f270;
-const CULLING_POP: u32 = 0x00c4_f2d0;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
 /// `BSAudio` (`00453a70`), `GetSoundHandleByName` (`00ad7550`, `RET 0xc`) and
 /// `BSSoundHandle::Play` (`00ad8830`, `RET 4`).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// The chip text's setting (`011d3e08`), format (`01070e80`), the name format (`01012058`) and
 /// the padded count format (`01029ca8`).
 const CHIP_SETTING: u32 = 0x011d_3e08;
@@ -602,7 +599,11 @@ fn play_sound(e: &mut Engine, name: u32) {
                 &args![audio, handle, name, 0x121u32],
             )
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
     });
 }
 
@@ -1328,7 +1329,15 @@ fn roulette_render_draw(e: &mut Engine) {
         )
     )
     .addr();
-    e.call(CULLING_PUSH, &args![accumulator, 1u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(accumulator),
+            crate::word_as(1u32)
+        )
+    );
     let camera = e.mem.u32(CAMERA_NODE);
     let value = x87_quiet_bits(e.global::<u32>(CAMERA_VALUE));
     typed_call!(
@@ -1357,7 +1366,7 @@ fn roulette_render_draw(e: &mut Engine) {
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(pointer)); words scene, pointer; unused 0u32);
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(accumulator), engine_core::Ptr::new(0)));
         typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(local), engine_core::Ptr::new(0)));
-        e.call(CULLING_POP, &args![accumulator]);
+        engine_core::typed_call!(crate::culling::FAMILY, 0x00c4_f2d0, crate::culling::bscullingprocess::fn_00c4f2d0(e,crate::word_as(accumulator)));
         typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(local)));
     });
 }

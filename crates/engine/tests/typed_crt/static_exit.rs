@@ -387,6 +387,7 @@ fn global_from_00fda000() {
     Diff::new(entry!(0x00fd_a020, static_exit::drop_map_1()))
         .with_global(0x011f_3308)
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a0a0, static_exit::destroy_global_1()))
@@ -412,6 +413,7 @@ fn global_from_00fda000() {
     Diff::new(entry!(0x00fd_a190, static_exit::drop_map_2()))
         .with_global(0x011f_3358)
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a7c0, static_exit::destroy_global_5()))

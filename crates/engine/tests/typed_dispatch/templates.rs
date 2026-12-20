@@ -389,6 +389,7 @@ fn release_templates() {
         .family(&DRAW_F)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 3])])
         .setup(populated)
+        .goes_by_address(&[0x00ae_8370])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_e1d0, templates::replace_template(Ptr, Ptr)))
@@ -409,6 +410,7 @@ fn release_templates() {
             }
             vec![b, 0x2345]
         })
+        .goes_by_address(&[0x00ae_8370])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a0_ad40, templates::destroy_build(Ptr)))
@@ -451,6 +453,7 @@ fn release_templates() {
             });
             vec![b]
         })
+        .goes_by_address(&[0x00ae_8370, 0x00ae_83e0])
         .run()
         .assert_same();
 }
@@ -581,6 +584,7 @@ fn text_teardown() {
             list_world(e);
             vec![document(e, 1, c.word(0))]
         })
+        .goes_by_address(&[0x00ae_8370])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_ba50, templates::destroy_text_page(Ptr)))
@@ -595,6 +599,7 @@ fn text_teardown() {
             list_world(e);
             vec![document(e, 2, c.word(0))]
         })
+        .goes_by_address(&[0x00ae_8370])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_b990, templates::destroy_text_doc(Ptr)))
@@ -609,6 +614,7 @@ fn text_teardown() {
             list_world(e);
             vec![document(e, 3, c.word(0))]
         })
+        .goes_by_address(&[0x00ae_8370])
         .run()
         .assert_same();
 }

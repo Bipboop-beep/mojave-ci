@@ -194,3 +194,12 @@ impl Real for Main24 {
         Main24(value)
     }
 }
+
+/// Round each arithmetic result to the precision selected by the current thread.
+pub(crate) fn rounded(v: f64) -> f64 {
+    if float_precision() {
+        round_to_24_bits(v)
+    } else {
+        v
+    }
+}

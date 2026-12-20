@@ -63,7 +63,6 @@ const VERTICES_EXCEED_MESSAGE: u32 = 0x010a_55dc;
 const DEFAULT_REACHED_MESSAGE: u32 = 0x010a_55f8;
 /// The destructor the linker shares between the empty classes (`CVec`, `CIdvRandom`): it does
 /// nothing (`00aa7830`).
-const TRIVIAL_DESTRUCTOR: u32 = 0x00aa_7830;
 /// The float-vector uninitialised copy helper used by `00b1d5d0`.
 const FLOAT_CONSTRUCT_RANGE: u32 = 0x0060_c320;
 /// The most elements the guide vector (`0xFFFFFFFF / 0x38`) and the texture vector
@@ -1026,7 +1025,11 @@ pub fn end_guide(e: &mut Engine, this: Ptr, area_scale: f32) {
         }
         let area = x87_mul_store32(e.mem.u32(guide + 0x18), area_scale.to_bits());
         e.mem.set_u32(guide + 0x28, area);
-        e.call(TRIVIAL_DESTRUCTOR, &args![random]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(random))
+        );
     });
 }
 
@@ -3101,7 +3104,11 @@ pub fn build_guide_lods(e: &mut Engine, this: Ptr) {
             0x00b3_9460,
             spline::fn_00b39460(e, Ptr::new(removed))
         );
-        e.call(TRIVIAL_DESTRUCTOR, &args![random]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_7830,
+            crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(random))
+        );
     });
 }
 
@@ -3188,7 +3195,11 @@ pub fn assign_point_vector(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
         let old_last = e.mem.u32(t + 0x10);
         let mut element = copied_end;
         while element != old_last {
-            e.call(TRIVIAL_DESTRUCTOR, &args![element]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_7830,
+                crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(element))
+            );
             // `XOR EAX,EAX; AND EAX,1`: the delete flag is the constant 0.
             element = element.wrapping_add(0x18);
         }
@@ -3223,7 +3234,11 @@ pub fn assign_point_vector(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
         let last = e.mem.u32(t + 0x10);
         let mut element = first;
         while element != last {
-            e.call(TRIVIAL_DESTRUCTOR, &args![element]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_7830,
+                crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(element))
+            );
             element = element.wrapping_add(0x18);
         }
         e.call(OPERATOR_DELETE, &args![first]);

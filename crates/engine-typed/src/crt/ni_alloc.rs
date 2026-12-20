@@ -27,7 +27,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const MEMORY_REALLOCATE: u32 = 0x00aa_4150;
-const MEMORY_ALLOCATE_TRACKED: u32 = 0x00aa_4030;
 const MEMORY_REALLOCATE_TRACKED: u32 = 0x00aa_4200;
 const LARGE_REALLOCATE: u32 = 0x00aa_1250;
 /// `NiFixedAllocator`'s members (thiscall): take a block (`00aa35a0`), find a block's chunk
@@ -198,10 +197,7 @@ fn bs_allocate(
         align_block(e, raw, alignment)
     } else {
         let bytes = e.mem.u32(size);
-        e.call(
-            MEMORY_ALLOCATE_TRACKED,
-            &args![MEMORY_MANAGER, bytes, context[0], context[1], context[2]],
-        )
+        engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4030, crate::bs_core::memorymanager::allocate_with_context(e,crate::word_as(MEMORY_MANAGER),crate::word_as(bytes),crate::word_as(context[0]),crate::word_as(context[1]),crate::word_as(context[2])); registers MEMORY_MANAGER, bytes, context[0], context[1], context[2])
         .u32()
     };
     let bytes = e.mem.u32(size);

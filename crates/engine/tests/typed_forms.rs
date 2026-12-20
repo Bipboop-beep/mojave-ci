@@ -3571,6 +3571,7 @@ fn abd_apply_template() {
         apply_template_world(e, [case.word(0), case.word(1), case.word(2), case.word(3)])
     })
     .goes_by_address(&[0x0046_2480])
+    .goes_by_address(&[0x00aa_5140])
     .run()
     .assert_same();
 }
@@ -17310,6 +17311,7 @@ fn globals_copy() {
             }
             vec![this, source]
         })
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }
@@ -17339,6 +17341,7 @@ fn globals_compare() {
             e.map(0x0118_3000, 0x1000);
             vec![this, other]
         })
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }
@@ -18406,6 +18409,7 @@ fn media_kind_3_run() {
             e.mem.set_u32(m + 0xc0, sound);
             vec![m, case.word(1)]
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }

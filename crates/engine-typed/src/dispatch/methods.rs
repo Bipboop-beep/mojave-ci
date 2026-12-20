@@ -1264,7 +1264,11 @@ pub fn get_offset_4(e: &mut Engine, first: u32, second: u32) -> u32 {
 // Typed from 00aaa5b0
 pub fn abstract_heap_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
-    e.call(0x00aa_8da0, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_8da0,
+        crate::bs_core::abstract_heap_setup::abstract_heap_destruct(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }

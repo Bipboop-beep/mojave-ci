@@ -2800,7 +2800,6 @@ const WORLD_SPACE_MAX_X: u32 = 0x009b_88a0;
 const WORLD_SPACE_MAX_Y: u32 = 0x009b_88c0;
 const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
 const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
-const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
@@ -2859,7 +2858,11 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
     if (6..=7).contains(&mode) {
         mode -= 5;
         e.set_global(TEST_BASE_OBJECTS_CHECKED, 1u8);
-        e.call(0x005a_8040, &args![this, TEST_CALLBACK]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x005a_8040,
+            crate::io_tasks::fn_005a8040(e, crate::word_as(this), crate::word_as(TEST_CALLBACK))
+        );
     }
     let handler: u32 = e.global(DATA_HANDLER);
     if mode == -1 {
@@ -3299,7 +3302,11 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
     let player: u32 = e.global(PLAYER_CHARACTER);
     e.call(PLAYER_HANDLE_POSITION_REQUEST, &args![player]);
     let io_manager: u32 = e.global(IO_MANAGER);
-    e.call(IO_MANAGER_LOAD_QUEUED_PRIORITY, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x0045_6520,
+        crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(io_manager))
+    );
     let finished = e.call(CRT_CLOCK, &args![]).u32();
     let thousand: f64 = e.global(TEST_DOUBLE_THOUSAND);
     let elapsed = native::to_float(finished.wrapping_sub(started) as i32 as f64 / thousand);

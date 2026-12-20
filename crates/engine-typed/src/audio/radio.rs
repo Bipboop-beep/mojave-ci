@@ -60,9 +60,6 @@ const TASK_QUEUE: u32 = 0x0120_2d98;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// The float list's clear and destructor bodies (`008373d0` builds one).
 const FLOAT_LIST_CLEAR: u32 = 0x0083_7410;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// `BGSTalkingActivator::GetRadioStationsInRangeOfRef` (cdecl: reference,
 /// reference list, float list).
 const STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
@@ -97,14 +94,8 @@ const RUN_RESULT: u32 = 0x0061_f170;
 /// A state's value word and the call that takes it.
 const STATE_SET_VALUE: u32 = 0x0063_2d20;
 /// The sound handle's validity, pause, duration and setters.
-const SOUND_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_PAUSE: u32 = 0x00ad_88b0;
-const SOUND_DURATION: u32 = 0x00ad_8b30;
 const SOUND_SET_VOLUME: u32 = 0x00ad_89e0;
 const SOUND_SET_POSITION: u32 = 0x00ad_8b60;
-const SOUND_SET_MIN_MAX: u32 = 0x00ad_8be0;
-const SOUND_SET_COMPLETION: u32 = 0x00ad_8e60;
-const SOUND_SET_SYNCH_START: u32 = 0x00ad_8fd0;
 const SOUND_SET_FLAG: u32 = 0x004f_15a0;
 const AUDIO_SOUND_BY_FILE: u32 = 0x00ad_7480;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
@@ -146,7 +137,6 @@ const SETTING_SIGNAL_LOST: u32 = 0x011d_25f8;
 const HUD: u32 = 0x011d_96c0;
 const HUD_SHOW: u32 = 0x0077_5380;
 const STRSTR: u32 = 0x00ec_7750;
-const SOUND_IS_PLAYING: u32 = 0x00ad_8930;
 const RTTI_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 /// The form's broadcast state setter and the two lock names.
 const NAME_SET_BROADCAST_STATE: u32 = 0x0107_cecc;
@@ -235,8 +225,16 @@ fn shutting_down(e: &Engine) -> bool {
 
 /// Stops and releases a sound handle.
 fn stop_and_release(e: &mut Engine, handle: u32) {
-    e.call(SOUND_HANDLE_STOP, &args![handle]);
-    e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_88f0,
+        crate::bs_audio::handle::stop(e, crate::word_as(handle))
+    );
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8d10,
+        crate::bs_audio::handle::release(e, crate::word_as(handle))
+    );
 }
 
 /// Deletes a conversation through its deleting destructor (when there is
@@ -1368,7 +1366,7 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                     0x0010_0121u32
                 )
             );
-            e.call(SOUND_HANDLE_PLAY, &args![temporary, 0u32]);
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(temporary),crate::word_as(0u32)));
             let station = pipboy_station(e);
             let reference = e.mem.u32(station);
             let name = e.call(REFERENCE_NAME, &args![reference]).u32();
@@ -1404,10 +1402,10 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
         if pipboy_station(e) != 0
             && (typed_call!(FAMILY, 0x0083_3c20, fn_00833c20(e, pipboy_state(e))) & 0xff) < 100
         {
-            if e.call(SOUND_IS_VALID, &args![PIPBOY_HANDLE_638]).u32() & 0xff == 0 {
+            if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(PIPBOY_HANDLE_638)); registers PIPBOY_HANDLE_638).u32() & 0xff == 0 {
                 stop_and_release(e, PIPBOY_HANDLE_638);
                 load_named_sound(e, PIPBOY_HANDLE_638, STATIC_SOUND, 0x0010_0031);
-                e.call(SOUND_HANDLE_PLAY, &args![PIPBOY_HANDLE_638, 0u32]);
+                engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(PIPBOY_HANDLE_638),crate::word_as(0u32)));
             }
             let power = low_byte(typed_call!(
                 FAMILY,
@@ -1421,16 +1419,16 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
             );
         } else if pipboy_station(e) != 0
             && typed_call!(FAMILY, 0x0083_3c20, fn_00833c20(e, pipboy_state(e))) & 0xff == 100
-            && e.call(SOUND_IS_VALID, &args![PIPBOY_HANDLE_638]).u32() & 0xff != 0
+            && engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(PIPBOY_HANDLE_638)); registers PIPBOY_HANDLE_638).u32() & 0xff != 0
         {
             stop_and_release(e, PIPBOY_HANDLE_638);
         }
         if pipboy_station(e) != 0
             && e.mem.u32(pipboy_station(e) + 0x10) as i32 <= 0
-            && e.call(SOUND_IS_VALID, &args![PIPBOY_HANDLE_5BC]).u32() & 0xff != 0
-            && e.call(SOUND_DURATION, &args![PIPBOY_HANDLE_5BC]).u32() != 0
+            && engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(PIPBOY_HANDLE_5BC)); registers PIPBOY_HANDLE_5BC).u32() & 0xff != 0
+            && engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(PIPBOY_HANDLE_5BC)); registers PIPBOY_HANDLE_5BC).u32() != 0
         {
-            let duration = e.call(SOUND_DURATION, &args![PIPBOY_HANDLE_5BC]).u32();
+            let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(PIPBOY_HANDLE_5BC)); registers PIPBOY_HANDLE_5BC).u32();
             let station = pipboy_station(e);
             e.mem.set_u32(station + 0x10, duration);
         }
@@ -1440,7 +1438,7 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                 FAMILY,
                 0x0083_0750,
                 super::media::fallout_audio_media_media_is_playing(e, 7, true)
-            ) && e.call(SOUND_IS_VALID, &args![PIPBOY_HANDLE_5BC]).u32() & 0xff == 0)
+            ) && engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(PIPBOY_HANDLE_5BC)); registers PIPBOY_HANDLE_5BC).u32() & 0xff == 0)
                 || force != 0);
         if talking {
             let conversation = e.mem.u32(pipboy_station(e) + 4);
@@ -1560,16 +1558,13 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                     load_voice_file(e, file, 0);
                 }
                 let station = pipboy_station(e);
-                e.call(
-                    SOUND_SET_COMPLETION,
-                    &args![PIPBOY_HANDLE_5BC, COMPLETION_CALLBACK, station],
-                );
+                engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8e60, crate::bs_audio::handle::set_completion_callback(e,crate::word_as(PIPBOY_HANDLE_5BC),crate::word_as(COMPLETION_CALLBACK),crate::word_as(station)));
                 let start = e.mem.u32(pipboy_station(e) + 0xc);
-                e.call(SOUND_SET_SYNCH_START, &args![PIPBOY_HANDLE_5BC, start]);
+                engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8fd0, crate::bs_audio::handle::set_synch_start_time(e,crate::word_as(PIPBOY_HANDLE_5BC),crate::word_as(start)));
                 set_voice_volume(e, strength);
                 volume_set = true;
-                e.call(SOUND_HANDLE_PLAY, &args![PIPBOY_HANDLE_5BC, 0u32]);
-                if e.call(SOUND_IS_VALID, &args![PIPBOY_HANDLE_5BC]).u32() & 0xff == 0 {
+                engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(PIPBOY_HANDLE_5BC),crate::word_as(0u32)));
+                if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(PIPBOY_HANDLE_5BC)); registers PIPBOY_HANDLE_5BC).u32() & 0xff == 0 {
                     show_subtitle(e, item, at(0x184));
                 }
             }
@@ -1639,12 +1634,12 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
         } else if !typed_call!(FAMILY, 0x0083_3040, fn_00833040(e, pipboy_state(e)))
             && !typed_call!(FAMILY, 0x0083_3c00, fn_00833c00(e, pipboy_state(e)))
             && !typed_call!(FAMILY, 0x0083_3be0, fn_00833be0(e, pipboy_state(e)))
-            && e.call(SOUND_IS_PLAYING, &args![PIPBOY_HANDLE_5BC]).u32() & 0xff == 0
+            && engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8930, crate::bs_audio::handle::is_playing(e,crate::word_as(PIPBOY_HANDLE_5BC)); registers PIPBOY_HANDLE_5BC).u32() & 0xff == 0
         {
             stop_and_release(e, PIPBOY_HANDLE_5BC);
             load_named_sound(e, PIPBOY_HANDLE_5BC, STATIC_SOUND, 0x0010_0031);
             e.call(SOUND_SET_FLAG, &args![PIPBOY_HANDLE_5BC, 1u32]);
-            e.call(SOUND_HANDLE_PLAY, &args![PIPBOY_HANDLE_5BC, 0u32]);
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(PIPBOY_HANDLE_5BC),crate::word_as(0u32)));
             typed_call!(FAMILY, 0x0083_3c90, fn_00833c90(e, pipboy_state(e), 1));
             typed_call!(FAMILY, 0x0083_3c40, fn_00833c40(e, pipboy_state(e), 0));
         }
@@ -1923,7 +1918,11 @@ fn play_discovery_sound(e: &mut Engine, handle: u32) {
             0x0010_0121u32
         )
     );
-    e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+    );
 }
 
 /// Formats the station's name with the setting `011d4348` into the string
@@ -2092,9 +2091,17 @@ fn stop_users(e: &mut Engine, station: u32) {
     let mut node = station + STATION_USERS;
     while node != 0 && !is_empty(e, node) {
         let receiver = item_of(e, node);
-        e.call(SOUND_HANDLE_STOP, &args![receiver + 4]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(receiver + 4))
+        );
         let receiver = item_of(e, node);
-        e.call(SOUND_HANDLE_RELEASE, &args![receiver + 4]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(receiver + 4))
+        );
         node = next_of(e, node);
     }
 }
@@ -2227,8 +2234,14 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         return;
     }
     if e.mem.i32(state + STATE_ITEM_DURATION) <= 0 && is_pipboy {
-        if e.call(SOUND_IS_VALID, &args![PIPBOY_HANDLE_5BC]).bool() {
-            let duration = e.call(SOUND_DURATION, &args![PIPBOY_HANDLE_5BC]).u32();
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(PIPBOY_HANDLE_5BC))
+        ))
+        .bool()
+        {
+            let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(PIPBOY_HANDLE_5BC)); registers PIPBOY_HANDLE_5BC).u32();
             e.mem.set_u32(station + 0x10, duration);
         } else if response != 0 {
             let current = typed_call!(
@@ -2430,11 +2443,17 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         }
         if e.mem.i32(station + 0x10) <= 0 {
             let receiver = item_of(e, node);
-            if e.call(SOUND_IS_VALID, &args![receiver + 4]).bool() {
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(receiver + 4))
+            ))
+            .bool()
+            {
                 let receiver = item_of(e, node);
-                if e.call(SOUND_DURATION, &args![receiver + 4]).u32() != 0 {
+                if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(receiver + 4)); registers receiver + 4).u32() != 0 {
                     let receiver = item_of(e, node);
-                    let duration = e.call(SOUND_DURATION, &args![receiver + 4]).u32();
+                    let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(receiver + 4)); registers receiver + 4).u32();
                     e.mem.set_u32(station + 0x10, duration);
                 }
             }
@@ -2469,7 +2488,13 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         }
         if item_of(e, node) != 0 {
             let receiver = item_of(e, node);
-            if e.call(SOUND_IS_VALID, &args![receiver + 4]).bool() {
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(receiver + 4))
+            ))
+            .bool()
+            {
                 let handle = item_of(e, node) + 4;
                 set_position(e, handle, position);
             }
@@ -2477,7 +2502,12 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
         update_static(e, node, power, static_on, position);
         let receiver = item_of(e, node);
         let can_start = response != 0
-            && !e.call(SOUND_IS_VALID, &args![receiver + 4]).bool()
+            && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(receiver + 4))
+            ))
+            .bool()
             && typed_call!(FAMILY, 0x0083_5650, fn_00835650(e, Ptr::new(state)))
             && receiver_byte(e, node, 0x1c) != 0
             && radio_of(e, node) != 0;
@@ -2879,23 +2909,49 @@ fn pause_or_stop(
     let mut node = station + STATION_USERS;
     while node != 0 && !is_empty(e, node) {
         let receiver = item_of(e, node);
-        if e.call(SOUND_IS_VALID, &args![receiver + 4]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(receiver + 4))
+        ))
+        .bool()
+        {
             if disabled {
                 for offset in [4u32, 0x10] {
                     let receiver = item_of(e, node);
-                    e.call(SOUND_HANDLE_STOP, &args![receiver + offset]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_88f0,
+                        crate::bs_audio::handle::stop(e, crate::word_as(receiver + offset))
+                    );
                     let receiver = item_of(e, node);
-                    e.call(SOUND_HANDLE_RELEASE, &args![receiver + offset]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8d10,
+                        crate::bs_audio::handle::release(e, crate::word_as(receiver + offset))
+                    );
                 }
             } else if paused {
                 for offset in [4u32, 0x10] {
                     let receiver = item_of(e, node);
-                    e.call(SOUND_PAUSE, &args![receiver + offset]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_88b0,
+                        crate::bs_audio::handle::pause(e, crate::word_as(receiver + offset))
+                    );
                 }
             } else if resumed && receiver_byte(e, node, 0x1c) != 0 {
                 for offset in [4u32, 0x10] {
                     let receiver = item_of(e, node);
-                    e.call(SOUND_HANDLE_PLAY, &args![receiver + offset, 0u32]);
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8830,
+                        crate::bs_audio::handle::play(
+                            e,
+                            crate::word_as(receiver + offset),
+                            crate::word_as(0u32)
+                        )
+                    );
                 }
             }
         }
@@ -2916,14 +2972,26 @@ fn pause_or_stop(
         )
     {
         if paused {
-            e.call(SOUND_PAUSE, &args![PIPBOY_HANDLE_638]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88b0,
+                crate::bs_audio::handle::pause(e, crate::word_as(PIPBOY_HANDLE_638))
+            );
             typed_call!(
                 FAMILY,
                 0x0083_05e0,
                 super::media::fallout_audio_media_media_pause(e)
             );
         } else if resumed {
-            e.call(SOUND_HANDLE_PLAY, &args![PIPBOY_HANDLE_638, 0u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(
+                    e,
+                    crate::word_as(PIPBOY_HANDLE_638),
+                    crate::word_as(0u32)
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0083_0610,
@@ -2931,11 +2999,35 @@ fn pause_or_stop(
             );
         }
     } else if paused {
-        e.call(SOUND_PAUSE, &args![PIPBOY_HANDLE_638]);
-        e.call(SOUND_PAUSE, &args![PIPBOY_HANDLE_5BC]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88b0,
+            crate::bs_audio::handle::pause(e, crate::word_as(PIPBOY_HANDLE_638))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88b0,
+            crate::bs_audio::handle::pause(e, crate::word_as(PIPBOY_HANDLE_5BC))
+        );
     } else if resumed {
-        e.call(SOUND_HANDLE_PLAY, &args![PIPBOY_HANDLE_638, 0u32]);
-        e.call(SOUND_HANDLE_PLAY, &args![PIPBOY_HANDLE_5BC, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(PIPBOY_HANDLE_638),
+                crate::word_as(0u32)
+            )
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(PIPBOY_HANDLE_5BC),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 
@@ -2944,7 +3036,14 @@ fn pause_or_stop(
 /// position while it plays, stopped when the power is back to 100.
 fn update_static(e: &mut Engine, node: u32, power: u8, static_on: bool, position: u32) {
     let handle = item_of(e, node) + 0x10;
-    if static_on && !e.call(SOUND_IS_VALID, &args![handle]).bool() {
+    if static_on
+        && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+        ))
+        .bool()
+    {
         let handle = item_of(e, node) + 0x10;
         stop_and_release(e, handle);
         e.with_stack(0xc, |e, temporary| {
@@ -2989,7 +3088,11 @@ fn update_static(e: &mut Engine, node: u32, power: u8, static_on: bool, position
         let handle = item_of(e, node) + 0x10;
         e.call(SOUND_SET_VOLUME, &args![handle, volume]);
         let handle = item_of(e, node) + 0x10;
-        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
     } else if static_on {
         let volume = static_volume(e, power);
         let handle = item_of(e, node) + 0x10;
@@ -2998,7 +3101,13 @@ fn update_static(e: &mut Engine, node: u32, power: u8, static_on: bool, position
         set_position(e, handle, position);
     } else {
         let handle = item_of(e, node) + 0x10;
-        if e.call(SOUND_IS_VALID, &args![handle]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+        ))
+        .bool()
+        {
             let handle = item_of(e, node) + 0x10;
             stop_and_release(e, handle);
         }
@@ -3130,23 +3239,50 @@ fn play_voice_file(e: &mut Engine, node: u32, voice: &Voice) {
         );
         let near = x87_quiet_bits(e.mem.u32(near));
         let handle = item_of(e, node) + 4;
-        e.call(SOUND_SET_MIN_MAX, &args![handle, near, far]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8be0,
+            crate::bs_audio::handle::set_min_max(
+                e,
+                crate::word_as(handle),
+                crate::word_as(near),
+                crate::word_as(far)
+            )
+        );
     }
     let handle = item_of(e, node) + 4;
-    e.call(
-        SOUND_SET_COMPLETION,
-        &args![handle, COMPLETION_CALLBACK, voice.station],
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8e60,
+        crate::bs_audio::handle::set_completion_callback(
+            e,
+            crate::word_as(handle),
+            crate::word_as(COMPLETION_CALLBACK),
+            crate::word_as(voice.station)
+        )
     );
     let handle = item_of(e, node) + 4;
     let start = e.mem.u32(voice.station + 0xc);
-    e.call(SOUND_SET_SYNCH_START, &args![handle, start]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8fd0,
+        crate::bs_audio::handle::set_synch_start_time(
+            e,
+            crate::word_as(handle),
+            crate::word_as(start)
+        )
+    );
     let handle = item_of(e, node) + 4;
     set_position(e, handle, voice.position);
     let volume = power_volume(e, voice.power);
     let handle = item_of(e, node) + 4;
     e.call(SOUND_SET_VOLUME, &args![handle, volume]);
     let handle = item_of(e, node) + 4;
-    e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+    );
 }
 
 // Typed from 00835650
@@ -3333,11 +3469,11 @@ pub fn fn_008359e0(e: &mut Engine, station_reference: u32, on: u32) {
             let mut node = station + STATION_USERS;
             while node != 0 && !is_empty(e, node) {
                 let receiver = item_of(e, node);
-                if e.call(SOUND_IS_VALID, &args![receiver + 4]).u32() & 0xff != 0 {
+                if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(receiver + 4)); registers receiver + 4).u32() & 0xff != 0 {
                     let receiver = item_of(e, node);
-                    e.call(SOUND_HANDLE_STOP, &args![receiver + 4]);
+                    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_88f0, crate::bs_audio::handle::stop(e,crate::word_as(receiver + 4)));
                     let receiver = item_of(e, node);
-                    e.call(SOUND_HANDLE_RELEASE, &args![receiver + 4]);
+                    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8d10, crate::bs_audio::handle::release(e,crate::word_as(receiver + 4)));
                 }
                 node = next_of(e, node);
             }
@@ -3459,8 +3595,16 @@ pub fn fallout_radio_start_radio_conversation(e: &mut Engine, station_reference:
     let mut node = station + STATION_USERS;
     while node != 0 && item_of(e, node) != 0 {
         let receiver = item_of(e, node);
-        e.call(SOUND_HANDLE_STOP, &args![receiver + 4]);
-        e.call(SOUND_HANDLE_RELEASE, &args![receiver + 4]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(receiver + 4))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(receiver + 4))
+        );
         node = next_of(e, node);
     }
     typed_call!(FAMILY, 0x0083_7060, fn_00837060(e, station, topic));
@@ -3877,9 +4021,17 @@ pub fn fn_00836470(e: &mut Engine, this: Ptr, _unused_1: u32) {
         if stop {
             for offset in [4u32, 0x10] {
                 let receiver = item_of(e, node);
-                e.call(SOUND_HANDLE_STOP, &args![receiver + offset]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_88f0,
+                    crate::bs_audio::handle::stop(e, crate::word_as(receiver + offset))
+                );
                 let receiver = item_of(e, node);
-                e.call(SOUND_HANDLE_RELEASE, &args![receiver + offset]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8d10,
+                    crate::bs_audio::handle::release(e, crate::word_as(receiver + offset))
+                );
             }
             let receiver = item_of(e, node);
             e.mem.set_u8(receiver + 0x1c, 0);
@@ -4388,9 +4540,9 @@ pub fn fallout_radio_revert(e: &mut Engine) {
     }
     while !is_empty(e, RECEIVER_LIST) {
         let receiver = item_of(e, RECEIVER_LIST);
-        if e.call(SOUND_IS_VALID, &args![receiver + 4]).u32() & 0xff != 0 {
-            e.call(SOUND_HANDLE_STOP, &args![receiver + 4]);
-            e.call(SOUND_HANDLE_RELEASE, &args![receiver + 4]);
+        if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(receiver + 4)); registers receiver + 4).u32() & 0xff != 0 {
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_88f0, crate::bs_audio::handle::stop(e,crate::word_as(receiver + 4)));
+            engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8d10, crate::bs_audio::handle::release(e,crate::word_as(receiver + 4)));
         }
         if receiver != 0 {
             typed_call!(FAMILY, 0x0083_2190, fn_00832190(e, Ptr::new(receiver), 1));
@@ -4407,7 +4559,7 @@ pub fn fallout_radio_revert(e: &mut Engine) {
         crate::scene::containers::list_clear(e, crate::word_as(DISCOVERED_LIST))
     );
     for handle in [PIPBOY_HANDLE_5BC, PIPBOY_HANDLE_638] {
-        if e.call(SOUND_IS_VALID, &args![handle]).u32() & 0xff != 0 {
+        if engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8ce0, crate::bs_audio::handle::is_valid(e,crate::word_as(handle)); registers handle).u32() & 0xff != 0 {
             stop_and_release(e, handle);
         }
     }

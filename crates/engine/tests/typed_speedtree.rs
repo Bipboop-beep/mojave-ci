@@ -2514,6 +2514,7 @@ fn compute_case(k: usize) {
     .max_calls(1_000_000)
     .setup(|e, c| grow_world(e, &grow_case(c.word(0))))
     .goes_by_address(&[0x0060_b410])
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }

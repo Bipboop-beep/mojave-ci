@@ -4764,6 +4764,7 @@ fn character_render_slot_machine() {
         .max_calls(4096)
         .setup(|e, _| prepare_the_camera_and_the_render_function(e, 1))
         .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00b6_bee0])
+        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -4781,6 +4782,7 @@ fn character_render_book_scene() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x00bc_5c20, 0x00b6_bee0])
+        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -4797,6 +4799,7 @@ fn character_render_surgery_skin() {
             _ => unreachable!(),
         })
         .goes_by_address(&[0x00bc_5c20, 0x00b6_bee0])
+        .goes_by_address(&[0x00c4_f270, 0x00c4_f2d0])
         .run()
         .assert_same();
 }
@@ -5025,6 +5028,7 @@ fn character_special_book_menu_turn_page() {
             2 => prepare_turn_page_stops_at_the_ends(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00ad_8830])
         .run()
         .assert_same();
 }
@@ -5256,6 +5260,7 @@ fn character_slot_machine_menu_setup_active_reels() {
         1 => prepare_setup_active_reels_places_the_symbol_pairs(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5287,6 +5292,7 @@ fn character_slot_machine_menu_do_idle() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5392,6 +5398,7 @@ fn character_special_book_menu_do_click() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00e9_8f20, 0x00e9_8e20, 0x00e9_8fa0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5644,6 +5651,7 @@ fn character_slot_machine_menu_do_click() {
         10 => prepare_do_click_spins_and_changes_the_bet(e, 10),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5664,6 +5672,7 @@ fn character_surgery_menu_burn_flesh() {
         1 => prepare_flesh_burns_hurts_and_shows_luck(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5765,6 +5774,7 @@ fn character_race_sex_menu_do_gamepad() {
         18 => prepare_gamepad_two_keeps_the_focus_on_an_arrow(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
@@ -5787,6 +5797,7 @@ fn character_surgery_menu_do_idle() {
         3 => prepare_idle_eases_the_pain_and_shows_health(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8930])
     .run()
     .assert_same();
 }
@@ -5901,6 +5912,7 @@ fn character_race_sex_menu_do_idle() {
         11 => prepare_idle_releases_a_slider_when_the_stick_button_is_up(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_88b0, 0x00ad_8830, 0x00ad_8930])
     .run()
     .assert_same();
 }
@@ -5960,6 +5972,7 @@ fn character_slot_machine_menu_create() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x00a6_d2d0, 0x00bc_5c20, 0x00a7_01b0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }
