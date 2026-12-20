@@ -1,7 +1,7 @@
 use super::post_process::vobject;
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{bolt_effect, SHADER};
 
 const EFFECT_CONSTRUCT_00BA4080: u32 = 0x00ba_4080;
@@ -357,32 +357,13 @@ fn reset() {
 #[test]
 fn segment_count() {
     check(entry!(0x00bc_0b40, bolt_effect::segment_count() -> u32))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[u32::MAX, 1, 2, 3]), Input::Of(&[0, 17])])
+        .setup(|e, c| {
             rig(e);
             e.map(0x0120_1000, 0x1000);
             e.map(0x011f_9000, 0x1000);
-            e.set_global(SHADER_MODEL_011F91C0, 1i32);
-            vec![]
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00bc_0b40, bolt_effect::segment_count() -> u32))
-        .setup(|e, _| {
-            rig(e);
-            e.map(0x0120_1000, 0x1000);
-            e.map(0x011f_9000, 0x1000);
-            e.set_global(SHADER_MODEL_011F91C0, 3i32);
-            vec![]
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00bc_0b40, bolt_effect::segment_count() -> u32))
-        .setup(|e, _| {
-            rig(e);
-            e.map(0x0120_1000, 0x1000);
-            e.map(0x011f_9000, 0x1000);
-            e.set_global(SHADER_MODEL_011F91C0, 3i32);
-            e.set_global(SEGMENT_COUNT_01201F50, 0u32);
+            e.set_global(SHADER_MODEL_011F91C0, c.word(0));
+            e.set_global(SEGMENT_COUNT_01201F50, c.word(1));
             vec![]
         })
         .run()
@@ -392,7 +373,7 @@ fn segment_count() {
 #[test]
 fn destroy() {
     check(entry!(0x00bc_0360, bolt_effect::destroy(Ptr)))
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[Input::Flag])
         .setup(|e, c| {
             engine(e);
             let this = effect(e);

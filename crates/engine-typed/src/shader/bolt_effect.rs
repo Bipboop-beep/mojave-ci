@@ -166,8 +166,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bc0500
 pub fn release_textures(e: &mut Engine, this: Ptr) {
-    let base = this.addr();
     super::bs_shader::clear_pointer(e, TEXTURE_01201F44);
+    clear_texture_slots(e, this.addr());
+}
+
+pub(super) fn clear_texture_slots(e: &mut Engine, base: u32) {
     for index in 0..5 {
         let texture = texture_at(e, base, index);
         if texture != 0 {

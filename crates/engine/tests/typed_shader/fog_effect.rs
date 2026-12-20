@@ -14,7 +14,7 @@ const EFFECT_DESTRUCT_00BA3D30: u32 = 0x00ba_3d30;
 use super::post_process::vobject;
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{fog_effect, SHADER};
 
 const EFFECT_CONSTRUCT_00BA4080: u32 = 0x00ba_4080;
@@ -213,8 +213,6 @@ const TEXTURE_CALL_00D47A40: u32 = 0x00d4_7a40;
 
 const EFFECT_CALL_00BA3E30: u32 = 0x00ba_3e30;
 
-const MANAGER_CALL_00C072C0: u32 = 0x00c0_72c0;
-
 const OBJECTS_01200DD8: u32 = 0x0120_0dd8;
 
 const OBJECTS_01200C48: u32 = 0x0120_0c48;
@@ -318,20 +316,37 @@ fn delete_property() {
         .run()
         .assert_same();
 }
+fn teardown_effect(e: &mut Engine, params: bool, textures: bool) -> u32 {
+    b056_engine(e);
+    let this = effect(e);
+    if params {
+        e.register(0x0e74_0000, |_, _| Ret::default());
+        e.put_vtable(0x0e75_0000, &[0x0e74_0000]);
+        let parameters = e.mem.u32(this + 0x1c);
+        for offset in [0, 4] {
+            let parameter = e.mem.alloc(8);
+            e.mem.set_u32(parameter, 0x0e75_0000);
+            e.mem.set_u32(parameters + offset, parameter);
+        }
+    }
+    if textures {
+        let slots = e.mem.u32(this + 0x2c);
+        for index in 1..5 {
+            let texture = e.mem.alloc(0x10);
+            e.mem.set_u32(slots + index * 4, texture);
+        }
+    }
+    this
+}
+
 #[test]
 fn destroy() {
     check(entry!(0x00bb_83d0, fog_effect::destroy(Ptr)))
-        .setup(|e, _| {
-            b056_engine(e);
-            e.register(0x0e74_0000, |_, _| Ret::default());
-            e.put_vtable(0x0e75_0000, &[0x0e74_0000]);
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let this = teardown_effect(e, c.word(0) != 0, c.word(1) != 0);
             let shared = object(e, 1);
             e.set_global::<u32>(TEXTURE_01200814, shared);
-            let this = effect(e);
-            let parameter = e.mem.alloc(8);
-            e.mem.set_u32(parameter, 0x0e75_0000);
-            let parameters = e.mem.u32(this + 0x1c);
-            e.mem.set_u32(parameters + 4, parameter);
             args![this].to_vec()
         })
         .run()
@@ -340,15 +355,9 @@ fn destroy() {
 #[test]
 fn destroy_overlay() {
     check(entry!(0x00bb_8ea0, fog_effect::destroy_overlay(Ptr)))
-        .setup(|e, _| {
-            b056_engine(e);
-            e.register(0x0e74_0000, |_, _| Ret::default());
-            e.put_vtable(0x0e75_0000, &[0x0e74_0000]);
-            let this = effect(e);
-            let parameter = e.mem.alloc(8);
-            e.mem.set_u32(parameter, 0x0e75_0000);
-            let parameters = e.mem.u32(this + 0x1c);
-            e.mem.set_u32(parameters, parameter);
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let this = teardown_effect(e, c.word(0) != 0, c.word(1) != 0);
             args![this].to_vec()
         })
         .run()
@@ -639,7 +648,7 @@ fn initialize() {
         .setup(|e, _| {
             rig(e);
             e.map(0x0120_1000, 0x1000);
-            e.register(MANAGER_CALL_00C072C0, |_, _| Ret::default());
+            e.register(CALL_00C072C0, |_, _| Ret::default());
             let this = vobject(e, 8, &[]);
             args![this].to_vec()
         })

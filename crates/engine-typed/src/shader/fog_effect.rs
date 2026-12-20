@@ -83,8 +83,6 @@ const PARAMETER_VALUE_012007EC: u32 = 0x0120_07ec;
 
 const PASS_012007FC: u32 = 0x0120_07fc;
 
-const MANAGER_CALL_00C072C0: u32 = 0x00c0_72c0;
-
 const OBJECTS_01200DD8: u32 = 0x0120_0dd8;
 
 const OBJECTS_01200C48: u32 = 0x0120_0c48;
@@ -259,18 +257,8 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bb8590
 pub fn release_textures(e: &mut Engine, this: Ptr) {
-    let base = this.addr();
     super::bs_shader::clear_pointer(e, TEXTURE_01200818);
-    for index in 0..5 {
-        let texture = texture_at(e, base, index);
-        if texture != 0 {
-            typed_call!(
-                FAMILY,
-                0x00ba_37f0,
-                crate::shader::effect_texture::set_texture(e, crate::word_as(texture), 0)
-            );
-        }
-    }
+    super::bolt_effect::clear_texture_slots(e, this.addr());
 }
 
 // Typed from 00bb85e0
@@ -805,7 +793,7 @@ pub fn allocate_passes(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00bb9590
 pub fn initialize(e: &mut Engine, this: Ptr) {
     e.vcall(this.addr(), 0x148, &args![]);
-    e.call(MANAGER_CALL_00C072C0, &args![this]);
+    e.call(CALL_00C072C0, &args![this]);
 }
 
 // Typed from 00bb9640
