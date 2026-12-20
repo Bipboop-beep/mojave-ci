@@ -78,16 +78,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE_010B7EC8);
-    for index in 0..9u32 {
-        let element = e.mem.u32(base + 0x1c).wrapping_add(4 * index);
-        if e.mem.u32(element) != 0 {
-            let param = e.mem.u32(element);
-            if param != 0 {
-                e.vcall(param, 0, &args![1u32]);
-            }
-            set_at(e, base + 0x18, index, 0);
-        }
-    }
+    super::effects::delete_parameters(e, base, 9);
     let pointer = e.mem.u32(base + 0x58);
     if pointer != 0 {
         super::bs_shader::release_reference(e, pointer);

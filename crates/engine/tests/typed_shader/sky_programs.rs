@@ -239,7 +239,7 @@ fn setup() {
 }
 #[test]
 fn reload() {
-    check(entry!(0x00b8_9960, sky_programs::reload(Ptr)))
+    check(entry!(0x00b8_9960, sky_programs::reload(Ptr) -> bool))
         .setup(|e, _| {
             pass_rig(e);
             e.register(VERTEX_PROFILE_00B4F3E0, |_, _| 0x0f40_0000u32.into_ret());

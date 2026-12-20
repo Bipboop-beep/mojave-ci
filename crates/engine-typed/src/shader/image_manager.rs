@@ -1,4 +1,5 @@
 //! BSShader: image manager.
+use super::effects::init_texture;
 use super::FAMILY;
 use engine_core::prelude::*;
 
@@ -1337,8 +1338,8 @@ fn render_effect_ov2_in(e: &mut Engine, this: Ptr, words: [u32; 6]) {
         e.with_stack(0x20, |e, locals| {
             let second = locals.addr();
             let first = second + 0x10;
-            image_space_texture_local(e, first);
-            image_space_texture_local(e, second);
+            init_texture(e, first);
+            init_texture(e, second);
             typed_call!(
                 crate::scene::FAMILY,
                 0x00ba_37a0,
@@ -1431,15 +1432,6 @@ fn camera_distance(e: &mut Engine, point: u32) -> u32 {
         crate::crt::math::ci_sqrt(e, x87_load32(squared))
     );
     x87_store32(root)
-}
-
-fn image_space_texture_local(e: &mut Engine, texture: u32) {
-    for k in 0..3u32 {
-        e.mem.set_u8(texture + k, 0);
-    }
-    for k in 1..4u32 {
-        e.mem.set_u32(texture + 4 * k, 0);
-    }
 }
 
 fn effect_geometry(e: &Engine, this: u32) -> u32 {
@@ -1963,7 +1955,7 @@ pub fn render_effect(
     let effect = e.mem.u32(table.wrapping_add(index.wrapping_mul(4)));
     e.with_stack(0x10, |e, local| {
         let local = local.addr();
-        image_space_texture_local(e, local);
+        init_texture(e, local);
         typed_call!(
             crate::scene::FAMILY,
             0x00ba_37a0,
@@ -2036,8 +2028,8 @@ pub fn render_pair(
     e.with_stack(0x20, |e, locals| {
         let one = locals.addr();
         let two = one + 0x10;
-        image_space_texture_local(e, one);
-        image_space_texture_local(e, two);
+        init_texture(e, one);
+        init_texture(e, two);
         typed_call!(
             FAMILY,
             0x00ba_37f0,

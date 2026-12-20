@@ -1,4 +1,5 @@
 //! BSShader: noise passes.
+use super::effects::effect_and_param;
 use super::FAMILY;
 use engine_core::prelude::*;
 
@@ -16,15 +17,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
 use super::effects::set_at;
-
-fn sub_effect(e: &Engine, this: u32, index: u32) -> u32 {
-    let effect = e.mem.u32(e.mem.u32(this + 0xc) + 4 * index);
-    if effect == 0 || effect.wrapping_sub(0x6c) == 0 {
-        0
-    } else {
-        effect
-    }
-}
 
 fn set_common_constants(e: &mut Engine, param: u32) {
     let float = |e: &Engine, addr: u32| x87_quiet_bits(e.global::<u32>(addr));
@@ -110,8 +102,7 @@ pub fn update(e: &mut Engine, this: Ptr, first: u32, second: u32, active: u32, _
         0x00ba_3840,
         crate::shader::effect_texture::borrow(e, crate::word_as(borrowed), 0x32)
     );
-    let effect = sub_effect(e, base, 0);
-    let param = e.mem.u32(e.mem.u32(base + 0x1c));
+    let (effect, param) = effect_and_param(e, base, 0);
     set_common_constants(e, param);
     let float = |e: &Engine, addr: u32| x87_quiet_bits(e.global::<u32>(addr));
     for (index, first_float) in [(4u32, 0x011f_fe7cu32), (5, 0x011f_fe8c)] {
@@ -164,8 +155,7 @@ pub fn update(e: &mut Engine, this: Ptr, first: u32, second: u32, active: u32, _
         );
     }
     e.vcall(effect, 4, &args![first, second, param, 1u32]);
-    let effect = sub_effect(e, base, 1);
-    let param = e.mem.u32(e.mem.u32(base + 0x1c) + 4);
+    let (effect, param) = effect_and_param(e, base, 1);
     set_common_constants(e, param);
     let texture_0 = e.mem.u32(e.mem.u32(base + 0x2c));
     typed_call!(

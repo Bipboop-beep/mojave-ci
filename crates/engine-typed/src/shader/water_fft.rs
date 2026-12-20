@@ -79,7 +79,7 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
-use super::effects::set_at;
+use super::effects::{delete_parameters, effect_and_param, init_texture, set_at};
 
 fn table_index(e: &Engine, r: f64) -> u32 {
     let threshold = |k: u32| x87_load32(e.global::<u32>(TABLE_THRESHOLDS_011ADA24 + 8 * k));
@@ -196,16 +196,6 @@ fn cell(e: &Engine, this: u32, rows: u32, row: i32, column: i32) -> u32 {
     row.wrapping_add(4 * column.cast_unsigned())
 }
 
-fn effect_and_param(e: &Engine, this: u32, index: u32) -> (u32, u32) {
-    let effect = e.mem.u32(e.mem.u32(this + 0xc) + 4 * index);
-    let effect = if effect == 0 || effect.wrapping_sub(0x6c) == 0 {
-        0
-    } else {
-        effect
-    };
-    (effect, e.mem.u32(e.mem.u32(this + 0x1c) + 4 * index))
-}
-
 fn set_textures(e: &mut Engine, effect: u32, textures: [u32; 3]) {
     for (index, texture) in textures.iter().enumerate() {
         typed_call!(
@@ -286,16 +276,7 @@ pub fn free_texture_memory(e: &mut Engine, this: Ptr) {
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE_010B7F10);
-    for index in 0..0xcu32 {
-        let element = e.mem.u32(base + 0x1c).wrapping_add(4 * index);
-        if e.mem.u32(element) != 0 {
-            let param = e.mem.u32(element);
-            if param != 0 {
-                e.vcall(param, 0, &args![1u32]);
-            }
-            set_at(e, base + 0x18, index, 0);
-        }
-    }
+    delete_parameters(e, base, 12);
     for offset in [0x98u32, 0x88, 0x78, 0x68, 0x58] {
         typed_call!(
             crate::scene::FAMILY,
@@ -956,17 +937,9 @@ pub fn render(e: &mut Engine, this: Ptr, first: u32, second: u32, active: u32, _
         let b = c + 0x10;
         let d = c + 0x20;
         let a = c + 0x30;
-        let clear = |e: &mut Engine, texture: u32| {
-            for offset in 0..3 {
-                e.mem.set_u8(texture + offset, 0);
-            }
-            for offset in [4u32, 8, 0xc] {
-                e.mem.set_u32(texture + offset, 0);
-            }
-        };
-        clear(e, a);
-        clear(e, b);
-        clear(e, c);
+        init_texture(e, a);
+        init_texture(e, b);
+        init_texture(e, c);
         for texture in [a, c, b] {
             typed_call!(
                 FAMILY,
@@ -974,7 +947,7 @@ pub fn render(e: &mut Engine, this: Ptr, first: u32, second: u32, active: u32, _
                 crate::shader::effect_texture::borrow(e, crate::word_as(texture), 7)
             );
         }
-        clear(e, d);
+        init_texture(e, d);
         let render = |e: &mut Engine, effect: u32, param: u32| {
             e.vcall(effect, 4, &args![first, second, param, 1u32]);
         };

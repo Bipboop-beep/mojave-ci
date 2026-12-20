@@ -141,7 +141,8 @@ fn loader_rig(e: &mut Engine) {
         e.mem.set_u32(shader + 0xc, output);
         e.mem.set_u32(shader + 0x10, a[3]);
         e.mem.set_u32(shader + 0x14, u32::from(pixel));
-        for index in 0..8 {
+        let macro_words = if pixel { 18 } else { 8 };
+        for index in 0..macro_words {
             let word = e.mem.u32(a[2] + 4 * index);
             e.mem.set_u32(shader + 0x18 + 4 * index, word);
         }

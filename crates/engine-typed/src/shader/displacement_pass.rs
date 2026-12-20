@@ -1,4 +1,5 @@
 //! BSShader: displacement pass.
+use super::effects::{effect_and_param, init_texture};
 use super::FAMILY;
 use engine_core::prelude::*;
 
@@ -37,28 +38,6 @@ const GEOMETRY_NAME_010B7EE8: u32 = 0x010b_7ee8;
 const RENDERER_011F9508: u32 = 0x011f_9508;
 
 const IMAGE_SPACE_MANAGER_011F91AC: u32 = 0x011f_91ac;
-fn texture_record(e: &mut Engine, at: u32) {
-    for k in 0..3u32 {
-        e.mem.set_u8(at + k, 0);
-    }
-    for k in 1..4u32 {
-        e.mem.set_u32(at + 4 * k, 0);
-    }
-}
-
-fn effect_at(e: &Engine, this: u32, index: u32) -> u32 {
-    let effect = e.mem.u32(e.mem.u32(this + 0xc).wrapping_add(4 * index));
-    if effect != 0 && effect.wrapping_sub(0x6c) != 0 {
-        effect
-    } else {
-        0
-    }
-}
-
-fn param_at(e: &Engine, this: u32, index: u32) -> u32 {
-    e.mem.u32(e.mem.u32(this + 0x1c).wrapping_add(4 * index))
-}
-
 fn constant(e: &mut Engine, param: u32, register: u32, values: [u32; 4]) {
     typed_call!(
         FAMILY,
@@ -343,9 +322,9 @@ pub fn render(
         let borrowed = ping + 0x10;
         let pong = ping + 0x20;
         let spare = ping + 0x30;
-        texture_record(e, ping);
-        texture_record(e, borrowed);
-        texture_record(e, pong);
+        init_texture(e, ping);
+        init_texture(e, borrowed);
+        init_texture(e, pong);
         typed_call!(FAMILY, 0x00ba_3840, crate::shader::effect_texture::borrow(e, crate::word_as(borrowed), 8));
         let block = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x40));
         let copy = if block != 0 {
@@ -361,10 +340,9 @@ pub fn render(
             0
         };
         typed_call!(crate::scene::FAMILY, 0x00ba_37a0, crate::scene::frame::set_texture(e, crate::word_as(pong), crate::word_as(copy)));
-        texture_record(e, spare);
+        init_texture(e, spare);
         if e.mem.u8(FIRST_FRAME_011FFFEC) != 0 {
-            let effect = effect_at(e, base, 0);
-            let param = param_at(e, base, 0);
+            let (effect, param) = effect_and_param(e, base, 0);
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 0, crate::word_as(pong), 0));
             let first = e.mem.u32(e.mem.u32(base + 0x2c) + 4);
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 1, crate::word_as(first), 1));
@@ -376,8 +354,7 @@ pub fn render(
             e.mem.set_u8(FIRST_FRAME_011FFFEC, 0);
         }
         if e.mem.u8(DISPLACE_011FFFED) != 0 {
-            let effect = effect_at(e, base, 1);
-            let param = param_at(e, base, 1);
+            let (effect, param) = effect_and_param(e, base, 1);
             displacement_constants(e, base, param);
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 0, crate::word_as(pong), 0));
             let first = e.mem.u32(e.mem.u32(base + 0x2c) + 4);
@@ -385,8 +362,7 @@ pub fn render(
             e.vcall(effect, 4, &args![geometry, renderer, param, 1u32]);
             if e.mem.u8(DISPLACE_011FFFED) != 0 {
                 e.mem.set_u32(DISPLACEMENTS_011FFFFC, 0);
-                let point_effect = effect_at(e, base, 2);
-                let point_param = param_at(e, base, 2);
+                let (point_effect, point_param) = effect_and_param(e, base, 2);
                 typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(point_effect), 0, crate::word_as(pong), 0));
                 if e.mem.u32(POINTS_011ADA00 + 8) != 0 {
                     if e.mem.u32(base + 0x58) == 0 {
@@ -427,8 +403,7 @@ pub fn render(
                 continue;
             }
             runs = runs.wrapping_add(1);
-            let effect = effect_at(e, base, 4);
-            let param = param_at(e, base, 4);
+            let (effect, param) = effect_and_param(e, base, 4);
             displacement_constants(e, base, param);
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 0, crate::word_as(pong), 0));
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 1, crate::word_as(ping), 1));

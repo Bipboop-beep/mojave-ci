@@ -467,7 +467,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b8_84b0, sky_programs::setup(Ptr)),
         entry!(0x00b8_8670, sky_programs::destroy(Ptr)),
         entry!(0x00b8_87c0, sky_programs::load_passes(Ptr) -> bool),
-        entry!(0x00b8_9960, sky_programs::reload(Ptr)),
+        entry!(0x00b8_9960, sky_programs::reload(Ptr) -> bool),
         entry!(0x00b8_9970, sky_programs::bind(Ptr) -> bool),
         entry!(0x00b8_99a0, sky_programs::create_maps(u32)),
         entry!(0x00b8_a1f0, sky_programs::construct(Ptr) -> Ptr),

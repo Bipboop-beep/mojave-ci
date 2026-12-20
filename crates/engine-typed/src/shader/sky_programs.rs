@@ -782,9 +782,9 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00b89960
-pub fn reload(e: &mut Engine, this: Ptr) {
+pub fn reload(e: &mut Engine, this: Ptr) -> bool {
     typed_call!(FAMILY, 0x00b8_74f0, load(e, this));
-    typed_call!(FAMILY, 0x00b8_87c0, load_passes(e, this));
+    typed_call!(FAMILY, 0x00b8_87c0, load_passes(e, this))
 }
 
 // Typed from 00b89970
