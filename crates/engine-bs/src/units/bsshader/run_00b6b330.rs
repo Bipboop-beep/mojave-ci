@@ -155,13 +155,8 @@ pub fn fn_00b6b610(
     if block == 0 {
         return Ptr::NULL;
     }
-    fn_00b6b380(
-        e,
-        Ptr::new(block),
-        Ptr::new(texture),
-        make_value as u8,
-        word,
-    )
+    e.call(0x00b6_b380, &args![block, texture, make_value as u8, word])
+        .ptr::<()>()
 }
 
 /// The renderer's held targets: their count (`011fa020`) and the array after it (`011fa024`).
@@ -189,7 +184,7 @@ pub fn fn_00b6b6c0(e: &mut Engine) {
     }
     let renderer = e.global::<u32>(GLOBAL_011F4748);
     if e.mem.u8(renderer + 0x208) != 0 {
-        fn_00b6b330(e, Ptr::new(renderer));
+        e.call(0x00b6_b330, &args![renderer]).bool();
     }
 }
 
@@ -200,7 +195,7 @@ pub fn fn_00b6b6c0(e: &mut Engine) {
 /// mode 0.
 pub fn fn_00b6b730(e: &mut Engine) {
     let renderer = e.global::<u32>(GLOBAL_011F4748);
-    fn_00b6b6c0(e);
+    e.call(0x00b6_b6c0, &args![]);
     if e.mem.u32(renderer + 0x200) == 1 && e.vcall(renderer, 0x180, &args![]).bool() {
         e.mem.set_u32(renderer + 0x200, 3);
     }
@@ -217,7 +212,7 @@ pub fn fn_00b6b730(e: &mut Engine) {
 /// to mode 0.
 pub fn fn_00b6b790(e: &mut Engine) {
     let renderer = e.global::<u32>(GLOBAL_011F4748);
-    fn_00b6b6c0(e);
+    e.call(0x00b6_b6c0, &args![]);
     if e.mem.u32(renderer + 0x200) == 2 && e.vcall(renderer, 0x180, &args![]).bool() {
         e.mem.set_u32(renderer + 0x200, 0);
     }
@@ -255,7 +250,7 @@ fn begin_group_in(e: &mut Engine, group: u32, flags: u32) {
         e.vcall(renderer, 0xc8, &args![]).u32()
     };
     if e.mem.u8(renderer + 0x208) != 0 {
-        fn_00b6b330(e, Ptr::new(renderer));
+        e.call(0x00b6_b330, &args![renderer]).bool();
     }
     let begun = if group != 0 {
         group
@@ -275,7 +270,7 @@ fn begin_targets(e: &mut Engine, mode: u32, flags: u32, group: u32) {
     if e.mem.u32(renderer + 0x200) == 0 && e.vcall(renderer, 0x17c, &args![]).bool() {
         e.mem.set_u32(renderer + 0x200, mode);
     }
-    fn_00b6b7d0(e, group, flags);
+    e.call(0x00b6_b7d0, &args![group, flags]);
 }
 
 // Translated from 00b6b890 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -317,7 +312,7 @@ pub fn fn_00b6b840(e: &mut Engine) {
 /// [`fn_00b6b840`]'s begin, with targets held.
 fn begin_held_in(e: &mut Engine) {
     let renderer = e.global::<u32>(GLOBAL_011F4748);
-    fn_00b6b330(e, Ptr::new(renderer));
+    e.call(0x00b6_b330, &args![renderer]).bool();
     e.call(FN_00B6B0B0, &args![]);
     let mut group = e.call(HELD_GROUP_00B6B100, &args![]).u32();
     if group == 0 {

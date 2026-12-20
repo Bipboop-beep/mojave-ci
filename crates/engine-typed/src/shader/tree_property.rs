@@ -26,7 +26,6 @@ const ANGLES_VTABLE: u32 = 0x010b_96f8;
 const PP_LIGHTING_CONSTRUCTOR: u32 = 0x00b6_6f50;
 const PP_LIGHTING_DESTRUCTOR: u32 = 0x00b6_7380;
 const PP_LIGHTING_COPY_MEMBERS: u32 = 0x00b6_65d0;
-const LIGHTING_COPY_MEMBERS: u32 = 0x00b7_02b0;
 const ADDITIONAL_DATA_CONSTRUCTOR: u32 = 0x00ba_63e0;
 const BRANCH_WIND: u32 = 0x104;
 const SHADER_PROPERTY_TYPE: u32 = 0x1c;
@@ -616,7 +615,16 @@ pub fn destroy_leaf(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bb3d80
 pub fn copy_leaf(e: &mut Engine, this: Ptr, clone: Ptr, process: Ptr) {
-    e.call(LIGHTING_COPY_MEMBERS, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_02b0,
+        crate::shader::lod_stream::copy(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     let object = e.mem.u32(this.addr() + TEXTURE);
     e.vcall(clone.addr(), 0xdc, &args![object]);
     let source = e.mem.u32(this.addr() + ANGLE_DATA);
@@ -720,7 +728,16 @@ pub fn clone_billboard(e: &mut Engine, this: Ptr, word: u32) -> u32 {
     if block != 0 {
         typed_call!(FAMILY, 0x00bb_4080, construct_billboard(e, Ptr::new(block)));
     }
-    e.call(LIGHTING_COPY_MEMBERS, &args![this, block, word]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_02b0,
+        crate::shader::lod_stream::copy(
+            e,
+            crate::word_as(this),
+            crate::word_as(block),
+            crate::word_as(word)
+        )
+    );
     block
 }
 

@@ -30,11 +30,6 @@ const TARGET_POINTER: u32 = 0x011d_eb38;
 const DECAL: u32 = 0x011f_9508;
 const RENDERER: u32 = 0x011f_4748;
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
-/// The render state's preparation (`00b6b790`), a texture's group (`00b6b260`) and its set
-/// (`00b6b8d0(slot, group)`), the shader state's set (`00b98380`) and the draw group's end
-/// (`004eced0`).
-const PREPARE_STATE: u32 = 0x00b6_b790;
-const SET_GROUP: u32 = 0x00b6_b8d0;
 const SET_SHADER_STATE: u32 = 0x00b9_8380;
 const END_GROUP: u32 = 0x004e_ced0;
 /// The colour's constructor (`00414430`, four floats).
@@ -166,7 +161,11 @@ pub fn first_person_node(e: &mut Engine, this: Ptr, _unused: u32) {
                 )
             );
             let texture = typed_call!(FAMILY, 0x0087_48d0, borrow_texture(e, Ptr::new(borrowed)));
-            e.call(PREPARE_STATE, &args![]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b790,
+                crate::shader::render_targets::leave_mode(e)
+            );
             e.vcall(decal, 0xb4, &args![color]);
             e.vcall(decal, 0xb0, &args![0x011f_4998u32]);
             let group = typed_call!(
@@ -174,7 +173,11 @@ pub fn first_person_node(e: &mut Engine, this: Ptr, _unused: u32) {
                 0x00b6_b260,
                 scene::frame::render_target_group(e, Ptr::new(texture))
             );
-            e.call(SET_GROUP, &args![1u32, group]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b8d0,
+                crate::shader::render_targets::begin_default(e, 1, crate::word_as(group))
+            );
         } else {
             e.call(SET_SHADER_STATE, &args![0u32, 1u32]);
         }
@@ -201,7 +204,11 @@ pub fn first_person_node(e: &mut Engine, this: Ptr, _unused: u32) {
         set_flag(e, node, saved_flag);
         if aiming {
             e.vcall(decal, 0xac, &args![color]);
-            e.call(PREPARE_STATE, &args![]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b790,
+                crate::shader::render_targets::leave_mode(e)
+            );
         } else {
             e.call(END_GROUP, &args![1u32]);
         }
@@ -213,7 +220,11 @@ pub fn first_person_node(e: &mut Engine, this: Ptr, _unused: u32) {
 /// on the group's +0x7c, then its `GetRenderedTexture` (`00ba3770`).
 pub fn borrow_texture(e: &mut Engine, this: Ptr) -> u32 {
     let texture = this.addr().wrapping_add(0x7c);
-    e.call(0x00ba_3840, &args![texture, 0x27u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3840,
+        crate::shader::effect_texture::borrow(e, crate::word_as(texture), 0x27)
+    );
     typed_call!(
         scene::FAMILY,
         0x00ba_3770,
@@ -294,7 +305,11 @@ pub fn overlay_draws(e: &mut Engine, _this: Ptr, _unused: u32) {
     if !interface_holds(e) {
         return;
     }
-    e.call(PREPARE_STATE, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b790,
+        crate::shader::render_targets::leave_mode(e)
+    );
     e.call(SET_SHADER_STATE, &args![0u32, 1u32]);
     draw_target(e, [0, 0, 1, 7, 0]);
     e.call(END_GROUP, &args![1u32]);
@@ -314,7 +329,15 @@ pub fn texture_group(e: &mut Engine, _this: Ptr, texture: u32, _unused: u32, slo
         0x00b6_b260,
         scene::frame::render_target_group(e, Ptr::new(texture))
     );
-    e.call(SET_GROUP, &args![slot, group]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b8d0,
+        crate::shader::render_targets::begin_default(
+            e,
+            crate::word_as(slot),
+            crate::word_as(group)
+        )
+    );
 }
 
 // Typed from 00875e40
@@ -381,7 +404,11 @@ pub fn water_accumulate(e: &mut Engine, _this: Ptr, accumulator: u32, last: u32)
 /// `thiscall(main, _, _)`: the interface's render target: the render state prepared (`00b6b790`).
 /// The two stack words are not read.
 pub fn interface_target(e: &mut Engine, _this: Ptr, _unused: u32, _unused_2: u32) {
-    e.call(PREPARE_STATE, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b790,
+        crate::shader::render_targets::leave_mode(e)
+    );
 }
 
 // Typed from 00876a00

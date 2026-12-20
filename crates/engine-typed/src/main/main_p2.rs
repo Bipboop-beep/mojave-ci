@@ -3320,11 +3320,11 @@ fn draw_rest_in(
             {
                 let player_value = player(e);
                 if u8::from(typed_call!(crate::ai::FAMILY, 0x008c_51c0, crate::ai::actor_magic::is_refractive(e, crate::word_as(player_value)))) != 0 {
-                    e.call(0x00b6_b790, &args![]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_b790, crate::shader::render_targets::leave_mode(e));
                     let held = e.mem.u32(0x011f_9438);
                     typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words held);
                     let group = typed_call!(crate::scene::FAMILY, 0x00b6_b260, crate::scene::frame::render_target_group(e, crate::word_as(target_texture)));
-                    e.call(0x00b6_b8d0, &args![6u32, group]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_b8d0, crate::shader::render_targets::begin_default(e, 6, crate::word_as(group)));
                     if e.global::<u8>(0x011f_9426) != 0 {
                         let child = typed_call!(crate::forms::FAMILY, 0x0052_4c90, crate::forms::methods::tesobjectweap_read_global(e));
                         typed_call!(crate::scene::FAMILY, 0x0071_2e60, crate::scene::frame::set_viewport(e, crate::word_as(child), crate::word_as(CONSTANT_COLOR)));
@@ -3870,7 +3870,7 @@ pub fn fn_00875fd0(
             )
         );
         if typed_call!(crate::cell_refs::FAMILY, 0x004e_9510, crate::cell_refs::methods::teswater_test_render_global_object(e); registers ).u8() == 0 {
-            e.call(0x00b6_b790, &args![]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_b790, crate::shader::render_targets::leave_mode(e));
         }
         if typed_call!(
             crate::interface::FAMILY,

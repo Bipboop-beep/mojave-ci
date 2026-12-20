@@ -18,7 +18,6 @@ fn loaded(e: &mut Engine, count: u32) -> u32 {
 
 pub(super) fn for_release(e: &mut Engine, count: u32) -> u32 {
     loaders::counted_objects(e);
-    e.register(0x00ba_3d30, |_, _| Ret::default());
     e.register(0x00be_0f10, |_, _| Ret::default());
     loaded(e, count)
 }
@@ -27,6 +26,7 @@ pub(super) fn for_release(e: &mut Engine, count: u32) -> u32 {
 fn release_programs_and_bases() {
     Diff::new(entry!(0x00c0_3a20, image_space::destroy(Ptr)))
         .common()
+        .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![for_release(e, c.word(0))])
         .run()
@@ -92,12 +92,7 @@ fn texture_and_target_dimensions() {
             });
             e.register(VT_FN + 0x98, |_, _| ret(720));
             e.register(VT_FN + 0x94, |_, _| ret(1280));
-            e.register(0x00ba_3780, |e, a| ret(e.mem.u32(a[0] + 4)));
-            e.register(0x00b8_a6e0, |e, a| {
-                set(e, a[0] + 8 * a[1], a[2]);
-                set(e, a[0] + 8 * a[1] + 4, a[3]);
-                Ret::default()
-            });
+            e.mem.set_f64(0x0101_1588, 0.5);
             let entry = e.mem.alloc(8);
             set(e, entry + 4, texture);
             set(e, entries, entry);
@@ -106,7 +101,10 @@ fn texture_and_target_dimensions() {
             set(e, shader + 0x98, entries);
             e.mem.set_u16(shader + 0x9e, c.word(2) as u16);
             if c.word(1) != 0 {
-                let param = e.mem.alloc(24);
+                let param = e.mem.alloc(0x88);
+                let constants = e.mem.alloc(48);
+                set(e, param + 0x3c, constants);
+                e.mem.set_u8(param + 0x55, 1);
                 set(e, shader + 0xcc, param);
             }
             vec![shader]
@@ -140,7 +138,9 @@ fn draw_and_restore_target() {
         }
         let texture = obj(e, 0x34, vt);
         set(e, texture + 4, 1);
-        set(e, texture + 8, 0x1234);
+        let group = obj(e, 8, vt);
+        set(e, group + 4, 2);
+        set(e, texture + 8, group);
         let entry = e.mem.alloc(8);
         e.mem.set_u8(entry + 1, c.word(0) as u8);
         set(e, entry + 4, texture);
@@ -169,10 +169,13 @@ fn draw_and_restore_target() {
             Ret::default()
         });
         e.register(VT_FN + 0xc8, |_, _| ret(0));
-        let previous = c.word(2) & 1;
-        e.register_double(0x00b6_b100, move |_, _| ret(previous));
-        for address in [0x00b6_b790, 0x00b6_b890, 0x00b6_b8d0] {
-            e.register(address, |_, _| Ret::default());
+        if c.word(2) & 1 != 0 {
+            set(e, 0x011f_a020, 1);
+            set(e, 0x011f_a024, group);
+        }
+        e.register(0x00b6_b2a0, |_, _| Ret::default());
+        for slot in [0x17c, 0x180, 0x198] {
+            e.register(VT_FN + slot, |_, _| ret(1));
         }
         vec![shader + 0x6c, w.geometry, 0x55, param, c.word(3)]
     })
@@ -190,6 +193,7 @@ impl Manager for Diff {
             .family(&scene::SCENE)
             .inputs(&[Input::Flag, Input::Flag])
             .setup(move |e, c| {
+                e.map(0x011f_9000, 0x1000);
                 e.map(0x011a_d000, 0x1000);
                 e.mem.set_u8(0x011a_d884, c.word(0) as u8);
                 e.map(0x0120_2000, 0x1000);
@@ -199,9 +203,10 @@ impl Manager for Diff {
                 loaders::counted_objects(e);
                 let manager = e.mem.alloc(0x320);
                 let array = e.mem.alloc(0x1d4);
+                let textures = e.mem.alloc(12);
                 set(e, manager + 4, 0x1234_5687);
                 set(e, manager + 8, array);
-                set(e, manager + 0x2c, array);
+                set(e, manager + 0x2c, textures);
                 set(e, manager + 0x1e8, 0x5555);
                 set(e, manager + 0x1ec, 0x6666);
                 let vt = vtable(e, &[]);
@@ -223,15 +228,22 @@ impl Manager for Diff {
                     e.register(VT_FN + slot, |_, _| Ret::default());
                 }
                 e.register(VT_FN + 0x18, |e, a| ret(e.mem.u32(a[0] + 4)));
-                let present = c.word(0) != 0;
-                e.register_double(0x00ba_3780, move |_, _| {
-                    ret(if present { 0x100 } else { 0 })
-                });
-                e.register(0x00ba_3840, |e, a| {
-                    assert_eq!(a[1], 0x21);
-                    e.mem.set_u8(a[0] + 1, 1);
-                    set(e, a[0] + 4, 0x7654);
-                    Ret::default()
+                let texture = obj(e, 0x34, vt);
+                set(e, texture + 4, 1);
+                set(e, texture + 0x30, 0x100);
+                if c.word(1) != 0 {
+                    let fog = e.mem.alloc(8);
+                    e.mem.set_u8(fog + 1, c.word(0) as u8);
+                    set(e, fog + 4, texture);
+                    set(e, textures + 8, fog);
+                }
+                if c.word(0) != 0 {
+                    e.mem.set_u8(manager + 0x205, 1);
+                    set(e, manager + 0x208, texture);
+                }
+                e.register_double(0x00b6_e110, move |_, a| {
+                    assert_eq!(a[2], 0x21);
+                    ret(texture)
                 });
                 let tls = e.tls();
                 set(e, tls + 0x2b4, 0x4567);

@@ -6296,7 +6296,11 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
         crate::cell_refs::fields::teswater_read_u32_at_200(e, crate::word_as(renderer))
     ) != 0
     {
-        e.call(0x00b6_b730, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b730,
+            crate::shader::render_targets::switch_mode(e)
+        );
     }
     if pending_target != 0 {
         let manager = typed_call!(

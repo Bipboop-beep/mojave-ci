@@ -137,10 +137,6 @@ const SLOT_SET_CLEAR_COLOR: u32 = 0xac;
 const SCENE_NODE_FLAG: u32 = 0x005f_9ad0;
 const SCENE_NODE_SET_FLAG: u32 = 0x005f_9af0;
 const NODE_CULLED: u32 = 0x0045_6610;
-/// The render target group set (`cdecl(7, group)`), the one `0054ede0` sets (`cdecl(group, flag)`),
-/// the slot both pass, and the two ends of the offscreen pass (`cdecl()`, main pass and not).
-const SET_RENDER_TARGET: u32 = 0x00b6_b8d0;
-const SET_RENDER_TARGET_GROUP: u32 = 0x00b6_b7d0;
 const TARGET_SLOT: u32 = 7;
 const END_MAIN_PASS: u32 = 0x00b6_b790;
 const END_PASS: u32 = 0x00b6_b840;
@@ -362,7 +358,15 @@ fn render_target(e: &mut Engine, main_pass: bool, slot: u32) {
     if main_pass {
         let texture = held(e, slot);
         let group = render_target_group(e, texture);
-        e.call(SET_RENDER_TARGET, &args![TARGET_SLOT, group]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b8d0,
+            crate::shader::render_targets::begin_default(
+                e,
+                crate::word_as(TARGET_SLOT),
+                crate::word_as(group)
+            )
+        );
     } else {
         let texture = held(e, slot);
         typed_call!(FAMILY, 0x0054_ede0, render_into(e, texture, TARGET_SLOT));
@@ -662,7 +666,11 @@ pub fn render_into(e: &mut Engine, texture: u32, flag: u32) {
     } else {
         0
     };
-    e.call(SET_RENDER_TARGET_GROUP, &args![group, flag]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b7d0,
+        crate::shader::render_targets::begin(e, crate::word_as(group), crate::word_as(flag))
+    );
 }
 
 /// A byte of the tree manager (`00664840(1)`, made when there is none) set.

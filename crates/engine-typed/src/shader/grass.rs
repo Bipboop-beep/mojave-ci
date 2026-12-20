@@ -244,7 +244,16 @@ pub fn first_object(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 
 // Typed from 00b60a50
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, cloning: u32) {
-    e.call(0x00b7_02b0, &args![this, clone, cloning]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_02b0,
+        crate::shader::lod_stream::copy(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(cloning)
+        )
+    );
     for offset in [DATA, TEXTURE] {
         copy_pointer(e, this.addr() + offset, clone.addr() + offset);
     }
@@ -349,7 +358,11 @@ pub fn create(e: &mut Engine) -> u32 {
 
 // Typed from 00b60fc0
 pub fn load(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(0x00b7_0260, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_0260,
+        crate::shader::lod_stream::load(e, crate::word_as(this), crate::word_as(stream))
+    );
     e.with_stack(4, |e, slot| {
         e.call(0x00a6_4ce0, &args![stream, slot]);
         let text = e.mem.u32(slot.addr());

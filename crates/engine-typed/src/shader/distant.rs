@@ -140,7 +140,16 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00b58140
 pub fn copy_members(e: &mut Engine, this: Ptr, clone: Ptr, process: u32) {
-    e.call(0x00b7_02b0, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b7_02b0,
+        crate::shader::lod_stream::copy(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     let texture = e.mem.u32(this.addr() + TEXTURE);
     assign_pointer(e, clone.addr() + TEXTURE, texture);
     for offset in [CLAMP, PARAMETERS, GROUP] {

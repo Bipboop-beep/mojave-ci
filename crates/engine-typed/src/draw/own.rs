@@ -431,15 +431,13 @@ const CREATE_RENDER_PASS_TREE: u32 = 0x00b6_3420;
 const REFLECTION_COPY: u32 = 0x011f_943c;
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
-/// The renderer's clear (`00b6b790`), the texture manager's borrow (`00b6e110`, five words) and
+/// The texture manager's borrow (`00b6e110`, five words) and
 /// return (`00b6da10`), the image-space effect render (`00b97550`, six words), a rendered texture's
 /// target (`00b6b260`) and the render target set (`00b6b8d0`).
-const RENDERER_CLEAR: u32 = 0x00b6_b790;
 const TEXTURE_BORROW: u32 = 0x00b6_e110;
 const TEXTURE_RETURN: u32 = 0x00b6_da10;
 const IMAGE_SPACE_RENDER: u32 = 0x00b9_7550;
 const RENDER_TARGET_OF: u32 = 0x00b6_b260;
-const SET_RENDER_TARGET: u32 = 0x00b6_b8d0;
 
 /// Makes the render pass tree when asked (`011f9fc1`): made for the accumulator, given to its owner,
 /// the request cleared.
@@ -456,7 +454,11 @@ pub(crate) fn make_pass_tree(e: &mut Engine, accumulator: u32) {
 /// through image-space effect 0x22 and makes the source's target the render target.
 #[inline(always)]
 pub(crate) fn copy_reflection(e: &mut Engine) {
-    e.call(RENDERER_CLEAR, &[]);
+    typed_call!(
+        shader::FAMILY,
+        0x00b6_b790,
+        shader::render_targets::leave_mode(e)
+    );
     let mut copy = e.global::<u32>(REFLECTION_COPY);
     if copy == 0 {
         let manager = e.global::<u32>(TEXTURE_MANAGER);
@@ -478,7 +480,11 @@ pub(crate) fn copy_reflection(e: &mut Engine) {
     );
     let source = e.global::<u32>(super::packet::REFLECTION_SOURCE);
     let target = e.call(RENDER_TARGET_OF, &args![source]).u32();
-    e.call(SET_RENDER_TARGET, &args![0u32, target]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b8d0,
+        crate::shader::render_targets::begin_default(e, 0, crate::word_as(target))
+    );
 }
 
 /// Gives the borrowed reflection copy back and forgets it.
