@@ -791,7 +791,10 @@ fn get_shader() {
 }
 #[test]
 fn create_textures() {
+    // Six 128×128 cube faces and a separate 128×128 attenuation map.
+    let texture_calls = 10 * 128 * 128;
     check(entry!(0x00b5_5bb0, manager::create_textures()))
+        .max_calls(texture_calls)
         .setup(|e, _| {
             textures_rig(e, 0);
             e.register(SOURCE_TEXTURE_FROM_PIXELS, |e, a| {
@@ -805,6 +808,7 @@ fn create_textures() {
         .run()
         .assert_same();
     check(entry!(0x00b5_5bb0, manager::create_textures()))
+        .max_calls(texture_calls)
         .setup(|e, _| {
             textures_rig(e, 1);
             vec![]

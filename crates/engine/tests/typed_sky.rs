@@ -411,6 +411,7 @@ fn sky_task_run_requests_the_texture() {
         .family(&SKY)
         .family(&SCENE)
         .family(&leaf::LEAVES)
+        .goes_by_address(&[SHADER_MANAGER_GET_TEXTURE])
         .setup(|e, _| {
             e.register(SHADER_MANAGER_GET_TEXTURE, |_, _| Ret::default());
             let this = e.mem.alloc(0x34);

@@ -1,5 +1,5 @@
 //! Capture both complete source blocks at the compile slot, before the frame is released.
-use super::{loaders, obj, ret, setup_rsg_pools, tile, vtable, world, Common, VT_FN};
+use super::{loaders, obj, setup_rsg_pools, tile, vtable, world, Common, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::{crt, shader::reloads};
@@ -51,10 +51,7 @@ impl Reload for Diff {
                 let shader = obj(e, 0xd0, vt);
                 let pass = e.mem.alloc(0x40);
                 e.mem.set_u32(shader + 0x5c, pass);
-                e.register(0x00b4_f380, |_, a| {
-                    assert_eq!(a[0], 1);
-                    ret(0x9876)
-                });
+                e.mem.set_u32(0x011f_91bc, 7);
                 let saved = e.mem.alloc(0x98);
                 e.register_double(VT_FN + 0x13c, move |e, a| {
                     for offset in (0..0x4c).step_by(4) {

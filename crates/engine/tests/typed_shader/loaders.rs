@@ -2,8 +2,8 @@
 //! `run_00bb04b0`) against the translations.
 //!
 //! What stands in: the interlocked imports (counting on memory), `memset`, `MakePath`, the name
-//! formatter, the two HLSL compiles (each answering a new reference-counted object) and the two
-//! profile choosers. The shader globals and the leaf's setting bytes are plain memory.
+//! formatter and the two HLSL compiles (each answering a new reference-counted object).
+//! The native profile choosers read the shader settings from memory.
 
 use super::{ret, set, Common, VT_FN};
 use engine_core::prelude::*;
@@ -63,11 +63,9 @@ pub(super) fn stand_ins(e: &mut Engine) {
     };
     e.register_double(0x00be_0fe0, move |e, a| compile(e, a, false));
     e.register_double(0x00be_1750, move |e, a| compile(e, a, true));
-    e.register(0x00b4_f3e0, |_, _| ret(0x0e56_0000));
-    e.register(0x00b4_f380, |_, a| {
-        assert_eq!(a.len(), 1);
-        ret(0x0e55_0000 + a[0])
-    });
+    e.map(0x011f_9000, 0x1000);
+    set(e, 0x011f_91bc, 7);
+    set(e, 0x011f_91c0, 2);
 }
 
 /// A counted object with the stand-in vtable.
