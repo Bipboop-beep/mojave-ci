@@ -44,6 +44,7 @@ const NODE_VTABLE: u32 = 0x0003_0000;
 
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::interface::INTERFACE)
@@ -126,17 +127,18 @@ fn make_node() {
         use engine_core::extend::{Owner, SiteSlot};
         const AT: SiteSlot = SiteSlot::new(Owner::Uio, tile_text::UIO_TEXT_SCALE_SITE);
         let (this, _) = make_node_engine(e, 0.0, false, 2.0);
-        let sizes = Rc::new(RefCell::new(vec![]));
-        let found = sizes.clone();
-        e.register_double(FONT_CREATE_TEXT, move |e, a| {
-            found.borrow_mut().push((e.mem.i32(a[2]), e.mem.i32(a[3])));
+        e.register_double(FONT_CREATE_TEXT, |e, a| {
             let shape = e.mem.alloc(0x70);
             e.mem.set_u32(a[9], shape);
             Ret::default()
         });
         e.on_site(AT, |e, a| {
             e.mem.set_i32(a[3], 256);
-            Some(0)
+            e.call(
+                FONT_CREATE_TEXT,
+                &args![a[1], a[2], a[3], a[4], 0u32, a[5], a[6], 10u32, a[7], a[8], a[9]],
+            );
+            Some(1)
         });
         e.set_uio(c.word(0) != 0);
         args![this].to_vec()
