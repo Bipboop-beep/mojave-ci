@@ -8,6 +8,8 @@
 //!
 //! - [`pass`]: the visibility pass (`0045b070`) and the reset pass (`0045bc80`), with the portal
 //!   graph's held and queued objects;
+//! - [`portals`]: queued attachments and detachments, room and visible object lists, and
+//!   occlusion queries;
 //! - [`occlusion`]: the shadow scene node's test of one multibound node (`00b5bbe0`);
 //! - [`getters`]: the small functions they call for each object, cell and water entry;
 //! - [`shape`]: `BSMultiBoundShape`'s constructor, deleting destructor, `GetRTTI` and the vtable

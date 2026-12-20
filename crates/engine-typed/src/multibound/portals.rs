@@ -484,6 +484,7 @@ pub fn take_visible(e: &mut Engine, this: Ptr, out: Ptr, index: u32) -> Ptr {
     retain(e, removed);
     assign(e, dest, base.wrapping_add(4 * u32::from(size)));
     e.with_stack(4, |e, null| {
+        e.mem.set_u32(null.addr(), 0);
         let base = e.get(array, NiTArray::m_pBase);
         let size = e.get(array, NiTArray::m_usSize);
         assign(e, base.wrapping_add(4 * u32::from(size)), null.addr());
