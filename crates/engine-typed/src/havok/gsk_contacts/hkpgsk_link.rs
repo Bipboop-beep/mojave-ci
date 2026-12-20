@@ -349,13 +349,7 @@ pub fn hkp_gsk_process_edge_triangle(
                     2
                 }
             }
-            4 => {
-                if exceeds(c160, s10, c164, s14) {
-                    1
-                } else {
-                    0
-                }
-            }
+            4 if exceeds(c160, s10, c164, s14) => 1,
             _ => 0,
         };
         match exit {

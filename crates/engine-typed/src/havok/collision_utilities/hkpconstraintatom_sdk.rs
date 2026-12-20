@@ -92,7 +92,3 @@ pub fn soft_contact_saves_the_vectors_and_blends_with_them(
         }
     }
 }
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
-}
