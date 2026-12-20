@@ -43,8 +43,6 @@ const END: u32 = 0x14;
 const DEALLOCATE: u32 = 0x0064_df10;
 /// `_invalid_parameter_noinfo` (no words).
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
-/// The iterator category tag (`0065e750`, `thiscall`, two stack words it does not read; a byte).
-const ITERATOR_TAG: u32 = 0x0065_e750;
 /// `operator new` (`cdecl`: the size), `std::bad_alloc`'s constructor (`0044d6c0`, `thiscall`:
 /// the message), `_CxxThrowException` (`00ec7894`: the object and its throw information) and
 /// `std::bad_alloc`'s throw information.
@@ -91,17 +89,10 @@ const ALLOCATE_BYTE_ELEMENTS: u32 = 0x0065_fa30;
 /// The face-gen memory manager's free (`00aa4060`, `thiscall` on `011f6238`: the block).
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-/// The 6-byte vector's element `destroy` (`0065e9a0`, `thiscall` on the allocator: the element).
-const DESTROY_SIX: u32 = 0x0065_e9a0;
-/// The 0x1c-byte morph's 6-byte vector: assignment (`0065eed0`, `thiscall`: the source) and the
-/// proxy's free (`0065d6e0`, `thiscall`).
-const SIX_VECTOR_ASSIGN: u32 = 0x0065_eed0;
+/// The 0x1c-byte morph's 6-byte vector proxy free (`0065d6e0`, `thiscall`).
 const SIX_VECTOR_FREE_PROXY: u32 = 0x0065_d6e0;
-/// The 0x1c-byte morph vector's allocation (`0065e670`, `cdecl`: count, hint), its element
-/// destructor (`0065eb40`, `cdecl`), its iterator `+=` (`00ad35e0`, `thiscall`: the count) and
+/// The 0x1c-byte morph vector's iterator `+=` (`00ad35e0`, `thiscall`: the count) and
 /// erase (`0065d740`, `thiscall`: the result and both iterators).
-const ALLOCATE_1C: u32 = 0x0065_e670;
-const DESTRUCT_1C: u32 = 0x0065_eb40;
 const ADVANCE_1C: u32 = 0x00ad_35e0;
 const ERASE_1C: u32 = 0x0065_d740;
 /// The byte vector's fill (`00ac3300`, `cdecl`: destination, count, value address), its fill past
@@ -110,11 +101,7 @@ const ERASE_1C: u32 = 0x0065_d740;
 const FILL_BYTES: u32 = 0x00ac_3300;
 const FILL_BYTES_TAIL: u32 = 0x00ad_1740;
 const COPY_BYTES_TAIL: u32 = 0x00ad_5e20;
-/// The 0x58-byte morph vector's allocation (`0065e700`), element destructor (`0065eb50`,
-/// `cdecl`), element assignment (`0065eb90`, `thiscall`: the source) and erase (`0065d8e0`).
-const ALLOCATE_58: u32 = 0x0065_e700;
-const DESTRUCT_58: u32 = 0x0065_eb50;
-const ASSIGN_58: u32 = 0x0065_eb90;
+/// The 0x58-byte morph vector's erase (`0065d8e0`).
 const ERASE_58: u32 = 0x0065_d8e0;
 /// An EGT morph's three byte vectors: from +0x10, 0x18 bytes each.
 const PLANES: u32 = 0x10;
@@ -476,12 +463,16 @@ fn checked_copy(e: &mut Engine, first: u32, last: u32, destination: u32, next: C
         e.mem.set_u32(last_at, last);
         e.mem.set_u32(destination_at, destination);
         e.mem.set_u8(checked, 0);
-        let pointer_tag = e
-            .call(
-                ITERATOR_TAG,
-                &args![destination_at, first_at, destination_at],
-            )
-            .u8();
+        let pointer_tag = typed_call!(
+            super::FAMILY,
+            0x0065_e750,
+            super::unplaced_a_008::iterator_tag_entry(
+                e,
+                &args![destination_at, first_at, destination_at]
+            );
+            words destination_at, first_at, destination_at
+        )
+        .u8();
         e.mem.set_u8(tag, pointer_tag);
         let checked = u32::from(e.mem.u8(checked));
         let pointer_tag = u32::from(e.mem.u8(tag));
@@ -566,9 +557,13 @@ fn destroy_range_with(
         let (first_at, last_at) = (frame.addr(), at(frame.addr(), 4));
         e.mem.set_u32(first_at, first);
         e.mem.set_u32(last_at, last);
-        let tag = e
-            .call(ITERATOR_TAG, &args![first_at, first_at, last_at])
-            .u8();
+        let tag = typed_call!(
+            super::FAMILY,
+            0x0065_e750,
+            super::unplaced_a_008::iterator_tag_entry(e, &args![first_at, first_at, last_at]);
+            words first_at, first_at, last_at
+        )
+        .u8();
         let last = e.mem.u32(last_at);
         let first = e.mem.u32(first_at);
         destroy_span(e, first, last, allocator, u32::from(tag));
@@ -827,14 +822,28 @@ fn checked_forward(e: &mut Engine, words: [u32; 4], one_push: bool, next: CopySt
         e.mem.set_u8(ebp - 1, 0);
         let tag = if one_push {
             let local = e.mem.u32(ebp - 4);
-            e.call(ITERATOR_TAG, &args![destination_at, destination_at, local])
-        } else {
-            e.call(
-                ITERATOR_TAG,
-                &args![destination_at, first_at, destination_at],
+            typed_call!(
+                super::FAMILY,
+                0x0065_e750,
+                super::unplaced_a_008::iterator_tag_entry(
+                    e,
+                    &args![destination_at, destination_at, local]
+                );
+                words destination_at, destination_at, local
             )
-        }
-        .u8();
+            .u8()
+        } else {
+            typed_call!(
+                super::FAMILY,
+                0x0065_e750,
+                super::unplaced_a_008::iterator_tag_entry(
+                    e,
+                    &args![destination_at, first_at, destination_at]
+                );
+                words destination_at, first_at, destination_at
+            )
+            .u8()
+        };
         e.mem.set_u8(ebp - 2, tag);
         let zero = u32::from(e.mem.u8(ebp - 1));
         let tag = u32::from(e.mem.u8(ebp - 2));
@@ -916,7 +925,11 @@ pub fn uninitialized_copy_b(
 pub fn destroy_each_b(e: &mut Engine, first: u32, last: u32, allocator: u32, _tag: u32) {
     let mut element = first;
     while element != last {
-        e.call(DESTROY_SIX, &args![allocator, element]);
+        typed_call!(
+            super::FAMILY,
+            0x0065_e9a0,
+            super::unplaced_a_008::allocator_destroy_plain(e, Ptr::new(allocator), element)
+        );
         element = element.wrapping_add(6);
     }
 }
@@ -1105,12 +1118,16 @@ fn checked_record_copy(e: &mut Engine, words: [u32; 6], next: CopyStep) -> u32 {
             e.mem.set_u32(first_at + offset, word);
         }
         e.mem.set_u8(checked, 0);
-        let pointer_tag = e
-            .call(
-                ITERATOR_TAG,
-                &args![destination_at, first_at, destination_at],
-            )
-            .u8();
+        let pointer_tag = typed_call!(
+            super::FAMILY,
+            0x0065_e750,
+            super::unplaced_a_008::iterator_tag_entry(
+                e,
+                &args![destination_at, first_at, destination_at]
+            );
+            words destination_at, first_at, destination_at
+        )
+        .u8();
         e.mem.set_u8(tag, pointer_tag);
         let checked = u32::from(e.mem.u8(checked));
         let pointer_tag = u32::from(e.mem.u8(tag));
@@ -1862,7 +1879,13 @@ pub fn insert_six(e: &mut Engine, this: Ptr, _proxy: u32, place: u32, count: u32
 const REALLOCATE_MORPHS: Reallocate = Reallocate {
     size: 0x1c,
     maximum: 0x0924_9249,
-    allocate: |e, count| e.call(ALLOCATE_1C, &args![count, 0u32]).u32(),
+    allocate: |e, count| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e670,
+            super::unplaced_a_008::allocate_1c(e, count, 0u32)
+        )
+    },
     copy_before: |e, first, last, destination, allocator| {
         typed_call!(
             super::FAMILY,
@@ -1883,7 +1906,11 @@ const REALLOCATE_MORPHS: Reallocate = Reallocate {
 
 /// The 0x1c-byte morph's destructor (`0065eb40`), on an old element of a reallocation.
 fn destruct_morph(e: &mut Engine, element: u32) {
-    e.call(DESTRUCT_1C, &args![element]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_eb40,
+        super::unplaced_a_008::destroy_one_1c(e, element)
+    );
 }
 
 /// The 0x1c-byte morphs' uninitialized copy after the place (`0065ff90`).
@@ -1906,7 +1933,15 @@ fn copy_morphs_after(
 fn assign_morph(e: &mut Engine, target: u32, source: u32) {
     let scale = x87_quiet_bits(e.mem.u32(source));
     e.mem.set_u32(target, scale);
-    e.call(SIX_VECTOR_ASSIGN, &args![at(target, 4), at(source, 4)]);
+    let _ = typed_call!(
+        super::FAMILY,
+        0x0065_eed0,
+        super::unplaced_a_008::assign_vector_six(
+            e,
+            Ptr::new(at(target, 4)),
+            Ptr::new(at(source, 4))
+        )
+    );
 }
 
 // Typed from 00ab1800
@@ -2344,7 +2379,13 @@ pub fn insert_bytes(e: &mut Engine, this: Ptr, _proxy: u32, place: u32, count: u
 const REALLOCATE_TEXTURE_MORPHS: Reallocate = Reallocate {
     size: 0x58,
     maximum: 0x02e8_ba2e,
-    allocate: |e, count| e.call(ALLOCATE_58, &args![count, 0u32]).u32(),
+    allocate: |e, count| {
+        typed_call!(
+            super::FAMILY,
+            0x0065_e700,
+            super::unplaced_a_008::allocate_58(e, count, 0u32)
+        )
+    },
     copy_before: copy_texture_morphs_before,
     fill: |e, destination, count, value, allocator| {
         typed_call!(
@@ -2359,7 +2400,11 @@ const REALLOCATE_TEXTURE_MORPHS: Reallocate = Reallocate {
 
 /// The 0x58-byte morph's destructor (`0065eb50`), on an old element of a reallocation.
 fn destruct_texture_morph(e: &mut Engine, element: u32) {
-    e.call(DESTRUCT_58, &args![element]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_eb50,
+        super::unplaced_a_008::destroy_one_58(e, element)
+    );
 }
 
 /// The 0x58-byte morphs' uninitialized copies before (`006603a0`) and after (`0065ffe0`) the place.
@@ -2422,7 +2467,11 @@ pub fn insert_texture_morphs(
         let set = |e: &mut Engine, from: u32, to: u32| {
             let mut element = from;
             while element != to {
-                e.call(ASSIGN_58, &args![element, temporary]);
+                let _ = typed_call!(
+                    super::FAMILY,
+                    0x0065_eb90,
+                    super::unplaced_a_008::assign_58(e, Ptr::new(element), Ptr::new(temporary))
+                );
                 element = element.wrapping_add(0x58);
             }
         };
@@ -2499,7 +2548,11 @@ pub fn copy_back_texture_morphs(
     while source != first {
         source = source.wrapping_sub(0x58);
         target = target.wrapping_sub(0x58);
-        e.call(ASSIGN_58, &args![target, source]);
+        let _ = typed_call!(
+            super::FAMILY,
+            0x0065_eb90,
+            super::unplaced_a_008::assign_58(e, Ptr::new(target), Ptr::new(source))
+        );
     }
     start
 }

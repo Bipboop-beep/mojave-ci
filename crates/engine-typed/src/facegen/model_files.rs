@@ -103,7 +103,6 @@ const VECTOR_BASE_CONSTRUCT: u32 = 0x0065_d3a0;
 const VECTOR_BASE_DESTRUCT: u32 = 0x0065_cfb0;
 const LENGTH_ERROR: u32 = 0x0065_f640;
 const DEALLOCATE: u32 = 0x0064_df10;
-const ITERATOR_CATEGORY: u32 = 0x0065_e750;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 /// `operator new` and `operator delete` (cdecl, one word); `std::bad_alloc`'s constructor
 /// (`thiscall`: 0), `_CxxThrowException` (stdcall: the object, its throw info `01140ef8`).
@@ -1251,9 +1250,13 @@ pub fn destroy_range(e: &mut Engine, first: u32, last: u32, allocator: u32) {
         let words = words.addr();
         e.mem.set_u32(words, first);
         e.mem.set_u32(words + 4, last);
-        let category = e
-            .call(ITERATOR_CATEGORY, &args![words, words, words + 4])
-            .u8();
+        let category = typed_call!(
+            super::FAMILY,
+            0x0065_e750,
+            super::unplaced_a_008::iterator_tag_entry(e, &args![words, words, words + 4]);
+            words words, words, words + 4
+        )
+        .u8();
         let first = e.mem.u32(words);
         let last = e.mem.u32(words + 4);
         typed_call!(

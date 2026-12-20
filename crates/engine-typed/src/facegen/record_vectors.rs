@@ -65,16 +65,9 @@ const ASSIGN_WORDS: u32 = 0x00ac_2ca0;
 /// The 0x38-byte element iterator's `+=` (`00ad3750`, `thiscall`: the count).
 const ADVANCE_38: u32 = 0x00ad_3750;
 /// The range destructions of the 0x20- and 0x2C-byte elements (`thiscall` on the vector: from,
-/// to) and the destructors of the 0x34- and 0x38-byte elements (`thiscall`).
+/// to).
 const DESTROY_RANGE_20: u32 = 0x0065_dc60;
 const DESTROY_RANGE_2C: u32 = 0x0065_dd90;
-const DESTRUCT_34: u32 = 0x0065_ed70;
-const DESTRUCT_38: u32 = 0x0065_edd0;
-/// The elements' allocations (`cdecl`: the count and a hint).
-const ALLOCATE_20: u32 = 0x0065_e430;
-const ALLOCATE_2C: u32 = 0x0065_e4c0;
-const ALLOCATE_34: u32 = 0x0065_e550;
-const ALLOCATE_38: u32 = 0x0065_e5e0;
 
 /// An element passed by value: its words on the stack, in memory order.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -352,7 +345,11 @@ pub(super) fn resize_34_from_slot(e: &mut Engine, this: Ptr, count: u32, slot: u
         },
     };
     resize_with(e, this, count, slot, &shape);
-    e.call(DESTRUCT_34, &args![slot]);
+    typed_call!(
+        FAMILY,
+        0x0065_ed70,
+        super::unplaced_a_008::destruct_34(e, Ptr::new(slot))
+    );
 }
 
 // Typed from 00abbae0
@@ -387,7 +384,11 @@ pub(super) fn resize_38_from_slot(e: &mut Engine, this: Ptr, count: u32, slot: u
         },
     };
     resize_with(e, this, count, slot, &shape);
-    e.call(DESTRUCT_38, &args![slot]);
+    typed_call!(
+        FAMILY,
+        0x0065_edd0,
+        super::unplaced_a_008::destruct_38(e, Ptr::new(slot))
+    );
 }
 
 /// The range `erase(first, last)`: both iterators checked and made again on this vector's proxy
@@ -448,14 +449,14 @@ fn erase_objects_tail(
     last: u32,
     bytes: u32,
     mover: fn(&mut Engine, u32, u32, u32) -> u32,
-    destruct: u32,
+    drop_object: fn(&mut Engine, Ptr),
 ) {
     let old_last = e.mem.u32(vector.wrapping_add(LAST));
     let moved = mover(e, last, old_last, first);
     let end = e.mem.u32(vector.wrapping_add(LAST));
     let mut element = moved;
     while element != end {
-        e.call(destruct, &args![element]);
+        drop_object(e, Ptr::new(element));
         element = element.wrapping_add(bytes);
     }
     e.mem.set_u32(vector.wrapping_add(LAST), moved);
@@ -548,7 +549,13 @@ pub fn erase_34(
                     assign_forward_34(e, from, to, at, 0, 0, 0)
                 )
             },
-            DESTRUCT_34,
+            |e, obj| {
+                typed_call!(
+                    FAMILY,
+                    0x0065_ed70,
+                    super::unplaced_a_008::destruct_34(e, obj)
+                );
+            },
         );
     })
 }
@@ -579,7 +586,13 @@ pub fn erase_38(
                     assign_forward_38(e, from, to, at, 0, 0, 0)
                 )
             },
-            DESTRUCT_38,
+            |e, obj| {
+                typed_call!(
+                    FAMILY,
+                    0x0065_edd0,
+                    super::unplaced_a_008::destruct_38(e, obj)
+                );
+            },
         );
     })
 }
@@ -597,7 +610,7 @@ type FillFn = fn(&mut Engine, u32, u32, u32, u32);
 struct Insert {
     span: Size,
     maximum: u32,
-    allocate: u32,
+    allocate: fn(&mut Engine, u32) -> u32,
     copy: CopyFn,
     copy_rest: CopyFn,
     copy_tail: CopyFn,
@@ -617,7 +630,7 @@ enum Elements {
         destroy_temporary: fn(&mut Engine, u32),
     },
     Objects {
-        destruct: u32,
+        drop_object: fn(&mut Engine, Ptr),
         construct: fn(&mut Engine, u32, u32),
     },
 }
@@ -651,7 +664,7 @@ fn insert_n(
     if capacity < size_of(e, vector, span).wrapping_add(count) {
         let needed = size_of(e, vector, span).wrapping_add(count);
         let new_capacity = grown_capacity(capacity, shape.maximum, needed);
-        let block = e.call(shape.allocate, &args![new_capacity, 0u32]).u32();
+        let block = (shape.allocate)(e, new_capacity);
         let first = e.mem.u32(vector.wrapping_add(FIRST));
         let cursor = (shape.copy)(e, first, at, block, allocator);
         (shape.fill)(e, cursor, count, value, allocator);
@@ -713,8 +726,8 @@ fn insert_n(
             Elements::Strings {
                 destroy_temporary, ..
             } => destroy_temporary(e, temporary),
-            Elements::Objects { destruct, .. } => {
-                e.call(*destruct, &args![temporary]);
+            Elements::Objects { drop_object, .. } => {
+                drop_object(e, Ptr::new(temporary));
             }
         }
     });
@@ -733,10 +746,10 @@ fn destroy_old(e: &mut Engine, vector: u32, bytes: u32, elements: &Elements) {
         Elements::Strings { destroy_range, .. } => {
             e.call(*destroy_range, &args![vector, first, last]);
         }
-        Elements::Objects { destruct, .. } => {
+        Elements::Objects { drop_object, .. } => {
             let mut element = first;
             while element != last {
-                e.call(*destruct, &args![element]);
+                drop_object(e, Ptr::new(element));
                 element = element.wrapping_add(bytes);
             }
         }
@@ -755,7 +768,13 @@ pub fn insert_20(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
     let shape = Insert {
         span: SIZE_20,
         maximum: 0x07ff_ffff,
-        allocate: ALLOCATE_20,
+        allocate: |e, count| {
+            typed_call!(
+                FAMILY,
+                0x0065_e430,
+                super::unplaced_a_008::allocate_20(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, to, allocator| {
             typed_call!(
                 FAMILY,
@@ -821,7 +840,13 @@ pub fn insert_2c(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
     let shape = Insert {
         span: SIZE_2C,
         maximum: 0x05d1_745d,
-        allocate: ALLOCATE_2C,
+        allocate: |e, count| {
+            typed_call!(
+                FAMILY,
+                0x0065_e4c0,
+                super::unplaced_a_008::allocate_2c(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, to, allocator| {
             typed_call!(
                 FAMILY,
@@ -897,7 +922,13 @@ pub fn insert_34(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
     let shape = Insert {
         span: SIZE_34,
         maximum: 0x04ec_4ec4,
-        allocate: ALLOCATE_34,
+        allocate: |e, count| {
+            typed_call!(
+                FAMILY,
+                0x0065_e550,
+                super::unplaced_a_008::allocate_34(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, to, allocator| {
             typed_call!(
                 FAMILY,
@@ -930,7 +961,13 @@ pub fn insert_34(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
         },
     };
     let elements = Elements::Objects {
-        destruct: DESTRUCT_34,
+        drop_object: |e, obj| {
+            typed_call!(
+                FAMILY,
+                0x0065_ed70,
+                super::unplaced_a_008::destruct_34(e, obj)
+            );
+        },
         construct: |e, temporary, value| {
             typed_call!(
                 FAMILY,
@@ -958,7 +995,13 @@ pub fn insert_38(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
     let shape = Insert {
         span: SIZE_38,
         maximum: 0x0492_4924,
-        allocate: ALLOCATE_38,
+        allocate: |e, count| {
+            typed_call!(
+                FAMILY,
+                0x0065_e5e0,
+                super::unplaced_a_008::allocate_38(e, count, 0u32)
+            )
+        },
         copy: |e, first, last, to, allocator| {
             typed_call!(
                 FAMILY,
@@ -995,7 +1038,13 @@ pub fn insert_38(e: &mut Engine, this: Ptr, _where_proxy: u32, at: u32, count: u
         },
     };
     let elements = Elements::Objects {
-        destruct: DESTRUCT_38,
+        drop_object: |e, obj| {
+            typed_call!(
+                FAMILY,
+                0x0065_edd0,
+                super::unplaced_a_008::destruct_38(e, obj)
+            );
+        },
         construct: |e, temporary, value| {
             typed_call!(
                 FAMILY,

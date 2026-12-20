@@ -4146,7 +4146,7 @@ impl LibraryCases for Diff {
     fn library_case(self) -> Diff {
         // `_Unchecked` (`0065fe40`) is the face-gen family's.
         self.family(&lockfree::LOCKFREE)
-            .goes_by_address(&[0x0065_fe40])
+            .goes_by_address(&[0x0065_e750, 0x0065_fe40])
             .goes_by_address(OTHER_FAMILIES)
             .family(&leaf::LEAVES)
             .max_calls(MAX_CALLS)

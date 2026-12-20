@@ -1324,7 +1324,7 @@ fn facegen_model_files_destroy_range() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0065_9260])
+    .goes_by_address(&[0x0065_9260, 0x0065_e750])
     .inputs(&[COUNTS])
     .setup(|e, case: &Case| {
         vector_doubles(e);
