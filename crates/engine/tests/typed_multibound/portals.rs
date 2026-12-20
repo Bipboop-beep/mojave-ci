@@ -1,6 +1,5 @@
 use super::configure::Configure;
 use super::{object, ret, set_slot};
-use engine_core::typed::diff::Diff;
 use engine_core::{
     prelude::*,
     typed::diff::{Diff, Input},

@@ -2543,7 +2543,7 @@ fn release() {
             let tile = typed_tile(e, TYPE_RECT);
 
             let _first = give_trait(e, tile, TRAIT_X, 1.0);
-            let second = give_trait(e, tile, TRAIT_Y, 2.0);
+            give_trait(e, tile, TRAIT_Y, 2.0);
             let child = typed_tile(e, TYPE_RECT);
             add_child(e, tile, child);
             let model = e.mem.alloc(0x20);
@@ -2778,7 +2778,7 @@ fn depth() {
         .with(check)
         .setup(|e, _| {
             tile_engine(e, 0x00a0_14b0);
-            let [root, middle, leaf] = chain(
+            let [root, _, leaf] = chain(
                 e,
                 [
                     [0.0, 0.0, 10.0, 0.0],
@@ -3070,8 +3070,8 @@ fn parse_file() {
         .with(check)
         .setup(|e, _| {
             tile_engine(e, 0x00a0_1e20);
-            let asked = install_xml_files(e, vec![("menu.xml", "<a/>")]);
-            let pairs = install_reader_doubles(e);
+            install_xml_files(e, vec![("menu.xml", "<a/>")]);
+            install_reader_doubles(e);
 
             let path = cstring(e, "menu.xml");
             args![Ptr::<()>::new(path), Ptr::<()>::NULL, 0u32].to_vec()
@@ -3083,7 +3083,7 @@ fn parse_file() {
         .setup(|e, _| {
             tile_engine(e, 0x00a0_1e20);
             install_xml_files(e, vec![]);
-            let pairs = install_reader_doubles(e);
+            install_reader_doubles(e);
 
             let path = cstring(e, "nothing.xml");
             args![Ptr::<()>::new(path), Ptr::<()>::NULL, 0u32].to_vec()
@@ -3102,7 +3102,6 @@ fn insert_included_files() {
         tile_engine(e, 0x00a0_2d40);
         install_string_doubles(e, false);
         let xml = xml_storage(e, "<a/>");
-        let before = e.mem.u32(xml + 4);
         args![Ptr::<()>::new(xml)].to_vec()
     })
     .run()
@@ -3136,9 +3135,9 @@ fn build_and_name_tree() {
             e.mem.set_u32(a[0], 0x0600_4100);
             a[0].into_ret()
         });
-        let floats = record_value_calls(e, VALUE_SET_FLOAT);
-        let strings = record_value_calls(e, VALUE_SET_STRING);
-        let updates = record_updates(e);
+        record_value_calls(e, VALUE_SET_FLOAT);
+        record_value_calls(e, VALUE_SET_STRING);
+        record_updates(e);
 
         let top = typed_tile(e, TYPE_RECT);
         let template = make_template(e);
@@ -3272,10 +3271,10 @@ fn connect_traits_to_tree() {
             "f.dds",
             TRAIT_FILENAME as u32,
         );
-        let name = add_item(e, template, TI_SIMPLE_TRAIT, none, "nm", TAG_NAME as u32);
-        let floats = record_value_calls(e, VALUE_SET_FLOAT);
-        let strings = record_value_calls(e, VALUE_SET_STRING);
-        let updates = record_updates(e);
+        add_item(e, template, TI_SIMPLE_TRAIT, none, "nm", TAG_NAME as u32);
+        record_value_calls(e, VALUE_SET_FLOAT);
+        record_value_calls(e, VALUE_SET_STRING);
+        record_updates(e);
 
         args![typed_tile(e, TYPE_RECT), template].to_vec()
     })
@@ -3384,7 +3383,7 @@ fn final_post_parse() {
         install_value_array_doubles(e);
 
         let root = typed_tile(e, TYPE_RECT);
-        let (menu_tile, menu) = make_menu_tile(e, 1);
+        let (menu_tile, _) = make_menu_tile(e, 1);
         let tile = typed_tile(e, TYPE_RECT);
         add_child(e, root, menu_tile);
         add_child(e, menu_tile, tile);
@@ -3409,11 +3408,11 @@ fn final_post_parse() {
         tile_engine(e, 0x00a0_37e0);
         install_value_array_doubles(e);
         let (menu_tile, menu) = make_menu_tile(e, 0);
-        let (hidden, calls) = menu_with_virtual_slot(e);
+        let (hidden, _) = menu_with_virtual_slot(e);
 
         e.mem.set_u32(menu_tile.addr() + 0x3c, hidden.addr());
         let _ = menu;
-        let updates = record_updates(e);
+        record_updates(e);
         args![menu_tile, TRAIT_ID, 42.9f32, 0u32].to_vec()
     })
     .run()
@@ -3641,7 +3640,7 @@ fn update_all() {
             tile_engine(e, 0x00a0_4200);
             provide_constants(e);
             install_value_array_doubles(e);
-            let (tile, log) = updating_tile(e, TYPE_RECT);
+            let (tile, _) = updating_tile(e, TYPE_RECT);
             e.set(tile, Tile::uiFlags, UPDATE_CREATE | FLAG_DIRTY);
             dirty_list_with(e, vec![tile]);
             e.set_global(INTERFACE_MANAGER, 0x5000_1000u32);
@@ -3792,7 +3791,7 @@ fn update_tile() {
     .with(check)
     .setup(|e, _| {
         tile_engine(e, 0x00a0_4640);
-        let (tile, log) = updating_tile(e, TYPE_RECT);
+        let (tile, _) = updating_tile(e, TYPE_RECT);
         e.set(tile, Tile::uiFlags, FLAG_DIRTY);
         e.set_global(TILES_UPDATED_THIS_FRAME, 5u32);
         let line_word = e.tls() + TLS_CURRENT_LINE;
@@ -3811,7 +3810,7 @@ fn update_tile() {
         tile_engine(e, 0x00a0_4640);
         provide_constants(e);
         install_node_allocation(e);
-        let (tile, log) = updating_tile(e, TYPE_TEXT);
+        let (tile, _) = updating_tile(e, TYPE_TEXT);
         e.set(tile, Tile::uiFlags, UPDATE_CREATE | UPDATE_NIF_FILE);
         e.set_global(TILES_UPDATED_THIS_FRAME, 5u32);
 
@@ -3829,7 +3828,7 @@ fn update_tile() {
         tile_engine(e, 0x00a0_4640);
         provide_constants(e);
         install_node_allocation(e);
-        let (tile, log) = updating_tile(e, TYPE_RECT);
+        let (tile, _) = updating_tile(e, TYPE_RECT);
         e.set(tile, Tile::uiFlags, UPDATE_CREATE);
         args![tile, false].to_vec()
     })
@@ -3863,7 +3862,7 @@ fn update_tile() {
         provide_constants(e);
         install_value_array_doubles(e);
         install_strcmp(e);
-        let (tile, log) = colored_tile(e);
+        let (tile, _) = colored_tile(e);
         args![tile, true].to_vec()
     })
     .run()
@@ -3878,7 +3877,7 @@ fn update_tile() {
         provide_constants(e);
         install_value_array_doubles(e);
         install_strcmp(e);
-        let (tile, log) = colored_tile(e);
+        let (tile, _) = colored_tile(e);
         give_trait(e, tile, TRAIT_SYSTEM_COLOR, 3.0);
         give_trait(e, tile, TRAIT_BRIGHTNESS, 127.5);
         e.register(SYSTEM_COLOR_MANAGER_GET_INSTANCE, |_, _| {
@@ -3944,7 +3943,7 @@ fn update_tile() {
         provide_constants(e);
         install_value_array_doubles(e);
         install_strcmp(e);
-        let (tile, log) = colored_tile(e);
+        let (tile, _) = colored_tile(e);
         e.set(tile, Tile::bSpeechChallengeFailure, true);
         let name = cstring(e, "lb_highlight_box");
         e.mem.set_u32(tile.addr() + 0x20, name);
@@ -4107,7 +4106,7 @@ fn update_tile() {
         provide_constants(e);
         install_value_array_doubles(e);
         install_node_allocation(e);
-        let sets = record_float_sets(e);
+        record_float_sets(e);
         let image = image_tile(e, UPDATE_TEXTURE | FLAG_PROMOTED, 0);
         let tile = image.tile;
         let name = cstring(e, "icon.dds");
@@ -4270,7 +4269,7 @@ fn get_texture_atlas_info() {
     .with(check)
     .setup(|e, _| {
         tile_engine(e, 0x00a0_6dd0);
-        let doubles = install_atlas_doubles(e, &[]);
+        install_atlas_doubles(e, &[]);
         cached_atlas_entry(
             e,
             "atlas.txt",
@@ -4294,7 +4293,7 @@ fn get_texture_atlas_info() {
     .with(check)
     .setup(|e, _| {
         tile_engine(e, 0x00a0_6dd0);
-        let doubles = install_atlas_doubles(e, &[]);
+        install_atlas_doubles(e, &[]);
         let name = Ptr::<()>::new(cstring(e, "x"));
         let rect = Ptr::<()>::new(e.mem.alloc(16));
         args![0u32, name, 0u32, rect].to_vec()
@@ -4308,7 +4307,7 @@ fn get_texture_atlas_info() {
     .with(check)
     .setup(|e, _| {
         tile_engine(e, 0x00a0_6dd0);
-        let doubles = install_atlas_doubles(
+        install_atlas_doubles(
             e,
             &[
                 "# a comment",
@@ -4561,7 +4560,7 @@ fn add_fade_control() {
         install_simple_list_doubles(e);
         install_flash_traits(e);
         install_clock(e);
-        let sets = record_float_sets(e);
+        record_float_sets(e);
         let tile = typed_tile(e, TYPE_RECT);
         // Blink thrice: the flash count restarts at 0.
         args![
@@ -4589,10 +4588,10 @@ fn remove_fade_control() {
         install_simple_list_doubles(e);
         let tile = typed_tile(e, TYPE_RECT);
         let other = typed_tile(e, TYPE_RECT);
-        let kept_other = add_fade(e, other, TRAIT_ALPHA, (0.0, 1.0), 10.0, 0);
-        let first = add_fade(e, tile, TRAIT_ALPHA, (0.0, 1.0), 10.0, 0);
-        let second = add_fade(e, tile, TRAIT_RED, (0.0, 1.0), 10.0, 0);
-        let third = add_fade(e, tile, TRAIT_GREEN, (0.0, 1.0), 10.0, 0);
+        add_fade(e, other, TRAIT_ALPHA, (0.0, 1.0), 10.0, 0);
+        add_fade(e, tile, TRAIT_ALPHA, (0.0, 1.0), 10.0, 0);
+        add_fade(e, tile, TRAIT_RED, (0.0, 1.0), 10.0, 0);
+        add_fade(e, tile, TRAIT_GREEN, (0.0, 1.0), 10.0, 0);
 
         args![tile, TRAIT_RED].to_vec()
     })
@@ -4611,7 +4610,7 @@ fn has_fade_control() {
         provide_constants(e);
         install_value_array_doubles(e);
         install_simple_list_doubles(e);
-        let clock = install_clock(e);
+        install_clock(e);
         let tile = typed_tile(e, TYPE_RECT);
         let _other = typed_tile(e, TYPE_RECT);
         args![tile, TRAIT_ALPHA].to_vec()
@@ -4631,7 +4630,7 @@ fn get_fade_end_for() {
         provide_constants(e);
         install_value_array_doubles(e);
         install_simple_list_doubles(e);
-        let clock = install_clock(e);
+        install_clock(e);
         let tile = typed_tile(e, TYPE_RECT);
         let _other = typed_tile(e, TYPE_RECT);
 
@@ -4653,7 +4652,7 @@ fn get_fade_finished() {
         provide_constants(e);
         install_value_array_doubles(e);
         install_simple_list_doubles(e);
-        let clock = install_clock(e);
+        install_clock(e);
         let tile = typed_tile(e, TYPE_RECT);
         let _other = typed_tile(e, TYPE_RECT);
 
@@ -4674,7 +4673,7 @@ fn get_fade_type() {
         provide_constants(e);
         install_value_array_doubles(e);
         install_simple_list_doubles(e);
-        let clock = install_clock(e);
+        install_clock(e);
         let tile = typed_tile(e, TYPE_RECT);
         let _other = typed_tile(e, TYPE_RECT);
 
@@ -4799,7 +4798,7 @@ fn set_parent() {
         tile_engine(e, 0x00a0_87d0);
         provide_constants(e);
         install_value_array_doubles(e);
-        let sets = record_float_sets(e);
+        record_float_sets(e);
         let events = Rc::new(RefCell::new(vec![]));
         for (name, address) in [("remove", LIST_REMOVE_ITEM), ("add_head", LIST_ADD_HEAD)] {
             let seen = events.clone();
@@ -4909,11 +4908,7 @@ fn find_id() {
     .with(check)
     .setup(|e, _| {
         tile_engine(e, 0x00a0_8fb0);
-        let [root, menu_tile, parent, first, second] = link_scene(e);
-        let find_name = |e: &mut Engine, tile: Ptr<Tile>, name: &str| {
-            let text = cstring(e, name);
-            e.call(0x00a0_8f20, &args![tile, text]).ptr::<Tile>().addr()
-        };
+        let [root, _, parent, first, second] = link_scene(e);
 
         give_trait(e, parent, TRAIT_ID, 5.0);
         give_trait(e, first, TRAIT_ID, 6.0);
@@ -5015,7 +5010,7 @@ fn get_underscore_value() {
             }
         });
         let tile = typed_tile(e, TYPE_RECT);
-        let value = give_trait(e, tile, 10003, 2.5);
+        give_trait(e, tile, 10003, 2.5);
         args![tile, 7i32, 3i32].to_vec()
     })
     .run()
@@ -5152,7 +5147,7 @@ fn force_texture_release() {
         tile_engine(e, 0x00a0_b020);
         let released = Rc::new(RefCell::new(vec![]));
         let tile = releasing_tile(e, TYPE_IMAGE, &released);
-        let (model, _, property) = model_with_shape(e);
+        let (model, _, _) = model_with_shape(e);
         e.set(tile, Tile::spModel, Ptr::new(model));
 
         let plain = releasing_tile(e, TYPE_RECT, &released);
@@ -5176,7 +5171,7 @@ fn play_tile_sound() {
         tile_engine(e, 0x00a0_b110);
         e.map(0x011f_6000, 0x1000);
         install_value_array_doubles(e);
-        let (menu_tile, menu) = make_menu_tile(e, 1);
+        let (menu_tile, _) = make_menu_tile(e, 1);
         let child = typed_tile(e, TYPE_RECT);
         add_child(e, menu_tile, child);
 
@@ -5619,8 +5614,6 @@ fn bs_simple_list_fade_control_remove() {
 
         let list = make_simple_list(e, &[1, 2, 3]);
         let slot = e.mem.alloc(4);
-        let second = e.get(list, BSSimpleList::m_pkNext);
-        let third = e.mem.u32(second + 4);
 
         e.mem.set_u32(slot, 2);
         args![list, slot].to_vec()

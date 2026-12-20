@@ -1,7 +1,6 @@
 //! The second shader callback must resolve its target again after the first.
 use super::configure::Configure;
 use super::{forward::ForwardDiff, ret};
-use engine_core::typed::diff::Diff;
 use engine_core::{
     prelude::*,
     typed::diff::{Case, Diff, Input},
