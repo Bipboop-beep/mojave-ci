@@ -63,14 +63,18 @@ fn low_signed(value: i32) -> u16 {
 // Typed from 00c54550
 /// Wrap the heading into a single revolution.
 pub fn furniture_mark_set_heading(e: &mut Engine, this: Ptr<FurnitureMark>, heading: f32) {
-    let circle = e.mem.u32(FULL_CIRCLE);
-    let zero: f64 = e.global(ZERO);
     let mut heading = heading.to_bits();
-    while x87_load32(heading) < zero {
-        heading = x87_store32(x87_add(x87_load32(heading), x87_m32(circle)));
+    while x87_load32(heading) < e.global::<f64>(ZERO) {
+        heading = x87_store32(x87_add(
+            x87_load32(heading),
+            x87_m32(e.mem.u32(FULL_CIRCLE)),
+        ));
     }
-    while x87_load32(circle) <= x87_load32(heading) {
-        heading = x87_store32(x87_sub(x87_load32(heading), x87_m32(circle)));
+    while x87_load32(heading) >= x87_load32(e.mem.u32(FULL_CIRCLE)) {
+        heading = x87_store32(x87_sub(
+            x87_load32(heading),
+            x87_m32(e.mem.u32(FULL_CIRCLE)),
+        ));
     }
     let scale: f64 = e.global(HEADING_SCALE);
     let scaled =
@@ -180,10 +184,10 @@ pub fn ni_t_array_furniture_mark_constructor(
     e.mem.set_u16(base + 0xe, grow_by);
     e.mem.set_u16(base + 0xa, 0);
     e.mem.set_u16(base + 0xc, 0);
-    let count = u32::from(e.mem.u16(base + 8));
-    if count == 0 {
+    if e.mem.u16(base + 8) == 0 {
         e.mem.set_u32(base + 4, 0);
     } else {
+        let count = u32::from(e.mem.u16(base + 8));
         let block = typed_call!(FAMILY, 0x00c5_4bc0, fn_00c54bc0(e, count));
         e.mem.set_u32(base + 4, block);
     }
@@ -253,8 +257,8 @@ pub fn ni_t_array_furniture_mark_set_size(e: &mut Engine, this: Ptr, new_size: u
 /// Track occupied entries against the empty mark when replacing a slot.
 pub fn ni_t_array_furniture_mark_set_at(e: &mut Engine, this: Ptr, index: u32, item: Ptr) {
     let base = this.addr();
-    let guard = e.global::<u32>(EMPTY_MARK_GUARD);
-    if guard & 1 == 0 {
+    if e.global::<u32>(EMPTY_MARK_GUARD) & 1 == 0 {
+        let guard = e.global::<u32>(EMPTY_MARK_GUARD);
         e.set_global::<u32>(EMPTY_MARK_GUARD, guard | 1);
         e.set_global::<u16>(EMPTY_MARK + 0xc, 0);
         e.set_global::<u8>(EMPTY_MARK + 0xe, 0);
@@ -274,25 +278,19 @@ pub fn ni_t_array_furniture_mark_set_at(e: &mut Engine, this: Ptr, index: u32, i
             count_by(e, 1);
         }
     } else {
-        let slot = (index << 4).wrapping_add(e.mem.u32(base + 4));
-        if !typed_call!(
+        let item_empty = typed_call!(
             FAMILY,
             0x00c5_4cc0,
             furniture_mark_operator_eq(e, Ptr::new(item.addr()), empty)
-        ) {
-            if typed_call!(
-                FAMILY,
-                0x00c5_4cc0,
-                furniture_mark_operator_eq(e, Ptr::new(slot), empty)
-            ) {
-                count_by(e, 1);
-            }
-        } else if !typed_call!(
+        );
+        let slot = (index << 4).wrapping_add(e.mem.u32(base + 4));
+        let slot_empty = typed_call!(
             FAMILY,
             0x00c5_4cc0,
             furniture_mark_operator_eq(e, Ptr::new(slot), empty)
-        ) {
-            count_by(e, -1);
+        );
+        if item_empty != slot_empty {
+            count_by(e, if item_empty { -1 } else { 1 });
         }
     }
     let slot = e.mem.u32(base + 4).wrapping_add(index << 4);
@@ -544,8 +542,8 @@ pub fn fn_00c546c0(e: &mut Engine) {
 pub fn fn_00c54760(e: &mut Engine) {
     let string = e.global::<u32>(FURNITURE_MARKER_NAME);
     if string != 0 {
-        let handle = e.mem.u32(string);
-        if handle != e.global::<u32>(FIXED_STRING_EMPTY) {
+        if e.mem.u32(string) != e.global::<u32>(FIXED_STRING_EMPTY) {
+            let handle = e.mem.u32(string);
             e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
         }
         if std::hint::black_box(1u32) & 1 != 0 {
@@ -607,15 +605,18 @@ pub fn bs_furniture_marker_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 crate::word_as(local)
             )
         );
+        // SaveBinary passes the loop bound by address to the stream.
+        let mut index = 0u32;
+        while index < e.mem.u32(local.addr()) {
+            let mark = (index << 4).wrapping_add(e.mem.u32(this.addr() + MARK_DATA));
+            typed_call!(
+                FAMILY,
+                0x00c5_4660,
+                furniture_mark_save_binary(e, Ptr::new(mark), stream)
+            );
+            index += 1;
+        }
     });
-    for index in 0..count {
-        let mark = (index << 4).wrapping_add(e.mem.u32(this.addr() + MARK_DATA));
-        typed_call!(
-            FAMILY,
-            0x00c5_4660,
-            furniture_mark_save_binary(e, Ptr::new(mark), stream)
-        );
-    }
 }
 
 // Typed from 00c541e0
@@ -641,8 +642,9 @@ pub fn bs_furniture_marker_get_viewer_strings(e: &mut Engine, this: Ptr, strings
             crate::word_as(strings)
         )
     );
-    let add = |e: &mut Engine, text: u32| {
-        e.with_stack(4, |e, slot| {
+    e.with_stack(0x18, |e, slots| {
+        let add = |e: &mut Engine, offset: u32, text: u32| {
+            let slot = Ptr::<()>::new(slots.addr() + offset);
             e.mem.set_u32(slot.addr(), text);
             engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -653,34 +655,34 @@ pub fn bs_furniture_marker_get_viewer_strings(e: &mut Engine, this: Ptr, strings
                     crate::word_as(slot)
                 )
             );
-        });
-    };
-    let class_name = e.global::<u32>(FURNITURE_MARKER_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e,crate::word_as(class_name)); registers class_name).u32();
-    add(e, text);
-    let count = u32::from(e.mem.u16(this.addr() + MARK_COUNT));
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e,crate::word_as(NAME_MARKS),crate::word_as(count)); registers NAME_MARKS, count)
-        .u32();
-    add(e, text);
-    for index in 0..count {
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e,crate::word_as(NAME_MARK),crate::word_as(index)); registers NAME_MARK, index)
+        };
+        let class_name = e.global::<u32>(FURNITURE_MARKER_RTTI);
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e,crate::word_as(class_name)); registers class_name).u32();
+        add(e, 0x14, text);
+        let count = u32::from(e.mem.u16(this.addr() + MARK_COUNT));
+        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e,crate::word_as(NAME_MARKS),crate::word_as(count)); registers NAME_MARKS, count)
             .u32();
-        add(e, text);
-        let mark = (index << 4).wrapping_add(e.mem.u32(this.addr() + MARK_DATA));
-        let number = u32::from(e.mem.u8(mark + 0xe));
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e,crate::word_as(NAME_NUMBER),crate::word_as(number)); registers NAME_NUMBER, number)
-            .u32();
-        add(e, text);
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9af0, crate::nimain::point3::get_viewer_string(e,crate::word_as(mark),crate::word_as(NAME_POSITION)); registers mark, NAME_POSITION)
-            .u32();
-        add(e, text);
-        let scale: f64 = e.global(HEADING_SCALE);
-        let heading = f64::from(i32::from(e.mem.u16(mark + 0xc)));
-        let heading = x87_store32(x87_div(heading, scale));
-        let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e,crate::word_as(NAME_HEADING),crate::word_as(heading)); registers NAME_HEADING, heading)
-            .u32();
-        add(e, text);
-    }
+        add(e, 0x10, text);
+        for index in 0..count {
+            let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e,crate::word_as(NAME_MARK),crate::word_as(index)); registers NAME_MARK, index)
+                .u32();
+            add(e, 0xc, text);
+            let mark = (index << 4).wrapping_add(e.mem.u32(this.addr() + MARK_DATA));
+            let number = u32::from(e.mem.u8(mark + 0xe));
+            let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d510, crate::nimain::viewer_strings::u32_value(e,crate::word_as(NAME_NUMBER),crate::word_as(number)); registers NAME_NUMBER, number)
+                .u32();
+            add(e, 8, text);
+            let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9af0, crate::nimain::point3::get_viewer_string(e,crate::word_as(mark),crate::word_as(NAME_POSITION)); registers mark, NAME_POSITION)
+                .u32();
+            add(e, 4, text);
+            let heading = f64::from(i32::from(e.mem.u16(mark + 0xc)));
+            let scale: f64 = e.global(HEADING_SCALE);
+            let heading = x87_store32(x87_div(heading, scale));
+            let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e,crate::word_as(NAME_HEADING),crate::word_as(heading)); registers NAME_HEADING, heading)
+                .u32();
+            add(e, 0, text);
+        }
+    });
 }
 
 // Typed from 00c54490
@@ -688,11 +690,10 @@ pub fn bs_furniture_marker_get_viewer_strings(e: &mut Engine, this: Ptr, strings
 pub fn fn_00c54490(e: &mut Engine, this: Ptr, mark: Ptr) {
     let t = this.addr();
     let mut count = u32::from(e.mem.u16(t + MARK_COUNT));
-    let number = e.mem.u8(mark.addr() + 0xe);
     let mut position = 0u32;
     while position < count {
         let existing = (position << 4).wrapping_add(e.mem.u32(t + MARK_DATA));
-        if number < e.mem.u8(existing + 0xe) {
+        if e.mem.u8(existing + 0xe) > e.mem.u8(mark.addr() + 0xe) {
             break;
         }
         position += 1;

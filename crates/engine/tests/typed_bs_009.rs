@@ -61,16 +61,25 @@ mod bsfurnituremarker_cases {
 
         #[test]
         fn bs_furniture_marker_register_streamables_matches() {
-            Diff::new(entry!(0x00c5_4150,bsfurnituremarker::bs_furniture_marker_register_streamables(Ptr, Ptr) -> u8)).family(&SCENE).setup(|e,_|{
-
-        // The double sets bit 8 too: only the low byte (AL) is the result.
-        e.register(REGISTER_STREAMABLES_TARGET_00A7B290, |_, a| {
-            (0x100 | (a[1] & 1)).into_ret()
-        });
-        let argument=0x2001u32;
-args![0x1000u32, argument].to_vec()
-}).goes_by_address(&[0x00a7_b290])
-.run().assert_same();
+            Diff::new(entry!(
+                0x00c5_4150,
+                bsfurnituremarker::bs_furniture_marker_register_streamables(
+                    Ptr, Ptr,
+                ) -> u8
+            ))
+            .family(&SCENE)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0x2000, 0x2001])])
+            .setup(|e, c| {
+                // The double sets bit 8 too: only the low byte (AL) is the result.
+                e.register(REGISTER_STREAMABLES_TARGET_00A7B290, |_, a| {
+                    (0x100 | (a[1] & 1)).into_ret()
+                });
+                let argument = c.word(0);
+                args![0x1000u32, argument].to_vec()
+            })
+            .goes_by_address(&[0x00a7_b290])
+            .run()
+            .assert_same();
         }
     }
     mod constant_getter_tests {
@@ -125,11 +134,21 @@ args![0x1000u32, argument].to_vec()
                 bsfurnituremarker::furniture_mark_operator_eq(Ptr<FurnitureMark>, Ptr) -> bool
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
                 let a = mark(e, [1.0, -0.0, 3.0], 5, 2);
                 let b = mark(e, [1.0, 0.0, 3.0], 5, 2);
+                match c.word(0) {
+                    1 => e.mem.set_f32(b, 1.375),
+                    2 => e.mem.set_u32(b + 4, 0x7f80_1234),
+                    3 => e.mem.set_f32(b + 8, -3.625),
+                    4 => e.mem.set_u8(b + 0xe, 0xff),
+                    5 => e.mem.set_u16(b + 0xc, 0x8005),
+                    _ => {}
+                }
                 args![a, b].to_vec()
             })
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -138,10 +157,24 @@ args![0x1000u32, argument].to_vec()
         fn fn_00c54bc0_matches() {
             Diff::new(entry!(0x00c5_4bc0,bsfurnituremarker::fn_00c54bc0(u32) -> u32))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 3, 0x1000_0000])])
+                .setup(|e, c| {
                     engine(e);
 
-                    args![3u32].to_vec()
+                    let count = c.word(0);
+                    if count == 0x1000_0000 {
+                        e.register(ALLOCATE, |_, a| {
+                            assert_eq!(a[1], u32::MAX);
+                            Ret::default()
+                        });
+                    } else if count == 0 {
+                        let block = e.mem.alloc(16);
+                        e.register_double(ALLOCATE, move |_, a| {
+                            assert_eq!(a[1], 0);
+                            block.into_ret()
+                        });
+                    }
+                    args![count].to_vec()
                 })
                 .run()
                 .assert_same();
@@ -149,12 +182,21 @@ args![0x1000u32, argument].to_vec()
 
         #[test]
         fn ni_t_array_furniture_mark_constructor_matches() {
-            Diff::new(entry!(0x00c5_4c50,bsfurnituremarker::ni_t_array_furniture_mark_constructor(Ptr, u16, u16) -> Ptr)).family(&SCENE).setup(|e,_|{
-
-        engine(e);
-        let this = e.mem.alloc(0x10);
-args![this, 2u32, 1u32].to_vec()
-}).run().assert_same();
+            Diff::new(entry!(
+                0x00c5_4c50,
+                bsfurnituremarker::ni_t_array_furniture_mark_constructor(
+                    Ptr, u16, u16,
+                ) -> Ptr
+            ))
+            .family(&SCENE)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2])])
+            .setup(|e, c| {
+                engine(e);
+                let this = e.mem.alloc(0x10);
+                args![this, c.word(0), 1u32].to_vec()
+            })
+            .run()
+            .assert_same();
         }
 
         #[test]
@@ -164,16 +206,17 @@ args![this, 2u32, 1u32].to_vec()
                 bsfurnituremarker::ni_t_array_furniture_mark_set_size(Ptr, u32)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 5])])
+            .setup(|e, c| {
                 engine(e);
                 let a = mark(e, [1.0, 2.0, 3.0], 7, 1);
                 let b = mark(e, [4.0, 5.0, 6.0], 8, 2);
-                let this = array(e, &[a, b], 2);
-                let _old = e.mem.u32(this + 4);
-                // Same capacity: nothing.
-
-                args![this, 2u32].to_vec()
+                let empty = mark(e, [0.0; 3], 0, 0);
+                let this = array(e, &[a, empty, b], 3);
+                e.mem.set_u16(this + 0xc, 2);
+                args![this, c.word(0)].to_vec()
             })
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -185,28 +228,80 @@ args![this, 2u32, 1u32].to_vec()
                 bsfurnituremarker::ni_t_array_furniture_mark_set_at(Ptr, u32, Ptr)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
                 engine(e);
                 e.mem.set_u32(EMPTY_MARK_GUARD, 0);
                 e.mem.set_u16(EMPTY_MARK + 0xc, 0x5555);
                 let full = mark(e, [1.0, 2.0, 3.0], 7, 1);
-                let _empty = mark(e, [0.0, 0.0, 0.0], 0, 0);
-                let this = array(e, &[], 4);
-                args![this, 1u32, full].to_vec()
+                let empty = mark(e, [0.0; 3], 0, 0);
+                let this = array(e, &[empty, full], 4);
+                e.mem.set_u16(this + 0xc, 1);
+                let case = c.word(0);
+                if case >= 2 {
+                    e.mem.set_u32(EMPTY_MARK_GUARD, 1);
+                    e.mem.set_u16(EMPTY_MARK + 0xc, 0);
+                }
+                // Append, replace an empty slot, or replace a live slot.
+                let index = match case / 2 {
+                    0 => 3u32,
+                    1 => 0,
+                    _ => 1,
+                };
+                let item = if case & 1 == 0 { full } else { empty };
+                args![this, index, item].to_vec()
             })
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .run()
+            .assert_same();
+        }
+
+        #[test]
+        fn set_at_reloads_the_array_after_item_comparison() {
+            Diff::new(entry!(
+                0x00c5_4a30,
+                bsfurnituremarker::ni_t_array_furniture_mark_set_at(Ptr, u32, Ptr)
+            ))
+            .setup(|e, _| {
+                engine(e);
+                let full = mark(e, [1.25, 2.5, 3.75], 7, 1);
+                let this = array(e, &[full], 1);
+                let empty = mark(e, [0.0; 3], 0, 0);
+                e.register_double(0x00c5_4cc0, move |e, a| {
+                    if a[0] == full {
+                        e.mem.set_u32(this + 4, empty);
+                        return false.into_ret();
+                    }
+                    assert_eq!(a[0], empty);
+                    true.into_ret()
+                });
+                args![this, 0u32, full].to_vec()
+            })
+            .goes_by_address(&[0x00c5_4cc0])
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
 
         #[test]
         fn ni_t_array_furniture_mark_add_matches() {
-            Diff::new(entry!(0x00c5_4b70,bsfurnituremarker::ni_t_array_furniture_mark_add(Ptr, Ptr) -> u32)).family(&SCENE).setup(|e,_|{
-
-        engine(e);
-        let a = mark(e, [1.0, 2.0, 3.0], 7, 1);
-        let this = array(e, &[a], 1);
-args![this, a].to_vec()
-}).run().assert_same();
+            Diff::new(entry!(
+                0x00c5_4b70,
+                bsfurnituremarker::ni_t_array_furniture_mark_add(
+                    Ptr, Ptr,
+                ) -> u32
+            ))
+            .family(&SCENE)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[1, 3])])
+            .setup(|e, c| {
+                engine(e);
+                let a = mark(e, [1.0, 2.0, 3.0], 7, 1);
+                let this = array(e, &[a], c.word(0) as u16);
+                args![this, a].to_vec()
+            })
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .run()
+            .assert_same();
         }
 
         #[test]
@@ -234,29 +329,39 @@ args![this, a].to_vec()
 
         #[test]
         fn bs_furniture_marker_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00c5_47e0,bsfurnituremarker::bs_furniture_marker_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&SCENE).setup(|e,_|{
+            Diff::new(entry!(
+                0x00c5_47e0,
+                bsfurnituremarker::bs_furniture_marker_scalar_deleting_destructor(
+                    Ptr, u32,
+                ) -> Ptr
+            ))
+            .family(&SCENE)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
+                engine(e);
+                e.map(FURNITURE_MARKER_NAME, 4);
+                e.mem.set_u32(FURNITURE_MARKER_NAME, 0x4321);
+                e.register(EXTRA_DATA_DEFAULT_CONSTRUCTOR, |_, a| a[0].into_ret());
+                e.register(EXTRA_DATA_DESTRUCTOR, |_, _| Ret::default());
+                e.register(SET_NAME, |_, _| Ret::default());
+                e.register(NI_DELETE, |_, _| Ret::default());
+                let this = e.mem.alloc(0x1c);
 
-        engine(e);
-        e.map(FURNITURE_MARKER_NAME, 4);
-        e.mem.set_u32(FURNITURE_MARKER_NAME, 0x4321);
-        e.register(EXTRA_DATA_DEFAULT_CONSTRUCTOR, |_, a| a[0].into_ret());
-        e.register(EXTRA_DATA_DESTRUCTOR, |_, _| Ret::default());
-        e.register(SET_NAME, |_, _| Ret::default());
-        e.register(NI_DELETE, |_, _| Ret::default());
-        let this = e.mem.alloc(0x1c);
+                e.mem.set_u32(this + 0x10, 0x7700);
 
-        e.mem.set_u32(this + 0x10, 0x7700);
-
-args![this, 1u32].to_vec()
-}).goes_by_address(&[0x00a7_b300, 0x00aa_1460])
-.run().assert_same();
+                args![this, c.word(0)].to_vec()
+            })
+            .goes_by_address(&[0x00a7_b300, 0x00aa_1460])
+            .run()
+            .assert_same();
         }
 
         #[test]
         fn fn_00c54210_matches() {
             Diff::new(entry!(0x00c5_4210,bsfurnituremarker::fn_00c54210() -> u32))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     engine(e);
                     e.map(FURNITURE_MARKER_NAME, 4);
                     e.mem.set_u32(FURNITURE_MARKER_NAME, 0x4321);
@@ -264,11 +369,7 @@ args![this, 1u32].to_vec()
                     e.register(EXTRA_DATA_DESTRUCTOR, |_, _| Ret::default());
                     e.register(SET_NAME, |_, _| Ret::default());
                     e.register(NI_DELETE, |_, _| Ret::default());
-                    let this = e.mem.alloc(0x1c);
-
-                    e.mem.set_u32(this + 0x10, 0x7700);
-
-                    let block = e.mem.alloc(0x1c);
+                    let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x1c) };
                     e.register_double(NI_NEW, move |_, _| block.into_ret());
 
                     args![].to_vec()
@@ -281,22 +382,38 @@ args![this, 1u32].to_vec()
         #[test]
         fn bs_furniture_marker_find_matches() {
             Diff::new(entry!(0x00c5_4400,bsfurnituremarker::bs_furniture_marker_find(Ptr) -> u32))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
+                .setup(|e, c| {
                     engine(e);
                     e.map(FURNITURE_MARKER_NAME, 4);
                     e.mem.set_u32(FURNITURE_MARKER_NAME, 0x4321);
+                    let case = c.word(0);
+                    let object = if case == 0 { 0 } else { e.mem.alloc(0x40) };
                     let data = e.mem.alloc(4);
                     let vtable = e.mem.alloc(0x10);
                     e.mem.set_u32(vtable + 8, 0x00aa_0009);
                     e.mem.set_u32(data, vtable);
-                    let other = e.mem.alloc(8);
-                    for (rtti, found) in [(FURNITURE_MARKER_RTTI, true), (other, false)] {
-                        e.register_double(0x00aa_0009, move |_, _| rtti.into_ret());
-                        e.register_double(GET_EXTRA_DATA, move |_, _a| data.into_ret());
-                        let _want = if found { data } else { 0 };
+                    let child = e.mem.alloc(8);
+                    if case == 5 {
+                        e.mem.set_u32(child + 4, FURNITURE_MARKER_RTTI);
                     }
-                    args![0u32].to_vec()
+                    let rtti = match case {
+                        2 => 0,
+                        3 => FURNITURE_MARKER_RTTI,
+                        _ => child,
+                    };
+                    e.register_double(0x00aa_0009, move |_, _| rtti.into_ret());
+                    e.register_double(GET_EXTRA_DATA, move |_, a| {
+                        assert_eq!(&a[..2], &[object, 0x4321]);
+                        if case == 1 {
+                            Ret::default()
+                        } else {
+                            data.into_ret()
+                        }
+                    });
+                    args![object].to_vec()
                 })
+                .goes_by_address(&[GET_EXTRA_DATA])
                 .run()
                 .assert_same();
         }
@@ -304,26 +421,16 @@ args![this, 1u32].to_vec()
         #[test]
         fn fn_00c546c0_matches() {
             Diff::new(entry!(0x00c5_46c0, bsfurnituremarker::fn_00c546c0()))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     engine(e);
                     e.map(FURNITURE_MARKER_NAME, 4);
                     e.mem.set_u32(FURNITURE_MARKER_NAME, 0x4321);
-                    let data = e.mem.alloc(4);
-                    let vtable = e.mem.alloc(0x10);
-                    e.mem.set_u32(vtable + 8, 0x00aa_0009);
-                    e.mem.set_u32(data, vtable);
-                    let other = e.mem.alloc(8);
-                    for (rtti, found) in [(FURNITURE_MARKER_RTTI, true), (other, false)] {
-                        e.register_double(0x00aa_0009, move |_, _| rtti.into_ret());
-                        e.register_double(GET_EXTRA_DATA, move |_, _a| data.into_ret());
-                        let _want = if found { data } else { 0 };
-                    }
 
-                    // The name initializer and destructor.
-                    e.map(FIXED_STRING_EMPTY, 4);
-                    e.mem.set_u32(FIXED_STRING_EMPTY, 0x4444);
+                    if c.word(0) == 0 {
+                        e.register(ALLOCATE, |_, _| Ret::default());
+                    }
                     e.register(FIXED_STRING_CREATE, |_, _| 0x8008u32.into_ret());
-                    e.register(INTERLOCKED_DECREMENT, |_, _| Ret::default());
                     args![].to_vec()
                 })
                 .run()
@@ -333,28 +440,22 @@ args![this, 1u32].to_vec()
         #[test]
         fn fn_00c54760_matches() {
             Diff::new(entry!(0x00c5_4760, bsfurnituremarker::fn_00c54760()))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x4444, 0x8008])])
+                .setup(|e, c| {
                     engine(e);
                     e.map(FURNITURE_MARKER_NAME, 4);
-                    e.mem.set_u32(FURNITURE_MARKER_NAME, 0x4321);
-                    let data = e.mem.alloc(4);
-                    let vtable = e.mem.alloc(0x10);
-                    e.mem.set_u32(vtable + 8, 0x00aa_0009);
-                    e.mem.set_u32(data, vtable);
-                    let other = e.mem.alloc(8);
-                    for (rtti, found) in [(FURNITURE_MARKER_RTTI, true), (other, false)] {
-                        e.register_double(0x00aa_0009, move |_, _| rtti.into_ret());
-                        e.register_double(GET_EXTRA_DATA, move |_, _a| data.into_ret());
-                        let _want = if found { data } else { 0 };
-                    }
-
-                    // The name initializer and destructor.
                     e.map(FIXED_STRING_EMPTY, 4);
                     e.mem.set_u32(FIXED_STRING_EMPTY, 0x4444);
-                    e.register(FIXED_STRING_CREATE, |_, _| 0x8008u32.into_ret());
-                    e.register(INTERLOCKED_DECREMENT, |_, _| Ret::default());
-                    e.call(0x00c5_46c0, &args![]);
-                    let _string = e.mem.u32(FURNITURE_MARKER_NAME);
+                    let handle = c.word(0);
+                    if handle != 0 {
+                        let string = e.mem.alloc(4);
+                        e.mem.set_u32(string, handle);
+                        e.mem.set_u32(FURNITURE_MARKER_NAME, string);
+                    }
+                    e.register(INTERLOCKED_DECREMENT, |_, a| {
+                        assert_eq!(a[0], 0x8000);
+                        Ret::default()
+                    });
 
                     args![].to_vec()
                 })
@@ -364,8 +465,6 @@ args![this, 1u32].to_vec()
     }
     mod n066_tests {
         use super::*;
-        use std::cell::RefCell;
-        use std::rc::Rc;
         fn word(eax: u32) -> Ret {
             Ret {
                 eax,
@@ -395,10 +494,20 @@ args![this, 1u32].to_vec()
                 bsfurnituremarker::ni_stream_save_binary_unsigned_short(Ptr, Ptr)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 const WRITE: u32 = 0x0100_0040;
 
-                e.register(WRITE, |_e, a| word(a[2]));
+                let partial = c.word(0) != 0;
+                e.register_double(WRITE, move |e, a| {
+                    assert_eq!(e.mem.u32(a[3]), 2);
+                    if partial {
+                        e.mem.set_u32(a[0] + 4, u32::MAX);
+                        word(1)
+                    } else {
+                        word(a[2])
+                    }
+                });
                 let output = e.mem.alloc(0x10);
                 e.mem.set_u32(output + 4, 0x10);
                 e.mem.set_u32(output + 0xc, WRITE);
@@ -418,19 +527,29 @@ args![this, 1u32].to_vec()
                 bsfurnituremarker::bs_furniture_marker_save_binary(Ptr, Ptr)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 const WRITE: u32 = 0x0100_0040;
 
                 e.register(EXTRA_DATA_SAVE_BINARY, |_, _| Ret::default());
-                e.register(SAVE_COUNT, |e, a| word(e.mem.u32(a[1])));
-                e.register(THREE_FLOATS_SAVE_BINARY, |_, _| Ret::default());
+                let limit = c.word(0);
+                e.register_double(SAVE_COUNT, move |e, a| {
+                    assert_eq!(e.mem.u32(a[1]), 2);
+                    e.mem.set_u32(a[1], limit);
+                    Ret::default()
+                });
+                let mut seen = 0;
+                e.register_double(THREE_FLOATS_SAVE_BINARY, move |_, _| {
+                    seen += 1;
+                    assert!(seen <= limit);
+                    Ret::default()
+                });
                 e.register(WRITE, |_, a| word(a[2]));
                 let output = e.mem.alloc(0x10);
                 e.mem.set_u32(output + 0xc, WRITE);
                 let stream = e.mem.alloc(0x260);
                 e.mem.set_u32(stream + STREAM_OUTPUT, output);
                 let this = marker(e, &[4, 9]);
-                let _data = e.mem.u32(this + MARK_DATA);
 
                 args![this, stream].to_vec()
             })
@@ -461,7 +580,7 @@ args![this, 1u32].to_vec()
                 bsfurnituremarker::bs_furniture_marker_get_viewer_strings(Ptr, Ptr)
             ))
             .family(&SCENE)
-            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 e.map(FURNITURE_MARKER_RTTI, 4);
                 e.set_global(FURNITURE_MARKER_RTTI, 0x0555_0000u32);
@@ -472,13 +591,26 @@ args![this, 1u32].to_vec()
                 e.register(NI_GET_VIEWER_STRING_INT, |_, a| word(0x6000_0000 | a[1]));
                 e.register(NI_GET_VIEWER_STRING_FLOAT, |_, a| word(a[1]));
                 e.register(POINT_GET_VIEWER_STRING, |_, a| word(a[0]));
-                let added = Rc::new(RefCell::new(vec![]));
-                let seen = added.clone();
+                let mut slots = Vec::new();
                 e.register_double(STRINGS_ADD, move |e, a| {
-                    seen.borrow_mut().push(e.mem.u32(a[1]));
+                    let index = slots.len();
+                    if index < 6 {
+                        assert!(!slots.contains(&a[1]));
+                    } else {
+                        assert_eq!(slots[index - 4], a[1]);
+                    }
+                    slots.push(a[1]);
+                    assert_ne!(e.mem.u32(a[1]), 0);
                     Ret::default()
                 });
-                let this = marker(e, if c.word(0) == 0 { &[4] } else { &[4, 7] });
+                let this = marker(
+                    e,
+                    match c.word(0) {
+                        0 => &[],
+                        1 => &[4],
+                        _ => &[4, 7],
+                    },
+                );
                 let data = e.mem.u32(this + MARK_DATA);
                 e.mem.set_u16(data + 0x1c, 1507);
                 args![this, 0x2000u32].to_vec()
@@ -503,12 +635,13 @@ args![this, 1u32].to_vec()
                 bsfurnituremarker::fn_00c54490(Ptr, Ptr)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 5, 0xff])])
+            .setup(|e, c| {
                 e.map(EMPTY_MARK, 0x14);
                 let this = marker(e, &[1, 5, 9]);
                 let mark = e.mem.alloc(16);
                 e.mem.set_f32(mark, 42.0);
-                e.mem.set_u8(mark + 0xe, 5);
+                e.mem.set_u8(mark + 0xe, c.word(0) as u8);
                 args![this, mark].to_vec()
             })
             .control_words(crate::ROUNDING_BY_THREAD)
@@ -533,16 +666,23 @@ args![this, 1u32].to_vec()
 
         #[test]
         fn ni_t_object_array_furniture_mark_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00c5_4d70,bsfurnituremarker::ni_t_object_array_furniture_mark_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&SCENE).setup(|e,_|{
+            Diff::new(entry!(
+                0x00c5_4d70,
+                bsfurnituremarker::ni_t_object_array_furniture_mark_scalar_deleting_destructor(
+                    Ptr, u32,
+                ) -> Ptr
+            ))
+            .family(&SCENE)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
+                e.register(DEALLOCATE, |_, _| Ret::default());
+                let array = e.mem.alloc(0x10);
+                e.mem.set_u32(array + 4, 0x7777);
 
-        e.register(DEALLOCATE, |_, _| Ret::default());
-        let array = e.mem.alloc(0x10);
-        e.mem.set_u32(array + 4, 0x7777);
-
-        e.call(0x00c5_4810, &args![array]);
-
-args![array, 1u32].to_vec()
-}).run().assert_same();
+                args![array, c.word(0)].to_vec()
+            })
+            .run()
+            .assert_same();
         }
     }
 }
@@ -2514,6 +2654,9 @@ mod edges {
             0x4110_0000,
             0x4086_6666,
             0xc086_6666,
+            0xc162_3333,
+            0x4162_3333,
+            0x7f80_1234,
         ])])
         .setup(|e, c| {
             let (a, _) = marker(e);
@@ -2530,9 +2673,10 @@ mod edges {
             bsfurnituremarker::furniture_mark_load_binary(Ptr<FurnitureMark>, Ptr)
         ))
         .family(&SCENE)
-        .setup(|e, _| {
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0xffff, 0x8097, 1507])])
+        .setup(|e, c| {
             let (a, b) = marker(e);
-            e.mem.set_u16(a + 12, 0xffff);
+            e.mem.set_u16(a + 12, c.word(0) as u16);
             vec![a, b]
         })
         .goes_by_address(&[0x00a5_9be0, 0x00a3_0370])
@@ -2574,11 +2718,29 @@ mod edges {
             bsfurnituremarker::bs_furniture_marker_load_binary(Ptr, Ptr)
         ))
         .family(&SCENE)
-        .setup(|e, _| {
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2])])
+        .setup(|e, c| {
             let (a, b) = marker(e);
+            let count = c.word(0);
+            e.register_double(0x00a2_6df0, move |e, a| {
+                e.mem.set_u32(a[1], count);
+                Ret::default()
+            });
+            e.register(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
+            let mut heading = 0x8001u16;
+            e.register_double(0x00a3_0370, move |e, a| {
+                e.mem.set_u16(a[1], heading);
+                heading = 1507;
+                Ret::default()
+            });
+            e.register(0x00ff_1304, |e, a| {
+                e.mem.set_u8(a[1], 5);
+                a[2].into_ret()
+            });
             vec![a, b]
         })
-        .goes_by_address(&[0x00a7_b4a0, 0x00a2_6df0])
+        .goes_by_address(&[0x00a7_b4a0, 0x00a2_6df0, 0x00a5_9be0, 0x00a3_0370])
+        .control_words(crate::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
     }
