@@ -6,6 +6,9 @@ use engine_typed::geometry::{polygon, GEOMETRY};
 use engine_typed::{pathing::layout::SimpleArray, shader::layout::NiTArray};
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .family(&leaf::LEAVES)
+        // The native array movers copy the elements directly instead of calling memmove.
+        .ignore_calls(&[0x00ec_7230])
         .family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::ai::AI)
         .family_with_doubles(&engine_typed::crt::CRT)
