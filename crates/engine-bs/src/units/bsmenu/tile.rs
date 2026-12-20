@@ -1837,12 +1837,12 @@ pub fn fn_00a01350(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, string: Ptr, 
 /// whose locus trait is not 0.0 (`fn_00a013d0` for `x`, `fn_00a01440` for
 /// `y`): each term is added in turn to a `float` running total.
 fn sum_over_ancestors(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> f32 {
-    let mut sum = fn_00a011b0(e, this, trait_id);
+    let mut sum = e.call(0x00a0_11b0, &args![this, trait_id]).f32();
     let mut ancestor = e.get(this, Tile::pParent);
     while !ancestor.is_null() {
-        let locus = fn_00a011b0(e, ancestor, TRAIT_LOCUS);
+        let locus = e.call(0x00a0_11b0, &args![ancestor, TRAIT_LOCUS]).f32();
         if differs_from_zero(e, locus) {
-            let term = fn_00a011b0(e, ancestor, trait_id);
+            let term = e.call(0x00a0_11b0, &args![ancestor, trait_id]).f32();
             sum = (term as f64 + sum as f64) as f32;
         }
         ancestor = e.get(ancestor, Tile::pParent);

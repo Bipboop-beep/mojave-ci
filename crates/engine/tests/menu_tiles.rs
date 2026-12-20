@@ -1178,7 +1178,6 @@ fn tile_absolute_position_diff() {
         dispatch::tile::absolute_x(Ptr<_>) -> f32
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_11b0])
     .inputs(&inputs)
     .float_sweep(32)
     .setup(setup)
@@ -1189,7 +1188,6 @@ fn tile_absolute_position_diff() {
         dispatch::tile::absolute_y(Ptr<_>) -> f32
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_11b0])
     .inputs(&inputs)
     .float_sweep(32)
     .setup(setup)

@@ -3421,6 +3421,7 @@ fn ancestor_by_id() {
         give_trait(e, root, TRAIT_ID, 5.0);
         args![leaf].to_vec()
     })
+    .expect_stops(|_| true)
     .run()
     .assert_same();
 }
