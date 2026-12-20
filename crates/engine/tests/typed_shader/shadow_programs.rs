@@ -77,7 +77,7 @@ fn rendering_with_lights(e: &mut Engine, count: u8) -> Vec<u32> {
             set_floats(e, values + 0x8c, &[index as f32, 0.0, 0.0]);
             e.mem
                 .set_f32(values + 0xc4, if index == 1 { 0.73 } else { 1.21 });
-            set_floats(e, values + 0xd4, &[1.13, 2.17, 4.23]);
+            set_floats(e, values + 0xd4, &[1.03, 2.17, 4.23]);
             e.mem.set_f32(values + 0xe0, 8.0);
             let light = e.mem.alloc(0x100);
             e.mem.set_u32(light + 0xf8, values);
@@ -352,6 +352,28 @@ fn delete_pointers() {
         .run()
         .assert_same();
 }
+#[test]
+fn light_colour_stores_strength_before_scaling() {
+    use engine_core::x87::{control_word, set_control_word};
+    let saved = control_word();
+    // Red is (1.03 * 0.73) * 2.17. Holding the first product in double precision gives 0x3fd0d906.
+    for (word, expected) in [
+        (0x007f, 0x3fd0_d907),
+        (0x027f, 0x3fd0_d907),
+        (0x047f, 0x3fd0_d905),
+        (0x087f, 0x3fd0_d907),
+        (0x0c7f, 0x3fd0_d905),
+    ] {
+        let mut e = Engine::new();
+        light_rig(&mut e);
+        rendering_with_lights(&mut e, 2);
+        set_control_word(word);
+        shadow_programs::set_constants(&mut e, 0x0e70_0000, 2.07f32.to_bits());
+        set_control_word(saved);
+        assert_eq!(e.mem.u32(0x011f_a0d0), expected, "control word {word:04x}");
+    }
+}
+
 #[test]
 fn set_constants() {
     check(entry!(
