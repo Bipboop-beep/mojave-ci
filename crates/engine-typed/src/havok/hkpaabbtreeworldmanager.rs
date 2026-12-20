@@ -561,7 +561,7 @@ pub fn hkp_aabb_tree_world_manager_destruct(e: &mut Engine, this: Ptr) {
             Ptr::new(allocator)
         )
     );
-    typed_call!(FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words base + 0x50);
+    typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words base + 0x50);
     let allocator = router_allocator(e);
     let capacity_word = e.mem.u32(base + 0x4c);
     e.mem.set_u32(base + 0x48, 0);
