@@ -21,14 +21,14 @@ fn instance(
     e: &mut Engine,
     slot: u32,
     size: u32,
-    construct_instance: fn(&mut Engine, u32) -> u32,
+    init_utility: fn(&mut Engine, u32) -> u32,
 ) -> u32 {
     if e.global::<u32>(slot) == 0 {
         let block = allocate(e, size);
         let object = if block == 0 {
             0
         } else {
-            construct_instance(e, block)
+            init_utility(e, block)
         };
         e.set_global(slot, object);
     }
@@ -393,12 +393,12 @@ fn static_utility(
     guard: u32,
     object: u32,
     exit: u32,
-    construct_instance: fn(&mut Engine, u32) -> u32,
+    init_utility: fn(&mut Engine, u32) -> u32,
 ) -> u32 {
     let flags = e.global::<u32>(guard);
     if flags & 1 == 0 {
         e.set_global(guard, flags | 1);
-        construct_instance(e, object);
+        init_utility(e, object);
         typed_call!(
             crt::FAMILY,
             0x00ec_658f,
