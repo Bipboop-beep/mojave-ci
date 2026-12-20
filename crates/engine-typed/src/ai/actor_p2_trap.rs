@@ -180,7 +180,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
             0x00ec_43fb,
             crt::rtti::rt_dyn_cast(e, base, 0, CREATURE_CAST_SOURCE, CREATURE_CAST_TARGET, 0)
         );
-        let guarded = (creature != 0 && e.call(0x005f_bf20, &args![creature]).bool())
+        let guarded = (creature != 0 && engine_core::typed_call!(crate::forms::FAMILY,0x005f_bf20,crate::forms::creature::is_humanoid(e,crate::word_as(creature))))
             || e.vcall(actor, 0x218, &args![]).bool();
         if guarded {
             let setting = typed_call!(

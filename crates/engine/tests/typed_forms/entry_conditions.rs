@@ -3224,7 +3224,7 @@ fn tes_attack_damage_form_query_argument_paths() {
             ],
             false,
         )
-        .translation_calls_plainly(&[0x005f_8f70])
+        .goes_by_address(&[0x005f_8f70])
         .run()
         .assert_same();
 }

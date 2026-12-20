@@ -1275,7 +1275,11 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
         return;
     }
     let sound = if base != 0 {
-        e.call(0x005f_92d0, &args![base, 0xau32]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_92d0,
+            crate::forms::creature::pick_sound(e, crate::word_as(base), 0xau32)
+        )
     } else {
         0
     };

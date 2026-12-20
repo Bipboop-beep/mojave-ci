@@ -10691,9 +10691,6 @@ const PROCESS_SLOT_660: u32 = 0x660;
 const PROCESS_SLOT_6A0: u32 = 0x6a0;
 const PROCESS_SLOT_4B4: u32 = 0x4b4;
 const PROCESS_SLOT_40C: u32 = 0x40c;
-/// `TESCreature::PickCreatureSound` (Xbox PDB): thiscall on the creature,
-/// taking the sound type.
-const CREATURE_PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 /// `VATS::QuitVATSPlayback` (Xbox PDB): thiscall on `VATS`, two flags.
 const VATS_QUIT_PLAYBACK: u32 = 0x009c_8950;
 /// `SurgeryMenu::Close` (Xbox PDB).
@@ -11340,8 +11337,11 @@ fn play_death_voice(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Ac
         creature = base_form(e, this.cast()).addr();
     }
     let sound = if creature != 0 {
-        e.call(CREATURE_PICK_CREATURE_SOUND, &args![creature, 8u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_92d0,
+            crate::forms::creature::pick_sound(e, crate::word_as(creature), 8u32)
+        )
     } else {
         0
     };

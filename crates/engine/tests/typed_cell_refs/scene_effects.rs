@@ -8462,6 +8462,7 @@ fn scene_play_door_sound() {
             16 => prepare_play_door_sound_stops_by_fading_out(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x005f_92d0])
         .run()
         .assert_same();
 }

@@ -204,6 +204,7 @@ pub mod component_queries;
 pub mod components;
 pub mod conditions;
 pub mod container_item_extra;
+pub mod creature;
 pub mod debug_string;
 pub mod decal_data;
 pub mod destroy;
@@ -1459,6 +1460,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(ammunition::funcs());
     all.extend(biped::funcs());
     all.extend(caravan_load::funcs());
+    all.extend(creature::funcs());
     all.extend(scales::funcs());
     all.extend(shared_queries::funcs());
     all.extend(skill_topic::funcs());

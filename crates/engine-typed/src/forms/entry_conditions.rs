@@ -1709,14 +1709,11 @@ pub fn tes_attack_damage_form_query_argument(e: &mut Engine, this: Ptr, index: u
             crate::word_as(ARGUMENT)
         )
     ) {
-        return u32::from(
-            e.inline_helper()
-                .call(
-                    0x005f_8f70,
-                    &args![Ptr::<()>::new(this.addr().wrapping_sub(STEP))],
-                )
-                .u8(),
-        );
+        return u32::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_8f70,
+            crate::forms::creature::combat_skill(e, Ptr::new(this.addr().wrapping_sub(STEP)))
+        ));
     }
     if index == LIMIT {
         return u32::from(e.vcall(this.addr() + FIELD_C, SLOT, &args![]).u16());

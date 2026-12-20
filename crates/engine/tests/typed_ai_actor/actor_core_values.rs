@@ -575,6 +575,7 @@ fn actor_core_base_form_tests() {
     ))
     .on_world(&[], actor_only)
     .integer_only()
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_f390, values::base_flag_20(Ptr<_>) -> bool))

@@ -79,7 +79,6 @@ const HIT_RAY_REACH: u32 = 0x0102_31a0;
 const HIT_RECORD_FLOAT: u32 = 0x0101_e574;
 
 const SOUND_SET_ENTRY: u32 = 0x0058_e9d0;
-const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const CREATURE_SOUND_SET: u32 = 0x005f_9b30;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
@@ -424,9 +423,15 @@ pub fn impact_sounds(e: &mut Engine, this: Ptr, impact: Ptr) {
         if creature {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, target));
             if form != 0 {
-                third = e
-                    .call(PICK_CREATURE_SOUND, &args![form, CREATURE_IMPACT_SOUND])
-                    .u32();
+                third = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_92d0,
+                    crate::forms::creature::pick_sound(
+                        e,
+                        crate::word_as(form),
+                        CREATURE_IMPACT_SOUND
+                    )
+                );
                 sound_set = e.call(CREATURE_SOUND_SET, &args![form]).u32();
             }
             if sound_set != 0 {

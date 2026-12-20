@@ -200,7 +200,12 @@ pub fn may_play_random_idle(e: &mut Engine, this: Ptr) -> bool {
         0x00ec_43fb,
         crt::rtti::rt_dyn_cast(e, base, 0, 0x0118_46e8, 0x0118_3a00, 0)
     );
-    let humanoid = creature != 0 && e.call(0x005f_bf20, &args![creature]).bool();
+    let humanoid = creature != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_bf20,
+            crate::forms::creature::is_humanoid(e, crate::word_as(creature))
+        );
     if humanoid || e.vcall(actor, 0x218, &[]).bool() {
         let setting = typed_call!(
             game_update::FAMILY,

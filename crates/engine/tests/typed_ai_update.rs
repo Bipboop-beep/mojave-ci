@@ -1138,6 +1138,7 @@ fn update_timed_update() {
         .goes_by_address(&[0x0068_a7d0])
         .max_cases(384)
         .goes_by_address(&[0x004e_75d0])
+        .goes_by_address(&[0x005f_92d0])
         .run()
         .assert_same();
 }

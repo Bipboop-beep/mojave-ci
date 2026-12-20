@@ -442,6 +442,7 @@ fn actor_p2_trap_weapon_hit_decals() {
         vec![w[0], damage.to_bits(), w[1], w[2]]
     })
     .goes_by_address(&[0x004a_b230])
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
 }

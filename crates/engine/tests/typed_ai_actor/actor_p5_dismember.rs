@@ -770,6 +770,7 @@ fn actor_p5_dismember_dismember() {
         ]
     })
     .control_words(&[OTHER_THREADS])
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
 }
@@ -785,6 +786,7 @@ fn actor_p5_dismember_pick_and_script() {
         vec![w.actor, hit, 0xaa, 0xbb]
     })
     .control_words(&[OTHER_THREADS])
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -794,6 +796,7 @@ fn actor_p5_dismember_pick_and_script() {
     .on_world(&[Input::Of(&[0, 1, 3, 0x10])], |_, w, case| {
         vec![w.actor, 0x77, case.word(1), 0x66]
     })
+    .goes_by_address(&[0x005f_bf20])
     .run()
     .assert_same();
 }

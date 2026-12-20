@@ -122,7 +122,6 @@ const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
-const PICK_CREATURE_SOUND: u32 = 0x005f_92d0;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
@@ -1292,7 +1291,11 @@ fn creature_sound_step(e: &mut Engine, f: &Frame) -> bool {
     );
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, f.this));
     let sounds = if form != 0 {
-        e.call(PICK_CREATURE_SOUND, &args![form, 0xbu32]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_92d0,
+            crate::forms::creature::pick_sound(e, crate::word_as(form), 0xbu32)
+        )
     } else {
         0
     };

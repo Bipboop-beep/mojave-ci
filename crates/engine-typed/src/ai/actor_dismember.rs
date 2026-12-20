@@ -128,7 +128,12 @@ fn blocked(e: &mut Engine, actor: u32) -> bool {
         0x00ec_43fb,
         crt::rtti::rt_dyn_cast(e, form, 0, CAST_SOURCE, CAST_TARGET, 0)
     );
-    let humanoid = cast != 0 && e.call(0x005f_bf20, &args![cast]).bool();
+    let humanoid = cast != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_bf20,
+            crate::forms::creature::is_humanoid(e, crate::word_as(cast))
+        );
     (humanoid || e.vcall(actor, 0x218, &[]).bool()) && setting_byte(e, BLOCK_SETTING) != 0
 }
 

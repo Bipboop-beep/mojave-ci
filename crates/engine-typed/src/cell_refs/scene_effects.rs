@@ -3667,7 +3667,11 @@ fn sound_for_base_form(e: &mut Engine, this: u32, form_type: u32) -> SoundChoice
         }
         0x2b if is_actor_ref(e, this) && e.vcall(this, 0x21c, &args![]).bool() => {
             let base = base_form_of(e, this);
-            choice.sound = e.call(0x005f_92d0, &args![base, 0x15u32]).u32();
+            choice.sound = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_92d0,
+                crate::forms::creature::pick_sound(e, crate::word_as(base), 0x15u32)
+            );
         }
         _ => {}
     }
