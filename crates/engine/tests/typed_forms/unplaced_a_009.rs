@@ -197,7 +197,10 @@ fn random_hour_in_range_wraps_across_midnight() {
     .setup(|e, case| {
         map_constants_and_settings(e);
         let bias = case.word(2);
-        e.register_double(0x0047_6b70, move |_, a| {
+        e.register_double(0x0047_6b70, move |e, a| {
+            if bias != 0 {
+                e.set_global(0x0103_56d8, 23.5f64);
+            }
             let lo = f64::from(f32::from_bits(a[0]));
             let hi = f64::from(f32::from_bits(a[1]));
             let t = if bias == 0 { 0.375 } else { 0.875 };
@@ -792,7 +795,10 @@ fn calculate_weapon_dps_covers_weapon_unarmed_mods_npc_and_jip_seam() {
         e.mem.set_f32(weapon + 0x178, 0.875);
         e.mem.set_u32(weapon + 0x12c, 0x200);
         e.mem.set_u16(weapon + 0x1c0, 35);
-        e.register(0x00ff_6010, |_, _| 42u32.into_ret());
+        e.register(0x00ff_6010, |e, _| {
+            e.mem.set_f32(0x011c_e2c0 + 4, 1.375);
+            42u32.into_ret()
+        });
 
         let item = alloc_sentinel(e, 0x20);
         let ammo = alloc_sentinel(e, 0x100);

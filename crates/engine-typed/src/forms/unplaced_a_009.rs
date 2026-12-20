@@ -113,12 +113,6 @@ fn operand_f32(e: &Engine, address: u32) -> f64 {
     x87_m32(e.mem.u32(address))
 }
 
-/// Reads a float game setting as an `x87_m32` operand.
-fn setting_m32(e: &mut Engine, setting: u32) -> f64 {
-    let addr = setting_addr(e, setting);
-    operand_f32(e, addr)
-}
-
 /// Reads a float game setting via `FLD dword`.
 fn setting_load(e: &mut Engine, setting: u32) -> f64 {
     let addr = setting_addr(e, setting);
@@ -211,12 +205,15 @@ fn weapon_type(e: &mut Engine, weapon: u32) -> i32 {
 pub fn random_hour_in_range(e: &mut Engine, from: f32, to: f32) -> f32 {
     let start = x87_load32(from.to_bits());
     let end = x87_load32(to.to_bits());
-    let day: f64 = e.global(HOURS_PER_DAY);
-    let end = if end < start { x87_add(end, day) } else { end };
+    let end = if end < start {
+        x87_add(end, e.global(HOURS_PER_DAY))
+    } else {
+        end
+    };
     let end_bits = x87_store32(end);
     let random = random_float(e, x87_quiet_bits(from.to_bits()), x87_quiet_bits(end_bits));
     let random = round_f32(random);
-    let wrapped = round_f32(x87_sub(random, day));
+    let wrapped = round_f32(x87_sub(random, e.global(HOURS_PER_DAY)));
     let zero: f64 = e.global(DOUBLE_ZERO);
     let result = if wrapped >= zero { wrapped } else { random };
     float_result(x87_store32(result))
@@ -397,8 +394,7 @@ pub fn calculate_detection_base(
     let sum = x87_add(sum, x87_m32(second_bits));
     let value = x87_load32(x87_store32(sum));
     let one: f64 = e.global(DOUBLE_ONE);
-    let zero: f64 = e.global(DOUBLE_ZERO);
-    if value < one && value > zero {
+    if value < one && value > e.global::<f64>(DOUBLE_ZERO) {
         1
     } else {
         ftol(e, value)
@@ -622,8 +618,7 @@ pub fn calculate_detection_level(
     let sum = x87_add(sum, x87_m32(third_bits));
     let value = x87_load32(x87_store32(sum));
     let one: f64 = e.global(DOUBLE_ONE);
-    let zero: f64 = e.global(DOUBLE_ZERO);
-    if value < one && value > zero {
+    if value < one && value > e.global::<f64>(DOUBLE_ZERO) {
         1
     } else {
         ftol(e, value)
@@ -1075,9 +1070,9 @@ pub fn calculate_weapon_dps(
     }
 
     if weapon != 0 {
-        let damage_setting = setting_m32(e, DAMAGE_SETTING);
+        let damage_setting = setting_addr(e, DAMAGE_SETTING);
         let base = e.vcall(weapon.wrapping_add(0x9c), 0x10, &[]).u16();
-        damage = x87_store32(x87_mul(f64::from(base), damage_setting));
+        damage = x87_store32(x87_mul(f64::from(base), x87_m32(e.mem.u32(damage_setting))));
         damage = x87_store32(x87_add(x87_load32(damage), x87_m32(mod_damage)));
         if mod_flag_damage != 0 {
             damage = x87_store32(x87_mul(
@@ -1132,14 +1127,17 @@ pub fn calculate_weapon_dps(
             -1 | 0 | 1 | 2 | 13 => {}
             10 | 11 => {
                 if has_projectile_data(e, weapon) {
-                    let damage_setting = setting_m32(e, DAMAGE_SETTING);
+                    let damage_setting = setting_addr(e, DAMAGE_SETTING);
                     let data = projectile_data(e, weapon);
                     let proj_dmg = typed_call!(
                         pathing::FAMILY,
                         0x006a_78f0,
                         pathing::navmesh_search::center_radius(e, Ptr::new(data))
                     );
-                    damage = x87_store32(x87_mul(x87_load32(proj_dmg.to_bits()), damage_setting));
+                    damage = x87_store32(x87_mul(
+                        x87_load32(proj_dmg.to_bits()),
+                        x87_m32(e.mem.u32(damage_setting)),
+                    ));
                 }
                 jam_index = 10;
             }
@@ -1169,18 +1167,18 @@ pub fn calculate_weapon_dps(
             } else {
                 1.0
             };
-            let base = setting_m32(e, SKILL_BASE_SETTING);
+            let base = setting_addr(e, SKILL_BASE_SETTING);
             let scale = setting_load(e, SKILL_SCALE_SETTING);
-            let factor = x87_add(x87_mul(scale, skill), base);
+            let factor = x87_add(x87_mul(scale, skill), x87_m32(e.mem.u32(base)));
             damage = x87_store32(x87_mul(factor, x87_m32(damage)));
         } else {
             let skill = x87_store32(x87_div(
                 f64::from(skill_override),
                 e.global::<f64>(DOUBLE_HUNDRED),
             ));
-            let base = setting_m32(e, SKILL_BASE_SETTING);
+            let base = setting_addr(e, SKILL_BASE_SETTING);
             let scale = setting_load(e, SKILL_SCALE_SETTING);
-            let factor = x87_add(x87_mul(scale, x87_m32(skill)), base);
+            let factor = x87_add(x87_mul(scale, x87_m32(skill)), x87_m32(e.mem.u32(base)));
             damage = x87_store32(x87_mul(factor, x87_m32(damage)));
         }
         let jip_perks = use_perks == 0
@@ -1275,16 +1273,16 @@ pub fn calculate_weapon_dps(
                 weapon_has_flag_0x200(e, Ptr::new(weapon))
             );
             if adjusted {
-                let first = setting_load(e, ATTACK_SETTING_A);
-                let second = setting_m32(e, ATTACK_SETTING_B);
-                let sum = x87_add(first, second);
+                let first = setting_addr(e, ATTACK_SETTING_A);
+                let second = setting_addr(e, ATTACK_SETTING_B);
+                let sum = x87_add(x87_load32(e.mem.u32(first)), x87_m32(e.mem.u32(second)));
                 let divisor = setting_load(e, ATTACK_SETTING_B);
                 rate = x87_store32(x87_mul(x87_div(sum, divisor), x87_m32(rate)));
             }
         }
         let mut chance = 0f32.to_bits();
         let crit_loaded = x87_load32(crit_chance.to_bits());
-        if crit_loaded != zero {
+        if crit_loaded != e.global::<f64>(DOUBLE_ZERO) {
             chance = x87_store32(x87_mul(crit_loaded, e.global::<f64>(DOUBLE_HUNDRED)));
         }
         let chance = if owner != 0 {
@@ -1319,7 +1317,7 @@ pub fn calculate_weapon_dps(
                 0x0052_4b40,
                 super::operations::tesobjectweap_address_of_data(e, Ptr::new(weapon))
             )
-            && x87_load32(shots) != zero
+            && x87_load32(shots) != e.global::<f64>(DOUBLE_ZERO)
         {
             critical = x87_store32(x87_div(x87_load32(critical), x87_m32(shots)));
         }
@@ -1378,7 +1376,9 @@ pub fn calculate_weapon_dps(
         0f32.to_bits()
     };
     let mut critical_damage = x87_quiet_bits(critical_damage);
-    if x87_load32(crit_damage_mult.to_bits()) != zero && x87_load32(critical_damage) != zero {
+    if x87_load32(crit_damage_mult.to_bits()) != e.global::<f64>(DOUBLE_ZERO)
+        && x87_load32(critical_damage) != e.global::<f64>(DOUBLE_ZERO)
+    {
         critical_damage = x87_store32(x87_mul(
             x87_load32(critical_damage),
             x87_m32(crit_damage_mult.to_bits()),
@@ -1400,7 +1400,7 @@ pub fn calculate_weapon_dps(
     );
     let flags = x87_mul(x87_load32(factor_a), x87_m32(factor_b));
     let total = x87_store32(x87_mul(f64::from(clip_rounds), x87_mul(sum, flags)));
-    if x87_load32(rate) != zero {
+    if x87_load32(rate) != e.global::<f64>(DOUBLE_ZERO) {
         result = x87_store32(x87_div(x87_load32(total), x87_m32(rate)));
     }
     f32::from_bits(x87_quiet_bits(result))
