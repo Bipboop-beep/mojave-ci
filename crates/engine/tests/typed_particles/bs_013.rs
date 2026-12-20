@@ -878,12 +878,13 @@ mod bspsysstripupdatemodifier_cases {
             Diff::new(entry!(0x00c5_fee0,bspsysstripupdatemodifier::fn_00c5fee0() -> Ptr))
                 .family(&PARTICLES)
                 .goes_by_address(CP9_BY_ADDRESS)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Flag])
+                .setup(|e, c| {
                     setup_cp9_world(e);
                     let log = Log::default();
                     logged(e, &log, NI_SIZED_DELETE, 0);
                     let block = e.mem.alloc(0x1c);
-                    logged(e, &log, NI_ALLOCATE, block);
+                    logged(e, &log, NI_ALLOCATE, if c.word(0) == 0 { 0 } else { block });
                     args![].to_vec()
                 })
                 .run()
@@ -892,7 +893,8 @@ mod bspsysstripupdatemodifier_cases {
 
         #[test]
         fn bs_psys_strip_update_modifier_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00c6_00c0,bspsysstripupdatemodifier::bs_psys_strip_update_modifier_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).setup(|e, _| {
+            Diff::new(entry!(0x00c6_00c0,bspsysstripupdatemodifier::bs_psys_strip_update_modifier_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).inputs(&[engine_core::typed::diff::Input::Flag])
+.setup(|e, c| {
                 setup_cp9_world(e);
 
 
@@ -904,10 +906,24 @@ mod bspsysstripupdatemodifier_cases {
 
 
         e.mem.set_u32(block, 0);
-args![block, 1u32].to_vec()
+vec![block,c.word(0)]
 }).run().assert_same();
         }
 
+        #[test]
+        fn failed_strip_clone_still_copies_into_null() {
+            Diff::new(entry!(0x00c5_fe30, bspsysstripupdatemodifier::bs_psys_strip_update_modifier_create_clone(Ptr, u32) -> Ptr))
+            .setup(|e,_| {
+                e.register(NI_ALLOCATE,|_,_| Ret::default());
+                e.register(0x00c5_fec0, |_,a| {
+                    assert_eq!(&a[1..], &[0,0x5555]);
+                    Ret::default()
+                });
+                vec![e.mem.alloc(0x1c),0x5555]
+            })
+            .goes_by_address(&[NI_ALLOCATE,0x00c5_fec0])
+            .run().assert_same();
+        }
         #[test]
         fn bs_psys_strip_update_modifier_create_clone_matches() {
             Diff::new(entry!(0x00c5_fe30,bspsysstripupdatemodifier::bs_psys_strip_update_modifier_create_clone(Ptr, u32) -> Ptr)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).setup(|e, _| {
@@ -948,13 +964,16 @@ args![this, e.mem.alloc(0x100)].to_vec()
             ))
             .family(&PARTICLES)
             .goes_by_address(CP9_BY_ADDRESS)
-            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 setup_cp9_world(e);
                 let data = crate::strip_and_mesh::make_strip_data(e, 3, 4, 3, true);
                 let this = e.mem.alloc(0x1c);
                 e.mem.set_f32(this + UPDATE_DELTA_TIME, 0.5);
-                if c.word(0) == 0 {
+                if c.word(0) == 2 {
+                    e.mem.set_u16(data + 0x50, 0);
+                }
+                if c.word(0) != 1 {
                     return args![this, 3.0f32, data].to_vec();
                 }
                 // The first point passes the strict half-second threshold only when rounded up.
@@ -1013,14 +1032,17 @@ args![this, e.mem.alloc(0x100)].to_vec()
 
         #[test]
         fn bs_psys_strip_update_modifier_is_equal_matches() {
-            Diff::new(entry!(0x00c6_0000,bspsysstripupdatemodifier::bs_psys_strip_update_modifier_is_equal(Ptr, u32) -> bool)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).setup(|e, _| {
+            Diff::new(entry!(0x00c6_0000,bspsysstripupdatemodifier::bs_psys_strip_update_modifier_is_equal(Ptr, u32) -> bool)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).control_words(super::super::ROUNDING_BY_THREAD)
+.inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3])]).setup(|e, c| {
                 setup_cp9_world(e);
 
 
         let this = e.mem.alloc(0x1c);
         let other = e.mem.alloc(0x1c);
         e.mem.set_f32(this + UPDATE_DELTA_TIME, 0.25);
-        e.mem.set_f32(other + UPDATE_DELTA_TIME, 0.25);
+        let case=c.word(0);
+        e.register_double(0x00a5_d470, move |_,_| (case!=3).into_ret());
+        e.mem.set_f32(other + UPDATE_DELTA_TIME, match case {1=>0.375,2=>f32::from_bits(0x7f80_1234),_=>0.25});
 args![this, other].to_vec()
 }).run().assert_same();
         }
@@ -1035,7 +1057,12 @@ args![this, other].to_vec()
             ))
             .family(&PARTICLES)
             .goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
+            .control_words(super::super::ROUNDING_BY_THREAD)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0x7f80_0001,
+                0x3eaa_aaab,
+            ])])
+            .setup(|e, c| {
                 setup_cp9_world(e);
                 let log = Log::default();
                 e.map(RTTI, 4);
@@ -1048,7 +1075,7 @@ args![this, other].to_vec()
                     Ret::default()
                 });
                 let this = e.mem.alloc(0x1c);
-                e.mem.set_u32(this + UPDATE_DELTA_TIME, 0x7f80_0001);
+                e.mem.set_u32(this + UPDATE_DELTA_TIME, c.word(0));
                 args![this, make_viewer_strings(e, 32, 0, 4)].to_vec()
             })
             .goes_by_address(&[0x0096_a610])
