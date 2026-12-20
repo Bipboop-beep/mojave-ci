@@ -26,6 +26,7 @@ trait MainDiff {
 impl MainDiff for Diff {
     fn with_main_stubs(self) -> Self {
         self.family(&main_unit::MAIN).goes_by_address(&[
+            0x0071_1e00,
             0x00c5_d4e0,
             0x00c5_d520,
             0x00b0_0900,
@@ -1918,6 +1919,10 @@ fn main_world(e: &mut Engine) {
 /// The addresses `run_main` reaches with `typed_call!`: the family's direct branch is covered by
 /// its own tests, so these go by address in `main`'s test, where the old stubs stay.
 const RUN_MAIN_TYPED: &[u32] = &[
+    0x006f_f580,
+    0x006f_f610,
+    0x006f_f620,
+    0x006f_f880,
     0x00a0_9030,
     0x00a1_c6f0,
     0x00a1_c790,
@@ -3195,6 +3200,7 @@ fn idle_frame_update() {
         Diff::new(entry!(0x0086e650, unit::fn_0086e650(Ptr)))
             // The path manager's update (`006ebc50`), the pathing family's.
             .goes_by_address(&[0x0070_edf0, 0x006e_bc50, 0x00b6_dd00])
+            .goes_by_address(&[0x006f_f580, 0x006f_f860, 0x0070_ed10, 0x0070_ed20])
             .goes_by_address(&[
                 0x0086_a830,
                 0x0086_ef30,
@@ -4217,7 +4223,13 @@ fn main_p2_teardown() {
     Diff::new(entry!(0x0087_7430, main_p2::main_kill_menu_bg_texture(Ptr)))
         .with_main_stubs()
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x004e_3270, 0x0066_b0d0, 0x00b6_da10])
+        .goes_by_address(&[
+            0x004e_3270,
+            0x0066_b0d0,
+            0x00b6_da10,
+            0x0071_23f0,
+            0x0071_23a0,
+        ])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             p2_world(e);

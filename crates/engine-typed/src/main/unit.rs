@@ -37,7 +37,6 @@ pub(crate) const ALLOCATE_OBJECT: u32 = 0x0040_1000;
 /// `BSTimer::Disable` and `BSTimer::Enable` (Xbox PDB), called on [`TIMER`].
 pub(crate) const TIMER_DISABLE: u32 = 0x00aa_50a0;
 pub(crate) const TIMER_ENABLE: u32 = 0x00aa_5040;
-/// Called on the helper: non-zero when bit 3 of the word at +4 is set.
 /// Called on the helper with one argument (`1`).
 pub(crate) const HELPER_SET_FLAG: u32 = 0x00a2_3c00;
 /// Opens the warning menu: text, two zero words, the result callback, a word, the context, two

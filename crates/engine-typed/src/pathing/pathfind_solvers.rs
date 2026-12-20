@@ -115,7 +115,6 @@ const PATH_BUILDER_DESTRUCT: u32 = 0x006a_d690;
 /// `ECX` = close-point search, stack (request, start, path nodes, goal nodes): builds the node
 /// path.
 const CLOSE_POINT_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_9d80;
-/// `ECX` = path smoother: constructor.
 /// `ECX` = path smoother, stack (request, path nodes, goal nodes, start position, end position,
 /// solution, 0, 1): smooths the node path into the solution.
 const PATH_SMOOTHER_SMOOTH: u32 = 0x006e_d530;

@@ -615,8 +615,6 @@ pub fn print_line_entry(e: &mut Engine, words: &[u32]) -> Ret {
     Ret::default()
 }
 
-/// `BSStringT::Format(format, va_list)` (`this`, format, list).
-/// `0071dd90` (the console's text set), `NiTList::AddTail` and its remove-into-a-temp.
 /// `iConsoleHistorySize:Menu`.
 const CONSOLE_HISTORY_SIZE: u32 = 0x011d_8cf0;
 

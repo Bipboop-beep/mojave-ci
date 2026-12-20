@@ -8,9 +8,8 @@
 //! the loop drops the answer) is no work at all, so the loop does nothing; the count's
 //! `005ae380` (the non-null items of a `BSSimpleList`, walked through its node accessors) is done
 //! in place, as are `BSString`'s constructor and the string list destructor's forwarder's own
-//! siblings. The rest stays by address: the string lists' destructor, a deleting destructor, the
-//! free, the string's destructor and the setup after it, and `Tile::Value::SetFloat`
-//! (`00a0a270`, an `overridable.tsv` row).
+//! siblings. The list destructor and the setup after the string use this family's typed entries.
+//! `Tile::Value::SetFloat` stays by address (`00a0a270`, an `overridable.tsv` row).
 
 use super::interface_cpp::in_place;
 use engine_core::prelude::*;
@@ -23,9 +22,7 @@ pub const IN_PLACE: &[u32] = &[
     0x005a_e380, // a list's count of non-null items
 ];
 
-/// The string lists' destructor (thiscall).
-/// The setup after the string (`006ffe10`, thiscall), the allocator's free (cdecl) and `BSString`'s
-/// destructor (thiscall).
+/// The allocator's free (cdecl).
 const FREE: u32 = 0x0040_1030;
 /// `Tile::Value::SetFloat` (thiscall: the float, a flag; an `overridable.tsv` row).
 const VALUE_SET_FLOAT: u32 = 0x00a0_a270;

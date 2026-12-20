@@ -48,7 +48,6 @@ const NC_DEACTIVATED: u32 = 0x011d_eef4;
 const CURSOR_SHOWN: u32 = 0x011a_3014;
 /// `00a23c00` (`thiscall`, `RET 4`).
 const ACTIVATE_TARGET: u32 = 0x00a2_3c00;
-/// `0070ec00` (plain `RET`, no stack words): tested on deactivation.
 const HUD_SYSTEM: u32 = 0x011d_eb30;
 /// `00871d10` (`thiscall` on `Main`, `RET 8`): the mouse
 /// position (x, y) of `WM_MOUSEMOVE`; true when it handled it.

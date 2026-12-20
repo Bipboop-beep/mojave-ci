@@ -812,7 +812,6 @@ const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl, variadic).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ROUND_PAIR: u32 = 0x004b_d510;
-/// `0070ec70` (`thiscall` on the interface manager): the wheel direction.
 /// `ListBox<StartMenu::Option_P>::GetTileFor` (`007a22d0`, the template code the
 /// instances share; `RET 4`: the address of an item word).
 /// `00406ce0` (cdecl, a `float`, `ST0`).
