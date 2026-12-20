@@ -705,7 +705,11 @@ pub fn start(e: &mut Engine, owner: u32, holder: u32) -> u32 {
     if node == 0 {
         return 0;
     }
-    let geometry = typed_call!(FAMILY, 0x00ba_64e0, geometry(e));
+    let geometry = typed_call!(
+        FAMILY,
+        0x00ba_64e0,
+        crate::shader::particle_programs::geometry(e)
+    );
     let clone = typed_call!(
         crate::nimain::FAMILY,
         0x00a5_d680,
@@ -754,7 +758,11 @@ pub fn start(e: &mut Engine, owner: u32, holder: u32) -> u32 {
     };
     if property != 0 {
         e.vcall(property, 0x9c, &args![clone]);
-        typed_call!(FAMILY, 0x00ba_64e0, geometry(e));
+        typed_call!(
+            FAMILY,
+            0x00ba_64e0,
+            crate::shader::particle_programs::geometry(e)
+        );
         let started = e.global::<u32>(STARTED_012003F0).wrapping_add(1);
         e.set_global(STARTED_012003F0, started);
     }

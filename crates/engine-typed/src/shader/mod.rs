@@ -270,7 +270,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(
             0x00ba_7420,
             particle_data::update_geometry(
-                Ptr<particle_data::BSShaderProperty>,
+                Ptr<layout::BSShaderProperty>,
                 u32,
                 u32,
                 u32,

@@ -1,6 +1,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
+use engine_typed::shader::layout::BSShaderProperty;
 use engine_typed::shader::{particle_data, SHADER};
 use particle_data::ParticleShaderProperty as Particles;
 

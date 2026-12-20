@@ -88,7 +88,6 @@ const CLONING_PROCESS_DESTROY: u32 = 0x004a_d270;
 const CLONING_PROCESS_DESTRUCT: u32 = 0x004a_d270;
 const CLONING_PROCESS_INIT: u32 = 0x004a_d050;
 const COLLECT: u32 = 0x0068_a8f0;
-const COLLECT_TARGETS: u32 = 0x00ba_8560;
 const COLOR4_CONSTRUCT: u32 = 0x0041_4430;
 const CONSTRUCTOR_CALLEES: [u32; 4] = [
     BS_TEMP_EFFECT_CONSTRUCT,
@@ -188,7 +187,6 @@ const HEALTH: u32 = 0x10;
 const HIT_EFFECT_VTABLE: u32 = 0x0f10_0000;
 const HOLDER_ATTACH: u32 = 0x0060_dcdc;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
-const INIT_PARTICLE_DATA: u32 = 0x00ba_6e00;
 const INTEGER_ADDRESS: u32 = 0x0043_d4d0;
 const IS_KIND_OF: u32 = 0x0043_b300;
 const IS_KIND_OF_CHILD: u32 = 0x0045_bad0;
@@ -500,7 +498,6 @@ const UNCOUNT_PRELOADED: u32 = 0x0040_bed0;
 const UPDATE: u32 = 0x00a5_9c60;
 const UPDATE_BLOCK: u32 = 0x0043_d410;
 const UPDATE_OBJECT_LIGHTING: u32 = 0x00b5_d9f0;
-const UPDATE_PARTICLES: u32 = 0x00ba_7b60;
 const UPDATE_STEP: u32 = 0x0107_b7f0;
 const VALID_DECAL_COUNT: u32 = 0x011c_57ec;
 const VALUE_TEST_A: u32 = 0x005d_1260;
@@ -2463,9 +2460,6 @@ fn hit_effect_rig(e: &mut Engine) {
         PARTICLE_SET,
         PARTICLE_FIRST_PERSON,
         PARTICLE_THIRD_PERSON,
-        COLLECT_TARGETS,
-        INIT_PARTICLE_DATA,
-        UPDATE_PARTICLES,
         ACTOR_GET_ALPHA_MULT,
         ACTOR_SET_ALPHA_MULT,
         ACTOR_UPDATE_ALPHA,
@@ -2543,6 +2537,25 @@ fn init_rig(e: &mut Engine) -> (u32, u32) {
     hit_effect_rig(e);
     e.map(0x0120_0000, 0x1000);
     e.mem.set_u32(0x0120_03ec, 1);
+    for page in [
+        0x0101_6000,
+        0x0101_7000,
+        0x0102_2000,
+        0x0102_3000,
+        0x0107_c000,
+        0x011c_4000,
+    ] {
+        e.map(page, 0x1000);
+    }
+    e.mem.set_f32(0x0101_6970, f32::MAX);
+    e.mem.set_f64(0x0102_31b0, f64::from(f32::MAX));
+    e.mem.set_f32(0x0107_cc20, -10000.0);
+    e.mem.set_f64(0x0101_7a40, 100.0);
+    e.mem.set_f64(0x0102_29c0, 2f64.powi(-32));
+    e.mem.set_u32(0x011c_4b4c, 1);
+    for addr in [0x004d_ffa0, 0x004a_fc80, 0x00a5_eb20, 0x00aa_5230] {
+        e.register(addr, |_, _| Ret::default());
+    }
     let target = object(e, 0x70);
     e.mem.set_u32(target + 0x44, 0x5600);
     e.register_double(FORM, |_, _| 0x5900u32.into_ret());
@@ -4426,7 +4439,12 @@ fn prepare_init_restarts_the_players_particles_and_attaches_add_ons(
     e.register_double(PLAYER_NODE, |_, _| 0x5600u32.into_ret());
     e.register_double(SHADER_FLAG, |_, a| u32::from(a[1] == 1).into_ret());
     e.mem.set_u32(this + 0x48, 0x7200);
-    let property = e.mem.alloc(0x10);
+    let property = e.mem.alloc(0x14c);
+    let instances = e.mem.alloc(0x30);
+    e.mem.set_u32(property + 0x60, instances);
+    for offset in [0x7c, 0x84, 0x134, 0x138] {
+        e.mem.set_f32(property + offset, 1.0);
+    }
     array(e, this + 0x38, &[property]);
 
     let source = e.mem.alloc(0x40);
@@ -5376,6 +5394,7 @@ fn effects_magic_shader_hit_effect_init() {
         effect_updates::magic_shader_hit_effect_init(Ptr<MagicShaderHitEffect>) -> bool
     ))
     .family(&engine_typed::shader::SHADER)
+    .goes_by_address(&[0x004d_ffa0, 0x00a5_eb20])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])

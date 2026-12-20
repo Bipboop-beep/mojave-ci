@@ -869,9 +869,15 @@ pub fn particle_shader_property_update_particles(
             }
             if emit != 0 && to_make > 0 && e.get(this, Particles::iParticleCount) < most {
                 match e.get(this, Particles::eEmitterType) {
-                    0 => e.call(0x00ba_74a0, &args![this, index as u32]),
-                    1 => e.call(0x00ba_7860, &args![this, index as u32]),
-                    2 => e.call(0x00ba_71d0, &args![this, index as u32]),
+                    0 => {
+                        e.call(0x00ba_74a0, &args![this, index as u32]);
+                    }
+                    1 => {
+                        e.call(0x00ba_7860, &args![this, index as u32]);
+                    }
+                    2 => {
+                        e.call(0x00ba_71d0, &args![this, index as u32]);
+                    }
                     _ => {}
                 }
                 to_make = to_make.wrapping_sub(1);
@@ -1182,8 +1188,12 @@ pub fn particle_shader_property_collect_targets(e: &mut Engine, this: Ptr<Partic
     let array = this.addr() + 0x11c;
     e.call(TARGET_ARRAY_REMOVE_ALL, &args![array]);
     match e.get(this, Particles::eEmitterType) {
-        0 => e.call(0x00ba_8320, &args![this, object]),
-        1 => e.call(0x00ba_8480, &args![this, object]),
+        0 => {
+            e.call(0x00ba_8320, &args![this, object]);
+        }
+        1 => {
+            e.call(0x00ba_8480, &args![this, object]);
+        }
         2 => add_target(e, this, object),
         _ => {}
     }

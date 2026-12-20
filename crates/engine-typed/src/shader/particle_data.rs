@@ -1,5 +1,5 @@
 //! BSShader: particle data.
-use super::FAMILY;
+use super::{layout::BSShaderProperty, FAMILY};
 use engine_core::prelude::*;
 
 use engine_core::types::NiTArray;
@@ -85,8 +85,6 @@ const BS_RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 const FLOAT_MAX_01016970: u32 = 0x0101_6970;
 
 const UNUSED_BIRTH_0107CC20: u32 = 0x0107_cc20;
-
-const TWO_TO_32_01099378: u32 = 0x0109_9378;
 
 const TWO_TO_MINUS_32_010229C0: u32 = 0x0102_29c0;
 
@@ -273,14 +271,7 @@ fn bs_random(e: &mut Engine, bound: u32) -> u32 {
         .u32()
 }
 
-fn load_unsigned(e: &Engine, value: u32) -> f64 {
-    let loaded = f64::from(value.cast_signed());
-    if (value.cast_signed()) < 0 {
-        x87_add(loaded, x87_m32(e.mem.u32(TWO_TO_32_01099378)))
-    } else {
-        loaded
-    }
-}
+use super::menu_unpack::load_unsigned;
 
 fn random_between(e: &Engine, low: u32, high: u32, random: u32) -> f64 {
     let high = x87_load32(high);
@@ -942,8 +933,8 @@ pub fn construct(e: &mut Engine, this: Ptr<Particles>) -> Ptr<Particles> {
     let users = e.mem.u32(INSTANCE_USERS_01200424).wrapping_add(1);
     e.mem.set_u32(INSTANCE_USERS_01200424, users);
     let property: Ptr<BSShaderProperty> = this.cast();
-    e.set(property, BSShaderProperty::iShader, 0x18);
-    e.set(property, BSShaderProperty::iShaderPropertyType, 0x11);
+    e.mem.set_u32(property.addr() + 0x58, 0x18);
+    e.set(property, BSShaderProperty::unknown_1c, 0x11);
     this
 }
 

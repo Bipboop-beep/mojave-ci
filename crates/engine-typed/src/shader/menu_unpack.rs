@@ -39,7 +39,7 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
 use super::bs_shader::release_reference;
 
-fn load_unsigned(e: &Engine, value: u32) -> f64 {
+pub(super) fn load_unsigned(e: &Engine, value: u32) -> f64 {
     let loaded = f64::from(value.cast_signed());
     if (value.cast_signed()) < 0 {
         x87_add(loaded, x87_m32(e.mem.u32(TWO_TO_32_01099378)))
