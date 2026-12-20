@@ -4414,6 +4414,7 @@ fn tes_world_space_load_cell_paths() {
         entry!(0x0058_5b30, reference_queries::tes_world_space_load_cell(Ptr, i32, i32) -> Ptr),
     )
     .family(&LEAVES)
+    .goes_by_address(&[0x0086_1640])
     .with_paths(
         &[
             &[

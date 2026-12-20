@@ -302,9 +302,11 @@ pub fn tes_data_handler_new_cell(
         engine_core::typed::leaf::word_at_c(e, world)
     );
     let save_load_game = e.mem.u32(SAVE_LOAD_GAME_SINGLETON);
-    let created_id = e
-        .call(0x0086_1640, &args![save_load_game, world_id, x, y])
-        .u32();
+    let created_id = engine_core::typed_call!(
+        super::FAMILY,
+        0x0086_1640,
+        super::save_records::take_exterior_id(e, Ptr::new(save_load_game), world_id, x, y)
+    );
     if created_id != 0 {
         e.vcall(cell, SLOT, &args![created_id, 1u32]);
     }
@@ -1969,8 +1971,7 @@ pub fn tessaveloadgame_invoke_map_get_at(e: &mut Engine, this: Ptr, form: Ptr, s
     }
     e.mem.free(out);
     let map = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_ANIMATION_MAP).addr()));
-    e.inline_helper()
-        .call(0x0085_efc0, &args![this, map, key, size]);
+    engine_core::typed_call!(super::FAMILY,0x0085_efc0,super::save_blocks::read_block(e,this,map,key,size);inline);
 }
 
 // Typed from 0085f150

@@ -2590,6 +2590,7 @@ fn conditions_from_0067c500() {
         0x0085_f850,
         components::tessaveloadgame_invoke_process_lists_fn(Ptr, bool)
     ))
+    .goes_by_address(&[0x0085_f070, 0x0085_f2e0, 0x0085_f450, 0x0085_f5d0])
     .with_paths(
         &[
             &[Arguments(&[Sample(0), Zero]), Answer(0x0047_c850, &[Zero])],

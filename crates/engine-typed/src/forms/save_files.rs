@@ -27,7 +27,7 @@ pub(super) fn exists(e: &mut Engine, path: Ptr) -> bool {
         game_update::tes_helpers::file_finder_exist(e, path.addr(), 0u32, 0u32, u32::MAX)
     ) != 0
 }
-fn folder(e: &mut Engine) -> u32 {
+pub(super) fn folder(e: &mut Engine) -> u32 {
     let path = typed_call!(
         game_update::FAMILY,
         0x0040_3df0,
@@ -39,7 +39,7 @@ fn folder(e: &mut Engine) -> u32 {
         super::fields::tesdatahandler_return_self(e, path)
     )
 }
-fn prefix(e: &mut Engine) -> u32 {
+pub(super) fn prefix(e: &mut Engine) -> u32 {
     typed_call!(
         cell_refs::FAMILY,
         0x004d_c110,

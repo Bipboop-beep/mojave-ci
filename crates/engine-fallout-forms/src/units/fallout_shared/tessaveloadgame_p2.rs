@@ -811,7 +811,7 @@ pub fn fn_008622a0(e: &mut Engine, this: Ptr<TESSaveLoadGame>) -> u32 {
     let mut list = e.call(SAVE_GAME_LIST_GETTER, &args![this]).u32();
     let mut built = false;
     if list == 0 {
-        fn_0085f900(e, this);
+        e.call(0x0085_f900, &args![this]);
         list = e.call(SAVE_GAME_LIST_GETTER, &args![this]).u32();
         built = true;
     }
@@ -843,7 +843,7 @@ pub fn fn_008622a0(e: &mut Engine, this: Ptr<TESSaveLoadGame>) -> u32 {
     }
     e.mem.free(number);
     if built {
-        fn_0085fbd0(e, this);
+        e.call(0x0085_fbd0, &args![this]);
     }
     e.call(0x0086_20f0, &engine_core::args![this]);
     e.call(END_FORM_PROCESSING, &args![this]);

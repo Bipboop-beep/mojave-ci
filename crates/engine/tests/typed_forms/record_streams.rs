@@ -178,7 +178,7 @@ fn tes_data_handler_new_cell_paths() {
         entry!(0x0046_1330, record_streams::tes_data_handler_new_cell(Ptr, u32, i32, i32, Ptr) -> Ptr),
     )
     .family(&LEAVES)
-    .with_paths(
+    .goes_by_address(&[0x0086_1640]).with_paths(
         &[
             &[Arguments(&[Sample(0), Bits(1), Sample(2), Sample(3), Zero])],
             &[
@@ -2304,6 +2304,7 @@ fn tessaveloadgame_invoke_map_get_at_paths() {
         record_streams::tessaveloadgame_invoke_map_get_at(Ptr, Ptr, u16)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0085_efc0])
     .with_paths(
         &[
             &[

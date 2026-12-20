@@ -2342,6 +2342,7 @@ fn queries_from_006174d0() {
         operations::tessaveloadgame_invoke_m_p_attached_animation_map(Ptr, Ptr, u16)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0085_efc0])
     .with_paths(
         &[&[
             Arguments(&[At(0), At(1), Sample(2)]),
@@ -2358,6 +2359,7 @@ fn queries_from_006174d0() {
         operations::tessaveloadgame_invoke_m_p_char_controller_map(Ptr, Ptr, u16)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0085_efc0])
     .with_paths(
         &[&[
             Arguments(&[At(0), At(1), Sample(2)]),
@@ -2378,6 +2380,7 @@ fn queries_from_0085f5a0() {
         operations::tessaveloadgame_invoke_m_p_havok_data_map(Ptr, Ptr, u16)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0085_efc0])
     .with_paths(
         &[&[
             Arguments(&[At(0), At(1), Sample(2)]),

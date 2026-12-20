@@ -43,7 +43,7 @@ fn begin_stats(e: &mut Engine, game: Ptr) {
     e.mem.set_u32(game.addr().wrapping_add(0x44), stats.addr());
 }
 
-fn stats_ptr(e: &Engine, game: Ptr) -> Ptr {
+pub(super) fn stats_ptr(e: &Engine, game: Ptr) -> Ptr {
     Ptr::new(e.mem.u32(game.addr().wrapping_add(0x44)))
 }
 
@@ -69,7 +69,7 @@ fn finish_stats(e: &mut Engine, game: Ptr, file: Ptr) {
     e.mem.set_u32(game.addr().wrapping_add(0x44), 0);
 }
 
-fn write_bytes(e: &mut Engine, game: Ptr, file: Ptr, data: Ptr, size: u32) {
+pub(super) fn write_bytes(e: &mut Engine, game: Ptr, file: Ptr, data: Ptr, size: u32) {
     typed_call!(
         FAMILY,
         0x0085_7b50,
@@ -199,7 +199,7 @@ fn seek(e: &mut Engine, file: Ptr, offset: u32) {
     let mode: u32 = e.global(0x010a_2480);
     e.vcall(file.addr(), 0x14, &args![offset, mode]);
 }
-fn position(e: &mut Engine, file: Ptr) -> u32 {
+pub(super) fn position(e: &mut Engine, file: Ptr) -> u32 {
     typed_call!(FAMILY, 0x0047_20a0, methods::tesfile_get_offset(e, file))
 }
 fn write_body(e: &mut Engine, game: Ptr, file: Ptr, frame: Ptr) {
@@ -302,7 +302,11 @@ pub fn save_game(e: &mut Engine, game: Ptr, file: Ptr, name: Ptr, collect_stats:
             lifecycle::set_m_c_minor_version(e, game)
         );
         e.call(0x0086_1130, &args![game, stream, name]);
-        e.call(0x0085_b240, &args![game, stream]);
+        typed_call!(
+            FAMILY,
+            0x0085_b240,
+            super::save_records::write_plugins(e, game, stream)
+        );
         temporary(e, 0x24, |e, frame| write_body(e, game, stream, frame));
         finish_stats(e, game, stream);
         if !measuring(e, game) {

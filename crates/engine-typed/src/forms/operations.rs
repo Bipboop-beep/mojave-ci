@@ -5886,7 +5886,11 @@ pub fn tessaveloadgame_invoke_m_p_attached_animation_map(
         engine_core::typed::leaf::word_at_c(e, form)
     );
     let map = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_ATTACHED_ANIMATION_MAP).addr()));
-    e.call(0x0085_efc0, &args![this, map, key, size]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_efc0,
+        super::save_blocks::read_block(e, this, map, key, size)
+    );
 }
 
 // Typed from 0085f420
@@ -5903,7 +5907,11 @@ pub fn tessaveloadgame_invoke_m_p_char_controller_map(
         engine_core::typed::leaf::word_at_c(e, form)
     );
     let map = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_CHAR_CONTROLLER_MAP).addr()));
-    e.call(0x0085_efc0, &args![this, map, key, size]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_efc0,
+        super::save_blocks::read_block(e, this, map, key, size)
+    );
 }
 
 // Typed from 0085f5a0
@@ -5915,7 +5923,11 @@ pub fn tessaveloadgame_invoke_m_p_havok_data_map(e: &mut Engine, this: Ptr, form
         engine_core::typed::leaf::word_at_c(e, form)
     );
     let map = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_HAVOK_DATA_MAP).addr()));
-    e.call(0x0085_efc0, &args![this, map, key, size]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_efc0,
+        super::save_blocks::read_block(e, this, map, key, size)
+    );
 }
 
 // Typed from 00862370

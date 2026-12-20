@@ -129,7 +129,7 @@ pub fn clear_changes(e: &mut Engine, map: Ptr) {
     drain(e, map, delete_change);
 }
 
-fn delete_list(e: &mut Engine, list: Ptr) {
+pub(super) fn delete_list(e: &mut Engine, list: Ptr) {
     typed_call!(
         scene::FAMILY,
         0x0047_0470,

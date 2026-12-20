@@ -5481,9 +5481,21 @@ pub fn tessaveloadgame_invoke_process_lists_fn(e: &mut Engine, this: Ptr, settle
     if !component_game_unavailable(e, this) {
         return;
     }
-    e.call(0x0085_f070, &args![this]);
-    e.call(0x0085_f2e0, &args![this]);
-    e.call(0x0085_f450, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_f070,
+        super::save_blocks::load_animations(e, this)
+    );
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_f2e0,
+        super::save_blocks::load_attached(e, this)
+    );
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_f450,
+        super::save_blocks::load_controllers(e, this)
+    );
     if settle {
         engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -5520,7 +5532,11 @@ pub fn tessaveloadgame_invoke_process_lists_fn(e: &mut Engine, this: Ptr, settle
             }
         }
     }
-    e.call(0x0085_f5d0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_f5d0,
+        super::save_blocks::load_havok(e, this)
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0085_f750,

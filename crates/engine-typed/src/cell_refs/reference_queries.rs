@@ -3695,7 +3695,7 @@ engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4c90, crate::cell_refs
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_7670, crate::cell_refs::world_terrain::add_cell(e, crate::word_as(this), crate::word_as(cell)));
 let world_id = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0084_e3a0, engine_core::typed::leaf::word_at_c(e, this));
 let save_load = e.mem.u32(SAVE_LOAD_GAME);
-let created_id = e.call(0x0086_1640, &args![save_load, world_id, x, y]).u32();
+let created_id = engine_core::typed_call!(crate::forms::FAMILY,0x0086_1640,crate::forms::save_records::take_exterior_id(e,Ptr::new(save_load),world_id,x,y));
 if created_id != 0 {
 e.vcall(cell, SLOT, &args![created_id, 1u32]);
 }

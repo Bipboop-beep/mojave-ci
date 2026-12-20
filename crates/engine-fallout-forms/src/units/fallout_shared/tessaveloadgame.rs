@@ -5605,7 +5605,7 @@ pub fn fn_0085f850(e: &mut Engine, this: Ptr<TESSaveLoadGame>, settle: bool) {
 /// frame is not translated.
 pub fn fn_0085f900(e: &mut Engine, this: Ptr<TESSaveLoadGame>) {
     if !e.get(this, TESSaveLoadGame::m_pSaveGameList).is_null() {
-        fn_0085fbd0(e, this);
+        e.call(0x0085_fbd0, &args![this]);
     }
     let list = e.call(OPERATOR_NEW, &args![8u32]).u32();
     let list = if list != 0 {
