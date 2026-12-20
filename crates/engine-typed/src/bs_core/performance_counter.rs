@@ -17,8 +17,10 @@ pub fn fn_00aa4d50(e: &mut Engine) {
         e.call(QUERY_PERFORMANCE_FREQUENCY, &args![local]);
         e.mem.u64(local.addr()) as i64
     });
-    let quotient = frequency as f64 / e.global::<f64>(DIVISOR);
-    e.set_global(RESULT, crate::native::to_float(quotient));
+    let ticks = engine_core::units::crt::cvt::fild64(frequency);
+    let divisor = X87Ext::load64(e.global::<f64>(DIVISOR));
+    let quotient = engine_core::x87::x87_fdiv(ticks, divisor);
+    e.mem.set_u32(RESULT, quotient.store32());
 }
 
 // Typed from 00aa4d40

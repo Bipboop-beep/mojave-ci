@@ -262,7 +262,7 @@ pub fn bs_scene_graph_bs_scene_graph(
         e.set(
             camera,
             NiCamera::m_fMaxFarNearRatio,
-            crate::native::to_float(f64::from(far) / near),
+            f32::from_bits(x87_store32(x87_div(x87_load32(far.to_bits()), near))),
         );
         let fov = x87_quiet(e.mem.f32(DEFAULT_FOV));
         engine_core::typed_call!(

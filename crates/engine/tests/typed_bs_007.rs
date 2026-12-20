@@ -3,6 +3,8 @@ use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::bs_core::memorypool::MemoryPool;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 mod pool_map_cases {
     use super::*;
     use engine_typed::bs_core::{pool_map, BS_CORE};
@@ -205,6 +207,7 @@ mod pool_map_cases {
                 pool_map::fn_00aa4ca0(Ptr, u32, u32, f32, u32, u32)
             ))
             .family(&BS_CORE)
+            .control_words(crate::ROUNDING_BY_THREAD)
             .setup(|e, _| {
                 e.map(HANDLER_011F6388 & !0xfff, 0x1000);
 
@@ -244,12 +247,15 @@ mod performance_counter_cases {
         fn fn_00aa4d50_matches() {
             Diff::new(entry!(0x00aa_4d50, performance_counter::fn_00aa4d50()))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .control_words(crate::ROUNDING_BY_THREAD)
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     e.map(0x0101_7000, 0x1000);
                     e.map(0x011a_c000, 0x1000);
                     e.set_global(DIVISOR_01017B70, 1000.0f64);
-                    e.register(QUERY_PERFORMANCE_FREQUENCY, |e, a| {
-                        e.mem.set_u64(a[0], 2_500_000);
+                    let ticks = [2_500_000, 2_500_001, (1000u64 << 44) + 1][c.word(0) as usize];
+                    e.register_double(QUERY_PERFORMANCE_FREQUENCY, move |e, a| {
+                        e.mem.set_u64(a[0], ticks);
                         Ret::default()
                     });
 
@@ -295,6 +301,7 @@ mod timer_state_cases {
         fn fn_00aa50f0_matches() {
             Diff::new(entry!(0x00aa_50f0, timer_state::fn_00aa50f0(Ptr, u32)))
                 .family(&BS_CORE)
+                .control_words(crate::ROUNDING_BY_THREAD)
                 .setup(|e, _| {
                     let this = e.mem.alloc(0x20);
                     for i in 0..8 {

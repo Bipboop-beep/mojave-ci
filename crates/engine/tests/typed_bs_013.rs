@@ -3,6 +3,8 @@ use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use graph::locks;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 #[path = "bs_test_support/mod.rs"]
 mod bs_support;
 use bs_support::{copy_fields_input, logged, Log};
@@ -587,11 +589,17 @@ mod bsscenegraph_cases {
                     Ptr,
                 ) -> Ptr<BSSceneGraph>
             ))
-            .setup(|e, _| {
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .inputs(&[
+                engine_core::typed::diff::Input::Of(&[10.0f32.to_bits(), 7.312_51f32.to_bits()]),
+                engine_core::typed::diff::Input::Flag,
+            ])
+            .setup(|e, c| {
                 setup_engine(e);
+                e.mem.set_u32(0x0120_3148, c.word(0));
                 let graph: Graph = e.new_object();
 
-                args![graph, 0x4444u32, false, 0u32].to_vec()
+                args![graph, 0x4444u32, c.word(1) != 0, 0u32].to_vec()
             })
             .goes_by_address(&[
                 0x00a5_ecb0,

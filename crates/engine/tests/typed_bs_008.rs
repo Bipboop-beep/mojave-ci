@@ -2,6 +2,8 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 mod zerooverheadheap_cases {
     use super::*;
     use engine_typed::bs_core::{zerooverheadheap, BS_CORE};
@@ -702,13 +704,21 @@ mod bsbound_cases {
         fn bs_bound_is_equal_matches() {
             Diff::new(entry!(0x00c5_4f00,bsbound::bs_bound_is_equal(Ptr, Ptr) -> u8))
                 .family(&SCENE)
-                .setup(|e, _| {
-                    e.register(EXTRA_DATA_IS_EQUAL, |_, _| word(1));
+                .control_words(crate::ROUNDING_BY_THREAD)
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0, 1, 2, 3, 4, 5, 6, 7,
+                ])])
+                .setup(|e, c| {
+                    let case = c.word(0);
+                    e.register_double(EXTRA_DATA_IS_EQUAL, move |_, _| word(u32::from(case != 7)));
                     let this = e.mem.alloc(0x24);
                     let other = e.mem.alloc(0x24);
                     for (i, v) in [1.0f32, 2.0, 3.0, 4.0, 5.0, 6.0].iter().enumerate() {
                         e.mem.set_f32(this + 0xc + 4 * i as u32, *v);
                         e.mem.set_f32(other + 0xc + 4 * i as u32, *v);
+                    }
+                    if (1..=6).contains(&case) {
+                        e.mem.set_f32(other + 0xc + 4 * (case - 1), -0.812_531);
                     }
                     args![this, other].to_vec()
                 })
