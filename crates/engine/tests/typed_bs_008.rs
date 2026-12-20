@@ -280,7 +280,8 @@ mod xcontrols_cases {
         #[test]
         fn controls_poll_matches() {
             Diff::new(entry!(0x00a2_3010, xcontrols::controls_poll(Ptr)))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     e.map(0x011f_3000, 0x1000);
                     e.map(0x0010_0000, 0x4000);
                     let log: Log = std::rc::Rc::default();
@@ -290,9 +291,35 @@ mod xcontrols_cases {
                     device(e, 0x0010_3010, 0x0300_0200, 0x8007_000c, &log);
                     e.mem.set_u32(this + KEYBOARD, 0x0010_3000);
                     e.mem.set_u32(this + MOUSE, 0x0010_3010);
+                    if c.word(0) == 1 {
+                        // Acquire, poll and read each use a different joystick.
+                        e.mem.set_u32(this + 0x18f4, 2);
+                        e.mem.set_u32(this + 0xc, 0x0010_3020);
+                        e.mem.set_u32(this + 0x10, 0x0010_3010);
+                        for n in 0..3 {
+                            device(e, 0x0010_3020 + 16 * n, 0x0300_0300 + 0x100 * n, 1, &log);
+                        }
+                        e.register_double(0x00ab_0300, move |e, _| {
+                            e.mem.set_u32(this + 0xc, 0x0010_3030);
+                            1u32.into_ret()
+                        });
+                        e.register_double(0x00ab_0408, move |e, _| {
+                            e.mem.set_u32(this + 0xc, 0x0010_3040);
+                            Ret::default()
+                        });
+                        e.register_double(0x00ab_0504, move |e, a| {
+                            assert_eq!(a, &[0x0010_3040, 0x50, this + 0x34]);
+                            e.mem.set_u32(a[2], 0x1234);
+                            Ret::default()
+                        });
+                    } else if c.word(0) == 2 {
+                        e.mem.set_u8(this, 1);
+                        e.mem.set_u32(this + KEYBOARD, 0);
+                        e.mem.set_u32(this + MOUSE, 0);
+                    }
                     e.mem.set_u32(PAD_STATE, 0x55);
                     for (f, ret) in [
-                        (XINPUT_GET_STATE, 0x48fu32),
+                        (XINPUT_GET_STATE, if c.word(0) == 0 { 0x48fu32 } else { 0 }),
                         (MEMCPY, 0),
                         (MEMSET, 0),
                         (AFTER_MOUSE, 0),
@@ -2289,9 +2316,16 @@ mod edges {
             xcontrols::controls_clear_user_action(Ptr, u32)
         ))
         .family(&BS_CORE)
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 3, 32, 255])])
+        .setup(|e, c| {
             e.map(0x011f_3000, 4096);
-            vec![e.mem.alloc(0x2000), 2]
+            let this = e.mem.alloc(0x2000);
+            e.mem.write(this, &[0xa5; 0x2000]);
+            for device in 0..4 {
+                e.mem
+                    .set_u8(this + 0x1b94 + 0x1c * device + 2, c.word(0) as u8);
+            }
+            vec![this, 2]
         })
         .run()
         .assert_same();

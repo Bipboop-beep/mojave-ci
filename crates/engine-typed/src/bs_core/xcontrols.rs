@@ -41,10 +41,14 @@ const POLL: u32 = 0x64;
 
 /// One device: acquire it; on `DI_OK` or `S_FALSE` (already acquired) poll it and read its
 /// state into `state` (`size` bytes); otherwise clear `state`.
-fn read_device(e: &mut Engine, device: u32, state: u32, size: u32) {
+fn read_device(e: &mut Engine, slot: u32, state: u32, size: u32) {
+    // Each callback can replace the device for the next operation.
+    let device = e.mem.u32(slot);
     let result = e.vcall(device, ACQUIRE, &args![]).u32();
     if result == 0 || result == 1 {
+        let device = e.mem.u32(slot);
         e.vcall(device, POLL, &args![]);
+        let device = e.mem.u32(slot);
         e.vcall(device, GET_DEVICE_STATE, &args![size, state]);
     } else {
         engine_core::typed_call!(
@@ -84,10 +88,8 @@ pub fn controls_poll(e: &mut Engine, this: Ptr) {
                 crate::word_as(JOYSTICK_STATE_SIZE)
             )
         );
-        let device = e
-            .mem
-            .u32(base + JOYSTICK_DEVICES + 4 * u32::try_from(i).unwrap());
-        read_device(e, device, at + JOYSTICK_STATES, JOYSTICK_STATE_SIZE);
+        let slot = base + JOYSTICK_DEVICES + 4 * u32::try_from(i).unwrap();
+        read_device(e, slot, at + JOYSTICK_STATES, JOYSTICK_STATE_SIZE);
         i += 1;
     }
     if e.mem.u32(base + KEYBOARD) != 0 {
@@ -101,8 +103,12 @@ pub fn controls_poll(e: &mut Engine, this: Ptr) {
                 crate::word_as(KEYBOARD_STATE_SIZE)
             )
         );
-        let keyboard = e.mem.u32(base + KEYBOARD);
-        read_device(e, keyboard, base + KEYBOARD_STATE, KEYBOARD_STATE_SIZE);
+        read_device(
+            e,
+            base + KEYBOARD,
+            base + KEYBOARD_STATE,
+            KEYBOARD_STATE_SIZE,
+        );
     }
     if e.mem.u32(base + MOUSE) != 0 {
         engine_core::typed_call!(
@@ -125,8 +131,7 @@ pub fn controls_poll(e: &mut Engine, this: Ptr) {
                 crate::word_as(8u32)
             )
         );
-        let mouse = e.mem.u32(base + MOUSE);
-        read_device(e, mouse, base + MOUSE_STATE, MOUSE_STATE_SIZE);
+        read_device(e, base + MOUSE, base + MOUSE_STATE, MOUSE_STATE_SIZE);
         engine_core::typed_call!(
             crate::bs_core::FAMILY,
             0x00a2_32c0,
