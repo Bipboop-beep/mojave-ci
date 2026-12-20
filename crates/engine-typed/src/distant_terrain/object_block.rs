@@ -891,7 +891,16 @@ pub fn run_load_task(e: &mut Engine, this: Ptr<BGSDistantObjectBlockLoadTask>) {
             e.call(STREAM_CONSTRUCT, &args![stream]);
             let loaded = found && {
                 let name = task_name(e, this);
-                e.call(BS_STREAM_LOAD, &args![stream, name, file]).bool()
+                engine_core::typed_call!(
+                    crate::nimain::FAMILY,
+                    BS_STREAM_LOAD,
+                    crate::nimain::bs_stream::load(
+                        e,
+                        crate::word_as(stream),
+                        crate::word_as(name),
+                        crate::word_as(file)
+                    )
+                ) != 0
             };
             if loaded {
                 let object = stream_object(e, stream, 0);

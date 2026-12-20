@@ -93,6 +93,7 @@ pub mod refs;
 pub mod runtime_objects;
 pub mod saveload;
 pub mod scene;
+pub mod settings;
 pub mod string_map;
 pub mod templates;
 pub mod tile;
@@ -393,6 +394,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(debug_text::funcs());
     funcs.extend(font::funcs());
     funcs.extend(fields::funcs());
+    funcs.extend(settings::funcs());
     funcs.extend(deleting::funcs());
     funcs.extend(menu_arrays::funcs());
     funcs.extend(menu_maps::funcs());

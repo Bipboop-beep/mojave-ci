@@ -196,6 +196,7 @@ fn io_load_handles_failed_streams_flat_objects_and_water_children() {
         0x006f_bd00,
         terrain_chunk::run_chunk_load(Ptr<BGSTerrainChunkLoadTask>)
     ))
+    .goes_by_address(&[0x00c3_a8a0])
     .family(&DISTANT_TERRAIN)
     .goes_by_address(&[QUEUED_FILE_ENTRY_GET_FILE])
     .family(&leaf::LEAVES)

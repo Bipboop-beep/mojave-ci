@@ -656,8 +656,16 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
             crate::game_update::tes_helpers::file_finder_exist(e, collision_path, 0u32, 6u32, 1u32)
         );
         if exists != 0
-            && e.call(STREAM_LOAD, &args![stream, collision_path, 0u32])
-                .bool()
+            && engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                STREAM_LOAD,
+                crate::nimain::bs_stream::load(
+                    e,
+                    crate::word_as(stream),
+                    crate::word_as(collision_path),
+                    0
+                )
+            ) != 0
             && typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_b1e0,

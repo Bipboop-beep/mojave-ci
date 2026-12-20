@@ -474,7 +474,11 @@ pub fn delete_effect_4600(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00c3ba80
 pub fn delete_node_references(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c3_bab0, &args![this]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00c3_bab0,
+        crate::nimain::bs_stream::destroy_nodes(e, this)
+    );
     free_sized_if_deleting(e, this, flags, 0x18)
 }
 

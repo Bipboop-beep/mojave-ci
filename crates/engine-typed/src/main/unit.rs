@@ -687,7 +687,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     typed_call!(FAMILY, 0x0086_bde0, fn_0086bde0(e, 0x0086_a050));
     typed_call!(FAMILY, 0x0086_bcd0, fn_0086bcd0(e, 0x00b4_dfb0));
     typed_call!(FAMILY, 0x0086_bcc0, fn_0086bcc0(e, 1));
-    e.call(0x00c3_a6d0, &args![]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00c3_a6d0,
+        crate::nimain::bs_stream::init_loaders(e)
+    );
     typed_call!(FAMILY, 0x0086_bd70, fn_0086bd70(e));
 
     let scope = at(LOCAL_SCOPE);

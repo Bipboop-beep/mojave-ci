@@ -6,6 +6,8 @@
 #[path = "gamebryo/configure.rs"]
 mod configure;
 
+#[path = "typed_nimain/bs_stream.rs"]
+mod bs_stream;
 use engine as _;
 
 #[path = "typed_nimain/additional_geometry_data.rs"]

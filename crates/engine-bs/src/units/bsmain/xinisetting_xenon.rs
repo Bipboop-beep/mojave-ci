@@ -136,8 +136,8 @@ pub fn ini_setting_collection_write_setting(e: &mut Engine, this: Ptr, setting: 
             let section = frame.addr() + 0x180;
             let key = e.mem.u32(setting.addr().wrapping_add(SETTING_KEY_OFFSET));
             let kind = e.call(KEY_TYPE, &args![key]).u32();
-            fn_00c43da0(e, setting, section);
-            fn_00c43e00(e, setting, name);
+            e.call(0x00c4_3da0, &args![setting, section]);
+            e.call(0x00c4_3e00, &args![setting, name]);
             let file = this.addr().wrapping_add(FILE_NAME_OFFSET);
             let value = e.mem.u32(setting.addr().wrapping_add(SETTING_VALUE_OFFSET));
             let text = match kind.wrapping_sub(1) {
@@ -257,8 +257,8 @@ pub fn ini_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: P
             let value_slot = setting.addr().wrapping_add(SETTING_VALUE_OFFSET);
             let key = e.mem.u32(setting.addr().wrapping_add(SETTING_KEY_OFFSET));
             let kind = e.call(KEY_TYPE, &args![key]).u32();
-            fn_00c43da0(e, setting, section);
-            fn_00c43e00(e, setting, name);
+            e.call(0x00c4_3da0, &args![setting, section]);
+            e.call(0x00c4_3e00, &args![setting, name]);
             match kind {
                 6 => {
                     if e.call(STRCMP, &args![section, LANGUAGE_SECTION]).u32() == 0 {

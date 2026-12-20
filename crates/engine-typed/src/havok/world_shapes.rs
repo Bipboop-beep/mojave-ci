@@ -3236,7 +3236,11 @@ pub fn bhkextradata_update_interlocked_increment(e: &mut Engine, this: Ptr, obje
     }
     e.with_stack(FRAME_BYTES, |e, cell| {
         e.mem.set_u32(cell.addr(), object);
-        e.call(0x00cc_1a10, &args![array, used, cell]);
+        engine_core::typed_call!(
+            crate::nimain::FAMILY,
+            0x00cc_1a10,
+            crate::nimain::bs_stream::set_at(e, Ptr::new(array), used, cell)
+        );
     });
     super::inertia_vectors::component_release_ni_object(e, object);
 }

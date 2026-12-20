@@ -42,6 +42,8 @@ mod snapshot;
 #[allow(dead_code)]
 #[path = "speedtree/crt_fixture.rs"]
 mod crt_fixture;
+#[path = "typed_dispatch/settings.rs"]
+mod settings;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, Value};

@@ -586,6 +586,7 @@ fn clouds_destructor_releases_the_arrays() {
 #[test]
 fn clouds_initialize_takes_the_geometry_children_as_layers() {
     Diff::new(entry!(0x0063_3ed0, clouds::clouds_initialize(Ptr, u32)))
+        .goes_by_address(&[0x00c3_a8a0])
         .goes_by_address(&[
             0x00aa_13e0,
             0x00a5_ecb0,
@@ -1444,6 +1445,7 @@ fn stars_scalar_deleting_destructor_frees_on_bit_0() {
 #[test]
 fn stars_load_geometry_loads_one_node() {
     Diff::new(entry!(0x0063_fdb0, stars::stars_load_geometry(Ptr, u32)))
+        .goes_by_address(&[0x00c3_a8a0])
         .family(&DISPATCH)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2079,6 +2081,7 @@ fn atmosphere_initialize_makes_the_quad_and_sets_the_fog() {
         0x0063_3260,
         atmosphere::atmosphere_initialize(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x00c3_a8a0])
     .goes_by_address(&[
         0x0063_f940,
         0x0044_0460,

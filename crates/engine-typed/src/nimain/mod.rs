@@ -32,6 +32,7 @@ pub mod billboard_node;
 pub mod binary_extra_data;
 pub mod boolean_extra_data;
 pub mod bound;
+pub mod bs_stream;
 pub mod bsp_node;
 pub mod camera;
 pub mod collision_object;
@@ -175,6 +176,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(boolean_extra_data::funcs());
     all.extend(bound::funcs());
     all.extend(bsp_node::funcs());
+    all.extend(bs_stream::funcs());
     all.extend(camera::funcs());
     all.extend(collision_object::funcs());
     all.extend(color::funcs());
