@@ -59,9 +59,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
-/// The matrix from Euler angles (`00a59660`, `RET 0xC`).
-/// `BSUtilities::ProcessSelectiveUpdate` (`00c4b500`, `cdecl`, one word).
-const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const CONTROLLER_MANAGERS: u32 = 0x011f_36ac;
 const FIND_SEQUENCE: u32 = 0x0047_a520;
 /// `"SpecialIdle_Projectile"`, `"SpecialIdle_AreaEffect"` and `"AreaEffect"`.
@@ -591,7 +588,11 @@ pub fn magic_ball_projectile_init_3d(e: &mut Engine, this: Ptr) {
             )
         );
     });
-    e.call(PROCESS_SELECTIVE_UPDATE, &args![node]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b500,
+        crate::geometry::utilities::selective_update(e, crate::word_as(node))
+    );
     let manager = controller_manager(e, node);
     if manager == 0 {
         return;

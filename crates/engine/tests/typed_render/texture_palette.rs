@@ -73,7 +73,13 @@ const STRANGER: u32 = 7;
 
 /// The native callees that stand in here (`tolower`, `memset`, the spin lock's entry, the vector
 /// constructor): their own families' tests run them.
-const NATIVE_STAND_INS: &[u32] = &[TOLOWER, MEMSET, SPIN_LOCK_ENTER, VECTOR_CONSTRUCTOR];
+const NATIVE_STAND_INS: &[u32] = &[
+    FILE_ENTRY_OF_TEXTURE,
+    TOLOWER,
+    MEMSET,
+    SPIN_LOCK_ENTER,
+    VECTOR_CONSTRUCTOR,
+];
 
 const SEEDS: &[u32] = &[0, 1, 2, 3, 4, 5];
 /// The seed with no palette.

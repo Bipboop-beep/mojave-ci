@@ -268,7 +268,6 @@ const FRAME_TEXTURE_A: u32 = 0x2c;
 const FRAME_TEXTURE_B: u32 = 0x30;
 const FRAME_WEIGHTED: u32 = 0x40;
 const GEOMETRY_RTTI: u32 = 0x011f_4a20;
-const GET_ROTATION_Z_TO_VECTOR_TRANSPOSE: u32 = 0x00c4_b8a0;
 const GET_SEQUENCE: u32 = 0x0047_a520;
 const HALF: u32 = 0x0101_1588;
 const HEALTH: u32 = 0x10;
@@ -334,11 +333,8 @@ const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PRINT: u32 = 0x005b_5e40;
 const PRINT_LINE: u32 = 0x005b_5e40;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const RADIATION: u32 = 0x36;
 const REMOVE_HAVOK: u32 = 0x0062_bc10;
-const ROTATION_Z_TO_VECTOR: u32 = 0x00c4_b600;
-const ROTATION_Z_TO_VECTOR_TRANSPOSE: u32 = 0x00c4_b8a0;
 const BOUND_OBJECT_RTTI: u32 = 0x0118_3108;
 const WEAPON_FORM_RTTI: u32 = 0x0118_3998;
 const REFERENCE_RTTI: u32 = 0x0118_41cc;
@@ -2882,12 +2878,7 @@ pub fn create_particle(
         let spin = local(0x58);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, spin));
         e.call(MATRIX, &args![spin, x87_quiet_bits(angle)]);
-        let facing = e
-            .call(
-                GET_ROTATION_Z_TO_VECTOR_TRANSPOSE,
-                &args![local(0x8c), direction_x, direction_y, direction_z],
-            )
-            .u32();
+        let facing = engine_core::typed_call!(crate::geometry::FAMILY, 0x00c4_b8a0, crate::geometry::utilities::rotation_transposed(e, crate::word_as(local(0x8c)), crate::word_as(direction_x), crate::word_as(direction_y), crate::word_as(direction_z))).addr();
         let rotation = local(0x34);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_f8d0, crate::dispatch::math::multiply(e, crate::word_as(facing), crate::word_as(rotation), crate::word_as(spin)));
         let node = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_6fc0, crate::multibound::getters::cell_child(e, crate::word_as(cell), 4u32));
@@ -3583,7 +3574,17 @@ pub fn bstempeffectsimpledecal_process_geometry(
         e.mem.u32(normal + 4),
         e.mem.u32(normal + 8),
     );
-    e.call(ROTATION_Z_TO_VECTOR, &args![rotation_matrix, nx, ny, nz]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b600,
+        crate::geometry::utilities::rotation(
+            e,
+            crate::word_as(rotation_matrix),
+            crate::word_as(nx),
+            crate::word_as(ny),
+            crate::word_as(nz)
+        )
+    );
     let turn = frame.take(36);
     construct_empty(e, turn);
     let angle = e.get(this, Decal::fRotation);
@@ -4873,7 +4874,17 @@ pub fn bstempeffectsimpledecal_create_debug_box(
         e.mem.u32(direction + 4),
         e.mem.u32(direction + 8),
     );
-    e.call(ROTATION_Z_TO_VECTOR_TRANSPOSE, &args![rotation, dx, dy, dz]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b8a0,
+        crate::geometry::utilities::rotation_transposed(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(dx),
+            crate::word_as(dy),
+            crate::word_as(dz)
+        )
+    );
     let turn = frame.take(36);
     construct_empty(e, turn);
     let angle = e.get(this, Decal::fRotation);
@@ -5247,7 +5258,11 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
     }
     e.vcall(base, 0xcc, &args![]);
     let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x30));
-    e.call(PROCESS_SELECTIVE_UPDATE, &args![object]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_b500,
+        crate::geometry::utilities::selective_update(e, crate::word_as(object))
+    );
     let milliseconds = engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0082_5c00,

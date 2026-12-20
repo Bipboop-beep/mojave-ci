@@ -55,7 +55,7 @@ const CHILDREN_SET: u32 = 0xa8;
 /// Unnamed in the engine map (`cdecl`, one word): [`fn_00c63c30`] with the node as both the
 /// node and the root; answers its byte.
 pub fn fn_00c63c10(e: &mut Engine, node: Ptr) -> bool {
-    fn_00c63c30(e, node, node)
+    e.call(0x00c6_3c30, &args![node, node]).bool()
 }
 
 // Translated from 00c63c30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -108,7 +108,7 @@ pub fn fn_00c63c30(e: &mut Engine, node: Ptr, root: Ptr) -> bool {
                 .u32(e.mem.u32(node + CHILDREN).wrapping_add(index * 4));
             if child != 0 {
                 // The answer only clears a local the exe never reads again.
-                fn_00c63c30(e, Ptr::new(child), root);
+                e.call(0x00c6_3c30, &args![child, root]).bool();
             }
             index = index.wrapping_add(1);
         }

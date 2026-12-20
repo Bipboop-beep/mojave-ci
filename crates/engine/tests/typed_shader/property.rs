@@ -371,6 +371,7 @@ fn property_viewer_strings_1160() {
         0x00a7_d5a0,
         0x00a7_d5e0,
     ])
+    .goes_by_address(&[0x00c4_bb40])
     .run()
     .assert_same();
 }

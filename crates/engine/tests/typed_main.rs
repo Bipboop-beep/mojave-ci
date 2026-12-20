@@ -26,6 +26,8 @@ trait MainDiff {
 impl MainDiff for Diff {
     fn with_main_stubs(self) -> Self {
         self.family(&main_unit::MAIN).goes_by_address(&[
+            0x00c5_d4e0,
+            0x00c5_d520,
             0x00b0_0900,
             0x00b0_0950,
             0x0044_6e10,

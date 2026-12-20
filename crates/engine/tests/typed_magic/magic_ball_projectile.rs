@@ -705,6 +705,7 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
     })
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x00a5_9660])
+    .goes_by_address(&[PROCESS_SELECTIVE_UPDATE])
     .run()
     .assert_same();
 }
@@ -1173,6 +1174,7 @@ fn init_load_game_remakes_the_light() {
     })
     .goes_by_address(&[0x0085_a3d0])
     .goes_by_address(&[0x0054_8230])
+    .goes_by_address(&[PROCESS_SELECTIVE_UPDATE])
     .run()
     .assert_same();
 }

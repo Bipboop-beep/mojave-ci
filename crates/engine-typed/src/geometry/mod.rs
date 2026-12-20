@@ -44,6 +44,7 @@ use occlusion::Plane;
 
 pub mod bound;
 pub mod data;
+pub mod decal_groups;
 pub mod dismember;
 pub mod layout;
 pub mod lifecycle;
@@ -53,14 +54,18 @@ pub mod nimain_lifecycle;
 pub mod nimain_objects;
 pub mod nimain_texture;
 pub mod nimain_transform;
+pub mod noise;
 pub mod occlusion;
+pub mod ordered;
 pub mod pack;
 pub mod packed_agd;
 pub mod pick;
 pub mod pixel_format;
 pub mod polygon;
+pub mod scene_init;
 pub mod tangent;
 pub mod test_objects;
+pub mod utilities;
 pub mod vectors;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -102,6 +107,37 @@ pub(crate) fn low_byte(word: u32) -> u8 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         // The element pack.
+        entry!(0x00bc_2c50, ordered::copy_members(Ptr, u32, u32)),
+        entry!(0x00bc_2d70, ordered::on_visible(Ptr, u32)),
+        entry!(0x00bc_2e00, ordered::clone_node(Ptr, u32) -> u32),
+        entry!(0x00bc_2e80, ordered::load_binary(Ptr, Ptr)),
+        entry!(0x00bc_2ee0, ordered::save_binary(Ptr, u32)),
+        entry!(0x00bc_2f30, ordered::viewer_strings(Ptr, u32)),
+        entry!(0x00c6_3c10, decal_groups::collect(Ptr) -> bool),
+        entry!(0x00c6_3c30, decal_groups::collect_from(Ptr, Ptr) -> bool),
+        entry!(0x00c5_d2b0, noise::fade(f32) -> f32),
+        entry!(0x00c5_d300, noise::interpolate(f32, f32, f32) -> f32),
+        entry!(0x00c5_d320, noise::sample(f32) -> f32),
+        entry!(0x00c5_d4e0, noise::startup()),
+        entry!(0x00c5_d520, noise::shutdown()),
+        entry!(0x00c5_d560, noise::lookup(Ptr) -> u32),
+        entry!(0x00c5_a9d0, scene_init::portal_graph(Ptr) -> Ptr),
+        entry!(0x00c5_bb10, scene_init::destroy(Ptr)),
+        entry!(0x00c5_edc0, scene_init::append(Ptr, u32)),
+        entry!(0x00c5_fc70, scene_init::strip_update(Ptr, u32, f32) -> Ptr),
+        entry!(0x00c6_0100, scene_init::simple_color(Ptr, u32, Ptr, Ptr, Ptr, f32, f32, f32, f32, f32, f32) -> Ptr),
+        entry!(0x00c6_33b0, scene_init::parent_velocity(Ptr, u32) -> Ptr),
+        entry!(0x00c4_b220, utilities::mark_tree(Ptr)),
+        entry!(0x00c4_b310, utilities::lookup_text(Ptr, Ptr, bool) -> u32),
+        entry!(0x00c4_b470, utilities::lookup_handle(Ptr, Ptr, bool) -> Ptr),
+        entry!(0x00c4_b500, utilities::selective_update(Ptr<crate::culling::layout::NiAVObject>)),
+        entry!(0x00c4_b600, utilities::rotation(Ptr, f32, f32, f32) -> Ptr),
+        entry!(0x00c4_b8a0, utilities::rotation_transposed(Ptr, f32, f32, f32) -> Ptr),
+        entry!(0x00c4_bb40, utilities::texture_name(Ptr) -> u32),
+        entry!(0x00c4_bbc0, utilities::rename(Ptr, u32)),
+        entry!(0x00c4_bd20, utilities::find_separator(Ptr) -> u32),
+        entry!(0x00c4_bd80, utilities::visit_textures(Ptr, u32)),
+        entry!(0x00c4_bf40, utilities::reflect_camera(Ptr, Ptr, Ptr)),
         entry!(0x00c5_5920, test_objects::box_shape(u32, u32) -> u32),
         entry!(0x00c5_5cd0, test_objects::point_box(u32, f32, u32) -> u32),
         entry!(0x00c5_5d50, test_objects::oriented_box(Ptr, Ptr, f32, f32, f32, f32, Ptr, Ptr) -> u32),

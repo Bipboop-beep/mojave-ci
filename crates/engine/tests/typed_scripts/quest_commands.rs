@@ -597,6 +597,7 @@ const WORLD_V_TARGET: u32 = 0x0900_0004;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_FILL: u32 = 0x0040_3d30;
 const EXECUTE_CALLS: &[u32] = &[
+    N045_ROTATION_TO_VECTOR,
     0x0043_fa80,
     0x004a_3f70,
     0x004b_ddd0,

@@ -5143,7 +5143,12 @@ pub fn ni_pointer_query_ni_allocate(e: &mut Engine, this: Ptr) -> u32 {
             crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT))
         );
         let object = if block != 0 {
-            e.call(0x00c5_a9d0, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c5_a9d0,
+                crate::geometry::scene_init::portal_graph(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0u32
         };

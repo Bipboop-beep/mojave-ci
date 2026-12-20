@@ -122,7 +122,6 @@ const FOOT_TIME_TOTAL: u32 = 0x0126_7c1c;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const FRICTION_NAME: u32 = 0x010c_61f8;
 const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
-const GET_OBJECT_BY_NAME: u32 = 0x00c4_b470;
 const GET_POSE_MODEL_SPACE: u32 = 0x00ce_18f0;
 const GET_TIMER: u32 = 0x00aa_4d80;
 const HAVOK_ERROR_OBJECT: u32 = 0x0126_8360;
@@ -1092,7 +1091,18 @@ fn find_object_by_name(e: &mut Engine, world: u32, name: u32) -> u32 {
     e.with_stack(4, |e, local| {
         let local = local.addr();
         e.mem.set_u32(local, copy);
-        let found = e.call(GET_OBJECT_BY_NAME, &args![world, local, 1u32]).u32();
+        let found = engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c4_b470,
+            crate::geometry::utilities::lookup_handle(
+                e,
+                crate::word_as(world),
+                crate::word_as(local),
+                crate::word_as(1u32)
+            );
+            words world, local, 1u32
+        )
+        .addr();
         let held = e.mem.u32(local);
         if held != e.mem.u32(NULL_STRING) {
             e.call(INTERLOCKED_DECREMENT, &args![held.wrapping_sub(8)]);
@@ -3763,7 +3773,17 @@ pub fn copy_pose_to_3d_rec(e: &mut Engine, root: u32, node: u32, transforms: Ptr
         if equal != 0 {
             source = e.mem.u32(node + 0x18);
         }
-        let found = e.call(GET_OBJECT_BY_NAME, &args![root, name, 1u32]).u32();
+        let found = engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c4_b470,
+            crate::geometry::utilities::lookup_handle(
+                e,
+                crate::word_as(root),
+                crate::word_as(name),
+                crate::word_as(1u32)
+            );
+            words root, name, 1u32
+        ).addr();
         if found != 0 {
             let mut record = vec![found];
             for index in 0..13 {

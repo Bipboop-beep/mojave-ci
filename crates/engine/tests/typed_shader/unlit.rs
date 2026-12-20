@@ -437,6 +437,7 @@ impl Fixtures for Diff {
     fn with_viewer_strings(self, address: u32) -> Diff {
         self.common()
             .goes_by_address(super::base_property::VIEWER)
+            .goes_by_address(&[0x00c4_bb40])
             .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
             .family(&draw::DRAW)
             .goes_by_address(&[

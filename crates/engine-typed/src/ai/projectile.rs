@@ -10232,9 +10232,7 @@ fn explode_projectile(e: &mut Engine, this: Ptr<Projectile>) {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, heading));
             e.call(0x004a_0c90, &args![heading, x87_quiet(angle)]);
             let [nx, ny, nz] = point_words(e, impact + 0x10);
-            let matrix = e
-                .call(0x00c4_b8a0, &args![normal_rotation, nx, ny, nz])
-                .u32();
+            let matrix = engine_core::typed_call!(crate::geometry::FAMILY, 0x00c4_b8a0, crate::geometry::utilities::rotation_transposed(e, crate::word_as(normal_rotation), crate::word_as(nx), crate::word_as(ny), crate::word_as(nz))).addr();
             for offset in (0..0x24).step_by(4) {
                 let word = e.mem.u32(matrix + offset);
                 e.mem.set_u32(rotation + offset, word);

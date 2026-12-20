@@ -825,7 +825,7 @@ trait ReferenceDiff {
 impl ReferenceDiff for Diff {
     fn in_world(self) -> Diff {
         self.family(&REFR_3D)
-            .goes_by_address(&[0x00c4_5830])
+            .goes_by_address(&[0x00c4_5830, 0x00c4_b470])
             .family(&leaf::LEAVES)
             .family(&engine_typed::pathing::PATHING)
             .translation_calls_plainly(&[0x0040_19d0])

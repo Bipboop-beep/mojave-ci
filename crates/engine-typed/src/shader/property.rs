@@ -216,7 +216,6 @@ pub fn copy_into(e: &mut Engine, this: Ptr, target: u32, word: u32) {
 /// `00a7d5e0` (a text), `00a7d370` (a label and a flag) and `00a7db60` (a label and a word);
 /// the array's grow (`0096ad30`) and set (`0096ae90`); the texture name (`00c4bb40`).
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
-const TEXTURE_NAME: u32 = 0x00c4_bb40;
 /// The labels: the word at +0x60's, the reference's, the flag's and the +0x98's.
 const LABEL_60: u32 = 0x010b_90ec;
 const LABEL_REFERENCE: u32 = 0x010a_e79c;
@@ -337,7 +336,11 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     add_viewer_string(e, strings, string);
     let reference = e.mem.u32(base + ShaderProperty::reference.off);
     if reference != 0 {
-        let name = e.call(TEXTURE_NAME, &args![reference]).u32();
+        let name = engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c4_bb40,
+            crate::geometry::utilities::texture_name(e, crate::word_as(reference))
+        );
         let string = if name != 0 {
             engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d5e0, crate::nimain::viewer_strings::str_value(e, crate::word_as(LABEL_REFERENCE), crate::word_as(name)); registers LABEL_REFERENCE, name)
                 .u32()
