@@ -1932,17 +1932,50 @@ mod bsmultiboundaabb_cases {
                 )
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .setup(|e, c| {
                 engine(e);
-                let this = aabb(e, [10.0, 20.0, 30.0], [1.0, 2.0, 3.0]);
+                let this = if c.word(0) == 0 {
+                    aabb(e, [10.0, 20.0, 30.0], [1.0, 2.0, 3.0])
+                } else {
+                    aabb(e, [-2.317, 0.125, 4.875], [0.431, 1.753, 2.025])
+                };
                 e.map(LINE_COLOR, 16);
                 for word in 0..4 {
                     e.mem.set_u32(LINE_COLOR + 4 * word, 0xc0 + word);
                 }
-                let (lines, _line_positions, _line_colors, _line_flags) = geometry(e, 24);
+                let (lines, _line_positions, _line_colors, line_flags) = geometry(e, 24);
                 let (triangles, _triangle_positions, _triangle_colors, _) = geometry(e, 36);
                 let list = e.mem.alloc(72);
-                let _triangle_data = e.mem.u32(triangles.addr() + 0xb8);
+                if c.word(0) != 0 {
+                    let center = this.at(BSMultiBoundAABB::Center).addr();
+                    e.mem.write(line_flags, &[0xaa; 24]);
+                    e.mem.write(list, &[0xff; 72]);
+                    let mut first = None;
+                    let mut point = 0u32;
+                    e.register_double(POINT_SUBTRACT, move |e, a| {
+                        if a[2] == center {
+                            let index = if point < 24 {
+                                let edge = point / 2;
+                                assert_eq!(e.mem.u8(line_flags + 2 * edge), 0xaa);
+                                point % 2
+                            } else {
+                                let triangle = (point - 24) / 3;
+                                assert_eq!(e.mem.u16(list + 6 * triangle), 0xffff);
+                                2 + (point - 24) % 3
+                            };
+                            let base = *first.get_or_insert(a[1]);
+                            assert_eq!(a[1], base - index * 12);
+                            point += 1;
+                        }
+                        for axis in 0..3 {
+                            let value = e.mem.f32(a[0] + 4 * axis) - e.mem.f32(a[2] + 4 * axis);
+                            e.mem.set_f32(a[1] + 4 * axis, value);
+                        }
+                        ret(a[1])
+                    });
+                }
                 e.register_double(GET_TRI_LIST, move |_, _a| ret(list));
                 args![this, lines, triangles, 1u32, 2u32, 3u32, 4u32].to_vec()
             })

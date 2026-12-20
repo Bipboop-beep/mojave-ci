@@ -515,7 +515,10 @@ pub fn bs_multi_bound_aabb_make_debug_geom(
     color_3: u32,
 ) {
     let center = this.at(BSMultiBoundAABB::Center);
-    e.with_stack(96, |e, vertices| {
+    // Five point temporaries sit below the eight vertices. Two belong to
+    // the edge loop and three to the triangle loop.
+    e.with_stack(0x44 + 96, |e, frame| {
+        let vertices = frame.byte_add(0x44);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00c3_9270, crate::dispatch::math::box_corners(e,crate::word_as(this),crate::word_as(vertices)));
         let line_color = [
             e.mem.u32(LINE_COLOR),
@@ -529,50 +532,49 @@ pub fn bs_multi_bound_aabb_make_debug_geom(
         let colors = e.mem.u32(line_data + 0x28);
         let flags = e.mem.u32(line_data + 0x40);
         copy_words(e, center.addr(), lines.addr() + 0x58, 3);
-        e.with_stack(12, |e, offset| {
-            for edge in 0..12u32 {
-                for end in 0..2u32 {
-                    let vertex = EDGE_VERTICES[(edge * 2 + end) as usize] as u32;
-                    let relative = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e,crate::word_as(vertices.byte_add(12 * vertex)),crate::word_as(offset),crate::word_as(center)); registers vertices.byte_add(12 * vertex), offset, center)
-                        .u32();
-                    let slot = edge * 2 + end;
-                    copy_words(e, relative, positions + 12 * slot, 3);
-                    for (word, value) in line_color.iter().enumerate() {
-                        e.mem.set_u32(
-                            colors + 16 * slot + 4 * u32::try_from(word).expect("four channels"),
-                            *value,
-                        );
-                    }
-                    if end == 0 {
-                        e.mem.set_u8(flags + slot, 1);
-                    } else {
-                        e.mem.set_u8(flags + slot, 0);
-                    }
+        for edge in 0..12u32 {
+            for end in 0..2u32 {
+                let offset = frame.byte_add(0x30 - end * 12);
+                let vertex = EDGE_VERTICES[(edge * 2 + end) as usize] as u32;
+                let relative = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e,crate::word_as(vertices.byte_add(12 * vertex)),crate::word_as(offset),crate::word_as(center)); registers vertices.byte_add(12 * vertex), offset, center)
+                    .u32();
+                let slot = edge * 2 + end;
+                copy_words(e, relative, positions + 12 * slot, 3);
+                for (word, value) in line_color.iter().enumerate() {
+                    e.mem.set_u32(
+                        colors + 16 * slot + 4 * u32::try_from(word).expect("four channels"),
+                        *value,
+                    );
                 }
             }
-            let triangle_data = e.mem.u32(triangles.addr() + 0xb8);
-            let positions = e.mem.u32(triangle_data + 0x20);
-            let colors = e.mem.u32(triangle_data + 0x28);
-            let list = engine_core::typed_call!(crate::scene::FAMILY, 0x00a7_b850, crate::scene::helpers::tri_list(e,crate::word_as(triangle_data)); registers triangle_data).u32();
-            copy_words(e, center.addr(), triangles.addr() + 0x58, 3);
-            for triangle in 0..12u32 {
-                for corner in 0..3u32 {
-                    let slot = triangle * 3 + corner;
-                    let vertex = TRIANGLE_VERTICES[slot as usize] as u32;
-                    let relative = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e,crate::word_as(vertices.byte_add(12 * vertex)),crate::word_as(offset),crate::word_as(center)); registers vertices.byte_add(12 * vertex), offset, center)
-                        .u32();
-                    copy_words(e, relative, positions + 12 * slot, 3);
-                    for (word, value) in triangle_color.iter().enumerate() {
-                        e.mem.set_u32(
-                            colors + 16 * slot + 4 * u32::try_from(word).expect("four channels"),
-                            *value,
-                        );
-                    }
-                    e.mem
-                        .set_u16(list + 2 * slot, u16::try_from(slot).expect("36 indices"));
+            e.mem.set_u8(flags + edge * 2, 1);
+            e.mem.set_u8(flags + edge * 2 + 1, 0);
+        }
+        let triangle_data = e.mem.u32(triangles.addr() + 0xb8);
+        let positions = e.mem.u32(triangle_data + 0x20);
+        let colors = e.mem.u32(triangle_data + 0x28);
+        let list = engine_core::typed_call!(crate::scene::FAMILY, 0x00a7_b850, crate::scene::helpers::tri_list(e,crate::word_as(triangle_data)); registers triangle_data).u32();
+        copy_words(e, center.addr(), triangles.addr() + 0x58, 3);
+        for triangle in 0..12u32 {
+            for corner in 0..3u32 {
+                let slot = triangle * 3 + corner;
+                let offset = frame.byte_add(0x18 - corner * 12);
+                let vertex = TRIANGLE_VERTICES[slot as usize] as u32;
+                let relative = engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e,crate::word_as(vertices.byte_add(12 * vertex)),crate::word_as(offset),crate::word_as(center)); registers vertices.byte_add(12 * vertex), offset, center)
+                    .u32();
+                copy_words(e, relative, positions + 12 * slot, 3);
+                for (word, value) in triangle_color.iter().enumerate() {
+                    e.mem.set_u32(
+                        colors + 16 * slot + 4 * u32::try_from(word).expect("four channels"),
+                        *value,
+                    );
                 }
             }
-        });
+            for slot in triangle * 3..triangle * 3 + 3 {
+                e.mem
+                    .set_u16(list + 2 * slot, u16::try_from(slot).expect("36 indices"));
+            }
+        }
     });
 }
 
