@@ -25,7 +25,7 @@ pub(super) fn for_release(e: &mut Engine, count: u32) -> u32 {
 #[test]
 fn release_programs_and_bases() {
     Diff::new(entry!(0x00c0_3a20, image_space::destroy(Ptr)))
-        .common()
+        .with_shader_doubles()
         .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![for_release(e, c.word(0))])
@@ -39,7 +39,7 @@ fn replace_programs_or_clear_pixel() {
         0x00c0_3ae0,
         image_space::load(Ptr, u32, u32, u32, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x301])])
     .setup(|e, c| {
         loaders::stand_ins(e);
@@ -119,7 +119,7 @@ fn draw_and_restore_target() {
         0x00c0_3d80,
         image_space::render(Ptr, u32, u32, u32, u8)
     ))
-    .common()
+    .with_shader_doubles()
     .family(&scene::SCENE)
     .translation_calls_plainly(&[0x00b9_8e80, 0x00b9_9110, 0x00b9_9390])
     .inputs(&[
@@ -189,7 +189,7 @@ trait Manager {
 
 impl Manager for Diff {
     fn manager(self, argument: Option<u32>) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .family(&scene::SCENE)
             .inputs(&[Input::Flag, Input::Flag])
             .setup(move |e, c| {

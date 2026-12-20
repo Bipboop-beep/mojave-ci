@@ -5,8 +5,6 @@ use engine_core::prelude::*;
 
 const VTABLE_010BCA64: u32 = 0x010b_ca64;
 
-const BS_SHADER_CONSTRUCT_00BE2200: u32 = 0x00be_2200;
-
 const SET_UP_00BE0870: u32 = 0x00be_0870;
 
 const SHADER_VTABLE_010BC8F8: u32 = 0x010b_c8f8;
@@ -25,10 +23,6 @@ const MEMORY_DEALLOCATE_00AA4060: u32 = 0x00aa_4060;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
 fn assign_from(e: &mut Engine, slot: u32, source: u32) {
     let old = e.mem.u32(slot);
@@ -105,7 +99,7 @@ pub fn create_pass(e: &mut Engine, this: Ptr) -> bool {
     let pass_slot = base + 0x5c;
     e.with_stack(4, |e, local| {
         let local = local.addr();
-        e.call(NEW_PASS_00E804D0, &args![pass_slot]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_04d0, crate::shader::decal_passes::new_pass(e, crate::word_as(pass_slot)));
         let mut index = 0u32;
         while index < u32::from(e.mem.u16(base + 0x9c)) {
             typed_call!(
@@ -114,7 +108,7 @@ pub fn create_pass(e: &mut Engine, this: Ptr) -> bool {
                 crate::shader::d3d_shader_declaration::create_new_stage(e, crate::word_as(local))
             );
             let stage = e.mem.u32(local);
-            e.call(SETUP_DEFAULT_STAGE, &args![stage, index, 3u32, 2u32, 1u32]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(index), 3, 2, crate::word_as(1u32)); words stage, index, 3u32, 2u32, 1u32);
             let pass = e.mem.u32(pass_slot);
             let stage = e.mem.u32(local);
             let position = e.mem.u32(pass + 0x14);
@@ -257,7 +251,11 @@ pub fn clear_stages(e: &mut Engine, this: Ptr, _unused_0: u32) {
 // Typed from 00c04570
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT_00BE2200, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     typed_call!(
         FAMILY,
         0x00ba_4080,

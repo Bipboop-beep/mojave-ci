@@ -117,7 +117,7 @@ fn stages(e: &mut Engine, this: Ptr, setup: PassSetup) -> u8 {
     let slot = base + 0x5c;
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), 0);
-        e.call(0x00e8_04d0, &args![slot]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00e8_04d0, crate::shader::decal_passes::new_pass(e, crate::word_as(slot)));
         let mut index = 0;
         while index < u32::from(e.mem.u16(base + 0x9c)) {
             typed_call!(
@@ -133,7 +133,7 @@ fn stages(e: &mut Engine, this: Ptr, setup: PassSetup) -> u8 {
             } else {
                 1
             };
-            e.call(0x00be_0cf0, &args![stage, index, mode, 2u32, 1u32]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(index), crate::word_as(mode), 2, crate::word_as(1u32)); words stage, index, mode, 2u32, 1u32);
             let pass = e.mem.u32(slot);
             let stage = e.mem.u32(local.addr());
             let position = e.mem.u32(pass + 0x14);

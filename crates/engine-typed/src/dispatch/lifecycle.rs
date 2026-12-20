@@ -1004,7 +1004,14 @@ pub fn hair_shader_property_get_hair_rtti(_e: &mut Engine) -> u32 {
 // Typed from 00be08e0
 pub fn test_pass_step(e: &mut Engine, this: Ptr) -> bool {
     const FIELD_5C: u32 = 0x5c;
-    e.call(0x00e8_04d0, &args![this.addr().wrapping_add(FIELD_5C)]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_04d0,
+        crate::shader::decal_passes::new_pass(
+            e,
+            crate::word_as(this.addr().wrapping_add(FIELD_5C))
+        )
+    );
     true
 }
 

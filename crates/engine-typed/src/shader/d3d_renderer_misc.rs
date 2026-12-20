@@ -39,7 +39,6 @@ const MEMORY_MANAGER_OBJECT: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
 const SHADER_VTABLE: u32 = 0x010a_f2f8;
 const RECIPROCAL_DIVISOR_GLOBAL: u32 = 0x0120_23e0;
 const RECIPROCAL_OUTPUT_GLOBAL: u32 = 0x011f_d954;
@@ -349,7 +348,11 @@ pub fn bs_shader_derived_construct(
     fourth: Ptr,
 ) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, SHADER_VTABLE);
     for offset in (0x6cu32..=0x88).step_by(4) {
         e.mem.set_u32(base.wrapping_add(offset), 0);

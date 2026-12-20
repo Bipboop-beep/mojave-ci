@@ -52,7 +52,7 @@ trait MaterialCases {
 }
 impl MaterialCases for Diff {
     fn compiling(self, size: u32) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .goes_by_address(&[0x00ec_61c0])
             .inputs(&[Input::Of(&[1, 2, 4, 5]), Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {
@@ -62,14 +62,16 @@ impl MaterialCases for Diff {
             })
     }
     fn visiting(self, size: u32) -> Diff {
-        self.common().inputs(&[Input::Flag]).setup(move |e, c| {
-            let shader = programs(e, size, 1);
-            set(e, shader + 0x28, c.word(0));
-            vec![shader]
-        })
+        self.with_shader_doubles()
+            .inputs(&[Input::Flag])
+            .setup(move |e, c| {
+                let shader = programs(e, size, 1);
+                set(e, shader + 0x28, c.word(0));
+                vec![shader]
+            })
     }
     fn releasing(self, size: u32, delete: bool) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .family_with_doubles(&crt::CRT)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
@@ -86,7 +88,7 @@ impl MaterialCases for Diff {
             })
     }
     fn creating(self, size: u32, vt: u32) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
             .inputs(&[Input::Flag])
             .setup(move |e, c| {
@@ -101,7 +103,7 @@ impl MaterialCases for Diff {
             })
     }
     fn constructing(self, size: u32) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .inputs(&[Input::Flag, Input::Flag])
             .setup(move |e, c| {
                 tile::constructor(e);
@@ -345,7 +347,7 @@ fn hair_vertices() {
 #[test]
 fn hair_stages() {
     Diff::new(entry!(0x00bd_0ae0, materials::hair_stages(Ptr) -> bool))
-        .common()
+        .with_shader_doubles()
         .family(&cell_refs::CELL_REFS)
         .goes_by_address(&[0x00e7_ecd0, 0x00ec_658f])
         .inputs(&[Input::Of(&[1, 2])])

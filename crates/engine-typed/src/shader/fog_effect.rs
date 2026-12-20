@@ -89,8 +89,6 @@ const OBJECTS_01200C48: u32 = 0x0120_0c48;
 
 const OBJECTS_01200D10: u32 = 0x0120_0d10;
 
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
 fn inverse_dimension(e: &mut Engine, object: u32, slot: u32) -> f64 {
     let value = e.vcall(object, slot, &args![]).u32();
     let mut loaded = f64::from(value.cast_signed());
@@ -784,7 +782,11 @@ pub fn setup_overlay(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
 // Typed from 00bb9560
 pub fn allocate_passes(e: &mut Engine, this: Ptr) -> bool {
     for index in 0..0x70u32 {
-        e.call(NEW_PASS_00E804D0, &args![PASSES_01200EC0 + 4 * index]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(PASSES_01200EC0 + 4 * index))
+        );
     }
     e.call(CALL_00C072C0, &args![this]);
     true

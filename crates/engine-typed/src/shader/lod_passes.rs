@@ -12,8 +12,6 @@ const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-
 const DISTANT_LOD_VERTEX_010BC23C: u32 = 0x010b_c23c;
 
 const HIGH_DETAIL_PIXEL_010B8B7C: u32 = 0x010b_8b7c;
@@ -87,23 +85,15 @@ const DESTRUCT_00B79930: u32 = 0x00b7_9930;
 
 const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
 
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
-
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 use super::bs_shader::stage_release;
 
 use super::render_targets::construct_pointer_array;
 
-const MAKE_PATH: u32 = 0x00be_0c00;
-
 const COMPILE_VERTEX_SHADER: u32 = 0x00be_0fe0;
 
 const COMPILE_PIXEL_SHADER: u32 = 0x00be_1750;
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
 use super::bs_shader::pass_render_state;
 
@@ -137,7 +127,15 @@ fn lod_compile(
     pixel: bool,
 ) -> u32 {
     let file = e.mem.u32(frame + block);
-    e.call(MAKE_PATH, &args![file, frame + LOD_PATH]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0c00,
+        crate::shader::shader_base::make_path(
+            e,
+            crate::word_as(file),
+            crate::word_as(frame + LOD_PATH)
+        )
+    );
     typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![frame + LOD_NAME, 0x104u32, format, index]); words frame + LOD_NAME, 0x104u32, format, index);
     let compile = if pixel {
         COMPILE_PIXEL_SHADER
@@ -294,7 +292,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00bd5490
@@ -309,7 +311,7 @@ pub fn setup_pass(e: &mut Engine, this: Ptr) {
             crate::shader::d3d_shader_declaration::create_new_stage(e, crate::word_as(local))
         );
         let stage = e.mem.u32(local);
-        e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 3u32, 2u32, 1u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), 0, 3, 2, crate::word_as(1u32)); words stage, 0u32, 3u32, 2u32, 1u32);
         let pass = e.mem.u32(base + 0x6c);
         let stage = e.mem.u32(local);
         let position = e.mem.u32(pass + 0x14);
@@ -345,7 +347,11 @@ pub fn setup_pass(e: &mut Engine, this: Ptr) {
 // Typed from 00bd5670
 pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, VTABLE_010BC260);
     construct_pointer_array(e, base + 0x6c, 1, DESTRUCT_00B79930);
     construct_pointer_array(e, base + 0x7c, 4, DESTRUCT_00B66F20);
@@ -430,7 +436,11 @@ pub fn create(e: &mut Engine) -> Ptr {
 
 // Typed from 00bd5a40
 pub fn load_pass(e: &mut Engine, this: Ptr) -> bool {
-    e.call(NEW_PASS_00E804D0, &args![this.addr() + 0x6c]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00e8_04d0,
+        crate::shader::decal_passes::new_pass(e, crate::word_as(this.addr() + 0x6c))
+    );
     typed_call!(FAMILY, 0x00bd_5490, setup_pass(e, this));
     true
 }

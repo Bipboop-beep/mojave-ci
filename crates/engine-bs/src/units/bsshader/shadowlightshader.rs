@@ -5161,7 +5161,8 @@ pub fn fn_00b7ce90(e: &mut Engine, this: Ptr, word: u32, property: u32, renderin
     let object = pass_object(e);
     let value = e.mem.u32(block + 0x68);
     e.vcall(object, 0x68, &args![0x17u32, value, 0u32, 0u32]);
-    fn_00b7ad80(e, this, word, property);
+    e.inline_helper()
+        .call(0x00b7_ad80, &args![this, word, property]);
     e.vcall(this.addr(), 0x108, &args![]);
     e.set_global(CURRENT_PASS_0126F74C, pass);
 }

@@ -29,7 +29,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         0x00ba_3d30,
         crate::shader::effect_base::destroy(e, crate::word_as(base + 0x6c))
     );
-    e.call(0x00be_0f10, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00c03ae0

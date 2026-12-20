@@ -84,6 +84,7 @@ pub mod d3d_vertex_packers;
 pub mod d3d_xenon_decl;
 pub mod debug_passes;
 pub mod decal;
+pub mod decal_passes;
 pub mod displacement;
 pub mod displacement_pass;
 pub mod distant;
@@ -116,6 +117,7 @@ pub mod layout;
 pub mod leaf_programs;
 pub mod lighting;
 pub mod lighting_links;
+pub mod lighting_programs;
 pub mod lighting_slots;
 pub mod lighting_textures;
 pub mod loaders;
@@ -152,12 +154,14 @@ pub mod render_workers;
 pub mod rendered_group;
 pub mod scissor_state;
 pub mod screen_quad;
+pub mod shader_base;
 pub mod shader_data;
 pub mod shader_flags;
 mod shader_inline;
 pub mod shader_slot;
 pub mod shader_util;
 pub mod shadow_maps;
+pub mod shadow_programs;
 pub mod shadow_rooms;
 pub mod sky;
 pub mod sky_blend;
@@ -262,6 +266,58 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00be_0b30, shader_base::construct_vertex(Ptr, Ptr) -> Ptr),
+        entry!(0x00be_0c00, shader_base::make_path(Ptr, Ptr)),
+        entry!(
+            0x00be_0cf0,
+            shader_base::setup_stage(Ptr, u32, u32, u32, bool)
+        ),
+        entry!(0x00be_0dc0, shader_base::compile(Ptr, Ptr, Ptr, u32)),
+        entry!(0x00be_0f10, shader_base::destroy(Ptr)),
+        entry!(0x00be_0fb0, shader_base::reset(Ptr, u32)),
+        entry!(0x00be_1eb0, shader_base::include(u32, u32, u32, u32, Ptr, Ptr) -> u32),
+        entry!(0x00be_2200, shader_base::construct(Ptr) -> Ptr),
+        entry!(0x00e8_0420, decal_passes::setup(Ptr, u32)),
+        entry!(0x00e8_04d0, decal_passes::new_pass(Ptr)),
+        entry!(0x00bb_96f0, lighting_programs::load_vertex(Ptr)),
+        entry!(0x00bb_a5d0, lighting_programs::load_pixel(Ptr)),
+        entry!(0x00bb_b7f0, lighting_programs::release_passes(Ptr)),
+        entry!(0x00bb_b820, lighting_programs::choose_pass(Ptr, u32, u32) -> Ret),
+        entry!(
+            0x00bb_c0a4,
+            lighting_programs::setup_lights(Ptr, u32, Ptr, u32, Ptr, u32, u32, Ptr)
+        ),
+        entry!(
+            0x00bb_c610,
+            lighting_programs::clear_textures(Ptr, Ptr, u32)
+        ),
+        entry!(0x00bb_c640, lighting_programs::construct(Ptr, Ptr, Ptr, Ptr, Ptr) -> Ptr),
+        entry!(0x00bb_c9c0, lighting_programs::destroy(Ptr)),
+        entry!(0x00bb_ce70, lighting_programs::load_passes(Ptr) -> bool),
+        entry!(0x00bb_d0d0, lighting_programs::create() -> Ptr),
+        entry!(0x00bb_d820, lighting_programs::setup_geometry(Ptr, Ptr, Ptr) -> u32),
+        entry!(0x00bb_d880, lighting_programs::select_pass(u32)),
+        entry!(0x00bb_dcd0, lighting_programs::bind_diffuse(Ptr, Ptr, Ptr)),
+        entry!(0x00bb_dda0, lighting_programs::bind_normal(Ptr, Ptr, Ptr)),
+        entry!(0x00bb_de20, lighting_programs::bind(Ptr, u32, Ptr, u32)),
+        entry!(0x00bb_f5a0, lighting_programs::create_maps(Ptr)),
+        entry!(0x00b7_1bf0, shadow_programs::load_vertex(Ptr)),
+        entry!(0x00b7_4210, shadow_programs::load_pixel(Ptr)),
+        entry!(0x00b7_8980, shadow_programs::load(Ptr)),
+        entry!(0x00b7_8a40, shadow_programs::reload(Ptr)),
+        entry!(0x00b7_8a70, shadow_programs::reset()),
+        entry!(
+            0x00b7_ad00,
+            shadow_programs::setup_geometry(Ptr, u32, u32, u32)
+        ),
+        entry!(0x00b7_c850, shadow_programs::set_constants(u32, u32)),
+        entry!(
+            0x00b7_cb00,
+            shadow_programs::set_light_constants(u32, u32, u32)
+        ),
+        entry!(0x00b7_ce30, shadow_programs::delete_pointers(u32)),
+        entry!(0x00b7_ce90, shadow_programs::bind(Ptr, u32, u32, u32)),
+        entry!(0x00b7_e430, shadow_programs::create_maps(Ptr)),
         entry!(0x00bb_41e0, tree_pass::update(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
         entry!(0x00bb_2f50, tree_constants::set(Ptr, u32)),
         entry!(0x00bb_1c10, leaf_programs::destroy(Ptr)),

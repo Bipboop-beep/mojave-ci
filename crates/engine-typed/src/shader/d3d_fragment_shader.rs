@@ -36,8 +36,6 @@ const MEMORY_MANAGER_OBJECT: u32 = 0x011f_6238;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
-const NEW_PASS: u32 = 0x00e8_04d0;
-
 const SLOT_RENDER_STATE_2C: u32 = 0x2c;
 const SLOT_SET_SHADER_DECL: u32 = 0xc0;
 
@@ -632,7 +630,11 @@ pub fn fragment_shader_append_render_pass(
     }
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), 0);
-        e.call(NEW_PASS, &args![local]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(local))
+        );
         let pass = e.mem.u32(local.addr());
         e.mem.set_u32(CURRENT_PASS_GLOBAL, pass);
         e.mem.set_u32(pass_number.addr(), 0);

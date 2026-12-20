@@ -810,12 +810,6 @@ fn ftol(e: &mut Engine, word: u32) -> u32 {
     value as u32
 }
 
-/// What the geometry set-up calls by address: the model matrix (`00c4c2d0`, the dispatch family's), the
-/// special set-ups of the pass types 0xe and 0xf (`00bbdda0`) and 0x1e0 and 0x1e1 (`00bbdcd0`,
-/// `00bbde20`); the camera's position (`00b71b40`) and the light's plane store (`00b71ad0`) are this family's.
-const SET_UP_DDA0: u32 = 0x00bb_dda0;
-const SET_UP_DCD0: u32 = 0x00bb_dcd0;
-const SET_UP_DE20: u32 = 0x00bb_de20;
 /// The refraction constant (`01201350`) and its entry (`012010ac`); the parallax constants (`01201ba0`,
 /// two floats) and their entry (`012010dc`); the exe's 3600.0 and the cycle (`double`s, `01012640`,
 /// `0104eea0`).
@@ -1007,9 +1001,28 @@ fn constants_with(
         };
         if pass_type == 0x1e0 || pass_type == 0x1e1 {
             let current = packet::current_pass(e);
-            e.call(SET_UP_DCD0, &args![base, property, current]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_dcd0,
+                crate::shader::lighting_programs::bind_diffuse(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(property),
+                    crate::word_as(current)
+                )
+            );
             let current = packet::current_pass(e);
-            e.call(SET_UP_DE20, &args![base, geometry, property, current]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_de20,
+                crate::shader::lighting_programs::bind(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(geometry),
+                    crate::word_as(property),
+                    crate::word_as(current)
+                )
+            );
             let words = matrix_words(e);
             typed_call!(
                 super::FAMILY,
@@ -1020,7 +1033,16 @@ fn constants_with(
         }
         if pass_type == 0xe || pass_type == 0xf {
             let current = packet::current_pass(e);
-            e.call(SET_UP_DDA0, &args![base, property, current]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_dda0,
+                crate::shader::lighting_programs::bind_normal(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(property),
+                    crate::word_as(current)
+                )
+            );
         }
         typed_call!(
             super::FAMILY,
@@ -1499,8 +1521,6 @@ pub fn bone_setup(
 
 const RENDERED_TEXTURE: u32 = 0x004b_c320;
 const CONSTANTS_BC00: u32 = 0x00c0_bc00;
-const SETUP_DDA0: u32 = 0x00bb_dda0;
-const SETUP_DCD0: u32 = 0x00bb_dcd0;
 /// The fallback texture (`011f9510`), the texture filter setting (`011f91b0`: 3 asks for filter mode 1), the
 /// word the pass type 0x181 puts in entry +0x10 (`011f9530`), the shadow flag constant (`01201c7c`).
 const DEFAULT_TEXTURE: u32 = 0x011f_9510;
@@ -1682,7 +1702,16 @@ pub fn stage_constants(e: &mut Engine, this: Ptr, pass_type: u32, property: u32)
             let value = source_word(e, property, 0xb4, 0);
             set_entry(e, pass, 0x14, value);
         } else if pass_type == 0xe || pass_type == 0xf {
-            e.call(SETUP_DDA0, &args![base, property, pass]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_dda0,
+                crate::shader::lighting_programs::bind_normal(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(property),
+                    crate::word_as(pass)
+                )
+            );
         }
         return;
     }
@@ -1708,7 +1737,16 @@ pub fn stage_constants(e: &mut Engine, this: Ptr, pass_type: u32, property: u32)
             return;
         }
         0x1e0 | 0x1e1 => {
-            e.call(SETUP_DCD0, &args![base, property, pass]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_dcd0,
+                crate::shader::lighting_programs::bind_diffuse(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(property),
+                    crate::word_as(pass)
+                )
+            );
             return;
         }
         0x1cc | 0x1ce | 0x1d0 => {

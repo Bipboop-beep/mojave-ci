@@ -18,8 +18,6 @@ const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-
 const LIGHT_DIRECTION_01200510: u32 = 0x0120_0510;
 
 const FOG_SWITCH_011F941E: u32 = 0x011f_941e;
@@ -649,23 +647,15 @@ const DESTRUCT_00B79930: u32 = 0x00b7_9930;
 
 const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
 
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
-
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 use super::bs_shader::stage_release;
 
 use super::render_targets::construct_pointer_array;
 
-const MAKE_PATH: u32 = 0x00be_0c00;
-
 const COMPILE_VERTEX_SHADER: u32 = 0x00be_0fe0;
 
 const COMPILE_PIXEL_SHADER: u32 = 0x00be_1750;
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
 use super::bs_shader::pass_render_state;
 
@@ -712,10 +702,7 @@ fn new_default_stage(e: &mut Engine, holder: u32, index: u32, setup: [u32; 3]) -
         crate::shader::d3d_shader_declaration::create_new_stage(e, crate::word_as(holder))
     );
     let stage = e.mem.u32(holder);
-    e.call(
-        SETUP_DEFAULT_STAGE,
-        &args![stage, index, setup[0], setup[1], setup[2]],
-    );
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(index), crate::word_as(setup[0]), crate::word_as(setup[1]), crate::word_as(setup[2])); words stage, index, setup[0], setup[1], setup[2]);
     stage
 }
 
@@ -773,7 +760,11 @@ fn grass_vertex_shaders(e: &mut Engine, this: u32, frame: u32) {
     for index in 0..0x18u32 {
         let block = frame + 0x248 + 0x4c * index;
         let file = e.mem.u32(block);
-        e.call(MAKE_PATH, &args![file, path]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00be_0c00,
+            crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path))
+        );
         typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, FORMAT_GRASS2_VERTEX_010B8B34, index]); words name, 0x104u32, FORMAT_GRASS2_VERTEX_010B8B34, index);
         let mut profile = GRASS_PROFILE_VS_2_0_010A93E4;
         if grass_shader_30(e) {
@@ -829,7 +820,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00baafc0
@@ -879,7 +874,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
                         profile = GRASS_PROFILE_PS_3_0_010A93B4;
                     }
                     let file = e.mem.u32(block);
-                    e.call(MAKE_PATH, &args![file, path]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
                     grass_pixel_compile(e, this, frame, block, slot, profile);
                     continue;
                 }
@@ -902,7 +897,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
                     };
                     typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, format, index]); words name, 0x104u32, format, index);
                     let file = e.mem.u32(block);
-                    e.call(MAKE_PATH, &args![file, path]);
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
                     if grass_shader_30(e) {
                         let format = if e.global::<u8>(TRANSPARENCY_MULTISAMPLING_011F9421) != 0 {
                             FORMAT_GRASS23X_TMS_PIXEL_010B8AD8
@@ -1028,7 +1023,11 @@ pub fn reload(e: &mut Engine, this: Ptr) {
 // Typed from 00bacd00
 pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, TALL_GRASS_VTABLE_010B8980);
     construct_pointer_array(e, base + 0x6c, 0x2c, DESTRUCT_00B79930);
     construct_pointer_array(e, base + 0x128, 0x18, DESTRUCT_00B66F20);
@@ -1120,7 +1119,11 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
     with_allocation_context(e, CONTEXT_TALL_GRASS, |e| {
         for index in 0..0x2cu32 {
-            e.call(NEW_PASS_00E804D0, &args![base + 0x6c + 4 * index]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_04d0,
+                crate::shader::decal_passes::new_pass(e, crate::word_as(base + 0x6c + 4 * index))
+            );
         }
         typed_call!(
             FAMILY,

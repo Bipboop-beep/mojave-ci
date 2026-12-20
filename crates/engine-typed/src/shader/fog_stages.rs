@@ -10,10 +10,6 @@ const STATES_BEFORE: [(u32, u32); 5] = [(0xa8, 0xf), (7, 0), (0xe, 0), (0x17, 8)
 
 const STATES_AFTER: [(u32, u32); 5] = [(0x34, 1), (0x38, 8), (0x39, 1), (0x37, 3), (0x36, 3)];
 
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
-
 fn add_default_stages(e: &mut Engine, pass_slot: u32, count: u32, setup: [u32; 3], filter: u32) {
     e.with_stack(4, |e, local| {
         let local = local.addr();
@@ -25,10 +21,7 @@ fn add_default_stages(e: &mut Engine, pass_slot: u32, count: u32, setup: [u32; 3
                 crate::shader::d3d_shader_declaration::create_new_stage(e, crate::word_as(local))
             );
             let stage = e.mem.u32(local);
-            e.call(
-                SETUP_DEFAULT_STAGE,
-                &args![stage, index, setup[0], setup[1], setup[2]],
-            );
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(index), crate::word_as(setup[0]), crate::word_as(setup[1]), crate::word_as(setup[2])); words stage, index, setup[0], setup[1], setup[2]);
             let stage = e.mem.u32(local);
             typed_call!(
                 FAMILY,
@@ -80,7 +73,11 @@ pub fn setup(e: &mut Engine, this: Ptr) -> bool {
         }
         let slot = base + 0x6c + 4 * index;
         if e.mem.u32(slot) == 0 {
-            e.call(NEW_PASS_00E804D0, &args![slot]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_04d0,
+                crate::shader::decal_passes::new_pass(e, crate::word_as(slot))
+            );
             add_default_stages(e, slot, 1, [3, 2, 1], 0);
         }
         let shaders = match index {

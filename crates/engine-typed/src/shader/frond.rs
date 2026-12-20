@@ -96,19 +96,11 @@ const FROND_SOURCES: [ShaderSource; 6] = [
     },
 ];
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-
 const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
-
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
 
 use super::bs_shader::stage_release;
 
 use super::render_targets::construct_pointer_array;
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
-
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
 // Typed from 00bd2730
 pub fn load(e: &mut Engine, this: Ptr) {
@@ -156,7 +148,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
 // Typed from 00bd2b60
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    typed_call!(FAMILY, 0x00be_2200, super::shader_base::construct(e, this));
     e.mem.set_u32(base, VTABLE_010BBEB8);
     construct_pointer_array(e, base + 0x6c, 4, DESTRUCT_00B66F20);
     construct_pointer_array(e, base + 0x7c, 2, DESTRUCT_00B66F20);
@@ -212,14 +204,18 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(DESTRUCT_00B66F20)
         )
     );
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    typed_call!(FAMILY, 0x00be_0f10, super::shader_base::destroy(e, this));
 }
 
 // Typed from 00bd2d50
 pub fn load_pass(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let slot = base + 0x84;
-    e.call(NEW_PASS_00E804D0, &args![slot]);
+    typed_call!(
+        FAMILY,
+        0x00e8_04d0,
+        super::decal_passes::new_pass(e, Ptr::new(slot))
+    );
     e.with_stack(4, |e, local| {
         let local = local.addr();
         typed_call!(
@@ -228,7 +224,11 @@ pub fn load_pass(e: &mut Engine, this: Ptr) {
             crate::shader::d3d_shader_declaration::create_new_stage(e, crate::word_as(local))
         );
         let stage = e.mem.u32(local);
-        e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 3u32, 2u32, 1u32]);
+        typed_call!(
+            FAMILY,
+            0x00be_0cf0,
+            super::shader_base::setup_stage(e, Ptr::new(stage), 0, 3, 2, true)
+        );
         let pass = e.mem.u32(slot);
         let stage = e.mem.u32(local);
         let position = e.mem.u32(pass + 0x14);

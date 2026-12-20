@@ -2,8 +2,6 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
-
 const EMPTY_STRING_01011584: u32 = 0x0101_1584;
 
 const RENDERER_011F9508: u32 = 0x011f_9508;
@@ -23,8 +21,6 @@ const QUARTER_010290B0: u32 = 0x0102_90b0;
 const SHARED_POINTER_01201F58: u32 = 0x0120_1f58;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
 
 const BOLT_RENDER_STATES: [(u32, u32); 10] = [
     (0x16, 1),
@@ -62,8 +58,6 @@ const MINUS_ONE_01012054: u32 = 0x0101_2054;
 const RADIUS_01018BFC: u32 = 0x0101_8bfc;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
-
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -71,8 +65,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 use super::bs_shader::clear_pass as pass_pointer_clear;
 
 use super::bs_shader::stage_release;
-
-const NEW_PASS_00E804D0: u32 = 0x00e8_04d0;
 
 use super::effect_passes::allocate_array;
 
@@ -143,7 +135,7 @@ pub fn segment_indices(e: &mut Engine) -> u32 {
 // Typed from 00bc0c90
 pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(BS_SHADER_CONSTRUCT, &args![base]);
+    typed_call!(FAMILY, 0x00be_2200, super::shader_base::construct(e, this));
     e.mem.set_u32(base, BOLT_VTABLE_010BA3B0);
     for offset in [0x118u32, 0x11c, 0x120, 0x124] {
         e.mem.set_f32(base + offset, 0.0);
@@ -233,7 +225,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     }
     let pass = e.mem.u32(base + 0x168);
     super::bs_shader::release_pass(e, pass);
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    typed_call!(FAMILY, 0x00be_0f10, super::shader_base::destroy(e, this));
 }
 
 // Typed from 00bc10e0
@@ -339,7 +331,11 @@ pub fn stop(e: &mut Engine, node: u32, property: u32) {
 pub fn load_pass(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
     if e.mem.u32(base + 0x168) == 0 {
-        e.call(NEW_PASS_00E804D0, &args![base + 0x168]);
+        typed_call!(
+            FAMILY,
+            0x00e8_04d0,
+            super::decal_passes::new_pass(e, Ptr::new(base + 0x168))
+        );
     }
     typed_call!(FAMILY, 0x00bc_1210, setup_pass(e, this));
     true
@@ -666,7 +662,11 @@ pub(super) fn set_up_pass(
             crate::shader::d3d_shader_declaration::create_new_stage(e, crate::word_as(stage_local))
         );
         let stage = e.mem.u32(stage_local);
-        e.call(SETUP_DEFAULT_STAGE, &args![stage, 0u32, 1u32, 2u32, 1u32]);
+        typed_call!(
+            FAMILY,
+            0x00be_0cf0,
+            super::shader_base::setup_stage(e, Ptr::new(stage), 0, 1, 2, true)
+        );
         let stage = e.mem.u32(stage_local);
         let position = e.mem.u32(pass + 0x14);
         typed_call!(

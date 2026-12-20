@@ -48,7 +48,11 @@ const TEXTURE_NAME: u32 = 0x010a_f89c;
 const TEXTURE_POINTER: u32 = 0x011f_edc4;
 
 pub(super) fn construct_two_pass(e: &mut Engine, base: u32, vtable: u32) {
-    e.call(0x00be_2200, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_2200,
+        crate::shader::shader_base::construct(e, crate::word_as(base))
+    );
     e.mem.set_u32(base, vtable);
     for (offset, destructor) in [
         (0x6c, 0x00b7_9930u32),
@@ -147,7 +151,11 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
         (0x70, [2, 2], [0x78, 0x80]),
     ] {
         let slot = base + pass_offset;
-        e.call(0x00e8_04d0, &args![slot]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(slot))
+        );
         e.with_stack(4, |e, local| {
             for index in 0..2u32 {
                 e.mem.set_u32(local.addr(), 0);
@@ -157,7 +165,7 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
                     super::d3d_shader_declaration::create_new_stage(e, local)
                 );
                 let stage = e.mem.u32(local.addr());
-                e.call(0x00be_0cf0, &args![stage, index, 3u32, 2u32, 1u32]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(index), 3, 2, crate::word_as(1u32)); words stage, index, 3u32, 2u32, 1u32);
                 let stage = e.mem.u32(local.addr());
                 typed_call!(
                     FAMILY,
@@ -313,7 +321,6 @@ fn project<R: Real>(e: &mut Engine, geometry: u32) {
     });
 }
 
-const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
 const ONE_BITS: u32 = 0x3f80_0000;
 
 // Typed from 00b80650
@@ -348,7 +355,11 @@ pub(super) fn destroy_two_pass(e: &mut Engine, base: u32) {
             )
         );
     }
-    e.call(BS_SHADER_DESTRUCT, &args![base]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00b807c0

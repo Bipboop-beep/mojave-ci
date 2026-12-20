@@ -301,7 +301,11 @@ fn component_assign_counted_at(e: &mut Engine, slot: u32, new: u32) {
 fn component_pass_steps(e: &mut Engine, first: u32, count: u32) {
     const VALUE: u32 = 4;
     for index in 0..count {
-        e.call(0x00e8_04d0, &args![first + VALUE * index]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(first + VALUE * index))
+        );
     }
 }
 

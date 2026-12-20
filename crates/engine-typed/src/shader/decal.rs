@@ -132,7 +132,7 @@ fn decal_stages(e: &mut Engine, pass: u32, local: u32) {
             super::d3d_shader_declaration::create_new_stage(e, Ptr::new(local))
         );
         let stage = e.mem.u32(local);
-        e.call(0x00be_0cf0, &args![stage, index, setup, 2u32, 1u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(index), crate::word_as(setup), 2, crate::word_as(1u32)); words stage, index, setup, 2u32, 1u32);
         let stage = e.mem.u32(local);
         let position = e.mem.u32(pass + 0x14);
         typed_call!(
@@ -470,7 +470,11 @@ pub fn create(e: &mut Engine) -> Ptr {
     e.vcall(shader, 0x4c, &args![]);
     typed_call!(FAMILY, 0x00bc_b4d0, load_shaders(e, Ptr::new(shader)));
     for word in [0x6cu32, 0x70] {
-        e.call(0x00e8_04d0, &args![shader.wrapping_add(word)]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00e8_04d0,
+            crate::shader::decal_passes::new_pass(e, crate::word_as(shader.wrapping_add(word)))
+        );
     }
     e.vcall(shader, 0x13c, &args![]);
     e.vcall(shader, 0x11c, &args![]);

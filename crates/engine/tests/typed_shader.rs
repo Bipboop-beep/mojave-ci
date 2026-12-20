@@ -102,6 +102,8 @@ mod d3d_xenon_misc;
 mod debug_passes;
 #[path = "typed_shader/decal.rs"]
 mod decal;
+#[path = "typed_shader/decal_passes.rs"]
+mod decal_passes;
 #[path = "typed_shader/displacement.rs"]
 mod displacement;
 #[path = "typed_shader/displacement_pass.rs"]
@@ -160,6 +162,8 @@ mod image_space;
 mod leaf_programs;
 #[path = "typed_shader/lighting_links.rs"]
 mod lighting_links;
+#[path = "typed_shader/lighting_programs.rs"]
+mod lighting_programs;
 #[path = "typed_shader/lighting_slots.rs"]
 mod lighting_slots;
 #[path = "typed_shader/lighting_textures.rs"]
@@ -232,6 +236,8 @@ mod rendered_group;
 mod scissor_state;
 #[path = "typed_shader/screen_quad.rs"]
 mod screen_quad;
+#[path = "typed_shader/shader_base.rs"]
+mod shader_base;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
 #[path = "typed_shader/shader_flags.rs"]
@@ -240,6 +246,8 @@ mod shader_flags;
 mod shader_slot;
 #[path = "typed_shader/shader_util.rs"]
 mod shader_util;
+#[path = "typed_shader/shadow_programs.rs"]
+mod shadow_programs;
 #[path = "typed_shader/shadow_rooms.rs"]
 mod shadow_rooms;
 #[path = "typed_shader/sky.rs"]
@@ -1095,6 +1103,7 @@ fn world_all(e: &mut Engine, render: bool, dispatch: bool, draw: bool) -> W {
 
 trait Common {
     fn common(self) -> Diff;
+    fn with_shader_doubles(self) -> Diff;
     /// As [`Common::common`], but the shader family not named: the shader functions Group C's
     /// set-ups reach ([`SHADER_CALLED`]) run by address, their translations on both sides. The world
     /// transform is that family's code for any thread (`f64` maths, its own tests compare it on the main
@@ -1118,6 +1127,10 @@ const SHADER_CALLED: &[u32] = &[
 impl Common for Diff {
     fn common(self) -> Diff {
         shared(self.family(&shader::SHADER))
+    }
+
+    fn with_shader_doubles(self) -> Diff {
+        shared(self.family_with_doubles(&shader::SHADER))
     }
 
     fn shader_translated(self) -> Diff {
@@ -4115,7 +4128,7 @@ fn geometry_stand_ins(e: &mut Engine) {
         }
         ret(a[0])
     });
-    for addr in [0x00c0_3180u32, 0x00b7_ad00, 0x00b7_ce90, 0x00c0_2c30] {
+    for addr in [0x00c0_3180u32, 0x00c0_2c30] {
         e.register(addr, |e, a| {
             let n = e.mem.u32(RETS + 0x500);
             e.mem.set_u32(
@@ -4137,7 +4150,7 @@ fn geometry_stand_ins(e: &mut Engine) {
     // The CRT's `_errno` (`00ec85e3`): a length that overflows sets it in the square root's error
     // path, which otherwise reads the thread's data through imports. A word of the table instead.
     e.register(0x00ec_85e3, |_, _| ret(RETS + 0x600));
-    slots!(e; 0x154, 0x108);
+    slots!(e; 0x5c, 0x68, 0x108, 0x154);
 }
 
 /// The words and floats every set-up test varies: the pass type (one of each path: the full set-up,
@@ -4450,6 +4463,11 @@ fn geometry_shape(e: &mut Engine, s: &Shape) -> Geo {
         set(e, w.shader, shader_vt);
     }
     let current = e.mem.u32(0x0126_f74c);
+    if matches!(s.pass_type, 4 | 5 | 0x250 | 0x251) {
+        set(e, 0x011f_dff8 + 4 * u32::from(s.kind), current);
+        let state = obj(e, 0x40, vt);
+        set(e, 0x0126_f728, state);
+    }
     set(e, current + 0x44, if s.misc & 1 != 0 { 0 } else { 0x4444 });
     // The current pass's stages (each with a state cache of its own; none marked for binding), the
     // property's texture arrays, its first texture and its object at +0xdc, its clamp mode, and the
@@ -4494,7 +4512,7 @@ fn geometry_shape(e: &mut Engine, s: &Shape) -> Geo {
     let shadow = if s.textures & TEX_NO_OBJECT != 0 {
         0
     } else {
-        let shadow = e.mem.alloc(0x70);
+        let shadow = e.mem.alloc(0x74);
         let texture = if s.textures & TEX_NO_OBJECT_TEXTURE != 0 {
             0
         } else {
@@ -4589,6 +4607,7 @@ impl Geometry for Diff {
                 0x00e6_d310,
                 0x00e6_d780,
                 0x00a7_5f10,
+                0x00b7_ad80,
                 0x00c0_2c30,
                 0x00b5_5520,
                 0x00ee_6dfe,
@@ -7828,10 +7847,10 @@ fn fog_property() {
         .assert_same();
 }
 
-/// The shader's own set-ups the pass set-ups call by address and the D3DX imports behind the thunks they
+/// The D3DX imports behind the thunks the pass set-ups
 /// call (`D3DXVec3TransformCoord`, `D3DXMatrixTranspose`), stood in. (The fog upload, the pixel entries, the
 /// ambient and the light colour, `00b7c3a0` to `00b7c600`, are typed: they run on both sides.)
-const SETUP_CALLEES: &[u32] = &[0x00b7_c850, 0x00b7_cb00, 0x00fd_f414, 0x00fd_f42c];
+const SETUP_CALLEES: &[u32] = &[0x00fd_f414, 0x00fd_f42c];
 
 /// A geometry's state block whose shader property (+0xc) is the world's, with a texture word at its
 /// +0xac and its slot 0xf4 answering `fourth` (stage 3's texture).
@@ -7845,7 +7864,9 @@ fn setup_state(e: &mut Engine, p: &PassW, fourth: u32) -> u32 {
     set(e, w.property + 0xac, source);
     set(e, RETS + 0xf4, fourth);
     let state = e.mem.alloc(0x20);
-    set(e, state + 8, 0x0517_0008);
+    let material = e.mem.alloc(0x3c);
+    e.mem.set_f32(material + 0x38, 3.75);
+    set(e, state + 8, material);
     set(e, state + 0xc, w.property);
     state
 }
@@ -8254,6 +8275,28 @@ fn setup_type_words(e: &mut Engine, c: &Case, fold: fn(u32) -> u32) -> Vec<u32> 
     let rendering = e.mem.u32(0x011f_91e0);
     e.mem.set_u8(rendering + 9, c.word(1) as u8);
     let geometry = e.mem.u32(rendering);
+    for page in [0x0105_0000, 0x010a_f000] {
+        if !e.mem.is_mapped(page) {
+            e.map(page, 0x1000);
+        }
+    }
+    e.mem.set_f32(0x0105_0c98, 9.0);
+    e.mem.set_f32(0x010a_f450, 99.0);
+    for at in [0x011f_ec38, 0x011f_ec4c] {
+        let entry = shadow_programs::constant_entry(e, true);
+        set(e, at, entry);
+    }
+    let vt = vtable(e, &[]);
+    let source = obj(e, 4, vt);
+    set(e, geometry + 0xa8, source);
+    let camera = e.mem.alloc(0x1f0);
+    set(e, 0x011f_91c8, camera);
+    let first = e.mem.u32(e.mem.u32(rendering + 0xc));
+    let lights = e.mem.alloc(4 * c.word(1).max(1));
+    for i in 0..c.word(1).max(1) {
+        set(e, lights + 4 * i, first);
+    }
+    set(e, rendering + 0xc, lights);
     set(e, geometry + 0x98, fold(bits(c, 2)));
     set(e, 0x011f_951c, 0x7e00_951c);
     vec![p.d.w.shader, state]
@@ -13083,10 +13126,7 @@ fn lighting30_constants_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     lighting30_entries(e, c.word(2));
     matrix_inverse_stand_in(e);
     for addr in [
-        0x00bb_dda0u32,
-        0x00bb_dcd0,
-        0x00bb_de20,
-        0x00b7_1b40,
+        0x00b7_1b40u32,
         0x00b7_1ad0,
         0x00fd_f424,
         0x00fd_f42c,
@@ -13161,6 +13201,7 @@ fn lighting30_constants_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     set(e, 0x011f_91e0, pass);
     set(e, 0x011f_91e4, pass_type);
     let property = lighting30_property(e, 0, 0, HALF);
+    set(e, property + 0xdc, 0);
     set(e, property + 0xe4, c.word(7));
     // No lights on the property (its light list empty), and the exe's limit on the light count.
     let list = e.mem.alloc(8);
@@ -13207,6 +13248,7 @@ fn lighting30_setup_constants() {
     ))
     .shader_translated()
     .goes_by_address(LIGHTING30_HELPERS)
+    .goes_by_address(&[0x00bb_dcd0, 0x00bb_de20, 0x00bb_dda0])
     .goes_by_address(&[0x00c4_c2d0, 0x00b7_1b40, 0x00b7_1ad0, 0x00b7_99a0])
     // The shader accumulator's getter is a read of `011f95ec`, done in place (`packet::shader_accumulator`).
     .ignore_calls(&[0x00b4_f5c0])
@@ -17649,8 +17691,6 @@ fn lighting30_stage_constants() {
                 0x00c0_bba0,
                 0x00c0_bc00,
                 0x00c0_bcf0,
-                0x00bb_dda0,
-                0x00bb_dcd0,
             ] {
                 e.register(addr, marked);
             }

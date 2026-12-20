@@ -6,11 +6,15 @@ use super::{
     FAMILY,
 };
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, entry, ptr::Ptr, typed_call, AbiFn, Engine};
+use engine_core::{entry, ptr::Ptr, typed_call, AbiFn, Engine};
 
 // Typed from 00be2290
 pub fn delete_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00be_0f10, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0f10,
+        crate::shader::shader_base::destroy(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         crate::nimain::helpers::ni_sized_delete(e, this.addr(), 0x6c);
     }
@@ -106,7 +110,7 @@ impl Slots {
     }
     fn configure(self, e: &mut Engine, index: u32, kind: u32, mode: u32) {
         let stage = self.stage(e);
-        e.call(0x00be_0cf0, &args![stage, index, kind, mode, 1u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(index), crate::word_as(kind), crate::word_as(mode), crate::word_as(1u32)); words stage, index, kind, mode, 1u32);
     }
     fn address_mode(self, e: &mut Engine, mode: u32) {
         let stage = self.stage(e);

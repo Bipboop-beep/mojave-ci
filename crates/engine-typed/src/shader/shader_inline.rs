@@ -80,7 +80,11 @@ pub(super) fn compile_source(
     let file = e.mem.u32(source);
     let path = frame + buffers.path;
     let name = frame + buffers.name;
-    e.call(MAKE_PATH, &args![file, path]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0c00,
+        crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path))
+    );
     if let Some(index) = index {
         e.call(FORMAT, &args![name, 0x104u32, format, index]);
     } else {
@@ -151,7 +155,11 @@ pub(crate) fn compile_pixel_block(
     let path = frame + buffers.path;
     e.call(FORMAT, &args![name, 0x104u32, format, index]);
     let file = e.mem.u32(block);
-    e.call(MAKE_PATH, &args![file, path]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00be_0c00,
+        crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path))
+    );
     let shader = e
         .call(
             COMPILE_PIXEL_SHADER,

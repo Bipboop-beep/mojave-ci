@@ -197,10 +197,7 @@ fn add_stage(e: &mut Engine, pass_slot: u32, local: u32, index: u32, setup: [u32
         super::d3d_shader_declaration::create_new_stage(e, Ptr::new(local))
     );
     let stage = e.mem.u32(local);
-    e.call(
-        0x00be_0cf0,
-        &args![stage, index, setup[0], setup[1], setup[2]],
-    );
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0cf0, crate::shader::shader_base::setup_stage(e, crate::word_as(stage), crate::word_as(index), crate::word_as(setup[0]), crate::word_as(setup[1]), crate::word_as(setup[2])); words stage, index, setup[0], setup[1], setup[2]);
     let pass = e.mem.u32(pass_slot);
     let stage = e.mem.u32(local);
     let position = e.mem.u32(pass + 0x14);
@@ -2011,7 +2008,11 @@ pub fn hair_stages(e: &mut Engine, this: Ptr) -> bool {
         let local = local.addr();
         for pass_index in 0..2u32 {
             let pass_slot = base + 0x8c + pass_index * 4;
-            e.call(0x00e8_04d0, &args![pass_slot]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00e8_04d0,
+                crate::shader::decal_passes::new_pass(e, crate::word_as(pass_slot))
+            );
             e.mem.set_u32(local, 0);
             for (index, setup) in HAIR_STAGES {
                 add_stage(e, pass_slot, local, index, setup);

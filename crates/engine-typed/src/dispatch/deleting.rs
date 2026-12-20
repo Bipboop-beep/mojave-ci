@@ -500,7 +500,11 @@ pub fn delete_effect_9180(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bbef60
 pub fn delete_lighting_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bb_c9c0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_c9c0,
+        crate::shader::lighting_programs::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xa4)
 }
 
