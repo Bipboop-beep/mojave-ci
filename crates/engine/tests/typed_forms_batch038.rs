@@ -182,6 +182,7 @@ fn creature_save_orders_references_and_quiets_only_float_fields() {
         .goes_by_address(CALLS)
         .goes_by_address(&[0x0040_1500, 0x0046_1580, 0x005f_9100, 0x005f_91d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
+        .goes_by_address(&[0x0048_9ba0])
         .setup(|e, c| {
             let base = e.mem.alloc(0x160);
             let table = e.mem.alloc(0x18c);
@@ -627,6 +628,7 @@ fn creature_load_retries_sound_chunks_and_converts_old_records() {
             Input::Of(&[0, 3, 5, 6, 7, 8]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         ])
+        .goes_by_address(&[0x0048_92d0, 0x0048_9ce0])
         .setup(|e, c| {
             let version = c.word(0);
             let value = c.word(1);

@@ -11,8 +11,6 @@ use super::{tesform, FAMILY};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `TESModel::LoadModelChunk`.
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// Adds the word at the pointer argument to a list. `RET 4`.
@@ -114,7 +112,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MODL | CHUNK_MODD | CHUNK_MOSD | CHUNK_MODT => {
                 let model = if part == 0 { 0 } else { part + 0x24 };
-                e.call(LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODS => {
                 let size = typed_call!(

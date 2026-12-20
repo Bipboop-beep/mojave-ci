@@ -103,6 +103,7 @@ fn hair_load_accepts_only_exact_type() {
     Diff::new(entry!(0x005f_dcb0,record_loaders::load_hair(Ptr,Ptr)->bool))
         .goes_by_address(CALLS)
         .inputs(&[MODES])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             stream(
                 e,
@@ -145,6 +146,7 @@ fn furniture_loads_script_swaps_and_marker_bits() {
         .goes_by_address(PARTS)
         .goes_by_address(&[0x0040_3570])
         .inputs(&[MODES])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             for &at in PARTS {
                 e.register_double(at, |_, _| Ret::default());
@@ -175,6 +177,7 @@ fn idle_load_conditions_and_link_ids() {
         .goes_by_address(PARTS)
         .goes_by_address(&[0x0043_6aa0])
         .inputs(&[MODES])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             e.map(0x011c_b6a0, 4);
             e.mem.set_u32(0x011c_b6a0, 0x5678);
@@ -804,6 +807,7 @@ fn light_load_handles_script_sound_and_data_defaults() {
             0x0069_3dc0,
         ])
         .inputs(&[MODES])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             let mode = c.word(0);
             let args = stream(

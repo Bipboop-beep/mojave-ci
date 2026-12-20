@@ -506,7 +506,7 @@ pub fn tes_texture_list_load(
     let buffer = e.mem.alloc(bytes);
     e.call(FILL_BYTES, &args![buffer, 0u32, bytes]);
     e.call(CHUNK_DATA, &args![file, buffer, bytes]);
-    tes_texture_list_load_from_buffer(e, this, buffer, count, form, name);
+    e.call(0x0048_9670, &args![this, buffer, count, form, name]);
     e.mem.free(buffer);
 }
 

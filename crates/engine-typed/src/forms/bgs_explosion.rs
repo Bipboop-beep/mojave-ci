@@ -77,8 +77,6 @@ const GET_SOUND2: u32 = 0x0091_85e0;
 const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
 /// The message function.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// `TESModel::LoadModelChunk`.
-const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// The impact data set's entry.
 const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
 /// `TESBoundObject::Clone3D`.
@@ -537,7 +535,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             CHUNK_MODL | CHUNK_MODT => {
                 let model = component(object, MODEL);
-                e.call(MODEL_LOAD_MODEL_CHUNK, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_DATA => {
                 typed_call!(

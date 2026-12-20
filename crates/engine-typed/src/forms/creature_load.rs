@@ -221,7 +221,15 @@ fn load_component(e: &mut Engine, form: Ptr, file: Ptr, tag: &[u8; 4]) {
             );
         }
         b"MODL" | b"MODT" => {
-            e.call(0x0048_92d0, &args![component_address(form, 0xdc), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component_address(form, 0xdc)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"FULL" => {
             typed_call!(
@@ -244,9 +252,15 @@ fn load_component(e: &mut Engine, form: Ptr, file: Ptr, tag: &[u8; 4]) {
             );
         }
         b"NIFT" | b"NIFZ" => {
-            e.call(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
                 0x0048_9ce0,
-                &args![base + 0x114, component_address(form, 0x114), file],
+                crate::forms::models::load_models(
+                    e,
+                    Ptr::new(base + 0x114),
+                    component_address(form, 0x114),
+                    file
+                )
             );
         }
         b"AIDT" => load_ai(e, form, file),

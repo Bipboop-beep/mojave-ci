@@ -98,6 +98,7 @@ fn casino_chip_components_and_aligned_swaps() {
         .goes_by_address(PARTS)
         .goes_by_address(&[0x0040_3570])
         .inputs(&[CASES])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             for &at in PARTS {
                 e.register_double(at, |_, _| Ret::default());
@@ -224,6 +225,7 @@ fn climate_limits_textures_and_reports_new_weather_warnings() {
         .goes_by_address(COMMON)
         .goes_by_address(&[0x0046_e8a0, 0x0043_b2b0])
         .inputs(&[CASES])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             let args = record(
                 e,
@@ -340,6 +342,7 @@ fn flora_script_texture_and_produce_components() {
         .goes_by_address(PARTS)
         .goes_by_address(&[0x0040_3570])
         .inputs(&[Input::Of(&[1, 2, 3, 4, 5])])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             for &at in PARTS {
                 e.register_double(at, |_, _| Ret::default());

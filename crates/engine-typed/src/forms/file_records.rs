@@ -955,9 +955,7 @@ pub fn tes_image_space_modifiable_form_init_item(e: &mut Engine, this: Ptr, owne
 pub fn tes_model_list_add_nif_file(e: &mut Engine, this: Ptr, name: u32) {
     const FRAME_BYTES: u32 = 4;
     const FIELD_4: u32 = 4;
-    if e.inline_helper()
-        .call(0x0048_9f20, &args![this, name])
-        .bool()
+    if engine_core::typed_call!(crate::forms::FAMILY,0x0048_9f20,crate::forms::models::contains_model(e,this,name); inline)
     {
         return;
     }

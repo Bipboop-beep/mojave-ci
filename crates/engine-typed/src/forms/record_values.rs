@@ -1069,10 +1069,7 @@ pub fn tes_model_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
         crate::animation::transform::rotate_of(e, crate::word_as(source))
     )
     .addr();
-    e.inline_helper().call(
-        0x0048_a2c0,
-        &args![Ptr::<()>::new(this.addr() + FIELD_C), textures],
-    );
+    engine_core::typed_call!(crate::forms::FAMILY,0x0048_a2c0,crate::forms::models::copy_texture_array(e,this.byte_add(FIELD_C),textures); inline);
 }
 
 // Typed from 00489e40
@@ -1184,7 +1181,11 @@ pub fn tes_model_texture_swap_copy_component(e: &mut Engine, this: Ptr, other: u
 pub fn tes_model_texture_swap_compare_component(e: &mut Engine, this: Ptr, other: u32) -> bool {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
-    if (e.call(0x0048_9480, &args![this, other]).u32().to_le_bytes()[0]) != 0 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9480,
+        crate::forms::models::different_model(e, this, other)
+    ) {
         return true;
     }
     let source = component_as_texture_swap(e, other);

@@ -724,6 +724,7 @@ fn bgs_004f8d50_addon_node_reader() {
     .goes_by_address(&[0x0040_1680])
     .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .goes_by_address(&[0x0048_92d0])
     .setup(|e, case| {
         let w0 = case.word(0);
         let this = addon_node(e);
@@ -1118,7 +1119,6 @@ fn bgs_00474fc0_biped_list_compare() {
 const BYTE_SWAP: u32 = 0x0040_1080;
 const STRING_SET: u32 = 0x0040_37f0;
 const FILE_SWAPPED_AT: u32 = 0x299;
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const CLEAR_MODELS: u32 = 0x005e_3d50;
 const MODEL_PSA_DESTRUCT: u32 = 0x0051_b950;
 const MODEL_DESTRUCT: u32 = 0x0048_9070;
@@ -1193,7 +1193,6 @@ fn body_part_file(e: &mut Engine, file: u32, version: u32, tags: Vec<u32>) {
         Ret::default()
     });
 
-    e.register_double(LOAD_MODEL_CHUNK, |_, _| Ret::default());
     e.register_double(STRING_SET, |_, _| Ret::default());
     e.register_double(BYTE_SWAP, |_, _| Ret::default());
     e.register_double(PRINT_MESSAGE, |_, _| Ret::default());
@@ -1254,13 +1253,12 @@ fn bp_005e4100_load_reads_the_chunks() {
             body_part_file(e, file, version, tags);
             let debris_vtable = e.mem.alloc(0x40);
             e.mem.set_u32(this + 0x2c, debris_vtable);
+            e.mem.set_u32(this + 0x44, debris_vtable);
             const MODEL_NAME: u32 = 0x14;
             const MODEL_NAME_FN: u32 = 0x0a00_0014;
-            const LOAD_TEXTURE: u32 = 0x0048_9940;
             e.mem.set_u32(debris_vtable + MODEL_NAME, MODEL_NAME_FN);
             e.register(MODEL_NAME_FN, |_, _| Ret::default());
             e.register(RT_DYNAMIC_CAST, |_, _| Ret::default());
-            e.register(LOAD_TEXTURE, |_, _| Ret::default());
             e.mem.set_u32(debris_vtable + 0x18, 0x0a00_0018);
             e.register_double(0x0a00_0018, |_, _| Ret::default());
             vec![this, file]
@@ -1663,6 +1661,7 @@ fn bd_005e4d80_load() {
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, case| {
             let w0 = case.word(0);
             let this = bd_form(e);

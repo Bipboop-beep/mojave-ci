@@ -213,9 +213,15 @@ pub fn save(e: &mut Engine, creature: Ptr) {
         0x0047_bd70,
         methods::tes_enchantable_form_save(e, creature.byte_add(0x70))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_9ba0,
-        &args![base + 0x114, 0x5a46_494eu32, 0x5446_494eu32],
+        crate::forms::models::save_models(
+            e,
+            Ptr::new(base + 0x114),
+            0x5a46_494eu32,
+            0x5446_494eu32
+        )
     );
     typed_call!(FAMILY, 0x0047_cac0, actor_base_data::save(e, base + 0x30));
     typed_call!(

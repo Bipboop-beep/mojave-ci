@@ -26,8 +26,6 @@ const MISSING_ITEM_LIST_FORMAT: u32 = 0x0102_4780;
 /// "MASTERFILE: Could not find created item (%08X) on constructible object '%s' (%08X)."
 const MISSING_CREATED_ITEM_FORMAT: u32 = 0x0102_4728;
 
-/// `TESModel::LoadModelChunk`.
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// `TESTexture::LoadTextureChunk`.
@@ -235,7 +233,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
             }
             CHUNK_MODL | CHUNK_MODD | CHUNK_MOSD | CHUNK_MODT => {
-                e.call(LOAD_MODEL_CHUNK, &args![component(MODEL_OFFSET), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(component(MODEL_OFFSET)),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_MODS => {
                 let size = typed_call!(

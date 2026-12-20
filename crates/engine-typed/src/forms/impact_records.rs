@@ -695,7 +695,6 @@ const WEATHER_CHUNK_ONAM: u32 = 0x4d41_4e4f;
 const WEATHER_CHUNK_PNAM: u32 = 0x4d41_4e50;
 const WEATHER_CHUNK_SNAM: u32 = 0x4d41_4e53;
 const WEATHER_LIST_COUNT: u32 = 0x005a_e380;
-const WEATHER_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const WEATHER_LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const WEATHER_LOG: u32 = 0x005b_5e40;
 const WEATHER_TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -6302,7 +6301,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     e.vcall(base, 0xe0, &args![file]);
                 }
                 WEATHER_CHUNK_MODL => {
-                    e.call(WEATHER_LOAD_MODEL_CHUNK, &args![base + 0xc8, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_92d0,crate::forms::models::load_model(e,crate::word_as(base + 0xc8),crate::word_as(file)));
                 }
                 CHUNK_BNAM => {
                     e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x58, file]);

@@ -189,7 +189,15 @@ pub fn load_chips(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             );
         }),
         b"MOSD" | b"MODD" | b"MODL" | b"MODT" => {
-            e.call(0x0048_92d0, &args![component(form, 0x3c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component(form, 0x3c)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"DEST" | b"DSTD" => {
             let part = Ptr::new(component(form, 0x80));
@@ -510,7 +518,15 @@ pub fn load_climate(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                 e.vcall(form.addr(), 0xe0, &args![file]);
             }
             b"MODL" => {
-                e.call(0x0048_92d0, &args![form.byte_add(0x18), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(form.byte_add(0x18)),
+                        crate::word_as(file)
+                    )
+                );
             }
             _ => {}
         }
@@ -617,7 +633,15 @@ pub fn load_flora(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     let produce = Ptr::new(form.addr().wrapping_sub(0xc));
     read_components(e, form, file, 0x30, Layout::Flora, |e, tag| match tag {
         b"MOSD" | b"MODD" | b"MODL" | b"MODT" => {
-            e.call(0x0048_92d0, &args![component(form, 0x3c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component(form, 0x3c)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"MODS" => {
             let size = size_of_chunk(e, file);
@@ -690,7 +714,15 @@ pub fn load_hair(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     }
     read_components(e, form, file, 0x18, Layout::Aligned, |e, tag| match tag {
         b"MODL" | b"MODT" => {
-            e.call(0x0048_92d0, &args![component(form, 0x24), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component(form, 0x24)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"ICON" => {
             e.call(0x0048_e3d0, &args![component(form, 0x3c), file]);
@@ -730,7 +762,15 @@ pub fn load_idle(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     }
     read_components(e, form, file, 0, Layout::Aligned, |e, tag| match tag {
         b"MODL" | b"MODT" => {
-            e.call(0x0048_92d0, &args![component(form, 0x18), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component(form, 0x18)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"CTDA" => {
             let conditions = typed_call!(
@@ -889,7 +929,15 @@ pub fn load_furniture(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                 );
             }
             b"MOSD" | b"MODD" | b"MODL" | b"MODT" => {
-                e.call(0x0048_92d0, &args![component(form, 0x3c), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(component(form, 0x3c)),
+                        crate::word_as(file)
+                    )
+                );
             }
             b"SCRI" => {
                 let word = reserve(e, 4);
@@ -1167,7 +1215,15 @@ pub fn load_light(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     e.with_stack(4, |e, word| {
         component_chunks(e, form, file, 0x30, Layout::Flora, |e, tag| match tag {
             b"MOSD" | b"MODD" | b"MODL" | b"MODT" => {
-                e.call(0x0048_92d0, &args![component(form, 0x3c), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(component(form, 0x3c)),
+                        crate::word_as(file)
+                    )
+                );
             }
             b"MODS" => {
                 let size = size_of_chunk(e, file);

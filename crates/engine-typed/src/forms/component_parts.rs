@@ -60,7 +60,6 @@ const VALUE_FORM_VTABLE: u32 = 0x0101_d81c;
 const WEIGHT_FORM_VTABLE: u32 = 0x0101_d874;
 const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 
-const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
 /// JIP LN NVSE's G83 seam at the call to the biped model form's icon path.
 const BIPED_ICON_PATH_SITE: u32 = 0x0048_e761;
 
@@ -264,7 +263,11 @@ pub fn model_list_construct(e: &mut Engine, this: u32) -> u32 {
 /// `TESModelList`'s destructor: its vtable, `ClearDataComponent`, then the list at +4's destructor.
 pub fn model_list_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, MODEL_LIST_VTABLE);
-    e.call(MODEL_LIST_CLEAR, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_9b40,
+        crate::forms::models::clear_models(e, crate::word_as(this))
+    );
     typed_call!(
         scene::FAMILY,
         0x0046_ffb0,

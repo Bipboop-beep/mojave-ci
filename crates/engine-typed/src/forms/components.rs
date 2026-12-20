@@ -2237,9 +2237,10 @@ pub fn tes_model_load_model_texture_chunk(e: &mut Engine, model: u32, file: u32)
     }
     let name = component_model_name(e, model);
     let form = component_checked_cast(e, model, TES_MODEL_TYPE, TES_FORM_TYPE);
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_9940,
-        &args![Ptr::<()>::new(model + FIELD_C), file, form, name],
+        crate::forms::models::load_textures(e, Ptr::new(model + FIELD_C), file, form, name)
     );
 }
 

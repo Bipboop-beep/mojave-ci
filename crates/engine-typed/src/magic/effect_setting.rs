@@ -98,7 +98,6 @@ const FLAG_PAIR_HIGH: u32 = 0x0200_0000;
 const FLAG_PAIR_LOW: u32 = 0x0400_0000;
 
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
-const MODEL_LOAD: u32 = 0x0048_92d0;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
 /// `TESForm`, `EffectSetting`, `TESObjectLIGH`, `TESSound` and `TESEffectShader`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -515,7 +514,15 @@ pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
                 e.call(TEXTURE_LOAD, &args![component(this, ICON), file]);
             }
             SIG_MODL | SIG_MODT => {
-                e.call(MODEL_LOAD, &args![component(this, MODEL), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(component(this, MODEL)),
+                        crate::word_as(file)
+                    )
+                );
             }
             SIG_FULL => {
                 typed_call!(

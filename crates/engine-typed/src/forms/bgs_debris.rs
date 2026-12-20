@@ -15,8 +15,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 /// `TESFile::GetChunkData_ov3`: buffer and size.
 /// Adds one debris model (percentage, model path, flags) and returns the new entry.
 const ADD_DEBRIS_DATA: u32 = 0x004f_a500;
-/// `TESTextureList::Load`: the list, the file, the form and the model name.
-const TES_TEXTURE_LIST_LOAD: u32 = 0x0048_9940;
 /// `"MODELS: No last debris data when loading texture list for debris '%s' (%08X)"`.
 const NO_LAST_DATA_WARNING: u32 = 0x0102_4988;
 /// `"UNKNOWN"`.
@@ -137,7 +135,17 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_MODT => {
                 if last != 0 {
                     let name = e.mem.u32(last + 4);
-                    e.call(TES_TEXTURE_LIST_LOAD, &args![last + 8, file, this, name]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_9940,
+                        crate::forms::models::load_textures(
+                            e,
+                            crate::word_as(last + 8),
+                            crate::word_as(file),
+                            crate::word_as(this),
+                            crate::word_as(name)
+                        )
+                    );
                 } else {
                     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, base));
                     let editor_id = e.vcall(base, 0x130, &args![]).u32();
@@ -154,9 +162,16 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                                 crate::word_as(list)
                             )
                         );
-                        e.call(
-                            TES_TEXTURE_LIST_LOAD,
-                            &args![list, file, this, UNKNOWN_NAME],
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_9940,
+                            crate::forms::models::load_textures(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(file),
+                                crate::word_as(this),
+                                crate::word_as(UNKNOWN_NAME)
+                            )
                         );
                         typed_call!(
                             crate::forms::FAMILY,

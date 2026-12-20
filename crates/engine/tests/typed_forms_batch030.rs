@@ -333,6 +333,7 @@ fn impact_load_legacy_and_current_records() {
         ])
         .inputs(&[Input::Of(&[0, 9, 10, 0xffff]), Input::Flag])
         .max_cases(8)
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             let impact = e.mem.alloc(0x80);
             let vt = e.mem.alloc(0x138);

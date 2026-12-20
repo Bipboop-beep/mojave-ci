@@ -234,6 +234,7 @@ pub mod load_screen;
 pub mod location_save;
 pub mod media;
 pub mod methods;
+pub mod models;
 pub mod movable;
 pub mod object;
 pub mod operations;
@@ -1490,6 +1491,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(idle_order::funcs());
     all.extend(land_records::funcs());
     all.extend(lights::funcs());
+    all.extend(models::funcs());
     all.extend(furniture_use::funcs());
     all.extend(image_modifier::funcs());
     all.extend(impact_records::funcs());

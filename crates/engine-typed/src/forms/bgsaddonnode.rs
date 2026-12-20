@@ -154,7 +154,15 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 } else {
                     this.addr() + MODEL_TEXTURE_SWAP
                 };
-                e.call(0x0048_92d0, &args![model, file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_EDID => {
                 let size = typed_call!(

@@ -774,6 +774,7 @@ fn caravan_card_reads_components_and_repeated_values() {
             0x0040_3550,
         ])
         .inputs(&[Input::Of(&[0, 1, 2])])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {
             caravan_file(
                 e,

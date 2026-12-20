@@ -9386,6 +9386,7 @@ fn records_tes_weather_load() {
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
+    .goes_by_address(&[0x0048_92d0])
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_mesh_refuses_other_records(e),
         1 => prepare_mesh_reads_modifiers_textures_and_objects(e),

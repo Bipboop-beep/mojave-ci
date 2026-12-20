@@ -2526,7 +2526,15 @@ pub fn load_object_component(e: &mut Engine, this: Ptr, file: Ptr, tag: u32) {
     };
     match &tag.to_le_bytes() {
         b"MODL" | b"MOSD" | b"MODD" | b"MODT" => {
-            e.call(0x0048_92d0, &args![component(0x1c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component(0x1c)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"MODS" => {
             let size = typed_call!(

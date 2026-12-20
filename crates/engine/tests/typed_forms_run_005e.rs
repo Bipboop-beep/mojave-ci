@@ -1299,6 +1299,7 @@ fn note_load_reads_the_common_chunks() {
             0x005e_9130,
             0x005e_9160,
         ])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1327,6 +1328,7 @@ fn note_load_reads_the_common_chunks() {
     // Another record type: false.
     Diff::new(entry!(0x005e_84e0, run_005e::note_load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0047_2660])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, _| {
             note_load_world(e, 0x30, vec![]);
             let this = e.mem.alloc(0x80);
@@ -1344,6 +1346,7 @@ fn note_load_reads_the_typed_chunks() {
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0048_2d50])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x005e_91d0])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1366,6 +1369,7 @@ fn note_load_reads_the_typed_chunks() {
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0048_e3b0])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x005e_9160])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1394,6 +1398,7 @@ fn note_load_reads_the_typed_chunks() {
             0x005e_9270,
             0x005e_92d0,
         ])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, _| {
             note_load_world(
                 e,
@@ -1418,6 +1423,7 @@ fn note_load_reads_the_typed_chunks() {
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
+        .goes_by_address(&[0x0048_92d0])
         .setup(|e, _| {
             note_load_world(
                 e,

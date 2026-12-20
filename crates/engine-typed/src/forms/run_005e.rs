@@ -1316,7 +1316,6 @@ const CHUNK_ONAM: u32 = 0x4d41_4e4f;
 const CHUNK_XNAM: u32 = 0x4d41_4e58;
 const CHUNK_SNAM: u32 = 0x4d41_4e53;
 const CHUNK_TNAM: u32 = 0x4d41_4e54;
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const LIST_INSERT: u32 = 0x005a_e3d0;
 
@@ -1528,7 +1527,15 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
             }
             CHUNK_MODL | CHUNK_MODT => {
-                e.call(LOAD_MODEL_CHUNK, &args![component(this, 0x30), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_92d0,
+                    crate::forms::models::load_model(
+                        e,
+                        crate::word_as(component(this, 0x30)),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_ICON => {
                 e.call(LOAD_TEXTURE_CHUNK, &args![component(this, 0x54), file]);

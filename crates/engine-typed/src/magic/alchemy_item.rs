@@ -112,7 +112,6 @@ const MISSING_CONSUMPTION_SOUND: u32 = 0x0101_1d80;
 /// The components' chunk loads (cdecl: component, file): model, texture, message icon,
 /// destructible data; the texture swap list's unpack (thiscall: buffer, size, form version); a
 /// component's store of a form id (`006ecd40`, thiscall).
-const MODEL_LOAD: u32 = 0x0048_92d0;
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// The components' offsets from the `MagicItem` subobject: model, icon, message icon, script,
@@ -463,7 +462,15 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
     let object = this.wrapping_sub(MAGIC_ITEM);
     match chunk {
         TAG_MODD | TAG_MOSD | TAG_MODL | TAG_MODT => {
-            e.call(MODEL_LOAD, &args![component(this, MODEL), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component(this, MODEL)),
+                    crate::word_as(file)
+                )
+            );
         }
         TAG_MODS => {
             let size = typed_call!(

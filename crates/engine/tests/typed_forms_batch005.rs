@@ -1181,6 +1181,7 @@ fn debris_load() {
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .inputs(&[Input::Of(&[0x51, 0x52])])
+        .goes_by_address(&[0x0048_9940])
         .setup(|e, case| {
             let chunks = if case.word(0) == 0x52 {
                 vec![
@@ -1217,6 +1218,7 @@ fn debris_load_warns_without_last_data() {
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .inputs(&[Input::Of(&[0x52])])
+        .goes_by_address(&[0x0048_9940])
         .setup(|e, _| {
             let (this, file) = debris_world(
                 e,
@@ -1519,6 +1521,7 @@ fn constructible_object_load() {
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0, 0x0047_a290])
     .inputs(&[Input::Of(&[0])])
+    .goes_by_address(&[0x0048_92d0])
     .setup(|e, _| {
         let (this, file) = co_load_world(e, chunks);
         vec![this, file]
@@ -1539,6 +1542,7 @@ fn constructible_object_load_of_a_null_object() {
     .goes_by_address(&[0x0048_7050])
     .goes_by_address(&[0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Of(&[0])])
+    .goes_by_address(&[0x0048_92d0])
     .setup(|e, _| {
         let (_, file) = co_load_world(
             e,
@@ -1681,6 +1685,7 @@ fn head_part_load() {
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[8, 9])])
+        .goes_by_address(&[0x0048_92d0])
         .setup(move |e, case| {
             let chunks = if case.word(1) == 9 && case.word(0) == 0 {
                 chunks
@@ -2144,6 +2149,7 @@ fn explosion_load() {
             0x0047_2840,
         ])
         .inputs(&[Input::Of(&[0x51, 0x50]), Input::Flag])
+        .goes_by_address(&[0x0048_92d0])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x51 { chunks } else { &[] };
             let (this, file) = ex_load_world(e, case.word(0), chunks, case.word(1) != 0);
@@ -3106,6 +3112,7 @@ fn camera_shot_load() {
             0x0047_27f0,
         ])
         .inputs(&[Input::Of(&[0x5b, 0x5a]), Input::Flag])
+        .goes_by_address(&[0x0048_92d0])
         .setup(move |e, case| {
             let chunks = if case.word(0) == 0x5b { chunks } else { &[] };
             let (this, file) = cs_load_world(e, case.word(0), chunks, case.word(1) != 0);

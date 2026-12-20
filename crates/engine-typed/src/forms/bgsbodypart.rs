@@ -27,8 +27,6 @@ const BODY_PART_VTABLE: u32 = 0x0104_5404;
 
 /// `TESFile::GetChunkData` (Xbox PDB, `_ov3`): `(file, buffer, size)`.
 /// Whether the file's byte order is swapped (the byte at +0x299).
-/// `TESModel::LoadModelChunk` (Xbox PDB, cdecl `(model, file)`).
-const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// Prints a message (cdecl, the text).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `"MODELS: Debris scale value of zero loaded.  Please set to non-zero value in editor."`
@@ -236,7 +234,11 @@ fn load_chunks(e: &mut Engine, base: u32, file: Ptr, buffers: &mut Vec<u32>) -> 
         }
     }
     if chunk_tag(e, file) == CHUNK_PNAM {
-        e.call(LOAD_MODEL_CHUNK, &args![base + 0x44, file]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_92d0,
+            crate::forms::models::load_model(e, crate::word_as(base + 0x44), crate::word_as(file))
+        );
         if !next_chunk(e, file) {
             return false;
         }

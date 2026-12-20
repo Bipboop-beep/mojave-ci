@@ -131,7 +131,15 @@ pub fn load_card(e: &mut Engine, card: Ptr, file: Ptr) -> bool {
     let mut value_offset = 0xb8;
     load_record(e, card, file, 0x73, |e, tag| match tag {
         MODL | MODD | MOSD | MODT => {
-            e.call(0x0048_92d0, &args![component(card, 0x3c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_92d0,
+                crate::forms::models::load_model(
+                    e,
+                    crate::word_as(component(card, 0x3c)),
+                    crate::word_as(file)
+                )
+            );
         }
         MODS => read_buffer(e, file, card, false),
         DATA => {
