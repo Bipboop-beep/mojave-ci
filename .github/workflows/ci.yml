@@ -111,8 +111,7 @@ jobs:
           cargo test --locked -p engine --doc
           if ($LASTEXITCODE) { $failed = $LASTEXITCODE }
           exit $failed
-      # One compiler here: concurrent clippy-driver.exe jobs exhausted the 16 GB runner on
-      # engine-typed (lib test) with std::alloc::rust_oom (run 50622475648, PR #101).
+      # Clippy ran out of memory checking engine-typed's tests in run 50622475648.
       - name: Lints
         if: ${{ !cancelled() }}
         env:

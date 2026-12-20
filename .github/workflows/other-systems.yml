@@ -53,7 +53,7 @@ jobs:
     concurrency:
       group: other-systems-linux-${{ github.ref == 'refs/heads/main' && format('{0}-{1}', github.event_name, github.ref) || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-    # Measured 20 min on d358058b4 (run 43823529317, cold cache): three times that.
+    # Allow extra time for the serial workspace build on Linux.
     timeout-minutes: 90
     env:
       CARGO_BUILD_JOBS: 4
@@ -77,10 +77,8 @@ jobs:
       # (tests/typed_*.rs and the others, 66 on 2026-11-30: the typed families' Diff tests against
       # the translation, most of the time the whole workspace took on this runner, typed_shader
       # alone 2,450 s when there were 21); its library tests run.
-      # One compiler here, not the job's four: after engine-typed grew on 5460d5371,
-      # CARGO_BUILD_JOBS: 2 hit exit code 143 (OOM/runner shutdown, runs 50618706966 and
-      # 50622475707) while compiling engine, play-patch and host alongside engine-typed on
-      # the 16 GB runner. The play build above peaks at 6.8 GB with four.
+      # Limit peak memory during test compilation. With two jobs the runner
+      # shut down during this step (exit 143 in runs 50618706966 and 50641033614).
       - name: Test the workspace
         if: ${{ !cancelled() }}
         env:
