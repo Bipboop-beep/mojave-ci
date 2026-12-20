@@ -65,8 +65,6 @@ const ADDITIONAL_DATA_CONSTRUCT: u32 = 0x00ba_63e0;
 const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 use super::effect_passes::allocate_array;
@@ -100,14 +98,7 @@ fn keep_higher(max: u32, value: u32) -> u32 {
     }
 }
 
-fn release_held(e: &mut Engine, object: u32) {
-    let left = e
-        .call(IMPORT_INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
+use super::bs_shader::release_reference;
 
 fn assign_counted(e: &mut Engine, slot: u32, object: u32) {
     let old = e.mem.u32(slot);
@@ -115,7 +106,7 @@ fn assign_counted(e: &mut Engine, slot: u32, object: u32) {
         return;
     }
     if old != 0 {
-        release_held(e, old);
+        release_reference(e, old);
     }
     e.mem.set_u32(slot, object);
     e.call(IMPORT_INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
@@ -339,7 +330,7 @@ pub fn construct_entries(e: &mut Engine, this: Ptr, source: u32, word: u32, flag
     typed_call!(FAMILY, 0x00bd_5e40, update_bound(e, this));
     let old = e.mem.u32(base);
     if old != 0 {
-        release_held(e, old);
+        release_reference(e, old);
         e.mem.set_u32(base, 0);
     }
     let first = e.mem.u32(source + 8);
@@ -408,7 +399,7 @@ pub fn construct_entries(e: &mut Engine, this: Ptr, source: u32, word: u32, flag
     if e.mem.u32(made.wrapping_add(0x80)) != texture {
         let old = e.mem.u32(made.wrapping_add(0x80));
         if old != 0 {
-            release_held(e, old);
+            release_reference(e, old);
         }
         let texture = e.mem.u32(source + 0x18);
         e.mem.set_u32(made.wrapping_add(0x80), texture);
@@ -483,7 +474,7 @@ pub fn destroy_entries(e: &mut Engine, this: Ptr) {
     for offset in [8u32, 4] {
         let held = e.mem.u32(base + offset);
         if held != 0 {
-            release_held(e, held);
+            release_reference(e, held);
             e.mem.set_u32(base + offset, 0);
         }
     }
@@ -494,7 +485,7 @@ pub fn destroy_entries(e: &mut Engine, this: Ptr) {
     }
     let geometry = e.mem.u32(base);
     if geometry != 0 {
-        release_held(e, geometry);
+        release_reference(e, geometry);
         e.mem.set_u32(base, 0);
     }
     typed_call!(FAMILY, 0x00bd_6150, clear(e, this));
@@ -509,7 +500,7 @@ pub fn destroy_entries(e: &mut Engine, this: Ptr) {
     for offset in [8u32, 4, 0] {
         let held = e.mem.u32(base + offset);
         if held != 0 {
-            release_held(e, held);
+            release_reference(e, held);
         }
     }
 }
