@@ -719,3 +719,237 @@ fn ranged_update_and_g91_seam() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn engage_target_update_states() {
+    Diff::new(entry!(0x009d_3b80, ai::engage_target::update(Ptr)))
+        .family(&ai::AI)
+        .family(&engine_typed::ai_queries::AI_QUERIES)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&dispatch::DISPATCH)
+        .family(&engine_typed::extra_data::EXTRA_DATA)
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::pathing::PATHING)
+        .family(&scripts::SCRIPTS)
+        .goes_by_address(&[
+            0x004d_ff00,
+            0x0052_7a40,
+            0x0099_e190,
+            0x009a_0260,
+            0x00fd_f060,
+        ])
+        .ignore_calls(&[0x0055_9450])
+        .inputs(&[
+            // eState: 0, 1, 2, 3, 4, 5, 6, 7, 8
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]),
+            // target present (1) or null (0)
+            Input::Flag,
+            // controller byte d5 (can engage)
+            Input::Flag,
+        ])
+        .setup(|e, c| {
+            for page in [
+                0x0101_1000,
+                0x0101_2000,
+                0x0101_6000,
+                0x0101_7000,
+                0x0101_a000,
+                0x0101_d000,
+                0x0101_e000,
+                0x0102_3000,
+                0x0107_1000,
+                0x0108_e000,
+                0x0109_0000,
+                0x0109_1000,
+                0x0119_e000,
+                0x011a_0000,
+                0x011a_c000,
+                0x011c_4000,
+                0x011c_e000,
+                0x011c_f000,
+                0x011d_e000,
+                0x011f_1000,
+                0x011f_4000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f32(0x011f_1bf0, 10.0);
+            e.mem.set_f32(0x0101_62c0, 2.0);
+            e.mem.set_f64(0x0101_1588, 0.5);
+            e.mem.set_f64(0x0101_2060, 0.0);
+            e.mem.set_f64(0x0101_a6b0, -1.0);
+            e.mem.set_f64(0x0101_db88, 30.0);
+            e.mem.set_f32(0x0109_0e90, f32::MAX);
+
+            let p = e.mem.alloc(0x80);
+            let controller = e.mem.alloc(0x200);
+            let attacker = e.mem.alloc(0x200);
+            let target = e.mem.alloc(0x200);
+            let weapon = e.mem.alloc(0x200);
+            let state = e.mem.alloc(0x200);
+            let object = e.mem.alloc(0x100);
+            let mover = e.mem.alloc(0x100);
+            e.mem.set_u32(attacker + 0x190, mover);
+            let actor_vt = e.mem.alloc(0x800);
+            let obj_vt = e.mem.alloc(0x800);
+            let pos = e.mem.alloc(0x10);
+
+            e.register_double(0xdead_0000, |_, _| 0u32.into_ret());
+            for off in (0..0x800).step_by(4) {
+                e.mem.set_u32(actor_vt + off, 0xdead_0000);
+                e.mem.set_u32(obj_vt + off, 0xdead_0000);
+            }
+            e.mem.set_u32(actor_vt + 0x1f4, 0xdead_01f4);
+            e.register_double(0xdead_01f4, move |_, _| pos.into_ret());
+
+            e.mem.set_u32(attacker, actor_vt);
+            e.mem.set_u32(attacker + 0x68, object);
+            e.mem.set_u32(target, actor_vt);
+            e.mem.set_u32(object, obj_vt);
+
+            e.mem.set_u32(p + 4, controller);
+            e.mem.set_u32(p + 0x10, c.word(0));
+            e.mem.set_u32(state + 0x1c4, controller);
+            e.mem.set_u32(controller + 0x9c, state);
+            e.mem.set_u32(controller + 0xbc, attacker);
+            e.mem
+                .set_u32(controller + 0xc0, if c.word(1) != 0 { target } else { 0 });
+            e.mem.set_u8(controller + 0xd5, u8::from(c.word(2) != 0));
+            let style = e.mem.alloc(0x100);
+            e.mem.set_u32(controller + 0xf4, style);
+            e.mem.set_u32(controller + 0xf0, weapon);
+
+            e.register_double(0x004d_ff00, |_, _| 0u32.into_ret());
+            e.register_double(0x0052_7a40, |_, _| 100.0f32.to_bits().into_ret());
+            e.register_double(0x0099_e190, |_, _| 0u32.into_ret());
+            e.register_double(0x009a_0260, |_, _| 0u32.into_ret());
+            e.register_double(0x00fd_f060, |_, _| 0u32.into_ret());
+
+            vec![p]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn move_update_states() {
+    Diff::new(entry!(0x009d_6ca0, ai::move_update::update(Ptr)))
+        .family(&ai::AI)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&cell_refs::CELL_REFS)
+        .family(&dispatch::DISPATCH)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::pathing::PATHING)
+        .family(&scene::SCENE)
+        .family(&scripts::SCRIPTS)
+        .family(&engine_typed::sky::SKY)
+        .goes_by_address(&[
+            0x0042_ea20,
+            0x0052_7a40,
+            0x006d_d220,
+            0x0097_ee90,
+            0x0099_ccd0,
+            0x00fd_f1c0,
+        ])
+        .ignore_calls(&[0x005a_4320, 0x0055_9450, 0x0076_b610, 0x006b_05d0])
+        .inputs(&[
+            // eState: 1 moving, 2 moving using cover, 3 hiding
+            Input::Of(&[1, 2, 3]),
+            // target present (1) or null (0)
+            Input::Flag,
+            // iLocation: 0, 1, 0xf
+            Input::Of(&[0, 1, 0xf]),
+        ])
+        .setup(|e, c| {
+            for page in [
+                0x0101_2000,
+                0x0101_6000,
+                0x0101_d000,
+                0x0104_e000,
+                0x0106_b000,
+                0x0109_1000,
+                0x0119_e000,
+                0x011a_0000,
+                0x011a_5000,
+                0x011c_3000,
+                0x011c_e000,
+                0x011c_f000,
+                0x011d_e000,
+                0x011f_1000,
+                0x011f_4000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f32(0x011f_1bf0, 10.0);
+            e.mem.set_f64(0x0101_db88, 30.0);
+
+            let p = e.mem.alloc(0x100);
+            let controller = e.mem.alloc(0x200);
+            let attacker = e.mem.alloc(0x200);
+            let target = e.mem.alloc(0x200);
+            let state = e.mem.alloc(0x200);
+            let mover = e.mem.alloc(0x100);
+            let path = e.mem.alloc(0x100);
+            e.mem.set_u32(mover + 0x6c, 6);
+            e.mem.set_u32(mover + 0x20, path);
+            e.mem.set_u32(path + 0x10, 1);
+            e.mem.set_i32(path + 0x18, -1);
+            let process = e.mem.alloc(0x200);
+            let manager = e.mem.alloc(0x100);
+            let group = e.mem.alloc(0x100);
+            let cell = e.mem.alloc(0x100);
+            let tes = e.mem.alloc(0x100);
+            let vt = e.mem.alloc(0x400);
+            let pos = e.mem.alloc(0x10);
+            e.mem.set_u32(0x011d_ea10, tes);
+            e.mem.set_u32(0x011f_1958, manager);
+            e.mem.set_u32(cell, vt);
+            e.mem.set_u32(attacker + 0x40, cell);
+
+            e.register_double(0xdead_0000, |_, _| 0u32.into_ret());
+            for off in (0..0x400).step_by(4) {
+                e.mem.set_u32(vt + off, 0xdead_0000);
+            }
+            e.mem.set_u32(vt + 0x1f4, 0xdead_01f4);
+            e.register_double(0xdead_01f4, move |_, _| pos.into_ret());
+
+            e.mem.set_u32(attacker, vt);
+            e.mem.set_u32(attacker + 0x44 + 0xa8, 0x10);
+            e.mem.set_u32(process, vt);
+            e.mem.set_u32(attacker + 0x68, process);
+            e.mem.set_u32(target, vt);
+            e.mem.set_u32(attacker + 0x190, mover);
+            e.mem.set_u8(mover + 0x70, 1);
+            e.mem.set_u32(p + 4, controller);
+            e.mem.set_u32(p + 0x10, c.word(0));
+            e.mem.set_u32(p + 0x3c, c.word(2));
+            e.mem.set_i32(p + 0x60, -1);
+            let style = e.mem.alloc(0x100);
+            e.mem.set_u32(controller + 0x80, group);
+            e.mem.set_u32(controller + 0x9c, state);
+            e.mem.set_u32(controller + 0xf4, style);
+            e.mem.set_u32(controller + 0xbc, attacker);
+            e.mem
+                .set_u32(controller + 0xc0, if c.word(1) != 0 { target } else { 0 });
+            e.mem.set_u32(state + 0x1c4, controller);
+
+            let loc_buf = e.mem.alloc(0x40);
+            e.register_double(0x0042_ea20, |_, a| a[0].into_ret());
+            e.register_double(0x0052_7a40, |_, _| 100.0f32.to_bits().into_ret());
+            e.register_double(0x006d_d220, move |_, _| loc_buf.into_ret());
+            e.register_double(0x00fd_f1c0, |_, _| 0u32.into_ret());
+            e.register_double(0x0097_ee90, |_, _| 0u32.into_ret());
+            e.register_double(0x0099_ccd0, |_, _| 1u32.into_ret());
+
+            vec![p]
+        })
+        .run()
+        .assert_same();
+}
