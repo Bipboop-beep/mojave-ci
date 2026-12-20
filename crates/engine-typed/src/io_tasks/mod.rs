@@ -2,7 +2,6 @@
 //! The IO wait fix registers over 00c3dfa0, so its callers always use the address.
 //! Progress arithmetic rounds after division and multiplication at the current
 //! thread precision before the final single-precision store.
-use crate::native::{float_precision, round_to_24_bits, to_float};
 use engine_core::prelude::*;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::typed_call;
@@ -19,13 +18,6 @@ pub static IO_TASKS: Family = Family {
 #[allow(clippy::cast_possible_truncation)]
 fn low_dword(n: u64) -> u32 {
     n as u32
-}
-fn rounded(x: f64) -> f64 {
-    if float_precision() {
-        round_to_24_bits(x)
-    } else {
-        x
-    }
 }
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -141,8 +133,8 @@ fn drain(e: &mut Engine, this: Ptr, priority: i32) {
         // 00c3e0a9: both counts loaded exactly (`FILD qword`), `FDIVP` and `FMUL` by the
         // double at 01017a40 rounded to the thread's precision control, `FSTP` to a float.
         let progress_scale: f64 = e.global(0x0101_7a40);
-        let fraction = rounded(f64::from(total.wrapping_sub(remaining)) / f64::from(total));
-        let progress = to_float(rounded(fraction * progress_scale)).to_bits();
+        let fraction = x87_div(f64::from(total.wrapping_sub(remaining)), f64::from(total));
+        let progress = x87_store32(x87_mul(fraction, progress_scale));
         let progress_callback = word(e, this, 0x78);
         if progress_callback != 0 {
             e.call(progress_callback, &args![progress]);

@@ -3,6 +3,8 @@ use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::io_tasks;
+
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_COMPARE_EXCHANGE: u32 = 0x00fd_f1bc;
@@ -133,6 +135,7 @@ fn requeue_sets_priority_byte() {
 fn load_loop_stops_when_already_loading() {
     Diff::new(entry!(0x00c3_dfa0, io_tasks::fn_00c3dfa0(Ptr, i32)))
         .family(&io_tasks::IO_TASKS)
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             let manager = block(e, 0x84);
             set_word(e, manager, 0x68, 7);
@@ -782,6 +785,7 @@ fn failed_map_lookup_clears_three_hazards() {
 fn loading_loop_uses_replaced_queue_and_exe_progress_scale() {
     Diff::new(entry!(0x00c3_dfa0, io_tasks::fn_00c3dfa0(Ptr, i32)))
         .family(&io_tasks::IO_TASKS)
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             let manager = block(e, 0x84);
             let first = block(e, 4);
@@ -831,6 +835,7 @@ fn loading_loop_uses_replaced_queue_and_exe_progress_scale() {
 fn loading_progress_rounds_at_the_thread_precision() {
     Diff::new(entry!(0x00c3_dfa0, io_tasks::fn_00c3dfa0(Ptr, i32)))
         .family(&io_tasks::IO_TASKS)
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             // 00c3e0bc: under 24-bit precision (the main thread once Direct3D has its device)
             // `FDIVP` and `FMUL` each round to 24 bits; 1/3 and 2/3 of 100.0 come out one float
