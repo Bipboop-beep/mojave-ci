@@ -933,7 +933,11 @@ pub fn bhk_rigid_body_create_display_geometry(e: &mut Engine, this: Ptr, argumen
             crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(point), crate::word_as(vector))
         );
         let size = engine_core::x87::x87_quiet_bits(e.mem.u32(COORDINATE_JACK_SIZE));
-        let jack = e.call(0x00c5_9200, &args![size]).u32();
+        let jack = engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c5_9200,
+            crate::geometry::test_objects::coordinate_axes(e, crate::word_as(size))
+        );
         if jack != 0 {
             for axis in 0..COUNT {
                 let value = e.mem.u32(point + VALUE * axis);

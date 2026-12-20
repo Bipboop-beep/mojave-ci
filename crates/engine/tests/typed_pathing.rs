@@ -29500,6 +29500,7 @@ fn losm_debug_geometry() {
         .goes_by_address(&[0x004b_6e90])
         .goes_by_address(&[0x00a7_5650])
         .goes_by_address(&[0x00a7_4410])
+        .goes_by_address(&[0x00c5_8f00, 0x00c5_8d30])
         .run()
         .assert_same();
     }
@@ -54467,6 +54468,7 @@ fn b28_run_pov_search() {
         .goes_by_address(&[0x00b0_0a00])
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0099_6840])
+        .goes_by_address(&[0x00c5_6680])
         .run()
         .assert_same();
     }
@@ -63375,6 +63377,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
     .goes_by_address(&[0x004b_6e90])
     .goes_by_address(&[0x00a5_b950, 0x00a7_46e0])
     .goes_by_address(&[0x00a7_4410])
+    .goes_by_address(&[0x00c5_5d50, 0x00c5_6680])
     .run()
     .assert_same();
 }

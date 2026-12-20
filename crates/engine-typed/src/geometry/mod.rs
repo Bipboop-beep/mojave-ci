@@ -40,6 +40,7 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
 use layout::{DismemberSkinInstance, PackedAdditionalGeometryData, PackedDataBlock};
+use occlusion::Plane;
 
 pub mod bound;
 pub mod data;
@@ -52,12 +53,14 @@ pub mod nimain_lifecycle;
 pub mod nimain_objects;
 pub mod nimain_texture;
 pub mod nimain_transform;
+pub mod occlusion;
 pub mod pack;
 pub mod packed_agd;
 pub mod pick;
 pub mod pixel_format;
 pub mod polygon;
 pub mod tangent;
+pub mod test_objects;
 pub mod vectors;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -99,6 +102,36 @@ pub(crate) fn low_byte(word: u32) -> u8 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         // The element pack.
+        entry!(0x00c5_5920, test_objects::box_shape(u32, u32) -> u32),
+        entry!(0x00c5_5cd0, test_objects::point_box(u32, f32, u32) -> u32),
+        entry!(0x00c5_5d50, test_objects::oriented_box(Ptr, Ptr, f32, f32, f32, f32, Ptr, Ptr) -> u32),
+        entry!(0x00c5_6680, test_objects::sphere(f32, u16, u16, u32) -> u32),
+        entry!(0x00c5_7d70, test_objects::torus(f32, f32, u16, u16, u32) -> u32),
+        entry!(0x00c5_84a0, test_objects::cylinder(f32, f32, f32, u16, u16, u32) -> u32),
+        entry!(0x00c5_8d30, test_objects::capped_cylinder(f32, f32, f32, u16, u16, u32) -> u32),
+        entry!(0x00c5_8f00, test_objects::circle(f32, u16, u32) -> u32),
+        entry!(0x00c5_9200, test_objects::coordinate_axes(f32) -> u32),
+        entry!(0x00c5_9660, test_objects::arrow(f32, u32) -> u32),
+        entry!(0x00c5_9a50, test_objects::direction_arrow(u32, u32) -> u32),
+        entry!(0x00c5_a0f0, test_objects::solid_arrow(u32, u32, f32, f32, u32, u32) -> u32),
+        entry!(0x00c5_a800, test_objects::perpendicular(u32, u32) -> u32),
+        entry!(0x00c5_5360, test_objects::square(f32, Ptr, Ptr) -> u32),
+        entry!(0x00c5_c3c0, test_objects::emitter(Ptr, u32, u32, u16) -> Ptr),
+        entry!(0x00c3_35d0, occlusion::construct(Plane) -> Plane),
+        entry!(0x00c3_3730, occlusion::clone_plane(Plane, u32) -> Plane),
+        entry!(0x00c3_37c0, occlusion::copy_members(Plane, Plane, u32)),
+        entry!(0x00c3_3870, occlusion::frustum_planes(Plane, f32, f32, f32, Ptr)),
+        entry!(0x00c3_3cf0, occlusion::within_frustum(Plane, Ptr, u8, f32, f32, f32) -> bool),
+        entry!(0x00c3_4350, occlusion::full_test(Plane, Ptr) -> bool),
+        entry!(0x00c3_44c0, occlusion::covers_point(Plane, Ptr, Ptr) -> bool),
+        entry!(0x00c3_47d0, occlusion::all_in_front(Plane, Ptr) -> bool),
+        entry!(0x00c3_4890, occlusion::intersects_bound(Plane, Ptr) -> bool),
+        entry!(0x00c3_4ad0, occlusion::debug_geometry(Plane, f32, f32, f32, Ptr, Ptr, f32, f32, f32, f32, u8)),
+        entry!(0x00c3_58a0, occlusion::viewer_side(Plane, f32, f32, f32) -> bool),
+        entry!(0x00c3_5980, occlusion::joined_type(Plane) -> i32),
+        entry!(0x00c3_59d0, occlusion::crosses_pair(Plane, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool),
+        entry!(0x00c3_5ae0, occlusion::crosses_frustum(Plane, Ptr, Ptr, Ptr, Ptr) -> bool),
+        entry!(0x00c3_5c10, occlusion::get_vertices(Plane, Ptr)),
         entry!(0x00c4_c530, polygon::transform_points(Ptr, u32, Ptr, Ptr, Ptr, Ptr)),
         entry!(0x00c4_c8d0, polygon::append(Ptr<NiTArray>, u32) -> u32),
         entry!(0x00c4_c920, polygon::resize(Ptr<NiTArray>, u32)),

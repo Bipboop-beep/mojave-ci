@@ -9366,8 +9366,6 @@ const MAGIC_CASTER_SLOT_40: u32 = 0x40;
 /// Magic caster virtual slot `0x48`.
 const MAGIC_CASTER_SLOT_48: u32 = 0x48;
 const DEBUG_DRAW_SETTING: u32 = 0x011d_f838;
-/// `BSTestObjects::CreateDirArrow` (Xbox PDB), cdecl: vector, colour.
-const CREATE_DIR_ARROW: u32 = 0x00c5_9a50;
 const DEBUG_DRAW_DURATION: u32 = 0x011d_f754;
 /// `800.0f` and `0.1f` (the scales applied to the arrow vector).
 const ARROW_LENGTH_SCALE: u32 = 0x0102_2454;
@@ -9829,7 +9827,15 @@ fn draw_hit_arrow_in_frame(e: &mut Engine, this: Ptr<Actor>, frame: u32) {
     )
     .into_ret()
     .u32();
-    let arrow = e.call(CREATE_DIR_ARROW, &args![arrow_vector, color]).u32();
+    let arrow = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c5_9a50,
+        crate::geometry::test_objects::direction_arrow(
+            e,
+            crate::word_as(arrow_vector),
+            crate::word_as(color)
+        )
+    );
     typed_call!(
         animation::FAMILY,
         0x0044_0460,
@@ -19958,7 +19964,15 @@ fn hit_me_ov2_body(
             )
             .into_ret()
             .u32();
-            let arrow = e.call(CREATE_DIR_ARROW, &args![arrow_vector, color]).u32();
+            let arrow = engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c5_9a50,
+                crate::geometry::test_objects::direction_arrow(
+                    e,
+                    crate::word_as(arrow_vector),
+                    crate::word_as(color)
+                )
+            );
             typed_call!(
                 animation::FAMILY,
                 0x0044_0460,

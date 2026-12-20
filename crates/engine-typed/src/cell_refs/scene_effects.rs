@@ -1386,6 +1386,14 @@ fn construct_scene_object(e: &mut Engine, size: u32, constructor: u32, extra: &[
     if block == 0 {
         return 0;
     }
+    if constructor == OCCLUSION_PLANE_CONSTRUCT {
+        return engine_core::typed_call!(
+            crate::geometry::FAMILY,
+            0x00c3_35d0,
+            crate::geometry::occlusion::construct(e, Ptr::new(block))
+        )
+        .addr();
+    }
     let mut words = vec![block];
     words.extend_from_slice(extra);
     e.call(constructor, &words).u32()

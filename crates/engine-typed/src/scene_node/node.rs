@@ -185,10 +185,6 @@ const CULLER_MORE_PLANES: u32 = 0x90;
 const CULLER_ACTIVE_PLANES: u32 = 0xf0;
 const CAMERA_FRUSTUM: u32 = 0xdc;
 const ZERO_POINT: u32 = 0x011f_426c;
-/// `BSOcclusionPlane::WithinFrustum` (`00c33cf0`, `ret 0x14`: the planes, 0, a point) and
-/// `ViewerOnCorrectSide` (`00c358a0`, `ret 0xc`: a point), each a byte.
-const PLANE_WITHIN_FRUSTUM: u32 = 0x00c3_3cf0;
-const PLANE_VIEWER_ON_CORRECT_SIDE: u32 = 0x00c3_58a0;
 
 /// The three words of a point.
 fn three(e: &Engine, at: u32) -> [u32; 3] {
@@ -238,16 +234,35 @@ pub fn update_occlusion_plane_visibility(e: &mut Engine, this: Ptr, camera: u32)
                 continue;
             }
             let [x, y, z] = three(e, ZERO_POINT);
-            let within = e
-                .call(
-                    PLANE_WITHIN_FRUSTUM,
-                    &args![plane, culler + CULLER_PLANES, 0u32, x, y, z],
-                )
-                .u8();
+            let within = engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c3_3cf0,
+                crate::geometry::occlusion::within_frustum(
+                    e,
+                    crate::word_as(plane),
+                    crate::word_as(culler + CULLER_PLANES),
+                    crate::word_as(0u32),
+                    crate::word_as(x),
+                    crate::word_as(y),
+                    crate::word_as(z)
+                );
+                registers plane, culler + CULLER_PLANES, 0u32, x, y, z
+            )
+            .u8();
             let [px, py, pz] = three(e, camera.wrapping_add(WORLD_TRANSLATE));
-            let side = e
-                .call(PLANE_VIEWER_ON_CORRECT_SIDE, &args![plane, px, py, pz])
-                .u8();
+            let side = engine_core::typed_call!(
+                crate::geometry::FAMILY,
+                0x00c3_58a0,
+                crate::geometry::occlusion::viewer_side(
+                    e,
+                    crate::word_as(plane),
+                    crate::word_as(px),
+                    crate::word_as(py),
+                    crate::word_as(pz)
+                );
+                registers plane, px, py, pz
+            )
+            .u8();
             let state = if within & side == 0 { 2 } else { 1 };
             e.mem.set_u32(plane.wrapping_add(PLANE_STATE), state);
         }
