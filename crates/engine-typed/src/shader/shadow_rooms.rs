@@ -1,40 +1,9 @@
 //! BSShader: shadow rooms.
+use super::layout::ShadowSceneNode;
 use super::FAMILY;
 use engine_core::prelude::*;
 
 use engine_core::types::{NiTListItem, NiTPointerList};
-crate::image! {
-    /// `ShadowSceneNode` (Xbox PDB), using PC field offsets.
-    pub struct ShadowSceneNode / ShadowSceneNodeImage: 0x200 {
-        0x00 bytes_00: [u8; 32],
-        0x20 m_kWorldBound: u32,
-        0x24 bytes_24: [u8; 12],
-        0x30 m_uFlags: u32,
-        0x34 bytes_34: [u8; 156],
-        0xd0 kShadowLightActiveFence: u32,
-        0xd4 kShadowLightFadingInFence: u32,
-        0xd8 kShadowLightActiveFenceObject: u32,
-        0xdc kShadowLightFadingInFenceObject: u32,
-        0xe0 pSunLight: u32,
-        0xe4 bytes_e4: [u8; 60],
-        0x120 cSceneGraphIndex: u8,
-        0x121 bytes_121: [u8; 3],
-        0x124 pWindowReflectionEnvMap: u32,
-        0x128 spCubeMapCamera: u32,
-        0x12c iCurrentCubeMapFace: u32,
-        0x130 bDisableLightUpdate: u8,
-        0x131 bWireframe: u8,
-        0x132 bytes_132: [u8; 2],
-        0x134 spFog: u32,
-        0x138 bytes_138: [u8; 164],
-        0x1dc bVisibleUnboundSpace: u8,
-        0x1dd bytes_1dd: [u8; 3],
-        0x1e0 pBSPortalGraph: u32,
-        0x1e4 bytes_1e4: [u8; 24],
-        0x1fc bAllowLightRemoveQueues: u8,
-        0x1fd bytes_1fd: [u8; 3],
-    }
-}
 
 const LIGHT_LIST: u32 = 0xb4;
 

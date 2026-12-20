@@ -874,6 +874,29 @@ fn view_rig(e: &mut Engine, depth: f32, corners: [f32; 4]) {
 
 #[test]
 fn project() {
+    for (y, height) in [(-4.0f32, 3.0f32), (3.0, 2.0), (0.25, 0.125)] {
+        check(entry!(0x00b5_9d30, projection::project(Ptr, Ptr, Ptr)))
+            .setup(move |e, _| {
+                view_rig(e, 1.3, [0.12, 0.83, 0.94, 0.07]);
+                let view = e.global::<u32>(VIEW_011F9684);
+                for (row, values) in [
+                    (0, [0.91f32, -0.13, 1.37, 0.21]),
+                    (1, [-0.17, 1.21, -0.82, 0.32]),
+                    (3, [0.11, -0.09, 0.18, 1.3]),
+                ] {
+                    for (i, value) in values.into_iter().enumerate() {
+                        e.mem.set_f32(view + 0x9c + 16 * row + 4 * i as u32, value);
+                    }
+                }
+                let p = e.mem.alloc(16);
+                for (i, value) in [0.29, y, -0.31, height].into_iter().enumerate() {
+                    e.mem.set_f32(p + 4 * i as u32, value);
+                }
+                vec![p, e.mem.alloc(8), e.mem.alloc(4)]
+            })
+            .run()
+            .assert_same();
+    }
     for (depth, x) in [
         (1.17f32, 0.517f32),
         (-1.0, 2.0),

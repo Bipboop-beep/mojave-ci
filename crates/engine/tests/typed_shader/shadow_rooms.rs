@@ -1,9 +1,8 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
-use engine_typed::shader::{shadow_rooms, SHADER};
+use engine_typed::shader::{layout::ShadowSceneNode, shadow_rooms, SHADER};
 
-use shadow_rooms::ShadowSceneNode;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -333,57 +332,72 @@ fn construct() {
 }
 #[test]
 fn visit_rooms() {
-    check(entry!(
-        0x00b5_f170,
-        shadow_rooms::visit_rooms(Ptr<ShadowSceneNode>, u32, u32, u32, u32)
-    ))
-    .setup(|e, _| {
-        b064_rig(e);
-        let this = scene(e);
-        let graph = e.mem.alloc(0x80);
-        e.set(this, ShadowSceneNode::pBSPortalGraph, graph);
-        let room = object(e, 0x100);
-        let holder = e.mem.alloc(0x10);
-        let shape = e.mem.alloc(0x10);
-        e.mem.set_u32(holder + 0xc, shape);
-        e.mem.set_u32(room + 0xac, holder);
-        let portal = e.mem.alloc(0x110);
-        e.mem.set_u32(portal + 0xfc, room);
-        let portals = e.mem.alloc(12);
-        append(e, portals, portal);
-        e.mem.set_u32(graph + 0x14, e.mem.u32(portals));
-        let camera = e.mem.alloc(0x100);
-        for f in [
-            FRUSTUM_SET_CAMERA,
-            FRUSTUM_00C47A00,
-            FRUSTUM_00C47AE0,
-            FRUSTUM_00C48B90,
-            FRUSTUM_00C49850,
-            FRUSTUM_ADD_OCCLUDER,
-            FRUSTUM_ADD_PORTAL,
-            FRUSTUM_MERGE,
-            ROOM_SET_FRUSTUM_0045C4E0,
-            LIST_DESTRUCT_00B71300,
-        ] {
-            e.register(f, |_, _| Ret::default());
-        }
-        e.register(FRUSTUM_TEST, |_, _| 1u32.into_ret());
-        e.register(PORTAL_00B5AA00, |_, _| 0u32.into_ret());
-        e.register(ITEM_NEW_0043A010, |e, _| e.mem.alloc(12).into_ret());
-        e.register(ITEM_REFILL_0043A080, |e, _| {
-            let item = e.mem.alloc(12);
-            e.set_global(ITEM_FREE_LIST, item);
-            Ret::default()
-        });
-        e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
-        e.register(COMPOUND_FRUSTUM_CONSTRUCT, |e, a| {
-            e.mem.set_u32(a[0] + 0x28, 0);
-            a[0].into_ret()
-        });
-        args![this, 0u32, camera, 0u32, 1u32].to_vec()
-    })
-    .run()
-    .assert_same();
+    for (inside, planes, visible, mask) in [
+        (false, 0u32, true, 0u32),
+        (false, 0, true, 0xf),
+        (false, 25, true, 0),
+        (false, 26, true, 0),
+        (false, 0, false, 0),
+        (true, 0, true, 0xf),
+    ] {
+        check(entry!(
+            0x00b5_f170,
+            shadow_rooms::visit_rooms(Ptr<ShadowSceneNode>, u32, u32, u32, u32)
+        ))
+        .setup(move |e, _| {
+            b064_rig(e);
+            let this = scene(e);
+            e.mem.set_u32(this.addr() + 0x160, planes);
+            let graph = e.mem.alloc(0x80);
+            e.set(this, ShadowSceneNode::pBSPortalGraph, graph);
+            let room = object(e, 0x100);
+            let holder = e.mem.alloc(0x10);
+            let shape = e.mem.alloc(0x10);
+            e.mem.set_u32(holder + 0xc, shape);
+            e.mem.set_u32(room + 0xac, holder);
+            let portal = e.mem.alloc(0x110);
+            e.mem.set_u32(portal + 0xfc, room);
+            append(e, graph + 0x14, portal);
+            append(e, room + 0xb4, portal);
+            let camera = e.mem.alloc(0x100);
+            for f in [
+                FRUSTUM_SET_CAMERA,
+                FRUSTUM_00C47A00,
+                FRUSTUM_00C47AE0,
+                FRUSTUM_00C48B90,
+                FRUSTUM_00C49850,
+                FRUSTUM_ADD_OCCLUDER,
+                FRUSTUM_ADD_PORTAL,
+                FRUSTUM_MERGE,
+                0x00c4_8db0,
+                0x00c4_7770,
+                LIST_DESTRUCT_00B71300,
+            ] {
+                e.register(f, |_, _| Ret::default());
+            }
+            e.register(ROOM_SET_FRUSTUM_0045C4E0, |e, a| {
+                e.mem.set_u32(a[0] + 0xcc, a[1]);
+                Ret::default()
+            });
+            e.register_double(FRUSTUM_TEST, move |_, _| u32::from(visible).into_ret());
+            e.register_double(PORTAL_00B5AA00, move |_, _| mask.into_ret());
+            e.register(ITEM_NEW_0043A010, |e, _| e.mem.alloc(12).into_ret());
+            e.register(ITEM_REFILL_0043A080, |e, _| {
+                let item = e.mem.alloc(12);
+                e.set_global(ITEM_FREE_LIST, item);
+                Ret::default()
+            });
+            e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
+            e.register(COMPOUND_FRUSTUM_CONSTRUCT, |e, a| {
+                e.mem.set_u32(a[0] + 0x28, 0);
+                a[0].into_ret()
+            });
+            let start = if inside { room } else { 0 };
+            args![this, start, camera, 0u32, 1u32].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
 }
 #[test]
 fn clip_edge() {
@@ -465,44 +479,55 @@ fn clip_edge() {
 }
 #[test]
 fn viewer_strings() {
-    check(entry!(
-        0x00b5_c7d0,
-        shadow_rooms::viewer_strings(Ptr<ShadowSceneNode>, Ptr)
-    ))
-    .setup(|e, _| {
-        e.mem.map(SHADOW_SCENE_NODE_RTTI, 4);
-        e.mem.set_u32(SHADOW_SCENE_NODE_RTTI, 0x0109_0000);
-        e.register(NI_NODE_GET_VIEWER_STRINGS, |_, _| Ret::default());
-        e.register(VIEWER_STRING_NAME, |_, a| (a[0] + 1).into_ret());
-        e.register(VIEWER_STRING_SHORT, |_, a| (a[0] + a[1]).into_ret());
-        e.register(VIEWER_STRING_INT, |_, a| (a[0] + a[1]).into_ret());
-        e.register(STRING_ARRAY_SET_SIZE, |e, a| {
-            let base = e.mem.alloc(4 * a[1]);
-            let old = e.mem.u32(a[0] + 4);
-            for i in 0..u32::from(e.mem.u16(a[0] + 0xa)) {
-                let value = e.mem.u32(old + 4 * i);
-                e.mem.set_u32(base + 4 * i, value);
-            }
-            e.mem.set_u32(a[0] + 4, base);
-            e.mem.set_u16(a[0] + 8, a[1] as u16);
-            Ret::default()
-        });
-        e.register(STRING_ARRAY_SET_AT, |e, a| {
-            let base = e.mem.u32(a[0] + 4);
-            let value = e.mem.u32(a[2]);
-            e.mem.set_u32(base + 4 * a[1], value);
-            e.mem.set_u16(a[0] + 0xa, a[1] as u16 + 1);
-            Ret::default()
-        });
-        let this = e.mem.alloc(0x200);
-        let lights: Vec<u32> = (0..3).map(|_| e.mem.alloc(0x120)).collect();
-        e.mem.set_u8(lights[0] + LIGHT_CAST_SHADOW, 1);
-        e.mem.set_u8(lights[2] + LIGHT_CAST_SHADOW, 1);
-        fill_list(e, this + LIGHT_LIST, &lights);
-        let strings = e.mem.alloc(0x10);
-        e.mem.set_u16(strings + 0xe, 4);
-        args![this, strings].to_vec()
-    })
-    .run()
-    .assert_same();
+    for (overwrite, null_text) in [(false, false), (false, true), (true, false), (true, true)] {
+        check(entry!(
+            0x00b5_c7d0,
+            shadow_rooms::viewer_strings(Ptr<ShadowSceneNode>, Ptr)
+        ))
+        .setup(move |e, _| {
+            e.mem.map(SHADOW_SCENE_NODE_RTTI, 4);
+            e.mem.set_u32(SHADOW_SCENE_NODE_RTTI, 0x0109_0000);
+            e.register(NI_NODE_GET_VIEWER_STRINGS, |_, _| Ret::default());
+            e.register(VIEWER_STRING_NAME, |_, a| (a[0] + 1).into_ret());
+            e.register(VIEWER_STRING_SHORT, |_, a| (a[0] + a[1]).into_ret());
+            e.register_double(VIEWER_STRING_INT, move |_, a| {
+                (if null_text { 0 } else { a[0] + a[1] }).into_ret()
+            });
+            e.register_double(STRING_ARRAY_SET_SIZE, move |e, a| {
+                let base = e.mem.alloc(4 * a[1]);
+                let old = e.mem.u32(a[0] + 4);
+                for i in 0..u32::from(e.mem.u16(a[0] + 0xa)) {
+                    let value = e.mem.u32(old + 4 * i);
+                    e.mem.set_u32(base + 4 * i, value);
+                }
+                if overwrite && a[1] == 4 {
+                    e.mem.set_u16(a[0] + 0xa, 3);
+                    e.mem.set_u16(a[0] + 0xc, 2 + u16::from(null_text));
+                    if null_text {
+                        e.mem.set_u32(base + 8, 0x1234);
+                    }
+                }
+                e.mem.set_u32(a[0] + 4, base);
+                e.mem.set_u16(a[0] + 8, a[1] as u16);
+                Ret::default()
+            });
+            e.register(STRING_ARRAY_SET_AT, |e, a| {
+                let base = e.mem.u32(a[0] + 4);
+                let value = e.mem.u32(a[2]);
+                e.mem.set_u32(base + 4 * a[1], value);
+                e.mem.set_u16(a[0] + 0xa, a[1] as u16 + 1);
+                Ret::default()
+            });
+            let this = e.mem.alloc(0x200);
+            let lights: Vec<u32> = (0..3).map(|_| e.mem.alloc(0x120)).collect();
+            e.mem.set_u8(lights[0] + LIGHT_CAST_SHADOW, 1);
+            e.mem.set_u8(lights[2] + LIGHT_CAST_SHADOW, 1);
+            fill_list(e, this + LIGHT_LIST, &lights);
+            let strings = e.mem.alloc(0x10);
+            e.mem.set_u16(strings + 0xe, if overwrite { 2 } else { 4 });
+            args![this, strings].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
 }

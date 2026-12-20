@@ -657,7 +657,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(
             0x00b5_b610,
             shadow_rooms::clip_edge(
-                Ptr<shadow_rooms::ShadowSceneNode>,
+                Ptr<layout::ShadowSceneNode>,
                 u32,
                 u32,
                 u32,
@@ -672,17 +672,15 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(
             0x00b5_c7d0,
-            shadow_rooms::viewer_strings(Ptr<shadow_rooms::ShadowSceneNode>, Ptr)
+            shadow_rooms::viewer_strings(Ptr<layout::ShadowSceneNode>, Ptr)
         ),
         entry!(
             0x00b5_e0f0,
-            shadow_rooms::construct(
-                Ptr<shadow_rooms::ShadowSceneNode>,
-            ) -> Ptr<shadow_rooms::ShadowSceneNode>
+            shadow_rooms::construct(Ptr<layout::ShadowSceneNode>) -> Ptr<layout::ShadowSceneNode>
         ),
         entry!(
             0x00b5_f170,
-            shadow_rooms::visit_rooms(Ptr<shadow_rooms::ShadowSceneNode>, u32, u32, u32, u32)
+            shadow_rooms::visit_rooms(Ptr<layout::ShadowSceneNode>, u32, u32, u32, u32)
         ),
         entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32),
         entry!(0x00b5_95b0, projection::destroy_entries(Ptr)),

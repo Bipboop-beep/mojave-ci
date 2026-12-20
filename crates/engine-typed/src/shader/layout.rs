@@ -459,17 +459,41 @@ image! {
         0x40 fFade: f32,
     }
 
-    /// `ShadowSceneNode` (Xbox PDB), as far as read: its light list and its portal graph.
-    pub struct ShadowSceneNode / ShadowSceneNodeImage: 0x1e4 {
-        0x00 unknown_00: [u32; 45],
+    /// `ShadowSceneNode` (Xbox PDB), using PC field offsets.
+    pub struct ShadowSceneNode / ShadowSceneNodeImage: 0x200 {
+        0x00 unknown_00: [u32; 8],
+        0x20 m_kWorldBound: u32,
+        0x24 unknown_24: [u32; 3],
+        0x30 m_uFlags: u32,
+        0x34 unknown_34: [u32; 32],
         0xb4 kLights_head: u32,
         0xb8 kLights_tail: u32,
         0xbc kLights_count: u32,
-        /// `lShadowLightList` (Xbox PDB) to `bVisibleUnboundSpace`: not read here.
-        0xc0 unknown_c0: [u32; 72],
+        0xc0 unknown_c0: [u32; 4],
+        0xd0 kShadowLightActiveFence: u32,
+        0xd4 kShadowLightFadingInFence: u32,
+        0xd8 kShadowLightActiveFenceObject: u32,
+        0xdc kShadowLightFadingInFenceObject: u32,
+        0xe0 pSunLight: u32,
+        0xe4 unknown_e4: [u32; 15],
+        0x120 cSceneGraphIndex: u8,
+        0x121 unknown_121: [u8; 3],
+        0x124 pWindowReflectionEnvMap: u32,
+        0x128 spCubeMapCamera: u32,
+        0x12c iCurrentCubeMapFace: u32,
+        0x130 bDisableLightUpdate: u8,
+        0x131 bWireframe: u8,
+        0x132 unknown_132: [u8; 2],
+        0x134 spFog: u32,
+        0x138 unknown_138: [u32; 41],
+        0x1dc bVisibleUnboundSpace: u8,
+        0x1dd unknown_1dd: [u8; 3],
         /// `pBSPortalGraph` (Xbox PDB): the occluders, portals and rooms, with the held and queued
         /// objects.
         0x1e0 pBSPortalGraph: u32,
+        0x1e4 unknown_1e4: [u32; 6],
+        0x1fc bAllowLightRemoveQueues: u8,
+        0x1fd unknown_1fd: [u8; 3],
     }
 
     /// `NiTPointerListBase` (Xbox PDB): doubly linked list head, tail and item count.

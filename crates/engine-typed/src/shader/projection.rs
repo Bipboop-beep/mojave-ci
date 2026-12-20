@@ -661,7 +661,7 @@ pub fn project(e: &mut Engine, point: Ptr, out: Ptr, scale: Ptr) {
 pub fn destroy_pair(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE_010ADC68);
-    let element = e.mem.u32(base + 0x2c) + 8;
+    let element = e.mem.u32(base + 0x2c).wrapping_add(8);
     if e.mem.u32(element) != 0 {
         let texture = e.mem.u32(element);
         if texture != 0 {
@@ -771,7 +771,7 @@ pub fn borrow(e: &mut Engine, this: Ptr, _unused_0: u32) {
 // Typed from 00b5a3a0
 pub fn give_back(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let texture = e.mem.u32(e.mem.u32(base + 0x2c) + 8);
+    let texture = e.mem.u32(e.mem.u32(base + 0x2c).wrapping_add(8));
     typed_call!(
         crate::scene::FAMILY,
         0x00ba_39a0,
