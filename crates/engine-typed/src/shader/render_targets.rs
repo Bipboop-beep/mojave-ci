@@ -26,7 +26,7 @@ const NI_POINTER_CONSTRUCT_00B54620: u32 = 0x00b5_4620;
 
 const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
 
-fn construct_pointer_array(e: &mut Engine, array: u32, count: u32, destructor: u32) {
+pub(super) fn construct_pointer_array(e: &mut Engine, array: u32, count: u32, destructor: u32) {
     e.call(
         VECTOR_CONSTRUCT,
         &args![

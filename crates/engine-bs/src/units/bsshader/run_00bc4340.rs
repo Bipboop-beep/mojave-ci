@@ -302,7 +302,7 @@ pub fn fn_00bc4ea0(e: &mut Engine, this: Ptr) -> bool {
     if e.mem.u32(base + 0xb4) == 0 {
         e.call(NEW_PASS_00E804D0, &args![base + 0xb4]);
     }
-    fn_00bc4c00(e, this);
+    e.call(0x00bc_4c00, &args![this]);
     true
 }
 

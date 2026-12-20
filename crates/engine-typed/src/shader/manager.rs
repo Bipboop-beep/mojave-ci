@@ -334,10 +334,6 @@ const OBJECT_TYPE_FUNCTION_011F91EC: u32 = 0x011f_91ec;
 
 const DEBUG_SHADER_011F956C: u32 = 0x011f_956c;
 
-const DEBUG_SHADER_CREATE: u32 = 0x00bd_23f0;
-
-const DEBUG_SHADER_00BD1CF0: u32 = 0x00bd_1cf0;
-
 const QUERY_00B97900: u32 = 0x00b9_7900;
 
 const RENDERER_OBJECT_011F4748: u32 = 0x011f_4748;
@@ -361,8 +357,6 @@ const OBJECT_00654640: u32 = 0x0065_4640;
 const SHADER_TABLE_END_011F95D4: u32 = 0x011f_95d4;
 
 const RTTI_0126F554: u32 = 0x0126_f554;
-
-const RESET_00BC4610: u32 = 0x00bc_4610;
 
 const DESTRUCTOR_00B97690: u32 = 0x00b9_7690;
 
@@ -1956,7 +1950,11 @@ pub fn shutdown(e: &mut Engine, full: u8) {
             0x00bc_0940,
             crate::shader::bolt_effect::clear_global(e)
         );
-        e.call(0x00bc_4610, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bc_4610,
+            crate::shader::beam::clear_global(e)
+        );
         for global in [
             0x011f_950c,
             TEXTURE_011F9510,
@@ -2442,7 +2440,12 @@ pub fn create_debug_shader(e: &mut Engine) {
         let context = e.tls() + TLS_CONTEXT;
         let saved = e.mem.u32(context);
         e.mem.set_u32(context, 5);
-        let shader = e.call(DEBUG_SHADER_CREATE, &args![]).u32();
+        let shader = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_23f0,
+            crate::shader::debug_passes::create(e)
+        )
+        .addr();
         typed_call!(
             crate::dispatch::FAMILY,
             0x00a5_f860,
@@ -2458,7 +2461,11 @@ pub fn create_debug_shader(e: &mut Engine) {
         }
     }
     let shader = e.global::<u32>(DEBUG_SHADER_011F956C);
-    e.call(DEBUG_SHADER_00BD1CF0, &args![shader, 0u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_1cf0,
+        crate::shader::debug_passes::select_target(e, crate::word_as(shader), Ptr::new(0))
+    );
 }
 
 // Typed from 00b55ac0
@@ -2894,7 +2901,11 @@ pub fn restore_device(e: &mut Engine) {
         0x00bc_0940,
         crate::shader::bolt_effect::clear_global(e)
     );
-    e.call(RESET_00BC4610, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_4610,
+        crate::shader::beam::clear_global(e)
+    );
     let object = e.global::<u32>(OBJECT_011F91AC);
     if object != 0 {
         e.call(DESTRUCTOR_00B97690, &args![object]);

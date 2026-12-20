@@ -38,6 +38,7 @@ use engine_core::{entry, AbiFn};
 pub mod accumulator;
 pub mod base_property;
 pub mod batch;
+pub mod beam;
 pub mod bolt_effect;
 pub mod bs_shader;
 pub mod constant_map;
@@ -72,6 +73,7 @@ pub mod d3d_texture_data;
 pub mod d3d_vb_blocks;
 pub mod d3d_vertex_packers;
 pub mod d3d_xenon_decl;
+pub mod debug_passes;
 pub mod decal;
 pub mod distant;
 pub mod distant_tree;
@@ -85,6 +87,7 @@ pub mod effect_texture;
 pub mod effects;
 pub mod fog_effect;
 pub mod fog_property;
+pub mod fog_stages;
 pub mod geometry;
 pub mod grass;
 pub mod image_space;
@@ -137,6 +140,7 @@ pub mod unlit;
 pub mod unlit_shader;
 pub mod unlit_slots;
 pub mod variants;
+pub mod volume_fog;
 
 use effects::forward_to_effect_0;
 use geometry::{eye_pos_words, lights_words};
@@ -205,6 +209,37 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00bd_16f0, debug_passes::load(Ptr)),
+        entry!(0x00bd_1940, debug_passes::reload(Ptr)),
+        entry!(0x00bd_1950, debug_passes::construct(Ptr) -> Ptr),
+        entry!(0x00bd_1ab0, debug_passes::destroy(Ptr)),
+        entry!(0x00bd_1c50, debug_passes::bind_texture(Ptr, u32, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00bd_1cf0, debug_passes::select_target(Ptr, Ptr)),
+        entry!(0x00bd_20e0, debug_passes::load_passes(Ptr) -> bool),
+        entry!(0x00bd_22c0, debug_passes::set_texture(Ptr, Ptr)),
+        entry!(0x00bd_23f0, debug_passes::create() -> Ptr),
+        entry!(0x00bd_24c0, debug_passes::initialize(Ptr) -> bool),
+        entry!(0x00bc_5450, fog_stages::stop(Ptr) -> u8),
+        entry!(0x00bc_5510, fog_stages::setup(Ptr) -> bool),
+        entry!(0x00bc_5320, volume_fog::reset(Ptr)),
+        entry!(0x00bc_58a0, volume_fog::construct(Ptr) -> Ptr),
+        entry!(0x00bc_59b0, volume_fog::create() -> Ptr),
+        entry!(0x00bc_4340, beam::create_property() -> u32),
+        entry!(0x00bc_43b0, beam::clone_property(Ptr, u32) -> u32),
+        entry!(0x00bc_4460, beam::viewer_strings(Ptr, u32)),
+        entry!(0x00bc_45d0, beam::setup_geometry(Ptr, u32) -> bool),
+        entry!(0x00bc_4610, beam::clear_global()),
+        entry!(0x00bc_4640, beam::reset(Ptr)),
+        entry!(0x00bc_4680, beam::compile(Ptr)),
+        entry!(0x00bc_4830, beam::construct(Ptr, Ptr) -> Ptr),
+        entry!(0x00bc_49a0, beam::destroy(Ptr)),
+        entry!(0x00bc_4af0, beam::create() -> Ptr),
+        entry!(0x00bc_4c00, beam::create_pass(Ptr)),
+        entry!(0x00bc_4ea0, beam::setup(Ptr) -> bool),
+        entry!(0x00bc_4ed0, beam::create_maps(Ptr)),
+        entry!(0x00bc_5070, beam::load_fog_vertex(Ptr)),
+        entry!(0x00bc_51a0, beam::load_fog_pixel(Ptr)),
+        entry!(0x00bc_52f0, beam::bind_fog_passes(Ptr)),
         entry!(0x00bc_2960, culling_node::flush()),
         entry!(0x00bc_2980, culling_node::construct(Ptr) -> Ptr),
         entry!(0x00bc_29c0, culling_node::viewer_strings(Ptr, u32)),

@@ -38,6 +38,8 @@ use engine_typed::{crt, culling, pathing, render};
 
 #[path = "typed_shader/base_property.rs"]
 mod base_property;
+#[path = "typed_shader/beam.rs"]
+mod beam;
 #[path = "typed_shader/bolt_effect.rs"]
 mod bolt_effect;
 #[path = "typed_shader/bs_shader.rs"]
@@ -78,6 +80,8 @@ mod d3d_texture_data_and_lights;
 mod d3d_vb_blocks_and_helpers;
 #[path = "typed_shader/d3d_xenon_misc.rs"]
 mod d3d_xenon_misc;
+#[path = "typed_shader/debug_passes.rs"]
+mod debug_passes;
 #[path = "typed_shader/decal.rs"]
 mod decal;
 #[path = "typed_shader/distant.rs"]
@@ -104,6 +108,8 @@ mod effects;
 mod fog_effect;
 #[path = "typed_shader/fog_property.rs"]
 mod fog_property;
+#[path = "typed_shader/fog_stages.rs"]
+mod fog_stages;
 #[path = "typed_shader/grass.rs"]
 mod grass;
 #[path = "typed_shader/image_space.rs"]
@@ -194,6 +200,8 @@ mod unlit_shader;
 mod unlit_slots;
 #[path = "typed_shader/variants.rs"]
 mod variants;
+#[path = "typed_shader/volume_fog.rs"]
+mod volume_fog;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;
