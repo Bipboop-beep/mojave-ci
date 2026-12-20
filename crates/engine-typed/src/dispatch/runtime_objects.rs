@@ -1360,9 +1360,14 @@ pub fn bs_attach_points_add_pair(e: &mut Engine, this: Ptr, first: Ptr, second: 
     };
     e.with_stack(FRAME_BYTES, |e, local| {
         e.mem.set_u32(local.addr(), pair);
-        e.call(
+        engine_core::typed_call!(
+            crate::geometry::FAMILY,
             0x00c4_c8d0,
-            &args![this.addr() + ATTACH_POINTS_ARRAY, local],
+            crate::geometry::polygon::append(
+                e,
+                crate::word_as(this.addr() + ATTACH_POINTS_ARRAY),
+                crate::word_as(local)
+            )
         );
     });
 }

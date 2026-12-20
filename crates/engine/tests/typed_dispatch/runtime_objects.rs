@@ -776,6 +776,7 @@ fn bs_attach_points_add_pair_paths() {
         0x00c6_5490,
         runtime_objects::bs_attach_points_add_pair(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00c4_c8d0])
     .with_paths(
         &[
             &[

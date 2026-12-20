@@ -4366,6 +4366,7 @@ trait MasterSystem {
 impl MasterSystem for Diff {
     fn master(self, function: u32) -> Diff {
         self.common(function).goes_by_address(&[
+            ARRAY_ADD,
             LIST_REMOVE_AT,
             0x00a9_23a0,
             0x00a6_69e0,

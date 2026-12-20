@@ -33,7 +33,9 @@
 //! channels' products are exact in an `f64` under either control word (see `pack`'s channel), and the
 //! float to integer stores go through `fistp` and `fistp_chop` or the exe's own `_ftol2`.
 
+use crate::pathing::layout::SimpleArray;
 use crate::shader::layout::NiTArray;
+
 use engine_core::ptr::Ptr;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
@@ -54,6 +56,7 @@ pub mod pack;
 pub mod packed_agd;
 pub mod pick;
 pub mod pixel_format;
+pub mod polygon;
 pub mod tangent;
 pub mod vectors;
 
@@ -96,6 +99,36 @@ pub(crate) fn low_byte(word: u32) -> u8 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         // The element pack.
+        entry!(0x00c4_c530, polygon::transform_points(Ptr, u32, Ptr, Ptr, Ptr, Ptr)),
+        entry!(0x00c4_c8d0, polygon::append(Ptr<NiTArray>, u32) -> u32),
+        entry!(0x00c4_c920, polygon::resize(Ptr<NiTArray>, u32)),
+        entry!(0x00c4_ca80, polygon::construct(Ptr) -> Ptr),
+        entry!(0x00c4_cba0, polygon::with_points(Ptr, Ptr) -> Ptr),
+        entry!(0x00c4_ccd0, polygon::destroy(Ptr)),
+        entry!(0x00c4_cdc0, polygon::prepare(Ptr)),
+        entry!(0x00c4_ce00, polygon::center(Ptr)),
+        entry!(0x00c4_cf00, polygon::flatten(Ptr)),
+        entry!(0x00c4_cf80, polygon::triangulate(Ptr)),
+        entry!(0x00c4_d9d0, polygon::signed_area(Ptr) -> f32),
+        entry!(0x00c4_da80, polygon::triangle_area(Ptr, u32, u32, u32) -> f32),
+        entry!(0x00c4_db20, polygon::build_outline(Ptr)),
+        entry!(0x00c4_dcf0, polygon::orientation(Ptr, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> i32),
+        entry!(0x00c4_dd60, polygon::is_ear(Ptr, u32, u32, u32) -> bool),
+        entry!(0x00c4_de80, polygon::contains_triangle(Ptr, f32, f32, u32, u32, u32) -> bool),
+        entry!(0x00c4_e0a0, polygon::contains(Ptr, f32, f32) -> bool),
+        entry!(0x00c4_e160, polygon::make_shape(Ptr, u32) -> u32),
+        entry!(0x00c4_e1e0, polygon::make_data(Ptr) -> u32),
+        entry!(0x00c4_e760, polygon::remove_point(Ptr<SimpleArray>, u32, u8)),
+        entry!(0x00c4_e900, polygon::reverse(Ptr<SimpleArray>)),
+        entry!(0x00c4_e9b0, polygon::remove_order(Ptr<SimpleArray>, u32, u8)),
+        entry!(0x00c4_eb50, polygon::remove_index(Ptr<SimpleArray>, u32, u8)),
+        entry!(0x0049_e3e0, polygon::delete(Ptr, u32) -> Ptr),
+        entry!(0x00c5_4040, polygon::copy_marks(Ptr, Ptr, Ptr)),
+        entry!(0x00c5_4dd0, polygon::copy_bounds(Ptr, Ptr, Ptr)),
+        entry!(0x00c5_ced0, polygon::scissor_shape(Ptr, u32, u32, u32, u32) -> Ptr),
+        entry!(0x00c6_3ab0, polygon::decal_data(Ptr, u32) -> Ptr),
+        entry!(0x00c6_4640, polygon::decal_group(Ptr) -> Ptr),
+        entry!(0x00c6_4710, polygon::clear_list(Ptr)),
         entry!(0x00e7_a200, pack::pack_entry(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
         // The converters that can receive an array.
         entry!(0x00e7_8f80, pack::copy_same(u32) -> u32),
