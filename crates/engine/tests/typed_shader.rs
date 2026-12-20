@@ -4463,6 +4463,11 @@ fn geometry_shape(e: &mut Engine, s: &Shape) -> Geo {
         set(e, w.shader, shader_vt);
     }
     let current = e.mem.u32(0x0126_f74c);
+    if matches!(s.pass_type, 4 | 5 | 0x250 | 0x251) {
+        set(e, 0x011f_dff8 + 4 * u32::from(s.kind), current);
+        let state = obj(e, 0x40, vt);
+        set(e, 0x0126_f728, state);
+    }
     set(e, current + 0x44, if s.misc & 1 != 0 { 0 } else { 0x4444 });
     // The current pass's stages (each with a state cache of its own; none marked for binding), the
     // property's texture arrays, its first texture and its object at +0xdc, its clamp mode, and the
@@ -4507,7 +4512,7 @@ fn geometry_shape(e: &mut Engine, s: &Shape) -> Geo {
     let shadow = if s.textures & TEX_NO_OBJECT != 0 {
         0
     } else {
-        let shadow = e.mem.alloc(0x70);
+        let shadow = e.mem.alloc(0x74);
         let texture = if s.textures & TEX_NO_OBJECT_TEXTURE != 0 {
             0
         } else {
@@ -13195,6 +13200,7 @@ fn lighting30_constants_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     set(e, 0x011f_91e0, pass);
     set(e, 0x011f_91e4, pass_type);
     let property = lighting30_property(e, 0, 0, HALF);
+    set(e, property + 0xdc, 0);
     set(e, property + 0xe4, c.word(7));
     // No lights on the property (its light list empty), and the exe's limit on the light count.
     let list = e.mem.alloc(8);

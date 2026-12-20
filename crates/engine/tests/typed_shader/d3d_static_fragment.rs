@@ -1087,6 +1087,7 @@ fn fragment_shader_passes_samplers_and_constants() {
         if mode == 0 {
             e.mem.set_u32(0x0126_f74c, made);
         }
+        super::setup_rsg_pools(e);
         super::decal_passes::pool(e, &[made]);
         let num = e.mem.alloc(4);
         e.mem.set_u32(num, 7);

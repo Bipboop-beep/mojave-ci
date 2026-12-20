@@ -225,7 +225,9 @@ fn make_entry(e: &mut Engine, empty: u32, flags: u32, extra: u32) -> u32 {
 }
 
 fn fill_array(e: &mut Engine, at: u32, items: &[u32], max: u16) {
-    let buf = e.mem.alloc(u32::from(max).max(1) * 4);
+    let header = e.mem.alloc(4 + u32::from(max).max(1) * 4);
+    e.mem.set_u32(header, u32::from(max));
+    let buf = header + 4;
     for (i, item) in (0u32..).zip(items.iter().copied()) {
         e.mem.set_u32(buf + i * 4, item);
     }
@@ -416,6 +418,7 @@ fn entry_lifecycle_setters_and_renderer() {
 #[test]
 fn entry_arrays_lookups_and_adders() {
     Diff::new(entry!(0x00e8_7510, constant_map::array_set_size(Ptr, u32)))
+        .goes_by_address(&[0x00ec_5fce])
         .family(&SHADER)
         .inputs(&[Input::Of(&[0, 2, 4, 6])])
         .setup(|e, c| {
@@ -434,6 +437,7 @@ fn entry_arrays_lookups_and_adders() {
         0x00e8_7800,
         constant_map::array_add_first_empty(Ptr, Ptr) -> u32
     ))
+    .goes_by_address(&[0x00ec_5fce])
     .family(&SHADER)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {

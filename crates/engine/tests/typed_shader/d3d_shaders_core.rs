@@ -266,9 +266,10 @@ fn default_shader_pass_stages_and_misc() {
         e.mem.set_u32(0x011b_f55c, 4);
         let pass = e.mem.alloc(0x70);
         e.mem.set_u32(pass, OBJ_VT);
-        e.mem.set_u32(pass + 0x64, c.word(2));
+        e.mem.set_u32(pass + 0x64, c.word(2) - 1);
         if c.word(1) != 0 {
             let grp = e.mem.alloc(0x14);
+            e.mem.set_u8(grp, 1);
             e.mem.set_u32(pass + 0x30, grp);
         }
         super::setup_rsg_pools(e);

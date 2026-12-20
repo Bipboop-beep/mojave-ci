@@ -168,10 +168,6 @@ pub(super) fn engine(e: &mut Engine) {
     }
 }
 
-pub(super) fn flag(e: &Engine, global: u32) -> u8 {
-    e.mem.u8(e.global::<u32>(global) + 8)
-}
-
 fn release_reference(e: &mut Engine, object: u32) {
     let left = e
         .call(IMPORT_INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
@@ -401,12 +397,12 @@ const FOG_01200C28: u32 = 0x0120_0c28;
 
 const GET_FOG_PROPERTY_00B55520: u32 = 0x00b5_5520;
 
-const n070_SLOTS: u32 = 0x0ed0_0000;
+const N070_SLOTS: u32 = 0x0ed0_0000;
 
 fn n070_object(e: &mut Engine, size: u32) -> u32 {
     let vtable = e.mem.alloc(0x140);
     for offset in (0..0x140u32).step_by(4) {
-        e.mem.set_u32(vtable + offset, n070_SLOTS + offset);
+        e.mem.set_u32(vtable + offset, N070_SLOTS + offset);
     }
     let n070_object = e.mem.alloc(size);
     e.mem.set_u32(n070_object, vtable);
@@ -418,7 +414,7 @@ fn n070_rig(e: &mut Engine) {
         e.map(page, 0x1000);
     }
     for offset in (0..0x140u32).step_by(4) {
-        e.register(n070_SLOTS + offset, |_, _| Ret::default());
+        e.register(N070_SLOTS + offset, |_, _| Ret::default());
     }
     e.register(IMPORT_INTERLOCKED_INCREMENT, |e, a| {
         let v = e.mem.u32(a[0]).wrapping_add(1);
@@ -671,7 +667,6 @@ fn setup_lights() {
         light_engine(e);
         camera(e, [1.11, 2.27, 3.29]);
         let property = e.mem.alloc(0x70);
-        let context = context(e, 0x1c5, 0);
         let material = e.mem.alloc(0x3c);
         let transform = e.mem.alloc(0x34);
         e.mem.set_f32(transform + 0x30, 2.0);
@@ -1170,9 +1165,6 @@ fn bind() {
             e.mem.u32(0x0120_0f00).into_ret()
         });
         e.set_global(FOG_01200C28 + 0x18, 5u32);
-        let fogs: Vec<f32> = (0..8)
-            .map(|i| e.global::<f32>(FOG_01200C28 + 4 * i))
-            .collect();
         e.mem.set_f32(fog + 0x2c, 0.0);
         e.mem.set_f32(fog + 0x30, 0.0);
         args![0u32, 1u32, geometry, 0u32].to_vec()

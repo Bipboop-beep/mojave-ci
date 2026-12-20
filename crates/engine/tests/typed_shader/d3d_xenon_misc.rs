@@ -872,8 +872,14 @@ fn renderer_misc_float_functions_under_thread_rounding() {
     ])])
     .setup(|e, c| {
         setup_misc_world(e);
-        e.register(0x00a8_f440, |_, a| a[0].into_ret());
-        e.register(0x00a5_b690, |_, a| a[0].into_ret());
+        e.register(0x00a8_f440, |e, a| {
+            let empty = e.mem.u32(0x0109_b220);
+            e.mem.set_u32(a[0] + 8, empty);
+            a[0].into_ret()
+        });
+        e.register(0x00a5_b690, |e, _| {
+            super::d3d_shaders_core::make_fixed_string(e, 1, 8).into_ret()
+        });
         e.register(0x00ec_782f, |_, _| Ret::default());
         e.mem.set_u32(0x0120_23e0, c.word(0));
         let this = e.mem.alloc(0x90);

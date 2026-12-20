@@ -121,7 +121,7 @@ fn new_pass() {
             engine(e);
             let passes = [e.mem.alloc(0x70), e.mem.alloc(0x70), e.mem.alloc(0x70)];
             e.mem.set_u32(passes[0] + 0x30, 0x0e80_0000);
-            let pool = pool(e, &passes);
+            pool(e, &passes);
             let old = e.mem.alloc(0x70);
             e.mem.set_u32(old + 0x64, 1);
             let slot = e.mem.alloc(4);
@@ -136,7 +136,7 @@ fn new_pass() {
             let pass = e.mem.alloc(0x70);
             e.mem.set_u32(pass + 0x30, 0x0e90_0000);
             e.mem.set_u8(pass + 0x61, 7);
-            let pool = pool(e, &[]);
+            pool(e, &[]);
             e.register_double(POOL_GROW_00E80420, move |e, a| {
                 let elements = e.mem.u32(a[0]);
                 e.mem.set_u32(elements, pass);

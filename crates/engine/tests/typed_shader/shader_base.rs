@@ -80,6 +80,7 @@ fn check(entry: (u32, AbiFn)) -> Diff {
         .control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::archives::ARCHIVES)
+        .family_with_doubles(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
