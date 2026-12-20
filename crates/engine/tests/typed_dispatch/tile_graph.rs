@@ -169,8 +169,6 @@ const QUOTE_DELIMITER: u32 = 0x0102_1184;
 
 const PREFAB_PATH_FORMAT: u32 = 0x0109_4a4c;
 
-const FRAME_BELOW_EBP: u32 = 0x2114;
-
 const NAME_BUFFER_SIZE: u32 = 0x104;
 
 const STRSTR: u32 = 0x00ec_7750;
@@ -280,6 +278,15 @@ pub(crate) const TRAIT_ROTATE_AXIS_X: i32 = 0xffb;
 pub(crate) const TRAIT_ROTATE_AXIS_Y: i32 = 0xffc;
 
 const TAG_NAME: i32 = 0xbba;
+const TAG_VALUE: i32 = 0xbb9;
+const TAG_SRC: i32 = 0xbbb;
+const TAG_TRAIT: i32 = 0xbbc;
+const TI_ACTION_START: i32 = 2;
+const TI_ACTION_END: i32 = 3;
+const TI_TRAIT_START: i32 = 4;
+const TI_TRAIT_END: i32 = 5;
+const TI_SIMPLE_ACTION: i32 = 9;
+const TI_TRAIT_LINK: i32 = 10;
 
 const TI_TILE_START: i32 = 6;
 
@@ -2993,19 +3000,32 @@ fn read_file() {
 #[test]
 fn parse_file() {
     check(entry!(0x00a0_1e20, tile_graph::parse_file(Ptr, Ptr, u32) -> Ptr<BuildStorage>))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
+        .setup(|e, c| {
             tile_engine(e, 0x00a0_1e20);
             install_reader_doubles(e);
-            let texts = Rc::new(RefCell::new(Vec::new()));
-            let sink = Rc::clone(&texts);
-            e.register_double(TEMPLATE_ADD_PAIR, move |_, a| {
-                sink.borrow_mut().push(a[2]);
-                Ret::default()
+            e.register(INTERFACE_TEST_CONSTANT_FOR_GAME_SETTINGS, |e, a| {
+                if e.mem.cstr(a[0]) == b"&-known;" {
+                    e.mem.set_cstr(a[1], b"7");
+                    return 1u32.into_ret();
+                }
+                0u32.into_ret()
             });
-            let text = r#"<image x="5">hi</image>"#;
+            let text = match c.word(0) {
+                0 => r#"<image x="5">hi</image>"#,
+                1 => "<!-- skip --><a><!-- inside -->&-known;</a><b>&-other;</b>",
+                2 => "<>",
+                3 => "<a x>",
+                4 => "<a =1>",
+                5 => "<a x y=1>",
+                6 => "<a x=>",
+                7 => "<a>/></a>",
+                8 => "<a>></a>",
+                9 => "<a>&other;</a>",
+                n => &format!("<a>{}</a>", "b".repeat(0x1000 + (n - 10) as usize)),
+            };
             let buffer = cstring(e, text);
             let path = cstring(e, "menu.xml");
-            let frame = e.next_stack_local(FRAME_BELOW_EBP);
             args![
                 Ptr::<()>::new(path),
                 Ptr::<()>::new(buffer),
@@ -3140,6 +3160,56 @@ fn connect_traits_to_tree() {
         0x00a0_33b0,
         tile_graph::connect_traits_to_tree(Ptr<Tile>, Ptr<TileTemplate>)
     ))
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
+        tile_engine(e, 0x00a0_33b0);
+        install_value_array_doubles(e);
+        let tile = typed_tile(e, TYPE_IMAGE);
+        let target = typed_tile(e, TYPE_RECT);
+        let link = if c.word(0) == 0 { 0 } else { target.addr() };
+        e.register_double(TILE_FIND_BY_PATH, move |_, _| link.into_ret());
+        e.set(tile, Tile::uiFlags, 0x10000 | UPDATE_COLOR);
+        give_trait(e, tile, 0xfa4, 1.0);
+        give_trait(e, tile, TRAIT_X, 3.5);
+        give_trait(e, tile, TRAIT_Y, 4.5);
+        let template = connect_template(e, tile);
+        add_item(
+            e,
+            template,
+            TI_SIMPLE_TRAIT,
+            1.0,
+            "a.dds",
+            TRAIT_FILENAME as u32,
+        );
+        add_item(e, template, TI_TRAIT_START, TRAIT_X as f32, "", 0);
+        for command in [
+            TI_ACTION_START,
+            TI_SIMPLE_ACTION,
+            TI_TRAIT_LINK,
+            TI_ACTION_END,
+        ] {
+            let value = if command == TI_ACTION_END { -1.5 } else { 2.5 };
+            add_item(e, template, command, value, "parent", 2001);
+        }
+        add_item(e, template, TI_TRAIT_END, 0.0, "", 0);
+        for command in [
+            TI_SIMPLE_ACTION,
+            TI_TRAIT_LINK,
+            TI_ACTION_START,
+            TI_ACTION_END,
+        ] {
+            add_item(e, template, command, 1.0, "", 2001);
+        }
+        add_item(e, template, TI_TILE_END, 0.0, "", 0);
+        add_item(e, template, TI_SIMPLE_TRAIT, 1.0, "", TRAIT_X as u32);
+        args![tile, template].to_vec()
+    })
+    .run()
+    .assert_same();
+    check(entry!(
+        0x00a0_33b0,
+        tile_graph::connect_traits_to_tree(Ptr<Tile>, Ptr<TileTemplate>)
+    ))
     .setup(|e, _| {
         tile_engine(e, 0x00a0_33b0);
         install_value_array_doubles(e);
@@ -3175,11 +3245,100 @@ fn connect_traits_to_tree() {
 }
 #[test]
 fn final_post_parse() {
+    for (kind, ids) in [
+        (
+            TYPE_TEXT,
+            &[
+                0xfb7,
+                0xfb9,
+                0xfba,
+                0xfbb,
+                0xfbc,
+                0xfbd,
+                0xfbe,
+                0xff7,
+                TRAIT_ZOOM,
+                TRAIT_CLIPS,
+                TRAIT_ALPHA,
+            ][..],
+        ),
+        (
+            TYPE_IMAGE,
+            &[
+                TRAIT_WIDTH,
+                TRAIT_HEIGHT,
+                TRAIT_CROP_X,
+                TRAIT_CROP_Y,
+                TRAIT_CLIP_WINDOW,
+                TRAIT_CLIPS,
+                TRAIT_FILENAME,
+                TRAIT_RED,
+                TRAIT_GREEN,
+                TRAIT_BLUE,
+                TRAIT_SYSTEM_COLOR,
+                TRAIT_BRIGHTNESS,
+            ][..],
+        ),
+        (TYPE_3D, &[TRAIT_FILENAME][..]),
+        (
+            TYPE_RECT,
+            &[
+                TRAIT_X,
+                TRAIT_Y,
+                TRAIT_CLIP_WINDOW,
+                TRAIT_VISIBLE,
+                TRAIT_ALPHA,
+                TRAIT_LOCUS,
+                TRAIT_ROTATE_ANGLE,
+                TRAIT_ROTATE_AXIS_X,
+                TRAIT_ROTATE_AXIS_Y,
+                TRAIT_ZOOM,
+            ][..],
+        ),
+    ] {
+        for &id in ids {
+            check(entry!(
+                0x00a0_37e0,
+                tile_graph::final_post_parse(Ptr<Tile>, i32, f32, u32) -> Ptr<Tile>
+            ))
+            .inputs(&[Input::Flag])
+            .setup(move |e, c| {
+                use engine_core::extend::{Owner, SiteSlot};
+                tile_engine(e, 0x00a0_37e0);
+                install_value_array_doubles(e);
+                let tile = typed_tile(e, kind);
+                let enabled = c.word(0) != 0;
+                e.on_site(
+                    SiteSlot::new(Owner::Uio, tile_graph::UIO_FINAL_POST_PARSE_SITE),
+                    |_, a| (a[0] == TRAIT_ZOOM as u32).then_some(1),
+                );
+                e.set_uio(enabled);
+                if enabled {
+                    give_trait(e, tile, TRAIT_CLIP_WINDOW, 1.0);
+                    if id == TRAIT_FILENAME {
+                        give_string(e, tile, TRAIT_FILENAME, "panel");
+                    }
+                    if id == TRAIT_CLIPS {
+                        give_trait(e, tile, TRAIT_CLIPS, 2.5);
+                        for child_kind in [TYPE_RECT, TYPE_IMAGE] {
+                            let child = typed_tile(e, child_kind);
+                            add_child(e, tile, child);
+                            give_trait(e, child, TRAIT_CLIPS, 0.0);
+                        }
+                    }
+                }
+                args![tile, id, 2.5f32, 0u32].to_vec()
+            })
+            .run()
+            .assert_same();
+        }
+    }
     check(entry!(
         0x00a0_37e0,
         tile_graph::final_post_parse(Ptr<Tile>, i32, f32, u32) -> Ptr<Tile>
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         tile_engine(e, 0x00a0_37e0);
         install_value_array_doubles(e);
 
@@ -3189,10 +3348,14 @@ fn final_post_parse() {
         add_child(e, root, menu_tile);
         add_child(e, menu_tile, tile);
         give_trait(e, tile, TRAIT_LOCUS, 1.0);
-        give_trait(e, tile, TRAIT_DEPTH, 2.0);
-        let updates = record_updates(e);
-        // 3.0 plus the tile's own 2.0 is more than the menu's 1.
-        args![tile, TRAIT_DEPTH, 3.0f32, 0u32].to_vec()
+        let (own, depth) = if c.word(0) == 0 {
+            (2.0, 3.0f32)
+        } else {
+            (10.7, 1.3)
+        };
+        give_trait(e, tile, TRAIT_DEPTH, own);
+        record_updates(e);
+        args![tile, TRAIT_DEPTH, depth, 0u32].to_vec()
     })
     .run()
     .assert_same();
@@ -4249,7 +4412,8 @@ fn re_clip_children() {
         0x00a0_7a40,
         tile_graph::re_clip_children(Ptr<Tile>, f32, f32, f32, f32)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
         tile_engine(e, 0x00a0_7a40);
         let (_, parent) = scissor_scene(e);
         let first = e.mem.alloc(0xb0);
@@ -4265,7 +4429,12 @@ fn re_clip_children() {
                 .map_or(0, |(_, property)| *property)
                 .into_ret()
         });
-        args![parent, 1.0f32, 2.0f32, 3.0f32, 4.0f32].to_vec()
+        let [left, top, right, bottom] = match c.word(0) {
+            0 => [1.0f32, 2.0, 3.0, 4.0],
+            1 => [1.75, -1.5, 12.5, 20.75],
+            _ => [f32::NAN, 2.5, f32::NAN, 1200.75],
+        };
+        args![parent, left, top, right, bottom].to_vec()
     })
     .run()
     .assert_same();
@@ -4430,6 +4599,16 @@ fn update_fade_controls() {
     for (kind, tick) in [
         (FADE_STANDARD, 165),
         (FADE_STANDARD, 5000),
+        (1, 333),
+        (1, 1001),
+        (FADE_BLINK_THRICE, 333),
+        (FADE_BLINK_THRICE, 1001),
+        (FADE_BLINK_THRICE, 5000),
+        (3, 333),
+        (3, 1001),
+        (3, 5000),
+        (5, 333),
+        (6, 1001),
         (FADE_IN_HOLD_FADE_OUT, 103),
         (FADE_IN_HOLD_FADE_OUT, 503),
         (FADE_IN_HOLD_FADE_OUT, 931),
@@ -4446,6 +4625,15 @@ fn update_fade_controls() {
                 e.mem.set_u32(FADE_CONTROLS_LIST + 4, 0);
                 install_clock(e).set(tick);
                 record_float_sets(e);
+                if (1..=3).contains(&kind) {
+                    install_flash_traits(e);
+                    give_trait(e, tile, 10001, if tick == 5000 { 4.0 } else { 1.0 });
+                    give_trait(e, tile, 10002, 3.0);
+                    e.register(FABS, |_, a| Ret {
+                        st0: f64::take(a, &mut 0).abs(),
+                        ..Ret::default()
+                    });
+                }
                 add_fade(e, tile, TRAIT_RED, (13.2, 212.87), 1000.25, kind);
                 vec![]
             })
@@ -4726,6 +4914,73 @@ fn get_underscore_value() {
 }
 #[test]
 fn template_add_pair() {
+    for (previous, text, id) in [
+        (TI_TRAIT_START, "alpha", TRAIT_ALPHA),
+        (TI_ACTION_START, "act", 2001),
+        (TI_TRAIT_START, "bad", 3000),
+        (TI_TRAIT_START, "_user", 10005),
+    ] {
+        check(entry!(
+            0x00a0_a410,
+            tile_graph::template_add_pair(Ptr<TileTemplate>, i32, Ptr, i32, bool)
+        ))
+        .setup(move |e, _| {
+            let (template, _) = pair_engine(e);
+            add_item(e, template, previous, id as f32, text, id as u32);
+            add_item(e, template, TAG_VALUE, 2.5, "value", 0);
+            let name = cstring(e, text);
+            args![template, 1i32, name, 5i32, false].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
+    check(entry!(
+        0x00a0_a410,
+        tile_graph::template_add_pair(Ptr<TileTemplate>, i32, Ptr, i32, bool)
+    ))
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
+    .setup(|e, c| {
+        let (template, storage) = pair_engine(e);
+        let (command, text, literal) = match c.word(0) {
+            0..=2 => {
+                add_item(e, template, 0, 999.0, "", 0);
+                if c.word(0) == 1 {
+                    let existing = make_template(e);
+                    let name = cstring(e, "panel");
+                    e.mem.set_u32(existing.addr(), name);
+                    e.mem.set_u32(storage.addr() + 4, existing.addr());
+                } else if c.word(0) == 2 {
+                    e.set(storage, BuildStorage::pCurrentTemplate, template);
+                }
+                (TAG_NAME, "panel", true)
+            }
+            3 => {
+                e.set(storage, BuildStorage::pCurrentTemplate, template);
+                (1, "999", true)
+            }
+            4 => {
+                add_item(e, template, 0, 903.0, "", 0);
+                (TAG_NAME, "tile1", true)
+            }
+            5 => (TAG_NAME, "caption", true),
+            6 => {
+                add_item(e, template, TI_ACTION_START, 2001.0, "", 2001);
+                add_item(e, template, TAG_SRC, 5.0, "parent", 0);
+                add_item(e, template, TAG_TRAIT, 7.0, "x", 0);
+                (1, "act", false)
+            }
+            7 => (1, "903", true),
+            8 => (1, "alpha", false),
+            _ => {
+                add_item(e, template, TI_ACTION_START, 2001.0, "", 2001);
+                (1, "act", false)
+            }
+        };
+        let name = cstring(e, text);
+        args![template, command, name, 5i32, literal].to_vec()
+    })
+    .run()
+    .assert_same();
     check(entry!(
         0x00a0_a410,
         tile_graph::template_add_pair(Ptr<TileTemplate>, i32, Ptr, i32, bool)
