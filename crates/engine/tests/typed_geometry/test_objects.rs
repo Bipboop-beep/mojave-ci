@@ -104,6 +104,7 @@ fn world(e: &mut Engine) -> u32 {
         e.mem.set_f32(address, value);
     }
     let doubles_at = [
+        (0x0101_7cf8, f64::from(1.0e-6f32)),
         (TWO, 2.0),
         (TWO_PI, std::f64::consts::TAU),
         (SIX, 6.0),
