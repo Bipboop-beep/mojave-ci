@@ -113,13 +113,6 @@ fn object(e: &mut Engine, capacity: u16) -> u32 {
     this
 }
 
-struct Bound {
-    e: Engine,
-    this: u32,
-    object: u32,
-    target: u32,
-}
-
 const BOUND_SLOT: u32 = 0x0000_60fc;
 
 const COUNT_SLOT: u32 = 0x0000_6100;

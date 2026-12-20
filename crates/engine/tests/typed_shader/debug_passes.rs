@@ -214,7 +214,7 @@ fn n070_rig(e: &mut Engine) {
     e.map(0x0120_2000, 0x1000);
     e.map(0x0126_f000, 0x1000);
     for offset in (0..0x100u32).step_by(4) {
-        e.register(n070_SLOTS + offset, |_, _| Ret::default());
+        e.register(N070_SLOTS + offset, |_, _| Ret::default());
     }
     e.register(IMPORT_INTERLOCKED_INCREMENT, |e, a| {
         let v = e.mem.u32(a[0]).wrapping_add(1);
@@ -231,7 +231,7 @@ fn n070_rig(e: &mut Engine) {
 fn n070_object(e: &mut Engine, size: u32) -> u32 {
     let vtable = e.mem.alloc(0x100);
     for offset in (0..0x100u32).step_by(4) {
-        e.mem.set_u32(vtable + offset, n070_SLOTS + offset);
+        e.mem.set_u32(vtable + offset, N070_SLOTS + offset);
     }
     let n070_object = e.mem.alloc(size);
     e.mem.set_u32(n070_object, vtable);
@@ -279,7 +279,7 @@ const RTTI_011F444C: u32 = 0x011f_444c;
 
 const RTTI_011F4AC4: u32 = 0x011f_4ac4;
 
-const n070_SLOTS: u32 = 0x0f10_0000;
+const N070_SLOTS: u32 = 0x0f10_0000;
 fn check(diff: Diff) -> Diff {
     diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
@@ -463,7 +463,7 @@ fn set_texture() {
             e.mem.set_u32(base_rtti + 4, c.word(0));
             e.map(0x011f_4000, 0x1000);
             e.set_global(0x011f_4f00, base_rtti);
-            e.register(n070_SLOTS + 8, |e, _| e.mem.u32(0x011f_4f00).into_ret());
+            e.register(N070_SLOTS + 8, |e, _| e.mem.u32(0x011f_4f00).into_ret());
             let texture = n070_object(e, 8);
             args![this, texture].to_vec()
         })
@@ -478,7 +478,7 @@ fn set_texture() {
             let base_rtti = e.mem.alloc(8);
             e.map(0x011f_4000, 0x1000);
             e.set_global(0x011f_4f00, base_rtti);
-            e.register(n070_SLOTS + 8, |e, _| e.mem.u32(0x011f_4f00).into_ret());
+            e.register(N070_SLOTS + 8, |e, _| e.mem.u32(0x011f_4f00).into_ret());
             let _texture = n070_object(e, 8);
             e.mem.set_u32(base_rtti + 4, 0);
             let other = n070_object(e, 8);
@@ -495,7 +495,7 @@ fn set_texture() {
             let base_rtti = e.mem.alloc(8);
             e.map(0x011f_4000, 0x1000);
             e.set_global(0x011f_4f00, base_rtti);
-            e.register(n070_SLOTS + 8, |e, _| e.mem.u32(0x011f_4f00).into_ret());
+            e.register(N070_SLOTS + 8, |e, _| e.mem.u32(0x011f_4f00).into_ret());
             let _texture = n070_object(e, 8);
             let other = n070_object(e, 8);
             e.mem.set_u32(base_rtti + 4, RTTI_011F444C);

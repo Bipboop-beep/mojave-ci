@@ -54,7 +54,7 @@ fn engine(e: &mut Engine) {
     e.set_global::<u32>(RENDERER_011F9508, RENDERER);
 }
 
-const clean_up_DELETE: u32 = 0x0f10_0004;
+const CLEAN_UP_DELETE: u32 = 0x0f10_0004;
 
 const VTABLE: u32 = 0x0f11_0000;
 
@@ -173,8 +173,8 @@ fn destroy() {
                 count.into_ret()
             });
             e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
-            e.register(clean_up_DELETE, |_, _| Ret::default());
-            e.put_vtable(VTABLE, &[0, clean_up_DELETE]);
+            e.register(CLEAN_UP_DELETE, |_, _| Ret::default());
+            e.put_vtable(VTABLE, &[0, CLEAN_UP_DELETE]);
             let this = e.mem.alloc(0x54);
             let kept = e.mem.alloc(8);
             e.mem.set_u32(kept, VTABLE);

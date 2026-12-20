@@ -130,7 +130,7 @@ fn surfaces(e: &mut Engine, target: bool, surface: bool) -> (u32,) {
     e.mem.set_u32(surface_object + 8, 7);
     e.mem.set_u32(surface_object + 0xc, 9);
     e.put_vtable(0x0e00_0000, &vec![TARGET_SLOT_C8; 0x33]);
-    e.put_vtable(0x0e00_1000, &vec![SURFACE_SLOT_B0; 0x2d]);
+    e.put_vtable(0x0e00_1000, &[SURFACE_SLOT_B0; 0x2d]);
     e.mem.set_u32(renderer, 0x0e00_0000);
     e.mem.set_u32(target_object, 0x0e00_1000);
     let t = if target { target_object } else { 0 };

@@ -479,7 +479,6 @@ fn append() {
             let array = e.mem.alloc(0x10);
             e.mem.set_u16(array + 8, 2);
             e.mem.set_u16(array + 0xe, 4);
-            let entry = e.mem.u32(array + 4);
             e.mem.set_u16(array + 0xa, 2);
             e.register(MEMORY_ALLOCATE, |_, _| 0u32.into_ret());
             args![array, 0x500u32, 0x600u32, 8u32].to_vec()

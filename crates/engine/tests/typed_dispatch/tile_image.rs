@@ -496,6 +496,5 @@ fn make_node_engine(e: &mut Engine, clips: bool, parent: u32) -> Ptr<TileImage> 
         e.map(parent, 4);
         e.mem.set_u32(parent, NODE_VTABLE);
     }
-    let this = e.new_object::<TileImage>();
-    this
+    e.new_object::<TileImage>()
 }

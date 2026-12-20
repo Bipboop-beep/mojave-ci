@@ -51,8 +51,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::shader::{pass_storage, SHADER};
 
-use std::cell::RefCell;
-use std::rc::Rc;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
 const MEMSET: u32 = 0x00ec_61c0;
@@ -469,7 +467,6 @@ fn allocate_pass() {
 struct Model {
     descriptor: u32,
     entry: u32,
-    geometry: u32,
     data: u32,
     root: u32,
 }
@@ -562,7 +559,6 @@ fn model(e: &mut Engine, vertices: u16, strips: bool) -> Model {
     Model {
         descriptor,
         entry,
-        geometry,
         data,
         root,
     }

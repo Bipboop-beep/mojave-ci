@@ -508,7 +508,6 @@ fn copy_streams() {
     ))
     .with(check)
     .setup(|e, _| {
-        const STREAMS_READY: u32 = 0x0f00_008c;
         rig(e, 1, vec![0, 0, 0, 32767, 0]);
         let target = object(e);
         let data = e.mem.alloc(0x40);

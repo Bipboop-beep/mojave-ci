@@ -148,7 +148,7 @@ const ITEM_NEW_0043A010: u32 = 0x0043_a010;
 
 const LIST_DESTRUCT_00B71300: u32 = 0x00b7_1300;
 
-const b064_DELETE: u32 = 0x0f10_0000;
+const B064_DELETE: u32 = 0x0f10_0000;
 
 const IS_NODE: u32 = 0x0f10_0004;
 
@@ -206,7 +206,7 @@ fn b064_rig(e: &mut Engine) {
         }
         Ret::default()
     });
-    e.register(b064_DELETE, |_, _| Ret::default());
+    e.register(B064_DELETE, |_, _| Ret::default());
 }
 
 fn append(e: &mut Engine, list: u32, value: u32) -> u32 {
@@ -227,7 +227,7 @@ fn append(e: &mut Engine, list: u32, value: u32) -> u32 {
 
 fn object(e: &mut Engine, size: u32) -> u32 {
     let vtable = e.mem.alloc(0x200);
-    e.mem.set_u32(vtable + 4, b064_DELETE);
+    e.mem.set_u32(vtable + 4, B064_DELETE);
     e.mem.set_u32(vtable + 8, GET_RTTI);
     e.mem.set_u32(vtable + 0xc, IS_NODE);
     e.mem.set_u32(vtable + 0x1c, IS_GEOM);

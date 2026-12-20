@@ -6,8 +6,6 @@ use engine_typed::shader::{accumulator_passes, SHADER};
 
 use accumulator_passes::BSShaderAccumulator;
 use engine_core::types::NiTPointerMap;
-use std::cell::RefCell;
-use std::rc::Rc;
 const PERSISTENT_LIST_VTABLE: u32 = 0x010b_7dc0;
 
 const PERSISTENT_LIST_CLEAR: u32 = 0x00b6_3e90;

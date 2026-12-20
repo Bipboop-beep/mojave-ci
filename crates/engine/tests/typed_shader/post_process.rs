@@ -63,13 +63,6 @@ fn rig(e: &mut Engine) {
     e.put_vtable(REFERENCE_VTABLE, &[0, REFERENCE_DELETE]);
 }
 
-fn object(e: &mut Engine, count: u32) -> u32 {
-    let object = e.mem.alloc(0x70);
-    e.mem.set_u32(object, REFERENCE_VTABLE);
-    e.mem.set_u32(object + 4, count);
-    object
-}
-
 const TEXTURE_DESTRUCT_00BA3A00: u32 = 0x00ba_3a00;
 
 const FIRST_FLAGS_011FEBD8: u32 = 0x011f_ebd8;
@@ -554,8 +547,6 @@ fn inverse_size() {
             e.map(0x011f_9000, 0x1000);
             e.map(0x0109_9000, 0x1000);
             e.set_global(TWO_TO_32_01099378, 4_294_967_296.0f32);
-            let counter = vobject(e, 8, &[(0x90, 4)]);
-            let renderer = vobject(e, 8, &[(0xc8, counter)]);
             let this = e.mem.alloc(0x60);
             let counter = vobject(e, 8, &[(0x90, 0x8000_0000)]);
             let renderer = vobject(e, 8, &[(0xc8, counter)]);

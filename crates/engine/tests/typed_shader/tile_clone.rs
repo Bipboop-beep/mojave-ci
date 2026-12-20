@@ -280,7 +280,6 @@ fn viewer_strings() {
             let strings = e.mem.alloc(0x10);
             e.mem.set_u16(strings + 0xe, 4);
 
-            let base = e.mem.u32(strings + 4);
             e.mem.set_u32(texture + 8, 0);
             args![this, strings].to_vec()
         })

@@ -19,8 +19,6 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::shader::{image_manager, SHADER};
 
-use std::cell::RefCell;
-use std::rc::Rc;
 const TLS_CONTEXT: u32 = 0x2b4;
 
 const CONTEXT_IMAGE_SPACE: u32 = 0x27;

@@ -232,26 +232,6 @@ const VIEWER_STRING_SHORT: u32 = 0x00a7_d490;
 
 const STRINGS_ADD_0096A610: u32 = 0x0096_a610;
 
-const LABEL_BASE_DIFF: u32 = 0x010a_e428;
-
-const LABEL_BASE_NORMAL: u32 = 0x010a_e41c;
-
-const LABEL_MULTI_NORMAL: u32 = 0x010a_e400;
-
-const LABEL_ENVMAP: u32 = 0x010a_e360;
-
-const LABEL_CLAMP: u32 = 0x010a_e344;
-
-const LABEL_REFRACTION_POWER: u32 = 0x010a_e330;
-
-const LABEL_REFRACTION_PERIOD: u32 = 0x010a_e31c;
-
-const LABEL_SPECULAR_LOD: u32 = 0x010a_e30c;
-
-const LABEL_ENVMAP_LOD: u32 = 0x010a_e300;
-
-const LABEL_TEX_EFFECT_DATA: u32 = 0x010a_e2f0;
-
 const TEX_EFFECT_LINES: [(u32, u32); 9] = [
     (0xc, 0x010a_e2e0),
     (0x10, 0x010a_e2d0),
@@ -788,7 +768,6 @@ fn choose_pass() {
             e.register(HAS_FLAG_004A2020, |_, a| u32::from(a[1] == 0x1a).into_ret());
             e.register(GET_PROPERTY, |_, _| 0u32.into_ret());
             let this = property(e, 2);
-            let (geometry, _) = geometry(e);
             args![this, 0u32, 0u32, 0u32].to_vec()
         })
         .run()
@@ -1546,24 +1525,6 @@ fn viewer_strings() {
         for (offset, _) in TEX_EFFECT_LINES {
             e.mem.set_f32(data + offset, offset as f32);
         }
-        let strings = strings(e);
-        let mut expected = vec![
-            0x1000_0000,
-            0x6000_0000 | (LABEL_BASE_DIFF & 0xfff) | 0x91 << 12,
-            0x7000_0000 | (LABEL_BASE_NORMAL & 0xfff) | 0x22 << 12,
-            0x6000_0000 | (LABEL_MULTI_NORMAL & 0xfff) | 0xa3 << 12,
-            0x6000_0000 | (LABEL_ENVMAP & 0xfff) | 0xc5 << 12,
-            0x2000_0000 | (LABEL_CLAMP & 0xffff),
-            0x3000_1000 | (LABEL_REFRACTION_POWER & 0xfff),
-            0x4000_7000 | (LABEL_REFRACTION_PERIOD & 0xfff),
-            0x3000_2000 | (LABEL_SPECULAR_LOD & 0xfff),
-            0x3000_3000 | (LABEL_ENVMAP_LOD & 0xfff),
-            0x7000_0000 | (LABEL_TEX_EFFECT_DATA & 0xfff) | (data & 0xff) << 12,
-        ];
-        for (offset, label) in TEX_EFFECT_LINES {
-            expected.push(0x3000_0000 | (label & 0xfff) | offset << 12);
-        }
-        expected[0] |= 0x0c1a_0000 & 0xffff;
         e.mem.set_u32(this + 0x20, 0x4000);
         e.mem.set_u16(this + 0xa8, 2);
         e.mem.set_u32(this + 0xdc, 0);

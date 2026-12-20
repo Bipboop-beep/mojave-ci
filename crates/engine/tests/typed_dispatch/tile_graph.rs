@@ -1221,24 +1221,6 @@ fn install_reader_doubles(e: &mut Engine) -> Rc<RefCell<Vec<Pair>>> {
     pairs
 }
 
-fn parse(e: &mut Engine, text: &str) -> (Vec<Pair>, Ptr<BuildStorage>) {
-    let pairs = install_reader_doubles(e);
-    let buffer = cstring(e, text);
-    let path = cstring(e, "menu.xml");
-    let storage: Ptr<BuildStorage> = e
-        .call(
-            0x00a0_1e20,
-            &args![
-                Ptr::<()>::new(path),
-                Ptr::<()>::new(buffer),
-                text.len() as u32
-            ],
-        )
-        .ptr();
-    let pairs = pairs.borrow().clone();
-    (pairs, storage)
-}
-
 fn install_xml_files(
     e: &mut Engine,
     files: Vec<(&'static str, &'static str)>,
@@ -1433,8 +1415,6 @@ fn menu_with_virtual_slot(e: &mut Engine) -> (Ptr, Rc<RefCell<Vec<Vec<u32>>>>) {
 struct ReadSetup {
     parent: Ptr<Tile>,
     path: u32,
-    menu: u32,
-    storage: Rc<Cell<u32>>,
 }
 
 fn read_setup(e: &mut Engine, xml_text: &'static str) -> ReadSetup {
@@ -1452,24 +1432,16 @@ fn read_setup(e: &mut Engine, xml_text: &'static str) -> ReadSetup {
         a[0].into_ret()
     });
 
-    let storage = Rc::new(Cell::new(0));
-    let made = storage.clone();
     e.register_double(BUILD_STORAGE_CONSTRUCT, move |e, a| {
         let template = make_template(e);
         add_item(e, template, TI_TILE_START, 901.0, "", 0);
         add_item(e, template, TI_TILE_END, 0.0, "", 0);
         e.mem.set_u32(a[0], template.addr());
         e.mem.set_u32(a[0] + 4, 0xcafe);
-        made.set(a[0]);
         a[0].into_ret()
     });
     let path = cstring(e, "menu.xml");
-    ReadSetup {
-        parent,
-        path,
-        menu,
-        storage,
-    }
+    ReadSetup { parent, path }
 }
 
 fn uio_storage(e: &mut Engine, a: &[u32]) -> Option<u32> {
@@ -1740,11 +1712,7 @@ fn colored_tile(e: &mut Engine) -> (Ptr<Tile>, TileLog) {
 
 struct ImageParts {
     tile: Ptr<Tile>,
-    data: u32,
     vertices: u32,
-    coordinates: u32,
-    property: u32,
-    geometry: u32,
 }
 
 fn image_tile(e: &mut Engine, flags: u32, data_flags: u16) -> ImageParts {
@@ -1783,14 +1751,7 @@ fn image_tile(e: &mut Engine, flags: u32, data_flags: u16) -> ImageParts {
     let model = make_model(e, &[geometry]);
     e.set(tile, Tile::spModel, Ptr::new(model));
     e.set(tile, Tile::uiFlags, flags);
-    ImageParts {
-        tile,
-        data,
-        vertices,
-        coordinates,
-        property,
-        geometry,
-    }
+    ImageParts { tile, vertices }
 }
 
 fn cached_atlas_entry(
@@ -2007,11 +1968,6 @@ fn link_scene(e: &mut Engine) -> [Ptr<Tile>; 5] {
     e.register_double(INTERFACE_GET_MENUS_ROOT, move |_, _| root.addr().into_ret());
     e.register(INTERFACE_00706CF0, |_, _| 0x77u32.into_ret());
     [root, menu_tile, parent, first, second]
-}
-
-fn find(e: &mut Engine, tile: Ptr<Tile>, path: &str) -> u32 {
-    let text = cstring(e, path);
-    e.call(0x00a0_8b20, &args![tile, text]).ptr::<()>().addr()
 }
 
 struct AtlasDoubles {
