@@ -1,6 +1,14 @@
 //! Differential fixtures for Havok simulation jobs.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
+fn havok_float_diff(diff: engine_core::typed::diff::Diff) -> engine_core::typed::diff::Diff {
+    diff.family(&engine_typed::havok::HAVOK)
+        .control_words(ROUNDING_BY_THREAD)
+        .allow_nan_payloads()
+        .max_calls(2000)
+}
 mod hkpcpukdtreeraycastjob_agent {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -422,7 +430,6 @@ mod hkpcylindershape_dispatch {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_dispatch;
-    use engine_typed::havok::HAVOK;
     const EPSILON: u32 = 0x0104_da4c;
 
     const EXTENT_LIMIT_DOUBLE: u32 = 0x010d_0f68;
@@ -463,10 +470,7 @@ mod hkpcylindershape_dispatch {
 
     #[test]
     fn the_search_stops_at_the_first_step_that_rounds_to_one() {
-        Diff::new(entry!(0x00d5_71d0, hkpcylindershape_dispatch::the_search_stops_at_the_first_step_that_rounds_to_one() -> f32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
+        crate::havok_float_diff(Diff::new(entry!(0x00d5_71d0, hkpcylindershape_dispatch::the_search_stops_at_the_first_step_that_rounds_to_one() -> f32)))
 
             .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
@@ -684,7 +688,6 @@ mod hkpcylindershape_geometry {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_geometry;
-    use engine_typed::havok::HAVOK;
 
     const CONVEX_RADIUS: u32 = 0x10;
 
@@ -779,7 +782,7 @@ mod hkpcylindershape_geometry {
 
     #[test]
     fn hkp_cylinder_shape_cast_ray_impl() {
-        Diff::new(entry!(0x00d5_7d50, hkpcylindershape_geometry::hkp_cylinder_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr)).family(&HAVOK).goes_by_address(&[0x00ed_2808,0x00ed_2795]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00ec_6040])
+        crate::havok_float_diff(Diff::new(entry!(0x00d5_7d50, hkpcylindershape_geometry::hkp_cylinder_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr))).goes_by_address(&[0x00ed_2808,0x00ed_2795]).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).goes_by_address(&[0x00ec_6040])
             .setup(|e,case|{
 
 
@@ -806,18 +809,20 @@ mod hkpcylindershape_geometry {
                 .set_u32(LANE_MASK + 4 * lane, if lane < 3 { 0xffff_ffff } else { 0 });
         }
 
-let (from,to,hit_fraction,) = ([5.0, 0.0, 1.0, 0.0],
-            [-5.0, 0.0, 1.0, 0.0],
-            1.0,);
+let (from, to, hit_fraction, key_index) = if case.word(0) == 2 {
+            ([0.13, 0.27, 3.71, 0.0], [-0.19, -0.23, -1.13, 0.0], 0.93, 3)
+        } else {
+            ([5.13, 0.27, 1.19, 0.0], [-4.87, -0.31, 0.83, 0.0], 0.93, 3 + case.word(0))
+        };
 
-        let this = cylinder(e, 0.0, 1.0);
+        let this = cylinder(e, 0.17, 0.73);
         let _stream = profile_stream(e);
         let input = e.mem.alloc(0x30);
         store_vec(e, input, from);
         store_vec(e, input + 0x10, to);
         let output = e.mem.alloc(0x50);
         e.mem.set_f32(output + 0x10, hit_fraction);
-        e.mem.set_u32(output + 0x40, 3+case.word(0));
+        e.mem.set_u32(output + 0x40, key_index);
         let result = e.mem.alloc(8);
 
 args![this, result, input, output].to_vec()
@@ -923,10 +928,11 @@ mod hkpcpubuildjacobiansjob_group {
 
     #[test]
     fn hk_cpu_build_jacobians_job() {
-        Diff::new(entry!(0x00d9_4a80, hkpcpubuildjacobiansjob_group::hk_cpu_build_jacobians_job(Ptr, u32, Ptr) -> u32)).goes_by_address(&[0x00d7_2190,0x00d6_f460,0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d9_4a80, hkpcpubuildjacobiansjob_group::hk_cpu_build_jacobians_job(Ptr, u32, Ptr) -> u32)).control_words(crate::ROUNDING_BY_THREAD).goes_by_address(&[0x00d7_2190,0x00d6_f460,0x00d0_4e80]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
+        e.set_global(0x010c_9300, f64::from_bits(0x3e80_0000_0000_0000));
 
         let log = new_log();
         log_double(e, &log, JOB_DONE, 0x55);
@@ -941,7 +947,7 @@ mod hkpcpubuildjacobiansjob_group {
             e.mem.set_u32(owner + 0x10 + 4 * word, 0x100 + word);
         }
         let output = e.mem.alloc(0x100);
-        e.mem.set_f32(output + 0x20, 1.0);
+        e.mem.set_u32(output + 0x20, 0x4000_00ff);
         let contact = e.mem.alloc(0x10);
         e.mem.set_u16(contact, 0x16);
         let other = e.mem.alloc(0x10);
@@ -2327,7 +2333,6 @@ mod hkpentityaabbutil_group {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpentityaabbutil_group;
-    use engine_typed::havok::HAVOK;
     const ENTITY_MOTION: u32 = 0xf0;
 
     const ENTITY_SHAPE: u32 = 0x10;
@@ -2416,32 +2421,35 @@ mod hkpentityaabbutil_group {
 
     #[test]
     fn hkp_entity_aabb_util_entity_batch_recalc_aabb() {
-        Diff::new(entry!(
+        crate::havok_float_diff(Diff::new(entry!(
             0x00d1_a330,
             hkpentityaabbutil_group::hkp_entity_aabb_util_entity_batch_recalc_aabb(Ptr, Ptr, i32)
-        ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        )))
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             map_constants(e);
             e.register(GET_AABB_SINGLE, get_aabb_from_shape);
-            let input = make_input(e, 0.0, 1000.0);
+            let input = make_input(e, 0.0, 67_108_864.0);
+            e.mem.set_f32(input + INPUT_TOLERANCE, 0.03);
             let shape = object(e, 0x30, &[(SHAPE_GET_AABB, GET_AABB_SINGLE)]);
-            set_vec(e, shape + 0x10, [1.0, 2.0, 3.0, 0.0]);
-            set_vec(e, shape + 0x20, [5.0, 6.0, 7.0, 0.0]);
+            set_vec(e, shape + 0x10, [0.53, 0.61, 0.71, 0.0]);
+            set_vec(e, shape + 0x20, [0.89, 0.97, 1.03, 0.0]);
             let entity = e.mem.alloc(0x200);
             e.mem.set_u32(entity + ENTITY_SHAPE, shape);
             let motion = entity + ENTITY_MOTION;
-            set_vec(e, motion + MOTION_CENTRE_0, [1.0, 4.0, 9.0, 0.0]);
-            set_vec(e, motion + MOTION_CENTRE_1, [3.0, 4.0, 5.0, 0.0]);
-            e.mem.set_f32(motion + MOTION_DELTA_ANGLE_W, 2.0);
-            e.mem.set_f32(motion + MOTION_OBJECT_RADIUS, 0.5);
+            set_vec(e, motion + MOTION_CENTRE_0, [0.59, 0.83, 0.97, 0.0]);
+            set_vec(e, motion + MOTION_CENTRE_1, [0.71, 0.79, 0.83, 0.0]);
+            let (count, delta_angle) = match case.word(0) {
+                0 => (0i32, 0.37f32),
+                1 => (1i32, 0.37f32),
+                _ => (1i32, 2.13f32),
+            };
+            e.mem.set_f32(motion + MOTION_DELTA_ANGLE_W, delta_angle);
+            e.mem.set_f32(motion + MOTION_OBJECT_RADIUS, 0.73);
             let entities = e.mem.alloc(4);
             e.mem.set_u32(entities, entity);
 
-            args![input, entities, case.word(0)].to_vec()
+            args![input, entities, count].to_vec()
         })
         .run()
         .assert_same();
@@ -2581,7 +2589,7 @@ mod hkpcylindershape_link {
 
     #[test]
     fn hkp_cylinder_shape_get_collision_spheres_impl() {
-        Diff::new(entry!(0x00d5_7890, hkpcylindershape_link::hkp_cylinder_shape_get_collision_spheres_impl(Ptr, Ptr) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        crate::havok_float_diff(Diff::new(entry!(0x00d5_7890, hkpcylindershape_link::hkp_cylinder_shape_get_collision_spheres_impl(Ptr, Ptr) -> Ptr))).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2607,7 +2615,10 @@ mod hkpcylindershape_link {
                 .set_u32(LANE_MASK + 4 * lane, if lane < 3 { 0xffff_ffff } else { 0 });
         }
 
-        let this = cylinder(e, 0.1, 0.5+case.word(0) as f32);
+        let this = cylinder(e, 0.13, 0.73 + (case.word(0) & 1) as f32 * 0.31);
+        if case.word(0) == 2 {
+            store_vec(e, this.addr() + VERTEX_B, [0.0, 0.0, 1.5, 0.0]);
+        }
         let out = e.mem.alloc(0x120);
 
 args![this, out].to_vec()
@@ -2616,7 +2627,7 @@ args![this, out].to_vec()
 
     #[test]
     fn hkp_cylinder_shape_constructor() {
-        Diff::new(entry!(0x00d5_7aa0, hkpcylindershape_link::hkp_cylinder_shape_constructor(Ptr, u32, u32, f32, f32) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        crate::havok_float_diff(Diff::new(entry!(0x00d5_7aa0, hkpcylindershape_link::hkp_cylinder_shape_constructor(Ptr, u32, u32, f32, f32) -> Ptr))).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -2644,24 +2655,21 @@ args![this, out].to_vec()
 
         e.set_global(SEARCH_STEP, f64::from(0.01f32));
         e.set_global(SEARCH_LIMIT, 1.1f32);
-        e.set_global(DEFAULT_RADIUS_FACTOR, 0.7f32);
+        e.set_global(DEFAULT_RADIUS_FACTOR, f32::from_bits(0x3f4c_cccd));
         let this = e.mem.alloc(0x60);
         let end_a = vector_at(e, [0.0, 0.0, 0.0, 9.0]).addr();
         let end_b = vector_at(e, [0.0, 0.0, 2.0, 9.0]).addr();
-args![this, end_a, end_b, 0.25f32+case.word(0) as f32, 0.5f32].to_vec()
+args![this, end_a, end_b, 0.27f32 + case.word(0) as f32 * 0.37f32, 0.13f32].to_vec()
 }).run().assert_same();
     }
 
     #[test]
     fn hkp_cylinder_shape_get_aabb_impl() {
-        Diff::new(entry!(
+        crate::havok_float_diff(Diff::new(entry!(
             0x00d5_7b70,
             hkpcylindershape_link::hkp_cylinder_shape_get_aabb_impl(Ptr, Ptr, f32, Ptr)
-        ))
-        .family(&HAVOK)
+        )))
         .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
-        .allow_nan_payloads()
-        .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
@@ -2688,14 +2696,20 @@ args![this, end_a, end_b, 0.25f32+case.word(0) as f32, 0.5f32].to_vec()
                     .set_u32(LANE_MASK + 4 * lane, if lane < 3 { 0xffff_ffff } else { 0 });
             }
 
-            let this = cylinder(e, 0.1, 1.0);
+            let this = cylinder(e, 0.13, 1.0);
             let transform = e.mem.alloc(0x40);
-            store_vec(e, transform, [1.0, 0.0, 0.0, 0.0]);
-            store_vec(e, transform + 0x10, [0.0, 1.0, 0.0, 0.0]);
-            store_vec(e, transform + 0x20, [0.0, 0.0, 1.0, 0.0]);
-            store_vec(e, transform + 0x30, [10.0, 20.0, 30.0, 0.0]);
+            store_vec(e, transform, [0.6, 0.8, 0.0, 0.0]);
+            store_vec(e, transform + 0x10, [-0.48, 0.36, 0.8, 0.0]);
+            store_vec(e, transform + 0x20, [0.64, -0.48, 0.6, 0.0]);
+            store_vec(e, transform + 0x30, [10.13, 20.27, 30.31, 0.0]);
             let out = e.mem.alloc(0x20);
-            args![this, transform, 0.5f32 + case.word(0) as f32, out].to_vec()
+            args![
+                this,
+                transform,
+                0.03f32 + case.word(0) as f32 * 0.29f32,
+                out
+            ]
+            .to_vec()
         })
         .run()
         .assert_same();
@@ -3147,21 +3161,36 @@ mod hkpdefaultworldmaintenancemgr_scene {
                 Ptr, Ptr, Ptr
             )
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .goes_by_address(&[0x00cc_0ed0])
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
             e.set_global(MINUS_ONE, -1.0f32);
             let this = manager(e);
+            e.mem.set_f32(this + 8, 10.17);
             let log = new_log();
-            let (world, _simulation, _holder) = world(e, &log, 3.0, &[&[1.0, 2.0], &[]]);
+            let (world, simulation, _holder) = world(e, &log, 3.19, &[&[1.17, 2.31], &[]]);
+            e.mem.set_f32(simulation + 0x14, 1.29);
             let _first_island = e.mem.u32(e.mem.u32(world + 0x28));
             let _second_island = e.mem.u32(e.mem.u32(world + 0x28) + 4);
-            log_double(e, &log, ISLAND_ROUTINE, 0);
-            let step = step_info(e, 2.0, 2.5 + case.word(0) as f32);
+            if case.word(0) == 2 {
+                let alt_vtable = e.mem.u32(simulation);
+                let alt_sim = e.mem.alloc(0x40);
+                e.mem.set_u32(alt_sim, alt_vtable);
+                let log_ref = Rc::clone(&log);
+                e.register_double(ISLAND_ROUTINE, move |e, a| {
+                    log_ref.borrow_mut().push((ISLAND_ROUTINE, a.to_vec()));
+                    e.mem.set_u32(world + 8, alt_sim);
+                    Ret::default()
+                });
+            } else {
+                log_double(e, &log, ISLAND_ROUTINE, 0);
+            }
+            let step = step_info(e, 1.37, 2.13 + (case.word(0) & 1) as f32 * 0.67);
             args![this, world, step].to_vec()
         })
         .run()
@@ -3362,6 +3391,7 @@ mod hkpcylindershape_sdk {
                 Ptr, Ptr, i32, Ptr
             )
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
         .allow_nan_payloads()
         .max_calls(2000)
@@ -3406,7 +3436,6 @@ mod hkpcylindershape_service {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_service;
-    use engine_typed::havok::HAVOK;
     const EPSILON: u32 = 0x0104_da4c;
 
     const EXTENT_LIMIT_DOUBLE: u32 = 0x010d_0f68;
@@ -3447,7 +3476,7 @@ mod hkpcylindershape_service {
 
     #[test]
     fn loaded_object_constructor_only_settles_the_constant_when_asked() {
-        Diff::new(entry!(0x00d5_7b20, hkpcylindershape_service::loaded_object_constructor_only_settles_the_constant_when_asked(Ptr, u32) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        crate::havok_float_diff(Diff::new(entry!(0x00d5_7b20, hkpcylindershape_service::loaded_object_constructor_only_settles_the_constant_when_asked(Ptr, u32) -> Ptr))).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -3782,7 +3811,6 @@ mod hkpcylindershape_vector {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
     use engine_typed::havok::simulation_jobs::hkpcylindershape_vector;
-    use engine_typed::havok::HAVOK;
     const CONVEX_RADIUS: u32 = 0x10;
 
     const CYLINDER_RADIUS: u32 = 0x14;
@@ -3866,14 +3894,11 @@ mod hkpcylindershape_vector {
 
     #[test]
     fn hkp_cylinder_shape_get_supporting_vertex_impl() {
-        Diff::new(entry!(
+        crate::havok_float_diff(Diff::new(entry!(
             0x00d5_7400,
             hkpcylindershape_vector::hkp_cylinder_shape_get_supporting_vertex_impl(Ptr, Ptr, Ptr)
-        ))
-        .family(&HAVOK)
+        )))
         .goes_by_address(&[0x00ed_2808, 0x00ed_2795, 0x00ed_5ae4, 0x00ed_5abb])
-        .allow_nan_payloads()
-        .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .goes_by_address(&[0x00ec_6040])
         .setup(|e, case| {
@@ -3900,11 +3925,11 @@ mod hkpcylindershape_vector {
                     .set_u32(LANE_MASK + 4 * lane, if lane < 3 { 0xffff_ffff } else { 0 });
             }
 
-            let this = cylinder(e, 0.1, 1.0);
+            let this = cylinder(e, 0.13, 1.0);
             let out = e.mem.alloc(16);
             let (_first, _second) = angle_pair(1);
 
-            let along_x = vector_at(e, [1.0 + case.word(0) as f32, 0.0, 0.0, 0.0]);
+            let along_x = vector_at(e, [0.73 + case.word(0) as f32 * 0.41, 0.61, 0.29, 0.0]);
             args![this, along_x, out].to_vec()
         })
         .run()
@@ -3967,6 +3992,7 @@ mod hkpcpuworldgetclosestpointsjob_world_queries {
     fn hk_cpu_world_get_closest_points_job() {
         Diff::new(entry!(0x00df_6b50, hkpcpuworldgetclosestpointsjob_world_queries::hk_cpu_world_get_closest_points_job(u32, Ptr) -> u32))
 
+            .control_words(crate::ROUNDING_BY_THREAD)
             .allow_nan_payloads()
             .max_calls(2000)
 
@@ -3988,6 +4014,7 @@ mod hkpcpuworldgetclosestpointsjob_world_queries {
                     Ret::default()
                 });
                 let group = group(e);
+                e.mem.set_f32(group + 8, 1.37);
                 let entries = e.mem.alloc(0x20);
                 entry(e, entries, query_object, (0x31, 0x32));
                 entry(e, entries + 0x10, query_object, (0x41, 0x42));
@@ -3996,7 +4023,7 @@ mod hkpcpuworldgetclosestpointsjob_world_queries {
                 e.mem.set_u32(job + 0x20, listener);
                 e.mem.set_u32(job + 0x24, 0x2400);
                 e.mem.set_u32(job + 0x28, 0x2800);
-                e.mem.set_f32(job + 0x2c, 5.0);
+                e.mem.set_f32(job + 0x2c, 3.19);
                 e.mem.set_u32(job + 0x34, entries);
                 e.mem.set_u32(job + 0x38, 2);
 

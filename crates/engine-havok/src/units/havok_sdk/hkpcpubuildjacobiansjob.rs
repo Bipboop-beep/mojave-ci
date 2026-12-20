@@ -95,10 +95,10 @@ pub fn hk_cpu_build_jacobians_job(e: &mut Engine, owner: Ptr, second: u32, job: 
         if marker {
             let gap = (limit as i32).wrapping_sub(cursor as i32);
             if gap > 0 {
-                let old = x87_quiet(e.mem.f32(cursor));
+                let old = x87_load32(e.mem.u32(cursor));
                 e.mem.set_u32(cursor + 4, gap as u32);
                 let epsilon: f64 = e.global(EPSILON);
-                e.mem.set_f32(cursor, (f64::from(old) + epsilon) as f32);
+                e.mem.set_u32(cursor, x87_store32(x87_add(old, epsilon)));
                 e.mem.set_u8(cursor, 2);
             }
         } else {

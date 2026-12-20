@@ -13,18 +13,28 @@ fn supporting_vertex_id(e: &mut Engine, this: u32, direction: Vec4) -> u32 {
     let along_u = dot3(direction, direction_u);
     let along_v = dot3(direction, direction_v);
 
-    let squared = crate::native::to_float(
-        f64::from(along_u) * f64::from(along_u) + f64::from(along_v) * f64::from(along_v),
-    );
+    let u_wide = x87_load32(along_u.to_bits());
+    let v_wide = x87_load32(along_v.to_bits());
+    let squared = f32::from_bits(x87_store32(x87_add(
+        x87_mul(u_wide, u_wide),
+        x87_mul(v_wide, v_wide),
+    )));
     let tiny: f32 = e.global(TINY_LENGTH_SQUARED);
 
     let (along_v, along_u, v_not_negative) = if squared < tiny || squared.is_nan() {
         (0.0f32, 1.0f32, 1u32)
     } else {
         let length = x87_sqrt(e, squared);
-        let inverse = crate::native::to_float(1.0 / f64::from(length));
-        let along_v = crate::native::to_float(f64::from(along_v) * f64::from(inverse));
-        let along_u = crate::native::to_float(f64::from(inverse) * f64::from(along_u));
+        let inverse_bits = x87_store32(x87_div(1.0, x87_load32(length.to_bits())));
+        let inverse_wide = x87_load32(inverse_bits);
+        let along_v = f32::from_bits(x87_store32(x87_mul(
+            x87_load32(along_v.to_bits()),
+            inverse_wide,
+        )));
+        let along_u = f32::from_bits(x87_store32(x87_mul(
+            inverse_wide,
+            x87_m32(along_u.to_bits()),
+        )));
         (along_v, along_u, (0.0 <= along_v) as u32)
     };
     let u_not_negative = (along_u >= 0.0) as u32;
@@ -37,11 +47,17 @@ fn supporting_vertex_id(e: &mut Engine, this: u32, direction: Vec4) -> u32 {
     };
     let along_axis = dot3(direction, span);
     let backwards = (along_axis <= 0.0) as u32;
-    let slope: f32 = e.global(INDEX_SLOPE);
-    let offset: f32 = e.global(INDEX_OFFSET);
+    let slope_bits = e.mem.u32(INDEX_SLOPE);
+    let offset_bits = e.mem.u32(INDEX_OFFSET);
     let bias: f64 = e.global(INDEX_BIAS);
-    let scaled = ((f64::from(slope) * f64::from(smaller)) - f64::from(offset)) + bias;
-    let step = fistp(crate::native::to_float(scaled));
+    let scaled = x87_add(
+        x87_sub(
+            x87_mul(x87_load32(slope_bits), x87_m32(smaller.to_bits())),
+            x87_m32(offset_bits),
+        ),
+        bias,
+    );
+    let step = fistp(f32::from_bits(x87_store32(scaled)));
     let high = u_is_larger + 2 * (u_not_negative + 2 * (v_not_negative + 2 * backwards));
     (high << 4).wrapping_add(u32::from_ne_bytes(step.to_ne_bytes()))
 }
