@@ -5387,3 +5387,128 @@ fn restore_sky_across_fog_colour_format_change() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn weather_audio_blending_thunder_and_removal() {
+    use engine_typed::sky::weather_audio;
+    Diff::new(entry!(0x0063_d5e0, weather_audio::update(u32)))
+        .family(&SKY)
+        .control_words(&[0x027f, 0x007f])
+        .family(&leaf::LEAVES)
+        .family(&SCENE)
+        .family(&engine_typed::extra_data::EXTRA_DATA)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::ai::AI)
+        .family(&engine_typed::pathing::PATHING)
+        .goes_by_address(&[
+            0x0040_1000,
+            0x0040_1030,
+            0x0052_d240,
+            0x0048_7f50,
+            0x0045_7fe0,
+            0x0070_2360,
+            0x0070_5ea0,
+        ])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+            Input::Of(&[0, 0x3e80_0000, 0x3f40_0000, 0x3f80_0000, 0x7fc0_0001]),
+        ])
+        .max_cases(60)
+        .setup(|e, c| {
+            let case = c.word(0);
+            for page in [
+                0x011c_c000,
+                0x0101_2000,
+                0x0101_6000,
+                0x0101_7000,
+                0x0102_3000,
+                0x011f_6000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f32(0x0102_31e0, 1.0);
+            e.mem.set_f64(0x0102_31e8, 1.0 / 255.0);
+            e.mem.set_f64(0x0101_6408, 0.01);
+            e.mem.set_u32(0x011f_63a8, 9876);
+            e.mem.set_u8(0x011c_cb74, 2);
+            let sky = e.mem.alloc(0x180);
+            let current = e.mem.alloc(0x400);
+            let last = e.mem.alloc(0x400);
+            let head = e.mem.alloc(16);
+            let sound = e.mem.alloc(0x20);
+            e.mem.set_u32(sky + 0xfc, head);
+            e.mem.set_u32(sky + 0xf8, if case == 5 { 1 } else { 3 });
+            e.mem.set_u32(sky + 0xf4, c.word(1));
+            e.mem.set_u32(sky + 0x10, current);
+            e.mem.set_u32(sky + 0x14, last);
+            for weather in [current, last] {
+                for i in 6..=9 {
+                    e.mem
+                        .set_u8(weather + 0xe0 + i, if i % 2 == 0 { 32 } else { 192 });
+                }
+                e.mem.set_u8(weather + 0xea, 3);
+            }
+            e.mem.set_u32(head, sound);
+            e.mem.set_u32(
+                sound + 0xc,
+                match case {
+                    2 | 4 => last,
+                    6 => 0,
+                    _ => current,
+                },
+            );
+            e.mem.set_u32(
+                sound + 0x10,
+                match case {
+                    1 | 2 => 1,
+                    3 | 4 | 8 | 10 => 3,
+                    _ => 2,
+                },
+            );
+            e.mem.set_u32(sound + 0x14, 77);
+            if case == 7 {
+                let other = e.mem.alloc(0x20);
+                e.mem.set_u32(head + 4, head + 8);
+                e.mem.set_u32(head + 8, other);
+                e.mem.set_u32(other + 0xc, last);
+                e.mem.set_u32(other + 0x14, 77);
+                e.mem.set_u32(other + 0x10, 2);
+            }
+            if case == 8 || case == 9 {
+                e.mem.set_u8(0x011c_cd04, 1);
+                if case == 8 {
+                    e.mem.set_u32(sound + 0x18, 0x8000_0000);
+                }
+            }
+            if case == 11 {
+                e.mem.set_u32(sky + 0x118, 1);
+            }
+            e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
+            e.register(0x005a_e3d0, |e, a| {
+                let item = e.mem.u32(a[1]);
+                e.mem.set_u32(a[0], item);
+                0u32.into_ret()
+            });
+            e.register_double(0x00ad_8ce0, move |_, _| (case != 11).into_ret());
+            e.register_double(0x00ad_8930, move |_, _| matches!(case, 5 | 6).into_ret());
+            e.register(0x0045_7fe0, |_, _| 50u32.into_ret());
+            e.register_double(0x0048_7f50, move |_, _| u32::from(case == 10).into_ret());
+            e.register(0x0040_8860, |_, a| f32::from_bits(a[0]).abs().into_ret());
+            e.register(0x00ad_8a20, |_, _| 0.5f32.into_ret());
+            for address in [
+                0x0040_1030,
+                0x0052_d240,
+                0x0070_2360,
+                0x0070_5ea0,
+                0x00ad_8830,
+                0x00ad_89e0,
+                0x00ad_88f0,
+                0x00ad_8d10,
+            ] {
+                e.register(address, |_, _| 0u32.into_ret());
+            }
+            vec![sky]
+        })
+        .run()
+        .assert_same();
+}

@@ -262,7 +262,7 @@ pub fn stop_sounds(e: &mut Engine, sky: u32) {
     }
 }
 
-fn sound_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn sound_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }
@@ -884,6 +884,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_c8f0, set_climate(u32, u32, bool)),
         entry!(0x0063_a3f0, set_mode(u32, u32)),
         entry!(0x0063_d040,word_at_14(u32)->u32),
+        entry!(0x0063_d5e0, super::weather_audio::update(u32)),
         entry!(0x0063_ddb0, add_sounds(u32, u32)),
         entry!(0x0063_a080,delete_sky(u32,u32)->u32),
         entry!(0x0063_a0b0, destroy_sky(u32)),
