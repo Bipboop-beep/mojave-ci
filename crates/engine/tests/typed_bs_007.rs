@@ -1320,16 +1320,17 @@ args![this, 0x100u32, 0x80u32, 0x5000u32, 0x10000u32].to_vec()
         fn fn_00aa8dd0_matches() {
             Diff::new(entry!(0x00aa_8dd0, abstract_heap_setup::fn_00aa8dd0(Ptr)))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x40000000])])
+                .setup(|e, c| {
                     e.register(MEMSET, no_op);
                     e.register(EXIT, no_op);
-                    let this = heap(e, 0x4000_0000);
+                    let this = heap(e, c.word(0));
                     e.mem.set_u32(this + MEM_HEAP_SIZE, 0x1000);
                     e.mem.set_u32(this + CURRENT_SIZE, 0x800);
 
                     args![this].to_vec()
                 })
-                .goes_by_address(&[0x00ec_61c0])
+                .goes_by_address(&[0x00ec_61c0, EXIT])
                 .run()
                 .assert_same();
         }

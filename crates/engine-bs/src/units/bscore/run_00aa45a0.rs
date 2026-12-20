@@ -89,15 +89,14 @@ pub fn fn_00aa4610(e: &mut Engine, this: Ptr, pointer: u32) -> Ptr {
 /// Heap by index over both arrays: indices below the first count select
 /// the first array, the next ones the second; beyond both, null.
 pub fn fn_00aa46a0(e: &mut Engine, this: Ptr, index: u32) -> Ptr {
-    let first = count(e, this, HEAP_COUNT);
-    if index < first {
+    if index < count(e, this, HEAP_COUNT) {
         Ptr::new(array_entry(e, this, HEAPS, index))
-    } else if index.wrapping_sub(first) < count(e, this, SECOND_HEAP_COUNT) {
+    } else if index.wrapping_sub(count(e, this, HEAP_COUNT)) < count(e, this, SECOND_HEAP_COUNT) {
         Ptr::new(array_entry(
             e,
             this,
             SECOND_HEAPS,
-            index.wrapping_sub(first),
+            index.wrapping_sub(count(e, this, HEAP_COUNT)),
         ))
     } else {
         Ptr::NULL

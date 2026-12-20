@@ -563,12 +563,30 @@ mod bstimer_cases {
                 bstimer::bs_timer_set_global_time_multiplier(Ptr<BSTimer>, u32, u32)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .setup(|e, c| {
                 engine(e);
-                let this: Ptr<BSTimer> = Ptr::new(e.mem.alloc(0x20));
-                e.mem.set_f32(GLOBAL_TIME_MULTIPLIER, 2.0);
-                e.set(this, BSTimer::fDelta, 0.5);
-                args![this, 3.0f32.to_bits(), 0u32].to_vec()
+                let mode = c.word(0);
+                let this = Ptr::<BSTimer>::new(if mode == 6 {
+                    GLOBAL_TIME_MULTIPLIER_TARGET - 0x1c
+                } else {
+                    e.mem.alloc(0x20)
+                });
+                e.mem
+                    .set_u8(this.addr() + 0x1c, u8::from(matches!(mode, 1 | 2 | 6)));
+                e.mem.set_f32(GLOBAL_TIME_MULTIPLIER, 1.375);
+                e.set(this, BSTimer::fDelta, 0.07123);
+                let value = match mode {
+                    3 => 1.375f32.to_bits(),
+                    4 | 5 => 0x7f80_4321,
+                    6 => 2.0f32.to_bits(),
+                    _ => 1.93783f32.to_bits(),
+                };
+                let immediate = if mode == 2 { 1u32 } else { 0x100 };
+                if mode == 5 {
+                    e.mem.set_u8(this.addr() + 0x1c, 1);
+                }
+                args![this, value, immediate].to_vec()
             })
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
@@ -579,12 +597,31 @@ mod bstimer_cases {
         fn fn_00aa4e40_matches() {
             Diff::new(entry!(0x00aa_4e40, bstimer::fn_00aa4e40()))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+                .setup(|e, c| {
                     engine(e);
-                    e.mem.set_f32(GLOBAL_TIME_MULTIPLIER_RATE, 0.5);
-                    // Below: times 1.5, capped.
-                    e.mem.set_f32(GLOBAL_TIME_MULTIPLIER, 1.0);
-                    e.mem.set_f32(GLOBAL_TIME_MULTIPLIER_TARGET, 2.0);
+                    let mode = c.word(0);
+                    e.mem.set_f32(
+                        GLOBAL_TIME_MULTIPLIER_RATE,
+                        if mode == 6 {
+                            f32::from_bits(0xff80_9876)
+                        } else {
+                            0.1391
+                        },
+                    );
+                    e.mem.set_f32(GLOBAL_TIME_MULTIPLIER, 1.125);
+                    e.mem.set_f32(
+                        GLOBAL_TIME_MULTIPLIER_TARGET,
+                        [
+                            2.0,
+                            1.17,
+                            0.3,
+                            1.08,
+                            1.125,
+                            f32::from_bits(0x7f80_1234),
+                            2.0,
+                        ][mode as usize],
+                    );
                     args![].to_vec()
                 })
                 .control_words(crate::ROUNDING_BY_THREAD)
@@ -596,10 +633,11 @@ mod bstimer_cases {
         fn bs_timer_enable_matches() {
             Diff::new(entry!(0x00aa_5040, bstimer::bs_timer_enable(Ptr<BSTimer>)))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     engine(e);
                     let this: Ptr<BSTimer> = Ptr::new(e.mem.alloc(0x20));
-                    e.set(this, BSTimer::cDisableCounter, 2);
+                    e.set(this, BSTimer::cDisableCounter, c.word(0) as u8);
                     e.set(this, BSTimer::iLastTime, 100);
                     e.set(this, BSTimer::iFirstTime, 300);
                     args![this].to_vec()
@@ -615,7 +653,7 @@ mod bstimer_cases {
             e.map(0x0101_6000, 0x1000);
             e.map(0x011a_c000, 0x1000);
             e.set_global(ZERO, 0.0f64);
-            e.set_global(MILLISECONDS_TO_SECONDS, 0.001f64);
+            e.set_global(MILLISECONDS_TO_SECONDS, f64::from(0.001f32));
             e.set_global(GLOBAL_TIME_MULTIPLIER, 2.0f32);
         }
 
@@ -626,15 +664,24 @@ mod bstimer_cases {
                 .inputs(&[
                     engine_core::typed::diff::Input::Flag,
                     engine_core::typed::diff::Input::Of(&[0, 1, 9, 10, 11, 166, 167, 999]),
-                    engine_core::typed::diff::Input::Of(&[0, 0x3f00_0000, 0x4086_6666]),
+                    engine_core::typed::diff::Input::Of(&[
+                        0,
+                        0x3f00_0000,
+                        0x4086_6666,
+                        0x7f80_1234,
+                        0xbf85_1743,
+                    ]),
                 ])
                 .setup(|e, c| {
                     timer_engine(e);
-                    e.register(0x00fd_f104, |_, _| Ret::default());
+                    e.register(0x00fd_f104, |e, _| {
+                        e.set_global(MILLISECONDS_TO_SECONDS, f64::from(0.00177f32));
+                        Ret::default()
+                    });
                     let timer: Ptr<BSTimer> = e.new_object();
                     e.set(timer, BSTimer::cDisableCounter, c.word(0) as u8);
                     e.set(timer, BSTimer::fClamp, f32::from_bits(c.word(2)));
-                    e.set(timer, BSTimer::fClampRemainder, 0.875);
+                    e.set(timer, BSTimer::fClampRemainder, 0.87315);
                     e.set(timer, BSTimer::fDelta, 5.0);
                     e.set(timer, BSTimer::iLastTime, 77);
                     args![timer, 77 + c.word(1)].to_vec()
@@ -651,9 +698,11 @@ mod bstimer_cases {
         fn bs_timer_disable_matches() {
             Diff::new(entry!(0x00aa_50a0, bstimer::bs_timer_disable(Ptr<BSTimer>)))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 255])])
+                .setup(|e, c| {
                     e.register(GET_TICK_COUNT_IMPORT, |_, _| 1000u32.into_ret());
                     let timer: Ptr<BSTimer> = e.new_object();
+                    e.set(timer, BSTimer::cDisableCounter, c.word(0) as u8);
                     e.set(timer, BSTimer::iLastTime, 900);
                     e.set(timer, BSTimer::iFirstTime, 100);
                     args![timer].to_vec()
@@ -2062,8 +2111,10 @@ mod heap_visits_cases {
         fn fn_00aa4490_matches() {
             Diff::new(entry!(0x00aa_4490,heap_visits::fn_00aa4490() -> bool))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 0x80000000])])
+                .setup(|e, c| {
                     e.map(0x011f_6000, 0x1000);
+                    e.set_global(COUNTER, c.word(0));
                     args![].to_vec()
                 })
                 .run()
@@ -2151,9 +2202,18 @@ mod heap_lookup_cases {
         fn fn_00aa45a0_matches() {
             Diff::new(entry!(0x00aa_45a0,heap_lookup::fn_00aa45a0(Ptr, u32) -> Ptr))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    u32::MAX,
+                ])])
+                .setup(|e, c| {
                     let m = manager(e, 3, 2);
-                    args![m, 1u32].to_vec()
+                    args![m, c.word(0)].to_vec()
                 })
                 .run()
                 .assert_same();
@@ -2163,9 +2223,25 @@ mod heap_lookup_cases {
         fn fn_00aa4610_matches() {
             Diff::new(entry!(0x00aa_4610,heap_lookup::fn_00aa4610(Ptr, u32) -> Ptr))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    u32::MAX,
+                ])])
+                .setup(|e, c| {
                     let m = manager(e, 3, 2);
-                    args![m, 4u32].to_vec()
+                    if c.word(0) == 3 {
+                        e.register_double(IN_HEAP, move |e, _| {
+                            let second = e.mem.u32(m.addr() + SECOND_HEAPS);
+                            e.mem.set_u32(second, 0x0400_0040);
+                            true.into_ret()
+                        });
+                    }
+                    args![m, c.word(0)].to_vec()
                 })
                 .run()
                 .assert_same();
@@ -2175,9 +2251,18 @@ mod heap_lookup_cases {
         fn fn_00aa46a0_matches() {
             Diff::new(entry!(0x00aa_46a0,heap_lookup::fn_00aa46a0(Ptr, u32) -> Ptr))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    u32::MAX,
+                ])])
+                .setup(|e, c| {
                     let m = manager(e, 3, 2);
-                    args![m, 2u32].to_vec()
+                    args![m, c.word(0)].to_vec()
                 })
                 .run()
                 .assert_same();
@@ -2187,10 +2272,19 @@ mod heap_lookup_cases {
         fn fn_00aa4710_matches() {
             Diff::new(entry!(0x00aa_4710,heap_lookup::fn_00aa4710(Ptr, u32, u8, u32) -> bool))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0,
+                    1,
+                    2,
+                    3,
+                    4,
+                    5,
+                    u32::MAX,
+                ])])
+                .setup(|e, c| {
                     let m = manager(e, 3, 2);
 
-                    args![m, 1u32, 0x1FFu32, 0xABCu32].to_vec()
+                    args![m, c.word(0), 0x1FFu32, 0xABCu32].to_vec()
                 })
                 .run()
                 .assert_same();
@@ -2238,13 +2332,14 @@ mod heap_lookup_cases {
                 heap_lookup::fn_00aa47e0(Ptr<ScrapHeapMap>, u32) -> Ptr<ScrapHeapMap>
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 37])])
+            .setup(|e, c| {
                 e.register(MEMORY_MANAGER_ALLOCATE, |_, _| 0x0500_0000u32.into_ret());
                 e.register(MEMSET, |_, _| Ret::default());
 
                 let map: Ptr<ScrapHeapMap> = e.new_object();
                 e.set(map, ScrapHeapMap::m_uiCount, 9);
-                args![map, 37u32].to_vec()
+                args![map, c.word(0)].to_vec()
             })
             .goes_by_address(&[0x00ec_61c0])
             .run()

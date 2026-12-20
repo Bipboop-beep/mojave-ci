@@ -812,8 +812,10 @@ mod win_audio_cases {
         fn fn_00aea020_matches() {
             Diff::new(entry!(0x00ae_a020, win_audio::fn_00aea020()))
                 .family(&BS_AUDIO)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     e.map(0x011f_6000, 0x2000);
+                    e.mem.set_u32(0x011f_7124, c.word(0));
                     e.register(AUDIO_BASE_CONSTRUCTOR, |_, _| Ret::default());
                     e.register(MEMSET, |_, _| Ret::default());
                     e.register(ATEXIT, |_, _| Ret::default());
@@ -829,11 +831,13 @@ mod win_audio_cases {
         fn fn_00aea100_matches() {
             Diff::new(entry!(0x00ae_a100, win_audio::fn_00aea100(Ptr)))
                 .family(&BS_AUDIO)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     e.register(GET_TICK_COUNT, |_, _| 1500u32.into_ret());
                     let timer = e.mem.alloc(12);
                     e.mem.set_u32(timer, 100);
                     e.mem.set_u32(timer + 4, 1000);
+                    e.mem.set_u32(timer + 8, c.word(0));
                     args![timer].to_vec()
                 })
                 .run()
@@ -864,11 +868,13 @@ mod win_audio_cases {
         fn fn_00aea180_matches() {
             Diff::new(entry!(0x00ae_a180,win_audio::fn_00aea180(Ptr, u32, u32, u32) -> i32))
                 .family(&BS_AUDIO)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x2100])])
+                .setup(|e, c| {
                     e.register(FSEEK, |_, _| 5u32.into_ret());
 
-                    args![0u32, 1u32, 2u32, 0u32].to_vec()
+                    args![c.word(0), 1u32, 2u32, 0u32].to_vec()
                 })
+                .goes_by_address(&[FSEEK])
                 .run()
                 .assert_same();
         }
@@ -892,7 +898,8 @@ mod audio_shutdown_cases {
                 audio_shutdown::fn_00aea4d0(Ptr<BSAudio>)
             ))
             .family(&BS_AUDIO)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 for callee in [
                     AUDIO_SHUTDOWN,
                     IMPORT_CO_UNINITIALIZE,
@@ -918,6 +925,16 @@ mod audio_shutdown_cases {
                     objects.push(object);
                 }
 
+                if c.word(0) == 0 {
+                    for offset in [0x10, 0x3c, 0x38] {
+                        e.mem.set_u32(this.addr() + offset, 0);
+                    }
+                } else if c.word(0) == 2 {
+                    e.register_double(LISTENER_DELETE, move |e, _| {
+                        e.mem.set_u32(this.addr() + 0x3c, 0);
+                        Ret::default()
+                    });
+                }
                 args![this].to_vec()
             })
             .goes_by_address(&[0x00ad_7150])

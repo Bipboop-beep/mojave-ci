@@ -17,15 +17,21 @@ pub fn fn_00aea4d0(e: &mut Engine, this: Ptr<BSAudio>) {
         crate::audio::bsaudio::bs_audio_shutdown(e, crate::word_as(this))
     );
     e.call(IMPORT_CO_UNINITIALIZE, &args![]);
-    let listener = e.get(this, BSAudio::pListener);
-    if !listener.is_null() {
-        e.vcall(listener.addr(), 0, &args![1u32]);
+    if !e.get(this, BSAudio::pListener).is_null() {
+        let listener = e.get(this, BSAudio::pListener);
+        if !listener.is_null() {
+            e.vcall(listener.addr(), 0, &args![1u32]);
+        }
         e.set(this, BSAudio::pListener, Ptr::new(0));
     }
     for offset in [0x3cu32, 0x38] {
-        let object = e.mem.u32(this.addr() + offset);
-        if object != 0 {
-            e.vcall(object, 8, &args![]);
+        let slot = this.addr() + offset;
+        if e.mem.u32(slot) != 0 {
+            // The COM release target and its argument come from separate loads.
+            let object = e.mem.u32(slot);
+            let receiver = e.mem.u32(slot);
+            let vtable = e.mem.u32(object);
+            e.call(e.mem.u32(vtable.wrapping_add(8)), &args![receiver]);
             e.mem.set_u32(this.addr() + offset, 0);
         }
     }
