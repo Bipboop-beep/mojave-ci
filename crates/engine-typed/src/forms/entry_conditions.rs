@@ -3578,7 +3578,15 @@ pub fn tes_dialogue_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Pt
         );
     });
     if has_location {
-        e.call(0x0067_fb60, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fb60,
+            crate::forms::location_save::save_game(
+                e,
+                crate::word_as(location),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 
@@ -3809,7 +3817,15 @@ pub fn tes_use_weapon_package_data_save_game(e: &mut Engine, this: Ptr, buffer: 
         );
         if e.mem.u8(has_location) != 0 {
             let location = e.mem.u32(this.byte_add(P_TARGET_LOCATION).addr());
-            e.call(0x0067_fb60, &args![location, buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_fb60,
+                crate::forms::location_save::save_game(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(buffer)
+                )
+            );
         }
     });
 }

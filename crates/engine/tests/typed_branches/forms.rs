@@ -4716,13 +4716,16 @@ fn conditions_from_00617270() {
         0x0067_b920,
         methods::tes_dialogue_package_data_init_load_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x0067_fc50])
     .with_paths(
         &[
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x10),
-                Set32(Member(0, 0xc), Bits(1)),
-                Answer(0x0067_fc50, &[Sample(3)]),
+                Region(2, 12),
+                Set32(Member(2, 0), Bits(0)),
+                Set32(Member(2, 8), Zero),
+                Set32(Member(0, 0xc), At(2)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
@@ -4805,13 +4808,16 @@ fn conditions_from_0067bfa0() {
         0x0067_bfa0,
         methods::tes_use_item_package_data_init_load_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x0067_fc50])
     .with_paths(
         &[
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 8),
-                Set32(Member(0, 4), Bits(1)),
-                Answer(0x0067_fc50, &[Sample(3)]),
+                Region(2, 12),
+                Set32(Member(2, 0), Bits(0)),
+                Set32(Member(2, 8), Zero),
+                Set32(Member(0, 4), At(2)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
@@ -4933,6 +4939,7 @@ fn conditions_from_0067bfa0() {
         0x0067_d8b0,
         methods::tes_use_weapon_package_data_init_load_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x0067_fc50])
     .with_paths(
         &[
             &[
@@ -4952,8 +4959,10 @@ fn conditions_from_0067bfa0() {
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 0xc),
                 Set32(Member(0, 4), Zero),
-                Set32(Member(0, 8), Bits(1)),
-                Answer(0x0067_fc50, &[Sample(5)]),
+                Region(2, 12),
+                Set32(Member(2, 0), Bits(0)),
+                Set32(Member(2, 8), Zero),
+                Set32(Member(0, 8), At(2)),
             ],
         ],
         false,

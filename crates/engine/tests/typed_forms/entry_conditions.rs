@@ -1912,12 +1912,14 @@ fn tes_dialogue_package_data_save_game_paths() {
         0x0067_b6f0,
         entry_conditions::tes_dialogue_package_data_save_game(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0067_fb60])
     .with_paths(
         &[
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x10),
-                Set32(Member(0, 0xc), Bits(1)),
+                Region(2, 12),
+                Set32(Member(0, 0xc), At(2)),
                 Answer(
                     0x0086_5e50,
                     &[
@@ -1929,10 +1931,13 @@ fn tes_dialogue_package_data_save_game_paths() {
                         Sample(7),
                         Sample(8),
                         Sample(12),
+                        Sample(21),
+                        Sample(22),
+                        Sample(23),
                     ],
                 ),
                 Answer(0x0086_5df0, &[Sample(10)]),
-                Answer(0x0067_fb60, &[Sample(13)]),
+                Set32(Member(2, 0), Bits(5)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
@@ -2229,6 +2234,7 @@ fn tes_use_weapon_package_data_save_game_paths() {
         0x0067_d550,
         entry_conditions::tes_use_weapon_package_data_save_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x0067_fb60])
     .with_paths(
         &[
             &[
@@ -2286,7 +2292,8 @@ fn tes_use_weapon_package_data_save_game_paths() {
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x24),
                 Set32(Member(0, 4), Zero),
-                Set32(Member(0, 8), Bits(1)),
+                Region(2, 12),
+                Set32(Member(0, 8), At(2)),
                 Answer(
                     0x0086_5e50,
                     &[
@@ -2303,10 +2310,13 @@ fn tes_use_weapon_package_data_save_game_paths() {
                         Sample(12),
                         Sample(16),
                         Sample(19),
+                        Sample(21),
+                        Sample(22),
+                        Sample(23),
                     ],
                 ),
                 Answer(0x0086_5df0, &[Sample(14)]),
-                Answer(0x0067_fb60, &[Sample(20)]),
+                Set32(Member(2, 0), Bits(5)),
             ],
         ],
         false,

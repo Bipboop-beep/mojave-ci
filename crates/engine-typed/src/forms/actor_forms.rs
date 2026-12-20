@@ -2726,7 +2726,15 @@ pub fn tes_use_item_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Pt
     });
     if flag != 0 {
         let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_SEARCH_LOCATION).addr()));
-        e.call(0x0067_fb60, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fb60,
+            crate::forms::location_save::save_game(
+                e,
+                crate::word_as(location),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 
@@ -3054,7 +3062,15 @@ pub fn tes_follow_package_data_save_game(e: &mut Engine, this: Ptr, buffer: Ptr)
     });
     if flag != 0 {
         let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_START_LOCATION).addr()));
-        e.call(0x0067_fb60, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fb60,
+            crate::forms::location_save::save_game(
+                e,
+                crate::word_as(location),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 

@@ -8223,7 +8223,15 @@ pub fn tes_dialogue_package_data_init_load_game(e: &mut Engine, this: Ptr, argum
     const P_TARGET_LOCATION: u32 = 0xc;
     let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_TARGET_LOCATION).addr()));
     if !location.is_null() {
-        e.call(0x0067_fc50, &args![location, argument]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fc50,
+            crate::forms::location_save::init_load_game(
+                e,
+                crate::word_as(location),
+                engine_core::abi::Unread(argument)
+            )
+        );
     }
 }
 
@@ -8296,7 +8304,15 @@ pub fn tes_use_item_package_data_init_load_game(e: &mut Engine, this: Ptr, argum
     const P_SEARCH_LOCATION: u32 = 4;
     let location = Ptr::<()>::new(e.mem.u32(this.byte_add(P_SEARCH_LOCATION).addr()));
     if !location.is_null() {
-        e.call(0x0067_fc50, &args![location, argument]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fc50,
+            crate::forms::location_save::init_load_game(
+                e,
+                crate::word_as(location),
+                engine_core::abi::Unread(argument)
+            )
+        );
     }
 }
 
@@ -8514,7 +8530,15 @@ pub fn tes_use_weapon_package_data_init_load_game(e: &mut Engine, this: Ptr, buf
     }
     let location = e.mem.u32(this.byte_add(P_TARGET_LOCATION).addr());
     if location != 0 {
-        e.call(0x0067_fc50, &args![location, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_fc50,
+            crate::forms::location_save::init_load_game(
+                e,
+                crate::word_as(location),
+                engine_core::abi::Unread(buffer)
+            )
+        );
     }
 }
 

@@ -214,6 +214,7 @@ pub mod inventory_updates;
 pub mod leveled_list;
 pub mod lifecycle;
 pub mod load_screen;
+pub mod location_save;
 pub mod media;
 pub mod methods;
 pub mod movable;
@@ -1440,6 +1441,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(component_queries::funcs());
     all.extend(fallout_shared::funcs());
     all.extend(shared_queries::funcs());
+    all.extend(location_save::funcs());
     all.extend(ragdoll::funcs());
     all.extend(destroy::funcs());
     all.extend(entry_conditions::funcs());

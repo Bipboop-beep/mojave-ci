@@ -9120,7 +9120,6 @@ fn package_world(e: &mut Engine) {
         0x005a_c750,
         0x0042_2690,
         0x0070_3c00,
-        0x0067_fbe0,
         0x005a_a420,
         0x007b_3fa0,
     ] {
@@ -10000,11 +9999,17 @@ fn pk_data_destruct() {
 /// A save game load's cases: the byte read (0: no object; 1 and 0x101: one; 0x100: none, its low
 /// byte clear) and whether the allocation fails.
 fn pk_load_cases(d: Diff) -> Diff {
+    // When allocation fails both versions still attempt to read into the null location.
     d.pk()
+        .expect_stops(|case| case.word(0) & 1 != 0 && case.word(1) != 0)
         .inputs(&[Input::Of(&[0, 1, 0x100, 0x101]), Input::Flag])
         .setup(|e, case| {
             package_world(e);
             e.mem.set_u32(READ_WORD, case.word(0));
+            e.register(0x0086_48e0, |e, a| {
+                e.mem.set_u32(a[1], 0x12345678);
+                ret(1)
+            });
             e.mem.set_u32(NEW_FAILS, case.word(1));
             vec![pk_block(e, 0x10, 2), 0x0101_0e00]
         })
@@ -10018,7 +10023,7 @@ fn pk_dialogue_load_game() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_load()
-    .goes_by_address(&[0x0086_4980])
+    .goes_by_address(&[0x0086_48e0, 0x0086_4980])
     .run()
     .assert_same();
 }
@@ -10080,7 +10085,7 @@ fn pk_patrol_load_game() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_load()
-    .goes_by_address(&[0x0086_4980])
+    .goes_by_address(&[0x0086_48e0, 0x0086_4980])
     .run()
     .assert_same();
 }
@@ -14068,12 +14073,6 @@ fn ps_world(e: &mut Engine, seed: u32) {
         e.mem.set_u32(a[0] + 4, p.wrapping_add(a[2]));
         ret(0)
     });
-    e.register(0x0067_fa00, ps_part::<0>);
-    e.register(0x0067_faa0, ps_part::<1>);
-    e.register(0x0067_fb20, ps_part::<2>);
-    e.register(0x0067_fb60, ps_part::<3>);
-    e.register(0x0067_fbe0, ps_part::<4>);
-    e.register(0x0067_fc50, ps_part::<5>);
     e.register(0x0086_5df0, |e, a| {
         e.mem.set_u32(a[0] + 4, e.mem.u32(a[0] + 4).wrapping_add(4));
         e.mem.set_u32(a[0] + 0xc, e.mem.u32(a[0] + 0xc) ^ a[1]);
@@ -14085,23 +14084,12 @@ fn ps_world(e: &mut Engine, seed: u32) {
         e.mem.set_u32(a[0] + 4, p.wrapping_add(4));
         ret(0)
     });
-    e.register(0x0067_f990, |e, a| ret(u32::from(e.mem.u8(a[0])) + 9));
     for slot in [0x14u32, 0x18, 0x1c] {
         e.mem.set_u32(PS_DATA_VT + slot, PS_FN + slot);
     }
     e.register(PS_FN + 0x14, ps_slot::<0x14>);
     e.register(PS_FN + 0x18, ps_slot::<0x18>);
     e.register(PS_FN + 0x1c, ps_slot::<0x1c>);
-}
-
-/// The location's `K`th save function: a mark in the object, the stream moved on.
-fn ps_part<const K: u32>(e: &mut Engine, a: &[u32]) -> Ret {
-    let buffer = a.get(1).copied().unwrap_or(0);
-    e.mem
-        .set_u32(a[0] + 8, 0x5a00_0000 | K << 8 | (buffer & 0xff));
-    let p = e.mem.u32(PS_SAVE + 0x14);
-    e.mem.set_u32(PS_SAVE + 0x14, p.wrapping_add(4));
-    ret(0)
 }
 
 /// The data object's slot `S`: a mark in the object.
@@ -14271,7 +14259,7 @@ fn ps_load_game() {
     Diff::new(entry!(0x0067_98c0, package_save::load_game(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ps_buffer()
-        .goes_by_address(&[0x0086_4980])
+        .goes_by_address(&[0x0086_48e0, 0x0086_4980])
         .run()
         .assert_same();
 }
@@ -19292,6 +19280,107 @@ fn alchemy_item_forwards_list_membership() {
         registries(e, false, c.word(2), false, false, record);
         vec![record, c.word(0)]
     })
+    .run()
+    .assert_same();
+}
+
+use engine_typed::forms::location_save;
+trait LocationCases {
+    fn location_cases(self) -> Diff;
+}
+impl LocationCases for Diff {
+    fn location_cases(self) -> Diff {
+        self.forms()
+            .goes_by_address(LOCKFREE_HELPERS)
+            .goes_by_address(&[0x0086_5e50, 0x0086_5df0, 0x0086_4980, 0x0086_48e0])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xff]), Input::Flag])
+            .max_cases(18)
+            .setup(|e, c| {
+                let kind = c.word(0);
+                ps_world(e, kind);
+                let location = e.mem.alloc(12);
+                let buffer = e.mem.alloc(0x40);
+                e.mem.set_u8(location, kind as u8);
+                e.mem.set_u32(location + 4, 0x80000001);
+                if c.word(1) != 0 {
+                    e.mem.set_u32(location + 8, e.mem.u32(LOOKUP_VALUE));
+                }
+                let stream = e.mem.u32(PS_SAVE + 0x14);
+                e.mem.set_u8(stream, kind as u8);
+                e.mem.set_u32(buffer + 4, kind);
+                e.register(0x0086_4980, |e, a| {
+                    let pos = e.mem.u32(a[0] + 4);
+                    if a[2] == 1 {
+                        e.mem.set_u8(a[1], pos as u8);
+                    } else {
+                        e.mem.set_u32(a[1], 0x81928374 ^ pos);
+                    }
+                    e.mem.set_u32(a[0] + 4, pos + a[2]);
+                    ret(0)
+                });
+                e.mem.set_u8(PL_STATE + 0x50, 0xff);
+                vec![location, buffer]
+            })
+    }
+}
+
+#[test]
+fn location_save_size() {
+    Diff::new(entry!(0x0067_f990,location_save::save_size(u32) -> u16))
+        .location_cases()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_save_old() {
+    Diff::new(entry!(0x0067_fa00, location_save::save_old(u32)))
+        .location_cases()
+        .local_at(0x0085_7a10, 1, 4)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_load_old() {
+    Diff::new(entry!(0x0067_faa0, location_save::load_old(u32)))
+        .location_cases()
+        .local_at(0x0085_7aa0, 1, 4)
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_after_load() {
+    Diff::new(entry!(0x0067_fb20, location_save::after_load(u32)))
+        .location_cases()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_save_game() {
+    Diff::new(entry!(0x0067_fb60, location_save::save_game(u32, u32)))
+        .location_cases()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_load_game() {
+    Diff::new(entry!(0x0067_fbe0, location_save::load_game(u32, u32)))
+        .location_cases()
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn location_init_load_game() {
+    Diff::new(entry!(
+        0x0067_fc50,
+        location_save::init_load_game(u32, engine_core::abi::Unread)
+    ))
+    .location_cases()
     .run()
     .assert_same();
 }
