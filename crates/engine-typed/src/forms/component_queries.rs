@@ -921,7 +921,7 @@ fn component_clear_stage_items(e: &mut Engine, this: Ptr) {
     }
 }
 
-fn component_change_flags_have(e: &mut Engine, buffer: Ptr, mask: u32) -> bool {
+pub(super) fn component_change_flags_have(e: &mut Engine, buffer: Ptr, mask: u32) -> bool {
     const FRAME_BYTES: u32 = 4;
     const MASK: u32 = 0xff;
     e.with_stack(FRAME_BYTES, |e, local| {

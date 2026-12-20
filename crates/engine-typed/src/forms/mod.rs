@@ -196,6 +196,7 @@ pub mod biped;
 pub mod caravan;
 pub mod caravan_load;
 pub mod challenge;
+pub mod climate_flora;
 pub mod combat_style;
 pub mod component_collection;
 pub mod component_members;
@@ -212,6 +213,7 @@ pub mod debug_string;
 pub mod decal_data;
 pub mod destroy;
 pub mod entry_conditions;
+pub mod factions;
 pub mod fallout_shared;
 pub mod fields;
 pub mod file_records;
@@ -1477,6 +1479,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(ragdoll::funcs());
     all.extend(destroy::funcs());
     all.extend(entry_conditions::funcs());
+    all.extend(factions::funcs());
     all.extend(fields::funcs());
     all.extend(file_records::funcs());
     all.extend(impact_records::funcs());
@@ -1488,6 +1491,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(record_streams::funcs());
     all.extend(record_values::funcs());
     all.extend(plugin_loading::funcs());
+    all.extend(climate_flora::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
     all

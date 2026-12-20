@@ -430,7 +430,7 @@ fn component_component(this: u32, offset: u32) -> u32 {
     }
 }
 
-fn component_cast_flora(e: &mut Engine, other: Ptr) -> u32 {
+pub(super) fn component_cast_flora(e: &mut Engine, other: Ptr) -> u32 {
     const TYPE_FORM: u32 = 0x0118_3028;
     const TYPE_FLORA: u32 = 0x0118_9f7c;
     engine_core::typed_call!(

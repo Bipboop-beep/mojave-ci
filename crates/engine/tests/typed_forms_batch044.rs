@@ -362,3 +362,451 @@ fn flora_script_texture_and_produce_components() {
         .run()
         .assert_same();
 }
+use engine_core::typed::leaf::LEAVES;
+use engine_typed::forms::factions;
+
+#[test]
+fn faction_change_flags_are_independent() {
+    Diff::new(entry!(0x005f_d730, factions::load_changes(Ptr, Ptr)))
+        .inputs(&[Input::Of(&[0, 2, 0x8000_0000, 0x8000_0002, 0xffff_ffff])])
+        .goes_by_address(&[
+            0x0048_4da0,
+            0x0048_ca90,
+            0x0042_8110,
+            0x0042_80f0,
+            0x0086_4980,
+        ])
+        .setup(|e, c| {
+            let form = e.mem.alloc(0x50);
+            let buffer = e.mem.alloc(4);
+            let flags = c.word(0);
+            for addr in [0x0048_4da0, 0x0048_ca90] {
+                e.register_double(addr, |_, _| Ret::default());
+            }
+            e.register_double(0x0042_8110, move |e, a| {
+                e.mem.set_u32(a[1], flags);
+                a[1].into_ret()
+            });
+            e.register_double(0x0042_80f0, |e, a| {
+                (0x100 | u32::from(e.mem.u32(a[0]) & a[1] != 0)).into_ret()
+            });
+            e.register_double(0x0086_4980, |e, a| {
+                assert_eq!(a[2], 4);
+                let value = e.mem.u32(a[0]) + 1;
+                e.mem.set_u32(a[0], value);
+                e.mem.set_u32(a[1], value);
+                Ret::default()
+            });
+            vec![form, buffer]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn faction_reciprocal_reactions_report_then_repair() {
+    Diff::new(entry!(0x005f_d850, factions::check_reactions()))
+        .family(&LEAVES)
+        .goes_by_address(&[0x0087_1a30, 0x0040_1170, 0x0048_c1b0, 0x005f_d430])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            e.map(0x011c_3f2c, 4);
+            e.set_global::<u32>(0x011c_3f2c, 0x3000);
+            let head = e.mem.alloc(16);
+            let link = e.mem.alloc(16);
+            let reaction = e.mem.alloc(12);
+            let form = e.mem.alloc(0x50);
+            let other = e.mem.alloc(0x50);
+            let table = e.mem.alloc(0x134);
+            e.mem.set_u32(head + 4, head + 8);
+            e.mem.set_u32(head + 8, if mode == 1 { 0 } else { form });
+            e.mem.set_u32(link + 4, link + 8);
+            e.mem
+                .set_u32(link + 8, if mode == 2 { 0 } else { reaction });
+            e.mem.set_u32(reaction, if mode == 3 { 0 } else { other });
+            e.mem.set_u32(
+                reaction + 8,
+                match mode {
+                    4 => 1,
+                    5 => 2,
+                    _ => 3,
+                },
+            );
+            e.mem.set_u32(form, table);
+            e.mem.set_u32(other, table);
+            e.mem.set_u32(form + 12, 0x1234);
+            e.mem.set_u32(other + 12, 0x5678);
+            e.mem.set_u32(table + 0x130, 0x00ab_8010);
+            e.register_double(0x00ab_8010, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x0087_1a30, move |_, _| {
+                if mode == 0 { 0 } else { head }.into_ret()
+            });
+            e.register_double(0x0071_7e50, move |_, _| link.into_ret());
+            e.register_double(0x0040_1170, move |_, _| {
+                match mode {
+                    6 => 7u32,
+                    7 => 0x108,
+                    _ => 8,
+                }
+                .into_ret()
+            });
+            e.register_double(0x0048_c1b0, move |_, _| {
+                match mode {
+                    8 => 2u32,
+                    9 => 3,
+                    _ => 1,
+                }
+                .into_ret()
+            });
+            e.register_double(0x005b_5e40, |_, a| {
+                assert_eq!(a.len(), 13);
+                Ret::default()
+            });
+            e.register_double(0x005f_d430, move |e, a| {
+                assert_eq!(a, &[other, form, 3]);
+                e.mem.set_u32(other + 0x24, a[2]);
+                Ret::default()
+            });
+            vec![]
+        })
+        .run()
+        .assert_same();
+}
+const RANK_CALLS: &[u32] = &[0x00ec_43fb, 0x006a_9540, 0x009e_32d0, 0x005a_8080];
+fn rank_world(e: &mut Engine, mode: u32) -> Vec<u32> {
+    let form = e.mem.alloc(0x50);
+    let source = e.mem.alloc(0x50);
+    let table = e.mem.alloc(16);
+    e.mem.set_u32(table + 8, 0x00ab_8020);
+    e.mem.set_u32(table + 12, 0x00ab_8024);
+    e.register_double(0x00ab_8020, |e, a| {
+        e.mem.set_u32(a[0] + 4, a[1]);
+        Ret::default()
+    });
+    e.register_double(0x00ab_8024, move |_, _| {
+        (0x100 | u32::from(mode == 9)).into_ret()
+    });
+    for owner in [form, source] {
+        let first = owner + 0x3c;
+        let second = e.mem.alloc(8);
+        if mode == 4 || (mode == 5 && owner == source) {
+            continue;
+        }
+        if mode != 6 || owner != form {
+            e.mem.set_u32(first + 4, second);
+        }
+        for node in [first, second] {
+            let rank = e.mem.alloc(0x1c);
+            e.mem.set_u32(node, rank);
+            e.mem.set_u32(rank, 0x1200);
+            e.mem.set_u32(rank + 8, 0x1300);
+            e.mem.set_u32(rank + 16, table);
+        }
+    }
+    e.register_double(0x00ec_43fb, move |_, _| {
+        if mode == 0 { 0 } else { source }.into_ret()
+    });
+    e.register_double(0x006a_9540, |_, a| (a[0] + 0x34).into_ret());
+    e.register_double(0x009e_32d0, move |_, _| u32::from(mode == 3).into_ret());
+    e.register_double(0x005a_8080, |_, a| (a[0] + 0x3c).into_ret());
+    vec![form, source + 4]
+}
+#[test]
+fn faction_compare_rank_lengths_titles_and_insignia() {
+    Diff::new(entry!(0x005f_d000,factions::different(Ptr,Ptr)->bool))
+        .family(&LEAVES)
+        .goes_by_address(RANK_CALLS)
+        .goes_by_address(&[0x0048_5270, 0x00ec_4835, 0x0040_48e0, 0x0040_8a80])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let args = rank_world(e, mode);
+            let first = e.mem.u32(args[0] + 0x3c);
+            e.register_double(0x0048_5270, move |_, _| {
+                (0x100 | u32::from(mode == 1)).into_ret()
+            });
+            e.register_double(0x00ec_4835, move |_, _| u32::from(mode == 2).into_ret());
+            e.register_double(0x0040_48e0, move |_, a| {
+                if mode == 11 {
+                    0u32
+                } else if mode == 7 && a[0] == first {
+                    2
+                } else {
+                    4
+                }
+                .into_ret()
+            });
+            e.register_double(0x0040_8a80, move |_, a| {
+                u32::from(mode == 8 && a[0] == first + 8).into_ret()
+            });
+            args
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn faction_copy_uses_original_form_and_distinct_rank_nodes() {
+    Diff::new(entry!(0x005f_d210, factions::copy_faction(Ptr, Ptr)))
+        .family(&LEAVES)
+        .goes_by_address(RANK_CALLS)
+        .goes_by_address(&[
+            0x0048_51b0,
+            0x0040_1460,
+            0x0040_e500,
+            0x005f_c860,
+            0x0040_1000,
+            0x005f_cf10,
+            0x0040_37f0,
+            0x0090_5820,
+        ])
+        .inputs(&[Input::Of(&[0, 4, 6, 10])])
+        .setup(|e, c| {
+            let args = rank_world(e, c.word(0));
+            let original = args[1];
+            let first = e.mem.u32(args[0] + 0x3c);
+            let table = if first == 0 { 0 } else { e.mem.u32(first + 16) };
+            e.register_double(0x0048_51b0, move |_, a| {
+                assert_eq!(a[1], original);
+                Ret::default()
+            });
+            e.register_double(0x0040_1460, |_, a| a[0].into_ret());
+            e.register_double(0x0040_e500, |e, a| {
+                e.mem.set_u32(a[0] + 0x38, a[1]);
+                Ret::default()
+            });
+            e.register_double(0x005f_c860, |_, _| Ret::default());
+            e.register_double(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
+            e.register_double(0x005f_cf10, move |e, a| {
+                e.mem.set_u32(a[0] + 16, table);
+                a[0].into_ret()
+            });
+            e.register_double(0x0040_37f0, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                true.into_ret()
+            });
+            e.register_double(0x0090_5820, |e, a| {
+                let rank = e.mem.u32(a[1]);
+                e.mem.set_u32(a[0], rank);
+                Ret::default()
+            });
+            args
+        })
+        .run()
+        .assert_same();
+}
+
+use engine_typed::forms::climate_flora;
+
+#[test]
+fn climate_default_weather_success_and_failed_cast() {
+    const CALLS: &[u32] = &[
+        0x0048_9100,
+        0x0052_b260,
+        0x0052_b2c0,
+        0x0052_ac50,
+        0x0047_0470,
+        0x0040_1000,
+        0x0082_4340,
+        0x0048_39c0,
+        0x00ec_43fb,
+        0x0040_1030,
+    ];
+    Diff::new(entry!(0x0052_b0f0, climate_flora::default_climate(Ptr)))
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        // Both implementations write through the null entry if allocation fails.
+        .expect_stops(|c| c.word(0) == 0)
+        .goes_by_address(CALLS)
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let form = e.mem.alloc(0x60);
+            let table = e.mem.alloc(0x20);
+            e.mem.set_u32(form + 0x18, table);
+            e.mem.set_u32(table + 0x18, 0x00ab_8050);
+            for a in [
+                0x00ab_8050,
+                0x0048_9100,
+                0x0052_b260,
+                0x0052_b2c0,
+                0x0052_ac50,
+                0x0047_0470,
+                0x0040_1030,
+                0x005b_5e40,
+            ] {
+                e.register_double(a, |_, _| Ret::default());
+            }
+            e.register_double(0x0040_1000, move |e, a| {
+                if mode == 0 { 0 } else { e.mem.alloc(a[0]) }.into_ret()
+            });
+            e.register_double(0x0082_4340, |_, a| a[0].into_ret());
+            e.register_double(0x0048_39c0, |_, a| {
+                assert_eq!(a[0], 0x15e);
+                0x3456u32.into_ret()
+            });
+            e.register_double(0x00ec_43fb, move |_, a| {
+                if mode == 2 { a[0] } else { 0 }.into_ret()
+            });
+            e.register_double(0x005a_e3d0, |e, a| {
+                let entry = e.mem.u32(a[1]);
+                assert_eq!(e.mem.u32(entry + 4), 100);
+                e.mem.set_u32(a[0], entry);
+                Ret::default()
+            });
+            vec![form]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn flora_comparison_adjusts_cast_and_tests_low_byte() {
+    Diff::new(entry!(0x0050_89d0,climate_flora::flora_differs(Ptr,Ptr)->bool))
+        .inputs(&[Input::Of(&[0, 0x100, 0x101])])
+        .goes_by_address(&[0x00ec_43fb, 0x0048_5270])
+        .setup(|e, c| {
+            let answer = c.word(0);
+            e.register_double(0x00ec_43fb, move |_, _| {
+                if answer == 0 { 0u32 } else { 0x9900 }.into_ret()
+            });
+            e.register_double(0x0048_5270, move |_, a| {
+                assert_eq!(a[1], 0x990c);
+                answer.into_ret()
+            });
+            vec![0x4000, 0x5000]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn flora_harvest_roll_script_allocation_and_player_messages() {
+    const CALLS: &[u32] = &[
+        0x00ec_43fb,
+        0x0050_8d70,
+        0x0086_7ca0,
+        0x0050_8d90,
+        0x0048_7f50,
+        0x0048_26d0,
+        0x0040_1000,
+        0x0041_0360,
+        0x0041_9ad0,
+        0x0041_8800,
+        0x0041_9ed0,
+        0x005a_bf60,
+        0x0041_9f80,
+        0x0055_a2f0,
+        0x0041_8830,
+        0x005a_c1e0,
+        0x0040_37b0,
+        0x0040_8da0,
+        0x0040_3df0,
+        0x0040_6f60,
+        0x0041_a250,
+        0x0045_3a70,
+        0x00ad_7550,
+        0x0041_8900,
+        0x0048_3710,
+        0x0040_37d0,
+        0x0070_6f30,
+        0x0048_4580,
+    ];
+    Diff::new(entry!(0x0050_8a40,climate_flora::harvest(Ptr,u32,u32,u32,u32,u32)->bool))
+        .family(&LEAVES)
+        .goes_by_address(CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            e.map(0x011d_ea3c, 4);
+            e.map(0x0101_62c0, 4);
+            let plant = e.mem.alloc(0x90) + 12;
+            let actor = e.mem.alloc(0x40);
+            let table = e.mem.alloc(0x194);
+            e.mem.set_u32(actor, table);
+            e.mem.set_u32(table + 0x190, 0x00ab_8060);
+            e.mem.set_u32(plant - 8, if mode == 3 { 0 } else { 0x5560 });
+            e.mem
+                .set_u32(0x011d_ea3c, if matches!(mode, 6 | 13) { 0 } else { actor });
+            e.mem.set_u32(0x0101_62c0, 0x7f80_1234);
+            for a in [
+                0x00ab_8060,
+                0x0057_4fa0,
+                0x0041_9ad0,
+                0x0040_37b0,
+                0x0041_a250,
+                0x0041_8900,
+                0x0048_3710,
+                0x0040_37d0,
+                0x0070_6f30,
+                0x00ad_8830,
+            ] {
+                e.register_double(a, |_, _| Ret::default());
+            }
+            e.register_double(0x00ec_43fb, move |_, _| {
+                if mode == 1 { 0 } else { actor }.into_ret()
+            });
+            e.register_double(0x0050_8d70, move |_, _| {
+                (0x100 | u32::from(matches!(mode, 2 | 13))).into_ret()
+            });
+            e.register_double(0x0086_7ca0, |_, _| 2u32.into_ret());
+            e.register_double(0x0050_8d90, move |_, _| {
+                if mode == 4 { 0x100u32 } else { 0x132 }.into_ret()
+            });
+            e.register_double(0x0048_7f50, move |_, _| {
+                if mode == 5 { 150u32 } else { 149 }.into_ret()
+            });
+            e.register_double(0x0048_26d0, move |_, _| {
+                if mode < 8 { 0u32 } else { 0x8822 }.into_ret()
+            });
+            e.register_double(0x0040_1000, move |e, a| {
+                if mode == 8 || (mode == 10 && a[0] == 0x68) {
+                    0
+                } else {
+                    e.mem.alloc(a[0])
+                }
+                .into_ret()
+            });
+            e.register_double(0x0041_0360, |_, a| a[0].into_ret());
+            e.register_double(0x0041_8800, move |e, a| {
+                if mode == 9 { 0x99 } else { e.mem.u32(a[0]) }.into_ret()
+            });
+            e.register_double(0x0041_9ed0, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                Ret::default()
+            });
+            e.register_double(0x005a_bf60, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x0041_9f80, |e, a| {
+                e.mem.set_u32(a[0] + 4, a[1]);
+                Ret::default()
+            });
+            e.register_double(0x0055_a2f0, |_, a| a[0].into_ret());
+            e.register_double(0x0041_8830, |e, a| e.mem.u32(a[0] + 4).into_ret());
+            e.register_double(0x005a_c1e0, |_, a| {
+                assert_eq!(a[2], 0x8826);
+                true.into_ret()
+            });
+            e.register_double(0x0040_8da0, |_, _| 0x2200u32.into_ret());
+            e.register_double(0x0040_3df0, |_, a| a[0].into_ret());
+            e.register_double(0x0040_6f60, |e, a| {
+                e.mem.set_u32(a[0], a[2]);
+                Ret::default()
+            });
+            e.register_double(0x0070_52f0, |_, a| {
+                assert_eq!(a[4], 0x7fc0_1234);
+                Ret::default()
+            });
+            e.register_double(0x0045_3a70, |_, _| 0x7880u32.into_ret());
+            e.register_double(0x00ad_7550, |_, a| a[1].into_ret());
+            e.register_double(0x0048_4580, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                Ret::default()
+            });
+            vec![
+                plant,
+                if mode == 0 { 0 } else { e.mem.alloc(8) },
+                actor,
+                1,
+                2,
+                3,
+            ]
+        })
+        .run()
+        .assert_same();
+}

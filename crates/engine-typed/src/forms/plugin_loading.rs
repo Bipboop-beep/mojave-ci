@@ -4111,7 +4111,13 @@ fn make_simple_form(
     }
     let form = construct_reference(e, size, constructor);
     name_new_form(e, form, id, editor_id);
-    if let Some(step) = step {
+    if step == Some(CLIMATE_MAKE_DEFAULT) {
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_b0f0,
+            super::climate_flora::default_climate(e, Ptr::new(form))
+        );
+    } else if let Some(step) = step {
         e.call(step, &args![form]);
     }
     add_form_to_list(e, this, accessor, form, 0);

@@ -6666,6 +6666,7 @@ fn record_generate_default_objects() {
     ))
     .goes_by_address(&[MAGIC_SYSTEM_GENERATE_DEFAULT_OBJECTS])
     .goes_by_address(&[0x0058_ea10, 0x005e_3600, 0x0090_5330])
+    .goes_by_address(&[CLIMATE_MAKE_DEFAULT])
     .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
