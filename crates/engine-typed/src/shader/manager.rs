@@ -2865,8 +2865,18 @@ pub fn initialize(e: &mut Engine) {
                 crate::crt::ni_file::allocate(e, 0x280)
             );
             let accumulator = if memory != 0 {
-                e.call(0x00b6_60d0, &args![memory, 0x63u32, 1u32, 0x2f7u32])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_60d0,
+                    crate::shader::accumulator_passes::construct(
+                        e,
+                        crate::word_as(memory),
+                        0x63,
+                        1,
+                        0x2f7
+                    )
+                )
+                .addr()
             } else {
                 0
             };

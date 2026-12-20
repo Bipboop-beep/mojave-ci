@@ -36,12 +36,15 @@ use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, AbiFn};
 
 pub mod accumulator;
+pub mod accumulator_passes;
 pub mod base_property;
 pub mod batch;
+pub mod batch_lists;
 pub mod beam;
 pub mod bolt;
 pub mod bolt_effect;
 pub mod bolt_property;
+pub mod bound_pass;
 pub mod bounded_effect;
 pub mod branch;
 pub mod bs_shader;
@@ -98,6 +101,7 @@ pub mod frond;
 pub mod frond_maps;
 pub mod geometry;
 pub mod grass;
+pub mod group_storage;
 pub mod hair_passes;
 pub mod image_space;
 pub mod layout;
@@ -118,6 +122,7 @@ pub mod particle_property;
 pub mod pass_list;
 pub mod pass_reset;
 pub mod pass_settings;
+pub mod pass_storage;
 pub mod passes_1x;
 pub mod passes_2x;
 pub mod post_process;
@@ -231,6 +236,203 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00b9_8e20, batch_lists::push_front(Ptr, Ptr)),
+        entry!(
+            0x00b9_98e0,
+            batch_lists::reset(Ptr<engine_core::types::NiTPointerList>) -> u32
+        ),
+        entry!(0x00b9_98f0, batch_lists::clear(Ptr)),
+        entry!(0x00b9_9b70, batch_lists::delete(Ptr, u32) -> Ptr),
+        entry!(0x00b9_9bb0, batch_lists::destroy(Ptr) -> u32),
+        entry!(0x00b9_a410, batch_lists::destroy_group(Ptr)),
+        entry!(0x00b9_a530, batch_lists::construct_lists(Ptr) -> Ptr),
+        entry!(0x00b9_a560, batch_lists::construct_list(Ptr, u32) -> Ptr),
+        entry!(
+            0x00b9_a5b0,
+            batch_lists::construct_group(
+                Ptr<batch_lists::BSBatchRenderer>,
+                u32,
+                i32,
+            ) -> Ptr<batch_lists::BSBatchRenderer>
+        ),
+        entry!(
+            0x00b9_aa80,
+            batch_lists::construct(Ptr<batch_lists::BSBatchRenderer>)
+        ),
+        entry!(
+            0x00b9_ac80,
+            batch_lists::start_grouping(Ptr<batch_lists::BSBatchRenderer>, Ptr, u8, Ptr, u8)
+        ),
+        entry!(
+            0x00b9_aec0,
+            batch_lists::stop_grouping(Ptr<batch_lists::BSBatchRenderer>)
+        ),
+        entry!(0x00b6_68b0, group_storage::construct(Ptr) -> Ptr),
+        entry!(0x00b6_4d60, bound_pass::update(Ptr)),
+        entry!(0x00b6_1980, pass_storage::find(u32) -> u32),
+        entry!(0x00b6_2bd0, pass_storage::allocate_group(u32, u32, u32, u32, u32) -> u32),
+        entry!(
+            0x00b6_2de0,
+            pass_storage::allocate_pass(u32, u32, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(
+            0x00b6_3090,
+            accumulator_passes::stop_grouping(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(0x00b6_3420, accumulator_passes::create_tree() -> u32),
+        entry!(
+            0x00b6_3500,
+            accumulator_passes::start_grouping(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+            )
+        ),
+        entry!(
+            0x00b6_3540,
+            accumulator_passes::collect_query(Ptr<accumulator_passes::BSShaderAccumulator>, u32)
+        ),
+        entry!(
+            0x00b6_3620,
+            accumulator_passes::render_groups(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(
+            0x00b6_3b10,
+            accumulator_passes::find_group(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+            ) -> bool
+        ),
+        entry!(
+            0x00b6_3b90,
+            accumulator_passes::reset_groups(Ptr<accumulator_passes::BSShaderAccumulator>, u32)
+        ),
+        entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)),
+        entry!(0x00b6_3c60, accumulator_passes::release_groups(Ptr) -> u32),
+        entry!(0x00b6_3d10, accumulator_passes::return_fog_texture(Ptr)),
+        entry!(
+            0x00b6_3d60,
+            accumulator_passes::init_room(Ptr<accumulator_passes::NiTPointerMap>)
+        ),
+        entry!(
+            0x00b6_3d80,
+            accumulator_passes::destroy_room(Ptr<accumulator_passes::NiTPointerMap>)
+        ),
+        entry!(0x00b6_3df0, accumulator_passes::release_room(u32, u32)),
+        entry!(
+            0x00b6_3e30,
+            accumulator_passes::delete_room(
+                Ptr<accumulator_passes::NiTPointerMap>,
+                u32,
+            ) -> Ptr<accumulator_passes::NiTPointerMap>
+        ),
+        entry!(
+            0x00b6_3f90,
+            accumulator_passes::register_mode_13(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+                u32,
+                u32,
+            ) -> bool
+        ),
+        entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool),
+        entry!(0x00b6_4490, accumulator_passes::register_color(u32, u32, u32, u32, u32) -> bool),
+        entry!(0x00b6_44b0, accumulator_passes::register_normal(u32, u32, u32, u32, u32) -> bool),
+        entry!(
+            0x00b6_4530,
+            accumulator_passes::apply_mode(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(
+            0x00b6_4570,
+            accumulator_passes::normals(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+            ) -> bool
+        ),
+        entry!(
+            0x00b6_4a00,
+            accumulator_passes::render_group(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+            )
+        ),
+        entry!(
+            0x00b6_4bf0,
+            accumulator_passes::sun_occlusion(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+                u32,
+            )
+        ),
+        entry!(
+            0x00b6_51e0,
+            accumulator_passes::draw_scene(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+            ) -> u32
+        ),
+        entry!(
+            0x00b6_5550,
+            accumulator_passes::register_object(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+                u32,
+            )
+        ),
+        entry!(
+            0x00b6_5570,
+            accumulator_passes::remove_all(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(
+            0x00b6_55b0,
+            accumulator_passes::clear_volumes(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(
+            0x00b6_5660,
+            accumulator_passes::clear_caches(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(0x00b6_56b0, accumulator_passes::destroy_cache(Ptr) -> u32),
+        entry!(
+            0x00b6_56e0,
+            accumulator_passes::destroy(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(
+            0x00b6_5dc0,
+            accumulator_passes::render_mode(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(
+            0x00b6_5ec0,
+            accumulator_passes::add_pass(Ptr<accumulator_passes::BSShaderAccumulator>)
+        ),
+        entry!(
+            0x00b6_5f60,
+            accumulator_passes::add_reference(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+                u8,
+            )
+        ),
+        entry!(
+            0x00b6_6050,
+            accumulator_passes::remove_reference(Ptr<accumulator_passes::BSShaderAccumulator>, u32)
+        ),
+        entry!(
+            0x00b6_60d0,
+            accumulator_passes::construct(
+                Ptr<accumulator_passes::BSShaderAccumulator>,
+                u32,
+                u32,
+                u32,
+            )
+                -> Ptr<accumulator_passes::BSShaderAccumulator>
+        ),
         entry!(
             0x00b5_b610,
             shadow_rooms::clip_edge(

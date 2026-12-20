@@ -264,7 +264,11 @@ pub fn delete_effect_a590(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b63e70
 pub fn delete_room_map(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b6_3d80, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_3d80,
+        crate::shader::accumulator_passes::destroy_room(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
@@ -348,7 +352,11 @@ pub fn delete_shader_parameters(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b9b380
 pub fn delete_image_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b9_aa80, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b9_aa80,
+        crate::shader::batch_lists::construct(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x98)
 }
 

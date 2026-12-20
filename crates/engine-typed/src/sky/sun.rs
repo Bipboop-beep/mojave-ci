@@ -10,8 +10,6 @@ use crate::{crt, dispatch, draw_f, game_update, scene};
 
 /// `Sun`'s vtable (`0104f298`).
 const SUN_VTABLE: u32 = 0x0104_f298;
-/// `BSShaderAccumulator::BSShaderAccumulator` (`00b660d0`, three words; 0x280 bytes).
-const ACCUMULATOR_CONSTRUCT: u32 = 0x00b6_60d0;
 /// The scope timer's file name.
 const SUN_SOURCE_FILE_NAME: u32 = 0x0104_f2ac;
 
@@ -43,8 +41,12 @@ pub fn sun_construct(e: &mut Engine, this: Ptr) -> Ptr {
         crt::ni_file::allocate(e, 0x280u32)
     );
     let accumulator = if block != 0 {
-        e.call(ACCUMULATOR_CONSTRUCT, &args![block, 0x64u32, 1u32, 1u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_60d0,
+            crate::shader::accumulator_passes::construct(e, crate::word_as(block), 0x64, 1, 1)
+        )
+        .addr()
     } else {
         0
     };

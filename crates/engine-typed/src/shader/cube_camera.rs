@@ -16,8 +16,6 @@ const HALF_FIELD_OF_VIEW: u32 = 0x0103_b100;
 
 const FAR_DISTANCE: u32 = 0x0101_8bfc;
 
-const ACCUMULATOR_CONSTRUCTOR: u32 = 0x00b6_60d0;
-
 const FACES: u32 = 0x118;
 
 const OWNER: u32 = 0x114;
@@ -609,11 +607,12 @@ pub fn construct(e: &mut Engine, this: Ptr, owner: u32) -> Ptr {
     let accumulator = if block == 0 {
         0
     } else {
-        e.call(
-            ACCUMULATOR_CONSTRUCTOR,
-            &args![block, 0x63u32, 1u32, 0x2f7u32],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_60d0,
+            crate::shader::accumulator_passes::construct(e, crate::word_as(block), 0x63, 1, 0x2f7)
         )
-        .u32()
+        .addr()
     };
     let old = e.mem.u32(base + ACCUMULATOR);
     if old != accumulator {

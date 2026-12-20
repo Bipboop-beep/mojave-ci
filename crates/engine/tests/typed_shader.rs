@@ -36,8 +36,12 @@ use engine_typed::shader::{
 };
 use engine_typed::{crt, culling, pathing, render};
 
+#[path = "typed_shader/accumulator_passes.rs"]
+mod accumulator_passes;
 #[path = "typed_shader/base_property.rs"]
 mod base_property;
+#[path = "typed_shader/batch_lists.rs"]
+mod batch_lists;
 #[path = "typed_shader/beam.rs"]
 mod beam;
 #[path = "typed_shader/bolt.rs"]
@@ -46,6 +50,8 @@ mod bolt;
 mod bolt_effect;
 #[path = "typed_shader/bolt_property.rs"]
 mod bolt_property;
+#[path = "typed_shader/bound_pass.rs"]
+mod bound_pass;
 #[path = "typed_shader/bounded_effect.rs"]
 mod bounded_effect;
 #[path = "typed_shader/branch.rs"]
@@ -128,6 +134,8 @@ mod frond;
 mod frond_maps;
 #[path = "typed_shader/grass.rs"]
 mod grass;
+#[path = "typed_shader/group_storage.rs"]
+mod group_storage;
 #[path = "typed_shader/hair_passes.rs"]
 mod hair_passes;
 #[path = "typed_shader/image_space.rs"]
@@ -164,6 +172,8 @@ mod pass_list;
 mod pass_reset;
 #[path = "typed_shader/pass_settings.rs"]
 mod pass_settings;
+#[path = "typed_shader/pass_storage.rs"]
+mod pass_storage;
 #[path = "typed_shader/passes_1x.rs"]
 mod passes_1x;
 #[path = "typed_shader/passes_2x.rs"]

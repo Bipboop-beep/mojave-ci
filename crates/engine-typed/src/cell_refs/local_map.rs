@@ -142,7 +142,6 @@ const END_PASS: u32 = 0x00b6_b840;
 /// (`thiscall(this, node)`), its mode set (`thiscall(this, 9)`) and its flag set
 /// (`thiscall(this, 1)`).
 const ALLOCATE: u32 = 0x00aa_13e0;
-const ACCUMULATOR_NEW: u32 = 0x00b6_60d0;
 const ACCUMULATOR_SIZE: u32 = 0x280;
 const ACCUMULATOR_WORDS: [u32; 3] = [0x63, 1, 0x2f7];
 const ACCUMULATOR_MODE: u32 = 9;
@@ -599,7 +598,18 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
     let memory = e.call(ALLOCATE, &args![ACCUMULATOR_SIZE]).u32();
     let made = if memory != 0 {
         let [a, b, c] = ACCUMULATOR_WORDS;
-        e.call(ACCUMULATOR_NEW, &args![memory, a, b, c]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_60d0,
+            crate::shader::accumulator_passes::construct(
+                e,
+                crate::word_as(memory),
+                crate::word_as(a),
+                crate::word_as(b),
+                crate::word_as(c)
+            )
+        )
+        .addr()
     } else {
         0
     };

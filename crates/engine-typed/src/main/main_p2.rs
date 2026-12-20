@@ -2113,7 +2113,11 @@ pub fn fn_00876850(
         );
     }
     let accumulator = pointer_get(e, this_addr + MAIN_WORLD_ACCUM);
-    e.call(0x00b6_5660, &args![accumulator]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_5660,
+        crate::shader::accumulator_passes::clear_caches(e, crate::word_as(accumulator))
+    );
     let accumulator = pointer_get(e, this_addr + 0x94);
     typed_call!(
         crate::shader::FAMILY,
@@ -3213,8 +3217,7 @@ fn draw_rest_in(
                 }
                 let memory = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x280u32));
                 let accumulator = if memory != 0 {
-                    e.call(0x00b6_60d0, &args![memory, 0x63u32, 1u32, 0x2f7u32])
-                        .u32()
+                    engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_60d0, crate::shader::accumulator_passes::construct(e, crate::word_as(memory), 0x63, 1, 0x2f7)).addr()
                 } else {
                     0
                 };
@@ -3374,7 +3377,7 @@ fn draw_rest_in(
             typed_call!(crate::game_update::FAMILY, 0x0045_c670, crate::game_update::readers::world_root(e));
             let camera = pointer_get(e, this_addr + 0xa0);
             let accumulator = pointer_get(e, this_addr + MAIN_FIRST_PERSON_ACCUM);
-            e.call(0x00b6_4570, &args![accumulator, camera, target_texture]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_4570, crate::shader::accumulator_passes::normals(e, crate::word_as(accumulator), crate::word_as(camera), crate::word_as(target_texture)));
             typed_call!(crate::setup::FAMILY, 0x0087_4b50, crate::setup::overlay::texture_group(e, crate::word_as(this), crate::word_as(target_texture), 0u32, 0u32));
             typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard_b)));
         }
@@ -3760,7 +3763,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         let accumulator = pointer_get(e, this_addr + MAIN_FIRST_PERSON_ACCUM);
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(accumulator)); words scene, accumulator; unused 0u32);
         let accumulator = pointer_get(e, this_addr + MAIN_FIRST_PERSON_ACCUM);
-        e.call(0x00b6_3b90, &args![accumulator, 6u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_3b90, crate::shader::accumulator_passes::reset_groups(e, crate::word_as(accumulator), 6));
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(target), engine_core::Ptr::new(0)));
         typed_call!(crate::draw::FAMILY, 0x004e_ced0, crate::draw::group_c::release_color_write(e, 1u32));
         let zero_arg = typed_call!(crate::magic::FAMILY, 0x0040_df90, crate::magic::fields::return_zero_1(e));

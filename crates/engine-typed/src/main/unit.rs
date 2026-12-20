@@ -1608,7 +1608,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
                     crate::forms::methods::get_offset_5(e, crate::word_as(main_object))
                 )
                 .addr();
-                e.call(0x00b6_3620, &args![object]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_3620,
+                    crate::shader::accumulator_passes::render_groups(e, crate::word_as(object))
+                );
                 let object = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0049_fef0,
@@ -2630,7 +2634,18 @@ pub fn main_main(e: &mut Engine, this: Ptr, window: u32, instance: u32) -> Ptr {
 
     let accumulator = |e: &mut Engine, kind: u32, third: u32| {
         allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x280, |e, block| {
-            e.call(0x00b6_60d0, &args![block, kind, 1u32, third]).u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_60d0,
+                crate::shader::accumulator_passes::construct(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(kind),
+                    1,
+                    crate::word_as(third)
+                )
+            )
+            .addr()
         })
     };
     let object = accumulator(e, 0x63, 0x2f7);

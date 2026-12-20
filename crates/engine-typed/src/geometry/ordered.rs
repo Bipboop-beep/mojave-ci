@@ -28,8 +28,6 @@ fn viewer_strings_add(e: &mut Engine, strings: u32, string: u32) {
 }
 
 const LAST_VERSION_WITHOUT_FLAG: u32 = 0x17;
-const START_GROUPING_ALPHAS: u32 = 0x00b6_3500;
-const STOP_GROUPING_ALPHAS: u32 = 0x00b6_3090;
 const DEFAULT_BOUND_011F4288: u32 = 0x011f_4288;
 const CLASS_RTTI_01201F84: u32 = 0x0120_1f84;
 const LABEL_HAS_STATIC_BOUND: u32 = 0x010b_a848;
@@ -131,14 +129,27 @@ pub fn on_visible(e: &mut Engine, this: Ptr, culler: u32) {
                 DEFAULT_BOUND_011F4288
             }
         };
-        e.call(START_GROUPING_ALPHAS, &args![accumulator, bound, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_3500,
+            crate::shader::accumulator_passes::start_grouping(
+                e,
+                crate::word_as(accumulator),
+                crate::word_as(bound),
+                0
+            )
+        );
     });
     typed_call!(
         crate::culling::FAMILY,
         0x00a5_dbe0,
         crate::culling::visible::node_on_visible(e, crate::word_as(this), crate::word_as(culler))
     );
-    e.call(STOP_GROUPING_ALPHAS, &args![accumulator]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_3090,
+        crate::shader::accumulator_passes::stop_grouping(e, crate::word_as(accumulator))
+    );
 }
 
 // Typed from 00bc2e00

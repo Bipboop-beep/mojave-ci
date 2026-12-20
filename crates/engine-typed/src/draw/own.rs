@@ -327,16 +327,17 @@ const AMBIENT_FOG: u32 = 0x0120_0bf5;
 // The draw frees the alpha groups it has drawn (each with its own pass lists) and gives list nodes
 // back to the global node pool. A drawing thread must hand these back to main (or free them later).
 
-/// `BSBatchRenderer::GeometryGroup`'s destructor (`00b9a410`) and the memory manager's free
-/// (`00aa4060`), both by address.
-const GEOMETRY_GROUP_DESTRUCTOR: u32 = 0x00b9_a410;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 
 /// Destroys and frees a drawn alpha group (condition 4).
 #[inline(always)]
 pub(crate) fn free_alpha_group(e: &mut Engine, group: u32) {
-    e.call(GEOMETRY_GROUP_DESTRUCTOR, &args![group]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b9_a410,
+        crate::shader::batch_lists::destroy_group(e, crate::word_as(group))
+    );
     e.call(MEMORY_FREE, &args![MEMORY_MANAGER, group]);
 }
 
@@ -425,7 +426,6 @@ pub(crate) fn move_count(e: &mut Engine, old: u32, new: u32) {
 /// and `BSShaderAccumulator::CreateRenderPassTree` (`00b63420`, `cdecl(accumulator)`).
 const PASS_TREE_OWNER: u32 = 0x011f_a008;
 const PASS_TREE_ASSIGN: u32 = 0x0066_b0d0;
-const CREATE_RENDER_PASS_TREE: u32 = 0x00b6_3420;
 /// The water reflection's copy (`011f943c`), the texture manager (`011f91a8`), the image-space
 /// manager (`011f91ac`).
 const REFLECTION_COPY: u32 = 0x011f_943c;
@@ -438,7 +438,7 @@ const RENDER_TARGET_OF: u32 = 0x00b6_b260;
 /// the request cleared.
 #[inline(always)]
 pub(crate) fn make_pass_tree(e: &mut Engine, accumulator: u32) {
-    let tree = e.call(CREATE_RENDER_PASS_TREE, &args![accumulator]).u32();
+    let tree = engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_3420, crate::shader::accumulator_passes::create_tree(e); words accumulator);
     capture::own_image(e, PASS_TREE_OWNER, 4, |e, owner| {
         e.call(PASS_TREE_ASSIGN, &args![owner, tree]);
     });

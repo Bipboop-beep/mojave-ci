@@ -648,7 +648,15 @@ fn forget(e: &mut Engine, this: Ptr) {
         );
         if accumulator != 0 {
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, actor));
-            e.call(0x00b6_6050, &args![accumulator, id]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_6050,
+                crate::shader::accumulator_passes::remove_reference(
+                    e,
+                    crate::word_as(accumulator),
+                    crate::word_as(id)
+                )
+            );
         }
         typed_call!(
             FAMILY,
