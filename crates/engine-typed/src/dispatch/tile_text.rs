@@ -1,6 +1,7 @@
 //! Font and hypertext geometry with the UI Organizer scale hook.
 use super::FAMILY;
 use engine_core::prelude::*;
+use engine_core::types::{BSSimpleArray, BSStringT};
 
 use super::widget::{
     Tile, TRAIT_ALPHA, TRAIT_BLUE, TRAIT_BRIGHTNESS, TRAIT_CLIPS, TRAIT_DEPTH, TRAIT_FONT,
@@ -12,15 +13,30 @@ use super::widget::{
 crate::image! {
     /// `TileText` (Xbox PDB), using PC field offsets.
     pub struct TileText / TileTextImage: 0x4c {
-        0x3C xOffset: f32,
+        0x00 bytes_00: [u8; 56],
+        0x38 fTextWidth: f32,
+        0x3c xOffset: f32,
+        0x40 bytes_40: [u8; 8],
         0x48 bIsHyper: bool,
+        0x49 bytes_49: [u8; 3],
     }
 }
 
 crate::image! {
     /// `Font` (Xbox PDB), using PC field offsets.
     pub struct Font / FontImage: 0x54 {
+        0x00 iRefCount: u16,
+        0x02 bytes_02: [u8; 2],
+        0x04 pFontFile: u32,
+        0x08 iFontNum: i32,
+        0x0c pTextureData: u32,
+        0x10 bytes_10: [u8; 28],
+        0x2c fFontHeight: f32,
+        0x30 fMaxDrop: f32,
+        0x34 iLineOverlap: i32,
         0x38 pFontData: u32,
+        0x3c IconAtlasTextureName: Inline<BSStringT> = [u8; 8],
+        0x44 ButtonIcons: Inline<BSSimpleArray> = [u8; 16],
     }
 }
 
@@ -30,15 +46,18 @@ crate::image! {
         0x00 iDefaultFont: i32,
         0x04 iJustification: i32,
         0x08 xColor: u32,
+        0x0c bytes_0c: [u8; 12],
         0x18 cLineSep: u8,
-        0x1C iWidth: i32,
+        0x19 bytes_19: [u8; 3],
+        0x1c iWidth: i32,
         0x20 iHeight: i32,
         0x24 iPageNum: i32,
         0x28 iLines: i32,
-        0x2C iNumPages: i32,
+        0x2c iNumPages: i32,
         0x30 iNumLines: i32,
         0x34 bIsHypertext: u8,
-        0x38 xNewText: [u32; 2],
+        0x35 bytes_35: [u8; 3],
+        0x38 xNewText: Inline<BSStringT> = [u8; 8],
     }
 }
 

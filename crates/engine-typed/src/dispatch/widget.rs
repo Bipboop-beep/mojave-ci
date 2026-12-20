@@ -1,12 +1,20 @@
 //! The base tile fields shared by menu widgets.
 use engine_core::prelude::*;
+use engine_core::types::{BSSimpleArray, BSStringT, NiTPointerList};
+
 crate::image! {
     /// `Tile` (Xbox PDB), using PC field offsets.
     pub struct Tile / TileImage: 0x38 {
-        0x20 xName: [u32; 2],
+        0x00 vtable: u32,
+        0x04 xChildren: Inline<NiTPointerList> = [u8; 12],
+        0x10 xTraits: Inline<BSSimpleArray> = [u8; 16],
+        0x20 xName: Inline<BSStringT> = [u8; 8],
         0x28 pParent: Ptr<Tile>,
-        0x2C spModel: Ptr,
+        0x2c spModel: Ptr,
         0x30 uiFlags: u32,
+        0x34 bNeedsNiUpdate: bool,
+        0x35 bSpeechChallengeFailure: bool,
+        0x36 bytes_36: [u8; 2],
     }
 }
 pub(super) const FLAG_RELEASED: u32 = 0x2000;

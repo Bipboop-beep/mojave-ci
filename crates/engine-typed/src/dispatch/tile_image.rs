@@ -11,9 +11,12 @@ use super::widget::{
 crate::image! {
     /// `TileImage` (Xbox PDB), using PC field offsets.
     pub struct TileImage / TileImageImage: 0x48 {
+        0x00 bytes_00: [u8; 56],
         0x38 fScale: f32,
+        0x3c spTexture: Ptr,
         0x40 spTSP: Ptr,
         0x44 bIsScissor: bool,
+        0x45 bytes_45: [u8; 3],
     }
 }
 

@@ -10,7 +10,8 @@ use super::widget::{
 crate::image! {
     /// `TileMenu` (Xbox PDB), using PC field offsets.
     pub struct TileMenu / TileMenuImage: 0x40 {
-        0x3C pMenu: Ptr,
+        0x00 bytes_00: [u8; 60],
+        0x3c pMenu: Ptr,
     }
 }
 

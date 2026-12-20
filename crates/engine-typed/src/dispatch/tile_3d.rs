@@ -10,11 +10,14 @@ use super::widget::{
 crate::image! {
     /// `Tile3D` (Xbox PDB), using PC field offsets.
     pub struct Tile3D / Tile3DImage: 0x50 {
+        0x00 bytes_00: [u8; 56],
         0x38 pAniManager: Ptr,
-        0x3C pCurrentSequence: Ptr,
+        0x3c pCurrentSequence: Ptr,
         0x40 strCurrentName: u32,
         0x44 strCurrentNameLength: u16,
+        0x46 bytes_46: [u8; 2],
         0x48 strFilename: u32,
+        0x4c bytes_4c: [u8; 4],
     }
 }
 

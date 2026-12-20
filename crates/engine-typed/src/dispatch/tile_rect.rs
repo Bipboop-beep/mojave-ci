@@ -7,7 +7,9 @@ use super::widget::{Tile, TRAIT_VISIBLE, TRAIT_X, TRAIT_Y};
 crate::image! {
     /// `TileExtra` (Xbox PDB), using PC field offsets.
     pub struct TileExtra / TileExtraImage: 0x14 {
-        0x0C pTile: Ptr<Tile>,
+        0x00 bytes_00: [u8; 8],
+        0x08 m_kName: u32,
+        0x0c pTile: Ptr<Tile>,
         0x10 pNode: Ptr,
     }
 }
