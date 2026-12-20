@@ -579,7 +579,7 @@ pub fn debug_shader_initialize(e: &mut Engine, this: Ptr) -> bool {
 /// Unnamed (Ghidra made no function of it): slot 72 of the vtable `010bbd08`, `thiscall`, no
 /// stack words: a jump to `DebugShader::LoadShaders`.
 pub fn fn_00bd1940(e: &mut Engine, this: Ptr) {
-    debug_shader_load_shaders(e, this);
+    e.call(0x00bd_16f0, &args![this]);
 }
 
 /// The current pass (`0126f74c`) and the texture index (`01202338`) `00bd1c50` reads.

@@ -1047,7 +1047,6 @@ const DEPTH_VALUE: u32 = 0x0101_62c0;
 const DEPTH_VALUE_SET: u32 = 0x0120_03c4;
 const RENDER_MANAGER: u32 = 0x011f_91ac;
 const RENDER_PASS: u32 = 0x00b9_7550;
-const DEBUG_SHOW: u32 = 0x00bd_22c0;
 
 /// The light's translation in the camera's frame, negated: `-((t.y r.y + t.x r.x) + t.z r.z)`
 /// for a rotation row `r` (stored, then `FCHS`).
@@ -1215,7 +1214,15 @@ fn render_frustum_depth_map_in<R: Real>(
             crate::shader::manager::get_shader(e, 9)
         )
         .addr();
-        e.call(DEBUG_SHOW, &args![shower, texture]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_22c0,
+            crate::shader::debug_passes::set_texture(
+                e,
+                crate::word_as(shower),
+                crate::word_as(texture)
+            )
+        );
     }
     e.set(this, ShadowSceneLight::bClipSpacePlanesReady, 0);
 }

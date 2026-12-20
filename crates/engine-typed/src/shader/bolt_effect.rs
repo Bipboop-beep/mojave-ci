@@ -63,83 +63,9 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
-const MAKE_PATH: u32 = 0x00be_0c00;
+use super::shader_inline::{compile_source, set_up_sources, ShaderBuffers, ShaderSource};
 
-const COMPILE_VERTEX_SHADER: u32 = 0x00be_0fe0;
-
-const COMPILE_PIXEL_SHADER: u32 = 0x00be_1750;
-
-struct ShaderSource {
-    offset: u32,
-    words: &'static [u32],
-    cleared: u32,
-}
-
-struct ShaderCompile {
-    source: u32,
-    output: u32,
-    profile: u32,
-    pixel: bool,
-    slot: u32,
-}
-
-struct ShaderBuffers {
-    name: u32,
-    path: u32,
-}
-
-fn set_up_sources(e: &mut Engine, frame: u32, sources: &[ShaderSource]) {
-    for source in sources {
-        let block = frame + source.offset;
-        for (index, word) in source.words.iter().enumerate() {
-            e.mem
-                .set_u32(block + 4 * u32::try_from(index).unwrap(), *word);
-        }
-        if source.cleared != 0 {
-            let rest = block + 4 * u32::try_from(source.words.len()).unwrap();
-            typed_call!(
-                crate::crt::FAMILY,
-                0x00ec_61c0,
-                crate::crt::mem::memset(e, crate::word_as(rest), 0, crate::word_as(source.cleared))
-            );
-        }
-    }
-}
-
-fn compile_shader(
-    e: &mut Engine,
-    this: u32,
-    frame: u32,
-    buffers: &ShaderBuffers,
-    step: &ShaderCompile,
-) -> u32 {
-    let block = frame + step.source;
-    let file = e.mem.u32(block);
-    let path = frame + buffers.path;
-    let name = frame + buffers.name;
-    e.call(MAKE_PATH, &args![file, path]);
-    typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, step.output]); words name, 0x104u32, step.output);
-    let compile = if step.pixel {
-        COMPILE_PIXEL_SHADER
-    } else {
-        COMPILE_VERTEX_SHADER
-    };
-    e.call(compile, &args![this, path, block + 4, step.profile, name])
-        .u32()
-}
-
-fn compile_shaders(
-    e: &mut Engine,
-    this: u32,
-    frame: u32,
-    buffers: &ShaderBuffers,
-    steps: &[ShaderCompile],
-) {
-    for step in steps {
-        let shader = compile_shader(e, this, frame, buffers, step);
-        super::bs_shader::assign_pointer(e, this + step.slot, shader);
-    }
-}
+use super::shader_inline::ShaderCompile;
 
 pub(super) fn destroy_texture(e: &mut Engine, base: u32, index: u32, local: u32) {
     let elements = e.mem.u32(base + 0x2c);
@@ -522,7 +448,7 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             pixel: false,
             slot: 0x18c,
         };
-        compile_shaders(e, base, frame, &BOLT_BUFFERS, &[vertex]);
+        let shader=compile_source(e,base,frame,&BOLT_BUFFERS,frame+vertex.source,vertex.output,None,vertex.profile,vertex.pixel);super::bs_shader::assign_pointer(e,base+vertex.slot,shader);
         let profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
         set_up_sources(e, frame, &[BOLT_PIXEL_BLOCK]);
         let pixel = ShaderCompile {
@@ -532,7 +458,7 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             pixel: true,
             slot: 0x190,
         };
-        compile_shaders(e, base, frame, &BOLT_BUFFERS, &[pixel]);
+        let shader=compile_source(e,base,frame,&BOLT_BUFFERS,frame+pixel.source,pixel.output,None,pixel.profile,pixel.pixel);super::bs_shader::assign_pointer(e,base+pixel.slot,shader);
     });
 }
 

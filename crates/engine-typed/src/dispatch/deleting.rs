@@ -462,19 +462,31 @@ pub fn delete_bolt_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bc4e70
 pub fn delete_beam_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bc_49a0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_49a0,
+        crate::shader::beam::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xc0)
 }
 
 // Typed from 00bc5980
 pub fn delete_volumetric_fog_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bc_5320, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_5320,
+        crate::shader::volume_fog::reset(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xa8)
 }
 
 // Typed from 00bd23c0
 pub fn delete_debug_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bd_1ab0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_1ab0,
+        crate::shader::debug_passes::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xc0)
 }
 

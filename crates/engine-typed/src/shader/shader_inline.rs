@@ -156,3 +156,11 @@ pub(crate) fn compile_pixel_block(
         .u32();
     ni_pointer_assign(e, slot, shader);
 }
+
+pub(super) struct ShaderCompile {
+    pub(super) source: u32,
+    pub(super) output: u32,
+    pub(super) profile: u32,
+    pub(super) pixel: bool,
+    pub(super) slot: u32,
+}
