@@ -101,7 +101,11 @@ const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
 
 const TLS_ALLOCATION_CONTEXT: u32 = 0x2b4;
 
-fn with_allocation_context<R>(e: &mut Engine, context: u32, f: impl FnOnce(&mut Engine) -> R) -> R {
+pub(super) fn with_allocation_context<R>(
+    e: &mut Engine,
+    context: u32,
+    f: impl FnOnce(&mut Engine) -> R,
+) -> R {
     let tls = e.tls();
     let saved = e.mem.u32(tls.wrapping_add(TLS_ALLOCATION_CONTEXT));
     e.mem

@@ -15,8 +15,6 @@ const ATMOSPHERE_VTABLE: u32 = 0x0104_eb68;
 /// A global byte (`011f941e`): while it is clear the atmosphere makes the sky quad and the
 /// fog colour is scaled.
 const SKY_QUAD_FLAG: u32 = 0x011f_941e;
-/// `00b899a0` (`cdecl`: the address of the `NiPointer` that receives the sky quad).
-const MAKE_SKY_QUAD: u32 = 0x00b8_99a0;
 const STREAM_LOAD: u32 = 0x00c3_a8a0;
 const STREAM_SIZE: u32 = 0x5d4;
 const MODEL_SIZE: u32 = 0x1c;
@@ -132,7 +130,11 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
         super::skyobject::sky_object_initialize(e, this, parent)
     );
     if e.global::<u8>(SKY_QUAD_FLAG) == 0 {
-        e.call(MAKE_SKY_QUAD, &args![base + 0x14]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_99a0,
+            crate::shader::sky_programs::create_maps(e, crate::word_as(base + 0x14))
+        );
         let quad = pointer_get(e, base + 0x14);
         typed_call!(
             crate::animation::FAMILY,

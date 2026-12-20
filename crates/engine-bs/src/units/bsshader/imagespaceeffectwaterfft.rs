@@ -650,11 +650,11 @@ fn wave_amplitude(e: &mut Engine, this: Ptr, kx_bits: u32, ky_slot: &mut u32) ->
     } else {
         let ky = f32::from_bits(x87_quiet_bits(*ky_slot));
         let kx = f32::from_bits(x87_quiet_bits(kx_bits));
-        let spectrum = fn_00ba1480(e, this, kx, ky);
+        let spectrum = e.call(0x00ba_1480, &args![this, kx, ky]).f32();
         let root = e.call(SQRT_00EC6040, &args![f64::from(spectrum)]).f64();
         *ky_slot = x87_quiet_bits(x87_store32(root));
     }
-    let random = fn_00ba13d0(e, 0.0, 1.0);
+    let random = e.call(0x00ba_13d0, &args![0.0f32, 1.0f32]).f32();
     let random_bits = x87_store32(f64::from(random));
     let value = e.call(RAND_00ECADB8, &args![]).i32();
     let divisor = f64::from_bits(e.global::<u64>(RAND_MAX_01029790));
@@ -794,7 +794,7 @@ pub fn fn_00ba20e0(e: &mut Engine, this: Ptr) {
     }
     e.with_stack(4, |e, refill| {
         e.mem.set_u8(refill.addr(), 1);
-        fn_00ba1f20(e, this, refill);
+        e.call(0x00ba_1f20, &args![this, refill]);
     });
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, saved);
 }
@@ -823,10 +823,10 @@ pub fn fn_00ba2590(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(rows.wrapping_add(4 * row as u32), block);
         row += 1;
     }
-    fn_00ba20e0(e, this);
+    e.call(0x00ba_20e0, &args![this]);
     let size = grid(e);
     let shift = e.global::<u32>(GRID_SHIFT_01200050);
-    fn_00ba1ac0(e, this, size, shift);
+    e.call(0x00ba_1ac0, &args![this, size, shift]);
     let mut row = 0i32;
     while row < grid(e).wrapping_add(1) as i32 {
         for rows in [0xa8u32, 0xac] {
@@ -861,7 +861,7 @@ pub fn image_space_effect_water_fft_initialize_utility_buffers(e: &mut Engine, t
             e.call(TEXTURE_BORROW_00BA3840, &args![holder, kind]);
         }
     }
-    fn_00ba2590(e, this);
+    e.call(0x00ba_2590, &args![this]);
 }
 
 /// What `Render` calls: `ImageSpaceShaderParam::SetPixelConstant` (`00b8a790`; `thiscall`:
@@ -945,7 +945,7 @@ pub fn image_space_effect_water_fft_render(
 ) {
     let base = this.addr();
     if e.mem.u8(base + 0xb8) == 0 {
-        image_space_effect_water_fft_initialize_utility_buffers(e, this);
+        e.call(0x00ba_26f0, &args![this]);
     }
     let passes = e.global::<u32>(GRID_SHIFT_01200050) as i32;
     if e.mem.u8(base + 5) != 0 {

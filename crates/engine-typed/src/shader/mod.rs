@@ -84,6 +84,8 @@ pub mod d3d_vertex_packers;
 pub mod d3d_xenon_decl;
 pub mod debug_passes;
 pub mod decal;
+pub mod displacement;
+pub mod displacement_pass;
 pub mod distant;
 pub mod distant_tree;
 pub mod dx9_renderer;
@@ -149,6 +151,9 @@ pub mod shader_util;
 pub mod shadow_maps;
 pub mod shadow_rooms;
 pub mod sky;
+pub mod sky_blend;
+pub mod sky_constants;
+pub mod sky_programs;
 pub mod sky_property;
 pub mod splatter;
 pub mod splatter_property;
@@ -172,7 +177,10 @@ pub mod unlit_shader;
 pub mod unlit_slots;
 pub mod variants;
 pub mod volume_fog;
+pub mod water_delete;
+pub mod water_fft;
 pub mod water_init;
+pub mod water_programs;
 pub mod water_property;
 
 use effects::forward_to_effect_0;
@@ -242,6 +250,49 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00b8_a480, sky_constants::set_constants(Ptr)),
+        entry!(
+            0x00ba_e930,
+            sky_blend::set_texture(Ptr<sky::SkyShaderProperty>, u32)
+        ),
+        entry!(0x00b8_74f0, sky_programs::load(Ptr)),
+        entry!(0x00b8_84b0, sky_programs::setup(Ptr)),
+        entry!(0x00b8_8670, sky_programs::destroy(Ptr)),
+        entry!(0x00b8_87c0, sky_programs::load_passes(Ptr) -> bool),
+        entry!(0x00b8_9960, sky_programs::reload(Ptr)),
+        entry!(0x00b8_9970, sky_programs::bind(Ptr) -> bool),
+        entry!(0x00b8_99a0, sky_programs::create_maps(u32)),
+        entry!(0x00b8_a1f0, sky_programs::construct(Ptr) -> Ptr),
+        entry!(0x00b8_a390, sky_programs::create() -> Ptr),
+        entry!(0x00b8_24b0, water_programs::destroy(Ptr)),
+        entry!(0x00b8_27c0, water_programs::load(Ptr)),
+        entry!(0x00b8_3dd0, water_programs::load_passes(Ptr) -> bool),
+        entry!(0x00b8_61c0, water_programs::reload(Ptr) -> bool),
+        entry!(0x00b8_61d0, water_programs::setup(Ptr) -> bool),
+        entry!(0x00b8_6bd0, water_programs::construct(Ptr) -> Ptr),
+        entry!(0x00b8_6de0, water_programs::create() -> Ptr),
+        entry!(0x00b8_6f20, water_programs::create_maps(Ptr)),
+        entry!(0x00ba_1250, water_fft::free_texture_memory(Ptr)),
+        entry!(0x00ba_12d0, water_fft::destroy(Ptr)),
+        entry!(0x00ba_13b0, water_fft::active(Ptr, u32) -> bool),
+        entry!(0x00ba_13d0, water_fft::random(f32, f32) -> f32),
+        entry!(0x00ba_1480, water_fft::spectrum(Ptr, f32, f32) -> f32),
+        entry!(0x00ba_15e0, water_fft::construct(Ptr) -> Ptr),
+        entry!(0x00ba_1770, water_fft::setup(Ptr, u32, u32)),
+        entry!(0x00ba_1ac0, water_fft::fill_utility(Ptr, u32, u32)),
+        entry!(0x00ba_1f20, water_fft::copy_spectrum(Ptr, Ptr)),
+        entry!(0x00ba_20e0, water_fft::update_constants(Ptr)),
+        entry!(0x00ba_2590, water_fft::update_buffers(Ptr)),
+        entry!(0x00ba_26f0, water_fft::initialize(Ptr)),
+        entry!(0x00ba_2760, water_fft::render(Ptr, u32, u32, u32, u32)),
+        entry!(0x00ba_11e0, water_delete::delete(Ptr, u8) -> Ptr),
+        entry!(
+            0x00ba_0900,
+            displacement_pass::render(Ptr, u32, u32, u32, u32)
+        ),
+        entry!(0x00ba_02f0, displacement::construct(Ptr) -> Ptr),
+        entry!(0x00ba_0400, displacement::destroy(Ptr)),
+        entry!(0x00ba_04c0, displacement::setup(Ptr, u32, u32)),
         entry!(0x00bb_7530, menu_unpack::render(Ptr, u32, u32, u32, u32)),
         entry!(0x00ba_d400, hdr::destroy(Ptr)),
         entry!(0x00ba_d4a0, hdr::clear_adapted_light()),

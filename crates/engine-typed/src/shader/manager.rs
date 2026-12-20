@@ -367,7 +367,7 @@ const SHADER_PROPERTY_TYPE: u32 = 3;
 const PASS_NAME_FORMAT_010A9488: u32 = 0x010a_9488;
 
 const PASS_NAME_UNKNOWN_010A93F4: u32 = 0x010a_93f4;
-fn allocate(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn allocate(e: &mut Engine, size: u32) -> u32 {
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
 }
 

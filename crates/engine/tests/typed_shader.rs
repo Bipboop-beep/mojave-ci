@@ -102,6 +102,10 @@ mod d3d_xenon_misc;
 mod debug_passes;
 #[path = "typed_shader/decal.rs"]
 mod decal;
+#[path = "typed_shader/displacement.rs"]
+mod displacement;
+#[path = "typed_shader/displacement_pass.rs"]
+mod displacement_pass;
 #[path = "typed_shader/distant.rs"]
 mod distant;
 #[path = "typed_shader/distant_tree.rs"]
@@ -222,6 +226,12 @@ mod shader_util;
 mod shadow_rooms;
 #[path = "typed_shader/sky.rs"]
 mod sky;
+#[path = "typed_shader/sky_blend.rs"]
+mod sky_blend;
+#[path = "typed_shader/sky_constants.rs"]
+mod sky_constants;
+#[path = "typed_shader/sky_programs.rs"]
+mod sky_programs;
 #[path = "typed_shader/sky_property.rs"]
 mod sky_property;
 #[path = "typed_shader/splatter.rs"]
@@ -264,8 +274,14 @@ mod unlit_slots;
 mod variants;
 #[path = "typed_shader/volume_fog.rs"]
 mod volume_fog;
+#[path = "typed_shader/water_delete.rs"]
+mod water_delete;
+#[path = "typed_shader/water_fft.rs"]
+mod water_fft;
 #[path = "typed_shader/water_init.rs"]
 mod water_init;
+#[path = "typed_shader/water_programs.rs"]
+mod water_programs;
 #[path = "typed_shader/water_property.rs"]
 mod water_property;
 

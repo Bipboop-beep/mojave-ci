@@ -816,6 +816,7 @@ fn clouds_clear_trans_textures_touches_sky_properties() {
         clouds::clouds_clear_trans_textures(Ptr)
     ))
     .family(&SKY)
+    .goes_by_address(&[SET_BLEND_TEXTURE])
     .goes_by_address(&[NI_POINTER_ASSIGN, NI_POINTER_GET, CLOUDS_DYNAMIC_CAST])
     .goes_by_address(&[0x0051_b8c0, 0x00a5_9d30])
     .inputs(&[Input::Of(&[0, 1, 3])])
@@ -1086,6 +1087,7 @@ fn clouds_update_rig(e: &mut Engine, scenario: u32) -> Vec<u32> {
 fn clouds_update_moves_blends_and_hides_the_layers() {
     Diff::new(entry!(0x0063_4110, clouds::clouds_update(Ptr, u32, f32)))
         .family(&SKY)
+        .goes_by_address(&[SET_BLEND_TEXTURE, SHADER_MANAGER_GET_TEXTURE])
         .goes_by_address(&[
             NI_POINTER_ASSIGN,
             NI_POINTER_GET,
@@ -2082,6 +2084,7 @@ fn atmosphere_initialize_makes_the_quad_and_sets_the_fog() {
         0x0063_3260,
         atmosphere::atmosphere_initialize(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x00b8_99a0, 0x00b5_5540])
     .goes_by_address(&[0x00c3_a8a0])
     .goes_by_address(&[
         0x0063_f940,
@@ -2178,6 +2181,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         atmosphere::atmosphere_update(Ptr, u32, f32)
     ))
     .goes_by_address(&[
+        0x00b5_5540,
         0x00b5_5520,
         0x0047_6c90,
         0x0092_3000,
