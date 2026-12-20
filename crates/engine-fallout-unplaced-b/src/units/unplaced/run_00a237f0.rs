@@ -350,6 +350,7 @@ pub fn fn_00a23c00(e: &mut Engine, this: Ptr<Controls>, exclusive: u8) {
         return;
     }
     e.vcall(old.addr(), 0x20, &args![]);
+    let old = e.get(this, Controls::mouse_device);
     e.vcall(old.addr(), 0x08, &args![]);
     let interface = e.get(this, Controls::direct_input);
     let (result, created) = e.with_stack(4, |e, out| {
@@ -361,17 +362,19 @@ pub fn fn_00a23c00(e: &mut Engine, this: Ptr<Controls>, exclusive: u8) {
     if result != 0 {
         return;
     }
-    let device = Ptr::<()>::new(created);
-    e.set(this, Controls::mouse_device, device);
+    e.set(this, Controls::mouse_device, Ptr::<()>::new(created));
     let window = e.call(IMPORT_GET_ACTIVE_WINDOW, &args![]).u32();
-    let flags = e.get(this, Controls::flags);
+    let device = e.get(this, Controls::mouse_device);
     if exclusive != 0 {
         e.vcall(device.addr(), 0x34, &args![window, 6u32]);
+        let flags = e.get(this, Controls::flags);
         e.set(this, Controls::flags, flags | 8);
     } else {
         e.vcall(device.addr(), 0x34, &args![window, 5u32]);
+        let flags = e.get(this, Controls::flags);
         e.set(this, Controls::flags, flags & !8);
     }
+    let device = e.get(this, Controls::mouse_device);
     e.vcall(device.addr(), 0x2c, &args![MOUSE_DATA_FORMAT]);
 }
 
@@ -705,32 +708,57 @@ pub fn fn_00a24830(e: &mut Engine, info: Ptr, this: Ptr<Controls>) -> u32 {
     let window = e.call(IMPORT_GET_ACTIVE_WINDOW, &args![]).u32();
     e.vcall(device, 0x34, &args![window, 6u32]);
     e.vcall(device, 0x2c, &args![JOYSTICK_DATA_FORMAT]);
+    let slot_words = e.get(this, Controls::joystick_count) as u32;
     let capabilities = this
         .addr()
         .wrapping_add(JOYSTICK_CAPABILITIES)
         .wrapping_add(slot_words.wrapping_mul(0x2c));
     e.call(MEMSET, &args![capabilities, 0u32, 0x2cu32]);
+    let slot_words = e.get(this, Controls::joystick_count) as u32;
+    let capabilities = this
+        .addr()
+        .wrapping_add(JOYSTICK_CAPABILITIES)
+        .wrapping_add(slot_words.wrapping_mul(0x2c));
     e.mem.set_u32(capabilities, 0x2c);
+    let slot_words = e.get(this, Controls::joystick_count) as u32;
+    let capabilities = this
+        .addr()
+        .wrapping_add(JOYSTICK_CAPABILITIES)
+        .wrapping_add(slot_words.wrapping_mul(0x2c));
     e.vcall(device, 0xc, &args![capabilities]);
+    let slot_words = e.get(this, Controls::joystick_count) as u32;
     let masks = this
         .addr()
         .wrapping_add(JOYSTICK_OBJECT_MASKS)
         .wrapping_add(slot_words.wrapping_mul(8));
     e.mem.set_u32(masks, 0);
+    let slot_words = e.get(this, Controls::joystick_count) as u32;
+    let masks = this
+        .addr()
+        .wrapping_add(JOYSTICK_OBJECT_MASKS)
+        .wrapping_add(slot_words.wrapping_mul(8));
     e.mem.set_u32(masks.wrapping_add(4), 0);
+    let slot_words = e.get(this, Controls::joystick_count) as u32;
+    let masks = this
+        .addr()
+        .wrapping_add(JOYSTICK_OBJECT_MASKS)
+        .wrapping_add(slot_words.wrapping_mul(8));
     e.vcall(device, 0x10, &args![OBJECT_CALLBACK, masks, 0u32]);
+    let slot_words = e.get(this, Controls::joystick_count) as u32;
     e.mem.set_u32(
         this.addr()
             .wrapping_add(JOYSTICK_DEVICES)
             .wrapping_add(slot_words.wrapping_mul(4)),
         device,
     );
+    let slot = e.get(this, Controls::joystick_count);
     e.call(JOYSTICK_SET_RANGE, &args![this, slot, -100i32, 100i32]);
-    let dead_zone = e.global::<f32>(JOYSTICK_DEAD_ZONE);
+    let dead_zone = engine_core::x87::x87_quiet(e.global::<f32>(JOYSTICK_DEAD_ZONE));
+    let slot = e.get(this, Controls::joystick_count);
     e.call(JOYSTICK_SET_DEAD_ZONE, &args![this, slot, dead_zone]);
-    let count = slot + 1;
+    let count = e.get(this, Controls::joystick_count).wrapping_add(1);
     e.set(this, Controls::joystick_count, count);
-    u32::from(count != 8)
+    u32::from(e.get(this, Controls::joystick_count) != 8)
 }
 
 // Translated from 00a24a30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -938,7 +966,7 @@ pub fn fn_00a25180(e: &mut Engine, this: Ptr<Controls>, slot: i32, device: i32, 
     if device == 0 && matches!(key, 0xb7 | 1 | 0x29) {
         return;
     }
-    fn_00a24eb0(e, this, device, u32::from(key));
+    e.call(0x00a2_4eb0, &args![this, device, u32::from(key)]);
     e.mem.set_u8(binding_addr(this, device, slot), key);
 }
 
@@ -960,7 +988,7 @@ pub fn fn_00a251e0(e: &mut Engine, this: Ptr<Controls>, slot: i32) -> bool {
     });
     if key != 0 {
         let slot = e.get(this, Controls::rebinding_slot);
-        fn_00a25180(e, this, slot, 0, key as u8);
+        e.call(0x00a2_5180, &args![this, slot, 0i32, key as u8]);
         e.set(this, Controls::nothing_caught, 0);
         e.set(this, Controls::something_caught, 1);
         return true;
@@ -968,7 +996,7 @@ pub fn fn_00a251e0(e: &mut Engine, this: Ptr<Controls>, slot: i32) -> bool {
     for button in 1..=3 {
         if e.call(0x00a2_3a50, &args![this, button, 1]).bool() {
             let slot = e.get(this, Controls::rebinding_slot);
-            fn_00a25180(e, this, slot, 1, button as u8);
+            e.call(0x00a2_5180, &args![this, slot, 1i32, button as u8]);
             e.set(this, Controls::nothing_caught, 0);
             e.set(this, Controls::something_caught, 1);
             return true;
@@ -2072,5 +2100,78 @@ mod tests {
         assert_eq!(e.mem.u8(this.addr() + 0x533), 0);
         // Only 0x500 bytes are wiped.
         assert_eq!(e.mem.u8(this.addr() + 0x534), 9);
+    }
+
+    #[test]
+    fn recreate_mouse_reloads_device_and_flags_after_vcalls() {
+        const COOP: u32 = 0x7900_0200;
+        const FORMAT: u32 = 0x7900_0210;
+        const CREATE: u32 = 0x7900_0220;
+        let mut e = engine();
+        let this = controls(&mut e);
+        let old_dev = device(&mut e, 0x7a00_0000, &[(0x20, UNACQUIRE), (0x08, RELEASE)]);
+        let replaced_old = device(&mut e, 0x7a00_2000, &[(0x08, RELEASE)]);
+        let new_dev = device(&mut e, 0x7a00_4000, &[(0x34, COOP), (0x2c, FORMAT)]);
+        let swapped_new = device(&mut e, 0x7a00_6000, &[(0x2c, FORMAT)]);
+        let interface = device(&mut e, 0x7a00_8000, &[(0x0c, CREATE)]);
+        e.set(this, Controls::direct_input, Ptr::new(interface));
+        e.set(this, Controls::mouse_device, Ptr::new(old_dev));
+        e.set(this, Controls::flags, 0x10);
+        e.register_double(UNACQUIRE, move |e, _| {
+            e.set(this, Controls::mouse_device, Ptr::new(replaced_old));
+            ret(0)
+        });
+        let released = recorder(&mut e, RELEASE, 0);
+        e.register_double(CREATE, move |e, a| {
+            e.mem.set_u32(a[2], new_dev);
+            ret(0)
+        });
+        e.register(IMPORT_GET_ACTIVE_WINDOW, |_, _| ret(0x55));
+        e.register_double(COOP, move |e, _| {
+            e.set(this, Controls::flags, 0x40);
+            e.set(this, Controls::mouse_device, Ptr::new(swapped_new));
+            ret(0)
+        });
+        let formatted = recorder(&mut e, FORMAT, 0);
+        fn_00a23c00(&mut e, this, 1);
+        assert_eq!(released.borrow()[0][0], replaced_old);
+        assert_eq!(e.get(this, Controls::flags), 0x48);
+        assert_eq!(formatted.borrow()[0][0], swapped_new);
+    }
+
+    #[test]
+    fn enum_joystick_quiets_dead_zone_snan() {
+        const CREATE: u32 = 0x7900_0300;
+        const DEV_NOOP: u32 = 0x7900_0310;
+        let mut e = engine();
+        let this = controls(&mut e);
+        let dev = device(
+            &mut e,
+            0x7b00_0000,
+            &[
+                (0x0c, DEV_NOOP),
+                (0x10, DEV_NOOP),
+                (0x2c, DEV_NOOP),
+                (0x34, DEV_NOOP),
+            ],
+        );
+        let interface = device(&mut e, 0x7b00_2000, &[(0x0c, CREATE)]);
+        e.set(this, Controls::direct_input, Ptr::new(interface));
+        e.register(MEMCPY, |_, a| ret(a[0]));
+        e.register(MEMSET, |_, a| ret(a[0]));
+        e.register(IMPORT_GET_ACTIVE_WINDOW, |_, _| ret(0x22));
+        e.register(DEV_NOOP, |_, _| ret(0));
+        e.register_double(CREATE, move |e, a| {
+            e.mem.set_u32(a[2], dev);
+            ret(0)
+        });
+        e.register(JOYSTICK_SET_RANGE, |_, _| ret(0));
+        let dead_zone_calls = recorder(&mut e, JOYSTICK_SET_DEAD_ZONE, 0);
+        let info = e.mem.alloc(0x244);
+        e.mem.set_u32(info + 0x24, 0x15);
+        // Signaling NaN payload at JOYSTICK_DEAD_ZONE must be quieted by x87 load/store.
+        e.mem.set_u32(JOYSTICK_DEAD_ZONE, 0x7f80_0001);
+        assert_eq!(fn_00a24830(&mut e, Ptr::new(info), this), 1);
+        assert_eq!(dead_zone_calls.borrow()[0][2], 0x7fc0_0001);
     }
 }

@@ -146,7 +146,7 @@ pub fn fn_00a5b300(
     string: Ptr,
     length: u32,
 ) -> Ptr {
-    let index = fn_00a5b270(e, string, length);
+    let index = e.call(0x00a5_b270, &args![string, length]).u32();
     let section = critical_section(this);
     e.call(ENTER_CRITICAL_SECTION, &args![section]);
     let slots = bucket(this, index);
@@ -219,8 +219,8 @@ pub fn fn_00a5b3c0(e: &mut Engine, this: Ptr<NiGlobalStringTable>) {
 /// Releases the unused strings of the table in `011f42c0` (`00a5b3c0` on
 /// it, a tail jump).
 pub fn fn_00a5b460(e: &mut Engine) {
-    let table = Ptr::new(e.mem.u32(STRING_TABLE));
-    fn_00a5b3c0(e, table);
+    let table = Ptr::<NiGlobalStringTable>::new(e.mem.u32(STRING_TABLE));
+    e.call(0x00a5_b3c0, &args![table]);
 }
 
 // Translated from 00a5b470 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -336,7 +336,7 @@ pub fn fn_00a5b630(e: &mut Engine) {
         .call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, TABLE_SIZE])
         .u32();
     let table = if block != 0 {
-        fn_00a5b530(e, Ptr::new(block)).addr()
+        e.call(0x00a5_b530, &args![block]).u32()
     } else {
         0
     };
@@ -379,8 +379,8 @@ pub fn fn_00a5b690(e: &mut Engine, string: Ptr) -> Ptr {
     }
     let section = e.mem.u32(STRING_TABLE).wrapping_add(CRITICAL_SECTION);
     e.call(ENTER_CRITICAL_SECTION, &args![section]);
-    let table = Ptr::new(e.mem.u32(STRING_TABLE));
-    let found = fn_00a5b300(e, table, string, length);
+    let table = Ptr::<NiGlobalStringTable>::new(e.mem.u32(STRING_TABLE));
+    let found = e.call(0x00a5_b300, &args![table, string, length]).ptr();
     if !found.is_null() {
         e.call(INTERLOCKED_INCREMENT, &args![found.addr().wrapping_sub(8)]);
         let section = e.mem.u32(STRING_TABLE).wrapping_add(CRITICAL_SECTION);

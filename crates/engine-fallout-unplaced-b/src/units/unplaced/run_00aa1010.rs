@@ -273,7 +273,10 @@ pub fn fn_00aa12f0(e: &mut Engine) -> f32 {
     });
     let elapsed = now.wrapping_sub(e.mem.u64(TIMER_START)) as i64;
     let frequency = e.mem.u64(TIMER_FREQUENCY) as i64;
-    (elapsed as f64 / frequency as f64) as f32
+    f32::from_bits(engine_core::x87::x87_store32(engine_core::x87::x87_div(
+        elapsed as f64,
+        frequency as f64,
+    )))
 }
 
 /// This unit's translated functions, by exe address.
@@ -536,6 +539,33 @@ mod tests {
         // Second call: now 10000 -> 5 s, no new start.
         assert_eq!(e.call(0x00aa_12f0, &[]).f32(), 5.0);
         assert_eq!(e.mem.u64(TIMER_START), 5_000);
+    }
+
+    #[test]
+    fn timer_respects_x87_rounding_control() {
+        let mut results = Vec::new();
+        for cw in [0x007fu16, 0x027f, 0x047f, 0x087f, 0x0c7f] {
+            let mut e = Engine::new();
+            e.map(0x011a_c000, 0x1000);
+            e.map(0x011f_6000, 0x1000);
+            e.mem.set_u8(TIMER_FIRST_CALL, 0);
+            e.mem.set_u64(TIMER_START, 1_000);
+            e.mem.set_u64(TIMER_FREQUENCY, 3);
+            e.register(QUERY_PERFORMANCE_COUNTER, |e, a| {
+                e.mem.set_u64(a[0], 1_007);
+                Ret {
+                    eax: 1,
+                    ..Ret::default()
+                }
+            });
+            engine_core::x87::set_control_word(cw);
+            results.push(e.call(0x00aa_12f0, &[]).f32().to_bits());
+        }
+        engine_core::x87::set_control_word(0x027f);
+        // 7 / 3 = 2.33333325... (floor/trunc) vs 2.3333335 (ceil).
+        assert_eq!(results[2], 0x4015_5555);
+        assert_eq!(results[3], 0x4015_5556);
+        assert_eq!(results[4], 0x4015_5555);
     }
 
     // Moved from the tests of `units/nisystem/allocator_support.rs` with the engine
