@@ -117,16 +117,7 @@ fn release(e: &mut Engine, object: u32) {
     }
 }
 
-fn rtti_chain_has(e: &Engine, rtti: u32, wanted: u32) -> bool {
-    let mut rtti = rtti;
-    while rtti != 0 {
-        if rtti == wanted {
-            return true;
-        }
-        rtti = e.mem.u32(rtti.wrapping_add(4));
-    }
-    false
-}
+use super::splatter_property::rtti_chain_has;
 
 fn copy_pointer(e: &mut Engine, source: u32, target: u32) {
     let old = e.mem.u32(target);

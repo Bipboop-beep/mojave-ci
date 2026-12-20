@@ -1784,7 +1784,7 @@ pub fn initialize(e: &mut engine_core::Engine) {
             0x00b4_e270,
             crate::culling::fade::init_sdm(e)
         );
-        e.call(0x00b6_ba70, &[]);
+        engine_core::typed_call!(FAMILY, 0x00b6_ba70, shader_util::init_sdm(e));
         e.set_global(INITIALIZED, 1u8);
     }
 }

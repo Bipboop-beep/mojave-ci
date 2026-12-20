@@ -4,8 +4,6 @@ use engine_core::prelude::*;
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
 const VTABLE: u32 = 0x010b_c470;
 
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
@@ -61,19 +59,12 @@ const ANGLE_01030F30: u32 = 0x0103_0f30;
 const ANGLE_01030F38: u32 = 0x0103_0f38;
 
 const ANGLE_0101FF40: u32 = 0x0101_ff40;
-fn release(e: &mut Engine, object: u32) {
-    let left = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
+use super::bs_shader::release_reference;
 
 fn release_and_clear(e: &mut Engine, member: u32) {
     let object = e.mem.u32(member);
     if object != 0 {
-        release(e, object);
+        release_reference(e, object);
         e.mem.set_u32(member, 0);
     }
 }
@@ -81,7 +72,7 @@ fn release_and_clear(e: &mut Engine, member: u32) {
 fn release_member(e: &mut Engine, member: u32) {
     let object = e.mem.u32(member);
     if object != 0 {
-        release(e, object);
+        release_reference(e, object);
     }
 }
 
@@ -503,7 +494,7 @@ pub fn render_selected(e: &mut Engine, this: Ptr, selected: u32) {
                     }
                     if raised {
                         let accumulator = e.mem.u32(base + ACCUMULATOR);
-                        release(e, accumulator);
+                        release_reference(e, accumulator);
                     }
                     typed_call!(crate::scene::FAMILY, 0x004a_0f60, crate::scene::frame::culling_process_destruct(e, crate::word_as(culler)));
                 });
@@ -627,7 +618,7 @@ pub fn construct(e: &mut Engine, this: Ptr, owner: u32) -> Ptr {
     let old = e.mem.u32(base + ACCUMULATOR);
     if old != accumulator {
         if old != 0 {
-            release(e, old);
+            release_reference(e, old);
         }
         e.mem.set_u32(base + ACCUMULATOR, accumulator);
         if accumulator != 0 {
