@@ -1,5 +1,4 @@
 //! Font and hypertext geometry with the UI Organizer scale hook.
-use super::FAMILY;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, BSStringT};
 

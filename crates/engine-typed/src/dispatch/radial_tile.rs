@@ -1,5 +1,4 @@
 //! Radial image construction and annular hit testing.
-use super::FAMILY;
 use engine_core::prelude::*;
 
 const RADIAL_TILE_VTABLE: u32 = 0x0109_5750;

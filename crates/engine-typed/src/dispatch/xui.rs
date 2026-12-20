@@ -1,5 +1,4 @@
 //! Console overlay visibility.
-use super::FAMILY;
 use engine_core::prelude::*;
 
 const XUI_GLOBAL_011DAAC0: u32 = 0x011d_aac0;

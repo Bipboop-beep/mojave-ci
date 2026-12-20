@@ -1,5 +1,4 @@
 //! Menu ownership and visibility changes.
-use super::FAMILY;
 use engine_core::prelude::*;
 
 use super::widget::{
@@ -155,7 +154,7 @@ pub fn post_parse(
             typed_call!(
                 crate::interface::FAMILY,
                 0x0070_3c00,
-                crate::interface::interface_cpp::fn_00703c00(e, crate::word_as(NO_MENU_CLASS))
+                crate::interface::interface_cpp::fn_00703c00(e, &[NO_MENU_CLASS]); words NO_MENU_CLASS
             );
         } else {
             let menu = e.get(this, TileMenu::pMenu);
