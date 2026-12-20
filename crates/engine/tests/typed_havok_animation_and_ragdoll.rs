@@ -5137,20 +5137,30 @@ mod hkaragdollinstance_vector {
     #[test]
     fn hka_ragdoll_instance_add_to_world() {
         Diff::new(entry!(0x00ce_1680, hkaragdollinstance_vector::hka_ragdoll_instance_add_to_world(Ptr, Ptr, u8) -> u32))
-            .allow_nan_payloads()
+            .goes_by_address(&[ADD_ENTITY_BATCH, ADD_CONSTRAINT, UPDATE_COLLISION_FILTER])
             .max_calls(2000)
-
-            .inputs(&[engine_core::typed::diff::Input::Flag]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.map(0x00fd_f000, 0x1000);
 
                 let log = Log::default();
                 let rig = make_rig(e, &[(0xffff, 0)], 2, 0);
-                e.mem.set_u32(rig.entities[0] + 8, 0x7000);
+                let mode = case.word(0);
+                if mode < 2 {
+                    e.mem.set_u32(rig.entities[0] + 8, 0x7000);
+                } else {
+                    let constraints = e.mem.alloc(8);
+                    e.mem.set_u32(constraints, 0x9001);
+                    e.mem.set_u32(constraints + 4, 0x9002);
+                    e.mem.set_u32(rig.instance + 0x14, constraints);
+                    e.mem.set_u32(rig.instance + 0x18, 2);
+                }
                 for address in [ADD_ENTITY_BATCH, ADD_CONSTRAINT, UPDATE_COLLISION_FILTER] {
                     log_calls(e, &log, address);
                 }
-                args![rig.instance, 0x5000u32, 1u32-case.word(0)].to_vec()
+                let update_filters = u32::from(mode == 0 || mode == 3);
+                args![rig.instance, 0x5000u32, update_filters].to_vec()
             })
             .run()
             .assert_same();

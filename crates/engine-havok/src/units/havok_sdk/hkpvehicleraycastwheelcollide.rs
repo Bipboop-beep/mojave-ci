@@ -179,6 +179,7 @@ pub fn hkp_vehicle_ray_cast_wheel_collide_destructor(e: &mut Engine, this: Ptr) 
                 &args![phantom, listener_address(t)],
             );
         }
+        let phantom = e.mem.u32(t + 0x10);
         e.call(REMOVE_REFERENCE, &args![phantom]);
     }
     e.call(

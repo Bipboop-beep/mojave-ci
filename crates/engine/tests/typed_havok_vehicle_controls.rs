@@ -773,24 +773,39 @@ mod hkpvehicleraycastwheelcollide_group {
             hkpvehicleraycastwheelcollide_group::hkp_vehicle_ray_cast_wheel_collide_destructor(Ptr)
         ))
         .goes_by_address(&[0x00d0_7c80, 0x00e3_60f0])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Flag])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log = Rc::new(RefCell::new(Vec::new()));
             log_callees(
                 e,
                 &log,
-                &[
-                    REMOVE_OVERLAP_LISTENER,
-                    REMOVE_REFERENCE,
-                    REJECT_CHASSIS_LISTENER_DESTRUCTOR,
-                ],
+                &[REMOVE_REFERENCE, REJECT_CHASSIS_LISTENER_DESTRUCTOR],
             );
             let this = e.mem.alloc(0x40);
-            e.mem.set_u32(this + 0x10, 0x6000);
-            e.mem.set_u32(this + 0x20, 0x8010 + case.word(0));
+            for offset in (0..0x40).step_by(4) {
+                e.mem.set_u32(this + offset, 0x6b6b_6b6b);
+            }
+            let mode = case.word(0);
+            let mutate = mode == 4;
+            let sink = Rc::clone(&log);
+            e.register_double(REMOVE_OVERLAP_LISTENER, move |e, a| {
+                sink.borrow_mut()
+                    .push((REMOVE_OVERLAP_LISTENER, a.to_vec()));
+                if mutate {
+                    e.mem.set_u32(this + 0x10, 0x7000);
+                }
+                Ret::default()
+            });
+            let phantom = if mode == 3 { 0 } else { 0x6000 };
+            let chassis = match mode {
+                1 => 0x8011,
+                2 => 0,
+                _ => 0x8010,
+            };
+            e.mem.set_u32(this + 0x10, phantom);
+            e.mem.set_u32(this + 0x20, chassis);
             args![this].to_vec()
         })
         .run()
