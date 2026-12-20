@@ -1,6 +1,7 @@
 //! Differential fixtures for Havok constraint tools.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 mod hkpcontinuousgsk_callback {
     use engine_core::prelude::*;
     use engine_core::typed::diff::Diff;
@@ -50,49 +51,60 @@ mod hkpcontinuousgsk_callback {
     const SET_MUL_INVERSE_MUL: u32 = 0x00cb_22f0;
 
     fn write_feature(e: &mut Engine, a: &[u32]) -> Ret {
-        put(e, a[4], [0.0, 1.0, 0.0, 2.5]);
+        put(e, a[4], [0.1, 1.3, -0.2, 2.3]);
         Ret::default()
     }
 
     fn write_relative(e: &mut Engine, a: &[u32]) -> Ret {
-        put(e, a[0], [1.0, 2.0, 3.0, 4.0]);
-        put(e, a[0] + 0x10, [5.0, 6.0, 7.0, 8.0]);
-        put(e, a[0] + 0x20, [9.0, 10.0, 11.0, 12.0]);
-        put(e, a[0] + 0x30, [0.5, 1.0, 1.5, 2.0]);
+        put(e, a[0], [1.1, 2.3, 3.7, 4.1]);
+        put(e, a[0] + 0x10, [5.3, 6.1, 7.9, 8.3]);
+        put(e, a[0] + 0x20, [9.1, 10.7, 11.3, 12.1]);
+        put(e, a[0] + 0x30, [0.3, 1.1, 1.7, 2.3]);
         Ret::default()
     }
 
     #[test]
     fn calc_point_velocity_assuming_angular_velocity_error() {
-        Diff::new(entry!(0x00db_49b0, hkpcontinuousgsk_callback::calc_point_velocity_assuming_angular_velocity_error(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, u32) -> f32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
-let direction: [f32; 4] = [1.0, 2.0, 3.0, 0.0];
-let time: u32 = 2.0f32.to_bits();
+        Diff::new(entry!(
+            0x00db_49b0,
+            hkpcontinuousgsk_callback::calc_point_velocity_assuming_angular_velocity_error(
+                Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, u32
+            ) -> f32
+        ))
+        .family(&HAVOK)
+        .control_words(crate::ROUNDING_BY_THREAD)
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            let direction: [f32; 4] = [1.3, 2.7, 3.1, 0.0];
+            let time: u32 = 1.7f32.to_bits();
 
+            e.map(0x0100_0000, 0x0030_0000);
+            for lane in 0..4 {
+                e.mem.set_f32(VECTOR_ONES + 4 * lane, 1.0);
+                e.mem.set_u32(SIGN_MASK + 4 * lane, 0x8000_0000);
+            }
+            e.mem.set_f64(VELOCITY_DIVISOR, f64::from(1.2f32));
+            e.mem.set_f64(QUARTER, 0.25);
+            e.mem.set_f64(HALF, 0.5);
+            e.mem.set_f64(TWO, 2.0);
+            e.mem.set_f64(LOWER_FRACTION, f64::from(0.1f32));
+            e.mem.set_f64(UPPER_FRACTION, f64::from(0.9f32));
+            e.mem.set_f32(LOWER_FRACTION_FLOAT, 0.1);
+            e.mem.set_f32(UPPER_FRACTION_FLOAT, 0.9);
 
-        e.map(0x0100_0000, 0x0030_0000);
-        for lane in 0..4 {
-            e.mem.set_f32(VECTOR_ONES + 4 * lane, 1.0);
-            e.mem.set_u32(SIGN_MASK + 4 * lane, 0x8000_0000);
-        }
-        e.mem.set_f64(VELOCITY_DIVISOR, f64::from(1.2f32));
-        e.mem.set_f64(QUARTER, 0.25);
-        e.mem.set_f64(HALF, 0.5);
-        e.mem.set_f64(TWO, 2.0);
-        e.mem.set_f64(LOWER_FRACTION, f64::from(0.1f32));
-        e.mem.set_f64(UPPER_FRACTION, f64::from(0.9f32));
-        e.mem.set_f32(LOWER_FRACTION_FLOAT, 0.1);
-        e.mem.set_f32(UPPER_FRACTION_FLOAT, 0.9);
-
-        let first = motion(e, [0.0, 0.0, 0.0, 1.0], [4.0, 0.0, 0.0, 0.5]);
-        let second = motion(e, [0.0, 0.0, 0.0, 0.0], [0.0, 4.0, 0.0, 0.25]);
-        let axes = e.mem.alloc(0x20);
-        put(e, axes, [0.0, 1.0, 0.0, 0.0]);
-        put(e, axes + 0x10, [1.0, 0.0, 0.0, 0.0]);
-        let point = vector(e, [(case.word(0) as f32 + 1.0), 1.0, 1.0, 0.0]);
-        let direction = vector(e, direction);
-        let angular = vector(e, [1.0, 1.0, 1.0, 0.0]);
-args![axes, second, first, point, direction, angular, time].to_vec()
-}).run().assert_same();
+            let first = motion(e, [0.3, -0.1, 0.2, 0.7], [4.1, 0.5, -0.3, 0.6]);
+            let second = motion(e, [-0.2, 0.4, 0.1, 0.2], [0.3, 3.7, 0.8, 0.3]);
+            let axes = e.mem.alloc(0x20);
+            put(e, axes, [0.1, 1.3, -0.2, 0.0]);
+            put(e, axes + 0x10, [1.1, -0.4, 0.3, 0.0]);
+            let point = vector(e, [case.word(0) as f32 + 1.3, 1.7, 0.9, 0.0]);
+            let direction = vector(e, direction);
+            let angular = vector(e, [0.7, 1.1, 1.9, 0.0]);
+            args![axes, second, first, point, direction, angular, time].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 
     #[test]
@@ -102,7 +114,7 @@ args![axes, second, first, point, direction, angular, time].to_vec()
             hkpcontinuousgsk_callback::calc_separating_normal(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
         .goes_by_address(&[0x00cb_22f0, GET_CLOSEST_FEATURE])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -127,21 +139,25 @@ args![axes, second, first, point, direction, angular, time].to_vec()
             let gsk = e.mem.alloc(0x140);
             e.mem.set_u32(gsk, first);
             e.mem.set_u32(gsk + 4, second);
-            put(e, gsk + 0x20, [4.0, 5.0, 6.0, 7.0]);
-            put(e, gsk + 0xa0, [1.0, 1.0, 1.0, 1.0]);
-            put(e, gsk + 0x130, [2.0, 2.0, 2.0, 2.0]);
+            put(e, gsk + 0x20, [4.1, 5.3, 6.7, 7.9]);
+            put(e, gsk + 0xa0, [1.1, 1.3, 1.7, 1.9]);
+            put(e, gsk + 0x130, [2.1, 2.3, 2.7, 2.9]);
             let transform_a = e.mem.alloc(0x40);
-            put(e, transform_a, [1.0, 0.0, 0.0, 0.0]);
-            put(e, transform_a + 0x10, [0.0, 2.0, 0.0, 0.0]);
-            put(e, transform_a + 0x20, [0.0, 0.0, 3.0, 0.0]);
+            put(e, transform_a, [1.3, 0.1, -0.2, 0.0]);
+            put(e, transform_a + 0x10, [-0.1, 1.7, 0.3, 0.0]);
+            put(e, transform_a + 0x20, [0.2, -0.3, 2.3, 0.0]);
             let transform_b = e.mem.alloc(0x40);
             let shape_a = e.mem.alloc(0x20);
             let shape_b = e.mem.alloc(0x20);
-            e.mem.set_f32(shape_a + 0x10, 0.5);
+            e.mem.set_f32(shape_a + 0x10, 0.3);
             e.mem
-                .set_f32(shape_b + 0x10, (case.word(0) as f32 + 1.0) * 0.25);
+                .set_f32(shape_b + 0x10, (case.word(0) as f32 + 1.0) * 0.13);
             let normal = e.mem.alloc(0x10);
             let second_out = e.mem.alloc(0x10);
+            for i in 0..4 {
+                e.mem.set_u32(normal + 4 * i, 0x6b6b_6b6b);
+                e.mem.set_u32(second_out + 4 * i, 0x6b6b_6b6b);
+            }
             args![
                 gsk,
                 transform_a,
@@ -238,6 +254,91 @@ mod hkpconstraintsolversetup_constraint_frames {
             })
             .goes_by_address(&[0x00d2_9830,0x00c8_5750,0x00d8_d030]).run()
             .assert_same();
+    }
+
+    #[test]
+    fn hkp_constraint_solver_setup_solve_chains_stream() {
+        const CHAIN_EPSILON: u32 = 0x010c_9300;
+        Diff::new(entry!(
+            0x00d8_8b50,
+            hkpconstraintsolversetup_constraint_frames::hkp_constraint_solver_setup_solve(
+                u32, u32, Ptr, Ptr, u32, u32, Ptr, i32
+            ) -> u32
+        ))
+        .control_words(crate::ROUNDING_BY_THREAD)
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            e.map(0x0100_0000, 0x0030_0000);
+            e.mem
+                .set_f64(CHAIN_EPSILON, f64::from_bits(0x3e80_0000_0000_0000));
+            let stream = e.mem.alloc(32);
+            e.register_double(0x00fd_f044, move |_, _| stream.into_ret());
+            let router = e.mem.alloc(32);
+            let alloc = e.mem.alloc(16);
+            let vtable = e.mem.alloc(32);
+            e.mem.set_u32(alloc, vtable);
+            e.mem.set_u32(vtable + 4, 0x0200_0100);
+            e.mem.set_u32(vtable + 8, 0x0200_0110);
+            e.mem.set_u32(router + 0xc, alloc);
+            let extra = e.mem.alloc(0x200);
+            e.register_double(0x0200_0100, move |_, _| extra.into_ret());
+            e.register_double(0x0200_0110, |_, _| Ret::default());
+            e.register_double(0x00c8_5750, move |_, _| router.into_ret());
+            let context = e.mem.alloc(512);
+            let info = e.mem.alloc(128);
+            let buffer = e.mem.alloc(0x4000);
+            let entities = e.mem.alloc(4);
+            let entity = e.mem.alloc(0x200);
+            let records = e.mem.alloc(0x60);
+            let constraint = e.mem.alloc(0x40);
+            let atoms = e.mem.alloc(0x20);
+            e.mem.set_u32(atoms, 5);
+            for i in 0..2u32 {
+                let record = records + 0x30 * i;
+                e.mem.set_u32(record, constraint);
+                e.mem.set_u32(record + 4, entity);
+                e.mem.set_u32(record + 8, entity);
+                e.mem.set_u32(record + 0xc, atoms);
+                e.mem.set_u16(record + 0x10, 0x10);
+                e.mem.set_u8(record + 0x12, 0);
+                e.mem.set_u8(record + 0x13, 0);
+                e.mem.set_u32(record + 0x1c, 0x1234);
+            }
+            e.mem.set_u32(entity + 0xa4, 0x80);
+            e.mem.set_u32(entity + 0xac, records);
+            e.mem.set_u16(entity + 0xb0, 2);
+            e.mem.set_u32(entities, entity);
+            let step = e.mem.alloc(256);
+            e.mem.set_u32(info + 8, 0x20);
+            e.mem.set_u32(info + 0xc, 0x100);
+            e.mem.set_u32(info + 0x14, 0x10);
+            e.register_double(0x00d2_9830, move |_, _| (buffer + 0x100).into_ret());
+            e.register_double(0x00d8_d030, |_, _| Ret {
+                eax: 0,
+                ..Ret::default()
+            });
+            let header = 0x4000_00ffu32 + case.word(0) * 0x100;
+            let limit_ptr = buffer + 0x1d0;
+            let calls = std::rc::Rc::new(std::cell::Cell::new(0u32));
+            let count = std::rc::Rc::clone(&calls);
+            e.register_double(0x00d6_f460, move |e, a| {
+                let slot = *a.last().unwrap();
+                let n = count.get();
+                count.set(n + 1);
+                if n == 0 {
+                    e.mem.set_u32(limit_ptr, header);
+                    e.mem.set_u32(slot, limit_ptr);
+                } else {
+                    e.mem.set_u32(slot, e.mem.u32(slot) + 0x10);
+                }
+                Ret::default()
+            });
+            args![0u32, step, context, info, buffer, 0x200u32, entities, 1i32].to_vec()
+        })
+        .goes_by_address(&[0x00d2_9830, 0x00c8_5750, 0x00d8_d030, 0x00d6_f460])
+        .run()
+        .assert_same();
     }
 }
 mod continuous_impact_havok {
@@ -386,6 +487,7 @@ mod continuous_impact_havok {
             )
         ))
         .family(&HAVOK)
+        .control_words(crate::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
@@ -1381,9 +1483,9 @@ mod hkpconstraintdrawer_link {
         for word in 8..0x30 {
             e.mem.set_u32(this + 4 * word, 0x100 + word);
         }
-        e.mem.set_f32(this + 0x1c, 4.0);
+        e.mem.set_f32(this + 0x1c, 3.7);
         e.mem.set_f32(this + 8, 0.5);
-        e.mem.set_f32(this + 0xc, 0.25);
+        e.mem.set_f32(this + 0xc, 0.3);
         this
     }
 
@@ -1394,13 +1496,13 @@ mod hkpconstraintdrawer_link {
             hkpconstraintdrawer_link::draw_body_frames(Ptr, u32, u32)
         ))
         .goes_by_address(&[0x00ca_bb30, 0x00e1_0d50])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.mem.set_u32(ORANGE_GREEN, 0.5f32.to_bits());
-            e.mem.set_f64(ARROW_FACTOR, 0.2);
+            e.mem.set_f64(ARROW_FACTOR, f64::from(0.2f32));
 
             let this = drawer(e);
             let colours = Rc::new(RefCell::new(Vec::new()));
@@ -1517,7 +1619,7 @@ mod hkpconstraintutils_link {
             hkpconstraintutils_link::set_hinge_pivot_to_optimal_position(Ptr)
         ))
         .goes_by_address(&[0x00cd_4b60, 0x00cd_5880])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1531,14 +1633,14 @@ mod hkpconstraintutils_link {
             let data = data_object(e, 1, 0x0900_0100, 0xa0);
             let (this, body_a, body_b) = constraint(e, data);
             let _log = log_calls(e, &[MATRIX_TRANSPOSE, MATRIX_CHANGE_BASIS]);
-            install_inertia(e, body_a, 0x0900_0101, [1.0, 1.0, 1.0, 1.0]);
-            install_inertia(e, body_b, 0x0900_0102, [1.0, 1.0, 1.0, 1.0]);
-            set_vector(e, body_a + 0x170, [1.0, 1.0, 1.0, 0.0]);
-            set_vector(e, body_b + 0x170, [0.0; 4]);
-            set_vector(e, data + 0x20, [1.0, 0.0, 0.0, 0.0]);
-            set_vector(e, data + 0x60, [1.0, 0.0, 0.0, 0.0]);
-            set_vector(e, data + 0x50, [3.0, 5.0, 7.0, 0.0]);
-            set_vector(e, data + 0x90, [(case.word(0) as f32 + 1.0), 2.0, 3.0, 0.0]);
+            install_inertia(e, body_a, 0x0900_0101, [1.3, 0.7, 1.9, 1.4]);
+            install_inertia(e, body_b, 0x0900_0102, [2.1, 0.9, 1.1, 0.6]);
+            set_vector(e, body_a + 0x170, [1.3, -0.7, 0.9, 0.0]);
+            set_vector(e, body_b + 0x170, [-0.4, 0.8, 0.2, 0.0]);
+            set_vector(e, data + 0x20, [0.6, 0.8, 0.0, 0.0]);
+            set_vector(e, data + 0x60, [0.0, 0.6, 0.8, 0.0]);
+            set_vector(e, data + 0x50, [3.1, 5.3, 7.7, 0.0]);
+            set_vector(e, data + 0x90, [case.word(0) as f32 + 1.3, 2.1, 3.7, 0.0]);
             args![this].to_vec()
         })
         .run()
@@ -2052,7 +2154,7 @@ mod hkpcontinuousgsk_link {
         e.mem.set_u32(state, first_body);
         e.mem.set_u32(state + 4, second_body);
         e.mem.set_u32(state + 0x40, times);
-        put(e, times, [0.25, 0.0, 4.0, 0.0]);
+        put(e, times, [0.25, 0.0, 3.7, 0.0]);
         put(e, state + 0x14, [3.5, 0.0, 0.0, 0.0]);
         put(e, state + 0x60, [1.0, 2.0, 3.0, 0.0]);
         put(e, state + 0x70, [0.0, 1.0, 0.0, 0.0]);
@@ -2078,67 +2180,79 @@ mod hkpcontinuousgsk_link {
 
     #[test]
     fn collide_point_with_plane_final() {
-        Diff::new(entry!(0x00db_4ca0, hkpcontinuousgsk_link::collide_point_with_plane_final(Ptr, Ptr, Ptr, u32, u32, u32, u32, u32, Ptr) -> f32)).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(
+            0x00db_4ca0,
+            hkpcontinuousgsk_link::collide_point_with_plane_final(
+                Ptr, Ptr, Ptr, u32, u32, u32, u32, u32, Ptr
+            ) -> f32
+        ))
+        .control_words(crate::ROUNDING_BY_THREAD)
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            let squared: bool = false;
 
-        let squared: bool = false;
+            e.map(0x0100_0000, 0x0030_0000);
+            for lane in 0..4 {
+                e.mem.set_f32(VECTOR_ONES + 4 * lane, 1.0);
+                e.mem.set_u32(SIGN_MASK + 4 * lane, 0x8000_0000);
+            }
+            e.mem.set_f64(VELOCITY_DIVISOR, f64::from(1.2f32));
+            e.mem.set_f64(QUARTER, 0.25);
+            e.mem.set_f64(HALF, 0.5);
+            e.mem.set_f64(TWO, 2.0);
+            e.mem.set_f64(LOWER_FRACTION, f64::from(0.1f32));
+            e.mem.set_f64(UPPER_FRACTION, f64::from(0.9f32));
+            e.mem.set_f32(LOWER_FRACTION_FLOAT, 0.1);
+            e.mem.set_f32(UPPER_FRACTION_FLOAT, 0.9);
 
-        e.map(0x0100_0000, 0x0030_0000);
-        for lane in 0..4 {
-            e.mem.set_f32(VECTOR_ONES + 4 * lane, 1.0);
-            e.mem.set_u32(SIGN_MASK + 4 * lane, 0x8000_0000);
-        }
-        e.mem.set_f64(VELOCITY_DIVISOR, f64::from(1.2f32));
-        e.mem.set_f64(QUARTER, 0.25);
-        e.mem.set_f64(HALF, 0.5);
-        e.mem.set_f64(TWO, 2.0);
-        e.mem.set_f64(LOWER_FRACTION, f64::from(0.1f32));
-        e.mem.set_f64(UPPER_FRACTION, f64::from(0.9f32));
-        e.mem.set_f32(LOWER_FRACTION_FLOAT, 0.1);
-        e.mem.set_f32(UPPER_FRACTION_FLOAT, 0.9);
-
-
-        e.register(INTERPOLATE_TRANSFORM, |e, a| {
-            e.mem.set_f32(a[3], f32::from_bits(a[2]) / 4.0);
-            Ret::default()
-        });
-        e.register(SET_MUL_INVERSE_MUL, |_, _| Ret::default());
-        e.register(SET_ROTATED_DIR, |e, a| {
-            put(e, a[0], [1.0, 0.0, 0.0, 0.0]);
-            Ret::default()
-        });
-        if squared {
-            e.register(SET_TRANSFORMED_POS, |e, a| {
-                let f = e.mem.f32(a[1] - 0x80);
-                put(e, a[0], [f * f, 0.0, 0.0, 0.0]);
+            e.register(INTERPOLATE_TRANSFORM, |e, a| {
+                e.mem.set_f32(a[3], f32::from_bits(a[2]) / 4.0);
                 Ret::default()
             });
-        } else {
-            e.register(SET_TRANSFORMED_POS, |e, a| {
-                let f = e.mem.f32(a[1] - 0x80);
-                put(e, a[0], [f, 0.0, 0.0, 0.0]);
+            e.register(SET_MUL_INVERSE_MUL, |_, _| Ret::default());
+            e.register(SET_ROTATED_DIR, |e, a| {
+                put(e, a[0], [1.0, 0.0, 0.0, 0.0]);
                 Ret::default()
             });
-        }
-        e.register(TRANSFORM_UNNAMED_004B4AB0, |_, _| Ret::default());
-        let s = collision_state(e);
-        put(e, s.state + 0x14, [0.0, 0.0, 0.0, 0.0]);
+            if squared {
+                e.register(SET_TRANSFORMED_POS, |e, a| {
+                    let f = e.mem.f32(a[1] - 0x80);
+                    put(e, a[0], [f * f, 0.0, 0.0, 0.0]);
+                    Ret::default()
+                });
+            } else {
+                e.register(SET_TRANSFORMED_POS, |e, a| {
+                    let f = e.mem.f32(a[1] - 0x80);
+                    put(e, a[0], [f, 0.0, 0.0, 0.0]);
+                    Ret::default()
+                });
+            }
+            e.register(TRANSFORM_UNNAMED_004B4AB0, |_, _| Ret::default());
+            let s = collision_state(e);
+            put(e, s.state + 0x14, [0.0, 0.0, 0.0, 0.0]);
 
-        let plane = e.mem.alloc(0x20);
-        put(e, plane, [-0.3, 0.0, 0.0, 0.0]);
-        e.mem.set_f32(plane + 0x10, 0.04);
-        let point = vector(e, [0.0, 0.0, 0.0, 1.0]);
-        let result = e.mem.alloc(0x20);
-        e.mem.set_f32(result, 10.0);
-args![s.state,
+            let plane = e.mem.alloc(0x20);
+            put(e, plane, [-0.31, 0.0, 0.0, 0.0]);
+            e.mem.set_f32(plane + 0x10, 0.037);
+            let point = vector(e, [0.0, 0.0, 0.0, 1.0]);
+            let result = e.mem.alloc(0x20);
+            e.mem.set_f32(result, 10.0);
+            args![
+                s.state,
                 plane,
                 point,
-                0.0f32.to_bits(),
-                (case.word(0) as f32 + 1.0).to_bits(),
-                0.0f32.to_bits(),
-                1.0f32.to_bits(),
+                0.13f32.to_bits(),
+                (case.word(0) as f32 + 1.3).to_bits(),
+                0.17f32.to_bits(),
+                (-0.83f32).to_bits(),
                 0u32,
-                result].to_vec()
-}).run().assert_same();
+                result
+            ]
+            .to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkpconstraintinstance_query {
@@ -3032,56 +3146,74 @@ mod hkpconstraintutils_service {
 
     #[test]
     fn check_and_fix_constraint() {
-        Diff::new(entry!(0x00e5_af80, hkpconstraintutils_service::check_and_fix_constraint(Ptr, Ptr, u32, u32) -> Ptr)).goes_by_address(&[0x00e5_ad40,0x00c7_f640,0x0056_16d0,0x0056_1800]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).goes_by_address(&[0x00ca_8800])
-            .setup(|e,case|{
-
-
-        e.map(0x0100_0000, 0x0030_0000);
-        e.mem.set_f32(FLOAT_EPSILON, 1.192_092_9e-7);
-        e.mem.set_f32(PIVOT_TOLERANCE, 1e-6);
-        for lane in 0..4 {
-            e.mem.set_f32(VECTOR_ONES + 4 * lane, 1.0);
-        }
-
-        let data = data_object(e, 1, 0x0900_0100, 0xa0);
-        let (this, body_a, body_b) = constraint(e, data);
-        for at in [data + 0x50, data + 0x90] {
-            set_vector(e, at, [0.0; 4]);
-        }
-        set_vector(e, body_a + 0xf0, [0.0; 4]);
-        set_vector(e, body_b + 0xf0, [3.0, 0.0, 0.0, 0.0]);
-        set_vector(e, body_b + 0x120, [4.0, 8.0, 12.0, 0.0]);
-        e.register_double(SET_TRANSFORMED_POS, |e, a| {
-            for lane in 0..3 {
-                let value = e.mem.f32(a[2] + 4 * lane) + e.mem.f32(a[1] + 4 * lane);
-                e.mem.set_f32(a[0] + 4 * lane, value);
+        Diff::new(entry!(
+            0x00e5_af80,
+            hkpconstraintutils_service::check_and_fix_constraint(Ptr, Ptr, u32, u32) -> Ptr
+        ))
+        .goes_by_address(&[
+            0x00e5_ad40,
+            0x00c7_f640,
+            0x0056_16d0,
+            0x0056_1800,
+            0x00ca_8800,
+        ])
+        .control_words(crate::ROUNDING_BY_THREAD)
+        .max_calls(2000)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .setup(|e, case| {
+            e.map(0x0100_0000, 0x0030_0000);
+            e.mem.set_f32(FLOAT_EPSILON, 1.192_092_9e-7);
+            e.mem.set_f32(PIVOT_TOLERANCE, 1e-6);
+            for lane in 0..4 {
+                e.mem.set_f32(VECTOR_ONES + 4 * lane, 1.0);
             }
-            let w = e.mem.u32(a[2] + 12);
-            e.mem.set_u32(a[0] + 12, w);
-            Ret::default()
-        });
-        let log: Calls = Rc::new(RefCell::new(Vec::new()));
-        let sink = Rc::clone(&log);
-        e.register_double(SET_POSITION, move |e, a| {
-            let lanes = [0, 1, 2, 3].map(|lane| e.mem.u32(a[1] + 4 * lane));
-            sink.borrow_mut().push((
-                SET_POSITION,
-                vec![a[0], lanes[0], lanes[1], lanes[2], lanes[3]],
-            ));
-            Ret::default()
-        });
-        for address in [SET_LINEAR_VELOCITY, SET_ANGULAR_VELOCITY] {
-            let sink = Rc::clone(&log);
-            e.register_double(address, move |_, a| {
-                sink.borrow_mut().push((address, a.to_vec()));
+
+            let data = data_object(e, 1, 0x0900_0100, 0xa0);
+            let (this, body_a, body_b) = constraint(e, data);
+            for at in [data + 0x50, data + 0x90] {
+                set_vector(e, at, [0.0; 4]);
+            }
+            set_vector(e, body_a + 0xf0, [0.0; 4]);
+            let boundary = f32::from_bits(0x3fc0_0001);
+            set_vector(e, body_b + 0xf0, [boundary, 0.0, 0.0, 0.0]);
+            set_vector(e, body_b + 0x120, [4.3, 8.1, 12.7, 0.0]);
+            e.register_double(SET_TRANSFORMED_POS, |e, a| {
+                for lane in 0..3 {
+                    let value = e.mem.f32(a[2] + 4 * lane) + e.mem.f32(a[1] + 4 * lane);
+                    e.mem.set_f32(a[0] + 4 * lane, value);
+                }
+                let w = e.mem.u32(a[2] + 12);
+                e.mem.set_u32(a[0] + 12, w);
                 Ret::default()
             });
-        }
-        let ( this, _body_a, _body_b, _log) = (this, body_a, body_b, log);
-        let out = e.mem.alloc(4);
-        e.mem.set_u8(out, 9);
-args![out, this, ((case.word(0) as f32 + 1.0)+1.0).to_bits(), 0.25f32.to_bits()].to_vec()
-}).run().assert_same();
+            let log: Calls = Rc::new(RefCell::new(Vec::new()));
+            let sink = Rc::clone(&log);
+            e.register_double(SET_POSITION, move |e, a| {
+                let lanes = [0, 1, 2, 3].map(|lane| e.mem.u32(a[1] + 4 * lane));
+                sink.borrow_mut().push((
+                    SET_POSITION,
+                    vec![a[0], lanes[0], lanes[1], lanes[2], lanes[3]],
+                ));
+                Ret::default()
+            });
+            for address in [SET_LINEAR_VELOCITY, SET_ANGULAR_VELOCITY] {
+                let sink = Rc::clone(&log);
+                e.register_double(address, move |_, a| {
+                    sink.borrow_mut().push((address, a.to_vec()));
+                    Ret::default()
+                });
+            }
+            let out = e.mem.alloc(4);
+            e.mem.set_u32(out, 0x6b6b_6b6b);
+            let limit = if case.word(0) == 0 {
+                0x3fc0_0001u32
+            } else {
+                3.1f32.to_bits()
+            };
+            args![out, this, limit, 0.37f32.to_bits()].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 mod hkpconstraintviewer_service {
@@ -3401,7 +3533,7 @@ mod hkpcontinuousgsk_traversal {
         e.mem.set_u32(state, first_body);
         e.mem.set_u32(state + 4, second_body);
         e.mem.set_u32(state + 0x40, times);
-        put(e, times, [0.25, 0.0, 4.0, 0.0]);
+        put(e, times, [0.25, 0.0, 3.7, 0.0]);
         put(e, state + 0x14, [3.5, 0.0, 0.0, 0.0]);
         put(e, state + 0x60, [1.0, 2.0, 3.0, 0.0]);
         put(e, state + 0x70, [0.0, 1.0, 0.0, 0.0]);
@@ -3438,7 +3570,7 @@ mod hkpcontinuousgsk_traversal {
             0x00db_4b50,
             hkpcontinuousgsk_traversal::collide_init_matrices(Ptr, u32, Ptr)
         ))
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -3462,7 +3594,7 @@ mod hkpcontinuousgsk_traversal {
             put(e, out, [1.0, 2.0, 3.0, 4.0]);
             put(e, out + 0x10, [5.0, 6.0, 7.0, 8.0]);
             put(e, out + 0x20, [9.0, 10.0, 11.0, 12.0]);
-            args![s.state, ((case.word(0) as f32 + 1.0) * 0.5).to_bits(), out].to_vec()
+            args![s.state, ((case.word(0) as f32 + 1.0) * 0.37).to_bits(), out].to_vec()
         })
         .goes_by_address(&[
             0x00cb_22f0,

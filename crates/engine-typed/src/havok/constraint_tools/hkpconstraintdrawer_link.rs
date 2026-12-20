@@ -1,4 +1,3 @@
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use engine_core::prelude::*;
 const ARROW_FACTOR: u32 = 0x0101_8a90;
 
@@ -65,11 +64,9 @@ pub fn draw_body_frames(e: &mut Engine, this: Ptr, first_word: u32, second_word:
             (0x30, 5, 3, magenta),
         ];
         for (transform, from, to, colour) in arrows {
-            let product =
-                rounded(x87_load32(e.mem.u32(at + 0x1c)) * x87_load32(e.mem.u32(at + 0xc)));
-            let stored = store_float(product);
-            let fifth: f64 = e.global(ARROW_FACTOR);
-            let scale = x87_quiet_bits(store_float(rounded(x87_load32(stored) * fifth)));
+            let stored = x87_mul_store32(e.mem.u32(at + 0x1c), e.mem.u32(at + 0xc));
+            let fifth = f64::from_bits(e.mem.u64(ARROW_FACTOR));
+            let scale = x87_quiet_bits(x87_store32(x87_mul(x87_load32(stored), fifth)));
             e.call(
                 0x00e1_0d50,
                 &args![
@@ -85,8 +82,4 @@ pub fn draw_body_frames(e: &mut Engine, this: Ptr, first_word: u32, second_word:
             );
         }
     });
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

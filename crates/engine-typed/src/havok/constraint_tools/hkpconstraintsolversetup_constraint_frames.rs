@@ -1,4 +1,3 @@
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::collision_utilities::hkpcollectioncollectionagent3_collection_pairs::profile_number as profile_value_record;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
@@ -20,10 +19,9 @@ fn build_record_jacobian(e: &mut Engine, stream: &mut SchemaStream, record: u32)
     if cursor >= stream.limit {
         let header = x87_load32(e.mem.u32(cursor));
         let distance = stream.chained.wrapping_sub(cursor);
-        let epsilon = e.mem.f64(CHAIN_EPSILON);
         e.mem.set_u32(cursor + 4, distance);
         stream.limit = 0xffff_ffff;
-        let bits = store_float(rounded(header + epsilon));
+        let bits = x87_store32(x87_add(header, f64::from_bits(e.mem.u64(CHAIN_EPSILON))));
         e.mem.set_u32(cursor, bits);
         e.mem.set_u8(cursor, 2);
         e.mem.set_u32(stream.cell, stream.chained);
@@ -368,8 +366,4 @@ pub fn hkp_constraint_solver_setup_solve(
         e.vcall(allocator, 0x10, &args![main_block, main_size]);
     }
     result
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

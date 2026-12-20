@@ -1,7 +1,6 @@
 use super::hkpconstraintchainutil_conversion::report;
 use super::hkpconstraintutils_dispatch::store_lanes;
 use super::hkpconstraintutils_link::lane_sum;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::data_objects::lanes_op;
 use crate::havok::data_objects::load_lanes;
 use crate::havok::FAMILY;
@@ -85,7 +84,7 @@ pub fn check_and_fix_constraint(
         let apart = lanes_op(load_lanes(e, world_b), load_lanes(e, world_a), sub);
         let squares = lanes_op(apart, apart, mul);
         let distance = f64::from(f32::from_bits(lane_sum(squares)));
-        if rounded(limit * limit) < distance {
+        if x87_mul(limit, limit) < distance {
             let blend = [blend; 4];
             let ones = load_lanes(e, VECTOR_ONES);
             let weighted = lanes_op(lanes_op(ones, blend, sub), load_lanes(e, world_b), mul);

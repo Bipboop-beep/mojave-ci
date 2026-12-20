@@ -1,7 +1,6 @@
 use super::continuous_impact_havok::cross;
 use super::hkpconstraintutils_dispatch::store_lanes;
 use super::hkpconstraintutils_link::lane_sum;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::data_objects::lanes_op;
 use crate::havok::data_objects::load_lanes;
 use crate::havok::FAMILY;
@@ -26,9 +25,9 @@ fn cross_dot(axis: Lanes, offset: Lanes, direction: Lanes) -> u32 {
 }
 
 fn motion_fraction(e: &Engine, motion: u32, time: f64) -> u32 {
-    let start = x87_load32(e.mem.u32(motion + 0x4c));
-    let scale = x87_load32(e.mem.u32(motion + 0x5c));
-    store_float(rounded(rounded(time - start) * scale))
+    let start = x87_m32(e.mem.u32(motion + 0x4c));
+    let scale = x87_m32(e.mem.u32(motion + 0x5c));
+    x87_store32(x87_mul(x87_sub(time, start), scale))
 }
 
 fn mul(a: f32, b: f32) -> f32 {
@@ -36,12 +35,12 @@ fn mul(a: f32, b: f32) -> f32 {
 }
 
 fn scaled_by_divisor(e: &Engine, dot: u32, divide: bool) -> f64 {
-    let divisor = e.mem.f64(VELOCITY_DIVISOR);
+    let divisor = f64::from_bits(e.mem.u64(VELOCITY_DIVISOR));
     let value = x87_load32(dot);
     if divide {
-        rounded(value / divisor)
+        x87_div(value, divisor)
     } else {
-        rounded(value * divisor)
+        x87_mul(value, divisor)
     }
 }
 
@@ -96,7 +95,7 @@ pub fn calc_point_velocity_assuming_angular_velocity_error(
     let value = x87_load32(dot);
     let divide = value > 0.0 || value.is_nan();
     let scaled = scaled_by_divisor(e, dot, divide);
-    let partial = store_float(rounded(scaled + x87_load32(angular_term)));
+    let partial = x87_store32(x87_add(scaled, x87_m32(angular_term)));
 
     let fraction = motion_fraction(e, second_motion.addr(), time);
     let position = blended_position(e, second_motion.addr(), fraction);
@@ -105,7 +104,7 @@ pub fn calc_point_velocity_assuming_angular_velocity_error(
     let value = x87_load32(dot);
     let divide = value < 0.0 || value.is_nan();
     let scaled = scaled_by_divisor(e, dot, divide);
-    f32::from_bits(store_float(rounded(x87_load32(partial) - scaled)))
+    f32::from_bits(x87_store32(x87_sub(x87_m32(partial), scaled)))
 }
 
 // Typed from 00db52c0
@@ -174,12 +173,8 @@ pub fn calc_separating_normal(
         let toward_z = lanes_op(columns[2], spread(2), mul);
         let partial = lanes_op(toward_y, toward_x, add_lanes);
         store_lanes(e, out_second.addr(), lanes_op(partial, toward_z, add_lanes));
-        let gap = rounded(distance - x87_load32(e.mem.u32(shape_a.addr() + 0x10)));
-        let gap = rounded(gap - x87_load32(e.mem.u32(shape_b.addr() + 0x10)));
-        e.mem.set_u32(out_normal.addr() + 0xc, store_float(gap));
+        let gap = x87_sub(distance, x87_m32(e.mem.u32(shape_a.addr() + 0x10)));
+        let gap = x87_sub(gap, x87_m32(e.mem.u32(shape_b.addr() + 0x10)));
+        e.mem.set_u32(out_normal.addr() + 0xc, x87_store32(gap));
     });
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }

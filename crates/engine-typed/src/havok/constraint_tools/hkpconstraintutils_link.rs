@@ -1,6 +1,5 @@
 use super::continuous_impact_havok::copy_vector;
 use super::hkpconstraintutils_dispatch::store_lanes;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::data_objects::lanes_op;
 use crate::havok::data_objects::load_lanes;
 use crate::havok::data_objects::sse;
@@ -32,15 +31,21 @@ fn body_inertia_sum(e: &mut Engine, body: u32, source_basis: u32, matrices: u32)
             Ptr::new(basis)
         )
     );
-    let element = |e: &Engine, offset: u32| x87_load32(e.mem.u32(inertia + offset));
-    let lower = store_float(rounded(element(e, 0x28) + element(e, 0x24)));
-    let upper = store_float(rounded(element(e, 0x18) + element(e, 0x14)));
-    let mut sum = store_float(rounded(x87_load32(lower) + x87_load32(upper)));
+    let element = |e: &Engine, offset: u32| e.mem.u32(inertia + offset);
+    let lower = x87_store32(x87_add(
+        x87_load32(element(e, 0x28)),
+        x87_m32(element(e, 0x24)),
+    ));
+    let upper = x87_store32(x87_add(
+        x87_load32(element(e, 0x18)),
+        x87_m32(element(e, 0x14)),
+    ));
+    let mut sum = x87_store32(x87_add(x87_load32(lower), x87_m32(upper)));
     let epsilon = x87_load32(e.mem.u32(FLOAT_EPSILON));
     let mass_factor = e.mem.u32(body + 0x1ac);
     if epsilon < f64::from(f32::from_bits(mass_factor)) {
         let divisor = e.mem.u32(body + 0x1ac);
-        sum = store_float(rounded(x87_load32(sum) / x87_load32(divisor)));
+        sum = x87_store32(x87_div(x87_load32(sum), x87_m32(divisor)));
     }
     sum
 }
@@ -89,14 +94,14 @@ pub fn set_hinge_pivot_to_optimal_position(e: &mut Engine, constraint: Ptr) {
 
     let sum_a = x87_load32(sum_a);
     let sum_b = x87_load32(sum_b);
-    let inverse = x87_load32(store_float(rounded(1.0 / rounded(sum_b + sum_a))));
+    let inverse = x87_load32(x87_store32(x87_div(1.0, x87_add(sum_b, sum_a))));
     let distance_a = x87_load32(distance_a);
     let distance_b = x87_load32(distance_b);
-    let difference = x87_load32(store_float(rounded(distance_a - distance_b)));
-    let shared = store_float(rounded(rounded(sum_b * difference) * inverse));
-    let move_a = store_float(rounded(x87_load32(shared) - distance_a));
-    let shared = store_float(rounded(inverse * rounded(sum_a * -difference)));
-    let move_b = store_float(rounded(x87_load32(shared) - distance_b));
+    let difference = x87_load32(x87_store32(x87_sub(distance_a, distance_b)));
+    let shared = x87_store32(x87_mul(x87_mul(sum_b, difference), inverse));
+    let move_a = x87_store32(x87_sub(x87_load32(shared), distance_a));
+    let shared = x87_store32(x87_mul(inverse, x87_mul(sum_a, -difference)));
+    let move_b = x87_store32(x87_sub(x87_load32(shared), distance_b));
 
     let moved = lanes_op([move_a; 4], axis_a, mul);
     let moved = lanes_op(moved, offset_a, add_lanes);
@@ -107,8 +112,4 @@ pub fn set_hinge_pivot_to_optimal_position(e: &mut Engine, constraint: Ptr) {
     let position_b = load_lanes(e, body_b + 0x170);
     let moved = lanes_op(moved, position_b, add_lanes);
     store_lanes(e, data + 0x90, moved);
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }
