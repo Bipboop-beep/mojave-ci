@@ -595,8 +595,10 @@ mod bsmasterparticlesystem_cases {
         fn fn_00c5e5a0_matches() {
             Diff::new(entry!(0x00c5_e5a0,bsmasterparticlesystem::fn_00c5e5a0() -> Ptr))
                 .family(&PARTICLES)
-                .setup(|e, _| {
-                    e.register(NI_NEW, |_, _a| word(0x7000));
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x7000])])
+                .setup(|e, c| {
+                    let ptr = c.word(0);
+                    e.register_double(NI_NEW, move |_, _a| word(ptr));
                     e.register(CONSTRUCTOR_00C5DA70, |_, a| word(a[0]));
                     args![].to_vec()
                 })
@@ -616,7 +618,8 @@ mod bsmasterparticlesystem_cases {
                 )
             ))
             .family(&PARTICLES)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[15, 16])])
+            .setup(|e, c| {
                 let this = system(e);
                 for callee in [
                     NODE_LOAD_BINARY,
@@ -625,7 +628,7 @@ mod bsmasterparticlesystem_cases {
                 ] {
                     e.register(callee, |_, _| Ret::default());
                 }
-                let new = stream(e, 0x10);
+                let new = stream(e, c.word(0));
 
                 args![this, new].to_vec()
             })
@@ -644,7 +647,8 @@ mod bsmasterparticlesystem_cases {
                 )
             ))
             .family(&PARTICLES)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[15, 16, 17])])
+            .setup(|e, c| {
                 let this = system(e);
                 e.register(NODE_LINK_OBJECT, |_, _| Ret::default());
                 e.register(STREAM_GET_NUMBER_OF_LINK_IDS, |_, _| word(2));
@@ -657,7 +661,10 @@ mod bsmasterparticlesystem_cases {
                     }
                 });
                 e.register(ARRAY_SET_AT_0096AE90, |e, a| word(e.mem.u32(a[2])));
-                let new = stream(e, 0x10);
+                if c.word(0) == 16 {
+                    e.register(STREAM_GET_NUMBER_OF_LINK_IDS, |_, _| word(0));
+                }
+                let new = stream(e, c.word(0));
 
                 args![this, new].to_vec()
             })
@@ -677,11 +684,12 @@ mod bsmasterparticlesystem_cases {
                 )
             ))
             .family(&PARTICLES)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[15, 16])])
+            .setup(|e, c| {
                 let this = system(e);
                 e.register(OBJECT_NET_POST_LINK_OBJECT, |_, _| Ret::default());
                 e.register(UPDATE_PARTICLE_SYSTEM_LIST, |_, _| Ret::default());
-                let old = stream(e, 0xf);
+                let old = stream(e, c.word(0));
 
                 args![this, old].to_vec()
             })
@@ -2421,8 +2429,29 @@ mod edges {
                 -> bool
         ))
         .family(&PARTICLES)
-        .setup(|e, _| {
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
             let (a, b) = master(e);
+
+            if c.word(0) == 0 {
+                e.register(0x00a5_e5b0, |_, _| Ret::default());
+            }
+            let child = e.mem.alloc(4);
+            let vt = e.mem.alloc(0x58);
+            e.mem.set_u32(child, vt);
+            e.mem.set_u32(vt + 0x54, 0x00ff_11a0);
+            let children = e.mem.alloc(12);
+            e.mem.set_u32(children + 4, child);
+            e.mem.set_u32(children + 8, child);
+            e.mem.set_u32(a + 0xd0, children);
+            e.mem.set_u16(a + 0xd6, 3);
+            let shrink = c.word(0) == 1;
+            e.register_double(0x00ff_11a0, move |e, _| {
+                if shrink {
+                    e.mem.set_u16(a + 0xd6, 2);
+                }
+                Ret::default()
+            });
             vec![a, b]
         })
         .goes_by_address(&[0x00a5_e5b0])
@@ -2439,8 +2468,31 @@ mod edges {
             )
         ))
         .family(&PARTICLES)
-        .setup(|e, _| {
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 3])])
+        .setup(|e, c| {
             let (a, b) = master(e);
+
+            let children = e.mem.alloc(12);
+            e.mem.set_u32(a + 0xd0, children);
+            e.mem.set_u16(a + 0xd6, 3);
+            e.mem.set_u32(children, 0x1000);
+            e.mem.set_u32(children + 8, 0x2000);
+            let vt = e.mem.alloc(0x34);
+            e.mem.set_u32(vt + 0x30, 0x00ff_11c0);
+            e.mem.set_u32(b, vt);
+            let count = c.word(0);
+            e.register_double(0x0044_adf0, move |e, args| {
+                assert_eq!(e.mem.u32(args[1]), 3);
+                e.mem.set_u32(args[1], count);
+                Ret::default()
+            });
+            let mut emitted = 0;
+            e.register_double(0x00ff_11c0, move |_, args| {
+                assert!(emitted < count);
+                assert_eq!(args[1], [0x1000, 0, 0x2000][emitted as usize]);
+                emitted += 1;
+                Ret::default()
+            });
             vec![a, b]
         })
         .goes_by_address(&[0x00a5_e880, 0x00a3_03a0, 0x0044_adf0])
@@ -2457,8 +2509,51 @@ mod edges {
             ) -> bool
         ))
         .family(&PARTICLES)
-        .setup(|e, _| {
+        .inputs(&[engine_core::typed::diff::Input::Of(&[
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+        ])])
+        .setup(|e, c| {
             let (a, b) = master(e);
+
+            let mode = c.word(0);
+            e.mem.set_u16(b + 0xba, 5);
+            let first = e.mem.alloc(12);
+            let other = e.mem.alloc(12);
+            let tail = e.mem.alloc(12);
+            e.mem.set_u32(a + 0xac, first);
+            e.mem.set_u32(b + 0xac, other);
+            e.mem.set_u32(first + 8, 0x1200);
+            e.mem.set_u32(other + 8, 0x1200);
+            let mine = e.mem.alloc(8);
+            let theirs = e.mem.alloc(8);
+            let child = e.mem.alloc(4);
+            let vt = e.mem.alloc(0x60);
+            e.mem.set_u32(child, vt);
+            e.mem.set_u32(vt + 0x5c, 0x00ff_11e0);
+            e.mem.set_u32(mine + 4, child);
+            e.mem.set_u32(theirs + 4, child);
+            for (system, array) in [(a, mine), (b, theirs)] {
+                e.mem.set_u32(system + 0xd0, array);
+                e.mem.set_u16(system + 0xd6, 2);
+            }
+            e.register_double(0x00ff_11e0, move |_, args| {
+                assert_eq!(args[1], child);
+                (mode != 12).into_ret()
+            });
+            match mode {
+                1 => e.register(0x00a5_e600, |_, _| Ret::default()),
+                2 => e.mem.set_u16(b + 0xb8, 4),
+                3 => e.mem.set_u16(b + 0xba, 3),
+                4 => e.mem.set_u32(b + 0xc4, 1),
+                5 => e.mem.set_u16(b + 0xbc, 2),
+                6 => e.mem.set_u32(other + 8, 0x1400),
+                7 => e.mem.set_u32(first, tail),
+                8 => e.mem.set_u32(other, tail),
+                9 => e.mem.set_u16(b + 0xd6, 1),
+                10 => e.mem.set_u32(mine + 4, 0),
+                11 => e.mem.set_u32(theirs + 4, 0),
+                _ => {}
+            }
             vec![a, b]
         })
         .goes_by_address(&[0x00a5_e600])
@@ -2475,8 +2570,27 @@ mod edges {
             )
         ))
         .family(&PARTICLES)
-        .setup(|e, _| {
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .setup(|e, c| {
             let (a, b) = master(e);
+
+            if c.word(0) != 0 {
+                let mut next = 0;
+                for name in [0u32, 0x4300] {
+                    let node = e.mem.alloc(12);
+                    let emitter = e.mem.alloc(12);
+                    e.mem.set_u32(node, next);
+                    e.mem.set_u32(node + 8, emitter);
+                    e.mem.set_u32(emitter + 8, name);
+                    next = node;
+                }
+                e.mem.set_u32(a + 0xac, next);
+                e.register(0x00a7_d5a0, |e, a| {
+                    let name = e.mem.u32(a[1] + 8);
+                    assert_eq!(a[0], if name == 0 { 0x010c_30bc } else { name });
+                    a[0].into_ret()
+                });
+            }
             vec![a, b]
         })
         .goes_by_address(&[
@@ -2485,6 +2599,7 @@ mod edges {
             0x0096_a610,
             0x00a7_d510,
             0x00a7_d490,
+            0x00a7_d5a0,
         ])
         .run()
         .assert_same();
