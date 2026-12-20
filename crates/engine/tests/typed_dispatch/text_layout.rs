@@ -702,7 +702,7 @@ fn geometry(e: &mut Engine) {
 }
 
 fn set_letter(e: &mut Engine, data: u32, c: u8, metrics: [f32; 5]) {
-    let l = letter(data, c);
+    let l = data + 0x128 + u32::from(c) * 0x38;
     for (off, v) in [0x24u32, 0x28, 0x2c, 0x30, 0x34].iter().zip(metrics) {
         e.mem.set_f32(l + off, v);
     }
