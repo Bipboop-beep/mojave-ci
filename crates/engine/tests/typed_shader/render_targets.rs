@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{render_targets, SHADER};
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -138,27 +138,6 @@ fn renderer_rig(e: &mut Engine, mode: u32, held: u8, answers: [u32; 5]) -> (u32,
     (renderer,)
 }
 
-const FN_00B6B0B0: u32 = 0x00b6_b0b0;
-
-const HELD_GROUP_00B6B100: u32 = 0x00b6_b100;
-
-const GROUP_SLOT: u32 = 0x0e40_0000;
-
-fn n070_rig(e: &mut Engine, count: u32, held: u32) -> (u32,) {
-    e.map(0x011f_4000, 0x1000);
-    e.map(0x011f_a000, 0x1000);
-    e.set_global(TARGET_COUNT_011FA020, count);
-    let vtable = e.mem.alloc(0x200);
-    e.mem.set_u32(vtable + 0xc8, GROUP_SLOT);
-    let renderer = e.mem.alloc(0x210);
-    e.mem.set_u32(renderer, vtable);
-    e.set_global(GLOBAL_011F4748, renderer);
-    e.register(GROUP_SLOT, |_, _| 0x4444u32.into_ret());
-    e.register(FN_00B6B0B0, |_, _| Ret::default());
-    e.register_double(HELD_GROUP_00B6B100, move |_, _| held.into_ret());
-    e.register(BEGIN_USING_TARGET_00B6B2A0, |_, _| Ret::default());
-    (renderer,)
-}
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
         .control_words(super::ROUNDING_BY_THREAD)
@@ -211,44 +190,51 @@ fn leave_section() {
 }
 #[test]
 fn create() {
-    check(entry!(0x00b6_b610, render_targets::create(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr)).setup(|e,_|{rig(e,);
-e.map(0x011f_9000, 0x1000);
-e.set_global(D3D_RENDERER_011F9508, 0x0e7b_0000u32);
-e.register(MAKE_RENDERED_TEXTURE_00A7FC00, |_, _| Ret::default());
-e.register(OPERATOR_NEW_00AA13E0, |e, a| e.mem.alloc(a[0]).into_ret());
-let words = args![1u32, 2u32, 3u32, 4u32, 5u32, 6u32, 7u32, 8u32, 9u32];
-words.to_vec()}).run().assert_same();
-    check(entry!(0x00b6_b610, render_targets::create(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr)).setup(|e,_|{rig(e,);
-e.map(0x011f_9000, 0x1000);
-e.set_global(D3D_RENDERER_011F9508, 0x0e7b_0000u32);
-let words = args![1u32, 2u32, 3u32, 4u32, 5u32, 6u32, 7u32, 8u32, 9u32];
-e.register(MAKE_RENDERED_TEXTURE_00A7FC00, |_, _| {
-            0x0e7c_0000u32.into_ret()
-        });
-e.register(OPERATOR_NEW_00AA13E0, |_, _| Ret::default());
-words.to_vec()}).run().assert_same();
-    check(entry!(0x00b6_b610, render_targets::create(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr)).setup(|e,_|{rig(e,);
-e.map(0x011f_9000, 0x1000);
-e.map(0x011f_4000, 0x1000);
-e.set_global(GLOBAL_011F4748, 0x0e7f_0000u32);
-let mut slots = vec![0u32; 0x2a];
-slots[1] = REFERENCE_DELETE;
-slots[2] = 0x0e80_0008;
-slots[0x29] = 0x0e80_00a4;
-e.put_vtable(0x0e81_0000, &slots);
-e.register(0x0e80_0008, |_, _| Ret::default());
-e.register(0x0e80_00a4, |_, _| 0x0e82_0000u32.into_ret());
-let texture = e.mem.alloc(0x70);
-e.mem.set_u32(texture, 0x0e81_0000);
-e.register_double(MAKE_RENDERED_TEXTURE_00A7FC00, move |_, _| {
+    check(entry!(
+        0x00b6_b610,
+        render_targets::create(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr
+    ))
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        rig(e);
+        e.map(0x011f_9000, 0x1000);
+        e.set_global(D3D_RENDERER_011F9508, 0x0e7b_0000u32);
+        let mut words = vec![1, 2, 3, 4, 5, 6, 7, 8, 9];
+        if c.word(0) == 0 {
+            e.register(MAKE_RENDERED_TEXTURE_00A7FC00, |_, _| Ret::default());
+            e.register(OPERATOR_NEW_00AA13E0, |e, a| e.mem.alloc(a[0]).into_ret());
+            return words;
+        }
+        if c.word(0) == 1 {
+            e.register(MAKE_RENDERED_TEXTURE_00A7FC00, |_, _| {
+                0x0e7c_0000u32.into_ret()
+            });
+            e.register(OPERATOR_NEW_00AA13E0, |_, _| Ret::default());
+            return words;
+        }
+        e.map(0x011f_4000, 0x1000);
+        e.set_global(GLOBAL_011F4748, 0x0e7f_0000u32);
+        let mut slots = vec![0u32; 0x2a];
+        slots[1] = REFERENCE_DELETE;
+        slots[2] = 0x0e80_0008;
+        slots[0x29] = 0x0e80_00a4;
+        e.put_vtable(0x0e81_0000, &slots);
+        e.register(0x0e80_0008, |_, _| Ret::default());
+        e.register(0x0e80_00a4, |_, _| 0x0e82_0000u32.into_ret());
+        let texture = e.mem.alloc(0x70);
+        e.mem.set_u32(texture, 0x0e81_0000);
+        e.register_double(MAKE_RENDERED_TEXTURE_00A7FC00, move |_, _| {
             texture.into_ret()
         });
-e.register(OPERATOR_NEW_00AA13E0, |e, a| e.mem.alloc(a[0]).into_ret());
-e.register(NI_OBJECT_CONSTRUCT_00A5D3A0, |_, a| a[0].into_ret());
-e.register(VALUE_00B6B180, |_, _| 0x66u32.into_ret());
-e.register(RENDER_TARGET_00EE8760, |e, _| object(e, 0).into_ret());
-let words = args![1u32, 2u32, 3u32, 4u32, 5u32, 0x101u32, 7u32, 8u32, 9u32];
-words.to_vec()}).run().assert_same();
+        e.register(OPERATOR_NEW_00AA13E0, |e, a| e.mem.alloc(a[0]).into_ret());
+        e.register(NI_OBJECT_CONSTRUCT_00A5D3A0, |_, a| a[0].into_ret());
+        e.register(VALUE_00B6B180, |_, _| 0x66u32.into_ret());
+        e.register(RENDER_TARGET_00EE8760, |e, _| object(e, 0).into_ret());
+        words[5] = 0x101;
+        words
+    })
+    .run()
+    .assert_same();
 }
 #[test]
 fn release_all() {
@@ -316,8 +302,10 @@ fn leave_mode() {
 #[test]
 fn begin() {
     check(entry!(0x00b6_b7d0, render_targets::begin(u32, u32)))
-        .setup(|e, _| {
-            let (_renderer,) = renderer_rig(e, 0, 0, [0x0e7d_0000, 0, 0, 0, 0]);
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let held = c.word(0);
+            renderer_rig(e, held, held as u8, [0x0e7d_0000, 0, 0, 0, 1]);
             args![0x0e7e_0000u32, 5u32].to_vec()
         })
         .run()
@@ -367,29 +355,27 @@ fn begin_default() {
 #[test]
 fn begin_held() {
     check(entry!(0x00b6_b840, render_targets::begin_held()))
-        .setup(|e, _| {
-            let (_renderer,) = n070_rig(e, 1, 0x5555);
-            vec![]
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_b840, render_targets::begin_held()))
-        .setup(|e, _| {
-            let (_renderer,) = n070_rig(e, 2, 0);
-            vec![]
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_b840, render_targets::begin_held()))
-        .setup(|e, _| {
-            let (_,) = n070_rig(e, 0, 0x5555);
-            vec![]
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_b840, render_targets::begin_held()))
-        .setup(|e, _| {
-            let (_,) = n070_rig(e, 1, 0x5555);
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
+        .setup(|e, c| {
+            let (renderer,) = renderer_rig(e, 1, 1, [0x4444, 0, 0, 0, 1]);
+            let count = c.word(0);
+            e.set_global(TARGET_COUNT_011FA020, count);
+            let previous = if count == 2 && c.word(1) != 0 {
+                object(e, 1)
+            } else {
+                0
+            };
+            e.set_global(TARGETS_011FA024, previous);
+            if count != 0 {
+                let current = object(e, 1);
+                e.set_global(TARGETS_011FA024 + 4 * (count - 1), current);
+            }
+            e.register_double(BEGIN_USING_TARGET_00B6B2A0, move |e, a| {
+                assert_eq!(e.mem.u8(renderer + 0x208), 0);
+                assert_eq!(e.mem.u32(TARGET_COUNT_011FA020), count - 1);
+                assert_eq!(a[1], if previous == 0 { 0x4444 } else { previous });
+                Ret::default()
+            });
             vec![]
         })
         .run()

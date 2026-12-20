@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{target_stack, SHADER};
 
 const RENDERED_CUBE_MAP_RTTI_012708E4: u32 = 0x0127_08e4;
@@ -150,10 +150,28 @@ fn select_target() {
         .run()
         .assert_same();
     check(entry!(0x00b6_b180, target_stack::select_target(Ptr, Ptr) -> u32))
-        .setup(|e, _| {
-            let (texture, _buffer) = engine(e, 0);
-            let kept = target(e, 64, 32, 5);
-            args![texture, kept].to_vec()
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .setup(|e, c| {
+            let (texture, buffer) = engine(e, 0);
+            let candidate = match c.word(0) {
+                0 => target(e, 64, 32, 5),
+                1 => target(e, 63, 32, 5),
+                2 => target(e, 64, 31, 5),
+                3 => {
+                    let replacement = target(e, 64, 32, 7);
+                    let mut next = buffer;
+                    e.register_double(BUFFER_OF, move |_, _| {
+                        std::mem::replace(&mut next, replacement).into_ret()
+                    });
+                    e.register_double(RENDER_TARGET_00A9FF00, move |_, a| {
+                        assert_eq!(a[0], replacement);
+                        0x0e20_0000u32.into_ret()
+                    });
+                    target(e, 64, 32, 6)
+                }
+                _ => 0,
+            };
+            args![texture, candidate].to_vec()
         })
         .run()
         .assert_same();
@@ -197,10 +215,15 @@ fn destroy() {
 #[test]
 fn push() {
     check(entry!(0x00b6_b050, target_stack::push(u32)))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
             b051_engine(e);
             let old = object(e, 1);
-            let new = object(e, 0);
+            let new = match c.word(0) {
+                0 => object(e, 0),
+                1 => old,
+                _ => 0,
+            };
             e.mem.set_u32(POINTER_STACK_011FA024 + 8, old);
             e.mem.set_u32(POINTER_STACK_COUNT_011FA020, 2);
             args![new].to_vec()
