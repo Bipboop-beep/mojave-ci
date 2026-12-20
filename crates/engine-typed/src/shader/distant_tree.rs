@@ -21,9 +21,6 @@ const VTABLE: u32 = 0x010b_9c40;
 const NO_LIGHTING_RTTI: u32 = 0x011f_a05c;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-/// The class's constructor (`00bb7170`), the shader property's destructor body (`00baa0e0`) and
-/// member copy (`00ba8b10`).
-const CONSTRUCT: u32 = 0x00bb_7170;
 /// `GetViewerStrings` (`00ba9890`), `NiGetViewerString` (`00a7d330`) and the string array's
 /// grow (`0096ad30`) and set (`0096ae90`).
 const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
@@ -47,7 +44,12 @@ fn new_distant_tree(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(CONSTRUCT, &args![block]).u32()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_7170,
+        crate::shader::distant_tree_property::construct(e, crate::word_as(block))
+    )
+    .addr()
 }
 
 // Typed from 00bb7200

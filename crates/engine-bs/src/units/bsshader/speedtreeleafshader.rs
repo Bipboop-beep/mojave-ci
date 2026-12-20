@@ -800,8 +800,9 @@ pub fn fn_00bb2580(
     seventh: u32,
 ) -> u32 {
     e.vcall(this.addr(), 0xec, &args![]);
-    speed_tree_leaf_shader_update_pipeline_for_instance(
-        e, this, first, second, third, fourth, fifth, sixth, seventh,
+    e.call(
+        0x00bb_1f60,
+        &args![this, first, second, third, fourth, fifth, sixth, seventh],
     );
     let pass = e.mem.u32(this.addr() + 0x384);
     e.set_global(PASS_STATE_0126F74C, pass);
@@ -813,7 +814,7 @@ pub fn fn_00bb2580(
 /// the shader's vtable +0x13c, then (a tail jump) `00bb1d40`, the stages and passes.
 pub fn fn_00bb2be0(e: &mut Engine, this: Ptr) {
     e.vcall(this.addr(), 0x13c, &args![]);
-    fn_00bb1d40(e, this);
+    e.call(0x00bb_1d40, &args![this]);
 }
 
 /// This unit's translated functions, by exe address.

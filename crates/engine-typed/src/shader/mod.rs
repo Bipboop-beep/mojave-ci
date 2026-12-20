@@ -88,6 +88,7 @@ pub mod displacement;
 pub mod displacement_pass;
 pub mod distant;
 pub mod distant_tree;
+pub mod distant_tree_property;
 pub mod dx9_renderer;
 pub mod dx9_renderer_ops;
 pub mod effect_base;
@@ -103,6 +104,8 @@ pub mod frond;
 pub mod frond_maps;
 pub mod geometry;
 pub mod grass;
+pub mod grass_passes;
+pub mod grass_programs;
 pub mod group_storage;
 pub mod hair_passes;
 pub mod hdr;
@@ -110,6 +113,7 @@ pub mod image_manager;
 pub mod image_setup;
 pub mod image_space;
 pub mod layout;
+pub mod leaf_programs;
 pub mod lighting;
 pub mod lighting_links;
 pub mod lighting_slots;
@@ -176,6 +180,9 @@ pub mod tile;
 pub mod tile_clone;
 pub mod tile_maps;
 pub mod tile_property;
+pub mod tree_constants;
+pub mod tree_pass;
+pub mod tree_programs;
 pub mod tree_property;
 pub mod unlit;
 pub mod unlit_shader;
@@ -255,6 +262,50 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00bb_41e0, tree_pass::update(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00bb_2f50, tree_constants::set(Ptr, u32)),
+        entry!(0x00bb_1c10, leaf_programs::destroy(Ptr)),
+        entry!(0x00bb_1d40, leaf_programs::load_passes(Ptr)),
+        entry!(
+            0x00bb_1f60,
+            leaf_programs::update_pipeline(Ptr, u32, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(0x00bb_2580, leaf_programs::bind(Ptr, u32, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00bb_2a00, leaf_programs::construct(Ptr) -> Ptr),
+        entry!(0x00bb_2be0, leaf_programs::reload(Ptr)),
+        entry!(0x00bb_2c00, leaf_programs::create() -> Ptr),
+        entry!(0x00bb_2d10, leaf_programs::create_maps(Ptr)),
+        entry!(0x00b6_0790, grass_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00ba_a570, grass_programs::destroy(Ptr)),
+        entry!(0x00ba_afc0, grass_programs::load(Ptr)),
+        entry!(0x00ba_c160, grass_programs::setup_pass(Ptr)),
+        entry!(0x00ba_c8b0, grass_programs::reload(Ptr)),
+        entry!(0x00ba_cd00, grass_programs::construct(Ptr, Ptr) -> Ptr),
+        entry!(0x00ba_cf00, grass_programs::create() -> Ptr),
+        entry!(0x00ba_d060, grass_programs::load_passes(Ptr) -> bool),
+        entry!(0x00ba_d100, grass_programs::create_maps(Ptr)),
+        entry!(
+            0x00bb_7170,
+            distant_tree_property::construct(
+                Ptr<distant_tree_property::BSDistantTreeShaderProperty>,
+            ) -> Ptr<
+                distant_tree_property::BSDistantTreeShaderProperty,
+            >
+        ),
+        entry!(0x00bb_6030, tree_programs::max_instances() -> u32),
+        entry!(0x00bb_6060, tree_programs::load(Ptr)),
+        entry!(0x00bb_62b0, tree_programs::select_pass(Ptr, u32) -> Ret),
+        entry!(0x00bb_6300, tree_programs::destroy(Ptr)),
+        entry!(0x00bb_64a0, tree_programs::load_passes(Ptr) -> bool),
+        entry!(0x00bb_66b0, tree_programs::reload(Ptr) -> bool),
+        entry!(0x00bb_66c0, tree_programs::set_constants(Ptr, u32)),
+        entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)),
+        entry!(0x00bb_6a80, tree_programs::setup_geometry(Ptr, Ptr)),
+        entry!(0x00bb_6b60, tree_programs::choose_pass(Ptr, Ptr)),
+        entry!(0x00bb_6b90, tree_programs::copy_instances(Ptr, Ptr)),
+        entry!(0x00bb_6c30, tree_programs::construct(Ptr, Ptr) -> Ptr),
+        entry!(0x00bb_6e30, tree_programs::create() -> Ptr),
+        entry!(0x00bb_6f40, tree_programs::create_maps(Ptr)),
         entry!(0x00b5_87c0, lod_geometry::cached_geometry(Ptr) -> u32),
         entry!(0x00b8_1730, shader_slot::apply(Ptr)),
         entry!(0x00bb_79e0, menu_link::post_link(Ptr, u32)),

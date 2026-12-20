@@ -110,6 +110,8 @@ mod displacement_pass;
 mod distant;
 #[path = "typed_shader/distant_tree.rs"]
 mod distant_tree;
+#[path = "typed_shader/distant_tree_property.rs"]
+mod distant_tree_property;
 #[path = "typed_shader/dx9_renderer.rs"]
 mod dx9_renderer;
 #[path = "typed_shader/dx9_renderer_ops.rs"]
@@ -138,6 +140,10 @@ mod frond;
 mod frond_maps;
 #[path = "typed_shader/grass.rs"]
 mod grass;
+#[path = "typed_shader/grass_passes.rs"]
+mod grass_passes;
+#[path = "typed_shader/grass_programs.rs"]
+mod grass_programs;
 #[path = "typed_shader/group_storage.rs"]
 mod group_storage;
 #[path = "typed_shader/hair_passes.rs"]
@@ -150,6 +156,8 @@ mod image_manager;
 mod image_setup;
 #[path = "typed_shader/image_space.rs"]
 mod image_space;
+#[path = "typed_shader/leaf_programs.rs"]
+mod leaf_programs;
 #[path = "typed_shader/lighting_links.rs"]
 mod lighting_links;
 #[path = "typed_shader/lighting_slots.rs"]
@@ -272,6 +280,12 @@ mod tile_clone;
 mod tile_maps;
 #[path = "typed_shader/tile_property.rs"]
 mod tile_property;
+#[path = "typed_shader/tree_constants.rs"]
+mod tree_constants;
+#[path = "typed_shader/tree_pass.rs"]
+mod tree_pass;
+#[path = "typed_shader/tree_programs.rs"]
+mod tree_programs;
 #[path = "typed_shader/tree_property.rs"]
 mod tree_property;
 #[path = "typed_shader/unlit.rs"]

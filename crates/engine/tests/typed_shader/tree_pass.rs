@@ -1,0 +1,82 @@
+const CHECK_CREATE_RENDER_PASS_ARRAY: u32 = 0x00ba_95e0;
+
+const RENDER_PASS_ARRAY_ADD: u32 = 0x00ba_9ee0;
+
+const SHADER: u32 = 0x58;
+
+const FADE_END_011F9474: u32 = 0x011f_9474;
+
+const FADE_LIMIT_011F9478: u32 = 0x011f_9478;
+
+const CAMERA_011F91C8: u32 = 0x011f_91c8;
+
+const CRT_SQRT_00EC6040: u32 = 0x00ec_6040;
+
+const INTERPOLATE_004B3AB0: u32 = 0x004b_3ab0;
+
+const SET_ALPHA: u32 = 0x00ba_8ab0;
+use engine as _;
+use engine_core::prelude::*;
+use engine_core::typed::diff::Diff;
+use engine_typed::shader::{tree_pass, SHADER};
+
+fn check(entry: (u32, AbiFn)) -> Diff {
+    Diff::new(entry)
+        .control_words(super::ROUNDING_BY_THREAD)
+        .family_with_doubles(&SHADER)
+        .family_with_doubles(&engine_typed::crt::CRT)
+        .family_with_doubles(&engine_typed::scene::SCENE)
+}
+
+#[test]
+fn update() {
+    for (x, key, high) in [
+        (30.1f32, 1, 7),
+        (30.1, 1, 2),
+        (15.0, 0, 1),
+        (48.5, 1, 0),
+        (70.0, 1, 2),
+    ] {
+        check(entry!(0x00bb_41e0, tree_pass::update(Ptr,u32,u32,u32,u32,u32,u32) -> u32))
+            .setup(move |e, _| {
+                e.map(0x011f_4000, 0x1000);
+                e.map(0x011f_9000, 0x1000);
+                for target in [
+                    CHECK_CREATE_RENDER_PASS_ARRAY,
+                    RENDER_PASS_ARRAY_ADD,
+                    SET_ALPHA,
+                ] {
+                    e.register(target, |_, _| Ret::default());
+                }
+                e.register(INTERPOLATE_004B3AB0, |_, _| Ret {
+                    st0: 0.75,
+                    ..Ret::default()
+                });
+                e.register(CRT_SQRT_00EC6040, |_, a| Ret {
+                    st0: f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32).sqrt(),
+                    ..Ret::default()
+                });
+                let camera = e.mem.alloc(0x200);
+                e.set_global(CAMERA_011F91C8, camera);
+                let bound = e.mem.alloc(0x10);
+                e.mem.set_f32(bound, x);
+                e.mem.set_f32(bound + 0xc, 5.31);
+                let geometry = e.mem.alloc(0xc0);
+                e.mem.set_u32(geometry + 0x20, bound);
+                let property = e.mem.alloc(0x40);
+                e.mem.set_f32(property + 0x3c, 0.5);
+                e.mem.set_u32(geometry + 0xa4, property);
+                let this = e.mem.alloc(0x40);
+                let array = e.mem.alloc(0x20);
+                e.mem.set_u32(this + 0x3c, array);
+                e.set_global(FADE_END_011F9474, 20.0f32);
+                e.set_global(FADE_LIMIT_011F9478, 40.0f32);
+                e.mem.set_f32(bound + 4, 0.321);
+                e.mem.set_f32(0x011f_9470, 55.0);
+                e.mem.set_u32(geometry + 0xbc, high);
+                vec![this, geometry, key, 0, high, 0, 0]
+            })
+            .run()
+            .assert_same();
+    }
+}

@@ -74,7 +74,6 @@ const TREE_TASK_DESCRIPTION_FORMAT: u32 = 0x0106_df00;
 const SECURITY_COOKIE: u32 = 0x011c_16bc;
 
 const TREE_SOURCE: u32 = 0x0106_dd30;
-const MAX_INSTANCES: u32 = 0x00bb_6030;
 
 fn array_word(e: &mut Engine, array: Ptr<SimpleArray>, index: u32) -> u32 {
     let at = array_slot(e, array, index);
@@ -742,7 +741,11 @@ pub fn add_tree(
             let existing = read_group(e);
             let needs_group = found == 0 || existing.is_null() || {
                 let size = array_len(e, existing.at(TreeGroup::instances));
-                size == e.call(MAX_INSTANCES, &args![]).u32()
+                size == engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bb_6030,
+                    crate::shader::tree_programs::max_instances(e)
+                )
             };
             if needs_group {
                 if tree_type >= array_len(e, types) {
@@ -771,7 +774,11 @@ pub fn add_tree(
                 );
                 let index = array_len(e, groups).wrapping_sub(1);
                 e.set(read_group(e), TreeGroup::index, index);
-                let capacity = e.call(MAX_INSTANCES, &args![]).u32();
+                let capacity = engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bb_6030,
+                    crate::shader::tree_programs::max_instances(e)
+                );
                 let instances = read_group(e).at(TreeGroup::instances);
                 typed_call!(
                     FAMILY,
@@ -1103,8 +1110,16 @@ fn store_words(e: &mut Engine, address: u32, words: &[u32]) {
 pub fn allocate_static_data_for_tree_type(e: &mut Engine, tree_type: Ptr<TreeType>) {
     with_heap_context(e, HEAP_TREES, TREE_SOURCE, ALLOCATE_TYPE_LINE, |e| {
         e.with_stack(WORD_SIZE, |e, shape_pointer| {
-            let triangles = e.call(MAX_INSTANCES, &args![]).u32() << TREE_TRIANGLE_SHIFT;
-            let vertices = e.call(MAX_INSTANCES, &args![]).u32() << TREE_VERTEX_SHIFT;
+            let triangles = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_6030,
+                crate::shader::tree_programs::max_instances(e)
+            ) << TREE_TRIANGLE_SHIFT;
+            let vertices = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_6030,
+                crate::shader::tree_programs::max_instances(e)
+            ) << TREE_VERTEX_SHIFT;
             let positions = new_points(e, vertices, NiPoint3::SIZE);
             let uvs = new_points(e, vertices, POINT2_SIZE);
             let normals = new_points(e, vertices, NiPoint3::SIZE);
@@ -1403,7 +1418,11 @@ pub fn setup_shader_property(
     group: Ptr<TreeGroup>,
 ) {
     let instances = group.at(TreeGroup::instances);
-    let maximum = e.call(MAX_INSTANCES, &args![]).u32();
+    let maximum = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_6030,
+        crate::shader::tree_programs::max_instances(e)
+    );
     let count = array_len(e, instances);
     let used = typed_call!(
         extra_data::FAMILY,
@@ -1427,7 +1446,13 @@ pub fn setup_shader_property(
         );
     }
     let mut index = used;
-    while index < e.call(MAX_INSTANCES, &args![]).u32() {
+    while index
+        < engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bb_6030,
+            crate::shader::tree_programs::max_instances(e)
+        )
+    {
         e.call(
             SET_TREE_SHADER_INSTANCE,
             &args![property, index, 0u32, 0u32, 0u32, 0u32, 0u32],
