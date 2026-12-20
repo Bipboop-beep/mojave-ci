@@ -735,3 +735,210 @@ fn creature_load_retries_sound_chunks_and_converts_old_records() {
         .run()
         .assert_same();
 }
+
+const ACTIVATION_CALLS: &[u32] = &[
+    0x00ec_43fb,
+    0x0040_3df0,
+    0x0070_9470,
+    0x005d_43c0,
+    0x0041_ca90,
+    0x0093_44a0,
+    0x0041_cb10,
+    0x0041_cb70,
+    0x0041_c930,
+    0x0067_0f90,
+    0x0086_7d60,
+    0x0056_6950,
+    0x0049_3bb0,
+    0x0087_f3d0,
+    0x0075_4d90,
+    0x0097_fa10,
+    0x0089_4d60,
+    0x008b_06d0,
+    0x0041_81e0,
+    0x0049_97b0,
+    0x008a_ce90,
+    0x0041_d8a0,
+    0x008a_8e50,
+    0x0081_5b00,
+    0x008a_7a90,
+    0x0045_3a70,
+    0x00ad_8780,
+    0x008b_3bb0,
+    0x008b_b520,
+    0x0093_36c0,
+    0x0083_c7b0,
+    0x0083_c7e0,
+    0x0057_b7c0,
+    0x0070_2640,
+    0x0061_a2d0,
+    0x0061_b320,
+    0x005c_90d0,
+    0x0043_7bd0,
+    0x004f_8960,
+    0x0059_f3a0,
+    0x008a_6650,
+    0x0089_8ff0,
+];
+
+fn activation_world(e: &mut Engine, mode: u32, hook: u32) -> Vec<u32> {
+    let creature = e.mem.alloc(0x160);
+    let actor = e.mem.alloc(0x200);
+    let who = e.mem.alloc(0x200);
+    let process = e.mem.alloc(0x80);
+    let other = e.mem.alloc(0x80);
+    let table = e.mem.alloc(0x620);
+    let dialogue = e.mem.alloc(0x20);
+    let position = e.mem.alloc(12);
+    let package = e.mem.alloc(0xa0);
+    let base = e.mem.alloc(0x60);
+    let data = e.mem.alloc(0x20);
+    e.mem.set_u8(data + 14, 21);
+    e.mem.set_u32(dialogue + 12, 0x444);
+    e.mem.set_u32(position, 0x7f80_1234);
+    e.mem.set_u32(position + 4, 0x8000_0000);
+    for object in [actor, who, process, other, base + 0x30] {
+        e.mem.set_u32(object, table);
+    }
+    if mode != 1 {
+        e.mem.set_u32(actor + 0x68, process);
+    }
+    e.mem.set_u32(who + 0x68, other);
+    e.map(0x011d_ea3c, 4);
+    e.set_global::<u32>(0x011d_ea3c, if matches!(mode, 8..=10) { 0 } else { who });
+    e.map(0x0101_62c0, 4);
+    e.set_global::<u32>(0x0101_62c0, 0x7f80_1234);
+    for slot in [
+        0x2e8u32, 0x52c, 0x22c, 0x610, 0x27c, 0x5a0, 0x28c, 0x48, 0x230, 0x428, 0x17c, 0x33c, 0x1c,
+        0x110, 0x214, 0x4d4, 0x294, 0x2c8, 0x4bc, 0x280, 0x3fc, 0x288, 0x1f4,
+    ] {
+        let at = 0x00ab_7000 + slot;
+        e.mem.set_u32(table + slot, at);
+        e.register_double(at, move |_, _| {
+            match slot {
+                0x2e8 => u32::from(mode == 2),
+                0x52c => u32::from(mode == 3),
+                0x610 => u32::from(mode == 4),
+                0x22c => u32::from(matches!(mode, 7 | 8)),
+                0x27c | 0x428 => package,
+                0x1c => u32::from(matches!(mode, 11 | 12)),
+                0x110 => u32::from(mode == 12),
+                0x214 => u32::from(mode == 16),
+                0x4d4 => data,
+                0x2c8 => who,
+                0x4bc if mode == 17 => 9,
+                0x280 | 0x3fc => 1,
+                0x1f4 => position,
+                _ => 0,
+            }
+            .into_ret()
+        });
+    }
+    e.register_double(0x00ec_43fb, move |_, a| {
+        if mode == 0 || a[2] == 0x0118_3108 {
+            0
+        } else {
+            a[0]
+        }
+        .into_ret()
+    });
+    e.register_double(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
+    e.register_double(0x0041_cb10, move |_, _| package.into_ret());
+    e.register_double(0x0041_ca90, move |_, _| {
+        if mode == 8 { 15u32 } else { 0 }.into_ret()
+    });
+    e.register_double(0x0041_cb70, |_, _| 0x8888u32.into_ret());
+    e.register_double(0x0067_0f90, |_, _| true.into_ret());
+    e.register_double(0x0086_7d60, |_, _| 0x107u32.into_ret());
+    e.register_double(0x0043_7bd0, move |_, _| (mode == 5).into_ret());
+    e.register_double(0x008a_6650, move |_, _| matches!(mode, 6 | 20).into_ret());
+    e.register_double(0x0097_fa10, move |_, _| (mode == 20).into_ret());
+    e.register_double(0x008b_06d0, move |_, _| (mode == 9).into_ret());
+    e.register_double(0x0041_81e0, move |_, _| base.into_ret());
+    e.register_double(0x0049_97b0, |_, _| true.into_ret());
+    e.register_double(0x0089_8ff0, move |_, _| (mode != 13).into_ret());
+    e.register_double(0x0056_6950, move |_, _| {
+        assert!(hook < 2);
+        matches!(mode, 13 | 14).into_ret()
+    });
+    e.register_double(0x0075_4d90, |_, _| true.into_ret());
+    e.register_double(0x0061_a2d0, move |_, _| {
+        if mode == 15 { 0 } else { 0x7777u32 }.into_ret()
+    });
+    e.register_double(0x0061_b320, move |e, _| {
+        if mode == 18 {
+            e.set_global::<u32>(0x011d_ea3c, actor);
+        }
+        if mode == 19 {
+            e.set_global::<u32>(0x011d_ea3c, 0);
+        }
+        dialogue.into_ret()
+    });
+    e.register_double(0x0061_9df0, move |_, _| (mode == 21).into_ret());
+    e.register_double(0x0083_c7b0, |_, _| true.into_ret());
+    e.register_double(0x0093_44a0, move |_, _| package.into_ret());
+    e.register_double(0x0041_d8a0, move |_, _| data.into_ret());
+    for at in [
+        0x0041_c930,
+        0x004f_8960,
+        0x0059_f3a0,
+        0x0040_3df0,
+        0x0055_d520,
+        0x00ec_623a,
+        0x0070_52f0,
+        0x0089_4d60,
+        0x0087_f3d0,
+        0x0049_3bb0,
+        0x008a_ce90,
+        0x0083_c7e0,
+        0x0057_b7c0,
+        0x008b_3bb0,
+        0x008a_8e50,
+        0x0045_3a70,
+        0x00ad_8780,
+        0x0081_5b00,
+        0x008a_7a90,
+        0x009c_8950,
+        0x0070_2640,
+        0x008b_b520,
+        0x0093_36c0,
+        0x005c_90d0,
+    ] {
+        e.register_double(at, |_, _| Ret::default());
+    }
+    e.register_double(0x0070_9470, move |_, a| {
+        assert_eq!(a.len(), 6);
+        if a[0] == 8 {
+            assert!(matches!(mode, 13 | 14));
+            assert_ne!(hook, 2);
+        }
+        Ret::default()
+    });
+    if hook != 0 {
+        let site = if mode == 13 { 0x005f_b122 } else { 0x005f_a977 };
+        e.mem.set_u32(actor + 0x150, hook);
+        e.mem.set_u32(actor + 0x154, actor);
+        e.on_site_for_test(site, |e, a| {
+            assert_eq!(a.len(), 1);
+            assert_eq!(e.mem.u32(a[0] + 0x154), a[0]);
+            match e.mem.u32(a[0] + 0x150) {
+                1 => None,
+                2 => Some(0x100),
+                _ => Some(0x101),
+            }
+        });
+    }
+    vec![creature, actor, who, 0x1234, 0x6000, 7]
+}
+
+#[test]
+fn creature_activation_dialogue_package_and_both_g54_sites() {
+    Diff::new(entry!(0x005f_a330,engine_typed::forms::creature_activation::activate(Ptr,u32,u32,u32,u32,u32)->bool))
+ .family(&engine_core::typed::leaf::LEAVES)
+ .goes_by_address(ACTIVATION_CALLS)
+ .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]),Input::Of(&[0,1,2,3])])
+ .setup(|e,c|{
+    let mode=c.word(0);
+    activation_world(e,mode,if matches!(mode,13|14){c.word(1)}else{0})
+ }).run().assert_same();
+}

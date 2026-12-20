@@ -205,6 +205,7 @@ pub mod components;
 pub mod conditions;
 pub mod container_item_extra;
 pub mod creature;
+pub mod creature_activation;
 pub mod creature_load;
 pub mod creature_template;
 pub mod debug_string;
@@ -1463,6 +1464,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(biped::funcs());
     all.extend(caravan_load::funcs());
     all.extend(creature::funcs());
+    all.push(entry!(0x005f_a330, creature_activation::activate(Ptr, u32, u32, u32, u32, u32) -> bool));
     all.push(entry!(0x005f_7ec0, creature_load::load(Ptr, Ptr) -> bool));
     all.push(entry!(0x005f_b450, creature_template::apply(Ptr, u32)));
     all.extend(scales::funcs());
