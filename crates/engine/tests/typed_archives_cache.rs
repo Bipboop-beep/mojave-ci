@@ -303,14 +303,14 @@ fn cache_waits() {
 }
 #[test]
 fn state_guard() {
-    let guard = |e: &mut Engine, c: &engine_core::typed::diff::Case| {
+    fn guard(e: &mut Engine, c: &engine_core::typed::diff::Case) -> u32 {
         e.map(0x011f_8000, 4096);
         e.mem.set_u32(0x011f_824c, 1);
         e.mem.set_u32(0x011f_81e8 + 0x5c, c.word(0));
         let at = filled(e, 4);
         e.mem.set_u8(at, c.word(1) as u8);
         at
-    };
+    }
 
     Diff::new(entry!(0x00b0_1220, file_cache::enter_guard(Ptr, u32) -> Ptr))
         .family(&ARCHIVES)
