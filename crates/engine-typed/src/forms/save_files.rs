@@ -96,7 +96,7 @@ fn open_stream(e: &mut Engine, path: Ptr, read: bool) -> Ptr {
     }
     file
 }
-fn matches_prefix(e: &mut Engine, text: Ptr, expected: u32, count: u32) -> bool {
+pub(super) fn matches_prefix(e: &mut Engine, text: Ptr, expected: u32, count: u32) -> bool {
     typed_call!(
         crt::FAMILY,
         0x00ec_7ec0,

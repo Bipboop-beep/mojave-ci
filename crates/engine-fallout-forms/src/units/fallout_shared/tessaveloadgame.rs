@@ -5837,22 +5837,17 @@ pub fn fn_0085fed0(
     if !name_out.is_null() {
         e.call(STRING_COPY, &args![name_out, 0xFFu32, EMPTY_STRING]);
     }
-    if fn_008607e0(e, this, file, number_out, label_out, time_out) {
+    if e.call(
+        0x0086_07e0,
+        &args![this, file, number_out, label_out, time_out],
+    )
+    .bool()
+    {
         return;
     }
-    fn_008600b0(
-        e,
-        this,
-        file,
-        number_out,
-        Ptr::NULL,
-        label_out,
-        Ptr::NULL,
-        Ptr::NULL,
-        Ptr::NULL,
-        time_out,
-        Ptr::NULL,
-        0,
+    e.call(
+        0x0086_00b0,
+        &args![this, file, number_out, 0u32, label_out, 0u32, 0u32, 0u32, time_out, 0u32, 0u32],
     );
     if name_out.is_null() {
         return;
@@ -5939,7 +5934,7 @@ pub fn fn_008600b0(
     };
     let mut header_size = 0u32;
     if !opened.is_null() && e.call(OPENED_FILE_TEST, &args![opened]).bool() {
-        header_size = tes_save_load_game_load_header(e, this, opened, false);
+        header_size = e.call(0x0086_0e20, &args![this, opened, 0u32]).u32();
     }
     if header_size == 0 {
         if !value_out.is_null() {
@@ -5970,20 +5965,24 @@ pub fn fn_008600b0(
     // `_SYSTEMTIME`, 16 bytes) and the play time (milliseconds).
     let cells = e.mem.alloc(0x20);
     let (save_number, level, date, play_time) = (cells, cells + 4, cells + 8, cells + 0x18);
-    let result = tes_save_load_game_read_save_game_data_old(
-        e,
-        this,
-        file,
-        header_size,
-        value_out,
-        name_out,
-        Ptr::new(save_number),
-        location_out,
-        Ptr::new(level),
-        Ptr::new(date),
-        Ptr::new(play_time),
-        height_out,
-    );
+    let result = e
+        .call(
+            0x0086_0390,
+            &args![
+                this,
+                file,
+                header_size,
+                value_out,
+                name_out,
+                save_number,
+                location_out,
+                level,
+                date,
+                play_time,
+                height_out
+            ],
+        )
+        .u32();
     if !save_text_out.is_null() {
         let word = e
             .call(PATH_OBJECT_GET, &args![SAVE_NUMBER_PREFIX_TEXT])

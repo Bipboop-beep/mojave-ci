@@ -113,9 +113,18 @@ impl Report {
             maximum: size,
         }
         .merge(e, self.group);
-        e.call(
+        typed_call!(
+            FAMILY,
             0x0085_b320,
-            &[self.game, self.changes, form, flags, u32::from(kind), 0],
+            super::save_changes::build_changes(
+                e,
+                Ptr::new(self.game),
+                Ptr::new(self.changes),
+                Ptr::new(form),
+                flags,
+                kind,
+                0u8
+            )
         );
         let name = form_name(e, form);
         e.call(

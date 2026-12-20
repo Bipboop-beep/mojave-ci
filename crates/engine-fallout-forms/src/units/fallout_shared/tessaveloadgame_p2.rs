@@ -826,15 +826,7 @@ pub fn fn_008622a0(e: &mut Engine, this: Ptr<TESSaveLoadGame>) -> u32 {
         let file = e.mem.u32(slot);
         // The game's local is uninitialised until the call sets it.
         e.mem.set_u32(number, 0);
-        fn_0085fed0(
-            e,
-            this,
-            Ptr::new(file),
-            Ptr::new(number),
-            Ptr::NULL,
-            Ptr::NULL,
-            Ptr::NULL,
-        );
+        e.call(0x0085_fed0, &args![this, file, number, 0u32, 0u32, 0u32]);
         let found = e.mem.u32(number);
         if found > highest {
             highest = found;

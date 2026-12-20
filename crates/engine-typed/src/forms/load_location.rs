@@ -6,7 +6,7 @@ use crate::{
 };
 use engine_core::prelude::*;
 
-fn loading(e: &mut Engine, buffer: Ptr, on: u32) {
+pub(super) fn loading(e: &mut Engine, buffer: Ptr, on: u32) {
     typed_call!(
         dispatch::FAMILY,
         0x0045_34f0,

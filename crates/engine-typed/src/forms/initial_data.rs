@@ -23,7 +23,7 @@ fn report_cell(e: &mut Engine, reference: u32, message: u32) {
     let id = location_id(e, reference);
     e.call(0x005b_5e40, &args![message, id]);
 }
-fn process_of(e: &mut Engine, mobile: u32) -> u32 {
+pub(super) fn process_of(e: &mut Engine, mobile: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, mobile))
 }
 fn missing_cell(e: &mut Engine, reference: u32) {
@@ -159,7 +159,7 @@ fn detach(e: &mut Engine, reference: u32) {
     );
     e.vcall(reference, 0x1cc, &args![0u32, 1u32]);
 }
-fn version(e: &mut Engine, game: Ptr) -> u8 {
+pub(super) fn version(e: &mut Engine, game: Ptr) -> u8 {
     typed_call!(
         ai::FAMILY,
         0x008d_f040,

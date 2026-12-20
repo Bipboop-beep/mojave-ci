@@ -5,7 +5,7 @@ use engine_core::prelude::*;
 use engine_core::types::{NiPoint3, NiTMap};
 use engine_core::x87::{fistp_chop, fistp_chop64};
 
-fn truncate_low_word(value: f64) -> u32 {
+pub(super) fn truncate_low_word(value: f64) -> u32 {
     let [lo, mid_low, mid_high, hi, ..] = fistp_chop64(value).to_le_bytes();
     u32::from_le_bytes([lo, mid_low, mid_high, hi])
 }
