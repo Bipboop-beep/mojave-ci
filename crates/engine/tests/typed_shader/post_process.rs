@@ -245,7 +245,9 @@ const RENDERED_TEXTURE_GET_TEXTURE: u32 = 0x004b_c320;
 const TEXTURE_RETURN_00BA39A0: u32 = 0x00ba_39a0;
 
 fn stage_rig(e: &mut Engine) -> (Vec<u32>, u32) {
-    engine(e, &[STAGE_CALL_00E7DE90, SET_FILTER_MODE_00E7DEF0]);
+    for addr in [STAGE_CALL_00E7DE90, SET_FILTER_MODE_00E7DEF0] {
+        e.register(addr, |_, _| Ret::default());
+    }
     for page in [0x011f_9000u32, 0x0126_f000] {
         e.map(page, 0x1000);
     }
@@ -502,7 +504,6 @@ fn update_pair() {
 fn inverse_size() {
     check(entry!(0x00c0_2d40, post_process::inverse_size(Ptr) -> f32))
         .setup(|e, _| {
-            engine(e, &[]);
             e.map(0x011f_9000, 0x1000);
             e.map(0x0109_9000, 0x1000);
             e.set_global(TWO_TO_32_01099378, 4_294_967_296.0f32);
@@ -517,7 +518,6 @@ fn inverse_size() {
         .assert_same();
     check(entry!(0x00c0_2d40, post_process::inverse_size(Ptr) -> f32))
         .setup(|e, _| {
-            engine(e, &[]);
             e.map(0x011f_9000, 0x1000);
             e.map(0x0109_9000, 0x1000);
             e.set_global(TWO_TO_32_01099378, 4_294_967_296.0f32);
@@ -668,4 +668,20 @@ fn update() {
         })
         .run()
         .assert_same();
+}
+
+pub(super) fn vobject(e: &mut Engine, size: u32, answers: &[(u32, u32)]) -> u32 {
+    let vtable = e.mem.alloc(0x400);
+    for slot in (0..0x400).step_by(4) {
+        let target = 0x4000_0000 + vtable + slot;
+        e.mem.set_u32(vtable + slot, target);
+        let answer = answers
+            .iter()
+            .find(|(s, _)| *s == slot)
+            .map_or(0, |(_, word)| *word);
+        e.register_double(target, move |_, _| answer.into_ret());
+    }
+    let object = e.mem.alloc(size.max(4));
+    e.mem.set_u32(object, vtable);
+    object
 }

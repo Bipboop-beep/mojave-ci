@@ -33,8 +33,6 @@ const CREATE_NEW_STAGE: u32 = 0x00e7_edf0;
 
 const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
-const SET_FILTER_MODE: u32 = 0x00e7_def0;
-
 const PASS_SET_STAGE: u32 = 0x00e8_02b0;
 
 const NEW_RENDER_STATES_00E7F5D0: u32 = 0x00e7_f5d0;
@@ -75,31 +73,6 @@ fn object(e: &mut Engine, count: u32) -> u32 {
     e.mem.set_u32(object, REFERENCE_VTABLE);
     e.mem.set_u32(object + 4, count);
     object
-}
-
-fn calls(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
-    let log = e.call_log.as_ref().unwrap();
-    log.iter()
-        .filter(|c| c.0 == addr)
-        .map(|c| c.1.clone())
-        .collect()
-}
-
-fn stages(e: &Engine, pass: u32) -> Vec<(u32, [u32; 3], u32)> {
-    let set: Vec<u32> = calls(e, PASS_SET_STAGE)
-        .iter()
-        .filter(|a| a[0] == pass)
-        .map(|a| a[2])
-        .collect();
-    let setups = calls(e, SETUP_DEFAULT_STAGE);
-    let filters = calls(e, SET_FILTER_MODE);
-    set.iter()
-        .map(|stage| {
-            let setup = setups.iter().find(|a| a[0] == *stage).unwrap();
-            let filter = filters.iter().find(|a| a[0] == *stage).unwrap();
-            (setup[1], [setup[2], setup[3], setup[4]], filter[1])
-        })
-        .collect()
 }
 
 const CURRENT_PASS_0126F74C: u32 = 0x0126_f74c;
@@ -475,7 +448,7 @@ fn destroy_effect() {
 fn update() {
     check(entry!(0x00c0_46e0, screen_quad::update(Ptr, u32) -> bool))
         .setup(|e, _| {
-            engine(e, &[PARAM_SET_PIXEL_CONSTANT_00B8A790]);
+            e.register(PARAM_SET_PIXEL_CONSTANT_00B8A790, |_, _| Ret::default());
             let this = e.mem.alloc(0x60);
             let parameters = e.mem.alloc(8);
             e.mem.set_u32(parameters, 0x88);
