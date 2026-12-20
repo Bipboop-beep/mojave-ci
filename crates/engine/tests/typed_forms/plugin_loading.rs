@@ -6208,6 +6208,7 @@ fn record_start_form() {
 #[test]
 fn record_create_form_of_type() {
     Diff::new(entry!(0x0046_5110, plugin_loading::create_form_of_type(u8) -> Ptr))
+        .goes_by_address(&[IMAGE_SPACE_MODIFIER_CONSTRUCT])
         .goes_by_address(RECORD_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
@@ -6666,7 +6667,7 @@ fn record_generate_default_objects() {
     ))
     .goes_by_address(&[MAGIC_SYSTEM_GENERATE_DEFAULT_OBJECTS])
     .goes_by_address(&[0x0058_ea10, 0x005e_3600, 0x0090_5330])
-    .goes_by_address(&[CLIMATE_MAKE_DEFAULT])
+    .goes_by_address(&[CLIMATE_MAKE_DEFAULT, IMAGE_SPACE_MODIFIER_CONSTRUCT])
     .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])

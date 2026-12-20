@@ -315,7 +315,7 @@ fn destroy_from_0051a810() {
     .with_destroy(0x0052_b3b0)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0052_baa0, destroy::tesimagespacemodifier_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_destroy(0x0052_bbd0).run().assert_same();
+    Diff::new(entry!(0x0052_baa0, destroy::tesimagespacemodifier_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0052_bbd0).run().assert_same();
     Diff::new(
         entry!(0x0054_0ce0, destroy::teslandtexture_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )

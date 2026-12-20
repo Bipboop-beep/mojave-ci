@@ -1967,6 +1967,13 @@ fn construct_reference(e: &mut Engine, size: u32, construct: u32) -> u32 {
     .addr();
     if memory == 0 {
         0
+    } else if construct == IMAGE_SPACE_MODIFIER_CONSTRUCT {
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_b8f0,
+            super::image_modifier::construct(e, Ptr::new(memory))
+        )
+        .addr()
     } else {
         e.call(construct, &args![memory]).u32()
     }
@@ -6380,6 +6387,12 @@ pub fn create_form_of_type(e: &mut Engine, form_type: u8) -> Ptr {
                     .u32()
             } else {
                 match construct {
+                    IMAGE_SPACE_MODIFIER_CONSTRUCT => engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0052_b8f0,
+                        super::image_modifier::construct(e, Ptr::new(memory))
+                    )
+                    .addr(),
                     0x0040_1a10 => engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1a10,

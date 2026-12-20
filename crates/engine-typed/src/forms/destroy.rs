@@ -863,7 +863,11 @@ pub fn tesimagespacemodifier_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0052_bbd0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_bbd0,
+        super::image_modifier::destroy_modifier(e, this)
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
