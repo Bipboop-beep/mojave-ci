@@ -42,6 +42,8 @@ pub mod beam;
 pub mod bolt;
 pub mod bolt_effect;
 pub mod bolt_property;
+pub mod bounded_effect;
+pub mod branch;
 pub mod bs_shader;
 pub mod constant_map;
 pub mod constants;
@@ -102,6 +104,8 @@ pub mod lighting_links;
 pub mod lighting_slots;
 pub mod lighting_textures;
 pub mod loaders;
+pub mod lod_maps;
+pub mod lod_passes;
 pub mod lod_stream;
 pub mod manager;
 pub mod materials;
@@ -320,6 +324,41 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00bc_15a0, bolt::geometry() -> u32),
         entry!(0x00bc_18d0, bolt::start(u32) -> u32),
         entry!(0x00bc_1950, bolt::create_maps(Ptr)),
+        entry!(0x00bd_5d70, bounded_effect::append(Ptr, u32, u32) -> u32),
+        entry!(0x00bd_5dd0, bounded_effect::set_center(Ptr, u32)),
+        entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)),
+        entry!(0x00bd_6150, bounded_effect::clear(Ptr)),
+        entry!(0x00bd_6190, bounded_effect::construct_entries(Ptr, u32, u32, u32) -> Ptr),
+        entry!(0x00bd_6570, bounded_effect::destroy_entries(Ptr)),
+        entry!(0x00bd_66c0, bounded_effect::update(Ptr, u32) -> bool),
+        entry!(0x00bd_6980, bounded_effect::borrow(Ptr, u32)),
+        entry!(0x00bd_6a30, bounded_effect::release(Ptr)),
+        entry!(0x00bd_6ab0, bounded_effect::active(Ptr) -> bool),
+        entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)),
+        entry!(0x00bd_6bb0, bounded_effect::setup(Ptr, Ptr, u32)),
+        entry!(0x00bd_6ec0, bounded_effect::construct_base(Ptr) -> Ptr),
+        entry!(0x00bd_6f30, bounded_effect::destroy_base(Ptr)),
+        entry!(0x00bd_6fc0, bounded_effect::destroy(Ptr)),
+        entry!(0x00bd_7120, bounded_effect::construct(Ptr) -> Ptr),
+        entry!(0x00bd_5a60, lod_maps::create_maps(Ptr)),
+        entry!(0x00bd_4d30, lod_passes::create_branch_maps(Ptr)),
+        entry!(0x00bd_4ed0, lod_passes::bind(Ptr)),
+        entry!(0x00bd_4f30, lod_passes::load(Ptr)),
+        entry!(0x00bd_5330, lod_passes::destroy(Ptr)),
+        entry!(0x00bd_5490, lod_passes::setup_pass(Ptr)),
+        entry!(0x00bd_5670, lod_passes::construct(Ptr, Ptr) -> Ptr),
+        entry!(0x00bd_5920, lod_passes::create() -> Ptr),
+        entry!(0x00bd_5a40, lod_passes::load_pass(Ptr) -> bool),
+        entry!(0x00bd_3270, branch::setup_constants(Ptr, u32) -> u32),
+        entry!(0x00bd_3280, branch::load_vertex(Ptr)),
+        entry!(0x00bd_3c60, branch::load_pixel(Ptr)),
+        entry!(0x00bd_3f80, branch::load(Ptr)),
+        entry!(0x00bd_3fc0, branch::setup_geometry(Ptr, Ptr) -> bool),
+        entry!(0x00bd_4000, branch::load_table(Ptr)),
+        entry!(0x00bd_44c0, branch::construct(Ptr, Ptr) -> Ptr),
+        entry!(0x00bd_4570, branch::destroy(Ptr)),
+        entry!(0x00bd_46a0, branch::reset(Ptr) -> bool),
+        entry!(0x00bd_4750, branch::create() -> Ptr),
         entry!(0x00bd_16f0, debug_passes::load(Ptr)),
         entry!(0x00bd_1940, debug_passes::reload(Ptr)),
         entry!(0x00bd_1950, debug_passes::construct(Ptr) -> Ptr),

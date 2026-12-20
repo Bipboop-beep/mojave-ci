@@ -46,6 +46,10 @@ mod bolt;
 mod bolt_effect;
 #[path = "typed_shader/bolt_property.rs"]
 mod bolt_property;
+#[path = "typed_shader/bounded_effect.rs"]
+mod bounded_effect;
+#[path = "typed_shader/branch.rs"]
+mod branch;
 #[path = "typed_shader/bs_shader.rs"]
 mod bs_shader;
 #[path = "typed_shader/constant_map.rs"]
@@ -132,6 +136,10 @@ mod lighting_slots;
 mod lighting_textures;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
+#[path = "typed_shader/lod_maps.rs"]
+mod lod_maps;
+#[path = "typed_shader/lod_passes.rs"]
+mod lod_passes;
 #[path = "typed_shader/lod_stream.rs"]
 mod lod_stream;
 #[path = "typed_shader/manager.rs"]

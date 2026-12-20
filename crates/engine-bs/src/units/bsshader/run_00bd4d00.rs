@@ -441,7 +441,7 @@ pub fn fn_00bd58f0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// answers true.
 pub fn fn_00bd5a40(e: &mut Engine, this: Ptr) -> bool {
     e.call(NEW_PASS_00E804D0, &args![this.addr() + 0x6c]);
-    fn_00bd5490(e, this);
+    e.call(0x00bd_5490, &args![this]);
     true
 }
 

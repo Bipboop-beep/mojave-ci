@@ -108,8 +108,6 @@ const LAST_SHADER_INDEX: u32 = 0x22;
 
 const SHADER_1D_SELECT_011F94A6: u32 = 0x011f_94a6;
 
-const SHADER_4_CREATE: u32 = 0x00bd_4750;
-
 const SHADER_1D_CREATE: u32 = 0x00bb_d0d0;
 
 const NI_STREAM_REGISTER_LOADER: u32 = 0x00a6_4900;
@@ -2230,7 +2228,14 @@ pub fn get_shader(e: &mut Engine, index: u32) -> Ptr {
     let created = match index {
         4 => {
             typed_call!(FAMILY, 0x00b5_5560, get_shader(e, 1));
-            Some(e.call(SHADER_4_CREATE, &args![]).u32())
+            Some(
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bd_4750,
+                    crate::shader::branch::create(e)
+                )
+                .addr(),
+            )
         }
         0x1d => {
             if e.global::<u8>(SHADER_1D_SELECT_011F94A6) != 0 {

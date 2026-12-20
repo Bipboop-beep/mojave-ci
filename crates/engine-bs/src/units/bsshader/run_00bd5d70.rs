@@ -549,7 +549,7 @@ pub fn fn_00bd6fc0(e: &mut Engine, this: Ptr) {
         &args![base + 0x8c, 0x10u32, 3u32, TEXTURE_DESTRUCT_00BA3A00],
     );
     e.call(TEXTURE_DESTRUCT_00BA3A00, &args![base + 0x7c]);
-    fn_00bd6f30(e, this);
+    e.call(0x00bd_6f30, &args![this]);
 }
 
 /// The memory manager's free (`00aa4060`, `thiscall` on `011f6238`, one word).
@@ -768,7 +768,7 @@ pub fn fn_00bd6150(e: &mut Engine, this: Ptr) {
         index += 1;
     }
     e.mem.set_u16(base + 0xe, 0);
-    fn_00bd5e40(e, this);
+    e.call(0x00bd_5e40, &args![this]);
 }
 
 /// The calls of `00bd6190`: the member constructor `00b57e70` (`thiscall`), the Ni allocation
@@ -888,7 +888,7 @@ pub fn fn_00bd6190(e: &mut Engine, this: Ptr, source: u32, word: u32, flag: u32)
         index += 1;
     }
     e.mem.set_u16(base + 0xe, 0);
-    fn_00bd5e40(e, this);
+    e.call(0x00bd_5e40, &args![this]);
     let old = e.mem.u32(base);
     if old != 0 {
         release_held(e, old);
@@ -1004,7 +1004,7 @@ pub fn fn_00bd6570(e: &mut Engine, this: Ptr) {
         release_held(e, geometry);
         e.mem.set_u32(base, 0);
     }
-    fn_00bd6150(e, this);
+    e.call(0x00bd_6150, &args![this]);
     let entries = e.mem.u32(base + 0x10);
     if entries != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, entries]);
