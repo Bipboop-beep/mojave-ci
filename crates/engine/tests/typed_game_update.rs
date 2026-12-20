@@ -2520,7 +2520,7 @@ fn game_update_instance_apply() {
     // transition, not started yet, weather or with or without a target, the modifier's bytes.
     Diff::new(entry!(0x0052_97e0, image_space::form_instance_apply(u32)))
         .steps()
-        .goes_by_address(&[0x0053_2220, 0x00b8_b8d0])
+        .goes_by_address(&[0x0053_2220, 0x00b8_b8d0, 0x00b8_b760])
         .inputs(&[Input::Of(&[
             0x08,
             0x00,
@@ -2545,7 +2545,7 @@ fn game_update_instance_apply() {
         .assert_same();
     // The strength of a strengthless form instance (only the last strength) still applies.
     Diff::new(entry!(0x0052_97e0, image_space::form_instance_apply(u32)))
-        .goes_by_address(&[0x00b8_b8d0])
+        .goes_by_address(&[0x00b8_b8d0, 0x00b8_b760])
         .steps()
         .inputs(&[Input::Of(&[0x7fc0_0000, 0xbf80_0000, 0])])
         .setup(|e, case| {
@@ -2559,7 +2559,7 @@ fn game_update_instance_apply() {
         .assert_same();
     let temporaries = [Input::Of(&[0x00, 0x02, 0x04, 0x08, 0x06, 0x0b])];
     Diff::new(entry!(0x0052_a060, image_space::dof_apply(u32)))
-        .goes_by_address(&[0x00b8_b8d0])
+        .goes_by_address(&[0x00b8_b8d0, 0x00b8_b760])
         .steps()
         .inputs(&temporaries)
         .setup(|e, case| {
@@ -2570,7 +2570,7 @@ fn game_update_instance_apply() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0052_a330, image_space::rb_apply(u32)))
-        .goes_by_address(&[0x00b8_b8d0])
+        .goes_by_address(&[0x00b8_b8d0, 0x00b8_b760])
         .steps()
         .inputs(&temporaries)
         .setup(|e, case| {
@@ -2581,7 +2581,7 @@ fn game_update_instance_apply() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0052_a670, image_space::drb_apply(u32)))
-        .goes_by_address(&[0x00b8_b8d0])
+        .goes_by_address(&[0x00b8_b8d0, 0x00b8_b760])
         .steps()
         .inputs(&temporaries)
         .setup(|e, case| {

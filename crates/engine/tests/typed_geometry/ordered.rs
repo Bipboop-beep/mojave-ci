@@ -76,7 +76,7 @@ fn stream(e: &mut Engine, version: u32) -> u32 {
 #[test]
 fn sorting_bound() {
     Diff::new(entry!(0x00bc_2c50, ordered::copy_members(Ptr, u32, u32)))
-        .goes_by_address(&[0x00bc_2bd0])
+        .goes_by_address(&[0x00bc_2bd0, 0x00b6_3090, 0x00b6_3500])
         .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -87,7 +87,7 @@ fn sorting_bound() {
         .assert_same();
 
     Diff::new(entry!(0x00bc_2e00, ordered::clone_node(Ptr, u32) -> u32))
-        .goes_by_address(&[0x00bc_2bd0])
+        .goes_by_address(&[0x00bc_2bd0, 0x00b6_3090, 0x00b6_3500])
         .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -98,7 +98,7 @@ fn sorting_bound() {
         .assert_same();
 
     Diff::new(entry!(0x00bc_2d70, ordered::on_visible(Ptr, u32)))
-        .goes_by_address(&[0x00bc_2bd0])
+        .goes_by_address(&[0x00bc_2bd0, 0x00b6_3090, 0x00b6_3500])
         .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -111,7 +111,7 @@ fn sorting_bound() {
         .assert_same();
 
     Diff::new(entry!(0x00bc_2f30, ordered::viewer_strings(Ptr, u32)))
-        .goes_by_address(&[0x00bc_2bd0])
+        .goes_by_address(&[0x00bc_2bd0, 0x00b6_3090, 0x00b6_3500])
         .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {

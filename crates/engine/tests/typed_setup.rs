@@ -1771,7 +1771,13 @@ fn setup_overlay_passes() {
     };
     Diff::new(entry!(0x0087_46d0, overlay::first_person_node(Ptr<_>, u32)))
         .common()
-        .goes_by_address(&[0x004e_bbc0, 0x00b6_b790, 0x00b6_b8d0, 0x00ba_3840])
+        .goes_by_address(&[
+            0x004e_bbc0,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+            0x00b6_4570,
+        ])
         .inputs(&inputs)
         .setup(main_and(2))
         .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
@@ -1790,6 +1796,7 @@ fn setup_overlay_passes() {
         0x00b6_b790,
         0x00b6_b8d0,
         0x00ba_3840,
+        0x00b6_4570,
     ])
     .run()
     .assert_same();
@@ -1803,6 +1810,7 @@ fn setup_overlay_passes() {
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
+            0x00b6_4570,
         ])
         .run()
         .assert_same();
@@ -1816,6 +1824,7 @@ fn setup_overlay_passes() {
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
+            0x00b6_4570,
         ])
         .run()
         .assert_same();
@@ -1824,7 +1833,13 @@ fn setup_overlay_passes() {
         overlay::texture_group(Ptr<_>, u32, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x004e_9510, 0x00b6_b790, 0x00b6_b8d0, 0x00ba_3840])
+    .goes_by_address(&[
+        0x004e_9510,
+        0x00b6_b790,
+        0x00b6_b8d0,
+        0x00ba_3840,
+        0x00b6_4570,
+    ])
     .inputs(&inputs)
     .setup(main_and(4))
     .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
@@ -1838,6 +1853,7 @@ fn setup_overlay_passes() {
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
+            0x00b6_4570,
         ])
         .inputs(&inputs)
         .setup(main_and(3))
@@ -1857,6 +1873,7 @@ fn setup_overlay_passes() {
         0x00b6_b790,
         0x00b6_b8d0,
         0x00ba_3840,
+        0x00b6_4570,
     ])
     .run()
     .assert_same();
@@ -1873,6 +1890,7 @@ fn setup_overlay_passes() {
         0x00b6_b790,
         0x00b6_b8d0,
         0x00ba_3840,
+        0x00b6_4570,
     ])
     .run()
     .assert_same();
@@ -1886,6 +1904,7 @@ fn setup_overlay_passes() {
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
+            0x00b6_4570,
         ])
         .run()
         .assert_same();
@@ -1909,6 +1928,7 @@ fn setup_overlay_passes() {
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
+            0x00b6_4570,
         ])
         .run()
         .assert_same();
@@ -1922,6 +1942,7 @@ fn setup_overlay_passes() {
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
+            0x00b6_4570,
         ])
         .run()
         .assert_same();
@@ -1935,6 +1956,7 @@ fn setup_overlay_passes() {
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
+            0x00b6_4570,
         ])
         .run()
         .assert_same();
@@ -1948,6 +1970,7 @@ fn setup_overlay_passes() {
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
+            0x00b6_4570,
         ])
         .run()
         .assert_same();

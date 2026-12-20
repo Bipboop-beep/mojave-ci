@@ -53,7 +53,6 @@ fn check(diff: Diff) -> Diff {
         .family_with_doubles(&engine_typed::scene::SCENE)
 }
 fn world(e: &mut Engine) -> u32 {
-    e.register(0x00fd_f094, |_, _| Ret::default());
     e.map(0x010f_2a98, 2);
     e.mem.set_u16(0x010f_2a98, 0x027f);
     e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1].max(4)).into_ret());
@@ -330,6 +329,8 @@ fn arrows_and_axes() {
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             world(e);
+            super::crt_thread::install(e);
+            e.mem.set_u32(0x011c_2b60, 1);
             let v = match c.word(0) {
                 0 => [1., 2., 0.],
                 1 => [0., 1., 2.],

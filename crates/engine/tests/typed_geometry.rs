@@ -16,6 +16,11 @@ use engine as _;
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
+#[path = "gamebryo/crt_thread.rs"]
+mod crt_thread;
+#[path = "speedtree/printf_fixture.rs"]
+mod printf_fixture;
+
 #[path = "typed_dispatch/ni_allocator.rs"]
 mod ni_allocator;
 
