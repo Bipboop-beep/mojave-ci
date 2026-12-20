@@ -5696,7 +5696,13 @@ use engine_typed::draw::{self, alpha as dalpha, drivers, own, packet};
 /// Callees of the draw outside the families, stood in.
 fn draw_stand_ins(e: &mut Engine) {
     e.register(0x0066_b0d0, |_, _| ret(0));
-    e.register_double(0x00b9_7550, |_, _| ret(0));
+    let manager = e.mem.u32(0x011f_91ac);
+    let effects = e.mem.alloc(0x23 * 4);
+    let old = e.mem.u32(manager + 8);
+    set(e, effects + 4, e.mem.u32(old + 4));
+    set(e, manager + 8, effects);
+    e.register(0x00ba_37a0, |_, _| ret(0));
+    e.register(0x00ba_3a00, |_, _| ret(0));
     for slot in [0, 0x17c, 0x180, 0x194, 0x198] {
         e.register(VT_FN + slot, |_, _| ret(1));
     }
@@ -5932,6 +5938,8 @@ impl DrawCommon for Diff {
                 0x00a5_ecb0,
                 0x00a5_b950,
                 0x00a5_9c60,
+                0x00ba_37a0,
+                0x00ba_3a00,
                 0x00e7_d7f0,
                 0x00b5_8570,
                 0x0043_a010,
