@@ -570,7 +570,7 @@ fn entry_arrays_lookups_and_adders() {
 
     Diff::new(entry!(0x00e8_7690, constant_map::destruct(Ptr)))
         .family(&SHADER)
-        .goes_by_address(&[RELEASE_GLOBAL])
+        .goes_by_address(&[RELEASE_GLOBAL, 0x00ec_5fce])
         .setup(|e, _| {
             let empty = setup_world(e);
             let k = make_handle(e, 1, 2);

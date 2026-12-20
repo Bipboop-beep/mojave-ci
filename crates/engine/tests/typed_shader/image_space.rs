@@ -119,7 +119,7 @@ fn draw_and_restore_target() {
         0x00c0_3d80,
         image_space::render(Ptr, u32, u32, u32, u8)
     ))
-    .common()
+    .with_shader_doubles()
     .family(&scene::SCENE)
     .translation_calls_plainly(&[0x00b9_8e80, 0x00b9_9110, 0x00b9_9390])
     .inputs(&[
@@ -189,7 +189,7 @@ trait Manager {
 
 impl Manager for Diff {
     fn manager(self, argument: Option<u32>) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .family(&scene::SCENE)
             .inputs(&[Input::Flag, Input::Flag])
             .setup(move |e, c| {

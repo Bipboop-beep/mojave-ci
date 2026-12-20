@@ -137,7 +137,7 @@ fn select_and_publish() {
 #[test]
 fn bind() {
     Diff::new(entry!(0x00b8_0b30, splatter::bind(Ptr, Ptr)))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Of(&[0x2f0, 0x2f1, 0x2f2]), Input::Flag])
         .setup(|e, c| {
             let w = world(e);

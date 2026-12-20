@@ -4150,7 +4150,7 @@ fn geometry_stand_ins(e: &mut Engine) {
     // The CRT's `_errno` (`00ec85e3`): a length that overflows sets it in the square root's error
     // path, which otherwise reads the thread's data through imports. A word of the table instead.
     e.register(0x00ec_85e3, |_, _| ret(RETS + 0x600));
-    slots!(e; 0x154, 0x108);
+    slots!(e; 0x5c, 0x68, 0x108, 0x154);
 }
 
 /// The words and floats every set-up test varies: the pass type (one of each path: the full set-up,
@@ -13247,6 +13247,7 @@ fn lighting30_setup_constants() {
     ))
     .shader_translated()
     .goes_by_address(LIGHTING30_HELPERS)
+    .goes_by_address(&[0x00bb_dcd0, 0x00bb_de20, 0x00bb_dda0])
     .goes_by_address(&[0x00c4_c2d0, 0x00b7_1b40, 0x00b7_1ad0, 0x00b7_99a0])
     // The shader accumulator's getter is a read of `011f95ec`, done in place (`packet::shader_accumulator`).
     .ignore_calls(&[0x00b4_f5c0])

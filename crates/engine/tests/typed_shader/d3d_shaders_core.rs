@@ -259,6 +259,7 @@ fn default_shader_pass_stages_and_misc() {
         d3d_default_shader::default_shader_open_pass(Ptr, u32, u32, u32, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(&[0x00e7_ec00, 0x00aa_10f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[1, 2])])
     .setup(|e, c| {
         setup_base(e);

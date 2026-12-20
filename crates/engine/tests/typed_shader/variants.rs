@@ -1035,7 +1035,7 @@ impl Fixtures for Diff {
     }
 
     fn with_construct(self, mask: bool) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .family(&nimain::NIMAIN)
             .family(&dispatch::DISPATCH)
             .inputs(if mask { &[Input::Flag] } else { &[] })
@@ -1069,6 +1069,7 @@ impl Fixtures for Diff {
     }
     fn with_delete(self, offset: u32) -> Diff {
         self.with_shader_doubles()
+            .goes_by_address(&[0x00aa_10f0])
             .family(&crt::CRT)
             .inputs(&[Input::Of(&[2, 3]), Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {

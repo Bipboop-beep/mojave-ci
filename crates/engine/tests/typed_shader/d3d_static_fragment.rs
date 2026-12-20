@@ -1077,6 +1077,7 @@ fn fragment_shader_passes_samplers_and_constants() {
         d3d_fragment_shader::fragment_shader_append_render_pass(Ptr, Ptr) -> bool
     ))
     .family(&SHADER)
+    .goes_by_address(&[0x00e7_ec00, 0x00aa_10f0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_static_world(e);

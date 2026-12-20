@@ -336,7 +336,7 @@ impl Fixtures for Diff {
             })
     }
     fn with_set_and_clear_scissor_and_stencil(self) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .family(&crt::CRT)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[
