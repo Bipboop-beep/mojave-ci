@@ -48,9 +48,6 @@ const LERP: u32 = 0x004b_3ab0;
 const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 /// `cdecl` (`owner, 0x1156, reference, double`).
 const SEND_REFERENCE_EVENT: u32 = 0x0087_a8b0;
-/// `cdecl` (`float`; `004dc2d0`): the renderer's value set.
-/// `ImageSpaceEffectHDR::ClearAdaptedLight` (Xbox PDB), `cdecl`, no arguments.
-const IMAGE_SPACE_HDR_CLEAR_ADAPTED_LIGHT: u32 = 0x00ba_d4a0;
 
 // ---- Globals ----------------------------------------------------------------------------
 
@@ -1297,7 +1294,11 @@ pub fn fn_005d4740(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005d47c0
 pub fn fn_005d47c0(e: &mut Engine, _args: ScriptArgs) -> bool {
     if e.mem.u8(HDR_ACTIVE_FLAG) != 0 {
-        e.call(IMAGE_SPACE_HDR_CLEAR_ADAPTED_LIGHT, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_d4a0,
+            crate::shader::hdr::clear_adapted_light(e)
+        );
     }
     true
 }

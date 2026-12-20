@@ -138,6 +138,12 @@ mod grass;
 mod group_storage;
 #[path = "typed_shader/hair_passes.rs"]
 mod hair_passes;
+#[path = "typed_shader/hdr.rs"]
+mod hdr;
+#[path = "typed_shader/image_manager.rs"]
+mod image_manager;
+#[path = "typed_shader/image_setup.rs"]
+mod image_setup;
 #[path = "typed_shader/image_space.rs"]
 mod image_space;
 #[path = "typed_shader/lighting_links.rs"]
@@ -158,10 +164,14 @@ mod lod_stream;
 mod manager;
 #[path = "typed_shader/materials.rs"]
 mod materials;
+#[path = "typed_shader/menu_unpack.rs"]
+mod menu_unpack;
 #[path = "typed_shader/misc.rs"]
 mod misc;
 #[path = "typed_shader/node_factory.rs"]
 mod node_factory;
+#[path = "typed_shader/noise_passes.rs"]
+mod noise_passes;
 #[path = "typed_shader/package.rs"]
 mod package;
 #[path = "typed_shader/particle_property.rs"]
@@ -198,6 +208,8 @@ mod render_targets;
 mod render_workers;
 #[path = "typed_shader/rendered_group.rs"]
 mod rendered_group;
+#[path = "typed_shader/scissor_state.rs"]
+mod scissor_state;
 #[path = "typed_shader/screen_quad.rs"]
 mod screen_quad;
 #[path = "typed_shader/shader_data.rs"]
@@ -5684,7 +5696,13 @@ use engine_typed::draw::{self, alpha as dalpha, drivers, own, packet};
 /// Callees of the draw outside the families, stood in.
 fn draw_stand_ins(e: &mut Engine) {
     e.register(0x0066_b0d0, |_, _| ret(0));
-    e.register_double(0x00b9_7550, |_, _| ret(0));
+    let manager = e.mem.u32(0x011f_91ac);
+    let effects = e.mem.alloc(0x23 * 4);
+    let old = e.mem.u32(manager + 8);
+    set(e, effects + 4, e.mem.u32(old + 4));
+    set(e, manager + 8, effects);
+    e.register(0x00ba_37a0, |_, _| ret(0));
+    e.register(0x00ba_3a00, |_, _| ret(0));
     for slot in [0, 0x17c, 0x180, 0x194, 0x198] {
         e.register(VT_FN + slot, |_, _| ret(1));
     }
@@ -5920,6 +5938,8 @@ impl DrawCommon for Diff {
                 0x00a5_ecb0,
                 0x00a5_b950,
                 0x00a5_9c60,
+                0x00ba_37a0,
+                0x00ba_3a00,
                 0x00e7_d7f0,
                 0x00b5_8570,
                 0x0043_a010,

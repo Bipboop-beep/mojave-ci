@@ -103,6 +103,9 @@ pub mod geometry;
 pub mod grass;
 pub mod group_storage;
 pub mod hair_passes;
+pub mod hdr;
+pub mod image_manager;
+pub mod image_setup;
 pub mod image_space;
 pub mod layout;
 pub mod lighting;
@@ -115,8 +118,10 @@ pub mod lod_passes;
 pub mod lod_stream;
 pub mod manager;
 pub mod materials;
+pub mod menu_unpack;
 pub mod misc;
 pub mod node_factory;
+pub mod noise_passes;
 pub mod package;
 pub mod particle_property;
 pub mod pass_list;
@@ -135,6 +140,7 @@ pub mod reloads;
 pub mod render_targets;
 pub mod render_workers;
 pub mod rendered_group;
+pub mod scissor_state;
 pub mod screen_quad;
 pub mod shader_data;
 pub mod shader_flags;
@@ -236,6 +242,69 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00bb_7530, menu_unpack::render(Ptr, u32, u32, u32, u32)),
+        entry!(0x00ba_d400, hdr::destroy(Ptr)),
+        entry!(0x00ba_d4a0, hdr::clear_adapted_light()),
+        entry!(0x00ba_d500, hdr::construct(Ptr) -> Ptr),
+        entry!(0x00ba_d580, hdr::setup(Ptr, u32, u32)),
+        entry!(0x00ba_db90, hdr::render(Ptr, u32, u32, u32, u32)),
+        entry!(0x00b9_b400, noise_passes::seed(Ptr, u32)),
+        entry!(0x00b9_b450, noise_passes::destroy(Ptr)),
+        entry!(0x00b9_b540, noise_passes::update(Ptr, u32, u32, u32, u32)),
+        entry!(0x00b9_b7f0, noise_passes::active(Ptr)),
+        entry!(0x00b9_b830, noise_passes::construct(Ptr) -> Ptr),
+        entry!(0x00b9_b950, noise_passes::setup(Ptr, u32, u32)),
+        entry!(0x00b9_bac0, noise_passes::render(Ptr, u32) -> bool),
+        entry!(0x00b9_84f0, scissor_state::enable(u8, i32)),
+        entry!(0x00b9_7900, image_setup::render_chain(Ptr, u32, Ptr, Ptr)),
+        entry!(0x00b9_7a80, image_setup::construct(Ptr) -> Ptr),
+        entry!(0x00b9_7c10, image_setup::initialize()),
+        entry!(0x00b9_7d20, image_setup::scissor(u32, u32, u32, u32, i32)),
+        entry!(0x00b8_ad00, image_manager::endian(Ptr)),
+        entry!(0x00b8_ad70, image_manager::reset()),
+        entry!(0x00b8_b1c0, image_manager::project(u32, u32, u32)),
+        entry!(
+            0x00b8_b760,
+            image_manager::radial_blur(Ptr, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(
+            0x00b8_b7d0,
+            image_manager::depth_blur(Ptr, u32, u32, u32, u32, u32)
+        ),
+        entry!(
+            0x00b8_b8d0,
+            image_manager::set_parameters(Ptr, u32, u32, u32, u32)
+        ),
+        entry!(0x00b8_bb70, image_manager::set_distance(u32, u32, u32)),
+        entry!(0x00b8_bc80, image_manager::set_flags(Ptr)),
+        entry!(0x00b8_c170, image_manager::init_geometry(Ptr)),
+        entry!(
+            0x00b8_c3b0,
+            image_manager::partial_screen(Ptr, u32, u32, u32)
+        ),
+        entry!(
+            0x00b8_c730,
+            image_manager::render_effect(Ptr, u32, u32, u32, u32, u32)
+        ),
+        entry!(
+            0x00b8_c830,
+            image_manager::render_second(Ptr, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(
+            0x00b8_c980,
+            image_manager::render_pair(Ptr, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(0x00b9_4520, image_manager::build_effects(Ptr)),
+        entry!(
+            0x00b9_7550,
+            image_manager::render_indexed(Ptr, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(
+            0x00b9_75f0,
+            image_manager::render_indexed_pair(Ptr, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(0x00b9_7690, image_manager::destroy(Ptr)),
+        entry!(0x00b9_77d0, image_manager::initialize(Ptr)),
         entry!(0x00b9_8e20, batch_lists::push_front(Ptr, Ptr)),
         entry!(
             0x00b9_98e0,

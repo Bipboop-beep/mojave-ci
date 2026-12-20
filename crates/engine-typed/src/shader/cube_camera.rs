@@ -44,8 +44,6 @@ const GREY_01017A3C: u32 = 0x0101_7a3c;
 
 const MODE_011F91B8: u32 = 0x011f_91b8;
 
-const IMAGE_SPACE_RENDER_00B975F0: u32 = 0x00b9_75f0;
-
 const IMAGE_SPACE_MANAGER_011F91AC: u32 = 0x011f_91ac;
 
 const SOURCE_011F9520: u32 = 0x011f_9520;
@@ -529,10 +527,7 @@ pub fn render_selected(e: &mut Engine, this: Ptr, selected: u32) {
             }
             if face <= 4 {
                 let target = e.mem.u32(base + POINTER_130);
-                e.call(
-                    IMAGE_SPACE_RENDER_00B975F0,
-                    &args![manager, 0x2fu32, renderer, word, target, param, 0u32],
-                );
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b9_75f0, crate::shader::image_manager::render_indexed_pair(e, crate::word_as(manager), 0x2f, crate::word_as(renderer), crate::word_as(word), crate::word_as(target), crate::word_as(param), 0));
             }
             let count: u32 = e.global(COUNTER_011FF9F0);
             e.set_global(COUNTER_011FF9F0, count.wrapping_sub(1));

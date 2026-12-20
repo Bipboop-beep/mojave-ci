@@ -4743,9 +4743,16 @@ pub fn fo_rendered_menu_do_effect(
             0x004e_3270,
             crate::game_update::image_space::image_space_manager(e)
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
             0x00b8_c3b0,
-            &args![manager, second_height, first, base + FIELD_C],
+            crate::shader::image_manager::partial_screen(
+                e,
+                crate::word_as(manager),
+                crate::word_as(second_height),
+                crate::word_as(first),
+                crate::word_as(base + FIELD_C)
+            )
         );
     }
     if e.mem
@@ -4775,9 +4782,19 @@ pub fn fo_rendered_menu_do_effect(
         0x004e_3270,
         crate::game_update::image_space::image_space_manager(e)
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
         0x00b9_7550,
-        &args![manager, ARGUMENT_2, renderer, texture, second, 0u32, 1u32],
+        crate::shader::image_manager::render_indexed(
+            e,
+            crate::word_as(manager),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(renderer),
+            crate::word_as(texture),
+            crate::word_as(second),
+            0,
+            1
+        )
     );
     engine_core::typed_call!(
         crate::scene::FAMILY,

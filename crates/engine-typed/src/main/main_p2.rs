@@ -1701,7 +1701,11 @@ pub fn fn_00872570(e: &mut Engine, release: u8) -> u8 {
         }
     } else {
         if e.global::<u8>(0x011f_941e) != 0 {
-            e.call(0x00ba_d4a0, &args![]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00ba_d4a0,
+                crate::shader::hdr::clear_adapted_light(e)
+            );
         }
         let world = e.mem.u32(WORLD_OBJECT);
         if typed_call!(
@@ -2011,9 +2015,19 @@ pub fn fn_00874b90(e: &mut Engine, _this: Ptr, first: u32, second: u32, skip_mas
         );
         let mask = if skip_mask != 0 { 0 } else { mask };
         let target = pointer_get(e, MENU_TARGET_POINTER);
-        e.call(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
             0x00b9_7550,
-            &args![first, 0x22u32, second, target, mask, 0u32, 1u32],
+            crate::shader::image_manager::render_indexed(
+                e,
+                crate::word_as(first),
+                0x22,
+                crate::word_as(second),
+                crate::word_as(target),
+                crate::word_as(mask),
+                0,
+                1
+            )
         );
         typed_call!(
             crate::draw::FAMILY,
@@ -2145,7 +2159,11 @@ pub fn fn_00876850(
         crate::setup::overlay::return_texture(e, crate::word_as(borrowed))
     );
     if e.global::<u8>(0x011f_9440) != 0 {
-        e.call(0x00ba_d4a0, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_d4a0,
+            crate::shader::hdr::clear_adapted_light(e)
+        );
     }
     let decal = typed_call!(
         crate::cell_refs::FAMILY,

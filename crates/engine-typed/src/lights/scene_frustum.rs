@@ -1057,7 +1057,6 @@ const STATE_OBJECT: u32 = 0x011f_9508;
 const DEPTH_VALUE: u32 = 0x0101_62c0;
 const DEPTH_VALUE_SET: u32 = 0x0120_03c4;
 const RENDER_MANAGER: u32 = 0x011f_91ac;
-const RENDER_PASS: u32 = 0x00b9_7550;
 
 /// The light's translation in the camera's frame, negated: `-((t.y r.y + t.x r.x) + t.z r.z)`
 /// for a rotation row `r` (stored, then `FCHS`).
@@ -1279,9 +1278,19 @@ fn depth_pass(e: &mut Engine, this: Ptr<ShadowSceneLight>) {
         let shadow_map = e.get(this, ShadowSceneLight::spDynamicShadowMap);
         let state = e.global::<u32>(STATE_OBJECT);
         let manager = e.global::<u32>(RENDER_MANAGER);
-        e.call(
-            RENDER_PASS,
-            &args![manager, 0x11u32, state, shadow_map, shadow_map, list, 1u32],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b9_7550,
+            crate::shader::image_manager::render_indexed(
+                e,
+                crate::word_as(manager),
+                0x11,
+                crate::word_as(state),
+                crate::word_as(shadow_map),
+                crate::word_as(shadow_map),
+                crate::word_as(list),
+                1
+            )
         );
         let renderer = e.global::<u32>(RENDERER);
         give_back_map(e, renderer, map);

@@ -652,7 +652,7 @@ pub fn interfacemanager_initialize_stride(
 pub fn interfacemanager_update_render_state(e: &mut Engine, count: u32) {
     const RENDER_COUNTER: u32 = 0x011f_fa0c;
     component_render_state_counter(e, RENDER_COUNTER, count);
-    e.call(0x00b9_84f0, &args![0u32, 0u32]);
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b9_84f0, crate::shader::scissor_state::enable(e, crate::word_as(0u32), crate::word_as(0u32)); words 0u32, 0u32);
 }
 
 // Typed from 00714bd0

@@ -480,9 +480,6 @@ const SCENE_RENDERER: u32 = 0x011f_4748;
 const VIEWPORT: u32 = 0x011a_d840;
 const TWO_TO_32: u32 = 0x0109_9378;
 
-const ENABLE_CLIP: u32 = 0x00b9_84f0;
-const SET_CLIP_RECT: u32 = 0x00b9_7d20;
-
 fn load_unsigned<R: Real>(e: &Engine, value: u32) -> R {
     let signed = crt::signed(value);
     let loaded = R::narrow(f64::from(signed));
@@ -607,8 +604,19 @@ fn constants<R: Real>(e: &mut Engine, this: Ptr, geometry: Ptr) {
                 ));
             }
         }
-        e.call(ENABLE_CLIP, &args![1u32, 0u32]);
-        e.call(SET_CLIP_RECT, &args![left, top, right, bottom, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b9_84f0, crate::shader::scissor_state::enable(e, crate::word_as(1u32), crate::word_as(0u32)); words 1u32, 0u32);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b9_7d20,
+            crate::shader::image_setup::scissor(
+                e,
+                crate::word_as(left),
+                crate::word_as(top),
+                crate::word_as(right),
+                crate::word_as(bottom),
+                crate::word_as(0u32)
+            )
+        );
     }
     let flags_holder = e.mem.u32(record + 0x10);
     if flags_holder != 0 && e.mem.u8(flags_holder + 0x18) & 1 != 0 {
@@ -641,7 +649,7 @@ pub fn restore(e: &mut Engine, _this: Ptr, geometry: Ptr) {
     let record = geometry.addr();
     let property = e.mem.u32(record + 0xc);
     if e.mem.u8(property + 0xac) != 0 {
-        e.call(ENABLE_CLIP, &args![0u32, 0u32]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b9_84f0, crate::shader::scissor_state::enable(e, crate::word_as(0u32), crate::word_as(0u32)); words 0u32, 0u32);
     }
     let flags_holder = e.mem.u32(record + 0x10);
     if flags_holder != 0 && e.mem.u8(flags_holder + 0x18) & 1 != 0 {

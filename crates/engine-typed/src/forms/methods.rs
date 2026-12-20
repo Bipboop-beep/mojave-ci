@@ -4755,7 +4755,11 @@ pub fn tes_image_space_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x00b8_ad00, &args![data]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_ad00,
+            crate::shader::image_manager::endian(e, crate::word_as(data))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4773,7 +4777,11 @@ pub fn tes_image_space_save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0
     {
-        e.call(0x00b8_ad00, &args![data]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_ad00,
+            crate::shader::image_manager::endian(e, crate::word_as(data))
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,

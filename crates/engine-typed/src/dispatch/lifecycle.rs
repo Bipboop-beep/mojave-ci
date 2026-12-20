@@ -848,8 +848,19 @@ pub fn get_crc_table(_e: &mut Engine) -> u32 {
 
 // Typed from 00b4f540
 pub fn invoke_render_step(e: &mut Engine, a: u32, b: u32, c: u32, d: u32) {
-    e.call(0x00b9_7d20, &args![a, b, c, d, 1u32]);
-    e.call(0x00b9_84f0, &args![1u32, 1u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b9_7d20,
+        crate::shader::image_setup::scissor(
+            e,
+            crate::word_as(a),
+            crate::word_as(b),
+            crate::word_as(c),
+            crate::word_as(d),
+            crate::word_as(1u32)
+        )
+    );
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00b9_84f0, crate::shader::scissor_state::enable(e, crate::word_as(1u32), crate::word_as(1u32)); words 1u32, 1u32);
 }
 
 // Typed from 00b71410
