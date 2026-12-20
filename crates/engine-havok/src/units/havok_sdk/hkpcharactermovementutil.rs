@@ -88,7 +88,9 @@ pub fn hkp_character_movement_util_calculate_movement(e: &mut Engine, input: Ptr
     let second = lanes(e, s + 0x20);
     let cross_a = cross(first, second);
     let length_a = sum_of_squares(cross_a);
-    if epsilon > length_a {
+    if engine_core::x87::x87_load32(epsilon.to_bits())
+        > engine_core::x87::x87_load32(length_a.to_bits())
+    {
         return;
     }
     let third = lanes(e, s + 0x30);
@@ -117,12 +119,21 @@ pub fn hkp_character_movement_util_calculate_movement(e: &mut Engine, input: Ptr
         set_lanes(e, b + 0x20, difference);
         let speed = e.mem.f32(s);
         let limit = e.mem.f32(s + 0x60);
-        let over = (f64::from(speed) * f64::from(length)) * f64::from(speed);
-        let allowed = f64::from(limit) * f64::from(limit);
+        let speed_w = crate::x87::x87_load32(speed.to_bits());
+        let limit_w = crate::x87::x87_load32(limit.to_bits());
+        let over = crate::x87::x87_mul(
+            crate::x87::x87_mul(crate::x87::x87_load32(length.to_bits()), speed_w),
+            speed_w,
+        );
+        let allowed = crate::x87::x87_mul(limit_w, limit_w);
         let step = if over > allowed {
-            let root = e.call(X87_SQRT, &args![f64::from(length)]).f32();
-            let inverse = (1.0 / f64::from(root)) as f32;
-            let factor = (f64::from(inverse) * f64::from(limit)) as f32;
+            let root_ret = e.call(X87_SQRT, &args![f64::from(length)]);
+            let root_bits = crate::x87::x87_store32(root_ret.st0);
+            let inverse_bits = crate::x87::x87_store32(crate::x87::x87_div(
+                1.0,
+                crate::x87::x87_load32(root_bits),
+            ));
+            let factor = f32::from_bits(crate::x87::x87_mul_store32(inverse_bits, limit.to_bits()));
             difference.map(|lane| factor * lane)
         } else {
             difference.map(|lane| speed * lane)

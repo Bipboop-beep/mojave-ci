@@ -5,7 +5,10 @@ use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
-use engine_core::x87::rsqrt_estimate;
+use engine_core::x87::{
+    rsqrt_estimate, x87_add, x87_div, x87_load32, x87_load64, x87_mul, x87_mul_store32,
+    x87_store32, x87_sub,
+};
 const BIAS_LOW: u32 = 0x0101_6978;
 
 const BIAS_ONE: u32 = 0x010c_b448;
@@ -104,17 +107,26 @@ pub fn hkp_collide_triangle_util_closest_point_triangle(
     let along_first = dot3(first_edge, to_first);
     let second_edge = sub(load_vec(e, triangle + 0x20), load_vec(e, triangle + 0x10));
     let along_second = dot3(second_edge, to_first);
-    let cached =
-        |e: &Engine, offset: u32| f64::from(engine_core::x87::x87_quiet(e.mem.f32(cache + offset)));
-    let (first, second) = (f64::from(along_first), f64::from(along_second));
-    let x = crate::native::to_float(cached(e, 8) * second - cached(e, 4) * first);
-    let y = crate::native::to_float(first * cached(e, 8) - second * cached(e, 0));
-    let bias = e.mem.f64(BIAS_LOW);
-    let one = e.mem.f64(BIAS_ONE);
+    let cached = |e: &Engine, offset: u32| x87_load32(e.mem.u32(cache + offset));
+    let (first, second) = (
+        x87_load32(along_first.to_bits()),
+        x87_load32(along_second.to_bits()),
+    );
+    let x_bits = x87_store32(x87_sub(
+        x87_mul(cached(e, 8), second),
+        x87_mul(cached(e, 4), first),
+    ));
+    let y_bits = x87_store32(x87_sub(
+        x87_mul(first, cached(e, 8)),
+        x87_mul(second, cached(e, 0)),
+    ));
+    let (x, y) = (x87_load32(x_bits), x87_load32(y_bits));
+    let bias = x87_load64(e.mem.f64(BIAS_LOW).to_bits());
+    let one = x87_load64(e.mem.f64(BIAS_ONE).to_bits());
     let lanes: Vec4 = [
-        crate::native::to_float(f64::from(x) + bias),
-        crate::native::to_float((one - f64::from(x)) - f64::from(y)),
-        crate::native::to_float(f64::from(y) + bias),
+        f32::from_bits(x87_store32(x87_add(x, bias))),
+        f32::from_bits(x87_store32(x87_sub(x87_sub(one, x), y))),
+        f32::from_bits(x87_store32(x87_add(y, bias))),
         engine_core::x87::x87_quiet(e.mem.f32(FOURTH_LANE)),
     ];
     let mask: u32 = (0..4)
@@ -238,12 +250,12 @@ pub fn hkp_collide_triangle_util_closest_point_triangle(
             );
             (second_squared, from_second)
         };
-        let root = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(squared)); registers f64::from(squared)).f32();
-        let inverse = crate::native::to_float(1.0 / f64::from(root));
-        e.mem.set_f32(
-            out + 0x10,
-            crate::native::to_float(f64::from(squared) * f64::from(inverse)),
-        );
+        let root_ret = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6040, crate::crt::math::ci_sqrt(e,f64::from(squared)); registers f64::from(squared));
+        let root_bits = x87_store32(root_ret.st0);
+        let inverse_bits = x87_store32(x87_div(1.0, x87_load32(root_bits)));
+        let inverse = f32::from_bits(inverse_bits);
+        e.mem
+            .set_u32(out + 0x10, x87_mul_store32(squared.to_bits(), inverse_bits));
         store_vec(e, out, difference.map(|lane| inverse * lane));
         1
     })

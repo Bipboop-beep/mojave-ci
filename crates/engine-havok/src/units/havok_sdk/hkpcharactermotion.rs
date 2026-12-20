@@ -85,8 +85,9 @@ fn write_diagonal(e: &mut Engine, out: Ptr, value: f32) {
 /// `getInertiaWorld` put on the diagonal: `FLD1 / m` in x87, stored as a
 /// `float`.
 fn reciprocal_of_first_lane(e: &Engine, this: Ptr<HkpCharacterMotion>) -> f32 {
-    let m = x87_quiet(e.mem.f32(this.addr() + INERTIA_AND_MASS_INV));
-    (1.0f64 / m as f64) as f32
+    use engine_core::x87::{x87_div, x87_load32, x87_store32};
+    let m = e.mem.u32(this.addr() + INERTIA_AND_MASS_INV);
+    f32::from_bits(x87_store32(x87_div(1.0, x87_load32(m))))
 }
 
 // Translated from 00d1ecc0 (decompiled, FalloutNV.exe 1.4.0.525)
