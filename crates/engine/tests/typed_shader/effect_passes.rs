@@ -117,7 +117,7 @@ fn b054_rig(e: &mut Engine, doubles: &[u32]) {
 }
 
 fn loader_rig(e: &mut Engine) {
-    b054_rig(e);
+    rig(e);
     e.register(MEMSET, |e, a| {
         e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
         a[0].into_ret()
@@ -491,7 +491,7 @@ fn supply_inputs() {
             let textures = e.mem.u32(this + 0x2c);
             e.mem.set_u32(textures, 0x0e60_0000);
             e.mem.set_u32(textures + 4, 0x0e60_0001);
-            let sub = element(e, this + 0xc, 1);
+            let sub = e.mem.u32(e.mem.u32(this + 0xc) + 4);
             e.mem.set_u16(sub + 0x30, 3);
             e.mem.set_u16(sub + 0x32, 0);
             let pairs = block(e, &[0, 5, 0xffff_ffff, 9]);
@@ -510,7 +510,7 @@ fn supply_inputs() {
             let textures = e.mem.u32(this + 0x2c);
             e.mem.set_u32(textures, 0x0e60_0000);
             e.mem.set_u32(textures + 4, 0x0e60_0001);
-            let sub = element(e, this + 0xc, 1);
+            let sub = e.mem.u32(e.mem.u32(this + 0xc) + 4);
             e.mem.set_u16(sub + 0x32, 0);
             let pairs = block(e, &[0, 5, 0xffff_ffff, 9]);
             let inputs = e.mem.u32(this + 0x3c);

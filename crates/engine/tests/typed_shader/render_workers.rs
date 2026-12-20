@@ -365,8 +365,6 @@ fn run() {
             e.mem.set_u32(task + 0x14, held);
             e.mem.set_u32(task + 0x18, 0x18);
             e.mem.set_u32(task + 0x1c, 0x1c);
-            let _process = scene_calls[0][2];
-            let tls = e.tls();
             e.set_global(SECOND_THREAD_ENABLED_011F94B4, 1u8);
             e.set_global(THREAD_1_STAGE_HANDLE_012000B0, 0x77u32);
             e.set_global(RENDERING_SYSTEM_01200088 + 0xc, 100u32);
