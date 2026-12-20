@@ -82,7 +82,6 @@ const VALUE_ADD_FLOAT: u32 = 0x00a0_9080;
 const ACTION_MULTIPLY: u32 = 0x7d3;
 /// `Tile::GetMenu` (thiscall) and `Menu::RenderTemplate` (thiscall: parent, template, 0).
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 /// The allocator (cdecl: size).
 const ALLOCATE: u32 = 0x0040_1000;
 /// The local list's append of the word at an address, its remove-all and destructor (thiscall).
@@ -225,9 +224,18 @@ pub fn list_box_add_item(
         template.addr()
     };
     let menu = e.call(TILE_GET_MENU, &args![container]).u32();
-    let tile = e
-        .call(RENDER_TEMPLATE, &args![menu, container, template, 0u32])
-        .u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(container),
+            crate::word_as(template),
+            Ptr::new(0)
+        )
+    )
+    .addr();
     let id = typed_call!(
         dispatch::FAMILY,
         0x00a0_0f30,

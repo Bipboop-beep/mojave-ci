@@ -46,10 +46,8 @@ const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
 const TILE_REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
 const WEAPON_MOD: u32 = 0x004b_d570;
@@ -62,7 +60,6 @@ const KNOB_TIME_SETTING: u32 = 0x011d_b358;
 /// `DoEnter`'s static: the last highlighted row.
 const LAST_ROW: u32 = 0x011d_9fd0;
 
-const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 /// `ItemChange`'s object (`0044ddc0` is done in place), `GetWorn`, `SetIsModding` and
 /// `RemoveIsModding`.
 /// `GetObjectInList` (`this`, object, flag, flag); `GetInventoryChanges` is above.
@@ -264,7 +261,17 @@ pub fn item_mod_menu_create(e: &mut Engine) -> u32 {
 /// The part of [`item_mod_menu_create`] after the menu of the class was read.
 fn finish_create(e: &mut Engine, root: u32) -> u32 {
     let menu = me(e);
-    e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words menu, root, 0u32
+    );
     let menu = me(e);
     typed_call!(
         crate::save::FAMILY,
@@ -313,7 +320,16 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
         );
     }
     let menu = me(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(1u32)
+        );
+        words menu, 1u32
+    );
     root
 }
 
@@ -910,7 +926,11 @@ pub fn item_mod_menu_destructor(e: &mut Engine, this: Ptr) {
         0x0073_08e0,
         crate::interface::barter_menu::fn_007308e0(e, crate::word_as(this.byte_add(MOD_LIST)))
     );
-    e.call(MENU_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00784710

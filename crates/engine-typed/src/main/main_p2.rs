@@ -313,7 +313,11 @@ pub fn fn_00870610(e: &mut Engine, _this: Ptr) {
         crate::dispatch::debug_text::instance(e, 1u8)
     )
     .addr();
-    e.call(0x00a0_e770, &args![debug_text]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_e770,
+        crate::dispatch::debug_queue::drain(e, crate::word_as(debug_text))
+    );
 }
 
 // Typed from 00870680

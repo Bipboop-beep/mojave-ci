@@ -802,6 +802,17 @@ const READY: u32 = 0x0093_73f0;
 const ENTER_STACK: u32 = 0x0071_4f70;
 
 const OTHER_FAMILIES: &[u32] = &[
+    0x0070_edf0,
+    0x00a0_f8b0,
+    0x00a1_c4a0,
+    0x00a1_c520,
+    0x00a1_ca20,
+    0x00a1_d910,
+    0x00a1_d9e0,
+    0x00a1_db20,
+    0x00a1_dc20,
+    0x00a1_dc70,
+    0x00a1_ddb0,
     0x00a0_d9e0,
     0x00a0_de80,
     MANAGER,

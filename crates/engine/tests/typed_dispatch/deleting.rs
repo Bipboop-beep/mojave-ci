@@ -86,7 +86,7 @@ fn menu() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_e170, deleting::delete_menu(Ptr, u32) -> Ptr))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
         .setup(object(Some(0x00a1_c520)))

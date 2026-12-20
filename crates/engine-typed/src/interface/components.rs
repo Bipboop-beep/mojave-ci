@@ -827,7 +827,11 @@ pub fn computers_menu_close(e: &mut Engine) {
     let tile = component_word_at_four(e, me);
     component_set_int(e, tile, TRAIT_0X1772, 1);
     let me = e.mem.u32(MENU_SINGLETON);
-    e.call(0x00a1_d910, &args![me]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(me))
+    );
 }
 
 // Typed from 007583f0
@@ -1146,7 +1150,11 @@ pub fn hacking_menu_transition_to_computers_menu(e: &mut Engine, this: Ptr) {
             crate::word_as(1u32)
         )
     );
-    e.call(0x00a1_d910, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     if e.mem.u32(this.byte_add(P_TERMINAL).addr()) == 0 {
         return;
     }
@@ -1459,7 +1467,11 @@ pub fn level_up_menu_close(e: &mut Engine) {
     );
     component_set_int(e, root, ARGUMENT, 1);
     let me = e.mem.u32(LEVEL_UP_MENU_ME);
-    e.call(0x00a1_d910, &args![me]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(me))
+    );
     e.mem.set_u32(LEVEL_UP_MENU_ME, 0);
 }
 
@@ -1734,10 +1746,18 @@ pub fn message_menu_close(e: &mut Engine) {
     ) != 0
     {
         let me = e.mem.u32(MESSAGE_MENU);
-        e.call(0x00a1_d9e0, &args![me]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d9e0,
+            crate::dispatch::menu_archive::hide_now(e, crate::word_as(me))
+        );
     } else {
         let me = e.mem.u32(MESSAGE_MENU);
-        e.call(0x00a1_d910, &args![me]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d910,
+            crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(me))
+        );
     }
     if (engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -3054,10 +3074,18 @@ pub fn tutorial_menu_close(e: &mut Engine) {
     ) != 0
     {
         let this = Ptr::<()>::new(e.mem.u32(TUTORIAL_MENU));
-        e.call(0x00a1_d9e0, &args![this]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d9e0,
+            crate::dispatch::menu_archive::hide_now(e, crate::word_as(this))
+        );
     } else {
         let this = Ptr::<()>::new(e.mem.u32(TUTORIAL_MENU));
-        e.call(0x00a1_d910, &args![this]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a1_d910,
+            crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+        );
     }
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d0e40, crate::interface::menu_selection::start_choose_back(e); registers );
 }
@@ -3089,9 +3117,18 @@ pub fn vats_menu_vats_menu_render_template(e: &mut Engine, parent: u32, template
     if menu == 0 {
         return 0;
     }
-    let tile = e
-        .call(0x00a1_ddb0, &args![menu, parent, template, 0u32])
-        .u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(parent),
+            crate::word_as(template),
+            Ptr::new(0)
+        )
+    )
+    .addr();
     if tile != 0 {
         return tile;
     }

@@ -74,7 +74,7 @@ fn columns(e: &mut Engine, c: &Case) -> Vec<u32> {
 #[test]
 fn column_positions() {
     Diff::new(entry!(0x00a0_e430, debug_text::skip_lines(Ptr, i32, i32)))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 2, u32::MAX, 0x4000_0000]),
@@ -88,7 +88,7 @@ fn column_positions() {
     Diff::new(
         entry!(0x00a0_e4f0, debug_text::va_print_x(Ptr, i32, i32, i32, u32, u32, u32) -> u32),
     )
-    .family(&DISPATCH)
+    .family_with_doubles(&DISPATCH)
     .goes_by_address(&[0x00ec_ddf1])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -100,7 +100,7 @@ fn column_positions() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00a0_e5c0, debug_text::va_print_line(Ptr, i32, i32, u32, u32, u32) -> u32))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .goes_by_address(&[0x00ec_ddf1])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -232,7 +232,7 @@ fn billboard(e: &mut Engine, mode: u32) -> u32 {
 fn floating_text() {
     let heights = Input::Of(&[u32::MAX, 0, 1, 2, 3, 4]);
     Diff::new(entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool))
-        .family(&DISPATCH)
+        .family_with_doubles(&DISPATCH)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -251,6 +251,38 @@ fn floating_text() {
         })
         .run()
         .assert_same();
+
+    super::debug_queue::check(
+        entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool),
+    )
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4]),
+        Input::Of(&[0x3fa0_0000, 0xff80_1234]),
+    ])
+    .setup(|e, c| {
+        let (_, node) = super::debug_queue::floating_world(e);
+        e.register(0x0440_0008, |e, a| ret(e.mem.u32(a[0] + 4)));
+        let start = match c.word(0) {
+            0 => 0,
+            1 => node,
+            2 => {
+                let child = object(e, 0);
+                e.mem.set_u32(child + 24, node);
+                child
+            }
+            3 => object(e, 0),
+            _ => {
+                let child = object(e, 0);
+                let parent = object(e, 0);
+                e.mem.set_u32(child + 24, parent);
+                child
+            }
+        };
+        vec![start, super::debug_queue::put_text(e, "msg"), 5, c.word(1)]
+    })
+    .run()
+    .assert_same();
+
     Diff::new(entry!(0x00a1_1560, debug_text::detach_text(Ptr, i32)))
         .family(&DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), heights])

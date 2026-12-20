@@ -69,6 +69,7 @@ use crate::culling::layout::{NiAVObject, NiMatrix3, NiNode, NiPoint3, NiTransfor
 pub mod answers;
 pub mod callbacks;
 pub mod components;
+pub mod debug_queue;
 pub mod debug_text;
 pub mod decal_node;
 pub mod deleting;
@@ -81,7 +82,9 @@ pub mod layout;
 pub mod lifecycle;
 pub mod loaded_refs;
 pub mod math;
+pub mod menu_archive;
 pub mod menu_arrays;
+pub mod menu_lifetime;
 pub mod menu_maps;
 pub mod methods;
 pub mod misc_018;
@@ -137,6 +140,38 @@ pub(crate) fn copy_words(e: &mut engine_core::Engine, from: u32, to: u32, count:
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut funcs = vec![
+        entry!(0x00a0_df80, debug_queue::tick()),
+        entry!(0x00a0_e2a0, debug_queue::reset(Ptr<debug_queue::DebugText>)),
+        entry!(0x00a0_e770, debug_queue::drain(Ptr<debug_queue::DebugText>)),
+        entry!(0x00a0_f730, debug_queue::queue_update(Ptr<debug_queue::DebugText>, u32, i32) -> i32),
+        entry!(0x00a0_f8b0, debug_queue::print(Ptr<debug_queue::DebugText>, u32, f32, f32, i32, i32, f32, i32, Ptr) -> u32),
+        entry!(0x00a0_fe20, debug_queue::create(Ptr<debug_queue::DebugText>, u32, f32, f32, i32, i32, Ptr) -> Ptr),
+        entry!(0x00a1_03e0, debug_queue::copy_at(Ptr<debug_queue::DebugText>, u32, f32, f32, i32) -> bool),
+        entry!(0x00a1_0630, debug_queue::text_at(Ptr<debug_queue::DebugText>, f32, f32, i32) -> u32),
+        entry!(0x00a1_0770, debug_queue::create_floating(u32, f32, f32, f32, u32, u32, u32, u8) -> Ptr),
+        entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool),
+        entry!(0x00a1_c4a0, menu_lifetime::construct(Ptr<menu_lifetime::Menu>) -> Ptr<menu_lifetime::Menu>),
+        entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<menu_lifetime::Menu>)),
+        entry!(0x00a1_c6f0, menu_archive::init_tile_name()),
+        entry!(0x00a1_c790, menu_archive::release_tile_name()),
+        entry!(0x00a1_c800, menu_archive::clear()),
+        entry!(0x00a1_c970, menu_archive::strip_file_name(Ptr) -> Ptr),
+        entry!(0x00a1_c9b0, menu_archive::get_xml(Ptr, bool) -> Ptr<menu_archive::XmlStorage>),
+        entry!(0x00a1_ca20, menu_archive::remove_xml(Ptr, Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_cb30, menu_archive::parsed_template(Ptr) -> Ptr<menu_archive::BuildStorage>),
+        entry!(0x00a1_cb80, menu_archive::read_master() -> i32),
+        entry!(0x00a1_ce70, menu_archive::compress_and_store(Ptr, Ptr) -> Ptr<menu_archive::XmlStorage>),
+        entry!(0x00a1_d280, menu_archive::read_packed() -> bool),
+        entry!(0x00a1_d410, menu_archive::write_packed() -> bool),
+        entry!(0x00a1_d910, menu_archive::start_fade_out(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_d9e0, menu_archive::hide_now(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_daa0, menu_archive::end_fade_out(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_db20, menu_archive::start_fade_in(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_dba0, menu_archive::end_fade_in(Ptr<menu_archive::Menu>)),
+        entry!(0x00a1_dc20, menu_archive::prepare_visibility(Ptr<menu_archive::Menu>, bool)),
+        entry!(0x00a1_dc70, menu_archive::set_tile(Ptr<menu_archive::Menu>, Ptr<widget::Tile>, bool)),
+        entry!(0x00a1_ddb0, menu_archive::render_template(Ptr<menu_archive::Menu>, Ptr<widget::Tile>, Ptr, Ptr<widget::Tile>) -> Ptr<widget::Tile>),
+        entry!(0x00a1_dfb0, menu_archive::max_depth() -> f32),
         entry!(0x00a2_1a10, tile_text::init(Ptr<tile_text::TileText>, Ptr<widget::Tile>, Ptr, u32)),
         entry!(0x00a2_1af0, tile_text::make_node(Ptr<tile_text::TileText>) -> Ptr),
         entry!(0x00a2_25b0, tile_text::post_parse(Ptr<tile_text::TileText>, i32, f32, Ptr) -> Ptr<tile_text::TileText>),

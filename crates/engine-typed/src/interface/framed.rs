@@ -876,7 +876,11 @@ pub fn computers_menu_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(Ptr::<()>::new(this.wrapping_add(STEP_4)))
         )
     );
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00758470
@@ -1059,7 +1063,11 @@ pub fn container_menu_container_menu(e: &mut Engine, this: Ptr) -> Ptr {
     const E_FILTER_SOUND: u32 = 0x94;
     const VALUE: i32 = 3;
     const FRAME_BYTES: u32 = 0xc;
-    e.call(0x00a1_c4a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), CONTAINER_MENU_VTABLE);
     engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -1249,7 +1257,11 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
         }
     }
     let menu = e.mem.u32(OPEN_MENU);
-    e.call(0x00a1_db20, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_db20,
+        crate::dispatch::menu_archive::start_fade_in(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 00764200
@@ -1405,12 +1417,18 @@ pub fn hacking_menu_make_guess_block(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let header = e.mem.u32(base.wrapping_add(TILES + TILE_SIZE));
     let menu = e.mem.u32(HACKING_MENU);
-    let tile = e
-        .call(
-            0x00a1_ddb0,
-            &args![menu, header, GUESS_BLOCK_TEMPLATE, 0u32],
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ddb0,
+        crate::dispatch::menu_archive::render_template(
+            e,
+            crate::word_as(menu),
+            crate::word_as(header),
+            crate::word_as(GUESS_BLOCK_TEMPLATE),
+            Ptr::new(0)
         )
-        .u32();
+    )
+    .addr();
     let count = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0044_ddc0,
@@ -1680,7 +1698,16 @@ pub fn level_up_menu_do_idle(e: &mut Engine, this: Ptr) {
             crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
         );
     });
-    e.call(0x00a1_dc20, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        );
+        words this, 0u32
+    );
 }
 
 // Typed from 00786110
@@ -2735,7 +2762,11 @@ pub fn startmenu_destruct(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    e.call(0x00a1_c520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007cfd20

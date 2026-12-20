@@ -299,10 +299,6 @@ const TILE_DELETE_CHILDREN: u32 = 0x00a0_4150;
 const TILE_REMOVE_FADE_CONTROL: u32 = 0x00a0_7dc0;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
-const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
 const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
@@ -625,7 +621,11 @@ pub fn fn_00796a80(e: &mut Engine, this: Ptr) {
         map_menu::fn_007a1aa0(e, Ptr::new(at.wrapping_add(SUBTITLES)))
     );
     e.call(SOUND_LIST_DESTRUCT, &args![at.wrapping_add(SOUNDS)]);
-    e.call(MENU_DESTRUCT, &args![at]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(at))
+    );
 }
 
 // Typed from 00796b90
@@ -647,7 +647,15 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
     let tile = e.call(TILE_READ_FILE, &args![root, MAP_MENU_XML]).u32();
     let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
     e.mem.set_u32(SINGLETON, menu);
-    e.call(MENU_REMOVE_FROM_XML_ARCHIVE, &args![MAP_MENU_XML, menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_ca20,
+        crate::dispatch::menu_archive::remove_xml(
+            e,
+            crate::word_as(MAP_MENU_XML),
+            crate::word_as(menu)
+        )
+    );
     let menu = singleton(e);
     if menu == 0 || e.vcall(menu, CLASS_SLOT, &args![]).u32() != CLASS {
         let menu = singleton(e);
@@ -662,7 +670,17 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
         crate::save::calendar::fn_00867a20(e, crate::word_as(menu))
     );
     let menu = singleton(e);
-    e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     let menu = singleton(e);
     if !typed_call!(super::FAMILY, 0x0079_6f90, fn_00796f90(e, Ptr::new(menu))) {
         e.call(PRINT_WARNING, &args![CREATION_FAILED_TEXT]);
@@ -747,7 +765,16 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
     }
     typed_call!(super::FAMILY, 0x007a_1490, map_menu_clear_map_memory(e));
     let menu = singleton(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 1u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(1u32)
+        );
+        words menu, 1u32
+    );
     tile
 }
 

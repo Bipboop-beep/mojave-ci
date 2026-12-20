@@ -1926,9 +1926,6 @@ const RETURNED_FLAG: u32 = 0x011c_70eb;
 /// word): constructor, `Set(characters, 0)`, length, destructor.
 /// `Tile::TextToTrait` (Xbox PDB), `cdecl`: the trait id of a name.
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-/// `Menu::RenderTemplate` (Xbox PDB), on the menu: parent tile, template
-/// name, a word stored in the menu.
-const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 /// Names (strings in the exe) `00707be0` looks up or turns into traits.
 const TAB_BUTTON_TEMPLATE: u32 = 0x0106_ecb4;
 const LEFT_LINE_LENGTH_NAME: u32 = 0x0106_eca4;
@@ -1939,8 +1936,6 @@ const TRAIT_0FB1: u32 = 0xfb1;
 
 /// `Tile::SetParent` (Xbox PDB): tile, parent, a word.
 const TILE_SET_PARENT: u32 = 0x00a0_87d0;
-/// `Menu::SetMenuTile` (Xbox PDB), on the menu: tile, a word.
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 /// `00409480` on the tile: takes that menu.
 const NAME_ENTRY_MENU_FINISH: u32 = 0x0040_9480;
 /// The tile name `HandleQueuedMenuOpen` gives queued menu kind 9.
@@ -2372,12 +2367,18 @@ pub fn initialize_tabline(
         ) != 0
         {
             let menu = e.call(TILE_GET_MENU, &args![tile]).u32();
-            let button = e
-                .call(
-                    MENU_RENDER_TEMPLATE,
-                    &args![menu, tile, TAB_BUTTON_TEMPLATE, 0u32],
+            let button = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a1_ddb0,
+                crate::dispatch::menu_archive::render_template(
+                    e,
+                    crate::word_as(menu),
+                    crate::word_as(tile),
+                    crate::word_as(TAB_BUTTON_TEMPLATE),
+                    Ptr::new(0)
                 )
-                .u32();
+            )
+            .addr();
             let characters = e.mem.u32(string);
             tile_set_text(e, button, 0xfc4, characters);
             let characters = e.mem.u32(string);
@@ -3374,7 +3375,17 @@ pub fn interface_handle_queued_menu_open(e: &mut Engine) {
                         0x0070_7e10,
                         fn_00707e10(e, menu_tile, NAME_ENTRY_MENU_NAME)
                     );
-                    e.call(MENU_SET_MENU_TILE, &args![menu, menu_tile, 1u32]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00a1_dc70,
+                        crate::dispatch::menu_archive::set_tile(
+                            e,
+                            crate::word_as(menu),
+                            crate::word_as(menu_tile),
+                            crate::word_as(1u32)
+                        );
+                        words menu, menu_tile, 1u32
+                    );
                     e.call(NAME_ENTRY_MENU_FINISH, &args![menu_tile, menu]);
                     created = true;
                 }

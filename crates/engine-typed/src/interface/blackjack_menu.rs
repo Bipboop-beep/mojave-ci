@@ -532,7 +532,6 @@ pub fn fn_0073ab40(e: &mut Engine, this: Ptr) {
 /// `` `eh vector destructor iterator' `` (`00ec5fce`, stdcall: array, size, count,
 /// destructor) with the card destructor `00914ae0`.
 const BLACKJACK_MENU_VTABLE: u32 = 0x0107_08fc;
-const MENU_DESTRUCT: u32 = 0x00a1_c520;
 const CARD_DESTRUCTOR: u32 = 0x0091_4ae0;
 /// The player (`PlayerCharacter *` global), `00969b20` on it, the camera holder
 /// (`011d90bc`, an `NiPointer`), `NiPointer` assignment (`0066b0d0`, `RET 4`) and
@@ -723,7 +722,11 @@ pub fn fn_00731800(e: &mut Engine, this: Ptr) {
             crate::word_as(CARD_DESTRUCTOR)
         )
     );
-    e.call(MENU_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00733500
@@ -2385,7 +2388,6 @@ const POPUP_SOUND: u32 = 0x0102_5cc4;
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_FILE_NAME: u32 = 0x0107_0c38;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const PRINT_FAILURE: u32 = 0x005b_5e40;
 const CREATION_FAILED_TEXT: u32 = 0x0107_0be0;
 const DEPTH_TRAIT_6006: u32 = 0x0107_04f0;
@@ -2399,7 +2401,6 @@ const SHUFFLE_SOUND: u32 = 0x0107_0bc0;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const CHILD_TILE: u32 = 0x00a0_8b20;
 const EARNINGS_TILE_NAME: u32 = 0x0107_0ba8;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 
 /// Plays a sound by name through the 12-byte handle local at `handle`
 /// (`GetSoundHandleByName(handle, name, 0x121)`, `Play(0)`, the destructor).
@@ -2610,7 +2611,17 @@ pub fn black_jack_menu_create(
         if me(e) != 0 {
             let class = e.vcall(me(e), 0x34, &args![]).u32();
             if class == typed_call!(super::FAMILY, 0x00733f80, fn_00733f80(e)) {
-                e.call(MENU_SET_MENU_TILE, &args![me(e), tile, 0u32]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00a1_dc70,
+                    crate::dispatch::menu_archive::set_tile(
+                        e,
+                        crate::word_as(me(e)),
+                        crate::word_as(tile),
+                        crate::word_as(0u32)
+                    );
+                    words me(e), tile, 0u32
+                );
                 if !typed_call!(super::FAMILY, 0x00733f90, fn_00733f90(e, Ptr::new(me(e)))) {
                     e.call(PRINT_FAILURE, &args![CREATION_FAILED_TEXT]);
                     return 0;
@@ -2857,7 +2868,16 @@ fn set_up_menu(e: &mut Engine, tile: u32, handle: u32, name: u32) -> u32 {
         0x00732540,
         black_jack_menu_prepare_3d_elements(e, Ptr::new(me(e)))
     );
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![me(e), 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(me(e)),
+            crate::word_as(0u32)
+        );
+        words me(e), 0u32
+    );
     let message = e.mem.u32(me(e) + 0x40);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -3354,7 +3374,6 @@ const LOSE_SOUND: u32 = 0x0107_0ce4;
 /// The menu's +0x24 (`0059bb30`; the map's folded name is `D3DTexture_LockRect`), its
 /// tile (+4, through `00726070`) and `Menu::StartFadeOut` (`00a1d910`).
 const MENU_STATE: u32 = 0x0059_bb30;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const LOSS_ICON: u32 = 0x0102_08a0;
 const GAIN_ICON: u32 = 0x0103_a830;
@@ -4523,7 +4542,11 @@ fn idle_close(e: &mut Engine, this: Ptr, ebp: u32) {
             crate::word_as(1u32)
         )
     );
-    e.call(MENU_START_FADE_OUT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(this))
+    );
     let casino = e.global::<u32>(CASINO);
     let chip = engine_core::typed_call!(
         crate::interface::FAMILY,

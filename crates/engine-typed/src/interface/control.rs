@@ -715,7 +715,11 @@ pub fn recipe_menu_recipe_menu(e: &mut Engine, this: Ptr) -> Ptr {
     const FILTER_SOUND: u32 = 0x68;
     const VALUE: u32 = 3;
     const TUTORIAL: u32 = 0x100;
-    e.call(0x00a1_c4a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), RECIPE_MENU_VTABLE);
     e.inline_helper().call(
         0x0072_99a0,
@@ -873,7 +877,11 @@ pub fn char_gen_menu_close(e: &mut Engine) {
     );
     component_set_trait_from_int(e, tile, TRAIT_0X1772, 1);
     let menu = e.mem.u32(CHAR_GEN_MENU);
-    e.call(0x00a1_d910, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 // Typed from 00753870
@@ -1230,7 +1238,11 @@ pub fn computers_menu_computers_menu(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_BC: u32 = 0xbc;
     const STEP_6: u32 = 0xc0;
     let this = this.addr();
-    e.call(0x00a1_c4a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.wrapping_add(0), COMPUTERS_MENU_VTABLE);
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2109,7 +2121,11 @@ pub fn inventory_menu_inventory_menu(e: &mut Engine, this: Ptr) -> Ptr {
     const VALUE: u32 = 8;
     const FIELD_4: u32 = 4;
     const I_CURR_TAB: u32 = 0x84;
-    e.call(0x00a1_c4a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), INVENTORY_MENU_VTABLE);
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2819,7 +2835,11 @@ pub fn roulette_menu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const PLAYER: u32 = 0x011d_ea3c;
     const FIELD_4010: u32 = 0x4010;
     let base = this.addr();
-    e.call(0x00a1_c4a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base, ROULETTE_MENU_VTABLE);
     e.call(
         0x00ec_782f,
@@ -3760,7 +3780,11 @@ pub fn menu_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const ID_STATIC_7: u32 = 0x011d_af5c;
     const NAME_8: u32 = 0x0107_3cb4;
     const ID_STATIC_8: u32 = 0x011d_af70;
-    e.call(0x00a1_c4a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c4a0,
+        crate::dispatch::menu_lifetime::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), TRAIT_MENU_VTABLE);
     engine_core::typed_call!(
         crate::interface::FAMILY,

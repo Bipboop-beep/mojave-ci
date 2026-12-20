@@ -18,8 +18,6 @@ const CONSOLE_VISIBLE_LINES: u32 = 0x011d_8cfc;
 const PRINT_FLOAT_ARGUMENT: u32 = 0x0101_2054;
 const CURSOR_TEXT: u32 = 0x0106_fd64;
 const EMPTY_STRING: u32 = 0x0101_1584;
-/// `DebugText::Print`.
-const DEBUG_TEXT_PRINT: u32 = 0x00a0_f8b0;
 /// `MenuConsole::pInstance`.
 const CONSOLE_INSTANCE: u32 = 0x011d_8ce8;
 /// `iConsoleFont:Menu`, `iConsoleTextXPos:Menu` and `iConsoleTextYPos:Menu`.
@@ -77,9 +75,21 @@ fn debug_text_print(e: &mut Engine, text: u32, x: f32, y: f32, font: u32) {
         crate::dispatch::debug_text::instance(e, 1u8)
     );
     let argument: f32 = e.global(PRINT_FLOAT_ARGUMENT);
-    e.call(
-        DEBUG_TEXT_PRINT,
-        &args![instance, text, x, y, 1u32, -1i32, argument, font, 0u32],
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a0_f8b0,
+        crate::dispatch::debug_queue::print(
+            e,
+            crate::word_as(instance),
+            crate::word_as(text),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(1u32),
+            crate::word_as(-1i32),
+            crate::word_as(argument),
+            crate::word_as(font),
+            Ptr::new(0)
+        )
     );
 }
 

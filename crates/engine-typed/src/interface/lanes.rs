@@ -1177,7 +1177,17 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
         }
         return;
     }
-    e.call(0x00a1_dc70, &args![menu, tile, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(tile),
+            crate::word_as(0u32)
+        );
+        words menu, tile, 0u32
+    );
     e.mem.set_u32(SPECIAL_BOOK_MENU, menu);
     let complete = e.with_stack(FRAME_BYTES, |e, missing| {
         let book = e.mem.u32(SPECIAL_BOOK_MENU);
@@ -1211,7 +1221,16 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
         crate::scene::helpers::pointer_assign(e, crate::word_as(POINTER), crate::word_as(camera))
     );
     engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_fcb0, crate::scripts::methods::hud_main_menu_set_hud_main_menu(e, 1u8); words 1u32);
-    e.call(0x00a1_dc20, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
 }
 
 // Typed from 007d0550

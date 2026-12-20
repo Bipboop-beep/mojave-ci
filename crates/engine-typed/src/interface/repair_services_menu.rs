@@ -53,10 +53,6 @@ const VENDOR_REPAIR_SKILL: u32 = 0x9c;
 /// The player.
 const PLAYER: u32 = 0x011d_ea3c;
 
-/// `Menu::Menu` (`00a1c4a0`) and the `Menu` destructor body (`00a1c520`),
-/// `ListBox<ItemChange_P>`'s constructor (`00730810`) and destructor (`007308e0`), `operator
-/// delete` (`00401030`).
-const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 /// Interface functions: the interface manager (`004b7210`), its tile reader (`00586150`),
 /// `Tile::ReadFile` (`RET 4`), `Tile::GetMenu`, `Tile::GetMenuByClass` (`cdecl`),
 /// `Menu::SetMenuTile` (`RET 8`), `Tile::GetMaximumDepth` (`ST0`),
@@ -69,10 +65,7 @@ const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 /// `0040fbe0` and the print function `005b5e40` (`cdecl`).
 const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
-const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
-const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
@@ -292,7 +285,11 @@ pub fn fn_007b7500(e: &mut Engine, this: Ptr) {
             crate::word_as(this.addr().wrapping_add(REPAIR_LIST))
         )
     );
-    e.call(MENU_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_c520,
+        crate::dispatch::menu_lifetime::destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007b7570
@@ -328,7 +325,17 @@ pub fn repair_services_menu_create(e: &mut Engine, vendor: u32) -> u32 {
 /// The part of [`repair_services_menu_create`] after the menu of the class was read.
 fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
     let menu = services_me(e);
-    e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc70,
+        crate::dispatch::menu_archive::set_tile(
+            e,
+            crate::word_as(menu),
+            crate::word_as(root),
+            crate::word_as(0u32)
+        );
+        words menu, root, 0u32
+    );
     if !typed_call!(
         super::FAMILY,
         0x007b_78a0,
@@ -485,7 +492,16 @@ fn finish_services_create(e: &mut Engine, root: u32, vendor: u32) -> u32 {
         }
     }
     let menu = services_me(e);
-    e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_dc20,
+        crate::dispatch::menu_archive::prepare_visibility(
+            e,
+            crate::word_as(menu),
+            crate::word_as(0u32)
+        );
+        words menu, 0u32
+    );
     root
 }
 
@@ -521,7 +537,11 @@ pub fn repair_services_menu_close(e: &mut Engine) {
     let tile = services_tile(e, 4);
     tile_set_int(e, tile, 0x1772, 1);
     let menu = services_me(e);
-    e.call(MENU_START_FADE_OUT, &args![menu]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a1_d910,
+        crate::dispatch::menu_archive::start_fade_out(e, crate::word_as(menu))
+    );
 }
 
 /// The tile of a tile list's element: `*006317a0(list, index)`.

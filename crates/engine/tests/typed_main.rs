@@ -1884,6 +1884,8 @@ fn main_world(e: &mut Engine) {
 /// The addresses `run_main` reaches with `typed_call!`: the family's direct branch is covered by
 /// its own tests, so these go by address in `main`'s test, where the old stubs stay.
 const RUN_MAIN_TYPED: &[u32] = &[
+    0x00a1_c6f0,
+    0x00a1_c790,
     0x00c3_a6d0,
     0x00b0_12f0,
     0x00c3_bd30,
@@ -4030,7 +4032,7 @@ fn main_p2_frame_helpers() {
             .assert_same();
     }
     Diff::new(entry!(0x0087_0610, main_p2::fn_00870610(Ptr)))
-        .goes_by_address(&[0x00a0_d9e0])
+        .goes_by_address(&[0x00a0_d9e0, 0x00a0_e770])
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
