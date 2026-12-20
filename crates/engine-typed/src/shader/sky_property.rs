@@ -86,9 +86,13 @@ fn word(e: &Engine, at: u32) -> u32 {
 /// One read through the stream's reader (`+0x24c`): its function at `+8` called with (reader,
 /// destination, 4, the address of the count word, 1), the answer added to the reader's `+4`.
 pub(super) fn stream_read_word(e: &mut Engine, stream: u32, dest: u32, count: u32) {
+    stream_read(e, stream, dest, 4, count);
+}
+
+pub(super) fn stream_read(e: &mut Engine, stream: u32, dest: u32, size: u32, count: u32) {
     let reader = word(e, stream + 0x24c);
     let read = word(e, reader + 8);
-    let done = e.call(read, &args![reader, dest, 4u32, count, 1u32]).u32();
+    let done = e.call(read, &args![reader, dest, size, count, 1u32]).u32();
     let total = word(e, reader + 4).wrapping_add(done);
     e.mem.set_u32(reader + 4, total);
 }

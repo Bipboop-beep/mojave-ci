@@ -114,7 +114,11 @@ pub fn visit_textures(e: &mut Engine, this: Ptr, target: u32) {
 
 // Typed from 00b66700
 pub fn set_strength(e: &mut Engine, this: Ptr, value: f32) {
-    let value = x87_load32(value.to_bits());
+    store_strength(e, this, value.to_bits());
+}
+
+pub(super) fn store_strength(e: &mut Engine, this: Ptr, bits: u32) {
+    let value = x87_load32(bits);
     let zero = e.mem.f64(ZERO_01012060);
     let stored = if value < zero {
         x87_store32(0.0)

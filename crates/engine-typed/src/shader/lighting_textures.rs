@@ -1,4 +1,6 @@
 //! BSShader: lighting textures.
+use super::sky_property::{stream_read, stream_write};
+use super::unlit::set_flag;
 use super::FAMILY;
 use engine_core::prelude::*;
 
@@ -45,8 +47,6 @@ const SWITCH_011F9422: u32 = 0x011f_9422;
 const DEFAULT_TEXTURE_011F9510: u32 = 0x011f_9510;
 
 const STREAM_STEP_00A645B0: u32 = 0x00a6_45b0;
-
-const LOWER_LIMIT_01012060: u32 = 0x0101_2060;
 
 const EXTRA_DATA_NAME_011F94BC: u32 = 0x011f_94bc;
 
@@ -128,14 +128,6 @@ const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-
-fn set_flag(e: &mut Engine, this: u32, offset: u32, bit: u32) {
-    if e.mem.u32(this + offset) & bit == 0 {
-        e.mem.set_u32(this + 0x38, 0);
-    }
-    let flags = e.mem.u32(this + offset) | bit;
-    e.mem.set_u32(this + offset, flags);
-}
 
 fn clear_flag(e: &mut Engine, this: u32, offset: u32, bit: u32) {
     if e.mem.u32(this + offset) & bit != 0 {
@@ -241,26 +233,6 @@ fn make_skin_property(e: &mut Engine, this: u32) -> u32 {
         )
     )
     .addr()
-}
-
-fn stream_read(e: &mut Engine, stream: u32, dest: u32, size: u32, count: u32) {
-    let reader = e.mem.u32(stream + 0x24c);
-    let read = e.mem.u32(reader + 8);
-    let done = e.call(read, &args![reader, dest, size, count, 1u32]).u32();
-    let total = e.mem.u32(reader + 4).wrapping_add(done);
-    e.mem.set_u32(reader + 4, total);
-}
-
-fn stream_write_word(e: &mut Engine, stream: u32, buffer: u32) {
-    let file = e.mem.u32(stream.wrapping_add(0x250));
-    let write = e.mem.u32(file.wrapping_add(0xc));
-    let n = e.with_stack(4, |e, size| {
-        e.mem.set_u32(size.addr(), 4);
-        e.call(write, &args![file, buffer, 4u32, size, 1u32]).u32()
-    });
-    let position = e.mem.u32(file.wrapping_add(4));
-    e.mem
-        .set_u32(file.wrapping_add(4), position.wrapping_add(n));
 }
 
 fn texture_line(e: &mut Engine, this: u32, offset: u32, index: u32, label: u32) -> u32 {
@@ -1255,11 +1227,11 @@ pub fn save(e: &mut Engine, this: Ptr, stream: u32) {
             crate::word_as(stream)
         )
     );
-    stream_write_word(e, stream, base + 0xd8);
+    stream_write(e, stream, base + 0xd8, 4);
     let set = e.mem.u32(base + 0xa4);
     e.vcall(stream, 0x30, &args![set]);
     for offset in [0xe0u32, 0xe4, 0xe8, 0xec] {
-        stream_write_word(e, stream, base + offset);
+        stream_write(e, stream, base + offset, 4);
     }
 }
 
@@ -1307,16 +1279,8 @@ pub fn post_link(e: &mut Engine, this: Ptr, stream: u32) {
             load_texture_set(e, this, stream + 0xe0, 0)
         );
     }
-    let value = x87_quiet_bits(e.mem.u32(base + 0xe0));
-    let limit = e.global::<f64>(LOWER_LIMIT_01012060);
-    let kept = if f64::from(f32::from_bits(value)) < limit {
-        0.0f32.to_bits()
-    } else if 1.0 > f32::from_bits(value) {
-        value
-    } else {
-        1.0f32.to_bits()
-    };
-    e.mem.set_u32(base + 0xe0, kept);
+    let bits = e.mem.u32(base + 0xe0);
+    super::lighting_slots::store_strength(e, this, bits);
 }
 
 // Typed from 00b690d0

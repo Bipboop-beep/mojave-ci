@@ -244,6 +244,7 @@ fn tree_families(d: Diff) -> Diff {
 /// [`tree_families`] but the havok family.
 fn tree_families_but_havok(d: Diff) -> Diff {
     d.family(&scene::SCENE)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .family(&engine_typed::interface::INTERFACE)
         .family(&speedtree::SPEEDTREE)
         .family(&dispatch::DISPATCH)

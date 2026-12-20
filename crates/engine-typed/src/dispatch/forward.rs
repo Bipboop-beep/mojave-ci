@@ -5574,7 +5574,6 @@ pub fn forward_32(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
 
 // Typed from 00ba8660
 pub fn forward_33(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    const FORWARD_33_TARGET: u32 = 0x00b6_8ed0;
     engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_8ed0, crate::shader::lighting_textures::save(e, crate::word_as(this), crate::word_as(stream)); registers this, stream).u32()
 }
 

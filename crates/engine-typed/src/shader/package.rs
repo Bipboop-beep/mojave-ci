@@ -287,7 +287,6 @@ pub fn load(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
     e.vcall(file, 0x20, &args![0u32, 0u32]);
     e.with_stack(PACKAGE_HEADER_BYTES + 4, |e, header| {
         let header = header.addr();
-        e.mem.write(header, &[0; PACKAGE_HEADER_BYTES as usize]);
         let argument_slot = header.wrapping_add(PACKAGE_HEADER_BYTES);
         e.mem.set_u32(argument_slot, 1);
         let read = e.mem.u32(file.wrapping_add(8));

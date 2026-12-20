@@ -987,8 +987,16 @@ fn load() {
 }
 #[test]
 fn post_link() {
+    const STRENGTHS: &[u32] = &[
+        (-0.5f32).to_bits(),
+        (-0.0f32).to_bits(),
+        0.25f32.to_bits(),
+        1.5f32.to_bits(),
+        f32::NAN.to_bits(),
+    ];
     check(entry!(0x00b6_8fe0, lighting_textures::post_link(Ptr, u32)))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 0x0100_0000]), Input::Of(STRENGTHS)])
+        .setup(|e, c| {
             engine(e);
             e.register(SHADER_PROPERTY_POST_LINK_OBJECT, STUB);
             e.register(TEXTURE_SET_CONSTRUCT, |e, a| {
@@ -1001,28 +1009,8 @@ fn post_link() {
             });
             e.mem.set_f64(LOWER_LIMIT_01012060, 0.0);
             let this = property(e, 2);
-            e.mem.set_f32(this + 0xe0, 1.5);
-            args![this, 0x4000u32].to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_8fe0, lighting_textures::post_link(Ptr, u32)))
-        .setup(|e, _| {
-            engine(e);
-            e.register(SHADER_PROPERTY_POST_LINK_OBJECT, STUB);
-            e.register(TEXTURE_SET_CONSTRUCT, |e, a| {
-                e.mem.set_u32(a[0], VTABLE);
-                a[0].into_ret()
-            });
-            e.register(POINTER_ASSIGN_0066B0D0, |e, a| {
-                e.mem.set_u32(a[0], a[1]);
-                Ret::default()
-            });
-            e.mem.set_f64(LOWER_LIMIT_01012060, 0.0);
-            let this = property(e, 2);
-            e.mem.set_f32(this + 0xe0, 1.5);
-            let _set = e.mem.u32(this + 0xa4);
-            e.mem.set_u32(this + 0x20, 0x0100_0000);
+            e.mem.set_u32(this + 0xe0, c.word(1));
+            e.mem.set_u32(this + 0x20, c.word(0));
             args![this, 0x4000u32].to_vec()
         })
         .run()
@@ -1295,7 +1283,8 @@ fn set_refraction() {
 #[test]
 fn passes() {
     check(entry!(0x00b6_8c10, lighting_textures::passes(Ptr, u32) -> u32))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
+        .setup(|e, c| {
             n012_rig(e);
             let list = e.mem.alloc(0x14);
             e.register_double(CHECK_CREATE_WATER_FOG_PASSES_00BA97B0, move |e, a| {
@@ -1304,25 +1293,6 @@ fn passes() {
                 }
                 Ret::default()
             });
-            e.register(RENDER_PASS_ARRAY_ADD, |_, _| Ret::default());
-            let this = e.mem.alloc(0x104);
-            let geometry = e.mem.alloc(0xb0);
-            e.mem.set_f32(this + 0xe0, 0.5);
-            args![this, geometry].to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_8c10, lighting_textures::passes(Ptr, u32) -> u32))
-        .setup(|e, _| {
-            n012_rig(e);
-            let list = e.mem.alloc(0x14);
-            e.register_double(CHECK_CREATE_WATER_FOG_PASSES_00BA97B0, move |e, a| {
-                if e.mem.u32(a[0] + 0x50) == 0 {
-                    e.mem.set_u32(a[0] + 0x50, list);
-                }
-                Ret::default()
-            });
-            e.register(RENDER_PASS_ARRAY_ADD, |_, _| Ret::default());
             let this = e.mem.alloc(0x104);
             let geometry = e.mem.alloc(0xb0);
             let cases: [(u8, u8, u16, u32); 8] = [
@@ -1335,10 +1305,33 @@ fn passes() {
                 (2, 0x20, 0, 0x2e5),
                 (2, 0x20, 0x200, 0x2eb),
             ];
-            let state = e.mem.alloc(0x20);
-            e.mem.set_u32(geometry + 0x9c, state);
-            e.mem.set_u32(list + 0x10, 1);
-            e.mem.set_f32(this + 0xe0, 0.0);
+            let expected = match c.word(0) {
+                8 => {
+                    e.mem.set_f32(this + 0xe0, 0.5);
+                    None
+                }
+                9 => {
+                    e.mem.set_u32(list + 0x10, 1);
+                    None
+                }
+                10 => {
+                    e.mem.set_f32(this + 0xe0, f32::NAN);
+                    Some(0x2d8)
+                }
+                index => {
+                    let (first, second, flags, pass) = cases[index as usize];
+                    let state = e.mem.alloc(0x20);
+                    e.mem.set_u32(geometry + 0x9c, state);
+                    e.mem.set_u16(state + 0x18, flags);
+                    e.mem.set_u8(this + 0x20, first);
+                    e.mem.set_u8(this + 0x24, second);
+                    Some(pass)
+                }
+            };
+            e.register_double(RENDER_PASS_ARRAY_ADD, move |_, a| {
+                assert_eq!(Some(a[2]), expected);
+                Ret::default()
+            });
             args![this, geometry].to_vec()
         })
         .run()

@@ -44,7 +44,6 @@ const PROPERTY_ADDITIONAL_DATA: u32 = 0xf4;
 /// its slot +0x100 gets and its slot +0xe4.
 const CREATE_BILLBOARD_DATA: u32 = 0x0051_c490;
 pub(super) const ATTACH_PROPERTY: u32 = 0x0043_9410;
-pub(super) const LOAD_TEXTURE_SET: u32 = 0x00b6_6ad0;
 const BILLBOARD_SET_NAME: u32 = 0x0102_bf34;
 const SHARED_TEXTURE: u32 = 0x0065_6db0;
 const PROPERTY_SLOT_100: u32 = 0x100;
