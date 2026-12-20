@@ -69,7 +69,7 @@ pub(crate) fn splat(v: Vec4, lane: u8) -> Vec4 {
 /// `1.0 / x` on the x87 stack: `x` is loaded (a signalling NaN is quieted), divided in double
 /// precision and rounded to a `float`.
 fn reciprocal(x: f32) -> f32 {
-    (1.0f64 / f64::from(x87_quiet(x))) as f32
+    f32::from_bits(x87_store32(x87_div(1.0f64, x87_load32(x.to_bits()))))
 }
 
 /// The cross product `r x v` the way the code forms it: `v.zxy * r.yzx - v.yzx * r.zxy`.
@@ -173,7 +173,10 @@ fn write_diagonal(e: &mut Engine, out: u32, lanes: [f32; 3]) {
     }
     e.mem.set_f32(out, reciprocal(lanes[0]));
     e.mem.set_f32(out + 0x14, reciprocal(lanes[1]));
-    e.mem.set_f32(out + 0x28, reciprocal(lanes[2]));
+    e.mem.set_u32(
+        out + 0x28,
+        x87_store32(x87_div(1.0f64, x87_m32(lanes[2].to_bits()))),
+    );
 }
 
 // Translated from 00d1e750 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -186,7 +189,10 @@ pub fn hkp_box_motion_set_inertia_local(e: &mut Engine, this: Ptr, inertia: Ptr)
     let inverse_mass = e.mem.u32(motion + INVERSE_INERTIA + 0xc);
     let x = reciprocal(e.mem.f32(matrix));
     let y = reciprocal(e.mem.f32(matrix + 0x14));
-    let z = reciprocal(e.mem.f32(matrix + 0x28));
+    let z = f32::from_bits(x87_store32(x87_div(
+        1.0f64,
+        x87_m32(e.mem.u32(matrix + 0x28)),
+    )));
     e.mem.set_f32(motion + INVERSE_INERTIA, x);
     e.mem.set_f32(motion + INVERSE_INERTIA + 4, y);
     e.mem.set_f32(motion + INVERSE_INERTIA + 8, z);

@@ -1,6 +1,15 @@
 //! Differential fixtures for Havok box contacts, motion and constraints.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+fn rounded_diff(diff: engine_core::typed::diff::Diff) -> engine_core::typed::diff::Diff {
+    diff.control_words(ROUNDING_BY_THREAD)
+        .allow_nan_payloads()
+        .max_calls(2000)
+}
+fn rounded_havok_diff(diff: engine_core::typed::diff::Diff) -> engine_core::typed::diff::Diff {
+    rounded_diff(diff.family(&engine_typed::havok::HAVOK))
+}
 mod hkpboxboxcollisiondetection_box_axes {
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
@@ -227,11 +236,8 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn check_intersection() {
-        Diff::new(entry!(0x00db_0ec0, hkpboxboxcollisiondetection_box_axes::check_intersection(Ptr, Ptr) -> u32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .inputs(&[Input::Of(&[1,3,10])]).goes_by_address(&[0x00ec_6040])
+        crate::rounded_havok_diff(Diff::new(entry!(0x00db_0ec0, hkpboxboxcollisiondetection_box_axes::check_intersection(Ptr, Ptr) -> u32)))
+            .inputs(&[Input::Of(&[1,3,10,11])]).goes_by_address(&[0x00ec_6040])
             .setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -271,7 +277,19 @@ mod hkpboxboxcollisiondetection_box_axes {
                         ..Ret::default()
                     }
                 });
-                let (t, tolerance) = overlap(e); e.mem.set_f32(t+0xc0,case.word(0) as f32 * 0.5);
+                let (t, tolerance) = overlap(e);
+                if case.word(0) == 11 {
+                    store_vec(e, t + 0x20, [0.921_061, -0.297_843_58, 0.250_870_2, 0.0]);
+                    store_vec(e, t + 0x30, [0.389_418_33, 0.704_466_3, -0.593_363_76, 0.0]);
+                    store_vec(e, t + 0x40, [0.0, 0.644_217_67, 0.764_842_2, 0.0]);
+                    store_vec(e, t + 0x60, [1.3, 1.7, 1.1, 0.0]);
+                    store_vec(e, t + 0x70, [0.7, 0.9, 0.6, 0.0]);
+                    store_vec(e, t + 0xc0, [0.3, -0.2, 0.15, 0.0]);
+                    store_vec(e, t + 0xd0, [0.373_517_54, -0.113_072_32, -0.014_117_2, 0.0]);
+                    store_vec(e, tolerance, [0.2; 4]);
+                } else {
+                    e.mem.set_f32(t + 0xc0, case.word(0) as f32 * 0.5);
+                }
                 args![t, tolerance].to_vec()
             })
             .run()
@@ -280,11 +298,8 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn is_valid_edge_edge() {
-        Diff::new(entry!(0x00db_15a0, hkpboxboxcollisiondetection_box_axes::is_valid_edge_edge(Ptr, Ptr, Ptr) -> Ptr))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .inputs(&[Input::Of(&[0x71,0x72])]).setup(|e,case| {
+        crate::rounded_havok_diff(Diff::new(entry!(0x00db_15a0, hkpboxboxcollisiondetection_box_axes::is_valid_edge_edge(Ptr, Ptr, Ptr) -> Ptr)))
+            .inputs(&[Input::Of(&[0x71,0x72,0x32])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(EPSILON, f64::from(f32::EPSILON));
                 e.set_global(ZERO_F32, 0.0f32);
@@ -324,7 +339,14 @@ mod hkpboxboxcollisiondetection_box_axes {
                     }
                 });
                 let t = scene(e);
-                let info = edge_info(e); e.mem.set_u32(info+0x3c,case.word(0));
+                let info = edge_info(e);
+                if case.word(0) == 0x32 {
+                    store_vec(e, t + 0x60, [1.3, 1.7, 1.1, 0.0]);
+                    store_vec(e, t + 0x70, [0.7, 0.9, 0.6, 0.0]);
+                    store_vec(e, t + 0x50, [0.3, -0.2, 2.1, 0.0]);
+                    e.mem.set_f32(t + 0xb0, 2.5);
+                }
+                e.mem.set_u32(info + 0x3c, case.word(0));
                 let valid = e.mem.alloc(4);
                 e.mem.set_u8(valid, 0xaa);
                 args![t, valid, info].to_vec()
@@ -335,14 +357,11 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn add_additional_edge_helper() {
-        Diff::new(entry!(
+        crate::rounded_havok_diff(Diff::new(entry!(
             0x00db_1990,
             hkpboxboxcollisiondetection_box_axes::add_additional_edge_helper(Ptr, Ptr, Ptr, f32)
-        ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        )))
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -386,7 +405,14 @@ mod hkpboxboxcollisiondetection_box_axes {
             let address = e.mem.alloc(4);
             e.mem.set_u8(address, 0x80);
             e.mem.set_u8(address + 1, 0x71);
-            args![h.t, h.manifold, address, case.word(0) as f32 * 0.5].to_vec()
+            let threshold = if case.word(0) == 3 {
+                store_vec(e, h.t + 0x60, [1.3, 1.7, 1.1, 0.0]);
+                store_vec(e, h.t + 0x70, [0.7, 0.9, 0.6, 0.0]);
+                0.3f32
+            } else {
+                case.word(0) as f32 * 0.5
+            };
+            args![h.t, h.manifold, address, threshold].to_vec()
         })
         .run()
         .assert_same();
@@ -394,11 +420,8 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn find_closest_point() {
-        Diff::new(entry!(0x00db_1ed0, hkpboxboxcollisiondetection_box_axes::find_closest_point(Ptr, Ptr, Ptr, Ptr) -> u32))
-            .family(&HAVOK)
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .inputs(&[Input::Of(&[1,2,4])]).setup(|e,case| {
+        crate::rounded_havok_diff(Diff::new(entry!(0x00db_1ed0, hkpboxboxcollisiondetection_box_axes::find_closest_point(Ptr, Ptr, Ptr, Ptr) -> u32)))
+            .inputs(&[Input::Of(&[1,2,4,5])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(EPSILON, f64::from(f32::EPSILON));
                 e.set_global(ZERO_F32, 0.0f32);
@@ -438,7 +461,17 @@ mod hkpboxboxcollisiondetection_box_axes {
                     }
                 });
                 let (t, codes, out, manifold) = closest_scene(e);
-                separations(e, t, &[(0xe0, -3.0), (0xe4, -(case.word(0) as f32)), (0xe8, -2.0)]);
+                if case.word(0) == 5 {
+                    store_vec(e, t + 0x60, [1.3, 1.7, 1.1, 0.0]);
+                    store_vec(e, t + 0x70, [0.7, 0.9, 0.6, 0.0]);
+                    separations(e, t, &[(0xe0, -3.3), (0xe4, -0.3), (0xe8, -2.7)]);
+                } else {
+                    separations(
+                        e,
+                        t,
+                        &[(0xe0, -3.0), (0xe4, -(case.word(0) as f32)), (0xe8, -2.0)],
+                    );
+                }
                 args![t, manifold, codes, out].to_vec()
             })
             .run()
@@ -447,11 +480,8 @@ mod hkpboxboxcollisiondetection_box_axes {
 
     #[test]
     fn calculate_closest_point() {
-        Diff::new(entry!(0x00db_2750, hkpboxboxcollisiondetection_box_axes::calculate_closest_point(Ptr, Ptr, Ptr) -> Ptr))
-
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .inputs(&[Input::Of(&[0,1,8])]).setup(|e,case| {
+        crate::rounded_diff(Diff::new(entry!(0x00db_2750, hkpboxboxcollisiondetection_box_axes::calculate_closest_point(Ptr, Ptr, Ptr) -> Ptr)))
+            .inputs(&[Input::Of(&[0,1,3,8])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 e.set_global(EPSILON, f64::from(f32::EPSILON));
                 e.set_global(ZERO_F32, 0.0f32);
@@ -490,7 +520,14 @@ mod hkpboxboxcollisiondetection_box_axes {
                         ..Ret::default()
                     }
                 });
-                let (t, result, out) = calculate_scene(e);e.mem.set_f32(t+0x50,case.word(0) as f32*0.5);
+                let (t, result, out) = calculate_scene(e);
+                if case.word(0) == 3 {
+                    store_vec(e, t + 0x60, [1.3, 1.7, 1.1, 0.0]);
+                    store_vec(e, t + 0x70, [0.7, 0.9, 0.6, 0.0]);
+                    e.mem.set_f32(t + 0x50, 0.3);
+                } else {
+                    e.mem.set_f32(t + 0x50, case.word(0) as f32 * 0.5);
+                }
                 args![t, result, out].to_vec()
             })
             .goes_by_address(&[0x00db_0920,0x00d4_0940,0x00db_0ec0,0x00db_1ed0]).run()
@@ -595,13 +632,11 @@ mod hkpboxboxcollisiondetection_box_refresh {
 
     #[test]
     fn calc_manifold() {
-        Diff::new(entry!(
+        crate::rounded_diff(Diff::new(entry!(
             0x00db_2960,
             hkpboxboxcollisiondetection_box_refresh::calc_manifold(Ptr, Ptr)
-        ))
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1])])
+        )))
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             e.set_global(EPSILON, f64::from(f32::EPSILON));
@@ -683,6 +718,11 @@ mod hkpboxboxcollisiondetection_box_refresh {
             if case.word(0) == 0 {
                 e.mem.set_u8(manifold + 0x23, 1);
                 e.mem.set_u32(manifold + 0x24, 0x8080_80f4);
+            } else if case.word(0) == 2 {
+                store_vec(e, t + 0x60, [1.3, 1.7, 1.1, 0.0]);
+                store_vec(e, t + 0x70, [0.7, 0.9, 0.6, 0.0]);
+                e.mem.set_f32(t + 0xb0, 0.37);
+                store_vec(e, t + 0xc0, [0.3, -0.2, 0.15, 0.0]);
             } else {
                 store_vec(e, t + 0xc0, [5.0, -1.0, 1.5, 0.0]);
             }
@@ -838,12 +878,13 @@ mod hkpboxboxagent_collection {
 
     #[test]
     fn builds_the_agent_when_both_scaled_radii_exceed_the_tolerance() {
-        Diff::new(entry!(0x00d4_01d0, hkpboxboxagent_collection::builds_the_agent_when_both_scaled_radii_exceed_the_tolerance(u32, u32, u32, u32) -> u32))
-
-            .allow_nan_payloads()
-            .max_calls(2000)
-            .inputs(&[Input::Of(&[1,2])]).setup(|e,case| {
-                let tolerance: f32 = 1.0;
+        crate::rounded_diff(Diff::new(entry!(0x00d4_01d0, hkpboxboxagent_collection::builds_the_agent_when_both_scaled_radii_exceed_the_tolerance(u32, u32, u32, u32) -> u32)))
+            .inputs(&[Input::Of(&[1,2,3])]).setup(|e,case| {
+                let tolerance: f32 = if case.word(0) == 3 {
+                    f32::from_bits(0x3fbf_e76c)
+                } else {
+                    1.0
+                };
 
                 let vtable = e.mem.alloc(0x20);
                 e.mem.set_u32(vtable + 4, ALLOCATE_SLOT_DOUBLE);
@@ -865,7 +906,7 @@ mod hkpboxboxagent_collection {
                     }
                 });
                 e.map(0x010c_f000, 0x1000);
-                e.set_global(0x010c_f200, 2.0f64);
+                e.set_global(0x010c_f200, f64::from_bits(0x3fff_fbe7_6000_0000));
                 let input = e.mem.alloc(0x20);
                 e.mem.set_f32(input + 8, tolerance);
                 let fallback = Rc::new(RefCell::new(Vec::new()));
@@ -880,7 +921,14 @@ mod hkpboxboxagent_collection {
                 e.register_double(0x00db_0920, |_, _| Ret::default());
                 let (input, _fallback, _sizes) = (input, fallback, sizes);
                 let a = body_with_radius(e, 0.75);
-                let b = body_with_radius(e, case.word(0) as f32);
+                let b = body_with_radius(
+                    e,
+                    if case.word(0) == 3 {
+                        1.0
+                    } else {
+                        case.word(0) as f32
+                    },
+                );
                 args![a, b, input, 0x7777u32].to_vec()
             })
             .goes_by_address(&[0x00c8_5750,0x00db_0920]).run()
@@ -954,21 +1002,28 @@ mod hkpboxmotion_contact {
 
     #[test]
     fn hkp_box_motion_get_projected_point_velocity() {
-        Diff::new(entry!(
+        crate::rounded_havok_diff(Diff::new(entry!(
             0x00d1_eba0,
             hkpboxmotion_contact::hkp_box_motion_get_projected_point_velocity(
                 Ptr, Ptr, Ptr, Ptr, Ptr
             )
-        ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 2, 8])])
+        )))
+        .inputs(&[Input::Of(&[0, 2, 3, 8])])
         .setup(|e, case| {
             let log: Log = Rc::default();
             let m = motion(e, &log);
-            let point = vector(e, [case.word(0) as f32, 3.0, 1.0, 0.0]);
-            let normal = vector(e, [0.0, 1.0, 2.0, 0.0]);
+            let (point, normal) = if case.word(0) == 3 {
+                e.mem.set_f32(m + 0xcc, 0.333_333_3);
+                (
+                    vector(e, [0.3, 1.7, 2.1, 0.0]),
+                    vector(e, [0.7, -0.3, 1.3, 0.0]),
+                )
+            } else {
+                (
+                    vector(e, [case.word(0) as f32, 3.0, 1.0, 0.0]),
+                    vector(e, [0.0, 1.0, 2.0, 0.0]),
+                )
+            };
             let velocity = e.mem.alloc(8);
             let factor = e.mem.alloc(8);
             args![m, point, normal, velocity, factor].to_vec()
@@ -1570,12 +1625,10 @@ mod hkpballgun_geometry {
 
     #[test]
     fn hkp_ball_gun_fire_gun() {
-        Diff::new(entry!(
+        crate::rounded_diff(Diff::new(entry!(
             0x00e4_70d0,
             hkpballgun_geometry::hkp_ball_gun_fire_gun(Ptr, u32, Ptr)
-        ))
-        .allow_nan_payloads()
-        .max_calls(2000)
+        )))
         .inputs(&[Input::Of(&[0x7777, 0x8888])])
         .goes_by_address(&[0x00cf_5ea0, 0x00cd_8160, 0x00cf_07a0, 0x00ca_8c90])
         .setup(|e, case| {
@@ -2348,19 +2401,26 @@ mod hkpangulardashpotaction_sdk {
 
     #[test]
     fn hkp_angular_dashpot_action_apply_action() {
-        Diff::new(entry!(
+        crate::rounded_diff(Diff::new(entry!(
             0x00d4_dcb0,
             hkpangulardashpotaction_sdk::hkp_angular_dashpot_action_apply_action(Ptr, u32)
-        ))
+        )))
         .goes_by_address(&[0x00c6_6320, 0x00c7_4c20, 0x00c9_c1d0])
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
 
-            let (action, _first, _second, step, _operands) =
-                apply_setup(e, f64::from(case.word(0)) * 0.5);
+            let angle = if case.word(0) == 3 {
+                0.7f64
+            } else {
+                f64::from(case.word(0)) * 0.5
+            };
+            let (action, _first, _second, step, _operands) = apply_setup(e, angle);
+            if case.word(0) == 3 {
+                e.mem.set_f32(step + 8, 0.016_666_7);
+                e.mem.set_f32(action + 0x30, 1.333_333_4);
+                e.mem.set_f32(action + 0x34, 0.3);
+            }
             args![action, step].to_vec()
         })
         .run()
@@ -2934,20 +2994,22 @@ mod hkpboxmotion_vector {
 
     #[test]
     fn hkp_box_motion_get_inertia_local() {
-        Diff::new(entry!(
+        crate::rounded_havok_diff(Diff::new(entry!(
             0x00d1_e6f0,
             hkpboxmotion_vector::hkp_box_motion_get_inertia_local(Ptr, Ptr)
-        ))
-        .family(&HAVOK)
-        .allow_nan_payloads()
-        .max_calls(2000)
+        )))
         .inputs(&[Input::Of(&[1, 2, 4])])
         .setup(|e, case| {
             let log: Log = Rc::default();
             let m = motion(e, &log);
             e.mem.set_f32(m + 0xc0, case.word(0) as f32);
             e.set_global(LOCAL_CLAMP, 0.001f32);
-            store_vec(e, m + 0xc0, [0.5, 0.25, 0.0, 9.0]);
+            let inertia = if case.word(0) == 4 {
+                [0.3, 0.7, 0.0013, 9.0]
+            } else {
+                [0.5, 0.25, 0.0, 9.0]
+            };
+            store_vec(e, m + 0xc0, inertia);
             let out = e.mem.alloc(0x30);
             for offset in 0..12 {
                 e.mem.set_u32(out + 4 * offset, 0x1234_5678);
@@ -3015,19 +3077,22 @@ mod hkpboxmotion_vector {
 
     #[test]
     fn hkp_box_motion_get_inertia_world() {
-        Diff::new(entry!(
+        crate::rounded_diff(Diff::new(entry!(
             0x00d1_e8c0,
             hkpboxmotion_vector::hkp_box_motion_get_inertia_world(Ptr, Ptr)
-        ))
-        .allow_nan_payloads()
-        .max_calls(2000)
-        .inputs(&[Input::Of(&[1, 2, 4])])
+        )))
+        .inputs(&[Input::Of(&[1, 2, 3, 4])])
         .goes_by_address(&[0x00cd_5880])
         .setup(|e, case| {
             let log: Log = Rc::default();
             let m = motion(e, &log);
-            e.mem.set_f32(m + 0xc0, case.word(0) as f32);
-            store_vec(e, WORLD_CLAMP, [0.5, 0.5, 8.0, 0.5]);
+            if case.word(0) == 3 {
+                e.mem.set_f32(m + 0xc0, 0.3);
+                store_vec(e, WORLD_CLAMP, [0.7, 0.3, 1.3, 0.3]);
+            } else {
+                e.mem.set_f32(m + 0xc0, case.word(0) as f32);
+                store_vec(e, WORLD_CLAMP, [0.5, 0.5, 8.0, 0.5]);
+            }
             let sink = Rc::clone(&log);
             e.register_double(CHANGE_BASIS, move |_, a| {
                 sink.borrow_mut().push((CHANGE_BASIS, a.to_vec()));

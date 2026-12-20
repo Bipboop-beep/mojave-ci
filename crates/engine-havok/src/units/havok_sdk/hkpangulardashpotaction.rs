@@ -125,7 +125,10 @@ pub fn hkp_angular_dashpot_action_clone(e: &mut Engine, this: Ptr, bodies: u32, 
 /// `+0xe0`) and, with all four signs flipped, to the first body.
 pub fn hkp_angular_dashpot_action_apply_action(e: &mut Engine, this: Ptr, step_info: u32) {
     let base = this.addr();
-    let scale = (f64::from(e.mem.f32(step_info + 8)) * e.mem.f64(TIME_SCALE)) as f32;
+    let scale_bits = x87_store32(x87_mul(
+        x87_load32(e.mem.u32(step_info + 8)),
+        e.mem.f64(TIME_SCALE),
+    ));
     let body_b = e.mem.u32(base + 0x1c);
     let body_a = e.mem.u32(base + 0x18);
     e.with_stack(0x30, |e, locals| {
@@ -147,7 +150,9 @@ pub fn hkp_angular_dashpot_action_apply_action(e: &mut Engine, this: Ptr, step_i
             let value = e.mem.f32(body_a + 0x1c0 + offset) - e.mem.f32(body_b + 0x1c0 + offset);
             e.mem.set_f32(difference + offset, value);
         }
-        let angle = e.call(QUATERNION_GET_ANGLE, &args![product]).st0 as f32;
+        let angle = f32::from_bits(x87_store32(
+            e.call(QUATERNION_GET_ANGLE, &args![product]).st0,
+        ));
         let mut axis_term = [0.0f32; 4];
         let threshold = e.mem.f32(ANGLE_THRESHOLD);
         // d4dd3d..d4dd46: `TEST AH,5; JP` skips when not below and when unordered.
@@ -156,8 +161,14 @@ pub fn hkp_angular_dashpot_action_apply_action(e: &mut Engine, this: Ptr, step_i
                 *term = angle * e.mem.f32(product + 4 * lane as u32);
             }
         }
-        let strength_term = (f64::from(e.mem.f32(base + 0x30)) * f64::from(scale)) as f32;
-        let damping_term = (f64::from(scale) * f64::from(e.mem.f32(base + 0x34))) as f32;
+        let strength_term = f32::from_bits(x87_store32(x87_mul(
+            x87_load32(e.mem.u32(base + 0x30)),
+            x87_load32(scale_bits),
+        )));
+        let damping_term = f32::from_bits(x87_store32(x87_mul(
+            x87_load32(scale_bits),
+            x87_m32(e.mem.u32(base + 0x34)),
+        )));
         for (lane, term) in axis_term.iter().enumerate() {
             let offset = 4 * lane as u32;
             let value = damping_term * e.mem.f32(difference + offset) + strength_term * *term;

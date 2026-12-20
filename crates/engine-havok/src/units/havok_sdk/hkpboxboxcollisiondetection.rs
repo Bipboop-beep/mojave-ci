@@ -130,12 +130,12 @@ impl X87 {
 
     /// `FLD` of a `float` that was passed on the stack.
     fn fld_value(&mut self, value: f32) {
-        self.stack.push(f64::from(x87_quiet(value)));
+        self.stack.push(x87_load32(value.to_bits()));
     }
 
     /// `FLD qword ptr [addr]`.
     fn fld64(&mut self, e: &Engine, addr: u32) {
-        self.stack.push(e.global::<f64>(addr));
+        self.stack.push(x87_load64(e.global::<f64>(addr).to_bits()));
     }
 
     /// `FLD ST(depth)`.
@@ -155,90 +155,94 @@ impl X87 {
     /// `FMUL dword ptr [addr]`.
     fn fmul(&mut self, e: &Engine, addr: u32) {
         let index = self.top(0);
-        self.stack[index] *= f64::from(x87_quiet(e.mem.f32(addr)));
+        self.stack[index] = x87_mul(self.stack[index], x87_m32(e.mem.u32(addr)));
     }
 
     /// `FMUL qword ptr [addr]`.
     fn fmul64(&mut self, e: &Engine, addr: u32) {
         let index = self.top(0);
-        self.stack[index] *= e.global::<f64>(addr);
+        self.stack[index] = x87_mul(self.stack[index], e.global::<f64>(addr));
     }
 
     /// `FMUL ST0` (`ST0 * ST0`).
     fn fmul_self(&mut self) {
         let index = self.top(0);
-        self.stack[index] *= self.stack[index];
+        let value = self.stack[index];
+        self.stack[index] = x87_mul(value, value);
     }
 
     /// `FMUL ST0, ST(depth)`.
     fn fmul_st0(&mut self, depth: usize) {
         let index = self.top(0);
-        self.stack[index] *= self.stack[self.top(depth)];
+        let other = self.stack[self.top(depth)];
+        self.stack[index] = x87_mul(self.stack[index], other);
     }
 
     /// `FADD ST0, ST0`.
     fn fadd_self(&mut self) {
         let index = self.top(0);
-        self.stack[index] += self.stack[index];
+        let value = self.stack[index];
+        self.stack[index] = x87_add(value, value);
     }
 
     /// `FADD ST0, ST(depth)`.
     fn fadd_st0(&mut self, depth: usize) {
         let index = self.top(0);
-        self.stack[index] += self.stack[self.top(depth)];
+        let other = self.stack[self.top(depth)];
+        self.stack[index] = x87_add(self.stack[index], other);
     }
 
     /// `FADD dword ptr [addr]`.
     fn fadd(&mut self, e: &Engine, addr: u32) {
         let index = self.top(0);
-        self.stack[index] += f64::from(x87_quiet(e.mem.f32(addr)));
+        self.stack[index] = x87_add(self.stack[index], x87_m32(e.mem.u32(addr)));
     }
 
     /// `FADD qword ptr [addr]`.
     fn fadd64(&mut self, e: &Engine, addr: u32) {
         let index = self.top(0);
-        self.stack[index] += e.global::<f64>(addr);
+        self.stack[index] = x87_add(self.stack[index], e.global::<f64>(addr));
     }
 
     /// `FSUB dword ptr [addr]`.
     fn fsub(&mut self, e: &Engine, addr: u32) {
         let index = self.top(0);
-        self.stack[index] -= f64::from(x87_quiet(e.mem.f32(addr)));
+        self.stack[index] = x87_sub(self.stack[index], x87_m32(e.mem.u32(addr)));
     }
 
     /// `FADDP ST(depth), ST0`.
     fn faddp(&mut self, depth: usize) {
         let value = self.pop();
         let index = self.stack.len() - depth;
-        self.stack[index] += value;
+        self.stack[index] = x87_add(self.stack[index], value);
     }
 
     /// `FMULP ST(depth), ST0`.
     fn fmulp(&mut self, depth: usize) {
         let value = self.pop();
         let index = self.stack.len() - depth;
-        self.stack[index] *= value;
+        self.stack[index] = x87_mul(self.stack[index], value);
     }
 
     /// `FSUBP ST(depth), ST0`: `ST(depth) = ST(depth) - ST0`, then pop.
     fn fsubp(&mut self, depth: usize) {
         let value = self.pop();
         let index = self.stack.len() - depth;
-        self.stack[index] -= value;
+        self.stack[index] = x87_sub(self.stack[index], value);
     }
 
     /// `FSUBRP ST(depth), ST0`: `ST(depth) = ST0 - ST(depth)`, then pop.
     fn fsubrp(&mut self, depth: usize) {
         let value = self.pop();
         let index = self.stack.len() - depth;
-        self.stack[index] = value - self.stack[index];
+        self.stack[index] = x87_sub(value, self.stack[index]);
     }
 
     /// `FDIVRP ST(depth), ST0`: `ST(depth) = ST0 / ST(depth)`, then pop.
     fn fdivrp(&mut self, depth: usize) {
         let value = self.pop();
         let index = self.stack.len() - depth;
-        self.stack[index] = value / self.stack[index];
+        self.stack[index] = x87_div(value, self.stack[index]);
     }
 
     fn fabs(&mut self) {
@@ -260,7 +264,7 @@ impl X87 {
     /// `FSTP dword ptr [addr]`.
     fn fstp(&mut self, e: &mut Engine, addr: u32) {
         let value = self.pop();
-        e.mem.set_f32(addr, value as f32);
+        e.mem.set_u32(addr, x87_store32(value));
     }
 
     /// `FSTP ST(depth)`: `ST(depth) = ST0`, then pop.
@@ -299,26 +303,26 @@ impl X87 {
     /// `FIMUL dword ptr`.
     fn fimul(&mut self, value: i32) {
         let index = self.top(0);
-        self.stack[index] *= f64::from(value);
+        self.stack[index] = x87_mul(self.stack[index], f64::from(value));
     }
 
     /// `FMUL ST(depth), ST0`: `ST(depth) = ST(depth) * ST0`.
     fn fmul_into(&mut self, depth: usize) {
         let value = self.stack[self.top(0)];
         let index = self.top(depth);
-        self.stack[index] *= value;
+        self.stack[index] = x87_mul(self.stack[index], value);
     }
 
     /// `FSUB ST(depth), ST0`: `ST(depth) = ST(depth) - ST0`.
     fn fsub_into(&mut self, depth: usize) {
         let value = self.stack[self.top(0)];
         let index = self.top(depth);
-        self.stack[index] -= value;
+        self.stack[index] = x87_sub(self.stack[index], value);
     }
 
     /// `FST dword ptr [addr]`: stores `ST0` without popping it.
     fn fst(&self, e: &mut Engine, addr: u32) {
-        e.mem.set_f32(addr, self.stack[self.top(0)] as f32);
+        e.mem.set_u32(addr, x87_store32(self.stack[self.top(0)]));
     }
 
     /// `FCOM ST(depth)`: compares `ST0` with `ST(depth)`.
