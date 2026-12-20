@@ -7792,7 +7792,6 @@ const PROCESS_SLOT_208: u32 = 0x208;
 const PROCESS_SLOT_2C8: u32 = 0x2c8;
 /// `FaderManager::GetFaderAlpha` (Xbox PDB): thiscall on the manager,
 /// taking a fader number; the result is in ST0.
-const FADER_MANAGER_GET_FADER_ALPHA: u32 = 0x0070_14e0;
 /// `Actor` virtual slot `0x2e8`.
 const ACTOR_SLOT_2E8: u32 = 0x2e8;
 /// How many combat entries the player's combat list holds for the actor
@@ -8538,9 +8537,7 @@ fn player_controls_test(e: &mut Engine, player: u32) -> bool {
 // Typed from 008a03a0
 pub fn fn_008a03a0(e: &mut Engine, this: Ptr<Actor>) {
     let fader = e.global::<u32>(FADER_MANAGER);
-    let alpha = e
-        .call(FADER_MANAGER_GET_FADER_ALPHA, &args![fader, 1u32])
-        .f32();
+    let alpha = engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f32();
     if alpha as f64 > double_constant(e, ZERO_DOUBLE) {
         return;
     }

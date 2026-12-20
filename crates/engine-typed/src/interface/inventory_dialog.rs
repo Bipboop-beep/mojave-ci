@@ -183,7 +183,6 @@ const AMMO_IMAGE_SIZE_OFFSET: u32 = 0x0104_f754;
 const AMMO_IMAGE_X: u32 = 0x0107_3ae8;
 const AMMO_IMAGE_X_OFFSET: u32 = 0x0107_3af0;
 const ANIMATING_TEXT_SHOWN: u32 = 0x0059_bb30;
-const ANIMATING_TEXT_UPDATE: u32 = 0x006f_fea0;
 const APPAREL_LABEL_SETTING: u32 = 0x011d_478c;
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
 const BADGE_FORMAT: u32 = 0x0102_0764;
@@ -4006,7 +4005,11 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
                 crate::forms::debug_string::text_length(e, crate::word_as(shown))
             );
             let item = head_item(e, this);
-            e.call(ANIMATING_TEXT_UPDATE, &args![item]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x006f_fea0,
+                super::records::update_text(e, crate::word_as(item))
+            );
             let item = head_item(e, this);
             let shown = e.call(ANIMATING_TEXT_SHOWN, &args![item]).u32();
             let after = engine_core::typed_call!(
@@ -4047,7 +4050,11 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
             }
         } else {
             let item = head_item(e, this);
-            e.call(ANIMATING_TEXT_UPDATE, &args![item]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x006f_fea0,
+                super::records::update_text(e, crate::word_as(item))
+            );
             let me = e.global::<u32>(MENU_SINGLETON);
             e.call(
                 TERMINAL_SOUND_HANDLE_PLAY,

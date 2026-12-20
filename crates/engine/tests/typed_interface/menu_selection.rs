@@ -6908,6 +6908,7 @@ fn selection_terminal_do_idle() {
         7 => prepare_n054_menu_idle_when_finished_waits_for_the_access_time(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[ANIMATING_TEXT_UPDATE])
     .run()
     .assert_same();
 }
@@ -7076,6 +7077,7 @@ fn selection_start_do_idle() {
         15 => prepare_idle_opens_the_marketplace_once_the_message_menu_has_faded_in(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[CREDITS_MENU_CREATE])
     .run()
     .assert_same();
 }

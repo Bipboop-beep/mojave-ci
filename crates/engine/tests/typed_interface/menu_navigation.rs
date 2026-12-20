@@ -1068,6 +1068,7 @@ fn credits_menu_do_gamepad_paths() {
             ],
             false,
         )
+        .goes_by_address(&[0x0075_f750])
         .run()
         .assert_same();
 }

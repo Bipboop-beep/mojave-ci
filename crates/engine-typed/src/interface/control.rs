@@ -3376,7 +3376,7 @@ pub fn start_menu_do_enter(e: &mut Engine, this: Ptr, _unused_1: u32, tile: Ptr)
                 0x004b_7210,
                 crate::game_update::readers::platform_swap_word(e)
             );
-            let rows = e.call(0x0073_b020, &args![manager]).i32();
+            let rows = engine_core::typed_call!(crate::interface::FAMILY,0x0073_b020,crate::interface::book::cursor_y(e,crate::word_as(manager)); registers manager).i32();
             let list_tile = e.mem.u32(this.addr() + FIELD_40);
             let position = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1440, crate::dispatch::tile::absolute_y(e, crate::word_as(list_tile)); registers list_tile).f64();
             position <= f64::from(rows)

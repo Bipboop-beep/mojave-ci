@@ -419,7 +419,6 @@ const CULLING_BEGIN: u32 = 0x00c4_f270;
 const CULLING_END: u32 = 0x00c4_f2d0;
 const CURSOR_FADE: u32 = 0x0102_3cd8;
 const CURSOR_SCALE: u32 = 0x0070_ecb0;
-const CURSOR_Y: u32 = 0x0073_b020;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const DECAL_DATA_CONSTRUCT: u32 = 0x004a_37b0;
 const DEFAULT_EYE_TEXTURE: u32 = 0x0106_5804;
@@ -7569,7 +7568,7 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
                 crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(manager))
             );
             e.mem.set_u32(base + 0x74, x87_store32(f64::from(x)));
-            let y = e.call(CURSOR_Y, &args![manager]).i32();
+            let y = engine_core::typed_call!(crate::interface::FAMILY,0x0073_b020,crate::interface::book::cursor_y(e,crate::word_as(manager)); registers manager).i32();
             e.mem.set_u32(base + 0x78, x87_store32(f64::from(y)));
         }
         let inside = typed_call!(crate::interface::FAMILY, 0x007e_4540, crate::interface::character_menus::is_surgery_window_open(e, this); inline);
@@ -8169,7 +8168,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
                 let left = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, left))).i32().wrapping_add(step_x);
                 typed_call!(crate::interface::FAMILY, 0x007e_42c0, crate::interface::character_menus::surgery_menu_place_tool_in_window(e, this, left, top); inline);
             } else {
-                let y = e.call(CURSOR_Y, &args![manager]).i32();
+                let y = engine_core::typed_call!(crate::interface::FAMILY,0x0073_b020,crate::interface::book::cursor_y(e,crate::word_as(manager)); registers manager).i32();
                 let x = engine_core::typed_call!(crate::interface::FAMILY, 0x0074_7d00, crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(manager)));
                 typed_call!(crate::interface::FAMILY, 0x007e_42c0, crate::interface::character_menus::surgery_menu_place_tool_in_window(e, this, x, y); inline);
             }
@@ -8294,9 +8293,7 @@ pub fn is_surgery_window_open(e: &mut Engine, this: Ptr) -> bool {
         let x = engine_core::typed_call!(crate::interface::FAMILY, 0x0074_7d00, crate::interface::caravan_menu::fn_00747d00(e, crate::word_as(manager)))
             .wrapping_sub(left);
         e.mem.set_u32(cursor, x87_store32(f64::from(x)));
-        let y = e
-            .call(CURSOR_Y, &args![manager])
-            .i32()
+        let y = engine_core::typed_call!(crate::interface::FAMILY,0x0073_b020,crate::interface::book::cursor_y(e,crate::word_as(manager)); registers manager).i32()
             .wrapping_sub(top);
         e.mem.set_u32(cursor + 4, x87_store32(f64::from(y)));
         let distance = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(cursor)); registers cursor).f64();
@@ -8941,6 +8938,7 @@ pub fn surgery_menu_place_decal(e: &mut Engine, _this: Ptr, x: f32, y: f32, good
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0075_3770, character_tiles_ready(Ptr) -> bool),
         entry!(0x007a_c730, race_sex_menu_create(u32) -> u32),
         entry!(0x007a_da40, race_sex_menu_close()),
         entry!(
@@ -9061,4 +9059,10 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x007e_5a90, surgery_menu_update_animations(Ptr)),
         entry!(0x007e_5ff0, surgery_menu_place_decal(Ptr, f32, f32, u8)),
     ]
+}
+
+// Typed from 00753770
+pub fn character_tiles_ready(e: &mut Engine, menu: Ptr) -> bool {
+    let tiles = menu.addr().wrapping_add(0x2c);
+    (0..7).all(|index| e.mem.u32(tiles.wrapping_add(4 * index)) != 0)
 }

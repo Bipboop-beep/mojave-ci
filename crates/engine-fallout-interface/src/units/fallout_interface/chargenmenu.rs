@@ -421,7 +421,8 @@ fn finish_create(
 ) -> u32 {
     let menu = me(e);
     e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
-    if !fn_00753770(e, Ptr::new(me(e))) {
+    let current = me(e);
+    if !e.inline_helper().call(0x0075_3770, &args![current]).bool() {
         e.call(PRINT_MESSAGE, &args![MISSING_TILE_MESSAGE]);
         return 0;
     }
@@ -470,7 +471,8 @@ fn finish_create(
     if item_type == 0 {
         e.call(INIT_ATTRIBUTE_LIST, &args![me(e)]);
     } else {
-        char_gen_menu_init_skill_list(e, Ptr::new(me(e)));
+        let current = me(e);
+        e.inline_helper().call(0x0075_3b10, &args![current]);
     }
     let points = e.get(Ptr::<CharGenMenu>::new(me(e)), CharGenMenu::iCurrPoints);
     let trait_id = e.global::<u32>(TRAIT_CURRENT_POINTS);
@@ -480,7 +482,8 @@ fn finish_create(
     let trait_id = e.global::<u32>(TRAIT_MAXIMUM_POINTS);
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, me(e)));
     e.call(SET_TRAIT_FROM_INT, &args![tile, trait_id, points]);
-    char_gen_menu_update_point_counter(e, Ptr::new(me(e)));
+    let current = me(e);
+    e.inline_helper().call(0x0075_3d20, &args![current]);
 
     let list = me(e).wrapping_add(ITEM_LIST);
     let highlighted = e.call(LIST_BOX_HIGHLIGHTED, &args![list]).u32();
@@ -798,7 +801,7 @@ pub fn char_gen_menu_do_click(e: &mut Engine, this: Ptr<CharGenMenu>, id: i32, t
             set_points_trait(e, this);
             e.inline_helper()
                 .call(0x0075_45a0, &engine_core::args![this, tile]);
-            char_gen_menu_update_point_counter(e, this);
+            e.inline_helper().call(0x0075_3d20, &args![this]);
         }
         10 | 11 => {
             let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
@@ -817,7 +820,7 @@ pub fn char_gen_menu_do_click(e: &mut Engine, this: Ptr<CharGenMenu>, id: i32, t
             let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
             e.inline_helper()
                 .call(0x0075_45a0, &engine_core::args![this, parent]);
-            char_gen_menu_update_point_counter(e, this);
+            e.inline_helper().call(0x0075_3d20, &args![this]);
         }
         6 => {
             e.inline_helper().call(0x0075_37b0, &[]);
@@ -832,7 +835,7 @@ pub fn char_gen_menu_do_click(e: &mut Engine, this: Ptr<CharGenMenu>, id: i32, t
                 for_each(e, list, RESET_SKILLS_CALLBACK);
             }
             set_points_trait(e, this);
-            char_gen_menu_update_point_counter(e, this);
+            e.inline_helper().call(0x0075_3d20, &args![this]);
             if e.get(this, CharGenMenu::iCurrPoints) != before {
                 e.call(PLAY_MENU_SOUND, &args![1u32]);
             }

@@ -4850,6 +4850,7 @@ fn interaction_computers_menu_animating_text_manager_update() {
         1 => prepare_update_spreads_the_typing_sounds_of_a_prompt_line(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[ANIMATING_TEXT_UPDATE])
     .run()
     .assert_same();
 }

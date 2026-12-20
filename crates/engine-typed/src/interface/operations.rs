@@ -949,7 +949,11 @@ pub fn char_gen_menu_do_gamepad_up_event(
 // Typed from 00754930
 pub fn chargenmenu_invoke_argument_3(e: &mut Engine, this: Ptr, tile: u32) {
     const ARGUMENT_3: i32 = 2;
-    e.call(0x0075_4a00, &args![this, tile, ARGUMENT_3]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_4a00,
+        crate::interface::skills::select_skill(e, this, tile, ARGUMENT_3)
+    );
 }
 
 // Typed from 00758350
@@ -2560,7 +2564,11 @@ pub fn sleep_wait_menu_close(e: &mut Engine) {
     }
     if (e.mem.u8(e.mem.u32(OPEN_MENU) + SLEEPING_IN_BED)) != 0 {
         let faders = e.mem.u32(FADER_MANAGER);
-        e.call(0x0070_10e0, &args![faders, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_10e0,
+            crate::interface::faders::remove(e, engine_core::Ptr::new(faders), 0, false)
+        );
     }
     let menu = e.mem.u32(OPEN_MENU);
     let tile = engine_core::typed_call!(

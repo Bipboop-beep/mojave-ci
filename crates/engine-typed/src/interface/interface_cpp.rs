@@ -298,7 +298,6 @@ const MESSAGE_CREATE: u32 = 0x007a_8e60;
 const MESSAGE_RESULT: u32 = 0x0119_f349;
 /// `FaderManager::RemoveFader` (Xbox PDB) and the global holding the fader
 /// manager.
-const REMOVE_FADER: u32 = 0x0070_10e0;
 const FADER_MANAGER_GLOBAL: u32 = 0x011d_8804;
 /// `InterfaceManager::PopFromEnterStack` and `AddToEnterStack` (Xbox PDB),
 /// both on the manager.
@@ -1887,7 +1886,11 @@ pub fn show_message_and_wait(
 ) -> u8 {
     e.mem.set_u8(MESSAGE_RESULT, 0xff);
     let fader_manager = e.global::<u32>(FADER_MANAGER_GLOBAL);
-    e.call(REMOVE_FADER, &args![fader_manager, 1u32, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_10e0,
+        crate::interface::faders::remove(e, engine_core::Ptr::new(fader_manager), 1, true)
+    );
     let created = ready_manager(e).is_some()
         && with_va_list_cell(e, va, |e, list| {
             e.call(

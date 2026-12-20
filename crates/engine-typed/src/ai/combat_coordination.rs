@@ -3156,7 +3156,7 @@ pub fn detection_task_data_handle_mob_message(
                     e.vcall(actor.addr(), 0x2b8, &[]);
                 } else {
                     let fader = e.global::<u32>(FADER_MANAGER);
-                    let alpha = e.call(0x0070_14e0, &args![fader, 1u32]).f64();
+                    let alpha = engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f64();
                     if alpha <= zero {
                         detect_against_player(e, actor, player, distance, delay);
                     }

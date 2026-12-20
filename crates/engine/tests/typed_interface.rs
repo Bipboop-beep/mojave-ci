@@ -1610,8 +1610,8 @@ fn interface_close_message_menu_diff() {
 #[test]
 fn fn_00704010_diff() {
     Diff::new((0x0070_4010, interface::interface_cpp::fn_00704010 as AbiFn))
-        .goes_by_address(&[0x00ec_17c0])
-        .in_arena(
+        .goes_by_address(&[0x00ec_17c0, 0x0096_11e0, 0x0045_7d70])
+        .in_arena_and(
             &[
                 Arg::Word,
                 Arg::Word,
@@ -1629,6 +1629,8 @@ fn fn_00704010_diff() {
                 0x0070_2960,
                 0x0070_28b0,
             ],
+            &[0, 1],
+            put_message_entries,
         )
         .run()
         .assert_same();
@@ -17971,3 +17973,113 @@ mod menu_selection;
 
 #[path = "typed_interface/option_list.rs"]
 mod option_list;
+
+#[path = "typed_interface/faders.rs"]
+mod faders;
+
+#[path = "typed_interface/book.rs"]
+mod book;
+
+#[test]
+fn character_creation_requires_all_seven_tiles() {
+    use engine_core::typed::diff::{Diff, Input};
+    Diff::new(entry!(0x0075_3770,engine_typed::interface::character_menus::character_tiles_ready(Ptr)->bool))
+ .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7])])
+ .setup(|e,c|{
+ let menu=e.mem.alloc(0x48);
+ for index in 0..7{
+ e.mem.set_u32(menu+0x2c+4*index,if c.word(0)==index{0}else{menu});
+ }
+ vec![menu]
+ }).run().assert_same();
+}
+
+#[path = "typed_interface/skills.rs"]
+mod skills;
+
+#[path = "typed_interface/packing.rs"]
+mod packing;
+#[test]
+fn text_reveal_observes_deadlines_and_flash_uses_ordered_equality() {
+    use engine_core::typed::{
+        diff::{Diff, Input},
+        leaf,
+    };
+    use engine_core::Ret;
+    Diff::new(engine_core::entry!(
+        0x006f_fea0,
+        interface::records::update_text(Ptr)
+    ))
+    .family(&leaf::LEAVES)
+    .family_with_doubles(&interface::INTERFACE)
+    .goes_by_address(&[
+        0x0045_7fe0,
+        0x0070_0270,
+        0x0044_a670,
+        0x0040_48e0,
+        0x0040_1460,
+    ])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3]),
+        Input::Of(&[0, 1, 2, 3, 4, 5]),
+        Input::Of(&[0x3f80_0000, 0x7f80_0001, 0]),
+    ])
+    .setup(|e, c| {
+        let mode = c.word(1);
+        e.map(0x0101_2000, 4096);
+        e.set_global(0x0101_2070, 1.0f64);
+        let text = e.mem.alloc(0x2c);
+        let vis = e.mem.alloc(12);
+        let source = e.mem.alloc(16);
+        let buffer = e.mem.alloc(16);
+        e.mem.set_u32(source, 0x6463_6261);
+        e.mem.set_u32(vis + 8, c.word(2));
+        e.mem.set_u32(text, source);
+        e.mem.set_u32(text + 8, vis);
+        e.mem.set_u32(text + 12, vis);
+        e.mem.set_u32(text + 16, 4);
+        e.mem.set_u32(text + 20, 7);
+        e.mem.set_u32(text + 24, 8);
+        e.mem
+            .set_u32(text + 28, [0, 101, 96, 44, 0, 0][mode as usize]);
+        e.mem.set_u32(text + 32, if mode == 1 { 101 } else { 0 });
+        e.mem.set_u32(text + 36, if mode == 5 { 0 } else { buffer });
+        e.mem.set_u8(text + 40, c.word(0) as u8);
+        for (address, eax) in [
+            (0x0045_7fe0, 100),
+            (0x0070_0270, u32::from(mode != 4)),
+            (0x0044_a670, 1),
+            (0x0040_48e0, 3),
+        ] {
+            e.register_double(address, move |_, _| Ret {
+                eax,
+                ..Ret::default()
+            });
+        }
+        e.register_double(0x0040_1460, |e, a| {
+            for i in 0..a[2] {
+                let byte = e.mem.u8(a[1] + i);
+                e.mem.set_u8(a[0] + i, byte);
+            }
+            Ret {
+                eax: a[0],
+                ..Ret::default()
+            }
+        });
+        for address in [0x00a0_a270, 0x00a0_a300] {
+            e.register_double(address, |_, _| Ret::default());
+        }
+        vec![text]
+    })
+    .run()
+    .assert_same();
+}
+
+#[path = "typed_interface/credits.rs"]
+mod credits;
+
+#[path = "typed_interface/credits_image.rs"]
+mod credits_image;
+
+#[path = "typed_interface/credits_root.rs"]
+mod credits_root;

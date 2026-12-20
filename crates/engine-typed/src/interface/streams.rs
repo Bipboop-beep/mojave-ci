@@ -345,7 +345,17 @@ pub fn sleep_wait_menu_do_click(e: &mut Engine, this: Ptr, id: i32, _tile: u32) 
                 );
                 let seconds = engine_core::x87::x87_quiet_bits(e.mem.u32(value));
                 let faders = e.mem.u32(FADER_MANAGER);
-                e.call(0x0070_0960, &args![faders, 0u32, seconds, 0u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_0960,
+                    crate::interface::faders::create(
+                        e,
+                        engine_core::Ptr::new(faders),
+                        0,
+                        f32::from_bits(seconds),
+                        false
+                    )
+                );
             }
             e.mem.set_u8(base + RESTING_ACTIVE, 1);
             let tile = e.mem.u32(base + FIELD_38);

@@ -457,7 +457,11 @@ pub fn interface_create_level_up_menu(e: &mut Engine) {
 /// When the manager is ready: `CharGenMenu::Create(a, b, c, d)`.
 pub fn fn_007062a0(e: &mut Engine, a: u32, b: u32, c: u8, d: u8) {
     if ready_manager(e).is_some() {
-        e.call(0x0075_3420, &args![a, b, c as u32, d as u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0075_3420,
+            crate::interface::skills::create(e, a.cast_signed(), b.cast_signed(), c, d)
+        );
     }
 }
 

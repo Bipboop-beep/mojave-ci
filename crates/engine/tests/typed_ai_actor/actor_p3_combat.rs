@@ -210,6 +210,7 @@ fn actor_p3_kill_and_resurrect() {
     .assert_same();
     Diff::new(entry!(0x008a_03a0, actor_p3::fn_008a03a0(Ptr<Actor>)))
         .in_world(0x008a_03a0, &[Arg::This])
+        .goes_by_address(&[0x0070_14e0])
         .run()
         .assert_same();
 }

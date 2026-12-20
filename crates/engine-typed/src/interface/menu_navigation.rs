@@ -2115,7 +2115,7 @@ pub fn credits_menu_do_gamepad(e: &mut Engine, _this: Ptr, button: i32, _unused_
     {
         return false;
     }
-    e.inline_helper().call(0x0075_f750, &[]);
+    engine_core::typed_call!(super::FAMILY,0x0075_f750,super::credits::close(e); inline);
     true
 }
 

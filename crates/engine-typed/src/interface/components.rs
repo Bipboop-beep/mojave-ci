@@ -1,11 +1,11 @@
 //! Object fields and shared component operations.
 
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-fn component_set_float(e: &mut Engine, tile_value: u32, value: f32) {
+pub(super) fn component_set_float(e: &mut Engine, tile_value: u32, value: f32) {
     e.call(0x00a0_a270, &args![tile_value, value.to_bits(), 1u32]);
 }
 
-fn component_show_tiles(e: &mut Engine, this: Ptr) {
+pub(super) fn component_show_tiles(e: &mut Engine, this: Ptr) {
     const P_VIS_TRAIT: u32 = 0xc;
     const P_STRING_TRAIT: u32 = 8;
     if (e.mem.u32(this.byte_add(P_VIS_TRAIT).addr()) != 0)

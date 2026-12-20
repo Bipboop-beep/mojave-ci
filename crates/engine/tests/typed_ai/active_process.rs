@@ -726,6 +726,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_DOUBLE_VALUE: u32 = 0x0101_2060;
 const Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 const ACTOR_CALLS: &[u32] = &[
+    0x0070_14e0,
     0x00c4_f7b0,
     0x0040_1000,
     0x0040_1030,

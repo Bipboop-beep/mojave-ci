@@ -107,7 +107,6 @@ const FACTIONS: u32 = 0x30;
 const REACTION_DATA: u32 = 0x90;
 const SPREAD_CAP: u32 = 0x0101_712c;
 const FADER_MANAGER: u32 = 0x011d_8804;
-const FADER_ALPHA: u32 = 0x0070_14e0;
 const REACTION_TEST: u32 = 0x0070_5cf0;
 const CLOSE_SETTING: u32 = 0x011c_cf94;
 const REPORT_SETTING: u32 = 0x011d_13c8;
@@ -880,7 +879,7 @@ fn perceive(e: &mut Engine, actor: u32, index: u32, spread: u32) {
         && !e.vcall(actor, SLOT_22C, &args![0u32]).bool()
     {
         let fader = e.mem.u32(FADER_MANAGER);
-        let alpha = e.call(FADER_ALPHA, &args![fader, 1u32]).f64();
+        let alpha = engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f64();
         if alpha > 0.0 || alpha.is_nan() {
             return;
         }

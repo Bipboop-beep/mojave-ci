@@ -558,7 +558,6 @@ const EXTRA_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 const EXTRA_GET_PLAYER_CRIME_LIST: u32 = 0x0041_cf00;
 const FACE_DATA_SLOT_0XD4: u32 = 0xd4;
 const FACE_DATA_SLOT_0XD8: u32 = 0xd8;
-const FADER_GET_ALPHA: u32 = 0x0070_14e0;
 const FADER_MANAGER: u32 = 0x011d_8804;
 const FADE_CLOCK: u32 = 0x011f_6394;
 const FIND_SPECIAL_IDLE_TO_PLAY: u32 = 0x008f_f0b0;
@@ -14982,7 +14981,7 @@ pub fn run_detection(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, delta: 
         crate::scene::containers::list_clear(e, crate::word_as(process + DETECTION_LIST_B))
     );
     let fader = e.global::<u32>(FADER_MANAGER);
-    let alpha = e.call(FADER_GET_ALPHA, &args![fader, 1u32]).f64();
+    let alpha = engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f64();
 
     if alpha > e.global::<f64>(ZERO_DOUBLE) {
         return;
@@ -17287,7 +17286,7 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
     let a = actor.addr();
     let flag = flag != 0;
     let fader = e.global::<u32>(FADER_MANAGER);
-    if e.call(FADER_GET_ALPHA, &args![fader, 1u32]).f64() > 0.0 {
+    if engine_core::typed_call!(crate::interface::FAMILY,0x0070_14e0,crate::interface::faders::alpha(e,engine_core::Ptr::new(fader),1i32); registers fader, 1u32).f64() > 0.0 {
         return false;
     }
     if e.vcall(process, SLOT_GET_SIT_SLEEP_STATE, &args![]).i32() != 4

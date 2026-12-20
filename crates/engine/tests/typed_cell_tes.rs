@@ -1889,6 +1889,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         tes::fn_00453dc0(Ptr<tes::TES>, Ptr, Ptr)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0070_0960])
     .goes_by_address(loaded_scene::CALLS)
     .goes_by_address(&[0x0055_9450, 0x00a5_fd70, 0x00ec_17c0])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0, 0x0045_0b80, 0x0045_0dd0])
@@ -1955,6 +1956,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
 fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0070_0960])
         .goes_by_address(&[0x0085_3130, 0x00a5_fd70, 0x00a6_9e00, 0x00a6_aa40])
         .goes_by_address(loaded_scene::CALLS)
         .goes_by_address(&[0x00b5_ddb0])

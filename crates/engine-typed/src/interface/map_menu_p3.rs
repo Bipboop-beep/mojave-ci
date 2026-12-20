@@ -543,7 +543,7 @@ fn get_string(e: &mut Engine, tile: u32, id: i32) -> u32 {
 
 /// `Tile::IsTrue` (the dispatch family's).
 #[inline]
-fn is_true(e: &mut Engine, tile: u32, id: i32) -> bool {
+pub(super) fn is_true(e: &mut Engine, tile: u32, id: i32) -> bool {
     typed_call!(
         dispatch::FAMILY,
         0x00a0_1230,

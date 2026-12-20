@@ -5449,6 +5449,7 @@ fn character_is_surgery_window_open() {
             2 => prepare_window_test_and_tool_placement(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[CURSOR_Y])
         .run()
         .assert_same();
 }
@@ -5925,6 +5926,7 @@ fn character_surgery_menu_update_tool_location() {
         3 => prepare_tool_location_follows_the_cursor_or_the_burn(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[CURSOR_Y])
     .run()
     .assert_same();
 }

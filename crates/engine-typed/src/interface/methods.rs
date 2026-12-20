@@ -2358,7 +2358,11 @@ pub fn vats_menu_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VATS_MENU_VTABLE);
     let fader = e.mem.u32(FADER_MANAGER);
-    e.call(0x0070_10e0, &args![fader, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0070_10e0,
+        crate::interface::faders::remove(e, engine_core::Ptr::new(fader), 0, false)
+    );
     e.call(0x007f_6920, &args![]);
     let holder = e.mem.u32(STATIC);
     let object = engine_core::typed_call!(

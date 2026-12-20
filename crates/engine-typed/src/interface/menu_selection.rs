@@ -148,7 +148,6 @@ const ADVANCEMENT_ONE_DOUBLE: u32 = 0x0101_2070;
 const ADVANCEMENT_ZERO_DOUBLE: u32 = 0x0101_2060;
 const ANIMATING_TEXT_BUFFER: u32 = 0x0045_8b50;
 const ANIMATING_TEXT_CONNECT: u32 = 0x006f_fe80;
-const ANIMATING_TEXT_UPDATE: u32 = 0x006f_fea0;
 const ASPECT_LIMIT: u32 = 0x0107_6e60;
 const AVAILABLE_PERKS: u32 = 0xc4;
 const BINDING_MENU_CLASS: u32 = 0x3e9;
@@ -176,7 +175,6 @@ const COPIED_GLOBAL_TWO: u32 = 0x0119_f280;
 const COPIED_SETTING_ONE: u32 = 0x011d_42d0;
 const COPIED_SETTING_TWO: u32 = 0x011d_2934;
 const CREDITS_MENU_CLASS: u32 = 0x417;
-const CREDITS_MENU_CREATE: u32 = 0x0075_f2a0;
 const CREDITS_SETTING: u32 = 0x011c_3f3c;
 const CURRENT_PAGE: u32 = 0x28;
 const CURRENT_PAGE_TEXT: u32 = 0x0107_3cc8;
@@ -4057,7 +4055,11 @@ pub fn terminal_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
         let over = e.get(this, HackingMenu::pOverTile);
         e.mem.set_u32(manager.wrapping_add(0xcc), over);
     }
-    e.call(ANIMATING_TEXT_UPDATE, &args![base + ENTRY_TEXT]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x006f_fea0,
+        super::records::update_text(e, crate::word_as(base + ENTRY_TEXT))
+    );
     typed_call!(crate::interface::FAMILY, 0x0076_a9d0, crate::interface::menu_selection::terminal_flash_cursor(e, this); inline);
     match e.get(this, HackingMenu::eStage) {
         0 => {
@@ -4079,7 +4081,11 @@ pub fn terminal_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
                 {
                     e.call(SOUND_HANDLE_PLAY, &args![base + SOUNDS + 0x24, 0u32]);
                     let line = e.mem.u32(base + IO_LINES + 4 * i);
-                    e.call(ANIMATING_TEXT_UPDATE, &args![line]);
+                    engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x006f_fea0,
+                        super::records::update_text(e, crate::word_as(line))
+                    );
                     let line = e.mem.u32(base + IO_LINES + 4 * i);
                     typed_call!(crate::interface::FAMILY, 0x0076_ac10, crate::interface::menu_selection::terminal_update_scrolling_cursor(e, this, Ptr::new(line)); inline);
                     break;
@@ -4119,7 +4125,11 @@ pub fn terminal_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
             };
             if e.get(this, HackingMenu::iNumGuesses) == 1 {
                 let line = e.mem.u32(base + IO_LINES + 4);
-                e.call(ANIMATING_TEXT_UPDATE, &args![line]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x006f_fea0,
+                    super::records::update_text(e, crate::word_as(line))
+                );
             }
             let manager = e.global::<u32>(INTERFACE_MANAGER);
             if e.mem.u32(manager.wrapping_add(0xcc)) != 0 {
@@ -4531,7 +4541,11 @@ pub fn terminal_do_intro(e: &mut Engine, this: Ptr<HackingMenu>) {
                     crate::forms::debug_string::text_length(e, crate::word_as(text))
                 );
                 let line = e.mem.u32(line_address);
-                e.call(ANIMATING_TEXT_UPDATE, &args![line]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x006f_fea0,
+                    super::records::update_text(e, crate::word_as(line))
+                );
                 let tile = e.mem.u32(e.mem.u32(line_address) + 0x2c);
                 let text = engine_core::typed_call!(
                     crate::dispatch::FAMILY,
@@ -4604,7 +4618,11 @@ pub fn terminal_do_intro(e: &mut Engine, this: Ptr<HackingMenu>) {
             );
             if now > e.global::<u32>(INTRO_NEXT_TIME) {
                 let line = e.mem.u32(line_address);
-                e.call(ANIMATING_TEXT_UPDATE, &args![line]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x006f_fea0,
+                    super::records::update_text(e, crate::word_as(line))
+                );
                 e.call(SOUND_HANDLE_PLAY, &args![base + SOUNDS + 0x24, 0u32]);
             }
         }
@@ -8262,7 +8280,7 @@ pub fn start_do_idle(e: &mut Engine, this: Ptr<StartMenu>) {
                     0x0078_d020,
                     crate::interface::operations::loading_menu_resume_background_thread(e)
                 );
-                e.call(CREDITS_MENU_CREATE, &args![]);
+                engine_core::typed_call!(super::FAMILY, 0x0075_f2a0, super::credits::create(e));
             }
         }
         return;

@@ -147,7 +147,6 @@ const SCENE_POINT: u32 = 0x011a_9478;
 const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 
-const FADER_CREATE_FADER: u32 = 0x0070_0960;
 const PLAYER_SLOT_POSITION: u32 = 0x1f4;
 const PLAYER_SLOT_FADE_OBJECT: u32 = 0x1d0;
 
@@ -1928,9 +1927,16 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             let player: u32 = e.global(PLAYER_CHARACTER);
             if e.vcall(player, PLAYER_SLOT_FADE_OBJECT, &args![]).u32() != 0 {
                 let fader_manager: u32 = e.global(FADER_MANAGER);
-                e.call(
-                    FADER_CREATE_FADER,
-                    &args![fader_manager, 1u32, 0.0f32, 0u32],
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0070_0960,
+                    crate::interface::faders::create(
+                        e,
+                        engine_core::Ptr::new(fader_manager),
+                        1,
+                        0.0f32,
+                        false
+                    )
                 );
             }
         }
@@ -2582,9 +2588,16 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     {
         let seconds = setting_float(e, SETTING_FADE_TO_BLACK_FADE_SECONDS);
         let fader_manager: u32 = e.global(FADER_MANAGER);
-        e.call(
-            FADER_CREATE_FADER,
-            &args![fader_manager, 1u32, seconds, 1u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_0960,
+            crate::interface::faders::create(
+                e,
+                engine_core::Ptr::new(fader_manager),
+                1,
+                seconds,
+                true
+            )
         );
     }
     if !script_running {

@@ -1075,6 +1075,7 @@ fn save_00850c20() {
 #[test]
 fn save_00850d60() {
     Diff::new(entry!(0x00850d60, save::manager_ops::fn_00850d60(Ptr)))
+        .goes_by_address(&[0x0070_0960])
         .goes_by_address(&[0x005f_5880])
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0044_8620])
@@ -1895,7 +1896,7 @@ fn save_00851d90() {
         save::manager_ops::bgssaveloadmanager_update_queued_saves(Ptr)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0070_5ea0])
+    .goes_by_address(&[0x0070_1450, 0x0070_5ea0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, c| {
         let manager = save_world(e);

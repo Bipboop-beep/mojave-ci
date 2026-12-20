@@ -85,7 +85,7 @@ const EMPTY_STRING: u32 = 0x0101_1584;
 
 /// A `float` copied through `FLD` / `FSTP`: a signaling NaN comes out quiet.
 #[inline]
-fn through_x87(value: f32) -> f32 {
+pub(super) fn through_x87(value: f32) -> f32 {
     if value.is_nan() {
         f32::from_bits(value.to_bits() | 0x0040_0000)
     } else {

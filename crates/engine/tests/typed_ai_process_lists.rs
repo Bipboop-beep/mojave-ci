@@ -925,7 +925,7 @@ fn process_lists_update_high() {
     ))
     .level_0(&SEEDS, 256)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x00b4_e030])
+    .goes_by_address(&[0x0064_8050, 0x00b4_e030])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -934,7 +934,7 @@ fn process_lists_update_high() {
     ))
     .level_0(&SEEDS[..16], 48)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x00b4_e030])
+    .goes_by_address(&[0x0064_8050, 0x00b4_e030])
     .run()
     .assert_same();
 }
@@ -1224,6 +1224,7 @@ impl DetectionDiff for Diff {
     fn detection(self) -> Self {
         // The frame time, spread minimum, base data test and crouch byte are inlined.
         self.common()
+            .goes_by_address(&[0x0070_14e0])
             .goes_by_address(&[
                 0x0040_fbf0,
                 0x0040_fba0,
