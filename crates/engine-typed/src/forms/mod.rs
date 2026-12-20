@@ -243,6 +243,7 @@ pub mod plugin_loading;
 pub mod quest_log;
 pub mod queued_maps;
 pub mod ragdoll;
+pub mod record_loaders;
 pub mod record_streams;
 pub mod record_values;
 pub mod records;
@@ -1467,6 +1468,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.push(entry!(0x005f_a330, creature_activation::activate(Ptr, u32, u32, u32, u32, u32) -> bool));
     all.push(entry!(0x005f_7ec0, creature_load::load(Ptr, Ptr) -> bool));
     all.push(entry!(0x005f_b450, creature_template::apply(Ptr, u32)));
+    all.extend(record_loaders::funcs());
     all.extend(scales::funcs());
     all.extend(shared_queries::funcs());
     all.extend(skill_topic::funcs());

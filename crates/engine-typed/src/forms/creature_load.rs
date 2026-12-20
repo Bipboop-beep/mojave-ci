@@ -1,8 +1,10 @@
 //! Creature record decoding and version-dependent actor data.
 use super::caravan_load::component as component_address;
+use super::record_loaders::{
+    convert_endian as swaps, read_sized as read_data, size_of_chunk as chunk_size,
+};
 use super::{
-    actor_base_data, ai_form, components, fields, lifecycle, methods, operations, plugin_loading,
-    records, tesform, FAMILY,
+    actor_base_data, ai_form, components, fields, lifecycle, methods, operations, tesform, FAMILY,
 };
 use crate::{ai, crt, magic};
 use engine_core::prelude::*;
@@ -17,33 +19,12 @@ fn chunk_tag(e: &mut Engine, file: Ptr) -> u32 {
         operations::tes_file_get_tes_chunk(e, file)
     )
 }
-fn chunk_size(e: &mut Engine, file: Ptr) -> u32 {
-    typed_call!(
-        FAMILY,
-        0x0040_1660,
-        records::get_tes_file_m_actual_chunk_size(e, file)
-    )
-}
 fn version(e: &mut Engine, file: Ptr) -> u16 {
     typed_call!(
         magic::FAMILY,
         0x0040_3570,
         magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
     )
-}
-fn swaps(e: &mut Engine, file: Ptr) -> bool {
-    typed_call!(
-        FAMILY,
-        0x0040_1680,
-        lifecycle::tes_file_get_b_must_endian_convert(e, file)
-    ) != 0
-}
-fn read_data(e: &mut Engine, file: Ptr, out: Ptr, size: u32) {
-    typed_call!(
-        FAMILY,
-        0x0047_2890,
-        plugin_loading::read_sized_chunk(e, Ptr::new(file.addr()), out, size)
-    );
 }
 fn read_into(e: &mut Engine, file: Ptr, out: Ptr) {
     typed_call!(

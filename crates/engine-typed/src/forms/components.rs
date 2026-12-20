@@ -2096,7 +2096,11 @@ pub fn tes_description_get_description(e: &mut Engine, this: Ptr, form: Ptr, chu
             ))
             .ptr::<()>();
         }
-        e.call(0x0048_2f40, &args![this, source, chunk]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_2f40,
+            crate::forms::record_loaders::load_description(e, this, source, chunk)
+        );
     }
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
