@@ -73,10 +73,22 @@ mod bsrangenode_cases {
                 bsrangenode::bs_range_node_set_current(Ptr<BSRangeNode>, u8) -> bool
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[
+                engine_core::typed::diff::Input::Of(&[1, 2, 3, 4, 0xff]),
+                engine_core::typed::diff::Input::Flag,
+                engine_core::typed::diff::Input::Flag,
+            ])
+            .setup(|e, c| {
                 e.map(RANGE_CHANGED_CALLBACK, 4);
-                let this = range_node(e, 2, 4, 0x10);
-                args![this, 3u32].to_vec()
+                let this = range_node(e, 2, 4, 0x10 | c.word(1));
+                if c.word(2) != 0 {
+                    e.set_global(RANGE_CHANGED_CALLBACK, 0x00ff_1300u32);
+                    e.register(0x00ff_1300, |e, a| {
+                        assert_eq!(e.mem.u32(a[0] + 0x30), 0x10 | (1 - a[1]));
+                        Ret::default()
+                    });
+                }
+                args![this, c.word(0)].to_vec()
             })
             .run()
             .assert_same();
@@ -181,20 +193,38 @@ mod bsrangenode_cases {
         }
 
         #[test]
+        fn clone_still_forwards_failed_allocation_to_copy_members() {
+            Diff::new(entry!(
+                0x00c4_5120,
+                bsrangenode::bs_range_node_create_clone(Ptr<BSRangeNode>, Ptr) -> Ptr<BSRangeNode>
+            ))
+            .setup(|e, _| {
+                e.register(NI_ALLOCATE, |_, _| Ret::default());
+                e.register(0x00c4_51b0, |_, a| {
+                    assert_eq!(&a[1..], &[0, 0x5555]);
+                    Ret::default()
+                });
+                vec![node(e, 2, 9, 4).addr(), 0x5555]
+            })
+            .goes_by_address(&[NI_ALLOCATE, 0x00c4_51b0])
+            .run()
+            .assert_same();
+        }
+
+        #[test]
         fn fn_00c45440_matches() {
             Diff::new(entry!(0x00c4_5440,bsrangenode::fn_00c45440() -> Ptr<BSRangeNode>))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     let log = Log::default();
                     crate::locks::install(e);
                     e.map(0x011f_4000, 0x1000);
                     e.map(0x0109_b000, 0x1000);
                     logged(e, &log, NI_NODE_COPY_MEMBERS, 0);
                     e.map(RANGE_CHANGED_CALLBACK, 4);
-                    let block = e.mem.alloc(0xb0);
+                    let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(0xb0) };
                     logged(e, &log, NI_ALLOCATE, block);
-                    let this = node(e, 2, 9, 4);
-                    let _clone = e.call(0x00c4_5120, &args![this, 0x5555u32]).u32();
 
                     args![].to_vec()
                 })
@@ -211,9 +241,10 @@ mod bsrangenode_cases {
                 bsrangenode::fn_00c452c0(Ptr<BSRangeNode>, Ptr) -> bool
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0x200, 0x201])])
+            .setup(|e, c| {
                 let log = Log::default();
-                logged(e, &log, NI_NODE_REGISTER_STREAMABLES, 0x200);
+                logged(e, &log, NI_NODE_REGISTER_STREAMABLES, c.word(0));
                 args![0x1000u32, 0x2000u32].to_vec()
             })
             .goes_by_address(&[0x00a5_e5b0])
@@ -236,12 +267,21 @@ mod bsrangenode_cases {
                 e.mem.set_u32(stream + 0x250, channel);
                 e.mem.set_u32(channel + 12, 0x0100_0040);
                 let saved = e.mem.alloc(3);
+                let this = node(e, 3, 7, 5);
                 e.register_double(0x0100_0040, move |e, a| {
                     let at = e.mem.u32(channel + 4);
-                    e.mem.set_u8(saved + at, e.mem.u8(a[1]));
+                    let byte = e.mem.u8(a[1]);
+                    assert_eq!(byte, [3, 8, 6][at as usize]);
+                    e.mem.set_u8(saved + at, byte);
+                    if at == 0 {
+                        e.set(this, BSRangeNode::cMax, 8);
+                    }
+                    if at == 1 {
+                        e.set(this, BSRangeNode::cCurrent, 6);
+                    }
                     1u32.into_ret()
                 });
-                let this = node(e, 3, 7, 5);
+
                 args![this, stream].to_vec()
             })
             .goes_by_address(&[0x00a5_e880])
@@ -256,11 +296,17 @@ mod bsrangenode_cases {
                 bsrangenode::bs_range_node_is_equal(Ptr<BSRangeNode>, Ptr<BSRangeNode>) -> bool
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+            .setup(|e, c| {
                 let log = Log::default();
-                logged(e, &log, NI_NODE_IS_EQUAL, 1);
+                logged(e, &log, NI_NODE_IS_EQUAL, u32::from(c.word(0) != 0));
                 let this = node(e, 1, 2, 3);
-                let same = node(e, 1, 2, 3);
+                let same = match c.word(0) {
+                    2 => node(e, 2, 2, 3),
+                    3 => node(e, 1, 3, 3),
+                    4 => node(e, 1, 2, 4),
+                    _ => node(e, 1, 2, 3),
+                };
                 args![this, same].to_vec()
             })
             .goes_by_address(&[0x00a5_e600])
@@ -347,16 +393,17 @@ mod bsreference_cases {
                 bsreference::bs_reference_set_name(Ptr, u32)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 let log = Log::default();
                 logged(e, &log, MEMORY_MANAGER_DEALLOCATE, 0);
-                let block = e.mem.alloc(0x10);
+                let block = if c.word(0) == 1 { 0 } else { e.mem.alloc(0x10) };
                 logged(e, &log, MEMORY_MANAGER_ALLOCATE, block);
                 let this = e.mem.alloc(0xc);
                 e.mem.set_u32(this + NAME, 0x7777);
                 let name = e.mem.alloc(8);
                 e.mem.set_cstr(name, b"Bip01");
-                args![this, name].to_vec()
+                args![this, if c.word(0) == 0 { 0 } else { name }].to_vec()
             })
             .goes_by_address(&[0x00ec_6130, 0x00ec_65a6])
             .run()
@@ -367,14 +414,16 @@ mod bsreference_cases {
         fn fn_00c64810_matches() {
             Diff::new(entry!(0x00c6_4810,bsreference::fn_00c64810() -> u32))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     let log = Log::default();
                     logged(e, &log, NI_OBJECT_CONSTRUCT, 0);
                     logged(e, &log, NI_T_ARRAY_CONSTRUCT, 0);
-                    logged(e, &log, NI_ALLOCATE, 0);
+                    let block = if c.word(0) == 1 { e.mem.alloc(0x18) } else { 0 };
+                    logged(e, &log, NI_ALLOCATE, block);
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0])
+                .goes_by_address(&[0x00aa_13e0, NI_OBJECT_CONSTRUCT])
                 .run()
                 .assert_same();
         }
@@ -383,15 +432,17 @@ mod bsreference_cases {
         fn fn_00c649f0_matches() {
             Diff::new(entry!(0x00c6_49f0,bsreference::fn_00c649f0() -> u32))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     let log = Log::default();
                     logged(e, &log, NI_OBJECT_CONSTRUCT, 0);
                     logged(e, &log, NI_T_ARRAY_CONSTRUCT, 0);
-                    logged(e, &log, NI_ALLOCATE, 0);
+                    let block = if c.word(0) == 1 { e.mem.alloc(0x18) } else { 0 };
+                    logged(e, &log, NI_ALLOCATE, block);
 
                     args![].to_vec()
                 })
-                .goes_by_address(&[0x00aa_13e0])
+                .goes_by_address(&[0x00aa_13e0, NI_OBJECT_CONSTRUCT, NI_T_ARRAY_CONSTRUCT])
                 .run()
                 .assert_same();
         }
@@ -403,26 +454,35 @@ mod bsreference_cases {
                 bsreference::bs_reference_load_binary(Ptr, u32)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 let log = Log::default();
                 logged(e, &log, NI_OBJECT_LOAD_BINARY, 0);
-                e.register(NI_STREAM_LOAD_C_STRING, |e, a| {
-                    e.mem.set_u32(a[1], 0x4242);
+                let mode = c.word(0);
+                e.register_double(NI_STREAM_LOAD_C_STRING, move |e, a| {
+                    e.mem.set_u32(a[1], if mode == 1 { 0 } else { 0x4242 });
                     Ret::default()
                 });
-                e.register(REFERENCE_MAP_LOOKUP, |e, a| {
-                    e.mem.set_u32(a[2], 0x5151);
-                    1u32.into_ret()
+                e.register_double(REFERENCE_MAP_LOOKUP, move |e, a| {
+                    assert_eq!(&a[..2], &[0x5050, 0x4242]);
+                    assert_eq!(e.mem.u32(a[2]), 0);
+                    if mode == 3 {
+                        e.mem.set_u32(a[2], 0x5151);
+                    }
+                    (mode == 3).into_ret()
                 });
                 let vtable = e.mem.alloc(0x30);
                 e.mem.set_u32(vtable + 0x28, 0x0040_6200);
                 logged(e, &log, 0x0040_6200, 0);
                 let stream = e.mem.alloc(0x600);
                 e.mem.set_u32(stream, vtable);
+                if mode != 0 {
+                    e.mem.set_u32(stream + 0x5c4, 0x5050);
+                }
                 let this = e.mem.alloc(0xc);
                 args![this, stream].to_vec()
             })
-            .goes_by_address(&[0x00a5_d610])
+            .goes_by_address(&[0x00a5_d610, REFERENCE_MAP_LOOKUP])
             .run()
             .assert_same();
         }
@@ -471,10 +531,10 @@ mod bsreference_cases {
         fn bs_reference_is_equal_matches() {
             Diff::new(entry!(0x00c6_4980,bsreference::bs_reference_is_equal(Ptr, u32) -> bool))
                 .family(&SCENE)
-                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
                 .setup(|e, c| {
                     let log = Log::default();
-                    logged(e, &log, NI_OBJECT_IS_EQUAL, 1);
+                    logged(e, &log, NI_OBJECT_IS_EQUAL, u32::from(c.word(0) != 5));
                     let this = e.mem.alloc(0xc);
                     let other = e.mem.alloc(0xc);
                     let a = e.mem.alloc(8);
@@ -522,14 +582,25 @@ mod bsreference_cases {
                 0x00c6_4ad0,
                 bsreference::bs_node_references_link_object(Ptr, u32)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 6, 7])])
+            .setup(|e, c| {
                 let log = Log::default();
                 logged(e, &log, OBJECT_BASE_STREAM_CALL, 0);
                 logged(e, &log, NODE_ARRAY_SET_SIZE, 0);
-                logged(e, &log, NI_STREAM_GET_NUMBER_OF_LINK_IDS, 0);
+                logged(e, &log, NI_STREAM_GET_NUMBER_OF_LINK_IDS, c.word(0));
+                let parent = e.mem.alloc(4);
+                let vt = e.mem.alloc(0xe0);
+                e.mem.set_u32(parent, vt);
+                e.mem.set_u32(vt + 0xdc, 0x0050_0120);
+                let mut objects = [0, 0x1400, parent, 0, parent, 0x3200].into_iter();
+                e.register_double(0x00a6_3430, move |_, _| objects.next().unwrap().into_ret());
+                e.register_double(0x0050_0120, move |_, a| {
+                    assert_eq!(a, [parent, 0x3200, 0]);
+                    Ret::default()
+                });
                 args![0x1000u32, 0x6000u32].to_vec()
             })
-            .goes_by_address(&[0x00a8_9af0])
+            .goes_by_address(&[0x00a8_9af0, NODE_ARRAY_SET_SIZE])
             .run()
             .assert_same();
         }
@@ -540,13 +611,14 @@ mod bsreference_cases {
                 0x00c6_4b90,
                 bsreference::bs_node_references_save_binary(Ptr, u32)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 3])])
+            .setup(|e, c| {
                 let log = Log::default();
                 logged(e, &log, OBJECT_BASE_STREAM_CALL, 0);
                 e.register(STREAM_SAVE_WORD, |_, _| Ret::default());
                 let vtable = e.mem.alloc(0x40);
                 e.mem.set_u32(vtable + 0x30, 0x0040_6400);
-                logged(e, &log, 0x0040_6400, 0);
+
                 let stream = e.mem.alloc(4);
                 e.mem.set_u32(stream, vtable);
                 let first = e.mem.alloc(0x20);
@@ -555,11 +627,23 @@ mod bsreference_cases {
                 e.mem.set_u32(third + 0x18, 0x3333);
                 let base = e.mem.alloc(0x10);
                 e.mem.set_u32(base, first);
-                e.mem.set_u32(base + 8, third);
+                e.mem.set_u32(base + 8, first);
                 e.mem.set_u32(base + 0xc, 0x9999);
                 let this = e.mem.alloc(0x18);
                 e.mem.set_u32(this + 0xc, base);
-                e.mem.set_u16(this + 0x14, 3);
+                e.mem.set_u16(this + 0x14, c.word(0) as u16);
+                let replacement = e.mem.alloc(12);
+                e.mem.set_u32(replacement + 8, third);
+                let mut index = 0usize;
+                e.register_double(0x0040_6400, move |e, a| {
+                    assert_eq!(a[1], [0x1111, first, 0x3333, third][index]);
+                    if index == 0 {
+                        e.mem.set_u32(this + 0xc, replacement);
+                        e.mem.set_u16(this + 0x14, 0);
+                    }
+                    index += 1;
+                    Ret::default()
+                });
                 args![this, stream].to_vec()
             })
             .goes_by_address(&[0x00a8_9af0, 0x0044_adf0])
@@ -968,11 +1052,22 @@ mod edges {
             range::bs_range_node_parse_name_for_ranges(Ptr<BSRangeNode>)
         ))
         .family(&SCENE)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
             let s = e.mem.alloc(0xb0);
             let name = e.mem.alloc(32) + 1;
-            let names: &[&[u8]] = &[b"Range3-7", b"Range7-3", b"Range-4", b"Range5-", b"Range6"];
+            let names: &[&[u8]] = &[
+                b"Range3-7",
+                b"Range7-3",
+                b"Range-4",
+                b"Range5-",
+                b"Range6",
+                b"Range",
+                b"",
+                b"42",
+                b"Range-",
+                b"Range8-511",
+            ];
             e.mem.set_cstr(name, names[c.word(0) as usize]);
             e.mem.set_u32(s + 8, name);
             e.map(0x0103_45e0, 2);

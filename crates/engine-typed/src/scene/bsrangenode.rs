@@ -56,8 +56,8 @@ pub fn bs_range_node_set_current(e: &mut Engine, this: Ptr<BSRangeNode>, index: 
         let flags = e.get(this, BSRangeNode::m_uFlags);
         let flags = if visible { flags & !1 } else { flags | 1 };
         e.set(this, BSRangeNode::m_uFlags, flags);
-        let callback = e.global::<u32>(RANGE_CHANGED_CALLBACK);
-        if callback != 0 {
+        if e.global::<u32>(RANGE_CHANGED_CALLBACK) != 0 {
+            let callback = e.global::<u32>(RANGE_CHANGED_CALLBACK);
             e.call(callback, &args![this, u32::from(visible)]);
         }
     }
@@ -268,8 +268,8 @@ pub fn bs_range_node_parse_name_for_ranges(e: &mut Engine, this: Ptr<BSRangeNode
     let length = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_6130, crate::crt::string::strlen(e,crate::word_as(name)); registers name).u32();
     let mut back = 1u32;
     loop {
-        let c = e.mem.i8(name.wrapping_add(length.wrapping_sub(back)));
-        let marker = (0x30..=0x39).contains(&c) || c == 0x2d;
+        let at = name.wrapping_add(length.wrapping_sub(back));
+        let marker = (e.mem.i8(at) >= 0x30 && e.mem.i8(at) <= 0x39) || e.mem.i8(at) == 0x2d;
         if !marker || back > length {
             break;
         }
