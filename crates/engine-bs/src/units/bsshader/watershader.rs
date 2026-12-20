@@ -1882,8 +1882,8 @@ pub fn water_shader_create_constant_maps(e: &mut Engine, this: Ptr) {
 /// Unnamed in the engine map (`ECX` only): `WaterShader::LoadShaders` (`00b827c0`), then the
 /// tail call to `00b83dd0` on `this`, whose answer it passes on.
 pub fn fn_00b861c0(e: &mut Engine, this: Ptr) -> bool {
-    water_shader_load_shaders(e, this);
-    fn_00b83dd0(e, this)
+    e.call(0x00b8_27c0, &args![this]);
+    e.call(0x00b8_3dd0, &args![this]).bool()
 }
 
 /// This unit's translated functions, by exe address.

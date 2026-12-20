@@ -1134,8 +1134,8 @@ pub fn fn_00b884b0(e: &mut Engine, this: Ptr) {
 /// `SkyShader::ReloadShaders` (Xbox PDB), `thiscall`, no stack words: `LoadShaders`, then
 /// `LoadStagesAndPasses` (a tail jump; the Xbox PDB declares the method `void`).
 pub fn sky_shader_reload_shaders(e: &mut Engine, this: Ptr) {
-    sky_shader_load_shaders(e, this);
-    sky_shader_load_stages_and_passes(e, this);
+    e.call(0x00b8_74f0, &args![this]);
+    e.call(0x00b8_87c0, &args![this]).bool();
 }
 
 /// The quad `00b899a0` builds: the corner coordinates (-1.0 at `01012054`, 0.99999899 at
