@@ -477,7 +477,9 @@ fn model(e: &mut Engine, vertices: u16, strips: bool) -> Model {
     e.mem.set_u32(entry, 0x0090_9000);
     e.mem.set_u32(entry + 4, 2);
     e.mem.set_u8(entry + 0x32, 1);
-    counted(e, 0);
+    e.put_vtable(0x0090_9000, &[0x0040_9000, 0x0040_9004]);
+    e.register(0x0040_9000, |_, _| Ret::default());
+    e.register(0x0040_9004, |_, _| Ret::default());
     e.register_double(ENTRY_LOOKUP, move |e, a| {
         e.mem.set_u32(a[2], entry);
         let count = e.mem.u32(entry + 4) + 1;

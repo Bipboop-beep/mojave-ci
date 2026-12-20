@@ -39,7 +39,6 @@ fn update() {
                 e.mem.set_u8(a[0] + 0x4c + 0x14 * a[1], 0);
                 Ret::default()
             });
-            let this = object(e, [(0, 0.5, 12), (1, 0.75, 20), (0, -1.0, 0)]);
             let this = object(e, [(0, 0.5, 3), (0, 0.0, 0), (0, f32::NAN, 0)]);
             args![this].to_vec()
         })
