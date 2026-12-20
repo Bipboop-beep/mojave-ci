@@ -342,6 +342,7 @@ fn lighting() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00b9_b450)))
         .run()
         .assert_same();
@@ -397,6 +398,7 @@ fn effects() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00ba_d400)))
         .run()
         .assert_same();
