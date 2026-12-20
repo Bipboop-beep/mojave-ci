@@ -538,7 +538,7 @@ pub fn fn_00a20ed0(e: &mut Engine, this: Ptr<Tile3D>, time: f32, force: bool) ->
                 u32::from(e.get(this, Tile3D::strCurrentNameLength))
             };
             if length != 0 {
-                let text = Ptr::new(e.get(this, Tile3D::strCurrentName));
+                let text = e.get(this, Tile3D::strCurrentName);
                 if !e.call(0x00a2_0cc0, &args![this, text]).bool() {
                     e.call(BS_STRING_SET, &args![current_name, 0u32, 0u32]);
                 }
