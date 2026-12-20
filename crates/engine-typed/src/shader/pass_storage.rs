@@ -61,14 +61,7 @@ const HUNDRED_01017A40: u32 = 0x0101_7a40;
 const ZERO_01012060: u32 = 0x0101_2060;
 
 const SCALE_LIMIT_0106682C: u32 = 0x0106_682c;
-fn release(e: &mut Engine, object: u32) {
-    let left = e
-        .call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
+use super::bs_shader::release_reference;
 
 fn array_bytes(count: u32, size: u32) -> u32 {
     count.saturating_mul(size)
@@ -96,7 +89,7 @@ fn assign_counted(e: &mut Engine, member: u32, new: u32, checked: bool) {
         return;
     }
     if old != 0 {
-        release(e, old);
+        release_reference(e, old);
     }
     e.mem.set_u32(member, new);
     if new != 0 || !checked {
@@ -626,11 +619,11 @@ fn finish_entry(
     }
     let texture = e.mem.u32(texture_slot);
     if texture != 0 {
-        release(e, texture);
+        release_reference(e, texture);
     }
     let object = e.mem.u32(frame + FRAME_OBJECT);
-    release(e, object);
-    release(e, entry);
+    release_reference(e, object);
+    release_reference(e, entry);
     entry
 }
 
@@ -717,7 +710,7 @@ fn source_in_frame(e: &mut Engine, frame: u32, descriptor: u32, key: u32) -> u32
         entry
     };
     if e.mem.u8(entry + 0x32) == 0 {
-        release(e, entry);
+        release_reference(e, entry);
         return entry;
     }
     e.mem.set_u32(object_slot, 0);

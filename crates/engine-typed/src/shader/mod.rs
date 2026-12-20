@@ -312,19 +312,19 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b6_3d10, accumulator_passes::return_fog_texture(Ptr)),
         entry!(
             0x00b6_3d60,
-            accumulator_passes::init_room(Ptr<accumulator_passes::NiTPointerMap>)
+            accumulator_passes::init_room(Ptr<engine_core::types::NiTPointerMap>)
         ),
         entry!(
             0x00b6_3d80,
-            accumulator_passes::destroy_room(Ptr<accumulator_passes::NiTPointerMap>)
+            accumulator_passes::destroy_room(Ptr<engine_core::types::NiTPointerMap>)
         ),
         entry!(0x00b6_3df0, accumulator_passes::release_room(u32, u32)),
         entry!(
             0x00b6_3e30,
             accumulator_passes::delete_room(
-                Ptr<accumulator_passes::NiTPointerMap>,
+                Ptr<engine_core::types::NiTPointerMap>,
                 u32,
-            ) -> Ptr<accumulator_passes::NiTPointerMap>
+            ) -> Ptr<engine_core::types::NiTPointerMap>
         ),
         entry!(
             0x00b6_3f90,

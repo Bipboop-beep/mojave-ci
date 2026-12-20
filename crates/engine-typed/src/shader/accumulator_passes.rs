@@ -76,8 +76,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
-const BATCH_RENDERER_CONSTRUCTOR: u32 = 0x00b9_a5b0;
-
 const SILHOUETTE_CHANNEL: u32 = 0x0101_7870;
 
 const TLS_WORD_2BC: u32 = 0x2bc;
@@ -100,10 +98,6 @@ const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const BATCH_STOP_GROUPING_ALPHAS: u32 = 0x00b9_aec0;
-
-const BATCH_START_GROUPING_ALPHAS: u32 = 0x00b9_ac80;
-
 const TWO_TO_32: u32 = 0x0109_9378;
 
 const SUN_PIXELS_010737C8: u32 = 0x0107_37c8;
@@ -121,8 +115,6 @@ const SHOW_NORMALS: u32 = 0x011f_9fc2;
 const SHADER_SETUP_00B7A870: u32 = 0x00b7_a870;
 
 const MAKE_PASS_TREE: u32 = 0x011f_9fc1;
-
-const CREATE_RENDER_PASS_TREE: u32 = 0x00b6_3420;
 
 const PASS_TREE_OWNER: u32 = 0x011f_a008;
 
@@ -305,7 +297,7 @@ fn release_kept(e: &mut Engine, slot: u32) {
 }
 
 fn make_pass_tree(e: &mut Engine, accumulator: u32) {
-    let tree = e.call(CREATE_RENDER_PASS_TREE, &args![accumulator]).u32();
+    let tree = typed_call!(FAMILY, 0x00b6_3420, crate::shader::accumulator_passes::create_tree(e); words accumulator);
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -347,7 +339,11 @@ fn fog_owner(e: &Engine) -> u32 {
 // Typed from 00b63090
 pub fn stop_grouping(e: &mut Engine, this: Ptr<BSShaderAccumulator>) {
     let renderer = thread_batch_renderer(e, this);
-    e.call(BATCH_STOP_GROUPING_ALPHAS, &args![renderer]);
+    typed_call!(
+        FAMILY,
+        0x00b9_aec0,
+        crate::shader::batch_lists::stop_grouping(e, crate::word_as(renderer))
+    );
 }
 
 // Typed from 00b63420
@@ -402,10 +398,7 @@ pub fn start_grouping(e: &mut Engine, this: Ptr<BSShaderAccumulator>, point: u32
     let flag = u32::from(e.mem.u8(base + 0x31));
     let camera = e.mem.u32(base + 8);
     let renderer = thread_batch_renderer(e, this);
-    e.call(
-        BATCH_START_GROUPING_ALPHAS,
-        &args![renderer, point, keep, camera, flag],
-    );
+    typed_call!(FAMILY, 0x00b9_ac80, crate::shader::batch_lists::start_grouping(e, crate::word_as(renderer), crate::word_as(point), crate::word_as(keep), crate::word_as(camera), crate::word_as(flag)); words renderer, point, keep, camera, flag);
 }
 
 // Typed from 00b63540
@@ -1783,11 +1776,17 @@ pub fn construct(
     );
     let first = if block != 0 {
         let passes = e.get(this, BSShaderAccumulator::uiBatchRendererPassCount);
-        e.call(
-            BATCH_RENDERER_CONSTRUCTOR,
-            &args![block, passes, batch_argument],
+        typed_call!(
+            FAMILY,
+            0x00b9_a5b0,
+            crate::shader::batch_lists::construct_group(
+                e,
+                crate::word_as(block),
+                crate::word_as(passes),
+                crate::word_as(batch_argument)
+            )
         )
-        .u32()
+        .addr()
     } else {
         0
     };
@@ -1800,11 +1799,17 @@ pub fn construct(
         );
         let second = if block != 0 {
             let passes = e.get(this, BSShaderAccumulator::uiBatchRendererPassCount);
-            e.call(
-                BATCH_RENDERER_CONSTRUCTOR,
-                &args![block, passes, batch_argument],
+            typed_call!(
+                FAMILY,
+                0x00b9_a5b0,
+                crate::shader::batch_lists::construct_group(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(passes),
+                    crate::word_as(batch_argument)
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };

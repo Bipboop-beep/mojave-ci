@@ -43,8 +43,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
-const GEOMETRY_GROUP_CONSTRUCTOR: u32 = 0x00b9_a560;
-
 const TLS_WORD_2B4: u32 = 0x2b4;
 
 const ALL_GROUPS: [(u32, u32); 15] = [
@@ -84,8 +82,16 @@ const NODE_POOL_REFILL: u32 = 0x0043_a080;
 fn new_geometry_group(e: &mut Engine, word: u32) -> u32 {
     let block = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x24]).u32();
     if block != 0 {
-        e.call(GEOMETRY_GROUP_CONSTRUCTOR, &args![block, word])
-            .u32()
+        typed_call!(
+            FAMILY,
+            0x00b9_a560,
+            crate::shader::batch_lists::construct_list(
+                e,
+                crate::word_as(block),
+                crate::word_as(word)
+            )
+        )
+        .addr()
     } else {
         0
     }
