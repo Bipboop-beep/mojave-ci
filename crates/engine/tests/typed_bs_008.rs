@@ -2035,7 +2035,7 @@ mod edges {
             xcontrols::controls_rumble(Ptr, u32, u32, u32, u32, u32, u32, u32)
         ))
         .family(&BS_CORE)
-        .inputs(&[Input::Flag, Input::Flag, Input::Flag])
+        .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             let p = e.mem.alloc(0x2000);
             let q = e.mem.alloc(40);
@@ -2046,9 +2046,27 @@ mod edges {
             e.mem.set_u64(0x0102_17d0, 65535f64.to_bits());
             stub(e, &[0x00ec_61c0, 0x00a2_6310, 0x00ee_820a]);
             e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1]).into_ret());
-            vec![p, 0.5f32.to_bits(), 2f32.to_bits(), 4, 5, 6, 7, c.word(1)]
+            let (left, right) = if c.word(3) == 0 {
+                (0.5f32, 2.0f32)
+            } else {
+                // Both queue calls replace the scale, including the one used for the motors.
+                e.register_double(0x00a2_6310, |e, a| {
+                    let expected = if a[1] == 1 { 16_383 } else { 6 };
+                    assert_eq!(e.mem.u32(a[2]), expected);
+                    e.mem
+                        .set_f64(0x0102_17d0, if a[1] == 1 { 12.0 } else { 20.0 });
+                    Ret::default()
+                });
+                e.register_double(0x00ee_820a, |e, a| {
+                    assert_eq!((e.mem.u16(a[1]), e.mem.u16(a[1] + 2)), (10, 5));
+                    Ret::default()
+                });
+                (0.5, 0.25)
+            };
+            vec![p, left.to_bits(), right.to_bits(), 4, 5, 6, 7, c.word(1)]
         })
         .goes_by_address(&[0x00ec_61c0])
+        .control_words(crate::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
     }

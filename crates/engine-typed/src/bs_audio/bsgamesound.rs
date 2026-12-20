@@ -303,15 +303,15 @@ pub fn fn_00ae9b50(e: &mut Engine, this: Ptr<BSGameSound>, mask: u32, time: f32)
     }
     let begin = x87_m32(e.get(this, BSGameSound::fBeginTime));
     let end = x87_m32(e.get(this, BSGameSound::fEndTime));
-    let window = store_float(rounded(end - begin));
+    let window = x87_store32(x87_sub(end, begin));
     let window_value = x87_load32(window);
     // `TEST AH,5; JP`: the multiplication by -1 runs only when below 0.
     let absolute = if window_value < e.global::<f64>(ZERO) {
-        rounded(window_value * e.global::<f64>(MINUS_ONE))
+        x87_mul(window_value, e.global::<f64>(MINUS_ONE))
     } else {
         window_value
     };
-    let window = x87_load32(store_float(absolute));
+    let window = x87_load32(x87_store32(absolute));
     // `TEST AH,1; JNZ`: below, or unordered.
     if !matches!(
         window.partial_cmp(&e.global::<f64>(SHORTEST_WINDOW)),
@@ -573,12 +573,6 @@ pub fn bs_game_sound_priority_test_ov2(
     priority: u32,
 ) -> u32 {
     u32::from(e.mem.u32(this.addr().wrapping_add(PRIORITY)) < priority)
-}
-
-use crate::native::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }
 
 pub(super) fn registrations() -> Vec<(u32, AbiFn)> {

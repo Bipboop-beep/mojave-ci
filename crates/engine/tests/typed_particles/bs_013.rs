@@ -1,4 +1,5 @@
 //! Bethesda particle controllers and modifiers from bs-013.
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 use super::cp9_support::{make_stream, make_viewer_strings, setup_cp9_world, CP9_BY_ADDRESS};
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -193,7 +194,10 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .goes_by_address(&[0x00c5_c790])
-            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .inputs(&[
+                engine_core::typed::diff::Input::Flag,
+                engine_core::typed::diff::Input::Flag,
+            ])
             .setup(|e, c| {
                 setup_cp9_world(e);
                 let (this, _, _) = controller(e);
@@ -209,10 +213,15 @@ mod bspsysmultitargetemitterctlr_cases {
                 }
                 let time = e.mem.alloc(4);
                 e.mem.set_f32(time, 2.0);
+                if c.word(1) != 0 {
+                    e.mem.set_f32(time, 2.103_567);
+                    e.set(this, C::m_fFrequency, 0.731_255f32.to_bits());
+                }
 
                 args![this, time].to_vec()
             })
             .goes_by_address(&[0x00ec_9130, 0x0063_9b60, 0x0055_9450])
+            .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -232,7 +241,8 @@ mod bspsysmultitargetemitterctlr_cases {
                 )
             ))
             .goes_by_address(&[0x00c5_ce40])
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 setup_cp9_world(e);
                 let (this, _, _) = controller(e);
                 e.register(AGES_ADD_00C1C240, |e, a| {
@@ -243,9 +253,14 @@ mod bspsysmultitargetemitterctlr_cases {
                     Ret::default()
                 });
                 e.map(0x0003_0000, 0x100);
-                args![this, 1.25f32, 1.0f32, 0.25f32, 0.0f32, 4.0f32, 10.0f32].to_vec()
+                if c.word(0) == 0 {
+                    args![this, 1.25f32, 1.0f32, 0.25f32, 0.0f32, 4.0f32, 10.0f32].to_vec()
+                } else {
+                    args![this, 1.347f32, 1.0753f32, 0.351f32, 0.111f32, 3.1f32, 7.135f32].to_vec()
+                }
             })
             .goes_by_address(&[0x00c1_c240])
+            .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -766,7 +781,8 @@ args![this, other].to_vec()
             ))
             .family(&PARTICLES)
             .goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 setup_cp9_world(e);
                 let log = Log::default();
                 e.map(RTTI, 4);
@@ -782,9 +798,14 @@ args![this, other].to_vec()
                     Ret::default()
                 });
                 let this = modifier(e);
+                if c.word(0) != 0 {
+                    e.mem.set_f32(this + 0x48, 0.127_931);
+                    e.mem.set_f32(this + 0x5c, -0.378_341);
+                }
                 args![this, make_viewer_strings(e, 32, 0, 4)].to_vec()
             })
             .goes_by_address(&[0x0096_a610])
+            .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -927,13 +948,23 @@ args![this, e.mem.alloc(0x100)].to_vec()
             ))
             .family(&PARTICLES)
             .goes_by_address(CP9_BY_ADDRESS)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 setup_cp9_world(e);
                 let data = crate::strip_and_mesh::make_strip_data(e, 3, 4, 3, true);
                 let this = e.mem.alloc(0x1c);
                 e.mem.set_f32(this + UPDATE_DELTA_TIME, 0.5);
-                args![this, 3.0f32, data].to_vec()
+                if c.word(0) == 0 {
+                    return args![this, 3.0f32, data].to_vec();
+                }
+                // The first point passes the strict half-second threshold only when rounded up.
+                let strips = e.mem.u32(data + 0x7c);
+                e.mem.set_f32(strips + 0x1c, 0.249_999_99);
+                e.mem.set_f32(strips + 0x3c, 0.375);
+                e.mem.set_f32(strips + 0x5c, 0.0625);
+                args![this, 0.75f32, data].to_vec()
             })
+            .control_words(super::super::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }

@@ -128,7 +128,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
     }
     // FCOMPP of the time against m_fLastTime, TEST AH,5 / JP.
     if load(e, time) < load(e, base + 0x20) {
-        let unset = store_float(unset_time(e));
+        let unset = x87_store32(unset_time(e));
         e.set(this, C::m_fLastScaledTime, unset);
     }
     if e.get(this, C::m_pkTarget) == 0 || e.get(this, C::m_pkModifier) == 0 {
@@ -146,37 +146,37 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
         e.set(this, C::m_fStartTime, now);
     }
     let elapsed = if load(e, base + 0x20) == unset_time(e) {
-        store_float(0.0)
+        x87_store32(0.0)
     } else {
-        store_float(rounded(load(e, time) - x87_m32(e.mem.u32(base + 0x20))))
+        x87_store32(x87_sub(load(e, time), x87_m32(e.mem.u32(base + 0x20))))
     };
-    let weighted = rounded(x87_load32(elapsed) * x87_m32(e.mem.u32(base + 0xc)));
-    let weighted = rounded(weighted + x87_m32(e.mem.u32(base + 0x24)));
-    e.set(this, C::m_fWeightedLastTime, store_float(weighted));
-    let scaled = rounded(load(e, base + 0x24) + x87_m32(e.mem.u32(base + 0x10)));
-    e.set(this, C::m_fScaledTime, store_float(scaled));
+    let weighted = x87_mul(x87_load32(elapsed), x87_m32(e.mem.u32(base + 0xc)));
+    let weighted = x87_add(weighted, x87_m32(e.mem.u32(base + 0x24)));
+    e.set(this, C::m_fWeightedLastTime, x87_store32(weighted));
+    let scaled = x87_add(load(e, base + 0x24), x87_m32(e.mem.u32(base + 0x10)));
+    e.set(this, C::m_fScaledTime, x87_store32(scaled));
     let now = x87_quiet_bits(e.mem.u32(time));
     e.set(this, C::m_fLastTime, now);
     let span = x87_quiet_bits(e.get(this, C::m_fHiKeyTime));
     let zero: f64 = e.global(DOUBLE_ZERO);
     if x87_load32(span) == zero {
-        e.set(this, C::m_fScaledTime, store_float(0.0));
+        e.set(this, C::m_fScaledTime, x87_store32(0.0));
     } else {
         let scaled = x87_quiet_bits(e.get(this, C::m_fScaledTime));
         let wrapped = engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_9130, crate::crt::crt_d::fmod(e,x87_load32(scaled),x87_load32(span)); registers x87_load32(scaled), x87_load32(span))
             .f64();
-        let wrapped = x87_quiet_bits(store_float(wrapped));
+        let wrapped = x87_quiet_bits(x87_store32(wrapped));
         e.set(this, C::m_fScaledTime, wrapped);
         // FCOMP with 0.0, TEST AH,5 / JP: only a negative value moves up.
         if load(e, base + 0x28) < zero {
-            let up = rounded(load(e, base + 0x28) + x87_m32(span));
-            e.set(this, C::m_fScaledTime, store_float(up));
+            let up = x87_add(load(e, base + 0x28), x87_m32(span));
+            e.set(this, C::m_fScaledTime, x87_store32(up));
         }
     }
     if load(e, base + 0x48) == unset_time(e) {
         // FCOMP with 0.0, TEST AH,0x41 / JNZ.
         if load(e, base + 0x28) > zero {
-            e.set(this, C::m_fLastScaledTime, store_float(0.0));
+            e.set(this, C::m_fLastScaledTime, x87_store32(0.0));
         } else {
             let scaled = x87_quiet_bits(e.get(this, C::m_fScaledTime));
             e.set(this, C::m_fLastScaledTime, scaled);
@@ -189,12 +189,13 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
     let mut wrapped = false;
     // FCOMPP of m_fLastScaledTime against m_fScaledTime.
     let delta = if load(e, base + 0x48) < load(e, base + 0x28) {
-        store_float(rounded(
-            load(e, base + 0x28) - x87_m32(e.mem.u32(base + 0x48)),
+        x87_store32(x87_sub(
+            load(e, base + 0x28),
+            x87_m32(e.mem.u32(base + 0x48)),
         ))
     } else {
-        let back = rounded(load(e, base + 0x18) - x87_m32(e.mem.u32(base + 0x48)));
-        let sum = store_float(rounded(back + x87_m32(e.mem.u32(base + 0x28))));
+        let back = x87_sub(load(e, base + 0x18), x87_m32(e.mem.u32(base + 0x48)));
+        let sum = x87_store32(x87_add(back, x87_m32(e.mem.u32(base + 0x28))));
         wrapped = true;
         sum
     };
@@ -202,7 +203,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
         e.with_stack(4, |e, rate| {
             let target = e.get(this, C::m_pkTarget);
             let found = e
-                .vcall(interpolator, 0x9c, &args![store_float(0.0), target, rate])
+                .vcall(interpolator, 0x9c, &args![x87_store32(0.0), target, rate])
                 .bool();
             if found {
                 let end = if wrapped {
@@ -210,7 +211,7 @@ pub fn bs_psys_multi_target_emitter_ctlr_update(
                 } else {
                     x87_quiet_bits(e.get(this, C::m_fScaledTime))
                 };
-                let now = store_float(rounded(x87_load32(age) + x87_m32(delta)));
+                let now = x87_store32(x87_add(x87_load32(age), x87_m32(delta)));
                 let last = x87_quiet_bits(e.get(this, C::m_fLastScaledTime));
                 let span = x87_quiet_bits(e.get(this, C::m_fHiKeyTime));
                 let rate = x87_quiet_bits(e.mem.u32(rate.addr()));
@@ -268,25 +269,24 @@ pub fn bs_psys_multi_target_emitter_ctlr_emit_particles(
     }
     // TEST AH,1 / JNZ: `span < end` (or unordered) takes the span.
     let range = if span_v >= end_v {
-        store_float(rounded(end_v - x87_m32(low.to_bits())))
+        x87_store32(x87_sub(end_v, x87_m32(low.to_bits())))
     } else {
-        store_float(rounded(span_v - x87_m32(low.to_bits())))
+        x87_store32(x87_sub(span_v, x87_m32(low.to_bits())))
     };
-    let mut done = store_float(0.0);
+    let mut done = x87_store32(0.0);
     // TEST AH,0x41 / JP: `low < last` or equal.
     if low_v <= last_v {
-        done = store_float(rounded(last_v - x87_m32(low.to_bits())));
+        done = x87_store32(x87_sub(last_v, x87_m32(low.to_bits())));
     }
     // BSMasterParticleSystem::usActiveEmitterObjCount (+0xB8).
     if e.mem.u16(master + 0xb8) == 0 {
         return;
     }
-    let total = low_word(engine_core::x87::fistp_chop(rounded(
-        rate_v * x87_m32(range),
+    let total = low_word(engine_core::x87::fistp_chop(x87_mul(
+        rate_v,
+        x87_m32(range),
     )));
-    let mut emitted = low_word(engine_core::x87::fistp_chop(rounded(
-        rate_v * x87_m32(done),
-    )));
+    let mut emitted = low_word(engine_core::x87::fistp_chop(x87_mul(rate_v, x87_m32(done))));
     let count = total.wrapping_sub(emitted);
     if count == 0 {
         return;
@@ -306,15 +306,15 @@ pub fn bs_psys_multi_target_emitter_ctlr_emit_particles(
         per_emitter = 1;
     }
     // FLD1; FDIVRP (DE F1): ST(1) = ST(0) / ST(1), so 1 / rate.
-    let step = store_float(rounded(1.0 / rate_v));
+    let step = x87_store32(x87_div(1.0, rate_v));
     e.set(this, C::m_kParticleAgesUsed, 0);
     e.with_stack(4, |e, particle_age| {
         let mut i: u16 = 0;
         while i < per_emitter {
             emitted = emitted.wrapping_add(1);
-            let back = rounded(f64::from(emitted) * x87_m32(step));
-            let value = rounded(x87_m32(range) - back);
-            e.mem.set_u32(particle_age.addr(), store_float(value));
+            let back = x87_mul(f64::from(emitted), x87_m32(step));
+            let value = x87_sub(x87_m32(range), back);
+            e.mem.set_u32(particle_age.addr(), x87_store32(value));
             engine_core::typed_call!(
                 crate::particles::FAMILY,
                 0x00c1_c240,
@@ -684,12 +684,6 @@ pub fn bs_psys_multi_target_emitter_ctlr_get_viewer_strings(
         e.mem.set_u32(slots.addr(), text);
         engine_core::typed_call!(crate::ai::FAMILY, 0x0096_a610, crate::ai::playercharacter_p4::fn_0096a610(e,crate::word_as(strings),crate::word_as(slots)));
     });
-}
-
-use crate::native::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }
 
 #[allow(clippy::cast_possible_truncation)]

@@ -72,17 +72,17 @@ fn truncate_to_i32(value: f64) -> i32 {
 /// as it is), and stores the heading times 1000, truncated, as the low 16
 /// bits at `+0xc`.
 pub fn furniture_mark_set_heading(e: &mut Engine, this: Ptr<FurnitureMark>, heading: f32) {
-    let circle: f32 = e.global(FULL_CIRCLE);
+    let circle = e.mem.u32(FULL_CIRCLE);
     let zero: f64 = e.global(ZERO);
-    let mut heading = heading;
-    while (heading as f64) < zero {
-        heading = (heading as f64 + circle as f64) as f32;
+    let mut heading = heading.to_bits();
+    while x87_load32(heading) < zero {
+        heading = x87_store32(x87_add(x87_load32(heading), x87_m32(circle)));
     }
-    while (circle as f64) <= heading as f64 {
-        heading = (heading as f64 - circle as f64) as f32;
+    while x87_load32(circle) <= x87_load32(heading) {
+        heading = x87_store32(x87_sub(x87_load32(heading), x87_m32(circle)));
     }
     let scale: f64 = e.global(HEADING_SCALE);
-    let scaled = truncate_to_i32(engine_core::x87::x87_mul(f64::from(heading), scale));
+    let scaled = truncate_to_i32(engine_core::x87::x87_mul(x87_load32(heading), scale));
     e.set(this, FurnitureMark::sHeading, scaled as u16);
 }
 

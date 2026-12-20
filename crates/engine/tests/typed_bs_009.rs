@@ -461,7 +461,8 @@ args![this, 1u32].to_vec()
                 bsfurnituremarker::bs_furniture_marker_get_viewer_strings(Ptr, Ptr)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 e.map(FURNITURE_MARKER_RTTI, 4);
                 e.set_global(FURNITURE_MARKER_RTTI, 0x0555_0000u32);
                 e.map(HEADING_SCALE, 8);
@@ -477,8 +478,9 @@ args![this, 1u32].to_vec()
                     seen.borrow_mut().push(e.mem.u32(a[1]));
                     Ret::default()
                 });
-                let this = marker(e, &[4]);
-                let _data = e.mem.u32(this + MARK_DATA);
+                let this = marker(e, if c.word(0) == 0 { &[4] } else { &[4, 7] });
+                let data = e.mem.u32(this + MARK_DATA);
+                e.mem.set_u16(data + 0x1c, 1507);
                 args![this, 0x2000u32].to_vec()
             })
             .goes_by_address(&[
@@ -489,6 +491,7 @@ args![this, 1u32].to_vec()
                 0x00a5_9af0,
                 0x00a7_d550,
             ])
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -2273,6 +2276,7 @@ mod edges {
             vec![a, b]
         })
         .goes_by_address(&[0x00a5_9be0, 0x00a3_0370])
+        .control_words(crate::ROUNDING_BY_THREAD)
         .run()
         .assert_same();
     }

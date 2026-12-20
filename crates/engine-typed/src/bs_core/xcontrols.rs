@@ -232,30 +232,22 @@ pub fn controls_clear_user_action(e: &mut Engine, this: Ptr, action: u32) {
     e.mem.set_u16(PAD_BUTTONS, 0);
 }
 
-fn scaled(strength: f64, scale: f64) -> f64 {
-    let value = strength * scale;
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(value)
-    } else {
-        value
-    }
-}
 #[allow(clippy::cast_possible_truncation)]
 fn low_word(value: u32) -> u16 {
     value as u16
 }
-fn motor_speed(strength: f64, scale: f64) -> u16 {
+fn motor_speed(e: &Engine, strength: f64) -> u16 {
     use engine_core::x87::fistp_chop;
     if low_word(u32::from_ne_bytes(fistp_chop(strength).to_ne_bytes())) > 1 {
         u16::MAX
     } else {
         low_word(u32::from_ne_bytes(
-            fistp_chop(scaled(strength, scale)).to_ne_bytes(),
+            fistp_chop(x87_mul(strength, e.mem.f64(STRENGTH_SCALE))).to_ne_bytes(),
         ))
     }
 }
 fn queue_level(strength: f64, scale: f64) -> u32 {
-    let bytes = engine_core::x87::fistp_chop64(scaled(strength, scale)).to_le_bytes();
+    let bytes = engine_core::x87::fistp_chop64(x87_mul(strength, scale)).to_le_bytes();
     u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
 }
 // Typed from 00a255b0
@@ -309,19 +301,19 @@ pub fn controls_rumble(
         .set_u8(effect.wrapping_add(0x10), byte_10.to_le_bytes()[0]);
     e.mem.set_u32(effect.wrapping_add(0x14), 0);
     e.mem.set_u32(effect.wrapping_add(0x1c), 0);
-    let scale = f64::from_bits(e.mem.u64(STRENGTH_SCALE));
+    let scale = |e: &Engine| e.mem.f64(STRENGTH_SCALE);
     let right = f64::from(f32::from_bits(right));
     let left = f64::from(f32::from_bits(left));
-    let level = queue_level(right, scale);
+    let level = queue_level(right, scale(e));
     e.mem.set_u32(effect, level);
     let queue = e.mem.u32(base + RUMBLE_QUEUE);
     e.call(QUEUE_ADD, &args![queue, 1u32, effect]);
-    let level = queue_level(left, scale);
+    let level = queue_level(left, scale(e));
     e.mem.set_u32(effect, level);
     let queue = e.mem.u32(base + RUMBLE_QUEUE);
     e.call(QUEUE_ADD, &args![queue, 0u32, effect]);
-    let left_speed = motor_speed(left, scale);
-    let right_speed = motor_speed(right, scale);
+    let left_speed = motor_speed(e, left);
+    let right_speed = motor_speed(e, right);
     e.with_stack(4, |e, vibration| {
         e.mem.set_u16(vibration.addr(), left_speed);
         e.mem.set_u16(vibration.addr() + 2, right_speed);

@@ -95,7 +95,7 @@ pub fn bs_psys_strip_update_modifier_update(e: &mut Engine, this: Ptr, time: f32
     while index < count {
         let point_time = engine_core::typed_call!(crate::particles::FAMILY, 0x00c2_5de0, crate::particles::strip_data::last_time(e,crate::word_as(data),crate::word_as(u32::from(index))); registers data, u32::from(index))
             .f64();
-        let passed = store_float(rounded(x87_m32(time.to_bits()) - point_time));
+        let passed = x87_store32(x87_sub(x87_m32(time.to_bits()), point_time));
         let passed = x87_load32(passed);
         let delta = x87_load32(e.mem.u32(this.addr().wrapping_add(UPDATE_DELTA_TIME)));
         if delta < passed {
@@ -258,12 +258,6 @@ pub fn bs_psys_strip_update_modifier_scalar_deleting_destructor(
         );
     }
     this
-}
-
-use crate::native::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }
 
 pub(super) fn registrations() -> Vec<(u32, AbiFn)> {

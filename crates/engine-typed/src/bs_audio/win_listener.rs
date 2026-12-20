@@ -46,9 +46,9 @@ pub fn fn_00aea810(e: &mut Engine, this: Ptr, position: Ptr) {
     let milliseconds = now
         .wrapping_sub(e.mem.u32(base.wrapping_add(0x34)))
         .wrapping_mul(1000);
-    let speed = rounded(distance / f64::from(milliseconds));
-    let speed = rounded(speed * e.global::<f64>(UNIT_SCALE));
-    e.mem.set_u32(base.wrapping_add(0x38), store_float(speed));
+    let speed = x87_div(distance, f64::from(milliseconds));
+    let speed = x87_mul(speed, e.global::<f64>(UNIT_SCALE));
+    e.mem.set_u32(base.wrapping_add(0x38), x87_store32(speed));
     let source = position.addr();
     for word in 0..3u32 {
         let value = e.mem.u32(source.wrapping_add(word * 4));
@@ -67,7 +67,7 @@ pub fn fn_00aea890(_e: &mut Engine, this: Ptr) -> u32 {
 /// `FSTP`), as the bits pushed.
 fn scaled(e: &Engine, at: u32) -> u32 {
     let value = x87_load32(e.mem.u32(at));
-    store_float(rounded(value * e.global::<f64>(UNIT_SCALE)))
+    x87_store32(x87_mul(value, e.global::<f64>(UNIT_SCALE)))
 }
 
 // Typed from 00aea8b0
@@ -164,12 +164,6 @@ pub fn fn_00aeaa10(e: &mut Engine, this: Ptr, velocity: Ptr) {
 pub fn fn_00aeaab0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), LISTENER_VTABLE);
     e.mem.set_u32(this.addr().wrapping_add(0x44), 0);
-}
-
-use crate::native::rounded;
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }
 
 pub(super) fn registrations() -> Vec<(u32, AbiFn)> {

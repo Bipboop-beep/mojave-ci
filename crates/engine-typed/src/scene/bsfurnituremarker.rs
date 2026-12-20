@@ -63,17 +63,18 @@ fn low_signed(value: i32) -> u16 {
 // Typed from 00c54550
 /// Wrap the heading into a single revolution.
 pub fn furniture_mark_set_heading(e: &mut Engine, this: Ptr<FurnitureMark>, heading: f32) {
-    let circle: f32 = e.global(FULL_CIRCLE);
+    let circle = e.mem.u32(FULL_CIRCLE);
     let zero: f64 = e.global(ZERO);
-    let mut heading = heading;
-    while (heading as f64) < zero {
-        heading += circle;
+    let mut heading = heading.to_bits();
+    while x87_load32(heading) < zero {
+        heading = x87_store32(x87_add(x87_load32(heading), x87_m32(circle)));
     }
-    while (circle as f64) <= heading as f64 {
-        heading -= circle;
+    while x87_load32(circle) <= x87_load32(heading) {
+        heading = x87_store32(x87_sub(x87_load32(heading), x87_m32(circle)));
     }
     let scale: f64 = e.global(HEADING_SCALE);
-    let scaled = engine_core::x87::fistp_chop(engine_core::x87::x87_mul(f64::from(heading), scale));
+    let scaled =
+        engine_core::x87::fistp_chop(engine_core::x87::x87_mul(x87_load32(heading), scale));
     e.set(this, FurnitureMark::sHeading, low_signed(scaled));
 }
 
@@ -343,8 +344,8 @@ pub fn furniture_mark_load_binary(e: &mut Engine, this: Ptr<FurnitureMark>, stre
     });
     let heading = e.mem.u16(base + 0xc) as i16;
     if heading < 0 {
-        let radians = rounded(f64::from(heading) / e.global::<f64>(HEADING_SCALE));
-        let stored = x87_quiet_bits(store_float(radians));
+        let radians = x87_div(f64::from(heading), e.global::<f64>(HEADING_SCALE));
+        let stored = x87_quiet_bits(x87_store32(radians));
         typed_call!(
             FAMILY,
             0x00c5_4550,
@@ -675,7 +676,7 @@ pub fn bs_furniture_marker_get_viewer_strings(e: &mut Engine, this: Ptr, strings
         add(e, text);
         let scale: f64 = e.global(HEADING_SCALE);
         let heading = f64::from(i32::from(e.mem.u16(mark + 0xc)));
-        let heading = store_float(rounded(heading / scale));
+        let heading = x87_store32(x87_div(heading, scale));
         let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e,crate::word_as(NAME_HEADING),crate::word_as(heading)); registers NAME_HEADING, heading)
             .u32();
         add(e, text);
@@ -759,19 +760,6 @@ pub fn ni_t_object_array_furniture_mark_scalar_deleting_destructor(
         e.call(DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
     this
-}
-
-/// Round each arithmetic result to the precision selected by the current thread.
-fn rounded(v: f64) -> f64 {
-    if crate::native::float_precision() {
-        crate::native::round_to_24_bits(v)
-    } else {
-        v
-    }
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }
 
 pub(super) fn registrations() -> Vec<(u32, AbiFn)> {

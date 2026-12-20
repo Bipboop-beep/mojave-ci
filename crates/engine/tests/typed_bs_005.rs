@@ -157,14 +157,20 @@ mod bsgamesound_cases {
             ))
             .family(&BS_AUDIO)
             .inputs(&[
-                engine_core::typed::diff::Input::Of(&[0, 1, 2]),
+                engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4]),
                 engine_core::typed::diff::Input::Of(&[0, 1, 2]),
                 engine_core::typed::diff::Input::F32,
             ])
             .setup(|e, c| {
                 window_engine(e);
                 let sound = e.new_object::<BSGameSound>();
-                let (begin, end) = [(0f32, 0f32), (6., 18.), (18., 6.)][c.word(0) as usize];
+                let (begin, end) = [
+                    (0f32, 0f32),
+                    (6., 18.),
+                    (18., 6.),
+                    (0.031_250_004, 0.125),
+                    (0.125, 0.031_250_004),
+                ][c.word(0) as usize];
                 e.set(sound, BSGameSound::iWeatherFlags, 2);
                 e.set(sound, BSGameSound::fBeginTime, begin.to_bits());
                 e.set(sound, BSGameSound::fEndTime, end.to_bits());
@@ -1145,7 +1151,21 @@ mod lifecycle {
             .assert_same();
         Diff::new(entry!(0x00ae_a8b0, win_listener::fn_00aea8b0(Ptr)))
             .family(&BS_AUDIO)
-            .setup(|e, _| vec![listener(e)])
+            .inputs(&[Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
+                let p = listener(e);
+                if c.word(0) == 1 {
+                    e.mem.set_f64(0x010a_3be8, 0.014287755824625492);
+                    e.mem.set_f32(p + 4, 0.784_251);
+                    e.mem.set_f32(p + 8, -5.314_159);
+                    e.mem.set_f32(p + 12, 12.521_75);
+                    e.mem.set_u32(p + 0x58, 0x7f80_1234);
+                } else if c.word(0) == 2 {
+                    e.mem.set_u32(p + 0x48, 0);
+                }
+                vec![p]
+            })
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
     }
@@ -1153,14 +1173,30 @@ mod lifecycle {
     fn listener_position() {
         Diff::new(entry!(0x00ae_a810, win_listener::fn_00aea810(Ptr, Ptr)))
             .family(&BS_AUDIO)
-            .setup(|e, _| {
+            .inputs(&[Input::Flag])
+            .setup(|e, c| {
                 let p = listener(e);
                 for a in [0x00fd_f334, 0x0043_9ef0, 0x0045_7990] {
                     e.register_double(a, |_, _| Ret::default());
                 }
-                vec![p, e.mem.alloc(12)]
+                let position = e.mem.alloc(12);
+                if c.word(0) != 0 {
+                    e.mem.set_u32(p + 0x34, 13);
+                    e.mem.set_f32(position, 2.25);
+                    e.mem.set_f32(position + 4, -3.0);
+                    e.register_double(0x00fd_f334, |_, _| 20u32.into_ret());
+                    e.register_double(0x0043_9ef0, |e, a| {
+                        for i in [0, 4, 8] {
+                            e.mem.set_u32(a[1] + i, e.mem.u32(a[0] + i));
+                        }
+                        a[1].into_ret()
+                    });
+                    e.register_double(0x0045_7990, |_, _| 3.75f32.into_ret());
+                }
+                vec![p, position]
             })
             .goes_by_address(&[0x0043_9ef0, 0x0045_7990])
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
     }
