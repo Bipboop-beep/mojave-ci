@@ -24,8 +24,6 @@ const GEOMETRY_RTTI_012024C0: u32 = 0x0120_24c0;
 
 const LOOKUP_ARGUMENT_012024B8: u32 = 0x0120_24b8;
 
-const ADDITIONAL_DATA_CONSTRUCTOR: u32 = 0x00ba_63e0;
-
 const MULTI_BOUND_CONSTRUCTOR: u32 = 0x00c3_5e00;
 
 const MULTI_BOUND_AABB_CONSTRUCTOR: u32 = 0x00c3_7ec0;
@@ -520,8 +518,12 @@ pub fn construct(
         .u32(source + 0x10)
         .wrapping_mul(e.mem.u32(source + 0x2c));
     let additional = new_object(e, 0x2c, |e, block| {
-        e.call(ADDITIONAL_DATA_CONSTRUCTOR, &args![block, floats, 1u32])
-            .u32()
+        typed_call!(
+            FAMILY,
+            0x00ba_63e0,
+            super::particle_programs::additional_data(e, Ptr::new(block), crate::word_as(floats), 1);
+            words block, floats, 1u32
+        ).addr()
     });
     typed_call!(
         crate::nimain::FAMILY,
