@@ -254,24 +254,17 @@ mod bscoremessage_cases {
 
         #[test]
         fn bs_core_message_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00aa_4d00,bscoremessage::bs_core_message_scalar_deleting_destructor(Ptr, u32) -> Ptr)).setup(|e,_|{
-
-
-        e.register(CORE_MESSAGE_DESTRUCTOR, |_, _| Ret::default());
-        e.register(HEAP_FREE, |_, _| Ret::default());
-        let _calls_to = |e: &Engine, addr: u32| -> Vec<Vec<u32>> {
-            e.call_log
-                .as_ref()
-                .unwrap()
-                .iter()
-                .filter(|c| c.0 == addr)
-                .map(|c| c.1.clone())
-                .collect()
-        };
-
-args![0x5000u32, 2u32].to_vec()
-}).goes_by_address(&[0x00aa_4c80])
-.run().assert_same();
+            Diff::new(entry!(0x00aa_4d00,
+ bscoremessage::bs_core_message_scalar_deleting_destructor(Ptr, u32) -> Ptr))
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
+                e.register(CORE_MESSAGE_DESTRUCTOR, |_, _| Ret::default());
+                e.register(HEAP_FREE, |_, _| Ret::default());
+                vec![0x5000, c.word(0)]
+            })
+            .goes_by_address(&[0x00aa_4c80])
+            .run()
+            .assert_same();
         }
     }
 }
@@ -384,10 +377,20 @@ mod bsrandom_cases {
                 bsrandom::bs_random_unsigned_int(Ptr<BSRandom>, u32) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
+            .setup(|e, c| {
                 engine(e);
-                let (object, _) = generator(e, 5);
-                args![object, 0u32].to_vec()
+                e.register(0x00fd_f060, |_, _| 0x709a_6ab5u32.into_ret());
+                let (index, maximum) = match c.word(0) {
+                    0 => (5, 0u32),
+                    1 => (5, 0x7fff),
+                    2 => (STATE_SIZE - 1, u32::MAX),
+                    3 => (STATE_SIZE, 37),
+                    4 => (STATE_SIZE + 1, 0x7fff),
+                    _ => (5, 73),
+                };
+                let (object, _) = generator(e, index);
+                args![object, maximum].to_vec()
             })
             .run()
             .assert_same();
