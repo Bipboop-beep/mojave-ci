@@ -114,7 +114,6 @@ const WHEEL_NODE_NAME: u32 = 0x0107_6348;
 /// `004aae30` (`cdecl`: a child by name).
 const ROTATION: u32 = 0x004a_0c90;
 const CULLING_PUSH: u32 = 0x00c4_f270;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const CULLING_POP: u32 = 0x00c4_f2d0;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
 /// `BSAudio` (`00453a70`), `GetSoundHandleByName` (`00ad7550`, `RET 0xc`) and
@@ -1353,7 +1352,7 @@ fn roulette_render_draw(e: &mut Engine) {
             typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(source)))
         };
         let node = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
-        e.call(ACCUMULATE_SCENE, &args![scene, node, accumulator]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(scene), crate::word_as(node), crate::word_as(accumulator)));
         let pointer = e.mem.u32(local.addr());
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(pointer)); words scene, pointer; unused 0u32);
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(accumulator), engine_core::Ptr::new(0)));

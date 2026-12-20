@@ -292,7 +292,11 @@ pub fn delete_lighting_property(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b6adb0
 pub fn delete_shader_targets(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b6_a520, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_a520,
+        crate::shader::water_property::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x150)
 }
 
@@ -546,7 +550,11 @@ pub fn delete_effect_6fc0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bd8480
 pub fn delete_shader_74a0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bd_74a0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_74a0,
+        crate::shader::cube_camera::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x140)
 }
 

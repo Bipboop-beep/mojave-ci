@@ -4627,7 +4627,6 @@ const AVAILABLE_SHADOW_WIDE_FORMAT: u32 = 0x0107_19b0;
 const SCENE_BEGIN: u32 = 0x00c4_f270;
 const SCENE_RESET: u32 = 0x00c4_f2d0;
 const RENDER_FLOAT: u32 = 0x0103_0ff4;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 
 /// The selection slot name in a track grid (`Select%i_0%i:0`) and the sounds of a valid and an
 /// invalid track selection; the height the unused cursor is moved to (`float` -50.0 at
@@ -5705,7 +5704,7 @@ fn caravan_menu_render_scene_in(e: &mut Engine) {
             0x0045_0b80,
             multibound::getters::shadow_scene_node(e, 1)
         );
-        e.call(ACCUMULATE_SCENE, &args![camera, graph, scene]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(camera), crate::word_as(graph), crate::word_as(scene)));
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, node.addr()));
         // The exe's call pushes a third word the callee never reads: kept, as the translation has it.
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held; unused 0u32);

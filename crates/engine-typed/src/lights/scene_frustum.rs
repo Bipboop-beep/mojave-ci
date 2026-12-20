@@ -285,11 +285,6 @@ fn volumes_meet_in<R: Real>(e: &mut Engine, first: u32, second: u32) -> bool {
 // ---------------------------------------------------------------------------------------------
 // 00b9de90: a cube face of a light against a culler's camera.
 
-/// `BSCubeMapCamera`'s constructor (`00bd8290`, `RET 4`), `SetupTransformation` (`00bd7200`, `RET
-/// 4`: the face) and destructor (`00bd74a0`); the thread's word +0x2b4 (0x20 meanwhile).
-const CUBE_CAMERA_CONSTRUCT: u32 = 0x00bd_8290;
-const CUBE_CAMERA_SETUP: u32 = 0x00bd_7200;
-const CUBE_CAMERA_DESTRUCT: u32 = 0x00bd_74a0;
 const TLS_WORD_2B4: u32 = 0x2b4;
 
 /// `NiAVObject::Update` (`00a59c60`) with the exe's zeroed update data (a `float` 0.0 and five
@@ -330,16 +325,32 @@ pub fn cube_face_meets(
     let answer = e.with_stack(0x150, |e, frame| {
         let data = frame.addr();
         let camera = data + 0x10;
-        e.call(CUBE_CAMERA_CONSTRUCT, &args![camera, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_8290,
+            crate::shader::cube_camera::construct(e, crate::word_as(camera), 0)
+        );
         set_three(e, camera + 0x58, [x, y, z]);
-        e.call(CUBE_CAMERA_SETUP, &args![camera, u32::from(face)]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_7200,
+            crate::shader::cube_camera::set_face(
+                e,
+                crate::word_as(camera),
+                crate::word_as(u32::from(face))
+            )
+        );
         update_with_zeros(e, camera, data);
         let answer = typed_call!(
             FAMILY,
             0x00b9_c020,
             volumes_meet(e, this, Ptr::new(source_camera), Ptr::new(camera))
         );
-        e.call(CUBE_CAMERA_DESTRUCT, &args![camera]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bd_74a0,
+            crate::shader::cube_camera::destroy(e, crate::word_as(camera))
+        );
         answer
     });
     e.mem.set_u32(tls + TLS_WORD_2B4, saved);

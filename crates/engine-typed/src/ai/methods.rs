@@ -3195,7 +3195,11 @@ pub fn playercharacter_invoke_function_2(e: &mut Engine, this: Ptr, alpha: f32) 
     );
     let root = engine_core::typed_call!(super::FAMILY, 0x0095_0bb0, super::actor_update::player_3d(e, crate::word_as(this), 1u8); words this, 1u32);
     if root != 0 {
-        e.call(0x00b6_bb30, &args![root, alpha]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bb30,
+            crate::shader::shader_util::fade_alpha(e, crate::word_as(root), crate::word_as(alpha))
+        );
     }
 }
 

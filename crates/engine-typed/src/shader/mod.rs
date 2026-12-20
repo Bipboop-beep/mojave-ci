@@ -48,6 +48,8 @@ pub mod bs_shader;
 pub mod constant_map;
 pub mod constants;
 pub mod creators;
+pub mod cube_camera;
+pub mod cube_entries;
 pub mod culling_node;
 pub mod d3d_default_shader;
 pub mod d3d_dx9_render_state;
@@ -129,6 +131,7 @@ pub mod render_workers;
 pub mod screen_quad;
 pub mod shader_data;
 mod shader_inline;
+pub mod shader_util;
 pub mod shadow_maps;
 pub mod sky;
 pub mod sky_property;
@@ -151,6 +154,8 @@ pub mod unlit_shader;
 pub mod unlit_slots;
 pub mod variants;
 pub mod volume_fog;
+pub mod water_init;
+pub mod water_property;
 
 use effects::forward_to_effect_0;
 use geometry::{eye_pos_words, lights_words};
@@ -324,6 +329,38 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00bc_15a0, bolt::geometry() -> u32),
         entry!(0x00bc_18d0, bolt::start(u32) -> u32),
         entry!(0x00bc_1950, bolt::create_maps(Ptr)),
+        entry!(0x00b6_abb0, water_init::construct(Ptr) -> Ptr),
+        entry!(0x00b6_9e10, water_property::visit_textures(Ptr, u32, u32)),
+        entry!(0x00b6_9f30, water_property::second_pass(Ptr, u32) -> u32),
+        entry!(0x00b6_9ff0, water_property::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00b6_a520, water_property::destroy(Ptr)),
+        entry!(0x00b6_a670, water_property::viewer_strings(Ptr, u32)),
+        entry!(0x00b6_a6c0, water_property::copy_members(Ptr, u32, u32)),
+        entry!(0x00b6_ab20, water_property::clone_property(Ptr, u32)),
+        entry!(0x0065_03b0, shader_util::update_bounds(Ptr)),
+        entry!(0x00b6_b910, shader_util::wireframe(Ptr, u32)),
+        entry!(0x00b6_b940, shader_util::pixels(u32)),
+        entry!(0x00b6_ba70, shader_util::init_sdm()),
+        entry!(0x00b6_bb30, shader_util::fade_alpha(Ptr, f32)),
+        entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32),
+        entry!(0x00b6_bee0, shader_util::accumulate_scene(u32, u32, Ptr)),
+        entry!(0x00b6_bfc0, shader_util::accumulate_list(u32, Ptr, Ptr)),
+        entry!(0x00bd_84b0, cube_entries::click(Ptr, u32)),
+        entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32),
+        entry!(0x00bd_85b0, cube_entries::remove(Ptr, u32) -> u16),
+        entry!(0x00bd_8670, cube_entries::remove_word(Ptr, u32) -> u16),
+        entry!(0x00bd_86a0, cube_entries::set_settings(Ptr, u32)),
+        entry!(0x00bd_8750, cube_entries::update_bound(Ptr)),
+        entry!(0x00bd_8a70, cube_entries::clear(Ptr)),
+        entry!(0x00bd_8ae0, cube_entries::construct(Ptr, u32, u32, u32, u8) -> Ptr),
+        entry!(0x00bd_8f90, cube_entries::destroy(Ptr)),
+        entry!(0x00bd_9120, cube_entries::construct_word(Ptr) -> Ptr),
+        entry!(0x00bd_7200, cube_camera::set_face(Ptr, u32)),
+        entry!(0x00bd_74a0, cube_camera::destroy(Ptr)),
+        entry!(0x00bd_7620, cube_camera::accumulate(Ptr, u32)),
+        entry!(0x00bd_77c0, cube_camera::render_faces(Ptr)),
+        entry!(0x00bd_7bb0, cube_camera::render_selected(Ptr, u32)),
+        entry!(0x00bd_8290, cube_camera::construct(Ptr, u32) -> Ptr),
         entry!(0x00bd_5d70, bounded_effect::append(Ptr, u32, u32) -> u32),
         entry!(0x00bd_5dd0, bounded_effect::set_center(Ptr, u32)),
         entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)),

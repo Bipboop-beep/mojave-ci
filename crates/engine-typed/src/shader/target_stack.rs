@@ -19,10 +19,6 @@ const POINTER_STACK_COUNT_011FA020: u32 = 0x011f_a020;
 
 const POINTER_STACK_011FA024: u32 = 0x011f_a024;
 
-const WATER_SHADER_PROPERTY_CONSTRUCT: u32 = 0x00b6_abb0;
-
-const WATER_COPY_MEMBERS_00B6A6C0: u32 = 0x00b6_a6c0;
-
 fn inner_word(e: &Engine, holder: u32) -> u32 {
     let inner = e.mem.u32(holder.wrapping_add(0x10));
     if inner == 0 {
@@ -41,12 +37,26 @@ fn new_water_property(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(WATER_SHADER_PROPERTY_CONSTRUCT, &args![block]).u32()
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_abb0,
+        crate::shader::water_init::construct(e, crate::word_as(block))
+    )
+    .addr()
 }
 // Typed from 00b6ade0
 pub fn clone_water(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     let clone = new_water_property(e);
-    e.call(WATER_COPY_MEMBERS_00B6A6C0, &args![this, clone, process]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_a6c0,
+        crate::shader::water_property::copy_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(clone),
+            crate::word_as(process)
+        )
+    );
     clone
 }
 

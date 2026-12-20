@@ -38,8 +38,6 @@ const MEMORY_FREE: u32 = 0x00aa_4060;
 /// list, process)`), the process's destructor.
 const CULLING_PROCESS_NEW: u32 = 0x00a6_9400;
 const BS_CULLING_PROCESS_VTABLE: u32 = 0x0101_e2ec;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-const ACCUMULATE_SCENE_LIST: u32 = 0x00b6_bfc0;
 const CULLING_PROCESS_DESTROY: u32 = 0x004a_0f60;
 /// The shader manager's accumulator (a counted reference) and the two counters `00b540d0` lowers
 /// before `00b984f0(0, 0)`.
@@ -342,11 +340,29 @@ pub fn add_accum_task(
         e.mem.set_u32(p + 0xc0, frustum);
         e.mem.set_u32(p + 0x90, value);
         if scene != 0 {
-            e.call(ACCUMULATE_SCENE, &args![camera, scene, p]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bee0,
+                crate::shader::shader_util::accumulate_scene(
+                    e,
+                    crate::word_as(camera),
+                    crate::word_as(scene),
+                    crate::word_as(p)
+                )
+            );
         }
         for list in [list, second_list] {
             if list != 0 {
-                e.call(ACCUMULATE_SCENE_LIST, &args![camera, list, p]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_bfc0,
+                    crate::shader::shader_util::accumulate_list(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(list),
+                        crate::word_as(p)
+                    )
+                );
             }
         }
         e.call(CULLING_PROCESS_DESTROY, &args![p]);

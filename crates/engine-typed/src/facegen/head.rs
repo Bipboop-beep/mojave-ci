@@ -1382,9 +1382,7 @@ const FORMAT_FOUR_CHANNELS: u32 = 0x011a_a2a0;
 const PIXEL_BYTES: u32 = 0x0064_dac0;
 const MIPMAP_SETTING_OBJECT: u32 = 0x011d_59ac;
 const DEBUG_TEXTURE_FLAG: u32 = 0x011f_94b0;
-const DEBUG_TEXTURE: u32 = 0x00b6_b940;
 const TEXTURE_PREFERENCES: u32 = 0x011a_9598;
-const TEXTURE_RESIZE: u32 = 0x00b6_bbd0;
 
 /// The float floor `00404040` of the float `value`: its `_ftol2` back as a float (through a
 /// `double`), one less when the value minus that is below 0.0 or unordered; as `ST0` holds it.
@@ -1629,7 +1627,7 @@ pub fn get_compressed_image(
                 pixel_data
             };
             if e.mem.u8(DEBUG_TEXTURE_FLAG) != 0 {
-                e.call(DEBUG_TEXTURE, &args![source]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_b940, crate::shader::shader_util::pixels(e, crate::word_as(source)));
             }
             let created = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_ff10, crate::nimain::source_texture::create_from_pixel_data(e, crate::word_as(source), crate::word_as(0u32), crate::word_as(TEXTURE_PREFERENCES)); registers source, 0u32, TEXTURE_PREFERENCES)
                 .u32();
@@ -1639,7 +1637,7 @@ pub fn get_compressed_image(
                 e.call(TEXTURE_ASSIGN, &args![texture, made]);
             } else {
                 let raw = pointer_get(e, made);
-                let resized = e.call(TEXTURE_RESIZE, &args![raw, size]).u32();
+                let resized = engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bbd0, crate::shader::shader_util::sample_texture(e, crate::word_as(raw), crate::word_as(size)));
                 e.call(TEXTURE_SET, &args![texture, resized]);
             }
             if pointer_get(e, texture) == 0 {

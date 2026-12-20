@@ -105,7 +105,6 @@ const ACCUMULATOR_CHECK_ARGUMENT: u32 = 0x011f_a000;
 const DEFAULT_BOUND: u32 = 0x011f_4288;
 const START_GROUPING_ALPHAS: u32 = 0x00b6_3500;
 const STOP_GROUPING_ALPHAS: u32 = 0x00b6_3090;
-const SET_FADE_ALPHA: u32 = 0x00b6_bb30;
 
 fn get(e: &Engine, node: u32, field: u32) -> u32 {
     e.mem.u32(node.wrapping_add(field))
@@ -137,7 +136,11 @@ fn float_max(a: u32, b: u32) -> f64 {
 }
 
 fn set_fade_alpha(e: &mut Engine, node: u32, bits: u32) {
-    e.call(SET_FADE_ALPHA, &args![node, bits]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_bb30,
+        crate::shader::shader_util::fade_alpha(e, crate::word_as(node), crate::word_as(bits))
+    );
 }
 
 fn set_fades(e: &mut Engine, node: u32, bits: u32) {

@@ -86,7 +86,6 @@ const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const SET_WIREFRAME: u32 = 0x00b6_b910;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
 const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
@@ -710,7 +709,11 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
         {
             e.vcall(controller, 0xd0, &args![0u32]);
             let object = typed_call!(FAMILY, 0x0081_0660, fn_00810660(e, Ptr::new(controller)));
-            e.call(SET_WIREFRAME, &args![object, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b910,
+                crate::shader::shader_util::wireframe(e, crate::word_as(object), 1)
+            );
         }
         typed_call!(
             crate::havok::FAMILY,

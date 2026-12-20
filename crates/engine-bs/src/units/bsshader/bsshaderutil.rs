@@ -191,7 +191,7 @@ pub fn bs_shader_util_recursive_set_property_fade_alpha(e: &mut Engine, node: Pt
                 }
             }
             let next = e.vcall(child, 0xc, &args![]).ptr();
-            bs_shader_util_recursive_set_property_fade_alpha(e, next, alpha);
+            e.call(0x00b6_bb30, &args![next, alpha]);
         }
         index += 1;
         if index >= u32::from(e.mem.u16(node.addr() + 0xa6)) {

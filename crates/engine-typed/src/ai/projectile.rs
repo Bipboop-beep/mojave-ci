@@ -5368,7 +5368,15 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
                 } else {
                     let root = e.vcall(this.addr(), 0x1D0, &args![]).u32();
                     let object = e.vcall(root, 0xC, &args![]).u32();
-                    e.call(0x00b6_bb30, &args![object, 1.0f32]);
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b6_bb30,
+                        crate::shader::shader_util::fade_alpha(
+                            e,
+                            crate::word_as(object),
+                            crate::word_as(1.0f32)
+                        )
+                    );
                 }
             }
         }
@@ -6131,7 +6139,11 @@ fn add_character_controller(
                 0x0081_0660,
                 crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
             );
-            e.call(0x00b6_b910, &args![object, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b910,
+                crate::shader::shader_util::wireframe(e, crate::word_as(object), 1)
+            );
         }
         typed_call!(
             crate::havok::FAMILY,
@@ -6510,7 +6522,15 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
         if e.vcall(this.addr(), 0x1D0, &args![]).u32() != 0 {
             let alpha = x87_quiet(e.get(this, Projectile::fAlpha));
             let root = e.vcall(this.addr(), 0x1D0, &args![]).u32();
-            e.call(0x00b6_bb30, &args![root, alpha]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bb30,
+                crate::shader::shader_util::fade_alpha(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(alpha)
+                )
+            );
         }
     }
     if typed_call!(

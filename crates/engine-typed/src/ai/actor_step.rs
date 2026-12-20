@@ -1926,7 +1926,6 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
     }
 }
 
-const SET_FADE_ALPHA: u32 = 0x00b6_bb30;
 const SET_SCALE: u32 = 0x0044_0490;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const WARNING_TEXT: u32 = 0x0109_0010;
@@ -2141,7 +2140,15 @@ fn position_in_frame(
             }
             let node = flash_node(e, flash);
             let root = e.vcall(node, 0x0c, &[]).u32();
-            e.call(SET_FADE_ALPHA, &args![root, 1.0f32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bb30,
+                crate::shader::shader_util::fade_alpha(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(1.0f32)
+                )
+            );
         }
     }
     // `00440460` and `0043fa80`: the translate (3 words to +0x58) and the rotation (9 words to

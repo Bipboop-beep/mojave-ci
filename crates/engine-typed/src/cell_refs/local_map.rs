@@ -149,10 +149,6 @@ const ACCUMULATOR_NEW: u32 = 0x00b6_60d0;
 const ACCUMULATOR_SIZE: u32 = 0x280;
 const ACCUMULATOR_WORDS: [u32; 3] = [0x63, 1, 0x2f7];
 const ACCUMULATOR_MODE: u32 = 9;
-/// `AccumulateScene` (`cdecl(camera, node, culling)`), and the scene's draw (`cdecl(camera,
-/// accumulator, 0)`): the draw family's typed body takes the two words `00b6c0d0` reads, so the call
-/// goes by address with the three the exe pushes.
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const SCENE_DRAW: u32 = 0x00b6_c0d0;
 /// The cell's child node the picture also draws.
 const CHILD_DRAWN: u32 = 6;
@@ -613,12 +609,30 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
         )
     );
     e.call(CULLING_BEGIN, &args![culling, CULLING_SCENE]);
-    e.call(ACCUMULATE_SCENE, &args![camera, scene_node, culling]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_bee0,
+        crate::shader::shader_util::accumulate_scene(
+            e,
+            crate::word_as(camera),
+            crate::word_as(scene_node),
+            crate::word_as(culling)
+        )
+    );
     e.call(CULLING_END, &args![culling]);
     if cell_child(e, this, CHILD_DRAWN) != 0 {
         e.call(CULLING_BEGIN, &args![culling, CULLING_CHILD]);
         let child = cell_child(e, this, CHILD_DRAWN);
-        e.call(ACCUMULATE_SCENE, &args![camera, child, culling]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bee0,
+            crate::shader::shader_util::accumulate_scene(
+                e,
+                crate::word_as(camera),
+                crate::word_as(child),
+                crate::word_as(culling)
+            )
+        );
         e.call(CULLING_END, &args![culling]);
     }
     let object = held(e, accumulator);
