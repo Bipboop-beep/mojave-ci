@@ -1009,22 +1009,11 @@ use super::bs_shader::pass_render_state;
 
 const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
 
-const TLS_ALLOCATION_CONTEXT: u32 = 0x2b4;
-
 use super::property::make_constant_map;
 
 use super::property::add_constant_entry;
 
-fn with_allocation_context<R>(e: &mut Engine, context: u32, f: impl FnOnce(&mut Engine) -> R) -> R {
-    let tls = e.tls();
-    let saved = e.mem.u32(tls.wrapping_add(TLS_ALLOCATION_CONTEXT));
-    e.mem
-        .set_u32(tls.wrapping_add(TLS_ALLOCATION_CONTEXT), context);
-    let result = f(e);
-    e.mem
-        .set_u32(tls.wrapping_add(TLS_ALLOCATION_CONTEXT), saved);
-    result
-}
+use super::beam::with_allocation_context;
 
 #[derive(Clone, Copy)]
 enum WaterAssign {

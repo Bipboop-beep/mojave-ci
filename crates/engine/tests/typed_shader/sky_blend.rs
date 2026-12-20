@@ -1,7 +1,7 @@
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
-use engine_typed::shader::{sky_blend, SHADER};
+use engine_typed::shader::{sky::SkyShaderProperty, sky_blend, SHADER};
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
@@ -40,45 +40,36 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn set_texture() {
-    check(entry!(
-        0x00ba_e930,
-        sky_blend::set_texture(Ptr<SkyShaderProperty>, u32)
-    ))
-    .setup(|e, _| {
-        interlocked(e);
-        e.register(0x0050_0004, |_, _| Ret::default());
-        let sky: Ptr<SkyShaderProperty> = e.new_object();
-        let first = texture(e, 0);
-        args![sky, first].to_vec()
-    })
-    .run()
-    .assert_same();
-    check(entry!(
-        0x00ba_e930,
-        sky_blend::set_texture(Ptr<SkyShaderProperty>, u32)
-    ))
-    .setup(|e, _| {
-        interlocked(e);
-        e.register(0x0050_0004, |_, _| Ret::default());
-        let sky: Ptr<SkyShaderProperty> = e.new_object();
-        let _first = texture(e, 0);
-        let second = texture(e, 1);
-        args![sky, second].to_vec()
-    })
-    .run()
-    .assert_same();
-    check(entry!(
-        0x00ba_e930,
-        sky_blend::set_texture(Ptr<SkyShaderProperty>, u32)
-    ))
-    .setup(|e, _| {
-        interlocked(e);
-        e.register(0x0050_0004, |_, _| Ret::default());
-        let sky: Ptr<SkyShaderProperty> = e.new_object();
-        let _first = texture(e, 0);
-        let _second = texture(e, 1);
-        args![sky, 0u32].to_vec()
-    })
-    .run()
-    .assert_same();
+    for (references, same, clear) in [
+        (0, false, false),
+        (1, true, false),
+        (1, false, false),
+        (2, false, true),
+    ] {
+        check(entry!(
+            0x00ba_e930,
+            sky_blend::set_texture(Ptr<SkyShaderProperty>, u32)
+        ))
+        .setup(move |e, _| {
+            interlocked(e);
+            e.register(0x0050_0004, |_, _| Ret::default());
+            let sky: Ptr<SkyShaderProperty> = e.new_object();
+            let old = if references == 0 {
+                0
+            } else {
+                texture(e, references)
+            };
+            e.set(sky, SkyShaderProperty::blend_texture, old);
+            let next = if clear {
+                0
+            } else if same {
+                old
+            } else {
+                texture(e, 1)
+            };
+            vec![sky.addr(), next]
+        })
+        .run()
+        .assert_same();
+    }
 }

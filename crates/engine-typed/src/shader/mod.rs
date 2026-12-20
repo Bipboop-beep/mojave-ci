@@ -253,7 +253,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b8_a480, sky_constants::set_constants(Ptr)),
         entry!(
             0x00ba_e930,
-            sky_blend::set_texture(Ptr<SkyShaderProperty>, u32)
+            sky_blend::set_texture(Ptr<sky::SkyShaderProperty>, u32)
         ),
         entry!(0x00b8_74f0, sky_programs::load(Ptr)),
         entry!(0x00b8_84b0, sky_programs::setup(Ptr)),

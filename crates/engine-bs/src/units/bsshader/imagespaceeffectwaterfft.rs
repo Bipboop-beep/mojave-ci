@@ -654,7 +654,7 @@ fn wave_amplitude(e: &mut Engine, this: Ptr, kx_bits: u32, ky_slot: &mut u32) ->
         let root = e.call(SQRT_00EC6040, &args![f64::from(spectrum)]).f64();
         *ky_slot = x87_quiet_bits(x87_store32(root));
     }
-    let random = e.call(0x00ba_13d0, &args![0.0, 1.0]).f32();
+    let random = e.call(0x00ba_13d0, &args![0.0f32, 1.0f32]).f32();
     let random_bits = x87_store32(f64::from(random));
     let value = e.call(RAND_00ECADB8, &args![]).i32();
     let divisor = f64::from_bits(e.global::<u64>(RAND_MAX_01029790));

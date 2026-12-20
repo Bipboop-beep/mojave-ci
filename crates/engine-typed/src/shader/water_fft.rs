@@ -103,9 +103,7 @@ fn array_bytes(count: u32, size: u32) -> u32 {
     count.checked_mul(size).unwrap_or(u32::MAX)
 }
 
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
-}
+use super::manager::allocate;
 
 fn d3d_texture(e: &mut Engine, holder: u32) -> u32 {
     let texture = typed_call!(
