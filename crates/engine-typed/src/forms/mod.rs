@@ -237,6 +237,7 @@ pub mod methods;
 pub mod models;
 pub mod movable;
 pub mod object;
+pub mod object_records;
 pub mod operations;
 pub mod package;
 pub mod package_data;
@@ -1493,6 +1494,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(land_records::funcs());
     all.extend(lights::funcs());
     all.extend(models::funcs());
+    all.extend(object_records::funcs());
     all.extend(texture_swaps::funcs());
     all.extend(furniture_use::funcs());
     all.extend(image_modifier::funcs());

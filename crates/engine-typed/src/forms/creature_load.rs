@@ -19,7 +19,7 @@ fn chunk_tag(e: &mut Engine, file: Ptr) -> u32 {
         operations::tes_file_get_tes_chunk(e, file)
     )
 }
-fn version(e: &mut Engine, file: Ptr) -> u16 {
+pub(super) fn version(e: &mut Engine, file: Ptr) -> u16 {
     typed_call!(
         magic::FAMILY,
         0x0040_3570,

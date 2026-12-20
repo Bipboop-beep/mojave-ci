@@ -167,7 +167,7 @@ fn message_icon(e: &mut Engine, form: Ptr, offset: u32, file: Ptr) {
     );
 }
 
-fn set_id(e: &mut Engine, field: Ptr, id: u32) {
+pub(super) fn set_id(e: &mut Engine, field: Ptr, id: u32) {
     typed_call!(
         ai::FAMILY,
         0x006e_cd40,
@@ -1192,7 +1192,7 @@ pub fn can_display_screen(e: &mut Engine, screen: Ptr, form: Ptr) -> bool {
     false
 }
 
-fn light_word(e: &mut Engine, file: Ptr, word: Ptr) -> u32 {
+pub(super) fn read_id_into(e: &mut Engine, file: Ptr, word: Ptr) -> u32 {
     e.mem.set_u32(word.addr(), 0);
     typed_call!(
         FAMILY,
@@ -1279,7 +1279,7 @@ pub fn load_light(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             }
             b"SCRI" => {
                 let script = form.byte_add(0x78);
-                let id = light_word(e, file, word);
+                let id = read_id_into(e, file, word);
                 set_id(e, script, id);
                 typed_call!(
                     FAMILY,
@@ -1309,7 +1309,7 @@ pub fn load_light(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                 );
             }
             b"SNAM" => {
-                let id = light_word(e, file, word);
+                let id = read_id_into(e, file, word);
                 e.mem.set_u32(form.addr() + 0xb8, id);
             }
             _ => {}
