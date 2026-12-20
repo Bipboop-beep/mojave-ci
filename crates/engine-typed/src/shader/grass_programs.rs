@@ -2,8 +2,6 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const TLS_CONTEXT: u32 = 0x2b4;
-
 const CONTEXT_TALL_GRASS: u32 = 0x1c;
 
 const RENDERER_011F9508: u32 = 0x011f_9508;
@@ -663,37 +661,13 @@ use super::effect_passes::allocate_array;
 
 const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
 
-const TLS_ALLOCATION_CONTEXT: u32 = 0x2b4;
+use super::beam::with_allocation_context;
 
 use super::property::make_constant_map;
 
 use super::property::add_constant_entry;
 
-fn with_allocation_context<R>(e: &mut Engine, context: u32, f: impl FnOnce(&mut Engine) -> R) -> R {
-    let tls = e.tls();
-    let saved = e.mem.u32(tls.wrapping_add(TLS_ALLOCATION_CONTEXT));
-    e.mem
-        .set_u32(tls.wrapping_add(TLS_ALLOCATION_CONTEXT), context);
-    let result = f(e);
-    e.mem
-        .set_u32(tls.wrapping_add(TLS_ALLOCATION_CONTEXT), saved);
-    result
-}
-
-fn vector_entry(name: u32, register: u32, data: u32) -> [u32; 10] {
-    [
-        name,
-        0x1000_0007,
-        0,
-        register,
-        1,
-        CONSTANT_EMPTY_NAME_01011584,
-        0x10,
-        4,
-        data,
-        0,
-    ]
-}
+use super::property::vector_entry;
 
 fn new_default_stage(e: &mut Engine, holder: u32, index: u32, setup: [u32; 3]) -> u32 {
     typed_call!(
@@ -1057,61 +1031,58 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
 
 // Typed from 00bacf00
 pub fn create(e: &mut Engine) -> Ptr {
-    let tls = e.tls();
-    let saved_context = e.mem.u32(tls.wrapping_add(TLS_CONTEXT));
-    e.mem
-        .set_u32(tls.wrapping_add(TLS_CONTEXT), CONTEXT_TALL_GRASS);
-    let renderer = e.global::<u32>(RENDERER_011F9508);
-    let declaration = typed_call!(
-        FAMILY,
-        0x00e7_6700,
-        crate::shader::d3d_xenon_decl::xenon_shader_declaration_create(
-            e,
-            crate::word_as(renderer),
-            5,
-            1
-        )
-    )
-    .addr();
-    for entry in [
-        [0u32, 0, 0, 2, 0],
-        [1, 3, 3, 2, 0],
-        [2, 5, 4, 3, 0],
-        [3, 7, 5, 1, 0],
-    ] {
-        e.vcall(declaration, 0x8c, &entry);
-    }
-    e.vcall(
-        declaration,
-        0x94,
-        &args![0u32, 4u32, 6u32, 0x8000_0000u32, 0u32, 5u32, 1u32, 0u32],
-    );
-    e.vcall(declaration, 0xb4, &args![]);
-    let block = typed_call!(
-        crate::crt::FAMILY,
-        0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, 0x1e0)
-    );
-    let shader = if block != 0 {
-        typed_call!(
+    with_allocation_context(e, CONTEXT_TALL_GRASS, |e| {
+        let renderer = e.global::<u32>(RENDERER_011F9508);
+        let declaration = typed_call!(
             FAMILY,
-            0x00ba_cd00,
-            crate::shader::grass_programs::construct(
+            0x00e7_6700,
+            crate::shader::d3d_xenon_decl::xenon_shader_declaration_create(
                 e,
-                crate::word_as(block),
-                crate::word_as(declaration)
+                crate::word_as(renderer),
+                5,
+                1
             )
         )
-        .addr()
-    } else {
-        0
-    };
-    for slot in [0x4cu32, 0x13c, 0x11c, 0x140] {
-        e.vcall(shader, slot, &args![]);
-    }
-    e.vcall(shader, 0xc0, &args![declaration]);
-    e.mem.set_u32(tls.wrapping_add(TLS_CONTEXT), saved_context);
-    Ptr::new(shader)
+        .addr();
+        for entry in [
+            [0u32, 0, 0, 2, 0],
+            [1, 3, 3, 2, 0],
+            [2, 5, 4, 3, 0],
+            [3, 7, 5, 1, 0],
+        ] {
+            e.vcall(declaration, 0x8c, &entry);
+        }
+        e.vcall(
+            declaration,
+            0x94,
+            &args![0u32, 4u32, 6u32, 0x8000_0000u32, 0u32, 5u32, 1u32, 0u32],
+        );
+        e.vcall(declaration, 0xb4, &args![]);
+        let block = typed_call!(
+            crate::crt::FAMILY,
+            0x00aa_13e0,
+            crate::crt::ni_file::allocate(e, 0x1e0)
+        );
+        let shader = if block != 0 {
+            typed_call!(
+                FAMILY,
+                0x00ba_cd00,
+                crate::shader::grass_programs::construct(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(declaration)
+                )
+            )
+            .addr()
+        } else {
+            0
+        };
+        for slot in [0x4cu32, 0x13c, 0x11c, 0x140] {
+            e.vcall(shader, slot, &args![]);
+        }
+        e.vcall(shader, 0xc0, &args![declaration]);
+        Ptr::new(shader)
+    })
 }
 
 // Typed from 00bad060

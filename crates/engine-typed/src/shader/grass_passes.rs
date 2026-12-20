@@ -2,8 +2,6 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const TLS_CONTEXT: u32 = 0x2b4;
-
 const LIGHTS_ENABLED: u32 = 0x011f_9ef0;
 
 const SETTING_011F9427: u32 = 0x011f_9427;
@@ -134,14 +132,11 @@ pub fn passes(
     _unused_6: u32,
 ) -> u32 {
     let base = this.addr();
-    let tls = e.tls();
-    let saved = e.mem.u32(tls + TLS_CONTEXT);
-    e.mem.set_u32(tls + TLS_CONTEXT, 0x1c);
-    if e.mem.u32(base + 0x38) != key {
-        build_passes(e, base, geometry);
-        e.mem.set_u32(base + 0x38, (high << 8) | key);
-    }
-    let list = e.mem.u32(base + 0x3c);
-    e.mem.set_u32(tls + TLS_CONTEXT, saved);
-    list
+    super::beam::with_allocation_context(e, 0x1c, |e| {
+        if e.mem.u32(base + 0x38) != key {
+            build_passes(e, base, geometry);
+            e.mem.set_u32(base + 0x38, (high << 8) | key);
+        }
+        e.mem.u32(base + 0x3c)
+    })
 }

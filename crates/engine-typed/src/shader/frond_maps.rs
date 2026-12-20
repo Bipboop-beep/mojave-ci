@@ -44,20 +44,7 @@ use super::property::make_constant_map;
 
 use super::property::add_constant_entry;
 
-fn vector_entry(name: u32, register: u32, data: u32) -> [u32; 10] {
-    [
-        name,
-        0x1000_0007,
-        0,
-        register,
-        1,
-        CONSTANT_EMPTY_NAME_01011584,
-        0x10,
-        4,
-        data,
-        0,
-    ]
-}
+use super::property::vector_entry;
 // Typed from 00bd3000
 pub fn create_maps(e: &mut Engine, this: Ptr) {
     let base = this.addr();

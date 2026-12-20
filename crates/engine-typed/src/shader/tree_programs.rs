@@ -560,14 +560,7 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     }
     e.mem.set_u32(base + 0x68, 0x19);
     super::bs_shader::assign_pointer(e, base + 0x80, declaration.addr());
-    if e.global::<u32>(INSTANCE_COUNT_012007B8) == 0 {
-        let count = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
-            0x28
-        } else {
-            0x72
-        };
-        e.set_global::<u32>(INSTANCE_COUNT_012007B8, count);
-    }
+    max_instances(e);
     let count = e.global::<u32>(INSTANCE_COUNT_012007B8);
     let elements = allocate_array(e, count, 0x20);
     e.mem.set_u32(base + 0xa8, elements);

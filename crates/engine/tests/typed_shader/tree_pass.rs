@@ -28,12 +28,15 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 
 #[test]
 fn update() {
-    for (x, key, high) in [
-        (30.1f32, 1, 7),
-        (30.1, 1, 2),
-        (15.0, 0, 1),
-        (48.5, 1, 0),
-        (70.0, 1, 2),
+    for (x, key, high, old, has_property) in [
+        (30.1f32, 1, 7, 0.0, true),
+        (30.1, 1, 2, 0.0, true),
+        (30.1, 1, 2, 40.0, true),
+        (15.0, 0, 1, 0.0, true),
+        (48.5, 1, 0, 0.0, true),
+        (70.0, 1, 2, 0.0, true),
+        (70.0, 1, 2, 0.0, false),
+        (f32::NAN, 1, 2, 40.0, true),
     ] {
         check(entry!(0x00bb_41e0, tree_pass::update(Ptr,u32,u32,u32,u32,u32,u32) -> u32))
             .setup(move |e, _| {
@@ -46,9 +49,11 @@ fn update() {
                 ] {
                     e.register(target, |_, _| Ret::default());
                 }
-                e.register(INTERPOLATE_004B3AB0, |_, _| Ret {
-                    st0: 0.75,
-                    ..Ret::default()
+                e.register(INTERPOLATE_004B3AB0, |_, a| {
+                    assert_eq!(&a[..4], &args![0.0f32, 1.0f32, 40.0f32, 20.0f32]);
+                    let distance = f32::from_bits(a[4]);
+                    assert!((20.0..40.0).contains(&distance));
+                    ((40.0 - distance) / 20.0).into_ret()
                 });
                 e.register(CRT_SQRT_00EC6040, |_, a| Ret {
                     st0: f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32).sqrt(),
@@ -61,10 +66,14 @@ fn update() {
                 e.mem.set_f32(bound + 0xc, 5.31);
                 let geometry = e.mem.alloc(0xc0);
                 e.mem.set_u32(geometry + 0x20, bound);
-                let property = e.mem.alloc(0x40);
-                e.mem.set_f32(property + 0x3c, 0.5);
-                e.mem.set_u32(geometry + 0xa4, property);
+                if has_property {
+                    let property = e.mem.alloc(0x40);
+                    e.mem.set_f32(property + 0x3c, 0.5);
+                    e.mem.set_u32(geometry + 0xa4, property);
+                }
                 let this = e.mem.alloc(0x40);
+                e.mem.set_f32(this + 0x34, old);
+                e.mem.set_u32(this + 0x38, 1);
                 let array = e.mem.alloc(0x20);
                 e.mem.set_u32(this + 0x3c, array);
                 e.set_global(FADE_END_011F9474, 20.0f32);

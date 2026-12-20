@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{leaf_programs, SHADER};
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -365,8 +365,21 @@ fn update_pipeline() {
         0x00bb_1f60,
         leaf_programs::update_pipeline(Ptr, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .setup(move |e, _| {
+    .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 6, 9])])
+    .setup(|e, c| {
         let l = leaf_rig(e);
+        let lights = c.word(0);
+        e.register_double(GET_NUMBER_OF_ACTIVE_LIGHTS, move |_, _| lights.into_ret());
+        match c.word(1) {
+            0 => e.register(GET_FOG_PROPERTY, |_, _| Ret::default()),
+            1 => e.mem.set_f32(l.widening + 0xc, 80.0),
+            2 => e.mem.set_f32(l.positioned + 0x8c, 110.0),
+            _ => {}
+        }
+        let mode = c.word(2);
+        e.mem.set_u32(0x011f_91b8, mode);
+        e.mem.set_u8(0x011f_91a7, u8::from(mode != 0));
+        e.mem.set_u8(0x011f_941c, u8::from(mode == 6));
         vec![l.this, l.positioned, 0, 0, l.instance, 0, 0, l.widening]
     })
     .run()

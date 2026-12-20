@@ -108,20 +108,7 @@ fn renew_render_states(e: &mut Engine, pass: u32) {
     e.mem.set_u32(pass + 0x30, block);
 }
 
-fn vector_entry(name: u32, register: u32, data: u32) -> [u32; 10] {
-    [
-        name,
-        0x1000_0007,
-        0,
-        register,
-        1,
-        CONSTANT_EMPTY_NAME_01011584,
-        0x10,
-        4,
-        data,
-        0,
-    ]
-}
+use super::property::vector_entry;
 // Typed from 00bb1c10
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();

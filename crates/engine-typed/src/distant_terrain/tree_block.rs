@@ -9,12 +9,12 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 use super::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
     ALPHA_SET_TEST_FUNCTION, ARRAY_APPEND_WORD, BOUND_CONSTRUCT, BS_FILE_READ,
-    CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
-    FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, MAP_REMOVE_ALL,
-    NI_ALPHA_PROPERTY_CONSTRUCT, NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT,
-    PRINT_WARNING, QUEUED_FILE_DONE, RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD,
-    SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT, SET_TREE_SHADER_INSTANCE,
-    SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S, TWO_SIDED_PROPERTY_CONSTRUCT,
+    CLEAR_TREES_QUEUED_TO_HIDE, DESTROY_ELEMENTS, FILE_FINDER_GET_FILE, FILE_FINDER_GET_FILE_OV2,
+    GEOMETRY_DATA_SET_SHARED, LOD_TREES_OBJECT, MAP_REMOVE_ALL, NI_ALPHA_PROPERTY_CONSTRUCT,
+    NI_AV_OBJECT_ATTACH_PROPERTY, NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_DONE,
+    RESIZABLE_TRI_SHAPE_CONSTRUCT, SAME_WORD, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT,
+    SET_TREE_SHADER_INSTANCE, SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE, SPRINTF_S,
+    TWO_SIDED_PROPERTY_CONSTRUCT,
 };
 use super::layout::*;
 use super::FAMILY;
@@ -1670,7 +1670,12 @@ pub fn attach_tree_block(e: &mut Engine, this: Ptr<BGSDistantTreeBlock>) {
                         crate::crt::ni_file::allocate(e, DISTANT_TREE_SHADER_PROPERTY_SIZE)
                     );
                     let property = if buffer != 0 {
-                        e.call(DISTANT_TREE_CONSTRUCT, &args![buffer]).u32()
+                        typed_call!(
+                            crate::shader::FAMILY,
+                            0x00bb_7170,
+                            crate::shader::distant_tree_property::construct(e, Ptr::new(buffer))
+                        )
+                        .addr()
                     } else {
                         0
                     };

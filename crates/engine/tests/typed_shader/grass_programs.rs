@@ -345,15 +345,24 @@ fn create() {
 
 #[test]
 fn load() {
-    for (model, flag, query) in [(1i32, 0, 1u32), (2, 1, 2), (2, 0, 5), (3, 1, 6)] {
+    for (model, switch, multisampling, shader30, query) in [
+        (1i32, 0, 0, 0, 1u32),
+        (2, 1, 1, 1, 2),
+        (2, 0, 0, 0, 5),
+        (2, 0, 1, 0, 5),
+        (3, 0, 0, 1, 6),
+        (3, 0, 1, 1, 6),
+        (3, 1, 1, 1, 6),
+    ] {
         check(entry!(0x00ba_afc0, grass_programs::load(Ptr)))
             .setup(move |e, _| {
                 loader_rig(e);
                 e.map(0x011f_9000, 0x1000);
                 e.mem.set_i32(0x011f_91c0, model);
-                for a in [0x011f_948b, 0x011f_9421, 0x011f_94a4, 0x011f_948a] {
-                    e.mem.set_u8(a, flag);
-                }
+                e.mem.set_u8(0x011f_948b, switch);
+                e.mem.set_u8(0x011f_9421, multisampling);
+                e.mem.set_u8(0x011f_94a4, shader30);
+                e.mem.set_u8(0x011f_948a, shader30);
                 e.register(0x00b4_f380, |_, _| 0x0e55_0000u32.into_ret());
                 e.register_double(0x004d_c060, move |_, _| query.into_ret());
                 vec![e.mem.alloc(0x1e0)]

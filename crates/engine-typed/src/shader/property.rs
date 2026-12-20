@@ -457,6 +457,21 @@ pub(super) fn make_constant_map(e: &mut Engine, this: u32, slot: u32, kind: u32)
     assign_pointer(e, this + slot, map);
 }
 
+pub(super) fn vector_entry(name: u32, register: u32, data: u32) -> [u32; 10] {
+    [
+        name,
+        0x1000_0007,
+        0,
+        register,
+        1,
+        EMPTY_NAME,
+        0x10,
+        4,
+        data,
+        0,
+    ]
+}
+
 /// One constant entry: the map's vtable slot +8 (the map read through the pointer at
 /// `this + slot`) with the ten words.
 pub(super) fn add_constant_entry(e: &mut Engine, this: u32, slot: u32, words: [u32; 10]) {

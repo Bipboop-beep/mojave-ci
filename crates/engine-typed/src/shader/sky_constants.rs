@@ -26,20 +26,7 @@ const EYEPOS_011FF8C8: u32 = 0x011f_f8c8;
 
 const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
 
-fn vector_entry(name: u32, register: u32, data: u32) -> [u32; 10] {
-    [
-        name,
-        0x1000_0007,
-        0,
-        register,
-        1,
-        CONSTANT_EMPTY_NAME_01011584,
-        0x10,
-        4,
-        data,
-        0,
-    ]
-}
+use super::property::vector_entry;
 // Typed from 00b8a480
 pub fn set_constants(e: &mut Engine, this: Ptr) {
     let base = this.addr();

@@ -17,10 +17,6 @@ crate::image! {
 
 const VTABLE: u32 = 0x010b_9c40;
 
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-
 // Typed from 00bb7170
 pub fn construct(
     e: &mut Engine,
@@ -40,8 +36,7 @@ pub fn construct(
         crate::shader::tree_programs::max_instances(e)
     );
     e.set(this, BSDistantTreeShaderProperty::uiInstanceCount, count);
-    let size = count.saturating_mul(0x20);
-    let block = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
+    let block = super::effect_passes::allocate_array(e, count, 0x20);
     e.set(this, BSDistantTreeShaderProperty::pInstancesA, block);
     e.set(this, BSDistantTreeShaderProperty::iShaderPropertyType, 0x18);
     this
