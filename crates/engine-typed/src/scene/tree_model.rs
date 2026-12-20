@@ -66,7 +66,6 @@ const SET_TEXTURE: u32 = 0x94;
 /// `TESObjectTREE::GetBillboardTextureFilename`.
 pub(super) const TES: u32 = 0x011d_ea10;
 pub(super) const CREATE_TEXTURE_IMAGE: u32 = 0x0045_68c0;
-const BILLBOARD_TEXTURE_NAME: u32 = 0x0051_c3b0;
 
 pub(super) const GET_MODEL: u32 = 0x14;
 /// The folder of the collision files and `".NIF"`.
@@ -500,7 +499,11 @@ fn apply_textures(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
 
         let billboard_set = at(this, BSTreeModel::spBillboardTextureSet);
         if pointer(e, billboard_set) == 0 {
-            e.call(BILLBOARD_TEXTURE_NAME, &args![form, billboard]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0051_c3b0,
+                crate::forms::tree_records::billboard_filename(e, form, Ptr::new(billboard))
+            );
             new_texture_set(e, billboard_set);
             set_texture(e, billboard_set, 0, billboard);
         }

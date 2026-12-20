@@ -212,6 +212,7 @@ pub mod creature_template;
 pub mod debug_string;
 pub mod decal_data;
 pub mod destroy;
+pub mod door_records;
 pub mod entry_conditions;
 pub mod factions;
 pub mod fallout_shared;
@@ -267,6 +268,7 @@ pub mod sound_records;
 pub mod std_exceptions;
 pub mod tesform;
 pub mod texture_swaps;
+pub mod tree_records;
 pub mod unplaced_members;
 pub mod word_vector;
 
@@ -1495,6 +1497,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lights::funcs());
     all.extend(models::funcs());
     all.extend(object_records::funcs());
+    all.extend(tree_records::funcs());
+    all.extend(door_records::funcs());
     all.extend(texture_swaps::funcs());
     all.extend(furniture_use::funcs());
     all.extend(image_modifier::funcs());

@@ -20,7 +20,7 @@ fn start(e: &mut Engine, form: Ptr, file: Ptr) {
         tesform::set_flag_8(e, form.addr(), false)
     );
 }
-fn chunks(e: &mut Engine, file: Ptr, mut handle: impl FnMut(&mut Engine, &[u8; 4])) {
+pub(super) fn chunks(e: &mut Engine, file: Ptr, mut handle: impl FnMut(&mut Engine, &[u8; 4])) {
     loop {
         let tag = typed_call!(
             FAMILY,
@@ -40,7 +40,7 @@ fn chunks(e: &mut Engine, file: Ptr, mut handle: impl FnMut(&mut Engine, &[u8; 4
         }
     }
 }
-fn local_id(e: &mut Engine, file: Ptr) -> u32 {
+pub(super) fn local_id(e: &mut Engine, file: Ptr) -> u32 {
     let at = e.mem.alloc(4);
     typed_call!(
         FAMILY,
@@ -97,44 +97,95 @@ fn prompt(e: &mut Engine, form: Ptr, file: Ptr) {
     );
     models::free(e, buffer);
 }
-// Typed from 00510a90
-pub fn load_activator(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+
+#[derive(Clone, Copy)]
+pub(super) struct ObjectLayout {
+    pub name: u32,
+    pub model: u32,
+    pub script: u32,
+    pub destructible: u32,
+    pub inventory: Option<u32>,
+    pub aligned: bool,
+}
+pub(super) const STANDARD: ObjectLayout = ObjectLayout {
+    name: 0x30,
+    model: 0x3c,
+    script: 0x5c,
+    destructible: 0x68,
+    inventory: None,
+    aligned: false,
+};
+
+pub(super) fn load_object_parts(
+    e: &mut Engine,
+    form: Ptr,
+    file: Ptr,
+    layout: ObjectLayout,
+    mut extra: impl FnMut(&mut Engine, &[u8; 4]),
+) {
     start(e, form, file);
     chunks(e, file, |e, tag| match tag {
         b"EDID" | b"MODS" => {
             let size = size_of_chunk(e, file);
-            let bytes = e.mem.alloc(size);
-            if tag == b"EDID" {
-                read_sized(e, file, Ptr::new(bytes), 0x200);
-                e.vcall(form.addr(), 0x134, &args![bytes]);
+            let read_buffer = |e: &mut Engine, bytes: u32| {
+                if tag == b"EDID" {
+                    read_sized(e, file, Ptr::new(bytes), 0x200);
+                    e.vcall(form.addr(), 0x134, &args![bytes]);
+                } else {
+                    read_sized(e, file, Ptr::new(bytes), size);
+                    let version = typed_call!(
+                        magic::FAMILY,
+                        0x0040_3570,
+                        magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
+                    );
+                    typed_call!(
+                        FAMILY,
+                        0x0048_a7b0,
+                        texture_swaps::unpack(
+                            e,
+                            form.byte_add(layout.model),
+                            bytes,
+                            size,
+                            u32::from(version)
+                        )
+                    );
+                }
+            };
+            if layout.aligned {
+                e.with_stack((size.wrapping_add(15) & !15).max(16), |e, buffer| {
+                    read_buffer(e, buffer.addr())
+                });
             } else {
-                read_sized(e, file, Ptr::new(bytes), size);
-                let version = typed_call!(
-                    magic::FAMILY,
-                    0x0040_3570,
-                    magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
-                );
-                typed_call!(
-                    FAMILY,
-                    0x0048_a7b0,
-                    texture_swaps::unpack(e, form.byte_add(0x3c), bytes, size, u32::from(version))
-                );
+                let bytes = e.mem.alloc(size);
+                read_buffer(e, bytes);
+                e.mem.free(bytes);
             }
-            e.mem.free(bytes);
         }
-        b"FULL" => full_name(e, form, file),
+        b"FULL" => {
+            typed_call!(
+                FAMILY,
+                0x0048_7050,
+                form_components::load_full_name(e, component(form, layout.name), file.addr())
+            );
+        }
         b"OBND" => {
             e.vcall(form.addr(), 0xe0, &args![file]);
         }
-        b"DEST" | b"DSTD" => destructible(e, form, file, 0x68),
+        b"DEST" | b"DSTD" => destructible(e, form, file, layout.destructible),
         b"MODL" | b"MODD" | b"MOSD" | b"MODT" => {
-            let model = Ptr::new(component(form, 0x3c));
+            let model = Ptr::new(component(form, layout.model));
             typed_call!(FAMILY, 0x0048_92d0, models::load_model(e, model, file));
         }
         b"SCRI" => {
-            let id = local_id(e, file);
-            script_id(e, form, form.byte_add(0x5c), id);
+            let id = item_id(e, file, layout.aligned);
+            script_id(e, form, form.byte_add(layout.script), id);
         }
+        _ => extra(e, tag),
+    });
+}
+// Typed from 00510a90
+pub fn load_activator(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    load_object_parts(e, form, file, STANDARD, |e, tag| match tag {
         b"INAM" => {
             let id = local_id(e, file);
             typed_call!(
@@ -194,7 +245,7 @@ fn copy_prompt(e: &mut Engine, form: Ptr, slot: Ptr) -> Ptr {
         super::lifecycle::query_string_copy(e, form, slot)
     )
 }
-fn save_reference(e: &mut Engine, form: Ptr, offset: u32, tag: &[u8; 4]) {
+pub(super) fn save_reference(e: &mut Engine, form: Ptr, offset: u32, tag: &[u8; 4]) {
     let target = e.mem.u32(form.addr() + offset);
     if target != 0 {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, target));
@@ -205,31 +256,47 @@ fn save_reference(e: &mut Engine, form: Ptr, offset: u32, tag: &[u8; 4]) {
         );
     }
 }
-// Typed from 00510f00
-pub fn save_activator(e: &mut Engine, form: Ptr) {
+fn save_model_parts(e: &mut Engine, form: Ptr, layout: ObjectLayout) {
     typed_call!(FAMILY, 0x0048_55a0, tesform::start_form(e, form.addr()));
     typed_call!(
         FAMILY,
         0x0048_7010,
-        super::methods::tes_full_name_save(e, form.byte_add(0x30))
+        super::methods::tes_full_name_save(e, form.byte_add(layout.name))
     );
     typed_call!(
         FAMILY,
         0x0048_a520,
         super::file_records::tes_model_texture_swap_save(
             e,
-            form.byte_add(0x3c),
+            form.byte_add(layout.model),
             u32::from_le_bytes(*b"MODL"),
             u32::from_le_bytes(*b"MODT"),
             u32::from_le_bytes(*b"MODS")
         )
     );
-    e.call(0x0048_cca0, &args![form.byte_add(0x5c)]);
+}
+pub(super) fn save_object_parts(e: &mut Engine, form: Ptr, layout: ObjectLayout) {
+    save_model_parts(e, form, layout);
+    e.call(0x0048_cca0, &args![form.byte_add(layout.script)]);
+    if let Some(offset) = layout.inventory {
+        typed_call!(
+            FAMILY,
+            0x0048_1b40,
+            super::record_values::tes_container_save(e, form.byte_add(offset))
+        );
+    }
     typed_call!(
         FAMILY,
         0x0047_7f20,
-        impact_records::bgs_destructible_object_form_save(e, Ptr::new(form.addr() + 0x68))
+        impact_records::bgs_destructible_object_form_save(
+            e,
+            Ptr::new(form.addr() + layout.destructible)
+        )
     );
+}
+// Typed from 00510f00
+pub fn save_activator(e: &mut Engine, form: Ptr) {
+    save_object_parts(e, form, STANDARD);
     for (offset, tag) in [
         (0x74, b"SNAM"),
         (0x78, b"VNAM"),
@@ -314,7 +381,7 @@ fn biped_data(e: &mut Engine, file: Ptr, data: Ptr, scratch: Option<Ptr>) {
         .set_u8(data.addr() + 4, e.mem.u8(data.addr() + 4) & 0xef);
 }
 use crate::{crt, dispatch};
-fn record_kind(e: &mut Engine, file: Ptr) -> u8 {
+pub(super) fn record_kind(e: &mut Engine, file: Ptr) -> u8 {
     typed_call!(
         FAMILY,
         0x0047_2660,
@@ -886,8 +953,134 @@ pub fn load_book(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     });
     true
 }
+fn item_id(e: &mut Engine, file: Ptr, aligned: bool) -> u32 {
+    if aligned {
+        e.with_stack(4, |e, slot| read_id_into(e, file, slot))
+    } else {
+        local_id(e, file)
+    }
+}
+fn item_parts(e: &mut Engine, form: Ptr, file: Ptr, modification: bool) -> bool {
+    let (destructible, icon, sounds) = if modification {
+        (0x8c, 0x94, 0xa4)
+    } else {
+        (0x84, 0x8c, 0x9c)
+    };
+    let layout = ObjectLayout {
+        script: 0x68,
+        destructible,
+        aligned: modification,
+        ..STANDARD
+    };
+    load_object_parts(e, form, file, layout, |e, tag| match tag {
+        b"ICON" => {
+            e.call(0x0048_e3d0, &args![component(form, 0x5c), file]);
+        }
+        b"MICO" => {
+            typed_call!(
+                FAMILY,
+                0x0047_a290,
+                super::lifecycle::bgsmessageicon_load_texture_chunk(
+                    e,
+                    Ptr::new(component(form, icon)),
+                    file
+                )
+            );
+        }
+        b"DATA" => {
+            typed_call!(
+                FAMILY,
+                0x0048_61f0,
+                tesform::load_data(e, form.addr(), file.addr(), 0u32, 0u16)
+            );
+        }
+        b"DESC" if modification => {
+            typed_call!(
+                FAMILY,
+                0x0048_2d50,
+                super::methods::tes_description_load_description_data(
+                    e,
+                    Ptr::new(component(form, 0x74)),
+                    file
+                )
+            );
+        }
+        b"YNAM" => {
+            let id = item_id(e, file, modification);
+            set_id(e, form.byte_add(sounds), id);
+        }
+        b"ZNAM" => {
+            let id = item_id(e, file, modification);
+            typed_call!(
+                cell_refs::FAMILY,
+                0x0040_3550,
+                cell_refs::extra_list::set_next(e, form.addr() + sounds, id)
+            );
+        }
+        b"RNAM" if !modification => {
+            let id = local_id(e, file);
+            typed_call!(
+                ai::FAMILY,
+                0x009d_b930,
+                ai::actor_mover::set_retry_count(e, form.addr(), id)
+            );
+        }
+        _ => {}
+    });
+    true
+}
+// Typed from 0051a030
+pub fn load_item_mod(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    item_parts(e, form, file, true)
+}
+// Typed from 0051aaa0
+pub fn load_misc_item(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    item_parts(e, form, file, false)
+}
+// Typed from 0051ae80
+pub fn save_misc_item(e: &mut Engine, form: Ptr) {
+    save_model_parts(e, form, STANDARD);
+    typed_call!(
+        FAMILY,
+        0x0048_e370,
+        super::methods::tes_texture_save(e, form.byte_add(0x5c), u32::from_le_bytes(*b"ICON"))
+    );
+    typed_call!(
+        FAMILY,
+        0x0047_a240,
+        super::methods::bgs_message_icon_save(e, form.byte_add(0x8c), u32::from_le_bytes(*b"MICO"))
+    );
+    e.call(0x0048_cca0, &args![form.byte_add(0x68)]);
+    typed_call!(
+        FAMILY,
+        0x0047_7f20,
+        impact_records::bgs_destructible_object_form_save(e, Ptr::new(form.addr() + 0x84))
+    );
+    typed_call!(
+        FAMILY,
+        0x0047_b560,
+        super::methods::bgs_pickup_putdown_sounds_save(e, form.byte_add(0x9c))
+    );
+    typed_call!(FAMILY, 0x0048_5e00, tesform::save_data(e, form.addr()));
+    save_reference(e, form, 0xa8, b"RNAM");
+    typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, form.addr()));
+}
+// Typed from 0048b5c0
+pub fn save_produce(e: &mut Engine, produce: Ptr) {
+    save_reference(e, produce, 4, b"PFIG");
+    typed_call!(
+        FAMILY,
+        0x0048_56f0,
+        tesform::add_chunk_array(e, u32::from_le_bytes(*b"PFPC"), produce.addr() + 8, 4u32)
+    );
+}
+
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0051_a030,load_item_mod(Ptr,Ptr)->bool),
+        entry!(0x0051_aaa0,load_misc_item(Ptr,Ptr)->bool),
+        entry!(0x0051_ae80, save_misc_item(Ptr)),
+        entry!(0x0048_b5c0, save_produce(Ptr)),
         entry!(0x0051_0a90,load_activator(Ptr,Ptr)->bool),
         entry!(0x0051_0f00, save_activator(Ptr)),
         entry!(0x0051_20a0,load_addon(Ptr,Ptr)->bool),

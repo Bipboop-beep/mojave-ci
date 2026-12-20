@@ -978,7 +978,7 @@ pub fn tes_object_tree_build_distant_3d(e: &mut Engine, this: Ptr, upright: u8) 
             0
         };
         e.call(ATTACH_PROPERTY, &args![shape, property]);
-        tes_object_tree_get_billboard_texture_filename(e, this, Ptr::new(name));
+        e.call(0x0051_c3b0, &args![this, name]);
         let block = e.call(NI_NEW, &args![0x38u32]).u32();
         let set = if block != 0 {
             e.call(0x0051_d0d0, &engine_core::args![Ptr::<()>::new(block)])
@@ -1152,7 +1152,7 @@ pub fn tes_object_tree_create_distant_3d(
         let mut node = 0u32;
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         if e.call(DISTANT_FORM_CHECK, &args![id]).u32() as u8 == 0 {
-            tes_object_tree_get_billboard_texture_filename(e, this, Ptr::new(name));
+            e.call(0x0051_c3b0, &args![this, name]);
             e.call(TEXTURE_PATH, &args![name, path, 0x104u32]);
             e.call(POINTER_CONSTRUCT, &args![texture, 0u32]);
             e.call(GET_TEXTURE, &args![path, texture]);

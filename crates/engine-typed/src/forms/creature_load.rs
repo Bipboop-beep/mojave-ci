@@ -57,29 +57,35 @@ fn read_block<R>(
     })
 }
 
+pub(super) fn load_pending_extra(e: &mut Engine, file: Ptr, pending: u32) {
+    if e.global::<u32>(pending) == 0 {
+        return;
+    }
+    let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 12u32));
+    let extra = if block.is_null() {
+        0
+    } else {
+        typed_call!(
+            FAMILY,
+            0x0040_e690,
+            super::container_item_extra::construct(e, block.addr())
+        )
+    };
+    let entry = e.global::<u32>(pending);
+    e.mem.set_u32(entry + 8, extra);
+    let entry = e.global::<u32>(pending);
+    let extra = e.mem.u32(entry + 8);
+    typed_call!(
+        FAMILY,
+        0x0040_e780,
+        super::container_item_extra::load(e, extra, file.addr())
+    );
+    e.set_global::<u32>(pending, 0);
+}
 fn load_container(e: &mut Engine, form: Ptr, file: Ptr) {
     match chunk_tag(e, file).to_le_bytes() {
-        [b'C', b'O', b'E', b'D'] if e.global::<u32>(PENDING_ENTRY) != 0 => {
-            let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 12u32));
-            let extra = if block.is_null() {
-                0
-            } else {
-                typed_call!(
-                    FAMILY,
-                    0x0040_e690,
-                    super::container_item_extra::construct(e, block.addr())
-                )
-            };
-            let entry = e.global::<u32>(PENDING_ENTRY);
-            e.mem.set_u32(entry + 8, extra);
-            let entry = e.global::<u32>(PENDING_ENTRY);
-            let extra = e.mem.u32(entry + 8);
-            typed_call!(
-                FAMILY,
-                0x0040_e780,
-                super::container_item_extra::load(e, extra, file.addr())
-            );
-            e.set_global::<u32>(PENDING_ENTRY, 0);
+        [b'C', b'O', b'E', b'D'] => {
+            load_pending_extra(e, file, PENDING_ENTRY);
         }
         [b'C', b'N', b'T', b'O'] => {
             let entry = read_block(e, file, 8, |e, slot, convert| {

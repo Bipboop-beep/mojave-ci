@@ -2599,7 +2599,11 @@ pub fn tesflora_invoke_form_start(e: &mut Engine, this: Ptr) {
         let arg0 = base + OFFSET_68;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
     };
-    e.call(0x0048_b5c0, &args![base.wrapping_sub(VALUE)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_b5c0,
+        crate::forms::object_records::save_produce(e, Ptr::new(base.wrapping_sub(VALUE)))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_5680,

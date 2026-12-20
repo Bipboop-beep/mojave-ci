@@ -287,11 +287,8 @@ fn base_setup(e: &mut Engine, forced: [u32; 5], values: [f64; 5], leaf: &[u8]) -
         log(e, 0x0045_68c0, a[4]);
         Ret::default()
     });
-    stand_in(e, 0x0051_c3b0, 1, |e, a| {
-        e.mem
-            .set_cstr(a[1], b"Textures\\Trees\\Billboards\\Tree.dds");
-        Ret::default()
-    });
+    e.mem
+        .set_cstr(0x0102_bed0, b"Textures\\Trees\\Billboards\\");
     e.mem.set_u32(0x011d_ea10, 0x7e50_0000);
     let tree = speed_tree(e, 1, 1, &[b"Leaf.tga"]);
     let [branch, leaf_dimming, curve, least, most] = values;
@@ -621,6 +618,7 @@ fn model_create_geometry() {
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address_over_create_tree()
+    .goes_by_address(&[0x005c_a4f0])
     .goes_by_address(&[0x0096_a610, 0x0096_ae90, 0x00c8_1380])
     .goes_by_address(&[0x0062_1b20, 0x0063_f790, 0x00a7_5dc0])
     .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
@@ -652,6 +650,7 @@ fn model_create_geometry_trunk() {
         tree_model::create_geometry(Ptr<_>, Ptr)
     ))
     .trees_crt_by_address_over_create_tree()
+    .goes_by_address(&[0x005c_a4f0])
     .goes_by_address(&[0x0096_a610, 0x0096_ae90, 0x00c8_1380])
     .goes_by_address(&[0x0062_1b20, 0x0063_f790, 0x00a7_5dc0])
     .goes_by_address(&[0x0043_b1d0, 0x0043_c4b0, 0x0094_db80])
