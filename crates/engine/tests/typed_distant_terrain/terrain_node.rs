@@ -106,6 +106,7 @@ trait TerrainNodeDiff: Sized {
 impl TerrainNodeDiff for Diff {
     fn with_node_services(self) -> Diff {
         self.family(&DISTANT_TERRAIN)
+            .family(&engine_typed::extra_data::EXTRA_DATA)
             .goes_by_address(&[BYTE_AT_6, DESTROY_ELEMENTS])
             .family(&engine_typed::draw_f::DRAW_F)
             .family(&leaf::LEAVES)
@@ -1935,6 +1936,7 @@ fn update_trees_compares_distance_and_refreshes_in_order() {
         terrain_node::update_trees(Ptr<BGSTerrainNode>, Ptr<NiPoint3>)
     ))
     .with_node_cases_over_cell_refs_doubles(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9], update_trees_seed)
+    .family_with_doubles(&cell_refs::CELL_REFS)
     .goes_by_address(&[
         super::world::GET_TEXTURE_BY_PATH,
         0x00c3_ce60,

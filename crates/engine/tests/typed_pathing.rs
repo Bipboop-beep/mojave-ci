@@ -39494,6 +39494,7 @@ fn pb26_smooth() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
+    .family_with_doubles(&engine_typed::draw_f::DRAW_F)
     .plain(0x006c_d8a0)
     .goes_by_address(&[0x006f_25d0, 0x006f_26f0, 0x006f_2810])
     .inputs(&[
@@ -39507,10 +39508,8 @@ fn pb26_smooth() {
     .setup(|e, _| {
         let (this, request, _) = pb26_builder(e, &[0, 0], 0, 1);
         pb26_search(e, 1);
-        // The path-smoother setting on (id `011d7434`, looked up through the settings
-        // stand-in): the smoother branch, whose construct and run are `pb26_search`'s
-        // stand-ins. With it off the POV smoother runs, and it reads triangle handles the
-        // empty arrays here don't have (a null navmesh, which the exe would fault on too).
+        // Use the real path smoother constructor with the thread heap from pb26_search.
+        // The POV alternative needs triangle handles that the empty arrays lack.
         e.mem.set_u8(SETTINGS + 0x34, 1);
         let search_data = e.mem.alloc(4 * 4);
         let path_data = e.mem.alloc(4 * 4);
