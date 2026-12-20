@@ -733,7 +733,6 @@ const WORD_COUNT_SETTING_TWO: u32 = 0x011d_3c4c;
 const WORD_FILE: u32 = 0x0107_2a34;
 const WORD_FILE_MESSAGE: u32 = 0x0107_2a00;
 const WORD_LIST: u32 = 0x180;
-const XUI_IS_UP: u32 = 0x0070_edf0;
 const Y_OFFSET_SMALL_SCREEN: u32 = 0x0104_f2f0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
@@ -2770,7 +2769,11 @@ fn start_menu_create_inner_body(
             crate::interface::operations::startmenu_read_global_2(e)
         );
     }
-    if e.call(XUI_IS_UP, &args![]).bool() {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_edf0,
+        crate::dispatch::xui::xui_up(e)
+    ) {
         engine_core::typed_call!(crate::interface::FAMILY, 0x0070_3fe0, crate::interface::interface_cpp::fn_00703fe0(e, 0u8); words 0u32);
     } else {
         engine_core::typed_call!(crate::interface::FAMILY, 0x007a_af20, crate::interface::operations::message_menu_set_pause_menu_mode(e, 1u8); words 1u32);

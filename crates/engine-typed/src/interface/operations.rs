@@ -123,8 +123,11 @@ pub fn interfacemanager_update_get_setting_value(e: &mut Engine, this: Ptr) {
         crate::interface::FAMILY,
         0x0070_5ea0,
         crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
-    ) && (!e.call(0x0070_edf0, &args![]).bool())
-    {
+    ) && (!engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_edf0,
+        crate::dispatch::xui::xui_up(e)
+    )) {
         let menu = e.call(0x00a0_9030, &args![ARGUMENT]).u32();
         e.call(0x00a0_4620, &args![menu, 0u32]);
     } else {
@@ -1932,7 +1935,7 @@ pub fn loadingmenu_invoke_tile_show_frame(e: &mut Engine, this: Ptr) {
     const MINUS_ONE: u32 = 0x0101_2054;
     let wheel = e.mem.u32(this.addr() + SLOT_WHEEL);
     let frame = e.mem.f32(MINUS_ONE);
-    e.call(0x00a2_0ed0, &args![wheel, frame, 0u32]);
+    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a2_0ed0, crate::dispatch::tile_3d::update_sequence(e, crate::word_as(wheel), crate::word_as(frame), crate::word_as(0u32)); words wheel, frame, 0u32);
 }
 
 // Typed from 0078bb40

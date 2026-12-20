@@ -32,8 +32,22 @@ mod menu_arrays;
 mod menu_maps;
 #[path = "typed_dispatch/platform.rs"]
 mod platform;
+#[path = "typed_dispatch/radial_tile.rs"]
+mod radial_tile;
 #[path = "typed_dispatch/templates.rs"]
 mod templates;
+#[path = "typed_dispatch/tile_3d.rs"]
+mod tile_3d;
+#[path = "typed_dispatch/tile_image.rs"]
+mod tile_image;
+#[path = "typed_dispatch/tile_menu.rs"]
+mod tile_menu;
+#[path = "typed_dispatch/tile_rect.rs"]
+mod tile_rect;
+#[path = "typed_dispatch/tile_text.rs"]
+mod tile_text;
+#[path = "typed_dispatch/xui.rs"]
+mod xui;
 /// The word the snapshot steps by.
 const WORD: u32 = 4;
 #[path = "typed_lifecycle/snapshot.rs"]

@@ -78,8 +78,12 @@ fn menus() {
         .with_forward(2, 0x00a0_c900, false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00a1_f140, callbacks::make_menu_node(Ptr) -> Ptr))
-        .with_forward(1, 0x00a1_f3b0, false)
+    super::tile_rect::check(entry!(0x00a1_f140, callbacks::make_menu_node(Ptr) -> Ptr))
+        .inputs(&[Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let tile = super::tile_rect::make_node_engine(e, c.word(0) != 0, 0, c.word(1) != 0);
+            vec![tile.addr()]
+        })
         .run()
         .assert_same();
 }

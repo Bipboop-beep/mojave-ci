@@ -4,7 +4,11 @@ use engine_core::prelude::*;
 
 // Typed from 00a0bde0
 pub fn delete_tile_3d(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00a2_0650, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_0650,
+        crate::dispatch::tile_3d::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
@@ -72,7 +76,11 @@ pub fn delete_build_map(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00a219e0
 pub fn delete_radial_tile(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00a2_1690, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_1690,
+        crate::dispatch::radial_tile::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

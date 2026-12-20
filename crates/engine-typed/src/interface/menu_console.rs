@@ -612,7 +612,6 @@ const STRING_LIST_ADD_TAIL: u32 = 0x0071_df60;
 const STRING_LIST_REMOVE: u32 = 0x0071_dfa0;
 /// `Font::LineBreakText` (Xbox PDB) and the two console tests before the print.
 const FONT_LINE_BREAK_TEXT: u32 = 0x00a1_60c0;
-const CONSOLE_MODE_TEST: u32 = 0x0070_edf0;
 /// `iConsoleHistorySize:Menu`.
 const CONSOLE_HISTORY_SIZE: u32 = 0x011d_8cf0;
 
@@ -636,7 +635,11 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
             0x0070_5ea0,
             crate::interface::interface_cpp_p2::interface_is_in_game_loading_menu_open(e)
         )
-        && !e.call(CONSOLE_MODE_TEST, &args![]).bool()
+        && !engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0070_edf0,
+            crate::dispatch::xui::xui_up(e)
+        )
     {
         return;
     }

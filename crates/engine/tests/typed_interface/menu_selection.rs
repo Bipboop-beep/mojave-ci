@@ -930,6 +930,7 @@ const XUI_IS_UP: u32 = 0x0070_edf0;
 const Y_OFFSET_SMALL_SCREEN: u32 = 0x0104_f2f0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const SELECTION_CALLS: &[u32] = &[
+    XUI_IS_UP,
     DLC_OPEN,
     DLC_CALL_WITH_CALLBACK,
     0x0040_1000,

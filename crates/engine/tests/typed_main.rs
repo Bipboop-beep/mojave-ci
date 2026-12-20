@@ -2979,7 +2979,7 @@ fn idle_menu_background() {
             unit::main_on_idle_handle_menu_background(Ptr)
         ))
         .family(&main_unit::MAIN)
-        .goes_by_address(&[0x0055_9450])
+        .goes_by_address(&[0x0070_edf0, 0x0055_9450])
         .goes_by_address(&[
             0x0040_4eb0,
             0x0040_4ee0,
@@ -3145,7 +3145,7 @@ fn idle_frame_update() {
     for (processors, elapsed) in [(1u32, 1000.0f64), (2, 0.0)] {
         Diff::new(entry!(0x0086e650, unit::fn_0086e650(Ptr)))
             // The path manager's update (`006ebc50`), the pathing family's.
-            .goes_by_address(&[0x006e_bc50])
+            .goes_by_address(&[0x0070_edf0, 0x006e_bc50])
             .goes_by_address(&[
                 0x0086_a830,
                 0x0086_ef30,
@@ -3395,7 +3395,7 @@ fn idle_frame_update() {
 fn idle_render_half() {
     for case in 0..2u32 {
         Diff::new(entry!(0x0086ff70, unit::fn_0086ff70(Ptr)))
-            .goes_by_address(&[0x00c4_58f0])
+            .goes_by_address(&[0x0070_edf0, 0x00c4_58f0])
             .goes_by_address(&[
                 0x0086_d4c0,
                 0x0040_fbe0,

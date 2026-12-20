@@ -2205,7 +2205,11 @@ pub fn startmenu_read_global(e: &mut Engine) {
     const START_MENU: u32 = 0x011d_aac0;
     const SETTING_CONTINUE: u32 = 0x011d_2be0;
     const ARGUMENT: u32 = 0x100;
-    if e.call(0x0070_edf0, &args![]).bool() {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0070_edf0,
+        crate::dispatch::xui::xui_up(e)
+    ) {
         let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
         component_set_label(e, menu, SETTING_CONTINUE);
         let menu = Ptr::<()>::new(e.mem.u32(START_MENU));

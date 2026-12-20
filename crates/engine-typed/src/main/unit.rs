@@ -4589,7 +4589,7 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
     let input = e.global::<u32>(0x0120_2d98);
     e.call(0x00c3_dbf0, &args![input]);
     if typed_call!(FAMILY, 0x0086_efa0, fn_0086efa0(e)) == 0 {
-        if e.call(0x0070_edf0, &args![]).u8() != 0 {
+        if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() != 0 {
             typed_call!(
                 crate::interface::FAMILY,
                 0x0078_cfc0,
@@ -5485,7 +5485,7 @@ pub fn main_on_idle_poll_controls(e: &mut Engine, this: Ptr) {
 pub fn main_on_idle_handle_menu_background(e: &mut Engine, this: Ptr) {
     if byte_flag(e, IN_MENU_FLAG)
         && !is_top_menu(e, 0x3f1)
-        && e.call(0x0070_edf0, &args![]).u8() == 0
+        && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() == 0
         && !is_menu_visible(e, 0x420, 0xb)
         && !is_menu_visible(e, 0x3e9, 0xb)
         && typed_call!(
@@ -5512,7 +5512,7 @@ pub fn main_on_idle_handle_menu_background(e: &mut Engine, this: Ptr) {
         return;
     }
     let background_may_go = !byte_flag(e, IN_MENU_FLAG)
-        || e.call(0x0070_edf0, &args![]).u8() != 0
+        || engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() != 0
         || (u8::from(typed_call!(
             crate::interface::FAMILY,
             0x0070_3d50,
@@ -5981,7 +5981,7 @@ pub fn fn_0086ff70(e: &mut Engine, this: Ptr) {
     let fader = e.global::<u32>(FADER_MANAGER);
     let tes = e.global::<u32>(TES_OBJECT);
     if !byte_flag(e, SCENE_FLAG_29)
-        && e.call(0x0070_edf0, &args![]).u8() == 0
+        && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0070_edf0, crate::dispatch::xui::xui_up(e); registers).u8() == 0
         && e.vcall(player, 0x1d0, &args![]).u32() != 0
         && e.call(0x0070_1400, &args![fader, 1u32]).u8() == 0
     {
