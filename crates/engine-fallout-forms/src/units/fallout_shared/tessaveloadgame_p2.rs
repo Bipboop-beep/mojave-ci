@@ -477,7 +477,7 @@ fn save_form_record(
         e.set(header, LoadFormHeader::iFormID, id);
         e.set(header, LoadFormHeader::iSize, size as u16);
         e.set(header, LoadFormHeader::iFlags, 0);
-        fn_00855a20(e, stats, header);
+        e.call(0x0085_5a20, &args![stats, header]);
         e.mem.free(header.addr());
     }
     e.call(FORM_FREE_BUFFER, &args![form]);
@@ -1290,17 +1290,19 @@ fn pass_two_entry(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cells: Ptr, key: u
     let changes = e.get(this, TESSaveLoadGame::m_pChanges);
     if flags & CHANGE_FLAG_MOVED != 0 && flags & CHANGE_FLAG_CREATED == 0 {
         if flags == CHANGE_FLAG_MOVED {
-            fn_00855220(e, changes, key, 1);
+            e.call(0x0085_5220, &args![changes, key, 1u8]);
         } else if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change)) == 0 {
             if reference != 0 {
-                fn_00855150(e, changes, Ptr::new(reference), CHANGE_FLAG_MOVED);
+                e.call(0x0085_5150, &args![changes, reference, CHANGE_FLAG_MOVED]);
             }
         } else {
             let old_buffer = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, change));
             let remaining_flags = flags & !CHANGE_FLAG_MOVED;
             let size = e.mem.u16(header).wrapping_sub(REFERENCE_DATA_BYTES as u16);
             e.mem.set_u16(header, size);
-            let new_buffer = tes_save_load_game_create_buffer(e, this, size as u32 + 4);
+            let new_buffer = e
+                .call(CREATE_BUFFER, &args![this, size as u32 + 4])
+                .ptr::<()>();
             let game = game_singleton(e);
             e.call(
                 0x0085_79b0,
@@ -1327,7 +1329,7 @@ fn pass_two_entry(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cells: Ptr, key: u
         let handler: u32 = e.global(DATA_HANDLER);
         if e.call(DATA_HANDLER_HAS_FORM, &args![handler, key]).bool() {
             let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-            fn_00855220(e, changes, key, 1);
+            e.call(0x0085_5220, &args![changes, key, 1u8]);
             if reference != 0 {
                 e.vcall(reference, FORM_SCALAR_DELETE_SLOT, &args![1u32]);
             }

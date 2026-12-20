@@ -1260,6 +1260,7 @@ fn writes_from_0061cf40() {
         0x0085_4f00,
         operations::ni_t_pointer_map_destruct(Ptr)
     ))
+    .goes_by_address(&[0x0085_4f60])
     .with_paths(
         &[&[
             Arguments(&[At(0)]),
@@ -2271,6 +2272,7 @@ fn queries_from_006174d0() {
         .assert_same();
     Diff::new(entry!(0x0085_51f0, operations::tessaveloadgame_test(Ptr, Ptr, u8) -> bool))
         .family(&LEAVES)
+        .goes_by_address(&[0x0085_5220])
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), At(1), Sample(2)]),
@@ -3939,6 +3941,7 @@ fn conditions_from_0067f220() {
         0x0085_a290,
         operations::tessaveloadgame_invoke_lookup_form(Ptr, u32)
     ))
+    .goes_by_address(&[0x0085_5220])
     .with_paths(
         &[
             &[

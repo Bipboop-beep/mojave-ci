@@ -5305,7 +5305,11 @@ pub fn interior_cell_new_references_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0085_5310, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_5310,
+        super::save_maps::destroy_interior(e, this)
+    );
     if (flags & 1) != 0 {
         component_delete(e, this.addr());
     }
@@ -5318,7 +5322,11 @@ pub fn exterior_cell_new_references_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0085_5440, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_5440,
+        super::save_maps::destroy_exterior(e, this)
+    );
     if (flags & 1) != 0 {
         component_delete(e, this.addr());
     }
@@ -5331,7 +5339,11 @@ pub fn numeric_id_buffer_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0085_55b0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_55b0,
+        super::save_maps::destroy_buffers(e, this)
+    );
     if (flags & 1) != 0 {
         component_delete(e, this.addr());
     }
@@ -5340,7 +5352,11 @@ pub fn numeric_id_buffer_map_scalar_deleting_destructor(
 
 // Typed from 00857250
 pub fn tessaveloadgame_destruct_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0085_5730, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_5730,
+        super::save_maps::destroy_stats(e, this)
+    );
     if (flags & 1) != 0 {
         component_delete(e, this.addr());
     }

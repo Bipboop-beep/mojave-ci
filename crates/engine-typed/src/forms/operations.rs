@@ -5639,7 +5639,11 @@ pub fn package_location_is_location_generic(e: &mut Engine, this: Ptr) -> bool {
 pub fn ni_t_pointer_map_destruct(e: &mut Engine, this: Ptr) {
     const CHANGES_MAP_VTABLE: u32 = 0x0108_04a8;
     e.mem.set_u32(this.addr(), CHANGES_MAP_VTABLE);
-    e.call(0x0085_4f60, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_4f60,
+        super::save_maps::clear_changes(e, this)
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0086_3640,
@@ -5673,7 +5677,11 @@ pub fn tessaveloadgame_test(e: &mut Engine, this: Ptr, form: Ptr, force: u8) -> 
         0x0084_e3a0,
         engine_core::typed::leaf::word_at_c(e, form)
     );
-    e.call(0x0085_5220, &args![this, key, force]).bool()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_5220,
+        super::save_maps::remove_by_key(e, this, key, force)
+    )
 }
 
 // Typed from 00856c70
@@ -5856,7 +5864,11 @@ pub fn tessaveloadgame_invoke_lookup_form(e: &mut Engine, this: Ptr, form_id: u3
         );
     } else {
         let changes = Ptr::<()>::new(e.mem.u32(this.addr()));
-        e.call(0x0085_5220, &args![changes, form_id, 1u8]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0085_5220,
+            super::save_maps::remove_by_key(e, changes, form_id, 1u8)
+        );
     }
 }
 

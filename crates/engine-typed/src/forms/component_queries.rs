@@ -7434,8 +7434,7 @@ pub fn tessaveloadgame_test_section_enter(e: &mut Engine, this: Ptr, form: Ptr) 
     let queued = e.mem.u32(this.byte_add(M_I_QUEUED_REMOVE_CHANGES).addr());
     if queued != 0 {
         let changes = Ptr::<()>::new(e.mem.u32(this.addr()));
-        e.inline_helper()
-            .call(0x0085_5150, &args![changes, form, queued]);
+        engine_core::typed_call!(super::FAMILY,0x0085_5150,super::save_maps::clear_flags(e,changes, form, queued);inline);
         e.mem
             .set_u32(this.byte_add(M_I_QUEUED_REMOVE_CHANGES).addr(), 0);
     }

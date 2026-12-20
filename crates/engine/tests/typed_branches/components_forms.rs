@@ -2563,10 +2563,11 @@ fn conditions_from_0067c500() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x0085_52e0, components::interior_cell_new_references_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0085_5310, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0085_5310, &[Sample(2)])]], false).run().assert_same();
-    Diff::new(entry!(0x0085_5410, components::exterior_cell_new_references_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0085_5440, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0085_5440, &[Sample(2)])]], false).run().assert_same();
-    Diff::new(entry!(0x0085_5580, components::numeric_id_buffer_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0085_55b0, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0085_55b0, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0085_52e0, components::interior_cell_new_references_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).goes_by_address(&[0x0085_5310]).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0085_5310, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0085_5310, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0085_5410, components::exterior_cell_new_references_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).goes_by_address(&[0x0085_5440]).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0085_5440, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0085_5440, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0085_5580, components::numeric_id_buffer_map_scalar_deleting_destructor(Ptr, u32) -> Ptr)).goes_by_address(&[0x0085_55b0]).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0085_55b0, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0085_55b0, &[Sample(2)])]], false).run().assert_same();
     Diff::new(entry!(0x0085_7250, components::tessaveloadgame_destruct_3(Ptr, u32) -> Ptr))
+        .goes_by_address(&[0x0085_5730])
         .with_paths(
             &[
                 &[

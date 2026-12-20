@@ -1098,7 +1098,7 @@ enum Location {
     Interior(u32),
     Exterior { world: u32, key: u32 },
 }
-fn location_id(e: &mut Engine, form: u32) -> u32 {
+pub(super) fn location_id(e: &mut Engine, form: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
 }
 fn location(e: &mut Engine, form: Ptr) -> Option<Location> {

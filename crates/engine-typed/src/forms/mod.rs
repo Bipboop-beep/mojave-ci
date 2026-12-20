@@ -264,6 +264,8 @@ pub mod records;
 pub mod region;
 pub mod reputation;
 pub mod run_005e;
+pub mod save_maps;
+pub mod save_sections;
 pub mod scales;
 pub mod schedule;
 pub mod shared_queries;
@@ -1502,6 +1504,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(models::funcs());
     all.extend(object_records::funcs());
     all.extend(parameters::funcs());
+    all.extend(save_maps::funcs());
+    all.extend(save_sections::funcs());
     all.extend(object_activation::funcs());
     all.extend(tree_records::funcs());
     all.extend(door_records::funcs());
