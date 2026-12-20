@@ -4,16 +4,14 @@
 //! `crates/engine-bs/src/units/bsaudio/bsaudiomanager.rs`.
 //!
 //! The functions here run on the main thread and on the audio thread, so they follow the
-//! family's [`Threads::Both`](engine_core::typed::Threads). The float maths mirrors the
-//! translation's: values are loaded and stored as floats and the arithmetic is done in `f64`
-//! with a float store wherever the exe stores one, so it does not depend on the running
-//! thread's x87 precision.
+//! family's [`Threads::Both`](engine_core::typed::Threads). The moving emitter height uses the
+//! thread control word for the addition and the final float store.
 
 use super::FAMILY;
 use crate::image;
 use engine_core::ptr::{Inline, Ptr};
 use engine_core::types::{NiTPointerList, NiTPointerMap};
-use engine_core::x87::{fistp_chop64, x87_quiet};
+use engine_core::x87::{fistp_chop64, x87_add, x87_load32, x87_quiet, X87Ext};
 use engine_core::{args, entry, typed_call, Engine};
 
 // ---------------------------------------------------------------------------
@@ -3078,7 +3076,9 @@ pub fn fn_00adea90(e: &mut Engine, this: Ptr<BSAudioManager>) {
                 let y = e.mem.f32(object + 0x90);
                 let mut z = e.mem.f32(object + 0x94);
                 if e.mem.u32(sound + SOUND_TYPE_FLAGS) & 4 != 0 {
-                    z = crate::native::to_float(f64::from(z) + e.mem.f64(EMITTER_HEIGHT_OFFSET));
+                    let elevated =
+                        x87_add(x87_load32(z.to_bits()), e.mem.f64(EMITTER_HEIGHT_OFFSET));
+                    z = f32::from_bits(X87Ext::load64(elevated).store32());
                 }
                 e.vcall(sound, SOUND_SLOT_SET_EMITTER_POSITION, &args![x, y, z]);
             } else if sound == 0 {

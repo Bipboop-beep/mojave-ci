@@ -2134,14 +2134,17 @@ fn bsaudiomanager_00adddd0() {
 
 #[test]
 fn bsaudiomanager_00adea90() {
+    const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+    let moved = std::rc::Rc::new(std::cell::Cell::new(false));
+    let observed = moved.clone();
     Diff::new(entry!(
         0x00adea90,
         audio::bsaudiomanager::fn_00adea90(Ptr<BSAudioManager>)
     ))
     .manager_world()
-    // The moving-reference getter is a translation: both sides run it.
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
-    .setup(|e, c| {
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 15])])
+    .setup(move |e, c| {
         let this = queue_world(e);
         let shape = c.word(0);
         if shape != 0 {
@@ -2164,9 +2167,24 @@ fn bsaudiomanager_00adea90() {
         };
         map_set(e, this.addr() + 0x84, 0x33, object);
         install_vtable(e, this.addr() + 0x84, &[(0x04, MAP_HASH_STUB)]);
-        // The sound of that id: playing, or type bit 0x20000, when the shape says so.
+        // Shape 7 moves by state flag. Shape 15 plays and applies the height offset.
         if shape & 4 != 0 {
-            let sound = sound_object(e, shape & 8, if shape & 4 != 0 { 0x2_0000 } else { 0 });
+            let sound = if shape == 15 {
+                let sound = sound_object(e, 4, 0);
+                e.mem.set_u32(sound + SOUND_BEHAVIOUR, 1);
+                e.mem.set_f64(0x0101_79e0, 200.000_003);
+                let observed = observed.clone();
+                e.register_double(SLOT_SET_EMITTER_POSITION, move |_, a| {
+                    let upward = engine_core::x87::control_word() & 0x0c00 == 0x0800;
+                    let z = 203.5f32.to_bits() + u32::from(upward);
+                    assert_eq!(&a[1..4], &[1.5f32.to_bits(), 2.5f32.to_bits(), z]);
+                    observed.set(true);
+                    Ret::default()
+                });
+                sound
+            } else {
+                sound_object(e, 0, 0x2_0000)
+            };
             e.mem.set_u32(sound + 0x04, 0x33);
             map_set(e, this.addr() + 0x54, 0x33, sound);
         }
@@ -2175,6 +2193,7 @@ fn bsaudiomanager_00adea90() {
     .goes_by_address(&[0x00ae_7ee0, 0x00ae_76b0, 0x00ae_8bf0])
     .run()
     .assert_same();
+    assert!(moved.get());
 }
 
 // ---------------------------------------------------------------------------

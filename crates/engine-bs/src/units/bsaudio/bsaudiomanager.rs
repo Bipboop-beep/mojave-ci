@@ -3062,7 +3062,9 @@ pub fn fn_00adea90(e: &mut Engine, this: Ptr<BSAudioManager>) {
                 let y = e.mem.f32(object + 0x90);
                 let mut z = e.mem.f32(object + 0x94);
                 if e.mem.u32(sound + SOUND_TYPE_FLAGS) & 4 != 0 {
-                    z = (z as f64 + e.mem.f64(EMITTER_HEIGHT_OFFSET)) as f32;
+                    let elevated =
+                        x87_add(x87_load32(z.to_bits()), e.mem.f64(EMITTER_HEIGHT_OFFSET));
+                    z = f32::from_bits(X87Ext::load64(elevated).store32());
                 }
                 e.vcall(sound, SOUND_SLOT_SET_EMITTER_POSITION, &args![x, y, z]);
             } else if sound == 0 {
