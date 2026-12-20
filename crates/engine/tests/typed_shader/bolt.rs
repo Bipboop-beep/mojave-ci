@@ -338,6 +338,7 @@ fn load_pass() {
             let pixel = object(e, 1);
             e.mem.set_u32(this + 0x18c, vertex);
             e.mem.set_u32(this + 0x190, pixel);
+            e.call(NEW_PASS_00E804D0, &args![this + 0x168]);
             let pass = e.mem.u32(this + 0x168);
             e.mem.set_u32(pass + 0x18, 1);
             args![this].to_vec()

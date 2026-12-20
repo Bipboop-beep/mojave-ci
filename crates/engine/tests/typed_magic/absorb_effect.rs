@@ -190,6 +190,7 @@ fn scalar_deleting_destructor_deletes_with_flag_one() {
     .goes_by_address(&[0x0040_1030, 0x0045_cec0, 0x0066_b0d0])
     .goes_by_address(&[0x0048_3710])
     .inputs(&[Input::Flag])
+    .goes_by_address(&[0x00bc_1470])
     .setup(|e, case| {
         destructor_doubles(e);
         let this = e.mem.alloc(0x5c);
@@ -206,6 +207,7 @@ fn destructor_stops_the_bolt_and_gives_the_node_back() {
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0045_cec0, 0x0066_b0d0, 0x0096_11e0])
         .goes_by_address(&[0x0080_d930])
+        .goes_by_address(&[0x00bc_1470])
         .setup(|e, _| {
             destructor_doubles(e);
             let owner = object(e, &[(0xe8, 0x0900_00e8)]);
@@ -404,6 +406,7 @@ fn finish_takes_back_the_adjusted_magnitude_and_stops_the_bolt() {
         .goes_by_address(&[0x0049_5460, 0x0066_b0d0, 0x0082_5c00, 0x0096_11e0])
         .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Flag])
+        .goes_by_address(&[0x00bc_1470])
         .setup(|e, case| {
             pointers(e);
             e.register(0x0082_c810, ok);
@@ -445,6 +448,7 @@ fn start3d_builds_the_bolt_between_the_spines() {
         .goes_by_address(&[0x0043_8170])
         .goes_by_address(&[0x0043_8170])
         .goes_by_address(&[0x0043_81b0, 0x0051_9230, 0x0054_97a0])
+        .goes_by_address(&[0x00bc_18d0, 0x00bc_2360])
         .setup(|e, _| {
             globals(e);
             pointers(e);
@@ -647,6 +651,7 @@ fn update3d_aims_the_node_and_updates_the_bolt() {
     ])
     .inputs(&[Input::F32, Input::Flag])
     .max_cases(32)
+    .goes_by_address(&[0x00bc_2740])
     .setup(|e, case| {
         globals(e);
         let this = e.mem.alloc(0x5c);
