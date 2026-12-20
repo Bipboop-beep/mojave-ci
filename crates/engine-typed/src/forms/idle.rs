@@ -5,6 +5,9 @@ use engine_core::typed::leaf;
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x005f_f2e0, select(Ptr, u32, u32, u32) -> u32),
+        entry!(0x005f_f430, conditions_pass(Ptr, u32, u32, u8) -> bool),
+        entry!(0x005f_f7f0, set_idle_text(Ptr, u32) -> bool),
         entry!(0x005f_e180, destroy(Ptr)),
         entry!(0x005f_e600,copy_for_reference(Ptr,u8,u32)->u32),
     ]
@@ -184,4 +187,106 @@ pub fn copy_for_reference(e: &mut Engine, idle: Ptr, flag: u8, reference: u32) -
         }
     }
     copy
+}
+
+fn own_conditions(e: &mut Engine, idle: Ptr, first: u32, second: u32) -> bool {
+    let list = typed_call!(
+        dispatch::FAMILY,
+        0x0043_6aa0,
+        dispatch::refs::position(e, idle)
+    );
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x0068_0c30,
+        crate::scripts::condition::condition_is_true(e, list, first, second)
+    )
+}
+
+fn listed(e: &mut Engine, idle: Ptr, mut node: u32) -> bool {
+    while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
+        let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
+        let found = e.mem.u32(e.mem.u32(slot)) == idle.addr();
+        node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
+        if found {
+            return true;
+        }
+    }
+    false
+}
+
+// Typed from 005ff2e0
+/// Prefer the first playable descendant. For a file-backed idle, exclude entries already in the list.
+pub fn select(e: &mut Engine, idle: Ptr, first: u32, second: u32, list: u32) -> u32 {
+    if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, idle))
+        || !own_conditions(e, idle, first, second)
+    {
+        return 0;
+    }
+    let playable = if typed_call!(
+        FAMILY,
+        0x005f_f280,
+        super::entry_conditions::tes_idle_form_check_idle_file(e, idle)
+    ) {
+        !listed(e, idle, list)
+    } else {
+        typed_call!(
+            FAMILY,
+            0x005f_f1d0,
+            super::records::tes_idle_form_c_anim_data_bit_7_set(e, idle)
+        )
+    };
+    let count = typed_call!(FAMILY, 0x005f_f4a0, methods::get_offset_16(e, idle));
+    for index in 0..count {
+        let child = typed_call!(
+            FAMILY,
+            0x005f_f4d0,
+            methods::ni_form_array_query_form_at(e, idle, index)
+        );
+        if child != 0 {
+            let result = typed_call!(
+                FAMILY,
+                0x005f_f2e0,
+                select(e, Ptr::new(child), first, second, list)
+            );
+            if result != 0 {
+                return result;
+            }
+        }
+    }
+    if playable {
+        idle.addr()
+    } else {
+        0
+    }
+}
+
+// Typed from 005ff430
+pub fn conditions_pass(e: &mut Engine, idle: Ptr, first: u32, second: u32, ancestors: u8) -> bool {
+    if !own_conditions(e, idle, first, second) {
+        return false;
+    }
+    if ancestors != 0
+        && typed_call!(
+            ai::FAMILY,
+            0x0080_41a0,
+            ai::actor_frame::generic_location(e, idle)
+        ) != 0
+    {
+        let parent = typed_call!(
+            ai::FAMILY,
+            0x0080_41a0,
+            ai::actor_frame::generic_location(e, idle)
+        );
+        return typed_call!(
+            FAMILY,
+            0x005f_f430,
+            conditions_pass(e, Ptr::new(parent), first, second, ancestors)
+        );
+    }
+    true
+}
+
+// Typed from 005ff7f0
+pub fn set_idle_text(e: &mut Engine, idle: Ptr, text: u32) -> bool {
+    super::shared_queries::replace_text(e, idle.byte_add(0x4c), text)
 }

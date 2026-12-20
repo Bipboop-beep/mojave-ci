@@ -7,6 +7,8 @@ use engine_core::x87::{fistp_chop, x87_div, x87_load32, x87_mul, x87_store32};
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0061_51f0, race_body_texture(Ptr, i32, i32) -> u32),
+        entry!(0x0061_5330, set_race_text(Ptr, u32) -> bool),
         entry!(0x005f_cb70,load_faction(Ptr,Ptr)->bool),
         entry!(0x005f_7050, load_sound_paths(Ptr)),
         entry!(0x005f_c220, load_eyes(Ptr,Ptr)->bool),
@@ -793,4 +795,82 @@ pub fn load_faction(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
         }
     }
     true
+}
+
+// Typed from 006151f0
+/// Try the requested sex first, then its counterpart if the texture lacks a path.
+pub fn race_body_texture(e: &mut Engine, race: Ptr, sex: i32, part: i32) -> u32 {
+    let index = typed_call!(FAMILY, 0x0061_5300, component_queries::get_step(e, part));
+    if !(0..2).contains(&sex) || !(0..3).contains(&index) {
+        return 0;
+    }
+    for variant in [sex, 1 - sex] {
+        let texture = |e: &mut Engine| {
+            typed_call!(
+                FAMILY,
+                0x0061_3a20,
+                component_queries::tesrace_get_ptr_2(e, race, variant, index)
+            )
+            .addr()
+        };
+        if texture(e) == 0 {
+            continue;
+        }
+        let candidate = texture(e);
+        if typed_call!(
+            FAMILY,
+            0x0048_cee0,
+            super::component_parts::string_part_length(e, candidate)
+        ) != 0
+        {
+            return texture(e);
+        }
+    }
+    0
+}
+
+// Typed from 00615330
+pub fn set_race_text(e: &mut Engine, race: Ptr, text: u32) -> bool {
+    replace_text(e, race.byte_add(0x50c), text)
+}
+
+/// Compare a stack copy so the source may alias the old field contents.
+pub(super) fn replace_text(e: &mut Engine, field: Ptr, text: u32) -> bool {
+    replace_text_buffer(e, field, text, true)
+}
+
+pub(super) fn replace_text_buffer(e: &mut Engine, field: Ptr, text: u32, aligned: bool) -> bool {
+    use crate::magic;
+    let size = typed_call!(
+        FAMILY,
+        0x0044_a670,
+        super::debug_string::text_length(e, text)
+    )
+    .wrapping_add(1);
+    let reserved = if aligned {
+        size.wrapping_add(15) & !15
+    } else {
+        size
+    };
+    e.with_stack(reserved, |e, buf| {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_6d30,
+            crate::crt::game_wrappers::strcpy_s(e, buf, size, Ptr::new(text))
+        );
+        if typed_call!(
+            magic::FAMILY,
+            0x0040_8a80,
+            magic::effect_setting::str_cmp(e, field, buf, true)
+        ) == 0
+        {
+            return false;
+        }
+        typed_call!(
+            magic::FAMILY,
+            0x0040_37f0,
+            magic::effect_processing::bs_string_set(e, field, buf, 0u32)
+        );
+        true
+    })
 }

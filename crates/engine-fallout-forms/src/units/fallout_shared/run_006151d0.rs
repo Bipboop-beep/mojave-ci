@@ -300,7 +300,7 @@ fn change_reputation(e: &mut Engine, this: Ptr, which: i32, amount: ChangeAmount
             if e.call(PLAYER_IN_COMBAT, &args![player, 0u32]).u8() == 0
                 && e.call(IN_DIALOG, &[]).u8() == 0
             {
-                fn_006155f0(e, this);
+                e.call(0x0061_55f0, &args![this]);
             } else {
                 let player = e.global::<u32>(PLAYER);
                 e.call(

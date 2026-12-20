@@ -107,7 +107,9 @@ pub fn fn_005ff2e0(e: &mut Engine, this: Ptr, first: u32, second: u32, list: u32
         while index < count {
             let child = e.call(0x005f_f4d0, &engine_core::args![this, index]).u32();
             if child != 0 {
-                chosen = fn_005ff2e0(e, Ptr::new(child), first, second, list);
+                chosen = e
+                    .call(0x005f_f2e0, &args![child, first, second, list])
+                    .u32();
             }
             if chosen != 0 {
                 break;
@@ -136,7 +138,9 @@ pub fn fn_005ff430(e: &mut Engine, this: Ptr, first: u32, second: u32, flag: u8)
     }
     if flag != 0 && e.call(IDLE_PARENT, &args![this]).u32() != 0 {
         let parent = e.call(IDLE_PARENT, &args![this]).u32();
-        return fn_005ff430(e, Ptr::new(parent), first, second, flag);
+        return e
+            .call(0x005f_f430, &args![parent, first, second, flag])
+            .bool();
     }
     true
 }

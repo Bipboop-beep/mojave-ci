@@ -42,7 +42,6 @@ const CHUNK_IDLB: u32 = 0x424c_4449;
 const CHUNK_IDLC: u32 = 0x434c_4449;
 const CHUNK_IDLN: u32 = 0x4e4c_4449;
 const CHUNK_IDLT: u32 = 0x544c_4449;
-const IDLE_CONDITIONS_PASS: u32 = 0x005f_f430;
 
 /// The address of idle `index` in the array.
 fn idle_slot(e: &Engine, this: u32, index: u32) -> u32 {
@@ -79,9 +78,11 @@ fn idle_usable(e: &mut Engine, idle: u32, actor: u32, target: u32) -> bool {
         crate::ai::FAMILY,
         0x008b_2010,
         crate::ai::actor_update::can_use_idle(e, crate::word_as(actor), crate::word_as(idle))
-    ) && e
-        .call(IDLE_CONDITIONS_PASS, &args![idle, actor, target, 1u32])
-        .bool()
+    ) && typed_call!(
+        FAMILY,
+        0x005f_f430,
+        super::idle::conditions_pass(e, Ptr::new(idle), actor, target, 1u8)
+    )
 }
 
 // Typed from 004797e0

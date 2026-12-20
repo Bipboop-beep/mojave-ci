@@ -7860,7 +7860,11 @@ pub fn invoke_setting_value(e: &mut Engine, this: Ptr, large: u8) {
         crate::game_update::readers::setting_float(e, crate::word_as(setting))
     );
     let amount = engine_core::x87::x87_quiet_bits(e.mem.u32(at));
-    e.call(0x0061_5730, &args![this, 0u32, amount]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_5730,
+        super::reputation::raise_points(e, this, 0i32, f32::from_bits(amount))
+    );
 }
 
 // Typed from 00616de0

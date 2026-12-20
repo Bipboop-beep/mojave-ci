@@ -60,7 +60,7 @@
 005e1550	0	xNVSE built in (ADR-0016)
 005e4810	0	ITR
 006047c0	1	JIP
-006155f0	1	ITR
+006155f0	0	ITR
 00619820	1	nv-rs dialogue topic index
 0061a310	1	JIP, nv-rs dialogue topic index
 0061a380	2	nv-rs dialogue topic index

@@ -7367,6 +7367,15 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
     // Each checked in its typed body (2026-11-25): the `e.site` call at the seam, behind the
     // same extender test as the translation's.
     const KEPT: &[(u32, &str)] = &[
+        // JohnnyGuitar's fame and infamy icons for point and level changes.
+        (0x0061_5855, "forms"),
+        (0x0061_594c, "forms"),
+        (0x0061_5b19, "forms"),
+        (0x0061_5c04, "forms"),
+        (0x0061_5e06, "forms"),
+        (0x0061_5f0b, "forms"),
+        (0x0061_610a, "forms"),
+        (0x0061_6203, "forms"),
         // NiDynamicEffect::CopyMembers keeps JIP H05's full-word copy at the original site.
         (0x00a6_8d6b, "nimain"),
         // The seams inside members the run converted: each typed body keeps its `e.site`.

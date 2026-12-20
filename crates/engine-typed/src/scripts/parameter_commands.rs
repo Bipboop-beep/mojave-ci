@@ -568,9 +568,11 @@ pub fn script_reputation_title_index(e: &mut Engine, a: ScriptArgs) -> bool {
     if index > LAST_TITLE_CATEGORY {
         return false;
     }
-    let value = e
-        .call(0x0061_6a90, &args![object, index & u32::from(u8::MAX)])
-        .u8() as i8;
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_6a90,
+        crate::forms::reputation::title_index(e, crate::word_as(object), crate::word_as(index))
+    ) as i8;
     conditions::set_result(e, a.result, f64::from(value));
     true
 }
