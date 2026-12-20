@@ -381,31 +381,32 @@ fn release_object_011f9498(e: &mut Engine, object: u32) {
     e.set_global(OBJECT_011F9498, 0u32);
 }
 
-fn shader_creator(index: u32) -> Option<u32> {
-    match index {
-        1 => Some(0x00b7_a380),
-        2 => Some(0x00ba_cf00),
-        3 => Some(0x00bd_5920),
-        5 => Some(0x00bd_2e70),
-        6 => Some(0x00bb_2c00),
-        7 => Some(0x00b8_0e70),
-        8 => Some(0x00bb_6e30),
-        9 => Some(0x00bd_23f0),
-        0xa => Some(0x00b8_a390),
-        0xd => Some(0x00bd_14b0),
-        0xe => Some(0x00bc_fb00),
-        0xf => Some(0x00bc_d680),
-        0x10 => Some(0x00bc_c0a0),
-        0x11 => Some(0x00b8_6de0),
-        0x18 => Some(0x00ba_58b0),
-        0x19 => Some(0x00bc_10e0),
-        0x1a => Some(0x00bc_4af0),
-        0x1e => Some(0x00bb_0660),
-        0x20 => Some(0x00bc_ae90),
-        0x21 => Some(0x00bc_93c0),
-        0x22 => Some(0x00bc_59b0),
-        _ => None,
-    }
+fn create_shader(e: &mut Engine, index: u32) -> Option<u32> {
+    let shader = match index {
+        1 => return Some(e.call(0x00b7_a380, &args![]).u32()),
+        2 => return Some(e.call(0x00ba_cf00, &args![]).u32()),
+        3 => typed_call!(FAMILY, 0x00bd_5920, super::lod_passes::create(e)),
+        5 => typed_call!(FAMILY, 0x00bd_2e70, super::frond::create(e)),
+        6 => return Some(e.call(0x00bb_2c00, &args![]).u32()),
+        7 => typed_call!(FAMILY, 0x00b8_0e70, super::splatter::create(e)),
+        8 => return Some(e.call(0x00bb_6e30, &args![]).u32()),
+        9 => typed_call!(FAMILY, 0x00bd_23f0, super::debug_passes::create(e)),
+        0xa => typed_call!(FAMILY, 0x00b8_a390, super::sky_programs::create(e)),
+        0xd => typed_call!(FAMILY, 0x00bd_14b0, super::materials::create_hair(e)),
+        0xe => typed_call!(FAMILY, 0x00bc_fb00, super::materials::create_skin(e)),
+        0xf => typed_call!(FAMILY, 0x00bc_d680, super::materials::create_parallax(e)),
+        0x10 => typed_call!(FAMILY, 0x00bc_c0a0, super::decal::create(e)),
+        0x11 => typed_call!(FAMILY, 0x00b8_6de0, super::water_programs::create(e)),
+        0x18 => typed_call!(FAMILY, 0x00ba_58b0, super::creators::make_shader_18(e)),
+        0x19 => typed_call!(FAMILY, 0x00bc_10e0, super::bolt::create(e)),
+        0x1a => typed_call!(FAMILY, 0x00bc_4af0, super::beam::create(e)),
+        0x1e => typed_call!(FAMILY, 0x00bb_0660, super::bs_shader::make_shader_1e(e)),
+        0x20 => typed_call!(FAMILY, 0x00bc_ae90, super::tile::create(e)),
+        0x21 => typed_call!(FAMILY, 0x00bc_93c0, super::unlit_shader::create(e)),
+        0x22 => typed_call!(FAMILY, 0x00bc_59b0, super::volume_fog::create(e)),
+        _ => return None,
+    };
+    Some(shader.addr())
 }
 
 fn release_ni_pointer(e: &mut Engine, object: u32) {
@@ -2259,7 +2260,7 @@ pub fn get_shader(e: &mut Engine, index: u32) -> Ptr {
                 None
             }
         }
-        _ => shader_creator(index).map(|create| e.call(create, &args![]).u32()),
+        _ => create_shader(e, index),
     };
     if let Some(shader) = created {
         typed_call!(

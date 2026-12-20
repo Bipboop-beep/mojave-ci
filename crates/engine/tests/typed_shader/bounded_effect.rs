@@ -717,58 +717,68 @@ fn clear() {
 }
 #[test]
 fn construct_entries() {
-    check(entry!(0x00bd_6190, bounded_effect::construct_entries(Ptr, u32, u32, u32) -> Ptr))
-        .setup(|e, _| {
-            rig(e);
-            for page in [
-                0x0101_1000u32,
-                0x0109_4000,
-                0x010b_c000,
-                0x011f_9000,
-                0x0120_2000,
-            ] {
-                e.map(page, 0x1000);
-            }
-            e.set_global(SHADER_MODEL_011F91C0, 2i32);
-            for target in [
-                MEMBER_CONSTRUCT_00B57E70,
-                ATTACH_PROPERTY,
-                PREPARE_OBJECT,
-                ADDITIONAL_DATA_SET_BLOCK_COUNT,
-                ADDITIONAL_DATA_SET_BLOCK,
-                ADDITIONAL_DATA_SET_STREAM,
-                GEOMETRY_DATA_00A67260,
-            ] {
-                e.register(target, |_, _| Ret::default());
-            }
-            e.register(NI_ALLOCATE_00AA13E0, |e, a| e.mem.alloc(a[0]).into_ret());
-            e.register(GEOMETRY_CONSTRUCT_00C1A660, |e, a| {
-                e.mem.set_u32(a[0], REFERENCE_VTABLE);
-                let data = e.mem.alloc(0x40);
-                e.mem.set_u32(a[0] + 0xb8, data);
-                a[0].into_ret()
-            });
-            e.register(PROPERTY_CONSTRUCT_00B57F90, |e, a| {
-                e.mem.set_u32(a[0], REFERENCE_VTABLE);
-                e.mem.set_u32(a[0] + 0x20, 4);
-                a[0].into_ret()
-            });
-            e.register(ADDITIONAL_DATA_CONSTRUCT, |_, a| a[0].into_ret());
-            let source = object(e, 0);
-            e.mem.set_u32(source + 8, 0x88);
-            e.mem.set_u32(source + 0x10, 0x1010);
-            e.mem.set_u32(source + 0x14, 3);
-            let texture = object(e, 0);
-            e.mem.set_u32(source + 0x18, texture);
-            e.mem.set_u32(source + 0x1c, 0x1c1c);
-            e.mem.set_u32(source + 0x24, 0x2424);
-            e.mem.set_u16(source + 0x2c, 2);
-            e.mem.set_u8(source + 0x30, 1);
-            let this = e.mem.alloc(0x28);
-            args![this, source, 7u32, 0u32].to_vec()
-        })
-        .run()
-        .assert_same();
+    for (kind, model, flag) in [(0u8, 2i32, 0u32), (1, 1, 1)] {
+        check(entry!(0x00bd_6190, bounded_effect::construct_entries(Ptr, u32, u32, u32) -> Ptr))
+            .setup(move |e, _| {
+                rig(e);
+                for page in [
+                    0x0101_1000u32,
+                    0x0109_4000,
+                    0x010b_c000,
+                    0x011f_9000,
+                    0x0120_2000,
+                ] {
+                    e.map(page, 0x1000);
+                }
+                e.set_global(SHADER_MODEL_011F91C0, model);
+                for target in [
+                    MEMBER_CONSTRUCT_00B57E70,
+                    ATTACH_PROPERTY,
+                    PREPARE_OBJECT,
+                    ADDITIONAL_DATA_SET_BLOCK_COUNT,
+                    ADDITIONAL_DATA_SET_BLOCK,
+                    ADDITIONAL_DATA_SET_STREAM,
+                    GEOMETRY_DATA_00A67260,
+                ] {
+                    e.register(target, |_, _| Ret::default());
+                }
+                e.register(NI_ALLOCATE_00AA13E0, |e, a| e.mem.alloc(a[0]).into_ret());
+                let constructor = if kind == 1 {
+                    0x00c1_a480
+                } else {
+                    GEOMETRY_CONSTRUCT_00C1A660
+                };
+                e.register(constructor, |e, a| {
+                    e.mem.set_u32(a[0], REFERENCE_VTABLE);
+                    let data = e.mem.alloc(0x40);
+                    e.mem.set_u32(a[0] + 0xb8, data);
+                    a[0].into_ret()
+                });
+                e.register_double(PROPERTY_CONSTRUCT_00B57F90, move |e, a| {
+                    e.mem.set_u32(a[0], REFERENCE_VTABLE);
+                    e.mem.set_u32(a[0] + 0x20, if flag == 0 { 4 } else { 0 });
+                    e.mem.set_u32(a[0] + 0x38, 0x3838);
+                    a[0].into_ret()
+                });
+                e.register(ADDITIONAL_DATA_CONSTRUCT, |_, a| a[0].into_ret());
+                let source = object(e, 0);
+                e.mem.set_u32(source + 8, 0x88);
+                e.mem.set_u8(source + 0xc, kind);
+                e.mem.set_u32(source + 0x10, 0x1010);
+                e.mem.set_u32(source + 0x14, 3);
+                let texture = object(e, 0);
+                e.mem.set_u32(source + 0x18, texture);
+                e.mem.set_u32(source + 0x1c, 0x1c1c);
+                e.mem.set_u32(source + 0x20, 0x2020);
+                e.mem.set_u32(source + 0x24, 0x2424);
+                e.mem.set_u16(source + 0x2c, 2);
+                e.mem.set_u8(source + 0x30, 1 - kind);
+                let this = e.mem.alloc(0x28);
+                args![this, source, 7u32, flag].to_vec()
+            })
+            .run()
+            .assert_same();
+    }
 }
 #[test]
 fn destroy_entries() {
