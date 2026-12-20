@@ -1,4 +1,4 @@
-const CACHE_LEVEL: u32 = 0x011f_91c0;
+const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
 
 const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
 
@@ -59,7 +59,7 @@ const DELETE: u32 = 0x0060_0004;
 const CLONE: u32 = 0x0060_00f4;
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{lod_geometry, SHADER};
 
 fn check(entry: (u32, AbiFn)) -> Diff {
@@ -84,7 +84,7 @@ fn object(e: &mut Engine, size: u32, slot: u32, target: u32) -> u32 {
 fn rig(e: &mut Engine, level: u32) {
     e.map(0x011f_4000, 0x1000);
     e.map(0x011f_9000, 0x1000);
-    e.mem.set_u32(CACHE_LEVEL, level);
+    e.mem.set_u32(SHADER_MODEL_011F91C0, level);
     e.register(STREAM_CONSTRUCT, |_, _| Ret::default());
     e.register(BS_STREAM_DESTRUCT, |_, _| Ret::default());
     e.register(CACHE, |_, _| CACHE_OBJECT.into_ret());
@@ -187,9 +187,17 @@ fn cached_geometry() {
             .assert_same();
     }
     check(entry!(0x00b5_87c0,lod_geometry::cached_geometry(Ptr)->u32))
-        .setup(|e, _| {
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
             rig(e, 1);
-            let (root, _, _) = scene(e, false);
+            let (root, _, data) = scene(e, false);
+            if c.word(0) != 0 {
+                // 80 copies of 822 indices exceed the 16-bit limit; 79 fit.
+                let indices = e.mem.alloc(822 * 2);
+                e.mem.set_u16(indices + 821 * 2, 1);
+                e.mem.set_u32(data + 0x44, 822);
+                e.register_double(GET_TRI_LIST, move |_, _| indices.into_ret());
+            }
             let top = object(e, 0x10, 0xc, TOP_ROOT);
             e.register_double(TOP_ROOT, move |_, _| root.into_ret());
             let tops = e.mem.alloc(4);

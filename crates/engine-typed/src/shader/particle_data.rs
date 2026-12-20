@@ -100,9 +100,6 @@ const DOUBLE_MAX_010231B0: u32 = 0x0102_31b0;
 
 const ZERO_POINT_011F426C: u32 = 0x011f_426c;
 
-const POINT_ROTATE_004B4500: u32 = 0x004b_4500;
-
-const POINT_TRANSFORM_00524C40: u32 = 0x0052_4c40;
 pub(super) type Particles = ParticleShaderProperty;
 
 use super::bs_shader::release_reference as release;
@@ -237,14 +234,41 @@ fn blend_translations(e: &mut Engine, node: u32, parent: u32) -> [u32; 3] {
     ]
 }
 
-fn point_helper(e: &mut Engine, helper: u32, object: u32, point: [u32; 3]) -> [u32; 3] {
+enum Transform {
+    Position,
+    Direction,
+}
+
+fn transform_point(e: &mut Engine, kind: Transform, object: u32, point: [u32; 3]) -> [u32; 3] {
     e.with_stack(0x18, |e, block| {
         let input = block.addr();
         let output = block.addr() + 0xc;
         write_point(e, input, point);
-        let result = e
-            .call(helper, &args![object.wrapping_add(0x68), output, input])
-            .u32();
+        let matrix = object.wrapping_add(0x68);
+        let result = match kind {
+            Transform::Position => typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    Ptr::new(matrix),
+                    Ptr::new(output),
+                    input
+                )
+            )
+            .addr(),
+            Transform::Direction => typed_call!(
+                crate::dispatch::FAMILY,
+                0x004b_4500,
+                crate::dispatch::math::rotate(
+                    e,
+                    Ptr::new(matrix),
+                    Ptr::new(output),
+                    Ptr::new(input)
+                )
+            )
+            .addr(),
+        };
         read_point(e, result)
     })
 }
@@ -409,8 +433,8 @@ pub fn emit_second(e: &mut Engine, this: Ptr<Particles>, index: u32) {
             let x = signed_unit(e, r);
             velocity = unitize(e, [x87_quiet_bits(x), zero, x87_quiet_bits(z)]);
             if e.get(this, Particles::bWorldspace) != 0 {
-                position = point_helper(e, POINT_TRANSFORM_00524C40, first, position);
-                velocity = point_helper(e, POINT_ROTATE_004B4500, first, velocity);
+                position = transform_point(e, Transform::Position, first, position);
+                velocity = transform_point(e, Transform::Direction, first, velocity);
             }
         }
     }
@@ -516,7 +540,7 @@ pub fn copy_streams(e: &mut Engine, this: Ptr<Particles>, index: u32) {
         let r = rand(e);
         let x = signed_unit(e, r);
         let direction = unitize(e, [x87_quiet_bits(x), x87_store32(0.0), x87_quiet_bits(z)]);
-        velocity = point_helper(e, POINT_ROTATE_004B4500, target, direction);
+        velocity = transform_point(e, Transform::Direction, target, direction);
         store_particle(e, this, index, position, velocity);
         return;
     }
@@ -589,8 +613,8 @@ pub fn copy_streams(e: &mut Engine, this: Ptr<Particles>, index: u32) {
         velocity = read_point(e, at);
     }
     if e.get(this, Particles::bWorldspace) != 0 {
-        position = point_helper(e, POINT_TRANSFORM_00524C40, target, position);
-        velocity = point_helper(e, POINT_ROTATE_004B4500, target, velocity);
+        position = transform_point(e, Transform::Position, target, position);
+        velocity = transform_point(e, Transform::Direction, target, velocity);
     }
     store_particle(e, this, index, position, velocity);
 }
@@ -612,7 +636,7 @@ pub fn emit_first(e: &mut Engine, this: Ptr<Particles>, index: u32) {
             let r = rand(e);
             let x = signed_unit(e, r);
             let direction = unitize(e, [x87_quiet_bits(x), x87_store32(0.0), x87_quiet_bits(z)]);
-            velocity = point_helper(e, POINT_ROTATE_004B4500, target, direction);
+            velocity = transform_point(e, Transform::Direction, target, direction);
         } else {
             position = read_point(e, target + 0x8c);
             let r = rand(e);

@@ -842,14 +842,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                 0,
             ],
         );
-        if e.global::<u32>(PARTICLE_COUNT_012003EC) == 0 {
-            let count = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
-                0x1a
-            } else {
-                0x4e
-            };
-            e.set_global::<u32>(PARTICLE_COUNT_012003EC, count);
-        }
+        particle_count(e);
         let count = e.global::<u32>(PARTICLE_COUNT_012003EC);
         let data = e.mem.u32(base + 0x70);
         super::property::add_constant_entry(

@@ -2,7 +2,7 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const CACHE_LEVEL: u32 = 0x011f_91c0;
+const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
 
 const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
 
@@ -583,7 +583,7 @@ fn make_cached(
 // Typed from 00b587c0
 pub fn cached_geometry(e: &mut Engine, request: Ptr) -> u32 {
     let request = request.addr();
-    if e.mem.u32(CACHE_LEVEL) == 0 {
+    if e.mem.u32(SHADER_MODEL_011F91C0) == 0 {
         return 0;
     }
     e.with_stack(FRAME_SIZE, |e, frame| {
@@ -652,7 +652,7 @@ pub fn cached_geometry(e: &mut Engine, request: Ptr) -> u32 {
                     }
                 };
                 let data = e.mem.u32(geometry.wrapping_add(0xb8));
-                let limit = if (e.mem.i32(CACHE_LEVEL)) < 2 {
+                let limit = if (e.mem.i32(SHADER_MODEL_011F91C0)) < 2 {
                     0x50
                 } else {
                     0xe4

@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::layout::BSShaderProperty;
 use engine_typed::shader::{particle_data, SHADER};
 use particle_data::ParticleShaderProperty as Particles;
@@ -231,6 +231,7 @@ fn check(entry: (u32, AbiFn)) -> Diff {
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
+        .family_with_doubles(&engine_typed::forms::FORMS)
         .family_with_doubles(&engine_typed::garbage::GARBAGE)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
         .family_with_doubles(&engine_typed::process::PROCESS)
@@ -328,12 +329,12 @@ fn emit_second() {
         particle_data::emit_second(Ptr<Particles>, u32)
     ))
     .setup(|e, _| {
-        rig(e, 1, vec![32767, 32767, 0]);
+        rig(e, 2, vec![32767, 32767, 0]);
         let target = object(e);
-        let this = property(e, 1, &[target]);
+        let this = property(e, 2, &[target]);
         e.set(this, Particles::fRayLength, 8.0f32.to_bits());
         e.set(this, Particles::fTimer, 3.0f32.to_bits());
-        args![this, 0u32].to_vec()
+        args![this, 1u32].to_vec()
     })
     .run()
     .assert_same();
@@ -416,7 +417,7 @@ fn copy_streams() {
         particle_data::copy_streams(Ptr<Particles>, u32)
     ))
     .setup(|e, _| {
-        rig(e, 1, vec![0, 1, 3]);
+        rig(e, 2, vec![0, 1, 3]);
         let skipped = object(e);
         let target = object(e);
         let data = e.mem.alloc(0x40);
@@ -430,8 +431,8 @@ fn copy_streams() {
         }
         e.mem.set_u32(data + 0x20, positions);
         e.mem.set_u32(data + 0x24, normals);
-        let this = property(e, 1, &[skipped, target]);
-        args![this, 0u32].to_vec()
+        let this = property(e, 2, &[skipped, target]);
+        args![this, 1u32].to_vec()
     })
     .run()
     .assert_same();
@@ -543,17 +544,46 @@ fn emit_first() {
         particle_data::emit_first(Ptr<Particles>, u32)
     ))
     .setup(|e, _| {
-        rig(e, 1, vec![0, 0, 32767, 0]);
+        rig(e, 2, vec![0, 0, 32767, 0]);
         let target = object(e);
         e.mem.set_f32(target + 0x94, 9.0);
-        let this = property(e, 1, &[target]);
-        args![this, 0u32].to_vec()
+        let this = property(e, 2, &[target]);
+        args![this, 1u32].to_vec()
     })
     .run()
     .assert_same();
 }
 #[test]
 fn update() {
+    check(entry!(
+        0x00ba_7b60,
+        particle_data::update(Ptr<Particles>, f32, u8, u8)
+    ))
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, c| {
+        rig(e, 4, vec![0, 32767, 0, 32767]);
+        let target = object(e);
+        let mesh = e.mem.alloc(0x40);
+        e.mem.set_u32(target + 0xb8, mesh);
+        e.mem.set_u16(mesh + 8, 1);
+        e.mem.set_f32(target + 0x8c, 7.0);
+        let this = property(e, 4, &[target]);
+        e.set(this, Particles::fLifetime, 4.0f32.to_bits());
+        e.set(this, Particles::fMaxParticleRatio, 1.0f32.to_bits());
+        e.set(this, Particles::fTimer, 9.0f32.to_bits());
+        e.set(this, Particles::eEmitterType, c.word(0));
+        e.set(this, Particles::iParticleCount, 3);
+        let data = e.get(this, Particles::pInstanceData);
+        for (i, birth) in [f32::NAN, 5.0, 12.0, 9.0].into_iter().enumerate() {
+            let at = data + 0x30 * i as u32;
+            e.mem.set_f32(at + 0xc, birth);
+            e.mem.set_f32(at + 0x1c, 1.0);
+        }
+        e.mem.set_f32(data + 2 * 0x30, f32::MAX);
+        args![this, 10.0f32, 0u32, 1u32].to_vec()
+    })
+    .run()
+    .assert_same();
     check(entry!(
         0x00ba_7b60,
         particle_data::update(Ptr<Particles>, f32, u8, u8)
