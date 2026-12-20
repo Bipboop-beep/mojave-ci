@@ -691,6 +691,7 @@ fn d3d_program_cache_containers_and_io() {
         }
         vec![arr, slot]
     })
+    .goes_by_address(&[0x00a6_3ae0])
     .run()
     .assert_same();
 

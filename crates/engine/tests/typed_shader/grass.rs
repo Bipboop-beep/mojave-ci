@@ -359,6 +359,7 @@ fn streamed_texture() {
             e.register(0x00aa_10f0, |_, _| ret(0));
             vec![filled(e, 0x98), e.mem.alloc(24)]
         })
+        .goes_by_address(&[0x00a6_4ce0])
         .run()
         .assert_same();
 }

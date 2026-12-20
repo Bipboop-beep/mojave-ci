@@ -442,8 +442,30 @@ fn renderer_transform_draw_and_lifecycle() {
                 e.mem.set_u32(0x0126_f0d8, 0);
                 e.register(0x00fd_f0b0, |_, _| 0u32.into_ret());
             }
-            e.register(STREAM_UNREG, |_, _| Ret::default());
-            e.register(STREAM_REG, |_, _| Ret::default());
+            // The DX9 fixture enables NiMain and dispatch. Let the real loader
+            // calls remove from an empty bucket and insert a node into it.
+            let loaders = e.mem.alloc(0x14);
+            let slots = e.mem.alloc(0x10);
+            let bucket = e.mem.alloc(4);
+            let free = e.mem.alloc(12);
+            let hash = e.mem.alloc(4);
+            let insert = e.mem.alloc(4);
+            e.mem.set_u32(0x011f_4784, loaders);
+            e.mem.set_u32(loaders, slots);
+            e.mem.set_u32(loaders + 4, 1);
+            e.mem.set_u32(loaders + 8, bucket);
+            e.mem.set_u32(loaders + 12, 0);
+            e.mem.set_u32(bucket, 0);
+            e.mem.set_u32(0x011c_5f58, free);
+            e.mem.set_u32(free, 0);
+            e.mem.set_u32(slots + 4, hash);
+            e.mem.set_u32(slots + 12, insert);
+            e.register_double(hash, |_, _| 0u32.into_ret());
+            e.register_double(insert, |e, a| {
+                e.mem.set_u32(a[1] + 4, a[2]);
+                e.mem.set_u32(a[1] + 8, a[3]);
+                Ret::default()
+            });
             args
         })
         .run()

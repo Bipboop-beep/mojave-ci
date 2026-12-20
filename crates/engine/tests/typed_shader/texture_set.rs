@@ -48,6 +48,7 @@ fn stream_names() {
         .assert_same();
     Diff::new(entry!(0x00ba_8970, texture_set::save(Ptr, u32)))
         .with_stream_names()
+        .goes_by_address(&[0x00a6_4160])
         .run()
         .assert_same();
     Diff::new(entry!(

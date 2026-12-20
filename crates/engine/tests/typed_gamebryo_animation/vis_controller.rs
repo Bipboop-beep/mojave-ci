@@ -166,6 +166,7 @@ fn vis_controller_load_link_and_viewer_strings() {
             vec![this, stream]
         })
         .goes_by_address(&[BASE_LINK_OBJECT])
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 

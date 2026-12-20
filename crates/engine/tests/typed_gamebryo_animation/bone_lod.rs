@@ -1031,6 +1031,7 @@ fn bs_bone_streams() {
             });
             vec![this, save_stream(e)]
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c5_3ab0, bs_bone_lod::post_link(Ptr, Ptr)))
