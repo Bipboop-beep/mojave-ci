@@ -1526,7 +1526,7 @@ pub fn font_font(
             }
             e.set(this, Font::iFontNum, font_num);
             if load != 0 {
-                font_load(e, this);
+                e.call(0x00a1_5320, &args![this]);
             }
         }
     });
@@ -3583,7 +3583,7 @@ pub fn font_manager_char_data_revert_to_default(e: &mut Engine, this: Ptr<CharDa
     e.set(this, CharData::iJustification, 1);
     let name = this.at(CharData::xFilename);
     e.call(BS_STRING_SET, &args![name, 0u32, 0u32]);
-    font_manager_char_data_set_char(e, this, b' ');
+    e.call(0x00a1_b7f0, &args![this, b' ']);
 }
 
 // Translated from 00a1b7f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3710,7 +3710,7 @@ pub fn fn_00a1bc70(
         e.mem.set_u32(this.addr() + 0x20 + 4 * i, 0);
     }
     e.set(this, TextPage::iLastFontHeight, 0x23);
-    fn_00a19c00(e, this, char_data, 0);
+    e.call(0x00a1_9c00, &args![this, char_data, 0u32]);
     this
 }
 
@@ -3738,7 +3738,7 @@ pub fn fn_00a1bd40(
     e.set(this, TextLine::iRise, 0);
     e.set(this, TextLine::iDrop, 0);
     e.set(this, TextLine::iSkippedSpace, skipped);
-    fn_00a19f70(e, this, char_data, 0);
+    e.call(0x00a1_9f70, &args![this, char_data, 0u32]);
     this
 }
 
