@@ -78,8 +78,8 @@ const NOT_COMMITTED: u32 = 0x2000_0000;
 fn report_commit(e: &mut Engine, format: u32, address: u32, size: u32) {
     e.with_stack(0x100, |e, text| {
         engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![text, 0x100u32, format, address, size]); words text, 0x100u32, format, address, size);
-        let handler = e.global::<u32>(MESSAGE_HANDLER);
-        if handler != 0 {
+        if e.global::<u32>(MESSAGE_HANDLER) != 0 {
+            let handler = e.global::<u32>(MESSAGE_HANDLER);
             e.vcall(handler, 0x14, &args![2u32, text, 0u32, 0u32, 0u32]);
         }
     });
@@ -95,17 +95,10 @@ fn commit(e: &mut Engine, address: u32, size: u32) -> bool {
         != 0
 }
 
-/// After a commit: the compiler folded the flag's new value to false (`XOR ECX,ECX; JZ`), so
-/// the not-committed bit is always cleared; the branch that would set it never runs
-/// (translated anyway).
+/// A successful commit clears the flag unconditionally.
 fn mark_committed(e: &mut Engine, block: u32) {
-    let folded = std::hint::black_box(false);
     let flags = e.mem.u32(block + 4);
-    if folded {
-        e.mem.set_u32(block + 4, flags | NOT_COMMITTED);
-    } else {
-        e.mem.set_u32(block + 4, flags & !NOT_COMMITTED);
-    }
+    e.mem.set_u32(block + 4, flags & !NOT_COMMITTED);
 }
 
 // Typed from 00aaa6e0
@@ -121,8 +114,8 @@ pub fn fn_00aaa6e0(e: &mut Engine, this: Ptr, size: u32, _unused_2: u32) {
 // Typed from 00aa9ca0
 /// Link the new block after the current heap tail.
 pub fn fn_00aa9ca0(e: &mut Engine, this: Ptr<AbstractHeap>, block: Ptr) {
-    let tail = e.get(this, AbstractHeap::pBlockTail);
-    if tail != 0 {
+    if e.get(this, AbstractHeap::pBlockTail) != 0 {
+        let tail = e.get(this, AbstractHeap::pBlockTail);
         e.mem.set_u32(block.addr(), tail);
         e.set(this, AbstractHeap::pBlockTail, block.addr());
     } else {
@@ -151,16 +144,19 @@ fn find_free_list(e: &mut Engine, this: Ptr<AbstractHeap>, size: u32) -> u32 {
         return list;
     }
     let minimum = e.get(this, AbstractHeap::MinFreeBlockSize);
+    let alignment = e.get(this, AbstractHeap::iDefaultAlignment);
     list = list.wrapping_add((minimum / alignment).wrapping_mul(8));
     if list > e.get(this, AbstractHeap::pLastSmallList) {
         return large;
     }
-    let padded = size.wrapping_add(minimum) as i32;
+    let padded = size.wrapping_add(e.get(this, AbstractHeap::MinFreeBlockSize)) as i32;
     let start = if padded > 0x1000 {
         -1
     } else {
         // `IDIV`, then the signed division by 64 (`CDQ; AND EDX,0x3f; ADD; SAR 6`).
-        let lists = padded.wrapping_div(alignment as i32).wrapping_sub(1);
+        let lists = padded
+            .wrapping_div(e.get(this, AbstractHeap::iDefaultAlignment) as i32)
+            .wrapping_sub(1);
         lists / 64
     };
     let mut bucket = start;
@@ -169,7 +165,7 @@ fn find_free_list(e: &mut Engine, this: Ptr<AbstractHeap>, size: u32) -> u32 {
         if e.mem.u32(entry.wrapping_add(0x2058)) != 0 {
             let bucket_first = e.mem.u32(entry.wrapping_add(0x205c));
             if bucket_first > list {
-                list = bucket_first;
+                list = e.mem.u32(entry.wrapping_add(0x205c));
             }
             while e.mem.u32(list + 4) == 0 {
                 // The bucket's end is the next bucket's first list (for the last bucket that
@@ -204,7 +200,8 @@ pub fn abstract_heap_base_allocate(e: &mut Engine, this: Ptr<AbstractHeap>, size
         8
     } else {
         let alignment = e.get(this, AbstractHeap::iDefaultAlignment);
-        size.wrapping_add(alignment).wrapping_sub(1) & !alignment.wrapping_sub(1)
+        size.wrapping_add(alignment).wrapping_sub(1)
+            & !e.get(this, AbstractHeap::iDefaultAlignment).wrapping_sub(1)
     };
     let mut result = 0u32;
     let list = find_free_list(e, this, size);
@@ -213,8 +210,7 @@ pub fn abstract_heap_base_allocate(e: &mut Engine, this: Ptr<AbstractHeap>, size
         while block != 0 {
             let block_size = e.mem.u32(block + 4) & SIZE_MASK;
             let spare = block_size.wrapping_sub(size) as i32;
-            let minimum = e.get(this, AbstractHeap::MinFreeBlockSize) as i32;
-            if spare != 0 && spare < minimum {
+            if spare != 0 && spare < e.get(this, AbstractHeap::MinFreeBlockSize) as i32 {
                 block = e.mem.u32(block + 0xc);
                 continue;
             }
@@ -316,8 +312,11 @@ pub fn abstract_heap_base_allocate(e: &mut Engine, this: Ptr<AbstractHeap>, size
                 .get(this, AbstractHeap::iMemAllocated)
                 .wrapping_add(needed);
             e.set(this, AbstractHeap::iMemAllocated, allocated);
-            if (allocated as i32) > (e.get(this, AbstractHeap::iMemAllocatedHigh) as i32) {
-                e.set(this, AbstractHeap::iMemAllocatedHigh, allocated);
+            if (e.get(this, AbstractHeap::iMemAllocated) as i32)
+                > (e.get(this, AbstractHeap::iMemAllocatedHigh) as i32)
+            {
+                let current = e.get(this, AbstractHeap::iMemAllocated);
+                e.set(this, AbstractHeap::iMemAllocatedHigh, current);
             }
             result = block.wrapping_add(8);
             let total = e.get(this, AbstractHeap::iBlockMemAllocated);

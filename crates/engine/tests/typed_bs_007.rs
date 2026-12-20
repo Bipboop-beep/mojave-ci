@@ -384,11 +384,12 @@ mod pair_cases {
         fn fn_00aa5ff0_matches() {
             Diff::new(entry!(0x00aa_5ff0, pair::fn_00aa5ff0(Ptr)))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     e.register(GET_CURRENT_THREAD_ID, |_, _| 0x44u32.into_ret());
                     e.register(SLEEP, |_, _| Ret::default());
                     // The exchange fails `failures` times (another thread bumped the count), then works.
-                    let failures = Rc::new(Cell::new(0u32));
+                    let failures = Rc::new(Cell::new(if c.word(0) == 2 { 2u32 } else { 0 }));
                     let left = failures.clone();
                     e.register_double(INTERLOCKED_COMPARE_EXCHANGE, move |e, a| {
                         let old = e.mem.u32(a[0]);
@@ -404,7 +405,8 @@ mod pair_cases {
                     });
                     let lock = e.mem.alloc(8);
                     e.mem.set_u32(lock, 2);
-                    e.mem.set_u32(lock + 4, 0x44);
+                    e.mem
+                        .set_u32(lock + 4, if c.word(0) == 0 { 0x44 } else { 0 });
 
                     args![lock].to_vec()
                 })
@@ -448,14 +450,37 @@ mod lock_ops_cases {
         }
         const THREAD: u32 = 77;
 
+        fn contended_lock(e: &mut Engine, mode: u32) -> Ptr {
+            lock_engine(e);
+            match mode {
+                0 => lock(e, WRITE_FLAG | 1, THREAD),
+                1 => lock(e, WRITE_FLAG | 1, THREAD + 1),
+                2 => lock(e, 0, 0),
+                3 => lock(e, 2, 0),
+                _ => {
+                    let mut first = true;
+                    e.register_double(INTERLOCKED_COMPARE_EXCHANGE, move |e, a| {
+                        if first {
+                            first = false;
+                            e.mem.set_u32(a[0], 1);
+                        }
+                        let old = e.mem.u32(a[0]);
+                        if old == a[2] {
+                            e.mem.set_u32(a[0], a[1]);
+                        }
+                        old.into_ret()
+                    });
+                    lock(e, 0, 0)
+                }
+            }
+        }
         #[test]
         fn fn_00aa6120_matches() {
             Diff::new(entry!(0x00aa_6120,lock_ops::fn_00aa6120(Ptr) -> bool))
                 .family(&BS_CORE)
-                .setup(|e, _| {
-                    lock_engine(e);
-                    // The writer re-enters.
-                    let l = lock(e, WRITE_FLAG | 1, THREAD);
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+                .setup(|e, c| {
+                    let l = contended_lock(e, c.word(0));
                     args![l].to_vec()
                 })
                 .run()
@@ -466,9 +491,9 @@ mod lock_ops_cases {
         fn fn_00aa61b0_matches() {
             Diff::new(entry!(0x00aa_61b0,lock_ops::fn_00aa61b0(Ptr) -> bool))
                 .family(&BS_CORE)
-                .setup(|e, _| {
-                    lock_engine(e);
-                    let l = lock(e, WRITE_FLAG | 1, THREAD);
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+                .setup(|e, c| {
+                    let l = contended_lock(e, c.word(0));
                     args![l].to_vec()
                 })
                 .run()
@@ -479,10 +504,9 @@ mod lock_ops_cases {
         fn fn_00aa6220_matches() {
             Diff::new(entry!(0x00aa_6220,lock_ops::fn_00aa6220(Ptr) -> bool))
                 .family(&BS_CORE)
-                .setup(|e, _| {
-                    lock_engine(e);
-                    // The writer re-enters.
-                    let l = lock(e, WRITE_FLAG | 1, THREAD);
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+                .setup(|e, c| {
+                    let l = contended_lock(e, c.word(0));
                     args![l].to_vec()
                 })
                 .run()
@@ -506,9 +530,10 @@ mod lock_ops_cases {
         fn fn_00aa62e0_matches() {
             Diff::new(entry!(0x00aa_62e0, lock_ops::fn_00aa62e0(Ptr)))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[1, 2])])
+                .setup(|e, c| {
                     lock_engine(e);
-                    let l = lock(e, WRITE_FLAG | 2, THREAD);
+                    let l = lock(e, WRITE_FLAG | c.word(0), THREAD);
                     args![l].to_vec()
                 })
                 .run()
@@ -519,9 +544,10 @@ mod lock_ops_cases {
         fn fn_00aa6330_matches() {
             Diff::new(entry!(0x00aa_6330,lock_ops::fn_00aa6330(Ptr) -> bool))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 77])])
+                .setup(|e, c| {
                     lock_engine(e);
-                    let l = lock(e, 0, THREAD);
+                    let l = lock(e, 0, c.word(0));
                     args![l].to_vec()
                 })
                 .run()
@@ -544,13 +570,20 @@ mod pool_reserve_cases {
                 pool_reserve::fn_00aa65b0(Ptr<MemoryPool>)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
-                // Free from 0x0300_0000 on.
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
+                // Range available after two misses, exhausted, or already reserved.
                 e.register(VIRTUAL_ALLOC, |_, a| {
                     (if a[0] >= 0x0300_0000 { a[0] } else { 0 }).into_ret()
                 });
                 let pool: Ptr<MemoryPool> = e.new_object();
                 e.set(pool, MemoryPool::iPoolSize, 0x10_0000);
+                if c.word(0) == 1 {
+                    e.register(VIRTUAL_ALLOC, |_, _| 0u32.into_ret());
+                }
+                if c.word(0) == 2 {
+                    e.set(pool, MemoryPool::pHeap, 0x01000000);
+                }
 
                 args![pool].to_vec()
             })
@@ -620,17 +653,29 @@ mod pool_lifetime_cases {
                     u32,
                 ) -> Ptr<MemoryPool>
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 e.register(RESERVE_RANGE, |e, a| {
                     e.mem.set_u32(a[0] + 4, 0x0100_0000);
                     Ret::default()
                 });
-                e.register(MEMORY_MANAGER_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
+                e.register(MEMORY_MANAGER_ALLOCATE, |e, a| {
+                    e.mem.alloc(a[1].max(1)).into_ret()
+                });
                 e.register(AFTER_COUNTS, no_op);
                 let pool: Ptr<MemoryPool> = e.new_object();
                 e.set(pool, MemoryPool::pFreeHead, 9);
 
-                args![pool, 0x1du32, 0x3000u32, 0x0abcu32].to_vec()
+                if c.word(0) == 1 {
+                    e.register(RESERVE_RANGE, no_op);
+                }
+                args![
+                    pool,
+                    if c.word(0) == 1 { 0u32 } else { 0x1d },
+                    if c.word(0) == 2 { 0x800u32 } else { 0x3000 },
+                    0x0abcu32
+                ]
+                .to_vec()
             })
             .goes_by_address(&[0x00aa_65b0, 0x00aa_6980])
             .run()
@@ -682,8 +727,10 @@ mod pool_table_cases {
         #[test]
         fn fn_00aa7030_matches() {
             Diff::new(entry!(0x00aa_7030, pool_table::fn_00aa7030()))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 3])])
+                .setup(|e, c| {
                     pool_engine(e);
+                    e.set_global(0x011f_6bd0, c.word(0));
                     e.set_global(POOLS + 4 * 3, 0x0600_0000u32);
                     e.set_global(POOLS + 4 * 255, 0x0600_0100u32);
                     args![].to_vec()
@@ -696,7 +743,8 @@ mod pool_table_cases {
         #[test]
         fn fn_00aa70c0_matches() {
             Diff::new(entry!(0x00aa_70c0,pool_table::fn_00aa70c0(Ptr, u32) -> u32))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 7])])
+                .setup(|e, c| {
                     pool_engine(e);
                     let nodes = [
                         0x0500_0050,
@@ -707,7 +755,7 @@ mod pool_table_cases {
                         0x0500_0020,
                         0x0500_0080,
                     ];
-                    let head = list(e, &nodes);
+                    let head = list(e, &nodes[..c.word(0) as usize]);
                     args![0u32, head].to_vec()
                 })
                 .run()
@@ -717,12 +765,14 @@ mod pool_table_cases {
         #[test]
         fn fn_00aa7260_matches() {
             Diff::new(entry!(0x00aa_7260, pool_table::fn_00aa7260(Ptr)))
-                .setup(|e, _| {
+                .family(&engine_typed::bs_core::BS_CORE)
+                .inputs(&[engine_core::typed::diff::Input::Of(&[1, 2])])
+                .setup(|e, c| {
                     pool_engine(e);
                     let pool = e.mem.alloc(0x60);
                     let head = list(e, &[0x0500_0020, 0x0500_0010]);
                     e.mem.set_u32(pool + POOL_FREE_HEAD, head);
-                    e.mem.set_u32(pool + POOL_FREE_COUNT, 1);
+                    e.mem.set_u32(pool + POOL_FREE_COUNT, c.word(0));
                     args![pool].to_vec()
                 })
                 .run()
@@ -732,8 +782,19 @@ mod pool_table_cases {
         #[test]
         fn fn_00aa7290_matches() {
             Diff::new(entry!(0x00aa_7290, pool_table::fn_00aa7290(u32)))
-                .setup(|e, _| {
+                .family(&engine_typed::bs_core::BS_CORE)
+                .goes_by_address(&[SPIN_LOCK_ENTER])
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     pool_engine(e);
+                    if c.word(0) != 0 {
+                        let pool = e.mem.alloc(0x60);
+                        e.set_global(POOLS + 4 * 5, pool);
+                        let head = list(e, &[0x0500_0020, 0x0500_0010]);
+                        e.mem.set_u32(pool + POOL_FREE_HEAD, head);
+                        e.mem.set_u32(pool + POOL_FREE_COUNT, 2);
+                        e.mem.set_u32(pool + 0x24, c.word(0) - 1);
+                    }
                     args![5u32].to_vec()
                 })
                 .run()
@@ -743,10 +804,11 @@ mod pool_table_cases {
         #[test]
         fn fn_00aa7300_matches() {
             Diff::new(entry!(0x00aa_7300, pool_table::fn_00aa7300(Ptr)))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[8, 9])])
+                .setup(|e, c| {
                     pool_engine(e);
                     let pool = e.mem.alloc(0x60);
-                    e.mem.set_u32(pool + POOL_CHECK_SIZE, 9);
+                    e.mem.set_u32(pool + POOL_CHECK_SIZE, c.word(0));
                     let head = list(e, &[0x0500_0020, 0x0500_0010]);
                     e.mem.set_u32(pool + POOL_FREE_HEAD, head);
                     args![pool].to_vec()
@@ -759,8 +821,10 @@ mod pool_table_cases {
         #[test]
         fn fn_00aa7370_matches() {
             Diff::new(entry!(0x00aa_7370, pool_table::fn_00aa7370()))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 3])])
+                .setup(|e, c| {
                     pool_engine(e);
+                    e.set_global(0x011f_6bec, c.word(0));
                     let pool = e.mem.alloc(0x60);
                     e.set_global(POOLS + 4 * 7, pool);
                     args![].to_vec()
@@ -1938,9 +2002,19 @@ mod cleanup {
             pool_lifetime::fn_00aa6800(Ptr<MemoryPool>)
         ))
         .family(&BS_CORE)
-        .setup(|e, _| {
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            e.map(0x011f_6000, 0x1000);
             e.register_double(0x00aa_4060, |_, _| Ret::default());
-            vec![e.new_object::<MemoryPool>().addr()]
+            e.register(0x00fd_f10c, |_, _| 1u32.into_ret());
+            let pool = e.new_object::<MemoryPool>();
+            e.set(pool, MemoryPool::pHeap, c.word(0) * 0x01000000);
+            e.set(pool, MemoryPool::iPoolSize, 0x10000);
+            e.set(pool, MemoryPool::iAlignedBlockSize, 0x20);
+            e.set(pool, MemoryPool::pPageRefCount, 0x5000);
+            e.set_global(0x011f_67b8 + 32, pool.addr());
+            e.set_global(0x011f_63b8 + 4, pool.addr());
+            vec![pool.addr()]
         })
         .run()
         .assert_same();

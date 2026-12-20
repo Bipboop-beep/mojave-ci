@@ -57,14 +57,18 @@ mod abstractheap_cases {
                 abstractheap::fn_00aa9ca0(Ptr<AbstractHeap>, Ptr)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 let block = e.mem.alloc(0x10);
                 e.mem.set_u32(block, 0x1111);
                 e.mem.set_u32(block + 4, 0xffff_ffff);
                 e.call(0x00aa_a6e0, &args![block, 0x40u32, 7u32]);
 
                 let heap = e.mem.alloc(0x2100);
-                let _second = e.mem.alloc(0x10);
+                if c.word(0) == 1 {
+                    let tail = e.mem.alloc(0x10);
+                    e.mem.set_u32(heap + 0x3c, tail);
+                }
                 args![heap, block].to_vec()
             })
             .run()
@@ -78,16 +82,104 @@ mod abstractheap_cases {
                 abstractheap::abstract_heap_base_allocate(Ptr<AbstractHeap>, u32) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
-                let heap = heap(e, 0);
-                let memory = e.mem.alloc(0x1000);
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
+            ])])
+            .setup(|e, c| {
+                let mode = c.word(0);
+                let heap = heap(e, if (1..=5).contains(&mode) { 0x1000 } else { 0 });
+                let memory = e.mem.alloc(0x5000);
+                let vt = e.mem.alloc(0x40);
+                e.mem.set_u32(heap, vt);
+                e.mem.set_u32(vt + 0x38, 0x0050_0450);
                 e.mem.set_u32(heap + 0x30, memory);
-                e.mem.set_u32(heap + 0x1c, 0x100);
+                e.mem
+                    .set_u32(heap + 0x14, if mode == 4 { 0x10 } else { 0x4000 });
+                e.mem.set_u32(
+                    heap + 0x1c,
+                    if (2..=4).contains(&mode) { 0x10 } else { 0x100 },
+                );
                 e.mem.set_u32(heap + 0x24, 0x10);
-
-                // 0x13 rounds up to 0x18;
-                args![heap, 0x13u32].to_vec()
+                e.mem
+                    .set_u32(heap + 0x28, if mode == 0 { 0x300 } else { 0 });
+                e.register_double(0x0050_0450, move |e, a| {
+                    assert_eq!(a, [heap, memory, 0x10, 0x20]);
+                    if mode == 3 {
+                        return 0u32.into_ret();
+                    }
+                    e.mem.set_u32(heap + 0x1c, 0x20);
+                    0x10u32.into_ret()
+                });
+                e.register_double(0x00fd_f114, move |_, a| {
+                    assert_eq!(a[1], if matches!(mode, 10 | 11) { 0x30 } else { 0x20 });
+                    if matches!(mode, 5 | 8 | 11) {
+                        0u32.into_ret()
+                    } else {
+                        a[0].into_ret()
+                    }
+                });
+                if matches!(mode, 2 | 7 | 10) {
+                    let handler = e.mem.alloc(4);
+                    e.mem.set_u32(handler, vt);
+                    e.mem.set_u32(vt + 0x14, 0x0050_0460);
+                    e.set_global(MESSAGE_HANDLER, handler);
+                    e.register(0x0050_0460, |_, a| {
+                        assert_eq!(a[1], 2);
+                        Ret::default()
+                    });
+                }
+                let requested = match mode {
+                    0 => 1u32,
+                    13 => 0x2100,
+                    14 => 0x2000,
+                    15 => 0x1100,
+                    _ => 0x13,
+                };
+                if (6..=13).contains(&mode) || mode == 16 {
+                    // Exact fit, split, or skip a short candidate in the large list.
+                    let mut list = heap + 0x44 + 2 * 8;
+                    let block = memory + if mode == 13 { 0x2200 } else { 0x100 };
+                    let size = match mode {
+                        6..=8 => 0x18,
+                        13 => 0x2100,
+                        _ => 0x80,
+                    };
+                    if mode == 12 || mode == 16 {
+                        let first = heap + 0x44 + 8 * 8;
+                        e.mem.set_u32(heap + 0x2058, 1);
+                        e.mem
+                            .set_u32(heap + 0x205c, if mode == 12 { first } else { heap + 0x44 });
+                        e.mem.set_u32(heap + 0x2064, heap + 0x44 + 64 * 8);
+                        list = first + 8;
+                    }
+                    let mut head = block;
+                    if mode == 13 {
+                        list = heap + 0x2048;
+                        head = memory;
+                        e.mem.set_u32(head + 4, 0x2108);
+                        e.mem.set_u32(head + 0xc, block);
+                    }
+                    e.mem.set_u32(list, head);
+                    e.mem.set_u32(list + 4, block);
+                    e.mem.set_u32(
+                        block + 4,
+                        size | if matches!(mode, 7 | 8 | 10 | 11) {
+                            0x2000_0000
+                        } else {
+                            0
+                        },
+                    );
+                    if mode == 9 {
+                        e.mem.set_u32(heap + 0x3c, block);
+                    }
+                    e.register_double(FREE_LIST_REMOVE, move |_, a| {
+                        assert_eq!(a, [heap, list, block]);
+                        Ret::default()
+                    });
+                }
+                args![heap, requested].to_vec()
             })
+            .goes_by_address(&[FORMAT])
             .run()
             .assert_same();
         }
@@ -132,9 +224,19 @@ mod bsblockmemheap_cases {
                 bsblockmemheap::bs_map_base_block_mem_page_set_at(Ptr, u32, u32)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 let this = map(e);
-                let _table = e.mem.u32(this + 8);
+                let table = e.mem.u32(this + 8);
+                if c.word(0) != 0 {
+                    let head = e.mem.alloc(12);
+                    let tail = e.mem.alloc(12);
+                    e.mem.set_u32(table + 4, head);
+                    e.mem.set_u32(head, tail);
+                    e.mem.set_u32(head + 4, 1);
+                    e.mem.set_u32(tail + 4, if c.word(0) == 1 { 3 } else { 5 });
+                    e.mem.set_u32(this + 12, 2);
+                }
                 args![this, 3u32, 0x30u32].to_vec()
             })
             .run()
@@ -354,11 +456,33 @@ mod bsreadwritelock_cases {
                 bsreadwritelock::bs_read_write_lock_lock_for_write(Ptr)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 setup(e);
                 let lock = e.mem.alloc(8);
-                e.mem.set_u32(lock, 0x8000_0001);
-                e.mem.set_u32(lock + 4, 7);
+                e.mem.set_u32(0x0370_0000, lock);
+                match c.word(0) {
+                    0 => {
+                        e.mem.set_u32(lock, 0x80000001);
+                        e.mem.set_u32(lock + 4, 7);
+                    }
+                    1 => e.mem.set_u32(lock, 0),
+                    2 => e.mem.set_u32(lock, 3),
+                    _ => {
+                        e.mem.set_u32(lock, 0x80000001);
+                        e.mem.set_u32(lock + 4, 8);
+                        let mut sleeps = 0;
+                        e.register_double(SLEEP, move |e, _| {
+                            sleeps += 1;
+                            assert!(sleeps <= 2);
+                            // The previous writer leaves, two readers enter, then both finish.
+                            e.mem.set_u32(lock + 4, 0);
+                            e.mem
+                                .set_u32(lock, if sleeps == 1 { 2 } else { 0x80000000 });
+                            Ret::default()
+                        });
+                    }
+                }
                 args![lock].to_vec()
             })
             .run()
@@ -443,9 +567,11 @@ mod bsthread_xenon_cases {
                 bsthread_xenon::fn_00aa64f0(Ptr<BSThread>)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x456])])
+            .setup(|e, c| {
                 thread_engine(e);
                 let t: Ptr<BSThread> = e.new_object();
+                e.set(t, BSThread::m_ThreadHandle, c.word(0));
                 e.set(t, BSThread::bThreadIsActive, true);
                 args![t].to_vec()
             })
@@ -460,11 +586,23 @@ mod bsthread_xenon_cases {
                 bsthread_xenon::bs_thread_initialize(Ptr<BSThread>, u32, u32, bool)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 thread_engine(e);
                 let t: Ptr<BSThread> = e.new_object();
-                e.set(t, BSThread::m_ThreadHandle, 0x77);
-                args![t, 0u32, 0u32, false].to_vec()
+                let mode = c.word(0);
+                if mode == 0 {
+                    e.set(t, BSThread::m_ThreadHandle, 0x77);
+                }
+                if mode == 3 {
+                    e.register(CREATE_THREAD, |_, _| 0u32.into_ret());
+                }
+                e.register_double(0x00fd_f11c, move |e, a| {
+                    assert_eq!(a, [0x1234, u32::MAX]);
+                    e.set(t, BSThread::m_ThreadHandle, 0x5678);
+                    Ret::default()
+                });
+                args![t, 0x3000u32, 4u32, mode == 2].to_vec()
             })
             .run()
             .assert_same();
@@ -529,9 +667,11 @@ mod bsthread_xenon_cases {
                 bsthread_xenon::bs_thread_set_thread_priority(Ptr<BSThread>, i32)
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x456])])
+            .setup(|e, c| {
                 thread_engine(e);
                 let t: Ptr<BSThread> = e.new_object();
+                e.set(t, BSThread::m_ThreadHandle, c.word(0));
                 args![t, 2i32].to_vec()
             })
             .run()
