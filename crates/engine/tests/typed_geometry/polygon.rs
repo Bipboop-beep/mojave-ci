@@ -4,8 +4,11 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::geometry::{polygon, GEOMETRY};
 
 use engine_typed::{pathing::layout::SimpleArray, shader::layout::NiTArray};
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .control_words(ROUNDING_BY_THREAD)
         .family(&leaf::LEAVES)
         // The native array movers copy the elements directly instead of calling memmove.
         .ignore_calls(&[0x00ec_7230])
@@ -154,11 +157,14 @@ fn projection_and_area() {
         0x00c4_c530,
         polygon::transform_points(Ptr, u32, Ptr, Ptr, Ptr, Ptr)
     ))
-    .inputs(&[Input::Of(&[0, 2]), Input::Flag, Input::Flag])
+    .inputs(&[Input::Of(&[0, 2]), Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         let m = e.mem.alloc(52);
         for i in 0..13 {
             e.mem.set_u32(m + 4 * i, 0x3f12_3456 + i * 311);
+        }
+        if c.word(3) != 0 {
+            e.mem.set_u32(m + 4, 0x7fa0_1234);
         }
         let points = e.mem.alloc(48);
         for i in 0..12 {
@@ -294,11 +300,13 @@ fn clipping() {
         .assert_same();
 
     check(entry!(0x00c4_cf80, polygon::triangulate(Ptr)))
-        .inputs(&[Input::Of(&[1, 2]), Input::Flag])
+        .inputs(&[Input::Of(&[1, 2, 4, 5]), Input::Flag])
         .setup(|e, c| {
             let p = world(e, c.word(0));
             if c.word(1) != 0 {
-                indices(e, p, 4, &[0, 2]);
+                // In the concave polygon, vertex 3 lies inside the first candidate ear.
+                let outline: &[u16] = if c.word(0) == 5 { &[3] } else { &[0, 2] };
+                indices(e, p, 4, outline);
             }
             vec![p]
         })
@@ -318,9 +326,10 @@ fn clipping() {
         .assert_same();
 
     check(entry!(0x00c4_e1e0, polygon::make_data(Ptr) -> u32))
-        .inputs(&[Input::Flag])
+        .inputs(&[Input::Flag, Input::Of(&[0x4020_0000, 0x7fa0_1234])])
         .setup(|e, c| {
             let p = world(e, 2);
+            e.mem.set_u32(0x0101_6410, c.word(1));
             indices(e, p, 8, &[0, 1, 2]);
             e.mem.set_u32(p + 0x28, 1);
             if c.word(0) == 0 {
