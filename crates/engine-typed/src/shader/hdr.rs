@@ -287,17 +287,7 @@ fn device_state(e: &mut Engine, value: u32) {
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE_010B8C8C);
-    for index in 0..0xdu32 {
-        let element = e.mem.u32(base + 0x1c).wrapping_add(4 * index);
-        if e.mem.u32(element) != 0 {
-            let parameter = e.mem.u32(element);
-
-            if parameter != 0 {
-                e.vcall(parameter, 0, &args![1u32]);
-            }
-            set_at(e, base + 0x18, index, 0);
-        }
-    }
+    super::effect_passes::delete_params(e, base, 0xd);
     typed_call!(
         FAMILY,
         0x00ba_3d30,

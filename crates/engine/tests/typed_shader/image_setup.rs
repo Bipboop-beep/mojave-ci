@@ -96,17 +96,19 @@ fn render_chain() {
     })
     .run()
     .assert_same();
-    check(entry!(
-        0x00b9_7900,
-        image_setup::render_chain(Ptr, u32, Ptr, Ptr)
-    ))
-    .setup(|e, _| {
-        let (this, source, destination) = engine(e, 3, 0b101, 0b101);
-        e.mem.set_u32(this + 0x1e8, 3);
-        [this, 0x42, source, destination].to_vec()
-    })
-    .run()
-    .assert_same();
+    for mode in [2, 3] {
+        check(entry!(
+            0x00b9_7900,
+            image_setup::render_chain(Ptr, u32, Ptr, Ptr)
+        ))
+        .setup(move |e, _| {
+            let (this, source, destination) = engine(e, 3, 0b101, 0b101);
+            e.mem.set_u32(this + 0x1e8, mode);
+            [this, 0x42, source, destination].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
     check(entry!(
         0x00b9_7900,
         image_setup::render_chain(Ptr, u32, Ptr, Ptr)

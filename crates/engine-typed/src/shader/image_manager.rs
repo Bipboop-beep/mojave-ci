@@ -1337,14 +1337,8 @@ fn render_effect_ov2_in(e: &mut Engine, this: Ptr, words: [u32; 6]) {
         e.with_stack(0x20, |e, locals| {
             let second = locals.addr();
             let first = second + 0x10;
-            for texture in [first, second] {
-                for offset in 0..3u32 {
-                    e.mem.set_u8(texture + offset, 0);
-                }
-                for offset in [4u32, 8, 0xc] {
-                    e.mem.set_u32(texture + offset, 0);
-                }
-            }
+            image_space_texture_local(e, first);
+            image_space_texture_local(e, second);
             typed_call!(
                 crate::scene::FAMILY,
                 0x00ba_37a0,
@@ -1386,12 +1380,7 @@ fn render_effect_ov2_in(e: &mut Engine, this: Ptr, words: [u32; 6]) {
                         0
                     )
                 );
-                let slot = if e.mem.u8(base + 0x1fc) != 0 {
-                    base + 0x1f8
-                } else {
-                    base + 0x1f0
-                };
-                let target = e.mem.u32(slot);
+                let target = effect_geometry(e, base);
                 e.vcall(effect, 4, &args![target, word, fifth, sixth]);
                 typed_call!(
                     crate::scene::FAMILY,

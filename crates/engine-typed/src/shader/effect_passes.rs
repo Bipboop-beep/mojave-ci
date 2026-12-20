@@ -103,21 +103,7 @@ pub(super) fn allocate_array(e: &mut Engine, count: u32, size: u32) -> u32 {
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, bytes]).u32()
 }
 
-fn set_at(e: &mut Engine, array: u32, index: u32, value: u32) {
-    e.with_stack(4, |e, word| {
-        e.mem.set_u32(word.addr(), value);
-        typed_call!(
-            crate::scene::FAMILY,
-            0x00ba_3aa0,
-            crate::scene::frame::texture_array_set_at(
-                e,
-                crate::word_as(array),
-                crate::word_as(index),
-                crate::word_as(word)
-            )
-        );
-    });
-}
+use super::effects::set_at;
 
 fn element(e: &Engine, elements: u32, index: u32) -> u32 {
     let base = e.mem.u32(elements);
@@ -132,7 +118,7 @@ fn render_sub_effect(e: &mut Engine, base: u32, index: u32, words: [u32; 4]) {
     e.vcall(sub, 4, &args![words[0], words[1], param, words[3]]);
 }
 
-fn delete_params(e: &mut Engine, base: u32, count: u32) {
+pub(super) fn delete_params(e: &mut Engine, base: u32, count: u32) {
     for index in 0..count {
         let elements = e.mem.u32(base + 0x1c);
         let slot = elements.wrapping_add(index * 4);

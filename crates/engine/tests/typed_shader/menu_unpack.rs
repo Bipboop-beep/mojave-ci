@@ -80,6 +80,7 @@ struct World {
     source: u32,
     holder: u32,
     renderer: u32,
+    size: u32,
 }
 
 fn world(e: &mut Engine) -> World {
@@ -185,7 +186,7 @@ fn world(e: &mut Engine) -> World {
     {
         e.mem.set_f32(record + 4 * i as u32, *v);
     }
-    let array = e.mem.alloc(4);
+    let array = e.mem.alloc(8);
     e.mem.set_u32(array, record);
     e.set_global(RECTANGLES_011AE5DC, array);
     e.set_global(RECTANGLE_COUNT_011AE5E2, 1u16);
@@ -195,6 +196,7 @@ fn world(e: &mut Engine) -> World {
         source,
         holder,
         renderer,
+        size,
     }
 }
 fn check(entry: (u32, AbiFn)) -> Diff {
@@ -207,6 +209,40 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn render() {
+    for missing in [None, Some(SOURCE_C8), Some(TARGET_B0)] {
+        check(entry!(
+            0x00bb_7530,
+            menu_unpack::render(Ptr, u32, u32, u32, u32)
+        ))
+        .setup(move |e, _| {
+            let w = world(e);
+            if let Some(slot) = missing {
+                e.register_double(slot, |_, _| 0u32.into_ret());
+            }
+            e.mem.set_u32(w.size + 8, 0xf123_4567);
+            e.mem.set_u32(w.size + 0xc, 0x8123_4567);
+            let old = e.mem.alloc(8);
+            e.mem.set_u32(old, 0x0f00_4000);
+            e.mem.set_u32(old + 4, 1);
+            e.mem.set_u32(w.holder + 0x200, old);
+            e.mem.set_u32(w.renderer + 0x200, 1);
+            e.mem.set_u8(w.renderer + 0x208, 1);
+            let second = e.mem.alloc(0x18);
+            for (i, value) in [39.25f32, 71.5, 86.75, 53.25, 198.0, 352.5]
+                .into_iter()
+                .enumerate()
+            {
+                e.mem.set_f32(second + 4 * i as u32, value);
+            }
+            let array = e.global::<u32>(RECTANGLES_011AE5DC);
+            e.mem.set_u32(array + 4, second);
+            e.set_global(RECTANGLE_COUNT_011AE5E2, 2u16);
+            e.set_global(REBUILD_FLAG_011AE5D4, 1u8);
+            args![w.this, 0u32, w.source, 0u32, 0u32].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
     check(entry!(
         0x00bb_7530,
         menu_unpack::render(Ptr, u32, u32, u32, u32)

@@ -416,16 +416,18 @@ fn setup() {
 }
 #[test]
 fn render() {
-    check(entry!(0x00ba_db90, hdr::render(Ptr, u32, u32, u32, u32)))
-        .setup(|e, _| {
-            let this = hdr_rig(e, (8, 2), (4, 4), 3.7);
+    for level in [-2.25f32, 3.7, 9.5] {
+        check(entry!(0x00ba_db90, hdr::render(Ptr, u32, u32, u32, u32)))
+            .setup(move |e, _| {
+                let this = hdr_rig(e, (8, 2), (4, 4), level);
 
-            e.set_global(FLAG_011F941F, 1u8);
+                e.set_global(FLAG_011F941F, 1u8);
 
-            args![this, 0x6000u32, 0x7000u32, 0x8000u32, 0u32].to_vec()
-        })
-        .run()
-        .assert_same();
+                args![this, 0x6000u32, 0x7000u32, 0x8000u32, 0u32].to_vec()
+            })
+            .run()
+            .assert_same();
+    }
     check(entry!(0x00ba_db90, hdr::render(Ptr, u32, u32, u32, u32)))
         .setup(|e, _| {
             let this = hdr_rig(e, (8, 8), (16, 16), 0.5);

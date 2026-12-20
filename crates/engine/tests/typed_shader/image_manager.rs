@@ -472,31 +472,33 @@ fn build_effects() {
 }
 #[test]
 fn render_second() {
-    check(entry!(
-        0x00b8_c830,
-        image_manager::render_second(Ptr, u32, u32, u32, u32, u32, u32)
-    ))
-    .setup(|e, _| {
-        let object = effect(e);
-        let this = manager(e);
-        let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
-        for addr in [
-            TEXTURE_SET_00BA37A0,
-            EFFECT_SET_TEXTURE_00BA3CB0,
-            0x0f00_1004,
-            IMAGE_SPACE_TEXTURE_DESTRUCT_00BA3A00,
-        ] {
-            let seen = seen.clone();
-            e.register_double(addr, move |_, _| {
-                seen.borrow_mut()
-                    .push((addr, engine_core::native_draw::pass_now()));
-                Ret::default()
-            });
-        }
-        args![this, object, 0xeu32, 0x33u32, 0x44u32, 0x55u32, 0x66u32].to_vec()
-    })
-    .run()
-    .assert_same();
+    for present in [false, true] {
+        check(entry!(
+            0x00b8_c830,
+            image_manager::render_second(Ptr, u32, u32, u32, u32, u32, u32)
+        ))
+        .setup(move |e, _| {
+            let object = if present { effect(e) } else { 0 };
+            let this = manager(e);
+            for addr in [
+                TEXTURE_SET_00BA37A0,
+                EFFECT_SET_TEXTURE_00BA3CB0,
+                0x0f00_1004,
+                IMAGE_SPACE_TEXTURE_DESTRUCT_00BA3A00,
+            ] {
+                e.register(addr, |_, _| {
+                    assert_eq!(
+                        engine_core::native_draw::pass_now(),
+                        Some(engine_core::native_draw::Pass::ImageSpace)
+                    );
+                    Ret::default()
+                });
+            }
+            args![this, object, 0xeu32, 0x33u32, 0x44u32, 0x55u32, 0x66u32].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
 }
 #[test]
 fn render_indexed() {
@@ -698,18 +700,20 @@ fn render_effect() {
 }
 #[test]
 fn render_indexed_pair() {
-    check(entry!(
-        0x00b9_75f0,
-        image_manager::render_indexed_pair(Ptr, u32, u32, u32, u32, u32, u32)
-    ))
-    .setup(|e, _| {
-        n012_rig(e);
-        let (this, _effect) = render_rig(e);
-        e.mem.set_u8(this + 0x1fc, 1);
-        args![this, 1u32, 0xaau32, 0x11u32, 0x22u32, 0xbbu32, 0xccu32].to_vec()
-    })
-    .run()
-    .assert_same();
+    for index in [0u32, 1] {
+        check(entry!(
+            0x00b9_75f0,
+            image_manager::render_indexed_pair(Ptr, u32, u32, u32, u32, u32, u32)
+        ))
+        .setup(move |e, _| {
+            n012_rig(e);
+            let (this, _effect) = render_rig(e);
+            e.mem.set_u8(this + 0x1fc, 1);
+            args![this, index, 0xaau32, 0x11u32, 0x22u32, 0xbbu32, 0xccu32].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
 }
 #[test]
 fn partial_screen() {
@@ -851,7 +855,7 @@ fn init_geometry() {
 
 #[test]
 fn render_pair() {
-    for partial in [0, 1] {
+    for (partial, present) in [(0, true), (1, true), (0, false)] {
         check(entry!(
             0x00b8_c980,
             image_manager::render_pair(Ptr, u32, u32, u32, u32, u32, u32)
@@ -860,6 +864,7 @@ fn render_pair() {
             n012_rig(e);
             let (this, effect) = render_rig(e);
             e.mem.set_u8(this + 0x1fc, partial);
+            let effect = if present { effect } else { 0 };
             vec![this, effect, 0xaa, 0x11, 0x22, 0xbb, 0xcc]
         })
         .run()

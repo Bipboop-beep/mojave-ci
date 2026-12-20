@@ -82,16 +82,7 @@ pub fn seed(e: &mut Engine, this: Ptr, seed: u32) {
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, VTABLE_010B7E6C);
-    for index in 0..2u32 {
-        let element = e.mem.u32(base + 0x1c) + 4 * index;
-        if e.mem.u32(element) != 0 {
-            let param = e.mem.u32(element);
-            if param != 0 {
-                e.vcall(param, 0, &args![1u32]);
-            }
-            set_at(e, base + 0x18, index, 0);
-        }
-    }
+    super::effect_passes::delete_params(e, base, 2);
     for offset in [0x88u32, 0x78, 0x68, 0x58] {
         typed_call!(
             crate::scene::FAMILY,
