@@ -587,10 +587,10 @@ pub fn fn_00ad6f40(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base, BS_AUDIO_VTABLE);
     e.call(SYNCH_TIMER_CONSTRUCTOR, &args![base + 0x14]);
-    e.mem.set_u8(base + 5, 0);
+    e.mem.set_u8(base + 4, 0);
     let multithread = e.mem.u8(MULTITHREAD_SETTING_VALUE);
     e.mem.set_u8(base + 6, multithread);
-    e.mem.set_u8(base + 4, 0);
+    e.mem.set_u8(base + 5, 0);
     e.mem.set_u32(base + 0x08, 0);
     e.mem.set_u8(base + 0x0c, 0);
     e.mem.set_u32(base + 0x20, 0);

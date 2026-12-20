@@ -226,11 +226,15 @@ fn ios_streams_mutex_and_fiopen_wide() {
         .run()
         .assert_same();
 
-    let modes: &[u32] = &[0, 1, 2, 0x05, 0x42, 0x21, 0x33];
+    let modes: &[u32] = &[0, 1, 2, 0x05, 0x08, 0x42, 0x81, 0x21, 0x33];
+    let fclose_calls = Rc::new(Cell::new(0u32));
+    let fseek_calls = Rc::new(Cell::new(0u32));
+    let fclose_setup = Rc::clone(&fclose_calls);
+    let fseek_setup = Rc::clone(&fseek_calls);
     Diff::new(entry!(0x00ec_3322, g4c::fiopen_wide(Ptr, u32, u32) -> u32))
         .g4c()
         .inputs(&[Input::Of(modes), Input::Of(&[0, 1, 2])])
-        .setup(|e, c| {
+        .setup(move |e, c| {
             e.map(0x010f_1000, 0x1000);
             e.map(0x011c_1000, 0x1000);
             let valid: [u32; 15] = [
@@ -244,8 +248,16 @@ fn ios_streams_mutex_and_fiopen_wide() {
             let mode = c.word(1);
             let fp = alloc_sentinel(e, 0x20);
             e.register_double(0x00ec_ef9e, move |_, _| ret(if mode == 0 { 0 } else { fp }));
-            e.register_double(0x00ec_b65a, move |_, _| ret(if mode == 2 { 1 } else { 0 }));
-            e.register(0x00ec_9907, |_, _| ret(0));
+            let fs = Rc::clone(&fseek_setup);
+            e.register_double(0x00ec_b65a, move |_, _| {
+                fs.set(fs.get() + 1);
+                ret(if mode == 2 { 1 } else { 0 })
+            });
+            let fc = Rc::clone(&fclose_setup);
+            e.register_double(0x00ec_9907, move |_, _| {
+                fc.set(fc.get() + 1);
+                ret(0)
+            });
             let wname = e.mem.alloc(0x20);
             e.mem.set_u16(wname, b'a' as u16);
             e.mem.set_u16(wname + 2, 0);
@@ -253,6 +265,7 @@ fn ios_streams_mutex_and_fiopen_wide() {
         })
         .run()
         .assert_same();
+    assert!(fclose_calls.get() > 0 && fseek_calls.get() > 0);
 }
 
 #[test]
@@ -296,12 +309,13 @@ fn locale_and_ctype_helpers() {
         .g4c()
         .local_at(0x00ec_32e3, 0, 4)
         .local_at(0x00ec_330b, 0, 4)
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.map(0x0106_3000, 0x1000);
             e.map(0x0126_f000, 0x1000);
             e.mem.write(0x0106_3d10, b"C\0");
-            match c.word(0) {
+            let mode = c.word(0);
+            match mode {
                 0 => e.mem.set_u32(0x0126_fb98, 0x8888),
                 1 => {
                     e.mem.set_u32(0x0126_fb98, 0);
@@ -312,7 +326,12 @@ fn locale_and_ctype_helpers() {
                     e.mem.set_u32(0x0126_fb9c, 0);
                 }
             }
-            e.register(0x00ec_32e3, |_, a| ret(a[0]));
+            e.register_double(0x00ec_32e3, move |e, a| {
+                if mode == 3 {
+                    e.mem.set_u32(0x0126_fb98, 0x9999);
+                }
+                ret(a[0])
+            });
             e.register(0x00ec_330b, |_, _| Ret::default());
             e.register(0x0040_1000, |e, a| ret(alloc_sentinel(e, a[0].max(0x40))));
             e.register(0x00ec_35ff, |_, a| ret(a[0]));

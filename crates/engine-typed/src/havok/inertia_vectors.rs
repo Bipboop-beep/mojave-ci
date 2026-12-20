@@ -422,14 +422,14 @@ pub fn bhkutilfunctions_update_copy_elements(e: &mut Engine, this: Ptr, index: u
         };
         let block = e.vcall(me, SLOT, &args![bigger]).u32();
         let data = e.mem.u32(me + FIELD_4);
-        typed_call!(
+        engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00c7_f900,
             crate::dispatch::unplaced_b_g4_b::fn_00c7f900(e, block, data, index)
         );
         let count = e.mem.u32(me + FIELD_8);
         let data = e.mem.u32(me + FIELD_4);
-        typed_call!(
+        engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00c7_f900,
             crate::dispatch::unplaced_b_g4_b::fn_00c7f900(
@@ -445,7 +445,7 @@ pub fn bhkutilfunctions_update_copy_elements(e: &mut Engine, this: Ptr, index: u
         e.mem.set_u32(me + FIELD_C, bigger);
     } else {
         let data = e.mem.u32(me + FIELD_4).wrapping_add(offset);
-        typed_call!(
+        engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00c7_f900,
             crate::dispatch::unplaced_b_g4_b::fn_00c7f900(

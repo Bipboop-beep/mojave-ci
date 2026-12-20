@@ -1868,7 +1868,7 @@ pub fn messagemenu_query_std_string_inside(
     }
     let mut count = count;
     if e.mem.u32(this + FIELD_14) < pos {
-        typed_call!(
+        engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00ec_30e8,
             crate::dispatch::unplaced_b_g4_c::fn_00ec30e8(e)
@@ -1879,7 +1879,7 @@ pub fn messagemenu_query_std_string_inside(
     }
     let room = e.mem.u32(NPOS).wrapping_sub(length);
     if room <= e.mem.u32(this + FIELD_14).wrapping_sub(count) {
-        typed_call!(
+        engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00ec_30b0,
             crate::dispatch::unplaced_b_g4_c::fn_00ec30b0(e)

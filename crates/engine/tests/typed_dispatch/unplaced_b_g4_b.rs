@@ -127,23 +127,35 @@ fn tall_grass_and_particle_loaders() {
             0x00a7_4600,
         ),
     ] {
+        let render_calls = Rc::new(Cell::new(0u32));
+        let render_calls_setup = Rc::clone(&render_calls);
         Diff::new(entry_fn)
             .g4b_float()
-            .inputs(&[Input::Of(&[0, 3])])
+            .inputs(&[Input::Of(&[0, 3]), Input::Flag])
             .setup(move |e, c| {
                 let this = alloc_sentinel(e, 0x100);
                 let bound = alloc_sentinel(e, 0x20);
-                e.mem.set_f32(this + 0xc4, 1.375);
-                e.mem.set_f32(this + 0xc8, -2.625);
-                e.mem.set_f32(this + 0xcc, 0.3125);
-                e.mem.set_f32(this + 0xd0, 4.1875);
-                e.mem.set_u32(this + 0xac, bound);
-                e.mem.set_u16(this + 0xd8, c.word(0) as u16);
-                e.register(callee, |_, a| ret(a[0] ^ a[1]));
+                e.mem.set_u32(this + 0x20, bound);
+                e.mem.set_u16(this + 0xc4, c.word(0) as u16);
+                e.mem.set_f32(this + 0xc8, 1.375);
+                e.mem.set_f32(this + 0xcc, -2.625);
+                e.mem.set_f32(this + 0xd0, 0.3125);
+                let radius = if c.word(1) != 0 {
+                    f32::from_bits(0x7f80_1234)
+                } else {
+                    4.1875
+                };
+                e.mem.set_f32(this + 0xd4, radius);
+                let cnt = Rc::clone(&render_calls_setup);
+                e.register_double(callee, move |_, a| {
+                    cnt.set(cnt.get() + 1);
+                    ret(a[0] ^ a[1])
+                });
                 vec![this, 0x4321]
             })
             .run()
             .assert_same();
+        assert!(render_calls.get() > 0);
     }
 
     let unreg_calls = Rc::new(Cell::new(0u32));
@@ -527,10 +539,14 @@ fn havok_ragdoll_copy_sort_and_keys() {
 
 #[test]
 fn havok_character_poses_and_constraints() {
+    let state_1c_calls = Rc::new(Cell::new(0u32));
+    let state_18_calls = Rc::new(Cell::new(0u32));
+    let c1c_setup = Rc::clone(&state_1c_calls);
+    let c18_setup = Rc::clone(&state_18_calls);
     Diff::new(entry!(0x00ca_96a0, g4b::fn_00ca96a0(Ptr, Ptr, Ptr)))
         .g4b_float()
         .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
-        .setup(|e, c| {
+        .setup(move |e, c| {
             let this = alloc_sentinel(e, 0x30);
             let input = alloc_sentinel(e, 0xc0);
             let output = alloc_sentinel(e, 0x20);
@@ -538,19 +554,23 @@ fn havok_character_poses_and_constraints() {
             let vt = make_vtable(e, &[(0x18, 0x0390_0530), (0x1c, 0x0390_0534)]);
             e.mem.set_u32(state, vt);
             let mode = c.word(2);
+            let c1c = Rc::clone(&c1c_setup);
             e.register_double(0x0390_0534, move |e, a| {
-                // Slot +0x1c sets desired output velocity
+                c1c.set(c1c.get() + 1);
+                // Slot +0x1c sets desired output velocity (non-dyadic asymmetric values)
                 let out = a[3];
-                let scale = if mode == 2 { 15.75f32 } else { 2.375f32 };
+                let scale = if mode == 2 { 15.73f32 } else { 2.31f32 };
                 e.mem.set_f32(out, scale);
-                e.mem.set_f32(out + 4, -1.625);
-                e.mem.set_f32(out + 8, 0.875);
+                e.mem.set_f32(out + 4, -1.61);
+                e.mem.set_f32(out + 8, 0.89);
                 e.mem.set_f32(out + 0xc, 0.0);
                 Ret::default()
             });
-            e.register(0x0390_0530, |e, a| {
+            let c18 = Rc::clone(&c18_setup);
+            e.register_double(0x0390_0530, move |e, a| {
+                c18.set(c18.get() + 1);
                 let out = a[3];
-                e.mem.set_f32(out, e.mem.f32(out) + 0.125);
+                e.mem.set_f32(out, e.mem.f32(out) + 0.13);
                 Ret::default()
             });
             e.register_double(0x00cb_c510, move |_, _| ret(state));
@@ -560,29 +580,37 @@ fn havok_character_poses_and_constraints() {
             e.mem
                 .set_u32(this + 0x14, if c.word(0) != 0 { cur_state } else { 9 });
             e.mem.set_u8(this + 0x18, c.word(1) as u8);
-            e.mem.set_f32(this + 0x1c, 5.25);
-            e.mem.set_f32(this + 0x20, 4.125);
-            e.mem.set_f32(this + 0x24, 0.75);
-            e.mem.set_f32(input + 0x88, 0.03125);
-            e.mem.set_f32(input + 0x8c, 32.0);
-            e.mem.set_f32(input + 0xa0, 1.125);
-            e.mem.set_f32(input + 0xa4, -0.625);
-            e.mem.set_f32(input + 0xa8, 0.4375);
+            e.mem.set_f32(this + 0x1c, 5.23);
+            e.mem.set_f32(this + 0x20, 4.13);
+            e.mem.set_f32(this + 0x24, 0.73);
+            e.mem.set_f32(input + 0x88, 0.033333335);
+            e.mem.set_f32(input + 0x8c, 29.97);
+            e.mem.set_f32(input + 0xa0, 1.13);
+            e.mem.set_f32(input + 0xa4, -0.63);
+            e.mem.set_f32(input + 0xa8, 0.41);
             e.mem.set_f32(input + 0xac, 0.0);
             vec![this, input, output]
         })
         .run()
         .assert_same();
+    assert!(state_1c_calls.get() > 0 && state_18_calls.get() > 0);
 
+    let activate_calls = Rc::new(Cell::new(0u32));
+    let activate_setup = Rc::clone(&activate_calls);
     Diff::new(entry!(0x00cb_b150, g4b::fn_00cbb150(Ptr, Ptr)))
         .g4b_float()
-        .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
-        .setup(|e, c| {
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
+        .setup(move |e, c| {
             map_havok_constants(e);
             let this = alloc_sentinel(e, 0x50);
             let vec_p = alloc_sentinel(e, 0x10);
-            let body = alloc_sentinel(e, 0x10);
-            e.mem.set_u32(body + 8, if c.word(1) != 0 { 1 } else { 0 });
+            let body = if c.word(1) == 0 {
+                0
+            } else {
+                let b = alloc_sentinel(e, 0x10);
+                e.mem.set_u32(b + 8, u32::from(c.word(1) == 2));
+                b
+            };
             e.mem.set_u32(this + 0x18, body);
             let stored = [1.375f32, -2.625, 0.3125, 0.0];
             let incoming = match c.word(0) {
@@ -594,11 +622,16 @@ fn havok_character_poses_and_constraints() {
                 e.mem.set_f32(this + 0x30 + 4 * i, stored[i as usize]);
                 e.mem.set_f32(vec_p + 4 * i, incoming[i as usize]);
             }
-            e.register(0x00c9_c1d0, |_, _| Ret::default());
+            let act = Rc::clone(&activate_setup);
+            e.register_double(0x00c9_c1d0, move |_, _| {
+                act.set(act.get() + 1);
+                Ret::default()
+            });
             vec![this, vec_p]
         })
         .run()
         .assert_same();
+    assert!(activate_calls.get() > 0);
 
     Diff::new(entry!(0x00cc_1190, g4b::fn_00cc1190(Ptr, Ptr)))
         .g4b()

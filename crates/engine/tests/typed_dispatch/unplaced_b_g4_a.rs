@@ -563,7 +563,6 @@ fn control_file_and_string_ranges() {
         .setup(|e, c| {
             e.map(0x011f_6000, 0x1000);
             e.mem.set_u8(0x011f_6e00, c.word(0) as u8);
-            e.register(0x00ec_a7f4, |_, _| ret(0x1234));
             e.register(0x00ae_a0a0, |e, a| {
                 e.mem.set_u32(a[0], 0x9999);
                 ret(a[0])
@@ -666,11 +665,17 @@ fn wildcards_and_system_files() {
         .run()
         .assert_same();
 
+    let open_calls = Rc::new(Cell::new(0u32));
+    let open_calls_setup = Rc::clone(&open_calls);
     Diff::new(entry!(0x00af_eac0, g4a::fn_00afeac0(Ptr, Ptr) -> u32))
         .g4a()
         .local_at(0x00af_eef0, 4, 8)
-        .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
-        .setup(|e, c| {
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 1, 2, 3, 4, 5]),
+            Input::Flag,
+        ])
+        .setup(move |e, c| {
             let file = alloc_sentinel(e, 0x30);
             e.mem.set_u32(file, 0);
             e.mem.set_u32(file + 4, c.word(0));
@@ -678,8 +683,18 @@ fn wildcards_and_system_files() {
             e.mem.set_u8(file + 0xc, c.word(2) as u8);
             e.mem.set_u32(file + 0x10, 0xffff_ffff);
             let mode = c.word(1);
+            let retry = c.word(0) == 1 && mode == 1;
+            let attempt = Cell::new(0u32);
+            let calls = Rc::clone(&open_calls_setup);
             e.register_double(0x00fd_f088, move |_, _| {
-                ret(if mode == 2 { 0xffff_ffff } else { 0x420 })
+                calls.set(calls.get() + 1);
+                let n = attempt.get();
+                attempt.set(n + 1);
+                if mode == 2 || (retry && n == 0) {
+                    ret(0xffff_ffff)
+                } else {
+                    ret(0x420)
+                }
             });
             e.register_double(0x00fd_f094, move |_, _| ret(if mode == 2 { 2 } else { 0 }));
             e.register(0x00af_eef0, |_, _| ret(0));
@@ -689,6 +704,7 @@ fn wildcards_and_system_files() {
         })
         .run()
         .assert_same();
+    assert!(open_calls.get() > 0);
 
     for (addr, entry_fn, api) in [
         (
@@ -749,7 +765,7 @@ fn speedtree_construct_and_destruct() {
     Diff::new(entry!(0x00b0_2ef0, g4a::fn_00b02ef0(Ptr) -> Ptr))
         .g4a_float()
         .local_at(0x00b0_ddc0, 1, 4)
-        .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 2]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             install_critsec(e);
             for page in [
@@ -762,11 +778,11 @@ fn speedtree_construct_and_destruct() {
             ] {
                 e.map(page, 0x1000);
             }
-            // Fractional asymmetric float constants from the executable (and varied case)
-            let (rad, exp, inc) = if c.word(1) == 0 {
-                (0.07f32, 0.7f32, 0.5f32)
-            } else {
-                (0.3125f32, 1.375f32, 0.6875f32)
+            // Fractional asymmetric float constants from the executable, varied case, and sNaN quieting
+            let (rad, exp, inc) = match c.word(1) {
+                0 => (0.07f32, 0.7f32, 0.5f32),
+                1 => (0.3125f32, 1.375f32, 0.6875f32),
+                _ => (f32::from_bits(0x7f80_1234), 0.73f32, 0.29f32),
             };
             e.mem.set_f32(0x0104_eab4, rad);
             e.mem.set_f32(0x0101_8238, exp);
