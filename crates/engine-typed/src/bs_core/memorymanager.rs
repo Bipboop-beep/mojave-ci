@@ -123,7 +123,7 @@ pub fn fn_00aa3a40(e: &mut Engine, this: Ptr<MemoryManager>) {
     while bucket < e.mem.u32(map + 4) {
         let entry = e.mem.u32(e.mem.u32(map + 8) + bucket * 4);
         if entry != 0 {
-            first = entry;
+            first = e.mem.u32(e.mem.u32(map + 8) + bucket * 4);
             break;
         }
         bucket += 1;
@@ -208,6 +208,7 @@ pub fn fn_00aa3cc0(
 ) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_CONTEXT);
+    let tls = e.tls();
     e.mem.set_u32(tls + TLS_CONTEXT, 3);
     if block_size < 8 {
         let tls = e.tls();

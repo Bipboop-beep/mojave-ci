@@ -978,7 +978,8 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 0x00aa_3a40,
                 memorymanager::fn_00aa3a40(Ptr<MemoryManager>)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 quiet(
                     e,
                     &[
@@ -999,7 +1000,9 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 // gives a null heap for the second.
                 let buckets = e.mem.alloc(12);
                 e.mem.write(buckets, &[0; 12]);
-                e.mem.set_u32(buckets + 4, 0x7100);
+                if c.word(0) != 0 {
+                    e.mem.set_u32(buckets + 4, 0x7100);
+                }
                 e.mem.set_u32(map + 4, 3);
                 e.mem.set_u32(map + 8, buckets);
                 e.register_double(MAP_STEP_00A0C850, |e, a| {
@@ -1021,7 +1024,24 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 e.mem.set_u32(heaps, h1);
                 e.mem.set_u32(heaps + 4, 0);
                 e.mem.set_u32(heaps + 8, h2);
-                e.set(this, MemoryManager::ppHeaps, heaps);
+                if c.word(0) != 0 {
+                    e.set(this, MemoryManager::ppHeaps, heaps);
+                }
+                if c.word(0) == 2 {
+                    let replacement = e.mem.alloc(4);
+                    e.mem.set_u32(replacement, h1);
+                    e.register_double(0x0050_0100, move |e, a| {
+                        if a[0] == h1 {
+                            e.set(this, MemoryManager::ppHeaps, replacement);
+                            e.set(this, MemoryManager::iNumHeaps, 1);
+                        }
+                        Ret::default()
+                    });
+                    let physical = e.mem.alloc(8);
+                    e.mem.set_u32(physical + 4, h2);
+                    e.set(this, MemoryManager::ppPhysicalHeaps, physical);
+                    e.set(this, MemoryManager::iNumPhysicalHeaps, 2);
+                }
                 e.set(this, MemoryManager::iNumHeaps, 3);
                 e.set(this, MemoryManager::bInitialized, 1);
 
@@ -1046,14 +1066,41 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 0x00aa_3cc0,
                 memorymanager::fn_00aa3cc0(Ptr<MemoryManager>, u32, u32, u32)
             ))
-            .family(&BS_CORE)
-            .setup(|e, _| {
+            .goes_by_address(&[0x00aa_66a0, 0x00aa_6800])
+            // A failed allocation still reads the pool's heap field at address four.
+            .expect_stops(|c| c.word(0) == 3)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 let this = manager(e);
                 e.set(this, MemoryManager::bAllowPoolUse, 7);
                 let tls = e.tls();
                 e.mem.set_u32(tls + TLS_CONTEXT, 5);
 
-                args![this, 7u32, 0u32, 0u32].to_vec()
+                let mode = c.word(0);
+                e.register_double(ALLOCATE, move |e, a| {
+                    assert_eq!(a[1], 0x80);
+                    assert_eq!(e.mem.u32(tls + TLS_CONTEXT), 3);
+                    assert_eq!(e.get(this, MemoryManager::bAllowPoolUse), 0);
+                    if mode == 3 {
+                        Ret::default()
+                    } else {
+                        e.mem.alloc(a[1]).into_ret()
+                    }
+                });
+                e.register_double(0x00aa_66a0, move |e, a| {
+                    if mode == 1 {
+                        e.mem.set_u32(a[0] + 4, 0x03000000);
+                    }
+                    a[0].into_ret()
+                });
+                quiet(e, &[0x00aa_6800, DEALLOCATE]);
+                args![
+                    this,
+                    if mode == 0 { 7u32 } else { 8 },
+                    0x10000u32,
+                    0x2000u32
+                ]
+                .to_vec()
             })
             .run()
             .assert_same();
@@ -1066,10 +1113,40 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 memorymanager::fn_00aa44c0(Ptr<MemoryManager>, u32) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 map_pool(e);
                 let this = manager(e);
-                args![this, 0x0300_0fc0u32].to_vec()
+                let mode = c.word(0);
+                let pool = e.mem.u32(POOLS_BY_ADDRESS + 12);
+                let block = match mode {
+                    1 => {
+                        e.mem.set_u32(pool + 4, 0x03000100);
+                        0x03000010u32
+                    }
+                    2 => 0x03001000,
+                    3 => 0x04000000,
+                    _ => 0x03000fc0,
+                };
+                if mode == 1 || mode == 2 {
+                    let vt = e.mem.alloc(0x28);
+                    e.mem.set_u32(vt + 0x10, 0x00500100);
+                    e.mem.set_u32(vt + 0x24, 0x00500200);
+                    e.register(0x00500100, |_, _| true.into_ret());
+                    e.register(0x00500200, |_, _| 0x88u32.into_ret());
+                    let entry = heap(e, vt);
+                    let array = e.mem.alloc(4);
+                    e.mem.set_u32(array, entry);
+                    if mode == 1 {
+                        e.set(this, MemoryManager::ppHeaps, array);
+                        e.set(this, MemoryManager::iNumHeaps, 1);
+                    } else {
+                        e.set(this, MemoryManager::ppPhysicalHeaps, array);
+                        e.set(this, MemoryManager::iNumPhysicalHeaps, 1);
+                    }
+                }
+                e.register(MSIZE, |_, _| 0x99u32.into_ret());
+                args![this, block].to_vec()
             })
             .run()
             .assert_same();
@@ -1082,14 +1159,21 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 memorymanager::fn_00aa4150(Ptr<MemoryManager>, u32, u32) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x30, 0x80])])
+            .setup(|e, c| {
                 map_pool(e);
                 let this = manager(e);
                 quiet(e, &[MEMCPY, DEALLOCATE]);
                 e.register(ALLOCATE, |_, _| 0x0400_0000u32.into_ret());
                 e.register(REALLOC, |_, _| 0x0410_0000u32.into_ret());
 
-                args![this, 0x0300_0040u32, 0x30u32].to_vec()
+                e.register(MSIZE, |_, _| Ret::default());
+                let block = if c.word(0) == 0 {
+                    0x04000004u32
+                } else {
+                    0x03000040
+                };
+                args![this, block, c.word(0).max(0x20)].to_vec()
             })
             .goes_by_address(&[0x00ec_44d0])
             .run()
@@ -1115,13 +1199,31 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 0x00aa_42e0,
                 memorymanager::memory_manager_get_thread_scrap_heap(Ptr<MemoryManager>) -> Ptr
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 e.register(GET_CURRENT_THREAD_ID, |_, _| 0x1234u32.into_ret());
-                quiet(e, &[MAP_SET_AT_00AA4860, SCRAP_HEAP_CTOR]);
-                e.register(ALLOCATE, |_, _| 0x0700_0000u32.into_ret());
-                e.register(MAP_GET_AT_00A1E380, |_e, _a| Ret::default());
+                let mode = c.word(0);
                 let this = manager(e);
-                let _map = this.addr() + THREAD_SCRAP_HEAP_MAP;
+                let map = this.addr() + THREAD_SCRAP_HEAP_MAP;
+                e.register_double(ALLOCATE, move |_, _| {
+                    if mode == 1 {
+                        Ret::default()
+                    } else {
+                        0x07000000u32.into_ret()
+                    }
+                });
+                e.register(SCRAP_HEAP_CTOR, |_, a| (a[0] + 4).into_ret());
+                e.register_double(MAP_GET_AT_00A1E380, move |e, a| {
+                    assert_eq!(a[0], map);
+                    if mode == 2 {
+                        e.mem.set_u32(a[2], 0x08000000);
+                    }
+                    Ret::default()
+                });
+                e.register_double(MAP_SET_AT_00AA4860, move |_, a| {
+                    assert_eq!(a, [map, 0x1234, if mode == 1 { 0 } else { 0x07000004 }]);
+                    Ret::default()
+                });
 
                 args![this].to_vec()
             })
@@ -1175,7 +1277,8 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 0x00aa_4200,
                 memorymanager::fn_00aa4200(Ptr<MemoryManager>, u32, u32, u32, u32, u32) -> u32
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x30, 0x80])])
+            .setup(|e, c| {
                 // No pool for the blocks; `00aa45a0` finds a heap whose slot 0x24 says 0x40 bytes
                 // for 0x0300_0040, and none for other blocks.
                 e.map(POOLS_BY_ADDRESS & !0xfff, 0x1000);
@@ -1191,7 +1294,7 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                     }
                 });
                 e.register(HEAP_FOR_BLOCK_00AA4610, |_, _| Ret::default());
-                e.register(MSIZE, |_, _| Ret::default());
+
                 for callee in [MEMCPY, DEALLOCATE] {
                     e.register(callee, |_, _| Ret::default());
                 }
@@ -1199,7 +1302,13 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 e.register(REALLOC, |_, _| 0x0410_0000u32.into_ret());
                 let this = 0x0500_0000u32;
 
-                args![this, 0x0300_0040u32, 0x30u32, 7u32, 8u32, 9u32].to_vec()
+                e.register(MSIZE, |_, _| Ret::default());
+                let block = if c.word(0) == 0 {
+                    0x04000004u32
+                } else {
+                    0x03000040
+                };
+                args![this, block, c.word(0).max(0x20), 7u32, 8u32, 9u32].to_vec()
             })
             .goes_by_address(&[0x00ec_44d0])
             .run()
