@@ -6514,6 +6514,7 @@ fn inventory_tesnpc_init_item() {
         2 => prepare_init_item_keeps_a_valid_combat_style_and_a_set_height(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_d400])
     .run()
     .assert_same();
 }

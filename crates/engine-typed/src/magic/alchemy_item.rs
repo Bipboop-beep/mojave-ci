@@ -107,10 +107,6 @@ pub(super) const TYPE_ALCHEMY_ITEM: u32 = 0x0118_30cc;
 const LOG: u32 = 0x005b_5e40;
 const MISSING_ADDICTION_ITEM: u32 = 0x0101_1dd0;
 const MISSING_CONSUMPTION_SOUND: u32 = 0x0101_1d80;
-/// The components' chunk loads (cdecl: component, file): model, texture, message icon,
-/// destructible data; the texture swap list's unpack (thiscall: buffer, size, form version); a
-/// component's store of a form id (`006ecd40`, thiscall).
-const TEXTURE_LOAD: u32 = 0x0048_e3d0;
 /// The components' offsets from the `MagicItem` subobject: model, icon, message icon, script,
 /// equip type, destructible data, pickup and putdown sounds.
 const MODEL: u32 = 0x1c;
@@ -490,7 +486,15 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             });
         }
         TAG_ICON => {
-            e.call(TEXTURE_LOAD, &args![component(this, ICON), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(this, ICON)),
+                    crate::word_as(file)
+                )
+            );
         }
         TAG_MICO => {
             typed_call!(

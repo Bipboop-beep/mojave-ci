@@ -2563,7 +2563,15 @@ pub fn load_object_component(e: &mut Engine, this: Ptr, file: Ptr, tag: u32) {
             });
         }
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(0x3c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(0x3c)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"ETYP" | b"SCRI" => {
             let value = e.with_stack(4, |e, slot| {

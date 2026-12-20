@@ -1883,7 +1883,7 @@ pub fn tes_spell_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     if source == 0 {
         return;
     }
-    e.inline_helper().call(0x0048_d0f0, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY,0x0048_d0f0,crate::forms::spell_lists::clear(e,crate::word_as(this)); inline);
     let from = e.call(0x0071_7e50, &args![source]).u32();
     let to = e.call(0x0071_7e50, &args![this]).u32();
     component_copy_items(e, from, to);

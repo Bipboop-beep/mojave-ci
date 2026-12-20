@@ -153,7 +153,15 @@ pub fn load_tree(e: &mut Engine, tree: Ptr, file: Ptr) -> bool {
             );
         }
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(tree, 0x48), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(tree, 0x48)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"DSTD" | b"DEST" => {
             typed_call!(

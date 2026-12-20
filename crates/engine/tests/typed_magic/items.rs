@@ -540,6 +540,7 @@ fn magic_alchemy_item_load_chunk() {
     })
     .goes_by_address(&[0x0047_2890, 0x0047_81e0])
     .goes_by_address(&[0x0048_cd90])
+    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }
@@ -575,6 +576,7 @@ fn magic_alchemy_item_load_chunk_of_a_null_object() {
         vec![0x30, file, c.word(0)]
     })
     .goes_by_address(&[0x0047_2890, 0x0047_81e0])
+    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }

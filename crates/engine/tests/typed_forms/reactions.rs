@@ -190,7 +190,7 @@ fn resolution_removes_missing_forms_and_retries_the_same_node() {
 
 use engine_typed::forms::reaction_io;
 
-fn stream(e: &mut Engine, blocks: bool, report: u32) -> u32 {
+pub(super) fn stream(e: &mut Engine, blocks: bool, report: u32) -> u32 {
     let save = e.mem.alloc(160);
     let buffer = e.mem.alloc(64);
     let record = e.mem.alloc(16);

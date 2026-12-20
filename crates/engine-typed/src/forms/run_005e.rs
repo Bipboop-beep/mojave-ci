@@ -1316,7 +1316,6 @@ const CHUNK_ONAM: u32 = 0x4d41_4e4f;
 const CHUNK_XNAM: u32 = 0x4d41_4e58;
 const CHUNK_SNAM: u32 = 0x4d41_4e53;
 const CHUNK_TNAM: u32 = 0x4d41_4e54;
-const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const LIST_INSERT: u32 = 0x005a_e3d0;
 
 /// The component at `this + offset`, or 0 for a null note.
@@ -1538,7 +1537,15 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
             }
             CHUNK_ICON => {
-                e.call(LOAD_TEXTURE_CHUNK, &args![component(this, 0x54), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(component(this, 0x54)),
+                        crate::word_as(file)
+                    )
+                );
             }
             CHUNK_YNAM => {
                 let sound = read_word(e, file);
@@ -1671,7 +1678,15 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                             )
                         );
                         if texture != 0 {
-                            e.call(LOAD_TEXTURE_CHUNK, &args![texture, file]);
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x0048_e3d0,
+                                crate::forms::record_loaders::load_texture(
+                                    e,
+                                    crate::word_as(texture),
+                                    crate::word_as(file)
+                                )
+                            );
                         }
                     }
                 }

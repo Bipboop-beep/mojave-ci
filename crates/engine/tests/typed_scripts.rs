@@ -5899,6 +5899,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
     })
     .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x0048_cd90])
+    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }

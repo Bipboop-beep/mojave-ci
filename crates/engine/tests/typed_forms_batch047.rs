@@ -114,6 +114,7 @@ fn hair_load_accepts_only_exact_type() {
                 ],
             )
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -426,6 +427,7 @@ fn screen_load_locations_and_legacy_warning() {
                 ],
             )
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -845,6 +847,7 @@ fn light_load_handles_script_sound_and_data_defaults() {
             });
             args
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }

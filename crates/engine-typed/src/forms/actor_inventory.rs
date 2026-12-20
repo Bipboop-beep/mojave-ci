@@ -8994,7 +8994,15 @@ pub fn tesnpc_init_item(e: &mut Engine, this: Ptr<TESNPC>) {
             crate::word_as(this)
         )
     );
-    e.call(0x0048_d400, &args![base + COMPONENT_SPELL_LIST, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d400,
+        crate::forms::spell_lists::resolve(
+            e,
+            crate::word_as(base + COMPONENT_SPELL_LIST),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_beb0, &args![base + COMPONENT_TOUCH_SPELL, this]);
     let arg0 = base + COMPONENT_DESTRUCTIBLE;
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(this)); registers arg0, this);

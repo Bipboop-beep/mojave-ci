@@ -1211,7 +1211,7 @@ pub fn tes_spell_list_add_spell_ov3(e: &mut Engine, this: Ptr, form: u32) -> boo
         crate::cell_refs::fields::tes_data_handler_read_u8_at_61a(e, crate::word_as(tes))
     ) != 0)
     {
-        e.inline_helper().call(0x0048_d170, &args![this, form]);
+        engine_core::typed_call!(crate::forms::FAMILY,0x0048_d170,crate::forms::spell_lists::add(e,crate::word_as(this),crate::word_as(form)); inline);
         return true;
     }
     let spell = engine_core::typed_call!(
@@ -1239,9 +1239,7 @@ pub fn tes_spell_list_add_spell_ov3(e: &mut Engine, this: Ptr, form: u32) -> boo
         )
     );
     if spell != 0 {
-        e.inline_helper()
-            .call(0x0048_d170, &args![this, spell])
-            .bool()
+        engine_core::typed_call!(crate::forms::FAMILY,0x0048_d170,crate::forms::spell_lists::add(e,crate::word_as(this),crate::word_as(spell)); inline)
     } else {
         if leveled != 0 {
             engine_core::typed_call!(

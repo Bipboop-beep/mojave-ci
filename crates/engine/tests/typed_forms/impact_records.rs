@@ -8780,6 +8780,7 @@ fn records_tes_race_init_item() {
             1 => prepare_init_item_does_nothing_when_told_so(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0048_d400])
         .run()
         .assert_same();
 }
@@ -9399,6 +9400,7 @@ fn records_tes_weather_load() {
         4 => prepare_mesh_with_a_failed_sound_allocation_reads_into_null(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_e3d0])
     .run()
     .assert_same();
 }

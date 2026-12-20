@@ -4642,7 +4642,7 @@ fn float_answer<const I: u32>(e: &mut Engine, _: &[u32]) -> Ret {
     }
 }
 
-/// The actor base data world plus what the actor base reaches: the AI form's and spell list's
+/// The actor base data world plus what the actor base reaches: the AI form's
 /// functions, the save/load game's change tests, the combat formulas, the iterator's walk, the
 /// name's setter and the biped model form's members, all doubles; slots 0x22c and 0x468.
 fn ab_world(e: &mut Engine) {
@@ -4654,10 +4654,6 @@ fn ab_world(e: &mut Engine) {
     for address in [
         0x0084_a620,
         0x0084_a740,
-        0x0048_e040,
-        0x0048_d8f0,
-        0x0048_da20,
-        0x0048_dca0,
         0x0086_5e70,
         0x0096_bbc0,
         0x00ec_782f,
@@ -4738,6 +4734,15 @@ fn ab_cases(d: Diff) -> Diff {
         .ignore_calls(ABD_IN_PLACE)
         .goes_by_address(&[0x008d_f040])
         .ignore_calls(AB_IN_PLACE)
+        .goes_by_address(&[0x0082_5c00, 0x0040_8d60, 0x004f_d3e0])
+        .goes_by_address(&[
+            0x0048_d150,
+            0x0086_2110,
+            0x0047_0470,
+            0x0086_5f20,
+            0x0086_5ff0,
+            0x0086_5df0,
+        ])
         .goes_by_address(&[0x0056_5730, 0x0041_8520, 0x0041_21b0])
 }
 
@@ -4800,7 +4805,6 @@ fn ab_save_setup(e: &mut Engine, case: &engine_core::typed::diff::Case, named: b
     };
     e.mem.set_u8(save_load + SL_VERSION, version);
     e.mem.set_u32(save_load + SL_POSITION, STREAM);
-    set_answer(e, 0x0048_d8f0, 0x0011);
     a
 }
 
@@ -4870,6 +4874,9 @@ impl AbCases for Diff {
             .setup(|e, case| {
                 ab_world(e);
                 let a = actor_base_form(e, 0x2b, 0x1234_5678, 0x14, 0x11, case.word(1) != 0);
+                // Let the save buffer write both spell counts and their separators.
+                let mode = e.mem.alloc(16);
+                e.mem.set_u32(0x011d_e134, mode);
                 let buffer = e.mem.alloc(0x20);
                 e.mem.set_u32(buffer + SAVE_KIND_AT, case.word(0));
                 // `BGSLoadGameBuffer`'s data (+4), size (+8) and position (+0xc): the spell
@@ -5395,6 +5402,7 @@ fn ab_save_to_buffer() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ab_buffer()
         .goes_by_address(&[0x0086_5e50, 0x0086_5e70])
+        .goes_by_address(&[0x0042_8110, 0x0042_80f0])
         .run()
         .assert_same();
 }
@@ -5469,13 +5477,16 @@ fn ab_save_game_block_too_big() {
         .setup(|e, case| {
             let a = ab_save_setup(e, case, false);
             let past = case.word(4);
-            e.register_double(0x0048_da20, move |e, _| {
+            // Move the cursor just before the real numeric ID write advances it by four.
+            let spell = form(e, 0x14, 0, 0x1234);
+            e.mem.set_u32(a + 0x80, spell);
+            e.register_double(0x0057_4900, move |e, _| {
                 let save_load = e.mem.u32(SAVE_LOAD_GAME);
-                e.mem.set_u32(save_load + SL_POSITION, STREAM + 4 + past);
+                e.mem.set_u32(save_load + SL_POSITION, STREAM + past);
                 ret(0)
             });
-            e.map(STREAM + 0x1_0000, 0x1000);
-            vec![a, 0]
+            e.map(STREAM + 0xf000, 0x2000);
+            vec![a, 0x10]
         })
         .run()
         .assert_same();
@@ -6300,6 +6311,14 @@ fn ai_mark_changed() {
         .ai()
         // `TESActorBase::AddChange` and `TESForm::AddChange` run in some cases: their in-place bodies.
         .ignore_calls(AB_IN_PLACE)
+        .goes_by_address(&[
+            0x0048_d150,
+            0x0086_2110,
+            0x0047_0470,
+            0x0086_5f20,
+            0x0086_5ff0,
+            0x0086_5df0,
+        ])
         .ignore_calls(ABD_IN_PLACE)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[8, 0xffff_ffff])])
         .setup(|e, case| {
@@ -7014,6 +7033,14 @@ fn ai_mark_changed_goes_direct() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .ignore_calls(AB_IN_PLACE)
+        .goes_by_address(&[
+            0x0048_d150,
+            0x0086_2110,
+            0x0047_0470,
+            0x0086_5f20,
+            0x0086_5ff0,
+            0x0086_5df0,
+        ])
         .ignore_calls(ABD_IN_PLACE)
         .inputs(&[Input::Of(&[4, 5]), Input::Of(&[8, 0xffff_ffff])])
         .setup(|e, case| {
@@ -15568,7 +15595,6 @@ fn av_callees(e: &mut Engine) {
         0x0040_2c20,
         0x0040_1290,
         0x0043_8390,
-        0x0048_e3d0,
     ] {
         e.register(address, |_, _| Ret::default());
     }
@@ -19411,6 +19437,8 @@ fn location_init_load_game() {
 
 #[path = "typed_forms/reactions.rs"]
 mod reactions;
+#[path = "typed_forms/spell_lists.rs"]
+mod spell_lists;
 
 #[path = "typed_forms/recipe.rs"]
 mod recipe;

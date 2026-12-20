@@ -192,6 +192,7 @@ fn eyes_load_type_gate_components_and_flag_byte() {
             });
             vec![eyes, file]
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }

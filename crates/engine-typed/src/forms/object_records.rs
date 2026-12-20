@@ -903,7 +903,15 @@ pub fn load_book(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                 });
             }
             b"ICON" => {
-                e.call(0x0048_e3d0, &args![component(form, 0x5c), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(component(form, 0x5c)),
+                        crate::word_as(file)
+                    )
+                );
             }
             b"MICO" => {
                 typed_call!(
@@ -982,7 +990,15 @@ fn item_parts(e: &mut Engine, form: Ptr, file: Ptr, modification: bool) -> bool 
     };
     load_object_parts(e, form, file, layout, |e, tag| match tag {
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(form, 0x5c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(form, 0x5c)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"MICO" => {
             typed_call!(

@@ -706,7 +706,15 @@ pub fn bgs_message_icon_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 0047a290
 pub fn bgsmessageicon_load_texture_chunk(e: &mut Engine, icon: Ptr, file: Ptr) {
     let texture = e.call(0x0071_7e50, &args![icon]).u32();
-    e.call(0x0048_e3d0, &args![texture, file]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e3d0,
+        crate::forms::record_loaders::load_texture(
+            e,
+            crate::word_as(texture),
+            crate::word_as(file)
+        )
+    );
 }
 
 // Typed from 0047b4f0

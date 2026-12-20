@@ -165,7 +165,15 @@ pub fn load_card(e: &mut Engine, card: Ptr, file: Ptr) -> bool {
                 TX01 => card.addr() + 0xa8,
                 _ => component(card, 0x5c),
             };
-            e.call(0x0048_e3d0, &args![texture, file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(texture),
+                    crate::word_as(file)
+                )
+            );
         }
         SCRI | YNAM => {
             let id = read_chunk_word(e, file);

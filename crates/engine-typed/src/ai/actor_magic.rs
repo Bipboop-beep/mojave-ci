@@ -121,7 +121,6 @@ const DRINK_POTION: u32 = 0x008c_1f80;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const HUD_MESSAGE: u32 = 0x0070_52f0;
 const ADD_EAT_DRINK_ITEM: u32 = 0x0095_d0b0;
-const SPELL_LIST_ADD: u32 = 0x0048_d170;
 const FIRST_NODE: u32 = 0x0071_7e50;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
@@ -854,9 +853,11 @@ pub fn unload_permanent_magic(e: &mut Engine, this: Ptr) {
 pub fn add_spell(e: &mut Engine, this: Ptr, spell: Ptr) -> bool {
     let actor = this.addr();
     let base = base_form(e, actor);
-    let mut result = e
-        .call(SPELL_LIST_ADD, &args![base.wrapping_add(0x7c), spell])
-        .bool();
+    let mut result = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d170,
+        crate::forms::spell_lists::add(e, Ptr::new(base.wrapping_add(0x7c)), crate::word_as(spell))
+    );
     if result {
         let base = base_form(e, actor);
         e.vcall(base, 0x48, &args![0x10u32]);

@@ -1323,6 +1323,7 @@ fn note_load_reads_the_common_chunks() {
             vec![this, 0x9000]
         })
         .goes_by_address(&[0x0047_2890])
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
     // Another record type: false.
@@ -1385,6 +1386,7 @@ fn note_load_reads_the_typed_chunks() {
             vec![this, 0x9000]
         })
         .goes_by_address(&[0x0047_2890])
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
     // Type 3: SNAM the speaker, TNAM the topic; a zero tag stops.

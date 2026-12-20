@@ -743,6 +743,7 @@ fn actor_magic_spells() {
             vec![w.actor, w.form]
         })
         .control_words(&[MAIN_THREAD])
+        .goes_by_address(&[0x0048_d170])
         .run()
         .assert_same();
     // The spell's kind: a power (2) or not.

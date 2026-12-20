@@ -119,6 +119,7 @@ fn casino_chip_components_and_aligned_swaps() {
                 ],
             )
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -142,6 +143,7 @@ fn casino_model_and_icon_indices_advance_independently() {
                 ],
             )
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -175,6 +177,7 @@ fn challenge_loads_linked_forms_and_swaps_data() {
                 ],
             )
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -216,6 +219,7 @@ fn class_accepts_old_and_current_component_layouts() {
                 ],
             )
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -246,6 +250,7 @@ fn climate_limits_textures_and_reports_new_weather_warnings() {
             });
             args
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -1060,6 +1065,56 @@ fn sound_input_preserves_legacy_padding_and_replaces_only_the_default_curve() {
                 });
             }
             args
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn texture_chunk_preserves_null_empty_and_single_prefix_semantics() {
+    const PATHS: &[&[u8]] = &[
+        b"",
+        b"\0",
+        b"\\\0",
+        b"plain.dds\0",
+        b"\\\\nested.dds\0",
+        b"\\0123456789abcdef.dds\0",
+    ];
+    Diff::new(entry!(0x0048_e3d0, record_loaders::load_texture(Ptr, Ptr)))
+        .goes_by_address(&[0x0040_1660, 0x0047_2890, 0x00ec_6130, 0x0048_9100])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let path = PATHS[c.word(0) as usize];
+            let texture = e.mem.alloc(32);
+            let file = e.mem.alloc(8);
+            e.register_double(0x0040_1660, move |_, _| (path.len() as u32).into_ret());
+            e.register_double(0x0047_2890, move |e, a| {
+                assert_eq!(a[2], 0);
+                e.mem.write(a[1], path);
+                true.into_ret()
+            });
+            e.register_double(0x00ec_6130, |e, a| {
+                let mut n = 0u32;
+                while e.mem.u8(a[0] + n) != 0 {
+                    n += 1;
+                }
+                n.into_ret()
+            });
+            e.register_double(0x0048_9100, move |e, a| {
+                if a[1] == 0 {
+                    assert!(path.is_empty());
+                    e.mem.set_u32(a[0], u32::MAX);
+                } else {
+                    let expected = path.strip_prefix(b"\\").unwrap_or(path);
+                    let actual = e.mem.bytes(a[1], expected.len() as u32);
+                    assert_eq!(actual, expected);
+                    e.mem.write(a[0], &actual);
+                }
+                Ret::default()
+            });
+            vec![
+                if c.word(1) & 1 != 0 { texture } else { 0 },
+                if c.word(1) & 2 != 0 { file } else { 0 },
+            ]
         })
         .run()
         .assert_same();

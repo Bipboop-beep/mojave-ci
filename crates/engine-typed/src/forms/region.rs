@@ -71,7 +71,6 @@ const WORD_MASK: u32 = 0xffff;
 const SHIFT_MASK: u32 = 0x1f;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
-const LOAD_TEXTURE: u32 = 0x0048_e3d0;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const EMPTY_STRING: u32 = 0x0101_1584;
 const PIXEL_REVISION: u32 = 0x68;
@@ -3163,7 +3162,15 @@ pub fn load_landscape_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     ) == ICON
     {
         let texture = e.mem.u32(this.addr().wrapping_add(TEXTURE));
-        e.call(LOAD_TEXTURE, &args![texture, file]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_e3d0,
+            crate::forms::record_loaders::load_texture(
+                e,
+                crate::word_as(texture),
+                crate::word_as(file)
+            )
+        );
     }
     true
 }

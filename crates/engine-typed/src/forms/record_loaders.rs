@@ -9,6 +9,7 @@ use engine_core::prelude::*;
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0048_e3d0, load_texture(Ptr, Ptr)),
         entry!(0x0061_6290,load_reputation(Ptr,Ptr)->bool),
         entry!(0x0061_65f0,reputation_size(Ptr,u32)->u16),
         entry!(0x0061_6710,reputation_title(Ptr)->u32),
@@ -227,7 +228,15 @@ pub fn load_chips(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             );
         }
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(form, 0x5c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(form, 0x5c)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"MODS" => aligned_chunk(e, file, 16, None, |e, buf, size| {
             let version = typed_call!(
@@ -281,7 +290,15 @@ pub fn load_casino(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
         }
         b"ICON" | b"ICO2" => {
             let icon = &mut icons[usize::from(tag == b"ICO2")];
-            e.call(0x0048_e3d0, &args![*icon, file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(*icon),
+                    crate::word_as(file)
+                )
+            );
             *icon = icon.wrapping_add(12);
         }
         b"DATA" => {
@@ -343,7 +360,15 @@ pub fn load_challenge(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             );
         }
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(form, 0x38), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(form, 0x38)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"SNAM" => {
             let id = read_chunk_word(e, file);
@@ -439,7 +464,15 @@ pub fn load_class(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
         b"DATA" => class_data(e, form, file),
         b"DESC" => description(e, form, file),
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(form, 0x2c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(form, 0x2c)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"ATTR" => e.with_stack(8, |e, buf| {
             read_sized(e, file, buf, 7);
@@ -521,7 +554,15 @@ pub fn load_climate(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                 } else {
                     0x44
                 };
-                e.call(0x0048_e3d0, &args![form.byte_add(offset), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(form.byte_add(offset)),
+                        crate::word_as(file)
+                    )
+                );
             }
             b"EDID" => {
                 let size = size_of_chunk(e, file);
@@ -751,7 +792,15 @@ pub fn load_hair(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             );
         }
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(form, 0x3c), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(form, 0x3c)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"DATA" => read_sized(e, file, form.byte_add(0x48), 1),
         _ => {}
@@ -1051,7 +1100,15 @@ pub fn load_screen_type(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
 pub fn load_screen_record(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     read_components(e, form, file, 0, Layout::Screen, |e, tag| match tag {
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(form, 0x18), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(form, 0x18)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"DESC" => aligned_chunk(e, file, 0, Some(0), |e, text, _| {
             typed_call!(
@@ -1303,7 +1360,15 @@ pub fn load_light(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             }
 
             b"ICON" => {
-                e.call(0x0048_e3d0, &args![component(form, 0x5c), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(component(form, 0x5c)),
+                        crate::word_as(file)
+                    )
+                );
             }
             b"MICO" => message_icon(e, form, 0x68, file),
             b"DATA" => light_data(e, form, file),
@@ -1346,7 +1411,15 @@ const REPUTATION_TITLES: [u32; 16] = [
 pub fn load_reputation(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     read_components(e, form, file, 0x18, Layout::Standard, |e, tag| match tag {
         b"ICON" => {
-            e.call(0x0048_e3d0, &args![component(form, 0x24), file]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_e3d0,
+                crate::forms::record_loaders::load_texture(
+                    e,
+                    crate::word_as(component(form, 0x24)),
+                    crate::word_as(file)
+                )
+            );
         }
         b"MICO" => message_icon(e, form, 0x30, file),
         b"DATA" => {
@@ -1444,7 +1517,15 @@ pub fn load_skill(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
             b"ENAM" => form.addr().wrapping_add(0x50),
             b"MNAM" => form.addr().wrapping_add(0x58),
             b"ICON" => {
-                e.call(0x0048_e3d0, &args![component(form, 0x20), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(component(form, 0x20)),
+                        crate::word_as(file)
+                    )
+                );
                 return;
             }
             b"DATA" => {
@@ -1467,4 +1548,44 @@ pub fn load_skill(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
         );
     });
     true
+}
+
+// Typed from 0048e3d0
+/// Load a texture path, stripping one initial backslash including for a root-only path.
+pub fn load_texture(e: &mut Engine, texture: Ptr, file: Ptr) {
+    if texture.addr() == 0 || file.addr() == 0 {
+        return;
+    }
+    let assign = |e: &mut Engine, text: Ptr| {
+        typed_call!(
+            FAMILY,
+            0x0048_9100,
+            lifecycle::tessoundfile_set_sound_file(e, texture, text)
+        );
+    };
+    if size_of_chunk(e, file) == 0 {
+        assign(e, Ptr::new(0));
+        return;
+    }
+    aligned_chunk(e, file, 0, Some(0), |e, text, _| {
+        let start = text.addr();
+        let length = |e: &mut Engine| {
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6130,
+                crate::crt::string::strlen(e, start)
+            )
+        };
+        if length(e) != 0 && e.mem.u8(start) == b'\\' {
+            // The original remeasures the shifting string on each step, including the terminator.
+            let mut index = 0u32;
+            while index < length(e) {
+                let at = start.wrapping_add(index);
+                let next = e.mem.u8(at.wrapping_add(1));
+                e.mem.set_u8(at, next);
+                index = index.wrapping_add(1);
+            }
+        }
+        assign(e, text);
+    });
 }

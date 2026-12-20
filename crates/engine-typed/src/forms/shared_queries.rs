@@ -577,7 +577,15 @@ pub fn load_eyes(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
             }
             b"ICON" => {
-                e.call(0x0048_e3d0, &args![component(0x24), file]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e3d0,
+                    crate::forms::record_loaders::load_texture(
+                        e,
+                        crate::word_as(component(0x24)),
+                        crate::word_as(file)
+                    )
+                );
             }
             b"DATA" => {
                 typed_call!(

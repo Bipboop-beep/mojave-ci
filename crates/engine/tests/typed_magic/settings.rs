@@ -669,6 +669,7 @@ fn magic_load() {
             vec![this, file]
         })
         .goes_by_address(&[0x0047_2890])
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }

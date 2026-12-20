@@ -779,8 +779,11 @@ pub fn tes_reaction_form_clear_data_component(e: &mut Engine, this: Ptr) {
 
 // Typed from 0048d0d0
 pub fn tes_spell_list_clear_data_component(e: &mut Engine, this: Ptr) {
-    const TES_SPELL_LIST_CLEAR_DATA_COMPONENT_TARGET: u32 = 0x0048_d0f0;
-    e.call(TES_SPELL_LIST_CLEAR_DATA_COMPONENT_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d0f0,
+        crate::forms::spell_lists::clear(e, this)
+    );
 }
 
 // Typed from 0049ed90

@@ -75,7 +75,6 @@ const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPPED_AT: u32 = 0x299;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
-const LOAD_TEXTURE: u32 = 0x0048_e3d0;
 const FORM_MAP: u32 = 0x011c_54c0;
 const FORM_MAP_VTABLE: u32 = 0x0300_2000;
 const MAP_HASH_FN: u32 = 0x0300_1080;
@@ -2716,10 +2715,9 @@ fn map_and_landscape_loaders_keep_their_different_unknown_chunk_results() {
                     for index in 0..size {
                         e.mem.set_u8(a[1] + index, 0x41 + index as u8);
                     }
-                    Ret::default()
-                });
-                e.register(LOAD_TEXTURE, |e, a| {
-                    e.mem.set_u32(a[0], e.mem.u32(a[1]));
+                    if size != 0 && e.mem.u32(a[0]) == ICON {
+                        e.mem.set_u8(a[1] + size - 1, 0);
+                    }
                     Ret::default()
                 });
                 let this = record_source(e);

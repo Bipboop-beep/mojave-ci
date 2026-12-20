@@ -299,6 +299,7 @@ fn creature_initialization_handles_unresolved_self_and_inherited_sounds() {
             e.register_double(0x0050_5000, |_, _| 0x1234u32.into_ret());
             vec![base]
         })
+        .goes_by_address(&[0x0048_d400])
         .run()
         .assert_same();
 }

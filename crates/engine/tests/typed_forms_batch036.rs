@@ -806,6 +806,7 @@ fn caravan_card_reads_components_and_repeated_values() {
                 c.word(0),
             )
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }

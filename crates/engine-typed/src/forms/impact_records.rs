@@ -693,7 +693,6 @@ const WEATHER_CHUNK_ONAM: u32 = 0x4d41_4e4f;
 const WEATHER_CHUNK_PNAM: u32 = 0x4d41_4e50;
 const WEATHER_CHUNK_SNAM: u32 = 0x4d41_4e53;
 const WEATHER_LIST_COUNT: u32 = 0x005a_e380;
-const WEATHER_LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 const WEATHER_LOG: u32 = 0x005b_5e40;
 const WEATHER_TYPE_TES_FORM: u32 = 0x0118_3028;
 const WORLD_MODEL: u32 = 0x200;
@@ -6265,7 +6264,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
             }
             match chunk {
                 CHUNK_ANAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x4c, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x4c),crate::word_as(file)));
                 }
                 CHUNK_IAD_0..=0x4441_4906 => {
                     load_modifier(e, base, file, chunk - CHUNK_IAD_0, word);
@@ -6328,16 +6327,16 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     engine_core::typed_call!(crate::forms::FAMILY,0x0048_92d0,crate::forms::models::load_model(e,crate::word_as(base + 0xc8),crate::word_as(file)));
                 }
                 CHUNK_BNAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x58, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x58),crate::word_as(file)));
                 }
                 WEATHER_CHUNK_CNAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x40, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x40),crate::word_as(file)));
                 }
                 WEATHER_CHUNK_DNAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x34, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x34),crate::word_as(file)));
                 }
                 WEATHER_CHUNK_ENAM => {
-                    e.call(WEATHER_LOAD_TEXTURE_CHUNK, &args![base + 0x64, file]);
+                    engine_core::typed_call!(crate::forms::FAMILY,0x0048_e3d0,crate::forms::record_loaders::load_texture(e,crate::word_as(base + 0x64),crate::word_as(file)));
                 }
                 WEATHER_CHUNK_FNAM => {
                     let mut count = 6u32;
@@ -7782,7 +7781,11 @@ pub fn tes_race_init_item(e: &mut Engine, this: Ptr) {
             }
         });
     }
-    e.call(0x0048_d400, &args![base + 0x2c, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d400,
+        crate::forms::spell_lists::resolve(e, crate::word_as(base + 0x2c), crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_bc30,

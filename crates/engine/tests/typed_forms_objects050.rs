@@ -193,6 +193,7 @@ fn book_load_handles_description_enchantment_and_sounds() {
                 ],
             )
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -719,6 +720,7 @@ fn modification_load_uses_aligned_buffers_and_description() {
         .goes_by_address(ITEM_READ)
         .inputs(&[MODES])
         .setup(|e, c| read_item_chunks(e, c.word(0)))
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -729,6 +731,7 @@ fn misc_load_reads_optional_sound_after_pickup_and_putdown() {
         .goes_by_address(ITEM_READ)
         .inputs(&[MODES])
         .setup(|e, c| read_item_chunks(e, c.word(0)))
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }
@@ -821,6 +824,7 @@ fn tree_load_checks_lengths_and_skips_zero_seeds() {
             });
             args
         })
+        .goes_by_address(&[0x0048_e3d0])
         .run()
         .assert_same();
 }

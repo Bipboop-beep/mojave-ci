@@ -375,7 +375,15 @@ fn init_components(e: &mut Engine, creature: Ptr) {
         0x0048_1bb0,
         super::actor_inventory::tes_container_init_item(e, Ptr::new(base + 0x64), creature)
     );
-    e.call(0x0048_d400, &args![base + 0x7c, creature]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d400,
+        crate::forms::spell_lists::resolve(
+            e,
+            crate::word_as(base + 0x7c),
+            crate::word_as(creature)
+        )
+    );
     e.call(0x0047_beb0, &args![base + 0x70, creature]);
     typed_call!(
         FAMILY,
