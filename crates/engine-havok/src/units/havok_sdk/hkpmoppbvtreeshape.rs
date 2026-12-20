@@ -78,8 +78,10 @@ fn child_container(child: Ptr) -> u32 {
 /// stack as a double and is stored as a float.
 fn clamped_box(e: &Engine, this: Ptr<HkpMoppBvTreeShape>, aabb: Ptr) -> (Vec4, Vec4) {
     let info = load_vec(e, this.addr() + 0x20);
-    let scale = e.mem.f32(this.addr() + 0x2c);
-    let step = (e.mem.f64(QUERY_RANGE) / f64::from(scale)) as f32;
+    let step = f32::from_bits(x87_store32(x87_div(
+        e.mem.f64(QUERY_RANGE),
+        x87_load32(e.mem.u32(this.addr() + 0x2c)),
+    )));
     let min = load_vec(e, aabb.addr());
     let max = load_vec(e, aabb.addr() + 0x10);
     let lo = std::array::from_fn(|i| if info[i] > min[i] { info[i] } else { min[i] });

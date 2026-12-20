@@ -249,8 +249,14 @@ fn direction_extents(e: &Engine, vertices: u32, count: i32, direction: u32) -> (
         let dot = products[2] + (products[1] + products[0]);
         let w = x87_quiet(e.mem.f32(vertex + 0xc));
         (
-            (f64::from(dot) - f64::from(w)) as f32,
-            (f64::from(dot) + f64::from(w)) as f32,
+            f32::from_bits(x87_store32(x87_sub(
+                x87_load32(dot.to_bits()),
+                f64::from(w),
+            ))),
+            f32::from_bits(x87_store32(x87_add(
+                x87_load32(dot.to_bits()),
+                f64::from(w),
+            ))),
         )
     };
     let (mut low, mut high) = bounds(vertices);
