@@ -1820,6 +1820,7 @@ fn geometry_services(e: &mut Engine, max: u32, allocation_fails: bool, builds: R
 
 fn tree_io_diff(diff: Diff) -> Diff {
     diff.family(&DISTANT_TERRAIN)
+        .goes_by_address(&[MAX_TREE_INSTANCES])
         .family(&cell_refs::CELL_REFS)
         .family(&draw_f::DRAW_F)
         .family(&leaf::LEAVES)
@@ -2646,6 +2647,7 @@ fn sets_visible_hidden_and_unused_shader_records_with_count_clamping() {
         tree_block::setup_shader_property(Ptr<BGSDistantTreeBlock>, u32, Ptr<TreeGroup>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[MAX_TREE_INSTANCES])
     .family(&leaf::LEAVES)
     .family(&pathing::PATHING)
     .family(&extra_data::EXTRA_DATA)
@@ -2697,6 +2699,7 @@ fn updates_only_stale_shader_properties_that_are_present() {
         tree_block::update_shader_properties(Ptr<BGSDistantTreeBlock>)
     ))
     .family(&DISTANT_TERRAIN)
+    .goes_by_address(&[MAX_TREE_INSTANCES])
     .family(&leaf::LEAVES)
     .family(&pathing::PATHING)
     .goes_by_address(&[SHADER_PROPERTY_TYPE])
