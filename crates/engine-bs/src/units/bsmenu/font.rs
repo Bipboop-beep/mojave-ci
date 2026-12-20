@@ -295,7 +295,10 @@ pub(crate) use engine_core::x87::fistp;
 
 /// `_ftol2` of a letter's `fWidth + fSpacing`.
 fn letter_advance(e: &mut Engine, letter: u32) -> i32 {
-    let advance = e.mem.f32(letter + 0x24) as f64 + e.mem.f32(letter + 0x30) as f64;
+    let advance = x87_add(
+        e.mem.f32(letter + 0x24) as f64,
+        e.mem.f32(letter + 0x30) as f64,
+    );
     ftol(e, advance)
 }
 
@@ -1783,7 +1786,7 @@ pub fn font_make_string(
             );
             index += 1;
             let widest = e.mem.i32(width.addr());
-            let moved = e.mem.f32(cursor) as f64 - start as f64;
+            let moved = x87_sub(e.mem.f32(cursor) as f64, start as f64);
             let travel = ftol(e, moved);
             e.mem
                 .set_i32(width.addr(), if travel > widest { travel } else { widest });
@@ -1953,7 +1956,7 @@ pub fn font_create_text(
                 char_index += 1;
             }
             let widest = e.mem.i32(width.addr());
-            let moved = e.mem.f32(cursor) as f64 - start as f64;
+            let moved = x87_sub(e.mem.f32(cursor) as f64, start as f64);
             let travel = ftol(e, moved);
             e.mem
                 .set_i32(width.addr(), if travel > widest { travel } else { widest });
@@ -3509,7 +3512,7 @@ pub fn font_manager_char_data_char_data(
     let advance = if x87_is_zero(width + width) {
         0.0
     } else {
-        e.mem.f32(l + 0x2c) as f64 + e.mem.f32(l + 0x30) as f64
+        x87_add(e.mem.f32(l + 0x2c) as f64, e.mem.f32(l + 0x30) as f64)
     };
     let w = ftol(e, advance);
     e.set(this, CharData::iWidth, w);
@@ -3518,7 +3521,7 @@ pub fn font_manager_char_data_char_data(
     let base = e.mem.f32(font_data) as f64;
     let rise = ftol(e, base);
     e.set(this, CharData::iRise, rise);
-    let drop = e.mem.f32(l + 0x28) as f64 - e.mem.f32(l + 0x34) as f64;
+    let drop = x87_sub(e.mem.f32(l + 0x28) as f64, e.mem.f32(l + 0x34) as f64);
     let drop = ftol(e, drop);
     e.set(this, CharData::iDrop, drop);
     e.set(this, CharData::iLeadingEdge, 0);
@@ -4191,8 +4194,10 @@ pub fn font_manager_prep_hypertext(
                         if e.get(h.data, CharData::cChar) == 1 {
                             let font = e.mem.u32(this.addr());
                             let icon = e.mem.u32(font + 0x48).wrapping_add(h.icons.wrapping_shl(5));
-                            let advance =
-                                e.mem.f32(icon) as f64 + e.mem.f32(icon.wrapping_add(0x0c)) as f64;
+                            let advance = x87_add(
+                                e.mem.f32(icon) as f64,
+                                e.mem.f32(icon.wrapping_add(0x0c)) as f64,
+                            );
                             let width = ftol(e, advance);
                             e.set(h.data, CharData::iWidth, width);
                             h.icons = h.icons.wrapping_add(1);
@@ -4319,7 +4324,7 @@ pub fn fn_00a19c00(e: &mut Engine, this: Ptr<TextPage>, char_data: u32, skipped:
         let l = letter(font_data, e.mem.u8(char_data + 4));
         let base = e.mem.f32(font_data) as f64;
         let rise = ftol(e, base);
-        let below = e.mem.f32(l + 0x28) as f64 - e.mem.f32(l + 0x34) as f64;
+        let below = x87_sub(e.mem.f32(l + 0x28) as f64, e.mem.f32(l + 0x34) as f64);
         let drop = ftol(e, below);
         e.set(this, TextPage::iLastFontHeight, rise.wrapping_add(drop));
     }

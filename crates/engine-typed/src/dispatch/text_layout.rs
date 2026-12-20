@@ -323,7 +323,10 @@ fn aligned_line_start(e: &Engine, widths: u32, alignment: i32, line: i32) -> Opt
 }
 
 fn letter_advance(e: &mut Engine, letter: u32) -> i32 {
-    let advance = f64::from(e.mem.f32(letter + 0x24)) + f64::from(e.mem.f32(letter + 0x30));
+    let advance = x87_add(
+        f64::from(e.mem.f32(letter + 0x24)),
+        f64::from(e.mem.f32(letter + 0x30)),
+    );
     super::tile_text::truncate(e, advance)
 }
 
@@ -1281,7 +1284,7 @@ pub fn make_string(
             );
             index += 1;
             let widest = e.mem.i32(width.addr());
-            let moved = f64::from(e.mem.f32(cursor)) - f64::from(start);
+            let moved = x87_sub(f64::from(e.mem.f32(cursor)), f64::from(start));
             let travel = super::tile_text::truncate(e, moved);
             e.mem
                 .set_i32(width.addr(), if travel > widest { travel } else { widest });
@@ -1421,7 +1424,7 @@ pub fn create_text(
                 char_index += 1;
             }
             let widest = e.mem.i32(width.addr());
-            let moved = f64::from(e.mem.f32(cursor)) - f64::from(start);
+            let moved = x87_sub(f64::from(e.mem.f32(cursor)), f64::from(start));
             let travel = super::tile_text::truncate(e, moved);
             e.mem
                 .set_i32(width.addr(), if travel > widest { travel } else { widest });
@@ -2581,8 +2584,7 @@ pub fn manager_prep_hypertext(
                         if e.get(h.data, CharData::cChar) == 1 {
                             let font = e.mem.u32(this.addr());
                             let icon = e.mem.u32(font + 0x48).wrapping_add(h.icons.wrapping_shl(5));
-                            let advance =
-                                f64::from(e.mem.f32(icon)) + f64::from(e.mem.f32(icon.wrapping_add(0x0c)));
+                            let advance = x87_add(f64::from(e.mem.f32(icon)), f64::from(e.mem.f32(icon.wrapping_add(0x0c))));
                             let width = super::tile_text::truncate(e, advance);
                             e.set(h.data, CharData::iWidth, width);
                             h.icons = h.icons.wrapping_add(1);
@@ -3088,7 +3090,10 @@ pub fn page_add_char(e: &mut Engine, this: Ptr<TextPage>, char_data: u32, skippe
         let l = letter(font_data, e.mem.u8(char_data + 4));
         let base = f64::from(e.mem.f32(font_data));
         let rise = super::tile_text::truncate(e, base);
-        let below = f64::from(e.mem.f32(l + 0x28)) - f64::from(e.mem.f32(l + 0x34));
+        let below = x87_sub(
+            f64::from(e.mem.f32(l + 0x28)),
+            f64::from(e.mem.f32(l + 0x34)),
+        );
         let drop = super::tile_text::truncate(e, below);
         e.set(this, TextPage::iLastFontHeight, rise.wrapping_add(drop));
     }
@@ -3725,7 +3730,10 @@ pub fn construct_char(
     let advance = if width == 0.0 {
         0.0
     } else {
-        f64::from(e.mem.f32(l + 0x2c)) + f64::from(e.mem.f32(l + 0x30))
+        x87_add(
+            f64::from(e.mem.f32(l + 0x2c)),
+            f64::from(e.mem.f32(l + 0x30)),
+        )
     };
     let w = super::tile_text::truncate(e, advance);
     e.set(this, CharData::iWidth, w);
@@ -3734,7 +3742,10 @@ pub fn construct_char(
     let base = f64::from(e.mem.f32(font_data));
     let rise = super::tile_text::truncate(e, base);
     e.set(this, CharData::iRise, rise);
-    let drop = f64::from(e.mem.f32(l + 0x28)) - f64::from(e.mem.f32(l + 0x34));
+    let drop = x87_sub(
+        f64::from(e.mem.f32(l + 0x28)),
+        f64::from(e.mem.f32(l + 0x34)),
+    );
     let drop = super::tile_text::truncate(e, drop);
     e.set(this, CharData::iDrop, drop);
     e.set(this, CharData::iLeadingEdge, 0);

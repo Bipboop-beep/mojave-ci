@@ -790,7 +790,7 @@ fn fractional_metrics(e: &mut Engine, font: Ptr<Font>) {
     e.set(font, Font::iFontNum, 2);
     set_f32_at(e, 0x0101_e570, 3.0);
     for c in b"ABab -" {
-        set_letter(e, data, *c, [8.7, 18.7, 0.1, 1.3, 2.3]);
+        set_letter(e, data, *c, [10.7, 18.7, 0.1, 1.3, 2.3]);
     }
 }
 
@@ -1244,12 +1244,30 @@ fn line_break_text() {
         0x00a1_60c0,
         text_layout::line_break_text(Ptr<Font>, Ptr<BSStringT>, Ptr, Ptr, u32, u8) -> i32
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         engine(e);
         let font = font(e);
-        let text = bs_string(e, b"aa aa");
+        let text = if c.word(0) == 0 {
+            bs_string(e, b"aa aa")
+        } else {
+            fractional_metrics(e, font);
+            e.register(FTOL, |e, a| {
+                let result = ftol_double(e, a);
+                if f64_arg(a, 0) < 15.0 {
+                    let expected = match engine_core::x87::control_word() {
+                        0x007f | 0x087f => 12,
+                        0x027f | 0x047f | 0x0c7f => 11,
+                        word => panic!("unexpected control word {word:x}"),
+                    };
+                    assert_eq!(result.i32(), expected);
+                }
+                result
+            });
+            bs_string(e, b"aa a")
+        };
         let width = e.mem.alloc(4);
-        e.mem.set_i32(width, 25);
+        e.mem.set_i32(width, if c.word(0) == 0 { 25 } else { 35 });
         let lines = e.mem.alloc(4);
         args![font, text, width, lines, 0u32, b'\n'].to_vec()
     })
@@ -1296,10 +1314,19 @@ fn manager_prep_hypertext() {
             Ptr<ManagerTextData>,
         ) -> Ptr<TextDoc>
     ))
-    .setup(|e, _| {
-        let (_, m) = text_setup(e);
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
+        let (font, m) = text_setup(e);
         let info = manager_info(e);
-        let text = bs_string(e, b"<BR>ab");
+        let text = if c.word(0) == 0 {
+            bs_string(e, b"<BR>ab")
+        } else {
+            let icon = e.mem.alloc(0x20);
+            e.mem.set_f32(icon, 10.7);
+            e.mem.set_f32(icon + 0x0c, 1.3);
+            e.mem.set_u32(font.addr() + 0x48, icon);
+            bs_string(e, b"<BR>a\x01b")
+        };
         args![m, text, info].to_vec()
     })
     .run()
