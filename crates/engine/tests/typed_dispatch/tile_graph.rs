@@ -4798,7 +4798,7 @@ fn extra_destructor() {
         e.set(this, Extra::pTile, tile);
         e.set(this, Extra::pNode, Ptr::new(node));
 
-        this.to_vec()
+        args![this].to_vec()
     })
     .run()
     .assert_same();
