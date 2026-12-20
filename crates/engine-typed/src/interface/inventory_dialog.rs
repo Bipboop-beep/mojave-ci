@@ -347,7 +347,6 @@ const MISSING_TERMINAL_MESSAGE: u32 = 0x0107_2068;
 const MISSING_TILE_MESSAGE: u32 = 0x0107_2200;
 const MODDED_SUFFIX: u32 = 0x0103_45e8;
 const MOD_COUNT_FORMAT: u32 = 0x0107_3af4;
-const MOVE_KNOB: u32 = 0x007f_8610;
 const NAME_CAST_SOURCE: u32 = 0x0118_3108;
 const NAME_CAST_TARGET: u32 = 0x0118_3158;
 const NEXT_ITEM_TIME: u32 = 0x011d_93d4;
@@ -1193,7 +1192,18 @@ fn enter_item(e: &mut Engine, this: Ptr<InventoryMenu>) {
             0x0070_4370,
             crate::interface::interface_ranges::fn_00704370(e, crate::word_as(manager))
         );
-        e.call(MOVE_KNOB, &args![pipboy, 0u32, step, time, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_8610,
+            crate::interface::pipboy::move_knob(
+                e,
+                crate::word_as(pipboy),
+                0u32,
+                crate::word_as(step),
+                crate::word_as(time),
+                1u8
+            )
+        );
         e.set_global(LAST_ROW, row);
     }
     let mut threshold = x87_quiet_bits(e.global::<u32>(HEALTH_THRESHOLD));

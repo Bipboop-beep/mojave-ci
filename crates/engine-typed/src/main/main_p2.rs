@@ -3730,19 +3730,14 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
             let object = typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(this_addr)));
             let second = i32::from(typed_call!(crate::game_update::FAMILY, 0x00a2_3a50, crate::game_update::controls::mouse_state(e, crate::word_as(object), crate::word_as(0u32), 1u32))) > 0;
             let pipboy = typed_call!(crate::interface::FAMILY, 0x0070_5990, crate::interface::interface_cpp::interface_get_pipboy(e));
-            let result = e
-                .call(
-                    0x007f_8720,
-                    &args![
-                        pipboy,
-                        second as u32,
-                        first as u32,
-                        positions,
-                        positions + 4,
-                        positions + 8
-                    ],
+            let result = typed_call!(
+                crate::interface::FAMILY,
+                0x007f_8720,
+                crate::interface::pipboy::pick_screen(
+                    e, Ptr::new(pipboy), u8::from(second), u8::from(first),
+                    positions, positions + 4, positions + 8
                 )
-                .u8();
+            );
             let x = e.mem.f32(positions);
             let y = e.mem.f32(positions + 4);
             let z = e.mem.u32(positions + 8);

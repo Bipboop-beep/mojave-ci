@@ -2793,7 +2793,12 @@ pub fn forendered_menu_race_sex_on_idle(e: &mut Engine, this: Ptr) -> u8 {
             0.0f32
         )
     );
-    e.call(0x007f_af10, &args![me]).u8()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_af10,
+        super::rendered::on_idle(e, Ptr::new(me)); registers me
+    )
+    .u8()
 }
 
 // Typed from 007ffb80

@@ -300,7 +300,6 @@ const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
 const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
 const AUDIO: u32 = 0x011f_6d98;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const ARRAY_MOVE: u32 = 0x0069_2480;
@@ -1093,7 +1092,11 @@ pub fn fn_0079c340(e: &mut Engine, flag: u8) {
     let page = e.mem.u32(menu.wrapping_add(PAGE)).wrapping_sub(0x20);
     let manager = in_place::manager(e);
     let pipboy = in_place::pipboy(e, manager);
-    e.call(SET_TAB_KNOB_POSITION, &args![pipboy, page, u32::from(flag)]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_a0f0,
+        crate::interface::pipboy::set_tab_knob_position(e, crate::word_as(pipboy), page, flag)
+    );
 }
 
 // Typed from 007a1400

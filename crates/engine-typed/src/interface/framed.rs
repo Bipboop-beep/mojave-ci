@@ -2522,7 +2522,11 @@ pub fn racesexmenu_invoke_player_node_getter(e: &mut Engine, _this: Ptr) {
             0x0070_7af0,
             crate::interface::interface_cpp_p2::fn_00707af0(e, crate::word_as(interface))
         );
-        e.call(0x007f_d660, &args![rendered, 1.0f32]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x007f_d660,
+            super::rendered::scale_player(e, crate::word_as(rendered), 1.0f32)
+        );
     }
 }
 
@@ -3487,7 +3491,7 @@ pub fn fo_pipboy_manager_reset_colors(e: &mut Engine, this: Ptr) {
                 .call(0x007f_7fe0, &args![this, color.addr()]);
             e.inline_helper()
                 .call(0x007f_7fb0, &args![this, color.addr()]);
-            e.inline_helper().call(0x007f_9840, &args![this]);
+            engine_core::typed_call!(super::FAMILY, 0x007f_9840, super::pipboy::init_light(e, this); inline);
         }
     });
 }

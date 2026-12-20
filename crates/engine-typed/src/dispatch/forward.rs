@@ -3909,8 +3909,11 @@ pub fn ni_pointer_forward_to_member_pointer_assign(e: &mut Engine, this: Ptr, ob
 
 // Typed from 007fa200
 pub fn fopipboymanager_forward(e: &mut Engine, this: Ptr) {
-    const FOPIPBOYMANAGER_FORWARD_TARGET: u32 = 0x007f_9840;
-    e.call(FOPIPBOYMANAGER_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_9840,
+        crate::interface::pipboy::init_light(e, this)
+    );
 }
 
 // Typed from 007fc2b0

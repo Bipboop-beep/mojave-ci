@@ -3228,10 +3228,6 @@ fn sync_loop_sound(e: &mut Engine, this: Ptr<RaceSexMenu>, bit: u32, handle: u32
     }
 }
 
-fn texture(e: &mut Engine, slot: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
-
 fn texturing_property(e: &mut Engine, node: u32) -> u32 {
     let kept = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -7158,7 +7154,7 @@ pub fn show_remaining_points(e: &mut Engine, item: u32) {
         let slot = book(e)
             .wrapping_add((tens as u32).wrapping_mul(4))
             .wrapping_add(DIGIT_TEXTURES);
-        let digit = texture(e, slot);
+        let digit = super::components::component_pointer(e, slot);
         let property = e.mem.u32(item + 4);
         show_texture(e, property, digit);
     } else {
@@ -7170,7 +7166,7 @@ pub fn show_remaining_points(e: &mut Engine, item: u32) {
     let slot = book(e)
         .wrapping_add((ones as u32).wrapping_mul(4))
         .wrapping_add(DIGIT_TEXTURES);
-    let digit = texture(e, slot);
+    let digit = super::components::component_pointer(e, slot);
     let property = e.mem.u32(item + 8);
     show_texture(e, property, digit);
 }

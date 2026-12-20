@@ -17977,6 +17977,12 @@ mod option_list;
 #[path = "typed_interface/faders.rs"]
 mod faders;
 
+#[path = "typed_interface/pipboy.rs"]
+mod pipboy;
+
+#[path = "typed_interface/rendered.rs"]
+mod rendered;
+
 #[path = "typed_interface/book.rs"]
 mod book;
 

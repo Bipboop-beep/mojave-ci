@@ -552,6 +552,11 @@ fn component_menu_creation_failed(e: &mut Engine) {
     e.call(0x007e_bd50, &[]);
 }
 
+pub(super) fn component_pointer(e: &mut Engine, slot: u32) -> u32 {
+    use engine_core::typed::leaf;
+    engine_core::typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
+}
+
 pub(super) fn component_assign_pointer(e: &mut Engine, slot: u32, value: u32) {
     engine_core::typed_call!(
         crate::scene::FAMILY,

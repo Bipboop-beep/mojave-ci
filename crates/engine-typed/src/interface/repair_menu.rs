@@ -88,7 +88,6 @@ const FORMAT: u32 = 0x0040_6d00;
 const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 const ROUND_FLOAT: u32 = 0x004b_d510;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_INDEX: u32 = 0x011d_a7d8;
 const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
@@ -1172,7 +1171,18 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         let speed = x87_quiet_bits(e.mem.u32(value));
         let interface = in_place::manager(e);
         let pipboy = e.mem.u32(interface.wrapping_add(0x174));
-        e.call(PIPBOY_MOVE_KNOB, &args![pipboy, 0u32, step, speed, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_8610,
+            crate::interface::pipboy::move_knob(
+                e,
+                crate::word_as(pipboy),
+                0u32,
+                crate::word_as(step),
+                crate::word_as(speed),
+                1u8
+            )
+        );
         e.set_global(KNOB_INDEX, index);
     }
     if current == 0 || broken_item(e) == 0 {

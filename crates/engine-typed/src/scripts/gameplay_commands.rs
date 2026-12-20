@@ -266,7 +266,18 @@ pub fn script_move_pipboy_knob(e: &mut Engine, a: ScriptArgs) -> bool {
         0x0070_5990,
         crate::interface::interface_cpp::interface_get_pipboy(e)
     );
-    e.call(0x007f_8610, &args![pipboy, knob, amount, step, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_8610,
+        crate::interface::pipboy::move_knob(
+            e,
+            crate::word_as(pipboy),
+            knob,
+            crate::word_as(amount),
+            crate::word_as(step),
+            1u8
+        )
+    );
     true
 }
 

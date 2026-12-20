@@ -274,7 +274,6 @@ const AUDIO: u32 = 0x011f_6d98;
 const SOUND_LIST_CLEAR: u32 = 0x0076_b7a0;
 const SOUND_HANDLE_TEST: u32 = 0x0076_b780;
 const SOUND_NODE_CONSTRUCT: u32 = 0x0076_b900;
-const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const NOTE_SET_READ: u32 = 0x005e_9300;
 const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
@@ -618,7 +617,18 @@ fn play_named_sound(e: &mut Engine, name: u32) {
 fn move_knob(e: &mut Engine, step: u32, time: u32) {
     let manager = in_place::manager(e);
     let pipboy = in_place::pipboy(e, manager);
-    e.call(PIPBOY_MOVE_KNOB, &args![pipboy, 0u32, step, time, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_8610,
+        crate::interface::pipboy::move_knob(
+            e,
+            crate::word_as(pipboy),
+            0u32,
+            crate::word_as(step),
+            crate::word_as(time),
+            1u8
+        )
+    );
 }
 
 /// `FCOMP; TEST AH,0x41; JNZ` not taken: `a` strictly above `b` (ordered).

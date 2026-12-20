@@ -2230,8 +2230,6 @@ const MENU_BUTTON_HOLD_SETTING: u32 = 0x011c_d098;
 
 const MENU_MODE_BUTTON_FIRED: u32 = 0x011e_0d70;
 
-const PIPBOY_SHOW_LIGHT_EFFECT: u32 = 0x007f_a310;
-
 const PLAYER_HAS_CONTROL_BITS: u32 = 0x005a_03f0;
 
 const PIPBOY_LIGHT_ON_SOUND: u32 = 0x0108_b444;
@@ -2501,13 +2499,17 @@ fn play_ui_sound(e: &mut Engine, name: u32) {
     });
 }
 
-fn show_pipboy_light_effect(e: &mut Engine, a: u32, b: u32, c: u32) {
+fn show_pipboy_light_effect(e: &mut Engine, third_person: u8, on: u8, store: u8) {
     let pipboy = typed_call!(
         crate::interface::FAMILY,
         0x0070_5990,
         crate::interface::interface_cpp::interface_get_pipboy(e)
     );
-    e.call(PIPBOY_SHOW_LIGHT_EFFECT, &args![pipboy, a, b, c]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_a310,
+        crate::interface::pipboy::show_light(e, crate::word_as(pipboy), third_person, on, store)
+    );
 }
 
 fn light_target(e: &mut Engine) -> u32 {

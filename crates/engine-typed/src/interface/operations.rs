@@ -1872,7 +1872,11 @@ pub fn inventorymenu_invoke_interface_singleton(e: &mut Engine, flag: u8) {
         0x0070_4370,
         crate::interface::interface_ranges::fn_00704370(e, crate::word_as(manager))
     );
-    e.call(0x007f_a0f0, &args![pipboy, tab, u32::from(flag)]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_a0f0,
+        crate::interface::pipboy::set_tab_knob_position(e, crate::word_as(pipboy), tab, flag)
+    );
 }
 
 // Typed from 007824b0

@@ -3372,13 +3372,21 @@ pub fn playercharacter_update_frame_bytes(e: &mut Engine, this: Ptr, buffer: u32
             0x0070_5990,
             crate::interface::interface_cpp::interface_get_pipboy(e)
         );
-        e.call(0x007f_a310, &args![pipboy, 1u32, 1u32, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_a310,
+            crate::interface::pipboy::show_light(e, crate::word_as(pipboy), 1u8, 1u8, 1u8)
+        );
         let pipboy = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_5990,
             crate::interface::interface_cpp::interface_get_pipboy(e)
         );
-        e.call(0x007f_a310, &args![pipboy, 0u32, 1u32, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_a310,
+            crate::interface::pipboy::show_light(e, crate::word_as(pipboy), 0u8, 1u8, 1u8)
+        );
     }
     e.vcall(player, SLOT_2, &args![]);
 }

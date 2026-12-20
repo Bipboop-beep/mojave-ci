@@ -1856,8 +1856,6 @@ const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const AUDIO: u32 = 0x011f_6d98;
 const BUTTON_SOUND: u32 = 0x0106_f380;
-const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
-const MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_SPEED_SETTING: u32 = 0x011d_b358;
 const KNOB_DISTANCE_SETTING: u32 = 0x011d_b2f0;
 const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
@@ -2319,9 +2317,15 @@ pub fn stats_menu_set_knob_position(e: &mut Engine, flag: u8) {
     }
     let page = typed_call!(super::FAMILY, 0x007d_cc00, fn_007dcc00(e, Ptr::new(menu)));
     let pipboy = pipboy(e);
-    e.call(
-        SET_TAB_KNOB_POSITION,
-        &args![pipboy, super::bits(page), u32::from(flag)],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_a0f0,
+        crate::interface::pipboy::set_tab_knob_position(
+            e,
+            crate::word_as(pipboy),
+            super::bits(page),
+            flag
+        )
     );
 }
 
@@ -2352,7 +2356,18 @@ pub fn stats_menu_move_knob(e: &mut Engine, _this: Ptr, tile: u32, last: Ptr) {
         let distance = float_setting(e, KNOB_DISTANCE_SETTING);
         let distance = if previous < step { distance } else { -distance };
         let pipboy = pipboy(e);
-        e.call(MOVE_KNOB, &args![pipboy, 0u32, distance, speed, 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_8610,
+            crate::interface::pipboy::move_knob(
+                e,
+                crate::word_as(pipboy),
+                0u32,
+                crate::word_as(distance),
+                crate::word_as(speed),
+                1u8
+            )
+        );
     }
     e.mem.set_u32(last.addr(), step);
 }
@@ -3694,7 +3709,19 @@ pub fn stats_menu_do_gamepad(e: &mut Engine, this: Ptr, key: u32, value: f32) ->
                     let speed = float_setting(e, KNOB_SPEED_SETTING);
                     let distance = float_setting(e, KNOB_DISTANCE_SETTING);
                     let moved = super::narrow(f64::from(step) * f64::from(distance));
-                    e.call(MOVE_KNOB, &args![pipboy(e), 0u32, moved, speed, 1u32]);
+                    let manager = pipboy(e);
+                    engine_core::typed_call!(
+                        crate::interface::FAMILY,
+                        0x007f_8610,
+                        crate::interface::pipboy::move_knob(
+                            e,
+                            crate::word_as(manager),
+                            0u32,
+                            crate::word_as(moved),
+                            crate::word_as(speed),
+                            1u8
+                        )
+                    );
                     return true;
                 }
             }
