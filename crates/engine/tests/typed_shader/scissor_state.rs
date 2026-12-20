@@ -40,7 +40,8 @@ fn enable() {
         .setup(|e, _| {
             let (_object,) = engine(e);
             e.mem.set_u32(SLOT_SCISSOR_TEST_011FFCE8, 3);
-            [0, 1].to_vec()
+            e.mem.set_u32(0x011f_f9d8 + 12, 1);
+            [0, u32::MAX].to_vec()
         })
         .run()
         .assert_same();

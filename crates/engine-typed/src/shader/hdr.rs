@@ -20,6 +20,17 @@ const TABLE_011ADD88: u32 = 0x011a_dd88;
 
 const TABLE_011ADE88: u32 = 0x011a_de88;
 
+struct HdrParam {
+    index: u32,
+    map: u32,
+    clear_55: bool,
+    clear_56: bool,
+    set_up: bool,
+    constants: Option<Option<(u32, u32)>>,
+    effect: (u32, u32),
+    param_first: bool,
+}
+
 const HDR_PARAMS: [HdrParam; 11] = [
     HdrParam {
         index: 7,

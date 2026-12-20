@@ -37,14 +37,7 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
-fn release(e: &mut Engine, object: u32) {
-    if e.call(INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32()
-        == 0
-    {
-        e.vcall(object, 4, &args![]);
-    }
-}
+use super::bs_shader::release_reference;
 
 fn load_unsigned(e: &Engine, value: u32) -> f64 {
     let loaded = f64::from(value.cast_signed());
@@ -223,7 +216,7 @@ pub fn render(
         let slot = e.mem.u32(HOLDER_011F91AC).wrapping_add(0x200);
         let old = e.mem.u32(slot);
         if old != 0 {
-            release(e, old);
+            release_reference(e, old);
             e.mem.set_u32(slot, 0);
         }
         let elements = new_screen_elements(e);
@@ -251,13 +244,13 @@ pub fn render(
         let old = e.mem.u32(slot);
         if old != elements {
             if old != 0 {
-                release(e, old);
+                release_reference(e, old);
             }
             e.mem.set_u32(slot, elements);
             e.call(INTERLOCKED_INCREMENT, &args![elements.wrapping_add(4)]);
         }
         if held != 0 {
-            release(e, held);
+            release_reference(e, held);
         }
     }
     let elements = e.mem.u32(e.mem.u32(HOLDER_011F91AC).wrapping_add(0x200));

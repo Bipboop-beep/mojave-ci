@@ -34,111 +34,1244 @@ const RECTANGLE_WIDTH_010162C0: u32 = 0x0101_62c0;
 
 const RECTANGLE_HEIGHT_0104A494: u32 = 0x0104_a494;
 
-const SET_UP_MANAGED: [(u32, u32, u32); 20] = [
-    (0x68, 0x00c0_5680, 0xd),
-    (0x68, 0x00bd_93d0, 0x2),
-    (0x7c, 0x00c0_3810, 0x8),
-    (0x70, 0x00ba_d500, 0x1),
-    (0x7c, 0x00c0_5420, 0x0),
-    (0xc8, 0x00c0_4d20, 0x3),
-    (0x58, 0x00bb_8900, 0xa),
-    (0x58, 0x00bc_0600, 0xb),
-    (0xbc, 0x00bd_7120, 0x4),
-    (0x78, 0x00c0_49c0, 0xc),
-    (0x88, 0x00ba_4880, 0x7),
-    (0xd4, 0x00b5_a590, 0x5),
-    (0x74, 0x00b5_a410, 0x6),
-    (0x58, 0x00ba_a160, 0xe),
-    (0x64, 0x00c0_4600, 0xf),
-    (0xbc, 0x00ba_15e0, 0x1f),
-    (0x74, 0x00ba_02f0, 0x20),
-    (0x2bc, 0x00b9_b830, 0x21),
-    (0x68, 0x00c0_33c0, 0x9),
-    (0x58, 0x00bb_9180, 0x1e),
+type Constructor = fn(&mut Engine, u32) -> u32;
+const SET_UP_MANAGED: [(u32, Constructor, u32); 20] = [
+    (
+        0x68,
+        |e, object| {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c0_5680,
+                crate::dispatch::runtime_objects::effect_volumetric_fog_construct(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0xd,
+    ),
+    (
+        0x68,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00bd_93d0,
+                crate::shader::effects::refraction_new(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x2,
+    ),
+    (
+        0x7c,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00c0_3810,
+                crate::shader::post_process::construct_pair(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x8,
+    ),
+    (
+        0x70,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00ba_d500,
+                crate::shader::hdr::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x1,
+    ),
+    (
+        0x7c,
+        |e, object| {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c0_5420,
+                crate::dispatch::lifecycle::effect_refraction_construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x0,
+    ),
+    (
+        0xc8,
+        |e, object| {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c0_4d20,
+                crate::dispatch::lifecycle::effect_cinematic_construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x3,
+    ),
+    (
+        0x58,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00bb_8900,
+                crate::shader::fog_effect::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0xa,
+    ),
+    (
+        0x58,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00bc_0600,
+                crate::shader::bolt_effect::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0xb,
+    ),
+    (
+        0xbc,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00bd_7120,
+                crate::shader::bounded_effect::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x4,
+    ),
+    (
+        0x78,
+        |e, object| {
+            typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c0_49c0,
+                crate::dispatch::runtime_objects::effect_motion_blur_construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0xc,
+    ),
+    (
+        0x88,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00ba_4880,
+                crate::shader::effect_passes::construct_composite(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x7,
+    ),
+    (
+        0xd4,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b5_a590,
+                crate::shader::projection::construct_pair(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x5,
+    ),
+    (
+        0x74,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b5_a410,
+                crate::shader::projection::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x6,
+    ),
+    (
+        0x58,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00ba_a160,
+                crate::shader::effects::effect_new(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0xe,
+    ),
+    (
+        0x64,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00c0_4600,
+                crate::shader::screen_quad::construct_effect(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0xf,
+    ),
+    (
+        0xbc,
+        |e, object| e.call(0x00ba_15e0, &args![object]).u32(),
+        0x1f,
+    ),
+    (
+        0x74,
+        |e, object| e.call(0x00ba_02f0, &args![object]).u32(),
+        0x20,
+    ),
+    (
+        0x2bc,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_b830,
+                crate::shader::noise_passes::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x21,
+    ),
+    (
+        0x68,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00c0_33c0,
+                crate::shader::post_process::construct(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x9,
+    ),
+    (
+        0x58,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00bb_9180,
+                crate::shader::fog_effect::construct_overlay(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x1e,
+    ),
 ];
 
-const SET_UP_NI: [(u32, u32, u32); 78] = [
-    (0xd0, 0x00b8_efa0, 0x22),
-    (0xd0, 0x00b8_f010, 0x23),
-    (0xd0, 0x00b8_f660, 0x24),
-    (0xd0, 0x00b8_f520, 0x25),
-    (0xd0, 0x00b8_efa0, 0x26),
-    (0xd0, 0x00b8_f1b0, 0x27),
-    (0xd0, 0x00b8_f360, 0x28),
-    (0xd0, 0x00b9_2180, 0x29),
-    (0xd0, 0x00b8_d330, 0x2a),
-    (0xd0, 0x00b8_d850, 0x2b),
-    (0xd0, 0x00b8_fea0, 0x2c),
-    (0xd0, 0x00b8_d5b0, 0x2d),
-    (0xd0, 0x00b8_d700, 0x2e),
-    (0xd4, 0x00b9_22d0, 0x2f),
-    (0xd0, 0x00b8_ee20, 0x32),
-    (0xd0, 0x00b8_f7e0, 0x33),
-    (0xd0, 0x00b8_fd40, 0x34),
-    (0xd0, 0x00b9_17c0, 0x30),
-    (0xd0, 0x00b9_1900, 0x31),
-    (0xd0, 0x00b9_1b80, 0x35),
-    (0xd0, 0x00b8_f930, 0x36),
-    (0xd0, 0x00b8_fa80, 0x37),
-    (0xd0, 0x00b8_fbe0, 0x38),
-    (0xd0, 0x00b8_bea0, 0x39),
-    (0xd0, 0x00b8_fff0, 0x3a),
-    (0xd0, 0x00b9_0190, 0x3b),
-    (0xd0, 0x00b9_0330, 0x3c),
-    (0xd0, 0x00b9_0520, 0x3d),
-    (0xd0, 0x00b9_06b0, 0x3e),
-    (0xd0, 0x00b9_0830, 0x3f),
-    (0xd0, 0x00b9_09c0, 0x40),
-    (0xd0, 0x00b9_0b50, 0x41),
-    (0xd0, 0x00b9_1000, 0x43),
-    (0xd0, 0x00b9_11a0, 0x42),
-    (0xd0, 0x00b9_1340, 0x45),
-    (0xd0, 0x00b9_14e0, 0x44),
-    (0xd0, 0x00b9_0ce0, 0x46),
-    (0xd0, 0x00b9_0e70, 0x47),
-    (0xd0, 0x00b9_1680, 0x48),
-    (0xd0, 0x00b8_bce0, 0x49),
-    (0xd0, 0x00b9_2500, 0x4b),
-    (0xd0, 0x00b9_1a40, 0x4c),
-    (0xd0, 0x00b8_d990, 0x4e),
-    (0xd0, 0x00b8_dae0, 0x4f),
-    (0xd0, 0x00b8_dc30, 0x50),
-    (0xd0, 0x00b8_dd80, 0x51),
-    (0xd0, 0x00b8_ded0, 0x52),
-    (0xd0, 0x00b8_e020, 0x53),
-    (0xd0, 0x00b8_e170, 0x54),
-    (0xd0, 0x00b8_e2c0, 0x55),
-    (0xd0, 0x00b8_e460, 0x56),
-    (0xd0, 0x00b8_e600, 0x57),
-    (0xd0, 0x00b8_e7a0, 0x58),
-    (0xd0, 0x00b8_e940, 0x59),
-    (0xd0, 0x00b8_eae0, 0x5a),
-    (0xd0, 0x00b8_ec80, 0x5b),
-    (0xd0, 0x00b9_32d0, 0x5d),
-    (0xd0, 0x00b9_3600, 0x5e),
-    (0xd0, 0x00b9_3950, 0x5f),
-    (0xd0, 0x00b9_3aa0, 0x60),
-    (0xd0, 0x00b9_3bf0, 0x61),
-    (0xd0, 0x00b9_3d40, 0x62),
-    (0xd0, 0x00b9_3e90, 0x63),
-    (0xd0, 0x00b9_3fe0, 0x64),
-    (0xd0, 0x00b9_4130, 0x65),
-    (0xd0, 0x00b9_4280, 0x66),
-    (0xd0, 0x00b9_32d0, 0x67),
-    (0xd0, 0x00b9_43d0, 0x68),
-    (0xd0, 0x00b9_2690, 0x69),
-    (0xd0, 0x00b9_27e0, 0x6a),
-    (0xd0, 0x00b9_2930, 0x6b),
-    (0xd0, 0x00b9_2a80, 0x6c),
-    (0xd0, 0x00b9_2bd0, 0x6d),
-    (0xd0, 0x00b9_2d90, 0x6e),
-    (0xd0, 0x00b9_2ee0, 0x6f),
-    (0xd0, 0x00b9_3030, 0x70),
-    (0xd0, 0x00b9_3180, 0x71),
-    (0xd0, 0x00b9_1cf0, 0x72),
+const SET_UP_NI: [(u32, Constructor, u32); 78] = [
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_efa0,
+                crate::shader::variants::construct_copy(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x22,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_f010,
+                crate::shader::variants::construct_copy_render_target1(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x23,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_f660,
+                crate::shader::variants::construct_restore_edram(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x24,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_f520,
+                crate::shader::variants::construct_null(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x25,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_efa0,
+                crate::shader::variants::construct_copy(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x26,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_f1b0,
+                crate::shader::variants::construct_stencilcopy(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x27,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_f360,
+                crate::shader::variants::construct_stencilcopy_notex_nodepth(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x28,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_2180,
+                crate::shader::variants::construct_refraction(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x29,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_d330,
+                crate::shader::variants::construct_volumetric_fog(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x2a,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_d850,
+                crate::shader::variants::construct_blur(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x2b,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_fea0,
+                crate::shader::variants::construct_doublevis(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x2c,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_d5b0,
+                crate::shader::variants::construct_alphamult(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x2d,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_d700,
+                crate::shader::variants::construct_blend(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x2e,
+    ),
+    (
+        0xd4,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_22d0,
+                crate::shader::variants::construct_mask(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x2f,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_ee20,
+                crate::shader::variants::construct_cinematic(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x32,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_f7e0,
+                crate::shader::variants::construct_depth_of_field(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x33,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_fd40,
+                crate::shader::variants::construct_depth_of_field_mask(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x34,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_17c0,
+                crate::shader::variants::construct_map(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x30,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_1900,
+                crate::shader::variants::construct_menubg(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x31,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_1b80,
+                crate::shader::variants::construct_motion_blur(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x35,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_f930,
+                crate::shader::variants::construct_radial_blur(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x36,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_fa80,
+                crate::shader::variants::construct_radial_blur_med(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x37,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_fbe0,
+                crate::shader::variants::construct_radial_blur_high(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x38,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_bea0,
+                crate::shader::variants::construct_sunbeams(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x39,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_fff0,
+                crate::shader::variants::construct_hdr_blendinshader(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x3a,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_0190,
+                crate::shader::variants::construct_hdr_blendinshader_cinematic(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x3b,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_0330,
+                crate::shader::variants::construct_hdr_blendinshader_cinematic_alphamask(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x3c,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_0520,
+                crate::shader::variants::construct_hdr_blur(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x3d,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_06b0,
+                crate::shader::variants::construct_hdr_brightpassfilter(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x3e,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_0830,
+                crate::shader::variants::construct_hdr_downsample16(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x3f,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_09c0,
+                crate::shader::variants::construct_hdr_downsample9(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x40,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_0b50,
+                crate::shader::variants::construct_hdr_downsample4(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x41,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_1000,
+                crate::shader::variants::construct_hdr_downsample4_lightadapt(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x43,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_11a0,
+                crate::shader::variants::construct_hdr_downsample4_lumclamp(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x42,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_1340,
+                crate::shader::variants::construct_hdr_downsample16_lightadapt(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x45,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_14e0,
+                crate::shader::variants::construct_hdr_downsample16_lumclamp(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x44,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_0ce0,
+                crate::shader::variants::construct_hdr_lightadapt(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x46,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_0e70,
+                crate::shader::variants::construct_hdr_lumclamp(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x47,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_1680,
+                crate::shader::variants::construct_interface_scanlines_blend(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x48,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_bce0,
+                crate::shader::variants::construct_interface_vats_scanlines_blend(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x49,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_2500,
+                crate::shader::variants::construct_interface_vats_scan(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x4b,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_1a40,
+                crate::shader::variants::construct_interface_menuunpack(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x4c,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_d990,
+                crate::shader::variants::construct_blur3(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x4e,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_dae0,
+                crate::shader::variants::construct_blur5(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x4f,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_dc30,
+                crate::shader::variants::construct_blur7(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x50,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_dd80,
+                crate::shader::variants::construct_blur9(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x51,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_ded0,
+                crate::shader::variants::construct_blur11(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x52,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_e020,
+                crate::shader::variants::construct_blur13(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x53,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_e170,
+                crate::shader::variants::construct_blur15(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x54,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_e2c0,
+                crate::shader::variants::construct_brightpass_blur3(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x55,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_e460,
+                crate::shader::variants::construct_brightpass_blur5(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x56,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_e600,
+                crate::shader::variants::construct_brightpass_blur7(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x57,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_e7a0,
+                crate::shader::variants::construct_brightpass_blur9(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x58,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_e940,
+                crate::shader::variants::construct_brightpass_blur11(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x59,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_eae0,
+                crate::shader::variants::construct_brightpass_blur13(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x5a,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_ec80,
+                crate::shader::variants::construct_brightpass_blur15(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x5b,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_32d0,
+                crate::shader::variants::construct_water_fft_water_spectrum(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x5d,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3600,
+                crate::shader::variants::construct_water_fft_horizontal_butterfly(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x5e,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3950,
+                crate::shader::variants::construct_water_fft_vertical_butterfly(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x5f,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3aa0,
+                crate::shader::variants::construct_water_fft_horizontal_scramble(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x60,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3bf0,
+                crate::shader::variants::construct_water_fft_vertical_scramble(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x61,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3d40,
+                crate::shader::variants::construct_water_fft_normals(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x62,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3e90,
+                crate::shader::variants::construct_water_fft_filter(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x63,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3fe0,
+                crate::shader::variants::construct_water_fft_display_normals(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x64,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_4130,
+                crate::shader::variants::construct_water_fft_display_highw(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x65,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_4280,
+                crate::shader::variants::construct_water_fft_display_amplitude(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x66,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_32d0,
+                crate::shader::variants::construct_water_fft_water_spectrum(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x67,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_43d0,
+                crate::shader::variants::construct_water_fft_display_water_height(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x68,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_2690,
+                crate::shader::variants::construct_water_displacement_clear_simulation(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x69,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_27e0,
+                crate::shader::variants::construct_water_displacement_tex_offset(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x6a,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_2930,
+                crate::shader::variants::construct_water_displacement_wading_ripple(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x6b,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_2a80,
+                crate::shader::variants::construct_water_displacement_rain_ripple(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x6c,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_2bd0,
+                crate::shader::variants::construct_water_displacement_wading_heightmap(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x6d,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_2d90,
+                crate::shader::variants::construct_water_displacement_rain_heightmap(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x6e,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_2ee0,
+                crate::shader::variants::construct_water_displacement_blend_heightmaps(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x6f,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3030,
+                crate::shader::variants::construct_water_displacement_smooth_heightmap(
+                    e,
+                    Ptr::new(object)
+                )
+            )
+            .addr()
+        },
+        0x70,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_3180,
+                crate::shader::variants::construct_water_displacement_normals(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x71,
+    ),
+    (
+        0xd0,
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_1cf0,
+                crate::shader::variants::construct_noise_scroll_and_blend(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x72,
+    ),
 ];
 
-const SET_UP_NI_ARRAY: [(u32, u32); 2] = [(0x00b9_1e40, 0x73), (0x00b8_c070, 0x4d)];
+const SET_UP_NI_ARRAY: [(Constructor, u32); 2] = [
+    (
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b9_1e40,
+                crate::shader::variants::construct_noise_normalmap(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x73,
+    ),
+    (
+        |e, object| {
+            typed_call!(
+                FAMILY,
+                0x00b8_c070,
+                crate::shader::variants::construct_tv(e, Ptr::new(object))
+            )
+            .addr()
+        },
+        0x4d,
+    ),
+];
 
 const EFFECTS: u32 = 0x8;
 
@@ -975,11 +2108,7 @@ pub fn build_effects(e: &mut Engine, this: Ptr) {
         for (size, construct, index) in SET_UP_MANAGED {
             let object = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
             e.mem.set_u32(local, object);
-            let made = if object != 0 {
-                e.call(construct, &args![object]).u32()
-            } else {
-                0
-            };
+            let made = if object != 0 { construct(e, object) } else { 0 };
             e.mem.set_u32(local, made);
             typed_call!(
                 crate::scene::FAMILY,
@@ -1030,11 +2159,7 @@ pub fn build_effects(e: &mut Engine, this: Ptr) {
                 0x00aa_13e0,
                 crate::crt::ni_file::allocate(e, crate::word_as(size))
             );
-            let made = if object != 0 {
-                e.call(construct, &args![object]).u32()
-            } else {
-                0
-            };
+            let made = if object != 0 { construct(e, object) } else { 0 };
             let element = if made != 0 { made + 0x6c } else { 0 };
             if u16::try_from(index).unwrap() >= e.mem.u16(base + EFFECTS_SIZE) {
                 e.mem
@@ -1062,11 +2187,7 @@ pub fn build_effects(e: &mut Engine, this: Ptr) {
                 0x00aa_13e0,
                 crate::crt::ni_file::allocate(e, 0xd0)
             );
-            let made = if object != 0 {
-                e.call(construct, &args![object]).u32()
-            } else {
-                0
-            };
+            let made = if object != 0 { construct(e, object) } else { 0 };
             let element = if made != 0 { made + 0x6c } else { 0 };
             e.mem.set_u32(local, element);
             typed_call!(

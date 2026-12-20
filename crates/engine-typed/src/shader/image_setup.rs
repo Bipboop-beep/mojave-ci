@@ -45,8 +45,6 @@ const STORES_00B97C10: [(u32, u32); 27] = [
     (0x011f_fa88, 0x13),
 ];
 
-const IMAGE_SPACE_RENDER_EFFECT_00B97550: u32 = 0x00b9_7550;
-
 const TEXTURE_MANAGER_011F91A8: u32 = 0x011f_91a8;
 
 const TLS_WORD_2B4: u32 = 0x2b4;
@@ -74,9 +72,19 @@ pub fn render_chain(e: &mut Engine, this: Ptr, word: u32, source: Ptr, destinati
     if last == 0xffff_ffff {
         let target = e.mem.u32(destination.addr());
         let from = e.mem.u32(source.addr());
-        e.call(
-            IMAGE_SPACE_RENDER_EFFECT_00B97550,
-            &args![base, 0x22, word, from, target, 0, 1],
+        typed_call!(
+            FAMILY,
+            0x00b9_7550,
+            crate::shader::image_manager::render_indexed(
+                e,
+                crate::word_as(base),
+                0x22,
+                crate::word_as(word),
+                crate::word_as(from),
+                crate::word_as(target),
+                0,
+                1
+            )
         );
         e.mem.set_u32(tls + TLS_WORD_2B4, saved);
         return;
@@ -121,9 +129,19 @@ pub fn render_chain(e: &mut Engine, this: Ptr, word: u32, source: Ptr, destinati
                 .mem
                 .u32(effects.wrapping_add((index.cast_unsigned()).wrapping_mul(4)));
             if effect != 0 && e.vcall(effect, 0x18, &[]).u8() != 0 {
-                e.call(
-                    IMAGE_SPACE_RENDER_EFFECT_00B97550,
-                    &args![base, index.cast_unsigned(), word, from, target, 0, 1],
+                typed_call!(
+                    FAMILY,
+                    0x00b9_7550,
+                    crate::shader::image_manager::render_indexed(
+                        e,
+                        crate::word_as(base),
+                        crate::word_as(index.cast_unsigned()),
+                        crate::word_as(word),
+                        crate::word_as(from),
+                        crate::word_as(target),
+                        0,
+                        1
+                    )
                 );
                 rendered = rendered.wrapping_add(1);
                 std::mem::swap(&mut from, &mut target);
