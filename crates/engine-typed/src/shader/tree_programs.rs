@@ -236,6 +236,7 @@ pub fn select_pass(e: &mut Engine, this: Ptr, kind: u32) -> Ret {
             crate::word_as(word)
         )
     )
+    .into_ret()
 }
 
 // Typed from 00bb6300

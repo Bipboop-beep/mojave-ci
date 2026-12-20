@@ -483,7 +483,7 @@ pub fn fn_00bb62b0(e: &mut Engine, this: Ptr, kind: u32) -> Ret {
 /// The uniform-form entry of [`fn_00bb62b0`]: `this`, the kind; the tail call's registers
 /// pass through.
 fn fn_00bb62b0_entry(e: &mut Engine, a: &[u32]) -> Ret {
-    e.call(0x00bb_62b0, &args![a[0], a[1]]).Ret()
+    fn_00bb62b0(e, Ptr::new(a[0]), a[1])
 }
 
 /// What `00bb6490` answers: the address `012007bc` (no RTTI locator for the vtable; the word

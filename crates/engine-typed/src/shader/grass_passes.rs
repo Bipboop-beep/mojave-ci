@@ -80,7 +80,7 @@ fn build_passes(e: &mut Engine, base: u32, geometry: u32) {
             && e.global::<i32>(SHADER_LEVEL) >= 2
             && {
                 let value: u32 = e.global(SETTING_011FD890);
-                crate::x87::x87_fistp64_chop(X87Ext::load32(value)) as u32 != 0
+                engine_core::x87::x87_fistp64_chop(X87Ext::load32(value)) & 0xffff_ffff != 0
             };
         let mut pass = if e.global::<u8>(SETTING_011F941E) != 0 {
             0x246

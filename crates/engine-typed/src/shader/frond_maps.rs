@@ -38,8 +38,6 @@ const TREE_DIMMER_011F918C: u32 = 0x011f_918c;
 
 const DIMMER_SWITCH_011F941E: u32 = 0x011f_941e;
 
-const SET_SHADER_CONSTANTS_00BB2F50: u32 = 0x00bb_2f50;
-
 const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
 
 use super::property::make_constant_map;
@@ -112,5 +110,9 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
         );
     }
     let map = e.mem.u32(base + 0x34);
-    e.call(SET_SHADER_CONSTANTS_00BB2F50, &args![map, 0x11u32]);
+    typed_call!(
+        super::FAMILY,
+        0x00bb_2f50,
+        super::tree_constants::set(e, Ptr::new(map), 0x11)
+    );
 }
