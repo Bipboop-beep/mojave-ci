@@ -11,8 +11,6 @@ const SET_UP_00BE0870: u32 = 0x00be_0870;
 
 const SET_UP_00C04030: u32 = 0x00c0_4030;
 
-const RIG_CONSTRUCTOR: u32 = 0x0f9f_0000;
-
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -186,9 +184,11 @@ fn construct() {
 fn create_declaration() {
     check(entry!(0x00c0_4030, screen_quad::create_declaration(Ptr)))
         .setup(|e, _| {
-            rig(e, RIG_CONSTRUCTOR, &[]);
-            e.call(RIG_CONSTRUCTOR, &args![SHADER]);
-            args![SHADER].to_vec()
+            e.map(0x011f_9000, 0x1000);
+            e.set_global(0x011f_9508, 0x1234u32);
+            let decl = with_slots(e, 0x0f10_0000, 0x0f30_0000, &[0x8c, 0xb4]);
+            e.register_double(0x00e7_6700, move |_, _| decl.into_ret());
+            vec![with_slots(e, 0x0f20_0000, 0x0f40_0000, &[0xc0])]
         })
         .run()
         .assert_same();

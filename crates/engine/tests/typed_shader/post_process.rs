@@ -430,9 +430,10 @@ fn borrow_pair() {
     check(entry!(0x00c0_36f0, post_process::borrow_pair(Ptr, u32)))
         .setup(|e, _| {
             let (this, _, _) = effect_rig(e);
-            let stored: Stored = Default::default();
+            let writes = e.mem.alloc(16);
             e.register_double(ARRAY_SET_AT_00BA3AA0, move |e, a| {
-                log.borrow_mut().push((a[0], a[1], e.mem.u32(a[2])));
+                let value = e.mem.u32(a[2]);
+                e.mem.set_u32(writes + 4 * a[1], value);
                 Ret::default()
             });
             args![this, 0u32].to_vec()
@@ -594,14 +595,13 @@ fn clear_stages() {
 fn return_texture() {
     check(entry!(0x00c0_3260, post_process::return_texture(Ptr)))
         .setup(|e, _| {
-            engine(
-                e,
-                &[
-                    TEXTURE_RETURN_00BA39A0,
-                    TEXTURE_BORROW_00BA3840,
-                    PARAM_SET_PIXEL_CONSTANT_00B8A790,
-                ],
-            );
+            for callee in [
+                TEXTURE_RETURN_00BA39A0,
+                TEXTURE_BORROW_00BA3840,
+                PARAM_SET_PIXEL_CONSTANT_00B8A790,
+            ] {
+                e.register(callee, |_, _| Ret::default());
+            }
             e.map(0x0120_2000, 0x1000);
             e.map(0x011a_e000, 0x1000);
             e.register(ARRAY_SET_AT_00BA3AA0, |e, a| {
@@ -619,14 +619,13 @@ fn return_texture() {
 fn borrow() {
     check(entry!(0x00c0_3390, post_process::borrow(Ptr, u32)))
         .setup(|e, _| {
-            engine(
-                e,
-                &[
-                    TEXTURE_RETURN_00BA39A0,
-                    TEXTURE_BORROW_00BA3840,
-                    PARAM_SET_PIXEL_CONSTANT_00B8A790,
-                ],
-            );
+            for callee in [
+                TEXTURE_RETURN_00BA39A0,
+                TEXTURE_BORROW_00BA3840,
+                PARAM_SET_PIXEL_CONSTANT_00B8A790,
+            ] {
+                e.register(callee, |_, _| Ret::default());
+            }
             e.map(0x0120_2000, 0x1000);
             e.map(0x011a_e000, 0x1000);
             e.register(ARRAY_SET_AT_00BA3AA0, |e, a| {
@@ -644,14 +643,13 @@ fn borrow() {
 fn update() {
     check(entry!(0x00c0_3350, post_process::update(Ptr, u32) -> bool))
         .setup(|e, _| {
-            engine(
-                e,
-                &[
-                    TEXTURE_RETURN_00BA39A0,
-                    TEXTURE_BORROW_00BA3840,
-                    PARAM_SET_PIXEL_CONSTANT_00B8A790,
-                ],
-            );
+            for callee in [
+                TEXTURE_RETURN_00BA39A0,
+                TEXTURE_BORROW_00BA3840,
+                PARAM_SET_PIXEL_CONSTANT_00B8A790,
+            ] {
+                e.register(callee, |_, _| Ret::default());
+            }
             e.map(0x0120_2000, 0x1000);
             e.map(0x011a_e000, 0x1000);
             e.register(ARRAY_SET_AT_00BA3AA0, |e, a| {
