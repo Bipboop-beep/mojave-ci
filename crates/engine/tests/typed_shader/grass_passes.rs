@@ -143,7 +143,6 @@ fn passes() {
             e.mem.set_u32(this + 0x3c, list);
             e.mem.set_u32(this + 0x24, 0x1400);
             e.mem.set_u32(this + 0x38, 0x99);
-            let words = args![this, 0x5000u32, 3u32, 0u32, 2u32, 0u32, 0u32];
             let words = args![this, 0x5000u32, 0x203u32, 0u32, 2u32, 0u32, 0u32];
             words.to_vec()
         })
