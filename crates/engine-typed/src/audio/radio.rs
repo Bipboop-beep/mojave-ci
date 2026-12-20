@@ -2,7 +2,7 @@
 //! update that plays the responses, the save/load of the radio, and the `RadioConvTask`.
 //!
 //! The audio family runs on the main thread and on the media threads, so the row is
-//! [`Threads::Both`](engine_core::typed::Threads) and the x87 maths is written over
+//! [`Threads::Both`](engine_core::typed::Threads) and the x87 maths uses the control word or
 //! [`Real`](crate::native::Real): it runs as `f32` on main and `f64` on the media threads, each
 //! float store rounded as the exe rounds it.
 
@@ -10,7 +10,7 @@ use super::FAMILY;
 use crate::native::{float_precision, Real};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::x87_quiet_bits;
+use engine_core::x87::{x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, X87Ext};
 use engine_core::{args, entry, typed_call, Engine};
 
 // ---------------------------------------------------------------------------
@@ -1078,37 +1078,21 @@ pub fn fn_00833170(e: &mut Engine, this: Ptr) -> Ptr {
 }
 
 /// The volume of a power byte, `power / 100.0` as `float`, at the running thread's precision.
-fn power_volume_in<R: Real>(e: &Engine, power: u8) -> u32 {
-    let value = f64::from(power) / e.global::<f64>(HUNDRED_DOUBLE);
-    R::narrow(value).store()
-}
-
 fn power_volume(e: &Engine, power: u8) -> u32 {
-    if float_precision() {
-        power_volume_in::<f32>(e, power)
-    } else {
-        power_volume_in::<f64>(e, power)
-    }
+    let value = x87_div(f64::from(power), e.global::<f64>(HUNDRED_DOUBLE));
+    X87Ext::load64(value).store32()
 }
 
 /// The static's volume: `004dd150((100 - power) / 100, exponent)`, at the running thread's
 /// precision.
-fn static_volume_in<R: Real>(e: &mut Engine, power: u8) -> u32 {
+fn static_volume(e: &mut Engine, power: u8) -> u32 {
     let exponent = x87_quiet_bits(e.global::<u32>(VOLUME_EXPONENT));
     let lost = 100i32 - i32::from(power);
-    let base = R::narrow(f64::from(lost) / e.global::<f64>(HUNDRED_DOUBLE)).store();
+    let base = X87Ext::load64(x87_div(f64::from(lost), e.global::<f64>(HUNDRED_DOUBLE))).store32();
     let value = e
         .call(VOLUME_CURVE, &args![x87_quiet_bits(base), exponent])
         .f64();
-    R::narrow(value).store()
-}
-
-fn static_volume(e: &mut Engine, power: u8) -> u32 {
-    if float_precision() {
-        static_volume_in::<f32>(e, power)
-    } else {
-        static_volume_in::<f64>(e, power)
-    }
+    X87Ext::load64(value).store32()
 }
 
 /// The `full` update's station power, from the range values, at the running thread's precision.
@@ -1206,10 +1190,10 @@ fn restart_media(e: &mut Engine) {
 /// The Pip-Boy's voice handle given the volume: the strength times the double
 /// `0101ffa0` in dialogue (`00833cf0`), else the audio's volume times the strength, at the
 /// running thread's precision.
-fn set_voice_volume_in<R: Real>(e: &mut Engine, strength: u32) {
+fn set_voice_volume(e: &mut Engine, strength: u32) {
     let volume = if typed_call!(FAMILY, 0x0083_3cf0, fn_00833cf0(e)) != 0 {
         let factor = f64::from_bits(e.mem.u64(DIALOGUE_VOLUME_FACTOR));
-        R::narrow(R::load(strength).wide() * factor).store()
+        X87Ext::load64(x87_mul(x87_load32(strength), factor)).store32()
     } else {
         let audio = typed_call!(
             crate::game_update::FAMILY,
@@ -1221,20 +1205,12 @@ fn set_voice_volume_in<R: Real>(e: &mut Engine, strength: u32) {
             0x00ad_7ae0,
             crate::audio::bsaudio::bs_audio_get_radio_volume(e, crate::word_as(audio))
         ));
-        R::narrow(volume * R::load(strength).wide()).store()
+        X87Ext::load64(x87_mul(volume, x87_m32(strength))).store32()
     };
     e.call(
         SOUND_SET_VOLUME,
         &args![PIPBOY_HANDLE_5BC, x87_quiet_bits(volume)],
     );
-}
-
-fn set_voice_volume(e: &mut Engine, strength: u32) {
-    if float_precision() {
-        set_voice_volume_in::<f32>(e, strength)
-    } else {
-        set_voice_volume_in::<f64>(e, strength)
-    }
 }
 
 /// A sound by name into the handle at `handle`.
