@@ -236,6 +236,7 @@ pub mod records;
 pub mod region;
 pub mod run_005e;
 pub mod schedule;
+pub mod shared_queries;
 pub mod sound_records;
 pub mod std_exceptions;
 pub mod tesform;
@@ -1438,6 +1439,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(bgscamerapathmanager::funcs());
     all.extend(component_queries::funcs());
     all.extend(fallout_shared::funcs());
+    all.extend(shared_queries::funcs());
     all.extend(ragdoll::funcs());
     all.extend(destroy::funcs());
     all.extend(entry_conditions::funcs());

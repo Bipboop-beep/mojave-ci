@@ -24,7 +24,6 @@ const BUFFER_WORD_20_SET: u32 = 0x0050_f9c0;
 const BUFFER_WORD_24_SET: u32 = 0x0070_37c0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const CONTAINER_HAS_FORM: u32 = 0x0048_1eb0;
-const CONTAINER_OBJECT_ATTACH_EXTRA: u32 = 0x0040_ea20;
 const CONTAINER_OBJECT_LIST: u32 = 0x0071_7e50;
 const CONTAINER_SCALE_COUNTS: u32 = 0x0048_2090;
 const DEFAULT_ROTATION: u32 = 0x011f_426c;
@@ -3121,9 +3120,10 @@ pub fn convert_container_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(count)); words extra, count);
             let health_form = e.call(GET_FORM_AS_HEALTH_FORM, &args![form]).u32();
             let third = e.mem.u32(object + 8);
-            e.call(
-                CONTAINER_OBJECT_ATTACH_EXTRA,
-                &args![third, extra, health_form],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_ea20,
+                crate::forms::shared_queries::apply_item_extra(e, third, extra, health_form)
             );
             let item = new_item_change(e, form, 0);
             let list = e.mem.u32(item);

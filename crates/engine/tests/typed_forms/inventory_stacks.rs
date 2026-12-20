@@ -47,7 +47,6 @@ const COMBAT_WEAPON_TYPE: u32 = 0x0052_2c80;
 const CONTAINER_ADD_TO_CHANGES: u32 = 0x0048_2770;
 const CONTAINER_COUNT: u32 = 0x0048_2a90;
 const CONTAINER_HAS_FORM: u32 = 0x0048_1eb0;
-const CONTAINER_OBJECT_ATTACH_EXTRA: u32 = 0x0040_ea20;
 const CONTAINER_OBJECT_COPY: u32 = 0x0048_2b00;
 const CONTAINER_OBJECT_LIST: u32 = 0x0071_7e50;
 const CONTAINER_SCALE_COUNTS: u32 = 0x0048_2090;
@@ -2923,7 +2922,6 @@ fn prepare_leveled_items_of_the_container_are_expanded_once(e: &mut Engine) -> V
 fn prepare_container_objects_become_entries_with_their_own_extra_list(e: &mut Engine) -> Vec<u32> {
     saved_inventory(e);
     e.register_double(GET_FORM_AS_HEALTH_FORM, |_, a| returns(a[0] + 0x100));
-    e.register_double(CONTAINER_OBJECT_ATTACH_EXTRA, |_, _| Ret::default());
     let owner = object(e);
     let this = inventory(e, &[], owner);
     let (plain, leveled, bare) = (
@@ -2931,7 +2929,12 @@ fn prepare_container_objects_become_entries_with_their_own_extra_list(e: &mut En
         big_form(e, 0x34, 0),
         big_form(e, 0x21, 0),
     );
-    let records: Vec<u32> = [(2u32, plain, 0x99u32), (5, leveled, 0x98), (4, bare, 0)]
+    e.map(0x0101_2000, 0x1000);
+    e.map(0x0101_4000, 0x1000);
+    e.mem.set_f32(0x0101_41cc, 0.001);
+    let extra = e.mem.alloc(12);
+    e.mem.set_f32(extra + 8, 1.0);
+    let records: Vec<u32> = [(2u32, plain, extra), (5, leveled, 0x98), (4, bare, 0)]
         .iter()
         .map(|(count, form, third)| {
             let record = e.mem.alloc(0x10);
@@ -4074,7 +4077,7 @@ fn inventory_convert_container_objects() {
         0x004d_1610,
         inventory_stacks::convert_container_objects(Ptr<InventoryChanges>)
     ))
-    .goes_by_address(&[0x004c_3380])
+    .goes_by_address(&[0x0040_ea20, 0x004c_3380])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)

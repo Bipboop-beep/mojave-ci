@@ -335,7 +335,6 @@ const EXTERNAL_CALLEES: [u32; 235] = [
 ];
 const EXTRA_AFTER_LOAD_GAME: u32 = 0x0042_6020;
 const EXTRA_AFTER_LOAD_GAME_BUFFER: u32 = 0x0042_ceb0;
-const EXTRA_APPLY: u32 = 0x0040_ea20;
 const EXTRA_COMPARE_LIST: u32 = 0x0041_27e0;
 const EXTRA_CONSTRUCT: u32 = 0x0040_e690;
 const EXTRA_COPY: u32 = 0x0040_e980;
@@ -2603,7 +2602,6 @@ fn give_engine(e: &mut Engine, actor: bool) {
     e.register_double(CONTAINER_GET_FORM_AS_HEALTH_FORM, |_, a| {
         container_ret(a[0] + 0x1000)
     });
-    e.register_double(EXTRA_APPLY, |_, _| Ret::default());
     e.register_double(REFERENCE_ADD_ITEM, |_, _| Ret::default());
     e.register_double(EXTRA_DATA_LIST_GET_SCRIPT, |_, _| container_ret(0));
     e.register_double(EXTRA_DATA_LIST_SET_SCRIPT, |_, _| Ret::default());
@@ -3055,7 +3053,6 @@ fn changes_engine(e: &mut Engine, first: bool, second: bool, third: bool) {
     e.register_double(CONTAINER_GET_FORM_AS_HEALTH_FORM, |_, a| {
         container_ret(a[0] + 0x1000)
     });
-    e.register_double(EXTRA_APPLY, |_, _| Ret::default());
     e.register_double(INVENTORY_CHANGES_ADD, |_, _| Ret::default());
     e.register_double(QUERY_004F1540, move |_, _| container_ret(first as u32));
     e.register_double(QUERY_0042CE10, move |_, _| container_ret(second as u32));
@@ -3950,7 +3947,12 @@ fn prepare_default_model_list_collects_the_biped_models_and_the_extra_one(
 
 fn prepare_add_to_inventory_changes_and_mark_the_change(e: &mut Engine, stage: u32) -> Vec<u32> {
     changes_engine(e, true, false, false);
-    let a = container_object(e, 0x1_0003, 5, 0x30);
+    e.map(0x0101_2000, 0x1000);
+    e.map(0x0101_4000, 0x1000);
+    e.mem.set_f32(0x0101_41cc, 0.001);
+    let extra = e.mem.alloc(12);
+    e.mem.set_f32(extra + 8, 1.0);
+    let a = container_object(e, 0x1_0003, 5, extra);
     let c = container(e, &[a]);
     let changes = e.mem.alloc(0x10);
     e.mem.set_u32(changes + 4, 0x0730_0000);
@@ -4479,7 +4481,12 @@ fn prepare_best_ammunition_is_the_most_desirable_of_container_and_changes(
 
 fn prepare_give_items_to_a_reference_and_the_player(e: &mut Engine, stage: u32) -> Vec<u32> {
     give_engine(e, false);
-    let a = container_object(e, 3, 5, 0x30);
+    e.map(0x0101_2000, 0x1000);
+    e.map(0x0101_4000, 0x1000);
+    e.mem.set_f32(0x0101_41cc, 0.001);
+    let extra = e.mem.alloc(12);
+    e.mem.set_f32(extra + 8, 1.0);
+    let a = container_object(e, 3, 5, extra);
     let b = container_object(e, 2, 6, 0);
     let c = container(e, &[a, b]);
     let target = e.mem.alloc(0x68);
@@ -6382,6 +6389,7 @@ fn inventory_add_to_changes() {
         actor_inventory::add_to_changes(Ptr<TESContainer>, u32, Ptr)
     ))
     .goes_by_address(INVENTORY_CALLS)
+    .goes_by_address(&[0x0040_ea20])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6574,6 +6582,7 @@ fn inventory_give_items() {
         actor_inventory::give_items(Ptr<TESContainer>, Ptr, u8)
     ))
     .goes_by_address(INVENTORY_CALLS)
+    .goes_by_address(&[0x0040_ea20])
     .translation_calls_plainly(&[0x0048_26d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])

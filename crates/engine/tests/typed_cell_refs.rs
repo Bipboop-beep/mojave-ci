@@ -13951,6 +13951,7 @@ const XS_CELL_MOVE_CALLS: &[u32] = &[
 /// The forms, save and magic families' functions the save and load functions call as typed calls, which
 /// stand in here (so by address).
 const XS_TYPED_STAND_INS: &[u32] = &[
+    0x0047_7bc0,
     0x0048_39c0,
     0x0044_a670,
     0x004f_d3e0,

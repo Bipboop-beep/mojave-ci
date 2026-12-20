@@ -1677,7 +1677,11 @@ fn entry_health(e: &mut Engine, entry: u32, extra: u32) {
     let item = e.mem.u32(entry.wrapping_add(4));
     let health = e.call(0x0048_72e0, &args![item]).u32();
     let health_entry = e.mem.u32(entry.wrapping_add(8));
-    e.call(0x0040_ea20, &args![health_entry, extra, health]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_ea20,
+        crate::forms::shared_queries::apply_item_extra(e, health_entry, extra, health)
+    );
 }
 
 /// A new extra data list (`operator new` of 0x20 bytes, `00410360`), 0 when the allocation fails.

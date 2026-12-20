@@ -212,7 +212,6 @@ const CONTAINER_TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const CONTAINER_TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DELETING_DESTRUCTOR_SLOT: u32 = 0x10;
-const EXTRA_APPLY: u32 = 0x0040_ea20;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const EXTRA_TYPE_0X2F: u32 = 0x2f;
 const FACE_PARAMS_SIZE: u32 = 0xf0;
@@ -1270,7 +1269,11 @@ fn give_scripted_copy(
                 .call(CONTAINER_GET_FORM_AS_HEALTH_FORM, &args![container_object])
                 .u32();
             let extra = e.get(item, ContainerObject::pItemExtra);
-            e.call(EXTRA_APPLY, &args![extra, list, health]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_ea20,
+                crate::forms::shared_queries::apply_item_extra(e, extra, list, health)
+            );
         }
     }
     let container_object = e.get(item, ContainerObject::pObj);
@@ -2929,7 +2932,11 @@ pub fn give_items(e: &mut Engine, this: Ptr<TESContainer>, target: Ptr, quiet: u
                         .call(CONTAINER_GET_FORM_AS_HEALTH_FORM, &args![container_object])
                         .u32();
                     let extra = e.get(item, ContainerObject::pItemExtra);
-                    e.call(EXTRA_APPLY, &args![extra, list, health]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0040_ea20,
+                        crate::forms::shared_queries::apply_item_extra(e, extra, list, health)
+                    );
                 }
                 let container_object = e.get(item, ContainerObject::pObj);
                 let count = e.get(item, ContainerObject::i_count);
@@ -3034,7 +3041,11 @@ pub fn add_to_changes(e: &mut Engine, this: Ptr<TESContainer>, source: u32, chan
                     .call(CONTAINER_GET_FORM_AS_HEALTH_FORM, &args![container_object])
                     .u32();
                 let extra = e.get(item, ContainerObject::pItemExtra);
-                e.call(EXTRA_APPLY, &args![extra, list, health]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_ea20,
+                    crate::forms::shared_queries::apply_item_extra(e, extra, list, health)
+                );
             }
             let count = e.get(item, ContainerObject::i_count);
             let container_object = e.get(item, ContainerObject::pObj);
