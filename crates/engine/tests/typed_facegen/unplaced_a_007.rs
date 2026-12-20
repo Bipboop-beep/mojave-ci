@@ -60,6 +60,7 @@ const IN_PLACE_CALLEES: &[u32] = &[
 
 trait UnplacedA007 {
     fn batch(self) -> Diff;
+    fn with_iterators(self) -> Diff;
     fn buy_case(self, max_size: u32) -> Diff;
     fn tidy_case(self, stride: u32) -> Diff;
     fn destroy_case(self, stride: u32) -> Diff;
@@ -74,7 +75,6 @@ impl UnplacedA007 for Diff {
             .family(&leaf::LEAVES)
             .family(&pathing::PATHING)
             .family(&scripts::SCRIPTS)
-            .family(&forms::FORMS)
             .family(&cell_refs::CELL_REFS)
             .family_with_doubles(&lockfree::LOCKFREE)
             .family_with_doubles(&crt::CRT)
@@ -83,6 +83,12 @@ impl UnplacedA007 for Diff {
             .ignore_calls(IN_PLACE_CALLEES)
             .translation_calls_plainly(PLAIN_CALLEES)
             .max_cases(128)
+    }
+
+    // Only the iterator and proxy paths call Forms directly. Storage tests keep
+    // the translated string helpers, including the calls Forms inlines.
+    fn with_iterators(self) -> Diff {
+        self.batch().family(&forms::FORMS)
     }
 
     /// Differential coverage for one `_Buy` function across count = 0, small counts, exact
@@ -167,7 +173,7 @@ impl UnplacedA007 for Diff {
     /// Differential coverage for one `erase(result, first, last)` function across empty range,
     /// middle slice, head slice, tail slice, and full range.
     fn erase_case(self, stride: u32) -> Diff {
-        self.batch()
+        self.with_iterators()
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
             .setup(move |e, case: &Case| {
@@ -687,7 +693,7 @@ fn proxy_construct_and_destruct() {
         0x0065_cfb0,
         unplaced_a_007::destroy_vector_base(Ptr)
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Flag])
     .setup(|e, case: &Case| {
         world(e);
@@ -704,7 +710,7 @@ fn proxy_construct_and_destruct() {
         0x0065_d6e0,
         unplaced_a_007::destroy_container_proxy(Ptr)
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Flag])
     .setup(|e, case: &Case| {
         world(e);
@@ -721,7 +727,7 @@ fn proxy_construct_and_destruct() {
         0x0065_d3a0,
         unplaced_a_007::construct_vector_base(Ptr, u32) -> Ptr
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Flag, Input::Of(&[0, 0x55aa_1234])])
     .setup(|e, case: &Case| {
         world(e);
@@ -736,7 +742,7 @@ fn proxy_construct_and_destruct() {
         0x0065_dc90,
         unplaced_a_007::construct_container_proxy(Ptr, u32) -> Ptr
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Flag, Input::Of(&[0, 0xdead_beef])])
     .setup(|e, case: &Case| {
         world(e);
@@ -751,7 +757,7 @@ fn proxy_construct_and_destruct() {
         0x0065_de30,
         unplaced_a_007::allocator_copy_construct(Ptr, u32) -> Ptr
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Of(&[0, 0x1234_5678])])
     .setup(|e, case: &Case| {
         world(e);
@@ -768,7 +774,7 @@ fn checked_iterators() {
         0x0065_da80,
         unplaced_a_007::iterator_construct_checked(Ptr, u32, u32) -> Ptr
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .expect_stops(|case| case.word(0) == 5)
     .setup(|e, case: &Case| {
@@ -795,7 +801,7 @@ fn checked_iterators() {
         0x0065_e000,
         unplaced_a_007::iterator_construct_forward(Ptr, u32, u32) -> Ptr
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case: &Case| {
         world(e);
@@ -818,7 +824,7 @@ fn checked_iterators() {
         0x0065_ded0,
         unplaced_a_007::make_iterator(Ptr, Ptr, u32, u32) -> Ptr
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case: &Case| {
         world(e);
@@ -835,7 +841,7 @@ fn checked_iterators() {
         0x0065_db40,
         unplaced_a_007::iterator_default_construct(Ptr) -> Ptr
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, _| {
         world(e);
@@ -846,7 +852,7 @@ fn checked_iterators() {
 
     // 0065dae0: pre-increment by 6 bytes: valid, at end, past end, and missing container proxy.
     Diff::new(entry!(0x0065_dae0, unplaced_a_007::iterator_inc_6(Ptr) -> Ptr))
-        .batch()
+        .with_iterators()
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .expect_stops(|case| case.word(0) == 3)
         .setup(|e, case: &Case| {
@@ -885,7 +891,7 @@ fn checked_iterators() {
         0x0065_dfd0,
         unplaced_a_007::iterator_ne(Ptr, Ptr) -> u32
     ))
-    .batch()
+    .with_iterators()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case: &Case| {
         world(e);
