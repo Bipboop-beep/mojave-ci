@@ -7648,6 +7648,8 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x007b_d4a0, "interface"),
         (0x007b_d4dd, "interface"),
         (0x007e_0c1f, "interface"),
+        // JIP H03 extends the point light allocated by CreateMenuLight.
+        (0x007f_c4da, "interface"),
         (0x0076_717a, "interface"),
         (0x0076_74b0, "interface"),
         (0x007d_0b17, "interface"),
@@ -17980,6 +17982,10 @@ mod faders;
 #[path = "typed_interface/pipboy.rs"]
 mod pipboy;
 
+#[path = "typed_interface/menu_draw.rs"]
+mod menu_draw;
+#[path = "typed_interface/menu_lighting.rs"]
+mod menu_lighting;
 #[path = "typed_interface/rendered.rs"]
 mod rendered;
 

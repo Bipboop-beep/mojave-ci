@@ -7547,7 +7547,13 @@ pub fn detailedactorpathhandler_initialize_globals(e: &mut Engine) -> bool {
         let actor = e.mem.u32(item);
         if actor != 0 {
             let process = e.vcall(actor, SLOT, &args![]).u32();
-            if (process != 0) && e.call(0x007f_f8e0, &args![process]).bool() {
+            if (process != 0)
+                && engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x007f_f8e0,
+                    crate::interface::rendered::has_flag_4000(e, crate::word_as(process))
+                )
+            {
                 let skip = ((engine_core::typed_call!(
                     super::FAMILY,
                     0x0093_06d0,

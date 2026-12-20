@@ -799,7 +799,11 @@ pub fn computers_menu_close(e: &mut Engine) {
     if e.mem.u32(MENU_SINGLETON) == 0 {
         return;
     }
-    e.call(0x007f_fe40, &args![]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_fe40,
+        super::rendered::play_shutdown_sound(e)
+    );
     let alpha = engine_core::x87::x87_quiet_bits(e.mem.u32(FADE_ALPHA));
     let me = e.mem.u32(MENU_SINGLETON);
     let tile = component_word_at_four(e, me);

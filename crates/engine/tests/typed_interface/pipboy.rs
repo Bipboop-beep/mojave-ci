@@ -574,7 +574,7 @@ fn menu_light_tries_both_names_and_applies_system_color() {
         .family(&pathing::PATHING)
         .family(&ai::AI)
         .family_with_doubles(&interface::INTERFACE)
-        .goes_by_address(&[0x0071_8b60, 0x0071_9060])
+        .goes_by_address(&[0x0071_8b60, 0x0071_9060, 0x007f_c400])
         .setup(|e, c| {
             e.map(0x011d_b000, 0x1000);
             e.mem.set_u32(0x011d_b518, c.word(2));
@@ -604,6 +604,107 @@ fn menu_light_tries_both_names_and_applies_system_color() {
                 }
                 engine_core::Ret {
                     eax: u32::from(has_color),
+                    ..Default::default()
+                }
+            });
+            vec![manager]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn initialize_checks_availability_and_binds_both_player_screens() {
+    use engine_core::Ret;
+    use engine_typed::{
+        ai, ai_queries, cell_refs, dispatch, extra_data, game_update, interface, magic, scene,
+    };
+    const CALLEES: &[u32] = &[
+        0x0095_0bb0,
+        0x0043_8170,
+        0x0043_81b0,
+        0x0065_3270,
+        0x0070_5fc0,
+        0x0045_bc00,
+        0x0066_b0d0,
+        0x004d_c540,
+        0x007f_c2d0,
+        0x007f_9010,
+        0x007f_9070,
+        0x007f_99d0,
+        0x007f_9840,
+        0x00a5_9c60,
+        0x00a5_a040,
+        0x0071_8b60,
+        0x0071_9060,
+        0x007f_a310,
+    ];
+    Diff::new(entry!(0x007f_8ba0, pipboy::initialize(Ptr)))
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&game_update::GAME_UPDATE)
+        .family(&ai_queries::AI_QUERIES)
+        .family(&extra_data::EXTRA_DATA)
+        .family(&magic::MAGIC)
+        .family_with_doubles(&ai::AI)
+        .family_with_doubles(&cell_refs::CELL_REFS)
+        .family_with_doubles(&dispatch::DISPATCH)
+        .family_with_doubles(&scene::SCENE)
+        .family_with_doubles(&interface::INTERFACE)
+        .goes_by_address(CALLEES)
+        .goes_by_address(&[0x007f_c150])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let manager = named_nodes(e, 1);
+            e.map(0x011d_8000, 0x1000);
+            e.map(0x011d_b000, 0x1000);
+            e.mem.set_u32(0x011d_8a80, manager);
+            e.mem.set_u8(0x011d_b2d0, u8::from(mode != 0));
+            e.mem.set_u8(manager + 0x28, u8::from(mode == 1));
+            e.mem
+                .set_u32(0x011d_ea3c, if mode == 2 { 0 } else { 0x1234 });
+            e.mem.set_u32(0x011d_b2e0, 0x7f80_1234);
+            e.mem.set_f32(0x011d_b32c, 0.875);
+            e.mem.set_f32(0x011d_b278, 1.375);
+            let color = c.word(1) != 0;
+            e.register_double(0x0065_3270, move |_, a| {
+                let present = match mode {
+                    3 => false,
+                    4 => a[0] == 0x011f_4acc,
+                    5 => a[0] == 0x011f_4428,
+                    _ => true,
+                };
+                Ret {
+                    eax: if present { a[1] } else { 0 },
+                    ..Default::default()
+                }
+            });
+            e.register_double(0x0045_bc00, move |_, a| Ret {
+                eax: if mode == 6 { 0 } else { a[0] },
+                ..Default::default()
+            });
+            for addr in [
+                0x007f_c150,
+                0x0070_5fc0,
+                0x004d_c540,
+                0x007f_c2d0,
+                0x007f_9010,
+                0x007f_9070,
+                0x007f_99d0,
+                0x007f_9840,
+                0x00a5_9c60,
+                0x00a5_a040,
+                0x0071_8b60,
+                0x007f_a310,
+            ] {
+                e.register_double(addr, |_, _| Default::default());
+            }
+            e.register_double(0x0071_9060, move |e, a| {
+                if color {
+                    e.mem.set_f32(a[2], 0.5);
+                }
+                Ret {
+                    eax: u32::from(color),
                     ..Default::default()
                 }
             });

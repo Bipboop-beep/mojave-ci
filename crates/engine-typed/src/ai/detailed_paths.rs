@@ -185,7 +185,6 @@ const PLUS_4: u32 = 0x0071_7e50;
 const POINT_ADD: u32 = 0x0043_9e90;
 const POINT_TIMES_MATRIX: u32 = 0x004b_3ae0;
 const PRINTER_SLOT_PRINT: u32 = 0x14;
-const PROCESS_FLAG_4000: u32 = 0x007f_f8e0;
 const PROCESS_SLOT_278: u32 = 0x278;
 const QUARTER: u32 = 0x0102_90b0;
 const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
@@ -4120,7 +4119,13 @@ pub fn find_blocking_actors(
 pub fn needs_avoidance(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
     let actor = e.get(this, H::pActor);
     let process = e.vcall(actor.addr(), ACTOR_SLOT_PROCESS, &[]).u32();
-    if process == 0 || !e.call(PROCESS_FLAG_4000, &args![process]).bool() {
+    if process == 0
+        || !engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_f8e0,
+            crate::interface::rendered::has_flag_4000(e, crate::word_as(process))
+        )
+    {
         return 0;
     }
     if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_2470, crate::cell_refs::cell_state::has_cell_world_flag(e, crate::word_as(process)); registers process).bool() {

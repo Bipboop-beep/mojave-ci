@@ -464,7 +464,7 @@ pub fn forendered_menu_race_sex_initialize(e: &mut Engine, this: Ptr<FORenderedM
             e.call(SET_TRANSLATE_POINT, &args![light, point]);
             let graph = e.call(SCENE_NODE_GETTER, &args![1u32]).u32();
             e.call(0x00b5_c940, &args![graph, light, 0u32]);
-            forendered_menu_race_sex_init_light(e, this);
+            e.call(0x007f_e560, &args![this]);
         }
         e.call(0x007f_c150, &args![me]);
     });

@@ -6784,7 +6784,11 @@ pub fn forenderedterminal_invoke_menu_root(
         );
         component_update_object(e, root);
     }
-    e.call(0x007f_ba00, &args![this, texture, 1u32, 0u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_ba00,
+        super::menu_draw::draw_menu(e, crate::word_as(this), crate::word_as(texture), 1u32, 0u32)
+    );
 }
 
 // Typed from 007ff900

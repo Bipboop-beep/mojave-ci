@@ -3948,9 +3948,11 @@ pub fn forenderedmenuracesex_forward_2(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 007ff8c0
 pub fn forenderedterminal_forward(e: &mut Engine, this: Ptr) -> bool {
-    const FORENDEREDTERMINAL_FORWARD_TARGET: u32 = 0x007f_f8e0;
-    e.call(FORENDEREDTERMINAL_FORWARD_TARGET, &args![this])
-        .bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_f8e0,
+        crate::interface::rendered::has_flag_4000(e, crate::word_as(this))
+    )
 }
 
 // Typed from 007ffad0

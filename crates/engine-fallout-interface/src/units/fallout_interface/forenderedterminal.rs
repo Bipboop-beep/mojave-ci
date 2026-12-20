@@ -872,7 +872,7 @@ pub fn fo_rendered_terminal_initialize(e: &mut Engine, this: Ptr<FORenderedTermi
             .call(ADD_ALL_LIGHTS, &args![scene, model, x87_quiet_bits(reach)])
             .u32();
         if lights == 0 {
-            fo_rendered_terminal_init_light(e, this);
+            e.call(0x007f_f960, &args![this]);
         }
         e.call(SET_SCREEN_TEXTURE, &args![this, 0u32]);
         e.call(MENU_00810530, &args![this, 0u32]);

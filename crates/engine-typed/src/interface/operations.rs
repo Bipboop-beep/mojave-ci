@@ -1609,7 +1609,11 @@ pub fn hacking_menu_close(e: &mut Engine) {
     if e.mem.u32(HACKING_MENU) == 0 {
         return;
     }
-    e.call(0x007f_fe40, &args![]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_fe40,
+        super::rendered::play_shutdown_sound(e)
+    );
     let fade = e.mem.u32(CLOSE_FADE);
     let tile = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -3353,7 +3357,11 @@ pub fn ni_pointer_get_offset(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 007ffd50
 pub fn forenderedterminal_invoke_menu_object(e: &mut Engine, this: Ptr) {
     const SLOT: u32 = 0;
-    e.call(0x007f_fe40, &[]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x007f_fe40,
+        super::rendered::play_shutdown_sound(e)
+    );
     let object = engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0096_11e0,

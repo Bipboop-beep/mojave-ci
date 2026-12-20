@@ -101,6 +101,8 @@ pub mod map_menu;
 pub mod map_menu_p2;
 pub mod map_menu_p3;
 pub mod menu_console;
+pub mod menu_draw;
+pub mod menu_lighting;
 pub mod menu_lists;
 pub mod menu_manager;
 pub mod menu_manager_p2;
@@ -166,6 +168,8 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(menutopic::funcs());
     all.extend(faders::funcs());
     all.extend(pipboy::funcs());
+    all.extend(menu_draw::funcs());
+    all.extend(menu_lighting::funcs());
     all.extend(rendered::funcs());
     all.extend(book::funcs());
     all.extend(hotkeys_wheel::funcs());

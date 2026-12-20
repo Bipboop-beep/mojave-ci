@@ -139,6 +139,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x007f_8320, update_knobs(Ptr, f32)),
         entry!(0x007f_8610, move_knob(Ptr, u32, f32, f32, u8)),
         entry!(0x007f_8720,pick_screen(Ptr,u8,u8,u32,u32,u32)->u8),
+        entry!(0x007f_8ba0, initialize(Ptr)),
         entry!(0x007f_9070, init_buttons(Ptr)),
         entry!(0x007f_9840, init_light(Ptr)),
         entry!(0x007f_99d0, init_knobs(Ptr)),
@@ -438,12 +439,8 @@ pub fn fade_light(e: &mut Engine, manager: Ptr, now: f32) {
 
 // Keep the temporary NiFixedString alive through the cast or assignment.
 fn with_named<R>(e: &mut Engine, name: u32, visit: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    let player = Ptr::new(e.global::<u32>(0x011d_ea3c));
-    let root = typed_call!(
-        ai::FAMILY,
-        0x0095_0bb0,
-        ai::actor_update::player_3d(e, player, 1u8)
-    );
+    let player = e.global::<u32>(0x011d_ea3c);
+    let root = player_root(e, player);
     with_named_under(e, root, name, visit)
 }
 
@@ -568,12 +565,8 @@ fn wheel_position(e: &mut Engine) -> u32 {
 }
 
 fn knob_parent(e: &mut Engine, slot: u32) -> Ptr {
-    let knob = Ptr::new(pointer(e, slot));
-    Ptr::new(typed_call!(
-        ai::FAMILY,
-        0x0096_11e0,
-        ai::actor_frame::word_at_18(e, knob)
-    ))
+    let knob = pointer(e, slot);
+    Ptr::new(parent_node(e, knob))
 }
 
 fn copy_rotation(e: &mut Engine, node: Ptr, destination: u32) {
@@ -791,12 +784,17 @@ pub fn update_light(e: &mut Engine, manager: Ptr, now: f32) {
 
 // Typed from 007f9840
 pub fn init_light(e: &mut Engine, manager: Ptr) {
-    use crate::{forms, pathing};
-    if !e
-        .call(0x007f_c400, &args![manager, 0x0107_8210u32, 0u32])
-        .bool()
-    {
-        e.call(0x007f_c400, &args![manager, 0x0107_8204u32, 0u32]);
+    use crate::pathing;
+    if !typed_call!(
+        super::FAMILY,
+        0x007f_c400,
+        super::rendered::create_menu_light(e, manager, 0x0107_8210u32, Ptr::NULL)
+    ) {
+        typed_call!(
+            super::FAMILY,
+            0x007f_c400,
+            super::rendered::create_menu_light(e, manager, 0x0107_8204u32, Ptr::NULL)
+        );
     }
     let light = Ptr::new(typed_call!(
         dispatch::FAMILY,
@@ -812,57 +810,10 @@ pub fn init_light(e: &mut Engine, manager: Ptr) {
         let attenuation = first + 0x18;
         let color = first + 0x24;
         let point = first + 0x34;
-        let ambient = typed_call!(
-            leaf::FAMILY,
-            0x0041_6870,
-            leaf::point3_new(e, first, 0.0f32, 0.0f32, 0.0f32)
-        );
-        typed_call!(
-            game_update::FAMILY,
-            0x004b_c2e0,
-            game_update::cell_frame::light_set_color(e, light.addr(), ambient)
-        );
-        let diffuse = typed_call!(
-            leaf::FAMILY,
-            0x0041_6870,
-            leaf::point3_new(e, second, 0.0f32, 0.0f32, 0.0f32)
-        );
-        typed_call!(
-            forms::FAMILY,
-            0x004b_c280,
-            forms::record_values::update_offset(e, light, Ptr::new(diffuse))
-        );
-        typed_call!(
-            forms::FAMILY,
-            0x0050_c630,
-            forms::components::update_argument(e, light, 0.0f32)
-        );
-        typed_call!(
-            forms::FAMILY,
-            0x0050_c660,
-            forms::components::update_argument_2(e, light, 0.0f32)
-        );
-        typed_call!(
-            forms::FAMILY,
-            0x0050_c690,
-            forms::components::update_argument_3(e, light, 0.0f32)
-        );
-        typed_call!(
-            forms::FAMILY,
-            0x0050_dd20,
-            forms::methods::update_after_change(e, light, 1.0f32)
-        );
+        super::menu_lighting::clear_ambient(e, light, first);
+        super::menu_lighting::reset_light(e, light, second);
         let range = super::framed::component_setting_float_bits(e, 0x011d_b514);
-        let at = typed_call!(
-            leaf::FAMILY,
-            0x0041_6870,
-            leaf::point3_new(e, attenuation, range, 0.0f32, 0.0f32)
-        );
-        typed_call!(
-            forms::FAMILY,
-            0x0050_dd50,
-            forms::file_records::update_after_change(e, light, Ptr::new(at))
-        );
+        super::menu_lighting::set_range(e, light, attenuation, range);
         typed_call!(
             extra_data::FAMILY,
             0x0041_4430,
@@ -890,18 +841,204 @@ pub fn init_light(e: &mut Engine, manager: Ptr) {
             pathing::smoother_pov::set_node_point(e, manager, Ptr::new(point))
         );
     });
+    super::menu_lighting::set_intensity(e, manager, 1.0);
+}
+
+fn player_root(e: &mut Engine, player: u32) -> u32 {
     typed_call!(
         ai::FAMILY,
-        0x0096_5580,
-        ai::playercharacter_p3::fn_00965580(e, manager, 1.0f32)
-    );
+        0x0095_0bb0,
+        ai::actor_update::player_3d(e, Ptr::new(player), 1u8)
+    )
+}
+
+fn named_cast(e: &mut Engine, name: u32, rtti: u32) -> u32 {
+    with_named(e, name, |e, node| {
+        typed_call!(
+            dispatch::FAMILY,
+            0x0065_3270,
+            dispatch::scene::cast_if(e, rtti, node)
+        )
+    })
+}
+
+fn first_child(e: &mut Engine, node: u32) -> u32 {
+    typed_call!(
+        multibound::FAMILY,
+        0x0045_bc00,
+        multibound::getters::node_child(e, Ptr::new(node), 0u32)
+    )
+}
+
+fn parent_node(e: &mut Engine, node: u32) -> u32 {
+    typed_call!(
+        ai::FAMILY,
+        0x0096_11e0,
+        ai::actor_frame::word_at_18(e, Ptr::new(node))
+    )
+}
+
+fn bind_screens(e: &mut Engine, manager: Ptr) {
+    const NODE: u32 = 0x011f_4428;
+    const GEOMETRY: u32 = 0x011f_4acc;
+    let base = manager.addr();
+    let mut pipboy = named_cast(e, 0x0107_8140, NODE);
+    if pipboy == 0 {
+        pipboy = named_cast(e, 0x0107_8130, NODE);
+    }
     typed_call!(
         super::FAMILY,
-        0x007f_99b0,
-        super::methods::fopipboymanager_set_f_screen_light_flicker_intensity(
+        0x007f_c150,
+        super::rendered::initialize(e, manager)
+    );
+    let interface = typed_call!(
+        game_update::FAMILY,
+        0x004b_7210,
+        game_update::readers::platform_swap_word(e)
+    );
+    let object = screen(e, Ptr::new(interface));
+    typed_call!(
+        super::FAMILY,
+        0x0070_5fc0,
+        super::interface_ranges::fn_00705fc0(e, manager, object)
+    );
+    let first = if pipboy != 0 {
+        first_child(e, pipboy)
+    } else {
+        named_cast(e, 0x0107_8130, GEOMETRY)
+    };
+    let owner = if pipboy != 0 { pipboy } else { first };
+    if owner != 0 {
+        let parent = parent_node(e, owner);
+        store_node(e, base + 0xd8, parent);
+    }
+    let player = e.global::<u32>(0x011d_ea3c);
+    let root = player_root(e, player);
+    typed_call!(
+        scene::FAMILY,
+        0x004d_c540,
+        scene::frame::assign_at_8(e, manager, Ptr::new(root))
+    );
+    if owner == 0 {
+        return;
+    }
+    let third = if pipboy != 0 {
+        let child = first_child(e, pipboy);
+        typed_call!(
+            dispatch::FAMILY,
+            0x0065_3270,
+            dispatch::scene::cast_if(e, GEOMETRY, child)
+        )
+    } else {
+        first
+    };
+    let parent = parent_node(e, owner);
+    store_node(e, base + 0xdc, parent);
+    store_node(e, base + 0xe0, third);
+    if first != 0 && third != 0 {
+        for geometry in [first, third] {
+            typed_call!(
+                super::FAMILY,
+                0x007f_c2d0,
+                super::control::fo_rendered_menu_prepare_geometry(e, manager, geometry)
+            );
+        }
+        typed_call!(
+            dispatch::FAMILY,
+            0x007f_9010,
+            dispatch::forward::ni_pointer_forward_to_member_pointer_assign(e, manager, first)
+        );
+    }
+}
+
+fn init_screen_settings(e: &mut Engine, manager: Ptr) {
+    e.with_stack(0x10,|e,color|{
+        typed_call!(extra_data::FAMILY,0x0041_4430,extra_data::records::color_new(e,color.addr(),0.0f32,0.0f32,0.0f32,0.0f32));
+        let colors=typed_call!(super::FAMILY,0x0071_8b60,super::operations::system_color_manager_get_instance(e));
+        if typed_call!(super::FAMILY,0x0071_9060,super::operations::system_color_manager_get_color(e,colors,4u32,color)){
+            typed_call!(super::FAMILY,0x007f_7fe0,super::menu_navigation::fopipboymanager_initialize_background_color(e,manager,color.addr()); inline);
+            typed_call!(super::FAMILY,0x007f_7fb0,super::menu_navigation::fopipboymanager_initialize_tint_color(e,manager,color.addr()); inline);
+        }
+    });
+    let blur = super::framed::component_setting_float_bits(e, 0x011d_b2dc);
+    typed_call!(
+        super::FAMILY,
+        0x007f_9030,
+        super::methods::fopipboymanager_set_f_blur_intensity(e, manager, blur)
+    );
+    let distance = super::framed::component_setting_float_bits(e, 0x011d_b328);
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0044_4020,
+        cell_refs::methods::modelloader_set_mf_overridden_visual_distance(
             e,
             manager,
-            1.0f32.to_bits()
+            f32::from_bits(distance)
         )
     );
+    let scale = super::framed::component_setting_float_bits(e, 0x011d_b274);
+    typed_call!(
+        super::FAMILY,
+        0x007f_9050,
+        super::methods::fopipboymanager_initialize_b_do_scanlines(e, manager, 1u8, scale)
+    );
+    typed_call!(
+        crate::magic::FAMILY,
+        0x0081_0530,
+        crate::magic::magic_ball_projectile::fn_00810530(e, manager, 1u8)
+    );
+}
+
+// Typed from 007f8ba0
+pub fn initialize(e: &mut Engine, manager: Ptr) {
+    let enabled = typed_call!(
+        game_update::FAMILY,
+        0x0040_8d60,
+        game_update::readers::setting_byte(e, 0x011d_b2ccu32)
+    );
+    if e.mem.u8(enabled) == 0
+        || typed_call!(
+            ai::FAMILY,
+            0x0097_4d90,
+            ai::movement::byte_at_28(e, manager)
+        ) != 0
+    {
+        return;
+    }
+    let player = e.global::<u32>(0x011d_ea3c);
+    if player == 0 || player_root(e, player) == 0 {
+        return;
+    }
+    bind_screens(e, manager);
+    typed_call!(super::FAMILY,0x007f_9070,init_buttons(e,manager); inline);
+    typed_call!(super::FAMILY,0x007f_99d0,init_knobs(e,manager); inline);
+    typed_call!(super::FAMILY,0x007f_9840,init_light(e,manager); inline);
+    for offset in [0xd8, 0xdc] {
+        let slot = manager.addr() + offset;
+        if pointer(e, slot) != 0 {
+            e.with_stack(0xc, |e, data| {
+                typed_call!(
+                    game_update::FAMILY,
+                    0x0043_d410,
+                    game_update::frame::update_data_new(e, data.addr(), 0.0f32, 0u8, 0u8)
+                );
+                let node = Ptr::new(pointer(e, slot));
+                typed_call!(
+                    scene::FAMILY,
+                    0x00a5_9c60,
+                    scene::walk::update(e, node, data.addr())
+                );
+                let node = Ptr::new(pointer(e, slot));
+                typed_call!(
+                    scene::FAMILY,
+                    0x00a5_a040,
+                    scene::properties::update_properties(e, node)
+                );
+            });
+        }
+    }
+    init_screen_settings(e, manager);
+    for third_person in [0u8, 1] {
+        typed_call!(super::FAMILY,0x007f_a310,show_light(e,manager,third_person,0u8,1u8); inline);
+    }
 }
