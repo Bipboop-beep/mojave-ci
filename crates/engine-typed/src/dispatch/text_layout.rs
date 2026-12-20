@@ -2750,7 +2750,7 @@ pub fn manager_prep_text(
                 crate::dispatch::font::convert_quote(e, crate::word_as(character))
             );
             let c = e.mem.u8(character);
-            let separator = i32::from(i32::from_ne_bytes(
+            let separator = i32::from(i8::from_ne_bytes(
                 e.get(info, ManagerTextData::cLineSep).to_ne_bytes(),
             ));
             if i32::from(c) == separator {
