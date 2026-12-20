@@ -78,13 +78,11 @@ fn menus() {
         .with_forward(2, 0x00a0_c900, false)
         .run()
         .assert_same();
-    Diff::new(entry!(0x00a1_f140, callbacks::make_menu_node(Ptr) -> Ptr))
-        .family_with_doubles(&DISPATCH)
-        .inputs(&[Input::Word])
+    super::tile_rect::check(entry!(0x00a1_f140, callbacks::make_menu_node(Ptr) -> Ptr))
+        .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
-            let result = c.word(0);
-            e.register_double(0x00a1_f3b0, move |_, _| result.into_ret());
-            vec![e.mem.alloc(0x40)]
+            let tile = super::tile_rect::make_node_engine(e, c.word(0) != 0, 0, c.word(1) != 0);
+            vec![tile.addr()]
         })
         .run()
         .assert_same();

@@ -29,7 +29,7 @@ const NI_OBJECT_NET_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 const NI_EXTRA_DATA_CONSTRUCTOR: u32 = 0x00a7_b2e0;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 
-fn check(entry: (u32, AbiFn)) -> Diff {
+pub(super) fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
         .family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -117,7 +117,12 @@ fn quiet(e: &mut Engine, addresses: &[u32]) {
         e.register(address, |_, _| Ret::default());
     }
 }
-fn make_node_engine(e: &mut Engine, visible: bool, parent_model: u32, named: bool) -> Ptr<Tile> {
+pub(super) fn make_node_engine(
+    e: &mut Engine,
+    visible: bool,
+    parent_model: u32,
+    named: bool,
+) -> Ptr<Tile> {
     e.map(NI_FIXED_STRING_EMPTY, 4);
     e.set_global(NI_FIXED_STRING_EMPTY, 0x0000_7770u32);
     e.register(NI_NEW, |e, a| Ret {

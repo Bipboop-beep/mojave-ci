@@ -14,19 +14,8 @@ crate::image! {
     }
 }
 
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const NI_FIXED_STRING_EMPTY: u32 = 0x0109_b220;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
-fn release_after_use(e: &mut Engine, handle: u32, f: impl FnOnce(&mut Engine, Ptr)) {
-    e.with_stack(4, |e, local| {
-        e.mem.set_u32(local.addr(), handle);
-        f(e, local);
-        let handle = e.mem.u32(local.addr());
-        if handle != e.global::<u32>(NI_FIXED_STRING_EMPTY) {
-            e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
-        }
-    });
-}
 
 const TILE_INIT: u32 = 0x009f_f600;
 const TILE_SET_NEEDS_UPDATE: u32 = 0x00a0_74d0;
@@ -98,7 +87,7 @@ pub fn make_node(e: &mut Engine, this: Ptr<Tile>) -> Ptr {
     } else {
         e.call(NI_FIXED_STRING_CREATE, &args![name]).u32()
     };
-    release_after_use(e, handle, |e, local| {
+    super::tile_image::release_after_use(e, handle, |e, local| {
         let model = e.get(this, Tile::spModel);
         typed_call!(
             crate::nimain::FAMILY,
@@ -185,7 +174,7 @@ pub fn extra(e: &mut Engine, this: Ptr<TileExtra>, tile: Ptr<Tile>, node: Ptr) -
     } else {
         e.call(NI_FIXED_STRING_CREATE, &args![name]).u32()
     };
-    release_after_use(e, handle, |e, local| {
+    super::tile_image::release_after_use(e, handle, |e, local| {
         typed_call!(
             crate::nimain::FAMILY,
             0x00a5_b950,

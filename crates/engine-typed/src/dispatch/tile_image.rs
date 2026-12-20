@@ -28,7 +28,7 @@ const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const BS_SCISSOR_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00c5_cf30;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-fn release_after_use(e: &mut Engine, handle: u32, f: impl FnOnce(&mut Engine, Ptr)) {
+pub(super) fn release_after_use(e: &mut Engine, handle: u32, f: impl FnOnce(&mut Engine, Ptr)) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), handle);
         f(e, local);
@@ -46,8 +46,6 @@ const TILE_GET_PARENT_MODEL: u32 = 0x00a0_89c0;
 const TILE_FINAL_POST_PARSE: u32 = 0x00a0_37e0;
 const BS_SHADER_MANAGER_GET_SHADER: u32 = 0x00b5_5560;
 const FILE_FINDER: u32 = 0x011f_81dc;
-
-#[cfg(test)]
 
 const STRSTR: u32 = 0x00ec_7750;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
