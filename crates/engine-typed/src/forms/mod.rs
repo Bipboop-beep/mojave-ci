@@ -191,6 +191,7 @@ pub mod bgsbodypart;
 pub mod bgsbodypartdata;
 pub mod bgscamerapath;
 pub mod bgscamerapathmanager;
+pub mod biped;
 pub mod caravan;
 pub mod challenge;
 pub mod combat_style;
@@ -1453,6 +1454,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(idle::funcs());
     all.extend(quest_log::funcs());
     all.extend(reputation::funcs());
+    all.extend(biped::funcs());
     all.extend(scales::funcs());
     all.extend(shared_queries::funcs());
     all.extend(skill_topic::funcs());

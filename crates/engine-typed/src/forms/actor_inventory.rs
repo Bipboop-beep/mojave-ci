@@ -176,7 +176,6 @@ const APPLY_FACE_PARAMS: u32 = 0x0065_5fa0;
 const ARMOR_BIPED_MODEL: u32 = 0x70;
 const ARMOR_BIPED_MODEL_FORM: u32 = 0x70;
 const ATTRIBUTES_GET_SEVENTH: u32 = 0x005f_1230;
-const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const CALENDAR: u32 = 0x011d_e7b8;
 const CAST_TO_SHADER_PROPERTY: u32 = 0x0065_3270;
@@ -195,7 +194,6 @@ const COMPONENT_SCRIPTABLE: u32 = 0xf4;
 const COMPONENT_SPELL_LIST: u32 = 0x7c;
 const COMPONENT_TOUCH_SPELL: u32 = 0x70;
 const CONTAINER_COUNT: u32 = 0x0048_2a90;
-const CONTAINER_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
 const CONTAINER_FORMAT_COUNT_NAME: u32 = 0x0101_c178;
 const CONTAINER_FORMAT_NAME: u32 = 0x0101_2058;
 const CONTAINER_GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
@@ -218,7 +216,6 @@ const FACE_PARAMS_SIZE: u32 = 0xf0;
 const FORMAT_TWO_STRINGS: u32 = 0x0101_2058;
 const FORM_EXCLUDED_SLOT: u32 = 0x94;
 const FORM_NAME_SLOT: u32 = 0x130;
-const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
 const GET_LEVEL: u32 = 0x0047_ded0;
 const GET_TEMPLATE_FORM: u32 = 0x0059_bb30;
 const GIFT_ICON: u32 = 0x0101_c140;
@@ -420,7 +417,11 @@ fn after_drop_checks(e: &mut Engine, actor: u32, dropped: u32) {
 }
 
 fn announce_equip(e: &mut Engine, form: u32, count: i32, actor: u32, worn_list: u32) {
-    e.call(GET_FORM_AS_BIPED_MODEL, &args![form]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    );
     let kind = form_type_of(e, form);
     match kind {
         0x18 => {
@@ -3116,11 +3117,17 @@ pub fn best_container_armor(e: &mut Engine, this: Ptr<TESContainer>, actor: Ptr,
         CONTAINER_TYPE_TES_OBJECT_ARMO,
         |e, armor| {
             slot != -1
-                && e.call(
-                    CONTAINER_FILLS_BIPED_SLOT,
-                    &args![armor + ARMOR_BIPED_MODEL_FORM, slot, 0u32, 0u32],
+                && engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0af0,
+                    crate::forms::biped::fills_slot(
+                        e,
+                        crate::word_as(armor + ARMOR_BIPED_MODEL_FORM),
+                        crate::word_as(slot),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
                 )
-                .bool()
         },
     )
 }
@@ -3327,7 +3334,11 @@ pub fn equip_item(
             e.vcall(owner, 0x48, &args![0x20u32]);
             let kind = form_type_of(e, form);
             if kind == 0x1a || kind == 0x18 {
-                e.call(GET_FORM_AS_BIPED_MODEL, &args![form]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0db0,
+                    crate::forms::biped::model_of(e, crate::word_as(form))
+                );
             }
         }
         let mut entry = typed_call!(crate::dispatch::FAMILY,0x004b_fba0,crate::dispatch::refs::entry_for(e,this.cast(),form,1u32,0u32); inline);
@@ -3542,7 +3553,11 @@ pub fn unequip_item(
             node = list_next(e, node);
             continue;
         }
-        e.call(GET_FORM_AS_BIPED_MODEL, &args![form]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0db0,
+            crate::forms::biped::model_of(e, crate::word_as(form))
+        );
         if e.call(EXTRA_GET_CAN_NOT_WEAR, &args![worn_extra]).bool()
             && !e.vcall(actor, 0x22c, &args![0u32]).bool()
         {
@@ -6883,11 +6898,17 @@ pub fn best_slot_armor(
             if counts
                 && armor != 0
                 && slot != -1
-                && e.call(
-                    BIPED_FILLS_SLOT,
-                    &args![armor + ARMOR_BIPED_MODEL, slot, 0u32, 0u32],
+                && engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0af0,
+                    crate::forms::biped::fills_slot(
+                        e,
+                        crate::word_as(armor + ARMOR_BIPED_MODEL),
+                        crate::word_as(slot),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
                 )
-                .bool()
             {
                 let has_extras = entry != 0 && e.mem.u32(entry) != 0 && {
                     let head = e.mem.u32(entry);
@@ -6947,11 +6968,7 @@ pub fn best_slot_armor(
                 let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
                 if !engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1eb0, crate::forms::record_values::tescontainer_test_offset(e, crate::word_as(container), crate::word_as(armor)); registers container, armor).bool()
                     && slot != -1
-                    && e.call(
-                        BIPED_FILLS_SLOT,
-                        &args![armor + ARMOR_BIPED_MODEL, slot, 0u32, 0u32],
-                    )
-                    .bool()
+                    && engine_core::typed_call!(crate::forms::FAMILY,0x0048_0af0,crate::forms::biped::fills_slot(e,crate::word_as(armor + ARMOR_BIPED_MODEL),crate::word_as(slot),crate::word_as(0u32),crate::word_as(0u32)))
                     && entry_number(e, item) >= 0
                 {
                     let has_extras = item != 0 && e.mem.u32(item) != 0 && {
@@ -7037,7 +7054,12 @@ pub fn visible_stack_count(e: &mut Engine, this: Ptr<InventoryChanges>, include_
                         object = 0;
                     }
                 } else {
-                    let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+                    let biped = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0db0,
+                        crate::forms::biped::model_of(e, crate::word_as(form))
+                    )
+                    .addr();
                     if biped != 0
                         && !engine_core::typed_call!(
                             crate::forms::FAMILY,
@@ -7162,7 +7184,12 @@ pub fn visible_stack_count(e: &mut Engine, this: Ptr<InventoryChanges>, include_
                     }
                 } else {
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-                    let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+                    let biped = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0db0,
+                        crate::forms::biped::model_of(e, crate::word_as(form))
+                    )
+                    .addr();
                     if biped != 0 {
                         listed_here = engine_core::typed_call!(
                             crate::forms::FAMILY,
@@ -7967,7 +7994,12 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                 0u32
             )
         );
-        let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+        let biped = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0db0,
+            crate::forms::biped::model_of(e, crate::word_as(form))
+        )
+        .addr();
         if form != 0
             && leveled_item == 0
             && (biped == 0
@@ -9967,7 +9999,12 @@ pub fn tesnpc_init_worn_object(
     item: Ptr,
 ) -> bool {
     let female = e.get(this, TESNPC::iActorBaseFlags) & 1 != 0;
-    let model = e.call(0x0048_0db0, &args![item]).u32();
+    let model = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(item))
+    )
+    .addr();
     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(item)); registers item).u32() == 0x28 {
 
 
@@ -9981,7 +10018,7 @@ pub fn tesnpc_init_worn_object(
         };
         e.call(0x004a_b400, &args![biped, item, flags]);
     } else if model != 0 {
-        e.call(0x0048_0bd0, &args![model, biped, female, u32::MAX]);
+        engine_core::typed_call!(crate::forms::FAMILY,0x0048_0bd0,crate::forms::biped::attach_model(e,crate::word_as(model),crate::word_as(biped),crate::word_as(female),crate::word_as(u32::MAX)));
     } else {
         let name = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2720, crate::forms::methods::tes_full_name_get_full_name(e, crate::word_as(item))).addr();
         e.call(LOG_MESSAGE, &args![0x0104_a828u32, name]);
@@ -10008,9 +10045,24 @@ pub fn tesnpc_init_worn_object(
             }
             let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let form = e.mem.u32(cell);
-            let model = e.call(0x0048_0db0, &args![form]).u32();
+            let model = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_0db0,
+                crate::forms::biped::model_of(e, crate::word_as(form))
+            )
+            .addr();
             if model != 0 {
-                e.call(0x0048_0bd0, &args![model, biped, female, u32::MAX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0bd0,
+                    crate::forms::biped::attach_model(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(biped),
+                        crate::word_as(female),
+                        crate::word_as(u32::MAX)
+                    )
+                );
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -11500,8 +11552,17 @@ pub fn tesnpc_build_default_model_list(
                     continue;
                 }
                 if slot_two != 0
-                    && e.call(0x0048_0af0, &args![slot_two, slot, 0u32, 0u32])
-                        .bool()
+                    && engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0af0,
+                        crate::forms::biped::fills_slot(
+                            e,
+                            crate::word_as(slot_two),
+                            crate::word_as(slot),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
+                        )
+                    )
                 {
                     continue;
                 }

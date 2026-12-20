@@ -104,13 +104,11 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const CREATE_MESSAGE: u32 = 0x0040_3df0;
 const CREATE_MESSAGE_ALT: u32 = 0x004c_69f0;
 const EXTRA_LIST_CAN_NOT_WEAR: u32 = 0x0041_8b10;
-const BIPED_MODEL_OF: u32 = 0x0048_0db0;
 const PLAYER_AMMO_SWAP_HELPER: u32 = 0x0094_62c0;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
 const PLAYER_POISON_CHOICE: u32 = 0x0095_e6f0;
 const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
-const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const SET_MARKER_USED: u32 = 0x0056_8020;
@@ -530,7 +528,11 @@ pub fn equip_object(
     {
         return;
     }
-    e.call(BIPED_MODEL_OF, &args![form]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    );
     if held_count < 1 {
         return;
     }
@@ -858,10 +860,24 @@ pub fn equip_object(
                         actor_magic::cast_enchantment(e, Ptr::new(actor), Ptr::new(form), list)
                     );
                 }
-                let biped = e.call(BIPED_MODEL_OF, &args![form]).u32();
+                let biped = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0db0,
+                    crate::forms::biped::model_of(e, crate::word_as(form))
+                )
+                .addr();
                 if biped != 0
-                    && e.call(BIPED_FILLS_SLOT, &args![biped, 6u32, 0u32, 0u32])
-                        .bool()
+                    && engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0af0,
+                        crate::forms::biped::fills_slot(
+                            e,
+                            crate::word_as(biped),
+                            crate::word_as(6u32),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
+                        )
+                    )
                 {
                     let pipboy = typed_call!(
                         crate::interface::FAMILY,
@@ -1483,7 +1499,12 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
     } else {
         e.vcall(actor, 0x1e8, &[]).u32()
     };
-    let biped = e.call(BIPED_MODEL_OF, &args![form]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    )
+    .addr();
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_f220,
@@ -1495,10 +1516,17 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
     let mut blocked = false;
     if biped != 0 && biped_data != 0 {
         for slot in 0..BIPED_SLOTS {
-            if !e
-                .call(BIPED_FILLS_SLOT, &args![biped, slot, 0u32, 0u32])
-                .bool()
-            {
+            if !engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_0af0,
+                crate::forms::biped::fills_slot(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(slot),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            ) {
                 continue;
             }
             for inner in 0..BIPED_SLOTS {
@@ -1513,9 +1541,17 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
                     crt::rtti::rt_dyn_cast(e, equipped, 0, CAST_SOURCE_TYPE, CAST_TARGET_TYPE, 0)
                 );
                 if cast == 0
-                    || !e
-                        .call(BIPED_FILLS_SLOT, &args![cast, slot, 0u32, 0u32])
-                        .bool()
+                    || !engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0af0,
+                        crate::forms::biped::fills_slot(
+                            e,
+                            crate::word_as(cast),
+                            crate::word_as(slot),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
+                        )
+                    )
                     || form_type(e, equipped) == 0xc
                 {
                     continue;
@@ -1557,9 +1593,17 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
                         )
                     );
                     for removed_slot in 0..BIPED_SLOTS {
-                        if e.call(BIPED_FILLS_SLOT, &args![cast, removed_slot, 0u32, 0u32])
-                            .bool()
-                        {
+                        if engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0048_0af0,
+                            crate::forms::biped::fills_slot(
+                                e,
+                                crate::word_as(cast),
+                                crate::word_as(removed_slot),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32)
+                            )
+                        ) {
                             typed_call!(crate::cell_refs::FAMILY, 0x004a_aff0, crate::cell_refs::operations::bipedanim_invoke_objects_offset(e, crate::word_as(biped_data), crate::word_as(removed_slot), 1u8, engine_core::Ptr::new(0)); words biped_data, removed_slot, 1u32, 0u32);
                         }
                     }

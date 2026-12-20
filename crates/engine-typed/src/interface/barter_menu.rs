@@ -782,9 +782,6 @@ const GET_ITEM_GROUP: u32 = 0x004d_4b00;
 const LOCAL_LIST_ADD: u32 = 0x005a_e3d0;
 /// `007d6e90` (`thiscall`): the list's highlighted tile.
 const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
-/// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl) and `GetPlayable`
-/// (`00480d90`).
-const AS_BIPED_MODEL: u32 = 0x0048_0db0;
 /// `__RTDynamicCast` (`00ec43fb`, cdecl, five words) and its two type descriptors.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
@@ -2069,7 +2066,12 @@ pub fn barter_menu_do_leave(e: &mut Engine, this: Ptr<BarterMenu>, _unused_1: u3
 /// 0x29 their tests (`0047bcf0`, `004c94d0`). Returns the object, the biped form, the
 /// cast form and the two typed objects in the exe's order of evaluation.
 fn first_pass_inputs(e: &mut Engine, item: u32, object: u32) -> (u32, u32, u32, u32) {
-    let biped = e.call(AS_BIPED_MODEL, &args![object]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(object))
+    )
+    .addr();
     let cast = e
         .call(
             RT_DYNAMIC_CAST,

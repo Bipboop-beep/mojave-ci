@@ -1009,6 +1009,7 @@ fn bgs_00474da0_biped_list_init_item() {
         vec![this, owner]
     })
     .goes_by_address(&[0x0084_e3a0, 0x0082_56d0, 0x0068_15c0])
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }

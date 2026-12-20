@@ -1578,6 +1578,7 @@ fn set_3d_tes_object_refr_get_model() {
     .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -1604,6 +1605,7 @@ fn set_3d_tes_object_refr_get_tes_model() {
     .in_world()
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| vec![world(e, case.word(0))])
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }

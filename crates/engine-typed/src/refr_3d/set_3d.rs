@@ -1294,7 +1294,12 @@ pub fn tes_object_refr_get_tes_model(e: &mut Engine, this: Ptr) -> u32 {
     }
     if model == 0 {
         let base = base_form(e, me);
-        let biped_form = e.call(0x0048_0db0, &args![base]).u32();
+        let biped_form = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0db0,
+            crate::forms::biped::model_of(e, crate::word_as(base))
+        )
+        .addr();
         if biped_form != 0 {
             let mut sex = 0u32;
             let owner = typed_call!(

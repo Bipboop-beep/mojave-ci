@@ -5984,6 +5984,7 @@ fn inventory_best_container_armor() {
         1 => prepare_most_desirable_armor_fills_the_slot(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -6358,6 +6359,7 @@ fn inventory_tesnpc_init_worn_object() {
         3 => prepare_init_worn_object_adds_models_by_form_type_and_walks_model_lists(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0db0, 0x0048_0bd0])
     .run()
     .assert_same();
 }
@@ -6378,6 +6380,7 @@ fn inventory_tesnpc_build_default_model_list() {
         2 => prepare_default_model_list_collects_the_biped_models_and_the_extra_one(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -6643,6 +6646,7 @@ fn inventory_best_slot_armor() {
         5 => prepare_best_armor_returns_a_worn_one_that_can_not_be_taken_off(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -6778,6 +6782,7 @@ fn inventory_equip_item() {
         21 => prepare_equip_ammunition_keeps_an_item_in_the_process(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -6799,6 +6804,7 @@ fn inventory_visible_stack_count() {
         3 => prepare_stack_count_adds_container_objects_and_changes_that_show(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -6874,6 +6880,7 @@ fn inventory_unequip_item() {
         3 => prepare_taking_off_without_an_entry_or_a_worn_list_changes_nothing(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }
@@ -6963,6 +6970,7 @@ fn inventory_trim_loaded_stacks() {
         4 => prepare_load_fix_reconciles_worn_leveled_ammunition(e, 5),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }

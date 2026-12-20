@@ -1060,7 +1060,12 @@ pub fn container_menu_first_pass_filter_func(e: &mut Engine, item: u32) -> bool 
         .i32()
             < 0;
     }
-    let biped = e.call(0x0048_0db0, &args![object]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(object))
+    )
+    .addr();
     let playable = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,

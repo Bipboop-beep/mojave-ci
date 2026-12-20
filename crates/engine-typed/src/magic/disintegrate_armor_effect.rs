@@ -52,8 +52,6 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_BOUND_OBJECT_TYPE: u32 = 0x0118_3108;
 /// `TESObjectARMO`'s RTTI type descriptor (`.?AVTESObjectARMO@@`).
 const TES_OBJECT_ARMO_TYPE: u32 = 0x0118_3a34;
-/// `TESBipedModelForm::FillsBipedSlot` (`00480af0`, thiscall: three words).
-const TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 /// `InventoryChanges::GetWornItem` (`004c8c10`, thiscall: slot, flag).
@@ -255,12 +253,17 @@ pub fn disintegrate_armor_effect_save_game(
                 .u32();
             if armor != 0 {
                 for index in 0..20u32 {
-                    if e.call(
-                        TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT,
-                        &args![armor + 0x70, index, 0u32, 0u32],
-                    )
-                    .bool()
-                    {
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0af0,
+                        crate::forms::biped::fills_slot(
+                            e,
+                            crate::word_as(armor + 0x70),
+                            crate::word_as(index),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
+                        )
+                    ) {
                         e.mem.set_u32(slot.addr(), index);
                         break;
                     }

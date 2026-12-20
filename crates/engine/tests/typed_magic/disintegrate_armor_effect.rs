@@ -198,6 +198,7 @@ fn save_game_writes_the_first_filled_slot() {
         e.register(0x0048_0af0, |_, a| u8::from(a[1] >= 3).into_ret());
         vec![this, 0x77]
     })
+    .goes_by_address(&[0x0048_0af0])
     .run()
     .assert_same();
 }

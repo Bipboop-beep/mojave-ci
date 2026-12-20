@@ -77,9 +77,9 @@ pub fn tes_biped_model_form_fills_biped_slot(
             {
                 let item_slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let form = e.mem.u32(item_slot);
-                let part = tes_biped_model_form_get_form_as_biped_model(e, Ptr::new(form));
+                let part = e.call(0x0048_0db0, &args![form]).ptr::<()>();
                 if !part.is_null() {
-                    filled = tes_biped_model_form_fills_biped_slot(e, part, slot, flag, Ptr::NULL);
+                    filled = e.call(0x0048_0af0, &args![part, slot, flag, 0u32]).bool();
                 }
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }

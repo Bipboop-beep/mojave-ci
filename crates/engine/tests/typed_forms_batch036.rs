@@ -328,3 +328,158 @@ fn package_cleanup_releases_only_present_members_in_order() {
         .run()
         .assert_same();
 }
+
+use engine_typed::forms::biped;
+
+#[test]
+fn biped_form_kind_uses_the_entire_return_word() {
+    Diff::new(entry!(0x0048_0db0,biped::model_of(Ptr)->Ptr))
+        .goes_by_address(&[0x0040_1170])
+        .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 0x18, 0x60, 0x1a, 0x118])])
+        .setup(|e, c| {
+            let kind = c.word(1);
+            e.register_double(0x0040_1170, move |_, _| kind.into_ret());
+            vec![if c.word(0) == 0 { 0 } else { e.mem.alloc(0x80) }]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn biped_slot_search_checks_container_and_flag_override() {
+    Diff::new(entry!(0x0048_0af0,biped::fills_slot(Ptr,u32,u8,Ptr)->bool))
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0050_0940, 0x0040_1170])
+        .inputs(&[
+            Input::Of(&[0, 1, 3]),
+            Input::Of(&[1, 31, 33]),
+            Input::Of(&[0, 1]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let model = e.mem.alloc(8);
+            e.mem.set_u32(model + 4, c.word(0));
+            let container = e.mem.alloc(8);
+            let head = e.mem.alloc(0x28);
+            let form = e.mem.alloc(0x80);
+            e.mem.set_u32(form + 0x74, 2);
+            e.mem.set_u32(head + 0x1c, head + 0x20);
+            e.mem.set_u32(head + 0x20, form);
+            if c.word(3) == 2 {
+                e.mem.set_u32(container + 4, head);
+            }
+            e.register_double(0x0050_0940, |_, a| (a[0] + 0x18).into_ret());
+            e.register_double(0x0040_1170, |_, _| 0x18u32.into_ret());
+            vec![
+                model,
+                c.word(1),
+                c.word(2),
+                if c.word(3) == 0 { 0 } else { container },
+            ]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn biped_save_writes_both_variants_and_restores_byte_order() {
+    Diff::new(entry!(0x0048_0610, biped::save_biped(Ptr)))
+        .goes_by_address(&[
+            0x0040_1500,
+            0x0048_5990,
+            0x0048_a520,
+            0x0048_9240,
+            0x0048_e370,
+            0x0047_a240,
+            0x0048_91d0,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 0x100])])
+        .setup(|e, c| {
+            let model = e.mem.alloc(0xe0);
+            e.mem.set_u32(model + 4, 0x1234_5678);
+            let swap = c.word(0);
+            e.register_double(0x0040_1500, move |_, _| swap.into_ret());
+            e.register_double(0x0050_3210, |e, a| {
+                let value = e.mem.u32(a[0]);
+                e.mem.set_u32(a[0], value.swap_bytes());
+                Ret::default()
+            });
+            e.register_double(0x0048_5990, move |e, a| {
+                assert_eq!(
+                    e.mem.u32(a[1]),
+                    if swap == 1 { 0x7856_3412 } else { 0x1234_5678 }
+                );
+                Ret::default()
+            });
+            for at in [
+                0x0048_a520,
+                0x0048_9240,
+                0x0048_e370,
+                0x0047_a240,
+                0x0048_91d0,
+            ] {
+                e.register_double(at, |_, _| Ret::default());
+            }
+            vec![model]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn biped_attachment_falls_back_and_applies_loaded_constraints() {
+    Diff::new(entry!(0x0048_0bd0, biped::attach_model(Ptr, u32, u32, u32)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0048_cee0,
+            0x00ec_43fb,
+            0x0048_0ce0,
+            0x0063_3c90,
+            0x0044_72a0,
+            0x0043_b230,
+            0x0043_f010,
+            0x008b_bc40,
+            0x0040_c110,
+        ])
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[0, 1]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .setup(|e, c| {
+            let model = e.mem.alloc(0xe0);
+            let variant = c.word(1);
+            let constraint = c.word(2);
+            e.map(0x011c_3b3c, 4);
+            e.set_global::<u32>(0x011c_3b3c, 0x1234);
+            e.register_double(0x0048_cee0, move |_, a| {
+                if a[0] == model + 0x2c {
+                    variant
+                } else {
+                    constraint
+                }
+                .into_ret()
+            });
+            e.register_double(0x00ec_43fb, |_, _| 0x1200u32.into_ret());
+            e.register_double(0x004a_bad0, |_, _| Ret::default());
+            e.register_double(0x0048_0ce0, |_, _| 0x4567u32.into_ret());
+            e.register_double(0x0063_3c90, |e, a| {
+                e.mem.set_u32(a[0], 0);
+                a[0].into_ret()
+            });
+            e.register_double(0x0044_72a0, move |e, a| {
+                if constraint == 2 {
+                    e.mem.set_u32(a[2], 0x2345);
+                }
+                (constraint == 2).into_ret()
+            });
+            e.register_double(0x0043_b230, |_, _| 0x3456u32.into_ret());
+            e.register_double(0x0043_f010, |_, _| 0x5678u32.into_ret());
+            e.register_double(0x008b_bc40, |_, _| true.into_ret());
+            e.register_double(0x0040_c110, |_, _| Ret::default());
+            vec![model, 0x4560, c.word(0), 7]
+        })
+        .run()
+        .assert_same();
+}

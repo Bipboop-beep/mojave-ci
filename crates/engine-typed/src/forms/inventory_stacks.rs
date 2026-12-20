@@ -19,7 +19,6 @@ crate::image! {
         0x10 count_dirty: bool,
     }
 }
-const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const BUFFER_WORD_20_SET: u32 = 0x0050_f9c0;
 const BUFFER_WORD_24_SET: u32 = 0x0070_37c0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
@@ -41,7 +40,6 @@ const FORM_NAME_SLOT: u32 = 0x130;
 const FORM_TYPE_LEVELED_ITEM: u32 = 0x34;
 const FORM_TYPE_WEAPON: u32 = 0x28;
 const GAME_DATA_MANAGER_GLOBAL: u32 = 0x011c_3f2c;
-const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
 const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const ICON_DIRECTORY: u32 = 0x0102_07c0;
@@ -688,7 +686,12 @@ fn skipped_by_item_filter(e: &mut Engine, form: u32) -> bool {
     if e.vcall(form, FORM_EXCLUDED_SLOT, &args![]).bool() {
         return true;
     }
-    let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    )
+    .addr();
     if biped != 0
         && !engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -2191,11 +2194,25 @@ pub fn worn_item_at_slot(
                         } else {
                             let form =
                                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-                            let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+                            let biped = engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x0048_0db0,
+                                crate::forms::biped::model_of(e, crate::word_as(form))
+                            )
+                            .addr();
                             if slot < 0 || (slot > 1 && slot != 10) {
                                 if biped != 0
-                                    && e.call(BIPED_FILLS_SLOT, &args![biped, slot, 0u32, 0u32])
-                                        .bool()
+                                    && engine_core::typed_call!(
+                                        crate::forms::FAMILY,
+                                        0x0048_0af0,
+                                        crate::forms::biped::fills_slot(
+                                            e,
+                                            crate::word_as(biped),
+                                            crate::word_as(slot),
+                                            crate::word_as(0u32),
+                                            crate::word_as(0u32)
+                                        )
+                                    )
                                 {
                                     found = true;
                                 }
@@ -2207,8 +2224,17 @@ pub fn worn_item_at_slot(
                                 );
                                 let list = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5020, crate::forms::bgsbipedmodellist::bgs_biped_model_list_get_form_as_biped_model_list(e, crate::word_as(form))).addr();
                                 if biped != 0
-                                    && e.call(BIPED_FILLS_SLOT, &args![biped, slot, 0u32, list])
-                                        .bool()
+                                    && engine_core::typed_call!(
+                                        crate::forms::FAMILY,
+                                        0x0048_0af0,
+                                        crate::forms::biped::fills_slot(
+                                            e,
+                                            crate::word_as(biped),
+                                            crate::word_as(slot),
+                                            crate::word_as(0u32),
+                                            crate::word_as(list)
+                                        )
+                                    )
                                 {
                                     found = true;
                                 }

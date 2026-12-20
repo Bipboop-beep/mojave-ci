@@ -763,6 +763,7 @@ fn actor_p2_equip_queues_or_equips_at_once() {
     ))
     .goes_by_address(&[0x004b_f220])
     .queued(&QUEUE_EQUIP)
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -824,6 +825,7 @@ fn actor_p2_equip_equips_each_form_type() {
     .on_world(&EQUIP, true, equip_words)
     .goes_by_address(&[0x0051_5040])
     .goes_by_address(&[0x005f_5950])
+    .goes_by_address(&[0x0048_0db0, 0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -893,6 +895,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
     .goes_by_address(&[0x004b_f220])
     .on_world(&ADD_WORN, false, |w, _| vec![w.actor, w.item, 1, w.list, 1])
     .goes_by_address(&[0x004b_d880])
+    .goes_by_address(&[0x0048_0db0, 0x0048_0af0])
     .run()
     .assert_same();
 }

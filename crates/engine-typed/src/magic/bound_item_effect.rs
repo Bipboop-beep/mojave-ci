@@ -78,8 +78,6 @@ const EFFECT_ITEM_LIST_GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// `TESBipedModelForm::GetBipedModel` (`004811e0`, thiscall: one word).
 const TES_BIPED_MODEL_FORM_GET_BIPED_MODEL: u32 = 0x0048_11e0;
-/// `TESBipedModelForm::FillsBipedSlot` (`00480af0`, thiscall: three words).
-const TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
 /// `ItemChange::ItemChange_ov3` (`0076b630`, thiscall: no words).
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
@@ -941,12 +939,17 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
             let worn_cached = e.get(this, BoundItemEffect::bWornCached);
             for index in 0..DISPLACED_ITEM_COUNT {
                 let mut worn = 0u32;
-                if e.call(
-                    TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT,
-                    &args![armor + 0x70, index, 0u32, 0u32],
-                )
-                .bool()
-                {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_0af0,
+                    crate::forms::biped::fills_slot(
+                        e,
+                        crate::word_as(armor + 0x70),
+                        crate::word_as(index),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
+                ) {
                     let list = typed_call!(
                         crate::scripts::FAMILY,
                         0x005d_43c0,
@@ -1261,12 +1264,7 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 &args![armor, 0u32, 1u32, 0u32, 0u32, 0u32, 0u32, 0u32, 1u32, 0u32],
             );
             for index in 0..DISPLACED_ITEM_COUNT {
-                if !e
-                    .call(
-                        TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT,
-                        &args![armor + 0x70, index, 0u32, 0u32],
-                    )
-                    .bool()
+                if !engine_core::typed_call!(crate::forms::FAMILY,0x0048_0af0,crate::forms::biped::fills_slot(e,crate::word_as(armor + 0x70),crate::word_as(index),crate::word_as(0u32),crate::word_as(0u32)))
                     || e.mem.u32(displaced_item(this, index)) == 0
                 {
                     continue;
@@ -1904,17 +1902,27 @@ pub fn fn_0080a700(e: &mut Engine, actor: u32, change: u32, effect: u32) -> bool
             let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
             if armor != 0 {
                 for index in 0..DISPLACED_ITEM_COUNT {
-                    if e.call(
-                        TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT,
-                        &args![biped, index, 0u32, 0u32],
-                    )
-                    .bool()
-                        && e.call(
-                            TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT,
-                            &args![armor + 0x70, index, 0u32, 0u32],
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0af0,
+                        crate::forms::biped::fills_slot(
+                            e,
+                            crate::word_as(biped),
+                            crate::word_as(index),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
                         )
-                        .bool()
-                        && e.mem.u32(displaced_item(Ptr::new(bound), index)) == 0
+                    ) && engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_0af0,
+                        crate::forms::biped::fills_slot(
+                            e,
+                            crate::word_as(armor + 0x70),
+                            crate::word_as(index),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
+                        )
+                    ) && e.mem.u32(displaced_item(Ptr::new(bound), index)) == 0
                     {
                         let copied = copy_item_change(e, change);
                         e.mem

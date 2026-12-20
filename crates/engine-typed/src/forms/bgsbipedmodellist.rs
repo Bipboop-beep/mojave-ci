@@ -22,9 +22,6 @@ const FORM_NAME_LENGTH: u32 = 0x0047_4cb0;
 const PRINT: u32 = 0x005b_5e40;
 /// The form's name virtual slot, as `00474cb0` reads it.
 const NAME_SLOT: u32 = 0x130;
-/// `TESBipedModelForm::GetFormAsBipedModel` (Xbox PDB name of `00480db0`; `cdecl`, a form): the
-/// form's biped model component, or 0.
-const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
 
 /// The `TESForm` type descriptor (`.?AVTESForm@@`).
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -135,7 +132,12 @@ pub fn bgs_biped_model_list_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
         }
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
-        let biped_model = e.call(GET_FORM_AS_BIPED_MODEL, &args![item]).u32();
+        let biped_model = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0db0,
+            crate::forms::biped::model_of(e, crate::word_as(item))
+        )
+        .addr();
         if biped_model == 0 {
             let owner_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
             let owner_name = e.vcall(owner.addr(), NAME_SLOT, &[]).u32();

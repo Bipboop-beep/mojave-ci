@@ -4171,7 +4171,11 @@ pub fn tes_object_arma_save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FIELD_30))
     );
-    e.call(0x0048_0610, &args![base + FIELD_70]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0610,
+        crate::forms::biped::save_biped(e, crate::word_as(base + FIELD_70))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_9350,

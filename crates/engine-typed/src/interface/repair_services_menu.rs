@@ -84,7 +84,6 @@ const LIST_APPEND: u32 = 0x005a_e3d0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
 const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
 const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
@@ -672,7 +671,12 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
 // Typed from 007b7b40
 pub fn repair_services_menu_filter_func(e: &mut Engine, item: u32) -> bool {
     let form = e.mem.u32(item.wrapping_add(8));
-    let biped = e.call(GET_FORM_AS_BIPED_MODEL, &args![form]).u32();
+    let biped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0db0,
+        crate::forms::biped::model_of(e, crate::word_as(form))
+    )
+    .addr();
     if form == 0 {
         return true;
     }

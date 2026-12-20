@@ -3788,6 +3788,7 @@ fn inventory_worn_item_at_slot() {
         3 => prepare_worn_item_of_a_slot_is_a_new_change_with_the_worn_list(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0db0, 0x0048_0af0])
     .run()
     .assert_same();
 }
@@ -4242,6 +4243,7 @@ fn inventory_visit_item_stacks() {
         2 => prepare_each_item_stack_is_offered_to_the_callback(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_0db0])
     .run()
     .assert_same();
 }

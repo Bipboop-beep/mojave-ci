@@ -4016,7 +4016,11 @@ pub fn tes_object_clot_save(e: &mut Engine, this: Ptr) {
             0x0047_bd70,
             crate::forms::methods::tes_enchantable_form_save(e, crate::word_as(base + FIELD_48))
         );
-        e.call(0x0048_0610, &args![base + FIELD_68]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0610,
+            crate::forms::biped::save_biped(e, crate::word_as(base + FIELD_68))
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_7f20,
