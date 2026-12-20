@@ -538,7 +538,11 @@ pub fn bgsterminal_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 00502850
 pub fn tes_ammo_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0050_2880, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_2880,
+        crate::forms::ammunition::destruct(e, this)
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

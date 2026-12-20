@@ -483,3 +483,352 @@ fn biped_attachment_falls_back_and_applies_loaded_constraints() {
         .run()
         .assert_same();
 }
+
+use engine_typed::forms::ammunition;
+
+#[test]
+fn ammunition_teardown_restores_component_tables_before_cleanup() {
+    const PARTS: &[u32] = &[
+        0x0046_ffb0,
+        0x0040_37d0,
+        0x0047_b520,
+        0x0047_5380,
+        0x0047_50e0,
+        0x0048_e7d0,
+        0x0047_a1a0,
+        0x0040_2c40,
+        0x0048_a490,
+        0x0059_1300,
+        0x0050_e9f0,
+    ];
+    Diff::new(entry!(0x0050_2880, ammunition::destruct(Ptr)))
+        .goes_by_address(PARTS)
+        .setup(|e, _| {
+            let ammo = e.mem.alloc(0xdc);
+            for &at in PARTS {
+                e.register_double(at, move |e, a| {
+                    assert_eq!(e.mem.u32(ammo), 0x0102_6064);
+                    assert_eq!(e.mem.u32(ammo + 0x9c), 0x0102_5f84);
+                    e.mem.set_u32(a[0] + 4, at);
+                    Ret::default()
+                });
+            }
+            vec![ammo]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn ammunition_resolves_projectile_consumption_and_effect_list() {
+    Diff::new(entry!(0x0050_2a50, ammunition::init_item(Ptr)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x0048_cd90,
+            0x0047_8be0,
+            0x008d_80e0,
+            0x0097_ae90,
+            0x0048_4e60,
+            0x0048_5d50,
+            0x0048_39c0,
+            0x00ec_43fb,
+            0x0050_2c90,
+            0x0050_2cb0,
+            0x0092_3000,
+            0x0048_4ab0,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let ammo = e.mem.alloc(0xdc);
+            let table = e.mem.alloc(0x134);
+            e.mem.set_u32(ammo, table);
+            e.mem.set_u32(table + 0x130, 0x00ab_1000);
+            let mode = c.word(0);
+            if mode >= 2 {
+                e.mem.set_u32(ammo + 0xb0, 0x11);
+                e.mem.set_u32(ammo + 0xbc, 0x22);
+                e.mem.set_u32(ammo + 0xd4, 0x33);
+                let next = e.mem.alloc(8);
+                e.mem.set_u32(ammo + 0xd8, next);
+                e.mem.set_u32(next, 0x44);
+            }
+            e.register_double(0x0040_13e0, move |_, _| (mode == 0).into_ret());
+            for at in [
+                0x0048_cd90,
+                0x0047_8be0,
+                0x0048_aa80,
+                0x0047_b6a0,
+                0x005b_5e40,
+                0x0048_4ab0,
+            ] {
+                e.register_double(at, |_, _| Ret::default());
+            }
+            e.register_double(0x00ab_1000, |_, _| 0x9000u32.into_ret());
+            for (get, set, offset) in [
+                (0x008d_80e0, 0x0050_2c90, 0xb0),
+                (0x0097_ae90, 0x0050_2cb0, 0xbc),
+            ] {
+                e.register_double(get, move |e, a| e.mem.u32(a[0] + offset).into_ret());
+                e.register_double(set, move |e, a| {
+                    e.mem.set_u32(a[0] + offset, a[1]);
+                    Ret::default()
+                });
+            }
+            e.register_double(0x0048_4e60, |_, _| 0x8000u32.into_ret());
+            e.register_double(0x0048_5d50, |e, a| {
+                let id = e.mem.u32(a[0]);
+                e.mem.set_u32(a[0], id | 0x0300_0000);
+                Ret::default()
+            });
+            e.register_double(0x0048_39c0, move |_, a| {
+                if mode == 2 { 0 } else { a[0] + 16 }.into_ret()
+            });
+            e.register_double(0x00ec_43fb, |_, a| a[0].into_ret());
+            e.register_double(0x0092_3000, |_, a| (a[0] + 0xd4).into_ret());
+            vec![ammo]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn ammunition_clone_removes_surplus_arrows_for_signed_counts() {
+    Diff::new(entry!(0x0050_3820,ammunition::clone_3d(Ptr,u32,u8)->u32))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0050_ee50,
+            0x005d_43c0,
+            0x0041_8770,
+            0x0043_d4d0,
+            0x0050_39e0,
+            0x0096_11e0,
+            0x00c8_ecf0,
+            0x0040_37b0,
+            0x0043_8170,
+            0x0043_81b0,
+            0x0040_37d0,
+        ])
+        .inputs(&[
+            Input::Of(&[0, 1, 2]),
+            Input::Of(&[0xffff, 0, 1, 2, 3, 4]),
+            Input::Of(&[0, 1]),
+        ])
+        .setup(|e, c| {
+            let clone = e.mem.alloc(4);
+            let owner = e.mem.alloc(4);
+            let table = e.mem.alloc(0xec);
+            e.mem.set_u32(clone, table);
+            e.mem.set_u32(owner, table);
+            e.mem.set_u32(table + 0x9c, 0x00ab_2000);
+            e.mem.set_u32(table + 0xe8, 0x00ab_2100);
+            let limit = e.mem.alloc(4);
+            e.mem.set_u32(limit, 3);
+            let count = c.word(1);
+            let node: u32 = if c.word(2) == 0 { 0 } else { 0x9000 };
+            let result = if c.word(0) == 0 { 0 } else { clone };
+            e.register_double(0x0050_ee50, move |_, _| result.into_ret());
+            e.register_double(0x005d_43c0, |_, a| (a[0] + 0x44).into_ret());
+            e.register_double(0x0041_8770, move |_, _| count.into_ret());
+            e.register_double(0x0043_d4d0, move |_, _| limit.into_ret());
+            e.register_double(0x0050_39e0, |_, _| 0x1234u32.into_ret());
+            e.register_double(0x00ab_2000, move |_, _| node.into_ret());
+            e.register_double(0x0096_11e0, move |_, _| owner.into_ret());
+            for at in [0x00ab_2100, 0x00c8_ecf0, 0x0043_81b0, 0x0040_37d0] {
+                e.register_double(at, |_, _| Ret::default());
+            }
+            e.register_double(0x0040_37b0, |_, a| a[0].into_ret());
+            e.register_double(0x0040_6f60, |e, a| {
+                e.mem.set_u32(a[0], a[2].wrapping_add(0x2000));
+                Ret::default()
+            });
+            e.register_double(0x0043_8170, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                a[0].into_ret()
+            });
+            vec![0x4000, if c.word(0) == 1 { 0 } else { 0x5000 }, 0x101]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn ammunition_effect_text_preserves_double_precision_and_unknown_codes() {
+    Diff::new(entry!(0x0059_a1e0, ammunition::effect_text(Ptr, u32, u32)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0040_6d30, 0x0040_3df0, 0x0075_9450])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3]),
+            Input::Of(&[0, 1, 2, 3, 4, 5, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            let effect = e.mem.alloc(0x30);
+            e.mem.set_u32(effect + 0x28, c.word(0));
+            let kind = c.word(1);
+            e.register_double(0x0059_bb30, move |_, _| kind.into_ret());
+            e.register_double(0x0040_3df0, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x0040_6d30, |e, a| {
+                e.mem.set_u8(a[0], a[2] as u8);
+                0i32.into_ret()
+            });
+            e.register_double(0x0075_9450, |_, _| (-1.0000000001f64).into_ret());
+            e.register_double(0x0040_6d00, |e, a| {
+                assert_eq!(a.len(), 7);
+                let symbol = e.mem.u8(a[4]);
+                e.mem.set_u8(a[0], symbol);
+                Ret::default()
+            });
+            vec![effect, e.mem.alloc(64), 64]
+        })
+        .run()
+        .assert_same();
+}
+
+use engine_typed::forms::caravan_load;
+
+fn caravan_file(e: &mut Engine, kind: u32, tags: &'static [u32], mode: u32) -> Vec<u32> {
+    let form = e.mem.alloc(0xc0);
+    let file = e.mem.alloc(8);
+    let table = e.mem.alloc(0x138);
+    e.mem.set_u32(form, table);
+    e.mem.set_u32(table + 0xe0, 0x00ab_3000);
+    e.mem.set_u32(table + 0x134, 0x00ab_3100);
+    if mode >= 2 {
+        let list = e.mem.alloc(8);
+        e.mem.set_u32(form + 0x24, list);
+        if mode == 3 {
+            e.mem.set_u32(list, 1);
+        }
+    }
+    e.register_double(0x0047_2660, move |_, _| {
+        if mode == 0 { 0 } else { kind | 0x100 }.into_ret()
+    });
+    e.register_double(0x0047_26b0, move |e, _| {
+        tags.get(e.mem.u32(file) as usize)
+            .copied()
+            .unwrap_or(0)
+            .into_ret()
+    });
+    e.register_double(0x0047_26f0, move |e, _| {
+        let index = e.mem.u32(file) + 1;
+        e.mem.set_u32(file, index);
+        (mode != 1 || index < tags.len() as u32).into_ret()
+    });
+    for at in [
+        0x0048_5110,
+        0x0048_4ab0,
+        0x0048_7050,
+        0x00ab_3000,
+        0x00ab_3100,
+        0x0048_92d0,
+        0x0048_e3d0,
+        0x0048_a7b0,
+        0x0048_61f0,
+        0x006e_cd40,
+        0x0048_cd90,
+        0x0047_a290,
+        0x0040_3550,
+        0x0048_5d50,
+        0x0072_6c60,
+        0x005a_e3d0,
+        0x0050_3210,
+    ] {
+        e.register_double(at, |_, _| Ret::default());
+    }
+    e.register_double(0x0040_1660, |_, _| 12u32.into_ret());
+    e.register_double(0x0040_3570, |_, _| 0x10003u32.into_ret());
+    e.register_double(0x0040_1680, move |_, _| (mode & 1).into_ret());
+    e.register_double(0x0048_39c0, |_, a| (a[0] + 0x100).into_ret());
+    for at in [0x0047_27f0, 0x0047_2890] {
+        e.register_double(at, move |e, a| {
+            let id = e.mem.u32(file) + 0x200;
+            e.mem.set_u32(a[1], id);
+            true.into_ret()
+        });
+    }
+    vec![form, file]
+}
+
+const RECORD_CALLS: &[u32] = &[
+    0x0047_2660,
+    0x0047_26b0,
+    0x0047_26f0,
+    0x0048_5110,
+    0x0048_4ab0,
+    0x0040_1660,
+    0x0047_2890,
+    0x0048_7050,
+    0x0048_61f0,
+    0x0047_27f0,
+];
+
+#[test]
+fn caravan_card_reads_components_and_repeated_values() {
+    Diff::new(entry!(0x0059_a800,caravan_load::load_card(Ptr,Ptr)->bool))
+        .goes_by_address(RECORD_CALLS)
+        .goes_by_address(&[
+            0x0040_3570,
+            0x006e_cd40,
+            0x0048_cd90,
+            0x0047_a290,
+            0x0040_3550,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            caravan_file(
+                e,
+                0x73,
+                &[
+                    0x4449_4445,
+                    0x444e_424f,
+                    0x4c4c_5546,
+                    0x4c44_4f4d,
+                    0x5444_4f4d,
+                    0x4444_4f4d,
+                    0x4453_4f4d,
+                    0x5344_4f4d,
+                    0x4e4f_4349,
+                    0x4f43_494d,
+                    0x4952_4353,
+                    0x4d41_4e59,
+                    0x4d41_4e5a,
+                    0x4154_4144,
+                    0x3030_5854,
+                    0x3130_5854,
+                    0x5654_4e49,
+                    u32::MAX,
+                    0x5654_4e49,
+                    0x5654_4e49,
+                ],
+                c.word(0),
+            )
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn caravan_deck_handles_null_empty_and_occupied_lists() {
+    Diff::new(entry!(0x0059_bb50,caravan_load::load_deck(Ptr,Ptr)->bool))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(RECORD_CALLS)
+        .goes_by_address(&[0x0040_1680, 0x0048_5d50, 0x0048_39c0, 0x0072_6c60])
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            caravan_file(
+                e,
+                0x75,
+                &[
+                    0x4449_4445,
+                    0x444e_424f,
+                    0x4c4c_5546,
+                    0x4154_4144,
+                    u32::MAX,
+                    0x4452_4143,
+                ],
+                c.word(0),
+            )
+        })
+        .run()
+        .assert_same();
+}

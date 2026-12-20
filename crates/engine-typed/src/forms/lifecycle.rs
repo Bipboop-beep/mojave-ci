@@ -2010,16 +2010,6 @@ pub fn tesammo_tesammo(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_88: u32 = 0x88;
     const OFFSET_90: u32 = 0x90;
     const FIELD_9C: u32 = 0x9c;
-    const VTABLE: u32 = 0x0102_6064;
-    const VTABLE_2: u32 = 0x0102_604c;
-    const VTABLE_3: u32 = 0x0102_6028;
-    const VTABLE_4: u32 = 0x0102_6008;
-    const VTABLE_5: u32 = 0x0102_5ff4;
-    const VTABLE_6: u32 = 0x0102_5fd4;
-    const VTABLE_7: u32 = 0x0102_5fc0;
-    const VTABLE_8: u32 = 0x0102_5fac;
-    const VTABLE_9: u32 = 0x0102_5f98;
-    const VTABLE_10: u32 = 0x0102_5f84;
     const FIELD_C4: u32 = 0xc4;
     const FIELD_CC: u32 = 0xcc;
     const FIELD_D4: u32 = 0xd4;
@@ -2087,16 +2077,7 @@ pub fn tesammo_tesammo(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(base + FIELD_9C)
         )
     );
-    e.mem.set_u32(base, VTABLE);
-    e.mem.set_u32(base + OFFSET_30, VTABLE_2);
-    e.mem.set_u32(base + FIELD_3C, VTABLE_3);
-    e.mem.set_u32(base + FIELD_5C, VTABLE_4);
-    e.mem.set_u32(base + OFFSET_68, VTABLE_5);
-    e.mem.set_u32(base + OFFSET_78, VTABLE_6);
-    e.mem.set_u32(base + OFFSET_80, VTABLE_7);
-    e.mem.set_u32(base + OFFSET_88, VTABLE_8);
-    e.mem.set_u32(base + OFFSET_90, VTABLE_9);
-    e.mem.set_u32(base + FIELD_9C, VTABLE_10);
+    super::ammunition::install_vtables(e, this);
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_37b0,

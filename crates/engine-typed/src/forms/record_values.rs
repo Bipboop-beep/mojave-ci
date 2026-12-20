@@ -2453,7 +2453,11 @@ pub fn tes_ammo_build_menu_string(e: &mut Engine, this: Ptr, out: u32, size: u32
                 engine_core::typed::leaf::same_word(e, node)
             );
             let effect = e.mem.u32(data);
-            e.call(0x0059_a1e0, &args![effect, text, ARGUMENT]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0059_a1e0,
+                crate::forms::ammunition::effect_text(e, Ptr::new(effect), text.addr(), ARGUMENT)
+            );
             let data = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x0068_15c0,
@@ -2465,7 +2469,11 @@ pub fn tes_ammo_build_menu_string(e: &mut Engine, this: Ptr, out: u32, size: u32
                 0x0072_6070,
                 engine_core::typed::leaf::word_at_4(e, node)
             );
-            e.call(0x0059_a1e0, &args![effect, text, ARGUMENT]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0059_a1e0,
+                crate::forms::ammunition::effect_text(e, Ptr::new(effect), text.addr(), ARGUMENT)
+            );
             if engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0044_a670,
