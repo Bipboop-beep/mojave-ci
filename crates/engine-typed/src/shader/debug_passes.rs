@@ -1,5 +1,7 @@
 //! BSShader: debug passes.
+use super::effect_passes::unsigned_size as unsigned_load;
 use super::FAMILY;
+use crate::animation::frustum_fov::is_kind_of;
 use engine_core::prelude::*;
 
 const RENDERER_011F9508: u32 = 0x011f_9508;
@@ -58,8 +60,6 @@ const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
 
 const RENDERER_OBJECT_011F4748: u32 = 0x011f_4748;
 
-const TWO_POWER_32_01099378: u32 = 0x0109_9378;
-
 const RECT_LEFT_010181BC: u32 = 0x0101_81bc;
 
 const RECT_OFFSET_0103C7C8: u32 = 0x0103_c7c8;
@@ -113,15 +113,6 @@ const SETUP_DEFAULT_STAGE: u32 = 0x00be_0cf0;
 
 const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
 
-fn unsigned_load(e: &Engine, value: u32) -> f64 {
-    let loaded = f64::from(value.cast_signed());
-    if (value.cast_signed()) < 0 {
-        x87_add(loaded, x87_m32(e.global::<u32>(TWO_POWER_32_01099378)))
-    } else {
-        loaded
-    }
-}
-
 fn fitted(ratio: f64) -> (u32, u32) {
     let ratio_bits = x87_store32(ratio);
     let ratio_f = x87_load32(ratio_bits);
@@ -133,16 +124,6 @@ fn fitted(ratio: f64) -> (u32, u32) {
     (scaled, second)
 }
 
-fn has_rtti(e: &mut Engine, texture: u32, rtti: u32) -> bool {
-    let mut at = e.vcall(texture, 8, &args![]).u32();
-    while at != 0 {
-        if at == rtti {
-            return true;
-        }
-        at = e.mem.u32(at + 4);
-    }
-    false
-}
 // Typed from 00bd16f0
 pub fn load(e: &mut Engine, this: Ptr) {
     let pixel_profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
@@ -513,7 +494,7 @@ pub fn set_texture(e: &mut Engine, this: Ptr, texture: Ptr) {
     if texture == 0 {
         return;
     }
-    if !has_rtti(e, texture, RTTI_011F444C) && !has_rtti(e, texture, RTTI_011F4AC4) {
+    if !is_kind_of(e, texture, RTTI_011F444C) && !is_kind_of(e, texture, RTTI_011F4AC4) {
         return;
     }
     let at = base + 0x6c + 4 * slot;

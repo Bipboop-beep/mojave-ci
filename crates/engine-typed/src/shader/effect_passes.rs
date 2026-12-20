@@ -146,7 +146,7 @@ fn delete_params(e: &mut Engine, base: u32, count: u32) {
     }
 }
 
-fn unsigned_size(e: &Engine, size: u32) -> f64 {
+pub(super) fn unsigned_size(e: &Engine, size: u32) -> f64 {
     let value = f64::from(size.cast_signed());
     if (size.cast_signed()) < 0 {
         x87_add(value, x87_m32(e.mem.u32(TWO_TO_32_01099378)))

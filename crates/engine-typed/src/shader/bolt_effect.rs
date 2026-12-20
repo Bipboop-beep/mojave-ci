@@ -65,8 +65,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
 use super::shader_inline::{compile_source, set_up_sources, ShaderBuffers, ShaderSource};
 
-use super::shader_inline::ShaderCompile;
-
 pub(super) fn destroy_texture(e: &mut Engine, base: u32, index: u32, local: u32) {
     let elements = e.mem.u32(base + 0x2c);
     if e.mem.u32(elements + 4 * index) != 0 {
@@ -444,24 +442,18 @@ pub fn compile(e: &mut Engine, this: Ptr) {
     e.with_stack(BOLT_FRAME_BYTES, |e, frame| {
         let frame = frame.addr();
         set_up_sources(e, frame, &[BOLT_VERTEX_BLOCK]);
-        let vertex = ShaderCompile {
-            source: BOLT_VERTEX_BLOCK.offset,
-            output: BOLT_VERTEX_NAME_010BA390,
-            profile: PROFILE_VS_1_1_010A93EC,
-            pixel: false,
-            slot: 0x18c,
-        };
-        let shader=compile_source(e,base,frame,&BOLT_BUFFERS,frame+vertex.source,vertex.output,None,vertex.profile,vertex.pixel);super::bs_shader::assign_pointer(e,base+vertex.slot,shader);
+        let vertex = compile_source(
+            e, base, frame, &BOLT_BUFFERS, frame + BOLT_VERTEX_BLOCK.offset,
+            BOLT_VERTEX_NAME_010BA390, None, PROFILE_VS_1_1_010A93EC, false,
+        );
+        super::bs_shader::assign_pointer(e, base + 0x18c, vertex);
         let profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
         set_up_sources(e, frame, &[BOLT_PIXEL_BLOCK]);
-        let pixel = ShaderCompile {
-            source: BOLT_PIXEL_BLOCK.offset,
-            output: BOLT_PIXEL_NAME_010BA370,
-            profile,
-            pixel: true,
-            slot: 0x190,
-        };
-        let shader=compile_source(e,base,frame,&BOLT_BUFFERS,frame+pixel.source,pixel.output,None,pixel.profile,pixel.pixel);super::bs_shader::assign_pointer(e,base+pixel.slot,shader);
+        let pixel = compile_source(
+            e, base, frame, &BOLT_BUFFERS, frame + BOLT_PIXEL_BLOCK.offset,
+            BOLT_PIXEL_NAME_010BA370, None, profile, true,
+        );
+        super::bs_shader::assign_pointer(e, base + 0x190, pixel);
     });
 }
 

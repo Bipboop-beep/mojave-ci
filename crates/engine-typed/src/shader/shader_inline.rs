@@ -4,8 +4,7 @@
 //! and the indexed compile loop.
 //!
 //! The loaders (`00bb01c0`, `00bb0360`, `00bb13d0`) fill source blocks on their stack frame and
-//! compile each into a global or member `NiPointer`. Everything goes through the engine's calls by
-//! address, so the differential test compares this code with the translation call by call.
+//! compile each into a global or member `NiPointer`.
 
 pub(super) use super::bs_shader::assign_pointer as ni_pointer_assign;
 pub(super) use super::bs_shader::clear_pointer as ni_pointer_clear;
@@ -85,7 +84,12 @@ pub(super) fn compile_source(
     if let Some(index) = index {
         e.call(FORMAT, &args![name, 0x104u32, format, index]);
     } else {
-        e.call(FORMAT, &args![name, 0x104u32, format]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            FORMAT,
+            crate::crt::game_wrappers::sprintf_s(e, &args![name, 0x104u32, format]);
+            words name, 0x104u32, format
+        );
     }
     let compile = if pixel {
         COMPILE_PIXEL_SHADER

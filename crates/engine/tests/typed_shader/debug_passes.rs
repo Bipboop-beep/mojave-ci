@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{debug_passes, SHADER};
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -313,15 +313,19 @@ fn select_target() {
         .run()
         .assert_same();
     check(entry!(0x00bd_1cf0, debug_passes::select_target(Ptr, Ptr)))
-        .setup(|e, _| {
-            let (this, _, _) = draw_rig(e, &[(3, 32, 32)], 3);
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
+            let (this, _, _) = draw_rig(e, &[(3, 31, 47), (15, 0x8000_0081, 719)], 3);
             let target = e.mem.alloc(0x40);
+            if c.word(0) == 0 {
+                return args![this, target].to_vec();
+            }
             let maps = e.mem.alloc(0x10);
             let table5 = vtable(e, 5);
             e.mem.set_u32(maps, table5);
             e.mem.set_u32(target + 0x30, maps);
-            e.register(slot(5, 0x94), |_, _| 100u32.into_ret());
-            e.register(slot(5, 0x98), |_, _| 50u32.into_ret());
+            e.register(slot(5, 0x94), |_, _| 1001u32.into_ret());
+            e.register(slot(5, 0x98), |_, _| 0x8000_0181u32.into_ret());
             args![this, target].to_vec()
         })
         .run()
@@ -440,12 +444,16 @@ args![this, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32].to_vec()}).run().assert_sa
 #[test]
 fn set_texture() {
     check(entry!(0x00bd_22c0, debug_passes::set_texture(Ptr, Ptr)))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[RTTI_011F444C, RTTI_011F4AC4, 0])])
+        .setup(|e, c| {
             n070_rig(e);
             let this = e.mem.alloc(0xb0);
             e.mem.set_u32(this + 0x6c, 1);
+            if c.word(0) == 0 {
+                return args![this, 0u32].to_vec();
+            }
             let base_rtti = e.mem.alloc(8);
-            e.mem.set_u32(base_rtti + 4, RTTI_011F4AC4);
+            e.mem.set_u32(base_rtti + 4, c.word(0));
             e.map(0x011f_4000, 0x1000);
             e.set_global(0x011f_4f00, base_rtti);
             e.register(n070_SLOTS + 8, |e, _| e.mem.u32(0x011f_4f00).into_ret());
