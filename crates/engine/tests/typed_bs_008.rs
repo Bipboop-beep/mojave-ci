@@ -1357,9 +1357,12 @@ mod bscullingprocess_cases {
                 bscullingprocess::fn_00c4f270(Ptr<BSCullingProcess>, u32)
             ))
             .family(&CULLING)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 9, 10])])
+            .setup(|e, c| {
                 let this: Ptr<BSCullingProcess> = e.new_object();
                 e.set(this, BSCullingProcess::kCullMode, 4);
+                // At index ten, the slot and the index are the same word.
+                e.set(this, BSCullingProcess::iCTStackIndex, c.word(0));
                 args![this, 1u32].to_vec()
             })
             .run()
@@ -2045,11 +2048,17 @@ mod bsdecalpvextradata_cases {
                 >
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            // Failed group allocation leaves a null destination for the point-count store.
+            .expect_stops(|c| c.word(0) == 1)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 engine(e);
                 let block = e.mem.alloc(0x40);
                 e.register_double(OPERATOR_NEW, move |_, _| block.into_ret());
                 let this = source(e);
+                if c.word(0) == 1 {
+                    e.register(MEMORY_MANAGER_ALLOCATE, |_, _| Ret::default());
+                }
                 args![this, 0x700u32].to_vec()
             })
             .goes_by_address(&[0x00aa_13e0, 0x00a9_9c40])
