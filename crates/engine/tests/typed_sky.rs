@@ -4164,6 +4164,7 @@ mod weather_fields {
     fn pick_weather() {
         Diff::new(entry!(0x0063_d5c0, fields::pick_weather(u32) -> Ptr))
             .family(&SKY)
+            .goes_by_address(&[0x0058_27d0])
             .inputs(&[Input::Word])
             .setup(|e, c| {
                 let climate = e.mem.alloc(0x40);
@@ -5668,6 +5669,7 @@ fn climate_refresh_override_midnight_and_weather_hook() {
     use engine_typed::sky::transition;
     Diff::new(entry!(0x0063_d1d0, transition::update(u32)))
         .family(&SKY)
+        .goes_by_address(&[0x0047_6be0])
         .family(&leaf::LEAVES)
         .family(&engine_typed::forms::FORMS)
         .family(&engine_typed::game_update::GAME_UPDATE)
@@ -5718,7 +5720,12 @@ fn climate_refresh_override_midnight_and_weather_hook() {
             e.mem.set_f32(sky + 0x110, 0.25);
             e.mem.set_f32(sky + 0x12c, 12.0);
             e.mem.set_u32(sky + 0xf8, 3);
-            e.mem.set_u32(climate + 0x30, next);
+            let entry = e.mem.alloc(12);
+            e.mem.set_u32(entry, next);
+            e.mem.set_u32(entry + 4, 1);
+            e.mem.set_u32(climate + 0x30, entry);
+            e.map(0x011c_4b4c, 4);
+            e.mem.set_u32(0x011c_4b4c, 1);
             match case {
                 0 => e.mem.set_u32(sky + 0xc, 0),
                 1 => e.mem.set_u32(sky + 0x118, 1),
@@ -5759,7 +5766,7 @@ fn climate_refresh_override_midnight_and_weather_hook() {
                 }
                 _ => unreachable!(),
             }
-            e.register(0x0058_27d0, |e, a| e.mem.u32(a[0]).into_ret());
+            e.register(0x0047_6be0, |_, _| 0u32.into_ret());
             e.register(0x0059_bb30, |e, a| e.mem.u32(a[0] + 0x24).into_ret());
             if c.word(1) != 0 {
                 e.set_hook_users(engine_core::extend::Hook::UpdateWeather, 1);

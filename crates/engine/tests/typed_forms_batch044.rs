@@ -228,7 +228,7 @@ fn class_accepts_old_and_current_component_layouts() {
 fn climate_limits_textures_and_reports_new_weather_warnings() {
     Diff::new(entry!(0x0052_ac90,record_loaders::load_climate(Ptr,Ptr)->bool))
         .goes_by_address(COMMON)
-        .goes_by_address(&[0x0046_e8a0, 0x0043_b2b0])
+        .goes_by_address(&[0x0046_e8a0, 0x0043_b2b0, 0x0058_2940])
         .inputs(&[CASES])
         .goes_by_address(&[0x0048_92d0])
         .setup(|e, c| {

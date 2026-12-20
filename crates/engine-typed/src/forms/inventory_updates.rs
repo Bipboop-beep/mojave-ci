@@ -3098,9 +3098,15 @@ pub fn tesclimate_invoke_form_copy_all_components(e: &mut Engine, this: Ptr, oth
         0x0048_51b0,
         crate::forms::tesform::copy_all_components(e, crate::word_as(this), crate::word_as(source))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0058_25a0,
-        &args![base + FIELD_30, source + FIELD_30, 0u32],
+        crate::forms::weather_lists::copy_list(
+            e,
+            crate::word_as(base + FIELD_30),
+            source + FIELD_30,
+            0u8
+        )
     );
     for index in 0..COUNT {
         let offset = VALUE + index * STEP;
@@ -3158,10 +3164,11 @@ pub fn tesclimate_test_form_compare_all_components(e: &mut Engine, this: Ptr, ot
     {
         return true;
     }
-    if e.call(0x0058_2690, &args![base + FIELD_30, source + FIELD_30])
-        .u8()
-        != 0
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2690,
+        crate::forms::weather_lists::differs(e, crate::word_as(base + FIELD_30), source + FIELD_30)
+    ) {
         return true;
     }
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(

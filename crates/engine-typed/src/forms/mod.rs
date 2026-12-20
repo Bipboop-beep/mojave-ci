@@ -303,6 +303,7 @@ pub mod texture_swaps;
 pub mod tree_records;
 pub mod unplaced_members;
 pub mod voice_paths;
+pub mod weather_lists;
 pub mod word_vector;
 
 /// This family's bit: what each `typed_call!` of it names. Id 45: past the families in main
@@ -1515,6 +1516,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.push(entry!(0x005f_b450, creature_template::apply(Ptr, u32)));
     all.extend(reaction_io::funcs());
     all.extend(spell_lists::funcs());
+    all.extend(weather_lists::funcs());
     all.extend(recipe::funcs());
     all.extend(voice_paths::funcs());
     all.extend(tes_sounds::funcs());

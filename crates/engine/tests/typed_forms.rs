@@ -19439,6 +19439,8 @@ fn location_init_load_game() {
 mod reactions;
 #[path = "typed_forms/spell_lists.rs"]
 mod spell_lists;
+#[path = "typed_forms/weather_lists.rs"]
+mod weather_lists;
 
 #[path = "typed_forms/recipe.rs"]
 mod recipe;

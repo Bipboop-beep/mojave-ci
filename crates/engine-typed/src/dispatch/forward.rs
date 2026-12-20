@@ -1200,12 +1200,11 @@ pub fn forward_to_member_member_set(e: &mut Engine, this: Ptr, value: u32) {
 // Typed from 004f10b0
 pub fn tesweatherlist_forward_to_member(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET: u32 = 8;
-    const TESWEATHERLIST_FORWARD_TO_MEMBER_TARGET: u32 = 0x0058_27d0;
-    e.call(
-        TESWEATHERLIST_FORWARD_TO_MEMBER_TARGET,
-        &args![this.byte_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_27d0,
+        crate::forms::weather_lists::choose_weather(e, this.byte_add(OFFSET))
     )
-    .u32()
 }
 
 // Typed from 004f93a0

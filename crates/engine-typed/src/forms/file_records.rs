@@ -3992,7 +3992,11 @@ pub fn tes_climate_save(e: &mut Engine, this: Ptr) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    e.call(0x0058_2380, &args![base + FIELD_30, CHUNK_WLST]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2380,
+        crate::forms::weather_lists::save_list(e, crate::word_as(base + FIELD_30), CHUNK_WLST)
+    );
     for index in 0..COUNT {
         engine_core::typed_call!(
             crate::forms::FAMILY,

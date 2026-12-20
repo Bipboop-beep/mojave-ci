@@ -93,7 +93,11 @@ pub fn climate_geometry(e: &mut Engine, base: u32) -> u32 {
 // Typed from 0063d5c0
 /// Choose weather from the climate’s embedded list.
 pub fn pick_weather(e: &mut Engine, base: u32) -> Ptr {
-    e.call(0x0058_27d0, &args![base.wrapping_add(0x30)]).ptr()
+    Ptr::new(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_27d0,
+        crate::forms::weather_lists::choose_weather(e, Ptr::new(base.wrapping_add(0x30)))
+    ))
 }
 
 // Typed from 0063b600

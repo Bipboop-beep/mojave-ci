@@ -509,7 +509,16 @@ fn weather_list(e: &mut Engine, form: Ptr, file: Ptr) {
         0x0043_b2b0,
         cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8)
     );
-    e.call(0x0058_2940, &args![form.byte_add(0x30), file, form]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2940,
+        crate::forms::weather_lists::load_list(
+            e,
+            form.byte_add(0x30),
+            crate::word_as(file),
+            crate::word_as(form)
+        )
+    );
     typed_call!(
         cell_refs::FAMILY,
         0x0043_b2b0,

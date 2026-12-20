@@ -42,7 +42,6 @@ const IGNORE_CASE: bool = true;
 const TEXTURE: u32 = 8;
 const TEXTURE_SIZE: u32 = 0xc;
 const LANDSCAPE_SIZE: u32 = 0xc;
-const WEATHER_LIST_MERGE: u32 = 0x0058_25a0;
 const WEATHER_SIZE: u32 = 0x10;
 const SOUND_LIST: u32 = 4;
 const INCIDENTAL_SOUND_LIST: u32 = 0x10;
@@ -96,7 +95,6 @@ const REGION_DELETE_SLOT: u32 = 0x10;
 const CAST_FORM: u32 = 0x0118_3028;
 const CAST_LIST_FORM: u32 = 0x0118_6350;
 const SWAP_WORD: u32 = 0x0050_3210;
-const SAVE_WEATHER: u32 = 0x0058_2380;
 const HEADER_SIZE: u32 = 8;
 const HEADER_PRIORITY_BYTE: u32 = 5;
 const DATA_CHUNK: u32 = 0x5441_4452;
@@ -104,7 +102,6 @@ const WEATHER_CHUNK: u32 = 0x5457_4452;
 const PLAYER_REGION_LIST: u32 = 0x764;
 const WORLD_SPACE: u32 = 0x20;
 const TES: u32 = 0x011c_3f2c;
-const LOAD_WEATHER: u32 = 0x0058_2940;
 const FORM_TEXT_SLOT: u32 = 0x130;
 const WARNING: u32 = 0x005b_5e40;
 const WEATHER_WARNING: u32 = 0x0102_3e40;
@@ -1673,13 +1670,15 @@ pub fn blend_weather_data(e: &mut Engine, this: Ptr, source: Ptr, enabled: u32) 
         }
         Blend::Merge => true,
     };
-    e.call(
-        WEATHER_LIST_MERGE,
-        &args![
-            this.addr().wrapping_add(DATA_LIST),
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_25a0,
+        crate::forms::weather_lists::copy_list(
+            e,
+            this.byte_add(DATA_LIST),
             source.addr().wrapping_add(DATA_LIST),
-            merge
-        ],
+            u8::from(merge)
+        )
     );
     if merge {
         blend_priority(e, this, source);
@@ -2531,7 +2530,11 @@ pub fn load_weather_data(e: &mut Engine, this: Ptr, file: Ptr, form: Ptr) {
         .to_ne_bytes(),
     );
     typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
-    e.call(LOAD_WEATHER, &args![this.byte_add(DATA_LIST), file, form]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2940,
+        crate::forms::weather_lists::load_list(e, this.byte_add(DATA_LIST), file, form)
+    );
     typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
     let after = i32::from_ne_bytes(
         engine_core::typed_call!(
@@ -3144,9 +3147,10 @@ pub fn save_map_data(e: &mut Engine, this: Ptr) {
 // Typed from 004f51c0
 pub fn save_weather_data(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x004f_14c0, save_data(e, this));
-    e.call(
-        SAVE_WEATHER,
-        &args![this.byte_add(DATA_LIST), WEATHER_CHUNK],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2380,
+        crate::forms::weather_lists::save_list(e, this.byte_add(DATA_LIST), WEATHER_CHUNK)
     );
 }
 
@@ -4256,9 +4260,15 @@ pub fn copy_construct_weather_data(e: &mut Engine, this: Ptr, source: Ptr) -> Pt
         0x0058_22c0,
         crate::forms::lifecycle::construct_11(e, crate::word_as(list))
     );
-    e.call(
-        WEATHER_LIST_MERGE,
-        &args![list, source.addr().wrapping_add(DATA_LIST), 0u32],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_25a0,
+        crate::forms::weather_lists::copy_list(
+            e,
+            Ptr::new(list),
+            source.addr().wrapping_add(DATA_LIST),
+            0u8
+        )
     );
     this
 }
