@@ -1845,7 +1845,9 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x9c, 0);
     for offset in (0x6cu32..=0x98).rev().step_by(4) {
         let object = e.mem.u32(base + offset);
-        reference_release(e, object);
+        if object != 0 {
+            super::bs_shader::release_reference(e, object);
+        }
     }
     typed_call!(
         FAMILY,
@@ -2206,7 +2208,8 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
         e.set_global::<u8>(VERTEX_MAP_MADE_01201F28, 1);
         make_map_through_assign(e, vertex_slot, renderer_word, 0);
         for (words, handle) in VERTEX_PREDEFINED {
-            add_predefined_entry(e, vertex_slot, &words);
+            let map = e.mem.u32(vertex_slot);
+            e.vcall(map, 0x68, &words);
             let entry = lookup_entry(e, vertex_slot, words[0]);
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -2219,7 +2222,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             );
         }
         for (words, handle) in VERTEX_ENTRIES {
-            add_entry(e, vertex_slot, &words);
+            super::property::add_constant_entry(e, base, 0x34, words);
             let entry = lookup_entry(e, vertex_slot, words[0]);
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -2235,13 +2238,13 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
     }
     let pixel_slot = base + 0x30;
     if e.mem.u32(pixel_slot) == 0 {
-        make_constant_map(e, pixel_slot, renderer_word, 2);
+        make_constant_map(e, base, 0x30, 2);
         for (words, handle) in PIXEL_ENTRIES {
-            add_entry(e, pixel_slot, &words);
+            super::property::add_constant_entry(e, base, 0x30, words);
             let entry = lookup_entry(e, pixel_slot, words[0]);
             super::bs_shader::assign_pointer(e, handle, entry);
         }
-        make_constant_map(e, pixel_slot, renderer_word, 2);
+        make_constant_map(e, base, 0x30, 2);
     }
     let vertex = e.mem.u32(vertex_slot);
     super::bs_shader::assign_pointer(e, base + 0x78, vertex);
@@ -2249,19 +2252,20 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
     super::bs_shader::assign_pointer(e, base + 0x74, pixel);
     let second_vertex = base + 0x70;
     if e.mem.u32(second_vertex) == 0 {
-        make_constant_map(e, second_vertex, renderer_word, 0);
+        make_constant_map(e, base, 0x70, 0);
         for words in SECOND_VERTEX_PREDEFINED {
-            add_predefined_entry(e, second_vertex, &words);
+            let map = e.mem.u32(second_vertex);
+            e.vcall(map, 0x68, &words);
         }
         for words in SECOND_VERTEX_ENTRIES {
-            add_entry(e, second_vertex, &words);
+            super::property::add_constant_entry(e, base, 0x70, words);
         }
     }
     let second_pixel = base + 0x6c;
     if e.mem.u32(second_pixel) == 0 {
-        make_constant_map(e, second_pixel, renderer_word, 2);
+        make_constant_map(e, base, 0x6c, 2);
         for words in SECOND_PIXEL_ENTRIES {
-            add_entry(e, second_pixel, &words);
+            super::property::add_constant_entry(e, base, 0x6c, words);
         }
     }
 }

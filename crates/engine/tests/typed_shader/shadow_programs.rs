@@ -75,12 +75,13 @@ fn rendering_with_lights(e: &mut Engine, count: u8) -> Vec<u32> {
         .map(|index| {
             let values = e.mem.alloc(0xe4);
             set_floats(e, values + 0x8c, &[index as f32, 0.0, 0.0]);
-            e.mem.set_f32(values + 0xc4, 0.5);
-            set_floats(e, values + 0xd4, &[1.0, 2.0, 4.0]);
+            e.mem
+                .set_f32(values + 0xc4, if index == 1 { 0.73 } else { 1.21 });
+            set_floats(e, values + 0xd4, &[1.13, 2.17, 4.23]);
             e.mem.set_f32(values + 0xe0, 8.0);
             let light = e.mem.alloc(0x100);
             e.mem.set_u32(light + 0xf8, values);
-            e.mem.set_f32(light + 0xd0, 2.0);
+            e.mem.set_f32(light + 0xd0, 2.17);
             light
         })
         .collect();

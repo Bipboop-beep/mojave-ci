@@ -2736,7 +2736,7 @@ pub fn bind(e: &mut Engine, this: Ptr, word: u32, property: u32, rendering: u32)
     let object = pass_object(e);
     let value = e.mem.u32(block + 0x68);
     e.vcall(object, 0x68, &args![0x17u32, value, 0u32, 0u32]);
-    fn_00b7ad80(e, this, word, property);
+    typed_call!(crate::draw::FAMILY,0x00b7_ad80,crate::draw::setups::land_values(e,this,word,property); inline);
     e.vcall(this.addr(), 0x108, &args![]);
     e.set_global(CURRENT_PASS_0126F74C, pass);
 }

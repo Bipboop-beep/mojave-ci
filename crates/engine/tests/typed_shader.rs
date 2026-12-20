@@ -7853,7 +7853,9 @@ fn setup_state(e: &mut Engine, p: &PassW, fourth: u32) -> u32 {
     set(e, w.property + 0xac, source);
     set(e, RETS + 0xf4, fourth);
     let state = e.mem.alloc(0x20);
-    set(e, state + 8, 0x0517_0008);
+    let material = e.mem.alloc(0x3c);
+    e.mem.set_f32(material + 0x38, 3.75);
+    set(e, state + 8, material);
     set(e, state + 0xc, w.property);
     state
 }
@@ -8262,6 +8264,28 @@ fn setup_type_words(e: &mut Engine, c: &Case, fold: fn(u32) -> u32) -> Vec<u32> 
     let rendering = e.mem.u32(0x011f_91e0);
     e.mem.set_u8(rendering + 9, c.word(1) as u8);
     let geometry = e.mem.u32(rendering);
+    for page in [0x0105_0000, 0x010a_f000] {
+        if !e.mem.is_mapped(page) {
+            e.map(page, 0x1000);
+        }
+    }
+    e.mem.set_f32(0x0105_0c98, 9.0);
+    e.mem.set_f32(0x010a_f450, 99.0);
+    for at in [0x011f_ec38, 0x011f_ec4c] {
+        let entry = shadow_programs::constant_entry(e, true);
+        set(e, at, entry);
+    }
+    let vt = vtable(e, &[]);
+    let source = obj(e, 4, vt);
+    set(e, geometry + 0xa8, source);
+    let camera = e.mem.alloc(0x1f0);
+    set(e, 0x011f_91c8, camera);
+    let first = e.mem.u32(e.mem.u32(rendering + 0xc));
+    let lights = e.mem.alloc(4 * c.word(1).max(1));
+    for i in 0..c.word(1).max(1) {
+        set(e, lights + 4 * i, first);
+    }
+    set(e, rendering + 0xc, lights);
     set(e, geometry + 0x98, fold(bits(c, 2)));
     set(e, 0x011f_951c, 0x7e00_951c);
     vec![p.d.w.shader, state]
