@@ -867,11 +867,16 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa79a0_matches() {
             Diff::new(entry!(0x00aa_79a0,memory_heap::fn_00aa79a0(Ptr, u32, u32) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x1000, 0x2000])])
+                .setup(|e, c| {
                     let this = heap(e);
                     e.register(VIRTUAL_FREE, |_, _| 1u32.into_ret());
                     // Both succeed.
-                    e.register(VIRTUAL_ALLOC, |_, a| {
+                    let fail = c.word(0);
+                    e.register_double(VIRTUAL_ALLOC, move |_, a| {
+                        if a[2] == fail {
+                            return 0u32.into_ret();
+                        }
                         (if a[0] == 0 { 0x5000_0000u32 } else { a[0] }).into_ret()
                     });
 
@@ -898,9 +903,13 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7a50_matches() {
             Diff::new(entry!(0x00aa_7a50,memory_heap::fn_00aa7a50(Ptr, u32, u32, u32) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     let this = heap(e);
-                    e.register(VIRTUAL_ALLOC, |_, a| a[0].into_ret());
+                    let ok = c.word(0) != 0;
+                    e.register_double(VIRTUAL_ALLOC, move |_, a| {
+                        (if ok { a[0] } else { 0 }).into_ret()
+                    });
 
                     args![this, 0x5000_0000u32, 0x2_0000u32, 0x1234u32].to_vec()
                 })
@@ -912,11 +921,16 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7ab0_matches() {
             Diff::new(entry!(0x00aa_7ab0,memory_heap::fn_00aa7ab0(Ptr, u32, u32, u32) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+                .setup(|e, c| {
                     let this = heap(e);
-                    e.register(VIRTUAL_FREE, |_, _| 1u32.into_ret());
-
-                    args![this, 0x5000_0000u32, 0x4_0000u32, 0x2_1234u32].to_vec()
+                    let result = c.word(0);
+                    e.register_double(VIRTUAL_FREE, move |_, a| {
+                        assert_eq!(a[1], 0x20000);
+                        result.into_ret()
+                    });
+                    let size = if result == 3 { 0x1234u32 } else { 0x21234 };
+                    args![this, 0x5000_0000u32, 0x4_0000u32, size].to_vec()
                 })
                 .run()
                 .assert_same();
@@ -939,12 +953,14 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         #[test]
         fn fn_00aa7b40_matches() {
             Diff::new(entry!(0x00aa_7b40, memory_heap::fn_00aa7b40(Ptr, u32, u32)))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 0x1200])])
+                .setup(|e, c| {
                     e.register(BASE_ALLOCATE, |_, a| (a[1] + 0x100).into_ret());
                     e.register(BASE_FREE, no_op);
 
-                    args![0x10u32, 0u32, 9u32].to_vec()
+                    args![0x10u32, c.word(0), 9u32].to_vec()
                 })
+                .goes_by_address(&[BASE_FREE])
                 .run()
                 .assert_same();
         }
@@ -966,11 +982,17 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7e70_matches() {
             Diff::new(entry!(0x00aa_7e70,memory_heap::fn_00aa7e70(Ptr, u32) -> bool))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0x4fff_ffff,
+                    0x5000_0000,
+                    0x5000_0fff,
+                    0x5000_1000,
+                ])])
+                .setup(|e, c| {
                     let this = heap(e);
                     e.mem.set_u32(this + MEM_HEAP, 0x5000_0000);
                     e.mem.set_u32(this + MEM_HEAP_SIZE, 0x1000);
-                    args![this, 0x5000_0fffu32].to_vec()
+                    args![this, c.word(0)].to_vec()
                 })
                 .run()
                 .assert_same();
@@ -996,14 +1018,15 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7840_matches() {
             Diff::new(entry!(0x00aa_7840,memory_heap::fn_00aa7840(Ptr, u32) -> Ptr))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     e.register(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
                     let heap = e.mem.alloc(8);
                     e.call(0x00aa_7810, &args![heap]);
 
                     e.mem.set_u32(heap, 0);
 
-                    args![heap, 0u32].to_vec()
+                    args![heap, c.word(0)].to_vec()
                 })
                 .run()
                 .assert_same();
@@ -1104,15 +1127,16 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7b70_matches() {
             Diff::new(entry!(0x00aa_7b70,memory_heap::fn_00aa7b70(Ptr, u32) -> bool))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     let slots: Vec<u32> = (0..0x10).map(|i| 0x8000 + 4 * i).collect();
                     e.put_vtable(0x7000, &slots);
-                    e.register(0x8010, |_, a| {
-                        if a[1] >= 0x2000_0000 {
-                            0x101u32.into_ret()
-                        } else {
-                            0x100u32.into_ret()
+                    let mode = c.word(0);
+                    e.register_double(0x8010, move |e, a| {
+                        if mode == 2 {
+                            e.mem.set_u32(a[1] - 4, 0x40000000);
                         }
+                        (if mode == 0 { 0x100u32 } else { 0x101 }).into_ret()
                     });
                     let heap = e.mem.alloc(8);
                     e.mem.set_u32(heap, 0x7000);
@@ -1127,7 +1151,8 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7c60_matches() {
             Diff::new(entry!(0x00aa_7c60,memory_heap::fn_00aa7c60(Ptr, u32, u8) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 0x80])])
+                .setup(|e, c| {
                     e.register(ABSTRACT_HEAP_STATS, |_, _| 0x51u32.into_ret());
                     e.register(ABSTRACT_HEAP_BUCKETS, |_, _| 0x52u32.into_ret());
                     e.register(ABSTRACT_HEAP_BLOCKS, |_, _| 0x53u32.into_ret());
@@ -1137,6 +1162,7 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
                     let stream = e.mem.alloc(4);
                     e.mem.set_u32(stream, 0x7000);
                     let heap = e.mem.alloc(0x2104);
+                    e.mem.set_u8(heap + 0x20f0, c.word(0) as u8);
 
                     args![heap, 0x60u32, 0x101u32].to_vec()
                 })
@@ -1149,7 +1175,8 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7ca0_matches() {
             Diff::new(entry!(0x00aa_7ca0,memory_heap::fn_00aa7ca0(Ptr, u32) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 0x80])])
+                .setup(|e, c| {
                     e.register(ABSTRACT_HEAP_STATS, |_, _| 0x51u32.into_ret());
                     e.register(ABSTRACT_HEAP_BUCKETS, |_, _| 0x52u32.into_ret());
                     e.register(ABSTRACT_HEAP_BLOCKS, |_, _| 0x53u32.into_ret());
@@ -1159,6 +1186,7 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
                     let stream = e.mem.alloc(4);
                     e.mem.set_u32(stream, 0x7000);
                     let heap = e.mem.alloc(0x2104);
+                    e.mem.set_u8(heap + 0x20f0, c.word(0) as u8);
 
                     args![heap, stream].to_vec()
                 })
@@ -1170,7 +1198,8 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7d00_matches() {
             Diff::new(entry!(0x00aa_7d00,memory_heap::fn_00aa7d00(Ptr, u32, u8) -> u32))
                 .family(&BS_CORE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 0x80])])
+                .setup(|e, c| {
                     e.register(ABSTRACT_HEAP_STATS, |_, _| 0x51u32.into_ret());
                     e.register(ABSTRACT_HEAP_BUCKETS, |_, _| 0x52u32.into_ret());
                     e.register(ABSTRACT_HEAP_BLOCKS, |_, _| 0x53u32.into_ret());
@@ -1180,6 +1209,7 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
                     let stream = e.mem.alloc(4);
                     e.mem.set_u32(stream, 0x7000);
                     let heap = e.mem.alloc(0x2104);
+                    e.mem.set_u8(heap + 0x20f0, c.word(0) as u8);
 
                     args![heap, stream, 0x101u32].to_vec()
                 })
@@ -1192,15 +1222,21 @@ args![this, 0x0c80_0000u32, 0x0550_0000u32, 0x0108_24fcu32, 1u32].to_vec()
         fn fn_00aa7d60_matches() {
             Diff::new(entry!(0x00aa_7d60, memory_heap::fn_00aa7d60(Ptr, u32)))
                 .family(&BS_CORE)
-                .setup(|e, _| {
-                    e.register(VIRTUAL_FREE, |_, _| 1u32.into_ret());
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     let heap = e.mem.alloc(0x40);
                     e.mem.set_u32(heap + PAGE_SIZE, 0x1000);
-                    let header = e.mem.alloc(8);
-                    // Data at header + 8; pages from the next 0x1000 boundary.
-                    let data = header + 8;
-                    let start = (data + 0xfff) & !0xfff;
-                    let size = (start - data) + 0x2800;
+                    let header = (e.mem.alloc(0x2000) + 0xfff) & !0xfff;
+                    let size = match c.word(0) {
+                        0 => 0x800,
+                        1 => 0x1000,
+                        _ => 0x37f8,
+                    };
+                    e.register_double(VIRTUAL_FREE, move |e, a| {
+                        assert_eq!(a, [header + 0x1000, 0x2000, 0x4000]);
+                        e.mem.set_u32(header + 4, 0x80000000 | size);
+                        0u32.into_ret()
+                    });
                     e.mem.set_u32(header + 4, 0x4000_0000 | size);
 
                     args![heap, header].to_vec()

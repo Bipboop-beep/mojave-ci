@@ -138,7 +138,8 @@ pub fn fn_00aa7a30(e: &mut Engine, _this: Ptr, memory: u32) -> u32 {
 pub fn fn_00aa7a50(e: &mut Engine, this: Ptr, base: u32, offset: u32, size: u32) -> u32 {
     let at = base.wrapping_add(offset);
     let page = e.mem.u32(this.addr() + PAGE_SIZE);
-    let mut size = size.wrapping_add(page) & !page.wrapping_sub(1);
+    let mask = !e.mem.u32(this.addr() + PAGE_SIZE).wrapping_sub(1);
+    let mut size = size.wrapping_add(page) & mask;
     let committed = e
         .call(VIRTUAL_ALLOC, &args![at, size, MEM_COMMIT, PAGE_READWRITE])
         .u32();
