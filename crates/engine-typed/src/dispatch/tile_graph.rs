@@ -3835,12 +3835,12 @@ pub fn build_and_name_tree(
                     let minus_one: f32 = e.global(MINUS_ONE);
                     let full: f32 = e.global(TWO_FIFTY_FIVE);
                     typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_ID), crate::word_as(minus_one), crate::word_as(1u32)); words tile, TRAIT_ID, minus_one, 1u32);
-                    typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_TARGET), crate::word_as(1.0), crate::word_as(1u32)); words tile, TRAIT_TARGET, 1.0, 1u32);
+                    typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), TRAIT_TARGET, 1.0f32, 1u8); words tile, TRAIT_TARGET, 1.0f32, 1u32);
                     typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_BRIGHTNESS), crate::word_as(minus_one), crate::word_as(1u32)); words tile, TRAIT_BRIGHTNESS, minus_one, 1u32);
                     typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_RED), crate::word_as(full), crate::word_as(1u32)); words tile, TRAIT_RED, full, 1u32);
                     typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_GREEN), crate::word_as(full), crate::word_as(1u32)); words tile, TRAIT_GREEN, full, 1u32);
                     typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_BLUE), crate::word_as(full), crate::word_as(1u32)); words tile, TRAIT_BLUE, full, 1u32);
-                    typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(TRAIT_ALPHA), crate::word_as(0.0), crate::word_as(1u32)); words tile, TRAIT_ALPHA, 0.0, 1u32);
+                    typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), TRAIT_ALPHA, 0.0f32, 1u8); words tile, TRAIT_ALPHA, 0.0f32, 1u32);
                     typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(TRAIT_FILENAME), crate::word_as(SOLID_TEXTURE_NAME), crate::word_as(1u32)); words tile, TRAIT_FILENAME, SOLID_TEXTURE_NAME, 1u32);
                     let atlas: u32 = e.global(DEFAULT_ATLAS_NAME);
                     typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(TRAIT_TEX_ATLAS), crate::word_as(atlas), crate::word_as(1u32)); words tile, TRAIT_TEX_ATLAS, atlas, 1u32);
@@ -4976,7 +4976,7 @@ pub fn add_fade_control(
             0x00a0_0940,
             add_user_trait(e, Ptr::new(FLASH_COUNT_NAME), -1)
         );
-        typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(flash_count), crate::word_as(0.0), crate::word_as(1u32)); words this, flash_count, 0.0, 1u32);
+        typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), flash_count, 0.0f32, 1u8); words this, flash_count, 0.0f32, 1u32);
         let total = crate::native::to_float(f64::from(flashes) - e.global::<f64>(TWO));
         let total_count = typed_call!(
             FAMILY,
@@ -4995,7 +4995,7 @@ pub fn add_fade_control(
             0x00a0_0940,
             add_user_trait(e, Ptr::new(FLASH_COUNT_NAME), -1)
         );
-        typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(flash_count), crate::word_as(0.0), crate::word_as(1u32)); words this, flash_count, 0.0, 1u32);
+        typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), flash_count, 0.0f32, 1u8); words this, flash_count, 0.0f32, 1u32);
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), control.addr());

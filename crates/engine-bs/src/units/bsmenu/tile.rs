@@ -2585,12 +2585,12 @@ pub fn tile_build_and_name_tree(
                     let minus_one: f32 = e.global(MINUS_ONE);
                     let full: f32 = e.global(TWO_FIFTY_FIVE);
                     e.call(0x00a0_12d0, &args![tile, TRAIT_ID, minus_one, 1u32]);
-                    e.call(0x00a0_12d0, &args![tile, TRAIT_TARGET, 1.0, 1u32]);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_TARGET, 1.0f32, 1u32]);
                     e.call(0x00a0_12d0, &args![tile, TRAIT_BRIGHTNESS, minus_one, 1u32]);
                     e.call(0x00a0_12d0, &args![tile, TRAIT_RED, full, 1u32]);
                     e.call(0x00a0_12d0, &args![tile, TRAIT_GREEN, full, 1u32]);
                     e.call(0x00a0_12d0, &args![tile, TRAIT_BLUE, full, 1u32]);
-                    e.call(0x00a0_12d0, &args![tile, TRAIT_ALPHA, 0.0, 1u32]);
+                    e.call(0x00a0_12d0, &args![tile, TRAIT_ALPHA, 0.0f32, 1u32]);
                     e.call(
                         0x00a0_1350,
                         &args![tile, TRAIT_FILENAME, SOLID_TEXTURE_NAME, 1u32],
@@ -4636,7 +4636,7 @@ pub fn tile_add_fade_control(
     if fade_type == FADE_BLINK_FAST_FADE {
         let flashes = (seconds as f64 / e.global::<f64>(HALF)) as f32;
         let flash_count = e.call(0x00a0_0940, &args![FLASH_COUNT_NAME, -1]).i32();
-        e.call(0x00a0_12d0, &args![this, flash_count, 0.0, 1u32]);
+        e.call(0x00a0_12d0, &args![this, flash_count, 0.0f32, 1u32]);
         let total = (flashes as f64 - e.global::<f64>(TWO)) as f32;
         let total_count = e
             .call(0x00a0_0940, &args![TOTAL_FLASH_COUNT_NAME, -1])
@@ -4647,7 +4647,7 @@ pub fn tile_add_fade_control(
     }
     if fade_type == FADE_BLINK_THRICE {
         let flash_count = e.call(0x00a0_0940, &args![FLASH_COUNT_NAME, -1]).i32();
-        e.call(0x00a0_12d0, &args![this, flash_count, 0.0, 1u32]);
+        e.call(0x00a0_12d0, &args![this, flash_count, 0.0f32, 1u32]);
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), control.addr());
@@ -8030,8 +8030,6 @@ mod tests {
         TILE_LOCK,
         TILE_UNLOCK,
         TILE_SET_PARENT,
-        TILE_REMOVE_FADE_CONTROL,
-        TILE_ADD_NEEDS_UPDATE,
         TILE_UPDATE_CHILDREN,
         VALUE_DESTROY,
         VALUE_SET_FLOAT,
