@@ -182,7 +182,7 @@ pub fn fn_00b59890(e: &mut Engine) {
 /// null; then `00b601a0` on the map (not when the map has no items). Last the value local's
 /// reference is released.
 pub fn fn_00b59940(e: &mut Engine) {
-    fn_00b59890(e);
+    e.call(0x00b5_9890, &args![]);
     let map = e.call(SECOND_MAP_00B58670, &args![]).u32();
     let first = first_position(e, map);
     let mut value = 0u32;
@@ -680,7 +680,9 @@ pub fn fn_00b59ae0(
     while left as u16 != 0 {
         let (room, batch) = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), 0);
-            let room = fn_00b596a0(e, key, position, slot, object);
+            let room = e
+                .call(0x00b5_96a0, &args![key, position, slot, object])
+                .u32();
             (room & 0xffff, e.mem.u32(slot.addr()))
         });
         if batch == 0 {

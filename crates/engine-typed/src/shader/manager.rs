@@ -358,13 +358,7 @@ const RTTI_0126F554: u32 = 0x0126_f554;
 
 const DESTRUCTOR_00B97690: u32 = 0x00b9_7690;
 
-const DESTRUCTOR_00B6F0B0: u32 = 0x00b6_f0b0;
-
 const CONSTRUCTOR_00B97A80: u32 = 0x00b9_7a80;
-
-const CONSTRUCTOR_00B6DD80: u32 = 0x00b6_dd80;
-
-const METHOD_00B6E450: u32 = 0x00b6_e450;
 
 const GLOBAL_011F91E0: u32 = 0x011f_91e0;
 
@@ -1941,7 +1935,11 @@ pub fn reset(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn shutdown(e: &mut Engine, full: u8) {
     if full != 0 {
         typed_call!(FAMILY, 0x00b6_2a20, super::grass::clear_caches(e));
-        e.call(0x00b5_9940, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_9940,
+            crate::shader::projection::update_entries(e)
+        );
         typed_call!(FAMILY, 0x00ba_50d0, super::effect_passes::release_global(e));
         engine_core::typed_call!(
             crate::shader::FAMILY,
@@ -1982,7 +1980,11 @@ pub fn shutdown(e: &mut Engine, full: u8) {
         }
         let object = e.global::<u32>(OBJECT_011F91A8);
         if object != 0 {
-            e.call(0x00b6_f0b0, &args![object]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_f0b0,
+                crate::shader::texture_lists::destroy(e, crate::word_as(object))
+            );
             e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
             e.set_global(OBJECT_011F91A8, 0u32);
         }
@@ -2724,7 +2726,12 @@ pub fn initialize(e: &mut Engine) {
     if e.global::<u8>(SET_UP_DONE_011F91C6) == 0 {
         let memory = allocate(e, 0xb0);
         let object = if memory != 0 {
-            e.call(0x00b6_dd80, &args![memory]).u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_dd80,
+                crate::shader::texture_lists::construct(e, crate::word_as(memory))
+            )
+            .addr()
         } else {
             0
         };
@@ -2793,7 +2800,11 @@ pub fn initialize(e: &mut Engine) {
         );
         let word = e.global::<u32>(GLOBAL_011F9508);
         let object = e.global::<u32>(OBJECT_011F91A8);
-        e.call(0x00b6_e450, &args![object, word]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_e450,
+            crate::shader::texture_lists::warm_up(e, crate::word_as(object), crate::word_as(word))
+        );
 
         let holder = allocate(e, 4);
         let holder = if holder != 0 {
@@ -2919,7 +2930,11 @@ pub fn restore_device(e: &mut Engine) {
     }
     let object = e.global::<u32>(OBJECT_011F91A8);
     if object != 0 {
-        e.call(DESTRUCTOR_00B6F0B0, &args![object]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_f0b0,
+            crate::shader::texture_lists::destroy(e, crate::word_as(object))
+        );
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
         e.set_global(OBJECT_011F91A8, 0u32);
     }
@@ -2928,7 +2943,12 @@ pub fn restore_device(e: &mut Engine) {
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0xb0u32])
         .u32();
     let object = if block != 0 {
-        e.call(CONSTRUCTOR_00B6DD80, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_dd80,
+            crate::shader::texture_lists::construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -2946,7 +2966,11 @@ pub fn restore_device(e: &mut Engine) {
     }
     let source = e.global::<u32>(GLOBAL_011F9508);
     let object = e.global::<u32>(OBJECT_011F91A8);
-    e.call(METHOD_00B6E450, &args![object, source]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_e450,
+        crate::shader::texture_lists::warm_up(e, crate::word_as(object), crate::word_as(source))
+    );
 }
 
 // Typed from 00b579e0

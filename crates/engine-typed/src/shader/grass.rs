@@ -90,7 +90,11 @@ pub fn set_ranges(e: &mut Engine, a: f32, b: f32, c: f32, d: f32) {
 
 // Typed from 00b60150
 pub fn link(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(0x00b6_f460, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_f460,
+        crate::shader::texture_lists::link(e, crate::word_as(this), crate::word_as(stream))
+    );
 }
 
 // Typed from 00b60160

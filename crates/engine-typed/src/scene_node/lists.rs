@@ -108,7 +108,6 @@ const SHADOW_SCENE_NODE_RTTI: u32 = 0x011f_9e80;
 /// The renderer object (`011f91a8`), its shadow map release (`00b6d4c0`) and its end of the maps'
 /// drop (`00b6d130`).
 pub(super) const RENDERER: u32 = 0x011f_91a8;
-const RENDERER_MAPS_DROPPED: u32 = 0x00b6_d130;
 /// The size of the `NiLight` `00b5cd00` makes (its `PUSH 0xFC`; JIP's H03 answers its own size at
 /// the seam `00b5cd2a` inside that push).
 const NI_LIGHT_SIZE: u32 = 0xfc;
@@ -1054,7 +1053,11 @@ pub fn drop_all_shadow_maps(e: &mut Engine, this: Ptr) {
         }
     }
     let renderer = e.mem.u32(RENDERER);
-    e.call(RENDERER_MAPS_DROPPED, &args![renderer]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_d130,
+        crate::shader::texture_kinds::release(e, crate::word_as(renderer))
+    );
 }
 
 // Typed from 00b5b0e0

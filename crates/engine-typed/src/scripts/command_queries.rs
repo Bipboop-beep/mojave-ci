@@ -95,7 +95,6 @@ const INTERFACE_SET_TIMED_OBJECT: u32 = 0x0080_0ac0;
 const INTERFACE_SELECT_OBJECT: u32 = 0x0080_0d50;
 const INTERFACE_UPDATE_OBJECT: u32 = 0x0080_0e50;
 const PLAYER_SET_MODE: u32 = 0x0096_1e30;
-const SCENE_SET_DEBUG_MARKER: u32 = 0x00b5_a8c0;
 const FORMAT_BYTES: u32 = 0x0103_96d8;
 const FORMAT_IS_CODE_REDEEMED: u32 = 0x0103_d0e0;
 const FORMAT_ITEM: u32 = 0x0103_d07c;
@@ -3998,17 +3997,19 @@ pub fn toggle_debug_marker(e: &mut Engine, a: ScriptArgs) -> bool {
         0x0045_0b80,
         crate::multibound::getters::shadow_scene_node(e, 0u32)
     );
-    e.call(
-        SCENE_SET_DEBUG_MARKER,
-        &args![
-            object,
-            u32::from(flag),
-            vector[0],
-            vector[1],
-            vector[2],
-            first,
-            second
-        ],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_a8c0,
+        crate::shader::projection::unused(
+            e,
+            crate::word_as(object),
+            crate::word_as(u32::from(flag)),
+            crate::word_as(vector[0]),
+            crate::word_as(vector[1]),
+            crate::word_as(vector[2]),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
     );
     true
 }

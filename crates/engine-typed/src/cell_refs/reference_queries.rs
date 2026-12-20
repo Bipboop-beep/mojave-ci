@@ -299,11 +299,19 @@ fn component_create_rendered_texture(e: &mut Engine, kind: u32) -> u32 {
         0x004a_0ea0,
         crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
         0x00b6_e110,
-        &args![manager, renderer, kind, 0u32, 0u32, 0u32],
+        crate::shader::texture_lists::by_kind(
+            e,
+            crate::word_as(manager),
+            crate::word_as(renderer),
+            crate::word_as(kind),
+            0,
+            0,
+            0
+        )
     )
-    .u32()
 }
 
 fn component_restore_clear_color(e: &mut Engine, original: u32) {

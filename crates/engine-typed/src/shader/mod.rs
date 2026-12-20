@@ -124,15 +124,19 @@ pub mod post_process;
 pub mod pp_lighting;
 pub mod program_creator_hlsl;
 pub mod program_factory;
+pub mod projection;
 pub mod property;
 pub mod reloads;
 pub mod render_targets;
 pub mod render_workers;
+pub mod rendered_group;
 pub mod screen_quad;
 pub mod shader_data;
+pub mod shader_flags;
 mod shader_inline;
 pub mod shader_util;
 pub mod shadow_maps;
+pub mod shadow_rooms;
 pub mod sky;
 pub mod sky_property;
 pub mod splatter;
@@ -142,6 +146,9 @@ pub mod static_pass;
 pub mod tall_grass;
 pub mod target_stack;
 pub mod tasks;
+pub mod texture_kinds;
+pub mod texture_lists;
+pub mod texture_pool;
 pub mod texture_set;
 pub mod textures;
 pub mod tile;
@@ -224,6 +231,85 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(
+            0x00b5_b610,
+            shadow_rooms::clip_edge(
+                Ptr<shadow_rooms::ShadowSceneNode>,
+                u32,
+                u32,
+                u32,
+                Ptr,
+                Ptr,
+                Ptr,
+                u32,
+                u32,
+                u32,
+                u32,
+            ) -> f32
+        ),
+        entry!(
+            0x00b5_c7d0,
+            shadow_rooms::viewer_strings(Ptr<shadow_rooms::ShadowSceneNode>, Ptr)
+        ),
+        entry!(
+            0x00b5_e0f0,
+            shadow_rooms::construct(
+                Ptr<shadow_rooms::ShadowSceneNode>,
+            ) -> Ptr<shadow_rooms::ShadowSceneNode>
+        ),
+        entry!(
+            0x00b5_f170,
+            shadow_rooms::visit_rooms(Ptr<shadow_rooms::ShadowSceneNode>, u32, u32, u32, u32)
+        ),
+        entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32),
+        entry!(0x00b5_95b0, projection::destroy_entries(Ptr)),
+        entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32),
+        entry!(0x00b5_9890, projection::clear()),
+        entry!(0x00b5_9940, projection::update_entries()),
+        entry!(
+            0x00b5_9ae0,
+            projection::append(u32, u32, u32, Ptr, u32, u32, u32)
+        ),
+        entry!(0x00b5_9c20, projection::destroy(Ptr)),
+        entry!(0x00b5_9cb0, projection::update(Ptr, u32) -> bool),
+        entry!(0x00b5_9d10, projection::active(Ptr) -> u32),
+        entry!(0x00b5_9d30, projection::project(Ptr, Ptr, Ptr)),
+        entry!(0x00b5_a110, projection::destroy_pair(Ptr)),
+        entry!(0x00b5_a220, projection::update_pair(Ptr, u32) -> bool),
+        entry!(0x00b5_a340, projection::borrow(Ptr, u32)),
+        entry!(0x00b5_a3a0, projection::give_back(Ptr)),
+        entry!(0x00b5_a3f0, projection::active_pair(Ptr) -> u32),
+        entry!(0x00b5_a410, projection::construct(Ptr) -> Ptr),
+        entry!(0x00b5_a4a0, projection::setup(Ptr, u32, u32)),
+        entry!(0x00b5_a590, projection::construct_pair(Ptr) -> Ptr),
+        entry!(0x00b5_a720, projection::setup_pair(Ptr, u32, u32)),
+        entry!(
+            0x00b5_a8c0,
+            projection::unused(Ptr, u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(0x00b6_dd00, texture_lists::trim(Ptr, u32, u8)),
+        entry!(0x00b6_dd80, texture_lists::construct(Ptr) -> Ptr),
+        entry!(0x00b6_e110, texture_lists::by_kind(Ptr, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00b6_e450, texture_lists::warm_up(Ptr, u32)),
+        entry!(0x00b6_ee70, texture_lists::resize(Ptr, u32, u32)),
+        entry!(0x00b6_f0b0, texture_lists::destroy(Ptr)),
+        entry!(0x00b6_f460, texture_lists::link(Ptr, u32)),
+        entry!(0x00b6_f470, texture_lists::enabled(Ptr) -> u32),
+        entry!(0x00b6_f480, texture_lists::update(Ptr, u32)),
+        entry!(0x00b6_c130, texture_kinds::free_blocks()),
+        entry!(0x00b6_c1a0, texture_kinds::width(Ptr) -> u32),
+        entry!(0x00b6_c1d0, texture_kinds::height(Ptr) -> u32),
+        entry!(0x00b6_c200, texture_kinds::samples(i32) -> u32),
+        entry!(
+            0x00b6_c2c0,
+            texture_kinds::describe(Ptr, u32, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
+        ),
+        entry!(0x00b6_d130, texture_kinds::release(Ptr)),
+        entry!(0x00b6_d170, texture_kinds::make(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00b6_d370, texture_kinds::acquire(Ptr, u32, u32, u32, u32) -> u32),
+        entry!(0x00b6_d5e0, texture_pool::borrow(Ptr, Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)),
+        entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8),
         entry!(0x00bd_3000, frond_maps::create_maps(Ptr)),
         entry!(0x00bd_2730, frond::load(Ptr)),
         entry!(0x00bd_2b60, frond::construct(Ptr) -> Ptr),

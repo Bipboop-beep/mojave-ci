@@ -19,7 +19,6 @@ const TEXTURE_MANAGER_011F91A8: u32 = 0x011f_91a8;
 
 const RENDERER_011F9508: u32 = 0x011f_9508;
 
-const BORROW_RENDERED_00B6E110: u32 = 0x00b6_e110;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 fn texture_of(e: &mut Engine, this: Ptr<ImageSpaceTexture>) -> u32 {
@@ -49,12 +48,19 @@ pub fn set_texture(e: &mut Engine, this: Ptr<ImageSpaceTexture>, texture: u32) {
 pub fn borrow(e: &mut Engine, this: Ptr<ImageSpaceTexture>, kind: u32) {
     let renderer = e.global::<u32>(RENDERER_011F9508);
     let manager = e.global::<u32>(TEXTURE_MANAGER_011F91A8);
-    let texture = e
-        .call(
-            BORROW_RENDERED_00B6E110,
-            &args![manager, renderer, kind, 0u32, 0u32, 0u32],
+    let texture = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_e110,
+        crate::shader::texture_lists::by_kind(
+            e,
+            crate::word_as(manager),
+            crate::word_as(renderer),
+            crate::word_as(kind),
+            0,
+            0,
+            0
         )
-        .u32();
+    );
     super::bs_shader::assign_pointer(e, this.addr() + 4, texture);
     e.set(this, ImageSpaceTexture::bIsRenderedTexture, 1);
     e.set(this, ImageSpaceTexture::bIsTextureBorrowed, 1);

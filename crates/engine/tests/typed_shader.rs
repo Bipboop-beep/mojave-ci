@@ -176,6 +176,8 @@ mod pp_lighting;
 mod program_creator_hlsl;
 #[path = "typed_shader/program_factory.rs"]
 mod program_factory;
+#[path = "typed_shader/projection.rs"]
+mod projection;
 #[path = "typed_shader/property.rs"]
 mod property;
 #[path = "typed_shader/reloads.rs"]
@@ -184,12 +186,18 @@ mod reloads;
 mod render_targets;
 #[path = "typed_shader/render_workers.rs"]
 mod render_workers;
+#[path = "typed_shader/rendered_group.rs"]
+mod rendered_group;
 #[path = "typed_shader/screen_quad.rs"]
 mod screen_quad;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
+#[path = "typed_shader/shader_flags.rs"]
+mod shader_flags;
 #[path = "typed_shader/shader_util.rs"]
 mod shader_util;
+#[path = "typed_shader/shadow_rooms.rs"]
+mod shadow_rooms;
 #[path = "typed_shader/sky.rs"]
 mod sky;
 #[path = "typed_shader/sky_property.rs"]
@@ -206,6 +214,12 @@ mod tall_grass;
 mod target_stack;
 #[path = "typed_shader/tasks.rs"]
 mod tasks;
+#[path = "typed_shader/texture_kinds.rs"]
+mod texture_kinds;
+#[path = "typed_shader/texture_lists.rs"]
+mod texture_lists;
+#[path = "typed_shader/texture_pool.rs"]
+mod texture_pool;
 #[path = "typed_shader/texture_set.rs"]
 mod texture_set;
 #[path = "typed_shader/tile.rs"]

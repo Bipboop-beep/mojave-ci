@@ -244,13 +244,21 @@ pub fn delete_fade_node(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b5a480
 pub fn delete_effect_a410(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b5_9c20, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_9c20,
+        crate::shader::projection::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00b5a700
 pub fn delete_effect_a590(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b5_a110, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_a110,
+        crate::shader::projection::destroy_pair(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

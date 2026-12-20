@@ -10,8 +10,6 @@ const VALUE_FOR_B0_010BA600: u32 = 0x010b_a600;
 
 const PENDING_FLAG_01201F70: u32 = 0x0120_1f70;
 
-const PENDING_CALL_B6C130: u32 = 0x00b6_c130;
-
 // Typed from 00bc2960
 pub fn flush(e: &mut Engine) {
     if e.global::<u8>(PENDING_FLAG_01201F70) != 0 {
@@ -20,7 +18,11 @@ pub fn flush(e: &mut Engine) {
             0x00b4_e380,
             crate::culling::fade::shutdown_sdm(e)
         );
-        e.call(PENDING_CALL_B6C130, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_c130,
+            crate::shader::texture_kinds::free_blocks(e)
+        );
         e.set_global(PENDING_FLAG_01201F70, 0u8);
     }
 }

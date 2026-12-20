@@ -235,7 +235,15 @@ fn return_normals(e: &mut Engine, normals: Ptr) {
         0x00ba_3770,
         frame::rendered_texture_of(e, normals)
     );
-    e.call(0x00b6_da10, &args![manager, rendered]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_da10,
+        crate::shader::texture_pool::give_back(
+            e,
+            crate::word_as(manager),
+            crate::word_as(rendered)
+        )
+    );
     engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00ba_38b0,
@@ -301,12 +309,19 @@ pub fn normals_texture(e: &mut Engine, this: Ptr, create: bool) -> u32 {
         let manager = e.mem.u32(TEXTURE_MANAGER);
         e.mem.set_u32(BORROW_FLAG, 0);
         let argument = e.mem.u32(0x011f_4748);
-        let borrowed = e
-            .call(
-                0x00b6_e110,
-                &args![manager, argument, 0x1fu32, 0u32, 0u32, 0u32],
+        let borrowed = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_e110,
+            crate::shader::texture_lists::by_kind(
+                e,
+                crate::word_as(manager),
+                crate::word_as(argument),
+                0x1f,
+                0,
+                0,
+                0
             )
-            .u32();
+        );
         typed_call!(
             scene::FAMILY,
             0x00ba_37a0,

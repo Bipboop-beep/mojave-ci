@@ -266,12 +266,19 @@ pub fn overlay_target(e: &mut Engine, _this: Ptr) -> u8 {
     if held(e, TARGET_POINTER) == 0 {
         let renderer = e.global::<u32>(RENDERER);
         let manager = e.global::<u32>(TEXTURE_MANAGER);
-        let created = e
-            .call(
-                0x00b6_e110,
-                &args![manager, renderer, 0x2fu32, 0u32, 0u32, 0u32],
+        let created = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_e110,
+            crate::shader::texture_lists::by_kind(
+                e,
+                crate::word_as(manager),
+                crate::word_as(renderer),
+                0x2f,
+                0,
+                0,
+                0
             )
-            .u32();
+        );
         typed_call!(
             scene::FAMILY,
             0x0066_b0d0,
