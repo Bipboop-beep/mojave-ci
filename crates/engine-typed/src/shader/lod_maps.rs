@@ -2,35 +2,31 @@
 
 use engine_core::prelude::*;
 
-const WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
+const WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 
-const DIFFUSE_LIGHT_DIRECTION_010B9C00: u32 = 0x010b_9c00;
+const DIFFUSE_LIGHT_DIRECTION: u32 = 0x010b_9c00;
 
-const DIFFUSE_LIGHT_COLOR_010B9BEC: u32 = 0x010b_9bec;
+const DIFFUSE_LIGHT_COLOR: u32 = 0x010b_9bec;
 
-const AMBIENT_COLOR_010B8FE4: u32 = 0x010b_8fe4;
+const AMBIENT_COLOR: u32 = 0x010b_8fe4;
 
-const EYE_VECTOR_010BC3CC: u32 = 0x010b_c3cc;
+const EYE_VECTOR: u32 = 0x010b_c3cc;
 
-const EYE_RIGHT_VECTOR_010BC3B8: u32 = 0x010b_c3b8;
+const EYE_RIGHT_VECTOR: u32 = 0x010b_c3b8;
 
-const ALPHA_PARAM_PARAM_010BC3A4: u32 = 0x010b_c3a4;
+const ALPHA_PARAM_PARAM: u32 = 0x010b_c3a4;
 
-const FOG_PARAM_010B8C54: u32 = 0x010b_8c54;
+const FOG_PARAM: u32 = 0x010b_8c54;
 
-const FOG_COLOR_010B8C48: u32 = 0x010b_8c48;
+const FOG_COLOR: u32 = 0x010b_8c48;
 
-const INSTANCE_DATA_010B8C24: u32 = 0x010b_8c24;
+const INSTANCE_DATA: u32 = 0x010b_8c24;
 
-const ALPHA_TEST_REF_010B8BEC: u32 = 0x010b_8bec;
+const ALPHA_TEST_REF: u32 = 0x010b_8bec;
 
-const ALPHA_PARAM_011AD860: u32 = 0x011a_d860;
+const ALPHA_PARAM: u32 = 0x011a_d860;
 
-const FOG_PARAM_011FA280: u32 = 0x011f_a280;
-
-const FOG_COLOR_011FA290: u32 = 0x011f_a290;
-
-const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
+const CONSTANT_EMPTY_NAME: u32 = 0x0101_1584;
 
 use super::property::make_constant_map;
 
@@ -44,7 +40,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
         make_constant_map(e, base, 0x34, 0);
         let entries = [
             [
-                WORLD_VIEW_PROJ_TRANSPOSE_010A1E50,
+                WORLD_VIEW_PROJ_TRANSPOSE,
                 0x2000_0009,
                 0,
                 0,
@@ -55,14 +51,14 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                 0,
                 0,
             ],
-            vector_entry(DIFFUSE_LIGHT_DIRECTION_010B9C00, 4, base + 0xb0),
-            vector_entry(DIFFUSE_LIGHT_COLOR_010B9BEC, 5, base + 0xc0),
-            vector_entry(AMBIENT_COLOR_010B8FE4, 0xd, base + 0xa0),
-            vector_entry(EYE_VECTOR_010BC3CC, 0xe, base + 0xe0),
-            vector_entry(EYE_RIGHT_VECTOR_010BC3B8, 9, base + 0xf0),
-            vector_entry(ALPHA_PARAM_PARAM_010BC3A4, 0xc, ALPHA_PARAM_011AD860),
-            vector_entry(FOG_PARAM_010B8C54, 0xb, FOG_PARAM_011FA280),
-            vector_entry(FOG_COLOR_010B8C48, 0xa, FOG_COLOR_011FA290),
+            vector_entry(DIFFUSE_LIGHT_DIRECTION, 4, base + 0xb0),
+            vector_entry(DIFFUSE_LIGHT_COLOR, 5, base + 0xc0),
+            vector_entry(AMBIENT_COLOR, 0xd, base + 0xa0),
+            vector_entry(EYE_VECTOR, 0xe, base + 0xe0),
+            vector_entry(EYE_RIGHT_VECTOR, 9, base + 0xf0),
+            vector_entry(ALPHA_PARAM_PARAM, 0xc, ALPHA_PARAM),
+            vector_entry(FOG_PARAM, 0xb, 0x011f_a280u32),
+            vector_entry(FOG_COLOR, 0xa, 0x011f_a290u32),
         ];
         for words in entries {
             add_constant_entry(e, base, 0x34, words);
@@ -74,12 +70,12 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             base,
             0x34,
             [
-                INSTANCE_DATA_010B8C24,
+                INSTANCE_DATA,
                 0x1000_0009,
                 0,
                 0x14,
                 count,
-                CONSTANT_EMPTY_NAME_01011584,
+                CONSTANT_EMPTY_NAME,
                 count << 4,
                 4,
                 instances,
@@ -87,16 +83,11 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             ],
         );
         let map = e.mem.u32(base + 0x34);
-        let entry = e.vcall(map, 0x70, &args![INSTANCE_DATA_010B8C24]).u32();
+        let entry = e.vcall(map, 0x70, &args![INSTANCE_DATA]).u32();
         e.mem.set_u32(base + 0x98, entry);
     }
     if e.mem.u32(base + 0x30) == 0 {
         make_constant_map(e, base, 0x30, 2);
-        add_constant_entry(
-            e,
-            base,
-            0x30,
-            vector_entry(ALPHA_TEST_REF_010B8BEC, 3, base + 0xd0),
-        );
+        add_constant_entry(e, base, 0x30, vector_entry(ALPHA_TEST_REF, 3, base + 0xd0));
     }
 }

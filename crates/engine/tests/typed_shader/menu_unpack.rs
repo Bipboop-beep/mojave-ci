@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -199,9 +200,8 @@ fn world(e: &mut Engine) -> World {
         size,
     }
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
@@ -210,10 +210,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 #[test]
 fn render() {
     for missing in [None, Some(SOURCE_C8), Some(TARGET_B0)] {
-        check(entry!(
+        Diff::new(entry!(
             0x00bb_7530,
             menu_unpack::render(Ptr, u32, u32, u32, u32)
         ))
+        .with(check)
         .setup(move |e, _| {
             let w = world(e);
             if let Some(slot) = missing {
@@ -243,10 +244,11 @@ fn render() {
         .run()
         .assert_same();
     }
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7530,
         menu_unpack::render(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let w = world(e);
 
@@ -255,10 +257,11 @@ fn render() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7530,
         menu_unpack::render(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let w = world(e);
 
@@ -269,10 +272,11 @@ fn render() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7530,
         menu_unpack::render(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let w = world(e);
 

@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -20,9 +21,8 @@ const ANGLE_RIGHT_FLOAT: u32 = 0x0107_1e2c;
 const HALF_TURN_DOUBLE: u32 = 0x0107_1e60;
 const FULL_TURN_DOUBLE: u32 = 0x0109_57a0;
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&DISPATCH)
+fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family_with_doubles(&engine_typed::magic::MAGIC)
@@ -30,7 +30,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 
 #[test]
 fn construct() {
-    check(entry!(0x00a2_1660, radial_tile::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00a2_1660, radial_tile::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(TILE_IMAGE_CONSTRUCT, |e, a| {
                 e.mem.set_u32(a[0], 0x1111_1111);
@@ -46,7 +47,8 @@ fn construct() {
 
 #[test]
 fn destroy() {
-    check(entry!(0x00a2_1690, radial_tile::destroy(Ptr) -> u32))
+    Diff::new(entry!(0x00a2_1690, radial_tile::destroy(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(TILE_IMAGE_DESTRUCT, |_, _| Ret::default());
             let this = e.mem.alloc(0x60);
@@ -59,7 +61,8 @@ fn destroy() {
 
 #[test]
 fn contains() {
-    check(entry!(0x00a2_16b0, radial_tile::contains(Ptr, f32, f32) -> bool))
+    Diff::new(entry!(0x00a2_16b0, radial_tile::contains(Ptr, f32, f32) -> bool))
+        .with(check)
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
@@ -81,7 +84,8 @@ fn contains() {
         .run()
         .assert_same();
 
-    check(entry!(0x00a2_16b0, radial_tile::contains(Ptr, f32, f32) -> bool))
+    Diff::new(entry!(0x00a2_16b0, radial_tile::contains(Ptr, f32, f32) -> bool))
+        .with(check)
         .setup(|e, _| {
             let this = setup(e);
             e.register(TILE_GET_VALUE, |_, _| Ret::default());

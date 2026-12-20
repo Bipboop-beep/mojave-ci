@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -108,15 +109,15 @@ fn pool_grow_pool(e: &mut Engine, capacity: u32) -> u32 {
     });
     pool_grow_pool
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::misc_arrays::MISC_ARRAYS)
 }
 #[test]
 fn new_pass() {
-    check(entry!(0x00e8_04d0, decal_passes::new_pass(Ptr)))
+    Diff::new(entry!(0x00e8_04d0, decal_passes::new_pass(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let passes = [e.mem.alloc(0x70), e.mem.alloc(0x70), e.mem.alloc(0x70)];
@@ -130,7 +131,8 @@ fn new_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00e8_04d0, decal_passes::new_pass(Ptr)))
+    Diff::new(entry!(0x00e8_04d0, decal_passes::new_pass(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let pass = e.mem.alloc(0x70);
@@ -153,7 +155,8 @@ fn new_pass() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00e8_0420, decal_passes::setup(Ptr, u32)))
+    Diff::new(entry!(0x00e8_0420, decal_passes::setup(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let pool_grow_pool = pool_grow_pool(e, 2);
@@ -161,7 +164,8 @@ fn setup() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00e8_0420, decal_passes::setup(Ptr, u32)))
+    Diff::new(entry!(0x00e8_0420, decal_passes::setup(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let pool_grow_pool = pool_grow_pool(e, 0);

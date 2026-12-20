@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -282,9 +283,8 @@ fn fill_list(e: &mut Engine, list: u32, elements: &[u32]) {
     e.mem.set_u32(list + 4, items.first().copied().unwrap_or(0));
     e.mem.set_u32(list + 8, elements.len() as u32);
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -301,10 +301,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b5_e0f0,
         shadow_rooms::construct(Ptr<ShadowSceneNode>) -> Ptr<ShadowSceneNode>
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = rig(e, false);
         let map = e.mem.alloc(8);
@@ -319,10 +320,11 @@ fn construct() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b5_e0f0,
         shadow_rooms::construct(Ptr<ShadowSceneNode>) -> Ptr<ShadowSceneNode>
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = rig(e, true);
         args![this].to_vec()
@@ -340,10 +342,11 @@ fn visit_rooms() {
         (false, 0, false, 0),
         (true, 0, true, 0xf),
     ] {
-        check(entry!(
+        Diff::new(entry!(
             0x00b5_f170,
             shadow_rooms::visit_rooms(Ptr<ShadowSceneNode>, u32, u32, u32, u32)
         ))
+        .with(check)
         .setup(move |e, _| {
             b064_rig(e);
             let this = scene(e);
@@ -401,7 +404,7 @@ fn visit_rooms() {
 }
 #[test]
 fn clip_edge() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b5_b610,
         shadow_rooms::clip_edge(
             Ptr<ShadowSceneNode>,
@@ -417,6 +420,7 @@ fn clip_edge() {
             u32,
         ) -> f32
     ))
+    .with(check)
     .setup(|e, _| {
         e.mem.map(QUARTER_010290B0, 8);
         e.mem.set_u64(QUARTER_010290B0, 0.25f64.to_bits());
@@ -480,10 +484,11 @@ fn clip_edge() {
 #[test]
 fn viewer_strings() {
     for (overwrite, null_text) in [(false, false), (false, true), (true, false), (true, true)] {
-        check(entry!(
+        Diff::new(entry!(
             0x00b5_c7d0,
             shadow_rooms::viewer_strings(Ptr<ShadowSceneNode>, Ptr)
         ))
+        .with(check)
         .setup(move |e, _| {
             e.mem.map(SHADOW_SCENE_NODE_RTTI, 4);
             e.mem.set_u32(SHADOW_SCENE_NODE_RTTI, 0x0109_0000);

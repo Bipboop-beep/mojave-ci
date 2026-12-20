@@ -74,8 +74,6 @@ pub(crate) const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
-pub(crate) const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
-
 const VALUE_DESTROY: u32 = 0x00a0_9330;
 
 const VALUE_CALCULATE_VALUE: u32 = 0x00a0_9410;
@@ -759,11 +757,11 @@ const JIP_FADE_TYPE_5: u32 = 0x00a0_8718;
 
 const JIP_FADE_TYPE_6: u32 = 0x00a0_871c;
 fn not_less(a: f64, b: f64) -> bool {
-    !(a < b)
+    a.partial_cmp(&b) != Some(std::cmp::Ordering::Less)
 }
 
 fn not_greater(a: f64, b: f64) -> bool {
-    !(a > b)
+    a.partial_cmp(&b) != Some(std::cmp::Ordering::Greater)
 }
 
 fn enter_critical_section(e: &mut Engine, section: u32) {
@@ -848,7 +846,7 @@ fn push_text_char(e: &mut Engine, buffer: u32, length: &mut u32, c: u8) {
     e.mem.set_u8(buffer + *length, c);
     *length += 1;
     e.mem.set_u8(buffer + *length, 0);
-    if (*length).cast_signed() > READ_BUFFER_LIMIT {
+    if i32::from_ne_bytes((*length).to_ne_bytes()) > READ_BUFFER_LIMIT {
         e.call(PRINT_ERROR, &args![MSG_BUFFER_TOO_SMALL]);
     }
 }
@@ -1033,8 +1031,8 @@ fn parse_xml(
                                 last = last.wrapping_sub(1);
                             }
                             e.mem.set_u8(text + last + 1, 0);
-                            if e.mem.i8(text) == b'&'.cast_signed() {
-                                if e.mem.i8(text + 1) == b'-'.cast_signed() {
+                            if e.mem.i8(text) == i8::from_ne_bytes(b'&'.to_ne_bytes()) {
+                                if e.mem.i8(text + 1) == i8::from_ne_bytes(b'-'.to_ne_bytes()) {
                                     let known = typed_call!(
                                         crate::interface::FAMILY,
                                         0x0070_73d0,
@@ -2798,7 +2796,7 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                     6 => JIP_FADE_TYPE_6,
                     _ => return,
                 };
-                let at = [control.addr(), fade_type.cast_unsigned()];
+                let at = [control.addr(), u32::from_ne_bytes(fade_type.to_ne_bytes())];
                 if e.site(site, &at).unwrap_or(0) != 0 {
                     typed_call!(
                         crate::dispatch::FAMILY,
@@ -3600,18 +3598,34 @@ pub fn split_argument(e: &mut Engine, name: Ptr, argument: Ptr) -> i32 {
         e.mem.set_u8(argument.addr(), 0);
         e.mem.set_u8(outside.addr(), 0);
         let mut index: i32 = 0;
-        while index < 0xff && e.mem.i8(name.addr() + index.cast_unsigned()) != 0 {
-            e.mem.set_u8(argument.addr() + index.cast_unsigned() + 1, 0);
-            e.mem.set_u8(outside.addr() + index.cast_unsigned() + 1, 0);
-            let c = e.mem.u8(name.addr() + index.cast_unsigned());
+        while index < 0xff
+            && e.mem
+                .i8(name.addr() + u32::from_ne_bytes(index.to_ne_bytes()))
+                != 0
+        {
+            e.mem.set_u8(
+                argument.addr() + u32::from_ne_bytes(index.to_ne_bytes()) + 1,
+                0,
+            );
+            e.mem.set_u8(
+                outside.addr() + u32::from_ne_bytes(index.to_ne_bytes()) + 1,
+                0,
+            );
+            let c = e
+                .mem
+                .u8(name.addr() + u32::from_ne_bytes(index.to_ne_bytes()));
             if c == b'(' {
                 inside_at = 0;
             } else if c == b')' {
                 index = 0x100;
             } else if inside_at < 0 {
-                e.mem.set_u8(outside.addr() + index.cast_unsigned(), c);
+                e.mem
+                    .set_u8(outside.addr() + u32::from_ne_bytes(index.to_ne_bytes()), c);
             } else {
-                e.mem.set_u8(argument.addr() + inside_at.cast_unsigned(), c);
+                e.mem.set_u8(
+                    argument.addr() + u32::from_ne_bytes(inside_at.to_ne_bytes()),
+                    c,
+                );
                 inside_at += 1;
             }
             index += 1;
@@ -3887,8 +3901,12 @@ pub fn build_and_name_tree(
             TI_TILE_START => {
                 let type_number = e.get(item, TileTemplateItem::fVal);
                 let kind = float_to_int(e, type_number);
-                let tile: Ptr<Tile> =
-                    typed_call!(FAMILY, 0x00a0_0c20, build_tile(e, kind.cast_unsigned())).cast();
+                let tile: Ptr<Tile> = typed_call!(
+                    FAMILY,
+                    0x00a0_0c20,
+                    build_tile(e, u32::from_ne_bytes(kind.to_ne_bytes()))
+                )
+                .cast();
                 if tile.is_null() {
                     e.call(PRINT_ERROR, &args![MSG_UNABLE_TO_CREATE_TILE]);
                     return Ptr::NULL;
@@ -3986,7 +4004,7 @@ pub fn connect_traits_to_tree(e: &mut Engine, _unused_0: Ptr<Tile>, template: Pt
                     e.call(PRINT_ERROR, &args![MSG_TRAIT_OUTSIDE_TILE]);
                     continue;
                 }
-                let item_trait = argument.cast_signed();
+                let item_trait = i32::from_ne_bytes(argument.to_ne_bytes());
                 let mut is_string = false;
                 if f64::from(value) == e.global::<f64>(NO_TRAIT_VALUE) {
                     let length = if e.mem.u16(item.addr() + 0xc) == 0xffff {
@@ -4229,8 +4247,11 @@ pub fn final_post_parse(
                 | TRAIT_FONT
                 | TRAIT_JUSTIFY
         ) || (e.uio()
-            && e.site(UIO_FINAL_POST_PARSE_SITE, &[trait_id.cast_unsigned()])
-                .is_some()))
+            && e.site(
+                UIO_FINAL_POST_PARSE_SITE,
+                &[u32::from_ne_bytes(trait_id.to_ne_bytes())],
+            )
+            .is_some()))
     {
         queue(e, UPDATE_CREATE);
         return this;
@@ -4604,7 +4625,9 @@ pub fn update_all(e: &mut Engine, flag: bool) {
 pub fn wake_tiles(e: &mut Engine) {
     let used = e
         .global::<i32>(TILES_UPDATED_THIS_FRAME)
-        .wrapping_add(e.mem.u32(DIRTY_TILES_LIST + 8).cast_signed());
+        .wrapping_add(i32::from_ne_bytes(
+            e.mem.u32(DIRTY_TILES_LIST + 8).to_ne_bytes(),
+        ));
     if used > 10 {
         return;
     }
@@ -5351,7 +5374,7 @@ pub fn get_menu_by_class(e: &mut Engine, class: i32) -> u32 {
     if !(MENU_CLASS_FIRST..=MENU_CLASS_LAST).contains(&class) {
         return 0;
     }
-    let index = (class - MENU_CLASS_FIRST).cast_unsigned();
+    let index = u32::from_ne_bytes((class - MENU_CLASS_FIRST).to_ne_bytes());
     if u32::from(e.global::<u16>(MENU_CLASS_COUNT)) <= index {
         return 0;
     }
@@ -5430,8 +5453,9 @@ pub fn template_add_pair(
     let no_value = e.global::<f64>(NO_TRAIT_VALUE);
     let first = e.mem.i8(text.addr());
     if f64::from(value) == no_value
-        && (first == b'_'.cast_signed()
-            || (first == b'&'.cast_signed() && e.mem.i8(text.addr() + 1) == b'_'.cast_signed()))
+        && (first == i8::from_ne_bytes(b'_'.to_ne_bytes())
+            || (first == i8::from_ne_bytes(b'&'.to_ne_bytes())
+                && e.mem.i8(text.addr() + 1) == i8::from_ne_bytes(b'_'.to_ne_bytes())))
     {
         value = crate::native::to_float(f64::from(typed_call!(
             FAMILY,
@@ -5453,9 +5477,10 @@ pub fn template_add_pair(
     let mut numeric = true;
     for index in 0..length {
         let c = e.mem.i8(text.addr() + index);
-        if !(b'0'.cast_signed()..=b'9'.cast_signed()).contains(&c)
-            && c != b'-'.cast_signed()
-            && c != b'.'.cast_signed()
+        if !(i8::from_ne_bytes(b'0'.to_ne_bytes())..=i8::from_ne_bytes(b'9'.to_ne_bytes()))
+            .contains(&c)
+            && c != i8::from_ne_bytes(b'-'.to_ne_bytes())
+            && c != i8::from_ne_bytes(b'.'.to_ne_bytes())
         {
             numeric = false;
             break;
@@ -5480,7 +5505,11 @@ pub fn template_add_pair(
         );
         e.set(item, TileTemplateItem::fVal, value);
         let number = float_to_int(e, value);
-        e.set(item, TileTemplateItem::u, number.cast_unsigned());
+        e.set(
+            item,
+            TileTemplateItem::u,
+            u32::from_ne_bytes(number.to_ne_bytes()),
+        );
     }
 
     let mut node = e.get(this.at(TileTemplate::xList), NiTPointerList::m_pkTail);
@@ -5573,7 +5602,11 @@ pub fn template_add_pair(
         );
     } else if command == TAG_NAME {
         e.set(item, TileTemplateItem::iCmd, TI_SIMPLE_TRAIT);
-        e.set(item, TileTemplateItem::u, TAG_NAME.cast_unsigned());
+        e.set(
+            item,
+            TileTemplateItem::u,
+            u32::from_ne_bytes(TAG_NAME.to_ne_bytes()),
+        );
         template_push_item(e, this, item);
     } else if command == 1
         && last != 0
@@ -6010,7 +6043,11 @@ pub fn make_item(
             0
         )
     );
-    e.set(item, TileTemplateItem::u, trait_id.cast_unsigned());
+    e.set(
+        item,
+        TileTemplateItem::u,
+        u32::from_ne_bytes(trait_id.to_ne_bytes()),
+    );
     e.set(item, TileTemplateItem::iLine, line);
     item
 }

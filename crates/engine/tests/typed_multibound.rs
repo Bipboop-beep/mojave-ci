@@ -481,7 +481,7 @@ fn multibound_add() {
     Diff::new(entry!(0x0045_b070, pass::add(Ptr<_>, u32)))
         .goes_by_address(BATCH_NATIVES)
         .common()
-        .goes_by_address(&[0x0045_bc40, 0x0045_bc60, 0x0045_c620])
+        .goes_by_address(&[0x0045_bc40, 0x0045_bc60, 0x0045_c620, 0x00b5_f170])
         .goes_by_address(&[0x0041_fd00])
         .inputs(&pass_inputs())
         .max_cases(320)
@@ -3017,3 +3017,6 @@ impl ShapeSetter for Diff {
         })
     }
 }
+
+#[path = "gamebryo/configure.rs"]
+mod configure;

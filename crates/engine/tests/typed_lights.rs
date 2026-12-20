@@ -3073,7 +3073,13 @@ mod scene_light {
                 scene_frustum::cube_face_meets(Ptr<_>, u32, u32, u32, u32, Ptr<_>, u16) -> bool
             ))
             .frustum()
-            .goes_by_address(&[0x00a6_94a0, 0x00a5_9c60])
+            .goes_by_address(&[
+                0x00a6_94a0,
+                0x00a5_9c60,
+                0x00bd_7200,
+                0x00bd_74a0,
+                0x00bd_8290,
+            ])
             .inputs(&[
                 Input::F32Swept(MINUS_ONE),
                 Input::F32Swept(HALF),
@@ -3194,7 +3200,15 @@ mod scene_light {
             ))
             .frustum()
             .ignore_calls(&[0x00ec_6040])
-            .goes_by_address(&[0x00a6_94a0, 0x00a5_9c60, 0x00b4_f5c0, 0x00a5_9d30])
+            .goes_by_address(&[
+                0x00a6_94a0,
+                0x00a5_9c60,
+                0x00b4_f5c0,
+                0x00a5_9d30,
+                0x00bd_7200,
+                0x00bd_74a0,
+                0x00bd_8290,
+            ])
             .inputs(&inputs)
             .max_cases(1500)
             .float_sweep(200)
@@ -3275,6 +3289,7 @@ mod scene_light {
                 0x00a7_4e10,
                 // The map setter (the scene node family's): its stand-in stores the map.
                 0x00b5_aee0,
+                0x00b5_40f0,
             ])
             .goes_by_address(&[0x005b_f7b0])
             .inputs(&[
@@ -3396,7 +3411,16 @@ mod scene_light {
                 scene_frustum::render_frustum_depth_map(Ptr<_>, u32, u32)
             ))
             .frustum()
-            .goes_by_address(&[0x00b6_c0d0, 0x004e_9bb0, 0x00ee_6de0])
+            .goes_by_address(&[
+                0x00b6_c0d0,
+                0x004e_9bb0,
+                0x00ee_6de0,
+                0x00b5_5560,
+                0x00b6_b790,
+                0x00b6_b8d0,
+                0x00b9_7550,
+                0x00bd_22c0,
+            ])
             .goes_by_address(&[0x004e_ba20, 0x004e_ba90])
             .inputs(&[
                 Input::Of(&[0, 1, 2]),

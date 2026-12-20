@@ -8,7 +8,7 @@ use crate::scene;
 /// The source file name `SkyTask::Run` passes to the scope local.
 const SKY_TASK_SOURCE_FILE: u32 = 0x0104_f148;
 /// `BSShaderManager::GetTexture` (`00b55840`, `cdecl`, five words).
-const SHADER_MANAGER_GET_TEXTURE: u32 = 0x00b5_5840;
+
 /// `QueuedFileEntry::GetDescription` (`00c3d0e0`, `thiscall`, `RET 0xc`) and `"skytask"`.
 const QUEUED_FILE_ENTRY_GET_DESCRIPTION: u32 = 0x00c3_d0e0;
 const TEXT_SKYTASK: u32 = 0x0104_f194;
@@ -28,7 +28,7 @@ pub fn sky_task_run(e: &mut Engine, this: Ptr) {
         let texture = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this));
         typed_call!(
             crate::shader::FAMILY,
-            SHADER_MANAGER_GET_TEXTURE,
+            0x00b5_5840,
             crate::shader::manager::get_texture(
                 e,
                 Ptr::new(texture),

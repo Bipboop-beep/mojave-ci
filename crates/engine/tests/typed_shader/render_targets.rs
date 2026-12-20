@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -138,16 +139,16 @@ fn renderer_rig(e: &mut Engine, mode: u32, held: u8, answers: [u32; 5]) -> (u32,
     (renderer,)
 }
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b6_b380, render_targets::construct(Ptr, Ptr, u8, u32) -> Ptr))
+    Diff::new(entry!(0x00b6_b380, render_targets::construct(Ptr, Ptr, u8, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             let (texture,) = engine(e, RENDERED_CUBE_MAP_RTTI_012708E4);
             let this = e.mem.alloc(0x40);
@@ -155,7 +156,8 @@ fn construct() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b380, render_targets::construct(Ptr, Ptr, u8, u32) -> Ptr))
+    Diff::new(entry!(0x00b6_b380, render_targets::construct(Ptr, Ptr, u8, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             let (texture,) = engine(e, 0);
             let this = e.mem.alloc(0x40);
@@ -166,21 +168,24 @@ fn construct() {
 }
 #[test]
 fn leave_section() {
-    check(entry!(0x00b6_b330, render_targets::leave_section(Ptr) -> bool))
+    Diff::new(entry!(0x00b6_b330, render_targets::leave_section(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = renderer_rig(e, 2, 1, [0, 0, 0, 0, 1]);
             args![renderer].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b330, render_targets::leave_section(Ptr) -> bool))
+    Diff::new(entry!(0x00b6_b330, render_targets::leave_section(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = renderer_rig(e, 0, 1, [0, 0, 0, 0, 1]);
             args![renderer].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b330, render_targets::leave_section(Ptr) -> bool))
+    Diff::new(entry!(0x00b6_b330, render_targets::leave_section(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = renderer_rig(e, 1, 1, [0, 0, 0, 0, 0]);
             args![renderer].to_vec()
@@ -190,10 +195,11 @@ fn leave_section() {
 }
 #[test]
 fn create() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_b610,
         render_targets::create(u32, u32, u32, u32, u32, u32, u32, u32, u32) -> Ptr
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         rig(e);
@@ -238,7 +244,8 @@ fn create() {
 }
 #[test]
 fn release_all() {
-    check(entry!(0x00b6_b6c0, render_targets::release_all()))
+    Diff::new(entry!(0x00b6_b6c0, render_targets::release_all()))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 1, 1, [0, 0, 0, 0, 1]);
             let first = object(e, 1);
@@ -253,21 +260,24 @@ fn release_all() {
 }
 #[test]
 fn switch_mode() {
-    check(entry!(0x00b6_b730, render_targets::switch_mode()))
+    Diff::new(entry!(0x00b6_b730, render_targets::switch_mode()))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 1, 0, [0, 0, 1, 1, 0]);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b730, render_targets::switch_mode()))
+    Diff::new(entry!(0x00b6_b730, render_targets::switch_mode()))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 1, 0, [0, 0, 1, 0, 0]);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b730, render_targets::switch_mode()))
+    Diff::new(entry!(0x00b6_b730, render_targets::switch_mode()))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 2, 0, [0, 0, 1, 1, 0]);
             vec![]
@@ -277,21 +287,24 @@ fn switch_mode() {
 }
 #[test]
 fn leave_mode() {
-    check(entry!(0x00b6_b790, render_targets::leave_mode()))
+    Diff::new(entry!(0x00b6_b790, render_targets::leave_mode()))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 2, 0, [0, 0, 1, 0, 0]);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b790, render_targets::leave_mode()))
+    Diff::new(entry!(0x00b6_b790, render_targets::leave_mode()))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 2, 0, [0, 0, 0, 0, 0]);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b790, render_targets::leave_mode()))
+    Diff::new(entry!(0x00b6_b790, render_targets::leave_mode()))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 1, 0, [0, 0, 1, 0, 0]);
             vec![]
@@ -301,7 +314,8 @@ fn leave_mode() {
 }
 #[test]
 fn begin() {
-    check(entry!(0x00b6_b7d0, render_targets::begin(u32, u32)))
+    Diff::new(entry!(0x00b6_b7d0, render_targets::begin(u32, u32)))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let held = c.word(0);
@@ -310,14 +324,16 @@ fn begin() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b7d0, render_targets::begin(u32, u32)))
+    Diff::new(entry!(0x00b6_b7d0, render_targets::begin(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 0, 0, [0x0e7d_0000, 0, 0, 0, 0]);
             args![0u32, 6u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b7d0, render_targets::begin(u32, u32)))
+    Diff::new(entry!(0x00b6_b7d0, render_targets::begin(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (_,) = renderer_rig(e, 0, 0, [0, 0, 0, 0, 0]);
             args![0u32, 6u32].to_vec()
@@ -327,7 +343,8 @@ fn begin() {
 }
 #[test]
 fn begin_group() {
-    check(entry!(0x00b6_b890, render_targets::begin_group(u32, u32)))
+    Diff::new(entry!(0x00b6_b890, render_targets::begin_group(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 0, 0, [0, 1, 0, 0, 0]);
             args![7u32, 0x0e7e_0000u32].to_vec()
@@ -337,14 +354,16 @@ fn begin_group() {
 }
 #[test]
 fn begin_default() {
-    check(entry!(0x00b6_b8d0, render_targets::begin_default(u32, u32)))
+    Diff::new(entry!(0x00b6_b8d0, render_targets::begin_default(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 0, 0, [0, 1, 0, 0, 0]);
             args![7u32, 0x0e7e_0000u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b8d0, render_targets::begin_default(u32, u32)))
+    Diff::new(entry!(0x00b6_b8d0, render_targets::begin_default(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (_renderer,) = renderer_rig(e, 3, 0, [0, 1, 0, 0, 0]);
             args![7u32, 0x0e7e_0000u32].to_vec()
@@ -354,7 +373,8 @@ fn begin_default() {
 }
 #[test]
 fn begin_held() {
-    check(entry!(0x00b6_b840, render_targets::begin_held()))
+    Diff::new(entry!(0x00b6_b840, render_targets::begin_held()))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| {
             let (renderer,) = renderer_rig(e, 1, 1, [0x4444, 0, 0, 0, 1]);

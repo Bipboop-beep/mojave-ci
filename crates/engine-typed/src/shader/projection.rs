@@ -6,55 +6,43 @@ use super::{
 };
 use engine_core::prelude::*;
 
-const VECTOR_CONSTRUCT_00EC782F: u32 = 0x00ec_782f;
+const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
-const TEXTURE_CONSTRUCT_004EBB70: u32 = 0x004e_bb70;
+const TEXTURE_CONSTRUCT: u32 = 0x004e_bb70;
 
-const TEXTURE_DESTRUCT_00BA3A00: u32 = 0x00ba_3a00;
+const TEXTURE_DESTRUCT: u32 = 0x00ba_3a00;
 
-const VTABLE_010ADC48: u32 = 0x010a_dc48;
+const VTABLE: u32 = 0x010a_dc48;
 
-const VTABLE_010ADC68: u32 = 0x010a_dc68;
+const HALF: u32 = 0x0101_6248;
 
-const HALF_01016248: u32 = 0x0101_6248;
-
-const CONSTANT_01013974: u32 = 0x0101_3974;
-
-const CONSTANT_012023E0: u32 = 0x0120_23e0;
-
-const CONSTANT_0101786C: u32 = 0x0101_786c;
+const CONSTANT: u32 = 0x0101_3974;
 
 const ONE_BITS: u32 = 0x3f80_0000;
 
-const MEMORY_DEALLOCATE_00AA4060: u32 = 0x00aa_4060;
+const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const CLEARED_011F963C: u32 = 0x011f_963c;
+const CLEARED: u32 = 0x011f_963c;
 
-const CLEARED_011F9640: u32 = 0x011f_9640;
+const ENABLED: u32 = 0x011f_968c;
 
-const ENABLED_011F968C: u32 = 0x011f_968c;
+const EFFECT_INDEX: u32 = 0x011f_9698;
 
-const EFFECT_INDEX_011F9698: u32 = 0x011f_9698;
+const GRID_SIZE: u32 = 0x011f_9654;
 
-const CONSTANT_0101E2BC: u32 = 0x0101_e2bc;
+const RENDERER: u32 = 0x011f_9644;
 
-const CONSTANT_01013D84: u32 = 0x0101_3d84;
+const VIEW: u32 = 0x011f_9684;
 
-const GRID_SIZE_011F9654: u32 = 0x011f_9654;
+const MINUS_ONE: u32 = 0x0101_2054;
 
-const RENDERER_011F9644: u32 = 0x011f_9644;
+const HALF_DOUBLE: u32 = 0x0101_1588;
 
-const VIEW_011F9684: u32 = 0x011f_9684;
+const SCALE: u32 = 0x0101_7870;
 
-const MINUS_ONE_01012054: u32 = 0x0101_2054;
+const CAMERA: u32 = 0x011f_917c;
 
-const HALF_DOUBLE_01011588: u32 = 0x0101_1588;
-
-const SCALE_01017870: u32 = 0x0101_7870;
-
-const CAMERA_011F917C: u32 = 0x011f_917c;
-
-const MANAGER_TEXTURE_00B54090: u32 = 0x00b5_4090;
+const MANAGER_TEXTURE: u32 = 0x00b5_4090;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -73,11 +61,11 @@ fn first_position(e: &Engine, map: u32) -> u32 {
 }
 
 fn active_when_positive(e: &Engine, value: f32) -> u32 {
-    u32::from(0.0 < value && e.global::<u8>(ENABLED_011F968C) != 0)
+    u32::from(0.0 < value && e.global::<u8>(ENABLED) != 0)
 }
 
 fn indexed_effect(e: &Engine, manager: u32) -> u32 {
-    let index = e.global::<u32>(EFFECT_INDEX_011F9698);
+    let index = e.global::<u32>(EFFECT_INDEX);
     let list = e.mem.u32(manager + 8);
     e.mem
         .u32(list.wrapping_add(index.wrapping_mul(4)).wrapping_add(0xd8))
@@ -118,7 +106,7 @@ pub fn destroy_entries(e: &mut Engine, this: Ptr) {
                 0x00bd_6570,
                 crate::shader::bounded_effect::destroy_entries(e, crate::word_as(item))
             );
-            e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, item]);
+            e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, item]);
         }
     }
     typed_call!(
@@ -144,18 +132,20 @@ pub fn destroy_entries(e: &mut Engine, this: Ptr) {
 
 // Typed from 00b596a0
 pub fn insert(e: &mut Engine, key: Ptr, position: u32, out: Ptr, _unused_3: u32) -> u32 {
-    let grid = e.global::<u32>(GRID_SIZE_011F9654);
-    let size = grid.cast_signed();
+    let grid = e.global::<u32>(GRID_SIZE);
+    let size = i32::from_ne_bytes(grid.to_ne_bytes());
     let cell = if size > 1 {
         let half = size / 2;
-        let high = position.cast_signed() >> 16;
-        let low = position.cast_signed() << 16 >> 16;
-        let high_cell =
-            (position >> 16).wrapping_add(half.wrapping_sub(high % size).cast_unsigned());
-        let low_cell = half
-            .wrapping_sub(low % size)
-            .wrapping_add(position.cast_signed())
-            .cast_unsigned();
+        let high = i32::from_ne_bytes(position.to_ne_bytes()) >> 16;
+        let low = i32::from_ne_bytes(position.to_ne_bytes()) << 16 >> 16;
+        let high_cell = (position >> 16).wrapping_add(u32::from_ne_bytes(
+            half.wrapping_sub(high % size).to_ne_bytes(),
+        ));
+        let low_cell = u32::from_ne_bytes(
+            half.wrapping_sub(low % size)
+                .wrapping_add(i32::from_ne_bytes(position.to_ne_bytes()))
+                .to_ne_bytes(),
+        );
         (low_cell & 0xffff) | ((high_cell & 0xffff) << 16)
     } else {
         grid
@@ -234,8 +224,8 @@ pub fn insert(e: &mut Engine, key: Ptr, position: u32, out: Ptr, _unused_3: u32)
             0
         };
         e.mem.set_u32(out, batch);
-        let made: u32 = e.global(CLEARED_011F963C);
-        e.set_global(CLEARED_011F963C, made.wrapping_add(1));
+        let made: u32 = e.global(CLEARED);
+        e.set_global(CLEARED, made.wrapping_add(1));
         let batch = e.mem.u32(out);
         typed_call!(
             FAMILY,
@@ -251,7 +241,7 @@ pub fn insert(e: &mut Engine, key: Ptr, position: u32, out: Ptr, _unused_3: u32)
             0x00b5_8570,
             crate::scene_node::pointer_list::add_tail(e, crate::word_as(list), crate::word_as(out))
         );
-        let renderer = e.global::<u32>(RENDERER_011F9644);
+        let renderer = e.global::<u32>(RENDERER);
         let first = e.mem.u32(e.mem.u32(out));
         e.vcall(renderer, 0xdc, &args![first, 1u32]);
     }
@@ -291,7 +281,7 @@ pub fn clear(e: &mut Engine) {
                         0x00b5_95b0,
                         crate::shader::projection::destroy_entries(e, crate::word_as(value))
                     );
-                    e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, value]);
+                    e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, value]);
                 }
                 if e.mem.u32(position_slot) == 0 {
                     break;
@@ -308,8 +298,8 @@ pub fn clear(e: &mut Engine) {
             crate::word_as(map)
         )
     );
-    e.set_global(CLEARED_011F963C, 0u32);
-    e.set_global(CLEARED_011F9640, 0u32);
+    e.set_global(CLEARED, 0u32);
+    e.set_global(0x011f_9640u32, 0u32);
 }
 
 // Typed from 00b59940
@@ -346,7 +336,7 @@ pub fn update_entries(e: &mut Engine) {
                 if value != 0 {
                     super::bs_shader::clear_pointer(e, value + 8);
                     let block = e.mem.u32(value + 0x10);
-                    e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, block]);
+                    e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
                     e.mem.set_u32(value + 0x10, 0);
                     for offset in [0x18u32, 0x20, 0x1c, 0x24] {
                         super::bs_shader::clear_pointer(e, value + offset);
@@ -373,6 +363,7 @@ pub fn update_entries(e: &mut Engine) {
 }
 
 // Typed from 00b59ae0
+#[allow(clippy::too_many_arguments)]
 pub fn append(
     e: &mut Engine,
     position: u32,
@@ -383,8 +374,8 @@ pub fn append(
     values: u32,
     count: u32,
 ) {
-    let added: u32 = e.global(CLEARED_011F9640);
-    e.set_global(CLEARED_011F9640, added.wrapping_add(count & 0xffff));
+    let added: u32 = e.global(0x011f_9640u32);
+    e.set_global(0x011f_9640u32, added.wrapping_add(count & 0xffff));
     let mut left = count;
     let mut index = 0u32;
     while left & 0xffff != 0 {
@@ -396,7 +387,7 @@ pub fn append(
         if batch == 0 {
             return;
         }
-        if room.cast_signed() > 0 {
+        if i32::from_ne_bytes(room.to_ne_bytes()) > 0 {
             let mut done = 0u32;
             let mut point = points.wrapping_add(index.wrapping_mul(12)).wrapping_add(8);
             while left & 0xffff != 0 {
@@ -426,7 +417,8 @@ pub fn append(
                 left = left.wrapping_add(0xffff);
                 index = index.wrapping_add(1);
                 point = point.wrapping_add(12);
-                if done.cast_signed() >= room.cast_signed() {
+                if i32::from_ne_bytes(done.to_ne_bytes()) >= i32::from_ne_bytes(room.to_ne_bytes())
+                {
                     break;
                 }
             }
@@ -475,7 +467,7 @@ pub fn append(
 // Typed from 00b59c20
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010ADC48);
+    e.mem.set_u32(base, VTABLE);
     delete_param(e, base, 0);
     typed_call!(
         FAMILY,
@@ -537,7 +529,7 @@ pub fn project(e: &mut Engine, point: Ptr, out: Ptr, scale: Ptr) {
     let x_bits = e.mem.u32(p);
     let y_bits = e.mem.u32(p + 4);
     let z_bits = e.mem.u32(p + 8);
-    let view = e.global::<u32>(VIEW_011F9684);
+    let view = e.global::<u32>(VIEW);
     let a_bits = e.mem.u32(view + 0x100);
     let b_bits = e.mem.u32(view + 0x104);
     let c_bits = e.mem.u32(view + 0x108);
@@ -574,10 +566,10 @@ pub fn project(e: &mut Engine, point: Ptr, out: Ptr, scale: Ptr) {
     let row1 = x87_add(x87_add(x87_mul(ld(m[6]), z), row1_xy), x87_m32(m[7]));
     let row1_bits = x87_store32(row1);
     let t_bits = x87_store32(x87_mul(inverse, ld(row1_bits)));
-    let minus_one = ld(e.global::<u32>(MINUS_ONE_01012054));
+    let minus_one = ld(e.global::<u32>(MINUS_ONE));
     let s = ld(s_bits);
     let t = ld(t_bits);
-    let half = x87_load64(e.global::<u64>(HALF_DOUBLE_01011588));
+    let half = x87_load64(e.global::<u64>(HALF_DOUBLE));
     let inside = s >= minus_one && 1.0 >= s && minus_one <= t && 1.0 >= t;
     if inside || !below {
         let z2_bits = x87_store32(x87_add(z, ld(e.mem.u32(p + 0xc))));
@@ -607,12 +599,12 @@ pub fn project(e: &mut Engine, point: Ptr, out: Ptr, scale: Ptr) {
         let scaled_bits = x87_store32(x87_mul(ld(root_bits), half));
         let scaled = ld(scaled_bits);
         e.mem.set_u32(scale.addr(), x87_store32(scaled));
-        let limit = ld(e.global::<u32>(HALF_01016248));
+        let limit = ld(e.global::<u32>(HALF));
         if limit < scaled {
             e.mem.set_u32(scale.addr(), x87_store32(limit));
         }
     } else {
-        let fallback = ld(e.global::<u32>(SCALE_01017870));
+        let fallback = ld(e.global::<u32>(SCALE));
         e.mem.set_u32(scale.addr(), x87_store32(fallback));
     }
     let a = ld(a_bits);
@@ -660,7 +652,7 @@ pub fn project(e: &mut Engine, point: Ptr, out: Ptr, scale: Ptr) {
 // Typed from 00b5a110
 pub fn destroy_pair(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010ADC68);
+    e.mem.set_u32(base, 0x010a_dc68u32);
     let element = e.mem.u32(base + 0x2c).wrapping_add(8);
     if e.mem.u32(element) != 0 {
         let texture = e.mem.u32(element);
@@ -670,7 +662,7 @@ pub fn destroy_pair(e: &mut Engine, this: Ptr) {
                 0x00ba_3a00,
                 crate::scene::frame::image_space_texture_destruct(e, crate::word_as(texture))
             );
-            e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, texture]);
+            e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, texture]);
         }
         set_at(e, base + 0x28, 2, 0);
     }
@@ -684,7 +676,7 @@ pub fn destroy_pair(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0xb4),
             0x10,
             crate::word_as(2u32),
-            crate::word_as(TEXTURE_DESTRUCT_00BA3A00)
+            crate::word_as(TEXTURE_DESTRUCT)
         )
     );
     typed_call!(
@@ -703,7 +695,7 @@ pub fn destroy_pair(e: &mut Engine, this: Ptr) {
 pub fn update_pair(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
     let base = this.addr();
     let second = e.mem.u32(e.mem.u32(base + 0x1c) + 4);
-    let camera = e.global::<u32>(CAMERA_011F917C);
+    let camera = e.global::<u32>(CAMERA);
     let near_bits = x87_quiet_bits(e.mem.u32(camera + 0xec));
     let far_bits = x87_quiet_bits(e.mem.u32(camera + 0xf0));
     let near = x87_load32(near_bits);
@@ -729,7 +721,7 @@ pub fn update_pair(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
             crate::word_as(0u32)
         )
     );
-    let half = x87_quiet_bits(e.global::<u32>(HALF_01016248));
+    let half = x87_quiet_bits(e.global::<u32>(HALF));
     typed_call!(
         FAMILY,
         0x00b8_a790,
@@ -755,7 +747,7 @@ pub fn borrow(e: &mut Engine, this: Ptr, _unused_0: u32) {
         crate::shader::effect_texture::borrow(e, crate::word_as(base + 0xb4), 0x28)
     );
     set_at(e, base + 0x28, 2, base + 0xb4);
-    let texture = e.call(MANAGER_TEXTURE_00B54090, &args![]).u32();
+    let texture = e.call(MANAGER_TEXTURE, &args![]).u32();
     typed_call!(
         FAMILY,
         0x00ba_37f0,
@@ -795,13 +787,13 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010ADC48);
+    e.mem.set_u32(base, VTABLE);
     typed_call!(
         crate::nimain::FAMILY,
         0x00a9_0180,
         crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 2)
     );
-    let half = x87_quiet_bits(e.global::<u32>(HALF_01016248));
+    let half = x87_quiet_bits(e.global::<u32>(HALF));
     e.mem.set_u32(base + 0x6c, half);
     e.mem.set_u32(base + 0x70, half);
     this
@@ -816,7 +808,7 @@ pub fn setup(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
         crate::shader::effect_passes::resize(e, crate::word_as(base), 1)
     );
     let param = new_param(e, 2);
-    let scale = x87_quiet_bits(e.global::<u32>(CONSTANT_0101E2BC));
+    let scale = x87_quiet_bits(e.global::<u32>(0x0101_e2bcu32));
     typed_call!(
         FAMILY,
         0x00b8_a790,
@@ -859,7 +851,7 @@ pub fn construct_pair(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010ADC68);
+    e.mem.set_u32(base, 0x010a_dc68u32);
     for offset in (0x5cu32..=0x98).step_by(4) {
         e.mem.set_u32(base + offset, 0);
     }
@@ -870,13 +862,13 @@ pub fn construct_pair(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u32(base + offset, 0);
     }
     e.call(
-        VECTOR_CONSTRUCT_00EC782F,
+        VECTOR_CONSTRUCT,
         &args![
             base + 0xb4,
             0x10u32,
             2u32,
-            TEXTURE_CONSTRUCT_004EBB70,
-            TEXTURE_DESTRUCT_00BA3A00
+            TEXTURE_CONSTRUCT,
+            TEXTURE_DESTRUCT
         ],
     );
     typed_call!(
@@ -884,9 +876,9 @@ pub fn construct_pair(e: &mut Engine, this: Ptr) -> Ptr {
         0x00a9_0180,
         crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 4)
     );
-    let thousand = x87_quiet_bits(e.global::<u32>(CONSTANT_01013974));
-    let copied = x87_quiet_bits(e.global::<u32>(CONSTANT_012023E0));
-    let six_hundred = x87_quiet_bits(e.global::<u32>(CONSTANT_0101786C));
+    let thousand = x87_quiet_bits(e.global::<u32>(CONSTANT));
+    let copied = x87_quiet_bits(e.global::<u32>(0x0120_23e0u32));
+    let six_hundred = x87_quiet_bits(e.global::<u32>(0x0101_786cu32));
     e.mem.set_u32(base + 0x7c, ONE_BITS);
     e.mem.set_u32(base + 0x80, thousand);
     e.mem.set_u32(base + 0x84, 0);
@@ -909,7 +901,7 @@ pub fn setup_pair(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
         crate::shader::effect_passes::resize(e, crate::word_as(base), 2)
     );
     let first = new_param(e, 2);
-    let scale = x87_quiet_bits(e.global::<u32>(CONSTANT_0101E2BC));
+    let scale = x87_quiet_bits(e.global::<u32>(0x0101_e2bcu32));
     typed_call!(
         FAMILY,
         0x00b8_a790,
@@ -943,9 +935,9 @@ pub fn setup_pair(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
         crate::shader::effects::set_one_input(e, crate::word_as(base), 0, 1, 1)
     );
     let second = new_param(e, 3);
-    let last = x87_quiet_bits(e.global::<u32>(CONSTANT_012023E0));
-    let middle = x87_quiet_bits(e.global::<u32>(CONSTANT_01013D84));
-    let thousand = x87_quiet_bits(e.global::<u32>(CONSTANT_01013974));
+    let last = x87_quiet_bits(e.global::<u32>(0x0120_23e0u32));
+    let middle = x87_quiet_bits(e.global::<u32>(0x0101_3d84u32));
+    let thousand = x87_quiet_bits(e.global::<u32>(CONSTANT));
     typed_call!(
         FAMILY,
         0x00b8_a790,
@@ -982,6 +974,7 @@ pub fn setup_pair(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
 }
 
 // Typed from 00b5a8c0
+#[allow(clippy::too_many_arguments)]
 pub fn unused(
     _e: &mut Engine,
     _this: Ptr,

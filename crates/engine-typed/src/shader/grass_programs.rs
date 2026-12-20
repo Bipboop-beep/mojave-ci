@@ -4,117 +4,111 @@ use engine_core::prelude::*;
 
 const CONTEXT_TALL_GRASS: u32 = 0x1c;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const TALL_GRASS_VTABLE_010B8980: u32 = 0x010b_8980;
+const TALL_GRASS_VTABLE: u32 = 0x010b_8980;
 
-const WORDS_011A9BD0: u32 = 0x011a_9bd0;
+const WORDS: u32 = 0x011a_9bd0;
 
-const WORDS_01200570: u32 = 0x0120_0570;
-
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const LIGHT_DIRECTION_01200510: u32 = 0x0120_0510;
+const LIGHT_DIRECTION: u32 = 0x0120_0510;
 
-const FOG_SWITCH_011F941E: u32 = 0x011f_941e;
+const FOG_SWITCH: u32 = 0x011f_941e;
 
-const WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
+const WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 
-const SHADOW_PROJ_TRANSFORM_010AF648: u32 = 0x010a_f648;
+const SHADOW_PROJ_TRANSFORM: u32 = 0x010a_f648;
 
-const FOG_PARAM_010B8C54: u32 = 0x010b_8c54;
+const FOG_PARAM: u32 = 0x010b_8c54;
 
-const FOG_COLOR_010B8C48: u32 = 0x010b_8c48;
+const FOG_COLOR: u32 = 0x010b_8c48;
 
-const GROUPED_CONSTANTS_010B8C34: u32 = 0x010b_8c34;
+const GROUPED_CONSTANTS: u32 = 0x010b_8c34;
 
-const INSTANCE_DATA_010B8C24: u32 = 0x010b_8c24;
+const INSTANCE_DATA: u32 = 0x010b_8c24;
 
-const POINT_LIGHT_COLOR_010B8C10: u32 = 0x010b_8c10;
+const POINT_LIGHT_COLOR: u32 = 0x010b_8c10;
 
-const POINT_LIGHT_DATA_010B8BFC: u32 = 0x010b_8bfc;
+const POINT_LIGHT_DATA: u32 = 0x010b_8bfc;
 
-const ALPHA_TEST_REF_010B8BEC: u32 = 0x010b_8bec;
+const ALPHA_TEST_REF: u32 = 0x010b_8bec;
 
-const SHADOW_PROJECTION_011FD884: u32 = 0x011f_d884;
+const SHADOW_PROJECTION: u32 = 0x011f_d884;
 
-const FOG_PARAM_011FA280: u32 = 0x011f_a280;
+const TRANSPARENCY_MULTISAMPLING: u32 = 0x011f_9421;
 
-const FOG_COLOR_011FA290: u32 = 0x011f_a290;
+const TEXTURE: u32 = 0x011f_9534;
 
-const TRANSPARENCY_MULTISAMPLING_011F9421: u32 = 0x011f_9421;
+const SHADOW_FILTER_RESULT: u32 = 0x011f_948c;
 
-const TEXTURE_011F9534: u32 = 0x011f_9534;
+const STATE_VALUE: u32 = 0x0120_0458;
 
-const SHADOW_FILTER_RESULT_011F948C: u32 = 0x011f_948c;
+const LOW_DETAIL_VERTEX: u32 = 0x010b_8bcc;
 
-const STATE_VALUE_01200458: u32 = 0x0120_0458;
+const HIGH_DETAIL_PIXEL: u32 = 0x010b_8b7c;
 
-const LOW_DETAIL_VERTEX_010B8BCC: u32 = 0x010b_8bcc;
+const HIGH_DETAIL_1PT_PIXEL: u32 = 0x010b_8b4c;
 
-const HIGH_DETAIL_PIXEL_010B8B7C: u32 = 0x010b_8b7c;
+const GRASS_MACRO_VS_2_0: u32 = 0x010b_8bc4;
 
-const HIGH_DETAIL_1PT_PIXEL_010B8B4C: u32 = 0x010b_8b4c;
+const GRASS_MACRO_PS_2_0: u32 = 0x010b_8b74;
 
-const GRASS_MACRO_VS_2_0_010B8BC4: u32 = 0x010b_8bc4;
+const GRASS_MACRO_VERTLIT: u32 = 0x010b_8bbc;
 
-const GRASS_MACRO_PS_2_0_010B8B74: u32 = 0x010b_8b74;
+const GRASS_MACRO_FIT_TO_SLOPE: u32 = 0x010b_8bac;
 
-const GRASS_MACRO_VERTLIT_010B8BBC: u32 = 0x010b_8bbc;
+const GRASS_MACRO_PTLIGHT: u32 = 0x010a_ec18;
 
-const GRASS_MACRO_FIT_TO_SLOPE_010B8BAC: u32 = 0x010b_8bac;
+const GRASS_MACRO_PROJ_SHADOW: u32 = 0x010a_eba0;
 
-const GRASS_MACRO_PTLIGHT_010AEC18: u32 = 0x010a_ec18;
+const GRASS_MACRO_BILLBOARD: u32 = 0x010b_8ba0;
 
-const GRASS_MACRO_PROJ_SHADOW_010AEBA0: u32 = 0x010a_eba0;
+const GRASS_MACRO_SHADOWMAP: u32 = 0x010a_e95c;
 
-const GRASS_MACRO_BILLBOARD_010B8BA0: u32 = 0x010b_8ba0;
+const GRASS_MACRO_DEPTHBIAS: u32 = 0x010a_ee24;
 
-const GRASS_MACRO_SHADOWMAP_010AE95C: u32 = 0x010a_e95c;
+const GRASS_MACRO_SAMPLE: u32 = 0x010a_ee54;
 
-const GRASS_MACRO_DEPTHBIAS_010AEE24: u32 = 0x010a_ee24;
+const GRASS_MACRO_PASSES: u32 = 0x010a_ee14;
 
-const GRASS_MACRO_SAMPLE_010AEE54: u32 = 0x010a_ee54;
+const GRASS_MACRO_TRANSPARENCYMS: u32 = 0x010b_8afc;
 
-const GRASS_MACRO_PASSES_010AEE14: u32 = 0x010a_ee14;
+const GRASS_VALUE_DEPTH_BIAS: u32 = 0x010b_8b44;
 
-const GRASS_MACRO_TRANSPARENCYMS_010B8AFC: u32 = 0x010b_8afc;
+const GRASS_VALUE_1: u32 = 0x0106_3f48;
 
-const GRASS_VALUE_DEPTH_BIAS_010B8B44: u32 = 0x010b_8b44;
+const GRASS_VALUE_2: u32 = 0x0106_3f3c;
 
-const GRASS_VALUE_1_01063F48: u32 = 0x0106_3f48;
+const GRASS_VALUE_4: u32 = 0x0106_3f24;
 
-const GRASS_VALUE_2_01063F3C: u32 = 0x0106_3f3c;
+const GRASS_EMPTY: u32 = 0x0101_1584;
 
-const GRASS_VALUE_4_01063F24: u32 = 0x0106_3f24;
+const FORMAT_GRASS2_VERTEX: u32 = 0x010b_8b34;
 
-const GRASS_EMPTY_01011584: u32 = 0x0101_1584;
+const FORMAT_GRASS23X_VERTEX: u32 = 0x010b_8b20;
 
-const FORMAT_GRASS2_VERTEX_010B8B34: u32 = 0x010b_8b34;
+const FORMAT_GRASS2_PIXEL: u32 = 0x010b_8aec;
 
-const FORMAT_GRASS23X_VERTEX_010B8B20: u32 = 0x010b_8b20;
+const FORMAT_GRASS2_TMS_PIXEL: u32 = 0x010b_8b0c;
 
-const FORMAT_GRASS2_PIXEL_010B8AEC: u32 = 0x010b_8aec;
+const FORMAT_GRASS23X_PIXEL: u32 = 0x010b_8ac4;
 
-const FORMAT_GRASS2_TMS_PIXEL_010B8B0C: u32 = 0x010b_8b0c;
+const FORMAT_GRASS23X_TMS_PIXEL: u32 = 0x010b_8ad8;
 
-const FORMAT_GRASS23X_PIXEL_010B8AC4: u32 = 0x010b_8ac4;
+const GRASS_PROFILE_VS_2_0: u32 = 0x010a_93e4;
 
-const FORMAT_GRASS23X_TMS_PIXEL_010B8AD8: u32 = 0x010b_8ad8;
+const GRASS_PROFILE_VS_3_0: u32 = 0x010a_93dc;
 
-const GRASS_PROFILE_VS_2_0_010A93E4: u32 = 0x010a_93e4;
+const GRASS_PROFILE_PS_3_0: u32 = 0x010a_93b4;
 
-const GRASS_PROFILE_VS_3_0_010A93DC: u32 = 0x010a_93dc;
+const SWITCH: u32 = 0x011f_948b;
 
-const GRASS_PROFILE_PS_3_0_010A93B4: u32 = 0x010a_93b4;
+const SHADER_30_SUPPORT: u32 = 0x011f_94a4;
 
-const SWITCH_011F948B: u32 = 0x011f_948b;
-
-const SHADER_30_SUPPORT_011F94A4: u32 = 0x011f_94a4;
-
-const GRASS_VS_30_011F948A: u32 = 0x011f_948a;
+const GRASS_VS_30: u32 = 0x011f_948a;
 
 const GRASS_FRAME_BYTES: u32 = 0xb74;
 
@@ -125,22 +119,17 @@ const GRASS_PATH: u32 = 0xa6c;
 const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x248,
-        words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
-            0,
-            0,
-        ],
+        words: &[LOW_DETAIL_VERTEX, GRASS_MACRO_VS_2_0, 0, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x294,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_VERTLIT_010B8BBC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_VERTLIT,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -148,11 +137,11 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x2e0,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -160,13 +149,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x32c,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_VERTLIT_010B8BBC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_VERTLIT,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -174,11 +163,11 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x378,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -186,13 +175,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x3c4,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_VERTLIT_010B8BBC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
+            GRASS_MACRO_VERTLIT,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -200,13 +189,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x410,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -214,15 +203,15 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x45c,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_VERTLIT_010B8BBC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
+            GRASS_MACRO_VERTLIT,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
             0,
             0,
             0,
@@ -239,11 +228,11 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x4a8,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -251,13 +240,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x4f4,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_VERTLIT_010B8BBC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_VERTLIT,
+            GRASS_EMPTY,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -265,13 +254,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x540,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -279,15 +268,15 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x58c,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_VERTLIT_010B8BBC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_VERTLIT,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
             0,
             0,
@@ -304,13 +293,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x5d8,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -318,15 +307,15 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x624,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_VERTLIT_010B8BBC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
+            GRASS_MACRO_VERTLIT,
+            GRASS_EMPTY,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
             0,
             0,
@@ -343,15 +332,15 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x670,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
             0,
             0,
@@ -368,17 +357,17 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x6bc,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_VERTLIT_010B8BBC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
+            GRASS_MACRO_VERTLIT,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
             0,
             0,
@@ -393,11 +382,11 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x708,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_BILLBOARD_010B8BA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_BILLBOARD,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -405,13 +394,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x754,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_BILLBOARD_010B8BA0,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_BILLBOARD,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -419,13 +408,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x7a0,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_BILLBOARD_010B8BA0,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_BILLBOARD,
+            GRASS_EMPTY,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -433,15 +422,15 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x7ec,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_BILLBOARD_010B8BA0,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_PTLIGHT_010AEC18,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_BILLBOARD,
+            GRASS_EMPTY,
+            GRASS_MACRO_PTLIGHT,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
             0,
             0,
             0,
@@ -458,11 +447,11 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x838,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_SHADOWMAP_010AE95C,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_SHADOWMAP,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -470,13 +459,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x884,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_SHADOWMAP_010AE95C,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_SHADOWMAP,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -484,13 +473,13 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x8d0,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_SHADOWMAP_010AE95C,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_BILLBOARD_010B8BA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_SHADOWMAP,
+            GRASS_EMPTY,
+            GRASS_MACRO_BILLBOARD,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -498,15 +487,15 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x91c,
         words: &[
-            LOW_DETAIL_VERTEX_010B8BCC,
-            GRASS_MACRO_VS_2_0_010B8BC4,
+            LOW_DETAIL_VERTEX,
+            GRASS_MACRO_VS_2_0,
             0,
-            GRASS_MACRO_SHADOWMAP_010AE95C,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_BILLBOARD_010B8BA0,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_FIT_TO_SLOPE_010B8BAC,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_SHADOWMAP,
+            GRASS_EMPTY,
+            GRASS_MACRO_BILLBOARD,
+            GRASS_EMPTY,
+            GRASS_MACRO_FIT_TO_SLOPE,
+            GRASS_EMPTY,
             0,
             0,
             0,
@@ -522,32 +511,22 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     },
     ShaderSource {
         offset: 0x34,
-        words: &[
-            HIGH_DETAIL_PIXEL_010B8B7C,
-            GRASS_MACRO_PS_2_0_010B8B74,
-            0,
-            0,
-        ],
+        words: &[HIGH_DETAIL_PIXEL, GRASS_MACRO_PS_2_0, 0, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x80,
-        words: &[
-            HIGH_DETAIL_1PT_PIXEL_010B8B4C,
-            GRASS_MACRO_PS_2_0_010B8B74,
-            0,
-            0,
-        ],
+        words: &[HIGH_DETAIL_1PT_PIXEL, GRASS_MACRO_PS_2_0, 0, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0xcc,
         words: &[
-            HIGH_DETAIL_PIXEL_010B8B7C,
-            GRASS_MACRO_PS_2_0_010B8B74,
+            HIGH_DETAIL_PIXEL,
+            GRASS_MACRO_PS_2_0,
             0,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -555,11 +534,11 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x118,
         words: &[
-            HIGH_DETAIL_1PT_PIXEL_010B8B4C,
-            GRASS_MACRO_PS_2_0_010B8B74,
+            HIGH_DETAIL_1PT_PIXEL,
+            GRASS_MACRO_PS_2_0,
             0,
-            GRASS_MACRO_PROJ_SHADOW_010AEBA0,
-            GRASS_EMPTY_01011584,
+            GRASS_MACRO_PROJ_SHADOW,
+            GRASS_EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -567,17 +546,17 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x164,
         words: &[
-            HIGH_DETAIL_PIXEL_010B8B7C,
-            GRASS_MACRO_PS_2_0_010B8B74,
+            HIGH_DETAIL_PIXEL,
+            GRASS_MACRO_PS_2_0,
             0,
-            GRASS_MACRO_SHADOWMAP_010AE95C,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_DEPTHBIAS_010AEE24,
-            GRASS_VALUE_DEPTH_BIAS_010B8B44,
-            GRASS_MACRO_SAMPLE_010AEE54,
-            GRASS_VALUE_1_01063F48,
-            GRASS_MACRO_PASSES_010AEE14,
-            GRASS_VALUE_1_01063F48,
+            GRASS_MACRO_SHADOWMAP,
+            GRASS_EMPTY,
+            GRASS_MACRO_DEPTHBIAS,
+            GRASS_VALUE_DEPTH_BIAS,
+            GRASS_MACRO_SAMPLE,
+            GRASS_VALUE_1,
+            GRASS_MACRO_PASSES,
+            GRASS_VALUE_1,
             0,
             0,
             0,
@@ -592,17 +571,17 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x1b0,
         words: &[
-            HIGH_DETAIL_PIXEL_010B8B7C,
-            GRASS_MACRO_PS_2_0_010B8B74,
+            HIGH_DETAIL_PIXEL,
+            GRASS_MACRO_PS_2_0,
             0,
-            GRASS_MACRO_SHADOWMAP_010AE95C,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_DEPTHBIAS_010AEE24,
-            GRASS_VALUE_DEPTH_BIAS_010B8B44,
-            GRASS_MACRO_SAMPLE_010AEE54,
-            GRASS_VALUE_4_01063F24,
-            GRASS_MACRO_PASSES_010AEE14,
-            GRASS_VALUE_1_01063F48,
+            GRASS_MACRO_SHADOWMAP,
+            GRASS_EMPTY,
+            GRASS_MACRO_DEPTHBIAS,
+            GRASS_VALUE_DEPTH_BIAS,
+            GRASS_MACRO_SAMPLE,
+            GRASS_VALUE_4,
+            GRASS_MACRO_PASSES,
+            GRASS_VALUE_1,
             0,
             0,
             0,
@@ -617,17 +596,17 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     ShaderSource {
         offset: 0x1fc,
         words: &[
-            HIGH_DETAIL_PIXEL_010B8B7C,
-            GRASS_MACRO_PS_2_0_010B8B74,
+            HIGH_DETAIL_PIXEL,
+            GRASS_MACRO_PS_2_0,
             0,
-            GRASS_MACRO_SHADOWMAP_010AE95C,
-            GRASS_EMPTY_01011584,
-            GRASS_MACRO_DEPTHBIAS_010AEE24,
-            GRASS_VALUE_DEPTH_BIAS_010B8B44,
-            GRASS_MACRO_SAMPLE_010AEE54,
-            GRASS_VALUE_4_01063F24,
-            GRASS_MACRO_PASSES_010AEE14,
-            GRASS_VALUE_2_01063F3C,
+            GRASS_MACRO_SHADOWMAP,
+            GRASS_EMPTY,
+            GRASS_MACRO_DEPTHBIAS,
+            GRASS_VALUE_DEPTH_BIAS,
+            GRASS_MACRO_SAMPLE,
+            GRASS_VALUE_4,
+            GRASS_MACRO_PASSES,
+            GRASS_VALUE_2,
             0,
             0,
             0,
@@ -641,9 +620,7 @@ const GRASS_SOURCES: [ShaderSource; 31] = [
     },
 ];
 
-const DESTRUCT_00B79930: u32 = 0x00b7_9930;
-
-const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
+const DESTRUCT: u32 = 0x00b6_6f20;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -659,7 +636,7 @@ use super::bs_shader::pass_render_state;
 
 use super::effect_passes::allocate_array;
 
-const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
+const CONSTANT_EMPTY_NAME: u32 = 0x0101_1584;
 
 use super::beam::with_allocation_context;
 
@@ -695,9 +672,7 @@ fn set_pass_stage(e: &mut Engine, pass: u32, stage: u32) {
 }
 
 fn fog_states(e: &mut Engine, pass: u32) {
-    if e.global::<u8>(FOG_SWITCH_011F941E) == 0
-        || e.global::<u8>(TRANSPARENCY_MULTISAMPLING_011F9421) != 0
-    {
+    if e.global::<u8>(FOG_SWITCH) == 0 || e.global::<u8>(TRANSPARENCY_MULTISAMPLING) != 0 {
         return;
     }
     pass_render_state(e, pass, 0x1b, 1);
@@ -711,12 +686,12 @@ fn pass_shaders(e: &mut Engine, pass: u32, vertex: u32, pixel: u32) {
 }
 
 fn grass_shader_30(e: &Engine) -> bool {
-    e.global::<u8>(SHADER_30_SUPPORT_011F94A4) != 0 && e.global::<u8>(GRASS_VS_30_011F948A) != 0
+    e.global::<u8>(SHADER_30_SUPPORT) != 0 && e.global::<u8>(GRASS_VS_30) != 0
 }
 
 fn flip_grass_shader_30(e: &mut Engine) {
-    let flipped = u8::from(e.global::<u8>(GRASS_VS_30_011F948A) == 0);
-    e.set_global(GRASS_VS_30_011F948A, flipped);
+    let flipped = u8::from(e.global::<u8>(GRASS_VS_30) == 0);
+    e.set_global(GRASS_VS_30, flipped);
 }
 
 fn append_transparency_macro(e: &mut Engine, macros: u32) {
@@ -724,8 +699,8 @@ fn append_transparency_macro(e: &mut Engine, macros: u32) {
     while e.mem.u32(pair) != 0 {
         pair += 8;
     }
-    e.mem.set_u32(pair, GRASS_MACRO_TRANSPARENCYMS_010B8AFC);
-    e.mem.set_u32(pair + 4, GRASS_EMPTY_01011584);
+    e.mem.set_u32(pair, GRASS_MACRO_TRANSPARENCYMS);
+    e.mem.set_u32(pair + 4, GRASS_EMPTY);
 }
 
 fn grass_vertex_shaders(e: &mut Engine, this: u32, frame: u32) {
@@ -739,11 +714,11 @@ fn grass_vertex_shaders(e: &mut Engine, this: u32, frame: u32) {
             0x00be_0c00,
             crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path))
         );
-        typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, FORMAT_GRASS2_VERTEX_010B8B34, index]); words name, 0x104u32, FORMAT_GRASS2_VERTEX_010B8B34, index);
-        let mut profile = GRASS_PROFILE_VS_2_0_010A93E4;
+        typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, FORMAT_GRASS2_VERTEX, index]); words name, 0x104u32, FORMAT_GRASS2_VERTEX, index);
+        let mut profile = GRASS_PROFILE_VS_2_0;
         if grass_shader_30(e) {
-            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, FORMAT_GRASS23X_VERTEX_010B8B20, index]); words name, 0x104u32, FORMAT_GRASS23X_VERTEX_010B8B20, index);
-            profile = GRASS_PROFILE_VS_3_0_010A93DC;
+            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, FORMAT_GRASS23X_VERTEX, index]); words name, 0x104u32, FORMAT_GRASS23X_VERTEX, index);
+            profile = GRASS_PROFILE_VS_3_0;
         }
         let shader = e
             .call(
@@ -773,14 +748,14 @@ fn grass_pixel_compile(e: &mut Engine, this: u32, frame: u32, block: u32, slot: 
 // Typed from 00baa570
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, TALL_GRASS_VTABLE_010B8980);
+    e.mem.set_u32(base, TALL_GRASS_VTABLE);
     let instances = e.mem.u32(base + 0x1a4);
     e.mem.set_u32(base + 0x1a8, 0);
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, instances]);
     for (offset, count, destructor) in [
-        (0x188u32, 7u32, DESTRUCT_00B66F20),
-        (0x128, 0x18, DESTRUCT_00B66F20),
-        (0x6c, 0x2c, DESTRUCT_00B79930),
+        (0x188u32, 7u32, DESTRUCT),
+        (0x128, 0x18, DESTRUCT),
+        (0x6c, 0x2c, 0x00b7_9930u32),
     ] {
         typed_call!(
             crate::crt::FAMILY,
@@ -809,11 +784,11 @@ pub fn load(e: &mut Engine, this: Ptr) {
             let frame = frame.addr();
             set_up_sources(e, frame, &GRASS_SOURCES);
             let mut profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
-            if e.global::<u32>(SHADER_MODEL_011F91C0) == 1 {
+            if e.global::<u32>(SHADER_MODEL) == 1 {
                 return;
             }
-            if e.global::<u8>(SWITCH_011F948B) != 0
-                && e.global::<u8>(SHADER_30_SUPPORT_011F94A4) != 0
+            if e.global::<u8>(SWITCH) != 0
+                && e.global::<u8>(SHADER_30_SUPPORT) != 0
             {
                 for _ in 0..2 {
                     flip_grass_shader_30(e);
@@ -830,22 +805,22 @@ pub fn load(e: &mut Engine, this: Ptr) {
                 }
                 let block = frame + 0x34 + 0x4c * index;
                 let slot = this + 0x188 + 4 * index;
-                if e.global::<u8>(SWITCH_011F948B) == 0 {
-                    let format = if e.global::<u8>(TRANSPARENCY_MULTISAMPLING_011F9421) != 0 {
+                if e.global::<u8>(SWITCH) == 0 {
+                    let format = if e.global::<u8>(TRANSPARENCY_MULTISAMPLING) != 0 {
                         append_transparency_macro(e, block + 4);
                         if grass_shader_30(e) {
-                            FORMAT_GRASS23X_TMS_PIXEL_010B8AD8
+                            FORMAT_GRASS23X_TMS_PIXEL
                         } else {
-                            FORMAT_GRASS2_TMS_PIXEL_010B8B0C
+                            FORMAT_GRASS2_TMS_PIXEL
                         }
                     } else if grass_shader_30(e) {
-                        FORMAT_GRASS23X_PIXEL_010B8AC4
+                        FORMAT_GRASS23X_PIXEL
                     } else {
-                        FORMAT_GRASS2_PIXEL_010B8AEC
+                        FORMAT_GRASS2_PIXEL
                     };
                     typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, format, index]); words name, 0x104u32, format, index);
                     if grass_shader_30(e) {
-                        profile = GRASS_PROFILE_PS_3_0_010A93B4;
+                        profile = GRASS_PROFILE_PS_3_0;
                     }
                     let file = e.mem.u32(block);
                     engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
@@ -853,33 +828,33 @@ pub fn load(e: &mut Engine, this: Ptr) {
                     continue;
                 }
                 let mut multisampling = 1u8;
-                e.set_global(TRANSPARENCY_MULTISAMPLING_011F9421, multisampling);
+                e.set_global(TRANSPARENCY_MULTISAMPLING, multisampling);
                 for round in 0..4u32 {
                     if round > 0 {
-                        multisampling = e.global::<u8>(TRANSPARENCY_MULTISAMPLING_011F9421);
+                        multisampling = e.global::<u8>(TRANSPARENCY_MULTISAMPLING);
                     }
                     if round % 2 == 0 {
                         multisampling = u8::from(multisampling == 0);
-                        e.set_global(TRANSPARENCY_MULTISAMPLING_011F9421, multisampling);
+                        e.set_global(TRANSPARENCY_MULTISAMPLING, multisampling);
                     }
                     flip_grass_shader_30(e);
                     let format = if multisampling != 0 {
                         append_transparency_macro(e, block + 4);
-                        FORMAT_GRASS2_TMS_PIXEL_010B8B0C
+                        FORMAT_GRASS2_TMS_PIXEL
                     } else {
-                        FORMAT_GRASS2_PIXEL_010B8AEC
+                        FORMAT_GRASS2_PIXEL
                     };
                     typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, format, index]); words name, 0x104u32, format, index);
                     let file = e.mem.u32(block);
                     engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
                     if grass_shader_30(e) {
-                        let format = if e.global::<u8>(TRANSPARENCY_MULTISAMPLING_011F9421) != 0 {
-                            FORMAT_GRASS23X_TMS_PIXEL_010B8AD8
+                        let format = if e.global::<u8>(TRANSPARENCY_MULTISAMPLING) != 0 {
+                            FORMAT_GRASS23X_TMS_PIXEL
                         } else {
-                            FORMAT_GRASS23X_PIXEL_010B8AC4
+                            FORMAT_GRASS23X_PIXEL
                         };
                         typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, format, index]); words name, 0x104u32, format, index);
-                        profile = GRASS_PROFILE_PS_3_0_010A93B4;
+                        profile = GRASS_PROFILE_PS_3_0;
                     } else {
                         profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
                     }
@@ -931,7 +906,7 @@ pub fn setup_pass(e: &mut Engine, this: Ptr) {
                     let stage = new_default_stage(e, holder, 0, [3, 2, 0]);
                     set_pass_stage(e, pass, stage);
                     let stage = new_default_stage(e, holder, 1, [3, 2, 0]);
-                    let texture = e.global::<u32>(TEXTURE_011F9534);
+                    let texture = e.global::<u32>(TEXTURE);
                     e.mem.set_u32(stage + 8, texture);
                     e.mem.set_u32(stage + 0xc, 1);
                     set_pass_stage(e, pass, stage);
@@ -971,11 +946,11 @@ pub fn setup_pass(e: &mut Engine, this: Ptr) {
                 pass_render_state(e, pass, 0x13, 9);
                 pass_render_state(e, pass, 0x14, 1);
                 pass_render_state(e, pass, 0xe, 0);
-                let value = x87_quiet_bits(e.global::<u32>(STATE_VALUE_01200458));
+                let value = x87_quiet_bits(e.global::<u32>(STATE_VALUE));
                 pass_render_state(e, pass, 0xc3, value);
                 pass_render_state(e, pass, 0x98, 0x3f);
                 let vertex = e.mem.u32(base + 0x178 + 4 * index);
-                let filter = e.global::<u32>(SHADOW_FILTER_RESULT_011F948C);
+                let filter = e.global::<u32>(SHADOW_FILTER_RESULT);
                 let pixel = e.mem.u32(
                     base.wrapping_add(0x198)
                         .wrapping_add(filter.wrapping_mul(4)),
@@ -1002,10 +977,10 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, TALL_GRASS_VTABLE_010B8980);
-    construct_pointer_array(e, base + 0x6c, 0x2c, DESTRUCT_00B79930);
-    construct_pointer_array(e, base + 0x128, 0x18, DESTRUCT_00B66F20);
-    construct_pointer_array(e, base + 0x188, 7, DESTRUCT_00B66F20);
+    e.mem.set_u32(base, TALL_GRASS_VTABLE);
+    construct_pointer_array(e, base + 0x6c, 0x2c, 0x00b7_9930u32);
+    construct_pointer_array(e, base + 0x128, 0x18, DESTRUCT);
+    construct_pointer_array(e, base + 0x188, 7, DESTRUCT);
     for offset in (0x1b0u32..=0x1dc).step_by(4) {
         e.mem.set_f32(base + offset, 0.0);
     }
@@ -1013,10 +988,10 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     super::bs_shader::assign_pointer(e, base + 0x28, declaration.addr());
     e.mem.set_f32(base + 0x11c, 0.0);
     for index in 0..4u32 {
-        let word = e.global::<u32>(WORDS_011A9BD0 + 4 * index);
-        e.set_global::<u32>(WORDS_01200570 + 4 * index, word);
+        let word = e.global::<u32>(WORDS + 4 * index);
+        e.set_global::<u32>(0x0120_0570u32 + 4 * index, word);
     }
-    let count: u16 = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
+    let count: u16 = if e.global::<i32>(SHADER_MODEL) < 2 {
         0x50
     } else {
         0xe4
@@ -1032,7 +1007,7 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
 // Typed from 00bacf00
 pub fn create(e: &mut Engine) -> Ptr {
     with_allocation_context(e, CONTEXT_TALL_GRASS, |e| {
-        let renderer = e.global::<u32>(RENDERER_011F9508);
+        let renderer = e.global::<u32>(RENDERER);
         let declaration = typed_call!(
             FAMILY,
             0x00e7_6700,
@@ -1108,13 +1083,13 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00bad100
 pub fn create_maps(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let empty = CONSTANT_EMPTY_NAME_01011584;
+    let empty = CONSTANT_EMPTY_NAME;
     with_allocation_context(e, CONTEXT_TALL_GRASS, |e| {
         if e.mem.u32(base + 0x34) == 0 {
             make_constant_map(e, base, 0x34, 0);
             let entries = [
                 [
-                    WORLD_VIEW_PROJ_TRANSPOSE_010A1E50,
+                    WORLD_VIEW_PROJ_TRANSPOSE,
                     0x2000_0009,
                     0,
                     9,
@@ -1125,15 +1100,11 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                     0,
                     0,
                 ],
-                vector_entry(
-                    SHADOW_PROJ_TRANSFORM_010AF648,
-                    0xd,
-                    SHADOW_PROJECTION_011FD884,
-                ),
-                vector_entry(FOG_PARAM_010B8C54, 0xf, FOG_PARAM_011FA280),
-                vector_entry(FOG_COLOR_010B8C48, 0xe, FOG_COLOR_011FA290),
+                vector_entry(SHADOW_PROJ_TRANSFORM, 0xd, SHADOW_PROJECTION),
+                vector_entry(FOG_PARAM, 0xf, 0x011f_a280u32),
+                vector_entry(FOG_COLOR, 0xe, 0x011f_a290u32),
                 [
-                    GROUPED_CONSTANTS_010B8C34,
+                    GROUPED_CONSTANTS,
                     0x1000_0009,
                     0,
                     0,
@@ -1141,7 +1112,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                     empty,
                     0x90,
                     4,
-                    LIGHT_DIRECTION_01200510,
+                    LIGHT_DIRECTION,
                     0,
                 ],
             ];
@@ -1155,7 +1126,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                 base,
                 0x34,
                 [
-                    INSTANCE_DATA_010B8C24,
+                    INSTANCE_DATA,
                     0x1000_0009,
                     0,
                     0x14,
@@ -1168,15 +1139,15 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                 ],
             );
             let map = e.mem.u32(base + 0x34);
-            let entry = e.vcall(map, 0x70, &args![INSTANCE_DATA_010B8C24]).u32();
+            let entry = e.vcall(map, 0x70, &args![INSTANCE_DATA]).u32();
             e.mem.set_u32(base + 0x1a8, entry);
         }
         if e.mem.u32(base + 0x30) == 0 {
             make_constant_map(e, base, 0x30, 2);
             for (name, register, offset) in [
-                (POINT_LIGHT_COLOR_010B8C10, 2u32, 0x1b0u32),
-                (POINT_LIGHT_DATA_010B8BFC, 4, 0x1c0),
-                (ALPHA_TEST_REF_010B8BEC, 3, 0x1d0),
+                (POINT_LIGHT_COLOR, 2u32, 0x1b0u32),
+                (POINT_LIGHT_DATA, 4, 0x1c0),
+                (ALPHA_TEST_REF, 3, 0x1d0),
             ] {
                 add_constant_entry(e, base, 0x30, vector_entry(name, register, base + offset));
             }

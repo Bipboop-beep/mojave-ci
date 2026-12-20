@@ -41,7 +41,7 @@ const MAIN_THREAD_ID: u32 = 0x3c;
 const MAP_BASE_VTABLE: u32 = 0x010f_1cc4;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MAP_ROOT_VTABLE: u32 = 0x010f_1ca4;
-const MAP_VTABLE_010F1D04: u32 = 0x010f_1d04;
+const MAP_VTABLE: u32 = 0x010f_1d04;
 const MOVIE_CONTEXT: u32 = 0x14;
 const MOVIE_OPEN_FILE: u32 = 0x00ec_0ac0;
 const MOVIE_SETTINGS: u32 = 0x0126_fac4;
@@ -277,7 +277,7 @@ pub fn construct_player(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(map, MAP_BASE_VTABLE);
     e.mem.set_u32(map, STRING_MAP_VTABLE);
     e.mem.set_u8(map + 0x10, 1);
-    e.mem.set_u32(map, MAP_VTABLE_010F1D04);
+    e.mem.set_u32(map, MAP_VTABLE);
     e.mem.set_u32(map, NAME_MAP_VTABLE);
     this
 }
@@ -405,6 +405,7 @@ pub fn wait_for_loader(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00ec16d0
+#[allow(clippy::too_many_arguments)]
 pub fn start_sequence(
     e: &mut Engine,
     this: Ptr,
@@ -672,6 +673,7 @@ pub fn advance_player(e: &mut Engine, this: Ptr, first: u32, second: u32) -> boo
 }
 
 // Typed from 00ec2320
+#[allow(clippy::too_many_arguments)]
 pub fn play(
     e: &mut Engine,
     this: Ptr,
@@ -858,6 +860,7 @@ pub fn unlock_tile(e: &mut Engine, set: Ptr) -> u32 {
 }
 
 // Typed from 00ebfda0
+#[allow(clippy::too_many_arguments)]
 pub fn lock_tile(
     e: &mut Engine,
     set: Ptr,
@@ -1170,6 +1173,7 @@ pub fn update(e: &mut Engine, this: Ptr, go_on: u8, keep_going: u8, no_viewport:
 }
 
 // Typed from 00ec0e00
+#[allow(clippy::too_many_arguments)]
 pub fn play_frames(
     e: &mut Engine,
     this: Ptr,

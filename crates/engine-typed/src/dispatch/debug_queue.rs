@@ -95,13 +95,13 @@ fn entry_at(this: Ptr<DebugText>, index: u32) -> Ptr<DebugTextData> {
 fn height_address(this: Ptr<DebugText>, column: i32) -> u32 {
     this.addr()
         .wrapping_add(DebugText::iHeight.off)
-        .wrapping_add((column.cast_unsigned()).wrapping_mul(4))
+        .wrapping_add((u32::from_ne_bytes(column.to_ne_bytes())).wrapping_mul(4))
 }
 
 fn x_location_address(this: Ptr<DebugText>, column: i32) -> u32 {
     this.addr()
         .wrapping_add(DebugText::iXLocation.off)
-        .wrapping_add((column.cast_unsigned()).wrapping_mul(4))
+        .wrapping_add((u32::from_ne_bytes(column.to_ne_bytes())).wrapping_mul(4))
 }
 
 fn allocate_block(e: &mut Engine, size: u32) -> u32 {
@@ -206,7 +206,7 @@ fn font_object(e: &mut Engine, number: i32) -> u32 {
     let fonts: u32 = e.global(FONT_MANAGER);
     e.mem.u32(
         fonts
-            .wrapping_add((number.cast_unsigned()).wrapping_mul(4))
+            .wrapping_add((u32::from_ne_bytes(number.to_ne_bytes())).wrapping_mul(4))
             .wrapping_sub(4),
     )
 }
@@ -339,7 +339,7 @@ fn remove_floating_text(e: &mut Engine, list: Ptr<NiTPointerList>, element: Ptr<
 
 fn handle_text_update(e: &mut Engine, this: Ptr<DebugText>, print_data: Ptr<SPrintData>) {
     let index = e.get(print_data, SPrintData::iIndex);
-    let entry = entry_at(this, index.cast_unsigned());
+    let entry = entry_at(this, u32::from_ne_bytes(index.to_ne_bytes()));
     let data = e.get(print_data, SPrintData::pTextData);
     if !e.get(entry, DebugTextData::spNode).is_null() {
         typed_call!(
@@ -734,6 +734,7 @@ fn attach_alpha_property(e: &mut Engine, node: u32) -> u32 {
     property
 }
 
+#[allow(clippy::too_many_arguments)]
 fn build_floating_text(
     e: &mut Engine,
     node: u32,
@@ -1098,6 +1099,7 @@ pub fn queue_update(e: &mut Engine, this: Ptr<DebugText>, text: u32, index: i32)
 }
 
 // Typed from 00a0f8b0
+#[allow(clippy::too_many_arguments)]
 pub fn print(
     e: &mut Engine,
     this: Ptr<DebugText>,
@@ -1172,6 +1174,7 @@ pub fn print(
 }
 
 // Typed from 00a0fe20
+#[allow(clippy::too_many_arguments)]
 pub fn create(
     e: &mut Engine,
     _this: Ptr<DebugText>,
@@ -1420,6 +1423,7 @@ pub fn text_at(e: &mut Engine, this: Ptr<DebugText>, x: f32, y: f32, justify: i3
 }
 
 // Typed from 00a10770
+#[allow(clippy::too_many_arguments)]
 pub fn create_floating(
     e: &mut Engine,
     text: u32,

@@ -921,6 +921,7 @@ fn bsaudiomanager_00ad9870() {
         0x00ad9870,
         audio::bsaudiomanager::bs_audio_manager_shutdown(Ptr<BSAudioManager>)
     ))
+    .goes_by_address(&[0x00a0_c850])
     .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1454,6 +1455,7 @@ fn bsaudiomanager_00ada330() {
         0x00ada330,
         audio::bsaudiomanager::bs_audio_manager_synch_voice_states(Ptr<BSAudioManager>)
     ))
+    .goes_by_address(&[0x00a0_c850])
     .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
@@ -1751,6 +1753,7 @@ fn bsaudiomanager_00adcd80() {
         0x00adcd80,
         audio::bsaudiomanager::fn_00adcd80(Ptr<BSAudioManager>, u32)
     ))
+    .goes_by_address(&[0x00a0_c9f0])
     .manager_world()
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 8, 12]), Input::Word])
     .setup(|e, c| {
@@ -1828,7 +1831,7 @@ fn bsaudiomanager_00add1e0() {
         e.mem.set_u32(0x0300_0010, 1 + shape);
         vec![this.addr(), sound_hash, directory_hash, c.word(2)]
     })
-    .goes_by_address(&[0x00ae_8090])
+    .goes_by_address(&[0x00ae_8090, 0x00a0_c9f0])
     .run()
     .assert_same();
 }
@@ -1935,6 +1938,7 @@ fn bsaudiomanager_00adddd0() {
         0x00adddd0,
         audio::bsaudiomanager::fn_00adddd0(Ptr<BSAudioManager>)
     ))
+    .goes_by_address(&[0x00a0_c850])
     .manager_world()
     // The moving-reference getter and the moving sounds are translations: both sides run them.
     .translation_calls_plainly(&[0x00ae_7ee0, 0x00ae_7e60])

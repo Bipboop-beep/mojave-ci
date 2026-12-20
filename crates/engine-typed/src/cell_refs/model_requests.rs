@@ -402,7 +402,7 @@ const BIPED_ANIM_ATTACH_HELMET: u32 = 0x004a_eb20;
 const BIPED_ANIM_CLONE_HELMET: u32 = 0x004a_e910;
 const BIPED_ANIM_LOAD_FACE_GEN_MODEL: u32 = 0x004a_e790;
 const BIP_PATTERN: u32 = 0x0101_666c;
-const BS_STREAM_LOAD: u32 = 0x00c3_a8a0;
+
 const BUILD_DISTANT_3D: u32 = 0x0051_cba0;
 const CELL_COUNT_SETTING: u32 = 0x011c_63cc;
 const CHILD_IDLE_DIRECTORY: u32 = 0x0101_6f58;
@@ -524,7 +524,7 @@ const SMALL_RADIUS: u32 = 0x0101_6978;
 const SOURCE_TYPE: u32 = 0x0118_31e8;
 const SPECIAL_ANIMS_DIRECTORY: u32 = 0x0101_6f0c;
 const SPECIAL_REFERENCE: u32 = 0x011d_ea3c;
-const STREAM_FREE_ALL_OBJECTS: u32 = 0x00c3_b370;
+
 const STRSTR: u32 = 0x00ec_7750;
 const TASKS_DATA_HANDLER: u32 = 0x011c_3f2c;
 const TASKS_LOADER: u32 = 0x011c_3b3c;
@@ -1921,7 +1921,7 @@ pub(crate) fn queued_kf_run_in_context(e: &mut Engine, this: Ptr<QueuedKF>) {
             let name = kf_file_name(e, this);
             loaded = engine_core::typed_call!(
                 crate::nimain::FAMILY,
-                BS_STREAM_LOAD,
+                0x00c3_a8a0,
                 crate::nimain::bs_stream::load(
                     e,
                     crate::word_as(stream),
@@ -2072,7 +2072,7 @@ pub(crate) fn queued_model_run_in_context(e: &mut Engine, this: Ptr<QueuedModel>
             let name = model_file_name(e, this);
             create = engine_core::typed_call!(
                 crate::nimain::FAMILY,
-                BS_STREAM_LOAD,
+                0x00c3_a8a0,
                 crate::nimain::bs_stream::load(
                     e,
                     crate::word_as(stream),
@@ -2479,7 +2479,7 @@ pub fn model_init_model(
     {
         engine_core::typed_call!(
             crate::nimain::FAMILY,
-            STREAM_FREE_ALL_OBJECTS,
+            0x00c3_b370,
             crate::nimain::bs_stream::free_objects(e, crate::word_as(stream))
         );
 

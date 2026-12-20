@@ -1851,7 +1851,7 @@ fn calc_scene(
                 w[4].cast_signed()
             )
         } else {
-            w[3].cast_signed().to_string()
+            i32::from_ne_bytes(w[3].to_ne_bytes()).to_string()
         };
         e.mem.write(w[0], digits.as_bytes());
         e.mem.set_u8(w[0] + digits.len() as u32, 0);

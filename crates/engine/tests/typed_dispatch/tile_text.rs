@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -42,9 +43,8 @@ const ALPHA_SCALE: u32 = 0x0101_e568;
 const DEPTH_STEP: u32 = 0x0106_f290;
 const NODE_VTABLE: u32 = 0x0003_0000;
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+fn check(diff: Diff) -> Diff {
+    diff.control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::interface::INTERFACE)
@@ -55,10 +55,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 
 #[test]
 fn init() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_1a10,
         tile_text::init(Ptr<TileText>, Ptr<Tile>, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         quiet(
             e,
@@ -80,10 +81,11 @@ fn init() {
 
 #[test]
 fn make_node() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_1af0,
         tile_text::make_node(Ptr<TileText>) -> Ptr
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _) = make_node_engine(e, 0.0, false, 5.0);
 
@@ -92,10 +94,11 @@ fn make_node() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_1af0,
         tile_text::make_node(Ptr<TileText>) -> Ptr
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _) = make_node_engine(e, 0.0, false, 2.0);
         let raised = Rc::new(RefCell::new(0.0f32));
@@ -118,10 +121,11 @@ fn make_node() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_1af0,
         tile_text::make_node(Ptr<TileText>) -> Ptr
     ))
+    .with(check)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         use engine_core::extend::{Owner, SiteSlot};
@@ -146,10 +150,11 @@ fn make_node() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_1af0,
         tile_text::make_node(Ptr<TileText>) -> Ptr
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _) = make_node_engine(e, 1.0, false, 2.0);
         e.register(FONT_MANAGER_CREATE_TEXT, |e, a| {
@@ -177,10 +182,11 @@ fn make_node() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_1af0,
         tile_text::make_node(Ptr<TileText>) -> Ptr
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _) = make_node_engine(e, 0.0, true, 2.0);
         e.register(FONT_MANAGER_CREATE_TEXT, |_, _| Ret::default());
@@ -193,10 +199,11 @@ fn make_node() {
 
 #[test]
 fn post_parse() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_25b0,
         tile_text::post_parse(Ptr<TileText>, i32, f32, Ptr) -> Ptr<TileText>
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[0xfc4, 0xfb7, 0xfa1]),
         Input::Of(&[0x4000_0000, 0x3f80_0000, 0x7fc0_0000]),
@@ -278,7 +285,7 @@ fn make_node_engine(e: &mut Engine, html: f64, new_fonts: bool, font: f64) -> (P
         ..Ret::default()
     });
     e.register(FTOL, |_, a| Ret {
-        eax: engine_core::x87::fistp_chop(f64::take(a, &mut 0)).cast_unsigned(),
+        eax: u32::from_ne_bytes(engine_core::x87::fistp_chop(f64::take(a, &mut 0)).to_ne_bytes()),
         ..Ret::default()
     });
     e.register(INTERFACE_GET_SCREEN_WIDTH, |_, _| Ret {

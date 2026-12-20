@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -34,15 +35,15 @@ fn with_refcounts(e: &mut Engine) {
 }
 
 const BASE_REGISTER_STREAMABLES: u32 = 0x00bc_3770;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
 }
 #[test]
 fn link() {
-    check(entry!(0x00b6_6780, lighting_links::link(Ptr, Ptr)))
+    Diff::new(entry!(0x00b6_6780, lighting_links::link(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             const DELETE_THIS: u32 = 0x0100_0004;
 
@@ -65,7 +66,8 @@ fn link() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b6_6810, lighting_links::construct(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00b6_6810, lighting_links::construct(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             with_refcounts(e);
             e.map(OBJECT_COUNT, 4);
@@ -78,7 +80,8 @@ fn construct() {
 }
 #[test]
 fn register_streamables() {
-    check(entry!(0x00b6_67e0, lighting_links::register_streamables(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b6_67e0, lighting_links::register_streamables(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(BASE_REGISTER_STREAMABLES, |_, a| (a[1] != 0).into_ret());
             e.put_vtable(0x0f00_1000, &[0; 0x16]);
@@ -92,7 +95,8 @@ fn register_streamables() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_67e0, lighting_links::register_streamables(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b6_67e0, lighting_links::register_streamables(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(BASE_REGISTER_STREAMABLES, |_, a| (a[1] != 0).into_ret());
             e.put_vtable(0x0f00_1000, &[0; 0x16]);
@@ -106,7 +110,8 @@ fn register_streamables() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_67e0, lighting_links::register_streamables(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b6_67e0, lighting_links::register_streamables(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(BASE_REGISTER_STREAMABLES, |_, a| (a[1] != 0).into_ret());
             e.put_vtable(0x0f00_1000, &[0; 0x16]);

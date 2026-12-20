@@ -1888,7 +1888,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(loaded_scene::CALLS)
-    .goes_by_address(&[0x0055_9450, 0x00a5_fd70])
+    .goes_by_address(&[0x0055_9450, 0x00a5_fd70, 0x00ec_17c0])
     .translation_calls_plainly(&[0x0045_15a0, 0x0045_23c0, 0x0045_0b80, 0x0045_0dd0])
     .goes_by_address(&[0x008d_8520])
     .expect_stops(|case| case.word(0) == 1)

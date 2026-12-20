@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -158,16 +159,16 @@ fn noop(e: &mut Engine, addrs: &[u32]) {
 }
 
 const RENDERER_CALL_00E814B0: u32 = 0x00e8_14b0;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
 }
 #[test]
 fn create_branch_maps() {
-    check(entry!(0x00bd_4d30, lod_passes::create_branch_maps(Ptr)))
+    Diff::new(entry!(0x00bd_4d30, lod_passes::create_branch_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             const MAP_VTABLE: u32 = 0x0e31_0000;
             rig(e);
@@ -185,7 +186,8 @@ fn create_branch_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_4d30, lod_passes::create_branch_maps(Ptr)))
+    Diff::new(entry!(0x00bd_4d30, lod_passes::create_branch_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             const MAP_VTABLE: u32 = 0x0e31_0000;
             rig(e);
@@ -212,7 +214,8 @@ fn create_branch_maps() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bd_5330, lod_passes::destroy(Ptr)))
+    Diff::new(entry!(0x00bd_5330, lod_passes::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[MEMORY_DEALLOCATE, VECTOR_DESTRUCT, BS_SHADER_DESTRUCT]);
@@ -229,7 +232,8 @@ fn destroy() {
 }
 #[test]
 fn load_pass() {
-    check(entry!(0x00bd_5a40, lod_passes::load_pass(Ptr) -> bool))
+    Diff::new(entry!(0x00bd_5a40, lod_passes::load_pass(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             e.map(0x011f_9000, 0x1000);
@@ -241,7 +245,8 @@ fn load_pass() {
 }
 #[test]
 fn bind() {
-    check(entry!(0x00bd_4ed0, lod_passes::bind(Ptr)))
+    Diff::new(entry!(0x00bd_4ed0, lod_passes::bind(Ptr)))
+        .with(check)
         .setup(|e, _| {
             noop(e, &[RENDERER_CALL_00E814B0]);
             let this = e.mem.alloc(0x98);
@@ -253,7 +258,8 @@ fn bind() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_4ed0, lod_passes::bind(Ptr)))
+    Diff::new(entry!(0x00bd_4ed0, lod_passes::bind(Ptr)))
+        .with(check)
         .setup(|e, _| {
             noop(e, &[RENDERER_CALL_00E814B0]);
             let this = e.mem.alloc(0x98);
@@ -272,7 +278,8 @@ use super::branch::vobject;
 
 #[test]
 fn create() {
-    check(entry!(0x00bd_5920, lod_passes::create() -> Ptr))
+    Diff::new(entry!(0x00bd_5920, lod_passes::create() -> Ptr))
+        .with(check)
         .setup(move |e, _| {
             super::beam::creator(e, 0x00bd_5670, &[]);
             vec![]
@@ -284,7 +291,8 @@ fn create() {
 #[test]
 fn load() {
     for model in [1i32, 2] {
-        check(entry!(0x00bd_4f30, lod_passes::load(Ptr)))
+        Diff::new(entry!(0x00bd_4f30, lod_passes::load(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 loader_rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -301,7 +309,8 @@ fn load() {
 #[test]
 fn construct() {
     for model in [1i32, 2] {
-        check(entry!(0x00bd_5670, lod_passes::construct(Ptr, Ptr) -> Ptr))
+        Diff::new(entry!(0x00bd_5670, lod_passes::construct(Ptr, Ptr) -> Ptr))
+            .with(check)
             .setup(move |e, _| {
                 rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -323,7 +332,8 @@ fn construct() {
 #[test]
 fn setup_pass() {
     for model in [1i32, 2] {
-        check(entry!(0x00bd_5490, lod_passes::setup_pass(Ptr)))
+        Diff::new(entry!(0x00bd_5490, lod_passes::setup_pass(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 pass_rig(e);
                 e.map(0x011f_9000, 0x1000);

@@ -11,20 +11,21 @@ const MAP_LOOKUP: u32 = 0x0e72_0070;
 const MAP_VTABLE: u32 = 0x0e73_0000;
 
 const REFERENCE_DELETE: u32 = 0x0e70_0000;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::shader::{tile_maps, SHADER};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00bc_aff0, tile_maps::create_maps(Ptr)))
+    Diff::new(entry!(0x00bc_aff0, tile_maps::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             map_rig(e);
             let this = e.mem.alloc(0x90);
@@ -33,7 +34,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_aff0, tile_maps::create_maps(Ptr)))
+    Diff::new(entry!(0x00bc_aff0, tile_maps::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             map_rig(e);
             let this = e.mem.alloc(0x90);

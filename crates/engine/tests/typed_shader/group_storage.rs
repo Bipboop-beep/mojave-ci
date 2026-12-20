@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -6,14 +7,14 @@ use engine_typed::shader::{group_storage, SHADER};
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const REF_OBJECT_COUNT: u32 = 0x011f_4400;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b6_68b0, group_storage::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b6_68b0, group_storage::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(INTERLOCKED_INCREMENT, |e, a| {
                 let v = e.mem.u32(a[0]).wrapping_add(1);

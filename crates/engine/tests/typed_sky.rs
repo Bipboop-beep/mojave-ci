@@ -1756,6 +1756,8 @@ fn moon_initialize_builds_the_quads_and_nodes() {
             0x00a5_ecb0,
             0x0045_cec0,
             0x0068_15c0,
+            0x00b5_5840,
+            0x00b5_7e30,
         ])
         .goes_by_address(&[
             0x0040_1000,
@@ -1843,6 +1845,7 @@ fn moon_update_moves_and_shows_the_parts() {
             0x0063_3c90,
             0x0066_b0d0,
             0x0045_cec0,
+            0x00b5_5840,
         ])
         .goes_by_address(&[
             0x0040_4eb0,
@@ -2870,7 +2873,7 @@ const ACCUMULATOR_FLOAT: u32 = 0x0050_8050;
 fn sun_constructor() {
     Diff::new(entry!(0x0064_04f0, sky_sun::sun_construct(Ptr) -> Ptr))
         .family(&SKY)
-        .goes_by_address(&[0x00aa_13e0, 0x0063_3c90, 0x0066_b0d0])
+        .goes_by_address(&[0x00aa_13e0, 0x0063_3c90, 0x0066_b0d0, 0x00b6_60d0])
         .setup(|e, _| {
             quiet_all(e, &[0x0063_3c90, 0x0066_b0d0]);
             e.register(0x00aa_13e0, |_, _| 0x0060_0000u32.into_ret());
@@ -3809,7 +3812,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
+    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450, 0x00b5_7e30])
     .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
     .goes_by_address(&[0x004a_5200, 0x0054_0830])
     .inputs(&[Input::Of(&[1])])
@@ -3840,7 +3843,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
+    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450, 0x00b5_7e30])
     .goes_by_address(&[0x0053_9ef0, 0x0054_95f0, 0x005a_8060])
     .goes_by_address(&[0x004a_5200, 0x0054_0830])
     .inputs(&[Input::Of(&[0])])
@@ -3897,7 +3900,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450])
+    .goes_by_address(&[0x004a_7bd0, 0x0050_81b0, 0x0075_9450, 0x00b5_7e30])
     .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
     .goes_by_address(&[0x004a_5200, 0x0054_0830])
     .inputs(&[Input::Of(&[0])])
@@ -3924,7 +3927,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     ))
     .family(&SKY)
     .goes_by_address(BUILD_GOES_BY_ADDRESS)
-    .goes_by_address(&[0x004a_7bd0])
+    .goes_by_address(&[0x004a_7bd0, 0x00b5_7e30])
     .goes_by_address(&[0x0053_9ef0, 0x005a_8060])
     .goes_by_address(&[0x004a_5200, 0x0054_0830])
     .inputs(&[Input::Of(&[0])])

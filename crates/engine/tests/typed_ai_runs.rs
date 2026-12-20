@@ -2995,6 +2995,7 @@ fn place_controller_builds_or_places_the_controller() {
         0x00c7_0c90,
         0x0064_6660,
         0x00c7_41e0,
+        0x00b6_b910,
     ])
     .goes_by_address(&[0x0052_5420])
     .goes_by_address(&[0x0085_7230])

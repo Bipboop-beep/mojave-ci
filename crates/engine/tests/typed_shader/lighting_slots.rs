@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -29,16 +30,16 @@ fn object_with_slot_d0(e: &mut Engine) -> u32 {
 }
 
 const IS_EQUAL_00B70270: u32 = 0x00b7_0270;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::draw::DRAW)
         .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
 fn delete_accumulator() {
-    check(entry!(0x00b6_64f0, lighting_slots::delete_accumulator(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00b6_64f0, lighting_slots::delete_accumulator(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             quiet(e, ACCUMULATOR_DESTRUCTOR);
             quiet(e, DEALLOCATE_SIZED);
@@ -46,7 +47,8 @@ fn delete_accumulator() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_64f0, lighting_slots::delete_accumulator(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00b6_64f0, lighting_slots::delete_accumulator(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             quiet(e, ACCUMULATOR_DESTRUCTOR);
             quiet(e, DEALLOCATE_SIZED);
@@ -57,7 +59,8 @@ fn delete_accumulator() {
 }
 #[test]
 fn draw_default() {
-    check(entry!(0x00b6_65a0, lighting_slots::draw_default(u32)))
+    Diff::new(entry!(0x00b6_65a0, lighting_slots::draw_default(u32)))
+        .with(check)
         .setup(|e, _| {
             quiet(e, ACCUMULATOR_PASS_00B65AE0);
             quiet(e, ACCUMULATOR_PASS_00B65C60);
@@ -68,10 +71,11 @@ fn draw_default() {
 }
 #[test]
 fn copy_and_apply() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_65d0,
         lighting_slots::copy_and_apply(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         quiet(e, HELPER_00B702B0);
         let this = object_with_slot_d0(e);
@@ -82,7 +86,8 @@ fn copy_and_apply() {
 }
 #[test]
 fn load() {
-    check(entry!(0x00b6_6600, lighting_slots::load(Ptr, u32)))
+    Diff::new(entry!(0x00b6_6600, lighting_slots::load(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             quiet(e, HELPER_00B70290);
             let this = object_with_slot_d0(e);
@@ -93,10 +98,11 @@ fn load() {
 }
 #[test]
 fn set_channels() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_6640,
         lighting_slots::set_channels(Ptr, u8, u8, u8, u8, u8, u8, u8, u8, u8, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let this = e.mem.alloc(0xc8);
         let target = e.mem.alloc(0x10);
@@ -106,10 +112,11 @@ fn set_channels() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_6640,
         lighting_slots::set_channels(Ptr, u8, u8, u8, u8, u8, u8, u8, u8, u8, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let this = e.mem.alloc(0xc8);
         let target = e.mem.alloc(0x10);
@@ -123,7 +130,8 @@ fn set_channels() {
 }
 #[test]
 fn equal() {
-    check(entry!(0x00b6_65c0, lighting_slots::equal(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b6_65c0, lighting_slots::equal(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(IS_EQUAL_00B70270, |_, _| 1u32.into_ret());
             args![0x10u32, 0x20u32].to_vec()
@@ -133,14 +141,16 @@ fn equal() {
 }
 #[test]
 fn reset_texture() {
-    check(entry!(0x00b6_6620, lighting_slots::reset_texture(Ptr, u32)))
+    Diff::new(entry!(0x00b6_6620, lighting_slots::reset_texture(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let this = e.mem.alloc(0xe0);
             args![this, 3u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_6620, lighting_slots::reset_texture(Ptr, u32)))
+    Diff::new(entry!(0x00b6_6620, lighting_slots::reset_texture(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let this = e.mem.alloc(0xe0);
             args![this, 4u32].to_vec()
@@ -150,10 +160,11 @@ fn reset_texture() {
 }
 #[test]
 fn visit_textures() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_66d0,
         lighting_slots::visit_textures(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.put_vtable(0x0f00_1000, &[0; 0x25]);
         e.mem.set_u32(0x0f00_1090, 0x0f00_0090);
@@ -172,7 +183,8 @@ fn visit_textures() {
 
 #[test]
 fn set_strength() {
-    check(entry!(0x00b6_6700, lighting_slots::set_strength(Ptr, f32)))
+    Diff::new(entry!(0x00b6_6700, lighting_slots::set_strength(Ptr, f32)))
+        .with(check)
         .inputs(&[Input::Of(&[
             0xbf00_0000,
             0x8000_0000,

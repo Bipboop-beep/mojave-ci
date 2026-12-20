@@ -184,7 +184,7 @@ pub fn post_parse(
             typed_call!(
                 crate::interface::FAMILY,
                 0x0070_3c00,
-                crate::interface::interface_cpp::fn_00703c00(e, &[NO_MENU_CLASS]); words NO_MENU_CLASS
+                crate::interface::interface_cpp::fn_00703c00(e, &args![NO_MENU_CLASS]); words NO_MENU_CLASS
             );
         } else {
             let menu = e.get(this, TileMenu::pMenu);
@@ -271,19 +271,18 @@ pub fn post_parse(
         };
         let menu = e.get(this, TileMenu::pMenu);
         let id = menu_id(e, menu);
-        if (FIRST_MENU_ID..=LAST_MENU_ID).contains(&id) {
-            if e.hook_users(engine_core::extend::Hook::MenuState) == 0
+        if (FIRST_MENU_ID..=LAST_MENU_ID).contains(&id)
+            && (e.hook_users(engine_core::extend::Hook::MenuState) == 0
                 || e.site(
                     0x00a1_f2f9,
                     &[u32::from_ne_bytes(id.to_ne_bytes()), u32::from(shown)],
                 )
-                .is_none()
-            {
-                e.mem.set_u8(
-                    MENU_ID_BYTES.wrapping_add(u32::from_ne_bytes(id.to_ne_bytes())),
-                    shown,
-                );
-            }
+                .is_none())
+        {
+            e.mem.set_u8(
+                MENU_ID_BYTES.wrapping_add(u32::from_ne_bytes(id.to_ne_bytes())),
+                shown,
+            );
         }
     }
     Ptr::NULL

@@ -946,7 +946,7 @@ fn setup_prepare() {
     // actors, lights and models; the saved object.
     Diff::new(entry!(0x0087_1290, shadows::prepare(Ptr<_>)))
         .common()
-        .goes_by_address(&[0x0087_1a50])
+        .goes_by_address(&[0x0087_1a50, 0x00b6_ee70])
         .goes_by_address(&[0x005b_f7b0, 0x00b4_f570])
         .inputs(&[
             Input::Of(&[7, 0, 1, 2, 3, 5, 6]),
@@ -975,7 +975,13 @@ fn setup_frame_target() {
         frame::frame_target(Ptr<_>, u32, u32, u8, u8) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0087_31a0, 0x0087_31d0])
+    .goes_by_address(&[
+        0x0087_31a0,
+        0x0087_31d0,
+        0x00b6_b890,
+        0x00b6_b8d0,
+        0x00b6_e110,
+    ])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -1178,6 +1184,14 @@ fn setup_world_frame() {
             0x0087_5110,
             0x0087_5fd0,
             0x0087_6850,
+            0x00b6_4570,
+            0x00b6_5550,
+            0x00b6_5ec0,
+            0x00b6_b790,
+            0x00b6_b890,
+            0x00b6_b8d0,
+            0x00b6_bee0,
+            0x00b6_e110,
         ])
         .goes_by_address(&[0x004f_b0b0])
         .goes_by_address(&[0x004e_2120, 0x0068_3a60])
@@ -1459,7 +1473,13 @@ fn setup_world_pass() {
     ))
     .common()
     .ignore_calls(&[0x0045_4b30])
-    .goes_by_address(&[0x0045_7070, 0x0045_c4c0, 0x0048_f200])
+    .goes_by_address(&[
+        0x0045_7070,
+        0x0045_c4c0,
+        0x0048_f200,
+        0x00b6_bee0,
+        0x00b6_bfc0,
+    ])
     .goes_by_address(&[0x004f_b0b0, 0x008c_80e0, 0x009b_4440])
     .goes_by_address(&[0x004a_0eb0, 0x009d_9f20])
     .goes_by_address(&[0x004a_1a30, 0x004e_bbc0, 0x005b_ac50])
@@ -1751,7 +1771,7 @@ fn setup_overlay_passes() {
     };
     Diff::new(entry!(0x0087_46d0, overlay::first_person_node(Ptr<_>, u32)))
         .common()
-        .goes_by_address(&[0x004e_bbc0])
+        .goes_by_address(&[0x004e_bbc0, 0x00b6_b790, 0x00b6_b8d0, 0x00ba_3840])
         .inputs(&inputs)
         .setup(main_and(2))
         .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
@@ -1764,21 +1784,39 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
-    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00bc_5c20,
+        0x00b6_b790,
+        0x00b6_b8d0,
+        0x00ba_3840,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_49b0, overlay::overlay_target(Ptr<_>) -> u8))
         .common()
         .inputs(&inputs)
         .setup(main_and(1))
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00bc_5c20,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4ac0, overlay::overlay_draws(Ptr<_>, u32)))
         .common()
         .inputs(&inputs)
         .setup(main_and(2))
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00bc_5c20,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1786,7 +1824,7 @@ fn setup_overlay_passes() {
         overlay::texture_group(Ptr<_>, u32, u32, u32)
     ))
     .common()
-    .goes_by_address(&[0x004e_9510])
+    .goes_by_address(&[0x004e_9510, 0x00b6_b790, 0x00b6_b8d0, 0x00ba_3840])
     .inputs(&inputs)
     .setup(main_and(4))
     .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
@@ -1794,7 +1832,13 @@ fn setup_overlay_passes() {
     .assert_same();
     Diff::new(entry!(0x0087_5e40, overlay::water_pass(Ptr<_>, u32, u32)))
         .common()
-        .goes_by_address(&[0x004a_d0c0, 0x004a_d1d0])
+        .goes_by_address(&[
+            0x004a_d0c0,
+            0x004a_d1d0,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+        ])
         .inputs(&inputs)
         .setup(main_and(3))
         .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
@@ -1807,7 +1851,13 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
-    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00bc_5c20,
+        0x00b6_b790,
+        0x00b6_b8d0,
+        0x00ba_3840,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1817,14 +1867,26 @@ fn setup_overlay_passes() {
     .common()
     .inputs(&inputs)
     .setup(main_and(3))
-    .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+    .goes_by_address(&[
+        0x00a7_4480,
+        0x00bc_5c20,
+        0x00b6_b790,
+        0x00b6_b8d0,
+        0x00ba_3840,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(0x0087_6a20, overlay::interface_end(Ptr<_>, u32)))
         .common()
         .inputs(&inputs)
         .setup(main_and(2))
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00bc_5c20,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+        ])
         .run()
         .assert_same();
     // The getters on an object with words at +0x118 and +0x674 and an image-space texture at +0x7c.
@@ -1841,28 +1903,52 @@ fn setup_overlay_passes() {
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00bc_5c20,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4900, overlay::fov(Ptr<_>) -> f32))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00bc_5c20,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_4aa0, overlay::byte_118(Ptr<_>) -> u8))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00bc_5c20,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+        ])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_6a00, overlay::return_texture(Ptr<_>)))
         .common()
         .inputs(&getter_inputs)
         .setup(getter)
-        .goes_by_address(&[0x00a7_4480, 0x00bc_5c20])
+        .goes_by_address(&[
+            0x00a7_4480,
+            0x00bc_5c20,
+            0x00b6_b790,
+            0x00b6_b8d0,
+            0x00ba_3840,
+        ])
         .run()
         .assert_same();
 }

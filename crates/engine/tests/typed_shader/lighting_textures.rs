@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -329,9 +330,8 @@ fn strings(e: &mut Engine) -> u32 {
     this
 }
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::ai::AI)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
@@ -349,10 +349,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 
 #[test]
 fn destroy_effect_data() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_69f0,
         lighting_textures::destroy_effect_data(Ptr)
     ))
+    .with(check)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         n012_rig(e);
@@ -372,7 +373,8 @@ fn destroy_effect_data() {
 
 #[test]
 fn destroy_arrays() {
-    check(entry!(0x00b6_6850, lighting_textures::destroy_arrays(Ptr)))
+    Diff::new(entry!(0x00b6_6850, lighting_textures::destroy_arrays(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = e.mem.alloc(0x14);
@@ -384,7 +386,8 @@ fn destroy_arrays() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_6850, lighting_textures::destroy_arrays(Ptr)))
+    Diff::new(entry!(0x00b6_6850, lighting_textures::destroy_arrays(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = e.mem.alloc(0x14);
@@ -399,10 +402,11 @@ fn destroy_arrays() {
 }
 #[test]
 fn load_texture_set() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_6ad0,
         lighting_textures::load_texture_set(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = property(e, 2);
@@ -423,10 +427,11 @@ fn load_texture_set() {
 }
 #[test]
 fn release_textures() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_6db0,
         lighting_textures::release_textures(Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = property(e, 2);
@@ -448,7 +453,8 @@ fn release_textures() {
 }
 #[test]
 fn depth_pass() {
-    check(entry!(0x00b6_6e20, lighting_textures::depth_pass(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b6_6e20, lighting_textures::depth_pass(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(RENDER_PASS_CONSTRUCT, |_, a| a[0].into_ret());
@@ -461,7 +467,8 @@ fn depth_pass() {
 }
 #[test]
 fn destroy_pointer() {
-    check(entry!(0x00b6_6f20, lighting_textures::destroy_pointer(Ptr)))
+    Diff::new(entry!(0x00b6_6f20, lighting_textures::destroy_pointer(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let held = object(e, 1);
@@ -471,7 +478,8 @@ fn destroy_pointer() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_6f20, lighting_textures::destroy_pointer(Ptr)))
+    Diff::new(entry!(0x00b6_6f20, lighting_textures::destroy_pointer(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let _held = object(e, 1);
@@ -484,7 +492,8 @@ fn destroy_pointer() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b6_6f50, lighting_textures::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b6_6f50, lighting_textures::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(LIGHTING_PROPERTY_CONSTRUCT_00B71720, STUB);
@@ -499,10 +508,11 @@ fn construct() {
 }
 #[test]
 fn set_texture() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_7200,
         lighting_textures::set_texture(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = property(e, 2);
@@ -516,10 +526,11 @@ fn set_texture() {
 }
 #[test]
 fn set_diffuse() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_7290,
         lighting_textures::set_diffuse(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = property(e, 2);
@@ -534,10 +545,11 @@ fn set_diffuse() {
 }
 #[test]
 fn set_normal() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_72e0,
         lighting_textures::set_normal(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = property(e, 2);
@@ -552,7 +564,8 @@ fn set_normal() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b6_7380, lighting_textures::destroy(Ptr)))
+    Diff::new(entry!(0x00b6_7380, lighting_textures::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(RENDER_PASS_DESTRUCT, STUB);
@@ -571,7 +584,8 @@ fn destroy() {
 }
 #[test]
 fn clone_property() {
-    check(entry!(0x00b6_7610, lighting_textures::clone_property(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b6_7610, lighting_textures::clone_property(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(LIGHTING_PROPERTY_CONSTRUCT_00B71720, STUB);
@@ -584,10 +598,11 @@ fn clone_property() {
 }
 #[test]
 fn copy_members() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_76a0,
         lighting_textures::copy_members(Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let source = property(e, 2);
@@ -604,10 +619,11 @@ fn copy_members() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_76a0,
         lighting_textures::copy_members(Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let source = property(e, 2);
@@ -628,7 +644,8 @@ fn copy_members() {
 }
 #[test]
 fn setup_geometry() {
-    check(entry!(0x00b6_7a40, lighting_textures::setup_geometry(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b6_7a40, lighting_textures::setup_geometry(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(CREATE_TANGENT_SPACE_SIMPLE, |_, _| 0x7777u32.into_ret());
@@ -643,7 +660,8 @@ fn setup_geometry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_7a40, lighting_textures::setup_geometry(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b6_7a40, lighting_textures::setup_geometry(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(CREATE_TANGENT_SPACE_SIMPLE, |_, _| 0x7777u32.into_ret());
@@ -660,7 +678,8 @@ fn setup_geometry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_7a40, lighting_textures::setup_geometry(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b6_7a40, lighting_textures::setup_geometry(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(CREATE_TANGENT_SPACE_SIMPLE, |_, _| 0x7777u32.into_ret());
@@ -682,7 +701,8 @@ fn setup_geometry() {
 }
 #[test]
 fn grow() {
-    check(entry!(0x00b6_8450, lighting_textures::grow(Ptr)))
+    Diff::new(entry!(0x00b6_8450, lighting_textures::grow(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = property(e, 2);
@@ -691,7 +711,8 @@ fn grow() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8450, lighting_textures::grow(Ptr)))
+    Diff::new(entry!(0x00b6_8450, lighting_textures::grow(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = property(e, 2);
@@ -704,10 +725,11 @@ fn grow() {
 }
 #[test]
 fn load_set_at() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_8660,
         lighting_textures::load_set_at(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = property(e, 10);
@@ -722,10 +744,11 @@ fn load_set_at() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_8660,
         lighting_textures::load_set_at(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = property(e, 10);
@@ -756,7 +779,8 @@ fn load_set_at() {
 }
 #[test]
 fn choose_pass() {
-    check(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(SKIN_PROPERTY_CONSTRUCT_00BB4540, |_, a| a[0].into_ret());
@@ -769,7 +793,8 @@ fn choose_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(SKIN_PROPERTY_CONSTRUCT_00BB4540, |_, a| a[0].into_ret());
@@ -783,7 +808,8 @@ fn choose_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(SKIN_PROPERTY_CONSTRUCT_00BB4540, |_, a| a[0].into_ret());
@@ -798,7 +824,8 @@ fn choose_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(SKIN_PROPERTY_CONSTRUCT_00BB4540, |_, a| a[0].into_ret());
@@ -814,7 +841,8 @@ fn choose_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(SKIN_PROPERTY_CONSTRUCT_00BB4540, |_, a| a[0].into_ret());
@@ -833,7 +861,8 @@ fn choose_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(HAS_FLAG_004A2020, |_, a| u32::from(a[1] == 0x13).into_ret());
@@ -851,7 +880,8 @@ fn choose_pass() {
 }
 #[test]
 fn update_flags() {
-    check(entry!(0x00b6_8b10, lighting_textures::update_flags(Ptr)))
+    Diff::new(entry!(0x00b6_8b10, lighting_textures::update_flags(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = property(e, 2);
@@ -865,7 +895,8 @@ fn update_flags() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8b10, lighting_textures::update_flags(Ptr)))
+    Diff::new(entry!(0x00b6_8b10, lighting_textures::update_flags(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = property(e, 2);
@@ -879,7 +910,8 @@ fn update_flags() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8b10, lighting_textures::update_flags(Ptr)))
+    Diff::new(entry!(0x00b6_8b10, lighting_textures::update_flags(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = property(e, 2);
@@ -896,7 +928,8 @@ fn update_flags() {
 }
 #[test]
 fn load_normal() {
-    check(entry!(0x00b6_8d30, lighting_textures::load_normal(Ptr)))
+    Diff::new(entry!(0x00b6_8d30, lighting_textures::load_normal(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = property(e, 2);
@@ -905,7 +938,8 @@ fn load_normal() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8d30, lighting_textures::load_normal(Ptr)))
+    Diff::new(entry!(0x00b6_8d30, lighting_textures::load_normal(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = property(e, 2);
@@ -918,7 +952,8 @@ fn load_normal() {
 }
 #[test]
 fn create() {
-    check(entry!(0x00b6_8d50, lighting_textures::create() -> u32))
+    Diff::new(entry!(0x00b6_8d50, lighting_textures::create() -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(LIGHTING_PROPERTY_CONSTRUCT_00B71720, STUB);
@@ -926,7 +961,8 @@ fn create() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8d50, lighting_textures::create() -> u32))
+    Diff::new(entry!(0x00b6_8d50, lighting_textures::create() -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(LIGHTING_PROPERTY_CONSTRUCT_00B71720, STUB);
@@ -938,7 +974,8 @@ fn create() {
 }
 #[test]
 fn load() {
-    check(entry!(0x00b6_8dc0, lighting_textures::load(Ptr, u32)))
+    Diff::new(entry!(0x00b6_8dc0, lighting_textures::load(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(BASE_LOAD_BINARY_00B70260, STUB);
@@ -961,7 +998,8 @@ fn load() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_8dc0, lighting_textures::load(Ptr, u32)))
+    Diff::new(entry!(0x00b6_8dc0, lighting_textures::load(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(BASE_LOAD_BINARY_00B70260, STUB);
@@ -994,7 +1032,8 @@ fn post_link() {
         1.5f32.to_bits(),
         f32::NAN.to_bits(),
     ];
-    check(entry!(0x00b6_8fe0, lighting_textures::post_link(Ptr, u32)))
+    Diff::new(entry!(0x00b6_8fe0, lighting_textures::post_link(Ptr, u32)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 0x0100_0000]), Input::Of(STRENGTHS)])
         .setup(|e, c| {
             engine(e);
@@ -1018,7 +1057,8 @@ fn post_link() {
 }
 #[test]
 fn create_renderer_property() {
-    check(entry!(0x00b6_9be0, lighting_textures::create_renderer_property(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b6_9be0, lighting_textures::create_renderer_property(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             for callee in [
@@ -1051,7 +1091,8 @@ fn create_renderer_property() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_9be0, lighting_textures::create_renderer_property(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b6_9be0, lighting_textures::create_renderer_property(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             for callee in [
@@ -1087,10 +1128,11 @@ fn create_renderer_property() {
 }
 #[test]
 fn set_glow() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_7330,
         lighting_textures::set_glow(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let this = e.mem.alloc(0x104);
@@ -1110,10 +1152,11 @@ fn set_glow() {
 }
 #[test]
 fn set_effect_data() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_75c0,
         lighting_textures::set_effect_data(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let this = e.mem.alloc(0x104);
@@ -1126,7 +1169,8 @@ fn set_effect_data() {
 }
 #[test]
 fn pass_count() {
-    check(entry!(0x00b6_83e0, lighting_textures::pass_count(Ptr, u32) -> u16))
+    Diff::new(entry!(0x00b6_83e0, lighting_textures::pass_count(Ptr, u32) -> u16))
+        .with(check)
         .setup(|e, _| {
             n012_rig(e);
             e.mem.set_u32(PASS_FLAGS_010A91D8, 0xd8);
@@ -1145,7 +1189,8 @@ fn pass_count() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_83e0, lighting_textures::pass_count(Ptr, u32) -> u16))
+    Diff::new(entry!(0x00b6_83e0, lighting_textures::pass_count(Ptr, u32) -> u16))
+        .with(check)
         .setup(|e, _| {
             n012_rig(e);
             e.mem.set_u32(PASS_FLAGS_010A91D8, 0xd8);
@@ -1167,7 +1212,8 @@ fn pass_count() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_83e0, lighting_textures::pass_count(Ptr, u32) -> u16))
+    Diff::new(entry!(0x00b6_83e0, lighting_textures::pass_count(Ptr, u32) -> u16))
+        .with(check)
         .setup(|e, _| {
             n012_rig(e);
             e.mem.set_u32(PASS_FLAGS_010A91D8, 0xd8);
@@ -1193,10 +1239,11 @@ fn pass_count() {
 }
 #[test]
 fn set_refraction() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_8770,
         lighting_textures::set_refraction(u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let mut slots = [0u32; 8];
@@ -1236,10 +1283,11 @@ fn set_refraction() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_8770,
         lighting_textures::set_refraction(u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let mut slots = [0u32; 8];
@@ -1282,7 +1330,8 @@ fn set_refraction() {
 }
 #[test]
 fn passes() {
-    check(entry!(0x00b6_8c10, lighting_textures::passes(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b6_8c10, lighting_textures::passes(Ptr, u32) -> u32))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
         .setup(|e, c| {
             n012_rig(e);
@@ -1339,7 +1388,8 @@ fn passes() {
 }
 #[test]
 fn save() {
-    check(entry!(0x00b6_8ed0, lighting_textures::save(Ptr, u32)))
+    Diff::new(entry!(0x00b6_8ed0, lighting_textures::save(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n012_rig(e);
             e.register(BASE_SAVE_BINARY_00BB7160, |_, _| Ret::default());
@@ -1362,10 +1412,11 @@ fn save() {
 }
 #[test]
 fn viewer_strings() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_90d0,
         lighting_textures::viewer_strings(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         e.mem.set_u32(CLASS_RTTI_011FA010, 0x0c1a_0000);
@@ -1432,10 +1483,11 @@ fn viewer_strings() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_90d0,
         lighting_textures::viewer_strings(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         e.mem.set_u32(CLASS_RTTI_011FA010, 0x0c1a_0000);

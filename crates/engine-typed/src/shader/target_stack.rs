@@ -1,23 +1,19 @@
 //! BSShader: target stack.
 use engine_core::prelude::*;
 
-const RENDERED_CUBE_MAP_RTTI_012708E4: u32 = 0x0127_08e4;
+const RENDERED_CUBE_MAP_RTTI: u32 = 0x0127_08e4;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
+const TABLE: u32 = 0x010a_e500;
 
-const TABLE_010AE500: u32 = 0x010a_e500;
+const ELEMENT_DESTRUCTOR: u32 = 0x0045_cec0;
 
-const ELEMENT_DESTRUCTOR_0045CEC0: u32 = 0x0045_cec0;
+const POINTER_STACK_COUNT: u32 = 0x011f_a020;
 
-const ELEMENT_DESTRUCTOR_00B66F20: u32 = 0x00b6_6f20;
-
-const POINTER_STACK_COUNT_011FA020: u32 = 0x011f_a020;
-
-const POINTER_STACK_011FA024: u32 = 0x011f_a024;
+const POINTER_STACK: u32 = 0x011f_a024;
 
 fn inner_word(e: &Engine, holder: u32) -> u32 {
     let inner = e.mem.u32(holder.wrapping_add(0x10));
@@ -77,7 +73,7 @@ pub fn hold(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
 // Typed from 00b6aef0
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, TABLE_010AE500);
+    e.mem.set_u32(base, TABLE);
     for (start, count) in [(8u32, 6u32), (0x30, 4)] {
         for index in 0..count {
             let at = base.wrapping_add(start + 4 * index);
@@ -96,7 +92,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_add(0x30)),
             4,
             crate::word_as(4u32),
-            crate::word_as(ELEMENT_DESTRUCTOR_0045CEC0)
+            crate::word_as(ELEMENT_DESTRUCTOR)
         )
     );
     for offset in [0x28u32, 0x24, 0x20] {
@@ -113,7 +109,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_add(8)),
             4,
             crate::word_as(6u32),
-            crate::word_as(ELEMENT_DESTRUCTOR_00B66F20)
+            crate::word_as(0x00b6_6f20u32)
         )
     );
     typed_call!(
@@ -125,11 +121,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00b6b050
 pub fn push(e: &mut Engine, object: u32) {
-    let count = e.mem.u32(POINTER_STACK_COUNT_011FA020);
+    let count = e.mem.u32(POINTER_STACK_COUNT);
     if count >= 10 {
         return;
     }
-    let slot = POINTER_STACK_011FA024.wrapping_add(count.wrapping_mul(4));
+    let slot = POINTER_STACK.wrapping_add(count.wrapping_mul(4));
     let held = e.mem.u32(slot);
     if held != object {
         if held != 0 {
@@ -140,20 +136,20 @@ pub fn push(e: &mut Engine, object: u32) {
             e.call(IMPORT_INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
         }
     }
-    let count = e.mem.u32(POINTER_STACK_COUNT_011FA020).wrapping_add(1);
-    e.mem.set_u32(POINTER_STACK_COUNT_011FA020, count);
+    let count = e.mem.u32(POINTER_STACK_COUNT).wrapping_add(1);
+    e.mem.set_u32(POINTER_STACK_COUNT, count);
 }
 
 // Typed from 00b6b0b0
 pub fn pop(e: &mut Engine) {
-    let count = e.mem.u32(POINTER_STACK_COUNT_011FA020);
+    let count = e.mem.u32(POINTER_STACK_COUNT);
     if count == 0 {
         return;
     }
     let count = count.wrapping_sub(1);
-    let slot = POINTER_STACK_011FA024.wrapping_add(count.wrapping_mul(4));
+    let slot = POINTER_STACK.wrapping_add(count.wrapping_mul(4));
     let object = e.mem.u32(slot);
-    e.mem.set_u32(POINTER_STACK_COUNT_011FA020, count);
+    e.mem.set_u32(POINTER_STACK_COUNT, count);
     if object != 0 {
         super::bs_shader::release_reference(e, object);
         e.mem.set_u32(slot, 0);
@@ -162,11 +158,11 @@ pub fn pop(e: &mut Engine) {
 
 // Typed from 00b6b100
 pub fn top(e: &mut Engine) -> u32 {
-    let count = e.mem.u32(POINTER_STACK_COUNT_011FA020);
+    let count = e.mem.u32(POINTER_STACK_COUNT);
     if count == 0 {
         return 0;
     }
-    let at = POINTER_STACK_COUNT_011FA020.wrapping_add(count.wrapping_mul(4));
+    let at = POINTER_STACK_COUNT.wrapping_add(count.wrapping_mul(4));
     e.mem.u32(at)
 }
 
@@ -177,7 +173,7 @@ pub fn select_target(e: &mut Engine, texture: Ptr, target: Ptr) -> u32 {
     if texture != 0 {
         let mut rtti = e.vcall(texture, 8, &args![]).u32();
         while rtti != 0 {
-            if rtti == RENDERED_CUBE_MAP_RTTI_012708E4 {
+            if rtti == RENDERED_CUBE_MAP_RTTI {
                 let buffer = e.mem.u32(texture + 0x4c);
                 if target != 0
                     && e.mem.u32(target + 8) >= e.mem.u32(buffer.wrapping_add(8))
@@ -185,7 +181,7 @@ pub fn select_target(e: &mut Engine, texture: Ptr, target: Ptr) -> u32 {
                 {
                     return target;
                 }
-                let renderer = e.global::<u32>(RENDERER_011F9508);
+                let renderer = e.global::<u32>(RENDERER);
                 return typed_call!(
                     crate::nimain::FAMILY,
                     0x00a9_ff00,
@@ -213,7 +209,7 @@ pub fn select_target(e: &mut Engine, texture: Ptr, target: Ptr) -> u32 {
             }
         }
     }
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let buffer = e.vcall(texture, 0xa4, &args![]).u32();
     typed_call!(
         crate::nimain::FAMILY,

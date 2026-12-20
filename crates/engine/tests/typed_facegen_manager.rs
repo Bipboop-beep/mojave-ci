@@ -1014,6 +1014,7 @@ fn manager_parts() {
 #[test]
 fn manager_singleton() {
     Diff::new(entry!(0x0065_18e0, manager::manager_destruct(Ptr<_>)))
+        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 1, 2])])
@@ -1031,6 +1032,7 @@ fn manager_singleton() {
         0x0065_1b00,
         manager::manager_scalar_deleting_destructor(Ptr<_>, u32) -> Ptr<_>
     ))
+    .goes_by_address(&[0x0065_03b0])
     .face_gen()
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[1, 2])])
@@ -1042,6 +1044,7 @@ fn manager_singleton() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_1ab0, manager::shutdown_system()))
+        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1053,6 +1056,7 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2110, manager::get_model_cache() -> u32))
+        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
@@ -1063,6 +1067,7 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_1e30, manager::update_model_map()))
+        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case: &Case| {
@@ -1073,6 +1078,7 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_1f40, manager::walk_models()))
+        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -1086,6 +1092,7 @@ fn manager_singleton() {
         .assert_same();
     // The "already loaded" tests: no manager, no map, or a map whose look-ups hit by case.
     Diff::new(entry!(0x0065_1f70, manager::mesh_loaded(u32) -> bool))
+        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])
@@ -1104,6 +1111,7 @@ fn manager_singleton() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_2040, manager::texture_loaded(u32) -> bool))
+        .goes_by_address(&[0x0065_03b0])
         .face_gen()
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2]), Input::Flag])

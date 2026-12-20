@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -15,14 +16,14 @@ fn object(e: &mut Engine, entries: [(u8, f32, u32); 3]) -> u32 {
     }
     this
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
 }
 #[test]
 fn update() {
-    check(entry!(0x00b6_4d60, bound_pass::update(Ptr)))
+    Diff::new(entry!(0x00b6_4d60, bound_pass::update(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(ENTRY_UPDATE_B63540, |e, a| {
                 e.mem.set_u8(a[0] + 0x4c + 0x14 * a[1], 0);
@@ -33,7 +34,8 @@ fn update() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_4d60, bound_pass::update(Ptr)))
+    Diff::new(entry!(0x00b6_4d60, bound_pass::update(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(ENTRY_UPDATE_B63540, |e, a| {
                 e.mem.set_u8(a[0] + 0x4c + 0x14 * a[1], 0);
@@ -44,7 +46,8 @@ fn update() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_4d60, bound_pass::update(Ptr)))
+    Diff::new(entry!(0x00b6_4d60, bound_pass::update(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(ENTRY_UPDATE_B63540, |_, _| Ret::default());
             let this = object(e, [(1, 0.5, 12), (0, 0.0, 0), (0, 0.0, 0)]);

@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -7,8 +8,8 @@ use super::{block, ret};
 use engine_core::parallel_tasks::{set_thread_count, BSParallelTaskManager};
 const TASK: u32 = 0x0333_0000;
 const DELETE: u32 = 0x0333_0010;
-fn workers(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry).family(&TASK_QUEUE).goes_by_address(&[
+fn workers(diff: Diff) -> Diff {
+    diff.family(&TASK_QUEUE).goes_by_address(&[
         0x00c8_0130,
         0x00c8_0240,
         0x008c_76a0,
@@ -59,22 +60,26 @@ fn manager(e: &mut Engine, count: u32) -> (u32, u32, u32) {
 }
 #[test]
 fn worker_lifetime() {
-    workers(entry!(0x00c4_48f0, parallel::startup(Ptr)))
+    Diff::new(entry!(0x00c4_48f0, parallel::startup(Ptr)))
+        .with(workers)
         .setup(|e, _| vec![manager(e, 1).1])
         .run()
         .assert_same();
 
-    workers(entry!(0x00c4_4940, parallel::shutdown(Ptr)))
+    Diff::new(entry!(0x00c4_4940, parallel::shutdown(Ptr)))
+        .with(workers)
         .setup(|e, _| vec![manager(e, 1).1])
         .run()
         .assert_same();
 
-    workers(entry!(0x00c4_4960, parallel::run_worker(Ptr)))
+    Diff::new(entry!(0x00c4_4960, parallel::run_worker(Ptr)))
+        .with(workers)
         .setup(|e, _| vec![manager(e, 1).1])
         .run()
         .assert_same();
 
-    workers(entry!(0x00c4_4df0, parallel::delete_worker(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c4_4df0, parallel::delete_worker(Ptr, u32) -> Ptr))
+        .with(workers)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![manager(e, 1).1, c.word(0)])
         .run()
@@ -82,10 +87,11 @@ fn worker_lifetime() {
 }
 #[test]
 fn worker_array() {
-    workers(entry!(
+    Diff::new(entry!(
         0x00c4_4980,
         parallel::construct(Ptr<BSParallelTaskManager>) -> Ptr<BSParallelTaskManager>
     ))
+    .with(workers)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let fail = c.word(0) != 0;
@@ -113,10 +119,11 @@ fn worker_array() {
     .run()
     .assert_same();
 
-    workers(entry!(
+    Diff::new(entry!(
         0x00c4_4b70,
         parallel::destroy(Ptr<BSParallelTaskManager>)
     ))
+    .with(workers)
     .inputs(&[Input::Of(&[1, 3]), Input::Flag])
     .setup(|e, c| {
         let (m, _, _) = manager(e, c.word(0));
@@ -134,10 +141,11 @@ fn worker_array() {
 }
 #[test]
 fn dispatch_and_wait() {
-    workers(entry!(
+    Diff::new(entry!(
         0x00c4_4c40,
         parallel::dispatch(Ptr<BSParallelTaskManager>, u32, u32)
     ))
+    .with(workers)
     .inputs(&[Input::Of(&[1, 3])])
     .setup(|e, c| {
         let (m, _, data) = manager(e, c.word(0));
@@ -146,10 +154,11 @@ fn dispatch_and_wait() {
     .run()
     .assert_same();
 
-    workers(entry!(
+    Diff::new(entry!(
         0x00c4_4c90,
         parallel::split(Ptr<BSParallelTaskManager>, u32)
     ))
+    .with(workers)
     .inputs(&[Input::Of(&[1, 3])])
     .setup(|e, c| {
         let (m, _, data) = manager(e, c.word(0));
@@ -158,10 +167,11 @@ fn dispatch_and_wait() {
     .run()
     .assert_same();
 
-    workers(entry!(
+    Diff::new(entry!(
         0x00c4_4cb0,
         parallel::run_task(Ptr<BSParallelTaskManager>)
     ))
+    .with(workers)
     .inputs(&[Input::Of(&[1, 3])])
     .setup(|e, c| {
         let (m, _, _) = manager(e, c.word(0));
@@ -170,10 +180,11 @@ fn dispatch_and_wait() {
     .run()
     .assert_same();
 
-    workers(entry!(
+    Diff::new(entry!(
         0x00c4_4cd0,
         parallel::start(Ptr<BSParallelTaskManager>)
     ))
+    .with(workers)
     .inputs(&[Input::Of(&[1, 3])])
     .setup(|e, c| {
         let (m, _, _) = manager(e, c.word(0));
@@ -182,10 +193,11 @@ fn dispatch_and_wait() {
     .run()
     .assert_same();
 
-    workers(entry!(
+    Diff::new(entry!(
         0x00c4_4d30,
         parallel::wait(Ptr<BSParallelTaskManager>)
     ))
+    .with(workers)
     .inputs(&[Input::Of(&[1, 3])])
     .setup(|e, c| {
         let (m, _, _) = manager(e, c.word(0));

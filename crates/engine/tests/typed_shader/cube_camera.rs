@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -227,9 +228,8 @@ fn faces_rig(e: &mut Engine) -> (u32, u32) {
     });
     (this, accumulator)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::culling::CULLING)
@@ -241,7 +241,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bd_8290, cube_camera::construct(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00bd_8290, cube_camera::construct(Ptr, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0103_b000, 0x1000);
@@ -265,7 +266,8 @@ fn construct() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bd_74a0, cube_camera::destroy(Ptr)))
+    Diff::new(entry!(0x00bd_74a0, cube_camera::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this: Ptr = Ptr::new(e.mem.alloc(0x140));
@@ -286,7 +288,8 @@ fn destroy() {
 #[test]
 fn set_face() {
     for face in 0..=6u32 {
-        check(entry!(0x00bd_7200, cube_camera::set_face(Ptr, u32)))
+        Diff::new(entry!(0x00bd_7200, cube_camera::set_face(Ptr, u32)))
+            .with(check)
             .setup(move |e, _| {
                 n070_rig(e);
                 let this = e.mem.alloc(0x140);
@@ -301,7 +304,8 @@ fn set_face() {
 }
 #[test]
 fn accumulate() {
-    check(entry!(0x00bd_7620, cube_camera::accumulate(Ptr, u32)))
+    Diff::new(entry!(0x00bd_7620, cube_camera::accumulate(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let (this, _renderer, _accumulator) = camera_rig(e);
@@ -315,7 +319,8 @@ fn accumulate() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_7620, cube_camera::accumulate(Ptr, u32)))
+    Diff::new(entry!(0x00bd_7620, cube_camera::accumulate(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let (this, _renderer, _accumulator) = camera_rig(e);
@@ -333,7 +338,8 @@ fn accumulate() {
 }
 #[test]
 fn render_faces() {
-    check(entry!(0x00bd_77c0, cube_camera::render_faces(Ptr)))
+    Diff::new(entry!(0x00bd_77c0, cube_camera::render_faces(Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let (this, accumulator) = faces_rig(e);
@@ -342,7 +348,8 @@ fn render_faces() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_77c0, cube_camera::render_faces(Ptr)))
+    Diff::new(entry!(0x00bd_77c0, cube_camera::render_faces(Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let (this, _) = faces_rig(e);
@@ -360,7 +367,8 @@ fn render_faces() {
 }
 #[test]
 fn render_selected() {
-    check(entry!(0x00bd_7bb0, cube_camera::render_selected(Ptr, u32)))
+    Diff::new(entry!(0x00bd_7bb0, cube_camera::render_selected(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let (this, accumulator) = faces_rig(e);
@@ -375,7 +383,8 @@ fn render_selected() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_7bb0, cube_camera::render_selected(Ptr, u32)))
+    Diff::new(entry!(0x00bd_7bb0, cube_camera::render_selected(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let (this, accumulator) = faces_rig(e);
@@ -386,7 +395,8 @@ fn render_selected() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_7bb0, cube_camera::render_selected(Ptr, u32)))
+    Diff::new(entry!(0x00bd_7bb0, cube_camera::render_selected(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let (this, accumulator) = faces_rig(e);

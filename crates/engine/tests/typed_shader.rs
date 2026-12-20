@@ -2685,13 +2685,7 @@ fn add_to_group() {
         // The fade alpha: opaque, or below 1 (the blocked test's second half).
         Input::Of(&[ONE, HALF]),
     ])
-    .translation_calls_plainly(&[
-        0x00b9_8e20,
-        0x00b9_9770,
-        0x00b9_9a50,
-        0x00b9_9a90,
-        0x00b9_9b00,
-    ])
+    .translation_calls_plainly(&[0x00b9_9770, 0x00b9_9a50, 0x00b9_9a90, 0x00b9_9b00])
     .float_sweep(FLOAT_SWEEP)
     .setup(|e, c| {
         let w = world(e);
@@ -11057,7 +11051,7 @@ fn branch_setup_constants() {
         engine_typed::draw::speedtree::branch_setup_constants(Ptr<_>, Ptr<_>)
     ))
     .shader_translated()
-    .goes_by_address(&[0x00b7_dab0, 0x00c1_a310])
+    .goes_by_address(&[0x00b7_dab0, 0x00c1_a310, 0x00b5_5560])
     .main_thread(0)
     .inputs(BRANCH_CONSTANTS)
     .float_sweep(FLOAT_SWEEP)

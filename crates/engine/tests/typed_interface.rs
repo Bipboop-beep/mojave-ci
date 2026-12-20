@@ -914,7 +914,13 @@ fn fn_00702870_diff() {
         interface::interface_cpp::fn_00702870()
     ))
     .in_arena(&[], CALLEES, &[])
-    .goes_by_address(&[0x004e_a970, 0x007f_a950, 0x00ba_30f0, 0x00ba_3390])
+    .goes_by_address(&[
+        0x004e_a970,
+        0x007f_a950,
+        0x00ba_30f0,
+        0x00ba_3390,
+        0x00ec_17c0,
+    ])
     .run()
     .assert_same();
 }
@@ -925,6 +931,7 @@ fn interface_click_diff() {
         0x0070_28b0,
         interface::interface_cpp::interface_click(u32, u32)
     ))
+    .goes_by_address(&[0x00ec_17c0])
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[0x0070_2940])
     .run()
     .assert_same();
@@ -947,6 +954,7 @@ fn fn_00702960_diff() {
         0x0070_2960,
         interface::interface_cpp::fn_00702960()
     ))
+    .goes_by_address(&[0x00ec_17c0])
     .in_arena(&[], CALLEES, &[])
     .run()
     .assert_same();
@@ -1601,6 +1609,7 @@ fn interface_close_message_menu_diff() {
 #[test]
 fn fn_00704010_diff() {
     Diff::new((0x0070_4010, interface::interface_cpp::fn_00704010 as AbiFn))
+        .goes_by_address(&[0x00ec_17c0])
         .in_arena(
             &[
                 Arg::Word,
@@ -2513,7 +2522,7 @@ fn fn_00705dd0_diff() {
 fn interface_create_loading_menu_diff() {
     Diff::new(engine_core::entry!(0x0070_5e00, interface::interface_cpp_p2::interface_create_loading_menu(u32, u8) -> u32))
         .in_arena_and(&[Arg::Word, Arg::Byte], CALLEES, MESSAGE_PLAIN_CALLS, &[0, 1], put_message_entries)
-        .goes_by_address(&[0x0064_8b50])
+        .goes_by_address(&[0x0064_8b50, 0x00a2_0ed0])
         .run()
         .assert_same();
 }
@@ -3583,6 +3592,7 @@ fn tile_menu_get_type_name_diff() {
 #[test]
 fn tile_menu_scalar_deleting_destructor_diff() {
     Diff::new(engine_core::entry!(0x0070_9a60, interface::interface_cpp_p2::tile_menu_scalar_deleting_destructor(u32, u32) -> u32))
+        .goes_by_address(&[0x00a1_eff0])
         .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
         .run()
         .assert_same();
@@ -3653,7 +3663,7 @@ fn fn_00709b10_diff() {
         interface::interface_cpp_p2::fn_00709b10()
     ))
     .in_arena_without(&[], CALLEES, &[], &[0x0070_9ac0])
-    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0])
+    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0, 0x00b6_bee0])
     .goes_by_address(&[0x0043_c4b0])
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
     .goes_by_address(&[0x00bc_5c20])
@@ -3668,7 +3678,7 @@ fn fn_00709b20_diff() {
         interface::interface_cpp_p2::fn_00709b20()
     ))
     .in_arena_after_without(&[], CALLEES, &[], &[0x0070_9ac0], quiet_increment_setup)
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
     .run()
     .assert_same();
 }
@@ -3680,7 +3690,7 @@ fn fn_00709b30_diff() {
         interface::interface_cpp_p2::fn_00709b30()
     ))
     .in_arena_without(&[], CALLEES, &[], &[0x0070_9ac0])
-    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0])
+    .goes_by_address(&[0x0057_dd70, 0x00b6_c0d0, 0x00b6_bee0])
     .goes_by_address(&[0x0043_c4b0])
     .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
     .goes_by_address(&[0x00bc_5c20])
@@ -7536,6 +7546,16 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0054_e4e1, "cell_refs"),
         (0x00c6_5b5b, "collision"),
         (0x00c5_244a, "culling"),
+        (0x00a0_1b87, "dispatch"),
+        (0x00a0_3923, "dispatch"),
+        (0x00a1_c573, "dispatch"),
+        (0x00a1_f2f9, "dispatch"),
+        (0x00a2_21f8, "dispatch"),
+        (0x00a1_54dd, "dispatch"),
+        (0x00a1_b032, "dispatch"),
+        (0x00a1_f035, "dispatch"),
+        (0x00a0_8718, "dispatch"),
+        (0x00a0_871c, "dispatch"),
         (0x00a0_968c, "dispatch"),
         (0x006f_6df1, "distant_terrain"),
         (0x006f_67d7, "distant_terrain"),
@@ -11708,7 +11728,7 @@ fn map_menu_create_diff() {
     ))
     .in_map_menu(&[], &[0, 1, 2, 5, 6, 11, 12], 3000)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0086_7a20, 0x0040_37f0])
+    .goes_by_address(&[0x0086_7a20, 0x0040_37f0, 0x00bb_7a10])
     .goes_by_address(&[0x0040_37d0, 0x0040_48e0])
     .run()
     .assert_same();
@@ -12166,6 +12186,7 @@ fn map_menu_clear_map_memory_diff() {
         0x007a_1490,
         interface::map_menu_p2::map_menu_clear_map_memory()
     ))
+    .goes_by_address(&[0x00bb_7a10])
     .in_map_menu(&[], &[0, 2, 5], 400)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .run()
@@ -12178,6 +12199,7 @@ fn map_menu_clear_world_map_texture_diff() {
         0x007a_1670,
         interface::map_menu_p2::map_menu_clear_world_map_texture()
     ))
+    .goes_by_address(&[0x00bb_7a10])
     .in_map_menu(&[], &[0, 1, 2, 5], 200)
     .run()
     .assert_same();
@@ -13125,7 +13147,7 @@ fn map_menu_fn_0079ffb0_diff() {
     ))
     .in_map_world_by(&[Arg::Byte], &[0, 7, 5, 11], 6000, put_step_world)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00b5_7e30, 0x00bb_7a10, 0x00bb_7c30])
     .goes_by_address(&[0x0087_9d90])
     .goes_by_address(&[0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0, 0x00a6_7050])
@@ -15938,7 +15960,7 @@ fn roulette_render_diff() {
     // The camera is null, so the camera set-up's native (00709d50) returns before any of its
     // own callees: the render's own calls are all stand-ins.
     .in_arena_after(&[], ROULETTE_CALLEES, &[], clear_roulette_camera)
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
     .run()
     .assert_same();
 }
@@ -17674,7 +17696,7 @@ fn lock_pick_menu_render_diff() {
             });
         },
     )
-    .goes_by_address(&[0x004a_0e10, 0x008d_80e0])
+    .goes_by_address(&[0x004a_0e10, 0x008d_80e0, 0x00b6_bee0])
     .run()
     .assert_same();
 }

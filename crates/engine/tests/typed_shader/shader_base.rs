@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -75,9 +76,8 @@ fn n070_rig(e: &mut Engine) {
     e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
     e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::archives::ARCHIVES)
         .family_with_doubles(&engine_core::typed::leaf::LEAVES)
@@ -85,7 +85,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn make_path() {
-    check(entry!(0x00be_0c00, shader_base::make_path(Ptr, Ptr)))
+    Diff::new(entry!(0x00be_0c00, shader_base::make_path(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             for target in [SPLITPATH_S, STRCAT_S, MAKEPATH_S] {
                 e.register(target, |_, _| Ret::default());
@@ -95,7 +96,8 @@ fn make_path() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00be_0c00, shader_base::make_path(Ptr, Ptr)))
+    Diff::new(entry!(0x00be_0c00, shader_base::make_path(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             for target in [SPLITPATH_S, STRCAT_S, MAKEPATH_S] {
                 e.register(target, |_, _| Ret::default());
@@ -107,7 +109,8 @@ fn make_path() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00be_2200, shader_base::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00be_2200, shader_base::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(DEFAULT_SHADER_CONSTRUCT_00E7C6B0, |_, a| a[0].into_ret());
             let pass = e.mem.alloc(0x68);
@@ -126,7 +129,8 @@ fn construct() {
 }
 #[test]
 fn construct_vertex() {
-    check(entry!(0x00be_0b30, shader_base::construct_vertex(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x00be_0b30, shader_base::construct_vertex(Ptr, Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(SHADER_PROGRAM_CONSTRUCT_00E897D0, |_, a| a[0].into_ret());
             let this = e.mem.alloc(0x3c);
@@ -138,10 +142,11 @@ fn construct_vertex() {
 }
 #[test]
 fn compile() {
-    check(entry!(
+    Diff::new(entry!(
         0x00be_0dc0,
         shader_base::compile(Ptr, Ptr, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.map(0x011f_9000, 0x1000);
         e.register(STRCPY_S, |_, _| Ret::default());
@@ -151,10 +156,11 @@ fn compile() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00be_0dc0,
         shader_base::compile(Ptr, Ptr, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.map(0x011f_9000, 0x1000);
         e.register(STRCPY_S, |_, _| Ret::default());
@@ -169,10 +175,11 @@ fn compile() {
 }
 #[test]
 fn setup_stage() {
-    check(entry!(
+    Diff::new(entry!(
         0x00be_0cf0,
         shader_base::setup_stage(Ptr, u32, u32, u32, bool)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(
             e,
@@ -190,10 +197,11 @@ fn setup_stage() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00be_0cf0,
         shader_base::setup_stage(Ptr, u32, u32, u32, bool)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(
             e,
@@ -215,7 +223,8 @@ fn setup_stage() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00be_0f10, shader_base::destroy(Ptr)))
+    Diff::new(entry!(0x00be_0f10, shader_base::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(
                 e,
@@ -238,7 +247,8 @@ fn destroy() {
 }
 #[test]
 fn reset() {
-    check(entry!(0x00be_0fb0, shader_base::reset(Ptr, u32)))
+    Diff::new(entry!(0x00be_0fb0, shader_base::reset(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let stages: Vec<u32> = (0..3)
@@ -260,7 +270,8 @@ fn reset() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00be_0fb0, shader_base::reset(Ptr, u32)))
+    Diff::new(entry!(0x00be_0fb0, shader_base::reset(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             args![0u32, 0u32].to_vec()
@@ -270,7 +281,8 @@ fn reset() {
 }
 #[test]
 fn include() {
-    check(entry!(0x00be_1eb0, shader_base::include(u32, u32, u32, u32, Ptr, Ptr) -> u32))
+    Diff::new(entry!(0x00be_1eb0, shader_base::include(u32, u32, u32, u32, Ptr, Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(INCLUDE_PATH_00AFE830, |_, _| Ret::default());
@@ -295,7 +307,8 @@ fn include() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00be_1eb0, shader_base::include(u32, u32, u32, u32, Ptr, Ptr) -> u32))
+    Diff::new(entry!(0x00be_1eb0, shader_base::include(u32, u32, u32, u32, Ptr, Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(INCLUDE_PATH_00AFE830, |_, _| Ret::default());
@@ -320,7 +333,8 @@ fn include() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00be_1eb0, shader_base::include(u32, u32, u32, u32, Ptr, Ptr) -> u32))
+    Diff::new(entry!(0x00be_1eb0, shader_base::include(u32, u32, u32, u32, Ptr, Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(INCLUDE_PATH_00AFE830, |_, _| Ret::default());

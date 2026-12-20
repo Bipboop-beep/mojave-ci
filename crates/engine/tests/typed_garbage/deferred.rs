@@ -1,4 +1,6 @@
+use super::configure::Configure;
 use super::{block, ret};
+use engine_core::typed::diff::Diff;
 use engine_core::{
     prelude::*,
     typed::diff::{Diff, Input},
@@ -7,8 +9,8 @@ use engine_core::{
 use engine_typed::garbage::{deferred, GARBAGE};
 const ARRAY: u32 = 0x0120_2e20;
 const BUDGET: u32 = 0x011a_f758;
-fn collection(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry).family(&GARBAGE).goes_by_address(&[
+fn collection(diff: Diff) -> Diff {
+    diff.family(&GARBAGE).goes_by_address(&[
         0x0040_fbf0,
         0x0078_d200,
         0x00c4_6270,
@@ -101,7 +103,8 @@ fn setup(e: &mut Engine, size: u16, capacity: u16) -> u32 {
 }
 #[test]
 fn queue_deadlines() {
-    collection(entry!(0x00c4_5830, deferred::enqueue(Ptr)))
+    Diff::new(entry!(0x00c4_5830, deferred::enqueue(Ptr)))
+        .with(collection)
         .inputs(&[Input::Of(&[1, 3]), Input::Flag])
         .setup(|e, c| {
             setup(e, 1, c.word(0) as u16);
@@ -110,7 +113,8 @@ fn queue_deadlines() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_58f0, deferred::trim()))
+    Diff::new(entry!(0x00c4_58f0, deferred::trim()))
+        .with(collection)
         .inputs(&[
             Input::Of(&[0, 1, 3, 200, 201]),
             Input::Of(&[10, u32::MAX - 4]),
@@ -129,7 +133,8 @@ fn queue_deadlines() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_59d0, deferred::flush(bool)))
+    Diff::new(entry!(0x00c4_59d0, deferred::flush(bool)))
+        .with(collection)
         .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, c| {
             setup(e, 3, 4);
@@ -149,7 +154,8 @@ fn queue_deadlines() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_5a80, deferred::shrink()))
+    Diff::new(entry!(0x00c4_5a80, deferred::shrink()))
+        .with(collection)
         .inputs(&[Input::Of(&[100, 101])])
         .setup(|e, c| {
             let n = c.word(0) as u16;
@@ -159,7 +165,8 @@ fn queue_deadlines() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_5ab0, deferred::empty() -> bool))
+    Diff::new(entry!(0x00c4_5ab0, deferred::empty() -> bool))
+        .with(collection)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             setup(e, c.word(0) as u16, 3);
@@ -168,7 +175,8 @@ fn queue_deadlines() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_5ad0, deferred::count() -> u16))
+    Diff::new(entry!(0x00c4_5ad0, deferred::count() -> u16))
+        .with(collection)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             setup(e, c.word(0) as u16, 3);
@@ -177,7 +185,8 @@ fn queue_deadlines() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_5ae0, deferred::reserve(u32)))
+    Diff::new(entry!(0x00c4_5ae0, deferred::reserve(u32)))
+        .with(collection)
         .inputs(&[Input::Of(&[2, 3, 5])])
         .setup(|e, c| {
             setup(e, 2, 3);
@@ -186,7 +195,8 @@ fn queue_deadlines() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_5b10, deferred::set_growth(u16)))
+    Diff::new(entry!(0x00c4_5b10, deferred::set_growth(u16)))
+        .with(collection)
         .inputs(&[Input::Of(&[0, 0x1_0123])])
         .setup(|e, c| {
             setup(e, 0, 0);
@@ -197,7 +207,8 @@ fn queue_deadlines() {
 }
 #[test]
 fn array_slots() {
-    collection(entry!(0x00c4_5b20, deferred::resize(Ptr<NiTArray>, u32)))
+    Diff::new(entry!(0x00c4_5b20, deferred::resize(Ptr<NiTArray>, u32)))
+        .with(collection)
         .inputs(&[Input::Of(&[0, 1, 3, 4, 6]), Input::Flag])
         .setup(|e, c| {
             let p = setup(e, 3, 4);
@@ -210,10 +221,11 @@ fn array_slots() {
         .run()
         .assert_same();
 
-    collection(entry!(
+    Diff::new(entry!(
         0x00c4_5e00,
         deferred::append(Ptr<NiTArray>, Ptr) -> u32
     ))
+    .with(collection)
     .inputs(&[Input::Of(&[2, 3])])
     .setup(|e, c| {
         setup(e, 2, c.word(0) as u16);
@@ -223,10 +235,11 @@ fn array_slots() {
     .run()
     .assert_same();
 
-    collection(entry!(
+    Diff::new(entry!(
         0x00c4_5e50,
         deferred::remove(Ptr<NiTArray>, Ptr, u32) -> Ptr
     ))
+    .with(collection)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         let p = setup(e, 3, 4);
@@ -237,7 +250,8 @@ fn array_slots() {
     .run()
     .assert_same();
 
-    collection(entry!(0x00c4_6080, deferred::clear(Ptr<NiTArray>)))
+    Diff::new(entry!(0x00c4_6080, deferred::clear(Ptr<NiTArray>)))
+        .with(collection)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             setup(e, c.word(0) as u16, 3);
@@ -246,7 +260,8 @@ fn array_slots() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_6170, deferred::allocate_slots(u32) -> Ptr))
+    Diff::new(entry!(0x00c4_6170, deferred::allocate_slots(u32) -> Ptr))
+        .with(collection)
         .inputs(&[Input::Of(&[0, 2, 0x3fff_ffff, 0x4000_0000])])
         .setup(|e, c| {
             setup(e, 0, 0);
@@ -255,10 +270,11 @@ fn array_slots() {
         .run()
         .assert_same();
 
-    collection(entry!(
+    Diff::new(entry!(
         0x00c4_62f0,
         deferred::set_at(Ptr<NiTArray>, u32, Ptr)
     ))
+    .with(collection)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Flag, Input::Flag])
     .setup(|e, c| {
         let p = setup(e, 2, 4);
@@ -271,7 +287,8 @@ fn array_slots() {
     .run()
     .assert_same();
 
-    collection(entry!(0x00c4_6420, deferred::destroy_slots(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c4_6420, deferred::destroy_slots(Ptr, u32) -> Ptr))
+        .with(collection)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let p = setup(e, c.word(0) as u16, 2);
@@ -280,7 +297,8 @@ fn array_slots() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_64c0, deferred::delete_array(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c4_64c0, deferred::delete_array(Ptr, u32) -> Ptr))
+        .with(collection)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             setup(e, 0, c.word(0) as u16);
@@ -289,7 +307,8 @@ fn array_slots() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_6530, deferred::construct(Ptr, u16, u16) -> Ptr))
+    Diff::new(entry!(0x00c4_6530, deferred::construct(Ptr, u16, u16) -> Ptr))
+        .with(collection)
         .inputs(&[Input::Of(&[0, 3, 0x1_0000])])
         .setup(|e, c| {
             setup(e, 0, 0);
@@ -298,7 +317,8 @@ fn array_slots() {
         .run()
         .assert_same();
 
-    collection(entry!(0x00c4_57e0, deferred::delete_node(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c4_57e0, deferred::delete_node(Ptr, u32) -> Ptr))
+        .with(collection)
         .goes_by_address(&[0x00c5_faa0, 0x00aa_1460])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -318,7 +338,8 @@ fn array_slots() {
 
 #[test]
 fn temp_node_manager() {
-    collection(entry!(0x00c4_4e20, deferred::destroy_temp_nodes(Ptr)))
+    Diff::new(entry!(0x00c4_4e20, deferred::destroy_temp_nodes(Ptr)))
+        .with(collection)
         .goes_by_address(&[0x00a5_e930])
         .setup(|e, _| {
             e.register(0x00a5_e930, |e, a| {

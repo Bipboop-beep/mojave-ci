@@ -15,7 +15,7 @@ const ATMOSPHERE_VTABLE: u32 = 0x0104_eb68;
 /// A global byte (`011f941e`): while it is clear the atmosphere makes the sky quad and the
 /// fog colour is scaled.
 const SKY_QUAD_FLAG: u32 = 0x011f_941e;
-const STREAM_LOAD: u32 = 0x00c3_a8a0;
+
 const STREAM_SIZE: u32 = 0x5d4;
 const MODEL_SIZE: u32 = 0x1c;
 const NODE_RTTI: u32 = 0x011f_4a40;
@@ -196,7 +196,7 @@ pub fn atmosphere_initialize(e: &mut Engine, this: Ptr, parent: u32, fog: u32) {
     );
     let loaded = engine_core::typed_call!(
         crate::nimain::FAMILY,
-        STREAM_LOAD,
+        0x00c3_a8a0,
         crate::nimain::bs_stream::load(
             e,
             crate::word_as(stream),

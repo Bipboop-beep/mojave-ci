@@ -496,7 +496,11 @@ pub fn bs_simple_array_update_array_resize(e: &mut Engine, this: Ptr) -> u32 {
     })
 }
 
-pub(super) fn grow_array(e: &mut Engine, this: Ptr, resize: fn(&mut Engine, Ptr, u32, u32)) -> u32 {
+pub(super) fn grow_array(
+    e: &mut Engine,
+    this: Ptr,
+    resize_storage: fn(&mut Engine, Ptr, u32, u32),
+) -> u32 {
     const I_SIZE: u32 = 8;
     const I_RESERVED_SIZE: u32 = 0xc;
     const SLOT: u32 = 4;
@@ -518,7 +522,7 @@ pub(super) fn grow_array(e: &mut Engine, this: Ptr, resize: fn(&mut Engine, Ptr,
                 reserved << 1
             };
             let size = e.mem.u32(this.byte_add(I_SIZE).addr());
-            resize(e, this, grown, size);
+            resize_storage(e, this, grown, size);
             e.mem.set_u32(this.byte_add(I_RESERVED_SIZE).addr(), grown);
         }
     }

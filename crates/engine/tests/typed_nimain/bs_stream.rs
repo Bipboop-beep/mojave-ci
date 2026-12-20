@@ -1,36 +1,35 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::nimain::{bs_stream, NIMAIN};
 
 use engine_typed::havok::blend_controller::NiTLargeArray;
-fn stream(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&NIMAIN)
-        .goes_by_address(&[
-            0x0040_5430,
-            0x0065_32c0,
-            0x0066_b0d0,
-            0x0068_ac40,
-            0x0085_3130,
-            0x00a4_7600,
-            0x00a5_3c30,
-            0x00a6_1b90,
-            0x00a6_1c50,
-            0x00aa_10f0,
-            0x00aa_1380,
-            0x00aa_13e0,
-            0x00aa_1460,
-            0x00aa_1a20,
-            0x00aa_1a30,
-            0x00b5_7ea0,
-            0x00c1_d790,
-            0x00ec_2f00,
-            0x00ec_6130,
-            0x00ec_65a6,
-            0x00ec_6bd2,
-            0x00ec_7ec0,
-        ])
+fn stream(diff: Diff) -> Diff {
+    diff.family_with_doubles(&NIMAIN).goes_by_address(&[
+        0x0040_5430,
+        0x0065_32c0,
+        0x0066_b0d0,
+        0x0068_ac40,
+        0x0085_3130,
+        0x00a4_7600,
+        0x00a5_3c30,
+        0x00a6_1b90,
+        0x00a6_1c50,
+        0x00aa_10f0,
+        0x00aa_1380,
+        0x00aa_13e0,
+        0x00aa_1460,
+        0x00aa_1a20,
+        0x00aa_1a30,
+        0x00b5_7ea0,
+        0x00c1_d790,
+        0x00ec_2f00,
+        0x00ec_6130,
+        0x00ec_65a6,
+        0x00ec_6bd2,
+        0x00ec_7ec0,
+    ])
 }
 fn block(e: &mut Engine, size: u32, data: &[u32]) -> u32 {
     let p = e.mem.alloc(size);
@@ -86,19 +85,21 @@ fn array(e: &mut Engine) -> u32 {
 }
 #[test]
 fn large_array() {
-    stream(entry!(
+    Diff::new(entry!(
         0x00a6_4fe0,
         bs_stream::resize(Ptr<NiTLargeArray>, u32)
     ))
+    .with(stream)
     .inputs(&[Input::Of(&[0, 1, 2, 4, 6])])
     .setup(|e, c| vec![array(e), c.word(0)])
     .run()
     .assert_same();
 
-    stream(entry!(
+    Diff::new(entry!(
         0x00cc_1a10,
         bs_stream::set_at(Ptr<NiTLargeArray>, u32, Ptr)
     ))
+    .with(stream)
     .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let a = array(e);
@@ -113,7 +114,8 @@ fn large_array() {
     .run()
     .assert_same();
 
-    stream(entry!(0x00c3_b970, bs_stream::assign(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c3_b970, bs_stream::assign(Ptr, u32) -> Ptr))
+        .with(stream)
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             references(e);
@@ -130,7 +132,8 @@ fn large_array() {
 }
 #[test]
 fn reference_lifetime() {
-    stream(entry!(0x00c3_b9f0, bs_stream::delete_reference(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c3_b9f0, bs_stream::delete_reference(Ptr, u32) -> Ptr))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             for at in [0x00c6_4780, 0x00a5_d3d0, 0x00aa_1460] {
@@ -141,7 +144,8 @@ fn reference_lifetime() {
         .run()
         .assert_same();
 
-    stream(entry!(0x00c3_bab0, bs_stream::destroy_nodes(Ptr)))
+    Diff::new(entry!(0x00c3_bab0, bs_stream::destroy_nodes(Ptr)))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, c| {
             for at in [0x00aa_10f0, 0x00a5_d3d0] {
@@ -154,7 +158,8 @@ fn reference_lifetime() {
         .run()
         .assert_same();
 
-    stream(entry!(0x00c3_b370, bs_stream::free_objects(Ptr)))
+    Diff::new(entry!(0x00c3_b370, bs_stream::free_objects(Ptr)))
+        .with(stream)
         .setup(|e, _| {
             answer(e, 0x00a6_44f0, 0);
             answer(e, 0x00a6_4ca0, 0);
@@ -180,7 +185,8 @@ fn file(e: &mut Engine, mode: u32) -> (u32, u32, u32) {
 }
 #[test]
 fn scene_files() {
-    stream(entry!(0x00c3_a8a0, bs_stream::load(Ptr, u32, u32) -> u8))
+    Diff::new(entry!(0x00c3_a8a0, bs_stream::load(Ptr, u32, u32) -> u8))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let (s, p, f) = file(e, c.word(0));
@@ -189,7 +195,8 @@ fn scene_files() {
         .run()
         .assert_same();
 
-    stream(entry!(0x00c3_a950, bs_stream::save(Ptr, u32) -> u8))
+    Diff::new(entry!(0x00c3_a950, bs_stream::save(Ptr, u32) -> u8))
+        .with(stream)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let (s, p, _) = file(e, c.word(0));
@@ -211,7 +218,8 @@ fn object(e: &mut Engine, name: u32, rtti: u32) -> u32 {
 }
 #[test]
 fn load_link_postlink() {
-    stream(entry!(0x00c3_ac10, bs_stream::load_stream(Ptr) -> u8))
+    Diff::new(entry!(0x00c3_ac10, bs_stream::load_stream(Ptr) -> u8))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Of(&[1, 2, 4])])
         .setup(|e, c| {
             let mode = c.word(0);
@@ -268,39 +276,43 @@ fn load_link_postlink() {
 }
 #[test]
 fn reference_walk() {
-    stream(entry!(0x00c3_a9c0, bs_stream::visit(Ptr, u32, u32)))
-        .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 4, 0x80, 0x95])])
-        .setup(|e, c| {
-            let mode = c.word(0);
-            let s = e.mem.alloc(0x600);
-            if mode != 0 {
-                e.mem.set_u32(s + 0x5c4, 0x1234);
-            }
-            let root = object(e, 41, 0);
-            let child = object(e, 42, 0);
-            e.mem.set_u32(child + 16, child);
-            let texture = object(e, 43, 0);
-            let property = object(e, 0, 0x011f_49a4);
-            let map = block(e, 12, &[0, 0, texture]);
-            let maps = block(e, 4, &[map]);
-            e.mem.set_u32(property + 32, maps);
-            let tail = block(e, 12, &[0, 0, property]);
-            let link = block(e, 12, &[tail, 0, 0]);
-            e.mem.set_u32(root + 0x24, link);
-            let children = block(e, 12, &[child, 0, texture]);
-            e.mem.set_u32(root + 16, root);
-            e.mem.set_u32(root + 0xa0, children);
-            e.mem.set_u16(root + 0xa6, 3);
-            e.register_double(0x0065_32c0, move |_, a| {
-                u32::from(a[0] == root || a[0] == child).into_ret()
-            });
-            answer(e, 0x0085_3130, u32::from(mode == 2));
-            answer(e, 0x00ec_2f00, 0);
-            answer(e, 0x0040_5430, 1);
-            vec![s, root, c.word(1)]
-        })
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00c3_a9c0,
+        bs_stream::visit_reference(Ptr, u32, u32)
+    ))
+    .with(stream)
+    .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 4, 0x80, 0x95])])
+    .setup(|e, c| {
+        let mode = c.word(0);
+        let s = e.mem.alloc(0x600);
+        if mode != 0 {
+            e.mem.set_u32(s + 0x5c4, 0x1234);
+        }
+        let root = object(e, 41, 0);
+        let child = object(e, 42, 0);
+        e.mem.set_u32(child + 16, child);
+        let texture = object(e, 43, 0);
+        let property = object(e, 0, 0x011f_49a4);
+        let map = block(e, 12, &[0, 0, texture]);
+        let maps = block(e, 4, &[map]);
+        e.mem.set_u32(property + 32, maps);
+        let tail = block(e, 12, &[0, 0, property]);
+        let link = block(e, 12, &[tail, 0, 0]);
+        e.mem.set_u32(root + 0x24, link);
+        let children = block(e, 12, &[child, 0, texture]);
+        e.mem.set_u32(root + 16, root);
+        e.mem.set_u32(root + 0xa0, children);
+        e.mem.set_u16(root + 0xa6, 3);
+        e.register_double(0x0065_32c0, move |_, a| {
+            u32::from(a[0] == root || a[0] == child).into_ret()
+        });
+        answer(e, 0x0085_3130, u32::from(mode == 2));
+        answer(e, 0x00ec_2f00, 0);
+        answer(e, 0x0040_5430, 1);
+        vec![s, root, c.word(1)]
+    })
+    .run()
+    .assert_same();
 }
 
 fn save_scene(e: &mut Engine, mode: u32) -> u32 {
@@ -349,13 +361,15 @@ fn save_scene(e: &mut Engine, mode: u32) -> u32 {
 }
 #[test]
 fn save_references() {
-    stream(entry!(0x00c3_afc0, bs_stream::register_object(Ptr, u32) -> u8))
+    Diff::new(entry!(0x00c3_afc0, bs_stream::register_object(Ptr, u32) -> u8))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
         .setup(|e, c| vec![save_scene(e, c.word(0)), counted(e) * c.word(1)])
         .run()
         .assert_same();
 
-    stream(entry!(0x00c3_b270, bs_stream::save_stream(Ptr) -> u8))
+    Diff::new(entry!(0x00c3_b270, bs_stream::save_stream(Ptr) -> u8))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 1, 5])])
         .setup(|e, c| vec![save_scene(e, c.word(0))])
         .run()
@@ -393,7 +407,8 @@ fn loaders(e: &mut Engine, mode: u32) {
 }
 #[test]
 fn loader_names() {
-    stream(entry!(0x00c3_a6d0, bs_stream::init_loaders()))
+    Diff::new(entry!(0x00c3_a6d0, bs_stream::init_loaders()))
+        .with(stream)
         .setup(|e, _| {
             loaders(e, 0);
             vec![]
@@ -401,7 +416,8 @@ fn loader_names() {
         .run()
         .assert_same();
 
-    stream(entry!(0x00c3_b3c0, bs_stream::find_loader(u32) -> u32))
+    Diff::new(entry!(0x00c3_b3c0, bs_stream::find_loader(u32) -> u32))
+        .with(stream)
         .inputs(&[Input::Of(&[2, 3])])
         .setup(|e, c| {
             loaders(e, c.word(0));
@@ -410,7 +426,8 @@ fn loader_names() {
         .run()
         .assert_same();
 
-    stream(entry!(0x00c3_b3f0, bs_stream::read_loaders(u32)))
+    Diff::new(entry!(0x00c3_b3f0, bs_stream::read_loaders(u32)))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             loaders(e, c.word(0));
@@ -448,13 +465,15 @@ fn texture(e: &mut Engine, mode: u32) -> u32 {
 }
 #[test]
 fn texture_siblings() {
-    stream(entry!(0x00c3_b7e0, bs_stream::texture_path(u32, u32, u32)))
+    Diff::new(entry!(0x00c3_b7e0, bs_stream::texture_path(u32, u32, u32)))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| vec![e.mem.alloc(260), texture(e, c.word(0)), text(e, b"_g\0")])
         .run()
         .assert_same();
 
-    stream(entry!(0x00c3_b5e0, bs_stream::load_textures(Ptr, u32)))
+    Diff::new(entry!(0x00c3_b5e0, bs_stream::load_textures(Ptr, u32)))
+        .with(stream)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             references(e);

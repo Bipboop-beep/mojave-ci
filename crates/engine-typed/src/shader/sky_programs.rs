@@ -14,11 +14,11 @@ struct SkyStep {
     slot: u32,
 }
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const SKY_SHADER_VTABLE_010AFE18: u32 = 0x010a_fe18;
+const SKY_SHADER_VTABLE: u32 = 0x010a_fe18;
 
-const COLOR_011A9BD0: u32 = 0x011a_9bd0;
+const COLOR: u32 = 0x011a_9bd0;
 
 const COLOR_BLOCKS: [u32; 7] = [
     0x011f_f910,
@@ -30,39 +30,39 @@ const COLOR_BLOCKS: [u32; 7] = [
     0x011f_f8c8,
 ];
 
-const SKY_VERTEX_SOURCE_010AFE04: u32 = 0x010a_fe04;
+const SKY_VERTEX_SOURCE: u32 = 0x010a_fe04;
 
-const SKY_QUAD_VERTEX_SOURCE_010AFCBC: u32 = 0x010a_fcbc;
+const SKY_QUAD_VERTEX_SOURCE: u32 = 0x010a_fcbc;
 
-const SKY_PIXEL_SOURCE_010AFD50: u32 = 0x010a_fd50;
+const SKY_PIXEL_SOURCE: u32 = 0x010a_fd50;
 
-const SKY_MACRO_TEX_010AECAC: u32 = 0x010a_ecac;
+const SKY_MACRO_TEX: u32 = 0x010a_ecac;
 
-const MACRO_DEPTH_VALUE_010AFDE4: u32 = 0x010a_fde4;
+const MACRO_DEPTH_VALUE: u32 = 0x010a_fde4;
 
-const DEPTH_0_99995F_010AFDD8: u32 = 0x010a_fdd8;
+const DEPTH_0_99995F: u32 = 0x010a_fdd8;
 
-const DEPTH_1_0F_010AFDC4: u32 = 0x010a_fdc4;
+const DEPTH_1_0F: u32 = 0x010a_fdc4;
 
-const DEPTH_0_999999_010AFCFC: u32 = 0x010a_fcfc;
+const DEPTH_0_999999: u32 = 0x010a_fcfc;
 
-const MACRO_HORIZFADE_010AFDB8: u32 = 0x010a_fdb8;
+const MACRO_HORIZFADE: u32 = 0x010a_fdb8;
 
-const MACRO_OCCLUSION_010AFD9C: u32 = 0x010a_fd9c;
+const MACRO_OCCLUSION: u32 = 0x010a_fd9c;
 
-const MACRO_CLOUDS_010AFD88: u32 = 0x010a_fd88;
+const MACRO_CLOUDS: u32 = 0x010a_fd88;
 
-const MACRO_SI_010AEC48: u32 = 0x010a_ec48;
+const MACRO_SI: u32 = 0x010a_ec48;
 
-const MACRO_SI_CLOUDS_010AFCE4: u32 = 0x010a_fce4;
+const MACRO_SI_CLOUDS: u32 = 0x010a_fce4;
 
-const MACRO_SI_SUN_010AFC98: u32 = 0x010a_fc98;
+const MACRO_SI_SUN: u32 = 0x010a_fc98;
 
-const SKY_EMPTY_STRING_01011584: u32 = 0x0101_1584;
+const SKY_EMPTY_STRING: u32 = 0x0101_1584;
 
-const SUN_VALUE_011FF8AC: u32 = 0x011f_f8ac;
+const SUN_VALUE: u32 = 0x011f_f8ac;
 
-const SI_VALUE_011FF8B0: u32 = 0x011f_f8b0;
+const SI_VALUE: u32 = 0x011f_f8b0;
 
 const SKY_FRAME_BYTES: u32 = 0x8d4;
 
@@ -78,7 +78,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x4d0,
-            words: &[SKY_VERTEX_SOURCE_010AFE04, 0, 0],
+            words: &[SKY_VERTEX_SOURCE, 0, 0],
             cleared: 0x40,
         },
         number_word: None,
@@ -93,7 +93,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x308,
-            words: &[SKY_VERTEX_SOURCE_010AFE04, SKY_MACRO_TEX_010AECAC, 0, 0, 0],
+            words: &[SKY_VERTEX_SOURCE, SKY_MACRO_TEX, 0, 0, 0],
             cleared: 0x38,
         },
         number_word: None,
@@ -109,10 +109,10 @@ const SKY_STEPS: [SkyStep; 18] = [
         block: ShaderSource {
             offset: 0x224,
             words: &[
-                SKY_VERTEX_SOURCE_010AFE04,
-                MACRO_DEPTH_VALUE_010AFDE4,
-                DEPTH_0_99995F_010AFDD8,
-                SKY_MACRO_TEX_010AECAC,
+                SKY_VERTEX_SOURCE,
+                MACRO_DEPTH_VALUE,
+                DEPTH_0_99995F,
+                SKY_MACRO_TEX,
                 0,
                 0,
                 0,
@@ -132,10 +132,10 @@ const SKY_STEPS: [SkyStep; 18] = [
         block: ShaderSource {
             offset: 0xf4,
             words: &[
-                SKY_VERTEX_SOURCE_010AFE04,
-                MACRO_DEPTH_VALUE_010AFDE4,
-                DEPTH_1_0F_010AFDC4,
-                MACRO_HORIZFADE_010AFDB8,
+                SKY_VERTEX_SOURCE,
+                MACRO_DEPTH_VALUE,
+                DEPTH_1_0F,
+                MACRO_HORIZFADE,
                 0,
                 0,
                 0,
@@ -154,13 +154,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x484,
-            words: &[
-                SKY_VERTEX_SOURCE_010AFE04,
-                MACRO_OCCLUSION_010AFD9C,
-                0,
-                0,
-                0,
-            ],
+            words: &[SKY_VERTEX_SOURCE, MACRO_OCCLUSION, 0, 0, 0],
             cleared: 0x38,
         },
         number_word: None,
@@ -175,15 +169,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0xa8,
-            words: &[
-                SKY_VERTEX_SOURCE_010AFE04,
-                SKY_MACRO_TEX_010AECAC,
-                0,
-                MACRO_CLOUDS_010AFD88,
-                0,
-                0,
-                0,
-            ],
+            words: &[SKY_VERTEX_SOURCE, SKY_MACRO_TEX, 0, MACRO_CLOUDS, 0, 0, 0],
             cleared: 0x30,
         },
         number_word: None,
@@ -199,12 +185,12 @@ const SKY_STEPS: [SkyStep; 18] = [
         block: ShaderSource {
             offset: 0x5c,
             words: &[
-                SKY_VERTEX_SOURCE_010AFE04,
-                MACRO_HORIZFADE_010AFDB8,
+                SKY_VERTEX_SOURCE,
+                MACRO_HORIZFADE,
                 0,
-                SKY_MACRO_TEX_010AECAC,
+                SKY_MACRO_TEX,
                 0,
-                MACRO_CLOUDS_010AFD88,
+                MACRO_CLOUDS,
                 0,
                 0,
                 0,
@@ -233,7 +219,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x51c,
-            words: &[SKY_PIXEL_SOURCE_010AFD50, 0, 0],
+            words: &[SKY_PIXEL_SOURCE, 0, 0],
             cleared: 0x40,
         },
         number_word: None,
@@ -248,7 +234,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x270,
-            words: &[SKY_PIXEL_SOURCE_010AFD50, SKY_MACRO_TEX_010AECAC, 0, 0, 0],
+            words: &[SKY_PIXEL_SOURCE, SKY_MACRO_TEX, 0, 0, 0],
             cleared: 0x38,
         },
         number_word: None,
@@ -263,15 +249,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x2bc,
-            words: &[
-                SKY_PIXEL_SOURCE_010AFD50,
-                MACRO_HORIZFADE_010AFDB8,
-                0,
-                SKY_MACRO_TEX_010AECAC,
-                0,
-                0,
-                0,
-            ],
+            words: &[SKY_PIXEL_SOURCE, MACRO_HORIZFADE, 0, SKY_MACRO_TEX, 0, 0, 0],
             cleared: 0x30,
         },
         number_word: None,
@@ -283,10 +261,10 @@ const SKY_STEPS: [SkyStep; 18] = [
         slot: 0xcc,
     },
     SkyStep {
-        gcvt: SUN_VALUE_011FF8AC,
+        gcvt: SUN_VALUE,
         block: ShaderSource {
             offset: 0x438,
-            words: &[SKY_PIXEL_SOURCE_010AFD50, MACRO_OCCLUSION_010AFD9C, 0, 0, 0],
+            words: &[SKY_PIXEL_SOURCE, MACRO_OCCLUSION, 0, 0, 0],
             cleared: 0x38,
         },
         number_word: None,
@@ -301,7 +279,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x3a0,
-            words: &[SKY_PIXEL_SOURCE_010AFD50, MACRO_HORIZFADE_010AFDB8, 0, 0, 0],
+            words: &[SKY_PIXEL_SOURCE, MACRO_HORIZFADE, 0, 0, 0],
             cleared: 0x38,
         },
         number_word: None,
@@ -317,10 +295,10 @@ const SKY_STEPS: [SkyStep; 18] = [
         block: ShaderSource {
             offset: 0x1d8,
             words: &[
-                SKY_VERTEX_SOURCE_010AFE04,
-                MACRO_DEPTH_VALUE_010AFDE4,
-                DEPTH_0_999999_010AFCFC,
-                MACRO_SI_010AEC48,
+                SKY_VERTEX_SOURCE,
+                MACRO_DEPTH_VALUE,
+                DEPTH_0_999999,
+                MACRO_SI,
                 0,
                 0,
                 0,
@@ -340,13 +318,13 @@ const SKY_STEPS: [SkyStep; 18] = [
         block: ShaderSource {
             offset: 0x10,
             words: &[
-                SKY_VERTEX_SOURCE_010AFE04,
-                MACRO_DEPTH_VALUE_010AFDE4,
-                DEPTH_0_999999_010AFCFC,
-                MACRO_SI_010AEC48,
+                SKY_VERTEX_SOURCE,
+                MACRO_DEPTH_VALUE,
+                DEPTH_0_999999,
+                MACRO_SI,
                 0,
-                MACRO_SI_CLOUDS_010AFCE4,
-                SKY_EMPTY_STRING_01011584,
+                MACRO_SI_CLOUDS,
+                SKY_EMPTY_STRING,
                 0,
                 0,
                 0,
@@ -363,7 +341,7 @@ const SKY_STEPS: [SkyStep; 18] = [
             cleared: 0,
         },
         number_word: None,
-        file_offset: SKY_VERTEX_SOURCE_010AFE04,
+        file_offset: SKY_VERTEX_SOURCE,
         file_value: true,
         output: 0x010a_fcd4,
         pixel: false,
@@ -374,7 +352,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x3ec,
-            words: &[SKY_QUAD_VERTEX_SOURCE_010AFCBC, MACRO_SI_010AEC48, 0, 0, 0],
+            words: &[SKY_QUAD_VERTEX_SOURCE, MACRO_SI, 0, 0, 0],
             cleared: 0x38,
         },
         number_word: None,
@@ -386,10 +364,10 @@ const SKY_STEPS: [SkyStep; 18] = [
         slot: 0xc0,
     },
     SkyStep {
-        gcvt: SI_VALUE_011FF8B0,
+        gcvt: SI_VALUE,
         block: ShaderSource {
             offset: 0x354,
-            words: &[SKY_PIXEL_SOURCE_010AFD50, MACRO_SI_010AEC48, 0, 0, 0],
+            words: &[SKY_PIXEL_SOURCE, MACRO_SI, 0, 0, 0],
             cleared: 0x38,
         },
         number_word: Some(2),
@@ -401,18 +379,10 @@ const SKY_STEPS: [SkyStep; 18] = [
         slot: 0xe0,
     },
     SkyStep {
-        gcvt: SUN_VALUE_011FF8AC,
+        gcvt: SUN_VALUE,
         block: ShaderSource {
             offset: 0x140,
-            words: &[
-                SKY_PIXEL_SOURCE_010AFD50,
-                MACRO_SI_010AEC48,
-                0,
-                MACRO_SI_SUN_010AFC98,
-                0,
-                0,
-                0,
-            ],
+            words: &[SKY_PIXEL_SOURCE, MACRO_SI, 0, MACRO_SI_SUN, 0, 0, 0],
             cleared: 0x30,
         },
         number_word: Some(2),
@@ -427,15 +397,7 @@ const SKY_STEPS: [SkyStep; 18] = [
         gcvt: 0,
         block: ShaderSource {
             offset: 0x18c,
-            words: &[
-                SKY_PIXEL_SOURCE_010AFD50,
-                MACRO_SI_010AEC48,
-                0,
-                MACRO_SI_CLOUDS_010AFCE4,
-                0,
-                0,
-                0,
-            ],
+            words: &[SKY_PIXEL_SOURCE, MACRO_SI, 0, MACRO_SI_CLOUDS, 0, 0, 0],
             cleared: 0x30,
         },
         number_word: None,
@@ -605,22 +567,20 @@ const SKY_PASSES: [SkyPass; 11] = [
     ),
 ];
 
-const CALL_00BE0870: u32 = 0x00be_0870;
+const CALL: u32 = 0x00be_0870;
 
-const MINUS_ONE_01012054: u32 = 0x0101_2054;
+const MINUS_ONE: u32 = 0x0101_2054;
 
-const NEAR_ONE_010AFF54: u32 = 0x010a_ff54;
+const NEAR_ONE: u32 = 0x010a_ff54;
 
-const RADIUS_01013974: u32 = 0x0101_3974;
+const RADIUS: u32 = 0x0101_3974;
 
-const COLOR_CONSTRUCT_004A7800: u32 = 0x004a_7800;
+const COLOR_CONSTRUCT: u32 = 0x004a_7800;
 
 const SHADER_DATA_BYTES: u32 = 0xb8;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const DESTRUCT_00B79930: u32 = 0x00b7_9930;
-
-const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
+const DESTRUCT: u32 = 0x00b6_6f20;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -692,7 +652,7 @@ pub fn setup(e: &mut Engine, this: Ptr) {
 // Typed from 00b88670
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, SKY_SHADER_VTABLE_010AFE18);
+    e.mem.set_u32(base, SKY_SHADER_VTABLE);
     for index in 0..0xbu32 {
         pass_pointer_clear(e, base + 0x6c + 4 * index);
     }
@@ -703,9 +663,9 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         super::bs_shader::clear_pointer(e, base + 0xc4 + 4 * index);
     }
     for (offset, count, destructor) in [
-        (0xc4u32, 8u32, DESTRUCT_00B66F20),
-        (0x98, 0xb, DESTRUCT_00B66F20),
-        (0x6c, 0xb, DESTRUCT_00B79930),
+        (0xc4u32, 8u32, DESTRUCT),
+        (0x98, 0xb, DESTRUCT),
+        (0x6c, 0xb, 0x00b7_9930u32),
     ] {
         typed_call!(
             crate::crt::FAMILY,
@@ -790,7 +750,7 @@ pub fn reload(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00b89970
 pub fn bind(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    let result = e.call(CALL_00BE0870, &args![base]).bool();
+    let result = e.call(CALL, &args![base]).bool();
     pass_pointer_clear(e, base + 0x6c);
     result
 }
@@ -800,8 +760,8 @@ pub fn create_maps(e: &mut Engine, slot: u32) {
     let corners = e
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x30u32])
         .u32();
-    let minus = x87_quiet_bits(e.global::<u32>(MINUS_ONE_01012054));
-    let near = x87_quiet_bits(e.global::<u32>(NEAR_ONE_010AFF54));
+    let minus = x87_quiet_bits(e.global::<u32>(MINUS_ONE));
+    let near = x87_quiet_bits(e.global::<u32>(NEAR_ONE));
     let one = 1.0f32.to_bits();
     for (index, word) in [
         minus, minus, near, one, minus, near, one, one, near, minus, one, near,
@@ -831,13 +791,13 @@ pub fn create_maps(e: &mut Engine, slot: u32) {
                 crate::word_as(colours),
                 0x10,
                 crate::word_as(4u32),
-                crate::word_as(COLOR_CONSTRUCT_004A7800)
+                crate::word_as(COLOR_CONSTRUCT)
             )
         );
     }
     for colour in 0..4 {
         for word in 0..4 {
-            let value = e.global::<u32>(COLOR_011A9BD0 + 4 * word);
+            let value = e.global::<u32>(COLOR + 4 * word);
             e.mem.set_u32(colours + 0x10 * colour + 4 * word, value);
         }
     }
@@ -875,7 +835,7 @@ pub fn create_maps(e: &mut Engine, slot: u32) {
     for offset in [0x10u32, 0x14, 0x18] {
         e.mem.set_f32(bound + offset, 0.0);
     }
-    let radius = x87_quiet_bits(e.global::<u32>(RADIUS_01013974));
+    let radius = x87_quiet_bits(e.global::<u32>(RADIUS));
     e.mem.set_u32(bound + 0x1c, radius);
     e.with_stack(SHADER_DATA_BYTES, |e, data| {
         let data = data.addr();
@@ -896,12 +856,12 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, SKY_SHADER_VTABLE_010AFE18);
-    construct_pointer_array(e, base + 0x6c, 0xb, DESTRUCT_00B79930);
-    construct_pointer_array(e, base + 0x98, 0xb, DESTRUCT_00B66F20);
-    construct_pointer_array(e, base + 0xc4, 8, DESTRUCT_00B66F20);
+    e.mem.set_u32(base, SKY_SHADER_VTABLE);
+    construct_pointer_array(e, base + 0x6c, 0xb, 0x00b7_9930u32);
+    construct_pointer_array(e, base + 0x98, 0xb, DESTRUCT);
+    construct_pointer_array(e, base + 0xc4, 8, DESTRUCT);
     e.mem.set_u32(base + 0x68, 0xb);
-    let color = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(COLOR_011A9BD0 + offset));
+    let color = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(COLOR + offset));
     for block in COLOR_BLOCKS {
         e.set_global::<u32>(block, color[0]);
     }
@@ -916,7 +876,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00b8a390
 pub fn create(e: &mut Engine) -> Ptr {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,

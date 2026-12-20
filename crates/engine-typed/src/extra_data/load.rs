@@ -239,14 +239,14 @@ fn member_or_new(
     get: fn(&mut Engine, u32) -> u32,
     size: u32,
     construct: u32,
-    set: fn(&mut Engine, u32, u32),
+    set_member: fn(&mut Engine, u32, u32),
 ) -> u32 {
     let mut member = get(e, list);
     if member == 0 {
         member = new_object(e, size, |e, block| {
             super::objects::construct_at(e, construct, block, &[])
         });
-        set(e, list, member);
+        set_member(e, list, member);
     }
     member
 }

@@ -6,29 +6,29 @@ const TLS_CONTEXT: u32 = 0x2b4;
 
 const CONTEXT_SHADER_5: u32 = 0x1f;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const VTABLE_010BBEB8: u32 = 0x010b_beb8;
+const VTABLE: u32 = 0x010b_beb8;
 
-const FROND_VERTEX_010BBE9C: u32 = 0x010b_be9c;
+const FROND_VERTEX: u32 = 0x010b_be9c;
 
-const FROND_PIXEL_010BBE84: u32 = 0x010b_be84;
+const FROND_PIXEL: u32 = 0x010b_be84;
 
-const MACRO_FOG_010AECE0: u32 = 0x010a_ece0;
+const MACRO_FOG: u32 = 0x010a_ece0;
 
-const MACRO_PT_010B9174: u32 = 0x010b_9174;
+const MACRO_PT: u32 = 0x010b_9174;
 
-const FROND_EMPTY_01011584: u32 = 0x0101_1584;
+const FROND_EMPTY: u32 = 0x0101_1584;
 
-const FORMAT_FROND_VERTEX_010BBE74: u32 = 0x010b_be74;
+const FORMAT_FROND_VERTEX: u32 = 0x010b_be74;
 
-const FORMAT_FROND2_PIXEL_010BBE60: u32 = 0x010b_be60;
+const FORMAT_FROND2_PIXEL: u32 = 0x010b_be60;
 
-const FORMAT_FROND_PIXEL_010BBE50: u32 = 0x010b_be50;
+const FORMAT_FROND_PIXEL: u32 = 0x010b_be50;
 
-const PROFILE_VS_1_1_010A93EC: u32 = 0x010a_93ec;
+const PROFILE_VS_1_1: u32 = 0x010a_93ec;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
 const FROND_FRAME_BYTES: u32 = 0x3f0;
 
@@ -40,39 +40,27 @@ const FROND_BUFFERS: ShaderBuffers = ShaderBuffers {
 const FROND_SOURCES: [ShaderSource; 6] = [
     ShaderSource {
         offset: 0x1c,
-        words: &[FROND_VERTEX_010BBE9C, 0, 0],
+        words: &[FROND_VERTEX, 0, 0],
         cleared: 0x40,
     },
     ShaderSource {
         offset: 0x68,
-        words: &[
-            FROND_VERTEX_010BBE9C,
-            MACRO_FOG_010AECE0,
-            FROND_EMPTY_01011584,
-            0,
-            0,
-        ],
+        words: &[FROND_VERTEX, MACRO_FOG, FROND_EMPTY, 0, 0],
         cleared: 0x38,
     },
     ShaderSource {
         offset: 0xb4,
-        words: &[
-            FROND_VERTEX_010BBE9C,
-            MACRO_PT_010B9174,
-            FROND_EMPTY_01011584,
-            0,
-            0,
-        ],
+        words: &[FROND_VERTEX, MACRO_PT, FROND_EMPTY, 0, 0],
         cleared: 0x38,
     },
     ShaderSource {
         offset: 0x100,
         words: &[
-            FROND_VERTEX_010BBE9C,
-            MACRO_PT_010B9174,
-            FROND_EMPTY_01011584,
-            MACRO_FOG_010AECE0,
-            FROND_EMPTY_01011584,
+            FROND_VERTEX,
+            MACRO_PT,
+            FROND_EMPTY,
+            MACRO_FOG,
+            FROND_EMPTY,
             0,
             0,
         ],
@@ -80,23 +68,17 @@ const FROND_SOURCES: [ShaderSource; 6] = [
     },
     ShaderSource {
         offset: 0x14c,
-        words: &[FROND_PIXEL_010BBE84, 0, 0],
+        words: &[FROND_PIXEL, 0, 0],
         cleared: 0x40,
     },
     ShaderSource {
         offset: 0x198,
-        words: &[
-            FROND_PIXEL_010BBE84,
-            MACRO_FOG_010AECE0,
-            FROND_EMPTY_01011584,
-            0,
-            0,
-        ],
+        words: &[FROND_PIXEL, MACRO_FOG, FROND_EMPTY, 0, 0],
         cleared: 0x38,
     },
 ];
 
-const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
+const DESTRUCT: u32 = 0x00b6_6f20;
 
 use super::bs_shader::stage_release;
 
@@ -116,17 +98,17 @@ pub fn load(e: &mut Engine, this: Ptr) {
                 &FROND_BUFFERS,
                 0x1c + 0x4c * index,
                 this + 0x6c + 4 * index,
-                FORMAT_FROND_VERTEX_010BBE74,
+                FORMAT_FROND_VERTEX,
                 index,
-                PROFILE_VS_1_1_010A93EC,
+                PROFILE_VS_1_1,
                 false,
             );
         }
         let profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
-        let format = if e.global::<i32>(SHADER_MODEL_011F91C0) >= 2 {
-            FORMAT_FROND2_PIXEL_010BBE60
+        let format = if e.global::<i32>(SHADER_MODEL) >= 2 {
+            FORMAT_FROND2_PIXEL
         } else {
-            FORMAT_FROND_PIXEL_010BBE50
+            FORMAT_FROND_PIXEL
         };
         for index in 0..2u32 {
             compile_indexed_or_clear(
@@ -149,9 +131,9 @@ pub fn load(e: &mut Engine, this: Ptr) {
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x00be_2200, super::shader_base::construct(e, this));
-    e.mem.set_u32(base, VTABLE_010BBEB8);
-    construct_pointer_array(e, base + 0x6c, 4, DESTRUCT_00B66F20);
-    construct_pointer_array(e, base + 0x7c, 2, DESTRUCT_00B66F20);
+    e.mem.set_u32(base, VTABLE);
+    construct_pointer_array(e, base + 0x6c, 4, DESTRUCT);
+    construct_pointer_array(e, base + 0x7c, 2, DESTRUCT);
     e.mem.set_u32(base + 0x84, 0);
     for offset in (0x88u32..=0xa4).step_by(4) {
         e.mem.set_f32(base + offset, 0.0);
@@ -163,7 +145,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00bd2c40
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010BBEB8);
+    e.mem.set_u32(base, VTABLE);
     for index in 0..4u32 {
         super::bs_shader::clear_pointer(e, base + 0x6c + 4 * index);
     }
@@ -190,7 +172,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x7c),
             4,
             crate::word_as(2u32),
-            crate::word_as(DESTRUCT_00B66F20)
+            crate::word_as(DESTRUCT)
         )
     );
     typed_call!(
@@ -201,7 +183,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x6c),
             4,
             crate::word_as(4u32),
-            crate::word_as(DESTRUCT_00B66F20)
+            crate::word_as(DESTRUCT)
         )
     );
     typed_call!(FAMILY, 0x00be_0f10, super::shader_base::destroy(e, this));
@@ -259,7 +241,7 @@ pub fn create(e: &mut Engine) -> Ptr {
     let saved_context = e.mem.u32(tls.wrapping_add(TLS_CONTEXT));
     e.mem
         .set_u32(tls.wrapping_add(TLS_CONTEXT), CONTEXT_SHADER_5);
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,

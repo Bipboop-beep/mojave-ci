@@ -3,23 +3,23 @@ use super::bs_shader::{pass_render_state, stage_release};
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const VTABLE_010BCA64: u32 = 0x010b_ca64;
+const VTABLE: u32 = 0x010b_ca64;
 
-const SET_UP_00BE0870: u32 = 0x00be_0870;
+const SET_UP: u32 = 0x00be_0870;
 
-const SHADER_VTABLE_010BC8F8: u32 = 0x010b_c8f8;
+const SHADER_VTABLE: u32 = 0x010b_c8f8;
 
-const EFFECT_PART_VTABLE_010B0318: u32 = 0x010b_0318;
+const EFFECT_PART_VTABLE: u32 = 0x010b_0318;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const CURRENT_PASS_0126F74C: u32 = 0x0126_f74c;
+const CURRENT_PASS: u32 = 0x0126_f74c;
 
-const CURRENT_GEOMETRY_011F91E0: u32 = 0x011f_91e0;
+const CURRENT_GEOMETRY: u32 = 0x011f_91e0;
 
-const DEFAULT_011F4288: u32 = 0x011f_4288;
+const DEFAULT: u32 = 0x011f_4288;
 
-const MEMORY_DEALLOCATE_00AA4060: u32 = 0x00aa_4060;
+const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -67,7 +67,7 @@ fn set_to_null(e: &mut Engine, array: u32, index: u32) {
 }
 // Typed from 00c04030
 pub fn create_declaration(e: &mut Engine, this: Ptr) {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,
@@ -136,7 +136,7 @@ pub fn create_pass(e: &mut Engine, this: Ptr) -> bool {
         let pixel = e.mem.u32(base + 0xc8);
         super::bs_shader::assign_pointer(e, pass + 0x44, pixel);
         let pass = e.mem.u32(pass_slot);
-        e.set_global(CURRENT_PASS_0126F74C, pass);
+        e.set_global(CURRENT_PASS, pass);
         let stage = e.mem.u32(local);
         stage_release(e, stage);
     });
@@ -149,7 +149,7 @@ pub fn bind_stages(e: &mut Engine, this: Ptr, _unused_0: u32) {
     let mut held = 0u32;
     let mut index = 1u32;
     while index < u32::from(e.mem.u16(base + 0x9e)) {
-        let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+        let pass = e.global::<u32>(CURRENT_PASS);
         let stages = e.mem.u32(pass + 0x24);
         let next = e
             .mem
@@ -181,11 +181,11 @@ pub fn bind_stages(e: &mut Engine, this: Ptr, _unused_0: u32) {
 // Typed from 00c043f0
 pub fn configure_stage(e: &mut Engine, this: Ptr, value: u32) {
     let base = this.addr();
-    let holder = e.global::<u32>(CURRENT_GEOMETRY_011F91E0);
+    let holder = e.global::<u32>(CURRENT_GEOMETRY);
     let geometry = e.mem.u32(holder);
     let mut word = e.mem.u32(geometry + 0x20);
     if word == 0 {
-        word = DEFAULT_011F4288;
+        word = DEFAULT;
     }
     let inner = e.mem.u32(e.mem.u32(geometry + 0xb8) + 0x34);
     for (map, shader) in [(0x30u32, 0x44u32), (0x34, 0x5c)] {
@@ -193,7 +193,7 @@ pub fn configure_stage(e: &mut Engine, this: Ptr, value: u32) {
         if object == 0 {
             continue;
         }
-        let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+        let pass = e.global::<u32>(CURRENT_PASS);
         let pass_shader = e.mem.u32(pass + shader);
         if pass_shader == 0 {
             continue;
@@ -224,7 +224,7 @@ pub fn clear_stages(e: &mut Engine, this: Ptr, _unused_0: u32) {
     let mut held = 0u32;
     let mut index = 1u32;
     while index < u32::from(e.mem.u16(base + 0x9e)) {
-        let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+        let pass = e.global::<u32>(CURRENT_PASS);
         let stages = e.mem.u32(pass + 0x24);
         let next = e
             .mem
@@ -232,7 +232,7 @@ pub fn clear_stages(e: &mut Engine, this: Ptr, _unused_0: u32) {
         held = hold_stage(e, held, next);
         if held != 0 {
             e.mem.set_u32(held + 8, 0);
-            let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+            let pass = e.global::<u32>(CURRENT_PASS);
             let device = typed_call!(
                 FAMILY,
                 0x00e7_f7c0,
@@ -261,12 +261,12 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base + 0x6c))
     );
-    e.mem.set_u32(base, SHADER_VTABLE_010BC8F8);
-    e.mem.set_u32(base + 0x6c, EFFECT_PART_VTABLE_010B0318);
+    e.mem.set_u32(base, SHADER_VTABLE);
+    e.mem.set_u32(base + 0x6c, EFFECT_PART_VTABLE);
     e.mem.set_u32(base + 0xc4, 0);
     e.mem.set_u32(base + 0xc8, 0);
     e.mem.set_u32(base + 0x68, 0x18);
-    e.call(SET_UP_00BE0870, &args![base]);
+    e.call(SET_UP, &args![base]);
     typed_call!(
         FAMILY,
         0x00c0_4030,
@@ -283,7 +283,7 @@ pub fn construct_effect(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010BCA64);
+    e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + 0x58, 0);
     this
 }
@@ -291,7 +291,7 @@ pub fn construct_effect(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00c04620
 pub fn destroy_effect(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010BCA64);
+    e.mem.set_u32(base, VTABLE);
     let texture = e.mem.u32(base + 0x58);
     if texture != 0 {
         typed_call!(
@@ -299,7 +299,7 @@ pub fn destroy_effect(e: &mut Engine, this: Ptr) {
             0x00ba_3a00,
             crate::scene::frame::image_space_texture_destruct(e, crate::word_as(texture))
         );
-        e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, texture]);
+        e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, texture]);
         set_to_null(e, base + 0x28, 2);
     }
     let parameters = e.mem.u32(base + 0x1c);

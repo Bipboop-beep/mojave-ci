@@ -2,61 +2,51 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const VECTOR_CONSTRUCT_00EC782F: u32 = 0x00ec_782f;
+const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
-const TEXTURE_CONSTRUCT_004EBB70: u32 = 0x004e_bb70;
+const TEXTURE_CONSTRUCT: u32 = 0x004e_bb70;
 
-const TEXTURE_DESTRUCT_00BA3A00: u32 = 0x00ba_3a00;
+const TEXTURE_DESTRUCT: u32 = 0x00ba_3a00;
 
-const VTABLE_010BC410: u32 = 0x010b_c410;
+const VTABLE: u32 = 0x010b_c3f0;
 
-const VTABLE_010BC3F0: u32 = 0x010b_c3f0;
+const ARRAY_VTABLE: u32 = 0x010b_9d24;
 
-const ARRAY_VTABLE_010B9D24: u32 = 0x010b_9d24;
+const SHADER_MANAGER_CALL: u32 = 0x00b5_4090;
 
-const SHADER_MANAGER_CALL_00B54090: u32 = 0x00b5_4090;
+const ENABLED: u32 = 0x0120_23d4;
 
-const ENABLED_012023D4: u32 = 0x0120_23d4;
+const SCENE: u32 = 0x011f_917c;
 
-const SCENE_011F917C: u32 = 0x011f_917c;
+const VECTOR: u32 = 0x0120_04f0;
 
-const CONSTANT_012023E0: u32 = 0x0120_23e0;
+const DIVISOR: u32 = 0x011f_9410;
 
-const CONSTANT_01070218: u32 = 0x0107_0218;
+const THIRTY: u32 = 0x0101_db88;
 
-const VECTOR_012004F0: u32 = 0x0120_04f0;
+const THREE: u32 = 0x0101_7718;
 
-const DIVISOR_011F9410: u32 = 0x011f_9410;
+const RESULT: u32 = 0x0120_03c4;
 
-const THIRTY_0101DB88: u32 = 0x0101_db88;
+const RENDERER: u32 = 0x011f_9508;
 
-const THREE_01017718: u32 = 0x0101_7718;
+const TWO_TO_32: u32 = 0x0109_9378;
 
-const RESULT_012003C4: u32 = 0x0120_03c4;
+const DATA: u32 = 0x011a_dd48;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
-
-const TWO_TO_32_01099378: u32 = 0x0109_9378;
-
-const DATA_011ADD48: u32 = 0x011a_dd48;
-
-const CONSTANT_01013974: u32 = 0x0101_3974;
-
-const CONSTANT_01013D84: u32 = 0x0101_3d84;
+const CONSTANT: u32 = 0x0101_3974;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const START_010BC3EC: u32 = 0x010b_c3ec;
+const START: u32 = 0x010b_c3ec;
 
-const LOWEST_01094CF4: u32 = 0x0109_4cf4;
+const LOWEST: u32 = 0x0109_4cf4;
 
-const HALF_01011588: u32 = 0x0101_1588;
+const HALF: u32 = 0x0101_1588;
 
-const RTTI_012024C0: u32 = 0x0120_24c0;
+const RTTI: u32 = 0x0120_24b8;
 
-const RTTI_012024B8: u32 = 0x0120_24b8;
-
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -64,12 +54,12 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 use super::effect_passes::allocate_array;
 
 fn renderer_dimension(e: &mut Engine, slot: u32) -> u32 {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let target = e.vcall(renderer, 0xc8, &args![]).u32();
     let value = e.vcall(target, slot, &args![0u32]).u32();
-    let mut loaded = f64::from(value.cast_signed());
-    if (value.cast_signed()) < 0 {
-        loaded = x87_add(loaded, x87_m32(e.global::<u32>(TWO_TO_32_01099378)));
+    let mut loaded = f64::from(i32::from_ne_bytes(value.to_ne_bytes()));
+    if (i32::from_ne_bytes(value.to_ne_bytes())) < 0 {
+        loaded = x87_add(loaded, x87_m32(e.global::<u32>(TWO_TO_32)));
     }
     x87_store32(loaded)
 }
@@ -163,14 +153,14 @@ pub fn update_bound(e: &mut Engine, this: Ptr) {
     let start = if e.mem.u16(base + 0xe) == 0 {
         0.0f32.to_bits()
     } else {
-        x87_quiet_bits(e.global::<u32>(START_010BC3EC))
+        x87_quiet_bits(e.global::<u32>(START))
     };
     let negated = x87_store32(-x87_load32(start));
     let mut min = [start; 3];
     let mut max = [negated; 3];
     let count = u32::from(e.mem.u16(base + 0xe));
     if count > 0 {
-        let lowest = x87_load32(e.global::<u32>(LOWEST_01094CF4));
+        let lowest = x87_load32(e.global::<u32>(LOWEST));
         let mut entry = e.mem.u32(base + 0x10);
         for _ in 0..count {
             if lowest < x87_m32(e.mem.u32(entry + 8)) {
@@ -195,7 +185,7 @@ pub fn update_bound(e: &mut Engine, this: Ptr) {
     for axis in 0..3 {
         size[axis] = x87_store32(x87_sub(x87_load32(max[axis]), x87_load32(min[axis])));
     }
-    let half = f64::from_bits(e.global::<u64>(HALF_01011588));
+    let half = f64::from_bits(e.global::<u64>(HALF));
     let halves = [
         x87_store32(x87_mul(x87_load32(size[0]), half)),
         x87_store32(x87_mul(x87_load32(size[1]), half)),
@@ -225,7 +215,7 @@ pub fn update_bound(e: &mut Engine, this: Ptr) {
     let mut record = e.vcall(object, 8, &args![]).u32();
     let mut found = false;
     while record != 0 {
-        if record == RTTI_012024C0 {
+        if record == 0x0120_24c0u32 {
             found = true;
             break;
         }
@@ -241,7 +231,7 @@ pub fn update_bound(e: &mut Engine, this: Ptr) {
         let target = typed_call!(
             crate::dispatch::FAMILY,
             0x0065_3290,
-            crate::dispatch::scene::cast(e, crate::word_as(object), crate::word_as(RTTI_012024B8))
+            crate::dispatch::scene::cast(e, crate::word_as(object), crate::word_as(RTTI))
         )
         .addr();
         if target == 0 {
@@ -330,7 +320,7 @@ pub fn construct_entries(e: &mut Engine, this: Ptr, source: u32, word: u32, flag
     let first = e.mem.u32(source + 8);
     let geometry = super::cube_entries::new_geometry(e, first, e.mem.u8(source + 0xc) == 1);
     super::bs_shader::assign_pointer(e, base, geometry);
-    let property = if e.global::<i32>(SHADER_MODEL_011F91C0) >= 2 {
+    let property = if e.global::<i32>(SHADER_MODEL) >= 2 {
         e.mem.u32(source + 0x1c)
     } else {
         e.mem.u32(source + 0x20)
@@ -487,7 +477,7 @@ pub fn destroy_entries(e: &mut Engine, this: Ptr) {
 // Typed from 00bd66c0
 pub fn update(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     let base = this.addr();
-    let scene = e.global::<u32>(SCENE_011F917C);
+    let scene = e.global::<u32>(SCENE);
     let a_bits = x87_quiet_bits(e.mem.u32(scene + 0xec));
     let b_bits = x87_quiet_bits(e.mem.u32(scene + 0xf0));
     let mode = e.mem.u32(base + 0x74);
@@ -505,7 +495,7 @@ pub fn update(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     for element in [8u32, 0xc] {
         let elements = e.mem.u32(base + 0x1c);
         parameter = e.mem.u32(elements + element);
-        let constant = x87_quiet_bits(e.global::<u32>(CONSTANT_012023E0));
+        let constant = x87_quiet_bits(e.global::<u32>(0x0120_23e0u32));
         let p = x87_quiet_bits(e.mem.u32(base + 0x68));
         typed_call!(
             FAMILY,
@@ -534,7 +524,7 @@ pub fn update(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
                 crate::word_as(0.0f32)
             )
         );
-        let first_word = x87_quiet_bits(e.global::<u32>(CONSTANT_01070218));
+        let first_word = x87_quiet_bits(e.global::<u32>(0x0107_0218u32));
         typed_call!(
             FAMILY,
             0x00b8_a790,
@@ -552,11 +542,11 @@ pub fn update(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     let negated = [0x6cu32, 0x78, 0x84]
         .map(|offset| x87_store32(-x87_load32(x87_quiet_bits(e.mem.u32(scene + offset)))));
     let plain = [0x70u32, 0x7c, 0x88].map(|offset| x87_quiet_bits(e.mem.u32(scene + offset)));
-    let vector = [0u32, 4, 8].map(|offset| e.global::<u32>(VECTOR_012004F0 + offset));
-    let divisor = x87_quiet_bits(e.global::<u32>(DIVISOR_011F9410));
+    let vector = [0u32, 4, 8].map(|offset| e.global::<u32>(VECTOR + offset));
+    let divisor = x87_quiet_bits(e.global::<u32>(DIVISOR));
     let divisor = x87_load32(divisor);
     if divisor > 0.0 {
-        let thirty = f64::from_bits(e.global::<u64>(THIRTY_0101DB88));
+        let thirty = f64::from_bits(e.global::<u64>(THIRTY));
         let numerator = x87_load32(e.mem.u32(base + 0x78));
         let ratio = x87_store32(x87_div(numerator, x87_mul(divisor, thirty)));
         let [v0, v1, v2] = vector.map(x87_load32);
@@ -584,8 +574,8 @@ pub fn update(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
             )
         );
     }
-    let three = x87_quiet_bits(e.global::<u32>(THREE_01017718));
-    e.set_global::<u32>(RESULT_012003C4, three);
+    let three = x87_quiet_bits(e.global::<u32>(THREE));
+    e.set_global::<u32>(RESULT, three);
     true
 }
 
@@ -649,7 +639,7 @@ pub fn borrow(e: &mut Engine, this: Ptr, _unused_1: u32) {
             )
         );
         e.mem.set_u32(local, base + 0xac);
-        let texture = e.call(SHADER_MANAGER_CALL_00B54090, &args![]).u32();
+        let texture = e.call(SHADER_MANAGER_CALL, &args![]).u32();
         typed_call!(
             FAMILY,
             0x00ba_37f0,
@@ -751,8 +741,8 @@ pub fn release(e: &mut Engine, this: Ptr) {
 pub fn active(e: &mut Engine, this: Ptr) -> bool {
     let value = x87_load32(e.mem.u32(this.addr() + 0x70));
     if 0.0 < value
-        && e.global::<u8>(ENABLED_012023D4) != 0
-        && e.call(SHADER_MANAGER_CALL_00B54090, &args![]).u32() != 0
+        && e.global::<u8>(ENABLED) != 0
+        && e.call(SHADER_MANAGER_CALL, &args![]).u32() != 0
     {
         return true;
     }
@@ -846,7 +836,7 @@ pub fn setup(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
             e,
             crate::word_as(parameter),
             3,
-            crate::word_as(DATA_011ADD48),
+            crate::word_as(DATA),
             0x40
         )
     );
@@ -941,9 +931,9 @@ pub fn setup(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
                     crate::word_as(registers)
                 )
             );
-            let fourth = x87_quiet_bits(e.global::<u32>(CONSTANT_012023E0));
-            let third = x87_quiet_bits(e.global::<u32>(CONSTANT_01013D84));
-            let second = x87_quiet_bits(e.global::<u32>(CONSTANT_01013974));
+            let fourth = x87_quiet_bits(e.global::<u32>(0x0120_23e0u32));
+            let third = x87_quiet_bits(e.global::<u32>(0x0101_3d84u32));
+            let second = x87_quiet_bits(e.global::<u32>(CONSTANT));
             typed_call!(
                 FAMILY,
                 0x00b8_a790,
@@ -1030,13 +1020,13 @@ pub fn construct_base(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010BC3F0);
+    e.mem.set_u32(base, VTABLE);
     e.mem.set_u16(base + 0x60, 0);
     e.mem.set_u16(base + 0x64, 0);
     e.mem.set_u32(base + 0x5c, 0);
     e.mem.set_u16(base + 0x66, 1);
     e.mem.set_u16(base + 0x62, 0);
-    e.mem.set_u32(base + 0x58, ARRAY_VTABLE_010B9D24);
+    e.mem.set_u32(base + 0x58, ARRAY_VTABLE);
     this
 }
 
@@ -1044,7 +1034,7 @@ pub fn construct_base(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn destroy_base(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let block = e.mem.u32(base + 0x5c);
-    e.mem.set_u32(base + 0x58, ARRAY_VTABLE_010B9D24);
+    e.mem.set_u32(base + 0x58, ARRAY_VTABLE);
     typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,
@@ -1060,7 +1050,7 @@ pub fn destroy_base(e: &mut Engine, this: Ptr) {
 // Typed from 00bd6fc0
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010BC410);
+    e.mem.set_u32(base, 0x010b_c410u32);
     e.with_stack(4, |e, local| {
         let local = local.addr();
         for index in [2u32, 1, 0, 0, 3] {
@@ -1092,7 +1082,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x8c),
             0x10,
             crate::word_as(3u32),
-            crate::word_as(TEXTURE_DESTRUCT_00BA3A00)
+            crate::word_as(TEXTURE_DESTRUCT)
         )
     );
     typed_call!(
@@ -1111,7 +1101,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00bd_6ec0,
         crate::shader::bounded_effect::construct_base(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010BC410);
+    e.mem.set_u32(base, 0x010b_c410u32);
     for offset in [0x7cu32, 0x7d, 0x7e] {
         e.mem.set_u8(base + offset, 0);
     }
@@ -1119,13 +1109,13 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         e.mem.set_u32(base + offset, 0);
     }
     e.call(
-        VECTOR_CONSTRUCT_00EC782F,
+        VECTOR_CONSTRUCT,
         &args![
             base + 0x8c,
             0x10u32,
             3u32,
-            TEXTURE_CONSTRUCT_004EBB70,
-            TEXTURE_DESTRUCT_00BA3A00
+            TEXTURE_CONSTRUCT,
+            TEXTURE_DESTRUCT
         ],
     );
     typed_call!(

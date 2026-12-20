@@ -70,7 +70,7 @@ pub(super) const GET_MODEL: u32 = 0x14;
 /// The folder of the collision files and `".NIF"`.
 const COLLISION_FOLDER: u32 = 0x0106_6818;
 const COLLISION_EXTENSION: u32 = 0x0106_6810;
-const STREAM_LOAD: u32 = 0x00c3_a8a0;
+
 /// `NiAVObject`'s RTTI, an object's collision object and its rigid body.
 const AV_OBJECT_RTTI: u32 = 0x011f_4280;
 const COLLISION_BODY: u32 = 0x006f_a820;
@@ -653,7 +653,7 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
         if exists != 0
             && engine_core::typed_call!(
                 crate::nimain::FAMILY,
-                STREAM_LOAD,
+                0x00c3_a8a0,
                 crate::nimain::bs_stream::load(
                     e,
                     crate::word_as(stream),

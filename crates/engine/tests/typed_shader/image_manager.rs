@@ -13,6 +13,7 @@ const DELETE: u32 = 0x0ef0_0000;
 const NAME: u32 = 0x0ef2_0008;
 
 const DATA_OF_ELEMENTS: u32 = 0x0ef3_0000;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -373,9 +374,8 @@ fn render_rig(e: &mut Engine) -> (u32, u32) {
     e.mem.set_u32(tls + TLS_CONTEXT, 3);
     (this, effect)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -385,7 +385,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn initialize() {
-    check(entry!(0x00b9_77d0, image_manager::initialize(Ptr)))
+    Diff::new(entry!(0x00b9_77d0, image_manager::initialize(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let tls = e.tls();
@@ -399,7 +400,8 @@ fn initialize() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_77d0, image_manager::initialize(Ptr)))
+    Diff::new(entry!(0x00b9_77d0, image_manager::initialize(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let tls = e.tls();
@@ -418,7 +420,8 @@ fn initialize() {
 }
 #[test]
 fn reset() {
-    check(entry!(0x00b8_ad70, image_manager::reset()))
+    Diff::new(entry!(0x00b8_ad70, image_manager::reset()))
+        .with(check)
         .setup(|e, _| {
             e.map(0x0101_6000, 0x18000);
             e.map(0x011f_f000, 0x1000);
@@ -447,14 +450,16 @@ fn reset() {
 }
 #[test]
 fn build_effects() {
-    check(entry!(0x00b9_4520, image_manager::build_effects(Ptr)))
+    Diff::new(entry!(0x00b9_4520, image_manager::build_effects(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = set_up_00b94520_rig(e, true);
             args![this].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_4520, image_manager::build_effects(Ptr)))
+    Diff::new(entry!(0x00b9_4520, image_manager::build_effects(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = set_up_00b94520_rig(e, false);
             let block = e.mem.u32(this + EFFECTS);
@@ -473,10 +478,11 @@ fn build_effects() {
 #[test]
 fn render_second() {
     for present in [false, true] {
-        check(entry!(
+        Diff::new(entry!(
             0x00b8_c830,
             image_manager::render_second(Ptr, u32, u32, u32, u32, u32, u32)
         ))
+        .with(check)
         .setup(move |e, _| {
             let object = if present { effect(e) } else { 0 };
             let this = manager(e);
@@ -502,10 +508,11 @@ fn render_second() {
 }
 #[test]
 fn render_indexed() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_7550,
         image_manager::render_indexed(Ptr, u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let tls = e.tls();
         e.mem.set_u32(tls + TLS_CONTEXT, 9);
@@ -521,10 +528,11 @@ fn render_indexed() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_7550,
         image_manager::render_indexed(Ptr, u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let seen = e.mem.alloc(4);
         let mark = move |e: &mut Engine, _: &[u32]| {
@@ -549,7 +557,8 @@ fn render_indexed() {
 }
 #[test]
 fn endian() {
-    check(entry!(0x00b8_ad00, image_manager::endian(Ptr)))
+    Diff::new(entry!(0x00b8_ad00, image_manager::endian(Ptr)))
+        .with(check)
         .setup(|e, _| {
             n012_rig(e);
             let this = e.mem.alloc(0x98);
@@ -563,7 +572,8 @@ fn endian() {
 }
 #[test]
 fn project() {
-    check(entry!(0x00b8_b1c0, image_manager::project(u32, u32, u32)))
+    Diff::new(entry!(0x00b8_b1c0, image_manager::project(u32, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             n012_rig(e);
             e.register(PROJECT_00B59D30, |e, a| {
@@ -577,10 +587,11 @@ fn project() {
 }
 #[test]
 fn set_parameters() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_b8d0,
         image_manager::set_parameters(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let point = camera_and_point(e);
@@ -593,10 +604,11 @@ fn set_parameters() {
 }
 #[test]
 fn set_distance() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_bb70,
         image_manager::set_distance(u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let point = camera_and_point(e);
@@ -610,10 +622,11 @@ fn set_distance() {
 }
 #[test]
 fn depth_blur() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_b7d0,
         image_manager::depth_blur(Ptr, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let point = camera_and_point(e);
@@ -633,10 +646,11 @@ fn depth_blur() {
 }
 #[test]
 fn radial_blur() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_b760,
         image_manager::radial_blur(Ptr, u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let point = camera_and_point(e);
@@ -657,7 +671,8 @@ fn radial_blur() {
 }
 #[test]
 fn set_flags() {
-    check(entry!(0x00b8_bc80, image_manager::set_flags(Ptr)))
+    Diff::new(entry!(0x00b8_bc80, image_manager::set_flags(Ptr)))
+        .with(check)
         .setup(|e, _| {
             n012_rig(e);
             e.register_double(SET_FLAG_00B8B270, |e, a| {
@@ -675,10 +690,11 @@ fn set_flags() {
 }
 #[test]
 fn render_effect() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_c730,
         image_manager::render_effect(Ptr, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let (this, _effect) = render_rig(e);
@@ -686,10 +702,11 @@ fn render_effect() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_c730,
         image_manager::render_effect(Ptr, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         let (this, _effect) = render_rig(e);
@@ -701,10 +718,11 @@ fn render_effect() {
 #[test]
 fn render_indexed_pair() {
     for index in [0u32, 1] {
-        check(entry!(
+        Diff::new(entry!(
             0x00b9_75f0,
             image_manager::render_indexed_pair(Ptr, u32, u32, u32, u32, u32, u32)
         ))
+        .with(check)
         .setup(move |e, _| {
             n012_rig(e);
             let (this, _effect) = render_rig(e);
@@ -717,10 +735,11 @@ fn render_indexed_pair() {
 }
 #[test]
 fn partial_screen() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_c3b0,
         image_manager::partial_screen(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n012_rig(e);
         e.mem.set_f32(RECTANGLE_X_01012054, -1.0);
@@ -840,7 +859,8 @@ fn counted(e: &mut Engine, count: u32) -> u32 {
 #[test]
 fn init_geometry() {
     for allocate in [true, false] {
-        check(entry!(0x00b8_c170, image_manager::init_geometry(Ptr)))
+        Diff::new(entry!(0x00b8_c170, image_manager::init_geometry(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 geometry_rig(e, allocate);
                 if !allocate {
@@ -856,10 +876,11 @@ fn init_geometry() {
 #[test]
 fn render_pair() {
     for (partial, present) in [(0, true), (1, true), (0, false)] {
-        check(entry!(
+        Diff::new(entry!(
             0x00b8_c980,
             image_manager::render_pair(Ptr, u32, u32, u32, u32, u32, u32)
         ))
+        .with(check)
         .setup(move |e, _| {
             n012_rig(e);
             let (this, effect) = render_rig(e);
@@ -875,7 +896,8 @@ fn render_pair() {
 #[test]
 fn destroy() {
     for initialized in [0, 1] {
-        check(entry!(0x00b9_7690, image_manager::destroy(Ptr)))
+        Diff::new(entry!(0x00b9_7690, image_manager::destroy(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 e.map(0x011f_9000, 0x1000);
                 reference_doubles(e);

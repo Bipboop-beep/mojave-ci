@@ -2,63 +2,53 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const DISTANT_TREE_VTABLE_010B9AA8: u32 = 0x010b_9aa8;
+const DISTANT_TREE_VTABLE: u32 = 0x010b_9aa8;
 
-const INSTANCE_COUNT_012007B8: u32 = 0x0120_07b8;
+const INSTANCE_COUNT: u32 = 0x0120_07b8;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
-const VERTEX_SOURCE_010B9A7C: u32 = 0x010b_9a7c;
+const VERTEX_SOURCE: u32 = 0x010b_9a7c;
 
-const PIXEL_SOURCE_010B9A5C: u32 = 0x010b_9a5c;
+const PIXEL_SOURCE: u32 = 0x010b_9a5c;
 
-const MACRO_DTTEST_010B9A9C: u32 = 0x010b_9a9c;
+const MACRO_DTTEST: u32 = 0x010b_9a9c;
 
-const MACRO_SILHOUETTE_010AEEA4: u32 = 0x010a_eea4;
+const MACRO_SILHOUETTE: u32 = 0x010a_eea4;
 
-const EMPTY_STRING_01011584: u32 = 0x0101_1584;
+const EMPTY_STRING: u32 = 0x0101_1584;
 
-const OUTPUT_VSO_010B9A4C: u32 = 0x010b_9a4c;
+const OUTPUT_VSO: u32 = 0x010b_9a4c;
 
-const OUTPUT_PSO_010B9A3C: u32 = 0x010b_9a3c;
+const OUTPUT_PSO: u32 = 0x010b_9a3c;
 
-const OUTPUT_SILHOUETTE_PSO_010B9A2C: u32 = 0x010b_9a2c;
+const OUTPUT_SILHOUETTE_PSO: u32 = 0x010b_9a2c;
 
-const PROFILE_VS_1_1_010A93EC: u32 = 0x010a_93ec;
+const PROFILE_VS_1_1: u32 = 0x010a_93ec;
 
-const PROFILE_PS_2_A_010A93C4: u32 = 0x010a_93c4;
+const PROFILE_PS_2_A: u32 = 0x010a_93c4;
 
 const LOAD_SHADERS_SOURCES: [ShaderSource; 3] = [
     ShaderSource {
         offset: 0xa8,
-        words: &[
-            VERTEX_SOURCE_010B9A7C,
-            MACRO_DTTEST_010B9A9C,
-            EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[VERTEX_SOURCE, MACRO_DTTEST, EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x5c,
-        words: &[
-            PIXEL_SOURCE_010B9A5C,
-            MACRO_DTTEST_010B9A9C,
-            EMPTY_STRING_01011584,
-            0,
-        ],
+        words: &[PIXEL_SOURCE, MACRO_DTTEST, EMPTY_STRING, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x10,
         words: &[
-            PIXEL_SOURCE_010B9A5C,
-            MACRO_DTTEST_010B9A9C,
-            EMPTY_STRING_01011584,
-            MACRO_SILHOUETTE_010AEEA4,
-            EMPTY_STRING_01011584,
+            PIXEL_SOURCE,
+            MACRO_DTTEST,
+            EMPTY_STRING,
+            MACRO_SILHOUETTE,
+            EMPTY_STRING,
             0,
         ],
         cleared: 0x34,
@@ -73,22 +63,22 @@ const LOAD_SHADERS_BUFFERS: ShaderBuffers = ShaderBuffers {
 const LOAD_SHADERS_STEPS: [ShaderCompile; 3] = [
     ShaderCompile {
         source: 0xa8,
-        output: OUTPUT_VSO_010B9A4C,
-        profile: PROFILE_VS_1_1_010A93EC,
+        output: OUTPUT_VSO,
+        profile: PROFILE_VS_1_1,
         pixel: false,
         slot: 0x74,
     },
     ShaderCompile {
         source: 0x5c,
-        output: OUTPUT_PSO_010B9A3C,
-        profile: PROFILE_PS_2_A_010A93C4,
+        output: OUTPUT_PSO,
+        profile: PROFILE_PS_2_A,
         pixel: true,
         slot: 0x78,
     },
     ShaderCompile {
         source: 0x10,
-        output: OUTPUT_SILHOUETTE_PSO_010B9A2C,
-        profile: PROFILE_PS_2_A_010A93C4,
+        output: OUTPUT_SILHOUETTE_PSO,
+        profile: PROFILE_PS_2_A,
         pixel: true,
         slot: 0x7c,
     },
@@ -96,39 +86,37 @@ const LOAD_SHADERS_STEPS: [ShaderCompile; 3] = [
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
+const WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 
-const FOG_0103BFC8: u32 = 0x0103_bfc8;
+const FOG: u32 = 0x0103_bfc8;
 
-const INSTANCES_010B9C18: u32 = 0x010b_9c18;
+const INSTANCES: u32 = 0x010b_9c18;
 
-const DIFFUSE_LIGHT_DIRECTION_010B9C00: u32 = 0x010b_9c00;
+const DIFFUSE_LIGHT_DIRECTION: u32 = 0x010b_9c00;
 
-const DIFFUSE_LIGHT_COLOR_010B9BEC: u32 = 0x010b_9bec;
+const DIFFUSE_LIGHT_COLOR: u32 = 0x010b_9bec;
 
-const AMBIENT_COLOR_010B8FE4: u32 = 0x010b_8fe4;
+const AMBIENT_COLOR: u32 = 0x010b_8fe4;
 
-const CURRENT_PASS_0126F74C: u32 = 0x0126_f74c;
+const CURRENT_PASS: u32 = 0x0126_f74c;
 
-const LEAF_TEXTURE_012007C4: u32 = 0x0120_07c4;
+const LEAF_TEXTURE: u32 = 0x0120_07c4;
 
-const FOG_KIND_011F91C4: u32 = 0x011f_91c4;
+const FOG_KIND: u32 = 0x011f_91c4;
 
-const MODE_011F91B8: u32 = 0x011f_91b8;
+const MODE: u32 = 0x011f_91b8;
 
-const FAR_010AD6E0: u32 = 0x010a_d6e0;
+const FAR: u32 = 0x010a_d6e0;
 
-const WORDS_011A9BD0: u32 = 0x011a_9bd0;
+const WORDS: u32 = 0x011a_9bd0;
 
-const ACCUMULATOR_011F91E0: u32 = 0x011f_91e0;
+const ACCUMULATOR: u32 = 0x011f_91e0;
 
-const FALLBACK_011F4288: u32 = 0x011f_4288;
+const FALLBACK: u32 = 0x011f_4288;
 
-const HIDDEN_010B9BE8: u32 = 0x010b_9be8;
+const HIDDEN: u32 = 0x010b_9be8;
 
-const DESTRUCT_00B79930: u32 = 0x00b7_9930;
-
-const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
+const DESTRUCT: u32 = 0x00b6_6f20;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -163,7 +151,7 @@ fn compile_shaders(
 
 use super::effect_passes::allocate_array;
 
-const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
+const CONSTANT_EMPTY_NAME: u32 = 0x0101_1584;
 
 use super::property::make_constant_map;
 
@@ -171,20 +159,20 @@ use super::property::add_constant_entry;
 
 fn copy_default_words(e: &mut Engine, base: u32, offset: u32) {
     for index in 0..4u32 {
-        let word = e.global::<u32>(WORDS_011A9BD0 + 4 * index);
+        let word = e.global::<u32>(WORDS + 4 * index);
         e.mem.set_u32(base + offset + 4 * index, word);
     }
 }
 // Typed from 00bb6030
 pub fn max_instances(e: &mut Engine) -> u32 {
-    let mut count = e.global::<u32>(INSTANCE_COUNT_012007B8);
+    let mut count = e.global::<u32>(INSTANCE_COUNT);
     if count == 0 {
-        count = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
+        count = if e.global::<i32>(SHADER_MODEL) < 2 {
             0x28
         } else {
             0x72
         };
-        e.set_global(INSTANCE_COUNT_012007B8, count);
+        e.set_global(INSTANCE_COUNT, count);
     }
     count
 }
@@ -217,7 +205,7 @@ pub fn select_pass(e: &mut Engine, this: Ptr, kind: u32) -> Ret {
         }
     };
     let pass = e.mem.u32(base + pass_offset);
-    e.set_global(CURRENT_PASS_0126F74C, pass);
+    e.set_global(CURRENT_PASS, pass);
     let word = e.mem.u32(base + 0x80);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -234,7 +222,7 @@ pub fn select_pass(e: &mut Engine, this: Ptr, kind: u32) -> Ret {
 // Typed from 00bb6300
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, DISTANT_TREE_VTABLE_010B9AA8);
+    e.mem.set_u32(base, DISTANT_TREE_VTABLE);
     for index in 0..2u32 {
         pass_pointer_clear(e, base + 0x6c + 4 * index);
     }
@@ -250,9 +238,9 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         super::bs_shader::release_reference(e, held);
     }
     for (offset, count, destructor) in [
-        (0x78u32, 2u32, DESTRUCT_00B66F20),
-        (0x74, 1, DESTRUCT_00B66F20),
-        (0x6c, 2, DESTRUCT_00B79930),
+        (0x78u32, 2u32, DESTRUCT),
+        (0x74, 1, DESTRUCT),
+        (0x6c, 2, 0x00b7_9930u32),
     ] {
         typed_call!(
             crate::crt::FAMILY,
@@ -341,11 +329,11 @@ pub fn reload(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 00bb66c0
 pub fn set_constants(e: &mut Engine, _this: Ptr, _unused_0: u32) {
-    let texture = e.global::<u32>(LEAF_TEXTURE_012007C4);
+    let texture = e.global::<u32>(LEAF_TEXTURE);
     if texture == 0 {
         return;
     }
-    let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+    let pass = e.global::<u32>(CURRENT_PASS);
     let stage = e.mem.u32(e.mem.u32(pass + 0x24));
     e.mem.set_u32(stage + 8, texture);
     typed_call!(
@@ -364,7 +352,7 @@ pub fn set_constants(e: &mut Engine, _this: Ptr, _unused_0: u32) {
 // Typed from 00bb6700
 pub fn fade(e: &mut Engine, this: Ptr, _unused_0: u32) {
     let base = this.addr();
-    let kind = u32::from(e.global::<u8>(FOG_KIND_011F91C4));
+    let kind = u32::from(e.global::<u8>(FOG_KIND));
     let fog = typed_call!(
         crate::draw::FAMILY,
         0x00b5_5520,
@@ -378,7 +366,7 @@ pub fn fade(e: &mut Engine, this: Ptr, _unused_0: u32) {
         let start = x87_load32(start_bits);
         let end = x87_load32(end_bits);
         if end == 0.0 && start == 0.0 {
-            let far = x87_quiet_bits(e.global::<u32>(FAR_010AD6E0));
+            let far = x87_quiet_bits(e.global::<u32>(FAR));
             e.mem.set_u32(base + 0x84, far);
             e.mem.set_u32(base + 0x88, x87_store32(0.0));
             e.mem.set_u32(base + 0x8c, power_bits);
@@ -398,7 +386,7 @@ pub fn fade(e: &mut Engine, this: Ptr, _unused_0: u32) {
             e.mem.set_u32(base + 0xa0, x87_store32(1.0));
         }
     }
-    if e.global::<u32>(MODE_011F91B8) == 0xf {
+    if e.global::<u32>(MODE) == 0xf {
         let object = typed_call!(
             crate::dispatch::FAMILY,
             0x00b4_f5d0,
@@ -458,11 +446,11 @@ pub fn fade(e: &mut Engine, this: Ptr, _unused_0: u32) {
 // Typed from 00bb6a80
 pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: Ptr) {
     let base = this.addr();
-    let accumulator = e.mem.u32(e.global::<u32>(ACCUMULATOR_011F91E0));
+    let accumulator = e.mem.u32(e.global::<u32>(ACCUMULATOR));
     let mut object = e.mem.u32(accumulator + 0x20);
     let space = accumulator + 0x68;
     if object == 0 {
-        object = FALLBACK_011F4288;
+        object = FALLBACK;
     }
     let word_34 = e.mem.u32(e.mem.u32(accumulator + 0xb8) + 0x34);
     let word_bc = e.mem.u32(accumulator + 0xbc);
@@ -474,7 +462,7 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: Ptr) {
         if map == 0 {
             continue;
         }
-        let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+        let pass = e.global::<u32>(CURRENT_PASS);
         let shader = e.mem.u32(pass + pass_offset);
         if shader == 0 {
             continue;
@@ -526,7 +514,7 @@ pub fn copy_instances(e: &mut Engine, this: Ptr, geometry: Ptr) {
     );
     let count = typed_call!(FAMILY, 0x00bb_6030, max_instances(e));
     if used < count {
-        let hidden = x87_quiet_bits(e.global::<u32>(HIDDEN_010B9BE8));
+        let hidden = x87_quiet_bits(e.global::<u32>(HIDDEN));
         let mut offset = used << 5;
         for _ in 0..count - used {
             let block = e.mem.u32(base + 0xa8);
@@ -547,10 +535,10 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, DISTANT_TREE_VTABLE_010B9AA8);
-    construct_pointer_array(e, base + 0x6c, 2, DESTRUCT_00B79930);
-    construct_pointer_array(e, base + 0x74, 1, DESTRUCT_00B66F20);
-    construct_pointer_array(e, base + 0x78, 2, DESTRUCT_00B66F20);
+    e.mem.set_u32(base, DISTANT_TREE_VTABLE);
+    construct_pointer_array(e, base + 0x6c, 2, 0x00b7_9930u32);
+    construct_pointer_array(e, base + 0x74, 1, DESTRUCT);
+    construct_pointer_array(e, base + 0x78, 2, DESTRUCT);
     e.mem.set_u32(base + 0x80, 0);
     for offset in (0x84u32..=0xa0).step_by(4) {
         e.mem.set_f32(base + offset, 0.0);
@@ -561,7 +549,7 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x68, 0x19);
     super::bs_shader::assign_pointer(e, base + 0x80, declaration.addr());
     max_instances(e);
-    let count = e.global::<u32>(INSTANCE_COUNT_012007B8);
+    let count = e.global::<u32>(INSTANCE_COUNT);
     let elements = allocate_array(e, count, 0x20);
     e.mem.set_u32(base + 0xa8, elements);
     this
@@ -569,7 +557,7 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
 
 // Typed from 00bb6e30
 pub fn create(e: &mut Engine) -> Ptr {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,
@@ -628,7 +616,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 // Typed from 00bb6f40
 pub fn create_maps(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let empty = CONSTANT_EMPTY_NAME_01011584;
+    let empty = CONSTANT_EMPTY_NAME;
     if e.mem.u32(base + 0x30) == 0 {
         make_constant_map(e, base, 0x30, 2);
     }
@@ -641,7 +629,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
         base,
         0x34,
         [
-            WORLD_VIEW_PROJ_TRANSPOSE_010A1E50,
+            WORLD_VIEW_PROJ_TRANSPOSE,
             0x2000_0009,
             0,
             0,
@@ -657,27 +645,16 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
         e,
         base,
         0x34,
-        [
-            FOG_0103BFC8,
-            0x1000_0009,
-            0,
-            4,
-            2,
-            empty,
-            0x20,
-            4,
-            base + 0x84,
-            0,
-        ],
+        [FOG, 0x1000_0009, 0, 4, 2, empty, 0x20, 4, base + 0x84, 0],
     );
     let instances = e.mem.u32(base + 0xa8);
-    let count = e.global::<u32>(INSTANCE_COUNT_012007B8);
+    let count = e.global::<u32>(INSTANCE_COUNT);
     add_constant_entry(
         e,
         base,
         0x34,
         [
-            INSTANCES_010B9C18,
+            INSTANCES,
             0x1000_0009,
             0,
             9,
@@ -690,9 +667,9 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
         ],
     );
     for (name, register, offset) in [
-        (DIFFUSE_LIGHT_DIRECTION_010B9C00, 6u32, 0xbcu32),
-        (DIFFUSE_LIGHT_COLOR_010B9BEC, 7, 0xcc),
-        (AMBIENT_COLOR_010B8FE4, 8, 0xac),
+        (DIFFUSE_LIGHT_DIRECTION, 6u32, 0xbcu32),
+        (DIFFUSE_LIGHT_COLOR, 7, 0xcc),
+        (AMBIENT_COLOR, 8, 0xac),
     ] {
         add_constant_entry(
             e,

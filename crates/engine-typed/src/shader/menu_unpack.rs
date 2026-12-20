@@ -2,35 +2,35 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const RECTANGLE_COUNT_011AE5E2: u32 = 0x011a_e5e2;
+const RECTANGLE_COUNT: u32 = 0x011a_e5e2;
 
-const REBUILD_FLAG_011AE5D4: u32 = 0x011a_e5d4;
+const REBUILD_FLAG: u32 = 0x011a_e5d4;
 
-const RECTANGLES_011AE5DC: u32 = 0x011a_e5dc;
+const RECTANGLES: u32 = 0x011a_e5dc;
 
-const DEFAULT_PARAMETER_01202410: u32 = 0x0120_2410;
+const DEFAULT_PARAMETER: u32 = 0x0120_2410;
 
-const HOLDER_011F91AC: u32 = 0x011f_91ac;
+const HOLDER: u32 = 0x011f_91ac;
 
-const RENDERER_011F4748: u32 = 0x011f_4748;
+const RENDERER: u32 = 0x011f_4748;
 
-const OFFSET_X_012007D0: u32 = 0x0120_07d0;
+const OFFSET_X: u32 = 0x0120_07d0;
 
-const OFFSET_Y_012007D4: u32 = 0x0120_07d4;
+const OFFSET_Y: u32 = 0x0120_07d4;
 
-const ASPECT_01021790: u32 = 0x0102_1790;
+const ASPECT: u32 = 0x0102_1790;
 
-const WIDTH_0106E960: u32 = 0x0106_e960;
+const WIDTH: u32 = 0x0106_e960;
 
-const HEIGHT_0106E7F8: u32 = 0x0106_e7f8;
+const HEIGHT: u32 = 0x0106_e7f8;
 
-const TWO_01011590: u32 = 0x0101_1590;
+const TWO: u32 = 0x0101_1590;
 
-const TWO_TO_32_01099378: u32 = 0x0109_9378;
+const TWO_TO_32: u32 = 0x0109_9378;
 
-const GEOMETRY_NAME_010B9D04: u32 = 0x010b_9d04;
+const GEOMETRY_NAME: u32 = 0x010b_9d04;
 
-const NULL_NAME_0109B220: u32 = 0x0109_b220;
+const NULL_NAME: u32 = 0x0109_b220;
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
@@ -40,9 +40,9 @@ const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
 use super::bs_shader::release_reference;
 
 pub(super) fn load_unsigned(e: &Engine, value: u32) -> f64 {
-    let loaded = f64::from(value.cast_signed());
-    if (value.cast_signed()) < 0 {
-        x87_add(loaded, x87_m32(e.mem.u32(TWO_TO_32_01099378)))
+    let loaded = f64::from(i32::from_ne_bytes(value.to_ne_bytes()));
+    if (i32::from_ne_bytes(value.to_ne_bytes())) < 0 {
+        x87_add(loaded, x87_m32(e.mem.u32(TWO_TO_32)))
     } else {
         loaded
     }
@@ -96,28 +96,28 @@ fn build_rectangle(e: &mut Engine, elements: u32, source: u32, index: u32) {
     let height = target_size(e, source, 0xc);
     let ratio = x87_store32(x87_div(load_unsigned(e, width), load_unsigned(e, height)));
     let data = e.mem.u32(elements + 0xb8);
-    let aspect = x87_store32(x87_div(x87_load32(ratio), e.mem.f64(ASPECT_01021790)));
+    let aspect = x87_store32(x87_div(x87_load32(ratio), e.mem.f64(ASPECT)));
     typed_call!(
         crate::nimain::FAMILY,
         0x00a8_7ae0,
         crate::nimain::screen_elements_data::insert(e, crate::word_as(data), 4, 0, 0)
     );
-    let fw = x87_mul(x87_load32(aspect), e.mem.f64(WIDTH_0106E960));
-    let rectangles = e.mem.u32(RECTANGLES_011AE5DC);
+    let fw = x87_mul(x87_load32(aspect), e.mem.f64(WIDTH));
+    let rectangles = e.mem.u32(RECTANGLES);
     let record = e.mem.u32(rectangles.wrapping_add(index.wrapping_mul(4)));
     let field = |e: &Engine, offset: u32| e.mem.u32(record.wrapping_add(offset));
-    let screen_height: f64 = e.mem.f64(HEIGHT_0106E7F8);
+    let screen_height: f64 = e.mem.f64(HEIGHT);
     let a = x87_store32(x87_div(x87_load32(field(e, 0x10)), fw));
     let b = x87_store32(x87_div(x87_load32(field(e, 0x14)), screen_height));
     let c = x87_store32(x87_div(x87_load32(field(e, 8)), fw));
     let d = x87_store32(x87_div(x87_load32(field(e, 0xc)), screen_height));
     let u0 = x87_store32(x87_div(x87_load32(field(e, 0)), fw));
     let v0 = x87_store32(x87_div(x87_m32(field(e, 4)), screen_height));
-    let two: f64 = e.mem.f64(TWO_01011590);
+    let two: f64 = e.mem.f64(TWO);
     let x = x87_sub(x87_mul(x87_load32(a), two), 1.0);
-    let x = x87_store32(x87_add(x, x87_load32(e.mem.u32(OFFSET_X_012007D0))));
+    let x = x87_store32(x87_add(x, x87_load32(e.mem.u32(OFFSET_X))));
     let y = x87_sub(1.0, x87_mul(x87_load32(b), two));
-    let y = x87_store32(x87_sub(y, x87_load32(e.mem.u32(OFFSET_Y_012007D4))));
+    let y = x87_store32(x87_sub(y, x87_load32(e.mem.u32(OFFSET_Y))));
     let c_loaded = x87_load32(c);
     let w = x87_store32(x87_mul(c_loaded, two));
     let d_loaded = x87_load32(d);
@@ -166,9 +166,7 @@ fn build_rectangle(e: &mut Engine, elements: u32, source: u32, index: u32) {
         crate::nimain::geometry_data::set_consistency(e, crate::word_as(data), 0)
     );
     e.with_stack(4, |e, handle| {
-        let name = e
-            .call(MAKE_FIXED_STRING, &args![GEOMETRY_NAME_010B9D04])
-            .u32();
+        let name = e.call(MAKE_FIXED_STRING, &args![GEOMETRY_NAME]).u32();
         e.mem.set_u32(handle.addr(), name);
         typed_call!(
             crate::nimain::FAMILY,
@@ -180,7 +178,7 @@ fn build_rectangle(e: &mut Engine, elements: u32, source: u32, index: u32) {
             )
         );
         let name = e.mem.u32(handle.addr());
-        if name != e.mem.u32(NULL_NAME_0109B220) {
+        if name != e.mem.u32(NULL_NAME) {
             e.call(INTERLOCKED_DECREMENT, &args![name.wrapping_sub(8)]);
         }
     });
@@ -195,15 +193,15 @@ pub fn render(
     _unused_4: u32,
 ) {
     let base = this.addr();
-    if e.mem.u16(RECTANGLE_COUNT_011AE5E2) == 0 {
+    if e.mem.u16(RECTANGLE_COUNT) == 0 {
         return;
     }
     let parameter = if parameter != 0 {
         parameter
     } else {
-        DEFAULT_PARAMETER_01202410
+        DEFAULT_PARAMETER
     };
-    if e.mem.u8(REBUILD_FLAG_011AE5D4) != 0 {
+    if e.mem.u8(REBUILD_FLAG) != 0 {
         let texture_holder = e.mem.u32(e.mem.u32(base + 0x2c));
         let held = typed_call!(
             crate::scene::FAMILY,
@@ -213,7 +211,7 @@ pub fn render(
         if held != 0 {
             e.call(INTERLOCKED_INCREMENT, &args![held + 4]);
         }
-        let slot = e.mem.u32(HOLDER_011F91AC).wrapping_add(0x200);
+        let slot = e.mem.u32(HOLDER).wrapping_add(0x200);
         let old = e.mem.u32(slot);
         if old != 0 {
             release_reference(e, old);
@@ -221,7 +219,7 @@ pub fn render(
         }
         let elements = new_screen_elements(e);
         let mut index = 0u32;
-        while index < u32::from(e.mem.u16(RECTANGLE_COUNT_011AE5E2)) {
+        while index < u32::from(e.mem.u16(RECTANGLE_COUNT)) {
             build_rectangle(e, elements, source, index);
             index += 1;
         }
@@ -240,7 +238,7 @@ pub fn render(
         });
         e.mem
             .set_u32(elements.wrapping_add(0xc0), base.wrapping_sub(0x6c));
-        let slot = e.mem.u32(HOLDER_011F91AC).wrapping_add(0x200);
+        let slot = e.mem.u32(HOLDER).wrapping_add(0x200);
         let old = e.mem.u32(slot);
         if old != elements {
             if old != 0 {
@@ -253,7 +251,7 @@ pub fn render(
             release_reference(e, held);
         }
     }
-    let elements = e.mem.u32(e.mem.u32(HOLDER_011F91AC).wrapping_add(0x200));
+    let elements = e.mem.u32(e.mem.u32(HOLDER).wrapping_add(0x200));
     let shader = base.wrapping_sub(0x6c);
     e.vcall(shader, 0x50, &args![elements]);
     e.vcall(shader, 0x148, &args![parameter]);
@@ -262,7 +260,7 @@ pub fn render(
         0x00c0_3c80,
         crate::shader::image_space::set_vs_constants(e, crate::word_as(shader))
     );
-    let renderer = e.mem.u32(RENDERER_011F4748);
+    let renderer = e.mem.u32(RENDERER);
     let mode = e.mem.u32(renderer + 0x200);
     if (mode == 1 || mode == 2) && e.mem.u8(renderer + 0x208) == 1 {
         e.with_stack(0x10, |e, floats| {
@@ -275,11 +273,11 @@ pub fn render(
             e.vcall(renderer, 0x190, &args![floats]);
         });
     }
-    let renderer = e.mem.u32(RENDERER_011F4748);
+    let renderer = e.mem.u32(RENDERER);
     typed_call!(
         crate::nimain::FAMILY,
         0x00a8_7790,
         crate::nimain::screen_elements::draw(e, crate::word_as(elements), crate::word_as(renderer))
     );
-    e.mem.set_u8(REBUILD_FLAG_011AE5D4, 0);
+    e.mem.set_u8(REBUILD_FLAG, 0);
 }

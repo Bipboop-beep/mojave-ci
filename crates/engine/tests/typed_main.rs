@@ -304,11 +304,6 @@ fn world_with_scripts(e: &mut Engine) {
             0x00bc_2940,
             0x00bc_2960,
             0x00c3_a6d0,
-            0x00c3_bb90,
-            0x00c3_bbe0,
-            0x00c3_bc30,
-            0x00c3_bc80,
-            0x00c3_bd30,
             0x00c5_d4e0,
             0x00c5_d520,
             0x00ec_16d0,
@@ -1430,6 +1425,10 @@ fn main_entry() {
             0x00af_f100,
             0x00b0_0a00,
             0x00a6_aa40,
+            0x00bc_2960,
+            0x00c5_d4e0,
+            0x00c5_d520,
+            0x00ec_16d0,
         ])
         .goes_by_address(&[
             0x0043_c4b0,
@@ -1466,7 +1465,15 @@ fn main_entry() {
         .assert_same();
     // The single-instance check ends it early.
     Diff::new(entry!(0x0086a850, unit::main(u32, u32, u32, u32) -> u32))
-        .goes_by_address(&[0x004b_7920, 0x004b_8cf0, 0x00a6_aa40])
+        .goes_by_address(&[
+            0x004b_7920,
+            0x004b_8cf0,
+            0x00a6_aa40,
+            0x00bc_2960,
+            0x00c5_d4e0,
+            0x00c5_d520,
+            0x00ec_16d0,
+        ])
         .family(&leaf::LEAVES)
         .goes_by_address(RUN_MAIN_TYPED)
         .inputs(&[
@@ -1493,6 +1500,10 @@ fn main_entry() {
             0x004b_7920,
             0x004b_8cf0,
             0x00a6_aa40,
+            0x00bc_2960,
+            0x00c5_d4e0,
+            0x00c5_d520,
+            0x00ec_16d0,
         ])
         .inputs(&[
             Input::Of(&[0]),
@@ -1578,6 +1589,10 @@ fn main_entry() {
             0x004b_7920,
             0x004b_8cf0,
             0x00a6_aa40,
+            0x00bc_2960,
+            0x00c5_d4e0,
+            0x00c5_d520,
+            0x00ec_16d0,
         ])
         .goes_by_address(&[
             0x0043_c4b0,
@@ -1690,6 +1705,10 @@ fn main_entry() {
             0x004b_7920,
             0x004b_8cf0,
             0x00a6_aa40,
+            0x00bc_2960,
+            0x00c5_d4e0,
+            0x00c5_d520,
+            0x00ec_16d0,
         ])
         .goes_by_address(&[0x008a_8150])
         .goes_by_address(&[
@@ -1723,6 +1742,16 @@ fn main_entry() {
 /// The world of `main`: [`world`] plus the objects it dereferences and every callee it reaches.
 fn main_world(e: &mut Engine) {
     world(e);
+    stub(
+        e,
+        &[
+            0x00c3_bb90,
+            0x00c3_bbe0,
+            0x00c3_bc30,
+            0x00c3_bc80,
+            0x00c3_bd30,
+        ],
+    );
     // The player object, with a vtable for the calls that go through it.
     let player = object(e, 0x100);
     e.mem.set_u32(0x011d_ea3c, player);
@@ -2517,7 +2546,19 @@ fn idle_init_scene_graph() {
     Diff::new(entry!(0x0086d590, unit::main_init_scene_graph(Ptr)))
         .family(&engine_typed::scripts::SCRIPTS)
         // The cell references' stand-ins below.
-        .goes_by_address(&[0x0054_6780, 0x0057_cf00, 0x00a6_aa40])
+        .goes_by_address(&[
+            0x0054_6780,
+            0x0057_cf00,
+            0x00a6_aa40,
+            0x0070_b760,
+            0x00b4_f2f0,
+            0x00b5_5540,
+            0x00b5_7420,
+            0x00b5_e0f0,
+            0x00bb_8140,
+            0x00bb_8180,
+            0x00bc_2980,
+        ])
         .goes_by_address(&[
             0x0087_7a30,
             0x0086_e520,
@@ -3148,7 +3189,7 @@ fn idle_frame_update() {
     for (processors, elapsed) in [(1u32, 1000.0f64), (2, 0.0)] {
         Diff::new(entry!(0x0086e650, unit::fn_0086e650(Ptr)))
             // The path manager's update (`006ebc50`), the pathing family's.
-            .goes_by_address(&[0x0070_edf0, 0x006e_bc50])
+            .goes_by_address(&[0x0070_edf0, 0x006e_bc50, 0x00b6_dd00])
             .goes_by_address(&[
                 0x0086_a830,
                 0x0086_ef30,
@@ -3398,7 +3439,7 @@ fn idle_frame_update() {
 fn idle_render_half() {
     for case in 0..2u32 {
         Diff::new(entry!(0x0086ff70, unit::fn_0086ff70(Ptr)))
-            .goes_by_address(&[0x0070_edf0, 0x00c4_58f0])
+            .goes_by_address(&[0x0070_edf0, 0x00c4_58f0, 0x00b6_da10])
             .goes_by_address(&[
                 0x0086_d4c0,
                 0x0040_fbe0,
@@ -5325,6 +5366,7 @@ fn misc_018_memory_helpers() {
             0x0065_2190,
             0x0070_3980,
             0x0087_8250,
+            0x00a0_9030,
         ])
         .inputs(&[])
         .setup(|e, _| {
@@ -5345,7 +5387,13 @@ fn misc_018_memory_helpers() {
     // The player's byte clear: no object lookup at all.
     Diff::new(entry!(0x0087_82b0, misc_018::fn_008782b0()))
         .with_main_stubs()
-        .goes_by_address(&[0x0065_2160, 0x0065_2190, 0x0070_3980, 0x0087_8250])
+        .goes_by_address(&[
+            0x0065_2160,
+            0x0065_2190,
+            0x0070_3980,
+            0x0087_8250,
+            0x00a0_9030,
+        ])
         .inputs(&[])
         .setup(|e, _| {
             m18_scope_world(e);
@@ -5362,6 +5410,7 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8340, misc_018::fn_00878340(Ptr) -> u8))
+        .goes_by_address(&[0x00a0_9030])
         .with_main_stubs()
         .inputs(&[Input::Word])
         .setup(|e, c| {
@@ -5372,6 +5421,7 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_8360, misc_018::fn_00878360(Ptr) -> u8))
+        .goes_by_address(&[0x00a0_9030])
         .with_main_stubs()
         .inputs(&[Input::Word, Input::Word])
         .max_cases(64)
@@ -5384,6 +5434,7 @@ fn misc_018_memory_helpers() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_83a0, misc_018::fn_008783a0(Ptr) -> u32))
+        .goes_by_address(&[0x00a0_9030])
         .with_main_stubs()
         .inputs(&[])
         .setup(|e, _| {
@@ -5394,7 +5445,7 @@ fn misc_018_memory_helpers() {
         .assert_same();
     Diff::new(entry!(0x0087_83c0, misc_018::fn_008783c0(Ptr, u32) -> Ptr<_>))
         .with_main_stubs()
-        .goes_by_address(&[0x0087_84b0])
+        .goes_by_address(&[0x0087_84b0, 0x00a0_9030])
         .inputs(&[Input::Word])
         .setup(|e, c| {
             e.register_double(0x0087_84b0, |_, _| Ret::default());
@@ -5865,7 +5916,7 @@ fn misc_018_take_save_game_screenshot() {
             misc_018::screenshot_take_save_game_screen_shot(Ptr<_>, Ptr<_>, u32) -> u32
         ))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0087_8f20, 0x0087_9860, 0x0087_98a0])
+        .goes_by_address(&[0x0087_8f20, 0x0087_9860, 0x0087_98a0, 0x00b6_b610])
         .goes_by_address(&[
             0x0040_4eb0,
             0x0040_4ee0,

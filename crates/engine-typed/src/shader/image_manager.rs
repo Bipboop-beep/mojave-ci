@@ -9,31 +9,29 @@ const CONTEXT_IMAGE_SPACE: u32 = 0x27;
 
 const INITIALIZED: u32 = 0x1e4;
 
-const CONSTANT_MAP_01202410: u32 = 0x0120_2410;
+const CONSTANT_MAP: u32 = 0x0120_2410;
 
-const VALUE_01017870: u32 = 0x0101_7870;
+const VALUE: u32 = 0x0101_7870;
 
-const OBJECT_011F91A8: u32 = 0x011f_91a8;
+const OBJECT: u32 = 0x011f_4748;
 
-const OBJECT_011F4748: u32 = 0x011f_4748;
-
-const HALF_01016248: u32 = 0x0101_6248;
+const HALF: u32 = 0x0101_6248;
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-const MAKE_FIXED_STRING_00A5B690: u32 = 0x00a5_b690;
+const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
 
-const GEOMETRY_NAME_010B04AC: u32 = 0x010b_04ac;
+const GEOMETRY_NAME: u32 = 0x010b_04ac;
 
-const NULL_NAME_0109B220: u32 = 0x0109_b220;
+const NULL_NAME: u32 = 0x0109_b220;
 
-const RECTANGLE_X_01012054: u32 = 0x0101_2054;
+const RECTANGLE_X: u32 = 0x0101_2054;
 
-const RECTANGLE_WIDTH_010162C0: u32 = 0x0101_62c0;
+const RECTANGLE_WIDTH: u32 = 0x0101_62c0;
 
-const RECTANGLE_HEIGHT_0104A494: u32 = 0x0104_a494;
+const RECTANGLE_HEIGHT: u32 = 0x0104_a494;
 
 type Constructor = fn(&mut Engine, u32) -> u32;
 const SET_UP_MANAGED: [(u32, Constructor, u32); 20] = [
@@ -1294,11 +1292,11 @@ const EFFECTS_SIZE: u32 = 0xe;
 
 const EFFECTS_COUNT: u32 = 0x10;
 
-const CAMERA_011F917C: u32 = 0x011f_917c;
+const CAMERA: u32 = 0x011f_917c;
 
-const PARTIAL_GEOMETRY_NAME_010B04C8: u32 = 0x010b_04c8;
+const PARTIAL_GEOMETRY_NAME: u32 = 0x010b_04c8;
 
-const MINUS_TWO_0106D4C8: u32 = 0x0106_d4c8;
+const MINUS_TWO: u32 = 0x0106_d4c8;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -1313,12 +1311,6 @@ fn effects_count_add(e: &mut Engine, base: u32, step: u16) {
     let count = e.mem.u16(base + EFFECTS_COUNT);
     e.mem
         .set_u16(base + EFFECTS_COUNT, count.wrapping_add(step));
-}
-
-fn release_object(e: &mut Engine, object: u32) {
-    if object != 0 {
-        super::bs_shader::release_reference(e, object);
-    }
 }
 
 fn with_image_space_context<R>(e: &mut Engine, body: impl FnOnce(&mut Engine) -> R) -> R {
@@ -1409,7 +1401,7 @@ fn render_effect_ov2_in(e: &mut Engine, this: Ptr, words: [u32; 6]) {
 }
 
 fn camera_distance_squared(e: &Engine, point: u32) -> f64 {
-    let camera = e.mem.u32(CAMERA_011F917C);
+    let camera = e.mem.u32(CAMERA);
     let mut d = [0u32; 3];
     for (k, v) in d.iter_mut().enumerate() {
         let offset = 4 * u32::try_from(k).unwrap();
@@ -1467,7 +1459,7 @@ pub fn endian(e: &mut Engine, this: Ptr) {
 pub fn reset(e: &mut Engine) {
     let one = 1.0f32.to_bits();
     let zero = 0.0f32.to_bits();
-    let half = loaded(e, HALF_01016248);
+    let half = loaded(e, HALF);
     e.set_global::<u32>(0x011f_f940, half);
     let value = loaded(e, 0x0101_8f98);
     e.set_global::<u32>(0x011f_f944, value);
@@ -1539,6 +1531,7 @@ pub fn project(e: &mut Engine, _this: u32, point: u32, screen: u32) {
 }
 
 // Typed from 00b8b760
+#[allow(clippy::too_many_arguments)]
 pub fn radial_blur(
     e: &mut Engine,
     this: Ptr,
@@ -1722,10 +1715,10 @@ pub fn init_geometry(e: &mut Engine, this: Ptr) {
         0x00a8_7ae0,
         crate::nimain::screen_elements_data::insert(e, crate::word_as(data), 4, 0, 0)
     );
-    let height = x87_quiet_bits(e.global::<u32>(RECTANGLE_HEIGHT_0104A494));
+    let height = x87_quiet_bits(e.global::<u32>(RECTANGLE_HEIGHT));
     let data = elements_data(e);
-    let width = x87_quiet_bits(e.global::<u32>(RECTANGLE_WIDTH_010162C0));
-    let x = x87_quiet_bits(e.global::<u32>(RECTANGLE_X_01012054));
+    let width = x87_quiet_bits(e.global::<u32>(RECTANGLE_WIDTH));
+    let x = x87_quiet_bits(e.global::<u32>(RECTANGLE_X));
     typed_call!(
         crate::nimain::FAMILY,
         0x00a8_8020,
@@ -1763,9 +1756,7 @@ pub fn init_geometry(e: &mut Engine, this: Ptr) {
     e.with_stack(0x10, |e, locals| {
         let name_slot = locals.addr();
         let update = name_slot + 4;
-        let name = e
-            .call(MAKE_FIXED_STRING_00A5B690, &args![GEOMETRY_NAME_010B04AC])
-            .u32();
+        let name = e.call(MAKE_FIXED_STRING, &args![GEOMETRY_NAME]).u32();
         e.mem.set_u32(name_slot, name);
         let elements = e.mem.u32(base + 0x1f0);
         typed_call!(
@@ -1778,7 +1769,7 @@ pub fn init_geometry(e: &mut Engine, this: Ptr) {
             )
         );
         let name = e.mem.u32(name_slot);
-        if name != e.global::<u32>(NULL_NAME_0109B220) {
+        if name != e.global::<u32>(NULL_NAME) {
             e.call(IMPORT_INTERLOCKED_DECREMENT, &args![name.wrapping_sub(8)]);
         }
         let elements = e.mem.u32(base + 0x1f0);
@@ -1841,7 +1832,7 @@ pub fn partial_screen(e: &mut Engine, this: Ptr, width: u32, height: u32, result
     assign_pointer(e, base + 0x1f8, elements);
     let elements_data = |e: &Engine| e.mem.u32(e.mem.u32(base + 0x1f8) + 0xb8);
     let double_width = x87_store32(x87_add(x87_m32(width), x87_m32(width)));
-    let minus_two: f64 = e.global(MINUS_TWO_0106D4C8);
+    let minus_two: f64 = e.global(MINUS_TWO);
     let scaled_height = x87_store32(x87_mul(x87_m32(height), minus_two));
     let target = elements_data(e);
     typed_call!(
@@ -1850,7 +1841,7 @@ pub fn partial_screen(e: &mut Engine, this: Ptr, width: u32, height: u32, result
         crate::nimain::screen_elements_data::insert(e, crate::word_as(target), 4, 0, 0)
     );
     let target = elements_data(e);
-    let x = x87_quiet_bits(e.global::<u32>(RECTANGLE_X_01012054));
+    let x = x87_quiet_bits(e.global::<u32>(RECTANGLE_X));
     typed_call!(
         crate::nimain::FAMILY,
         0x00a8_8020,
@@ -1905,10 +1896,7 @@ pub fn partial_screen(e: &mut Engine, this: Ptr, width: u32, height: u32, result
             crate::scene::walk::update(e, crate::word_as(elements), crate::word_as(update))
         );
         let name = e
-            .call(
-                MAKE_FIXED_STRING_00A5B690,
-                &args![PARTIAL_GEOMETRY_NAME_010B04C8],
-            )
+            .call(MAKE_FIXED_STRING, &args![PARTIAL_GEOMETRY_NAME])
             .u32();
         e.mem.set_u32(name_slot, name);
         let elements = e.mem.u32(base + 0x1f8);
@@ -1922,7 +1910,7 @@ pub fn partial_screen(e: &mut Engine, this: Ptr, width: u32, height: u32, result
             )
         );
         let name = e.mem.u32(name_slot);
-        if name != e.global::<u32>(NULL_NAME_0109B220) {
+        if name != e.global::<u32>(NULL_NAME) {
             e.call(IMPORT_INTERLOCKED_DECREMENT, &args![name.wrapping_sub(8)]);
         }
     });
@@ -1991,6 +1979,7 @@ pub fn render_effect(
 }
 
 // Typed from 00b8c830
+#[allow(clippy::too_many_arguments)]
 pub fn render_second(
     e: &mut Engine,
     this: Ptr,
@@ -2011,6 +2000,7 @@ pub fn render_second(
 }
 
 // Typed from 00b8c980
+#[allow(clippy::too_many_arguments)]
 pub fn render_pair(
     e: &mut Engine,
     this: Ptr,
@@ -2100,10 +2090,14 @@ pub fn build_effects(e: &mut Engine, this: Ptr) {
     let array = base + 4;
     e.with_stack(4, |e, local| {
         let local = local.addr();
-        for (size, construct, index) in SET_UP_MANAGED {
+        for (size, build_effect, index) in SET_UP_MANAGED {
             let object = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
             e.mem.set_u32(local, object);
-            let made = if object != 0 { construct(e, object) } else { 0 };
+            let made = if object != 0 {
+                build_effect(e, object)
+            } else {
+                0
+            };
             e.mem.set_u32(local, made);
             typed_call!(
                 crate::scene::FAMILY,
@@ -2148,13 +2142,17 @@ pub fn build_effects(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(block + 4 * index, element);
             }
         }
-        for (size, construct, index) in SET_UP_NI {
+        for (size, build_effect, index) in SET_UP_NI {
             let object = typed_call!(
                 crate::crt::FAMILY,
                 0x00aa_13e0,
                 crate::crt::ni_file::allocate(e, crate::word_as(size))
             );
-            let made = if object != 0 { construct(e, object) } else { 0 };
+            let made = if object != 0 {
+                build_effect(e, object)
+            } else {
+                0
+            };
             let element = if made != 0 { made + 0x6c } else { 0 };
             if u16::try_from(index).unwrap() >= e.mem.u16(base + EFFECTS_SIZE) {
                 e.mem
@@ -2176,13 +2174,17 @@ pub fn build_effects(e: &mut Engine, this: Ptr) {
             let block = e.mem.u32(base + EFFECTS);
             e.mem.set_u32(block + 4 * index, element);
         }
-        for (construct, index) in SET_UP_NI_ARRAY {
+        for (build_effect, index) in SET_UP_NI_ARRAY {
             let object = typed_call!(
                 crate::crt::FAMILY,
                 0x00aa_13e0,
                 crate::crt::ni_file::allocate(e, 0xd0)
             );
-            let made = if object != 0 { construct(e, object) } else { 0 };
+            let made = if object != 0 {
+                build_effect(e, object)
+            } else {
+                0
+            };
             let element = if made != 0 { made + 0x6c } else { 0 };
             e.mem.set_u32(local, element);
             typed_call!(
@@ -2208,6 +2210,7 @@ pub fn build_effects(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00b97550
+#[allow(clippy::too_many_arguments)]
 pub fn render_indexed(
     e: &mut Engine,
     this: Ptr,
@@ -2241,6 +2244,7 @@ pub fn render_indexed(
 }
 
 // Typed from 00b975f0
+#[allow(clippy::too_many_arguments)]
 pub fn render_indexed_pair(
     e: &mut Engine,
     this: Ptr,
@@ -2281,11 +2285,11 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         typed_call!(
             FAMILY,
             0x00b8_a7e0,
-            crate::shader::effect_parameters::destroy(e, crate::word_as(CONSTANT_MAP_01202410))
+            crate::shader::effect_parameters::destroy(e, crate::word_as(CONSTANT_MAP))
         );
         let texture = e.mem.u32(base + 0x318);
         e.mem.set_u8(base + INITIALIZED, 0);
-        let manager = e.global::<u32>(OBJECT_011F91A8);
+        let manager = e.global::<u32>(0x011f_91a8u32);
         typed_call!(
             FAMILY,
             0x00b6_da10,
@@ -2303,7 +2307,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     );
     for offset in [0x200u32, 0x1f8, 0x1f4, 0x1f0] {
         let object = e.mem.u32(base + offset);
-        release_object(e, object);
+        super::cube_entries::release(e, object);
     }
     let block = e.mem.u32(base + EFFECTS);
     e.mem.set_u32(base + 4, 0x010b_9d24);
@@ -2341,17 +2345,12 @@ pub fn initialize(e: &mut Engine, this: Ptr) {
         typed_call!(
             FAMILY,
             0x00b8_ab10,
-            crate::shader::effect_parameters::init_map(
-                e,
-                crate::word_as(CONSTANT_MAP_01202410),
-                0,
-                0
-            )
+            crate::shader::effect_parameters::init_map(e, crate::word_as(CONSTANT_MAP), 0, 0)
         );
         typed_call!(FAMILY, 0x00b8_ad70, crate::shader::image_manager::reset(e); words this);
         let zero = x87_store32(0.0);
         let one = x87_store32(1.0);
-        let loaded = x87_quiet_bits(e.global::<u32>(VALUE_01017870));
+        let loaded = x87_quiet_bits(e.global::<u32>(VALUE));
         for offset in [0x2f8u32, 0x2fc, 0x308, 0x300] {
             e.mem.set_u32(base.wrapping_add(offset), zero);
         }
@@ -2360,8 +2359,8 @@ pub fn initialize(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base.wrapping_add(0x304), loaded);
         e.mem.set_u32(base, 0);
         e.mem.set_u32(base.wrapping_add(0x314), zero);
-        let object = e.global::<u32>(OBJECT_011F91A8);
-        let word = e.global::<u32>(OBJECT_011F4748);
+        let object = e.global::<u32>(0x011f_91a8u32);
+        let word = e.global::<u32>(OBJECT);
         let made = typed_call!(
             FAMILY,
             0x00b6_e110,

@@ -1400,7 +1400,7 @@ pub fn script_is_player_moving_into_new_space_function(e: &mut Engine, a: Script
 /// A small count (a loop step, a parameter number) as the word the exe's index arithmetic uses.
 #[allow(clippy::cast_possible_truncation)] // Counts far below 2^32.
 #[inline]
-pub(crate) fn index(i: usize) -> u32 {
+pub(crate) fn word_index(i: usize) -> u32 {
     i as u32
 }
 
@@ -1431,11 +1431,11 @@ pub(crate) fn parse_into_unchecked<const N: usize>(
     init: [u32; N],
 ) -> (bool, [u32; N]) {
     // The locals are on the stack, as the game's are.
-    e.with_stack(4 * index(N), |e, block| {
+    e.with_stack(4 * word_index(N), |e, block| {
         let block = block.addr();
         let mut outs = [0u32; N];
         for (i, value) in init.iter().enumerate() {
-            outs[i] = block + 4 * index(i);
+            outs[i] = block + 4 * word_index(i);
             e.mem.set_u32(outs[i], *value);
         }
         let mut words = args![

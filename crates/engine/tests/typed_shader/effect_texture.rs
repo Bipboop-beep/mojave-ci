@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -88,28 +89,29 @@ fn engine(e: &mut Engine, rendered: u8, borrowed: u8) -> (Ptr<ImageSpaceTexture>
     e.set(this, ImageSpaceTexture::iClampMode, 2);
     (this, held)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::scene::SCENE)
 }
 #[test]
 fn texture() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_3780,
         effect_texture::texture(Ptr<ImageSpaceTexture>) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _held) = engine(e, 1, 0);
         args![this].to_vec()
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_3780,
         effect_texture::texture(Ptr<ImageSpaceTexture>) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _held) = engine(e, 1, 0);
         e.set(this, ImageSpaceTexture::bIsRenderedTexture, 0);
@@ -120,20 +122,22 @@ fn texture() {
 }
 #[test]
 fn set_texture() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_37f0,
         effect_texture::set_texture(Ptr<ImageSpaceTexture>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, held) = engine(e, 1, 0);
         args![this, held].to_vec()
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_37f0,
         effect_texture::set_texture(Ptr<ImageSpaceTexture>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _held) = engine(e, 1, 0);
         args![this, 0u32].to_vec()
@@ -143,10 +147,11 @@ fn set_texture() {
 }
 #[test]
 fn borrow() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_3840,
         effect_texture::borrow(Ptr<ImageSpaceTexture>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _held) = engine(e, 0, 0);
         let borrowed = object(e, 0);
@@ -158,10 +163,11 @@ fn borrow() {
 }
 #[test]
 fn clear() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_38b0,
         effect_texture::clear(Ptr<ImageSpaceTexture>)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _held) = engine(e, 1, 1);
         args![this].to_vec()
@@ -171,10 +177,11 @@ fn clear() {
 }
 #[test]
 fn bind() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_38f0,
         effect_texture::bind(Ptr<ImageSpaceTexture>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _held) = engine(e, 1, 0);
         let stage = e.mem.alloc(0x10);
@@ -182,10 +189,11 @@ fn bind() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_38f0,
         effect_texture::bind(Ptr<ImageSpaceTexture>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _held) = engine(e, 1, 0);
         let stage = e.mem.alloc(0x10);
@@ -197,13 +205,14 @@ fn bind() {
 }
 #[test]
 fn assign() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_3940,
         effect_texture::assign(
             Ptr<ImageSpaceTexture>,
             Ptr<ImageSpaceTexture>,
         ) -> Ptr<ImageSpaceTexture>
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _held) = engine(e, 0, 0);
         let source = e.new_object::<ImageSpaceTexture>();
@@ -217,13 +226,14 @@ fn assign() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_3940,
         effect_texture::assign(
             Ptr<ImageSpaceTexture>,
             Ptr<ImageSpaceTexture>,
         ) -> Ptr<ImageSpaceTexture>
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _) = engine(e, 0, 0);
         let source = e.new_object::<ImageSpaceTexture>();

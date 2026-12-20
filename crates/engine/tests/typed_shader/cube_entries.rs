@@ -39,6 +39,7 @@ const RENDERER_FLAG_011F941E: u32 = 0x011f_941e;
 const CUBE_MAP_CAMERA_00BD77C0: u32 = 0x00bd_77c0;
 
 const CUBE_MAP_CAMERA_00BD7BB0: u32 = 0x00bd_7bb0;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -180,9 +181,8 @@ fn bound(e: &mut Engine, rtti_chain: &[u32]) -> u32 {
 
     this
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -192,7 +192,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn append() {
-    check(entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 2);
@@ -204,7 +205,8 @@ fn append() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 2);
@@ -216,7 +218,8 @@ fn append() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 2);
@@ -231,7 +234,8 @@ fn append() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00bd_8550, cube_entries::append(Ptr, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 2);
@@ -249,7 +253,8 @@ fn append() {
 }
 #[test]
 fn remove() {
-    check(entry!(0x00bd_85b0, cube_entries::remove(Ptr, u32) -> u16))
+    Diff::new(entry!(0x00bd_85b0, cube_entries::remove(Ptr, u32) -> u16))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 4);
@@ -267,7 +272,8 @@ fn remove() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_85b0, cube_entries::remove(Ptr, u32) -> u16))
+    Diff::new(entry!(0x00bd_85b0, cube_entries::remove(Ptr, u32) -> u16))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 4);
@@ -288,7 +294,8 @@ fn remove() {
 }
 #[test]
 fn remove_word() {
-    check(entry!(0x00bd_8670, cube_entries::remove_word(Ptr, u32) -> u16))
+    Diff::new(entry!(0x00bd_8670, cube_entries::remove_word(Ptr, u32) -> u16))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 4);
@@ -302,7 +309,8 @@ fn remove_word() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_8670, cube_entries::remove_word(Ptr, u32) -> u16))
+    Diff::new(entry!(0x00bd_8670, cube_entries::remove_word(Ptr, u32) -> u16))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 4);
@@ -320,7 +328,8 @@ fn remove_word() {
 }
 #[test]
 fn set_settings() {
-    check(entry!(0x00bd_86a0, cube_entries::set_settings(Ptr, u32)))
+    Diff::new(entry!(0x00bd_86a0, cube_entries::set_settings(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 1);
@@ -337,7 +346,8 @@ fn set_settings() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_86a0, cube_entries::set_settings(Ptr, u32)))
+    Diff::new(entry!(0x00bd_86a0, cube_entries::set_settings(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 1);
@@ -358,7 +368,8 @@ fn set_settings() {
 #[test]
 fn update_bound() {
     for count in [0u16, 2, 0x8000, 0xffff] {
-        check(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+        Diff::new(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 let this = bound(e, &[0x1]);
                 e.mem.set_u16(this + 0x12, count);
@@ -372,14 +383,16 @@ fn update_bound() {
             .run()
             .assert_same();
     }
-    check(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+    Diff::new(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let this = bound(e, &[0x1, GEOMETRY_RTTI_012024C0]);
             [this].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+    Diff::new(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let this = bound(e, &[0x1]);
             e.register(LOOKUP_00653290, |_, _| 0u32.into_ret());
@@ -387,7 +400,8 @@ fn update_bound() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+    Diff::new(entry!(0x00bd_8750, cube_entries::update_bound(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 2);
@@ -401,7 +415,8 @@ fn update_bound() {
 }
 #[test]
 fn clear() {
-    check(entry!(0x00bd_8a70, cube_entries::clear(Ptr)))
+    Diff::new(entry!(0x00bd_8a70, cube_entries::clear(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 3);
@@ -418,7 +433,8 @@ fn clear() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bd_8f90, cube_entries::destroy(Ptr)))
+    Diff::new(entry!(0x00bd_8f90, cube_entries::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = object(e, 1);
@@ -481,7 +497,8 @@ fn construct() {
     for (byte30, level, flag, fail_aabb) in
         [(1u8, 2i32, 1u8, false), (0, 1, 0, false), (0, 2, 0, true)]
     {
-        check(entry!(0x00bd_8ae0, cube_entries::construct(Ptr,u32,u32,u32,u8) ->Ptr))
+        Diff::new(entry!(0x00bd_8ae0, cube_entries::construct(Ptr,u32,u32,u32,u8) ->Ptr))
+            .with(check)
             .setup(move |e, _| {
                 constructor_engine(e);
                 e.mem.set_i32(RENDERER_LEVEL_011F91C0, level);
@@ -521,7 +538,8 @@ fn construct() {
 #[test]
 fn click() {
     for kind in [0u32, 3, 1, 7] {
-        check(entry!(0x00bd_84b0, cube_entries::click(Ptr, u32)))
+        Diff::new(entry!(0x00bd_84b0, cube_entries::click(Ptr, u32)))
+            .with(check)
             .setup(move |e, _| {
                 const DELETE: u32 = 0x03f3_0000;
 
@@ -556,7 +574,8 @@ fn click() {
 #[test]
 fn construct_word() {
     for count in [5u32, 0x4000_0001] {
-        check(entry!(0x00bd_9120, cube_entries::construct_word(Ptr) ->Ptr))
+        Diff::new(entry!(0x00bd_9120, cube_entries::construct_word(Ptr) ->Ptr))
+            .with(check)
             .setup(move |e, _| {
                 e.map(0x011b_f000, 0x1000);
                 e.mem.set_u32(SLOT_COUNT, count);

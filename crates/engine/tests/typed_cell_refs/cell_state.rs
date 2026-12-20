@@ -6705,6 +6705,7 @@ fn state_prepare_reference_models() {
         0x0055_73e0,
         cell_state::prepare_reference_models(Ptr<TESObjectCELL>)
     ))
+    .goes_by_address(&[0x00b6_bb30])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7109,6 +7110,7 @@ fn state_finish_detail_fade() {
         0x0055_7ae0,
         cell_state::finish_detail_fade(Ptr<TESObjectCELL>)
     ))
+    .goes_by_address(&[0x00b6_bb30])
     .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])

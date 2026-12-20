@@ -2,18 +2,16 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const VOLUMETRIC_FOG_VTABLE_010BAF60: u32 = 0x010b_af60;
+const VOLUMETRIC_FOG_VTABLE: u32 = 0x010b_af60;
 
-const DESTRUCT_00B79930: u32 = 0x00b7_9930;
-
-const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
+const DESTRUCT: u32 = 0x00b6_6f20;
 
 // Typed from 00bc5320
 pub fn reset(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VOLUMETRIC_FOG_VTABLE_010BAF60);
+    e.mem.set_u32(base, VOLUMETRIC_FOG_VTABLE);
     for offset in [0x78u32, 0x7c, 0x80, 0x84] {
         super::bs_shader::clear_pointer(e, base + offset);
     }
@@ -25,7 +23,7 @@ pub fn reset(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x80),
             4,
             crate::word_as(2u32),
-            crate::word_as(DESTRUCT_00B66F20)
+            crate::word_as(DESTRUCT)
         )
     );
     typed_call!(
@@ -36,7 +34,7 @@ pub fn reset(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x78),
             4,
             crate::word_as(2u32),
-            crate::word_as(DESTRUCT_00B66F20)
+            crate::word_as(DESTRUCT)
         )
     );
     typed_call!(
@@ -47,7 +45,7 @@ pub fn reset(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x6c),
             4,
             crate::word_as(3u32),
-            crate::word_as(DESTRUCT_00B79930)
+            crate::word_as(0x00b7_9930u32)
         )
     );
     engine_core::typed_call!(
@@ -65,10 +63,10 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VOLUMETRIC_FOG_VTABLE_010BAF60);
-    super::render_targets::construct_pointer_array(e, base + 0x6c, 3, DESTRUCT_00B79930);
-    super::render_targets::construct_pointer_array(e, base + 0x78, 2, DESTRUCT_00B66F20);
-    super::render_targets::construct_pointer_array(e, base + 0x80, 2, DESTRUCT_00B66F20);
+    e.mem.set_u32(base, VOLUMETRIC_FOG_VTABLE);
+    super::render_targets::construct_pointer_array(e, base + 0x6c, 3, 0x00b7_9930u32);
+    super::render_targets::construct_pointer_array(e, base + 0x78, 2, DESTRUCT);
+    super::render_targets::construct_pointer_array(e, base + 0x80, 2, DESTRUCT);
     for offset in (0x88u32..=0xa4).step_by(4) {
         e.mem.set_f32(base + offset, 0.0);
     }
@@ -78,7 +76,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00bc59b0
 pub fn create(e: &mut Engine) -> Ptr {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,

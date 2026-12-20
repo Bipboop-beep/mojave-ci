@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -64,9 +65,8 @@ const MISSING_TEXTURE: u32 = 0x011d_33f0;
 const DELETE_THIS: u32 = 0x0000_1d04;
 const NODE_VTABLE: u32 = 0x0003_0000;
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+fn check(diff: Diff) -> Diff {
+    diff.control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::ai::AI)
         .family_with_doubles(&engine_typed::archives::ARCHIVES)
@@ -81,10 +81,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 
 #[test]
 fn init() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f6e0,
         tile_image::init(Ptr<TileImage>, Ptr<Tile>, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         quiet(
             e,
@@ -108,10 +109,11 @@ fn init() {
 
 #[test]
 fn resolve_path() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f7d0,
         tile_image::resolve_path(Ptr, Ptr, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         path_engine(e, 0, vec![0]);
         let path = text(e, b"menus\\a.dds");
@@ -123,10 +125,11 @@ fn resolve_path() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f7d0,
         tile_image::resolve_path(Ptr, Ptr, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         path_engine(e, 0, vec![1]);
         let path = text(e, b"a.dds");
@@ -137,10 +140,11 @@ fn resolve_path() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f7d0,
         tile_image::resolve_path(Ptr, Ptr, u32, Ptr)
     ))
+    .with(check)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         path_engine(e, 0, vec![]);
@@ -153,10 +157,11 @@ fn resolve_path() {
 
 #[test]
 fn register_texture() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_fa20,
         tile_image::register_texture(Ptr, Ptr, Ptr, f32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         textures_engine(e, 0, 1, 0x0000_8800, 0);
         let path = text(e, b"a.dds");
@@ -179,10 +184,11 @@ fn register_texture() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_fa20,
         tile_image::register_texture(Ptr, Ptr, Ptr, f32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         textures_engine(e, 0, 1, 0, 0);
         let path = text(e, b"a.dds");
@@ -193,10 +199,11 @@ fn register_texture() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_fa20,
         tile_image::register_texture(Ptr, Ptr, Ptr, f32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         textures_engine(e, 0, 1, 0, 0);
         let source = object(e, 1);
@@ -215,10 +222,12 @@ fn register_texture() {
 
 #[test]
 fn make_node() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_fd50,
         tile_image::make_node(Ptr<TileImage>) -> Ptr
     ))
+    .goes_by_address(&[0x00b5_5560, 0x00bb_7c30])
+    .with(check)
     .setup(|e, _| {
         let this = make_node_engine(e, true, 0x0004_1000);
 
@@ -227,10 +236,12 @@ fn make_node() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_fd50,
         tile_image::make_node(Ptr<TileImage>) -> Ptr
     ))
+    .goes_by_address(&[0x00b5_5560, 0x00bb_7c30])
+    .with(check)
     .setup(|e, _| {
         let this = make_node_engine(e, false, 0);
 
@@ -242,10 +253,11 @@ fn make_node() {
 
 #[test]
 fn post_parse() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0580,
         tile_image::post_parse(Ptr<TileImage>, i32, u32, u32) -> u32
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[0xfa1, 0xfa2, 0xfb1, 0xfb0, 0xfcc, 0xfb2]),
         Input::Of(&[0, 1, 0x10]),
@@ -270,10 +282,11 @@ fn post_parse() {
 
 #[test]
 fn set_source_texture() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0610,
         tile_image::set_source_texture(Ptr<TileImage>, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         quiet(
             e,
@@ -433,7 +446,7 @@ fn make_node_engine(e: &mut Engine, clips: bool, parent: u32) -> Ptr<TileImage> 
         ..Ret::default()
     });
     e.register(FTOL, |_, a| Ret {
-        eax: engine_core::x87::fistp_chop(f64::take(a, &mut 0)).cast_unsigned(),
+        eax: u32::from_ne_bytes(engine_core::x87::fistp_chop(f64::take(a, &mut 0)).to_ne_bytes()),
         ..Ret::default()
     });
     e.register(BS_SHADER_MANAGER_GET_SHADER, |_, _| Ret {

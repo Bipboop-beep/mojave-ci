@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -49,19 +50,19 @@ const BASE_COPY_MEMBERS: u32 = 0x00ba_8b10;
 const BASE_SAVE_BINARY: u32 = 0x00ba_9380;
 
 const STREAM_SAVE_C_STRING_00A64160: u32 = 0x00a6_4160;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family_with_doubles(&engine_typed::magic::MAGIC)
 }
 #[test]
 fn set_texture() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7a10,
         tile_property::set_texture(Ptr<TileShaderProperty>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let this = e.mem.alloc(0xb0);
@@ -71,10 +72,11 @@ fn set_texture() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7a10,
         tile_property::set_texture(Ptr<TileShaderProperty>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let this = e.mem.alloc(0xb0);
@@ -85,10 +87,11 @@ fn set_texture() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7a10,
         tile_property::set_texture(Ptr<TileShaderProperty>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let this = e.mem.alloc(0xb0);
@@ -102,10 +105,11 @@ fn set_texture() {
 }
 #[test]
 fn load() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7b60,
         tile_property::load(Ptr<TileShaderProperty>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(SHADER_PROPERTY_LOAD_BINARY, |_, _| Ret::default());
@@ -132,10 +136,11 @@ fn load() {
 }
 #[test]
 fn construct() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7c30,
         tile_property::construct(Ptr<TileShaderProperty>, u8) -> Ptr<TileShaderProperty>
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(BS_SHADER_PROPERTY_CONSTRUCTOR, |e, a| {
@@ -152,10 +157,11 @@ fn construct() {
 }
 #[test]
 fn passes() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7a60,
         tile_property::passes(Ptr<TileShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32
     ))
+    .with(check)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.register(CHECK_CREATE_RENDER_PASS_ARRAY, |_, _| Ret::default());
@@ -180,10 +186,11 @@ fn passes() {
 }
 #[test]
 fn copy_members() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7ac0,
         tile_property::copy_members(Ptr<TileShaderProperty>, Ptr<TileShaderProperty>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         const DELETE: u32 = 0x03d0_0000;
 
@@ -227,10 +234,11 @@ fn copy_members() {
 }
 #[test]
 fn save() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_7be0,
         tile_property::save(Ptr<TileShaderProperty>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         const WRITE: u32 = 0x03d1_0000;
 

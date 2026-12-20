@@ -16,7 +16,7 @@ const TLS_ALLOCATION_CONTEXT: u32 = 0x2b4;
 
 const ELEMENT_COUNT: u32 = 0x011f_9ef4;
 
-const COUNTER_011F9EF8: u32 = 0x011f_9ef8;
+const COUNTER: u32 = 0x011f_9ef8;
 
 const INSTANCING_LEVEL: u32 = 0x011f_91c0;
 
@@ -50,17 +50,17 @@ const FRAME_STREAM: u32 = 0xbc;
 
 const FRAME_PATH: u32 = 0x68c;
 
-const RAND_SPAN_010ADFA0: u32 = 0x010a_dfa0;
+const RAND_SPAN: u32 = 0x010a_dfa0;
 
-const HALF_01011588: u32 = 0x0101_1588;
+const HALF: u32 = 0x0101_1588;
 
-const RAND_MAX_01029790: u32 = 0x0102_9790;
+const RAND_MAX: u32 = 0x0102_9790;
 
-const HUNDRED_01017A40: u32 = 0x0101_7a40;
+const HUNDRED: u32 = 0x0101_7a40;
 
-const ZERO_01012060: u32 = 0x0101_2060;
+const ZERO: u32 = 0x0101_2060;
 
-const SCALE_LIMIT_0106682C: u32 = 0x0106_682c;
+const SCALE_LIMIT: u32 = 0x0106_682c;
 use super::bs_shader::release_reference;
 
 fn array_bytes(count: u32, size: u32) -> u32 {
@@ -75,7 +75,9 @@ fn allocate(e: &mut Engine, bytes: u32) -> u32 {
 }
 
 fn limit_instances(instances: u32, per_instance: u32) -> u32 {
-    let limit = (0xffff_i32 / per_instance.cast_signed()).cast_unsigned() & 0xffff;
+    let limit = u32::from_ne_bytes(
+        (0xffff_i32 / i32::from_ne_bytes(per_instance.to_ne_bytes())).to_ne_bytes(),
+    ) & 0xffff;
     if (low_word(instances)) < low_word(limit) {
         instances
     } else {
@@ -229,12 +231,12 @@ fn build_shape(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
     let source_normals = e.mem.u32(data + 0x24);
     let mut written = 0u32;
     let mut base = 0u32;
-    if (instances.cast_signed()) > 0 {
+    if (i32::from_ne_bytes(instances.to_ne_bytes())) > 0 {
         let mut instance = 0u32;
         let mut at = 0u32;
         loop {
-            if (vertices.cast_signed()) > 0 {
-                let number = x87_store32(f64::from(instance.cast_signed()));
+            if (i32::from_ne_bytes(vertices.to_ne_bytes())) > 0 {
+                let number = x87_store32(f64::from(i32::from_ne_bytes(instance.to_ne_bytes())));
                 for vertex in 0..vertices {
                     let slot = at + vertex;
                     copy_words(
@@ -260,7 +262,9 @@ fn build_shape(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
                 }
             }
             let mut index = 0u32;
-            while (index.cast_signed()) < indices.cast_signed() {
+            while (i32::from_ne_bytes(index.to_ne_bytes()))
+                < i32::from_ne_bytes(indices.to_ne_bytes())
+            {
                 let value = e
                     .mem
                     .u16(triangles + 2 * index)
@@ -272,12 +276,15 @@ fn build_shape(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
             at = at.wrapping_add(vertices);
             instance = instance.wrapping_add(1);
             base = base.wrapping_add(vertices);
-            if (instance.cast_signed()) >= instances.cast_signed() {
+            if (i32::from_ne_bytes(instance.to_ne_bytes()))
+                >= i32::from_ne_bytes(instances.to_ne_bytes())
+            {
                 break;
             }
         }
     }
-    let triangle_count = (indices.cast_signed() / 3).cast_unsigned();
+    let triangle_count =
+        u32::from_ne_bytes((i32::from_ne_bytes(indices.to_ne_bytes()) / 3).to_ne_bytes());
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -345,7 +352,7 @@ fn build_strips(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
     let source_colors = e.mem.u32(data + 0x28);
     let source_uvs = e.mem.u32(data + 0x2c);
     let mut written = 0u32;
-    if (instances.cast_signed()) > 0 {
+    if (i32::from_ne_bytes(instances.to_ne_bytes())) > 0 {
         let last = instances - 1;
         let mut instance = 0u32;
         let mut at = 0u32;
@@ -390,8 +397,8 @@ fn build_strips(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
                     crate::word_as(8 * vertices)
                 )
             );
-            if (vertices.cast_signed()) > 0 {
-                let number = x87_store32(f64::from(instance.cast_signed()));
+            if (i32::from_ne_bytes(vertices.to_ne_bytes())) > 0 {
+                let number = x87_store32(f64::from(i32::from_ne_bytes(instance.to_ne_bytes())));
                 for vertex in 0..vertices {
                     e.mem.set_u32(arrays.numbers + 4 * (at + vertex), number);
                 }
@@ -404,12 +411,13 @@ fn build_strips(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
                     e.mem.set_u16(index_buffer + 2 * written, value);
                     index += 1;
                     written += 1;
-                    if (index.cast_signed()) >= i32::from(e.mem.u16(lengths)) {
+                    if (i32::from_ne_bytes(index.to_ne_bytes())) >= i32::from(e.mem.u16(lengths)) {
                         break;
                     }
                 }
             }
-            if (instance.cast_signed()) < last.cast_signed() {
+            if (i32::from_ne_bytes(instance.to_ne_bytes())) < i32::from_ne_bytes(last.to_ne_bytes())
+            {
                 let length = u32::from(e.mem.u16(lengths));
                 let here = low_word((instance & 0xffff).wrapping_mul(vertices));
                 let closing =
@@ -429,7 +437,9 @@ fn build_strips(e: &mut Engine, geometry: u32, instances: u32) -> Instanced {
             }
             at = at.wrapping_add(vertices);
             instance = instance.wrapping_add(1);
-            if (instance.cast_signed()) >= instances.cast_signed() {
+            if (i32::from_ne_bytes(instance.to_ne_bytes()))
+                >= i32::from_ne_bytes(instances.to_ne_bytes())
+            {
                 break;
             }
         }
@@ -999,6 +1009,7 @@ pub fn allocate_group(
 }
 
 // Typed from 00b62de0
+#[allow(clippy::too_many_arguments)]
 pub fn allocate_pass(
     e: &mut Engine,
     key: u32,
@@ -1014,10 +1025,8 @@ pub fn allocate_pass(
     let saved = e.mem.u32(tls + TLS_ALLOCATION_CONTEXT);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1c);
     let mut remaining = low_word(count);
-    let total = e
-        .global::<u32>(COUNTER_011F9EF8)
-        .wrapping_add(u32::from(remaining));
-    e.set_global(COUNTER_011F9EF8, total);
+    let total = e.global::<u32>(COUNTER).wrapping_add(u32::from(remaining));
+    e.set_global(COUNTER, total);
     let completed = e.with_stack(0x14, |e, frame| {
         let slot = frame.addr();
         let copy = frame.addr() + 4;
@@ -1039,10 +1048,10 @@ pub fn allocate_pass(
                     e.mem.set_u32(copy + 4 * word, value);
                 }
                 let draw = typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e));
-                let span = f64::from_bits(e.global::<u64>(RAND_SPAN_010ADFA0));
+                let span = f64::from_bits(e.global::<u64>(RAND_SPAN));
                 let shifted = x87_store32(x87_sub(x87_div(f64::from(draw), span), 1.0));
                 let spread = e.mem.u32(descriptor + 0x10);
-                let half = f64::from_bits(e.global::<u64>(HALF_01011588));
+                let half = f64::from_bits(e.global::<u64>(HALF));
                 let varied = x87_mul(x87_mul(x87_load32(spread), half), x87_m32(shifted));
                 let base = x87_sub(1.0, x87_load32(spread));
                 let factor = x87_add(base, varied);
@@ -1051,16 +1060,16 @@ pub fn allocate_pass(
 
 
                 if x87_load32(scaled) >= 1.0 {
-                    scaled = x87_quiet_bits(e.global::<u32>(SCALE_LIMIT_0106682C));
+                    scaled = x87_quiet_bits(e.global::<u32>(SCALE_LIMIT));
                 } else if 0.0 > x87_load32(scaled) {
                     scaled = 0;
                 }
                 let draw = typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e));
-                let maximum = f64::from_bits(e.global::<u64>(RAND_MAX_01029790));
+                let maximum = f64::from_bits(e.global::<u64>(RAND_MAX));
                 let unit = x87_div(f64::from(draw), maximum);
                 let doubled = x87_add(unit, unit);
                 let signed = x87_store32(x87_sub(doubled, 1.0));
-                let hundred = f64::from_bits(e.global::<u64>(HUNDRED_01017A40));
+                let hundred = f64::from_bits(e.global::<u64>(HUNDRED));
                 let angle = x87_store32(x87_mul(
                     x87_mul(x87_load32(e.mem.u32(descriptor + 0xc)), x87_m32(signed)),
                     hundred,
@@ -1068,10 +1077,10 @@ pub fn allocate_pass(
                 let angle = x87_load32(angle);
                 let whole = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, angle); registers angle).i32();
                 let whole = x87_load32(x87_store32(f64::from(whole)));
-                let zero = f64::from_bits(e.global::<u64>(ZERO_01012060));
+                let zero = f64::from_bits(e.global::<u64>(ZERO));
 
                 let fraction = x87_sub(angle, whole);
-                let floor = if !(fraction >= zero) {
+                let floor = if fraction.partial_cmp(&zero) == Some(std::cmp::Ordering::Less) || fraction.is_nan() || zero.is_nan() {
                     x87_sub(whole, 1.0)
                 } else {
                     whole

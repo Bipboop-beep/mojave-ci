@@ -2,7 +2,7 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const ZERO_01012060: u32 = 0x0101_2060;
+const ZERO: u32 = 0x0101_2060;
 
 // Typed from 00b664f0
 pub fn delete_accumulator(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
@@ -72,6 +72,7 @@ pub fn reset_texture(e: &mut Engine, this: Ptr, mode: u32) {
 }
 
 // Typed from 00b66640
+#[allow(clippy::too_many_arguments)]
 pub fn set_channels(
     e: &mut Engine,
     this: Ptr,
@@ -121,7 +122,7 @@ pub fn set_strength(e: &mut Engine, this: Ptr, value: f32) {
 
 pub(super) fn store_strength(e: &mut Engine, this: Ptr, bits: u32) {
     let value = x87_load32(bits);
-    let zero = e.mem.f64(ZERO_01012060);
+    let zero = e.mem.f64(ZERO);
     let stored = if value < zero {
         x87_store32(0.0)
     } else if 1.0 > value {

@@ -2,29 +2,21 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const VTABLE_010B80A8: u32 = 0x010b_80a8;
+const ELEMENT_COUNT: u32 = 0x0120_03ec;
 
-const ELEMENT_COUNT_012003EC: u32 = 0x0120_03ec;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const TEXTURE_CONSTRUCT: u32 = 0x004e_bb70;
 
-const TEXTURE_CONSTRUCT_004EBB70: u32 = 0x004e_bb70;
+const TEXTURE_DESTRUCT: u32 = 0x00ba_3a00;
 
-const TEXTURE_DESTRUCT_00BA3A00: u32 = 0x00ba_3a00;
+const VTABLE: u32 = 0x010b_8008;
 
-const VTABLE_010B8008: u32 = 0x010b_8008;
+const WORDS: u32 = 0x011a_9490;
 
-const VTABLE_010B8030: u32 = 0x010b_8030;
+const EFFECT_VTABLE: u32 = 0x010b_7fe4;
 
-const WORDS_011A9490: u32 = 0x011a_9490;
-
-const WORDS_012003D4: u32 = 0x0120_03d4;
-
-const EFFECT_VTABLE_010B7FE4: u32 = 0x010b_7fe4;
-
-const ARRAY_VTABLE_010B8004: u32 = 0x010b_8004;
-
-const ARRAY_VTABLE_010B9D24: u32 = 0x010b_9d24;
+const ARRAY_VTABLE: u32 = 0x010b_8004;
 
 const EFFECT_LIST: u32 = 0x8;
 
@@ -34,59 +26,51 @@ const EFFECT_TEXTURES: u32 = 0x28;
 
 const MEMORY_FREE: u32 = 0x00aa_4060;
 
-const TWO_TO_32_01099378: u32 = 0x0109_9378;
+const TWO_TO_32: u32 = 0x0109_9378;
 
-const EFFECT_LEVEL_012003C4: u32 = 0x0120_03c4;
+const EFFECT_LEVEL: u32 = 0x0120_03c4;
 
-const CONSTANT_012003C8: u32 = 0x0120_03c8;
+const CONSTANT: u32 = 0x011a_dbd4;
 
-const CONSTANT_011ADBD4: u32 = 0x011a_dbd4;
+const LERPED: u32 = 0x011a_dbe0;
 
-const LERPED_011ADBE0: u32 = 0x011a_dbe0;
+const ROWS: u32 = 0x011a_de30;
 
-const ROWS_011ADE30: u32 = 0x011a_de30;
+const LEVEL_TABLE: u32 = 0x011a_dbd8;
 
-const LEVEL_TABLE_011ADBD8: u32 = 0x011a_dbd8;
+const BLUR_FLAG: u32 = 0x011f_94a9;
 
-const BLUR_FLAG_012003CC: u32 = 0x0120_03cc;
+const BLUR_STRENGTH: u32 = 0x0120_03d0;
 
-const BLUR_FLAG_011F94A9: u32 = 0x011f_94a9;
+const PASS_COUNTER: u32 = 0x011f_f9f0;
 
-const BLUR_STRENGTH_012003D0: u32 = 0x0120_03d0;
+const BLUR_DATA: u32 = 0x011a_dd48;
 
-const PASS_COUNTER_011FF9F0: u32 = 0x011f_f9f0;
+const LEVEL_DATA: u32 = 0x011a_dc28;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const POINTER: u32 = 0x0120_03f4;
 
-const BLUR_DATA_011ADD48: u32 = 0x011a_dd48;
+const VERTEX_FILE: u32 = 0x010b_808c;
 
-const LEVEL_DATA_011ADC28: u32 = 0x011a_dc28;
+const VERTEX_OUTPUT: u32 = 0x010b_807c;
 
-const POINTER_012003F4: u32 = 0x0120_03f4;
+const PIXEL_FILE: u32 = 0x010b_8060;
 
-const VERTEX_FILE_010B808C: u32 = 0x010b_808c;
+const PIXEL_OUTPUT: u32 = 0x010b_8050;
 
-const VERTEX_OUTPUT_010B807C: u32 = 0x010b_807c;
+const VERTEX_PROFILE: u32 = 0x010a_93e4;
 
-const PIXEL_FILE_010B8060: u32 = 0x010b_8060;
+const CURRENT_PASS: u32 = 0x0126_f74c;
 
-const PIXEL_OUTPUT_010B8050: u32 = 0x010b_8050;
+const RENDERER: u32 = 0x011f_4748;
 
-const VERTEX_PROFILE_010A93E4: u32 = 0x010a_93e4;
+const SCALE: u32 = 0x011a_dcc8;
 
-const CURRENT_PASS_0126F74C: u32 = 0x0126_f74c;
+const INVERSE: u32 = 0x011a_dccc;
 
-const RENDERER_011F4748: u32 = 0x011f_4748;
+const ASPECT: u32 = 0x011a_dcd0;
 
-const SCALE_011ADCC8: u32 = 0x011a_dcc8;
-
-const INVERSE_011ADCCC: u32 = 0x011a_dccc;
-
-const ASPECT_011ADCD0: u32 = 0x011a_dcd0;
-
-const ONE_011ADCD4: u32 = 0x011a_dcd4;
-
-const ONE_011ADCD8: u32 = 0x011a_dcd8;
+const ONE: u32 = 0x011a_dcd4;
 
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
@@ -131,9 +115,9 @@ pub(super) fn delete_params(e: &mut Engine, base: u32, count: u32) {
 }
 
 pub(super) fn unsigned_size(e: &Engine, size: u32) -> f64 {
-    let value = f64::from(size.cast_signed());
-    if (size.cast_signed()) < 0 {
-        x87_add(value, x87_m32(e.mem.u32(TWO_TO_32_01099378)))
+    let value = f64::from(i32::from_ne_bytes(size.to_ne_bytes()));
+    if (i32::from_ne_bytes(size.to_ne_bytes())) < 0 {
+        x87_add(value, x87_m32(e.mem.u32(TWO_TO_32)))
     } else {
         value
     }
@@ -141,8 +125,8 @@ pub(super) fn unsigned_size(e: &Engine, size: u32) -> f64 {
 
 fn blur_colour_changed(e: &Engine) -> bool {
     for index in 0..3 {
-        let current = e.mem.f32(WORDS_012003D4 + 4 * index);
-        let reference = e.mem.f32(WORDS_011A9490 + 4 * index);
+        let current = e.mem.f32(0x0120_03d4u32 + 4 * index);
+        let reference = e.mem.f32(WORDS + 4 * index);
         if reference != current {
             return true;
         }
@@ -151,7 +135,7 @@ fn blur_colour_changed(e: &Engine) -> bool {
 }
 
 fn strength_below_one(e: &Engine) -> bool {
-    1.0f32 > e.global::<f32>(BLUR_STRENGTH_012003D0)
+    1.0f32 > e.global::<f32>(BLUR_STRENGTH)
 }
 
 pub(super) fn new_shader_param(e: &mut Engine) -> u32 {
@@ -182,10 +166,10 @@ pub fn supply_inputs(e: &mut Engine, this: Ptr, index: u32) {
     let mut pair = element(e, base + 0x3c, index);
     let output = element(e, base + 0x4c, index);
     let mut slot = 1u32;
-    if 1 < count.cast_signed() {
+    if 1 < i32::from_ne_bytes(count.to_ne_bytes()) {
         loop {
             let texture_index = e.mem.u32(pair);
-            if (texture_index.cast_signed()) >= 0 {
+            if (i32::from_ne_bytes(texture_index.to_ne_bytes())) >= 0 {
                 let texture = element(e, base + 0x2c, texture_index);
                 let second = e.mem.u32(pair + 4);
                 set_at(e, sub + 0x28, slot, texture);
@@ -203,7 +187,7 @@ pub fn supply_inputs(e: &mut Engine, this: Ptr, index: u32) {
             }
             slot += 1;
             pair = pair.wrapping_add(8);
-            if (slot.cast_signed()) >= count.cast_signed() {
+            if (i32::from_ne_bytes(slot.to_ne_bytes())) >= i32::from_ne_bytes(count.to_ne_bytes()) {
                 break;
             }
         }
@@ -296,7 +280,7 @@ pub fn render_active(e: &mut Engine, this: Ptr, first: u32, second: u32, third: 
 pub fn delete_buffer(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let base = this.addr();
     let buffer = e.mem.u32(base + 4);
-    e.mem.set_u32(base, ARRAY_VTABLE_010B9D24);
+    e.mem.set_u32(base, 0x010b_9d24u32);
     typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,
@@ -311,15 +295,15 @@ pub fn delete_buffer(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 00ba4080
 pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.mem.set_u32(base, EFFECT_VTABLE_010B7FE4);
+    e.mem.set_u32(base, EFFECT_VTABLE);
     e.mem.set_u8(base + 5, 1);
     e.mem.set_u8(base + 4, 0);
     for (array, vtable) in [
-        (8u32, ARRAY_VTABLE_010B8004),
-        (0x18, ARRAY_VTABLE_010B8004),
-        (0x28, ARRAY_VTABLE_010B9D24),
-        (0x38, ARRAY_VTABLE_010B9D24),
-        (0x48, ARRAY_VTABLE_010B9D24),
+        (8u32, ARRAY_VTABLE),
+        (0x18, ARRAY_VTABLE),
+        (0x28, 0x010b_9d24u32),
+        (0x38, 0x010b_9d24u32),
+        (0x48, 0x010b_9d24u32),
     ] {
         let array = base + array;
         e.mem.set_u16(array + 8, 0);
@@ -348,7 +332,7 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 00ba4190
 pub fn destroy_pair(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010B8008);
+    e.mem.set_u32(base, VTABLE);
     delete_params(e, base, 2);
     typed_call!(
         FAMILY,
@@ -381,21 +365,18 @@ pub fn interpolate(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
     let level = e.mem.i32(base + 0x58);
     let high = level.min(7);
     let low = level.wrapping_sub(1).max(1);
-    let shifted = x87_sub(
-        f64::from(level),
-        x87_m32(e.global::<u32>(EFFECT_LEVEL_012003C4)),
-    );
+    let shifted = x87_sub(f64::from(level), x87_m32(e.global::<u32>(EFFECT_LEVEL)));
     let stored = x87_store32(x87_sub(1.0, shifted));
     let mut factor = x87_load32(stored);
     if factor == 0.0 {
         factor = x87_load32(1.0f32.to_bits());
     }
-    let high_row = (high.cast_unsigned())
+    let high_row = (u32::from_ne_bytes(high.to_ne_bytes()))
         .wrapping_mul(0xf0)
-        .wrapping_add(ROWS_011ADE30);
-    let low_row = (low.cast_unsigned())
+        .wrapping_add(ROWS);
+    let low_row = (u32::from_ne_bytes(low.to_ne_bytes()))
         .wrapping_mul(0xf0)
-        .wrapping_add(ROWS_011ADE30);
+        .wrapping_add(ROWS);
     for index in 0..15u32 {
         let offset = index * 0x10;
         let from = e.mem.u32(low_row.wrapping_add(offset));
@@ -403,7 +384,7 @@ pub fn interpolate(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
         let value = x87_sub(x87_load32(to), x87_m32(from));
         let value = x87_mul(value, factor);
         let value = x87_add(value, x87_m32(from));
-        e.mem.set_u32(LERPED_011ADBE0 + offset, x87_store32(value));
+        e.mem.set_u32(LERPED + offset, x87_store32(value));
     }
     let params = e.mem.u32(base + 0x1c);
     let first = e.mem.u32(params);
@@ -422,8 +403,8 @@ pub fn interpolate(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
         )
     );
     if e.mem.u8(base + 0x5c) != 0 {
-        let x = x87_quiet_bits(e.global::<u32>(CONSTANT_012003C8));
-        let y = x87_quiet_bits(e.global::<u32>(CONSTANT_011ADBD4));
+        let x = x87_quiet_bits(e.global::<u32>(0x0120_03c8u32));
+        let y = x87_quiet_bits(e.global::<u32>(CONSTANT));
         typed_call!(
             FAMILY,
             0x00b8_a790,
@@ -438,8 +419,8 @@ pub fn interpolate(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
             )
         );
     }
-    let high = high.cast_unsigned();
-    let table = LEVEL_TABLE_011ADBD8.wrapping_add(7u32.wrapping_sub(high).wrapping_mul(0x10));
+    let high = u32::from_ne_bytes(high.to_ne_bytes());
+    let table = LEVEL_TABLE.wrapping_add(7u32.wrapping_sub(high).wrapping_mul(0x10));
     let bytes = (high << 5).wrapping_add(0x10);
     typed_call!(
         FAMILY,
@@ -476,7 +457,7 @@ pub fn interpolate(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
 // Typed from 00ba4480
 pub fn destroy_composite(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010B8030);
+    e.mem.set_u32(base, 0x010b_8030u32);
     delete_params(e, base, 0xb);
     typed_call!(
         crate::crt::FAMILY,
@@ -486,7 +467,7 @@ pub fn destroy_composite(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x58),
             0x10,
             crate::word_as(3u32),
-            crate::word_as(TEXTURE_DESTRUCT_00BA3A00)
+            crate::word_as(TEXTURE_DESTRUCT)
         )
     );
     typed_call!(
@@ -526,12 +507,12 @@ pub fn return_textures(e: &mut Engine, this: Ptr) {
 // Typed from 00ba45d0
 pub fn active(e: &mut Engine, _unused_0: Ptr) -> u32 {
     if blur_colour_changed(e)
-        && e.global::<u8>(BLUR_FLAG_012003CC) != 0
-        && e.global::<u8>(BLUR_FLAG_011F94A9) != 0
+        && e.global::<u8>(0x0120_03ccu32) != 0
+        && e.global::<u8>(BLUR_FLAG) != 0
     {
         return 1;
     }
-    let strength = e.global::<f32>(BLUR_STRENGTH_012003D0);
+    let strength = e.global::<f32>(BLUR_STRENGTH);
     u32::from(0.0f32 < strength)
 }
 
@@ -543,7 +524,7 @@ pub fn construct_pair(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010B8008);
+    e.mem.set_u32(base, VTABLE);
     typed_call!(
         crate::nimain::FAMILY,
         0x00a9_0180,
@@ -569,7 +550,7 @@ pub fn setup_pair(e: &mut Engine, this: Ptr, manager: Ptr, _unused_1: u32) {
         )
     );
     let level = e.mem.u32(base + 0x58).wrapping_sub(1);
-    let data = LEVEL_DATA_011ADC28.wrapping_sub(level.wrapping_shl(4));
+    let data = LEVEL_DATA.wrapping_sub(level.wrapping_shl(4));
     let extra = if e.mem.u8(base + 0x5c) != 0 { 7u32 } else { 0 };
     let shader_index = extra.wrapping_add(0x4e).wrapping_add(level);
     let first = new_shader_param(e);
@@ -673,15 +654,15 @@ pub fn construct_composite(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010B8030);
+    e.mem.set_u32(base, 0x010b_8030u32);
     e.call(
         VECTOR_CONSTRUCT,
         &args![
             base + 0x58,
             0x10u32,
             3u32,
-            TEXTURE_CONSTRUCT_004EBB70,
-            TEXTURE_DESTRUCT_00BA3A00
+            TEXTURE_CONSTRUCT,
+            TEXTURE_DESTRUCT
         ],
     );
     typed_call!(
@@ -689,12 +670,12 @@ pub fn construct_composite(e: &mut Engine, this: Ptr) -> Ptr {
         0x00a9_0180,
         crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 4)
     );
-    let third = e.global::<u32>(WORDS_011A9490 + 8);
-    let first = e.global::<u32>(WORDS_011A9490);
-    let second = e.global::<u32>(WORDS_011A9490 + 4);
-    e.set_global(WORDS_012003D4 + 8, third);
-    e.set_global(WORDS_012003D4, first);
-    e.set_global(WORDS_012003D4 + 4, second);
+    let third = e.global::<u32>(WORDS + 8);
+    let first = e.global::<u32>(WORDS);
+    let second = e.global::<u32>(WORDS + 4);
+    e.set_global(0x0120_03d4u32 + 8, third);
+    e.set_global(0x0120_03d4u32, first);
+    e.set_global(0x0120_03d4u32 + 4, second);
     this
 }
 
@@ -717,7 +698,7 @@ pub fn setup_composite(e: &mut Engine, this: Ptr, manager: Ptr, _unused_1: u32) 
             e,
             crate::word_as(param),
             3,
-            crate::word_as(BLUR_DATA_011ADD48),
+            crate::word_as(BLUR_DATA),
             0x40
         )
     );
@@ -783,7 +764,7 @@ pub fn setup_composite(e: &mut Engine, this: Ptr, manager: Ptr, _unused_1: u32) 
                 e,
                 crate::word_as(param),
                 3,
-                crate::word_as(BLUR_DATA_011ADD48),
+                crate::word_as(BLUR_DATA),
                 0x40
             )
         );
@@ -845,7 +826,7 @@ pub fn render_blur(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
     let base = this.addr();
     let words = [first, second, third, fourth];
     e.vcall(base, 0x10, &args![third]);
-    let strength = x87_load32(e.global::<u32>(BLUR_STRENGTH_012003D0));
+    let strength = x87_load32(e.global::<u32>(BLUR_STRENGTH));
     let rounded = typed_call!(
         crate::crt::FAMILY,
         0x00ec_9e10,
@@ -854,15 +835,15 @@ pub fn render_blur(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
     let rounded = x87_store32(rounded);
     let mut passes = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_load32(rounded)); registers x87_load32(rounded)).i32();
     if blur_colour_changed(e)
-        && e.global::<u8>(BLUR_FLAG_012003CC) != 0
-        && e.global::<u8>(BLUR_FLAG_011F94A9) != 0
+        && e.global::<u8>(0x0120_03ccu32) != 0
+        && e.global::<u8>(BLUR_FLAG) != 0
         && passes < 2
     {
         passes = 2;
     }
     for index in 0..8i32 {
         if index < 1 || index == passes {
-            render_sub_effect(e, base, index.cast_unsigned(), words);
+            render_sub_effect(e, base, u32::from_ne_bytes(index.to_ne_bytes()), words);
         }
     }
     let mut last = 8u32;
@@ -880,8 +861,8 @@ pub fn render_blur(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
     }
     render_sub_effect(e, base, last, words);
     if strength_below_one(e) {
-        let counter = e.global::<u32>(PASS_COUNTER_011FF9F0).wrapping_sub(1);
-        e.set_global(PASS_COUNTER_011FF9F0, counter);
+        let counter = e.global::<u32>(PASS_COUNTER).wrapping_sub(1);
+        e.set_global(PASS_COUNTER, counter);
         typed_call!(FAMILY, 0x00b9_7fa0, crate::shader::state::set_alpha_blend_enable(e, crate::word_as(0u32), 0); words 0u32, 0u32);
     }
     e.vcall(base, 0x14, &args![]);
@@ -920,11 +901,11 @@ pub fn inverse_size(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
         let height = e.vcall(texture, 0x98, &args![]).u32();
         (width, unsigned_size(e, height))
     } else {
-        let renderer = e.global::<u32>(RENDERER_011F9508);
+        let renderer = e.global::<u32>(0x011f_9508u32);
         let object = e.vcall(renderer, 0xc8, &args![]).u32();
         let width = e.vcall(object, 0x8c, &args![0u32]).u32();
         let width = x87_store32(unsigned_size(e, width));
-        let renderer = e.global::<u32>(RENDERER_011F9508);
+        let renderer = e.global::<u32>(0x011f_9508u32);
         let object = e.vcall(renderer, 0xc8, &args![]).u32();
         let height = e.vcall(object, 0x90, &args![0u32]).u32();
         (width, unsigned_size(e, height))
@@ -968,11 +949,11 @@ pub fn inverse_size(e: &mut Engine, this: Ptr, _unused_0: u32) -> u32 {
     );
     let params = e.mem.u32(base + 0x1c);
     let param = e.mem.u32(params + 0x24);
-    let strength = x87_quiet_bits(e.global::<u32>(BLUR_STRENGTH_012003D0));
+    let strength = x87_quiet_bits(e.global::<u32>(BLUR_STRENGTH));
     let answer = typed_call!(FAMILY, 0x00b8_a790, crate::shader::effect_parameters::set_pixel(e, crate::word_as(param), 2, crate::word_as(x), crate::word_as(y), crate::word_as(strength), crate::word_as(0u32)); registers param, 2u32, x, y, strength, 0u32)
         .u32();
-    let strength = x87_quiet_bits(e.global::<u32>(BLUR_STRENGTH_012003D0));
-    e.set_global(EFFECT_LEVEL_012003C4, strength);
+    let strength = x87_quiet_bits(e.global::<u32>(BLUR_STRENGTH));
+    e.set_global(EFFECT_LEVEL, strength);
     answer & 0xffff_ff00
 }
 
@@ -994,10 +975,10 @@ pub fn map_index(e: &mut Engine, index: u32) -> u32 {
 
 // Typed from 00ba50d0
 pub fn release_global(e: &mut Engine) {
-    let object = e.global::<u32>(POINTER_012003F4);
+    let object = e.global::<u32>(POINTER);
     if object != 0 {
         super::bs_shader::release_reference(e, object);
-        e.set_global(POINTER_012003F4, 0u32);
+        e.set_global(POINTER, 0u32);
     }
 }
 
@@ -1031,7 +1012,7 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             frame,
             &[ShaderSource {
                 offset: 0x5c,
-                words: &[VERTEX_FILE_010B808C, 0, 0],
+                words: &[VERTEX_FILE, 0, 0],
                 cleared: 0x40,
             }],
         );
@@ -1041,9 +1022,9 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             frame,
             &buffers,
             frame + 0x5c,
-            VERTEX_OUTPUT_010B807C,
+            VERTEX_OUTPUT,
             None,
-            VERTEX_PROFILE_010A93E4,
+            VERTEX_PROFILE,
             false,
         );
         super::bs_shader::assign_pointer(e, base + 0x7c, shader);
@@ -1053,7 +1034,7 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             frame,
             &[ShaderSource {
                 offset: 0x10,
-                words: &[PIXEL_FILE_010B8060, 0, 0],
+                words: &[PIXEL_FILE, 0, 0],
                 cleared: 0x40,
             }],
         );
@@ -1063,7 +1044,7 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             frame,
             &buffers,
             frame + 0x10,
-            PIXEL_OUTPUT_010B8050,
+            PIXEL_OUTPUT,
             None,
             profile,
             true,
@@ -1076,19 +1057,19 @@ pub fn compile(e: &mut Engine, this: Ptr) {
 pub fn select_pass(e: &mut Engine, this: Ptr, kind: u32) {
     let offset = if kind == 0x41 { 0x78 } else { 0x74 };
     let pass = e.mem.u32(this.addr() + offset);
-    e.set_global(CURRENT_PASS_0126F74C, pass);
+    e.set_global(CURRENT_PASS, pass);
 }
 
 // Typed from 00ba52d0
 pub fn element_count(e: &mut Engine) -> u32 {
-    let mut count = e.global::<u32>(ELEMENT_COUNT_012003EC);
+    let mut count = e.global::<u32>(ELEMENT_COUNT);
     if count == 0 {
-        count = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
+        count = if e.global::<i32>(SHADER_MODEL) < 2 {
             0x1au32
         } else {
             0x4e
         };
-        e.set_global(ELEMENT_COUNT_012003EC, count);
+        e.set_global(ELEMENT_COUNT, count);
     }
     count
 }
@@ -1104,23 +1085,23 @@ pub fn init_constants(e: &mut Engine, this: Ptr) {
 
 // Typed from 00ba5320
 pub fn set_aspect(e: &mut Engine) {
-    let renderer = e.global::<u32>(RENDERER_011F4748);
+    let renderer = e.global::<u32>(RENDERER);
     let group = e.vcall(renderer, 0xc8, &args![]).u32();
     let width = e.vcall(group, 0x8c, &args![0u32]).u32();
     let width_bits = x87_store32(unsigned_size(e, width));
-    let renderer = e.global::<u32>(RENDERER_011F4748);
+    let renderer = e.global::<u32>(RENDERER);
     let group = e.vcall(renderer, 0xc8, &args![]).u32();
     let width = x87_load32(width_bits);
     let height = e.vcall(group, 0x90, &args![0u32]).u32();
     let height = unsigned_size(e, height);
     let aspect_bits = x87_store32(x87_div(width, height));
-    let scale = x87_load32(e.global::<u32>(SCALE_011ADCC8));
+    let scale = x87_load32(e.global::<u32>(SCALE));
     let inverse = x87_div(1.0, scale);
-    e.set_global(INVERSE_011ADCCC, x87_store32(inverse));
+    e.set_global(INVERSE, x87_store32(inverse));
     let product = x87_mul(inverse, x87_m32(aspect_bits));
-    e.set_global(ASPECT_011ADCD0, x87_store32(product));
-    e.set_global(ONE_011ADCD4, x87_store32(1.0));
-    e.set_global(ONE_011ADCD8, x87_store32(1.0));
+    e.set_global(ASPECT, x87_store32(product));
+    e.set_global(ONE, x87_store32(1.0));
+    e.set_global(0x011a_dcd8u32, x87_store32(1.0));
 }
 
 // Typed from 00ba53c0
@@ -1157,7 +1138,7 @@ pub fn construct_shader(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010B80A8);
+    e.mem.set_u32(base, 0x010b_80a8u32);
     for offset in [0x74u32, 0x78, 0x7c, 0x80] {
         e.mem.set_u32(base + offset, 0);
     }
@@ -1175,14 +1156,14 @@ pub fn construct_shader(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     for offset in (0xd4u32..=0x128).step_by(4) {
         e.mem.set_f32(base + offset, 0.0);
     }
-    let mut count = e.global::<u32>(ELEMENT_COUNT_012003EC);
+    let mut count = e.global::<u32>(ELEMENT_COUNT);
     if count == 0 {
-        count = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
+        count = if e.global::<i32>(SHADER_MODEL) < 2 {
             0x1a
         } else {
             0x4e
         };
-        e.set_global::<u32>(ELEMENT_COUNT_012003EC, count);
+        e.set_global::<u32>(ELEMENT_COUNT, count);
     }
     let buffer = allocate_array(e, count, 0x30);
     e.mem.set_u32(base + 0x70, buffer);

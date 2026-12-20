@@ -700,7 +700,7 @@ pub fn cull_geometries(e: &mut Engine, this: Ptr<ShadowSceneLight>, culler: u32)
             e.set_global(PASS_STATE, 0u32);
             e.set_global(PASS, pass);
             if kind == 0x11 {
-                typed_call!(shader::FAMILY, 0x00bb_d880, shader::lighting_programs::select_pass(e, pass); words pass, 0u32);
+                typed_call!(shader::FAMILY, 0x00bb_d880, shader::lighting_programs::select_pass(e, pass); words pass; unused 0u32);
             } else {
                 e.call(PASS_SETTER, &args![pass, 0u32]);
             }

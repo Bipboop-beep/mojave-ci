@@ -2,7 +2,7 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
 const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
 
@@ -583,7 +583,7 @@ fn make_cached(
 // Typed from 00b587c0
 pub fn cached_geometry(e: &mut Engine, request: Ptr) -> u32 {
     let request = request.addr();
-    if e.mem.u32(SHADER_MODEL_011F91C0) == 0 {
+    if e.mem.u32(SHADER_MODEL) == 0 {
         return 0;
     }
     e.with_stack(FRAME_SIZE, |e, frame| {
@@ -609,7 +609,7 @@ pub fn cached_geometry(e: &mut Engine, request: Ptr) -> u32 {
             if e.mem.u32(request + 4) == 0 {
                 let name = e.mem.u32(request);
                 if name != 0 {
-                    let loaded = u8::from(typed_call!(crate::nimain::FAMILY, 0x00c3_a8a0, crate::nimain::bs_stream::load(e, crate::word_as(stream), crate::word_as(name), 0)));
+                    let loaded = typed_call!(crate::nimain::FAMILY, 0x00c3_a8a0, crate::nimain::bs_stream::load(e, crate::word_as(stream), crate::word_as(name), 0));
                     if loaded != 0 {
                         let top = e.mem.u32(e.mem.u32(at(0x484)));
                         if top != 0 {
@@ -652,7 +652,7 @@ pub fn cached_geometry(e: &mut Engine, request: Ptr) -> u32 {
                     }
                 };
                 let data = e.mem.u32(geometry.wrapping_add(0xb8));
-                let limit = if (e.mem.i32(SHADER_MODEL_011F91C0)) < 2 {
+                let limit = if (e.mem.i32(SHADER_MODEL)) < 2 {
                     0x50
                 } else {
                     0xe4

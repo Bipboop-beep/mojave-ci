@@ -8,9 +8,7 @@ const TLS_CONTEXT: u32 = 0x2b4;
 
 const WATER_PASSES_ENABLED: u32 = 0x011a_d86e;
 
-const GLOBAL_FLAG_011FF104: u32 = 0x011f_f104;
-
-const GLOBAL_FLAG_011FF101: u32 = 0x011f_f101;
+const GLOBAL_FLAG: u32 = 0x011f_f101;
 
 const WATER_SHADER_PROPERTY_VTABLE: u32 = 0x010a_e438;
 
@@ -30,7 +28,7 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
 const WATER_SHADER_PROPERTY_RTTI: u32 = 0x011f_a018;
 
-const ARRAY_SET_SIZE_0096AD30: u32 = 0x0096_ad30;
+const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 const NODE_POOL_LOCK: u32 = 0x011c_5f80;
 
@@ -39,6 +37,7 @@ const NODE_POOL_LOCK_COUNT: u32 = 0x011c_5f84;
 const NODE_POOL_FREE_LIST: u32 = 0x011c_5f58;
 
 const NODE_POOL_REFILL: u32 = 0x0043_a080;
+#[allow(clippy::too_many_arguments)]
 fn pass_for(w: u8, f: bool, d: u8, l: u8, g: u8, a: u8, b: u8, c: u8) -> u32 {
     let z = u32::from(c == 0);
     let (a, b) = (a != 0, b != 0);
@@ -195,6 +194,7 @@ pub fn second_pass(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
 }
 
 // Typed from 00b69ff0
+#[allow(clippy::too_many_arguments)]
 pub fn passes(
     e: &mut Engine,
     this: Ptr,
@@ -215,12 +215,12 @@ pub fn passes(
     }
     let data = e.mem.u32(geometry.wrapping_add(0xb8));
     let flag = e.mem.u32(data.wrapping_add(0x28)) != 0;
-    if e.global::<u8>(GLOBAL_FLAG_011FF104) != e.mem.u8(base + 0x7e) {
+    if e.global::<u8>(0x011f_f104u32) != e.mem.u8(base + 0x7e) {
         let list = e.mem.u32(base + 0x3c);
         if list != 0 {
             e.mem.set_u32(list + 0x10, 0);
         }
-        let value: u8 = e.global(GLOBAL_FLAG_011FF104);
+        let value: u8 = e.global(0x011f_f104u32);
         e.mem.set_u8(base + 0x7e, value);
     }
     typed_call!(
@@ -239,7 +239,7 @@ pub fn passes(
             flag,
             e.mem.u8(base + 0x60),
             e.mem.u8(base + 0x61),
-            e.global(GLOBAL_FLAG_011FF101),
+            e.global(GLOBAL_FLAG),
             e.mem.u8(base + 0x80),
             e.mem.u8(base + 0x81),
             e.mem.u8(base + 0x63),
@@ -318,10 +318,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         e.mem.set_u32(element.addr(), text);
         if size >= capacity {
             let grow = u32::from(e.get(array, NiTArray::m_usGrowBy));
-            e.call(
-                ARRAY_SET_SIZE_0096AD30,
-                &args![strings, grow.wrapping_add(size)],
-            );
+            e.call(ARRAY_SET_SIZE, &args![strings, grow.wrapping_add(size)]);
         }
         typed_call!(
             crate::process::FAMILY,

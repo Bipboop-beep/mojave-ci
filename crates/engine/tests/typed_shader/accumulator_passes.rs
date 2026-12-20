@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -436,9 +437,8 @@ fn accumulator(e: &mut Engine) -> (u32, u32) {
     e.register(SHORT_LIST_CLEAR, |_, _| Ret::default());
     (this, renderer)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::scene_node::SCENE_NODE)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -451,7 +451,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn destroy_cache() {
-    check(entry!(0x00b6_56b0, accumulator_passes::destroy_cache(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_56b0, accumulator_passes::destroy_cache(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let this = e.mem.alloc(0x14);
             for (off, value) in [(0, 1u32), (4, 0x40), (8, 0x80), (0xc, 0xc0), (0x10, 0x100)] {
@@ -468,7 +469,7 @@ fn destroy_cache() {
 }
 #[test]
 fn construct() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_60d0,
         accumulator_passes::construct(
             Ptr<BSShaderAccumulator>,
@@ -477,6 +478,7 @@ fn construct() {
             u32,
         ) -> Ptr<BSShaderAccumulator>
     ))
+    .with(check)
     .setup(|e, _| {
         accumulator_engine(e, u32::MAX);
         let this = e.new_object::<BSShaderAccumulator>();
@@ -492,7 +494,7 @@ fn construct() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_60d0,
         accumulator_passes::construct(
             Ptr<BSShaderAccumulator>,
@@ -501,6 +503,7 @@ fn construct() {
             u32,
         ) -> Ptr<BSShaderAccumulator>
     ))
+    .with(check)
     .setup(|e, _| {
         accumulator_engine(e, 0x98);
         let this = e.new_object::<BSShaderAccumulator>();
@@ -524,7 +527,7 @@ fn construct() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_60d0,
         accumulator_passes::construct(
             Ptr<BSShaderAccumulator>,
@@ -533,6 +536,7 @@ fn construct() {
             u32,
         ) -> Ptr<BSShaderAccumulator>
     ))
+    .with(check)
     .setup(|e, _| {
         accumulator_engine(e, u32::MAX);
         let this = e.new_object::<BSShaderAccumulator>();
@@ -541,7 +545,7 @@ fn construct() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_60d0,
         accumulator_passes::construct(
             Ptr<BSShaderAccumulator>,
@@ -550,6 +554,7 @@ fn construct() {
             u32,
         ) -> Ptr<BSShaderAccumulator>
     ))
+    .with(check)
     .setup(|e, _| {
         accumulator_engine(e, 4);
         let this = e.new_object::<BSShaderAccumulator>();
@@ -560,10 +565,11 @@ fn construct() {
 }
 #[test]
 fn stop_grouping() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3090,
         accumulator_passes::stop_grouping(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 2);
         let tls = e.tls();
@@ -575,10 +581,11 @@ fn stop_grouping() {
 }
 #[test]
 fn start_grouping() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3500,
         accumulator_passes::start_grouping(Ptr<BSShaderAccumulator>, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         e.mem.set_u8(this.addr() + 0x31, 1);
@@ -597,10 +604,11 @@ fn collect_query() {
         (0, 2, 5),
         (3, 1, 3),
     ] {
-        check(entry!(
+        Diff::new(entry!(
             0x00b6_3540,
             accumulator_passes::collect_query(Ptr<BSShaderAccumulator>, u32)
         ))
+        .with(check)
         .setup(move |e, _| {
             let (this,) = engine(e, 1);
             e.mem.set_f64(SUN_PIXELS_010737C8, 1500.27);
@@ -615,10 +623,11 @@ fn collect_query() {
 }
 #[test]
 fn reset_groups() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3b90,
         accumulator_passes::reset_groups(Ptr<BSShaderAccumulator>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 2);
         let (a, b) = (renderer(e, this, 0), renderer(e, this, 1));
@@ -631,10 +640,11 @@ fn reset_groups() {
 }
 #[test]
 fn return_fog_texture() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3d10,
         accumulator_passes::return_fog_texture(Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_,) = engine(e, 1);
         let this = e.mem.alloc(0x9c);
@@ -645,10 +655,11 @@ fn return_fog_texture() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3d10,
         accumulator_passes::return_fog_texture(Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_,) = engine(e, 1);
         let this = e.mem.alloc(0x9c);
@@ -660,10 +671,11 @@ fn return_fog_texture() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3d10,
         accumulator_passes::return_fog_texture(Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_,) = engine(e, 1);
         let this = e.mem.alloc(0x9c);
@@ -681,10 +693,11 @@ fn return_fog_texture() {
 }
 #[test]
 fn normals() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_4570,
         accumulator_passes::normals(Ptr<BSShaderAccumulator>, u32, u32) -> bool
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
@@ -703,10 +716,11 @@ fn normals() {
         (0, 1, false, false),
         (0, 1, true, true),
     ] {
-        check(entry!(
+        Diff::new(entry!(
             0x00b6_4570,
             accumulator_passes::normals(Ptr<BSShaderAccumulator>, u32, u32) -> bool
         ))
+        .with(check)
         .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
         .setup(move |e, _| {
             let (this,) = engine(e, 1);
@@ -773,10 +787,11 @@ fn normals() {
 }
 #[test]
 fn render_group() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_4a00,
         accumulator_passes::render_group(Ptr<BSShaderAccumulator>, u32, u32)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
@@ -792,10 +807,11 @@ fn render_group() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_4a00,
         accumulator_passes::render_group(Ptr<BSShaderAccumulator>, u32, u32)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
@@ -823,10 +839,11 @@ fn render_group() {
 }
 #[test]
 fn register_object() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5550,
         accumulator_passes::register_object(Ptr<BSShaderAccumulator>, u32, u32, u32)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
@@ -842,10 +859,11 @@ fn register_object() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5550,
         accumulator_passes::register_object(Ptr<BSShaderAccumulator>, u32, u32, u32)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
@@ -872,10 +890,11 @@ fn register_object() {
 }
 #[test]
 fn sun_occlusion() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_4bf0,
         accumulator_passes::sun_occlusion(Ptr<BSShaderAccumulator>, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -893,10 +912,11 @@ fn sun_occlusion() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_4bf0,
         accumulator_passes::sun_occlusion(Ptr<BSShaderAccumulator>, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -915,10 +935,11 @@ fn sun_occlusion() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_4bf0,
         accumulator_passes::sun_occlusion(Ptr<BSShaderAccumulator>, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -942,10 +963,11 @@ fn sun_occlusion() {
 }
 #[test]
 fn remove_all() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5570,
         accumulator_passes::remove_all(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 2);
         let base = this.addr();
@@ -956,10 +978,11 @@ fn remove_all() {
 }
 #[test]
 fn clear_volumes() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_55b0,
         accumulator_passes::clear_volumes(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -973,10 +996,11 @@ fn clear_volumes() {
 }
 #[test]
 fn clear_caches() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5660,
         accumulator_passes::clear_caches(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_3e90])
     .setup(|e, _| {
         let (this,) = engine(e, 1);
@@ -992,10 +1016,11 @@ fn clear_caches() {
 }
 #[test]
 fn destroy() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_56e0,
         accumulator_passes::destroy(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_3e90])
     .setup(|e, _| {
         let (this,) = engine(e, 2);
@@ -1023,10 +1048,11 @@ fn destroy() {
 }
 #[test]
 fn render_mode() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5dc0,
         accumulator_passes::render_mode(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .translation_calls_plainly(&[
         0x00b6_3770,
         0x00b6_3a50,
@@ -1042,10 +1068,11 @@ fn render_mode() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5dc0,
         accumulator_passes::render_mode(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -1059,10 +1086,11 @@ fn render_mode() {
 }
 #[test]
 fn remove_reference() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_6050,
         accumulator_passes::remove_reference(Ptr<BSShaderAccumulator>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -1072,10 +1100,11 @@ fn remove_reference() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_6050,
         accumulator_passes::remove_reference(Ptr<BSShaderAccumulator>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = engine(e, 1);
         let base = this.addr();
@@ -1088,7 +1117,8 @@ fn remove_reference() {
 }
 #[test]
 fn create_tree() {
-    check(entry!(0x00b6_3420, accumulator_passes::create_tree() -> u32))
+    Diff::new(entry!(0x00b6_3420, accumulator_passes::create_tree() -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0109_b000, 0x1000);
@@ -1107,7 +1137,8 @@ fn create_tree() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_3420, accumulator_passes::create_tree() -> u32))
+    Diff::new(entry!(0x00b6_3420, accumulator_passes::create_tree() -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0109_b000, 0x1000);
@@ -1129,10 +1160,11 @@ fn create_tree() {
 }
 #[test]
 fn render_groups() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3620,
         accumulator_passes::render_groups(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(QUERY_RESULT_00C4EDF0, |e, a| {
@@ -1155,10 +1187,11 @@ fn render_groups() {
 }
 #[test]
 fn find_group() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3b10,
         accumulator_passes::find_group(Ptr<BSShaderAccumulator>, u32) -> bool
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(IMPORT_ENTER_CRITICAL_SECTION, |_, _| Ret::default());
@@ -1173,10 +1206,11 @@ fn find_group() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3b10,
         accumulator_passes::find_group(Ptr<BSShaderAccumulator>, u32) -> bool
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(IMPORT_ENTER_CRITICAL_SECTION, |_, _| Ret::default());
@@ -1194,7 +1228,8 @@ fn find_group() {
 }
 #[test]
 fn add_group() {
-    check(entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)))
+    Diff::new(entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let list = e.mem.alloc(8);
@@ -1204,7 +1239,8 @@ fn add_group() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)))
+    Diff::new(entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let list = e.mem.alloc(8);
@@ -1214,7 +1250,8 @@ fn add_group() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)))
+    Diff::new(entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let list = e.mem.alloc(8);
@@ -1224,7 +1261,8 @@ fn add_group() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)))
+    Diff::new(entry!(0x00b6_3bf0, accumulator_passes::add_group(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let list = e.mem.alloc(8);
@@ -1237,7 +1275,8 @@ fn add_group() {
 }
 #[test]
 fn release_groups() {
-    check(entry!(0x00b6_3c60, accumulator_passes::release_groups(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_3c60, accumulator_passes::release_groups(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0xa0);
@@ -1263,7 +1302,8 @@ fn release_groups() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_3c60, accumulator_passes::release_groups(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_3c60, accumulator_passes::release_groups(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0xa0);
@@ -1293,10 +1333,11 @@ fn release_groups() {
 }
 #[test]
 fn init_room() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3d60,
         accumulator_passes::init_room(Ptr<NiTPointerMap>)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(ROOM_MAP_REMOVE_ALL, |e, a| {
@@ -1313,10 +1354,11 @@ fn init_room() {
 }
 #[test]
 fn destroy_room() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3d80,
         accumulator_passes::destroy_room(Ptr<NiTPointerMap>)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(ROOM_MAP_REMOVE_ALL, |e, a| {
@@ -1333,10 +1375,11 @@ fn destroy_room() {
 }
 #[test]
 fn delete_room() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3e30,
         accumulator_passes::delete_room(Ptr<NiTPointerMap>, u32) -> Ptr<NiTPointerMap>
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(ROOM_MAP_REMOVE_ALL, |e, a| {
@@ -1350,10 +1393,11 @@ fn delete_room() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3e30,
         accumulator_passes::delete_room(Ptr<NiTPointerMap>, u32) -> Ptr<NiTPointerMap>
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(ROOM_MAP_REMOVE_ALL, |e, a| {
@@ -1370,10 +1414,11 @@ fn delete_room() {
 }
 #[test]
 fn release_room() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3df0,
         accumulator_passes::release_room(u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(LOCK_ENTER, |e, _| {
@@ -1390,10 +1435,11 @@ fn release_room() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3df0,
         accumulator_passes::release_room(u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(LOCK_ENTER, |e, _| {
@@ -1414,128 +1460,147 @@ fn release_room() {
 }
 #[test]
 fn register_depth() {
-    check(entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool))
-        .setup(|e, _| {
-            rig(e);
-            e.map(0x0101_e000, 0x1000);
-            e.mem.set_f64(LIMIT_0101E2C0, 50.0);
-            e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
-            let geometry = e.mem.alloc(0xc0);
-            let object = e.mem.alloc(0x20);
-            e.mem.set_u32(geometry + 0xb8, object);
-            let shader = e.mem.alloc(0x70);
-            let property = e.mem.alloc(0x60);
-            e.mem.set_u32(property + 0x24, 0x40000);
-            let words = |state: u32| args![0x10u32, geometry, state, property, shader];
-            e.mem.set_f32(object + 0x1c, 49.5);
-            words(1).to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool))
-        .setup(|e, _| {
-            rig(e);
-            e.map(0x0101_e000, 0x1000);
-            e.mem.set_f64(LIMIT_0101E2C0, 50.0);
-            e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
-            let geometry = e.mem.alloc(0xc0);
-            let object = e.mem.alloc(0x20);
-            e.mem.set_u32(geometry + 0xb8, object);
-            let shader = e.mem.alloc(0x70);
-            let property = e.mem.alloc(0x60);
-            e.mem.set_u32(property + 0x24, 0x40000);
-            let words = |state: u32| args![0x10u32, geometry, state, property, shader];
-            e.mem.set_f32(object + 0x1c, f32::NAN);
-            words(2).to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool))
-        .setup(|e, _| {
-            rig(e);
-            e.map(0x0101_e000, 0x1000);
-            e.mem.set_f64(LIMIT_0101E2C0, 50.0);
-            e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
-            let geometry = e.mem.alloc(0xc0);
-            let object = e.mem.alloc(0x20);
-            e.mem.set_u32(geometry + 0xb8, object);
-            let shader = e.mem.alloc(0x70);
-            let property = e.mem.alloc(0x60);
-            e.mem.set_u32(property + 0x24, 0x40000);
-            let words = |state: u32| args![0x10u32, geometry, state, property, shader];
-            e.mem.set_f32(object + 0x1c, 50.0);
-            e.mem.set_u32(shader + 0x68, 0x16);
-            words(3).to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool))
-        .setup(|e, _| {
-            rig(e);
-            e.map(0x0101_e000, 0x1000);
-            e.mem.set_f64(LIMIT_0101E2C0, 50.0);
-            e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
-            let geometry = e.mem.alloc(0xc0);
-            let object = e.mem.alloc(0x20);
-            e.mem.set_u32(geometry + 0xb8, object);
-            let shader = e.mem.alloc(0x70);
-            let property = e.mem.alloc(0x60);
-            let words = |state: u32| args![0x10u32, geometry, state, property, shader];
-            e.mem.set_f32(object + 0x1c, 50.0);
-            e.mem.set_u32(shader + 0x68, 0x15);
-            e.mem.set_u32(property + 0x24, 0x3ffff);
-            words(5).to_vec()
-        })
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool),
+    )
+    .with(check)
+    .setup(|e, _| {
+        rig(e);
+        e.map(0x0101_e000, 0x1000);
+        e.mem.set_f64(LIMIT_0101E2C0, 50.0);
+        e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
+        let geometry = e.mem.alloc(0xc0);
+        let object = e.mem.alloc(0x20);
+        e.mem.set_u32(geometry + 0xb8, object);
+        let shader = e.mem.alloc(0x70);
+        let property = e.mem.alloc(0x60);
+        e.mem.set_u32(property + 0x24, 0x40000);
+        let words = |state: u32| args![0x10u32, geometry, state, property, shader];
+        e.mem.set_f32(object + 0x1c, 49.5);
+        words(1).to_vec()
+    })
+    .run()
+    .assert_same();
+    Diff::new(
+        entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool),
+    )
+    .with(check)
+    .setup(|e, _| {
+        rig(e);
+        e.map(0x0101_e000, 0x1000);
+        e.mem.set_f64(LIMIT_0101E2C0, 50.0);
+        e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
+        let geometry = e.mem.alloc(0xc0);
+        let object = e.mem.alloc(0x20);
+        e.mem.set_u32(geometry + 0xb8, object);
+        let shader = e.mem.alloc(0x70);
+        let property = e.mem.alloc(0x60);
+        e.mem.set_u32(property + 0x24, 0x40000);
+        let words = |state: u32| args![0x10u32, geometry, state, property, shader];
+        e.mem.set_f32(object + 0x1c, f32::NAN);
+        words(2).to_vec()
+    })
+    .run()
+    .assert_same();
+    Diff::new(
+        entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool),
+    )
+    .with(check)
+    .setup(|e, _| {
+        rig(e);
+        e.map(0x0101_e000, 0x1000);
+        e.mem.set_f64(LIMIT_0101E2C0, 50.0);
+        e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
+        let geometry = e.mem.alloc(0xc0);
+        let object = e.mem.alloc(0x20);
+        e.mem.set_u32(geometry + 0xb8, object);
+        let shader = e.mem.alloc(0x70);
+        let property = e.mem.alloc(0x60);
+        e.mem.set_u32(property + 0x24, 0x40000);
+        let words = |state: u32| args![0x10u32, geometry, state, property, shader];
+        e.mem.set_f32(object + 0x1c, 50.0);
+        e.mem.set_u32(shader + 0x68, 0x16);
+        words(3).to_vec()
+    })
+    .run()
+    .assert_same();
+    Diff::new(
+        entry!(0x00b6_4440, accumulator_passes::register_depth(u32, u32, u32, u32, u32) -> bool),
+    )
+    .with(check)
+    .setup(|e, _| {
+        rig(e);
+        e.map(0x0101_e000, 0x1000);
+        e.mem.set_f64(LIMIT_0101E2C0, 50.0);
+        e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
+        let geometry = e.mem.alloc(0xc0);
+        let object = e.mem.alloc(0x20);
+        e.mem.set_u32(geometry + 0xb8, object);
+        let shader = e.mem.alloc(0x70);
+        let property = e.mem.alloc(0x60);
+        let words = |state: u32| args![0x10u32, geometry, state, property, shader];
+        e.mem.set_f32(object + 0x1c, 50.0);
+        e.mem.set_u32(shader + 0x68, 0x15);
+        e.mem.set_u32(property + 0x24, 0x3ffff);
+        words(5).to_vec()
+    })
+    .run()
+    .assert_same();
 }
 #[test]
 fn register_color() {
-    check(entry!(0x00b6_4490, accumulator_passes::register_color(u32, u32, u32, u32, u32) -> bool))
-        .setup(|e, _| {
-            rig(e);
-            e.map(0x0101_e000, 0x1000);
-            e.mem.set_f64(LIMIT_0101E2C0, 50.0);
-            e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
-            let geometry = e.mem.alloc(0xc0);
-            let object = e.mem.alloc(0x20);
-            e.mem.set_u32(geometry + 0xb8, object);
-            let shader = e.mem.alloc(0x70);
-            let property = e.mem.alloc(0x60);
-            e.mem.set_u32(property + 0x24, 0x40000);
-            let words = |state: u32| args![0x10u32, geometry, state, property, shader];
-            e.mem.set_f32(object + 0x1c, 50.0);
-            e.mem.set_u32(shader + 0x68, 0x16);
-            words(4).to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b6_4490, accumulator_passes::register_color(u32, u32, u32, u32, u32) -> bool))
-        .setup(|e, _| {
-            rig(e);
-            e.map(0x0101_e000, 0x1000);
-            e.mem.set_f64(LIMIT_0101E2C0, 50.0);
-            e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
-            let geometry = e.mem.alloc(0xc0);
-            let object = e.mem.alloc(0x20);
-            e.mem.set_u32(geometry + 0xb8, object);
-            let shader = e.mem.alloc(0x70);
-            let property = e.mem.alloc(0x60);
-            let words = |state: u32| args![0x10u32, geometry, state, property, shader];
-            e.mem.set_f32(object + 0x1c, 50.0);
-            e.mem.set_u32(shader + 0x68, 0x15);
-            e.mem.set_u32(property + 0x24, 0x3ffff);
-            words(6).to_vec()
-        })
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x00b6_4490, accumulator_passes::register_color(u32, u32, u32, u32, u32) -> bool),
+    )
+    .with(check)
+    .setup(|e, _| {
+        rig(e);
+        e.map(0x0101_e000, 0x1000);
+        e.mem.set_f64(LIMIT_0101E2C0, 50.0);
+        e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
+        let geometry = e.mem.alloc(0xc0);
+        let object = e.mem.alloc(0x20);
+        e.mem.set_u32(geometry + 0xb8, object);
+        let shader = e.mem.alloc(0x70);
+        let property = e.mem.alloc(0x60);
+        e.mem.set_u32(property + 0x24, 0x40000);
+        let words = |state: u32| args![0x10u32, geometry, state, property, shader];
+        e.mem.set_f32(object + 0x1c, 50.0);
+        e.mem.set_u32(shader + 0x68, 0x16);
+        words(4).to_vec()
+    })
+    .run()
+    .assert_same();
+    Diff::new(
+        entry!(0x00b6_4490, accumulator_passes::register_color(u32, u32, u32, u32, u32) -> bool),
+    )
+    .with(check)
+    .setup(|e, _| {
+        rig(e);
+        e.map(0x0101_e000, 0x1000);
+        e.mem.set_f64(LIMIT_0101E2C0, 50.0);
+        e.register(REGISTER_00B64020, |_, _| 0x100u32.into_ret());
+        let geometry = e.mem.alloc(0xc0);
+        let object = e.mem.alloc(0x20);
+        e.mem.set_u32(geometry + 0xb8, object);
+        let shader = e.mem.alloc(0x70);
+        let property = e.mem.alloc(0x60);
+        let words = |state: u32| args![0x10u32, geometry, state, property, shader];
+        e.mem.set_f32(object + 0x1c, 50.0);
+        e.mem.set_u32(shader + 0x68, 0x15);
+        e.mem.set_u32(property + 0x24, 0x3ffff);
+        words(6).to_vec()
+    })
+    .run()
+    .assert_same();
 }
 #[test]
 fn register_mode_13() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_3f90,
         accumulator_passes::register_mode_13(Ptr<BSShaderAccumulator>, u32, u32, u32, u32) -> bool
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let (this, renderer) = accumulator(e);
@@ -1577,9 +1642,10 @@ fn register_mode_13() {
 }
 #[test]
 fn register_normal() {
-    check(
+    Diff::new(
         entry!(0x00b6_44b0, accumulator_passes::register_normal(u32, u32, u32, u32, u32) -> bool),
     )
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let (this, renderer) = accumulator(e);
@@ -1618,9 +1684,10 @@ fn register_normal() {
     })
     .run()
     .assert_same();
-    check(
+    Diff::new(
         entry!(0x00b6_44b0, accumulator_passes::register_normal(u32, u32, u32, u32, u32) -> bool),
     )
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let (this, renderer) = accumulator(e);
@@ -1663,10 +1730,11 @@ fn register_normal() {
 }
 #[test]
 fn apply_mode() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_4530,
         accumulator_passes::apply_mode(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         rig(e);
@@ -1677,10 +1745,11 @@ fn apply_mode() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_4530,
         accumulator_passes::apply_mode(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         rig(e);
@@ -1695,10 +1764,11 @@ fn apply_mode() {
 }
 #[test]
 fn add_pass() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5ec0,
         accumulator_passes::add_pass(Ptr<BSShaderAccumulator>)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b6_3770])
     .setup(|e, _| {
         rig(e);
@@ -1710,10 +1780,11 @@ fn add_pass() {
 }
 #[test]
 fn add_reference() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5f60,
         accumulator_passes::add_reference(Ptr<BSShaderAccumulator>, u32, u32, u8)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(LIST_NEW_NODE, |e, _| e.mem.alloc(0xc).into_ret());
@@ -1727,10 +1798,11 @@ fn add_reference() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5f60,
         accumulator_passes::add_reference(Ptr<BSShaderAccumulator>, u32, u32, u8)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(LIST_NEW_NODE, |e, _| e.mem.alloc(0xc).into_ret());
@@ -1745,10 +1817,11 @@ fn add_reference() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_5f60,
         accumulator_passes::add_reference(Ptr<BSShaderAccumulator>, u32, u32, u8)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(LIST_NEW_NODE, |e, _| e.mem.alloc(0xc).into_ret());
@@ -1767,10 +1840,11 @@ fn add_reference() {
 }
 #[test]
 fn draw_scene() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_51e0,
         accumulator_passes::draw_scene(Ptr<BSShaderAccumulator>, u32, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let this = e.mem.alloc(0x210);
@@ -1815,10 +1889,11 @@ fn draw_scene() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_51e0,
         accumulator_passes::draw_scene(Ptr<BSShaderAccumulator>, u32, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let this = e.mem.alloc(0x210);
@@ -1885,10 +1960,11 @@ fn draw_scene() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_51e0,
         accumulator_passes::draw_scene(Ptr<BSShaderAccumulator>, u32, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let this = e.mem.alloc(0x210);

@@ -1078,7 +1078,14 @@ fn queues_a_high_priority_load_and_preserves_existing_stinger_task() {
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(move |e, case| reload_case(e, case, false, true, &seen))
     .expect_stops(|case| case.word(2) != 0)
-    .goes_by_address(&[0x006f_74f0, 0x0043_cc60, 0x0044_36c0])
+    .goes_by_address(&[
+        0x006f_74f0,
+        0x0043_cc60,
+        0x0044_36c0,
+        0x00c3_ce60,
+        0x00c3_cee0,
+        0x00c3_cf60,
+    ])
     .run();
     report.assert_same();
     assert_eq!(queued.get(), 3 * (report.runs - report.stopped));
@@ -1093,7 +1100,14 @@ fn reloads_a_regular_block_and_cancels_both_existing_tasks() {
         object_block::reload(Ptr<BGSDistantObjectBlock>, u32, u32, u32, u32)
     ))
     .family(&DISTANT_TERRAIN)
-    .goes_by_address(&[FILE_EXISTS, 0x0043_cc60, 0x0044_36c0])
+    .goes_by_address(&[
+        FILE_EXISTS,
+        0x0043_cc60,
+        0x0044_36c0,
+        0x00c3_ce60,
+        0x00c3_cee0,
+        0x00c3_cf60,
+    ])
     .family(&animation::ANIMATION)
     .family(&ai::AI)
     .family(&crt::CRT)
@@ -1127,7 +1141,14 @@ fn reloads_a_high_priority_block_and_cancels_both_existing_tasks() {
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(move |e, case| reload_case(e, case, true, true, &seen))
     .expect_stops(|case| case.word(2) != 0)
-    .goes_by_address(&[0x006f_74f0, 0x0043_cc60, 0x0044_36c0])
+    .goes_by_address(&[
+        0x006f_74f0,
+        0x0043_cc60,
+        0x0044_36c0,
+        0x00c3_ce60,
+        0x00c3_cee0,
+        0x00c3_cf60,
+    ])
     .run();
     report.assert_same();
     assert_eq!(queued.get(), 3 * (report.runs - report.stopped));
@@ -1220,7 +1241,8 @@ fn cancels_the_load_task_once() {
     })
     .run();
     report.assert_same();
-    assert_eq!(cancels.get(), 2 * report.control_words.len());
+    let runs = 2 + usize::from(cfg!(debug_assertions));
+    assert_eq!(cancels.get(), runs * report.control_words.len());
 }
 
 #[test]

@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -123,15 +124,15 @@ fn bolt(e: &mut Engine, bolts: i32, per_bolt: i32) -> Ptr<BoltShaderProperty> {
 }
 
 fn set_segment(e: &mut Engine, this: Ptr<BoltShaderProperty>, index: i32, xyz: [f32; 3]) {
-    let at = e.get(this, BoltShaderProperty::pSegmentData) + 0x10 * index.cast_unsigned();
+    let at = e.get(this, BoltShaderProperty::pSegmentData)
+        + 0x10 * u32::from_ne_bytes(index.to_ne_bytes());
     for (i, value) in xyz.iter().enumerate() {
         e.mem.set_f32(at + 4 * i as u32, *value);
     }
 }
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -140,10 +141,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn setup_geometry() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1b90,
         bolt_property::setup_geometry(Ptr<BoltShaderProperty>, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 2);
@@ -154,10 +156,11 @@ fn setup_geometry() {
 }
 #[test]
 fn shift_segments() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1ba0,
         bolt_property::shift_segments(Ptr<BoltShaderProperty>, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 2, 3);
@@ -167,10 +170,11 @@ fn shift_segments() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1ba0,
         bolt_property::shift_segments(Ptr<BoltShaderProperty>, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 2, 3);
@@ -187,10 +191,11 @@ fn shift_segments() {
 }
 #[test]
 fn cut_back() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1c10,
         bolt_property::cut_back(Ptr<BoltShaderProperty>, i32) -> i32
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -201,10 +206,11 @@ fn cut_back() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1c10,
         bolt_property::cut_back(Ptr<BoltShaderProperty>, i32) -> i32
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -215,10 +221,11 @@ fn cut_back() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1c10,
         bolt_property::cut_back(Ptr<BoltShaderProperty>, i32) -> i32
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -232,10 +239,11 @@ fn cut_back() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1c10,
         bolt_property::cut_back(Ptr<BoltShaderProperty>, i32) -> i32
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -254,10 +262,11 @@ fn cut_back() {
 }
 #[test]
 fn drop_front() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1c70,
         bolt_property::drop_front(Ptr<BoltShaderProperty>, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -267,10 +276,11 @@ fn drop_front() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1c70,
         bolt_property::drop_front(Ptr<BoltShaderProperty>, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -280,10 +290,11 @@ fn drop_front() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1c70,
         bolt_property::drop_front(Ptr<BoltShaderProperty>, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -298,10 +309,11 @@ fn drop_front() {
 }
 #[test]
 fn timed_drop() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1cc0,
         bolt_property::timed_drop(Ptr<BoltShaderProperty>, f32, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -313,10 +325,11 @@ fn timed_drop() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1cc0,
         bolt_property::timed_drop(Ptr<BoltShaderProperty>, f32, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -331,10 +344,11 @@ fn timed_drop() {
 }
 #[test]
 fn construct() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1d40,
         bolt_property::construct(Ptr<BoltShaderProperty>) -> Ptr<BoltShaderProperty>
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         e.register(SHADER_PROPERTY_CONSTRUCT, |_, _| Ret::default());
@@ -372,10 +386,11 @@ fn construct() {
 }
 #[test]
 fn destroy() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_1fa0,
         bolt_property::destroy(Ptr<BoltShaderProperty>)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         e.register(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
@@ -392,10 +407,11 @@ fn destroy() {
 }
 #[test]
 fn clone_property() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2020,
         bolt_property::clone_property(Ptr<BoltShaderProperty>, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         for address in [
@@ -423,10 +439,11 @@ fn clone_property() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2020,
         bolt_property::clone_property(Ptr<BoltShaderProperty>, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         for address in [
@@ -457,10 +474,11 @@ fn clone_property() {
 }
 #[test]
 fn place_segment() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_20a0,
         bolt_property::place_segment(Ptr<BoltShaderProperty>, i32, i32, i32, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -481,10 +499,11 @@ fn place_segment() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_20a0,
         bolt_property::place_segment(Ptr<BoltShaderProperty>, i32, i32, i32, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -510,10 +529,11 @@ fn place_segment() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_20a0,
         bolt_property::place_segment(Ptr<BoltShaderProperty>, i32, i32, i32, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -541,10 +561,11 @@ fn place_segment() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_20a0,
         bolt_property::place_segment(Ptr<BoltShaderProperty>, i32, i32, i32, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -576,10 +597,11 @@ fn place_segment() {
 }
 #[test]
 fn reset() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2360,
         bolt_property::reset(Ptr<BoltShaderProperty>)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         e.register(BOLT_SEGMENT_COUNT_00BC0B40, |_, _| 8u32.into_ret());
@@ -593,10 +615,11 @@ fn reset() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2360,
         bolt_property::reset(Ptr<BoltShaderProperty>)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         e.register(BOLT_SEGMENT_COUNT_00BC0B40, |_, _| 8u32.into_ret());
@@ -611,10 +634,11 @@ fn reset() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2360,
         bolt_property::reset(Ptr<BoltShaderProperty>)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         e.register(BOLT_SEGMENT_COUNT_00BC0B40, |_, _| 8u32.into_ret());
@@ -633,10 +657,11 @@ fn reset() {
 }
 #[test]
 fn delete() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2510,
         bolt_property::delete(Ptr<BoltShaderProperty>, u8) -> Ptr<BoltShaderProperty>
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         for address in [
@@ -654,10 +679,11 @@ fn delete() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2510,
         bolt_property::delete(Ptr<BoltShaderProperty>, u8) -> Ptr<BoltShaderProperty>
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         for address in [
@@ -678,10 +704,11 @@ fn delete() {
 }
 #[test]
 fn passes() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2540,
         bolt_property::passes(Ptr<BoltShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         e.register(CHECK_CREATE_RENDER_PASS_ARRAY, |_, _| Ret::default());
@@ -706,10 +733,11 @@ fn passes() {
 }
 #[test]
 fn grow() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2590,
         bolt_property::grow(Ptr<BoltShaderProperty>, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -722,10 +750,11 @@ fn grow() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2590,
         bolt_property::grow(Ptr<BoltShaderProperty>, i32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 4);
@@ -741,10 +770,11 @@ fn grow() {
 }
 #[test]
 fn grow_by_distance() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2660,
         bolt_property::grow_by_distance(Ptr<BoltShaderProperty>, f32, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -755,10 +785,11 @@ fn grow_by_distance() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2660,
         bolt_property::grow_by_distance(Ptr<BoltShaderProperty>, f32, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -773,10 +804,11 @@ fn grow_by_distance() {
 }
 #[test]
 fn update() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2740,
         bolt_property::update(Ptr<BoltShaderProperty>, f32, f32, f32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -788,10 +820,11 @@ fn update() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2740,
         bolt_property::update(Ptr<BoltShaderProperty>, f32, f32, f32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -803,10 +836,11 @@ fn update() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_2740,
         bolt_property::update(Ptr<BoltShaderProperty>, f32, f32, f32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -822,10 +856,11 @@ fn update() {
 }
 #[test]
 fn dispatch() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_28b0,
         bolt_property::dispatch(Ptr<BoltShaderProperty>, f32, f32, f32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -835,10 +870,11 @@ fn dispatch() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_28b0,
         bolt_property::dispatch(Ptr<BoltShaderProperty>, f32, f32, f32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = bolt(e, 1, 8);
@@ -852,10 +888,11 @@ fn dispatch() {
 }
 #[test]
 fn viewer_strings() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bc_28f0,
         bolt_property::viewer_strings(Ptr<BoltShaderProperty>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         e.mem.map(BOLT_SHADER_PROPERTY_RTTI, 4);

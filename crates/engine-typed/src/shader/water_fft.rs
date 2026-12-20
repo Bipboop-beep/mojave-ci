@@ -2,79 +2,69 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const VTABLE_010B7F10: u32 = 0x010b_7f10;
+const VTABLE: u32 = 0x010b_7f10;
 
-const CONSTANT_0101712C: u32 = 0x0101_712c;
+const CONSTANT: u32 = 0x0101_712c;
 
-const CONSTANT_010249D8: u32 = 0x0102_49d8;
+const HALF: u32 = 0x0101_6248;
 
-const HALF_01016248: u32 = 0x0101_6248;
+const PARAMETER: u32 = 0x0120_005c;
 
-const PARAMETER_0120005C: u32 = 0x0120_005c;
+const EFFECT: u32 = 0x0120_006c;
 
-const PARAMETER_01200060: u32 = 0x0120_0060;
+const LARGE_GRID: u32 = 0x0120_0059;
 
-const PARAMETER_01200064: u32 = 0x0120_0064;
+const GRID_SIZE: u32 = 0x0120_0054;
 
-const PARAMETER_01200068: u32 = 0x0120_0068;
+const GRID_SHIFT: u32 = 0x0120_0050;
 
-const EFFECT_0120006C: u32 = 0x0120_006c;
+const FLAG: u32 = 0x0120_0058;
 
-const LARGE_GRID_01200059: u32 = 0x0120_0059;
+const INVERSE_SIZE: u32 = 0x0120_004c;
 
-const GRID_SIZE_01200054: u32 = 0x0120_0054;
+const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const GRID_SHIFT_01200050: u32 = 0x0120_0050;
+const SPEED: u32 = 0x011f_940c;
 
-const FLAG_01200058: u32 = 0x0120_0058;
+const DIVISOR: u32 = 0x0104_f2f0;
 
-const INVERSE_SIZE_0120004C: u32 = 0x0120_004c;
+const RAND_MAX: u32 = 0x0102_9790;
 
-const MEMORY_DEALLOCATE_00AA4060: u32 = 0x00aa_4060;
+const TABLE_VALUES: u32 = 0x011a_da18;
 
-const SPEED_011F940C: u32 = 0x011f_940c;
+const TABLE_THRESHOLDS: u32 = 0x011a_da24;
 
-const DIVISOR_0104F2F0: u32 = 0x0104_f2f0;
+const PI: u32 = 0x0101_ff40;
 
-const RAND_MAX_01029790: u32 = 0x0102_9790;
+const DEGREES: u32 = 0x0104_ed58;
 
-const TABLE_VALUES_011ADA18: u32 = 0x011a_da18;
+const AMPLITUDE_DIVISOR: u32 = 0x0108_c160;
 
-const TABLE_THRESHOLDS_011ADA24: u32 = 0x011a_da24;
+const GRAVITY: u32 = 0x010b_7f30;
 
-const PI_0101FF40: u32 = 0x0101_ff40;
+const MINUS_ONE: u32 = 0x0101_a6b0;
 
-const DEGREES_0104ED58: u32 = 0x0104_ed58;
+const ZERO: u32 = 0x0101_2060;
 
-const AMPLITUDE_DIVISOR_0108C160: u32 = 0x0108_c160;
+const QUARTER: u32 = 0x0102_90b0;
 
-const GRAVITY_010B7F30: u32 = 0x010b_7f30;
+const HALF_DOUBLE: u32 = 0x0101_1588;
 
-const DIVISOR_010731A8: u32 = 0x0107_31a8;
+const WORD_SCALE: u32 = 0x0102_17d0;
 
-const MINUS_ONE_0101A6B0: u32 = 0x0101_a6b0;
+const MINUS_TWO_PI: u32 = 0x010b_7f38;
 
-const ZERO_01012060: u32 = 0x0101_2060;
-
-const QUARTER_010290B0: u32 = 0x0102_90b0;
-
-const HALF_DOUBLE_01011588: u32 = 0x0101_1588;
-
-const WORD_SCALE_010217D0: u32 = 0x0102_17d0;
-
-const MINUS_TWO_PI_010B7F38: u32 = 0x010b_7f38;
-
-const MINUS_TWO_0106D4C8: u32 = 0x0106_d4c8;
+const MINUS_TWO: u32 = 0x0106_d4c8;
 
 const TLS_ALLOCATION_CONTEXT: u32 = 0x2b4;
 
-const WAVE_STEP_010B7F40: u32 = 0x010b_7f40;
+const WAVE_STEP: u32 = 0x010b_7f40;
 
-const PASS_STEP_010B7E98: u32 = 0x010b_7e98;
+const PASS_STEP: u32 = 0x010b_7e98;
 
-const PASS_OFFSET_010B7F48: u32 = 0x010b_7f48;
+const PASS_OFFSET: u32 = 0x010b_7f48;
 
-const FOUR_0101E570: u32 = 0x0101_e570;
+const FOUR: u32 = 0x0101_e570;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -82,12 +72,12 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 use super::effects::{delete_parameters, effect_and_param, init_texture, set_at};
 
 fn table_index(e: &Engine, r: f64) -> u32 {
-    let threshold = |k: u32| x87_load32(e.global::<u32>(TABLE_THRESHOLDS_011ADA24 + 8 * k));
+    let threshold = |k: u32| x87_load32(e.global::<u32>(TABLE_THRESHOLDS + 8 * k));
     let mut k = 0u32;
     if threshold(0) < r {
         loop {
             k += 1;
-            if !(threshold(k) < r) {
+            if threshold(k).partial_cmp(&r) != Some(std::cmp::Ordering::Less) {
                 break;
             }
         }
@@ -100,7 +90,7 @@ fn double_at(e: &Engine, addr: u32) -> f64 {
 }
 
 fn array_bytes(count: u32, size: u32) -> u32 {
-    count.checked_mul(size).unwrap_or(u32::MAX)
+    count.saturating_mul(size)
 }
 
 use super::manager::allocate;
@@ -125,8 +115,8 @@ fn with_locked(e: &mut Engine, texture: u32, body: impl FnOnce(&mut Engine, u32)
 }
 
 fn wave_number(e: &Engine, index: i32, n: i32) -> u32 {
-    let half = f64::from_bits(e.global::<u64>(HALF_DOUBLE_01011588));
-    let step = f64::from_bits(e.global::<u64>(WAVE_STEP_010B7F40));
+    let half = f64::from_bits(e.global::<u64>(HALF_DOUBLE));
+    let step = f64::from_bits(e.global::<u64>(WAVE_STEP));
     x87_store32(x87_mul(
         x87_sub(f64::from(index), x87_mul(f64::from(n), half)),
         step,
@@ -142,7 +132,7 @@ fn dispersion(e: &mut Engine, kx_squared: f64, ky_bits: u32) -> u32 {
         crate::crt::math::ci_sqrt(e, x87_load32(k2_bits))
     );
     let k_bits = x87_store32(k);
-    let gravity = f64::from_bits(e.global::<u64>(GRAVITY_010B7F30));
+    let gravity = f64::from_bits(e.global::<u64>(GRAVITY));
     let scaled_bits = x87_store32(x87_mul(x87_load32(k_bits), gravity));
     let omega = typed_call!(
         crate::crt::FAMILY,
@@ -171,10 +161,10 @@ fn wave_amplitude(e: &mut Engine, this: Ptr, kx_bits: u32, ky_slot: &mut u32) ->
     let random = typed_call!(FAMILY, 0x00ba_13d0, random(e, 0.0, 1.0));
     let random_bits = x87_store32(f64::from(random));
     let value = typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e));
-    let divisor = f64::from_bits(e.global::<u64>(RAND_MAX_01029790));
+    let divisor = f64::from_bits(e.global::<u64>(RAND_MAX));
     let unit_bits = x87_store32(x87_div(f64::from(value), divisor));
     let unit = x87_load32(unit_bits);
-    let pi = f64::from_bits(e.global::<u64>(PI_0101FF40));
+    let pi = f64::from_bits(e.global::<u64>(PI));
     let angle_bits = x87_store32(x87_mul(x87_add(unit, unit), pi));
     let sine = typed_call!(
         crate::crt::FAMILY,
@@ -190,10 +180,12 @@ fn wave_amplitude(e: &mut Engine, this: Ptr, kx_bits: u32, ky_slot: &mut u32) ->
 }
 
 fn cell(e: &Engine, this: u32, rows: u32, row: i32, column: i32) -> u32 {
-    let row = e
-        .mem
-        .u32(e.mem.u32(this + rows).wrapping_add(4 * row.cast_unsigned()));
-    row.wrapping_add(4 * column.cast_unsigned())
+    let row = e.mem.u32(
+        e.mem
+            .u32(this + rows)
+            .wrapping_add(4 * u32::from_ne_bytes(row.to_ne_bytes())),
+    );
+    row.wrapping_add(4 * u32::from_ne_bytes(column.to_ne_bytes()))
 }
 
 fn set_textures(e: &mut Engine, effect: u32, textures: [u32; 3]) {
@@ -231,12 +223,12 @@ fn rotate(e: &mut Engine, b: u32, c: u32, d: u32) {
 }
 
 fn set_pass_constant(e: &mut Engine, this: u32, param: u32, index: i32) {
-    let step = f64::from_bits(e.global::<u64>(PASS_STEP_010B7E98));
-    let offset = f64::from_bits(e.global::<u64>(PASS_OFFSET_010B7F48));
+    let step = f64::from_bits(e.global::<u64>(PASS_STEP));
+    let offset = f64::from_bits(e.global::<u64>(PASS_OFFSET));
     let value_bits = x87_store32(x87_add(x87_mul(f64::from(index), step), offset));
     let value = x87_quiet_bits(value_bits);
     e.mem.set_u32(this + 0xb4, value);
-    let four = x87_quiet_bits(e.global::<u32>(FOUR_0101E570));
+    let four = x87_quiet_bits(e.global::<u32>(FOUR));
     typed_call!(
         FAMILY,
         0x00b8_a790,
@@ -275,7 +267,7 @@ pub fn free_texture_memory(e: &mut Engine, this: Ptr) {
 // Typed from 00ba12d0
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010B7F10);
+    e.mem.set_u32(base, VTABLE);
     delete_parameters(e, base, 12);
     for offset in [0x98u32, 0x88, 0x78, 0x68, 0x58] {
         typed_call!(
@@ -293,9 +285,9 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00ba13b0
 pub fn active(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
-    let speed = x87_load32(e.global::<u32>(SPEED_011F940C));
-    let divisor = f64::from_bits(e.global::<u64>(DIVISOR_0104F2F0));
-    let scale = x87_m32(e.global::<u32>(PARAMETER_0120005C));
+    let speed = x87_load32(e.global::<u32>(SPEED));
+    let divisor = f64::from_bits(e.global::<u64>(DIVISOR));
+    let scale = x87_m32(e.global::<u32>(PARAMETER));
     let value = x87_mul(x87_div(speed, divisor), scale);
     e.mem.set_u32(this.addr() + 0xb0, x87_store32(value));
     true
@@ -304,18 +296,19 @@ pub fn active(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
 // Typed from 00ba13d0
 pub fn random(e: &mut Engine, offset: f32, scale: f32) -> f32 {
     let random = typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e));
-    let divisor = f64::from_bits(e.global::<u64>(RAND_MAX_01029790));
+    let divisor = f64::from_bits(e.global::<u64>(RAND_MAX));
     let r_bits = x87_store32(x87_div(f64::from(random), divisor));
-    let half = x87_load32(e.global::<u32>(HALF_01016248));
+    let half = x87_load32(e.global::<u32>(HALF));
     let r = x87_load32(r_bits);
-    let value = if !(r >= half) {
-        let q_bits = x87_store32(x87_sub(1.0, r));
-        let k = table_index(e, x87_load32(q_bits));
-        x87_sub(1.0, x87_m32(e.global::<u32>(TABLE_VALUES_011ADA18 + 8 * k)))
-    } else {
-        let k = table_index(e, r);
-        x87_load32(e.global::<u32>(TABLE_VALUES_011ADA18 + 8 * k))
-    };
+    let value =
+        if r.partial_cmp(&half) == Some(std::cmp::Ordering::Less) || r.is_nan() || half.is_nan() {
+            let q_bits = x87_store32(x87_sub(1.0, r));
+            let k = table_index(e, x87_load32(q_bits));
+            x87_sub(1.0, x87_m32(e.global::<u32>(TABLE_VALUES + 8 * k)))
+        } else {
+            let k = table_index(e, r);
+            x87_load32(e.global::<u32>(TABLE_VALUES + 8 * k))
+        };
     let value_bits = x87_store32(value);
     let result = x87_add(
         x87_mul(x87_load32(value_bits), x87_m32(scale.to_bits())),
@@ -328,19 +321,16 @@ pub fn random(e: &mut Engine, offset: f32, scale: f32) -> f32 {
 pub fn spectrum(e: &mut Engine, _this: Ptr, x: f32, y: f32) -> f32 {
     let ld = x87_load32;
     let angle_bits = x87_store32(x87_div(
-        x87_mul(
-            ld(e.global::<u32>(PARAMETER_01200064)),
-            double_at(e, PI_0101FF40),
-        ),
-        double_at(e, DEGREES_0104ED58),
+        x87_mul(ld(e.global::<u32>(0x0120_0064u32)), double_at(e, PI)),
+        double_at(e, DEGREES),
     ));
     let amplitude_bits = x87_store32(x87_div(
-        ld(e.global::<u32>(PARAMETER_01200060)),
-        double_at(e, AMPLITUDE_DIVISOR_0108C160),
+        ld(e.global::<u32>(0x0120_0060u32)),
+        double_at(e, AMPLITUDE_DIVISOR),
     ));
-    let wind = ld(e.global::<u32>(PARAMETER_01200068));
-    let length_bits = x87_store32(x87_div(x87_mul(wind, wind), double_at(e, GRAVITY_010B7F30)));
-    let small_bits = x87_store32(x87_div(ld(length_bits), double_at(e, DIVISOR_010731A8)));
+    let wind = ld(e.global::<u32>(0x0120_0068u32));
+    let length_bits = x87_store32(x87_div(x87_mul(wind, wind), double_at(e, GRAVITY)));
+    let small_bits = x87_store32(x87_div(ld(length_bits), double_at(e, 0x0107_31a8u32)));
     let a = ld(x.to_bits());
     let b = ld(y.to_bits());
     let bb = x87_mul(b, b);
@@ -361,14 +351,14 @@ pub fn spectrum(e: &mut Engine, _this: Ptr, x: f32, y: f32) -> f32 {
     let sine_bits = x87_store32(sine);
     let dot = x87_add(x87_mul(ld(sine_bits), x87_m32(y.to_bits())), along_x);
     let mut dot_bits = x87_store32(dot);
-    if ld(dot_bits) < double_at(e, ZERO_01012060) {
+    if ld(dot_bits) < double_at(e, ZERO) {
         dot_bits = x87_store32(0.0);
     }
     let length = ld(length_bits);
     let dot = ld(dot_bits);
     let k2 = ld(k2_bits);
     let product = x87_mul(x87_mul(length, length), k2);
-    let exponent_bits = x87_store32(x87_div(double_at(e, MINUS_ONE_0101A6B0), product));
+    let exponent_bits = x87_store32(x87_div(double_at(e, MINUS_ONE), product));
     let falloff = typed_call!(
         crate::crt::FAMILY,
         0x00ec_ae6c,
@@ -391,7 +381,7 @@ pub fn spectrum(e: &mut Engine, _this: Ptr, x: f32, y: f32) -> f32 {
     let damping_bits = x87_quiet_bits(x87_store32(damping));
 
     if 0.0 > x87_m32(dot_bits) {
-        spectrum_bits = x87_store32(x87_mul(ld(spectrum_bits), double_at(e, QUARTER_010290B0)));
+        spectrum_bits = x87_store32(x87_mul(ld(spectrum_bits), double_at(e, QUARTER)));
     }
     let result = x87_mul(ld(damping_bits), x87_m32(spectrum_bits));
     f32::from_bits(x87_quiet_bits(x87_store32(result)))
@@ -405,7 +395,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010B7F10);
+    e.mem.set_u32(base, VTABLE);
     for block in (0x58u32..=0x98).step_by(0x10) {
         for byte in 0..3u32 {
             e.mem.set_u8(base + block + byte, 0);
@@ -419,27 +409,27 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00a9_0180,
         crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 10)
     );
-    let five = x87_quiet_bits(e.global::<u32>(CONSTANT_0101712C));
-    e.set_global(PARAMETER_01200068, five);
-    e.set_global(EFFECT_0120006C, base);
-    let ninety = x87_quiet_bits(e.global::<u32>(CONSTANT_010249D8));
-    e.set_global(PARAMETER_01200064, ninety);
-    let half = x87_quiet_bits(e.global::<u32>(HALF_01016248));
-    e.set_global(PARAMETER_01200060, half);
-    e.set_global(PARAMETER_0120005C, 0x3f80_0000u32);
+    let five = x87_quiet_bits(e.global::<u32>(CONSTANT));
+    e.set_global(0x0120_0068u32, five);
+    e.set_global(EFFECT, base);
+    let ninety = x87_quiet_bits(e.global::<u32>(0x0102_49d8u32));
+    e.set_global(0x0120_0064u32, ninety);
+    let half = x87_quiet_bits(e.global::<u32>(HALF));
+    e.set_global(0x0120_0060u32, half);
+    e.set_global(PARAMETER, 0x3f80_0000u32);
     e.mem.set_u32(base + 0xb0, 0);
     e.mem.set_u32(base + 0xb4, 0);
-    if e.global::<u8>(LARGE_GRID_01200059) != 0 {
-        e.set_global(GRID_SIZE_01200054, 0x100u32);
-        e.set_global(GRID_SHIFT_01200050, 8u32);
+    if e.global::<u8>(LARGE_GRID) != 0 {
+        e.set_global(GRID_SIZE, 0x100u32);
+        e.set_global(GRID_SHIFT, 8u32);
     } else {
-        e.set_global(GRID_SIZE_01200054, 0x80u32);
-        e.set_global(GRID_SHIFT_01200050, 7u32);
+        e.set_global(GRID_SIZE, 0x80u32);
+        e.set_global(GRID_SHIFT, 7u32);
     }
-    let size = f64::from(e.global::<i32>(GRID_SIZE_01200054));
-    e.set_global(FLAG_01200058, 1u8);
+    let size = f64::from(e.global::<i32>(GRID_SIZE));
+    e.set_global(FLAG, 1u8);
     let inverse = x87_store32(x87_div(1.0, size));
-    e.set_global(INVERSE_SIZE_0120004C, inverse);
+    e.set_global(INVERSE_SIZE, inverse);
     this
 }
 
@@ -502,7 +492,7 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_ALLOCATION_CONTEXT);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1d);
-    let n = size.cast_signed();
+    let n = i32::from_ne_bytes(size.to_ne_bytes());
     let positions = allocate(e, array_bytes(size, 4));
     let words = allocate(e, array_bytes(size, 2));
     typed_call!(
@@ -516,15 +506,17 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
         )
     );
     let texture = d3d_texture(e, this.addr() + 0x88);
-    let half = x87_load64(e.global::<u64>(HALF_DOUBLE_01011588));
+    let half = x87_load64(e.global::<u64>(HALF_DOUBLE));
     if n > 0 {
         let count_bits = x87_store32(f64::from(n));
         let count = x87_load32(count_bits);
         for index in 0..n {
             let shifted_bits = x87_store32(x87_add(f64::from(index), half));
             let position = x87_div(x87_load32(shifted_bits), count);
-            e.mem
-                .set_u32(positions + 4 * index.cast_unsigned(), x87_store32(position));
+            e.mem.set_u32(
+                positions + 4 * u32::from_ne_bytes(index.to_ne_bytes()),
+                x87_store32(position),
+            );
         }
     }
     if n > 0 {
@@ -532,8 +524,8 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
         let mut j = 0i32;
         for i in 0..n {
             if i > j {
-                let first = positions.wrapping_add(4 * j.cast_unsigned());
-                let second = positions.wrapping_add(4 * i.cast_unsigned());
+                let first = positions.wrapping_add(4 * u32::from_ne_bytes(j.to_ne_bytes()));
+                let second = positions.wrapping_add(4 * u32::from_ne_bytes(i.to_ne_bytes()));
                 let kept = x87_quiet_bits(e.mem.u32(first));
                 let moved = x87_quiet_bits(e.mem.u32(second));
                 e.mem.set_u32(first, moved);
@@ -548,8 +540,8 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
         }
     }
     if n > 0 {
-        let scale = x87_load64(e.global::<u64>(WORD_SCALE_010217D0));
-        for index in 0..n.cast_unsigned() {
+        let scale = x87_load64(e.global::<u64>(WORD_SCALE));
+        for index in 0..u32::from_ne_bytes(n.to_ne_bytes()) {
             let value = x87_load32(e.mem.u32(positions + 4 * index));
             let word = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_mul(value, scale)); registers x87_mul(value, scale)).u32();
             e.mem
@@ -568,11 +560,8 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
             )
         );
     });
-    e.call(
-        MEMORY_DEALLOCATE_00AA4060,
-        &args![MEMORY_MANAGER, positions],
-    );
-    e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, words]);
+    e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, positions]);
+    e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, words]);
     let texture = d3d_texture(e, this.addr() + 0x78);
     let buffer = allocate(e, array_bytes(size << 6, 4));
     let bytes = size << 8;
@@ -583,14 +572,14 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
     );
     let mut step = 1i32;
     let mut base = 0i32;
-    for _ in 0..(if (passes.cast_signed()) > 0 {
+    for _ in 0..(if (i32::from_ne_bytes(passes.to_ne_bytes())) > 0 {
         passes
     } else {
         0
     }) {
         let span = step.wrapping_add(step);
         let theta_bits = x87_store32(x87_div(
-            f64::from_bits(e.global::<u64>(MINUS_TWO_PI_010B7F38)),
+            f64::from_bits(e.global::<u64>(MINUS_TWO_PI)),
             f64::from(span.wrapping_neg()),
         ));
         let half_angle_bits = x87_store32(x87_mul(half, x87_m32(theta_bits)));
@@ -601,7 +590,7 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
         );
         let sine_bits = x87_quiet_bits(x87_store32(sine));
         let s = x87_load32(sine_bits);
-        let factor = x87_load64(e.global::<u64>(MINUS_TWO_0106D4C8));
+        let factor = x87_load64(e.global::<u64>(MINUS_TWO));
         let alpha_bits = x87_store32(x87_mul(s, x87_mul(factor, s)));
         let beta = typed_call!(
             crate::crt::FAMILY,
@@ -619,9 +608,12 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
             if m < n {
                 let count = x87_load32(x87_store32(f64::from(n)));
                 let mut k = m;
-                let mut low = buffer.wrapping_add((m.wrapping_add(base).cast_unsigned()) << 4);
-                let mut high = buffer
-                    .wrapping_add((m.wrapping_add(base).wrapping_add(step).cast_unsigned()) << 4);
+                let mut low = buffer
+                    .wrapping_add((u32::from_ne_bytes(m.wrapping_add(base).to_ne_bytes())) << 4);
+                let mut high = buffer.wrapping_add(
+                    (u32::from_ne_bytes(m.wrapping_add(base).wrapping_add(step).to_ne_bytes()))
+                        << 4,
+                );
                 loop {
                     let far = x87_div(x87_add(f64::from(step.wrapping_add(k)), half), count);
                     e.mem.set_u32(high, x87_store32(-far));
@@ -634,7 +626,7 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
                     e.mem.set_u32(high + 0xc, x87_store32(imaginary));
                     e.mem.set_u32(low + 8, x87_store32(real));
                     e.mem.set_u32(low + 0xc, x87_store32(imaginary));
-                    let stride = (span.cast_unsigned()) << 4;
+                    let stride = (u32::from_ne_bytes(span.to_ne_bytes())) << 4;
                     high = high.wrapping_add(stride);
                     low = low.wrapping_add(stride);
                     k = k.wrapping_add(span);
@@ -672,7 +664,7 @@ pub fn fill_utility(e: &mut Engine, this: Ptr, size: u32, passes: u32) {
             )
         );
     });
-    e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, buffer]);
+    e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, buffer]);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, saved);
 }
 
@@ -682,12 +674,17 @@ pub fn copy_spectrum(e: &mut Engine, this: Ptr, refill: Ptr) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_ALLOCATION_CONTEXT);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1d);
-    let grid = |e: &Engine| e.global::<u32>(GRID_SIZE_01200054).cast_signed();
+    let grid = |e: &Engine| i32::from_ne_bytes(e.global::<u32>(GRID_SIZE).to_ne_bytes());
     let element = |e: &Engine, rows: u32, row: i32, column: i32| {
-        let row = e
-            .mem
-            .u32(e.mem.u32(base + rows).wrapping_add(4 * row.cast_unsigned()));
-        x87_quiet_bits(e.mem.u32(row.wrapping_add(4 * column.cast_unsigned())))
+        let row = e.mem.u32(
+            e.mem
+                .u32(base + rows)
+                .wrapping_add(4 * u32::from_ne_bytes(row.to_ne_bytes())),
+        );
+        x87_quiet_bits(
+            e.mem
+                .u32(row.wrapping_add(4 * u32::from_ne_bytes(column.to_ne_bytes()))),
+        )
     };
     if e.mem.u8(refill.addr()) != 0 {
         let texture = d3d_texture(e, base + 0x58);
@@ -739,13 +736,15 @@ pub fn update_constants(e: &mut Engine, this: Ptr) {
     let tls = e.tls();
     let saved = e.mem.u32(tls + TLS_ALLOCATION_CONTEXT);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1d);
-    let grid = |e: &Engine| e.global::<u32>(GRID_SIZE_01200054).cast_signed();
+    let grid = |e: &Engine| i32::from_ne_bytes(e.global::<u32>(GRID_SIZE).to_ne_bytes());
     let mut n = grid(e);
     let mut row = 0i32;
     while row < n.wrapping_add(1) {
-        let heights = e
-            .mem
-            .u32(e.mem.u32(base + 0xa8).wrapping_add(4 * row.cast_unsigned()));
+        let heights = e.mem.u32(
+            e.mem
+                .u32(base + 0xa8)
+                .wrapping_add(4 * u32::from_ne_bytes(row.to_ne_bytes())),
+        );
         typed_call!(
             crate::crt::FAMILY,
             0x00ec_61c0,
@@ -753,13 +752,19 @@ pub fn update_constants(e: &mut Engine, this: Ptr) {
                 e,
                 crate::word_as(heights),
                 0,
-                crate::word_as((n.cast_unsigned()).wrapping_mul(4).wrapping_add(1))
+                crate::word_as(
+                    (u32::from_ne_bytes(n.to_ne_bytes()))
+                        .wrapping_mul(4)
+                        .wrapping_add(1)
+                )
             )
         );
         let n2 = grid(e);
-        let amplitudes = e
-            .mem
-            .u32(e.mem.u32(base + 0xac).wrapping_add(4 * row.cast_unsigned()));
+        let amplitudes = e.mem.u32(
+            e.mem
+                .u32(base + 0xac)
+                .wrapping_add(4 * u32::from_ne_bytes(row.to_ne_bytes())),
+        );
         typed_call!(
             crate::crt::FAMILY,
             0x00ec_61c0,
@@ -767,14 +772,20 @@ pub fn update_constants(e: &mut Engine, this: Ptr) {
                 e,
                 crate::word_as(amplitudes),
                 0,
-                crate::word_as((n2.cast_unsigned()).wrapping_mul(4).wrapping_add(1))
+                crate::word_as(
+                    (u32::from_ne_bytes(n2.to_ne_bytes()))
+                        .wrapping_mul(4)
+                        .wrapping_add(1)
+                )
             )
         );
         n = grid(e);
         if row < n {
-            let heights = e
-                .mem
-                .u32(e.mem.u32(base + 0xa8).wrapping_add(4 * row.cast_unsigned()));
+            let heights = e.mem.u32(
+                e.mem
+                    .u32(base + 0xa8)
+                    .wrapping_add(4 * u32::from_ne_bytes(row.to_ne_bytes())),
+            );
             typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_61c0,
@@ -782,14 +793,14 @@ pub fn update_constants(e: &mut Engine, this: Ptr) {
                     e,
                     crate::word_as(heights),
                     0,
-                    crate::word_as((n.cast_unsigned()).wrapping_mul(4))
+                    crate::word_as((u32::from_ne_bytes(n.to_ne_bytes())).wrapping_mul(4))
                 )
             );
             n = grid(e);
         }
         row += 1;
     }
-    let large = e.global::<u8>(LARGE_GRID_01200059) != 0;
+    let large = e.global::<u8>(LARGE_GRID) != 0;
     if n >= 0 {
         let mut x = 0i32;
         loop {
@@ -856,40 +867,46 @@ pub fn update_constants(e: &mut Engine, this: Ptr) {
 // Typed from 00ba2590
 pub fn update_buffers(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let grid = |e: &Engine| e.global::<u32>(GRID_SIZE_01200054);
+    let grid = |e: &Engine| e.global::<u32>(GRID_SIZE);
     let heights = allocate(e, array_bytes(grid(e).wrapping_add(1), 4));
     e.mem.set_u32(base + 0xa8, heights);
     let amplitudes = allocate(e, array_bytes(grid(e).wrapping_add(1), 4));
     e.mem.set_u32(base + 0xac, amplitudes);
     let mut row = 0i32;
-    while row < grid(e).wrapping_add(1).cast_signed() {
+    while row < i32::from_ne_bytes(grid(e).wrapping_add(1).to_ne_bytes()) {
         let block = allocate(e, array_bytes(grid(e).wrapping_add(1), 4));
         let rows = e.mem.u32(base + 0xa8);
-        e.mem
-            .set_u32(rows.wrapping_add(4 * row.cast_unsigned()), block);
+        e.mem.set_u32(
+            rows.wrapping_add(4 * u32::from_ne_bytes(row.to_ne_bytes())),
+            block,
+        );
         let block = allocate(e, array_bytes(grid(e).wrapping_add(1), 4));
         let rows = e.mem.u32(base + 0xac);
-        e.mem
-            .set_u32(rows.wrapping_add(4 * row.cast_unsigned()), block);
+        e.mem.set_u32(
+            rows.wrapping_add(4 * u32::from_ne_bytes(row.to_ne_bytes())),
+            block,
+        );
         row += 1;
     }
     typed_call!(FAMILY, 0x00ba_20e0, update_constants(e, this));
     let size = grid(e);
-    let shift = e.global::<u32>(GRID_SHIFT_01200050);
+    let shift = e.global::<u32>(GRID_SHIFT);
     typed_call!(FAMILY, 0x00ba_1ac0, fill_utility(e, this, size, shift));
     let mut row = 0i32;
-    while row < grid(e).wrapping_add(1).cast_signed() {
+    while row < i32::from_ne_bytes(grid(e).wrapping_add(1).to_ne_bytes()) {
         for rows in [0xa8u32, 0xac] {
-            let block = e
-                .mem
-                .u32(e.mem.u32(base + rows).wrapping_add(4 * row.cast_unsigned()));
-            e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, block]);
+            let block = e.mem.u32(
+                e.mem
+                    .u32(base + rows)
+                    .wrapping_add(4 * u32::from_ne_bytes(row.to_ne_bytes())),
+            );
+            e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
         }
         row += 1;
     }
     for rows in [0xa8u32, 0xac] {
         let block = e.mem.u32(base + rows);
-        e.call(MEMORY_DEALLOCATE_00AA4060, &args![MEMORY_MANAGER, block]);
+        e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
     }
     e.mem.set_u32(base + 0xa8, 0);
     e.mem.set_u32(base + 0xac, 0);
@@ -927,7 +944,7 @@ pub fn render(e: &mut Engine, this: Ptr, first: u32, second: u32, active: u32, _
     if e.mem.u8(base + 0xb8) == 0 {
         typed_call!(FAMILY, 0x00ba_26f0, initialize(e, this));
     }
-    let passes = e.global::<u32>(GRID_SHIFT_01200050).cast_signed();
+    let passes = i32::from_ne_bytes(e.global::<u32>(GRID_SHIFT).to_ne_bytes());
     if e.mem.u8(base + 5) != 0 {
         let value = e.vcall(base, 0x1c, &args![active]).u8();
         e.mem.set_u8(base + 5, value);
@@ -1002,10 +1019,10 @@ pub fn render(e: &mut Engine, this: Ptr, first: u32, second: u32, active: u32, _
             }
             pass += 1;
         }
-        let (effect, param) = if e.global::<u8>(FLAG_01200058) != 0 {
+        let (effect, param) = if e.global::<u8>(FLAG) != 0 {
             let (effect, param) = effect_and_param(e, base, 5);
-            let four = x87_quiet_bits(e.global::<u32>(FOUR_0101E570));
-            let inverse = x87_quiet_bits(e.global::<u32>(INVERSE_SIZE_0120004C));
+            let four = x87_quiet_bits(e.global::<u32>(FOUR));
+            let inverse = x87_quiet_bits(e.global::<u32>(INVERSE_SIZE));
             typed_call!(
                 FAMILY,
                 0x00b8_a790,

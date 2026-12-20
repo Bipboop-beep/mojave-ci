@@ -2,9 +2,9 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const SHADER_CALL_00BE0870: u32 = 0x00be_0870;
+const SHADER_CALL: u32 = 0x00be_0870;
 
-const THIRD_PASS_ENABLED_011AD80E: u32 = 0x011a_d80e;
+const THIRD_PASS_ENABLED: u32 = 0x011a_d80e;
 
 const STATES_BEFORE: [(u32, u32); 5] = [(0xa8, 0xf), (7, 0), (0xe, 0), (0x17, 8), (0x1b, 1)];
 
@@ -54,7 +54,7 @@ fn add_default_stages(e: &mut Engine, pass_slot: u32, count: u32, setup: [u32; 3
 // Typed from 00bc5450
 pub fn stop(e: &mut Engine, this: Ptr) -> u8 {
     let base = this.addr();
-    let answer = e.call(SHADER_CALL_00BE0870, &args![base]).u8();
+    let answer = e.call(SHADER_CALL, &args![base]).u8();
     for offset in [0x6cu32, 0x70, 0x74] {
         super::bs_shader::clear_pass(e, base + offset);
     }
@@ -68,7 +68,7 @@ pub fn stop(e: &mut Engine, this: Ptr) -> u8 {
 pub fn setup(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
     for index in 0..3u32 {
-        if index == 2 && e.global::<u8>(THIRD_PASS_ENABLED_011AD80E) == 0 {
+        if index == 2 && e.global::<u8>(THIRD_PASS_ENABLED) == 0 {
             continue;
         }
         let slot = base + 0x6c + 4 * index;

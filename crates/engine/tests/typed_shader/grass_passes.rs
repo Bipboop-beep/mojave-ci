@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -30,15 +31,15 @@ const SHADER_LEVEL: u32 = 0x011f_91c0;
 const SETTING_011FD890: u32 = 0x011f_d890;
 
 const SETTING_011F941E: u32 = 0x011f_941e;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::draw::DRAW)
 }
 #[test]
 fn passes() {
-    check(entry!(0x00b6_0790, grass_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_0790, grass_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .inputs(&[
             Input::Of(&[0, 0x400, 0x1000, 0x1400, 0x2000, 0x3000]),
             Input::Flag,

@@ -45,6 +45,7 @@ fn create() {
             0x00ec_61c0,
             0x00e7_ecd0,
             0x00ec_658f,
+            0x0040_6d00,
         ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -62,14 +63,17 @@ fn create() {
 #[test]
 fn load_and_reload() {
     Diff::new(entry!(0x00b8_0090, splatter::load_shaders(Ptr)))
+        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_07d0,splatter::load_passes(Ptr)->bool))
+        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_0b20,splatter::reload(Ptr)->bool))
+        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();

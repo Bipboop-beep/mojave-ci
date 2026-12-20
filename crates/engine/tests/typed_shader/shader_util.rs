@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -149,9 +150,8 @@ fn com(e: &mut Engine, base: u32, count: u32) -> u32 {
     e.mem.set_u32(object, table);
     object
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::ai::AI)
@@ -166,14 +166,16 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn wireframe() {
-    check(entry!(0x00b6_b910, shader_util::wireframe(Ptr, u32)))
+    Diff::new(entry!(0x00b6_b910, shader_util::wireframe(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             e.register(0x00ba_91a0, |_, _| Ret::default());
             args![0x8000u32, 1u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b910, shader_util::wireframe(Ptr, u32)))
+    Diff::new(entry!(0x00b6_b910, shader_util::wireframe(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             e.register(0x00ba_91a0, |_, _| Ret::default());
             args![0x9000u32, 0u32].to_vec()
@@ -183,7 +185,8 @@ fn wireframe() {
 }
 #[test]
 fn update_bounds() {
-    check(entry!(0x0065_03b0, shader_util::update_bounds(Ptr)))
+    Diff::new(entry!(0x0065_03b0, shader_util::update_bounds(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let this = e.mem.alloc(0x20);
             let removable = e.mem.alloc(0x10);
@@ -227,7 +230,8 @@ fn update_bounds() {
 }
 #[test]
 fn init_sdm() {
-    check(entry!(0x00b6_ba70, shader_util::init_sdm()))
+    Diff::new(entry!(0x00b6_ba70, shader_util::init_sdm()))
+        .with(check)
         .setup(|e, _| {
             e.map(CONVERTED_TEXTURE_NAME, 8);
             let first = Rc::new(RefCell::new(0u32));
@@ -251,7 +255,8 @@ fn init_sdm() {
 }
 #[test]
 fn fade_alpha() {
-    check(entry!(0x00b6_bb30, shader_util::fade_alpha(Ptr, f32)))
+    Diff::new(entry!(0x00b6_bb30, shader_util::fade_alpha(Ptr, f32)))
+        .with(check)
         .setup(|e, _| {
             vtable(e, 0x6000, 0x6100_0000, 0x10);
             e.register(0x6100_0018, |e, a| {
@@ -297,7 +302,8 @@ fn fade_alpha() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_bb30, shader_util::fade_alpha(Ptr, f32)))
+    Diff::new(entry!(0x00b6_bb30, shader_util::fade_alpha(Ptr, f32)))
+        .with(check)
         .setup(|e, _| {
             vtable(e, 0x6000, 0x6100_0000, 0x10);
             e.register(0x6100_0018, |e, a| {
@@ -344,7 +350,8 @@ fn fade_alpha() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_bb30, shader_util::fade_alpha(Ptr, f32)))
+    Diff::new(entry!(0x00b6_bb30, shader_util::fade_alpha(Ptr, f32)))
+        .with(check)
         .setup(|e, _| {
             vtable(e, 0x6000, 0x6100_0000, 0x10);
             e.register(0x6100_0018, |e, a| {
@@ -394,30 +401,33 @@ fn fade_alpha() {
 }
 #[test]
 fn accumulate_scene() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_bee0,
         shader_util::accumulate_scene(u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_scene, process) = accumulate_rig(e);
         args![1u32, 0u32, process].to_vec()
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_bee0,
         shader_util::accumulate_scene(u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_scene, process) = accumulate_rig(e);
         args![1u32, 2u32, process].to_vec()
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_bee0,
         shader_util::accumulate_scene(u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_scene, process) = accumulate_rig(e);
         let tls = e.tls();
@@ -429,10 +439,11 @@ fn accumulate_scene() {
 }
 #[test]
 fn accumulate_list() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_bfc0,
         shader_util::accumulate_list(u32, Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_, process) = accumulate_rig(e);
 
@@ -452,10 +463,11 @@ fn accumulate_list() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_bfc0,
         shader_util::accumulate_list(u32, Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_, process) = accumulate_rig(e);
 
@@ -478,7 +490,8 @@ fn accumulate_list() {
 }
 #[test]
 fn pixels() {
-    check(entry!(0x00b6_b940, shader_util::pixels(u32)))
+    Diff::new(entry!(0x00b6_b940, shader_util::pixels(u32)))
+        .with(check)
         .setup(|e, _| {
             let sizes = [
                 (2, 2),
@@ -495,14 +508,16 @@ fn pixels() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b940, shader_util::pixels(u32)))
+    Diff::new(entry!(0x00b6_b940, shader_util::pixels(u32)))
+        .with(check)
         .setup(|_, _| vec![0])
         .run()
         .assert_same();
 }
 #[test]
 fn sample_texture() {
-    check(entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_4000, 0x1000);
             e.map(0x011f_a000, 0x1000);
@@ -513,7 +528,8 @@ fn sample_texture() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_4000, 0x1000);
             e.map(0x011f_a000, 0x1000);
@@ -576,7 +592,8 @@ fn sample_texture() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_4000, 0x1000);
             e.map(0x011f_a000, 0x1000);
@@ -642,7 +659,8 @@ fn sample_texture() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_bbd0, shader_util::sample_texture(u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_4000, 0x1000);
             e.map(0x011f_a000, 0x1000);

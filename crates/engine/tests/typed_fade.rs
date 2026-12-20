@@ -82,6 +82,7 @@ fn culling_fade_on_visible() {
     // accumulator's answer; the node's bound and child; the distance multiplier; the LOD adjust; the
     // near and far distances (near below, equal to and above far).
     Diff::new(entry!(0x00b4_e490, fade::on_visible(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00b6_3090, 0x00b6_3500, 0x00b6_bb30])
         .fade(
             &[
                 Input::Flag,
@@ -112,6 +113,7 @@ fn culling_fade_on_visible() {
 #[test]
 fn culling_fade_on_visible_groups_alphas() {
     Diff::new(entry!(0x00b4_e490, fade::on_visible(Ptr<_>, Ptr<_>)))
+        .goes_by_address(&[0x00b6_3090, 0x00b6_3500, 0x00b6_bb30])
         .fade(
             &[
                 Input::Of(&[1]),
@@ -571,6 +573,7 @@ fn fade_alpha_and_anim_name() {
 #[test]
 fn distance_clamps_and_camera_limits() {
     Diff::new(entry!(0x00b4_dfd0, fade::set_range(Ptr, f32, f32)))
+        .goes_by_address(&[0x00b6_bb30])
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[
@@ -588,7 +591,7 @@ fn distance_clamps_and_camera_limits() {
     Diff::new(entry!(0x00b4_e030,fade::within_limit(Ptr,Ptr,f32) -> bool))
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x00ec_6040])
+        .goes_by_address(&[0x00ec_6040, 0x00b6_bb30])
         .inputs(&[
             Input::Of(&[0, 1, 3, 7, 9, 10, 11, u32::MAX]),
             Input::Of(&[0xbf11_2345, 0x3f81_2345, 0x4120_0012, 0x7fc0_1234]),
@@ -606,7 +609,7 @@ fn distance_clamps_and_camera_limits() {
     Diff::new(entry!(0x00b4_eb10,fade::check_radius(Ptr,Ptr,u32) -> bool))
         .family(&culling::CULLING)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(&[0x0045_7990])
+        .goes_by_address(&[0x0045_7990, 0x00b6_bb30])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 10, 11, u32::MAX]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),

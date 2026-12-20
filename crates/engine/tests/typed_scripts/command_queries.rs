@@ -6168,6 +6168,7 @@ fn command_read_element_vector() {
 #[test]
 fn command_script_force_terminal_back_function() {
     Diff::new(entry!(0x005d_c4e0, command_queries::script_force_terminal_back_function(ScriptArgs) -> bool))
+       .goes_by_address(&[0x00a0_3c90, 0x00a0_9030])
        .goes_by_address(COMMAND_CALLS)
 
 
@@ -6973,6 +6974,7 @@ fn command_script_set_target_refraction_fire() {
     Diff::new(
         entry!(0x005b_9b40, command_queries::script_set_target_refraction_fire(ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x00b6_8770])
     .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -6992,6 +6994,7 @@ fn command_script_set_target_refraction_fire() {
 #[test]
 fn command_toggle_debug_marker() {
     Diff::new(entry!(0x005b_b8c0, command_queries::toggle_debug_marker(ScriptArgs) -> bool))
+        .goes_by_address(&[0x00b5_a8c0])
         .goes_by_address(COMMAND_CALLS)
         .translation_calls_plainly(&[0x005b_b9b0])
         .control_words(ROUNDING_BY_THREAD)
@@ -7076,6 +7079,7 @@ fn command_script_set_target_refraction() {
     Diff::new(
         entry!(0x005b_9950, command_queries::script_set_target_refraction(ScriptArgs) -> bool),
     )
+    .goes_by_address(&[0x00b6_8770])
     .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])

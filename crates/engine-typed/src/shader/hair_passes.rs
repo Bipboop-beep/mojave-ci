@@ -6,7 +6,7 @@ const TLS_CONTEXT: u32 = 0x2b4;
 
 const CONTEXT_HAIR: u32 = 0x28;
 
-const DEFAULT_BOUND_011F4288: u32 = 0x011f_4288;
+const DEFAULT_BOUND: u32 = 0x011f_4288;
 fn set_light_bit(e: &mut Engine, this: u32, bit: u32) {
     if e.mem.u32(this + 0x24) & bit == 0 {
         e.mem.set_u32(this + 0x38, 0);
@@ -38,6 +38,7 @@ fn light_luminance(e: &mut Engine, light: u32) -> f64 {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn render_passes(
     e: &mut Engine,
     this: Ptr,
@@ -146,7 +147,7 @@ fn render_passes(
                 let sun_luminance = x87_store32(light_luminance(e, sun));
                 let mut bound = e.mem.u32(geometry.wrapping_add(0x20));
                 if bound == 0 {
-                    bound = DEFAULT_BOUND_011F4288;
+                    bound = DEFAULT_BOUND;
                 }
                 let data = e.mem.u32(light + 0xf8);
                 let distance = e.with_stack(0xc, |e, offset| {
@@ -249,6 +250,7 @@ fn render_passes(
     e.mem.u32(base + 0x3c)
 }
 // Typed from 00bc3e40
+#[allow(clippy::too_many_arguments)]
 pub fn passes(
     e: &mut Engine,
     this: Ptr,

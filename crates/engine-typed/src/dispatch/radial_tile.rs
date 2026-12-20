@@ -29,8 +29,8 @@ pub fn destroy(e: &mut Engine, this: Ptr) -> u32 {
     .u32()
 }
 
-const STRING_FORMAT_00406F60: u32 = 0x0040_6f60;
-const PRINT_MESSAGE_005B5E40: u32 = 0x005b_5e40;
+const STRING_FORMAT: u32 = 0x0040_6f60;
+const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ANGLE_LEFT_FLOAT: u32 = 0x0107_1e28;
 const ANGLE_RIGHT_FLOAT: u32 = 0x0107_1e2c;
@@ -128,10 +128,16 @@ pub fn contains(e: &mut Engine, this: Ptr, x: f32, y: f32) -> bool {
         let turn = f64::from_bits(e.global::<u64>(FULL_TURN_DOUBLE));
         angle = x87_store32(x87_add(x87_load32(angle), turn));
     }
-    if !(x87_load32(angle) >= x87_load32(angle_min)) {
+    if x87_load32(angle).partial_cmp(&x87_load32(angle_min)) == Some(std::cmp::Ordering::Less)
+        || x87_load32(angle).is_nan()
+        || x87_load32(angle_min).is_nan()
+    {
         return false;
     }
-    if !(x87_load32(angle_max) >= x87_load32(angle)) {
+    if x87_load32(angle_max).partial_cmp(&x87_load32(angle)) == Some(std::cmp::Ordering::Less)
+        || x87_load32(angle_max).is_nan()
+        || x87_load32(angle).is_nan()
+    {
         return false;
     }
     let yy = x87_mul(x87_load32(y), x87_m32(y));
@@ -153,7 +159,7 @@ pub fn contains(e: &mut Engine, this: Ptr, x: f32, y: f32) -> bool {
         e.mem.set_u16(text.addr().wrapping_add(4), 0);
         e.mem.set_u16(text.addr().wrapping_add(6), 0);
         e.call(
-            STRING_FORMAT_00406F60,
+            STRING_FORMAT,
             &args![
                 text,
                 MAGNITUDE_FORMAT,
@@ -163,7 +169,7 @@ pub fn contains(e: &mut Engine, this: Ptr, x: f32, y: f32) -> bool {
             ],
         );
         let message = e.mem.u32(text.addr());
-        e.call(PRINT_MESSAGE_005B5E40, &args![message]);
+        e.call(PRINT_MESSAGE, &args![message]);
         let inside = x87_load32(magnitude) >= x87_load32(distance_min)
             && x87_load32(distance_max) >= x87_load32(magnitude);
         typed_call!(

@@ -833,7 +833,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
             texture_kinds::describe(Ptr, u32, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
         ),
         entry!(0x00b6_d130, texture_kinds::release(Ptr)),
-        entry!(0x00b6_d170, texture_kinds::make(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(0x00b6_d170, texture_kinds::make_target(Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
         entry!(0x00b6_d370, texture_kinds::acquire(Ptr, u32, u32, u32, u32) -> u32),
         entry!(0x00b6_d5e0, texture_pool::borrow(Ptr, Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32),
         entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)),

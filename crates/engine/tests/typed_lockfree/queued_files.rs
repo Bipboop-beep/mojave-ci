@@ -106,7 +106,7 @@ fn world(e: &mut Engine) {
     });
     e.register(0x0044_dd60, |e, a| {
         let count = a[0] + 8;
-        e.mem.set_u32(count, e.mem.u32(count) - 1);
+        e.mem.set_u32(count, e.mem.u32(count).wrapping_sub(1));
         ret(0)
     });
     e.register(COMPARE_EXCHANGE, |e, a| {

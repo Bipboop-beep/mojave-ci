@@ -15,9 +15,9 @@ crate::image! {
     }
 }
 
-const TEXTURE_MANAGER_011F91A8: u32 = 0x011f_91a8;
+const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
@@ -46,8 +46,8 @@ pub fn set_texture(e: &mut Engine, this: Ptr<ImageSpaceTexture>, texture: u32) {
 
 // Typed from 00ba3840
 pub fn borrow(e: &mut Engine, this: Ptr<ImageSpaceTexture>, kind: u32) {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
-    let manager = e.global::<u32>(TEXTURE_MANAGER_011F91A8);
+    let renderer = e.global::<u32>(RENDERER);
+    let manager = e.global::<u32>(TEXTURE_MANAGER);
     let texture = engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00b6_e110,

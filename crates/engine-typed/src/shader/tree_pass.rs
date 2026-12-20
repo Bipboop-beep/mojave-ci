@@ -6,17 +6,18 @@ const LAST_RENDER_PASS_STATE: u32 = 0x38;
 
 const RENDER_PASS_LIST: u32 = 0x3c;
 
-const FADE_START_011F9470: u32 = 0x011f_9470;
+const FADE_START: u32 = 0x011f_9470;
 
-const FADE_END_011F9474: u32 = 0x011f_9474;
+const FADE_END: u32 = 0x011f_9474;
 
-const FADE_LIMIT_011F9478: u32 = 0x011f_9478;
+const FADE_LIMIT: u32 = 0x011f_9478;
 
-const CAMERA_011F91C8: u32 = 0x011f_91c8;
+const CAMERA: u32 = 0x011f_91c8;
 
-const DEFAULT_BOUND_011F4288: u32 = 0x011f_4288;
+const DEFAULT_BOUND: u32 = 0x011f_4288;
 
 // Typed from 00bb41e0
+#[allow(clippy::too_many_arguments)]
 pub fn update(
     e: &mut Engine,
     this: Ptr,
@@ -31,7 +32,7 @@ pub fn update(
     if high == 7 {
         return 0;
     }
-    let camera = e.global::<u32>(CAMERA_011F91C8);
+    let camera = e.global::<u32>(CAMERA);
     let old = x87_load32(x87_quiet_bits(e.mem.u32(base + 0x34)));
     let eye = [
         e.mem.u32(camera + 0x1f0),
@@ -41,7 +42,7 @@ pub fn update(
     let mut keep = true;
     let mut bound = e.mem.u32(geometry + 0x20);
     if bound == 0 {
-        bound = DEFAULT_BOUND_011F4288;
+        bound = DEFAULT_BOUND;
     }
     let centre = [e.mem.u32(bound), e.mem.u32(bound + 4), e.mem.u32(bound + 8)];
     let radius = e.mem.u32(bound + 0xc);
@@ -59,7 +60,7 @@ pub fn update(
     let distance_bits = x87_store32(x87_sub(length, x87_m32(radius)));
     let distance = x87_load32(distance_bits);
     e.mem.set_u32(base + 0x34, distance_bits);
-    let limit = x87_load32(x87_quiet_bits(e.global::<u32>(FADE_LIMIT_011F9478)));
+    let limit = x87_load32(x87_quiet_bits(e.global::<u32>(FADE_LIMIT)));
 
     if old != distance {
         let crossed = if limit > distance {
@@ -78,8 +79,8 @@ pub fn update(
         let mut alpha = 1.0f32.to_bits();
         if property != 0 {
             alpha = x87_quiet_bits(e.mem.u32(property + 0x3c));
-            let start = x87_load32(x87_quiet_bits(e.global::<u32>(FADE_START_011F9470)));
-            let end = x87_load32(x87_quiet_bits(e.global::<u32>(FADE_END_011F9474)));
+            let start = x87_load32(x87_quiet_bits(e.global::<u32>(FADE_START)));
+            let end = x87_load32(x87_quiet_bits(e.global::<u32>(FADE_END)));
             if start != 0.0 && start <= distance {
                 keep = false;
             } else if end != 0.0 && limit != 0.0 && end <= distance && distance < limit {

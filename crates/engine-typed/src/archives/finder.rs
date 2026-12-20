@@ -236,7 +236,8 @@ pub fn look_up(e: &mut Engine, this: Ptr, path: Ptr, flags: u32, types: u32) -> 
         FAMILY,
         0x00b0_1bc0,
         super::loose::allow_loose(e, Ptr::new(this), flags, types)
-    ) as u8
+    )
+    .to_le_bytes()[0]
         != 0
         && typed_call!(crt::FAMILY, 0x00ec_bf05, crt::stdio::access(e, path, 0)) != -1
     {
@@ -246,7 +247,8 @@ pub fn look_up(e: &mut Engine, this: Ptr, path: Ptr, flags: u32, types: u32) -> 
         FAMILY,
         0x00b0_1be0,
         super::loose::allow_search(e, Ptr::new(this), flags, types)
-    ) as u8
+    )
+    .to_le_bytes()[0]
         == 0
     {
         return NOT_FOUND;

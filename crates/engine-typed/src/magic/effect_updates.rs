@@ -374,7 +374,7 @@ const SPECIAL_ANIMS_TEXT: u32 = 0x0101_3448;
 const START_PARTICLE_SHADER: u32 = 0x0050_77c0;
 const START_TEXTURE_SHADER: u32 = 0x0050_7b40;
 const STOP_TEXTURE_SHADER: u32 = 0x0050_7c90;
-const STREAM_LOAD: u32 = 0x00c3_a8a0;
+
 const STRING_CONSTRUCTOR: u32 = 0x0043_8170;
 const TES: u32 = 0x011d_ea10;
 const TES_SINGLETON: u32 = 0x011d_ea10;
@@ -4731,7 +4731,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
             );
             let loaded = engine_core::typed_call!(
                 crate::nimain::FAMILY,
-                STREAM_LOAD,
+                0x00c3_a8a0,
                 crate::nimain::bs_stream::load(
                     e,
                     crate::word_as(stream),
@@ -5902,7 +5902,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                     let second = x87_store32(second);
                     let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(second), crate::word_as(first)))).st0;
                     let total = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, value))).i32();
-                    let step = typed_call!(crate::shader::FAMILY, 0x00ba_52d0, crate::shader::effect_passes::element_count(e)).cast_signed();
+                    let step = i32::from_ne_bytes(typed_call!(crate::shader::FAMILY, 0x00ba_52d0, crate::shader::effect_passes::element_count(e)).to_ne_bytes());
                     let mut index = 0i32;
                     while index.wrapping_mul(step) < total {
                         let alpha = x87_quiet_bits(e.get(this, MagicShaderHitEffect::fAlphaTimer));

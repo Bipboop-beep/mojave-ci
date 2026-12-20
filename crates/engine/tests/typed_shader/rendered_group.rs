@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -25,22 +26,23 @@ fn renderer(e: &mut Engine, answer: u32) -> u32 {
     }
     this
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
 fn begin() {
-    check(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+    Diff::new(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+        .with(check)
         .setup(|e, _| {
             let this = renderer(e, 1);
             args![this, 5u32, 0u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+    Diff::new(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+        .with(check)
         .setup(|e, _| {
             let this = renderer(e, 1);
             e.mem.set_u32(this + 0x200, 2);
@@ -49,7 +51,8 @@ fn begin() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+    Diff::new(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+        .with(check)
         .setup(|e, _| {
             let this = renderer(e, 1);
             e.mem.set_u32(this + 0x200, 2);
@@ -58,7 +61,8 @@ fn begin() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+    Diff::new(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+        .with(check)
         .setup(|e, _| {
             let this = renderer(e, 0x301);
             e.mem.set_u32(this + 0x200, 1);
@@ -66,7 +70,8 @@ fn begin() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+    Diff::new(entry!(0x00b6_b2a0, rendered_group::begin(Ptr, u32, u32) -> u8))
+        .with(check)
         .setup(|e, _| {
             let this = renderer(e, 0x300);
             e.mem.set_u32(this + 0x200, 2);

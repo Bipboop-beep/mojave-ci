@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -183,9 +184,8 @@ const TEXTURE_011F9534: u32 = 0x011f_9534;
 const SHADOW_FILTER_RESULT_011F948C: u32 = 0x011f_948c;
 
 const STATE_VALUE_01200458: u32 = 0x0120_0458;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -193,7 +193,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00ba_a570, grass_programs::destroy(Ptr)))
+    Diff::new(entry!(0x00ba_a570, grass_programs::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[MEMORY_DEALLOCATE, VECTOR_DESTRUCT, BS_SHADER_DESTRUCT]);
@@ -207,7 +208,8 @@ fn destroy() {
 }
 #[test]
 fn load_passes() {
-    check(entry!(0x00ba_d060, grass_programs::load_passes(Ptr) -> bool))
+    Diff::new(entry!(0x00ba_d060, grass_programs::load_passes(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[NEW_PASS_00E804D0]);
@@ -226,7 +228,8 @@ fn load_passes() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00ba_d100, grass_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00ba_d100, grass_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let map_table = vtable(e, 2);
@@ -245,7 +248,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_d100, grass_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00ba_d100, grass_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let map_table = vtable(e, 2);
@@ -266,7 +270,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_d100, grass_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00ba_d100, grass_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(NI_ALLOCATE_00AA13E0, |_, _| Ret::default());
@@ -282,7 +287,8 @@ fn create_maps() {
 }
 #[test]
 fn reload() {
-    check(entry!(0x00ba_c8b0, grass_programs::reload(Ptr)))
+    Diff::new(entry!(0x00ba_c8b0, grass_programs::reload(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             e.map(0x011f_9000, 0x1000);
@@ -315,7 +321,8 @@ fn reload() {
 #[test]
 fn construct() {
     for model in [1i32, 2] {
-        check(entry!(0x00ba_cd00, grass_programs::construct(Ptr, Ptr) -> Ptr))
+        Diff::new(entry!(0x00ba_cd00, grass_programs::construct(Ptr, Ptr) -> Ptr))
+            .with(check)
             .setup(move |e, _| {
                 rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -334,7 +341,8 @@ fn construct() {
 
 #[test]
 fn create() {
-    check(entry!(0x00ba_cf00, grass_programs::create() -> Ptr))
+    Diff::new(entry!(0x00ba_cf00, grass_programs::create() -> Ptr))
+        .with(check)
         .setup(move |e, _| {
             super::beam::creator(e, 0x00ba_cd00, &[]);
             vec![]
@@ -354,7 +362,8 @@ fn load() {
         (3, 0, 1, 1, 6),
         (3, 1, 1, 1, 6),
     ] {
-        check(entry!(0x00ba_afc0, grass_programs::load(Ptr)))
+        Diff::new(entry!(0x00ba_afc0, grass_programs::load(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 loader_rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -375,7 +384,8 @@ fn load() {
 #[test]
 fn setup_pass() {
     for (query, stages) in [(1u32, 0u32), (2, 0), (5, 1)] {
-        check(entry!(0x00ba_c160, grass_programs::setup_pass(Ptr)))
+        Diff::new(entry!(0x00ba_c160, grass_programs::setup_pass(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 pass_rig(e);
                 e.map(0x011f_9000, 0x1000);

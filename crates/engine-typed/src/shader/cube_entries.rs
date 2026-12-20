@@ -20,18 +20,18 @@ const BOUND_START: u32 = 0x010b_c3ec;
 
 const HALF: u32 = 0x0101_1588;
 
-const GEOMETRY_RTTI_012024C0: u32 = 0x0120_24c0;
+const GEOMETRY_RTTI: u32 = 0x0120_24c0;
 
-const LOOKUP_ARGUMENT_012024B8: u32 = 0x0120_24b8;
+const LOOKUP_ARGUMENT: u32 = 0x0120_24b8;
 
 const MULTI_BOUND_CONSTRUCTOR: u32 = 0x00c3_5e00;
 
 const MULTI_BOUND_AABB_CONSTRUCTOR: u32 = 0x00c3_7ec0;
 
-const RENDERER_LEVEL_011F91C0: u32 = 0x011f_91c0;
+const RENDERER_LEVEL: u32 = 0x011f_91c0;
 
-const RENDERER_FLAG_011F941E: u32 = 0x011f_941e;
-fn release(e: &mut Engine, object: u32) {
+const RENDERER_FLAG: u32 = 0x011f_941e;
+pub(super) fn release(e: &mut Engine, object: u32) {
     if object != 0 {
         super::bs_shader::release_reference(e, object);
     }
@@ -199,8 +199,15 @@ pub fn remove_word(e: &mut Engine, this: Ptr, word: u32) -> u16 {
     let mut index = i32::from(e.mem.u16(this.addr() + 0x12)) - 1;
     while index >= 0 {
         let words = e.mem.u32(this.addr() + 0x18);
-        if e.mem.u32(words.wrapping_add(index.cast_unsigned() * 4)) == word {
-            typed_call!(FAMILY, 0x00bd_85b0, remove(e, this, index.cast_unsigned()));
+        if e.mem
+            .u32(words.wrapping_add(u32::from_ne_bytes(index.to_ne_bytes()) * 4))
+            == word
+        {
+            typed_call!(
+                FAMILY,
+                0x00bd_85b0,
+                remove(e, this, u32::from_ne_bytes(index.to_ne_bytes()))
+            );
         }
         index -= 1;
     }
@@ -250,10 +257,10 @@ pub fn update_bound(e: &mut Engine, this: Ptr) {
             let value = x87_load32(x87_store32(x87_load32(
                 e.mem.u32(entry + 4 * u32::try_from(axis).unwrap()),
             )));
-            if !(value > min[axis]) {
+            if value.partial_cmp(&min[axis]) != Some(std::cmp::Ordering::Greater) {
                 min[axis] = value;
             }
-            if !(value < max[axis]) {
+            if value.partial_cmp(&max[axis]) != Some(std::cmp::Ordering::Less) {
                 max[axis] = value;
             }
         }
@@ -308,7 +315,7 @@ pub fn update_bound(e: &mut Engine, this: Ptr) {
     let mut rtti = e.vcall(geometry, 8, &args![]).u32();
     let mut of_class = false;
     while rtti != 0 {
-        if rtti == GEOMETRY_RTTI_012024C0 {
+        if rtti == GEOMETRY_RTTI {
             of_class = true;
             break;
         }
@@ -324,7 +331,7 @@ pub fn update_bound(e: &mut Engine, this: Ptr) {
                 crate::dispatch::scene::cast(
                     e,
                     crate::word_as(geometry),
-                    crate::word_as(LOOKUP_ARGUMENT_012024B8)
+                    crate::word_as(LOOKUP_ARGUMENT)
                 )
             )
             .addr();
@@ -386,7 +393,7 @@ pub fn clear(e: &mut Engine, this: Ptr) {
                 .set_u32(entries.wrapping_add(offset).wrapping_add(8), z);
             index += 1;
             offset = offset.wrapping_add(0x10);
-            if index.cast_signed() >= i32::from(e.mem.u16(base + 0x10)) {
+            if i32::from_ne_bytes(index.to_ne_bytes()) >= i32::from(e.mem.u16(base + 0x10)) {
                 break;
             }
         }
@@ -423,11 +430,11 @@ pub fn construct(
     e.mem.set_u32(base + 0x3c, first_word);
     e.mem.set_u32(base + 0x40, second_word);
     let capacity = u32::from(e.mem.u16(base + 0x10));
-    let size = capacity.checked_mul(4).unwrap_or(u32::MAX);
+    let size = capacity.saturating_mul(4);
     let words = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
     e.mem.set_u32(base + 0x18, words);
     let capacity = u32::from(e.mem.u16(base + 0x10));
-    let size = capacity.checked_mul(0x10).unwrap_or(u32::MAX);
+    let size = capacity.saturating_mul(0x10);
     let entries = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
     e.mem.set_u32(base + 0x14, entries);
     e.mem.set_u16(base + 0x12, 0);
@@ -438,12 +445,11 @@ pub fn construct(
     let geometry = new_geometry(e, data, e.mem.u8(source + 0x30) == 1);
     assign(e, base, geometry, true);
 
-    let property =
-        if e.mem.i32(RENDERER_LEVEL_011F91C0) >= 2 && e.mem.u8(RENDERER_FLAG_011F941E) != 0 {
-            e.mem.u32(source + 0x18)
-        } else {
-            e.mem.u32(source + 0x1c)
-        };
+    let property = if e.mem.i32(RENDERER_LEVEL) >= 2 && e.mem.u8(RENDERER_FLAG) != 0 {
+        e.mem.u32(source + 0x18)
+    } else {
+        e.mem.u32(source + 0x1c)
+    };
     if property != 0 {
         let geometry = e.mem.u32(base);
         typed_call!(
@@ -607,7 +613,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 // Typed from 00bd9120
 pub fn construct_word(e: &mut Engine, this: Ptr) -> Ptr {
     let count = e.mem.u32(SLOT_COUNT);
-    let size = count.checked_mul(4).unwrap_or(u32::MAX);
+    let size = count.saturating_mul(4);
     let block = e.call(MEMORY_ALLOCATE, &[MEMORY_MANAGER, size]).u32();
     e.mem.set_u32(this.addr(), block);
     this

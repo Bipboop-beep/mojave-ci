@@ -2,20 +2,16 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const VTABLE_010B9D24: u32 = 0x010b_9d24;
+const VTABLE: u32 = 0x010b_8004;
 
-const VTABLE_010B8004: u32 = 0x010b_8004;
-
-const ZERO_FLOATS_00B97A80: [u32; 24] = [
+const ZERO_FLOATS: [u32; 24] = [
     0x214, 0x218, 0x21c, 0x220, 0x224, 0x228, 0x22c, 0x230, 0x238, 0x23c, 0x240, 0x244, 0x248,
     0x24c, 0x250, 0x254, 0x2f8, 0x2fc, 0x300, 0x304, 0x308, 0x30c, 0x310, 0x314,
 ];
 
-const BLOCK_011FFA30: u32 = 0x011f_fa30;
+const BLOCK: u32 = 0x011f_f9d8;
 
-const BLOCK_011FF9D8: u32 = 0x011f_f9d8;
-
-const STORES_00B97C10: [(u32, u32); 27] = [
+const STORES: [(u32, u32); 27] = [
     (0x011f_fa94, 5),
     (0x011f_fa90, 5),
     (0x011f_fa7c, 7),
@@ -45,13 +41,13 @@ const STORES_00B97C10: [(u32, u32); 27] = [
     (0x011f_fa88, 0x13),
 ];
 
-const TEXTURE_MANAGER_011F91A8: u32 = 0x011f_91a8;
+const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 
 const TLS_WORD_2B4: u32 = 0x2b4;
 
-const SCISSOR_LOCK_011FFA10: u32 = 0x011f_fa10;
+const SCISSOR_LOCK: u32 = 0x011f_fa10;
 
-const DEVICE_HOLDER_011F4748: u32 = 0x011f_4748;
+const DEVICE_HOLDER: u32 = 0x011f_4748;
 
 const DEVICE_SET_SCISSOR_RECT: u32 = 0x12c;
 
@@ -98,7 +94,7 @@ pub fn render_chain(e: &mut Engine, this: Ptr, word: u32, source: Ptr, destinati
     } else {
         target = e.mem.u32(base + 0x318);
         if mode > 2 {
-            let manager = e.mem.u32(TEXTURE_MANAGER_011F91A8);
+            let manager = e.mem.u32(TEXTURE_MANAGER);
             borrowed = typed_call!(
                 FAMILY,
                 0x00b6_e110,
@@ -125,9 +121,9 @@ pub fn render_chain(e: &mut Engine, this: Ptr, word: u32, source: Ptr, destinati
                 target = e.mem.u32(destination.addr());
             }
             let effects = e.mem.u32(base + 8);
-            let effect = e
-                .mem
-                .u32(effects.wrapping_add((index.cast_unsigned()).wrapping_mul(4)));
+            let effect = e.mem.u32(
+                effects.wrapping_add((u32::from_ne_bytes(index.to_ne_bytes())).wrapping_mul(4)),
+            );
             if effect != 0 && e.vcall(effect, 0x18, &[]).u8() != 0 {
                 typed_call!(
                     FAMILY,
@@ -135,7 +131,7 @@ pub fn render_chain(e: &mut Engine, this: Ptr, word: u32, source: Ptr, destinati
                     crate::shader::image_manager::render_indexed(
                         e,
                         crate::word_as(base),
-                        crate::word_as(index.cast_unsigned()),
+                        crate::word_as(u32::from_ne_bytes(index.to_ne_bytes())),
                         crate::word_as(word),
                         crate::word_as(from),
                         crate::word_as(target),
@@ -153,7 +149,7 @@ pub fn render_chain(e: &mut Engine, this: Ptr, word: u32, source: Ptr, destinati
         }
     }
     if borrowed != 0 {
-        let manager = e.mem.u32(TEXTURE_MANAGER_011F91A8);
+        let manager = e.mem.u32(TEXTURE_MANAGER);
         typed_call!(
             FAMILY,
             0x00b6_da10,
@@ -172,7 +168,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
     let at = |offset: u32| base.wrapping_add(offset);
     e.mem.set_u16(at(0xc), 0x74);
-    e.mem.set_u32(at(4), VTABLE_010B9D24);
+    e.mem.set_u32(at(4), 0x010b_9d24u32);
     e.mem.set_u16(at(0x12), 1);
     e.mem.set_u16(at(0xe), 0);
     e.mem.set_u16(at(0x10), 0);
@@ -183,7 +179,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     )
     .addr();
     e.mem.set_u32(at(8), block);
-    e.mem.set_u32(at(4), VTABLE_010B8004);
+    e.mem.set_u32(at(4), VTABLE);
     e.mem.set_u32(at(0xac), 0);
     e.mem.set_u32(at(0xb0), 0);
     e.mem.set_u8(at(0x1e4), 0);
@@ -200,7 +196,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(at(0x20c), 0);
     e.mem.set_u32(at(0x210), 0);
     let zero = x87_store32(0.0);
-    for offset in ZERO_FLOATS_00B97A80 {
+    for offset in ZERO_FLOATS {
         e.mem.set_u32(at(offset), zero);
     }
     typed_call!(
@@ -221,35 +217,35 @@ pub fn initialize(e: &mut Engine) {
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_61c0,
-        crate::crt::mem::memset(e, crate::word_as(BLOCK_011FFA30), 0xffff_ffff, 0x3fc)
+        crate::crt::mem::memset(e, crate::word_as(0x011f_fa30u32), 0xffff_ffff, 0x3fc)
     );
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_61c0,
-        crate::crt::mem::memset(e, crate::word_as(BLOCK_011FF9D8), 0, 0x54)
+        crate::crt::mem::memset(e, crate::word_as(BLOCK), 0, 0x54)
     );
-    for (word, value) in STORES_00B97C10 {
+    for (word, value) in STORES {
         e.set_global(word, value);
     }
 }
 
 // Typed from 00b97d20
 pub fn scissor(e: &mut Engine, left: u32, top: u32, right: u32, bottom: u32, lock: i32) {
-    if e.mem.u32(SCISSOR_LOCK_011FFA10) == 0 {
+    if e.mem.u32(SCISSOR_LOCK) == 0 {
         e.with_stack(0x10, |e, rect| {
             let rect = rect.addr();
             e.mem.set_u32(rect, left);
             e.mem.set_u32(rect + 4, top);
             e.mem.set_u32(rect + 8, right);
             e.mem.set_u32(rect + 0xc, bottom);
-            let holder = e.mem.u32(DEVICE_HOLDER_011F4748);
+            let holder = e.mem.u32(DEVICE_HOLDER);
             let device = e.mem.u32(holder.wrapping_add(0x288));
             e.vcall(device, DEVICE_SET_SCISSOR_RECT, &[rect]);
         });
     }
     let count = e
         .mem
-        .u32(SCISSOR_LOCK_011FFA10)
-        .wrapping_add(lock.cast_unsigned());
-    e.mem.set_u32(SCISSOR_LOCK_011FFA10, count);
+        .u32(SCISSOR_LOCK)
+        .wrapping_add(u32::from_ne_bytes(lock.to_ne_bytes()));
+    e.mem.set_u32(SCISSOR_LOCK, count);
 }

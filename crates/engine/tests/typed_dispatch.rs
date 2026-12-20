@@ -5606,3 +5606,6 @@ mod runtime_objects;
 
 #[path = "typed_dispatch/ni_allocator.rs"]
 mod ni_allocator;
+
+#[path = "gamebryo/configure.rs"]
+mod configure;

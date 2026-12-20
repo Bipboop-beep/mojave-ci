@@ -893,7 +893,7 @@ pub fn run_load_task(e: &mut Engine, this: Ptr<BGSDistantObjectBlockLoadTask>) {
                 let name = task_name(e, this);
                 engine_core::typed_call!(
                     crate::nimain::FAMILY,
-                    BS_STREAM_LOAD,
+                    0x00c3_a8a0,
                     crate::nimain::bs_stream::load(
                         e,
                         crate::word_as(stream),
@@ -1393,7 +1393,7 @@ fn set_shader_and_update(e: &mut Engine, geometry: impl Fn(&mut Engine) -> u32, 
     let shader_id = e.call(SHADER_ID, &args![property]).u32();
     let shader = typed_call!(
         crate::shader::FAMILY,
-        BS_SHADER_MANAGER_GET_SHADER,
+        0x00b5_5560,
         crate::shader::manager::get_shader(e, shader_id)
     )
     .addr();

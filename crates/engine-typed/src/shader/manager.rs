@@ -18,39 +18,21 @@ const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const TLS_CONTEXT: u32 = 0x2b4;
 
-const SET_UP_DONE_011F91C6: u32 = 0x011f_91c6;
+const SET_UP_DONE: u32 = 0x011f_91c6;
 
-const OBJECT_011F91A8: u32 = 0x011f_91a8;
+const HOLDER: u32 = 0x011f_94bc;
 
-const OBJECT_011F9498: u32 = 0x011f_9498;
+const FLOATS: u32 = 0x011f_a090;
 
-const OBJECT_011F91AC: u32 = 0x011f_91ac;
+const HOLDER_NAME: u32 = 0x010a_da3c;
 
-const HOLDER_011F94BC: u32 = 0x011f_94bc;
+const ACCUMULATOR_COUNT: u32 = 0x011f_916c;
 
-const GLOBAL_011F9508: u32 = 0x011f_9508;
+const ACCUMULATOR_ARRAY: u32 = 0x011f_9170;
 
-const FLOATS_011FA090: u32 = 0x011f_a090;
+const GLOBAL: u32 = 0x011a_9608;
 
-const HALF_01016248: u32 = 0x0101_6248;
-
-const HOLDER_NAME_010ADA3C: u32 = 0x010a_da3c;
-
-const ACCUMULATOR_COUNT_011F916C: u32 = 0x011f_916c;
-
-const ACCUMULATOR_ARRAY_011F9170: u32 = 0x011f_9170;
-
-const GLOBAL_011F9168: u32 = 0x011f_9168;
-
-const GLOBAL_011F94F0: u32 = 0x011f_94f0;
-
-const GLOBAL_011A9608: u32 = 0x011a_9608;
-
-const GLOBAL_011FFE2C: u32 = 0x011f_fe2c;
-
-const GLOBAL_011FFE30: u32 = 0x011f_fe30;
-
-const CLEARED_WORDS_00B57420: [u32; 32] = [
+const CLEARED_WORDS: [u32; 32] = [
     0x011f_9f40,
     0x011f_9f68,
     0x011f_9f70,
@@ -85,7 +67,7 @@ const CLEARED_WORDS_00B57420: [u32; 32] = [
     0x011f_9fbc,
 ];
 
-const FUNCTION_WORDS_00B57420: [(u32, u32); 14] = [
+const FUNCTION_WORDS: [(u32, u32); 14] = [
     (0x011f_9f80, 0x00b6_4020),
     (0x011f_9f3c, 0x00b6_4020),
     (0x011f_9fa8, 0x00b6_5a90),
@@ -102,15 +84,15 @@ const FUNCTION_WORDS_00B57420: [(u32, u32); 14] = [
     (0x011f_9f38, 0x00b6_65a0),
 ];
 
-const SHADER_TABLE_011F9548: u32 = 0x011f_9548;
+const SHADER_TABLE: u32 = 0x011f_9548;
 
 const LAST_SHADER_INDEX: u32 = 0x22;
 
-const SHADER_1D_SELECT_011F94A6: u32 = 0x011f_94a6;
+const SHADER_1D_SELECT: u32 = 0x011f_94a6;
 
 const NI_STREAM_REGISTER_LOADER: u32 = 0x00a6_4900;
 
-const STREAMABLES_00B4F1A0: [(u32, u32); 20] = [
+const STREAMABLES: [(u32, u32); 20] = [
     // "BSShaderProperty"
     (0x010a_93a0, 0x00ba_9250),
     // "BSShaderLightingProperty"
@@ -153,7 +135,7 @@ const STREAMABLES_00B4F1A0: [(u32, u32); 20] = [
     (0x010a_91dc, 0x00bb_7300),
 ];
 
-const FOG_DISTANCE_010AD6E0: u32 = 0x010a_d6e0;
+const FOG_DISTANCE: u32 = 0x010a_d6e0;
 
 const PIXELS: u32 = 0x50;
 
@@ -165,63 +147,33 @@ const REVISION: u32 = 0x68;
 
 const NO_CONVERT: u32 = 0x70;
 
-const CUBE_PIXEL_FORMAT_011AAAC8: u32 = 0x011a_aac8;
+const CUBE_PIXEL_FORMAT: u32 = 0x011a_aac8;
 
-const PIXEL_FORMAT_011AA2A0: u32 = 0x011a_a2a0;
+const PIXEL_FORMAT: u32 = 0x011a_a2a0;
 
-const PIXEL_FORMAT_011AA2E8: u32 = 0x011a_a2e8;
-
-const FORMAT_PREFS_011A9598: u32 = 0x011a_9598;
+const FORMAT_PREFS: u32 = 0x011a_9598;
 
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 
 const FIXED_STRING_NONE: u32 = 0x0109_b220;
 
-const CUBE_HALF_SIZE_010240C0: u32 = 0x0102_40c0;
+const CUBE_HALF_SIZE: u32 = 0x0102_40c0;
 
-const CUBE_MINUS_HALF_SIZE_0106B9F0: u32 = 0x0106_b9f0;
+const CUBE_MINUS_HALF_SIZE: u32 = 0x0106_b9f0;
 
-const CUBE_DEPTH_SQUARED_01017A10: u32 = 0x0101_7a10;
+const CUBE_DEPTH_SQUARED: u32 = 0x0101_7a10;
 
-const HALF_01011588: u32 = 0x0101_1588;
+const HALF: u32 = 0x0101_1588;
 
-const BYTE_SCALE_0101E568: u32 = 0x0101_e568;
+const BYTE_SCALE: u32 = 0x0101_e568;
 
-const ATTENUATION_CENTRE_010AD890: u32 = 0x010a_d890;
+const ATTENUATION_CENTRE: u32 = 0x010a_d890;
 
-const ZERO_01012060: u32 = 0x0101_2060;
+const ZERO: u32 = 0x0101_2060;
 
-const LOOP_END_0101E704: u32 = 0x0101_e704;
+const LOOP_END: u32 = 0x0101_e704;
 
-const TEXTURE_011F9510: u32 = 0x011f_9510;
-
-const TEXTURE_011F9514: u32 = 0x011f_9514;
-
-const TEXTURE_011F9518: u32 = 0x011f_9518;
-
-const TEXTURE_011F951C: u32 = 0x011f_951c;
-
-const TEXTURE_011F9520: u32 = 0x011f_9520;
-
-const TEXTURE_011F9524: u32 = 0x011f_9524;
-
-const TEXTURE_011F9528: u32 = 0x011f_9528;
-
-const TEXTURE_011F952C: u32 = 0x011f_952c;
-
-const TEXTURE_011F9530: u32 = 0x011f_9530;
-
-const TEXTURE_011F9534: u32 = 0x011f_9534;
-
-const TEXTURE_011F9538: u32 = 0x011f_9538;
-
-const TEXTURE_011F953C: u32 = 0x011f_953c;
-
-const TEXTURE_011F9540: u32 = 0x011f_9540;
-
-const TEXTURE_011F9544: u32 = 0x011f_9544;
-
-const TEXTURE_011F95D4: u32 = 0x011f_95d4;
+const TEXTURE: u32 = 0x011f_9510;
 
 const FRAME_NAME: u32 = 0x20;
 
@@ -233,37 +185,35 @@ const FRAME_BUFFER: u32 = 0xb4;
 
 const FRAME_SIZE: u32 = 0x1b8;
 
-const EFFECTS_FOLDER_010AD924: u32 = 0x010a_d924;
+const EFFECTS_FOLDER: u32 = 0x010a_d924;
 
-const FILE_FINDER_011F81DC: u32 = 0x011f_81dc;
+const FILE_FINDER: u32 = 0x011f_81dc;
 
-const RTTI_RECORD_011F444C: u32 = 0x011f_444c;
+const RTTI_RECORD: u32 = 0x011f_444c;
 
-const NO_MIPMAPS_MESSAGE_010AD830: u32 = 0x010a_d830;
+const NO_MIPMAPS_MESSAGE: u32 = 0x010a_d830;
 
-const NO_MIPMAPS_PLAIN_MESSAGE_010AD7D8: u32 = 0x010a_d7d8;
+const NO_MIPMAPS_PLAIN_MESSAGE: u32 = 0x010a_d7d8;
 
 const MESSAGE_BYTES: u32 = 500;
 
-const PROFILE_SETTING_011F91BC: u32 = 0x011f_91bc;
+const PROFILE_SETTING: u32 = 0x011f_91bc;
 
-const PROFILE_SETTING_011F91C0: u32 = 0x011f_91c0;
+const PS_1_3: u32 = 0x010a_93d4;
 
-const PS_1_3_010A93D4: u32 = 0x010a_93d4;
+const PS_2_0: u32 = 0x010a_93cc;
 
-const PS_2_0_010A93CC: u32 = 0x010a_93cc;
+const PS_2_A: u32 = 0x010a_93c4;
 
-const PS_2_A_010A93C4: u32 = 0x010a_93c4;
+const PS_2_B: u32 = 0x010a_93bc;
 
-const PS_2_B_010A93BC: u32 = 0x010a_93bc;
+const PS_3_0: u32 = 0x010a_93b4;
 
-const PS_3_0_010A93B4: u32 = 0x010a_93b4;
+const VS_1_1: u32 = 0x010a_93ec;
 
-const VS_1_1_010A93EC: u32 = 0x010a_93ec;
+const VS_2_0: u32 = 0x010a_93e4;
 
-const VS_2_0_010A93E4: u32 = 0x010a_93e4;
-
-const VS_3_0_010A93DC: u32 = 0x010a_93dc;
+const VS_3_0: u32 = 0x010a_93dc;
 
 const SHADER_LEVEL_NAMES: [u32; 8] = [
     0x010a_9454, // "BSSM_SV_NONE"
@@ -278,81 +228,75 @@ const SHADER_LEVEL_NAMES: [u32; 8] = [
 
 const SHADER_LEVEL_UNKNOWN: u32 = 0x010a_93f4;
 
-const SHADER_FLAGS_011F91D8: u32 = 0x011f_91d8;
+const SHADER_FLAGS: u32 = 0x011f_91d8;
 
-const VERSION_3_BOTH_011F94A4: u32 = 0x011f_94a4;
+const VERSION_3_BOTH: u32 = 0x011f_94a4;
 
-const BELOW_LEVEL_2_FLAG_011F941E: u32 = 0x011f_941e;
+const BELOW_LEVEL_2_FLAG: u32 = 0x011f_941e;
 
-const VENDOR_SETTING_011AD870: u32 = 0x011a_d870;
+const VENDOR_SETTING: u32 = 0x011a_d870;
 
-const VENDOR_011F94B8: u32 = 0x011f_94b8;
+const VENDOR: u32 = 0x011f_94b8;
 
-const FLOAT_TARGET_01200458: u32 = 0x0120_0458;
+const FLOAT_TARGET: u32 = 0x0120_0458;
 
-const FLOAT_SOURCE_010A9478: u32 = 0x010a_9478;
+const FLOAT_SOURCE: u32 = 0x010a_9478;
 
-const KEPT_FLAG_011AD80E: u32 = 0x011a_d80e;
+const KEPT_FLAG: u32 = 0x011a_d80e;
 
-const REQUIRED_FLAG_011F94D8: u32 = 0x011f_94d8;
+const REQUIRED_FLAG: u32 = 0x011f_94d8;
 
-const COPIED_FLAG_011F91A4: u32 = 0x011f_91a4;
+const COPIED_FLAG: u32 = 0x011f_91a4;
 
-const COPY_SOURCE_011F94E4: u32 = 0x011f_94e4;
+const COPY_SOURCE: u32 = 0x011f_94e4;
 
-const PREFIX_ATI_010A9484: u32 = 0x010a_9484;
+const PREFIX_ATI: u32 = 0x010a_9484;
 
-const PREFIX_NV_010A9480: u32 = 0x010a_9480;
+const PREFIX_NV: u32 = 0x010a_9480;
 
-const PREFIX_IG_010A947C: u32 = 0x010a_947c;
+const PREFIX_IG: u32 = 0x010a_947c;
 
-const VIEWPORT_CENTRE_X_011F95F4: u32 = 0x011f_95f4;
+const VIEWPORT_CENTRE_X: u32 = 0x011f_95f4;
 
-const VIEWPORT_CENTRE_Y_011F95F8: u32 = 0x011f_95f8;
+const VIEWPORT_CENTRE_Y: u32 = 0x011f_95f8;
 
-const VIEWPORT_HALF_WIDTH_011F95FC: u32 = 0x011f_95fc;
+const VIEWPORT_HALF_WIDTH: u32 = 0x011f_95fc;
 
-const VIEWPORT_HALF_HEIGHT_011F9600: u32 = 0x011f_9600;
+const VIEWPORT_HALF_HEIGHT: u32 = 0x011f_9600;
 
-const SECOND_ACCUMULATOR_011F95F0: u32 = 0x011f_95f0;
+const SECOND_ACCUMULATOR: u32 = 0x011f_95f0;
 
 const STRRCHR: u32 = 0x00ec_6e30;
 
-const DATA_PREFIX_010A9470: u32 = 0x010a_9470;
+const DATA_PREFIX: u32 = 0x010a_9470;
 
-const DATA_FORMAT_010A9464: u32 = 0x010a_9464;
+const DATA_FORMAT: u32 = 0x010a_9464;
 
-const PLAIN_FORMAT_0104F208: u32 = 0x0104_f208;
+const PLAIN_FORMAT: u32 = 0x0104_f208;
 
-const ACCUMULATOR_INDEX_011F9168: u32 = 0x011f_9168;
+const ACCUMULATOR_INDEX: u32 = 0x011f_9168;
 
-const OBJECT_TYPE_FUNCTION_011F91EC: u32 = 0x011f_91ec;
+const OBJECT_TYPE_FUNCTION: u32 = 0x011f_91ec;
 
-const DEBUG_SHADER_011F956C: u32 = 0x011f_956c;
+const DEBUG_SHADER: u32 = 0x011f_956c;
 
-const RENDERER_OBJECT_011F4748: u32 = 0x011f_4748;
+const RENDERER_OBJECT: u32 = 0x011f_4748;
 
-const SHADER_RTTI_012021B8: u32 = 0x0120_21b8;
+const SHADER_RTTI: u32 = 0x0120_0508;
 
-const SHADER_RTTI_01200508: u32 = 0x0120_0508;
+const NO_SHADER_PROPERTY: u32 = 0x010a_da44;
 
-const SHADER_RTTI_01202040: u32 = 0x0120_2040;
+const DEFAULT_VALUE: u32 = 0x0102_f0f8;
 
-const NO_SHADER_PROPERTY_010ADA44: u32 = 0x010a_da44;
+const SHADER_LEAKING: u32 = 0x010a_d6e8;
 
-const DEFAULT_VALUE_0102F0F8: u32 = 0x0102_f0f8;
+const RENDER_THREADS: u32 = 0x0120_0088;
 
-const SHADER_LEAKING_010AD6E8: u32 = 0x010a_d6e8;
+const OBJECT: u32 = 0x0065_4640;
 
-const RENDER_THREADS_01200088: u32 = 0x0120_0088;
+const SHADER_TABLE_END: u32 = 0x011f_95d4;
 
-const OBJECT_00654640: u32 = 0x0065_4640;
-
-const SHADER_TABLE_END_011F95D4: u32 = 0x011f_95d4;
-
-const RTTI_0126F554: u32 = 0x0126_f554;
-
-const GLOBAL_011F91E0: u32 = 0x011f_91e0;
+const RTTI: u32 = 0x0126_f554;
 
 const SLOT_IS_GEOMETRY: u32 = 0x18;
 
@@ -362,21 +306,21 @@ const MATERIAL_PROPERTY_TYPE: u32 = 2;
 
 const SHADER_PROPERTY_TYPE: u32 = 3;
 
-const PASS_NAME_FORMAT_010A9488: u32 = 0x010a_9488;
+const PASS_NAME_FORMAT: u32 = 0x010a_9488;
 
-const PASS_NAME_UNKNOWN_010A93F4: u32 = 0x010a_93f4;
+const PASS_NAME_UNKNOWN: u32 = 0x010a_93f4;
 pub(super) fn allocate(e: &mut Engine, size: u32) -> u32 {
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
 }
 
-fn release_object_011f9498(e: &mut Engine, object: u32) {
+fn release_object(e: &mut Engine, object: u32) {
     typed_call!(
         FAMILY,
         0x00b7_fd50,
         crate::shader::package::destroy(e, crate::word_as(object))
     );
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
-    e.set_global(OBJECT_011F9498, 0u32);
+    e.set_global(0x011f_9498u32, 0u32);
 }
 
 fn create_shader(e: &mut Engine, index: u32) -> Option<u32> {
@@ -499,13 +443,17 @@ fn normal_cube_face(e: &mut Engine, face: u32, mut pixel: u32, k: &CubeConstants
             pixel = pixel.wrapping_add(4);
             column = column.wrapping_add(1);
             column_bits = x87_store32(f64::from(column));
-            if !(x87_load32(column_bits) < x87_m32(e.global::<u32>(LOOP_END_0101E704))) {
+            if x87_load32(column_bits).partial_cmp(&x87_m32(e.global::<u32>(LOOP_END)))
+                != Some(std::cmp::Ordering::Less)
+            {
                 break;
             }
         }
         row = row.wrapping_add(1);
         row_bits = x87_store32(f64::from(row));
-        if !(x87_load32(row_bits) < x87_m32(e.global::<u32>(LOOP_END_0101E704))) {
+        if x87_load32(row_bits).partial_cmp(&x87_m32(e.global::<u32>(LOOP_END)))
+            != Some(std::cmp::Ordering::Less)
+        {
             break;
         }
     }
@@ -635,12 +583,12 @@ fn solid_texture(
     let pixel_data = new_pixel_data(e, size, size, format);
     fill_pixels(e, pixel_data, size, size, pattern);
     mark_pixels_changed(e, pixel_data, revision_first);
-    texture_from_pixels(e, pixel_data, text, FORMAT_PREFS_011A9598, global);
+    texture_from_pixels(e, pixel_data, text, FORMAT_PREFS, global);
     pixel_data
 }
 
 fn format_effects_path(e: &mut Engine, frame: u32, format: u32) {
-    typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![frame.wrapping_add(FRAME_BUFFER), 0x104u32, format, EFFECTS_FOLDER_010AD924]); words frame.wrapping_add(FRAME_BUFFER), 0x104u32, format, EFFECTS_FOLDER_010AD924);
+    typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![frame.wrapping_add(FRAME_BUFFER), 0x104u32, format, EFFECTS_FOLDER]); words frame.wrapping_add(FRAME_BUFFER), 0x104u32, format, EFFECTS_FOLDER);
 }
 
 fn attenuation_pixels(e: &mut Engine, pixel_data: u32) {
@@ -662,7 +610,7 @@ fn attenuation_pixels(e: &mut Engine, pixel_data: u32) {
         let row_bits = x87_store32(f64::from(row));
         let mut column = 0i32;
         loop {
-            let centre = e.global::<f64>(ATTENUATION_CENTRE_010AD890);
+            let centre = e.global::<f64>(ATTENUATION_CENTRE);
             let column_bits = x87_store32(f64::from(column));
             let across = distance(x87_load32(column_bits), centre);
             let down = distance(x87_load32(row_bits), centre);
@@ -673,7 +621,7 @@ fn attenuation_pixels(e: &mut Engine, pixel_data: u32) {
 
             let capped = if sum > 1.0 { 1.0 } else { sum };
             let capped = x87_load32(x87_store32(capped));
-            let zero = e.global::<f64>(ZERO_01012060);
+            let zero = e.global::<f64>(ZERO);
             let floored = if capped < zero { 0.0 } else { capped };
             let stored = x87_store32(floored);
             let inverted = u32::from_ne_bytes(typed_call!(crate::cell_refs::FAMILY, 0x004d_c060, crate::cell_refs::methods::renderer_get_value_when_set(e, crate::word_as(0u32)); words 0u32).to_ne_bytes());
@@ -684,7 +632,7 @@ fn attenuation_pixels(e: &mut Engine, pixel_data: u32) {
                 value
             };
             let value = x87_store32(value);
-            let scale = e.global::<f64>(BYTE_SCALE_0101E568);
+            let scale = e.global::<f64>(BYTE_SCALE);
             let scaled = x87_store32(x87_mul(x87_load32(value), scale));
             let result = typed_call!(
                 crate::crt::FAMILY,
@@ -721,7 +669,7 @@ fn image_space_in(e: &mut Engine, index: u32, second: u32, third: u32) {
     e.with_stack(8, |e, slots| {
         e.mem.set_u32(slots.addr(), second);
         e.mem.set_u32(slots.addr() + 4, third);
-        let object = e.global::<u32>(OBJECT_011F91AC);
+        let object = e.global::<u32>(0x011f_91acu32);
         engine_core::typed_call!(
             crate::shader::FAMILY,
             0x00b9_7900,
@@ -735,14 +683,14 @@ fn image_space_in(e: &mut Engine, index: u32, second: u32, third: u32) {
         );
     });
     for stage in 0..8u32 {
-        let renderer = e.global::<u32>(GLOBAL_011F9508);
+        let renderer = e.global::<u32>(0x011f_9508u32);
         let state = e.mem.u32(renderer + 0x8b8);
         e.vcall(state, 0xdc, &args![stage, 0u32]);
     }
 }
 
 fn object_type(e: &mut Engine, object: u32) -> u32 {
-    let function = e.global::<u32>(OBJECT_TYPE_FUNCTION_011F91EC);
+    let function = e.global::<u32>(OBJECT_TYPE_FUNCTION);
     if function != 0 {
         e.call(function, &args![object]).u32()
     } else {
@@ -761,7 +709,7 @@ pub fn set_shadow_node(e: &mut Engine, this: Ptr, index: u8) {
 
 // Typed from 00b4f1a0
 pub fn register_streamables(e: &mut Engine) {
-    for (name, loader) in STREAMABLES_00B4F1A0 {
+    for (name, loader) in STREAMABLES {
         e.call(NI_STREAM_REGISTER_LOADER, &args![name, loader]);
     }
 }
@@ -795,44 +743,44 @@ pub fn set_viewport(e: &mut Engine, rect: u32) {
     let half_height = e.mem.i32(rect + 4).wrapping_sub(e.mem.i32(rect + 0xc)) / 2;
     let width_bits = x87_store32(f64::from(half_width));
     let centre_x = x87_add(f64::from(left), x87_load32(width_bits));
-    e.set_global(VIEWPORT_CENTRE_X_011F95F4, x87_store32(centre_x));
+    e.set_global(VIEWPORT_CENTRE_X, x87_store32(centre_x));
     let height_bits = x87_store32(f64::from(half_height));
     let bottom = f64::from(e.mem.i32(rect + 0xc));
     let centre_y = x87_add(bottom, x87_load32(height_bits));
-    e.set_global(VIEWPORT_CENTRE_Y_011F95F8, x87_store32(centre_y));
-    e.set_global(VIEWPORT_HALF_WIDTH_011F95FC, width_bits);
-    e.set_global(VIEWPORT_HALF_HEIGHT_011F9600, height_bits);
+    e.set_global(VIEWPORT_CENTRE_Y, x87_store32(centre_y));
+    e.set_global(VIEWPORT_HALF_WIDTH, width_bits);
+    e.set_global(VIEWPORT_HALF_HEIGHT, height_bits);
 }
 
 // Typed from 00b4f380
 pub fn pixel_profile(e: &mut Engine, first_setting: u8) -> u32 {
-    let mut setting = e.global::<u32>(PROFILE_SETTING_011F91BC);
+    let mut setting = e.global::<u32>(PROFILE_SETTING);
     if first_setting == 0 {
-        setting = e.global::<u32>(PROFILE_SETTING_011F91C0);
+        setting = e.global::<u32>(0x011f_91c0u32);
     }
     match setting.wrapping_sub(1) {
-        0 => PS_1_3_010A93D4,
-        1 => PS_2_0_010A93CC,
-        2 | 4 => PS_2_A_010A93C4,
-        3 | 5 => PS_2_B_010A93BC,
-        6 => PS_3_0_010A93B4,
+        0 => PS_1_3,
+        1 => PS_2_0,
+        2 | 4 => PS_2_A,
+        3 | 5 => PS_2_B,
+        6 => PS_3_0,
         _ => 0,
     }
 }
 
 // Typed from 00b4f3e0
 pub fn vertex_profile(e: &mut Engine) -> u32 {
-    match e.global::<u32>(PROFILE_SETTING_011F91C0).wrapping_sub(1) {
-        0 => VS_1_1_010A93EC,
-        1..=5 => VS_2_0_010A93E4,
-        6 => VS_3_0_010A93DC,
+    match e.global::<u32>(0x011f_91c0u32).wrapping_sub(1) {
+        0 => VS_1_1,
+        1..=5 => VS_2_0,
+        6 => VS_3_0,
         _ => 0,
     }
 }
 
 // Typed from 00b4f430
 pub fn update_image_space(e: &mut Engine, word: u32) {
-    let object = e.global::<u32>(OBJECT_011F91AC);
+    let object = e.global::<u32>(0x011f_91acu32);
     typed_call!(
         FAMILY,
         0x00b8_cad0,
@@ -846,7 +794,7 @@ pub fn update_image_space(e: &mut Engine, word: u32) {
 
 // Typed from 00b4f4a0
 pub fn shader_level_string(e: &mut Engine) -> u32 {
-    let level = e.global::<u32>(PROFILE_SETTING_011F91C0);
+    let level = e.global::<u32>(0x011f_91c0u32);
     match SHADER_LEVEL_NAMES.get(level as usize) {
         Some(name) => *name,
         None => SHADER_LEVEL_UNKNOWN,
@@ -885,12 +833,12 @@ pub fn modified_texture_filename(
         let format = if prefix_data != 0
             && e.mem.u8(name) != 0x5c
             && e.mem.u8(name + 1) != 0x3a
-            && u32::from_ne_bytes(typed_call!(crate::crt::FAMILY, 0x00ec_7ec0, crate::crt::string::strnicmp(e, crate::word_as(name), crate::word_as(DATA_PREFIX_010A9470), 4)).to_ne_bytes())
+            && u32::from_ne_bytes(typed_call!(crate::crt::FAMILY, 0x00ec_7ec0, crate::crt::string::strnicmp(e, crate::word_as(name), crate::word_as(DATA_PREFIX), 4)).to_ne_bytes())
                 != 0
         {
-            DATA_FORMAT_010A9464
+            DATA_FORMAT
         } else {
-            PLAIN_FORMAT_0104F208
+            PLAIN_FORMAT
         };
         let suffix = e.mem.u32(base);
         typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![destination, 0x104u32, format, name, suffix, extension]); words destination, 0x104u32, format, name, suffix, extension);
@@ -913,10 +861,10 @@ pub fn configure_device(
     let mut level: u32;
     if pixel_major >= 2 && vertex_major >= 2 {
         level = 2;
-        e.set_global(PROFILE_SETTING_011F91C0, level);
-        e.set_global(SHADER_FLAGS_011F91D8, 0x2fu32);
+        e.set_global(0x011f_91c0u32, level);
+        e.set_global(SHADER_FLAGS, 0x2fu32);
         if pixel_major >= 3 && vertex_major >= 3 {
-            e.set_global(VERSION_3_BOTH_011F94A4, 1u8);
+            e.set_global(VERSION_3_BOTH, 1u8);
         }
         if !device_name.is_null() && !driver_name.is_null() {
             let driver = driver_name.addr();
@@ -933,81 +881,81 @@ pub fn configure_device(
                 ) == 0
             };
 
-            let vendor = if has_prefix(e, PREFIX_ATI_010A9484, 3) {
+            let vendor = if has_prefix(e, PREFIX_ATI, 3) {
                 Some((4u32, 6u32, 2u32))
-            } else if has_prefix(e, PREFIX_NV_010A9480, 2) {
+            } else if has_prefix(e, PREFIX_NV, 2) {
                 Some((3, 5, 1))
-            } else if has_prefix(e, PREFIX_IG_010A947C, 2) {
+            } else if has_prefix(e, PREFIX_IG, 2) {
                 Some((3, 5, 3))
             } else {
                 None
             };
             match vendor {
                 Some((low_level, high_level, vendor_word)) => {
-                    level = e.global::<u32>(PROFILE_SETTING_011F91C0);
+                    level = e.global::<u32>(0x011f_91c0u32);
                     if max_ps_instructions > 0x60 {
                         if level == 2 {
                             level = high_level;
-                            e.set_global(PROFILE_SETTING_011F91C0, level);
+                            e.set_global(0x011f_91c0u32, level);
                         }
-                        e.set_global(PROFILE_SETTING_011F91BC, high_level);
+                        e.set_global(PROFILE_SETTING, high_level);
                         if max_ps_instructions > 0xff {
-                            e.set_global(SHADER_1D_SELECT_011F94A6, 1u8);
+                            e.set_global(SHADER_1D_SELECT, 1u8);
                         }
                     } else {
                         if level == 2 {
                             level = low_level;
-                            e.set_global(PROFILE_SETTING_011F91C0, level);
+                            e.set_global(0x011f_91c0u32, level);
                         }
-                        e.set_global(PROFILE_SETTING_011F91BC, high_level);
+                        e.set_global(PROFILE_SETTING, high_level);
                     }
                     if vendor_word == 2 {
-                        e.set_global(VENDOR_SETTING_011AD870, 0x15u32);
+                        e.set_global(VENDOR_SETTING, 0x15u32);
                     }
-                    e.set_global(VENDOR_011F94B8, vendor_word);
+                    e.set_global(VENDOR, vendor_word);
                 }
                 None => {
                     level = 2;
-                    e.set_global(PROFILE_SETTING_011F91C0, level);
-                    e.set_global(PROFILE_SETTING_011F91BC, level);
+                    e.set_global(0x011f_91c0u32, level);
+                    e.set_global(PROFILE_SETTING, level);
                 }
             }
-            let copied = x87_quiet_bits(e.global::<u32>(FLOAT_SOURCE_010A9478));
-            e.set_global(FLOAT_TARGET_01200458, copied);
-            if (level.cast_signed()) < 2 {
-                let flags = e.global::<u32>(SHADER_FLAGS_011F91D8) & 0xffff_ffef;
-                e.set_global(SHADER_FLAGS_011F91D8, flags);
+            let copied = x87_quiet_bits(e.global::<u32>(FLOAT_SOURCE));
+            e.set_global(FLOAT_TARGET, copied);
+            if (i32::from_ne_bytes(level.to_ne_bytes())) < 2 {
+                let flags = e.global::<u32>(SHADER_FLAGS) & 0xffff_ffef;
+                e.set_global(SHADER_FLAGS, flags);
             }
         }
     } else {
         if pixel_major >= 1 && vertex_major >= 1 {
             level = 1;
-            e.set_global(PROFILE_SETTING_011F91C0, level);
-            e.set_global(BELOW_LEVEL_2_FLAG_011F941E, 0u8);
-            e.set_global(SHADER_FLAGS_011F91D8, 0xfu32);
+            e.set_global(0x011f_91c0u32, level);
+            e.set_global(BELOW_LEVEL_2_FLAG, 0u8);
+            e.set_global(SHADER_FLAGS, 0xfu32);
         } else {
             level = 0;
-            e.set_global(PROFILE_SETTING_011F91C0, level);
-            e.set_global(BELOW_LEVEL_2_FLAG_011F941E, 0u8);
+            e.set_global(0x011f_91c0u32, level);
+            e.set_global(BELOW_LEVEL_2_FLAG, 0u8);
         }
-        let flags = e.global::<u32>(SHADER_FLAGS_011F91D8) & 0xffff_ffef;
-        e.set_global(SHADER_FLAGS_011F91D8, flags);
+        let flags = e.global::<u32>(SHADER_FLAGS) & 0xffff_ffef;
+        e.set_global(SHADER_FLAGS, flags);
     }
     if force_1x_shaders != 0 && level != 0 {
-        e.set_global(PROFILE_SETTING_011F91C0, 1u32);
+        e.set_global(0x011f_91c0u32, 1u32);
     }
-    let copied = e.global::<u8>(COPY_SOURCE_011F94E4);
-    let keep = e.global::<u8>(KEPT_FLAG_011AD80E) != 0
-        && e.global::<u8>(VERSION_3_BOTH_011F94A4) != 0
-        && e.global::<u8>(REQUIRED_FLAG_011F94D8) != 0;
-    e.set_global(KEPT_FLAG_011AD80E, u8::from(keep));
-    e.set_global(COPIED_FLAG_011F91A4, copied);
+    let copied = e.global::<u8>(COPY_SOURCE);
+    let keep = e.global::<u8>(KEPT_FLAG) != 0
+        && e.global::<u8>(VERSION_3_BOTH) != 0
+        && e.global::<u8>(REQUIRED_FLAG) != 0;
+    e.set_global(KEPT_FLAG, u8::from(keep));
+    e.set_global(COPIED_FLAG, copied);
 }
 
 // Typed from 00b4f9a0
 pub fn notify_shaders(e: &mut Engine) {
-    let mut slot = SHADER_TABLE_011F9548;
-    while slot < SHADER_TABLE_END_011F95D4 {
+    let mut slot = SHADER_TABLE;
+    while slot < SHADER_TABLE_END {
         let shader = e.mem.u32(slot);
         if shader != 0 {
             e.vcall(shader, 0x124, &args![]);
@@ -1768,24 +1716,24 @@ pub fn pass_name(e: &mut Engine, pass: u32) -> u32 {
         return name;
     }
     e.with_stack(0xc, |e, buffer| {
-        typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0xau32, PASS_NAME_FORMAT_010A9488, pass]); words buffer, 0xau32, PASS_NAME_FORMAT_010A9488, pass);
+        typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0xau32, PASS_NAME_FORMAT, pass]); words buffer, 0xau32, PASS_NAME_FORMAT, pass);
     });
-    PASS_NAME_UNKNOWN_010A93F4
+    PASS_NAME_UNKNOWN
 }
 
 // Typed from 00b540b0
 pub fn return_depth_texture(e: &mut Engine) -> u32 {
-    let object = e.global::<u32>(OBJECT_011F91AC);
+    let object = e.global::<u32>(0x011f_91acu32);
     typed_call!(crate::scene::FAMILY, 0x00ba_39a0, crate::scene::frame::return_rendered_texture(e, crate::word_as(object.wrapping_add(0x204))); registers object.wrapping_add(0x204))
     .u32()
 }
 
 // Typed from 00b540f0
 pub fn next_accumulator(e: &mut Engine) -> u32 {
-    let index = e.global::<u32>(ACCUMULATOR_INDEX_011F9168);
-    let array = e.global::<u32>(ACCUMULATOR_ARRAY_011F9170);
+    let index = e.global::<u32>(ACCUMULATOR_INDEX);
+    let array = e.global::<u32>(ACCUMULATOR_ARRAY);
     let slot = array.wrapping_add(index.wrapping_mul(4));
-    e.set_global(ACCUMULATOR_INDEX_011F9168, index.wrapping_add(1));
+    e.set_global(ACCUMULATOR_INDEX, index.wrapping_add(1));
     e.mem.u32(slot)
 }
 
@@ -1832,7 +1780,7 @@ pub fn set_scene_fog(e: &mut Engine, this: Ptr, fog: Ptr) {
         }
     }
     let property = Ptr::<BSFogProperty>::new(e.mem.u32(field));
-    let distance = f32::from_bits(x87_quiet_bits(e.global::<u32>(FOG_DISTANCE_010AD6E0)));
+    let distance = f32::from_bits(x87_quiet_bits(e.global::<u32>(FOG_DISTANCE)));
     e.set(property, BSFogProperty::fStartDistance, distance);
     e.set(property, BSFogProperty::fEndDistance, distance);
     e.set(
@@ -1843,7 +1791,7 @@ pub fn set_scene_fog(e: &mut Engine, this: Ptr, fog: Ptr) {
 
     e.mem.set_f32(property.addr().wrapping_add(0x34), distance);
     e.mem.set_f32(property.addr().wrapping_add(0x38), distance);
-    let half = x87_quiet_bits(e.global::<u32>(HALF_01016248));
+    let half = x87_quiet_bits(e.global::<u32>(0x0101_6248u32));
 
     for word in 0..3u32 {
         e.mem
@@ -1865,19 +1813,21 @@ pub fn reset(e: &mut Engine, this: Ptr) -> Ptr {
     e.set_global(0x011f_91e0u32, 0u32);
     e.set_global(0x011f_91deu32, 1u8);
     e.set_global(0x011f_91ddu32, 0u8);
-    e.set_global(SHADER_FLAGS_011F91D8, 0x2fu32);
+    e.set_global(SHADER_FLAGS, 0x2fu32);
     e.set_global(0x011f_91f8u32, 0x00b4_f2e0u32);
     e.set_global(0x011f_91f0u32, 0u32);
-    e.set_global(OBJECT_TYPE_FUNCTION_011F91EC, 0u32);
+    e.set_global(OBJECT_TYPE_FUNCTION, 0u32);
     e.set_global(0x011f_91c7u32, 1u8);
-    e.set_global(SET_UP_DONE_011F91C6, 0u8);
+    e.set_global(SET_UP_DONE, 0u8);
     e.set_global(0x011f_91c5u32, 0u8);
     e.set_global(0x011f_91a7u32, 0u8);
-    e.set_global(PROFILE_SETTING_011F91C0, 0u32);
-    e.set_global(PROFILE_SETTING_011F91BC, 0u32);
+    e.set_global(0x011f_91c0u32, 0u32);
+    e.set_global(PROFILE_SETTING, 0u32);
     e.set_global(0x011f_91a5u32, 1u8);
-    let mut slot = SHADER_TABLE_011F9548;
-    while (slot.cast_signed()) < (TEXTURE_011F95D4.cast_signed()) {
+    let mut slot = SHADER_TABLE;
+    while (i32::from_ne_bytes(slot.to_ne_bytes()))
+        < (i32::from_ne_bytes(0x011f_95d4u32.to_ne_bytes()))
+    {
         let shader = e.mem.u32(slot);
         if shader != 0 {
             release_ni_pointer(e, shader);
@@ -1887,32 +1837,32 @@ pub fn reset(e: &mut Engine, this: Ptr) -> Ptr {
     }
     for global in [
         0x011f_950c,
-        TEXTURE_011F9514,
-        TEXTURE_011F9510,
-        TEXTURE_011F9518,
-        TEXTURE_011F951C,
-        TEXTURE_011F9520,
-        TEXTURE_011F9524,
-        TEXTURE_011F9528,
-        TEXTURE_011F952C,
-        TEXTURE_011F9530,
-        TEXTURE_011F9534,
-        TEXTURE_011F9538,
-        TEXTURE_011F953C,
-        TEXTURE_011F9540,
-        TEXTURE_011F9544,
-        TEXTURE_011F95D4,
+        0x011f_9514u32,
+        TEXTURE,
+        0x011f_9518u32,
+        0x011f_951cu32,
+        0x011f_9520u32,
+        0x011f_9524u32,
+        0x011f_9528u32,
+        0x011f_952cu32,
+        0x011f_9530u32,
+        0x011f_9534u32,
+        0x011f_9538u32,
+        0x011f_953cu32,
+        0x011f_9540u32,
+        0x011f_9544u32,
+        0x011f_95d4u32,
     ] {
         release_global(e, global);
     }
     e.set_global(0x011f_91c4u32, 0u8);
     e.set_global(0x011a_d80cu32, 1u8);
     e.set_global(0x011f_91dcu32, 0u8);
-    e.set_global(COPIED_FLAG_011F91A4, 1u8);
+    e.set_global(COPIED_FLAG, 1u8);
     e.set_global(0x011f_9178u32, 0u32);
     release_global(e, ACCUMULATOR);
     e.set_global(0x011f_9181u32, 0u8);
-    let value = x87_quiet_bits(e.global::<u32>(DEFAULT_VALUE_0102F0F8));
+    let value = x87_quiet_bits(e.global::<u32>(DEFAULT_VALUE));
     typed_call!(
         FAMILY,
         0x00b5_4000,
@@ -1925,9 +1875,9 @@ pub fn reset(e: &mut Engine, this: Ptr) -> Ptr {
     e.set_global(0x011f_9182u32, 0u8);
     e.set_global(0x011f_9180u32, 0u8);
     e.set_global(0x011f_917cu32, 0u32);
-    e.set_global(VERSION_3_BOTH_011F94A4, 0u8);
-    e.set_global(SHADER_1D_SELECT_011F94A6, 0u8);
-    e.set_global(OBJECT_011F91AC, 0u32);
+    e.set_global(VERSION_3_BOTH, 0u8);
+    e.set_global(SHADER_1D_SELECT, 0u8);
+    e.set_global(0x011f_91acu32, 0u32);
     this
 }
 
@@ -1953,26 +1903,26 @@ pub fn shutdown(e: &mut Engine, full: u8) {
         );
         for global in [
             0x011f_950c,
-            TEXTURE_011F9510,
-            TEXTURE_011F9514,
-            TEXTURE_011F9518,
-            TEXTURE_011F951C,
-            TEXTURE_011F9520,
-            TEXTURE_011F9524,
-            TEXTURE_011F9528,
-            TEXTURE_011F952C,
-            TEXTURE_011F9530,
-            TEXTURE_011F9534,
-            TEXTURE_011F9538,
-            TEXTURE_011F953C,
-            TEXTURE_011F9540,
-            TEXTURE_011F9544,
-            TEXTURE_011F95D4,
+            TEXTURE,
+            0x011f_9514u32,
+            0x011f_9518u32,
+            0x011f_951cu32,
+            0x011f_9520u32,
+            0x011f_9524u32,
+            0x011f_9528u32,
+            0x011f_952cu32,
+            0x011f_9530u32,
+            0x011f_9534u32,
+            0x011f_9538u32,
+            0x011f_953cu32,
+            0x011f_9540u32,
+            0x011f_9544u32,
+            0x011f_95d4u32,
         ] {
             release_global(e, global);
         }
         e.set_global(0x011f_917cu32, 0u32);
-        let object = e.global::<u32>(OBJECT_011F91AC);
+        let object = e.global::<u32>(0x011f_91acu32);
         if object != 0 {
             engine_core::typed_call!(
                 crate::shader::FAMILY,
@@ -1980,9 +1930,9 @@ pub fn shutdown(e: &mut Engine, full: u8) {
                 crate::shader::image_manager::destroy(e, crate::word_as(object))
             );
             e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
-            e.set_global(OBJECT_011F91AC, 0u32);
+            e.set_global(0x011f_91acu32, 0u32);
         }
-        let object = e.global::<u32>(OBJECT_011F91A8);
+        let object = e.global::<u32>(0x011f_91a8u32);
         if object != 0 {
             engine_core::typed_call!(
                 crate::shader::FAMILY,
@@ -1990,19 +1940,19 @@ pub fn shutdown(e: &mut Engine, full: u8) {
                 crate::shader::texture_lists::destroy(e, crate::word_as(object))
             );
             e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
-            e.set_global(OBJECT_011F91A8, 0u32);
+            e.set_global(0x011f_91a8u32, 0u32);
         }
         release_global(e, ACCUMULATOR);
         e.with_stack(0x100, |e, buffer| {
             for index in 0..0x23u32 {
-                let slot = SHADER_TABLE_011F9548 + 4 * index;
+                let slot = SHADER_TABLE + 4 * index;
                 let shader = e.mem.u32(slot);
                 if shader == 0 {
                     continue;
                 }
                 let count = e.mem.u32(shader + 4);
                 if count > 1 {
-                    typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0xffu32, SHADER_LEAKING_010AD6E8, index, count]); words buffer, 0xffu32, SHADER_LEAKING_010AD6E8, index, count);
+                    typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0xffu32, SHADER_LEAKING, index, count]); words buffer, 0xffu32, SHADER_LEAKING, index, count);
                 }
                 let shader = e.mem.u32(slot);
                 if shader != 0 {
@@ -2011,7 +1961,7 @@ pub fn shutdown(e: &mut Engine, full: u8) {
                 }
             }
         });
-        let holder = e.global::<u32>(HOLDER_011F94BC);
+        let holder = e.global::<u32>(HOLDER);
         if holder != 0 {
             let name = e.mem.u32(holder);
             if name != e.global::<u32>(FIXED_STRING_NONE) {
@@ -2019,32 +1969,32 @@ pub fn shutdown(e: &mut Engine, full: u8) {
             }
             e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, holder]);
         }
-        e.set_global(HOLDER_011F94BC, 0u32);
-        e.set_global(SET_UP_DONE_011F91C6, 0u8);
+        e.set_global(HOLDER, 0u32);
+        e.set_global(SET_UP_DONE, 0u8);
         typed_call!(
             FAMILY,
             0x00ba_2d80,
-            crate::shader::tasks::stop_threads(e, crate::word_as(RENDER_THREADS_01200088))
+            crate::shader::tasks::stop_threads(e, crate::word_as(RENDER_THREADS))
         );
         typed_call!(
             crate::crt::FAMILY,
             0x00a2_9680,
             crate::crt::ni_alloc::empty(e)
         );
-        release_global(e, SECOND_ACCUMULATOR_011F95F0);
+        release_global(e, SECOND_ACCUMULATOR);
     }
-    release_global(e, GLOBAL_011F9508);
+    release_global(e, 0x011f_9508u32);
     e.set_global(0x011f_91e0u32, 0u32);
     release_global(e, 0x011f_95d8);
-    let mut array = e.global::<u32>(ACCUMULATOR_ARRAY_011F9170);
+    let mut array = e.global::<u32>(ACCUMULATOR_ARRAY);
     let mut index = 0u32;
-    while index < e.global::<u32>(ACCUMULATOR_COUNT_011F916C) {
+    while index < e.global::<u32>(ACCUMULATOR_COUNT) {
         let slot = array.wrapping_add(4 * index);
         let accumulator = e.mem.u32(slot);
         if accumulator != 0 {
             release_ni_pointer(e, accumulator);
             e.mem.set_u32(slot, 0);
-            array = e.global::<u32>(ACCUMULATOR_ARRAY_011F9170);
+            array = e.global::<u32>(ACCUMULATOR_ARRAY);
         }
         index += 1;
     }
@@ -2221,10 +2171,10 @@ pub fn set_fog_property(e: &mut Engine, index: u32, fog: Ptr) {
 
 // Typed from 00b55560
 pub fn get_shader(e: &mut Engine, index: u32) -> Ptr {
-    if e.global::<u32>(GLOBAL_011F9508) == 0 || index > LAST_SHADER_INDEX {
+    if e.global::<u32>(0x011f_9508u32) == 0 || index > LAST_SHADER_INDEX {
         return Ptr::new(0);
     }
-    let slot = SHADER_TABLE_011F9548.wrapping_add(index.wrapping_mul(4));
+    let slot = SHADER_TABLE.wrapping_add(index.wrapping_mul(4));
     if e.mem.u32(slot) != 0 {
         return Ptr::new(e.mem.u32(slot));
     }
@@ -2244,7 +2194,7 @@ pub fn get_shader(e: &mut Engine, index: u32) -> Ptr {
             )
         }
         0x1d => {
-            if e.global::<u8>(SHADER_1D_SELECT_011F94A6) != 0 {
+            if e.global::<u8>(SHADER_1D_SELECT) != 0 {
                 Some(
                     engine_core::typed_call!(
                         crate::shader::FAMILY,
@@ -2284,14 +2234,14 @@ pub fn get_shader(e: &mut Engine, index: u32) -> Ptr {
 
 // Typed from 00b557d0
 pub fn refresh_shaders(e: &mut Engine) {
-    let mut slot = SHADER_TABLE_011F9548;
-    while slot < SHADER_TABLE_END_011F95D4 {
+    let mut slot = SHADER_TABLE;
+    while slot < SHADER_TABLE_END {
         let shader = e.mem.u32(slot);
         if shader != 0 {
             let mut rtti = e.vcall(shader, 8, &args![]).u32();
             let mut found = false;
             while rtti != 0 {
-                if rtti == RTTI_0126F554 {
+                if rtti == RTTI {
                     found = true;
                     break;
                 }
@@ -2303,7 +2253,7 @@ pub fn refresh_shaders(e: &mut Engine) {
         }
         slot = slot.wrapping_add(4);
     }
-    let manager = e.global::<u32>(OBJECT_011F91AC);
+    let manager = e.global::<u32>(0x011f_91acu32);
     typed_call!(
         FAMILY,
         0x00b8_b3b0,
@@ -2334,7 +2284,7 @@ pub fn get_texture(
         if !load_missing {
             return;
         }
-        let finder = e.global::<u32>(FILE_FINDER_011F81DC);
+        let finder = e.global::<u32>(FILE_FINDER);
         if e.mem.u32(slot) == 0
             && finder != 0
             && typed_call!(
@@ -2362,7 +2312,7 @@ pub fn get_texture(
                 )
                 .addr();
                 let object = if cube {
-                    let renderer = e.global::<u32>(GLOBAL_011F9508);
+                    let renderer = e.global::<u32>(0x011f_9508u32);
                     typed_call!(
                         crate::nimain::FAMILY,
                         0x00a6_0f60,
@@ -2370,7 +2320,7 @@ pub fn get_texture(
                             e,
                             crate::word_as(made),
                             crate::word_as(renderer),
-                            crate::word_as(FORMAT_PREFS_011A9598)
+                            crate::word_as(FORMAT_PREFS)
                         )
                     )
                     .addr()
@@ -2381,7 +2331,7 @@ pub fn get_texture(
                         crate::nimain::source_texture::create(
                             e,
                             crate::word_as(made),
-                            crate::word_as(FORMAT_PREFS_011A9598),
+                            crate::word_as(FORMAT_PREFS),
                             1,
                             0
                         )
@@ -2419,11 +2369,7 @@ pub fn get_texture(
         let source = typed_call!(
             crate::dispatch::FAMILY,
             0x0065_3290,
-            crate::dispatch::scene::cast(
-                e,
-                crate::word_as(held),
-                crate::word_as(RTTI_RECORD_011F444C)
-            )
+            crate::dispatch::scene::cast(e, crate::word_as(held), crate::word_as(RTTI_RECORD))
         )
         .addr();
         let renderer_data = e.mem.u32(e.mem.u32(slot).wrapping_add(0x24));
@@ -2436,9 +2382,9 @@ pub fn get_texture(
         e.with_stack(MESSAGE_BYTES, |e, buffer| {
             if source != 0 {
                 let text = e.mem.u32(source.wrapping_add(0x34));
-                typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, MESSAGE_BYTES, NO_MIPMAPS_MESSAGE_010AD830, text]); words buffer, MESSAGE_BYTES, NO_MIPMAPS_MESSAGE_010AD830, text);
+                typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, MESSAGE_BYTES, NO_MIPMAPS_MESSAGE, text]); words buffer, MESSAGE_BYTES, NO_MIPMAPS_MESSAGE, text);
             } else {
-                typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, MESSAGE_BYTES, NO_MIPMAPS_PLAIN_MESSAGE_010AD7D8]); words buffer, MESSAGE_BYTES, NO_MIPMAPS_PLAIN_MESSAGE_010AD7D8);
+                typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, MESSAGE_BYTES, NO_MIPMAPS_PLAIN_MESSAGE]); words buffer, MESSAGE_BYTES, NO_MIPMAPS_PLAIN_MESSAGE);
             }
         });
     }
@@ -2451,10 +2397,10 @@ pub fn get_texture(
 
 // Typed from 00b55a10
 pub fn create_debug_shader(e: &mut Engine) {
-    if e.global::<u32>(GLOBAL_011F9508) == 0 {
+    if e.global::<u32>(0x011f_9508u32) == 0 {
         return;
     }
-    if e.global::<u32>(DEBUG_SHADER_011F956C) == 0 {
+    if e.global::<u32>(DEBUG_SHADER) == 0 {
         let context = e.tls() + TLS_CONTEXT;
         let saved = e.mem.u32(context);
         e.mem.set_u32(context, 5);
@@ -2469,16 +2415,16 @@ pub fn create_debug_shader(e: &mut Engine) {
             0x00a5_f860,
             crate::dispatch::methods::interlocked_decrement_initialize(
                 e,
-                crate::word_as(DEBUG_SHADER_011F956C),
+                crate::word_as(DEBUG_SHADER),
                 crate::word_as(shader)
             )
         );
         e.mem.set_u32(context, saved);
-        if e.global::<u32>(DEBUG_SHADER_011F956C) == 0 {
+        if e.global::<u32>(DEBUG_SHADER) == 0 {
             return;
         }
     }
-    let shader = e.global::<u32>(DEBUG_SHADER_011F956C);
+    let shader = e.global::<u32>(DEBUG_SHADER);
     engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00bd_1cf0,
@@ -2547,7 +2493,7 @@ pub fn create_textures(e: &mut Engine) {
     e.with_stack(FRAME_SIZE, |e, frame| {
         let frame = frame.addr();
         for word in 0..0x11u32 {
-            let value = e.global::<u32>(CUBE_PIXEL_FORMAT_011AAAC8 + 4 * word);
+            let value = e.global::<u32>(CUBE_PIXEL_FORMAT + 4 * word);
             e.mem
                 .set_u32(frame.wrapping_add(FRAME_PIXEL_FORMAT + 4 * word), value);
         }
@@ -2563,11 +2509,11 @@ pub fn create_textures(e: &mut Engine) {
         let revision = e.mem.u32(cube.wrapping_add(REVISION)).wrapping_add(1);
         e.mem.set_u32(cube.wrapping_add(REVISION), revision);
         let constants = CubeConstants {
-            half_size: e.global::<f64>(CUBE_HALF_SIZE_010240C0),
-            minus_half_size: e.global::<f64>(CUBE_MINUS_HALF_SIZE_0106B9F0),
-            depth_squared: e.global::<f64>(CUBE_DEPTH_SQUARED_01017A10),
-            half: e.global::<f64>(HALF_01011588),
-            scale: e.global::<f64>(BYTE_SCALE_0101E568),
+            half_size: e.global::<f64>(CUBE_HALF_SIZE),
+            minus_half_size: e.global::<f64>(CUBE_MINUS_HALF_SIZE),
+            depth_squared: e.global::<f64>(CUBE_DEPTH_SQUARED),
+            half: e.global::<f64>(HALF),
+            scale: e.global::<f64>(BYTE_SCALE),
         };
         for face in 0..6u32 {
             let pixels = cube_face_pixels(e, cube, face);
@@ -2582,35 +2528,35 @@ pub fn create_textures(e: &mut Engine) {
         let error_map = solid_texture(
             e,
             0x10,
-            PIXEL_FORMAT_011AA2A0,
+            PIXEL_FORMAT,
             &[0xff, 0, 0, 0xff],
             false,
             0x010a_da24,
-            TEXTURE_011F9514,
+            0x011f_9514u32,
         );
         let normal_map = solid_texture(
             e,
             0x10,
-            PIXEL_FORMAT_011AA2E8,
+            0x011a_a2e8u32,
             &[0x80, 0x80, 0xff],
             false,
             0x010a_da0c,
-            TEXTURE_011F9510,
+            TEXTURE,
         );
         let gloss_map = solid_texture(
             e,
             0x10,
-            PIXEL_FORMAT_011AA2A0,
+            PIXEL_FORMAT,
             &[0x80, 0x80, 0xff, 0x40],
             false,
             0x010a_d9f0,
-            TEXTURE_011F9518,
+            0x011f_9518u32,
         );
 
 
         let memory = typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x74));
         let made = if memory != 0 {
-            typed_call!(crate::nimain::FAMILY, 0x00a7_c190, crate::nimain::pixel_data::sized_constructor(e, crate::word_as(memory), 0x10, 0x10, crate::word_as(PIXEL_FORMAT_011AA2E8), 1, 1)).addr()
+            typed_call!(crate::nimain::FAMILY, 0x00a7_c190, crate::nimain::pixel_data::sized_constructor(e, crate::word_as(memory), 0x10, 0x10, crate::word_as(0x011a_a2e8u32), 1, 1)).addr()
         } else {
             0
         };
@@ -2629,59 +2575,59 @@ pub fn create_textures(e: &mut Engine) {
             e,
             held,
             0x010a_d9d8,
-            FORMAT_PREFS_011A9598,
-            TEXTURE_011F951C,
+            FORMAT_PREFS,
+            0x011f_951cu32,
         );
 
-        typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, Ptr::new(0x010a_d9a4), crate::word_as(1u32), crate::word_as(TEXTURE_011F9520), crate::word_as(1u32), crate::word_as(0u32)); words 0x010a_d9a4u32, 1u32, TEXTURE_011F9520, 1u32, 0u32);
-        typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, Ptr::new(0x010a_d970), crate::word_as(1u32), crate::word_as(TEXTURE_011F9524), crate::word_as(1u32), crate::word_as(0u32)); words 0x010a_d970u32, 1u32, TEXTURE_011F9524, 1u32, 0u32);
+        typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, Ptr::new(0x010a_d9a4), crate::word_as(1u32), crate::word_as(0x011f_9520u32), crate::word_as(1u32), crate::word_as(0u32)); words 0x010a_d9a4u32, 1u32, 0x011f_9520u32, 1u32, 0u32);
+        typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, Ptr::new(0x010a_d970), crate::word_as(1u32), crate::word_as(0x011f_9524u32), crate::word_as(1u32), crate::word_as(0u32)); words 0x010a_d970u32, 1u32, 0x011f_9524u32, 1u32, 0u32);
 
         let hide_secret_map = solid_texture(
             e,
             4,
-            PIXEL_FORMAT_011AA2A0,
+            PIXEL_FORMAT,
             &[0, 0, 0, 0x40],
             true,
             0x010a_d958,
-            TEXTURE_011F9528,
+            0x011f_9528u32,
         );
         let effect_map = solid_texture(
             e,
             4,
-            PIXEL_FORMAT_011AA2A0,
+            PIXEL_FORMAT,
             &[0, 0, 0, 0xff],
             false,
             0x010a_d93c,
-            TEXTURE_011F952C,
+            0x011f_952cu32,
         );
 
         let name_slot = frame.wrapping_add(FRAME_NAME);
         let buffer = frame.wrapping_add(FRAME_BUFFER);
         for (format, text, global) in [
 
-            (0x010a_d910u32, 0x010a_d8f8u32, TEXTURE_011F9544),
+            (0x010a_d910u32, 0x010a_d8f8u32, 0x011f_9544u32),
 
-            (0x010a_d8e4, 0x010a_d8cc, TEXTURE_011F95D4),
+            (0x010a_d8e4, 0x010a_d8cc, 0x011f_95d4u32),
         ] {
             format_effects_path(e, frame, format);
             let name = e.call(FIXED_STRING_MAKE, &args![text]).u32();
             e.mem.set_u32(name_slot, name);
-            let renderer = e.global::<u32>(GLOBAL_011F9508);
-            let cube_map = typed_call!(crate::nimain::FAMILY, 0x00a6_1120, crate::nimain::source_cube_map::create_from_files(e, crate::word_as(buffer), crate::word_as(buffer), crate::word_as(buffer), crate::word_as(buffer), crate::word_as(buffer), crate::word_as(buffer), crate::word_as(renderer), crate::word_as(name_slot), crate::word_as(FORMAT_PREFS_011A9598))).addr();
+            let renderer = e.global::<u32>(0x011f_9508u32);
+            let cube_map = typed_call!(crate::nimain::FAMILY, 0x00a6_1120, crate::nimain::source_cube_map::create_from_files(e, crate::word_as(buffer), crate::word_as(buffer), crate::word_as(buffer), crate::word_as(buffer), crate::word_as(buffer), crate::word_as(buffer), crate::word_as(renderer), crate::word_as(name_slot), crate::word_as(FORMAT_PREFS))).addr();
             assign_global(e, global, cube_map);
             let name = e.mem.u32(name_slot);
             release_fixed_string(e, name);
         }
         for (format, global) in [
 
-            (0x010a_d8c0u32, TEXTURE_011F9530),
+            (0x010a_d8c0u32, 0x011f_9530u32),
 
-            (0x010a_d8b0, TEXTURE_011F953C),
+            (0x010a_d8b0, 0x011f_953cu32),
         ] {
             format_effects_path(e, frame, format);
             let name = e.call(FIXED_STRING_MAKE, &args![buffer]).u32();
             e.mem.set_u32(name_slot, name);
-            let texture = typed_call!(crate::nimain::FAMILY, 0x00a5_fd70, crate::nimain::source_texture::create(e, crate::word_as(name_slot), crate::word_as(FORMAT_PREFS_011A9598), 1, 0)).addr();
+            let texture = typed_call!(crate::nimain::FAMILY, 0x00a5_fd70, crate::nimain::source_texture::create(e, crate::word_as(name_slot), crate::word_as(FORMAT_PREFS), 1, 0)).addr();
             assign_global(e, global, texture);
             let name = e.mem.u32(name_slot);
             release_fixed_string(e, name);
@@ -2690,14 +2636,14 @@ pub fn create_textures(e: &mut Engine) {
         let empty_noise_map = solid_texture(
             e,
             4,
-            PIXEL_FORMAT_011AA2A0,
+            PIXEL_FORMAT,
             &[0x8f, 0x8f, 0x8f, 0xff],
             false,
             0x010a_d898,
-            TEXTURE_011F9540,
+            0x011f_9540u32,
         );
 
-        let attenuation = new_pixel_data(e, 0x80, 0x80, PIXEL_FORMAT_011AA2E8);
+        let attenuation = new_pixel_data(e, 0x80, 0x80, 0x011a_a2e8u32);
         attenuation_pixels(e, attenuation);
         e.mem.set_u32(prefs, 2);
         e.mem.set_u32(prefs.wrapping_add(8), 0);
@@ -2708,10 +2654,10 @@ pub fn create_textures(e: &mut Engine) {
             attenuation,
             0x010a_d874,
             prefs,
-            TEXTURE_011F9534,
+            0x011f_9534u32,
         );
-        let texture = e.global::<u32>(TEXTURE_011F9534);
-        assign_global(e, TEXTURE_011F9538, texture);
+        let texture = e.global::<u32>(0x011f_9534u32);
+        assign_global(e, 0x011f_9538u32, texture);
 
         for pixel_data in [
             attenuation,
@@ -2734,7 +2680,7 @@ pub fn initialize(e: &mut Engine) {
     let saved_context = e.mem.u32(tls.wrapping_add(TLS_CONTEXT));
     e.mem.set_u32(tls.wrapping_add(TLS_CONTEXT), 5);
 
-    if e.global::<u8>(SET_UP_DONE_011F91C6) == 0 {
+    if e.global::<u8>(SET_UP_DONE) == 0 {
         let memory = allocate(e, 0xb0);
         let object = if memory != 0 {
             engine_core::typed_call!(
@@ -2746,7 +2692,7 @@ pub fn initialize(e: &mut Engine) {
         } else {
             0
         };
-        e.set_global(OBJECT_011F91A8, object);
+        e.set_global(0x011f_91a8u32, object);
 
         let memory = allocate(e, 0x1c);
         let object = if memory != 0 {
@@ -2760,16 +2706,16 @@ pub fn initialize(e: &mut Engine) {
         } else {
             0
         };
-        e.set_global(OBJECT_011F9498, object);
+        e.set_global(0x011f_9498u32, object);
         let first = e.mem.u32(object);
         typed_call!(
             FAMILY,
             0x00b7_fe40,
             crate::shader::package::load(e, crate::word_as(object), crate::word_as(first))
         );
-        let object = e.global::<u32>(OBJECT_011F9498);
+        let object = e.global::<u32>(0x011f_9498u32);
         if e.mem.u32(object.wrapping_add(4)) == 0 {
-            release_object_011f9498(e, object);
+            release_object(e, object);
         }
 
         typed_call!(
@@ -2777,13 +2723,13 @@ pub fn initialize(e: &mut Engine) {
             0x00b5_5bb0,
             crate::shader::manager::create_textures(e)
         );
-        let half = x87_quiet_bits(e.global::<u32>(HALF_01016248));
-        e.set_global(FLOATS_011FA090, half);
-        e.set_global(FLOATS_011FA090 + 4, half);
-        e.set_global(FLOATS_011FA090 + 8, half);
-        e.set_global(FLOATS_011FA090 + 0xc, 1.0f32.to_bits());
+        let half = x87_quiet_bits(e.global::<u32>(0x0101_6248u32));
+        e.set_global(FLOATS, half);
+        e.set_global(FLOATS + 4, half);
+        e.set_global(FLOATS + 8, half);
+        e.set_global(FLOATS + 0xc, 1.0f32.to_bits());
 
-        if e.global::<u32>(GLOBAL_011F9508) != 0 {
+        if e.global::<u32>(0x011f_9508u32) != 0 {
             for shader in 1u32..0x23 {
                 typed_call!(
                     FAMILY,
@@ -2802,10 +2748,10 @@ pub fn initialize(e: &mut Engine) {
             } else {
                 0
             };
-            e.set_global(OBJECT_011F91AC, object);
-            let object = e.global::<u32>(OBJECT_011F9498);
+            e.set_global(0x011f_91acu32, object);
+            let object = e.global::<u32>(0x011f_9498u32);
             if object != 0 {
-                release_object_011f9498(e, object);
+                release_object(e, object);
             }
         }
 
@@ -2814,8 +2760,8 @@ pub fn initialize(e: &mut Engine) {
             0x00b4_f1a0,
             crate::shader::manager::register_streamables(e)
         );
-        let word = e.global::<u32>(GLOBAL_011F9508);
-        let object = e.global::<u32>(OBJECT_011F91A8);
+        let word = e.global::<u32>(0x011f_9508u32);
+        let object = e.global::<u32>(0x011f_91a8u32);
         engine_core::typed_call!(
             crate::shader::FAMILY,
             0x00b6_e450,
@@ -2824,24 +2770,24 @@ pub fn initialize(e: &mut Engine) {
 
         let holder = allocate(e, 4);
         let holder = if holder != 0 {
-            let text = e.call(0x00a5_b690, &args![HOLDER_NAME_010ADA3C]).u32();
+            let text = e.call(0x00a5_b690, &args![HOLDER_NAME]).u32();
             e.mem.set_u32(holder, text);
             holder
         } else {
             0
         };
-        e.set_global(HOLDER_011F94BC, holder);
-        e.set_global(SET_UP_DONE_011F91C6, 1u8);
+        e.set_global(HOLDER, holder);
+        e.set_global(SET_UP_DONE, 1u8);
     }
 
-    for word in CLEARED_WORDS_00B57420 {
+    for word in CLEARED_WORDS {
         e.set_global(word, 0u32);
     }
-    for (word, code) in FUNCTION_WORDS_00B57420 {
+    for (word, code) in FUNCTION_WORDS {
         e.set_global(word, code);
     }
-    e.set_global(GLOBAL_011FFE2C, 0u32);
-    e.set_global(GLOBAL_011FFE30, 0u32);
+    e.set_global(0x011f_fe2cu32, 0u32);
+    e.set_global(0x011f_fe30u32, 0u32);
 
     typed_call!(
         FAMILY,
@@ -2853,15 +2799,11 @@ pub fn initialize(e: &mut Engine) {
         0x00b9_7c10,
         crate::shader::image_setup::initialize(e)
     );
-    let copied = e.global::<u32>(GLOBAL_011F94F0);
-    let count = e.global::<u32>(ACCUMULATOR_COUNT_011F916C);
-    e.set_global(GLOBAL_011A9608, copied);
+    let copied = e.global::<u32>(0x011f_94f0u32);
+    let count = e.global::<u32>(ACCUMULATOR_COUNT);
+    e.set_global(GLOBAL, copied);
 
-    let size = count
-        .checked_mul(4)
-        .unwrap_or(u32::MAX)
-        .checked_add(4)
-        .unwrap_or(u32::MAX);
+    let size = count.saturating_mul(4).saturating_add(4);
     let memory = allocate(e, size);
     let array = if memory != 0 {
         e.mem.set_u32(memory, count);
@@ -2874,10 +2816,10 @@ pub fn initialize(e: &mut Engine) {
     } else {
         0
     };
-    e.set_global(ACCUMULATOR_ARRAY_011F9170, array);
+    e.set_global(ACCUMULATOR_ARRAY, array);
 
     let mut index = 0u32;
-    if e.global::<u32>(ACCUMULATOR_COUNT_011F916C) != 0 {
+    if e.global::<u32>(ACCUMULATOR_COUNT) != 0 {
         loop {
             let memory = typed_call!(
                 crate::crt::FAMILY,
@@ -2900,7 +2842,7 @@ pub fn initialize(e: &mut Engine) {
             } else {
                 0
             };
-            let array = e.global::<u32>(ACCUMULATOR_ARRAY_011F9170);
+            let array = e.global::<u32>(ACCUMULATOR_ARRAY);
             let slot = array.wrapping_add(index.wrapping_mul(4));
             let old = e.mem.u32(slot);
             if old != accumulator {
@@ -2921,18 +2863,18 @@ pub fn initialize(e: &mut Engine) {
                 }
             }
             index = index.wrapping_add(1);
-            if index >= e.global::<u32>(ACCUMULATOR_COUNT_011F916C) {
+            if index >= e.global::<u32>(ACCUMULATOR_COUNT) {
                 break;
             }
         }
     }
     e.mem.set_u32(tls.wrapping_add(TLS_CONTEXT), saved_context);
-    e.set_global(GLOBAL_011F9168, 0u32);
+    e.set_global(0x011f_9168u32, 0u32);
 }
 
 // Typed from 00b578a0
 pub fn restore_device(e: &mut Engine) {
-    if e.global::<u8>(SET_UP_DONE_011F91C6) == 0 {
+    if e.global::<u8>(SET_UP_DONE) == 0 {
         typed_call!(FAMILY, 0x00b5_7420, initialize(e));
         return;
     }
@@ -2952,7 +2894,7 @@ pub fn restore_device(e: &mut Engine) {
         0x00bc_4610,
         crate::shader::beam::clear_global(e)
     );
-    let object = e.global::<u32>(OBJECT_011F91AC);
+    let object = e.global::<u32>(0x011f_91acu32);
     if object != 0 {
         engine_core::typed_call!(
             crate::shader::FAMILY,
@@ -2960,9 +2902,9 @@ pub fn restore_device(e: &mut Engine) {
             crate::shader::image_manager::destroy(e, crate::word_as(object))
         );
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
-        e.set_global(OBJECT_011F91AC, 0u32);
+        e.set_global(0x011f_91acu32, 0u32);
     }
-    let object = e.global::<u32>(OBJECT_011F91A8);
+    let object = e.global::<u32>(0x011f_91a8u32);
     if object != 0 {
         engine_core::typed_call!(
             crate::shader::FAMILY,
@@ -2970,9 +2912,9 @@ pub fn restore_device(e: &mut Engine) {
             crate::shader::texture_lists::destroy(e, crate::word_as(object))
         );
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
-        e.set_global(OBJECT_011F91A8, 0u32);
+        e.set_global(0x011f_91a8u32, 0u32);
     }
-    e.set_global(GLOBAL_011F91E0, 0u32);
+    e.set_global(0x011f_91e0u32, 0u32);
     let block = e
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0xb0u32])
         .u32();
@@ -2986,8 +2928,8 @@ pub fn restore_device(e: &mut Engine) {
     } else {
         0
     };
-    e.set_global(OBJECT_011F91A8, object);
-    if e.global::<u32>(GLOBAL_011F9508) != 0 {
+    e.set_global(0x011f_91a8u32, object);
+    if e.global::<u32>(0x011f_9508u32) != 0 {
         let block = e
             .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x31cu32])
             .u32();
@@ -3001,10 +2943,10 @@ pub fn restore_device(e: &mut Engine) {
         } else {
             0
         };
-        e.set_global(OBJECT_011F91AC, object);
+        e.set_global(0x011f_91acu32, object);
     }
-    let source = e.global::<u32>(GLOBAL_011F9508);
-    let object = e.global::<u32>(OBJECT_011F91A8);
+    let source = e.global::<u32>(0x011f_9508u32);
+    let object = e.global::<u32>(0x011f_91a8u32);
     engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00b6_e450,
@@ -3032,7 +2974,7 @@ pub fn prepare_geometry(e: &mut Engine, geometry: u32, _unused_2: u32, force: u8
     if property == 0 {
         let name = e.mem.u32(geometry + 8);
         e.with_stack(0x3e8, |e, buffer| {
-            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0x3e8u32, NO_SHADER_PROPERTY_010ADA44, name]); words buffer, 0x3e8u32, NO_SHADER_PROPERTY_010ADA44, name);
+            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![buffer, 0x3e8u32, NO_SHADER_PROPERTY, name]); words buffer, 0x3e8u32, NO_SHADER_PROPERTY, name);
         });
         return;
     }
@@ -3090,15 +3032,15 @@ pub fn prepare_geometry(e: &mut Engine, geometry: u32, _unused_2: u32, force: u8
     let shader = typed_call!(FAMILY, 0x00b5_5560, get_shader(e, shader_number)).addr();
     e.mem.set_u32(geometry + 0xc0, shader);
     e.vcall(shader, 0x50, &args![geometry]);
-    let first_class = e.vcall(shader, 8, &args![]).u32() == SHADER_RTTI_012021B8;
-    let second_class = e.vcall(shader, 8, &args![]).u32() == SHADER_RTTI_01200508;
+    let first_class = e.vcall(shader, 8, &args![]).u32() == 0x0120_21b8u32;
+    let second_class = e.vcall(shader, 8, &args![]).u32() == SHADER_RTTI;
     let flag = if second_class || first_class {
         1
     } else {
         u8::from(e.vcall(geometry, 0x30, &args![]).u32() != 0)
     };
     skip |= flag;
-    let third_class = e.vcall(shader, 8, &args![]).u32() == SHADER_RTTI_01202040;
+    let third_class = e.vcall(shader, 8, &args![]).u32() == 0x0120_2040u32;
     let properties = e.mem.u32(geometry + 0xb8);
     let low = e.mem.u8(properties + 0x38) | 0x33;
     let forced = if force != 0 || third_class { 8 } else { 0 };
@@ -3107,7 +3049,7 @@ pub fn prepare_geometry(e: &mut Engine, geometry: u32, _unused_2: u32, force: u8
     if skip != 0 {
         return;
     }
-    let renderer = e.global::<u32>(RENDERER_OBJECT_011F4748);
+    let renderer = e.global::<u32>(RENDERER_OBJECT);
     let renderer_vtable = e.mem.u32(renderer);
     let state = e.vcall(shader, 0x118, &args![geometry, property]).u32();
     let target = e.mem.u32(renderer_vtable + 0xec);
@@ -3154,7 +3096,7 @@ pub fn clone_material_recurse(e: &mut Engine, object: u32) {
     );
     if property != 0 {
         e.call(IMPORT_INTERLOCKED_INCREMENT, &args![property + 4]);
-        e.call(OBJECT_00654640, &args![object, property]);
+        e.call(OBJECT, &args![object, property]);
         e.with_stack(0x10, |e, scope| {
             let scope = scope.addr();
             typed_call!(

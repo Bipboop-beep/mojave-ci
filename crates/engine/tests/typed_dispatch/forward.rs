@@ -2697,7 +2697,7 @@ fn forward_from_009ed010() {
 fn forward_from_00be08b0() {
     Diff::new(entry!(0x00be_08b0, forward::forward_thunk_target(Ptr)))
         .with_forward(1, 0x00e8_14b0, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00e8_14b0])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00e8_14b0, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c0_4950, forward::forward_36(Ptr) -> u32))
@@ -2713,38 +2713,38 @@ fn forward_from_00be08b0() {
             e.register(0x00b6_da10, |_, _| Ret::default());
             vec![BASE]
         })
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
-    Diff::new(entry!(0x00c1_a390, forward::tall_grass_tri_strips_forward_strips_create_clone(Ptr, u32) -> u32)).with_forward(2, 0x00a7_1db0, false).goes_by_address(&[0x00a7_1db0, 0x00a7_4640]).run().assert_same();
+    Diff::new(entry!(0x00c1_a390, forward::tall_grass_tri_strips_forward_strips_create_clone(Ptr, u32) -> u32)).with_forward(2, 0x00a7_1db0, false).goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10]).run().assert_same();
     Diff::new(entry!(0x00c1_a630, forward::forward_shape_create_clone(Ptr, u32) -> u32))
         .with_forward(2, 0x00a7_4640, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_4da0, forward::attach_point_pair_set_first(Ptr, Ptr) -> u32))
         .with_forward(2, 0x0043_ba10, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_4dc0, forward::attach_point_pair_set_second(Ptr, Ptr) -> u32))
         .with_forward(2, 0x0043_ba10, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_5160, forward::ni_stream_forward(Ptr, Ptr)))
         .with_forward(2, 0x00a7_b3b0, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_5290, forward::bs_attach_points_is_equal(Ptr, Ptr) -> u8))
         .with_forward(2, 0x00a7_b3d0, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c6_57f0, forward::forward_37(Ptr, Ptr, Ptr)))
         .with_forward(3, 0x00c6_ba30, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -2752,35 +2752,35 @@ fn forward_from_00be08b0() {
         forward::bhk_world_set_hk_object(Ptr, u32)
     ))
     .with_forward(2, 0x00c8_7c50, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c6_6630, forward::bhk_on_startup_callback_delete_adjustor_8(Ptr, u8) -> Ptr),
     )
     .with_forward(2, 0x00df_f470, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c6_6640, forward::bhk_on_startup_callback_delete_adjustor_12(Ptr, u8) -> Ptr),
     )
     .with_forward(2, 0x00df_f470, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c6_6650, forward::bhk_on_startup_callback_delete_adjustor_16(Ptr, u8) -> Ptr),
     )
     .with_forward(2, 0x00df_f470, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c6_6660, forward::bhk_on_startup_callback_delete_adjustor_20(Ptr, u8) -> Ptr),
     )
     .with_forward(2, 0x00df_f470, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2788,7 +2788,7 @@ fn forward_from_00be08b0() {
         forward::bhk_world_scale_origin(Ptr, Ptr)
     ))
     .with_forward(2, 0x0045_8620, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2796,26 +2796,26 @@ fn forward_from_00be08b0() {
         forward::bhk_ni_collision_object_set_scene_graph_object(Ptr, Ptr)
     ))
     .with_forward(2, 0x00a8_10b0, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00a8_10b0])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00a8_10b0, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(
         entry!(0x00c7_5f40, forward::bhkragdollcontroller_forward_memory_allocate(Ptr, u32) -> u32),
     )
     .with_forward(2, 0x00aa_3e40, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(0x00c7_a5d0, forward::bs_simple_array_bone_transf_allocate(Ptr, u32) -> u32))
         .with_forward(2, 0x00aa_3e40, false)
-        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+        .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
         .run()
         .assert_same();
     Diff::new(
         entry!(0x00c7_a600, forward::bs_simple_array_bone_transf_reallocate(Ptr, u32, u32) -> u32),
     )
     .with_forward(3, 0x00aa_4150, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2823,7 +2823,7 @@ fn forward_from_00be08b0() {
         forward::bhk_shape_link_object(Ptr, Ptr)
     ))
     .with_forward(2, 0x00c8_7670, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2831,7 +2831,7 @@ fn forward_from_00be08b0() {
         forward::hkp_motion_set_center_of_mass_in_local(Ptr, u32)
     ))
     .with_forward(2, 0x00cf_14a0, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2839,7 +2839,7 @@ fn forward_from_00be08b0() {
         forward::hkp_motion_set_position(Ptr, u32)
     ))
     .with_forward(2, 0x00cf_20d0, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2847,7 +2847,7 @@ fn forward_from_00be08b0() {
         forward::hkp_motion_set_rotation(Ptr, u32)
     ))
     .with_forward(2, 0x00cf_2160, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2855,7 +2855,7 @@ fn forward_from_00be08b0() {
         forward::hkp_motion_set_transform(Ptr, u32)
     ))
     .with_forward(2, 0x00cf_2020, false)
-    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640])
+    .goes_by_address(&[0x00a7_1db0, 0x00a7_4640, 0x00b6_da10])
     .run()
     .assert_same();
 }

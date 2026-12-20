@@ -1,11 +1,11 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::geometry::{decal_groups, GEOMETRY};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&GEOMETRY)
+fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family_with_doubles(&engine_typed::forms::FORMS)
@@ -114,7 +114,8 @@ fn object(e: &mut Engine, is_node: bool, name: &[u8], children: &[u32]) -> u32 {
 
 #[test]
 fn collect_vectors() {
-    check(entry!(0x00c6_3c10, decal_groups::collect(Ptr) -> bool))
+    Diff::new(entry!(0x00c6_3c10, decal_groups::collect(Ptr) -> bool))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             let node = world(e, c.word(0));
@@ -123,7 +124,8 @@ fn collect_vectors() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c6_3c30, decal_groups::collect_from(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00c6_3c30, decal_groups::collect_from(Ptr, Ptr) -> bool))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .setup(|e, c| {
             let node = world(e, c.word(0));

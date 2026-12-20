@@ -230,9 +230,7 @@ const JACK_COLORS: [u32; 3] = [0x0120_32f8, 0x0120_3308, 0x0120_3318];
 const COS: u32 = 0x00ec_9f30;
 const SIN: u32 = 0x00ec_a060;
 const FABS: u32 = 0x00ec_6cde;
-const AXIS_011A946C: u32 = 0x011a_946c;
-const AXIS_011A9478: u32 = 0x011a_9478;
-const AXIS_011A9484: u32 = 0x011a_9484;
+const AXIS: u32 = 0x011a_946c;
 const PI: u32 = 0x010c_2c34;
 const TWO: u32 = 0x0101_1590;
 const TWO_PI: u32 = 0x0101_ff48;
@@ -252,7 +250,7 @@ const ARROW_TRIANGLES: u32 = 0x010c_2d10;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
 fn array_bytes(count: u32, element: u32) -> u32 {
-    count.checked_mul(element).unwrap_or(u32::MAX)
+    count.saturating_mul(element)
 }
 
 fn allocate(e: &mut Engine, size: u32) -> u32 {
@@ -501,9 +499,9 @@ pub fn perpendicular(e: &mut Engine, this: u32, out: u32) -> u32 {
         let x = x87_quiet_bits(e.mem.u32(this));
         let ax = absolute(e, x);
         if x87_load32(ax) > x87_load32(az) {
-            AXIS_011A9484
+            0x011a_9484u32
         } else {
-            AXIS_011A946C
+            AXIS
         }
     } else {
         let z = x87_quiet_bits(e.mem.u32(this.wrapping_add(8)));
@@ -511,9 +509,9 @@ pub fn perpendicular(e: &mut Engine, this: u32, out: u32) -> u32 {
         let y = x87_quiet_bits(e.mem.u32(this.wrapping_add(4)));
         let ay = absolute(e, y);
         if x87_load32(ay) > x87_load32(az) {
-            AXIS_011A9484
+            0x011a_9484u32
         } else {
-            AXIS_011A9478
+            0x011a_9478u32
         }
     };
     typed_call!(

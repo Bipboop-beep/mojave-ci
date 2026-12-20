@@ -865,7 +865,7 @@ impl PictureCase for Diff {
             .family(&game_update::GAME_UPDATE)
             .family(&multibound::MULTIBOUND)
             .family(&render::RENDER)
-            .family(&shader::SHADER)
+            .family_with_doubles(&shader::SHADER)
             .family(&extra_data::EXTRA_DATA)
             .family(&ai_queries::AI_QUERIES)
             .family(&scripts::SCRIPTS)
@@ -1270,7 +1270,7 @@ fn render_into() {
             };
             vec![t, case.word(1)]
         })
-        .goes_by_address(&[0x00bc_5c20])
+        .goes_by_address(&[0x00bc_5c20, 0x00b6_b7d0])
         .run()
         .assert_same();
 }

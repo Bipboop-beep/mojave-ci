@@ -1532,3 +1532,6 @@ fn task_queue_expand_nodes() {
         .run()
         .assert_same();
 }
+
+#[path = "gamebryo/configure.rs"]
+mod configure;

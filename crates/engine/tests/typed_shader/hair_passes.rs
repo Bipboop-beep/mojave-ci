@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -71,9 +72,8 @@ fn light(e: &mut Engine, luminance: f32, x: f32) -> u32 {
     e.mem.set_f32(data + 0x8c, x);
     light
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::draw::DRAW)
@@ -85,22 +85,26 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 #[test]
 fn passes() {
     for mode in [0u32, 7, 8, 9] {
-        check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
-            .setup(move |e, _| {
-                let (this, _, _) = rig(e, 0);
-                e.register(PP_GET_RENDER_PASSES, |_, _| 0x4321u32.into_ret());
-                e.register(ADD_LOCAL_MAP_PASS_2X, |_, _| Ret::default());
-                e.mem.set_u32(this + 0x40, 0x40);
-                e.mem.set_u32(this + 0x44, 0x44);
-                e.mem.set_u32(this + 0x48, 0x48);
-                let geometry = e.mem.alloc(0xc0);
-                e.mem.set_u32(geometry + 0xbc, 1);
-                args![this, geometry, 3u32, 0x900u32, mode, 0x500u32, 1u32].to_vec()
-            })
-            .run()
-            .assert_same();
+        Diff::new(
+            entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
+        )
+        .with(check)
+        .setup(move |e, _| {
+            let (this, _, _) = rig(e, 0);
+            e.register(PP_GET_RENDER_PASSES, |_, _| 0x4321u32.into_ret());
+            e.register(ADD_LOCAL_MAP_PASS_2X, |_, _| Ret::default());
+            e.mem.set_u32(this + 0x40, 0x40);
+            e.mem.set_u32(this + 0x44, 0x44);
+            e.mem.set_u32(this + 0x48, 0x48);
+            let geometry = e.mem.alloc(0xc0);
+            e.mem.set_u32(geometry + 0xbc, 1);
+            args![this, geometry, 3u32, 0x900u32, mode, 0x500u32, 1u32].to_vec()
+        })
+        .run()
+        .assert_same();
     }
-    check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (this, _sun, _) = rig(e, 0);
             let geometry = e.mem.alloc(0xc0);
@@ -110,7 +114,8 @@ fn passes() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (this, _sun, _) = rig(e, 0);
             let geometry = e.mem.alloc(0xc0);
@@ -120,7 +125,8 @@ fn passes() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (this, _sun, _) = rig(e, 0);
             let geometry = e.mem.alloc(0xc0);
@@ -132,7 +138,8 @@ fn passes() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .inputs(&[Input::Of(&[1, 2, 3]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let lights = c.word(0);
@@ -156,7 +163,8 @@ fn passes() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (this, _sun, sun_data) = rig(e, 1);
             e.mem.set_f32(sun_data + 0xd4, 0.5);
@@ -179,7 +187,8 @@ fn passes() {
 
 #[test]
 fn depth_passes() {
-    check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
         .setup(|e, c| {
             let (this, _, _) = rig(e, 0);

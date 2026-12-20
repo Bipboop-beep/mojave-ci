@@ -5,8 +5,8 @@ pub use super::menu_archive::Menu;
 
 const MENU_VTABLE: u32 = 0x0109_5484;
 const MENU_OPEN_BYTES: u32 = 0x011f_308f;
-const TEMPLATE_LIST_CLEAR_00AE83E0: u32 = 0x00ae_83e0;
-const MAIN_GLOBAL_011DEA0C: u32 = 0x011d_ea0c;
+const TEMPLATE_LIST_CLEAR: u32 = 0x00ae_83e0;
+const MAIN_GLOBAL: u32 = 0x011d_ea0c;
 
 // Typed from 00a1c4a0
 pub fn construct(e: &mut Engine, this: Ptr<Menu>) -> Ptr<Menu> {
@@ -28,13 +28,15 @@ pub fn construct(e: &mut Engine, this: Ptr<Menu>) -> Ptr<Menu> {
 pub fn destroy(e: &mut Engine, this: Ptr<Menu>) {
     e.mem.set_u32(this.addr(), MENU_VTABLE);
     let id = e.get(this, Menu::iClass);
-    if (1001..=0x43c).contains(&id) {
-        if e.hook_users(engine_core::extend::Hook::MenuState) == 0
-            || e.site(0x00a1_c573, &[id.cast_unsigned(), 0]).is_none()
-        {
-            e.mem
-                .set_u8(MENU_OPEN_BYTES.wrapping_add(id.cast_unsigned()), 0);
-        }
+    if (1001..=0x43c).contains(&id)
+        && (e.hook_users(engine_core::extend::Hook::MenuState) == 0
+            || e.site(0x00a1_c573, &[u32::from_ne_bytes(id.to_ne_bytes()), 0])
+                .is_none())
+    {
+        e.mem.set_u8(
+            MENU_OPEN_BYTES.wrapping_add(u32::from_ne_bytes(id.to_ne_bytes())),
+            0,
+        );
     }
     let modal = e.get(this, Menu::iIsModal);
     if modal != 0 {
@@ -79,14 +81,14 @@ pub fn destroy(e: &mut Engine, this: Ptr<Menu>) {
         }
     }
     let list = this.addr().wrapping_add(8);
-    e.call(TEMPLATE_LIST_CLEAR_00AE83E0, &args![list]);
+    e.call(TEMPLATE_LIST_CLEAR, &args![list]);
     if typed_call!(
         crate::interface::FAMILY,
         0x0070_23c0,
         crate::interface::interface_cpp::interface_get_top_menu_id(e)
     ) == 0
     {
-        let global = e.mem.u32(MAIN_GLOBAL_011DEA0C);
+        let global = e.mem.u32(MAIN_GLOBAL);
         let object = typed_call!(
             crate::game_update::FAMILY,
             0x0087_7720,
@@ -106,7 +108,7 @@ pub fn destroy(e: &mut Engine, this: Ptr<Menu>) {
             .to_ne_bytes(),
         ) != 0
         {
-            let global = e.mem.u32(MAIN_GLOBAL_011DEA0C);
+            let global = e.mem.u32(MAIN_GLOBAL);
             let object = typed_call!(
                 crate::game_update::FAMILY,
                 0x0087_7720,
@@ -116,5 +118,5 @@ pub fn destroy(e: &mut Engine, this: Ptr<Menu>) {
             e.mem.set_u16(object.wrapping_add(0x1b92), flags | 8);
         }
     }
-    e.call(TEMPLATE_LIST_CLEAR_00AE83E0, &args![list]);
+    e.call(TEMPLATE_LIST_CLEAR, &args![list]);
 }

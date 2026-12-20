@@ -205,7 +205,7 @@ pub fn run_chunk_load(e: &mut Engine, this: Ptr<BGSTerrainChunkLoadTask>) {
         let name = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this.addr()));
         if engine_core::typed_call!(
             crate::nimain::FAMILY,
-            BS_STREAM_LOAD,
+            0x00c3_a8a0,
             crate::nimain::bs_stream::load(
                 e,
                 crate::word_as(stream),
@@ -469,7 +469,7 @@ pub fn chunk_drop(e: &mut Engine, this: Ptr<BGSTerrainChunk>) {
         let object = held(e, this.byte_add(field.off));
         typed_call!(
             crate::garbage::FAMILY,
-            DEFER_RELEASE,
+            0x00c4_5830,
             crate::garbage::deferred::enqueue(e, Ptr::new(object))
         );
     }
@@ -722,7 +722,7 @@ pub fn prepare(e: &mut Engine, this: Ptr<BGSTerrainChunk>) {
     let mesh = held(e, mesh_slot);
     typed_call!(
         crate::shader::FAMILY,
-        SHADER_MANAGER_PREPARE_OBJECT,
+        0x00b5_7e30,
         crate::shader::manager::prepare_object(e, mesh, 0, 0)
     );
     assign_scene_pointer(

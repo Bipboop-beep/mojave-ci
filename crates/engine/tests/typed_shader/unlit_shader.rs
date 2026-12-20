@@ -41,6 +41,7 @@ fn create() {
             0x00ec_61c0,
             0x00e7_ecd0,
             0x00ec_658f,
+            0x0040_6d00,
         ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -69,14 +70,17 @@ fn populated(e: &mut Engine, count: u32) -> u32 {
 #[test]
 fn load_and_reload() {
     Diff::new(entry!(0x00bc_5c40, unlit::load_shaders(Ptr)))
+        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();
     Diff::new(entry!(0x00bc_77e0,unlit::load_passes(Ptr)->bool))
+        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();
     Diff::new(entry!(0x00bc_8d30,unlit::reload(Ptr)->bool))
+        .goes_by_address(&[0x0040_6d00])
         .with_load_and_reload()
         .run()
         .assert_same();
@@ -101,11 +105,13 @@ fn publish_and_destroy() {
 #[test]
 fn declarations() {
     Diff::new(entry!(0x00bc_7710,unlit::unlit_record(Ptr)->u32))
+        .goes_by_address(&[0x0040_6d00])
         .common()
         .setup(|e, _| vec![e.mem.alloc(0x1b4)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00bc_7720,unlit::declaration(Ptr,u32,Ptr)->u32))
+        .goes_by_address(&[0x0040_6d00])
         .common()
         .inputs(&[
             Input::Of(&[0, 2, 0x40, 0x42]),

@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -126,9 +127,8 @@ fn rig(e: &mut Engine) -> u32 {
     e.mem.set_u32(this + 0x2c, textures);
     this
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -137,10 +137,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn render() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_0900,
         displacement_pass::render(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let this = rig(e);
         e.mem.set_f32(this + 0x5c, 1.0);
@@ -150,10 +151,11 @@ fn render() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_0900,
         displacement_pass::render(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         let this = rig(e);

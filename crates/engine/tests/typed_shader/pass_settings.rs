@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -18,9 +19,8 @@ const ALLOCATE_00AA13E0: u32 = 0x00aa_13e0;
 const SHADER_PROPERTY_CONSTRUCT: u32 = 0x00ba_8e50;
 
 const LIGHT_LIST_REMOVE_ALL: u32 = 0x00b7_1300;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::draw::DRAW)
@@ -36,15 +36,17 @@ fn minimum() {
         (1.0, f64::NAN),
         (f64::NAN, 3.0),
     ] {
-        check(entry!(0x00b7_19c0, pass_settings::minimum(f64, f64) -> f64))
+        Diff::new(entry!(0x00b7_19c0, pass_settings::minimum(f64, f64) -> f64))
             .setup(move |_, _| args![a, b].to_vec())
+            .with(check)
             .run()
             .assert_same();
     }
 }
 #[test]
 fn intensity() {
-    check(entry!(0x00b7_19e0, pass_settings::intensity(Ptr) -> f32))
+    Diff::new(entry!(0x00b7_19e0, pass_settings::intensity(Ptr) -> f32))
+        .with(check)
         .setup(|e, _| {
             e.map(0x010a_e000, 0x1000);
             e.mem.set_f64(WEIGHT_2_010AE8B0, 0.114);
@@ -61,10 +63,11 @@ fn intensity() {
 }
 #[test]
 fn set_render_state() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_1a10,
         pass_settings::set_render_state(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.register(MAKE_OBJECT_00E7F5D0, |_, _| 0x4444u32.into_ret());
         e.register(OBJECT_METHOD_00E7F430, |_, _| Ret::default());
@@ -73,10 +76,11 @@ fn set_render_state() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_1a10,
         pass_settings::set_render_state(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.register(MAKE_OBJECT_00E7F5D0, |_, _| 0x4444u32.into_ret());
         e.register(OBJECT_METHOD_00E7F430, |_, _| Ret::default());
@@ -88,7 +92,8 @@ fn set_render_state() {
 }
 #[test]
 fn create_lighting() {
-    check(entry!(0x00b7_1920, pass_settings::create_lighting() -> u32))
+    Diff::new(entry!(0x00b7_1920, pass_settings::create_lighting() -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(ALLOCATE_00AA13E0, |e, a| {
                 let block = e.mem.alloc(a[0]);
@@ -103,7 +108,8 @@ fn create_lighting() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_1920, pass_settings::create_lighting() -> u32))
+    Diff::new(entry!(0x00b7_1920, pass_settings::create_lighting() -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(SHADER_PROPERTY_CONSTRUCT, |_, a| a[0].into_ret());
             e.register(LIGHT_LIST_REMOVE_ALL, |_, _| Ret::default());

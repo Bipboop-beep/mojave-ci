@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -326,23 +327,24 @@ fn rendering_with_pass(e: &mut Engine, kind: u16) -> (u32, Vec<u32>) {
     e.mem.set_u16(rendering + 4, kind);
     (rendering, stages)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::draw::DRAW)
 }
 #[test]
 fn delete_pointers() {
-    check(entry!(0x00b7_ce30, shadow_programs::delete_pointers(u32)))
+    Diff::new(entry!(0x00b7_ce30, shadow_programs::delete_pointers(u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e, &[VECTOR_DESTRUCT, MEMORY_FREE]);
             args![0u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_ce30, shadow_programs::delete_pointers(u32)))
+    Diff::new(entry!(0x00b7_ce30, shadow_programs::delete_pointers(u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e, &[VECTOR_DESTRUCT, MEMORY_FREE]);
             let block = e.mem.alloc(0xc);
@@ -376,10 +378,11 @@ fn light_colour_stores_strength_before_scaling() {
 
 #[test]
 fn set_constants() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_c850,
         shadow_programs::set_constants(u32, u32)
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
     .setup(|e, c| {
         light_rig(e);
@@ -393,10 +396,11 @@ fn set_constants() {
 }
 #[test]
 fn set_light_constants() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_cb00,
         shadow_programs::set_light_constants(u32, u32, u32)
     ))
+    .with(check)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         light_rig(e);
@@ -412,10 +416,11 @@ fn set_light_constants() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_cb00,
         shadow_programs::set_light_constants(u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         light_rig(e);
         rendering_with_lights(e, 2);
@@ -427,7 +432,8 @@ fn set_light_constants() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00b7_e430, shadow_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00b7_e430, shadow_programs::create_maps(Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 5, 10, 15])])
         .setup(|e, c| {
             map_rig(e);
@@ -446,7 +452,8 @@ fn create_maps() {
 }
 #[test]
 fn load_vertex() {
-    check(entry!(0x00b7_1bf0, shadow_programs::load_vertex(Ptr)))
+    Diff::new(entry!(0x00b7_1bf0, shadow_programs::load_vertex(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             for page in [0x011f_9000u32, 0x011f_d000, 0x011f_e000] {
@@ -458,7 +465,8 @@ fn load_vertex() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_1bf0, shadow_programs::load_vertex(Ptr)))
+    Diff::new(entry!(0x00b7_1bf0, shadow_programs::load_vertex(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             for page in [0x011f_9000u32, 0x011f_d000, 0x011f_e000] {
@@ -479,7 +487,8 @@ fn load_vertex() {
 }
 #[test]
 fn load_pixel() {
-    check(entry!(0x00b7_4210, shadow_programs::load_pixel(Ptr)))
+    Diff::new(entry!(0x00b7_4210, shadow_programs::load_pixel(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             for page in [
@@ -506,7 +515,8 @@ fn load_pixel() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_4210, shadow_programs::load_pixel(Ptr)))
+    Diff::new(entry!(0x00b7_4210, shadow_programs::load_pixel(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             for page in [
@@ -535,7 +545,8 @@ fn load_pixel() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_4210, shadow_programs::load_pixel(Ptr)))
+    Diff::new(entry!(0x00b7_4210, shadow_programs::load_pixel(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             for page in [
@@ -567,7 +578,8 @@ fn load_pixel() {
 }
 #[test]
 fn load() {
-    check(entry!(0x00b7_8980, shadow_programs::load(Ptr)))
+    Diff::new(entry!(0x00b7_8980, shadow_programs::load(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let mut doubles = PASS_CREATORS_ALWAYS.to_vec();
             doubles.extend(PASS_CREATORS_MODEL_2);
@@ -579,7 +591,8 @@ fn load() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_8980, shadow_programs::load(Ptr)))
+    Diff::new(entry!(0x00b7_8980, shadow_programs::load(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let mut doubles = PASS_CREATORS_ALWAYS.to_vec();
             doubles.extend(PASS_CREATORS_MODEL_2);
@@ -594,7 +607,8 @@ fn load() {
 }
 #[test]
 fn reload() {
-    check(entry!(0x00b7_8a40, shadow_programs::reload(Ptr)))
+    Diff::new(entry!(0x00b7_8a40, shadow_programs::reload(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e, &[]);
             let shader = vobject(e, 0x10, &[]);
@@ -607,7 +621,8 @@ fn reload() {
 }
 #[test]
 fn reset() {
-    check(entry!(0x00b7_8a70, shadow_programs::reset()))
+    Diff::new(entry!(0x00b7_8a70, shadow_programs::reset()))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             rig(e, &[]);
@@ -624,10 +639,11 @@ fn reset() {
 }
 #[test]
 fn setup_geometry() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_ad00,
         shadow_programs::setup_geometry(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(
             e,
@@ -644,10 +660,11 @@ fn setup_geometry() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_ad00,
         shadow_programs::setup_geometry(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(
             e,
@@ -664,10 +681,11 @@ fn setup_geometry() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_ad00,
         shadow_programs::setup_geometry(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(
             e,
@@ -688,10 +706,11 @@ fn setup_geometry() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_ad00,
         shadow_programs::setup_geometry(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(
             e,
@@ -716,10 +735,11 @@ fn setup_geometry() {
 }
 #[test]
 fn bind() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_ce90,
         shadow_programs::bind(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, &[STAGE_MODE_00E7DE90, GET_FOG_PROPERTY]);
         let shader = vobject(e, 0x10, &[]);
@@ -732,10 +752,11 @@ fn bind() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_ce90,
         shadow_programs::bind(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, &[STAGE_MODE_00E7DE90, GET_FOG_PROPERTY]);
         let shader = vobject(e, 0x10, &[]);
@@ -755,10 +776,11 @@ fn bind() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b7_ce90,
         shadow_programs::bind(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, &[STAGE_MODE_00E7DE90, GET_FOG_PROPERTY]);
         let shader = vobject(e, 0x10, &[]);

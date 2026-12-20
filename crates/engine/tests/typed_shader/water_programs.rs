@@ -1,5 +1,6 @@
 const TLS_CONTEXT: u32 = 0x2b4;
 const FLOATS_011FF458: u32 = 0x011f_f458;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -188,16 +189,16 @@ const SET_VERTEX_SHADER_00B79950: u32 = 0x00b7_9950;
 const SET_PIXEL_SHADER_00B80600: u32 = 0x00b8_0600;
 
 const SET_BLEND_00B80040: u32 = 0x00b8_0040;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b8_24b0, water_programs::destroy(Ptr)))
+    Diff::new(entry!(0x00b8_24b0, water_programs::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             map_globals(e);
@@ -217,7 +218,8 @@ fn destroy() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00b8_61d0, water_programs::setup(Ptr) -> bool))
+    Diff::new(entry!(0x00b8_61d0, water_programs::setup(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             map_globals(e);
@@ -234,7 +236,8 @@ fn setup() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00b8_6f20, water_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00b8_6f20, water_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             const MAP_SLOTS: u32 = 0x0e30_0000;
             const MAP_VTABLE: u32 = 0x0e31_0000;
@@ -263,7 +266,8 @@ fn create_maps() {
 }
 #[test]
 fn reload() {
-    check(entry!(0x00b8_61c0, water_programs::reload(Ptr) -> bool))
+    Diff::new(entry!(0x00b8_61c0, water_programs::reload(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             e.map(0x011f_9000, 0x1000);
@@ -285,7 +289,8 @@ fn reload() {
 
 #[test]
 fn create() {
-    check(entry!(0x00b8_6de0, water_programs::create() ->Ptr))
+    Diff::new(entry!(0x00b8_6de0, water_programs::create() ->Ptr))
+        .with(check)
         .setup(move |e, _| {
             super::beam::creator(e, 0x00b8_6bd0, &[0x00b8_27c0, 0x00b8_3dd0]);
             vec![]
@@ -297,7 +302,8 @@ fn create() {
 #[test]
 fn construct() {
     for model in [1i32, 2] {
-        check(entry!(0x00b8_6bd0, water_programs::construct(Ptr) ->Ptr))
+        Diff::new(entry!(0x00b8_6bd0, water_programs::construct(Ptr) ->Ptr))
+            .with(check)
             .setup(move |e, _| {
                 rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -318,7 +324,8 @@ fn construct() {
 #[test]
 fn load() {
     for model in [1i32, 2] {
-        check(entry!(0x00b8_27c0, water_programs::load(Ptr)))
+        Diff::new(entry!(0x00b8_27c0, water_programs::load(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 loader_rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -344,7 +351,8 @@ fn load() {
 #[test]
 fn load_passes() {
     for existing in [None, Some(0x70u32)] {
-        check(entry!(0x00b8_3dd0, water_programs::load_passes(Ptr) ->bool))
+        Diff::new(entry!(0x00b8_3dd0, water_programs::load_passes(Ptr) ->bool))
+            .with(check)
             .setup(move |e, _| {
                 pass_rig(e);
                 e.register(SET_BLEND_00B80040, |_, _| Ret::default());

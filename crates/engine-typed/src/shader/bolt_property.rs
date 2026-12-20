@@ -60,39 +60,39 @@ const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
 
-const RAND_MAX_01029790: u32 = 0x0102_9790;
+const RAND_MAX: u32 = 0x0102_9790;
 
-const HALF_01011588: u32 = 0x0101_1588;
+const HALF: u32 = 0x0101_1588;
 
-const ONE_01012070: u32 = 0x0101_2070;
+const ONE: u32 = 0x0101_2070;
 
-const ZERO_01012060: u32 = 0x0101_2060;
+const ZERO: u32 = 0x0101_2060;
 
-const STEP_LIMIT_0101FFA0: u32 = 0x0101_ffa0;
+const STEP_LIMIT: u32 = 0x0101_ffa0;
 
-const STEP_LIMIT_F32_0101E2BC: u32 = 0x0101_e2bc;
+const STEP_LIMIT_F32: u32 = 0x0101_e2bc;
 
-const BOLT_LENGTH_01018BFC: u32 = 0x0101_8bfc;
+const BOLT_LENGTH: u32 = 0x0101_8bfc;
 
-const BOLTS_RADIUS_01016410: u32 = 0x0101_6410;
+const BOLTS_RADIUS: u32 = 0x0101_6410;
 
-const RADIUS_STRENGTH_01017718: u32 = 0x0101_7718;
+const RADIUS_STRENGTH: u32 = 0x0101_7718;
 
-const SUB_SEGMENTS_011AE61C: u32 = 0x011a_e61c;
+const SUB_SEGMENTS: u32 = 0x011a_e61c;
 
-const COLOUR_011A9BE0: u32 = 0x011a_9be0;
+const COLOUR: u32 = 0x011a_9be0;
 
-const POINT_011F426C: u32 = 0x011f_426c;
+const POINT: u32 = 0x011f_426c;
 
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 fn segment(e: &Engine, this: Ptr<BoltShaderProperty>, index: i32) -> u32 {
     e.get(this, BoltShaderProperty::pSegmentData)
-        .wrapping_add((index.cast_unsigned()).wrapping_mul(0x10))
+        .wrapping_add((u32::from_ne_bytes(index.to_ne_bytes())).wrapping_mul(0x10))
 }
 
 fn random_fraction(e: &mut Engine) -> u32 {
     let random = typed_call!(crate::crt::FAMILY, 0x00ec_adb8, crate::crt::math::rand(e));
-    let divisor = f64::from_bits(e.global::<u64>(RAND_MAX_01029790));
+    let divisor = f64::from_bits(e.global::<u64>(RAND_MAX));
     x87_store32(x87_div(f64::from(random), divisor))
 }
 
@@ -289,22 +289,22 @@ pub fn construct(e: &mut Engine, this: Ptr<BoltShaderProperty>) -> Ptr<BoltShade
     e.set(this, BoltShaderProperty::fSegmentLength, one);
     e.set(this, BoltShaderProperty::iSegmentsPerBolt, segments);
     e.set(this, BoltShaderProperty::fSegmentVariance, one);
-    let sub_segments = e.global::<u32>(SUB_SEGMENTS_011AE61C);
+    let sub_segments = e.global::<u32>(SUB_SEGMENTS);
     e.set(this, BoltShaderProperty::fSubSegmentVariance, one);
-    let bolt_length = x87_quiet_bits(e.global::<u32>(BOLT_LENGTH_01018BFC));
+    let bolt_length = x87_quiet_bits(e.global::<u32>(BOLT_LENGTH));
     e.set(this, BoltShaderProperty::iSubSegments, sub_segments);
     e.set(this, BoltShaderProperty::fBoltLength, bolt_length);
     e.set(this, BoltShaderProperty::iNumBolts, 1);
-    let radius = x87_quiet_bits(e.global::<u32>(BOLTS_RADIUS_01016410));
+    let radius = x87_quiet_bits(e.global::<u32>(BOLTS_RADIUS));
     e.set(this, BoltShaderProperty::iTotalAddedSegments, 0);
     e.set(this, BoltShaderProperty::fBoltsRadius, radius);
-    let strength = x87_quiet_bits(e.global::<u32>(RADIUS_STRENGTH_01017718));
+    let strength = x87_quiet_bits(e.global::<u32>(RADIUS_STRENGTH));
     e.set(this, BoltShaderProperty::fBoltsRadiusStrength, strength);
     e.set(this, BoltShaderProperty::fBoltSmallWidth, strength);
     e.set(this, BoltShaderProperty::fBoltGrowWidth, one);
     for colour in [0x154u32, 0x164] {
         for word in 0..4u32 {
-            let value = e.global::<u32>(COLOUR_011A9BE0 + 4 * word);
+            let value = e.global::<u32>(COLOUR + 4 * word);
             e.mem.set_u32(base + colour + 4 * word, value);
         }
     }
@@ -316,7 +316,7 @@ pub fn construct(e: &mut Engine, this: Ptr<BoltShaderProperty>) -> Ptr<BoltShade
         0x00bc_0b40,
         crate::shader::bolt_effect::segment_count(e)
     );
-    let bytes = count.checked_mul(0x10).unwrap_or(u32::MAX);
+    let bytes = count.saturating_mul(0x10);
     let array = e
         .call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, bytes])
         .u32();
@@ -415,12 +415,12 @@ pub fn place_segment(
 
     if 0.0 > x87_m32(d[1]) {
         d = [
-            e.global::<u32>(POINT_011F426C),
-            e.global::<u32>(POINT_011F426C + 4),
-            e.global::<u32>(POINT_011F426C + 8),
+            e.global::<u32>(POINT),
+            e.global::<u32>(POINT + 4),
+            e.global::<u32>(POINT + 8),
         ];
     }
-    let one = f64::from_bits(e.global::<u64>(ONE_01012070));
+    let one = f64::from_bits(e.global::<u64>(ONE));
     d[1] = x87_store32(x87_add(x87_load32(d[1]), one));
     let d = e.with_stack(0xc, |e, local| {
         let local = local.addr();
@@ -443,8 +443,8 @@ pub fn place_segment(
         x87_store32(x87_mul(length, x87_m32(d[2]))),
     ];
     let fraction = x87_store32(x87_div(f64::from(index), f64::from(per_bolt_now)));
-    let half = f64::from_bits(e.global::<u64>(HALF_01011588));
-    let offset = (target.cast_unsigned()).wrapping_mul(0x10);
+    let half = f64::from_bits(e.global::<u64>(HALF));
+    let offset = (u32::from_ne_bytes(target.to_ne_bytes())).wrapping_mul(0x10);
     let scatter = |e: &mut Engine, step: u32, base: u32| {
         let random = random_fraction(e);
         let variance = e.get(this, BoltShaderProperty::fSegmentVariance);
@@ -488,7 +488,7 @@ pub fn place_segment(
     let distance = x87_load32(x87_store32(x87_load32(x87_store32(root))));
     let radius = x87_load32(e.get(this, BoltShaderProperty::fBoltsRadius));
 
-    if !(radius < distance) {
+    if radius.partial_cmp(&distance) != Some(std::cmp::Ordering::Less) {
         return;
     }
     let beyond = x87_sub(
@@ -558,10 +558,10 @@ pub fn reset(e: &mut Engine, this: Ptr<BoltShaderProperty>) {
         BoltShaderProperty::iTotalSegmentCount,
         bolts.wrapping_mul(per_bolt),
     );
-    let half = f64::from_bits(e.global::<u64>(HALF_01011588));
+    let half = f64::from_bits(e.global::<u64>(HALF));
     let mut index = 0i32;
     while index < e.get(this, BoltShaderProperty::iNumBolts) {
-        let offset = (index.cast_unsigned()).wrapping_mul(0x10);
+        let offset = (u32::from_ne_bytes(index.to_ne_bytes())).wrapping_mul(0x10);
         if e.get(this, BoltShaderProperty::bStartFromPoint) != 0 {
             for word in [0u32, 4, 8] {
                 let buffer = e.get(this, BoltShaderProperty::pSegmentData);
@@ -605,6 +605,7 @@ pub fn delete(e: &mut Engine, this: Ptr<BoltShaderProperty>, flags: u8) -> Ptr<B
 }
 
 // Typed from 00bc2540
+#[allow(clippy::too_many_arguments)]
 pub fn passes(
     e: &mut Engine,
     this: Ptr<BoltShaderProperty>,
@@ -765,7 +766,7 @@ pub fn grow_by_distance(e: &mut Engine, this: Ptr<BoltShaderProperty>, step: f32
         x87_m32(smaller),
     ));
     let short_value = x87_load32(short);
-    let zero = f64::from_bits(e.global::<u64>(ZERO_01012060));
+    let zero = f64::from_bits(e.global::<u64>(ZERO));
     let short_value = if short_value < zero { 0.0 } else { short_value };
     let total = e
         .get(this, BoltShaderProperty::iTotalAddedSegments)
@@ -785,10 +786,10 @@ pub fn update(
     _unused_4: u32,
 ) {
     let step_value = x87_load32(step.to_bits());
-    let limit = f64::from_bits(e.global::<u64>(STEP_LIMIT_0101FFA0));
+    let limit = f64::from_bits(e.global::<u64>(STEP_LIMIT));
 
     let step = if step_value > limit {
-        x87_store32(x87_load32(e.global::<u32>(STEP_LIMIT_F32_0101E2BC)))
+        x87_store32(x87_load32(e.global::<u32>(STEP_LIMIT_F32)))
     } else {
         x87_store32(step_value)
     };

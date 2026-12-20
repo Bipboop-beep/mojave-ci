@@ -1,11 +1,11 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::geometry::{scene_init, GEOMETRY};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::ai::AI)
         .family_with_doubles(&engine_typed::forms::FORMS)
@@ -39,7 +39,8 @@ fn base(e: &mut Engine, mode: u32) -> Vec<u32> {
 
 #[test]
 fn modifiers() {
-    check(entry!(0x00c5_fc70, scene_init::strip_update(Ptr, u32, f32) -> Ptr))
+    Diff::new(entry!(0x00c5_fc70, scene_init::strip_update(Ptr, u32, f32) -> Ptr))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let mut args = base(e, c.word(0));
@@ -49,10 +50,11 @@ fn modifiers() {
         .run()
         .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c6_0100,
         scene_init::simple_color(Ptr, u32, Ptr, Ptr, Ptr, f32, f32, f32, f32, f32, f32) -> Ptr
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let mut args = base(e, c.word(0));
@@ -69,16 +71,18 @@ fn modifiers() {
     .run()
     .assert_same();
 
-    check(entry!(0x00c6_33b0, scene_init::parent_velocity(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c6_33b0, scene_init::parent_velocity(Ptr, u32) -> Ptr))
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| base(e, c.word(0)))
+        .with(check)
         .run()
         .assert_same();
 }
 
 #[test]
 fn storage() {
-    check(entry!(0x00c5_a9d0, scene_init::portal_graph(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c5_a9d0, scene_init::portal_graph(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.map(NI_REF_OBJECT_COUNT, 4);
             for addr in [
@@ -98,7 +102,8 @@ fn storage() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c5_edc0, scene_init::append(Ptr, u32)))
+    Diff::new(entry!(0x00c5_edc0, scene_init::append(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             e.register(ARRAY_APPEND, |e, a| {
                 let value = e.mem.u32(a[1]);
@@ -110,7 +115,8 @@ fn storage() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c5_bb10, scene_init::destroy(Ptr)))
+    Diff::new(entry!(0x00c5_bb10, scene_init::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(DESTRUCTOR_BODY, |_, _| Ret::default());
             vec![e.mem.alloc(16)]

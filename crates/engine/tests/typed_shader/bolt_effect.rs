@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use super::post_process::vobject;
 use engine as _;
 use engine_core::prelude::*;
@@ -198,9 +199,8 @@ fn n071_effect(e: &mut Engine) -> u32 {
     e.mem.set_u32(this + 0x2c, array);
     this
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
@@ -208,7 +208,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bc_0600, bolt_effect::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00bc_0600, bolt_effect::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(EFFECT_CONSTRUCT_00BA4080, |_, a| a[0].into_ret());
             e.register(ARRAY_SET_SIZE_00A90180, |_, a| a[0].into_ret());
@@ -222,7 +223,8 @@ fn construct() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00bc_06c0, bolt_effect::setup(Ptr, Ptr, u32)))
+    Diff::new(entry!(0x00bc_06c0, bolt_effect::setup(Ptr, Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.set_global::<u32>(TEXTURE_01201F40, 0x0e60_0000);
@@ -240,7 +242,8 @@ fn setup() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_06c0, bolt_effect::setup(Ptr, Ptr, u32)))
+    Diff::new(entry!(0x00bc_06c0, bolt_effect::setup(Ptr, Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(MEMORY_ALLOCATE, |e, a| {
@@ -262,7 +265,8 @@ fn setup() {
 }
 #[test]
 fn clear_global() {
-    check(entry!(0x00bc_0940, bolt_effect::clear_global()))
+    Diff::new(entry!(0x00bc_0940, bolt_effect::clear_global()))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let shared = object(e, 2);
@@ -274,7 +278,8 @@ fn clear_global() {
 }
 #[test]
 fn compile() {
-    check(entry!(0x00bc_09b0, bolt_effect::compile(Ptr)))
+    Diff::new(entry!(0x00bc_09b0, bolt_effect::compile(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             e.register(PIXEL_PROFILE_00B4F380, |_, _| 0x0e77_0000u32.into_ret());
@@ -286,7 +291,8 @@ fn compile() {
 }
 #[test]
 fn release_textures() {
-    check(entry!(0x00bc_0500, bolt_effect::release_textures(Ptr)))
+    Diff::new(entry!(0x00bc_0500, bolt_effect::release_textures(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0120_1000, 0x1000);
@@ -301,7 +307,8 @@ fn release_textures() {
 }
 #[test]
 fn supply() {
-    check(entry!(0x00bc_0550, bolt_effect::supply(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00bc_0550, bolt_effect::supply(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0120_1000, 0x1000);
@@ -324,7 +331,8 @@ fn supply() {
 }
 #[test]
 fn reset() {
-    check(entry!(0x00bc_0970, bolt_effect::reset(Ptr)))
+    Diff::new(entry!(0x00bc_0970, bolt_effect::reset(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(RENDERER_CALL_00E814B0, |_, _| Ret::default());
@@ -338,7 +346,8 @@ fn reset() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_0970, bolt_effect::reset(Ptr)))
+    Diff::new(entry!(0x00bc_0970, bolt_effect::reset(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(RENDERER_CALL_00E814B0, |_, _| Ret::default());
@@ -356,7 +365,8 @@ fn reset() {
 }
 #[test]
 fn segment_count() {
-    check(entry!(0x00bc_0b40, bolt_effect::segment_count() -> u32))
+    Diff::new(entry!(0x00bc_0b40, bolt_effect::segment_count() -> u32))
+        .with(check)
         .inputs(&[Input::Of(&[u32::MAX, 1, 2, 3]), Input::Of(&[0, 17])])
         .setup(|e, c| {
             rig(e);
@@ -372,7 +382,8 @@ fn segment_count() {
 
 #[test]
 fn destroy() {
-    check(entry!(0x00bc_0360, bolt_effect::destroy(Ptr)))
+    Diff::new(entry!(0x00bc_0360, bolt_effect::destroy(Ptr)))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             engine(e);

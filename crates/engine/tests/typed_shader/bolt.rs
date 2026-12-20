@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -270,9 +271,8 @@ fn geometry_rig(e: &mut Engine) {
     e.set_global(SEGMENT_COUNT_01201F50, 1u32);
     e.set_global(SEGMENTS_011AE61C, 2u32);
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -281,7 +281,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bc_0f80, bolt::destroy(Ptr)))
+    Diff::new(entry!(0x00bc_0f80, bolt::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             destructor_engine(e);
             let shared = object(e, 2);
@@ -300,7 +301,8 @@ fn destroy() {
 }
 #[test]
 fn setup_pass() {
-    check(entry!(0x00bc_1210, bolt::setup_pass(Ptr)))
+    Diff::new(entry!(0x00bc_1210, bolt::setup_pass(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let this = e.mem.alloc(0x194);
@@ -318,7 +320,8 @@ fn setup_pass() {
 }
 #[test]
 fn load_pass() {
-    check(entry!(0x00bc_1570, bolt::load_pass(Ptr) -> bool))
+    Diff::new(entry!(0x00bc_1570, bolt::load_pass(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let this = e.mem.alloc(0x194);
@@ -330,7 +333,8 @@ fn load_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_1570, bolt::load_pass(Ptr) -> bool))
+    Diff::new(entry!(0x00bc_1570, bolt::load_pass(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let this = e.mem.alloc(0x194);
@@ -348,7 +352,8 @@ fn load_pass() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00bc_1950, bolt::create_maps(Ptr)))
+    Diff::new(entry!(0x00bc_1950, bolt::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             super::tile_maps::map_rig(e);
             for page in [0x0120_1000u32, 0x011f_9000] {
@@ -362,7 +367,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_1950, bolt::create_maps(Ptr)))
+    Diff::new(entry!(0x00bc_1950, bolt::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             super::tile_maps::map_rig(e);
             for page in [0x0120_1000u32, 0x011f_9000] {
@@ -377,7 +383,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_1950, bolt::create_maps(Ptr)))
+    Diff::new(entry!(0x00bc_1950, bolt::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             super::tile_maps::map_rig(e);
             for page in [0x0120_1000u32, 0x011f_9000] {
@@ -400,7 +407,8 @@ fn create_maps() {
 }
 #[test]
 fn segment_indices() {
-    check(entry!(0x00bc_0b70, bolt::segment_indices() -> u32))
+    Diff::new(entry!(0x00bc_0b70, bolt::segment_indices() -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.set_global(SEGMENT_COUNT_01201F50, 1u32);
@@ -409,7 +417,8 @@ fn segment_indices() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_0b70, bolt::segment_indices() -> u32))
+    Diff::new(entry!(0x00bc_0b70, bolt::segment_indices() -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.set_global(SEGMENT_COUNT_01201F50, 1u32);
@@ -419,7 +428,8 @@ fn segment_indices() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_0b70, bolt::segment_indices() -> u32))
+    Diff::new(entry!(0x00bc_0b70, bolt::segment_indices() -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
 
@@ -433,7 +443,8 @@ fn segment_indices() {
 }
 #[test]
 fn stop() {
-    check(entry!(0x00bc_1470, bolt::stop(u32, u32)))
+    Diff::new(entry!(0x00bc_1470, bolt::stop(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let wanted = e.mem.alloc(0x20);
@@ -459,7 +470,8 @@ fn stop() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_1470, bolt::stop(u32, u32)))
+    Diff::new(entry!(0x00bc_1470, bolt::stop(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let wanted = e.mem.alloc(0x20);
@@ -488,14 +500,16 @@ fn stop() {
 }
 #[test]
 fn geometry() {
-    check(entry!(0x00bc_15a0, bolt::geometry() -> u32))
+    Diff::new(entry!(0x00bc_15a0, bolt::geometry() -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_15a0, bolt::geometry() -> u32))
+    Diff::new(entry!(0x00bc_15a0, bolt::geometry() -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             let existing = e.mem.alloc(0xc0);
@@ -507,7 +521,8 @@ fn geometry() {
 }
 #[test]
 fn start() {
-    check(entry!(0x00bc_18d0, bolt::start(u32) -> u32))
+    Diff::new(entry!(0x00bc_18d0, bolt::start(u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             let clone = e.mem.alloc(0xc0);
@@ -525,7 +540,8 @@ fn start() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_18d0, bolt::start(u32) -> u32))
+    Diff::new(entry!(0x00bc_18d0, bolt::start(u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             let clone = e.mem.alloc(0xc0);
@@ -543,7 +559,8 @@ fn start() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_18d0, bolt::start(u32) -> u32))
+    Diff::new(entry!(0x00bc_18d0, bolt::start(u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             let clone = e.mem.alloc(0xc0);
@@ -565,7 +582,8 @@ fn start() {
 #[test]
 fn construct() {
     for (count, model) in [(0u32, 1i32), (0, 3), (3, 2), (0x8000_0001, 3)] {
-        check(entry!(0x00bc_0c90,bolt::construct(Ptr,Ptr)->Ptr))
+        Diff::new(entry!(0x00bc_0c90,bolt::construct(Ptr,Ptr)->Ptr))
+            .with(check)
             .setup(move |e, _| {
                 rig(e);
                 e.register(MEMSET, |_, a| a[0].into_ret());
@@ -604,7 +622,8 @@ fn construct() {
 }
 #[test]
 fn create() {
-    check(entry!(0x00bc_10e0,bolt::create()->Ptr))
+    Diff::new(entry!(0x00bc_10e0,bolt::create()->Ptr))
+        .with(check)
         .setup(|e, _| {
             super::beam::creator(e, 0x00bc_0c90, &[]);
             vec![]

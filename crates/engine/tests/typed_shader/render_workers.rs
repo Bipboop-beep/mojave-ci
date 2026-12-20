@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -88,9 +89,8 @@ fn quiet(e: &mut Engine, addresses: &[u32]) {
         e.register(addr, |_, _| Ret::default());
     }
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::ai::AI)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -99,7 +99,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn create_threads() {
-    check(entry!(0x00ba_3720, render_workers::create_threads(Ptr)))
+    Diff::new(entry!(0x00ba_3720, render_workers::create_threads(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             e.map(0x0120_0000, 0x1000);
@@ -109,7 +110,8 @@ fn create_threads() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_3720, render_workers::create_threads(Ptr)))
+    Diff::new(entry!(0x00ba_3720, render_workers::create_threads(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             e.map(0x0120_0000, 0x1000);
@@ -123,7 +125,8 @@ fn create_threads() {
 }
 #[test]
 fn destroy_arrays() {
-    check(entry!(0x00ba_3620, render_workers::destroy_arrays(Ptr)))
+    Diff::new(entry!(0x00ba_3620, render_workers::destroy_arrays(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e, true);
             e.register(VECTOR_DESTRUCT, |_, _| Ret::default());
@@ -135,7 +138,8 @@ fn destroy_arrays() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00ba_3690, render_workers::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00ba_3690, render_workers::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             engine(e, true);
             e.register(VECTOR_CONSTRUCT, |_, _| Ret::default());
@@ -150,10 +154,11 @@ fn construct() {
 }
 #[test]
 fn add_thread() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_2e00,
         render_workers::add_thread(Ptr, i32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.register(ALLOCATOR_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
         quiet(
@@ -172,10 +177,11 @@ fn add_thread() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_2e00,
         render_workers::add_thread(Ptr, i32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.register(ALLOCATOR_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
         quiet(
@@ -195,10 +201,11 @@ fn add_thread() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_2e00,
         render_workers::add_thread(Ptr, i32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.register(ALLOCATOR_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
         quiet(
@@ -218,10 +225,11 @@ fn add_thread() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_2e00,
         render_workers::add_thread(Ptr, i32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.register(ALLOCATOR_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
         quiet(
@@ -244,7 +252,8 @@ fn add_thread() {
 }
 #[test]
 fn delete() {
-    check(entry!(0x00ba_2ff0, render_workers::delete(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00ba_2ff0, render_workers::delete(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             quiet(
                 e,
@@ -257,7 +266,8 @@ fn delete() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_2ff0, render_workers::delete(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00ba_2ff0, render_workers::delete(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             quiet(
                 e,
@@ -273,7 +283,8 @@ fn delete() {
 }
 #[test]
 fn run() {
-    check(entry!(0x00ba_3190, render_workers::run()))
+    Diff::new(entry!(0x00ba_3190, render_workers::run()))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             e.map(0x0120_0000, 0x1000);
@@ -321,7 +332,8 @@ fn run() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_3190, render_workers::run()))
+    Diff::new(entry!(0x00ba_3190, render_workers::run()))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             e.map(0x0120_0000, 0x1000);

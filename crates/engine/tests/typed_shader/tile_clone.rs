@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -76,9 +77,8 @@ const TEXTURE_RTTI_011F444C: u32 = 0x011f_444c;
 
 const TEXTURE_SLOT_9C: u32 = 0x9c;
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -87,7 +87,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn scale_depth() {
-    check(entry!(0x00bb_8140, tile_clone::scale_depth(Ptr, f32)))
+    Diff::new(entry!(0x00bb_8140, tile_clone::scale_depth(Ptr, f32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0x40);
@@ -95,7 +96,8 @@ fn scale_depth() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_8140, tile_clone::scale_depth(Ptr, f32)))
+    Diff::new(entry!(0x00bb_8140, tile_clone::scale_depth(Ptr, f32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.set_global(END_DISTANCE, 0x7f80_0001u32);
@@ -107,7 +109,8 @@ fn scale_depth() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bb_7d70, tile_clone::destroy(Ptr)))
+    Diff::new(entry!(0x00bb_7d70, tile_clone::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             tile_rig(e);
             let this = e.mem.alloc(0xb0);
@@ -124,7 +127,8 @@ fn destroy() {
 }
 #[test]
 fn create() {
-    check(entry!(0x00bb_7ef0, tile_clone::create() -> u32))
+    Diff::new(entry!(0x00bb_7ef0, tile_clone::create() -> u32))
+        .with(check)
         .setup(|e, _| {
             tile_rig(e);
             e.map(0x0f00_2000, 0x1000);
@@ -134,7 +138,8 @@ fn create() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_7ef0, tile_clone::create() -> u32))
+    Diff::new(entry!(0x00bb_7ef0, tile_clone::create() -> u32))
+        .with(check)
         .setup(|e, _| {
             tile_rig(e);
             e.map(0x0f00_2000, 0x1000);
@@ -148,7 +153,8 @@ fn create() {
 }
 #[test]
 fn clone_property() {
-    check(entry!(0x00bb_7e70, tile_clone::clone_property(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00bb_7e70, tile_clone::clone_property(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(TILE_SHADER_PROPERTY_CONSTRUCTOR, |_, a| a[0].into_ret());
             e.register(TILE_SHADER_PROPERTY_COPY_MEMBERS, |_, _| Ret::default());
@@ -157,7 +163,8 @@ fn clone_property() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_7e70, tile_clone::clone_property(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00bb_7e70, tile_clone::clone_property(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(TILE_SHADER_PROPERTY_CONSTRUCTOR, |_, a| a[0].into_ret());
             e.register(TILE_SHADER_PROPERTY_COPY_MEMBERS, |_, _| Ret::default());
@@ -169,7 +176,8 @@ fn clone_property() {
 }
 #[test]
 fn viewer_strings() {
-    check(entry!(0x00bb_7f90, tile_clone::viewer_strings(Ptr, u32)))
+    Diff::new(entry!(0x00bb_7f90, tile_clone::viewer_strings(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             const NAME_SLOT: u32 = 0x03e0_0000;
 
@@ -222,7 +230,8 @@ fn viewer_strings() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_7f90, tile_clone::viewer_strings(Ptr, u32)))
+    Diff::new(entry!(0x00bb_7f90, tile_clone::viewer_strings(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             const NAME_SLOT: u32 = 0x03e0_0000;
 

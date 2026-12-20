@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -53,15 +54,15 @@ fn rig(e: &mut Engine) {
 const MAP_SLOTS: u32 = 0x0e30_0000;
 
 const MAP_VTABLE: u32 = 0x0e31_0000;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00bd_5a60, lod_maps::create_maps(Ptr)))
+    Diff::new(entry!(0x00bd_5a60, lod_maps::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let targets: Vec<u32> = (0..0x20u32).map(|i| MAP_SLOTS + 4 * i).collect();
@@ -81,7 +82,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_5a60, lod_maps::create_maps(Ptr)))
+    Diff::new(entry!(0x00bd_5a60, lod_maps::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let targets: Vec<u32> = (0..0x20u32).map(|i| MAP_SLOTS + 4 * i).collect();

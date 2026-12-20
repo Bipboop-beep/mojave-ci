@@ -1952,7 +1952,6 @@ fn description_tiles(e: &Engine, this: u32) -> (u32, u32) {
 
 /// A trait's id by name (`Tile::TextToTrait`, by address).
 #[inline]
-
 /// The scroll tile's scale (its trait named at `01074eb8`), as the float the exe stores.
 fn scroll_scale(e: &mut Engine, scroll: u32) -> f32 {
     let id = super::menu_manager_p2::trait_by_name(e, SCROLL_SCALE_TEXT);

@@ -103,6 +103,7 @@ fn entry_matches(
     e.get(entry, RenderedTextureData::uFlags) | 0x22 == flags | 0x22
 }
 // Typed from 00b6d5e0
+#[allow(clippy::too_many_arguments)]
 pub fn borrow(
     e: &mut Engine,
     this: Ptr,
@@ -190,7 +191,7 @@ pub fn borrow(
         let made = typed_call!(
             FAMILY,
             0x00b6_d170,
-            crate::shader::texture_kinds::make(
+            crate::shader::texture_kinds::make_target(
                 e,
                 crate::word_as(this),
                 crate::word_as(renderer),

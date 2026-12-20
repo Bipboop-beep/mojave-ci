@@ -1616,7 +1616,7 @@ fn erase(
     out: Ptr,
     first: u32,
     last: u32,
-    remove_range: impl FnOnce(&mut Engine, u32, u32, u32) -> u32,
+    erase_range: impl FnOnce(&mut Engine, u32, u32, u32) -> u32,
 ) -> Ptr {
     let vector = this.addr();
     let start = vector_iterator(e, vector, first);
@@ -1630,7 +1630,7 @@ fn erase(
         e.mem.set_u32(end_at + 4, end.1);
         if e.call(ITERATORS_DIFFER, &args![start_at, end_at]).bool() {
             let old_last = e.mem.u32(vector + LAST);
-            let new_last = remove_range(e, start.1, end.1, old_last);
+            let new_last = erase_range(e, start.1, end.1, old_last);
             e.mem.set_u32(vector + LAST, new_last);
         }
     });

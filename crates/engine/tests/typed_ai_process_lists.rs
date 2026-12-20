@@ -2194,6 +2194,7 @@ fn process_lists_destroy() {
             0x006e_bde0,
             0x0090_64e0,
             0x0043_b460,
+            0x00b0_0ec0,
         ])
         .goes_by_address(&[0x004e_de70, 0x0096_a930, 0x00ec_5fce])
         .inputs(&[])

@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use super::post_process::vobject;
 const VIEWER_STRING: u32 = 0x00a7_d330;
 
@@ -184,9 +185,8 @@ const GET_PROPERTY: u32 = 0x00a5_9d30;
 const USE_PROPERTY_00654640: u32 = 0x0065_4640;
 
 const RENDERER_CALL_00E814B0: u32 = 0x00e8_14b0;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_core::typed::leaf::LEAVES)
         .family_with_doubles(&engine_typed::process::PROCESS)
@@ -197,7 +197,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bc_4830, beam::construct(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x00bc_4830, beam::construct(Ptr, Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(MEMSET, |_, a| a[0].into_ret());
@@ -213,7 +214,8 @@ fn construct() {
 }
 #[test]
 fn clear_global() {
-    check(entry!(0x00bc_4610, beam::clear_global()))
+    Diff::new(entry!(0x00bc_4610, beam::clear_global()))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0120_1000, 0x1000);
@@ -226,7 +228,8 @@ fn clear_global() {
 }
 #[test]
 fn compile() {
-    check(entry!(0x00bc_4680, beam::compile(Ptr)))
+    Diff::new(entry!(0x00bc_4680, beam::compile(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             e.register(PIXEL_PROFILE_00B4F380, |_, _| 0x0e55_0000u32.into_ret());
@@ -238,7 +241,8 @@ fn compile() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bc_49a0, beam::destroy(Ptr)))
+    Diff::new(entry!(0x00bc_49a0, beam::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0120_1000, 0x1000);
@@ -256,7 +260,8 @@ fn destroy() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00bc_4ea0, beam::setup(Ptr) -> bool))
+    Diff::new(entry!(0x00bc_4ea0, beam::setup(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             noop(e, &[STAGE_CALL_00E890C0]);
@@ -268,7 +273,8 @@ fn setup() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_4ea0, beam::setup(Ptr) -> bool))
+    Diff::new(entry!(0x00bc_4ea0, beam::setup(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             noop(e, &[STAGE_CALL_00E890C0]);
@@ -287,7 +293,8 @@ fn setup() {
 }
 #[test]
 fn create_pass() {
-    check(entry!(0x00bc_4c00, beam::create_pass(Ptr)))
+    Diff::new(entry!(0x00bc_4c00, beam::create_pass(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let this = e.mem.alloc(0xc0);
@@ -301,7 +308,8 @@ fn create_pass() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00bc_4ed0, beam::create_maps(Ptr)))
+    Diff::new(entry!(0x00bc_4ed0, beam::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             const MAP_SLOTS: u32 = 0x0e30_0000;
             const MAP_VTABLE: u32 = 0x0e31_0000;
@@ -322,7 +330,8 @@ fn create_maps() {
 }
 #[test]
 fn create_property() {
-    check(entry!(0x00bc_4340, beam::create_property() -> u32))
+    Diff::new(entry!(0x00bc_4340, beam::create_property() -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(NI_ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -336,7 +345,8 @@ fn create_property() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_4340, beam::create_property() -> u32))
+    Diff::new(entry!(0x00bc_4340, beam::create_property() -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(PROPERTY_CONSTRUCT_00BC3BB0, |_, a| (a[0] + 1).into_ret());
@@ -353,7 +363,8 @@ fn create_property() {
 }
 #[test]
 fn clone_property() {
-    check(entry!(0x00bc_43b0, beam::clone_property(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00bc_43b0, beam::clone_property(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(NI_ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -367,7 +378,8 @@ fn clone_property() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_43b0, beam::clone_property(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00bc_43b0, beam::clone_property(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(PROPERTY_CONSTRUCT_00BC3BB0, |_, a| (a[0] + 1).into_ret());
@@ -384,7 +396,8 @@ fn clone_property() {
 }
 #[test]
 fn viewer_strings() {
-    check(entry!(0x00bc_4460, beam::viewer_strings(Ptr, u32)))
+    Diff::new(entry!(0x00bc_4460, beam::viewer_strings(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0120_1000, 0x1000);
@@ -415,7 +428,8 @@ fn viewer_strings() {
 }
 #[test]
 fn setup_geometry() {
-    check(entry!(0x00bc_45d0, beam::setup_geometry(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00bc_45d0, beam::setup_geometry(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(PP_LIGHTING_SETUP_GEOMETRY, |_, _| 1u32.into_ret());
@@ -425,7 +439,8 @@ fn setup_geometry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_45d0, beam::setup_geometry(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00bc_45d0, beam::setup_geometry(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(USE_PROPERTY_00654640, |_, _| Ret::default());
@@ -438,7 +453,8 @@ fn setup_geometry() {
 }
 #[test]
 fn reset() {
-    check(entry!(0x00bc_4640, beam::reset(Ptr)))
+    Diff::new(entry!(0x00bc_4640, beam::reset(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(RENDERER_CALL_00E814B0, |_, _| Ret::default());
@@ -451,7 +467,8 @@ fn reset() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_4640, beam::reset(Ptr)))
+    Diff::new(entry!(0x00bc_4640, beam::reset(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(RENDERER_CALL_00E814B0, |_, _| Ret::default());
@@ -468,7 +485,8 @@ fn reset() {
 }
 #[test]
 fn bind_fog_passes() {
-    check(entry!(0x00bc_52f0, beam::bind_fog_passes(Ptr)))
+    Diff::new(entry!(0x00bc_52f0, beam::bind_fog_passes(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = vobject(e, 0x200, &[]);
@@ -535,7 +553,8 @@ pub(super) fn creator(e: &mut Engine, constructor: u32, direct: &[u32]) {
 }
 #[test]
 fn load_fog_vertex() {
-    check(entry!(0x00bc_5070, beam::load_fog_vertex(Ptr)))
+    Diff::new(entry!(0x00bc_5070, beam::load_fog_vertex(Ptr)))
+        .with(check)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, c| {
             loader_rig(e);
@@ -548,7 +567,8 @@ fn load_fog_vertex() {
 }
 #[test]
 fn load_fog_pixel() {
-    check(entry!(0x00bc_51a0, beam::load_fog_pixel(Ptr)))
+    Diff::new(entry!(0x00bc_51a0, beam::load_fog_pixel(Ptr)))
+        .with(check)
         .inputs(&[engine_core::typed::diff::Input::Flag])
         .setup(|e, c| {
             loader_rig(e);
@@ -561,7 +581,8 @@ fn load_fog_pixel() {
 }
 #[test]
 fn create() {
-    check(entry!(0x00bc_4af0,beam::create()->Ptr))
+    Diff::new(entry!(0x00bc_4af0,beam::create()->Ptr))
+        .with(check)
         .setup(|e, _| {
             super::beam::creator(e, 0x00bc_4830, &[]);
             vec![]

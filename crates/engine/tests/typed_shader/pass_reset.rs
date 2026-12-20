@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -12,14 +13,14 @@ const OBJECTS_011FDA48: u32 = 0x011f_da48;
 const OBJECTS_011FDA48_BYTES: u32 = 0x340;
 
 const TAIL_00E814B0: u32 = 0x00e8_14b0;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
 }
 #[test]
 fn reset() {
-    check(entry!(0x00b7_1b90, pass_reset::reset(Ptr)))
+    Diff::new(entry!(0x00b7_1b90, pass_reset::reset(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_d000, 0x1000);
             e.put_vtable(0x0f00_1000, &[0x0f00_0000; 0x29]);
@@ -41,7 +42,8 @@ fn reset() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_1b90, pass_reset::reset(Ptr)))
+    Diff::new(entry!(0x00b7_1b90, pass_reset::reset(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_d000, 0x1000);
             e.put_vtable(0x0f00_1000, &[0x0f00_0000; 0x29]);

@@ -88,7 +88,7 @@ pub(super) fn compile_source(
     } else {
         engine_core::typed_call!(
             crate::crt::FAMILY,
-            FORMAT,
+            0x0040_6d00,
             crate::crt::game_wrappers::sprintf_s(e, &args![name, 0x104u32, format]);
             words name, 0x104u32, format
         );

@@ -20,13 +20,13 @@ const BLOOD_SPLATTER_VTABLE: u32 = 0x010a_f8e8;
 
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
-const POINTER_CONSTRUCT_006694E0: u32 = 0x0066_94e0;
+const POINTER_CONSTRUCT: u32 = 0x0066_94e0;
 
-const POINTER_DESTRUCT_0045CEC0: u32 = 0x0045_cec0;
+const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
-const PASS_LOG_011FEDD0: u32 = 0x011f_edd0;
+const PASS_LOG: u32 = 0x011f_edd0;
 
-const PASS_LOG_COUNT_011FF0F0: u32 = 0x011f_f0f0;
+const PASS_LOG_COUNT: u32 = 0x011f_f0f0;
 
 const SOURCE_TEXTURE_RTTI: u32 = 0x011f_444c;
 
@@ -69,7 +69,7 @@ pub fn destroy(e: &mut Engine, this: Ptr<Splatter>) {
             crate::word_as(base + 0x60),
             4,
             crate::word_as(2u32),
-            crate::word_as(POINTER_DESTRUCT_0045CEC0)
+            crate::word_as(POINTER_DESTRUCT)
         )
     );
     typed_call!(
@@ -95,13 +95,7 @@ pub fn construct(e: &mut Engine, this: Ptr<Splatter>) -> Ptr<Splatter> {
     e.mem.set_u32(base, BLOOD_SPLATTER_VTABLE);
     e.call(
         VECTOR_CONSTRUCT,
-        &args![
-            base + 0x60,
-            4u32,
-            2u32,
-            POINTER_CONSTRUCT_006694E0,
-            POINTER_DESTRUCT_0045CEC0
-        ],
+        &args![base + 0x60, 4u32, 2u32, POINTER_CONSTRUCT, POINTER_DESTRUCT],
     );
     e.set(this, Splatter::TextureClampMode, 0);
     e.set(this, Splatter::pfFadeAlpha, 0);
@@ -157,6 +151,7 @@ pub fn copy_members(e: &mut Engine, this: Ptr<Splatter>, clone: u32, process: u3
 }
 
 // Typed from 00b81330
+#[allow(clippy::too_many_arguments)]
 pub fn passes(
     e: &mut Engine,
     this: Ptr<BSShaderProperty>,
@@ -201,16 +196,15 @@ pub fn passes(
         );
         e.set(this, BSShaderProperty::iLastRenderPassState, key);
     }
-    let count = e.mem.u32(PASS_LOG_COUNT_011FF0F0);
-    if count.cast_signed() < 100 {
-        let entry = PASS_LOG_011FEDD0.wrapping_add(count.wrapping_mul(8));
+    let count = e.mem.u32(PASS_LOG_COUNT);
+    if i32::from_ne_bytes(count.to_ne_bytes()) < 100 {
+        let entry = PASS_LOG.wrapping_add(count.wrapping_mul(8));
         e.mem.set_u32(entry, geometry);
         let list = e.get(this, BSShaderProperty::pRenderPassList);
         let passes = e.mem.u32(list.wrapping_add(4));
         let first = e.mem.u32(passes);
         e.mem.set_u32(entry.wrapping_add(4), first);
-        e.mem
-            .set_u32(PASS_LOG_COUNT_011FF0F0, count.wrapping_add(1));
+        e.mem.set_u32(PASS_LOG_COUNT, count.wrapping_add(1));
     }
     e.get(this, BSShaderProperty::pRenderPassList)
 }

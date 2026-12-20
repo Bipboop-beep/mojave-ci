@@ -18,6 +18,7 @@ fn flag_bit(e: &mut Engine, this: Ptr<BSShaderProperty>, bit: u32) -> bool {
 
 use super::splatter_property::rtti_chain_has;
 // Typed from 00b6f5c0
+#[allow(clippy::too_many_arguments)]
 pub fn passes(
     e: &mut Engine,
     this: Ptr<BSShaderProperty>,

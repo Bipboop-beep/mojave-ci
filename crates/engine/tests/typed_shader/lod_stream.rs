@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -18,15 +19,15 @@ fn object_with_slot(e: &mut Engine, target: u32) -> u32 {
 }
 
 const IS_EQUAL_00C9A420: u32 = 0x00c9_a420;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::havok::HAVOK)
 }
 #[test]
 fn load() {
-    check(entry!(0x00b7_0260, lod_stream::load(Ptr, Ptr)))
+    Diff::new(entry!(0x00b7_0260, lod_stream::load(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(SHADER_PROPERTY_LOAD_BINARY, |_, _| Ret::default());
             args![0x1000u32, 0x2000u32].to_vec()
@@ -36,7 +37,8 @@ fn load() {
 }
 #[test]
 fn apply() {
-    check(entry!(0x00b7_0290, lod_stream::apply(Ptr, u32)))
+    Diff::new(entry!(0x00b7_0290, lod_stream::apply(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             const SLOT: u32 = 0x0100_00c8;
 
@@ -50,7 +52,8 @@ fn apply() {
 }
 #[test]
 fn copy() {
-    check(entry!(0x00b7_02b0, lod_stream::copy(Ptr, u32, u32)))
+    Diff::new(entry!(0x00b7_02b0, lod_stream::copy(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             const SLOT: u32 = 0x0100_00c8;
 
@@ -64,14 +67,16 @@ fn copy() {
 }
 #[test]
 fn equal() {
-    check(entry!(0x00b7_0270, lod_stream::equal(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b7_0270, lod_stream::equal(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(IS_EQUAL_00C9A420, |_, a| (a[1] << 8).into_ret());
             args![0x10u32, 1u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_0270, lod_stream::equal(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b7_0270, lod_stream::equal(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(IS_EQUAL_00C9A420, |_, a| a[1].into_ret());
             args![0x10u32, 0x7u32].to_vec()

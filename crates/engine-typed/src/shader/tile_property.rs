@@ -38,7 +38,7 @@ const TILE_SHADER_PROPERTY_VTABLE: u32 = 0x010b_9d28;
 
 const NI_STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 
-const STREAM_SAVE_C_STRING_00A64160: u32 = 0x00a6_4160;
+const STREAM_SAVE_C_STRING: u32 = 0x00a6_4160;
 
 // Typed from 00bb7a10
 pub fn set_texture(e: &mut Engine, this: Ptr<TileShaderProperty>, texture: u32) {
@@ -56,6 +56,7 @@ pub fn set_texture(e: &mut Engine, this: Ptr<TileShaderProperty>, texture: u32) 
 }
 
 // Typed from 00bb7a60
+#[allow(clippy::too_many_arguments)]
 pub fn passes(
     e: &mut Engine,
     this: Ptr<TileShaderProperty>,
@@ -212,7 +213,7 @@ pub fn save(e: &mut Engine, this: Ptr<TileShaderProperty>, stream: u32) {
     let position = e.mem.u32(output.wrapping_add(4)).wrapping_add(wrote);
     e.mem.set_u32(output.wrapping_add(4), position);
     let text = e.get(this, TileShaderProperty::TextureFilename_pString);
-    e.call(STREAM_SAVE_C_STRING_00A64160, &args![stream, text]);
+    e.call(STREAM_SAVE_C_STRING, &args![stream, text]);
 }
 
 // Typed from 00bb7c30

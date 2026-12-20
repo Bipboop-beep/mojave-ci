@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -148,9 +149,8 @@ fn shader_with_pointers(e: &mut Engine) -> (u32, u32, u32, u32) {
 const PASSES_END_012023C8: u32 = 0x0120_23c8;
 
 const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -158,7 +158,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bd_44c0, branch::construct(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x00bd_44c0, branch::construct(Ptr, Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(SHADER_BASE_CONSTRUCT_00B79B00, |_, a| a[0].into_ret());
@@ -171,7 +172,8 @@ fn construct() {
 }
 #[test]
 fn setup_constants() {
-    check(entry!(0x00bd_3270, branch::setup_constants(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00bd_3270, branch::setup_constants(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(SHADOW_LIGHT_SETUP_PASS_CONSTANTS, |_, a| {
@@ -184,7 +186,8 @@ fn setup_constants() {
 }
 #[test]
 fn load_pixel() {
-    check(entry!(0x00bd_3c60, branch::load_pixel(Ptr)))
+    Diff::new(entry!(0x00bd_3c60, branch::load_pixel(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             e.map(0x011a_d000, 0x1000);
@@ -206,7 +209,8 @@ fn load_pixel() {
 }
 #[test]
 fn setup_geometry() {
-    check(entry!(0x00bd_3fc0, branch::setup_geometry(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00bd_3fc0, branch::setup_geometry(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let table = vtable(e);
@@ -223,7 +227,8 @@ fn setup_geometry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_3fc0, branch::setup_geometry(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00bd_3fc0, branch::setup_geometry(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let table = vtable(e);
@@ -245,7 +250,8 @@ fn setup_geometry() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bd_4570, branch::destroy(Ptr)))
+    Diff::new(entry!(0x00bd_4570, branch::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[VECTOR_DESTRUCT, BASE_DESTRUCT_00B79DE0]);
@@ -257,7 +263,8 @@ fn destroy() {
 }
 #[test]
 fn reset() {
-    check(entry!(0x00bd_46a0, branch::reset(Ptr) -> bool))
+    Diff::new(entry!(0x00bd_46a0, branch::reset(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[CALL_00BE0870]);
@@ -270,7 +277,8 @@ fn reset() {
 }
 #[test]
 fn load() {
-    check(entry!(0x00bd_3f80, branch::load(Ptr)))
+    Diff::new(entry!(0x00bd_3f80, branch::load(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             let this = vobject(e, 8, &[]);
@@ -279,7 +287,8 @@ fn load() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_3f80, branch::load(Ptr)))
+    Diff::new(entry!(0x00bd_3f80, branch::load(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             let this = vobject(e, 8, &[]);
@@ -291,7 +300,8 @@ fn load() {
 }
 #[test]
 fn load_table() {
-    check(entry!(0x00bd_4000, branch::load_table(Ptr)))
+    Diff::new(entry!(0x00bd_4000, branch::load_table(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x0120_2000, 0x1000);
             let this = vobject(e, 8, &[]);
@@ -322,7 +332,8 @@ pub(super) fn vobject(e: &mut Engine, size: u32, answers: &[(u32, u32)]) -> u32 
 #[test]
 fn load_vertex() {
     for model in [1i32, 2] {
-        check(entry!(0x00bd_3280, branch::load_vertex(Ptr)))
+        Diff::new(entry!(0x00bd_3280, branch::load_vertex(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 loader_rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -336,7 +347,8 @@ fn load_vertex() {
 
 #[test]
 fn create() {
-    check(entry!(0x00bd_4750, branch::create() -> Ptr))
+    Diff::new(entry!(0x00bd_4750, branch::create() -> Ptr))
+        .with(check)
         .setup(move |e, _| {
             super::beam::creator(e, 0x00bd_44c0, &[]);
             vec![]

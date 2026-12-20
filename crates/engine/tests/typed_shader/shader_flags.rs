@@ -1,16 +1,17 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::shader::{shader_flags, SHADER};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
 }
 #[test]
 fn pack() {
-    check(entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32))
+    Diff::new(entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let plane = e.mem.alloc(0xf0);
             for offset in 0xe6..0xea {
@@ -20,7 +21,8 @@ fn pack() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32))
+    Diff::new(entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let plane = e.mem.alloc(0xf0);
             for offset in 0xe6..0xea {
@@ -31,7 +33,8 @@ fn pack() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32))
+    Diff::new(entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let plane = e.mem.alloc(0xf0);
             for offset in 0xe6..0xea {
@@ -43,7 +46,8 @@ fn pack() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32))
+    Diff::new(entry!(0x00b5_aa00, shader_flags::pack(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let plane = e.mem.alloc(0xf0);
             for offset in 0xe6..0xea {

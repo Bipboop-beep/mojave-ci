@@ -1085,7 +1085,7 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
     let shader = engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00bc_18d0,
-        crate::shader::bolt::start(e, crate::word_as(node)); words node, 1u32
+        crate::shader::bolt::start(e, crate::word_as(node)); words node; unused 1u32
     );
     typed_call!(
         crate::scene::FAMILY,
@@ -2175,7 +2175,7 @@ pub fn fn_008139f0(e: &mut Engine, this: Ptr, target: u32, item: u32) {
     let shader = engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00bc_18d0,
-        crate::shader::bolt::start(e, crate::word_as(node)); words node, 0u32
+        crate::shader::bolt::start(e, crate::word_as(node)); words node; unused 0u32
     );
     if shader != 0 {
         configure_shader(e, &SEGMENT_SHADER, &move |_: &mut Engine| shader);

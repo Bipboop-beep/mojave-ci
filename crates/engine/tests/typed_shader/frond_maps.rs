@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -73,16 +74,16 @@ fn setup(e: &mut Engine, dimmer: u8) -> u32 {
     e.register(SET_SHADER_CONSTANTS_00BB2F50, |_, _| Ret::default());
     e.mem.alloc(0xa8)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
 fn create_maps() {
     for dimmer in [0, 1] {
-        check(entry!(0x00bd_3000, frond_maps::create_maps(Ptr)))
+        Diff::new(entry!(0x00bd_3000, frond_maps::create_maps(Ptr)))
+            .with(check)
             .setup(move |e, _| vec![setup(e, dimmer)])
             .run()
             .assert_same();

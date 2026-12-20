@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -30,19 +31,19 @@ const MENU_GET_ID: u32 = 0x0000_1340;
 const MENU_USER_TRAIT: u32 = 0x0000_1400;
 const MENU_DELETE: u32 = 0x0000_1000;
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&DISPATCH)
+fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::interface::INTERFACE)
 }
 
 #[test]
 fn init() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_ef30,
         tile_menu::init(Ptr<TileMenu>, Ptr<Tile>, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         quiet(e, &[TILE_INIT, TILE_SET_FLOAT, TILE_SET_NEEDS_UPDATE]);
         e.map(INITIAL_TRAIT_FC1, 4);
@@ -58,7 +59,8 @@ fn init() {
 
 #[test]
 fn destroy() {
-    check(entry!(0x00a1_eff0, tile_menu::destroy(Ptr<TileMenu>)))
+    Diff::new(entry!(0x00a1_eff0, tile_menu::destroy(Ptr<TileMenu>)))
+        .with(check)
         .setup(|e, _| {
             quiet(
                 e,
@@ -79,7 +81,8 @@ fn destroy() {
         .run()
         .assert_same();
 
-    check(entry!(0x00a1_eff0, tile_menu::destroy(Ptr<TileMenu>)))
+    Diff::new(entry!(0x00a1_eff0, tile_menu::destroy(Ptr<TileMenu>)))
+        .with(check)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             quiet(
@@ -106,7 +109,8 @@ fn destroy() {
         .run()
         .assert_same();
 
-    check(entry!(0x00a1_eff0, tile_menu::destroy(Ptr<TileMenu>)))
+    Diff::new(entry!(0x00a1_eff0, tile_menu::destroy(Ptr<TileMenu>)))
+        .with(check)
         .setup(|e, _| {
             quiet(e, &[TILE_RELEASE, TILE_DESTRUCTOR]);
             let this = e.new_object::<TileMenu>();
@@ -120,10 +124,11 @@ fn destroy() {
 
 #[test]
 fn post_parse() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f160,
         tile_menu::post_parse(Ptr<TileMenu>, i32, f32, u32) -> Ptr<TileMenu>
     ))
+    .with(check)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let stacking = if c.word(0) == 0 { 102. } else { 103. };
@@ -139,10 +144,11 @@ fn post_parse() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f160,
         tile_menu::post_parse(Ptr<TileMenu>, i32, f32, u32) -> Ptr<TileMenu>
     ))
+    .with(check)
     .setup(|e, _| {
         post_parse_engine(e, f64::NAN);
         let menu = menu(e, 0x3f0);
@@ -154,10 +160,11 @@ fn post_parse() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f160,
         tile_menu::post_parse(Ptr<TileMenu>, i32, f32, u32) -> Ptr<TileMenu>
     ))
+    .with(check)
     .setup(|e, _| {
         post_parse_engine(e, 0.0);
         let menu = menu(e, 0x43c);
@@ -169,10 +176,11 @@ fn post_parse() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f160,
         tile_menu::post_parse(Ptr<TileMenu>, i32, f32, u32) -> Ptr<TileMenu>
     ))
+    .with(check)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         use engine_core::extend::{Hook, Owner, SiteSlot};
@@ -189,10 +197,11 @@ fn post_parse() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f160,
         tile_menu::post_parse(Ptr<TileMenu>, i32, f32, u32) -> Ptr<TileMenu>
     ))
+    .with(check)
     .setup(|e, _| {
         post_parse_engine(e, 0.);
         e.register(INTERFACE_CREATE_MENU_BY_CLASS, |_, _| Ret::default());
@@ -205,10 +214,11 @@ fn post_parse() {
 
 #[test]
 fn force_texture_release() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f310,
         tile_menu::force_texture_release(Ptr<TileMenu>)
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 0x3ec, 0x3ef, 0x3ed])])
     .setup(|e, c| {
         e.register(TILE_FORCE_TEXTURE_RELEASE, |_, _| Ret::default());
@@ -256,7 +266,7 @@ fn post_parse_engine(e: &mut Engine, stacking: f64) {
         ],
     );
     e.register(FTOL, |_, a| Ret {
-        eax: engine_core::x87::fistp_chop(f64::take(a, &mut 0)).cast_unsigned(),
+        eax: u32::from_ne_bytes(engine_core::x87::fistp_chop(f64::take(a, &mut 0)).to_ne_bytes()),
         ..Ret::default()
     });
     e.register_double(TILE_GET_FLOAT, move |_, _| Ret {

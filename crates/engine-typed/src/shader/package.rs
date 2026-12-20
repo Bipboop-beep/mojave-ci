@@ -4,13 +4,9 @@ use engine_core::prelude::*;
 
 use engine_core::types::NiTArray;
 
-const SHADER_SETTING_011F91C0: u32 = 0x011f_91c0;
+const SHADER_SETTING: u32 = 0x011f_91c0;
 
-const BYTE_SETTING_011F94A4: u32 = 0x011f_94a4;
-
-const BYTE_SETTING_011F941E: u32 = 0x011f_941e;
-
-const BYTE_SETTING_011F941F: u32 = 0x011f_941f;
+const BYTE_SETTING: u32 = 0x011f_941e;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -20,9 +16,7 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
 const PACKAGE_NAME_FORMAT: u32 = 0x010a_f68c;
 
-const MAP_VTABLE_010ADE18: u32 = 0x010a_de18;
-
-const MAP_VTABLE_010AF6CC: u32 = 0x010a_f6cc;
+const MAP_VTABLE: u32 = 0x010a_de18;
 
 const MAP_BUCKETS: u32 = 0x25;
 
@@ -31,8 +25,6 @@ const MAP_BUCKET_BYTES: u32 = 0x94;
 const PACKAGE_VERSION: u32 = 100;
 
 const PACKAGE_HEADER_BYTES: u32 = 0xc;
-
-const MAP_VTABLE_010AF6B0: u32 = 0x010a_f6b0;
 
 use super::bs_shader::pass_render_state;
 // Typed from 00b7fa40
@@ -94,26 +86,26 @@ pub fn lookup(e: &mut Engine, this: Ptr, name: u32) -> u32 {
 // Typed from 00b7faf0
 pub fn index(e: &mut Engine) -> u32 {
     let refine = |e: &Engine, plain: u32, base: u32| -> u32 {
-        if e.global::<u8>(BYTE_SETTING_011F941E) == 0 {
+        if e.global::<u8>(BYTE_SETTING) == 0 {
             plain
         } else {
-            base + u32::from(e.global::<u8>(BYTE_SETTING_011F941F) != 0)
+            base + u32::from(e.global::<u8>(0x011f_941fu32) != 0)
         }
     };
-    match e.global::<u32>(SHADER_SETTING_011F91C0).wrapping_sub(1) {
+    match e.global::<u32>(SHADER_SETTING).wrapping_sub(1) {
         0 => 1,
         1 => 2,
         2 => 5,
         3 => 8,
         4 => {
-            if e.global::<u8>(BYTE_SETTING_011F94A4) == 0 {
+            if e.global::<u8>(0x011f_94a4u32) == 0 {
                 refine(e, 3, 0xa)
             } else {
                 refine(e, 4, 0xc)
             }
         }
         5 => {
-            if e.global::<u8>(BYTE_SETTING_011F94A4) == 0 {
+            if e.global::<u8>(0x011f_94a4u32) == 0 {
                 refine(e, 6, 0xe)
             } else {
                 refine(e, 7, 0x10)
@@ -127,7 +119,7 @@ pub fn index(e: &mut Engine) -> u32 {
 // Typed from 00b7fbe0
 pub fn destroy_base(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
-    e.mem.set_u32(base, MAP_VTABLE_010AF6B0);
+    e.mem.set_u32(base, 0x010a_f6b0u32);
     typed_call!(
         crate::dispatch::FAMILY,
         0x00b6_01a0,
@@ -136,7 +128,7 @@ pub fn destroy_base(e: &mut Engine, this: Ptr) -> u32 {
             crate::word_as(base)
         )
     );
-    e.mem.set_u32(base, MAP_VTABLE_010ADE18);
+    e.mem.set_u32(base, MAP_VTABLE);
     typed_call!(
         crate::dispatch::FAMILY,
         0x00b6_01a0,
@@ -152,7 +144,7 @@ pub fn destroy_base(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 00b7fc50
 pub fn destroy_map(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
-    e.mem.set_u32(base, MAP_VTABLE_010AF6CC);
+    e.mem.set_u32(base, 0x010a_f6ccu32);
     if e.mem.u8(base.wrapping_add(0x10)) != 0 && e.mem.u32(base.wrapping_add(4)) != 0 {
         let mut index = 0u32;
         loop {
@@ -351,7 +343,7 @@ pub fn load(e: &mut Engine, this: Ptr, name: Ptr) -> bool {
 // Typed from 00b7ff40
 pub fn construct(e: &mut Engine, this: Ptr, index: i32) -> Ptr {
     let base = this.addr();
-    e.mem.set_u32(base.wrapping_add(8), MAP_VTABLE_010ADE18);
+    e.mem.set_u32(base.wrapping_add(8), MAP_VTABLE);
     e.mem.set_u32(base.wrapping_add(0xc), MAP_BUCKETS);
     e.mem.set_u32(base.wrapping_add(0x14), 0);
     let buckets = typed_call!(
@@ -373,7 +365,7 @@ pub fn construct(e: &mut Engine, this: Ptr, index: i32) -> Ptr {
         )
     );
     e.mem.set_u8(base.wrapping_add(0x18), 1);
-    e.mem.set_u32(base.wrapping_add(8), MAP_VTABLE_010AF6CC);
+    e.mem.set_u32(base.wrapping_add(8), 0x010a_f6ccu32);
     e.mem.set_u32(base.wrapping_add(4), 0);
     e.mem.set_u32(base, 0);
     if index > 0 {

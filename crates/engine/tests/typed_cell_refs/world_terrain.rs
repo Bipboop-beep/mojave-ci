@@ -5749,7 +5749,13 @@ fn terrain_build_quadrant_materials() {
         4 => prepare_materials_need_loaded_meshes(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a5_bc40])
+    .goes_by_address(&[
+        0x00a5_bc40,
+        0x00b5_7e30,
+        0x00b6_6640,
+        0x00b6_6f50,
+        0x00b6_8660,
+    ])
     .run()
     .assert_same();
 }
@@ -5834,7 +5840,13 @@ fn terrain_update_mesh() {
         5 => prepare_update_mesh_without_meshes_allocates_the_data_instead(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00a7_1c40, 0x00a6_a150, 0x00a6_aa40])
+    .goes_by_address(&[
+        0x00a7_1c40,
+        0x00a6_a150,
+        0x00a6_aa40,
+        0x00b6_6640,
+        0x00b6_8660,
+    ])
     .run()
     .assert_same();
 }
@@ -6411,7 +6423,7 @@ fn terrain_build_border() {
         world_terrain::build_border(Ptr<TESObjectLAND>, bool)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .goes_by_address(&[ARRAY_ELEMENT_ADDRESS, 0x00a6_a150, 0x00a6_aa40])
+    .goes_by_address(&[ARRAY_ELEMENT_ADDRESS, 0x00a6_a150, 0x00a6_aa40, 0x00b5_7e30])
     .translation_calls_plainly(&[0x0053_f1e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])

@@ -1,4 +1,5 @@
 const NI_ALLOCATE: u32 = 0x00aa_13e0;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -346,9 +347,8 @@ fn geometry_rig(e: &mut Engine) {
     e.set_global(RADIUS_010231A0, 512.0f32);
     e.set_global(SHADER_MODEL_011F91C0, 1u32);
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -360,7 +360,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00ba_5740, particle_programs::destroy(Ptr)))
+    Diff::new(entry!(0x00ba_5740, particle_programs::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             destructor_engine(e);
             let shared = object(e, 1);
@@ -382,7 +383,8 @@ fn destroy() {
 }
 #[test]
 fn load_pass() {
-    check(entry!(0x00ba_63a0, particle_programs::load_pass(Ptr) -> bool))
+    Diff::new(entry!(0x00ba_63a0, particle_programs::load_pass(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let (this, _vertex, _pixel) = pass_shader(e);
@@ -393,7 +395,8 @@ fn load_pass() {
 }
 #[test]
 fn setup_pass() {
-    check(entry!(0x00ba_59e0, particle_programs::setup_pass(Ptr)))
+    Diff::new(entry!(0x00ba_59e0, particle_programs::setup_pass(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let (this, _, _) = pass_shader(e);
@@ -406,7 +409,8 @@ fn setup_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_59e0, particle_programs::setup_pass(Ptr)))
+    Diff::new(entry!(0x00ba_59e0, particle_programs::setup_pass(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let (this, _, _) = pass_shader(e);
@@ -424,7 +428,7 @@ fn setup_pass() {
 }
 #[test]
 fn additional_data() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_63e0,
         particle_programs::additional_data(
             Ptr<NiAdditionalGeometryData>,
@@ -432,6 +436,7 @@ fn additional_data() {
             u32,
         ) -> Ptr<NiAdditionalGeometryData>
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(NI_OBJECT_CONSTRUCT, |_, a| a[0].into_ret());
@@ -442,7 +447,7 @@ fn additional_data() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_63e0,
         particle_programs::additional_data(
             Ptr<NiAdditionalGeometryData>,
@@ -450,6 +455,7 @@ fn additional_data() {
             u32,
         ) -> Ptr<NiAdditionalGeometryData>
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.register(NI_OBJECT_CONSTRUCT, |_, a| a[0].into_ret());
@@ -465,7 +471,8 @@ fn additional_data() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00ba_69f0, particle_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00ba_69f0, particle_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             super::tile_maps::map_rig(e);
             for page in [0x0120_0000u32, 0x011f_9000] {
@@ -479,7 +486,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_69f0, particle_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00ba_69f0, particle_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             super::tile_maps::map_rig(e);
             for page in [0x0120_0000u32, 0x011f_9000] {
@@ -497,7 +505,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_69f0, particle_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00ba_69f0, particle_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             super::tile_maps::map_rig(e);
             for page in [0x0120_0000u32, 0x011f_9000] {
@@ -514,7 +523,8 @@ fn create_maps() {
 }
 #[test]
 fn bind() {
-    check(entry!(0x00ba_5e60, particle_programs::bind(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_5e60, particle_programs::bind(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(RENDER_STATE_00B97FA0, |_, _| Ret::default());
@@ -527,7 +537,8 @@ fn bind() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_5e60, particle_programs::bind(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_5e60, particle_programs::bind(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(RENDER_STATE_00B97FA0, |_, _| Ret::default());
@@ -541,7 +552,8 @@ fn bind() {
 }
 #[test]
 fn update() {
-    check(entry!(0x00ba_5ee0, particle_programs::update(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_5ee0, particle_programs::update(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _accumulator, _pixel) = constants_rig(e);
             let (geometry, property) = make_geometry(e, 0x11);
@@ -557,7 +569,8 @@ fn update() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_5ee0, particle_programs::update(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_5ee0, particle_programs::update(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _accumulator, _pixel) = constants_rig(e);
             let (geometry, property) = make_geometry(e, 0x11);
@@ -574,7 +587,8 @@ fn update() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_5ee0, particle_programs::update(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_5ee0, particle_programs::update(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _, _) = constants_rig(e);
             let (geometry, _) = make_geometry(e, 3);
@@ -587,7 +601,8 @@ fn update() {
 }
 #[test]
 fn clear() {
-    check(entry!(0x00ba_6240, particle_programs::clear(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_6240, particle_programs::clear(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(STAGE_SET_00E7DE90, |_, _| Ret::default());
@@ -604,7 +619,8 @@ fn clear() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_6240, particle_programs::clear(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_6240, particle_programs::clear(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(STAGE_SET_00E7DE90, |_, _| Ret::default());
@@ -623,7 +639,8 @@ fn clear() {
 }
 #[test]
 fn stop() {
-    check(entry!(0x00ba_6290, particle_programs::stop(u32, u32)))
+    Diff::new(entry!(0x00ba_6290, particle_programs::stop(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             interlocked(e);
@@ -651,7 +668,8 @@ fn stop() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_6290, particle_programs::stop(u32, u32)))
+    Diff::new(entry!(0x00ba_6290, particle_programs::stop(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             interlocked(e);
@@ -679,7 +697,8 @@ fn stop() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_6290, particle_programs::stop(u32, u32)))
+    Diff::new(entry!(0x00ba_6290, particle_programs::stop(u32, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             interlocked(e);
@@ -710,7 +729,8 @@ fn stop() {
 }
 #[test]
 fn geometry() {
-    check(entry!(0x00ba_64e0, particle_programs::geometry() -> u32))
+    Diff::new(entry!(0x00ba_64e0, particle_programs::geometry() -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             e.set_global(PARTICLE_COUNT_012003EC, 2u32);
@@ -718,7 +738,8 @@ fn geometry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_64e0, particle_programs::geometry() -> u32))
+    Diff::new(entry!(0x00ba_64e0, particle_programs::geometry() -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             e.set_global(PARTICLE_COUNT_012003EC, 2u32);
@@ -728,7 +749,8 @@ fn geometry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_64e0, particle_programs::geometry() -> u32))
+    Diff::new(entry!(0x00ba_64e0, particle_programs::geometry() -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             e.set_global(PARTICLE_COUNT_012003EC, 2u32);
@@ -742,7 +764,8 @@ fn geometry() {
 }
 #[test]
 fn start() {
-    check(entry!(0x00ba_68d0, particle_programs::start(u32, u32) -> u32))
+    Diff::new(entry!(0x00ba_68d0, particle_programs::start(u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             e.set_global(PARTICLE_COUNT_012003EC, 1u32);
@@ -773,7 +796,8 @@ fn start() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_68d0, particle_programs::start(u32, u32) -> u32))
+    Diff::new(entry!(0x00ba_68d0, particle_programs::start(u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             e.set_global(PARTICLE_COUNT_012003EC, 1u32);
@@ -804,7 +828,8 @@ fn start() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_68d0, particle_programs::start(u32, u32) -> u32))
+    Diff::new(entry!(0x00ba_68d0, particle_programs::start(u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             geometry_rig(e);
             e.set_global(PARTICLE_COUNT_012003EC, 1u32);
@@ -840,10 +865,11 @@ fn start() {
 #[test]
 fn setup_geometry() {
     for index in [1u32, 3, 8] {
-        check(entry!(
+        Diff::new(entry!(
             0x00ba_5de0,
             particle_programs::setup_geometry(Ptr, Ptr, u32)
         ))
+        .with(check)
         .setup(move |e, _| {
             n070_rig(e);
             e.register(0x00b9_7e80, |_, _| Ret::default());

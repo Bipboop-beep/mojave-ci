@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -84,16 +85,16 @@ const PARAM_INIT_CONSTANT_MAP_00B8AB10: u32 = 0x00b8_ab10;
 const PARAM_SET_UP_00B8A7C0: u32 = 0x00b8_a7c0;
 
 const SET_EFFECT_00BA3C70: u32 = 0x00ba_3c70;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
         .family_with_doubles(&engine_typed::scene::SCENE)
 }
 #[test]
 fn construct() {
-    check(entry!(0x00ba_02f0, displacement::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00ba_02f0, displacement::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(EFFECT_CONSTRUCT_00BA4080, |_, a| a[0].into_ret());
             e.register(ARRAY_SET_SIZE_00A90180, |_, a| a[0].into_ret());
@@ -129,7 +130,8 @@ fn construct() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00ba_0400, displacement::destroy(Ptr)))
+    Diff::new(entry!(0x00ba_0400, displacement::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             for callee in [ARRAY_SET_AT_00BA3AA0, EFFECT_DESTRUCT_00BA3D30, 0x0e72_0000] {
@@ -151,7 +153,8 @@ fn destroy() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00ba_04c0, displacement::setup(Ptr, u32, u32)))
+    Diff::new(entry!(0x00ba_04c0, displacement::setup(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0e74_0000, 0x1000);

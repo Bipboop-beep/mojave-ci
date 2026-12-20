@@ -337,8 +337,8 @@ pub fn construct_group(
         0
     };
     e.set(this, BSBatchRenderer::pInstanceRenderer, instance);
-    let groups_size = pass_count.checked_mul(0x68).unwrap_or(u32::MAX);
-    let size = groups_size.checked_add(4).unwrap_or(u32::MAX);
+    let groups_size = pass_count.saturating_mul(0x68);
+    let size = groups_size.saturating_add(4);
     let block = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
     let groups = if block != 0 {
         e.mem.set_u32(block, pass_count);
@@ -614,9 +614,10 @@ pub fn start_grouping(
 // Typed from 00b9aec0
 pub fn stop_grouping(e: &mut Engine, this: Ptr<BSBatchRenderer>) {
     let base = this.addr();
-    let level = e.mem.u32(base + 0x34).wrapping_sub(1).cast_signed();
+    let level = i32::from_ne_bytes(e.mem.u32(base + 0x34).wrapping_sub(1).to_ne_bytes());
     let level = if level < 0 { 0 } else { level };
-    e.mem.set_u32(base + 0x34, level.cast_unsigned());
+    e.mem
+        .set_u32(base + 0x34, u32::from_ne_bytes(level.to_ne_bytes()));
     if level > 0 {
         return;
     }

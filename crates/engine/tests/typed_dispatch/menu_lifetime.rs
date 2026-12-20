@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -38,19 +39,19 @@ fn rig(e: &mut Engine) {
     e.put_vtable(0x0f00_1000, &[0x0f00_0000]);
 }
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&DISPATCH)
+fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::game_update::GAME_UPDATE)
         .family_with_doubles(&engine_typed::interface::INTERFACE)
 }
 
 #[test]
 fn construct() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_c4a0,
         menu_lifetime::construct(Ptr<Menu>) -> Ptr<Menu>
     ))
+    .with(check)
     .setup(|e, _| {
         let this = e.mem.alloc(0x28);
         for off in (0..0x28).step_by(4) {
@@ -64,7 +65,8 @@ fn construct() {
 
 #[test]
 fn destroy() {
-    check(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
+    Diff::new(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let object = e.mem.alloc(0x2000);
@@ -89,7 +91,8 @@ fn destroy() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
+    Diff::new(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
 
@@ -102,7 +105,8 @@ fn destroy() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
+    Diff::new(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
+        .with(check)
         .inputs(&[Input::Flag, Input::Of(&[1001, 0x43c, 0x43d])])
         .setup(|e, c| {
             use engine_core::extend::{Hook, Owner, SiteSlot};

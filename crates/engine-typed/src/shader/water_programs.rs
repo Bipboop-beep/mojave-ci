@@ -11,31 +11,31 @@ const TLS_CONTEXT: u32 = 0x2b4;
 
 const CONTEXT_WATER: u32 = 0x1d;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const WATER_SHADER_VTABLE_010AF9E0: u32 = 0x010a_f9e0;
+const WATER_SHADER_VTABLE: u32 = 0x010a_f9e0;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
-const WATER_SHADER_011FF370: u32 = 0x011f_f370;
+const WATER_SHADER: u32 = 0x011f_f370;
 
-const FLOATS_011FF458: u32 = 0x011f_f458;
+const FLOATS: u32 = 0x011f_f458;
 
-const W_VERTEX_SOURCE_010AFC20: u32 = 0x010a_fc20;
+const W_VERTEX_SOURCE: u32 = 0x010a_fc20;
 
-const W_MACRO_VERTEX_COLORS_010AFC00: u32 = 0x010a_fc00;
+const W_MACRO_VERTEX_COLORS: u32 = 0x010a_fc00;
 
-const W_MACRO_LIGHTING_010AFBE4: u32 = 0x010a_fbe4;
+const W_MACRO_LIGHTING: u32 = 0x010a_fbe4;
 
-const W_PROFILE_VS_1_1_010A93EC: u32 = 0x010a_93ec;
+const W_PROFILE_VS_1_1: u32 = 0x010a_93ec;
 
-const W_PIXEL_SOURCE_2_AB_010AFBB8: u32 = 0x010a_fbb8;
+const W_PIXEL_SOURCE_2_AB: u32 = 0x010a_fbb8;
 
-const W_PIXEL_SOURCE_2_0_010AFB9C: u32 = 0x010a_fb9c;
+const W_PIXEL_SOURCE_2_0: u32 = 0x010a_fb9c;
 
-const W_LIGHTING_SOURCE_010AFB78: u32 = 0x010a_fb78;
+const W_LIGHTING_SOURCE: u32 = 0x010a_fb78;
 
-const W_PIXEL_NAME_FORMAT_010AFB1C: u32 = 0x010a_fb1c;
+const W_PIXEL_NAME_FORMAT: u32 = 0x010a_fb1c;
 
 const W_EMPTY: u32 = 0x0101_1584;
 
@@ -59,13 +59,13 @@ const W_STENCIL: u32 = 0x010a_fb2c;
 
 const W_LOD: u32 = 0x0103_9578;
 
-const W_PROFILE_PS_3_0_010A93B4: u32 = 0x010a_93b4;
+const W_PROFILE_PS_3_0: u32 = 0x010a_93b4;
 
-const W_PROFILE_PS_2_B_010A93BC: u32 = 0x010a_93bc;
+const W_PROFILE_PS_2_B: u32 = 0x010a_93bc;
 
-const W_PROFILE_PS_2_A_010A93C4: u32 = 0x010a_93c4;
+const W_PROFILE_PS_2_A: u32 = 0x010a_93c4;
 
-const W_PROFILE_PS_2_0_010A93CC: u32 = 0x010a_93cc;
+const W_PROFILE_PS_2_0: u32 = 0x010a_93cc;
 
 const W_FRAME_BYTES: u32 = 0x1070;
 
@@ -82,7 +82,7 @@ const W_VERTEX_STEPS: [(ShaderSource, u32, u32); 3] = [
     (
         ShaderSource {
             offset: 0xb74,
-            words: &[W_VERTEX_SOURCE_010AFC20, 0, 0, 0, 0],
+            words: &[W_VERTEX_SOURCE, 0, 0, 0, 0],
             cleared: 0x38,
         },
         0x010a_fc10,
@@ -91,12 +91,7 @@ const W_VERTEX_STEPS: [(ShaderSource, u32, u32); 3] = [
     (
         ShaderSource {
             offset: 0xc0c,
-            words: &[
-                W_VERTEX_SOURCE_010AFC20,
-                W_MACRO_VERTEX_COLORS_010AFC00,
-                W_EMPTY,
-                0,
-            ],
+            words: &[W_VERTEX_SOURCE, W_MACRO_VERTEX_COLORS, W_EMPTY, 0],
             cleared: 0x3c,
         },
         0x010a_fbf0,
@@ -105,12 +100,7 @@ const W_VERTEX_STEPS: [(ShaderSource, u32, u32); 3] = [
     (
         ShaderSource {
             offset: 0xbc0,
-            words: &[
-                W_VERTEX_SOURCE_010AFC20,
-                W_MACRO_LIGHTING_010AFBE4,
-                W_EMPTY,
-                0,
-            ],
+            words: &[W_VERTEX_SOURCE, W_MACRO_LIGHTING, W_EMPTY, 0],
             cleared: 0x3c,
         },
         0x010a_fbd4,
@@ -908,45 +898,37 @@ const WATER_ASSIGNMENTS: [(u32, u32, u32, u32, u32, WaterAssign); 74] = [
     (0x190, 0x19c, 0x234, 0x011f_f244, 0x4e, WaterAssign::Helpers),
 ];
 
-const CALL_00BE0870: u32 = 0x00be_0870;
+const CALL: u32 = 0x00be_0870;
 
-const DEFAULT_WORDS_011A9BD0: u32 = 0x011a_9bd0;
+const DEFAULT_WORDS: u32 = 0x011a_9bd0;
 
-const BLOCK_011FF4C8: u32 = 0x011f_f4c8;
+const BLOCK: u32 = 0x011f_f4c8;
 
-const BLOCK_011FF578: u32 = 0x011f_f578;
+const ENTRIES: u32 = 0x011f_f4a0;
 
-const ENTRIES_011FF4A0: u32 = 0x011f_f4a0;
+const ENTRIES_END: u32 = 0x011f_f4c4;
 
-const ENTRIES_011FF4AC: u32 = 0x011f_f4ac;
+const COMMON: u32 = 0x011f_f548;
 
-const ENTRIES_END_011FF4C4: u32 = 0x011f_f4c4;
+const LIGHT_COUNT: u32 = 0x011f_f658;
 
-const COMMON_011FF588: u32 = 0x011f_f588;
+const WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 
-const COMMON_011FF548: u32 = 0x011f_f548;
+const WORLD_TRANSPOSE: u32 = 0x010a_1f08;
 
-const LIGHT_COUNT_011FF658: u32 = 0x011f_f658;
+const COMMON_DATA: u32 = 0x010a_fc60;
 
-const WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
+const VAR_AMOUNTS: u32 = 0x010a_fc54;
 
-const WORLD_TRANSPOSE_010A1F08: u32 = 0x010a_1f08;
+const FOG_DATA: u32 = 0x010a_fc4c;
 
-const COMMON_DATA_010AFC60: u32 = 0x010a_fc60;
+const DEPTH_DATA: u32 = 0x010a_f5b0;
 
-const VAR_AMOUNTS_010AFC54: u32 = 0x010a_fc54;
+const SUN_LIGHT_DATA: u32 = 0x010a_fc3c;
 
-const FOG_DATA_010AFC4C: u32 = 0x010a_fc4c;
+const LIGHT_DATA: u32 = 0x010a_f62c;
 
-const DEPTH_DATA_010AF5B0: u32 = 0x010a_f5b0;
-
-const SUN_LIGHT_DATA_010AFC3C: u32 = 0x010a_fc3c;
-
-const LIGHT_DATA_010AF62C: u32 = 0x010a_f62c;
-
-const DESTRUCT_00B79930: u32 = 0x00b7_9930;
-
-const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
+const DESTRUCT: u32 = 0x00b6_6f20;
 
 use super::bs_shader::clear_pass as pass_pointer_clear;
 
@@ -1001,7 +983,7 @@ fn compile_shaders(
 
 use super::bs_shader::pass_render_state;
 
-const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
+const CONSTANT_EMPTY_NAME: u32 = 0x0101_1584;
 
 use super::property::make_constant_map;
 
@@ -1036,7 +1018,7 @@ fn keep_water_entry(e: &mut Engine, this: u32, slot: u32, name: u32, global: u32
 // Typed from 00b824b0
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, WATER_SHADER_VTABLE_010AF9E0);
+    e.mem.set_u32(base, WATER_SHADER_VTABLE);
     for offset in [0x194u32, 0x198, 0x19c] {
         super::bs_shader::clear_pointer(e, base + offset);
     }
@@ -1046,18 +1028,18 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     for index in 0..0x26u32 {
         super::bs_shader::clear_pointer(e, base + 0x1a0 + 4 * index);
     }
-    let words = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(DEFAULT_WORDS_011A9BD0 + offset));
-    e.set_global::<u32>(BLOCK_011FF4C8 + 0xc, words[3]);
-    e.set_global::<u32>(BLOCK_011FF4C8 + 4, words[1]);
-    e.set_global::<u32>(BLOCK_011FF578 + 4, words[1]);
-    let last = e.global::<u32>(DEFAULT_WORDS_011A9BD0 + 0xc);
-    e.set_global::<u32>(BLOCK_011FF4C8, words[0]);
-    e.set_global::<u32>(BLOCK_011FF4C8 + 8, words[2]);
-    move_words_up(e, BLOCK_011FF4C8 + 0x10, BLOCK_011FF4C8, 0x28);
-    e.set_global::<u32>(BLOCK_011FF578, words[0]);
-    e.set_global::<u32>(BLOCK_011FF578 + 8, words[2]);
-    e.set_global::<u32>(BLOCK_011FF578 + 0xc, last);
-    move_words_up(e, BLOCK_011FF578 + 0x10, BLOCK_011FF578, 0x78);
+    let words = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(DEFAULT_WORDS + offset));
+    e.set_global::<u32>(BLOCK + 0xc, words[3]);
+    e.set_global::<u32>(BLOCK + 4, words[1]);
+    e.set_global::<u32>(0x011f_f578u32 + 4, words[1]);
+    let last = e.global::<u32>(DEFAULT_WORDS + 0xc);
+    e.set_global::<u32>(BLOCK, words[0]);
+    e.set_global::<u32>(BLOCK + 8, words[2]);
+    move_words_up(e, BLOCK + 0x10, BLOCK, 0x28);
+    e.set_global::<u32>(0x011f_f578u32, words[0]);
+    e.set_global::<u32>(0x011f_f578u32 + 8, words[2]);
+    e.set_global::<u32>(0x011f_f578u32 + 0xc, last);
+    move_words_up(e, 0x011f_f578u32 + 0x10, 0x011f_f578u32, 0x78);
     for offset in [0x24cu32, 0x248, 0x244, 0x240, 0x23c, 0x238] {
         let held = e.mem.u32(base + offset);
         if held != 0 {
@@ -1072,7 +1054,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x1a0),
             4,
             crate::word_as(0x26u32),
-            crate::word_as(DESTRUCT_00B66F20)
+            crate::word_as(DESTRUCT)
         )
     );
     for offset in [0x19cu32, 0x198, 0x194] {
@@ -1089,7 +1071,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x6c),
             4,
             crate::word_as(0x4au32),
-            crate::word_as(DESTRUCT_00B79930)
+            crate::word_as(0x00b7_9930u32)
         )
     );
     engine_core::typed_call!(
@@ -1114,31 +1096,31 @@ pub fn load(e: &mut Engine, this: Ptr) {
             let step = ShaderCompile {
                 source: block.offset,
                 output,
-                profile: W_PROFILE_VS_1_1_010A93EC,
+                profile: W_PROFILE_VS_1_1,
                 pixel: false,
                 slot,
             };
             compile_shaders(e, base, frame, &W_BUFFERS, &[step]);
         }
-        let model = e.global::<i32>(SHADER_MODEL_011F91C0);
+        let model = e.global::<i32>(SHADER_MODEL);
         let profile = if model >= 7 {
-            W_PROFILE_PS_3_0_010A93B4
+            W_PROFILE_PS_3_0
         } else if model >= 6 {
-            W_PROFILE_PS_2_B_010A93BC
+            W_PROFILE_PS_2_B
         } else if model >= 5 {
-            W_PROFILE_PS_2_A_010A93C4
+            W_PROFILE_PS_2_A
         } else {
-            W_PROFILE_PS_2_0_010A93CC
+            W_PROFILE_PS_2_0
         };
         let pixel_file = frame + W_PIXEL_FILE_BUFFER;
         let lighting_file = frame + W_LIGHTING_FILE_BUFFER;
         let water_source = if model > 4 {
-            W_PIXEL_SOURCE_2_AB_010AFBB8
+            W_PIXEL_SOURCE_2_AB
         } else {
-            W_PIXEL_SOURCE_2_0_010AFB9C
+            W_PIXEL_SOURCE_2_0
         };
         typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![pixel_file, 0x100u32, water_source]); words pixel_file, 0x100u32, water_source);
-        typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![lighting_file, 0x100u32, W_LIGHTING_SOURCE_010AFB78]); words lighting_file, 0x100u32, W_LIGHTING_SOURCE_010AFB78);
+        typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![lighting_file, 0x100u32, W_LIGHTING_SOURCE]); words lighting_file, 0x100u32, W_LIGHTING_SOURCE);
         for (index, block) in W_PIXEL_BLOCKS.iter().enumerate() {
             let at = frame + 0x2c + 0x4c * u32::try_from(index).unwrap();
             let file = if block.lighting {
@@ -1162,7 +1144,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
                 continue;
             }
             engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
-            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, W_PIXEL_NAME_FORMAT_010AFB1C, index]); words name, 0x104u32, W_PIXEL_NAME_FORMAT_010AFB1C, index);
+            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, W_PIXEL_NAME_FORMAT, index]); words name, 0x104u32, W_PIXEL_NAME_FORMAT, index);
             let shader = e
                 .call(
                     COMPILE_PIXEL_SHADER,
@@ -1339,7 +1321,7 @@ pub fn reload(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00b861d0
 pub fn setup(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    let result = e.call(CALL_00BE0870, &args![base]).bool();
+    let result = e.call(CALL, &args![base]).bool();
     for offset in [0x194u32, 0x198, 0x19c] {
         super::bs_shader::clear_pointer(e, base + offset);
     }
@@ -1349,27 +1331,27 @@ pub fn setup(e: &mut Engine, this: Ptr) -> bool {
     for index in 0..0x26u32 {
         super::bs_shader::clear_pointer(e, base + 0x1a0 + 4 * index);
     }
-    let mut slot = ENTRIES_011FF4A0;
-    while slot < ENTRIES_011FF4AC {
+    let mut slot = ENTRIES;
+    while slot < 0x011f_f4acu32 {
         super::bs_shader::clear_pointer(e, slot);
         slot += 4;
     }
-    let mut slot = ENTRIES_011FF4AC;
-    while slot < ENTRIES_END_011FF4C4 {
+    let mut slot = 0x011f_f4acu32;
+    while slot < ENTRIES_END {
         super::bs_shader::clear_pointer(e, slot);
         slot += 4;
     }
-    let words = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(DEFAULT_WORDS_011A9BD0 + offset));
-    e.set_global::<u32>(BLOCK_011FF4C8, words[0]);
-    e.set_global::<u32>(BLOCK_011FF4C8 + 8, words[2]);
-    e.set_global::<u32>(BLOCK_011FF4C8 + 0xc, words[3]);
-    e.set_global::<u32>(BLOCK_011FF4C8 + 4, words[1]);
-    move_words_up(e, BLOCK_011FF4C8 + 0x10, BLOCK_011FF4C8, 0x28);
-    e.set_global::<u32>(BLOCK_011FF578, words[0]);
-    e.set_global::<u32>(BLOCK_011FF578 + 8, words[2]);
-    e.set_global::<u32>(BLOCK_011FF578 + 0xc, words[3]);
-    e.set_global::<u32>(BLOCK_011FF578 + 4, words[1]);
-    move_words_up(e, BLOCK_011FF578 + 0x10, BLOCK_011FF578, 0x78);
+    let words = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(DEFAULT_WORDS + offset));
+    e.set_global::<u32>(BLOCK, words[0]);
+    e.set_global::<u32>(BLOCK + 8, words[2]);
+    e.set_global::<u32>(BLOCK + 0xc, words[3]);
+    e.set_global::<u32>(BLOCK + 4, words[1]);
+    move_words_up(e, BLOCK + 0x10, BLOCK, 0x28);
+    e.set_global::<u32>(0x011f_f578u32, words[0]);
+    e.set_global::<u32>(0x011f_f578u32 + 8, words[2]);
+    e.set_global::<u32>(0x011f_f578u32 + 0xc, words[3]);
+    e.set_global::<u32>(0x011f_f578u32 + 4, words[1]);
+    move_words_up(e, 0x011f_f578u32 + 0x10, 0x011f_f578u32, 0x78);
     result
 }
 
@@ -1381,12 +1363,12 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, WATER_SHADER_VTABLE_010AF9E0);
-    construct_pointer_array(e, base + 0x6c, 0x4a, DESTRUCT_00B79930);
+    e.mem.set_u32(base, WATER_SHADER_VTABLE);
+    construct_pointer_array(e, base + 0x6c, 0x4a, 0x00b7_9930u32);
     for offset in [0x194u32, 0x198, 0x19c] {
         e.mem.set_u32(base + offset, 0);
     }
-    construct_pointer_array(e, base + 0x1a0, 0x26, DESTRUCT_00B66F20);
+    construct_pointer_array(e, base + 0x1a0, 0x26, DESTRUCT);
     for offset in (0x238u32..=0x24c).step_by(4) {
         e.mem.set_u32(base + offset, 0);
     }
@@ -1395,10 +1377,10 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     for offset in [0x23cu32, 0x244, 0x238, 0x248] {
         super::bs_shader::clear_pointer(e, base + offset);
     }
-    let above_model_2 = e.global::<i32>(SHADER_MODEL_011F91C0) > 2;
-    e.set_global::<u32>(WATER_SHADER_011FF370, base);
+    let above_model_2 = e.global::<i32>(SHADER_MODEL) > 2;
+    e.set_global::<u32>(WATER_SHADER, base);
     for index in 0..4u32 {
-        e.set_global::<f32>(FLOATS_011FF458 + 4 * index, 0.0);
+        e.set_global::<f32>(FLOATS + 4 * index, 0.0);
     }
     for flag in [0x011f_f104u32, 0x011f_f103, 0x011f_f102] {
         e.set_global::<u8>(flag, 0);
@@ -1418,7 +1400,7 @@ pub fn create(e: &mut Engine) -> Ptr {
     let tls = e.tls();
     let saved_context = e.mem.u32(tls.wrapping_add(TLS_CONTEXT));
     e.mem.set_u32(tls.wrapping_add(TLS_CONTEXT), CONTEXT_WATER);
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,
@@ -1474,13 +1456,13 @@ pub fn create(e: &mut Engine) -> Ptr {
 // Typed from 00b86f20
 pub fn create_maps(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let empty = CONSTANT_EMPTY_NAME_01011584;
+    let empty = CONSTANT_EMPTY_NAME;
     with_allocation_context(e, CONTEXT_WATER, |e| {
         if e.mem.u32(base + 0x34) == 0 {
             make_constant_map(e, base, 0x34, 0);
             for (name, register, global) in [
-                (WORLD_VIEW_PROJ_TRANSPOSE_010A1E50, 0u32, ENTRIES_011FF4A0),
-                (WORLD_TRANSPOSE_010A1F08, 4, ENTRIES_011FF4A0 + 4),
+                (WORLD_VIEW_PROJ_TRANSPOSE, 0u32, ENTRIES),
+                (WORLD_TRANSPOSE, 4, ENTRIES + 4),
             ] {
                 let map = e.mem.u32(base + 0x34);
                 e.vcall(
@@ -1503,20 +1485,9 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                 e,
                 base,
                 0x34,
-                [
-                    COMMON_DATA_010AFC60,
-                    0x1000_0009,
-                    0,
-                    8,
-                    3,
-                    empty,
-                    0x30,
-                    4,
-                    COMMON_011FF548,
-                    0,
-                ],
+                [COMMON_DATA, 0x1000_0009, 0, 8, 3, empty, 0x30, 4, COMMON, 0],
             );
-            keep_water_entry(e, base, 0x34, COMMON_DATA_010AFC60, ENTRIES_011FF4A0 + 8);
+            keep_water_entry(e, base, 0x34, COMMON_DATA, ENTRIES + 8);
         }
         if e.mem.u32(base + 0x30) != 0 {
             return;
@@ -1524,53 +1495,25 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
         make_constant_map(e, base, 0x30, 2);
         let entries = [
             (
-                COMMON_DATA_010AFC60,
+                COMMON_DATA,
                 0x1000_0009u32,
                 1u32,
                 7u32,
                 0x70u32,
-                COMMON_011FF588,
+                0x011f_f588u32,
             ),
+            (VAR_AMOUNTS, 0x1000_0007, 8, 1, 0x10, 0x011f_f588u32 + 0x70),
+            (FOG_DATA, 0x1000_000c, 9, 2, 0x20, 0x011f_f588u32 + 0x80),
+            (DEPTH_DATA, 0x1000_0007, 0xb, 1, 0x10, 0x011f_f588u32 + 0xa0),
             (
-                VAR_AMOUNTS_010AFC54,
-                0x1000_0007,
-                8,
-                1,
-                0x10,
-                COMMON_011FF588 + 0x70,
-            ),
-            (
-                FOG_DATA_010AFC4C,
-                0x1000_000c,
-                9,
-                2,
-                0x20,
-                COMMON_011FF588 + 0x80,
-            ),
-            (
-                DEPTH_DATA_010AF5B0,
-                0x1000_0007,
-                0xb,
-                1,
-                0x10,
-                COMMON_011FF588 + 0xa0,
-            ),
-            (
-                SUN_LIGHT_DATA_010AFC3C,
+                SUN_LIGHT_DATA,
                 0x1000_000c,
                 0xc,
                 2,
                 0x20,
-                COMMON_011FF588 + 0xb0,
+                0x011f_f588u32 + 0xb0,
             ),
-            (
-                LIGHT_DATA_010AF62C,
-                0x1000_0009,
-                0xe,
-                0x11,
-                0x110,
-                LIGHT_COUNT_011FF658,
-            ),
+            (LIGHT_DATA, 0x1000_0009, 0xe, 0x11, 0x110, LIGHT_COUNT),
         ];
         for (index, (name, kind, register, count, size, data)) in entries.iter().enumerate() {
             add_constant_entry(
@@ -1586,7 +1529,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                 base,
                 0x30,
                 *name,
-                ENTRIES_011FF4AC + 4 * u32::try_from(index).unwrap(),
+                0x011f_f4acu32 + 4 * u32::try_from(index).unwrap(),
             );
         }
     });

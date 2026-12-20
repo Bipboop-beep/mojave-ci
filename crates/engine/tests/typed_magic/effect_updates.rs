@@ -4813,6 +4813,7 @@ fn effects_value_modifier_effect_update() {
 #[test]
 fn effects_bs_temp_effect_debris_update() {
     Diff::new(entry!(0x0068_30a0, effect_updates::bs_temp_effect_debris_update(Ptr, f32) -> u8))
+        .goes_by_address(&[0x00b6_bb30])
         .goes_by_address(EFFECTS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -5168,7 +5169,7 @@ fn effects_place_debris_node() {
         0x0068_2d10,
         effect_updates::place_debris_node(Ptr, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .goes_by_address(&[0x0044_7080])
+    .goes_by_address(&[0x0044_7080, 0x00b5_5360])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5324,7 +5325,7 @@ fn effects_bstempeffectsimpledecal_create_debug_box() {
         0x0068_dea0,
         effect_updates::bstempeffectsimpledecal_create_debug_box(Ptr<Decal>, Ptr, bool)
     ))
-    .goes_by_address(&[0x00c3_a8a0])
+    .goes_by_address(&[0x00c3_a8a0, 0x00b5_7e30])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -5398,7 +5399,7 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         12 => prepare_finalize_fails_without_a_shape_or_a_parent(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_1130])
+    .goes_by_address(&[0x0044_1130, 0x00b5_5360, 0x00b5_7e30, 0x00b6_6ad0])
     .goes_by_address(&[0x00a5_b950])
     .run()
     .assert_same();

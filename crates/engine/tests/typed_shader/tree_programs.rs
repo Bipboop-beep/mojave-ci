@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -251,9 +252,8 @@ fn fog_rig(e: &mut Engine, start: f32, end: f32) -> (u32,) {
     let this = e.mem.alloc(0xdc);
     (this,)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -262,7 +262,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bb_6300, tree_programs::destroy(Ptr)))
+    Diff::new(entry!(0x00bb_6300, tree_programs::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[MEMORY_DEALLOCATE, VECTOR_DESTRUCT, BS_SHADER_DESTRUCT]);
@@ -282,7 +283,8 @@ fn destroy() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00bb_6f40, tree_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00bb_6f40, tree_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             const MAP_SLOTS: u32 = 0x0e30_0000;
             const MAP_VTABLE: u32 = 0x0e31_0000;
@@ -303,7 +305,8 @@ fn create_maps() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_6f40, tree_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00bb_6f40, tree_programs::create_maps(Ptr)))
+        .with(check)
         .setup(|e, _| {
             const MAP_SLOTS: u32 = 0x0e30_0000;
             const MAP_VTABLE: u32 = 0x0e31_0000;
@@ -328,7 +331,8 @@ fn create_maps() {
 }
 #[test]
 fn max_instances() {
-    check(entry!(0x00bb_6030, tree_programs::max_instances() -> u32))
+    Diff::new(entry!(0x00bb_6030, tree_programs::max_instances() -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.set_global(SHADER_MODEL_011F91C0, 1u32);
@@ -336,7 +340,8 @@ fn max_instances() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_6030, tree_programs::max_instances() -> u32))
+    Diff::new(entry!(0x00bb_6030, tree_programs::max_instances() -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.set_global(SHADER_MODEL_011F91C0, 3u32);
@@ -344,7 +349,8 @@ fn max_instances() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_6030, tree_programs::max_instances() -> u32))
+    Diff::new(entry!(0x00bb_6030, tree_programs::max_instances() -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.set_global(SHADER_MODEL_011F91C0, 3u32);
@@ -353,7 +359,8 @@ fn max_instances() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_6030, tree_programs::max_instances() -> u32))
+    Diff::new(entry!(0x00bb_6030, tree_programs::max_instances() -> u32))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.set_global(INSTANCE_COUNT_012007B8, 0u32);
@@ -365,7 +372,8 @@ fn max_instances() {
 }
 #[test]
 fn select_pass() {
-    check(entry!(0x00bb_62b0, tree_programs::select_pass(Ptr, u32) -> Ret))
+    Diff::new(entry!(0x00bb_62b0, tree_programs::select_pass(Ptr, u32) -> Ret))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(SET_00A5F860, |_, _| Ret {
@@ -380,7 +388,8 @@ fn select_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_62b0, tree_programs::select_pass(Ptr, u32) -> Ret))
+    Diff::new(entry!(0x00bb_62b0, tree_programs::select_pass(Ptr, u32) -> Ret))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(SET_00A5F860, |_, _| Ret {
@@ -395,7 +404,8 @@ fn select_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_62b0, tree_programs::select_pass(Ptr, u32) -> Ret))
+    Diff::new(entry!(0x00bb_62b0, tree_programs::select_pass(Ptr, u32) -> Ret))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(SET_00A5F860, |_, _| Ret {
@@ -413,7 +423,8 @@ fn select_pass() {
 }
 #[test]
 fn reload() {
-    check(entry!(0x00bb_66b0, tree_programs::reload(Ptr) -> bool))
+    Diff::new(entry!(0x00bb_66b0, tree_programs::reload(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let this = e.mem.alloc(0xb0);
@@ -424,7 +435,8 @@ fn reload() {
 }
 #[test]
 fn set_constants() {
-    check(entry!(0x00bb_66c0, tree_programs::set_constants(Ptr, u32)))
+    Diff::new(entry!(0x00bb_66c0, tree_programs::set_constants(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             for target in [STAGE_SET_00E7DE90, SET_FILTER_MODE, STAGE_SET_00E7EB00] {
@@ -440,7 +452,8 @@ fn set_constants() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_66c0, tree_programs::set_constants(Ptr, u32)))
+    Diff::new(entry!(0x00bb_66c0, tree_programs::set_constants(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             for target in [STAGE_SET_00E7DE90, SET_FILTER_MODE, STAGE_SET_00E7EB00] {
@@ -481,7 +494,8 @@ fn fog_span_rounds_at_the_subtraction() {
 
 #[test]
 fn fade() {
-    check(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
+    Diff::new(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = fog_rig(e, 10.21, 50.187);
             e.set_global(FOG_KIND_011F91C4, 3u8);
@@ -489,14 +503,16 @@ fn fade() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
+    Diff::new(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = fog_rig(e, 0.0, 0.0);
             args![this, 0u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
+    Diff::new(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = fog_rig(e, 0.0, 1.0);
             e.set_global(MODE_011F91B8, 0u32);
@@ -529,7 +545,8 @@ fn fade() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
+    Diff::new(entry!(0x00bb_6700, tree_programs::fade(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = fog_rig(e, 0.0, 1.0);
             e.set_global(MODE_011F91B8, 0u32);
@@ -549,7 +566,8 @@ fn fade() {
 }
 #[test]
 fn setup_geometry() {
-    check(entry!(0x00bb_6a80, tree_programs::setup_geometry(Ptr, Ptr)))
+    Diff::new(entry!(0x00bb_6a80, tree_programs::setup_geometry(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let accumulator = e.mem.alloc(0xc0);
@@ -577,7 +595,8 @@ fn setup_geometry() {
 }
 #[test]
 fn choose_pass() {
-    check(entry!(0x00bb_6b60, tree_programs::choose_pass(Ptr, Ptr)))
+    Diff::new(entry!(0x00bb_6b60, tree_programs::choose_pass(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(RENDER_STATE_00B98480, |_, _| Ret::default());
@@ -589,7 +608,8 @@ fn choose_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_6b60, tree_programs::choose_pass(Ptr, Ptr)))
+    Diff::new(entry!(0x00bb_6b60, tree_programs::choose_pass(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(RENDER_STATE_00B98480, |_, _| Ret::default());
@@ -604,7 +624,8 @@ fn choose_pass() {
 }
 #[test]
 fn copy_instances() {
-    check(entry!(0x00bb_6b90, tree_programs::copy_instances(Ptr, Ptr)))
+    Diff::new(entry!(0x00bb_6b90, tree_programs::copy_instances(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             e.register(MEMCPY_00EC44D0, |_, _| Ret::default());
@@ -627,7 +648,8 @@ fn copy_instances() {
 
 #[test]
 fn load() {
-    check(entry!(0x00bb_6060, tree_programs::load(Ptr)))
+    Diff::new(entry!(0x00bb_6060, tree_programs::load(Ptr)))
+        .with(check)
         .setup(move |e, _| {
             loader_rig(e);
             vec![e.mem.alloc(0xfc)]
@@ -638,7 +660,8 @@ fn load() {
 
 #[test]
 fn load_passes() {
-    check(entry!(0x00bb_64a0, tree_programs::load_passes(Ptr) -> bool))
+    Diff::new(entry!(0x00bb_64a0, tree_programs::load_passes(Ptr) -> bool))
+        .with(check)
         .setup(move |e, _| {
             pass_rig(e);
             let this = e.mem.alloc(0xfc);
@@ -655,7 +678,8 @@ fn load_passes() {
 #[test]
 fn construct() {
     for model in [1i32, 2] {
-        check(entry!(0x00bb_6c30, tree_programs::construct(Ptr, Ptr) -> Ptr))
+        Diff::new(entry!(0x00bb_6c30, tree_programs::construct(Ptr, Ptr) -> Ptr))
+            .with(check)
             .setup(move |e, _| {
                 rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -670,7 +694,8 @@ fn construct() {
 
 #[test]
 fn create() {
-    check(entry!(0x00bb_6e30, tree_programs::create() -> Ptr))
+    Diff::new(entry!(0x00bb_6e30, tree_programs::create() -> Ptr))
+        .with(check)
         .setup(move |e, _| {
             super::beam::creator(e, 0x00bb_6c30, &[0x00bb_6060, 0x00bb_64a0]);
             vec![]

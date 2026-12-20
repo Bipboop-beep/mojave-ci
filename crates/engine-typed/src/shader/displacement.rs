@@ -2,27 +2,17 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const VTABLE_010B7EC8: u32 = 0x010b_7ec8;
+const VTABLE: u32 = 0x010b_7ec8;
 
-const EFFECT_011FFFF8: u32 = 0x011f_fff8;
+const EFFECT: u32 = 0x011f_fff8;
 
-const FLAG_011F4AC0: u32 = 0x011f_4ac0;
+const FLAG: u32 = 0x011f_4ac0;
 
-const CONSTANT_0101E2BC: u32 = 0x0101_e2bc;
+const CONSTANT: u32 = 0x0101_3ea4;
 
-const CONSTANT_01018180: u32 = 0x0101_8180;
+const PARAMETER: u32 = 0x011f_fff4;
 
-const CONSTANT_010231A4: u32 = 0x0102_31a4;
-
-const CONSTANT_01013EA4: u32 = 0x0101_3ea4;
-
-const CONSTANT_010231A8: u32 = 0x0102_31a8;
-
-const CONSTANT_010181BC: u32 = 0x0101_81bc;
-
-const PARAMETER_011FFFF4: u32 = 0x011f_fff4;
-
-const FLOATS_01200004: u32 = 0x0120_0004;
+const FLOATS: u32 = 0x0120_0004;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -37,38 +27,38 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010B7EC8);
+    e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + 0x58, 0);
     typed_call!(
         crate::nimain::FAMILY,
         0x00a9_0180,
         crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 2)
     );
-    e.set_global(EFFECT_011FFFF8, base);
-    e.set_global(FLAG_011F4AC0, 0u8);
+    e.set_global(EFFECT, base);
+    e.set_global(FLAG, 0u8);
     let loaded = |e: &Engine, constant: u32| x87_quiet_bits(e.global::<u32>(constant));
-    let tenth = loaded(e, CONSTANT_0101E2BC);
+    let tenth = loaded(e, 0x0101_e2bcu32);
     e.mem.set_u32(base + 0x5c, 0);
     e.mem.set_u32(base + 0x60, 0);
     e.mem.set_u32(base + 0x64, tenth);
     e.mem.set_u32(base + 0x68, tenth);
     e.mem.set_u32(base + 0x6c, 0x3f80_0000);
     e.mem.set_u32(base + 0x70, 0);
-    e.set_global(PARAMETER_011FFFF4, 0u32);
-    let second = loaded(e, CONSTANT_01018180);
-    let third = loaded(e, CONSTANT_010231A4);
+    e.set_global(PARAMETER, 0u32);
+    let second = loaded(e, 0x0101_8180u32);
+    let third = loaded(e, 0x0102_31a4u32);
     let words = [
         tenth,
         second,
         third,
-        loaded(e, CONSTANT_01013EA4),
-        loaded(e, CONSTANT_010231A8),
+        loaded(e, CONSTANT),
+        loaded(e, 0x0102_31a8u32),
         second,
         third,
-        loaded(e, CONSTANT_010181BC),
+        loaded(e, 0x0101_81bcu32),
     ];
     for (index, word) in (0u32..).zip(words) {
-        e.set_global(FLOATS_01200004 + 4 * index, word);
+        e.set_global(FLOATS + 4 * index, word);
     }
     super::bs_shader::clear_pointer(e, base + 0x58);
     this
@@ -77,7 +67,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00ba0400
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010B7EC8);
+    e.mem.set_u32(base, VTABLE);
     super::effects::delete_parameters(e, base, 9);
     let pointer = e.mem.u32(base + 0x58);
     if pointer != 0 {

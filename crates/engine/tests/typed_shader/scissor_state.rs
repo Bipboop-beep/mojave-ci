@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -21,14 +22,14 @@ fn engine(e: &mut Engine) -> (u32,) {
     e.register(STATE_SETTER, |_, _| Ret::default());
     (object,)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
 }
 #[test]
 fn enable() {
-    check(entry!(0x00b9_84f0, scissor_state::enable(u8, i32)))
+    Diff::new(entry!(0x00b9_84f0, scissor_state::enable(u8, i32)))
+        .with(check)
         .setup(|e, _| {
             let (_object,) = engine(e);
             e.mem.set_u32(SLOT_SCISSOR_TEST_011FFCE8, 3);
@@ -36,7 +37,8 @@ fn enable() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_84f0, scissor_state::enable(u8, i32)))
+    Diff::new(entry!(0x00b9_84f0, scissor_state::enable(u8, i32)))
+        .with(check)
         .setup(|e, _| {
             let (_object,) = engine(e);
             e.mem.set_u32(SLOT_SCISSOR_TEST_011FFCE8, 3);

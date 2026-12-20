@@ -660,7 +660,7 @@ pub fn absorb_effect_start3_d(e: &mut Engine, this: Ptr) {
         )
     );
     let node = member(e, this, 0x4c);
-    let shader = engine_core::typed_call!(crate::shader::FAMILY, 0x00bc_18d0, crate::shader::bolt::start(e,crate::word_as(node)); words node, 1u32);
+    let shader = engine_core::typed_call!(crate::shader::FAMILY, 0x00bc_18d0, crate::shader::bolt::start(e,crate::word_as(node)); words node; unused 1u32);
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

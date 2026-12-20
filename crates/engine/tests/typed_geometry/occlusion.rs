@@ -26,6 +26,7 @@ const DEBUG_MARKER_COLOR: u32 = 0x011a_9be0;
 const DEBUG_TRIANGLE_ALPHA_SET: u32 = 0x0101_df44;
 const RTTI_TARGET: u32 = 0x00de_0001;
 const FAKE_VTABLE: u32 = 0x7100_0000;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -33,9 +34,8 @@ use engine_typed::geometry::{occlusion, GEOMETRY};
 
 use occlusion::{BSOcclusionPlane, Plane};
 use std::collections::BTreeSet;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         // scene::maths::zero writes the three columns in place.
         .ignore_calls(&[0x004b_4660])
         .family_with_doubles(&GEOMETRY)
@@ -225,7 +225,8 @@ fn planes(e: &mut Engine, mode: u32) -> u32 {
 }
 #[test]
 fn construction_and_cache() {
-    check(entry!(0x00c3_35d0, occlusion::construct(Plane) -> Plane))
+    Diff::new(entry!(0x00c3_35d0, occlusion::construct(Plane) -> Plane))
+        .with(check)
         .setup(|e, _| {
             let p = world(e);
             e.mem.write(p, &[0x55; 0xfc]);
@@ -234,20 +235,23 @@ fn construction_and_cache() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c3_3730, occlusion::clone_plane(Plane, u32) -> Plane))
+    Diff::new(entry!(0x00c3_3730, occlusion::clone_plane(Plane, u32) -> Plane))
+        .with(check)
         .setup(|e, _| vec![world(e), 0x555])
         .run()
         .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c3_37c0,
         occlusion::copy_members(Plane, Plane, u32)
     ))
+    .with(check)
     .setup(|e, _| vec![world(e), e.mem.alloc(0xfc), 0x555])
     .run()
     .assert_same();
 
-    check(entry!(0x00c3_5c10, occlusion::get_vertices(Plane, Ptr)))
+    Diff::new(entry!(0x00c3_5c10, occlusion::get_vertices(Plane, Ptr)))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = world(e);
@@ -258,10 +262,11 @@ fn construction_and_cache() {
         .run()
         .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c3_3870,
         occlusion::frustum_planes(Plane, f32, f32, f32, Ptr)
     ))
+    .with(check)
     .inputs(&[Input::Flag, Input::Of(&[0, 0xc100_0000, 0x4100_0000])])
     .setup(|e, c| {
         let p = world(e);
@@ -272,7 +277,8 @@ fn construction_and_cache() {
     .run()
     .assert_same();
 
-    check(entry!(0x00c3_58a0, occlusion::viewer_side(Plane, f32, f32, f32) -> bool))
+    Diff::new(entry!(0x00c3_58a0, occlusion::viewer_side(Plane, f32, f32, f32) -> bool))
+        .with(check)
         .inputs(&[Input::Flag, Input::Of(&[0, 0xc100_0000, 0x4100_0000])])
         .setup(|e, c| {
             let p = world(e);
@@ -282,7 +288,8 @@ fn construction_and_cache() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c3_5980, occlusion::joined_type(Plane) -> i32))
+    Diff::new(entry!(0x00c3_5980, occlusion::joined_type(Plane) -> i32))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 4, 8, 15])])
         .setup(|e, c| {
             let p = world(e);
@@ -296,7 +303,8 @@ fn construction_and_cache() {
 }
 #[test]
 fn clipping() {
-    check(entry!(0x00c3_59d0, occlusion::crosses_pair(Plane, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00c3_59d0, occlusion::crosses_pair(Plane, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool))
+        .with(check)
         .inputs(&[
             Input::Of(&[0, 3]),
             Input::Of(&[0xc000_0000, 0xbf80_0000, 0x4000_0000]),
@@ -315,7 +323,8 @@ fn clipping() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c3_5ae0, occlusion::crosses_frustum(Plane, Ptr, Ptr, Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00c3_5ae0, occlusion::crosses_frustum(Plane, Ptr, Ptr, Ptr, Ptr) -> bool))
+        .with(check)
         .inputs(&[
             Input::Of(&[0, 3, 8]),
             Input::Of(&[0xc000_0000, 0xbf80_0000, 0x4000_0000]),
@@ -343,29 +352,35 @@ fn clipping() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c3_3cf0, occlusion::within_frustum(Plane, Ptr, u8, f32, f32, f32) -> bool))
-        .inputs(&[
-            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
-            Input::Flag,
-            Input::Of(&[0, 0x42fa_0000]),
-        ])
-        .setup(|e, c| vec![world(e), planes(e, c.word(0)), c.word(1), c.word(2), 0, 0])
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x00c3_3cf0, occlusion::within_frustum(Plane, Ptr, u8, f32, f32, f32) -> bool),
+    )
+    .with(check)
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+        Input::Flag,
+        Input::Of(&[0, 0x42fa_0000]),
+    ])
+    .setup(|e, c| vec![world(e), planes(e, c.word(0)), c.word(1), c.word(2), 0, 0])
+    .run()
+    .assert_same();
 
-    check(entry!(0x00c3_4350, occlusion::full_test(Plane, Ptr) -> bool))
+    Diff::new(entry!(0x00c3_4350, occlusion::full_test(Plane, Ptr) -> bool))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| vec![world(e), planes(e, c.word(0))])
         .run()
         .assert_same();
 
-    check(entry!(0x00c3_47d0, occlusion::all_in_front(Plane, Ptr) -> bool))
+    Diff::new(entry!(0x00c3_47d0, occlusion::all_in_front(Plane, Ptr) -> bool))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, c| vec![world(e), planes(e, c.word(0))])
         .run()
         .assert_same();
 
-    check(entry!(0x00c3_44c0, occlusion::covers_point(Plane, Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00c3_44c0, occlusion::covers_point(Plane, Ptr, Ptr) -> bool))
+        .with(check)
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 0x4200_0000]),
@@ -386,7 +401,8 @@ fn clipping() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c3_4890, occlusion::intersects_bound(Plane, Ptr) -> bool))
+    Diff::new(entry!(0x00c3_4890, occlusion::intersects_bound(Plane, Ptr) -> bool))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Flag])
         .setup(|e, c| {
             let p = world(e);
@@ -412,10 +428,11 @@ fn clipping() {
 }
 #[test]
 fn geometry_buffers() {
-    check(entry!(
+    Diff::new(entry!(
         0x00c3_4ad0,
         occlusion::debug_geometry(Plane, f32, f32, f32, Ptr, Ptr, f32, f32, f32, f32, u8)
     ))
+    .with(check)
     .inputs(&[
         Input::Flag,
         Input::Of(&[0, 1, 2]),

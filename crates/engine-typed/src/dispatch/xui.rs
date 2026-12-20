@@ -1,11 +1,11 @@
 //! Console overlay visibility.
 use engine_core::prelude::*;
 
-const XUI_GLOBAL_011DAAC0: u32 = 0x011d_aac0;
+const XUI_GLOBAL: u32 = 0x011d_aac0;
 
 // Typed from 0070edf0
 pub fn xui_up(e: &mut Engine) -> bool {
-    let object = e.mem.u32(XUI_GLOBAL_011DAAC0);
+    let object = e.mem.u32(XUI_GLOBAL);
     if object == 0 {
         return false;
     }

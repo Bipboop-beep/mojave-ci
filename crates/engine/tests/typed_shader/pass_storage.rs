@@ -45,6 +45,7 @@ const STRIPS_DATA_CONSTRUCT: u32 = 0x00a9_2340;
 const GET_PROPERTY: u32 = 0x00a5_9d30;
 
 const PROPERTY_CONSTRUCT: u32 = 0x00a5_c200;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -149,9 +150,8 @@ fn serve_source(e: &mut Engine, source: u32) {
         1u32.into_ret()
     });
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::draw_f::DRAW_F)
         .family_with_doubles(&engine_typed::animation::ANIMATION)
@@ -168,7 +168,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn allocate_group() {
-    check(entry!(0x00b6_2bd0, pass_storage::allocate_group(u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_2bd0, pass_storage::allocate_group(u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let source = e.mem.alloc(0x40);
@@ -201,7 +202,8 @@ fn allocate_group() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_2bd0, pass_storage::allocate_group(u32, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_2bd0, pass_storage::allocate_group(u32, u32, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let source = e.mem.alloc(0x40);
@@ -239,10 +241,11 @@ fn allocate_group() {
 }
 #[test]
 fn allocate_pass() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_2de0,
         pass_storage::allocate_pass(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.map(0x010a_d000, 0x1000);
@@ -310,10 +313,11 @@ fn allocate_pass() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_2de0,
         pass_storage::allocate_pass(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.map(0x010a_d000, 0x1000);
@@ -384,10 +388,11 @@ fn allocate_pass() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_2de0,
         pass_storage::allocate_pass(u32, u32, u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.map(0x010a_d000, 0x1000);
@@ -565,7 +570,8 @@ fn model(e: &mut Engine, vertices: u16, strips: bool) -> Model {
 
 #[test]
 fn find() {
-    check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+    Diff::new(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x011a_d000, 0x1000);
@@ -577,7 +583,8 @@ fn find() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+    Diff::new(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x011a_d000, 0x1000);
@@ -592,7 +599,8 @@ fn find() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+    Diff::new(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x011a_d000, 0x1000);
@@ -611,7 +619,8 @@ fn find() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+    Diff::new(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x011a_d000, 0x1000);
@@ -652,7 +661,8 @@ fn find() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+    Diff::new(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let m = model(e, 2, false);
@@ -664,7 +674,8 @@ fn find() {
         .run()
         .assert_same();
     for ready in [false, true] {
-        check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+        Diff::new(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+            .with(check)
             .setup(move |e, _| {
                 rig(e);
                 let m = model(e, 2, false);
@@ -695,7 +706,8 @@ fn find() {
             .run()
             .assert_same();
     }
-    check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+    Diff::new(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let m = model(e, 3, true);

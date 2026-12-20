@@ -251,7 +251,7 @@ pub fn save(e: &mut Engine, this: Ptr, path: u32) -> u8 {
 }
 
 // Typed from 00c3a9c0
-pub fn visit(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
+pub fn visit_reference(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
     if stream_field(e, this, REFERENCE_MAP_OFFSET) == 0 {
         return;
     }
@@ -303,7 +303,7 @@ pub fn visit(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
                 let item = e.mem.u32(link.wrapping_add(8));
                 link = e.mem.u32(link);
                 if item != 0 {
-                    typed_call!(FAMILY, 0x00c3_a9c0, visit(e, this, item, flags));
+                    typed_call!(FAMILY, 0x00c3_a9c0, visit_reference(e, this, item, flags));
                 }
             }
         }
@@ -319,7 +319,7 @@ pub fn visit(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
                 let children = e.mem.u32(node.wrapping_add(0xa0));
                 let child = e.mem.u32(children.wrapping_add(count.wrapping_mul(4)));
                 if child != 0 && (flags & 3 == 0 || e.vcall(child, 0xc, &[]).u32() != 0) {
-                    typed_call!(FAMILY, 0x00c3_a9c0, visit(e, this, child, flags));
+                    typed_call!(FAMILY, 0x00c3_a9c0, visit_reference(e, this, child, flags));
                 }
             }
         }
@@ -358,7 +358,11 @@ pub fn visit(e: &mut Engine, this: Ptr, object: u32, flags: u32) {
         0
     };
     if texture != 0 {
-        typed_call!(FAMILY, 0x00c3_a9c0, visit(e, this, texture, flags));
+        typed_call!(
+            FAMILY,
+            0x00c3_a9c0,
+            visit_reference(e, this, texture, flags)
+        );
     }
 }
 
@@ -904,7 +908,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_a6d0, bs_stream::init_loaders()),
         entry!(0x00c3_a8a0, bs_stream::load(Ptr, u32, u32) -> u8),
         entry!(0x00c3_a950, bs_stream::save(Ptr, u32) -> u8),
-        entry!(0x00c3_a9c0, bs_stream::visit(Ptr, u32, u32)),
+        entry!(0x00c3_a9c0, bs_stream::visit_reference(Ptr, u32, u32)),
         entry!(0x00c3_ac10, bs_stream::load_stream(Ptr) -> u8),
         entry!(0x00c3_afc0, bs_stream::register_object(Ptr, u32) -> u8),
         entry!(0x00c3_b270, bs_stream::save_stream(Ptr) -> u8),

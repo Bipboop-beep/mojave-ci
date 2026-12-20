@@ -802,7 +802,6 @@ pub fn build_outline(e: &mut Engine, this: Ptr) {
 }
 
 #[allow(clippy::too_many_arguments)]
-
 // Typed from 00c4dcf0
 pub fn orientation(
     _e: &mut Engine,

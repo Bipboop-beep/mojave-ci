@@ -20,7 +20,7 @@ const NI_FOG_PROPERTY_VTABLE: u32 = 0x010a_0e0c;
 
 const BS_FOG_PROPERTY_VTABLE: u32 = 0x010b_9e38;
 
-const COLOR_011F4998: u32 = 0x011f_4998;
+const COLOR: u32 = 0x011f_4998;
 
 const DEPTH_FACTOR: u32 = 0x010b_9e30;
 
@@ -60,7 +60,7 @@ pub fn construct(e: &mut Engine, this: Ptr<BSFogProperty>) -> Ptr<BSFogProperty>
     e.set(this, BSFogProperty::m_uFlags, 0);
     e.set(this, BSFogProperty::m_fDepth, 1.0);
     for i in 0..3 {
-        let word = e.global::<u32>(COLOR_011F4998 + 4 * i);
+        let word = e.global::<u32>(COLOR + 4 * i);
         e.mem.set_u32(base + 0x20 + 4 * i, word);
     }
     e.mem.set_u32(base, BS_FOG_PROPERTY_VTABLE);

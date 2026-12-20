@@ -2,37 +2,37 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-pub(crate) const PIXEL_ENTRIES_011FEC30: u32 = 0x011f_ec30;
+pub(crate) const PIXEL_ENTRIES: u32 = 0x011f_ec30;
 
-const ROWS_011FA0C0: u32 = 0x011f_a0c0;
+const ROWS: u32 = 0x011f_a0c0;
 
-const ONE_01012070: u32 = 0x0101_2070;
+const ONE: u32 = 0x0101_2070;
 
-const CURRENT_PASS_0126F74C: u32 = 0x0126_f74c;
+const CURRENT_PASS: u32 = 0x0126_f74c;
 
-const RENDERING_PASS_011F91E0: u32 = 0x011f_91e0;
+const RENDERING_PASS: u32 = 0x011f_91e0;
 
-const HDR_011F941E: u32 = 0x011f_941e;
+const HDR: u32 = 0x011f_941e;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_FREE: u32 = 0x00aa_4060;
 
-const POINTER_DESTRUCT_0045CEC0: u32 = 0x0045_cec0;
+const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
-const CAMERA_OBJECT_011F91C8: u32 = 0x011f_91c8;
+const CAMERA_OBJECT: u32 = 0x011f_91c8;
 
-const LIGHT_VECTORS_011FD9A8: u32 = 0x011f_d9a8;
+const LIGHT_VECTORS: u32 = 0x011f_d9a8;
 
-const NINE_01050C98: u32 = 0x0105_0c98;
+const NINE: u32 = 0x0105_0c98;
 
-const NINETY_NINE_010AF450: u32 = 0x010a_f450;
+const NINETY_NINE: u32 = 0x010a_f450;
 
-const THIRTY_01018F5C: u32 = 0x0101_8f5c;
+const THIRTY: u32 = 0x0101_8f5c;
 
-const FAR_PLANE_011FA0E0: u32 = 0x011f_a0e0;
+const FAR_PLANE: u32 = 0x011f_a0e0;
 
-const DEFAULT_TEXTURE_011F952C: u32 = 0x011f_952c;
+const DEFAULT_TEXTURE: u32 = 0x011f_952c;
 
 const MAP_STEPS_1: &[MapStep] = &[
     MapStep::Call(0x68, &[0x10a1e50, 0x20000009, 0, 0x1011584, 0, 0, 0, 0]),
@@ -364,7 +364,7 @@ const MAP_STEPS_4: &[MapStep] = &[
     ),
 ];
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
 const VERTEX_SOURCES: &[ShaderSource] = &[
     ShaderSource {
@@ -2145,23 +2145,19 @@ const PIXEL_FRAME_WORDS: [(u32, u32); 4] = [
     (0x3aa4, 0x3ff0),
 ];
 
-const PIXEL_VALUE_011ADBCC: u32 = 0x011a_dbcc;
+const PIXEL_VALUE: u32 = 0x011a_dbcc;
 
-const PIXEL_VALUE_011ADBD0: u32 = 0x011a_dbd0;
+const SETTING: u32 = 0x011f_91bc;
 
-const SETTING_011F91BC: u32 = 0x011f_91bc;
+const NUMBER: u32 = 0x011f_91b0;
 
-const NUMBER_011F91B0: u32 = 0x011f_91b0;
+const NUMBER_FORMAT: u32 = 0x0102_0774;
 
-const NUMBER_FORMAT_01020774: u32 = 0x0102_0774;
+const STRING: u32 = 0x010a_ede8;
 
-const STRING_010AEDE8: u32 = 0x010a_ede8;
+const PIXEL_FORMAT: u32 = 0x010a_edc4;
 
-const PIXEL_FORMAT_010AEDD8: u32 = 0x010a_edd8;
-
-const PIXEL_FORMAT_010AEDC4: u32 = 0x010a_edc4;
-
-const PIXEL_SHADERS_011FDB08: u32 = 0x011f_db08;
+const PIXEL_SHADERS: u32 = 0x011f_db08;
 
 const PIXEL_FIRST_LOOP: CompileLoop = CompileLoop {
     first: 0x2fa0,
@@ -2178,15 +2174,15 @@ const PIXEL_LAYOUT: LoaderFrame = LoaderFrame {
     pixel: true,
 };
 
-const PASS_TABLE_011FDFF8: u32 = 0x011f_dff8;
+const PASS_TABLE: u32 = 0x011f_dff8;
 
-const PASS_TABLE_END_011FEBD4: u32 = 0x011f_ebd4;
+const PASS_TABLE_END: u32 = 0x011f_ebd4;
 
-const DIVISOR_012023E0: u32 = 0x0120_23e0;
+const DIVISOR: u32 = 0x0120_23e0;
 
-const RECIPROCAL_011FD954: u32 = 0x011f_d954;
+const RECIPROCAL: u32 = 0x011f_d954;
 
-const ZERO_011FD958: u32 = 0x011f_d958;
+const ZERO: u32 = 0x011f_d958;
 
 use super::shader_inline::{COMPILE_PIXEL_SHADER, COMPILE_VERTEX_SHADER};
 
@@ -2195,7 +2191,7 @@ fn copy_float(e: &Engine, addr: u32) -> u32 {
 }
 
 fn set_vertex_constants(e: &mut Engine, register: u32, data: u32, count: u32) {
-    let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+    let pass = e.global::<u32>(CURRENT_PASS);
     let shader = e.mem.u32(pass + 0x5c);
     let device = e.mem.u32(shader + 0x20);
     e.vcall(device, 0x178, &args![register, data, count]);
@@ -2204,7 +2200,7 @@ fn set_vertex_constants(e: &mut Engine, register: u32, data: u32, count: u32) {
 fn light_colour(e: &Engine, light: u32, values: u32) -> [u32; 3] {
     let strength_bits = copy_float(e, values + 0xc4);
     let mut strength = x87_load32(strength_bits);
-    if e.global::<u8>(HDR_011F941E) == 0 && strength > e.global::<f64>(ONE_01012070) {
+    if e.global::<u8>(HDR) == 0 && strength > e.global::<f64>(ONE) {
         strength = x87_load32(1.0f32.to_bits());
     }
     let scale_bits = copy_float(e, light + 0xd0);
@@ -2226,7 +2222,7 @@ fn light_row(e: &mut Engine, rendering: u32, index: u32, matrix: u32, scale: u32
     let lights = e.mem.u32(rendering + 0xc);
     let light = e.mem.u32(lights.wrapping_add(index * 4));
     let values = e.mem.u32(light + 0xf8);
-    let camera = e.global::<u32>(CAMERA_OBJECT_011F91C8);
+    let camera = e.global::<u32>(CAMERA_OBJECT);
     e.with_stack(0x18, |e, frame| {
         let frame = frame.addr();
         let position = frame;
@@ -2249,7 +2245,7 @@ fn light_row(e: &mut Engine, rendering: u32, index: u32, matrix: u32, scale: u32
         );
         let radius = x87_load32(e.mem.u32(values + 0xe0));
         let range = x87_store32(x87_div(radius, x87_m32(scale)));
-        let row = LIGHT_VECTORS_011FD9A8 + index * 0x10;
+        let row = LIGHT_VECTORS + index * 0x10;
         for axis in 0..3u32 {
             let value = copy_float(e, transformed + 4 * axis);
             e.mem.set_u32(row + 4 * axis, value);
@@ -2258,7 +2254,7 @@ fn light_row(e: &mut Engine, rendering: u32, index: u32, matrix: u32, scale: u32
         set_vertex_constants(e, index + 0x19, row, 1);
     });
     let colour = light_colour(e, light, values);
-    let row = ROWS_011FA0C0 + index * 0x10;
+    let row = ROWS + index * 0x10;
     for (axis, value) in colour.iter().enumerate() {
         e.mem.set_u32(
             row + 4 * u32::try_from(axis).unwrap(),
@@ -2270,7 +2266,7 @@ fn light_row(e: &mut Engine, rendering: u32, index: u32, matrix: u32, scale: u32
 
 fn light_count_less_one(e: &Engine, rendering: u32) -> u32 {
     let count = f64::from(e.mem.u8(rendering + 9));
-    x87_store32(x87_sub(count, e.global::<f64>(ONE_01012070)))
+    x87_store32(x87_sub(count, e.global::<f64>(ONE)))
 }
 
 enum MapStep {
@@ -2309,6 +2305,7 @@ struct LoaderFrame {
     pixel: bool,
 }
 
+#[allow(clippy::too_many_arguments)]
 fn compile_block(
     e: &mut Engine,
     base: u32,
@@ -2361,11 +2358,11 @@ fn run_compile_loop(
 
 fn pass_for(e: &Engine, rendering: u32) -> u32 {
     let kind = u32::from(e.mem.u16(rendering + 4));
-    e.mem.u32(PASS_TABLE_011FDFF8 + 4 * kind)
+    e.mem.u32(PASS_TABLE + 4 * kind)
 }
 
 fn pass_object(e: &mut Engine) -> u32 {
-    let current = e.global::<u32>(CURRENT_PASS_0126F74C);
+    let current = e.global::<u32>(CURRENT_PASS);
     typed_call!(
         FAMILY,
         0x00e7_f7c0,
@@ -2382,7 +2379,7 @@ pub fn load_vertex(e: &mut Engine, this: Ptr) {
         let base = e.mem.u32(frame + 0x14);
         run_compile_loop(e, base, frame, &VERTEX_LAYOUT, &VERTEX_LOOPS[0]);
         run_compile_loop(e, base, frame, &VERTEX_LAYOUT, &VERTEX_LOOPS[1]);
-        if e.global::<i32>(SHADER_MODEL_011F91C0) >= 2 {
+        if e.global::<i32>(SHADER_MODEL) >= 2 {
             run_compile_loop(e, base, frame, &VERTEX_LAYOUT, &VERTEX_LOOPS[2]);
         }
     });
@@ -2394,9 +2391,9 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
     e.with_stack(0x42b4, |e, frame| {
         let frame = frame.addr();
         e.mem.set_u32(frame + 0x14, base);
-        let first = x87_load32(e.global::<u32>(PIXEL_VALUE_011ADBCC));
+        let first = x87_load32(e.global::<u32>(PIXEL_VALUE));
         typed_call!(crate::crt::FAMILY, 0x00ec_dd16, crate::crt::text::gcvt(e, first, crate::word_as(0xcu32), crate::word_as(frame + 0x4150)));
-        let second = x87_load32(e.global::<u32>(PIXEL_VALUE_011ADBD0));
+        let second = x87_load32(e.global::<u32>(0x011a_dbd0u32));
         typed_call!(crate::crt::FAMILY, 0x00ec_dd16, crate::crt::text::gcvt(e, second, crate::word_as(0xcu32), crate::word_as(frame + 0x3ff0)));
         set_up_sources(e, frame, PIXEL_SOURCES);
         for (word, target) in PIXEL_FRAME_WORDS {
@@ -2404,14 +2401,14 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
         }
         let base = e.mem.u32(frame + 0x14);
         run_compile_loop(e, base, frame, &PIXEL_LAYOUT, &PIXEL_FIRST_LOOP);
-        let model = e.global::<i32>(SHADER_MODEL_011F91C0);
-        e.mem.set_u32(frame + 0x1c, model.cast_unsigned());
+        let model = e.global::<i32>(SHADER_MODEL);
+        e.mem.set_u32(frame + 0x1c, u32::from_ne_bytes(model.to_ne_bytes()));
         if model < 2 {
             return;
         }
-        let setting = e.global::<u32>(SETTING_011F91BC);
-        let text = e.global::<u32>(STRING_010AEDE8);
-        let last = e.global::<u8>(STRING_010AEDE8 + 4);
+        let setting = e.global::<u32>(SETTING);
+        let text = e.global::<u32>(STRING);
+        let last = e.global::<u8>(STRING + 4);
         e.mem.set_u32(frame + 0x3de0, text);
         e.mem.set_u8(frame + 0x3de4, last);
         if setting == 6 || setting == 4 {
@@ -2419,15 +2416,15 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(frame + offset, frame + 0x3de0);
             }
         }
-        let number = e.global::<u32>(NUMBER_011F91B0);
-        typed_call!(crate::crt::FAMILY, 0x00ec_623a, crate::crt::printf::sprintf_entry(e,&args![frame + 0x10, NUMBER_FORMAT_01020774, number]); words frame + 0x10, NUMBER_FORMAT_01020774, number);
+        let number = e.global::<u32>(NUMBER);
+        typed_call!(crate::crt::FAMILY, 0x00ec_623a, crate::crt::printf::sprintf_entry(e,&args![frame + 0x10, NUMBER_FORMAT, number]); words frame + 0x10, NUMBER_FORMAT, number);
         for offset in [0x2d68u32, 0x2dbc, 0x14f8, 0x1544, 0x1590, 0x15dc] {
             e.mem.set_u32(frame + offset, frame + 0x10);
         }
         e.mem.set_u32(frame + 0x18, frame + 0x20);
         for index in 0..0xa0u32 {
             let block = frame + 0x20 + 0x4c * index;
-            let shader = PIXEL_SHADERS_011FDB08 + 4 * index;
+            let shader = PIXEL_SHADERS + 4 * index;
             let file = e.mem.u32(block);
             if file == 0 {
                 super::bs_shader::clear_pointer(e, shader);
@@ -2440,10 +2437,10 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
             let path = frame + PIXEL_LAYOUT.path;
             let name = frame + PIXEL_LAYOUT.name;
             typed_call!(FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
-            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, PIXEL_FORMAT_010AEDD8, index]); words name, 0x104u32, PIXEL_FORMAT_010AEDD8, index);
+            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, 0x010a_edd8u32, index]); words name, 0x104u32, 0x010a_edd8u32, index);
             if index == 0x98 || (0x46..=0x49).contains(&index) {
-                let number = e.global::<u32>(NUMBER_011F91B0);
-                typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, PIXEL_FORMAT_010AEDC4, index, number]); words name, 0x104u32, PIXEL_FORMAT_010AEDC4, index, number);
+                let number = e.global::<u32>(NUMBER);
+                typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, PIXEL_FORMAT, index, number]); words name, 0x104u32, PIXEL_FORMAT, index, number);
             }
             let base = e.mem.u32(frame + 0x14);
             let compiled = e
@@ -2471,7 +2468,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
     typed_call!(FAMILY, 0x00be_8fb0, super::static_pass::setup_be8fb0(e));
     typed_call!(FAMILY, 0x00be_9920, super::static_pass::setup_be9920(e));
     typed_call!(FAMILY, 0x00be_ac70, super::static_pass::setup_beac70(e));
-    if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
+    if e.global::<i32>(SHADER_MODEL) < 2 {
         typed_call!(
             FAMILY,
             0x00be_a040,
@@ -2497,12 +2494,12 @@ pub fn load(e: &mut Engine, this: Ptr) {
 // Typed from 00b78a40
 pub fn reload(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let mut slot = PASS_TABLE_011FDFF8;
+    let mut slot = PASS_TABLE;
     loop {
         let pass = e.mem.u32(slot);
         e.vcall(base, 0x128, &args![pass]);
         slot += 4;
-        if slot >= PASS_TABLE_END_011FEBD4 {
+        if slot >= PASS_TABLE_END {
             break;
         }
     }
@@ -2510,10 +2507,10 @@ pub fn reload(e: &mut Engine, this: Ptr) {
 
 // Typed from 00b78a70
 pub fn reset(e: &mut Engine) {
-    let divisor = x87_load32(e.global::<u32>(DIVISOR_012023E0));
+    let divisor = x87_load32(e.global::<u32>(DIVISOR));
     let value = x87_div(1.0, divisor);
-    e.set_global(RECIPROCAL_011FD954, x87_store32(value));
-    e.set_global(ZERO_011FD958, 0.0f32);
+    e.set_global(RECIPROCAL, x87_store32(value));
+    e.set_global(ZERO, 0.0f32);
 }
 
 // Typed from 00b7ad00
@@ -2530,7 +2527,7 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, _unused_0: u32, property: u32, 
     let stages = e.mem.u32(pass + 0x24);
     let stage = e.mem.u32(stages);
     if texture == 0 {
-        texture = e.global::<u32>(DEFAULT_TEXTURE_011F952C);
+        texture = e.global::<u32>(DEFAULT_TEXTURE);
     }
     e.mem.set_u32(stage + 8, texture);
     let mode = e.vcall(property, 0xe0, &args![]).u32();
@@ -2547,16 +2544,16 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, _unused_0: u32, property: u32, 
         crate::shader::state::set_alpha_function(e, 4, crate::word_as(value), 0)
     );
     e.vcall(this.addr(), 0x108, &args![]);
-    e.set_global(CURRENT_PASS_0126F74C, pass);
+    e.set_global(CURRENT_PASS, pass);
 }
 
 // Typed from 00b7c850
 pub fn set_constants(e: &mut Engine, matrix: u32, scale: u32) {
-    let rendering = e.global::<u32>(RENDERING_PASS_011F91E0);
+    let rendering = e.global::<u32>(RENDERING_PASS);
     let less_one = light_count_less_one(e, rendering);
     e.with_stack(0x10, |e, constant| {
         let constant = constant.addr();
-        let nine = copy_float(e, NINE_01050C98);
+        let nine = copy_float(e, NINE);
         for index in 0..3u32 {
             e.mem.set_u32(constant + 4 * index, nine);
         }
@@ -2564,9 +2561,9 @@ pub fn set_constants(e: &mut Engine, matrix: u32, scale: u32) {
         set_vertex_constants(e, 0x19, constant, 1);
     });
     let count = u32::from(e.mem.u8(rendering + 9)).wrapping_sub(1);
-    let entry = e.global::<u32>(PIXEL_ENTRIES_011FEC30 + 4 * 2);
+    let entry = e.global::<u32>(PIXEL_ENTRIES + 4 * 2);
     e.mem.set_u32(entry + 0x20, count);
-    let entry = e.global::<u32>(PIXEL_ENTRIES_011FEC30 + 4 * 7);
+    let entry = e.global::<u32>(PIXEL_ENTRIES + 4 * 7);
     if e.mem.u8(entry + 8) != 0 {
         let count = u32::from(e.mem.u8(rendering + 9)).wrapping_sub(1);
         e.mem.set_u32(entry + 0x20, count);
@@ -2587,14 +2584,14 @@ pub fn set_constants(e: &mut Engine, matrix: u32, scale: u32) {
 
 // Typed from 00b7cb00
 pub fn set_light_constants(e: &mut Engine, matrix: u32, scale: u32, object: u32) {
-    let rendering = e.global::<u32>(RENDERING_PASS_011F91E0);
+    let rendering = e.global::<u32>(RENDERING_PASS);
     let holder = e.mem.u32(rendering);
     let source = e.mem.u32(holder + 0xa8);
     let value = e.vcall(source, 0x10c, &args![]).f64();
     let value = x87_store32(value);
     e.with_stack(0x10, |e, constant| {
         let constant = constant.addr();
-        let ninety_nine = copy_float(e, NINETY_NINE_010AF450);
+        let ninety_nine = copy_float(e, NINETY_NINE);
         for index in 0..3u32 {
             e.mem.set_u32(constant + 4 * index, ninety_nine);
         }
@@ -2602,12 +2599,12 @@ pub fn set_light_constants(e: &mut Engine, matrix: u32, scale: u32, object: u32)
         set_vertex_constants(e, 0x19, constant, 1);
     });
     let mut count = u32::from(e.mem.u8(rendering + 9)).wrapping_sub(1);
-    if count.cast_signed() < 2 {
+    if i32::from_ne_bytes(count.to_ne_bytes()) < 2 {
         count = 2;
     }
-    let entry = e.global::<u32>(PIXEL_ENTRIES_011FEC30 + 4 * 2);
+    let entry = e.global::<u32>(PIXEL_ENTRIES + 4 * 2);
     e.mem.set_u32(entry + 0x20, count);
-    let entry = e.global::<u32>(PIXEL_ENTRIES_011FEC30 + 4 * 7);
+    let entry = e.global::<u32>(PIXEL_ENTRIES + 4 * 7);
     if e.mem.u8(entry + 8) != 0 {
         let count = u32::from(e.mem.u8(rendering + 9)).wrapping_sub(1);
         e.mem.set_u32(entry + 0x20, count);
@@ -2615,7 +2612,7 @@ pub fn set_light_constants(e: &mut Engine, matrix: u32, scale: u32, object: u32)
     let far = if object != 0 {
         copy_float(e, object + 0x38)
     } else {
-        copy_float(e, THIRTY_01018F5C)
+        copy_float(e, THIRTY)
     };
     let mut fourth = light_count_less_one(e, rendering);
     let mut index: u8 = 1;
@@ -2632,9 +2629,9 @@ pub fn set_light_constants(e: &mut Engine, matrix: u32, scale: u32, object: u32)
     }
     if e.mem.u8(rendering + 9) == 2 {
         for offset in [0u32, 4, 8] {
-            e.set_global(FAR_PLANE_011FA0E0 + offset, 0u32);
+            e.set_global(FAR_PLANE + offset, 0u32);
         }
-        e.set_global(FAR_PLANE_011FA0E0 + 0xc, x87_quiet_bits(far));
+        e.set_global(FAR_PLANE + 0xc, x87_quiet_bits(far));
     }
 }
 
@@ -2652,7 +2649,7 @@ pub fn delete_pointers(e: &mut Engine, elements: u32) {
             crate::word_as(elements),
             4,
             crate::word_as(count),
-            crate::word_as(POINTER_DESTRUCT_0045CEC0)
+            crate::word_as(POINTER_DESTRUCT)
         )
     );
     e.call(
@@ -2689,7 +2686,7 @@ pub fn bind(e: &mut Engine, this: Ptr, word: u32, property: u32, rendering: u32)
     let texture = e.mem.u32(block + 8);
     let second = e.mem.u32(stages + 4);
     let texture = if texture == 0 {
-        e.global::<u32>(DEFAULT_TEXTURE_011F952C)
+        e.global::<u32>(DEFAULT_TEXTURE)
     } else {
         texture
     };
@@ -2712,7 +2709,7 @@ pub fn bind(e: &mut Engine, this: Ptr, word: u32, property: u32, rendering: u32)
     e.vcall(object, 0x68, &args![0x17u32, value, 0u32, 0u32]);
     typed_call!(crate::draw::FAMILY,0x00b7_ad80,crate::draw::setups::land_values(e,this,word,property); inline);
     e.vcall(this.addr(), 0x108, &args![]);
-    e.set_global(CURRENT_PASS_0126F74C, pass);
+    e.set_global(CURRENT_PASS, pass);
 }
 
 // Typed from 00b7e430

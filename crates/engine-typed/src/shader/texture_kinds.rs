@@ -2,65 +2,47 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const QUERY_ARGUMENT_011F9490: u32 = 0x011f_9490;
+const QUERY_ARGUMENT: u32 = 0x011f_9490;
 
-const SIZE_OVERRIDE_011F9426: u32 = 0x011f_9426;
+const SIZE_OVERRIDE: u32 = 0x011f_9426;
 
-const WIDTH_011F9430: u32 = 0x011f_9430;
+const WIDTH: u32 = 0x011a_d814;
 
-const HEIGHT_011F9434: u32 = 0x011f_9434;
+const HEIGHT: u32 = 0x011a_d818;
 
-const SIZE_01200054: u32 = 0x0120_0054;
+const EXTRA: u32 = 0x011a_d810;
 
-const WIDTH_011AD814: u32 = 0x011a_d814;
+const SIZE: u32 = 0x011a_d830;
 
-const HEIGHT_011AD818: u32 = 0x011a_d818;
+const FORMAT: u32 = 0x011a_d870;
 
-const EXTRA_011AD810: u32 = 0x011a_d810;
+const BYTE_SETTING: u32 = 0x011a_d80e;
 
-const WIDTH_011AD81C: u32 = 0x011a_d81c;
+const TWO_TO_32: u32 = 0x0109_9378;
 
-const HEIGHT_011AD820: u32 = 0x011a_d820;
+const HALF: u32 = 0x0101_1588;
 
-const SIZE_011ADBC8: u32 = 0x011a_dbc8;
+const MAKING_FLAG: u32 = 0x011f_4ac0;
 
-const SIZE_011AD830: u32 = 0x011a_d830;
+const MAKING_FORMAT: u32 = 0x011a_b3c8;
 
-const FORMAT_011AD870: u32 = 0x011a_d870;
+const FLAG: u32 = 0x011a_b3c4;
 
-const BYTE_SETTING_011F941E: u32 = 0x011f_941e;
+const SETTING: u32 = 0x011b_f400;
 
-const BYTE_SETTING_011AD80E: u32 = 0x011a_d80e;
+const KEEP_SIZE: u32 = 0x011f_9183;
 
-const BYTE_SETTING_012004FC: u32 = 0x0120_04fc;
+const RENDERER: u32 = 0x011f_9508;
 
-const TWO_TO_32_01099378: u32 = 0x0109_9378;
+const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
 
-const HALF_01011588: u32 = 0x0101_1588;
+const EMPTY_NAME: u32 = 0x0101_1584;
 
-const MAKING_FLAG_011F4AC0: u32 = 0x011f_4ac0;
-
-const MAKING_FORMAT_011AB3C8: u32 = 0x011a_b3c8;
-
-const FLAG_011AB3C4: u32 = 0x011a_b3c4;
-
-const SETTING_011BF400: u32 = 0x011b_f400;
-
-const KEEP_SIZE_011F9183: u32 = 0x011f_9183;
-
-const RENDERER_011F9508: u32 = 0x011f_9508;
-
-const MAKE_FIXED_STRING_00A5B690: u32 = 0x00a5_b690;
-
-const EMPTY_NAME_01011584: u32 = 0x0101_1584;
-
-const NULL_NAME_0109B220: u32 = 0x0109_b220;
+const NULL_NAME: u32 = 0x0109_b220;
 
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-const NAMED_BLOCK_011FA050: u32 = 0x011f_a050;
-
-const NAMED_BLOCK_011FA054: u32 = 0x011f_a054;
+const NAMED_BLOCK: u32 = 0x011f_a050;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -71,30 +53,33 @@ fn target_size(e: &mut Engine, renderer: Ptr, slot: u32) -> u32 {
 }
 
 fn signed_quarter(value: u32) -> u32 {
-    let value = value.cast_signed();
-    (value.wrapping_add((value >> 31) & 3) >> 2).cast_unsigned()
+    let value = i32::from_ne_bytes(value.to_ne_bytes());
+    u32::from_ne_bytes((value.wrapping_add((value >> 31) & 3) >> 2).to_ne_bytes())
 }
 
 fn signed_half(value: u32) -> u32 {
-    let value = value.cast_signed();
-    (value.wrapping_sub(value >> 31) >> 1).cast_unsigned()
+    let value = i32::from_ne_bytes(value.to_ne_bytes());
+    u32::from_ne_bytes((value.wrapping_sub(value >> 31) >> 1).to_ne_bytes())
 }
 
 fn load_unsigned(e: &Engine, value: u32) -> f64 {
-    let loaded = f64::from(value.cast_signed());
-    if (value.cast_signed()) < 0 {
-        x87_add(loaded, x87_m32(e.global::<u32>(TWO_TO_32_01099378)))
+    let loaded = f64::from(i32::from_ne_bytes(value.to_ne_bytes()));
+    if (i32::from_ne_bytes(value.to_ne_bytes())) < 0 {
+        x87_add(loaded, x87_m32(e.global::<u32>(TWO_TO_32)))
     } else {
         loaded
     }
 }
 
 fn truncate_low(value: f64) -> u32 {
-    u32::try_from(engine_core::x87::fistp_chop64(value).cast_unsigned() & 0xffff_ffff).unwrap()
+    u32::try_from(
+        u64::from_ne_bytes(engine_core::x87::fistp_chop64(value).to_ne_bytes()) & 0xffff_ffff,
+    )
+    .unwrap()
 }
 
 fn helper_or_override_size(e: &mut Engine, renderer: Ptr, width: Ptr, height: Ptr) {
-    if e.global::<u8>(SIZE_OVERRIDE_011F9426) == 0 {
+    if e.global::<u8>(SIZE_OVERRIDE) == 0 {
         let w = typed_call!(
             FAMILY,
             0x00b6_c1a0,
@@ -108,22 +93,22 @@ fn helper_or_override_size(e: &mut Engine, renderer: Ptr, width: Ptr, height: Pt
         );
         e.mem.set_u32(height.addr(), h);
     } else {
-        e.mem.set_u32(width.addr(), e.global::<u32>(WIDTH_011F9430));
+        e.mem.set_u32(width.addr(), e.global::<u32>(0x011f_9430u32));
         e.mem
-            .set_u32(height.addr(), e.global::<u32>(HEIGHT_011F9434));
+            .set_u32(height.addr(), e.global::<u32>(0x011f_9434u32));
     }
 }
 
 fn target_or_override_size(e: &mut Engine, renderer: Ptr, width: Ptr, height: Ptr) {
-    if e.global::<u8>(SIZE_OVERRIDE_011F9426) == 0 {
+    if e.global::<u8>(SIZE_OVERRIDE) == 0 {
         let w = target_size(e, renderer, 0x8c);
         e.mem.set_u32(width.addr(), w);
         let h = target_size(e, renderer, 0x90);
         e.mem.set_u32(height.addr(), h);
     } else {
-        e.mem.set_u32(width.addr(), e.global::<u32>(WIDTH_011F9430));
+        e.mem.set_u32(width.addr(), e.global::<u32>(0x011f_9430u32));
         e.mem
-            .set_u32(height.addr(), e.global::<u32>(HEIGHT_011F9434));
+            .set_u32(height.addr(), e.global::<u32>(0x011f_9434u32));
     }
 }
 
@@ -165,7 +150,7 @@ fn renderer_surface_word(e: &mut Engine, renderer: Ptr, offset: u32) -> u32 {
 
 fn free_named_block(e: &mut Engine, block: u32) {
     let name = e.mem.u32(block);
-    if name != e.mem.u32(NULL_NAME_0109B220) {
+    if name != e.mem.u32(NULL_NAME) {
         e.call(IMPORT_INTERLOCKED_DECREMENT, &[name.wrapping_sub(8)]);
     }
     e.call(MEMORY_DEALLOCATE, &[MEMORY_MANAGER, block]);
@@ -173,16 +158,16 @@ fn free_named_block(e: &mut Engine, block: u32) {
 
 // Typed from 00b6c130
 pub fn free_blocks(e: &mut Engine) {
-    let block = e.mem.u32(NAMED_BLOCK_011FA050);
+    let block = e.mem.u32(NAMED_BLOCK);
     if block != 0 {
         free_named_block(e, block);
     }
-    let block = e.mem.u32(NAMED_BLOCK_011FA054);
+    let block = e.mem.u32(0x011f_a054u32);
     if block != 0 {
         free_named_block(e, block);
     }
-    e.mem.set_u32(NAMED_BLOCK_011FA054, 0);
-    e.mem.set_u32(NAMED_BLOCK_011FA050, 0);
+    e.mem.set_u32(0x011f_a054u32, 0);
+    e.mem.set_u32(NAMED_BLOCK, 0);
 }
 
 // Typed from 00b6c1a0
@@ -201,12 +186,13 @@ pub fn samples(_e: &mut Engine, value: i32) -> u32 {
         return 1;
     }
     match value {
-        2..=0x10 => value.cast_unsigned(),
+        2..=0x10 => u32::from_ne_bytes(value.to_ne_bytes()),
         _ => 0,
     }
 }
 
 // Typed from 00b6c2c0
+#[allow(clippy::too_many_arguments)]
 pub fn describe(
     e: &mut Engine,
     renderer: Ptr,
@@ -220,14 +206,14 @@ pub fn describe(
 ) {
     let put = |e: &mut Engine, at: Ptr, value: u32| e.mem.set_u32(at.addr(), value);
     put(e, cleared, 0);
-    let word = e.global::<u32>(QUERY_ARGUMENT_011F9490);
+    let word = e.global::<u32>(QUERY_ARGUMENT);
     let first = typed_call!(
         FAMILY,
         0x00b6_c200,
         crate::shader::texture_kinds::samples(e, crate::word_as(word))
     );
     put(e, last, first);
-    let overridden = |e: &Engine| e.global::<u8>(SIZE_OVERRIDE_011F9426) != 0;
+    let overridden = |e: &Engine| e.global::<u8>(SIZE_OVERRIDE) != 0;
     match kind {
         0 | 2 => {
             put(e, flags, 0x26);
@@ -237,13 +223,13 @@ pub fn describe(
                 put(e, format, 0x71);
             } else {
                 let w = if overridden(e) {
-                    signed_quarter(e.global::<u32>(WIDTH_011F9430))
+                    signed_quarter(e.global::<u32>(0x011f_9430u32))
                 } else {
                     target_size(e, renderer, 0x8c) >> 2
                 };
                 put(e, width, w);
                 let h = if overridden(e) {
-                    signed_quarter(e.global::<u32>(HEIGHT_011F9434))
+                    signed_quarter(e.global::<u32>(0x011f_9434u32))
                 } else {
                     target_size(e, renderer, 0x90) >> 2
                 };
@@ -258,7 +244,7 @@ pub fn describe(
                 0x00b6_c1a0,
                 crate::shader::texture_kinds::width(e, crate::word_as(renderer))
             );
-            let half = f64::from_bits(e.global::<u64>(HALF_01011588));
+            let half = f64::from_bits(e.global::<u64>(HALF));
             let product = x87_mul(load_unsigned(e, w), half);
             let mut value = truncate_low(product);
             if value < 0x100 {
@@ -270,8 +256,8 @@ pub fn describe(
         }
         3 => {
             if overridden(e) {
-                put(e, width, e.global::<u32>(WIDTH_011F9430));
-                put(e, height, e.global::<u32>(HEIGHT_011F9434));
+                put(e, width, e.global::<u32>(0x011f_9430u32));
+                put(e, height, e.global::<u32>(0x011f_9434u32));
             } else {
                 let w = typed_call!(
                     FAMILY,
@@ -291,7 +277,7 @@ pub fn describe(
         }
         4 => {
             helper_or_override_size(e, renderer, width, height);
-            let word = e.global::<u32>(QUERY_ARGUMENT_011F9490);
+            let word = e.global::<u32>(QUERY_ARGUMENT);
             let answer = i32::from_ne_bytes(
                 typed_call!(
                     FAMILY,
@@ -301,7 +287,7 @@ pub fn describe(
                 .to_ne_bytes(),
             );
             put(e, flags, if answer <= 0 { 0x22 } else { 0x62 });
-            let byte = e.global::<u8>(BYTE_SETTING_011F941E) != 0;
+            let byte = e.global::<u8>(0x011f_941eu32) != 0;
             put(e, format, if byte { 0x71 } else { 0 });
         }
         5 => {
@@ -315,8 +301,8 @@ pub fn describe(
             put(e, format, 0);
         }
         7 | 0xf | 0x10 | 0x15 => {
-            put(e, height, e.global::<u32>(SIZE_01200054));
-            put(e, width, e.global::<u32>(SIZE_01200054));
+            put(e, height, e.global::<u32>(0x0120_0054u32));
+            put(e, width, e.global::<u32>(0x0120_0054u32));
             let (flag_word, format_word) = match kind {
                 7 => (6, 0x74),
                 0xf => (0xc, 0x72),
@@ -333,11 +319,11 @@ pub fn describe(
             put(e, format, 0x24);
         }
         9 | 0x16 => {
-            put(e, width, e.global::<u32>(WIDTH_011AD814));
-            put(e, height, e.global::<u32>(HEIGHT_011AD818));
+            put(e, width, e.global::<u32>(WIDTH));
+            put(e, height, e.global::<u32>(HEIGHT));
             put(e, flags, 0x40);
             put(e, format, 0);
-            put(e, last, e.global::<u32>(EXTRA_011AD810));
+            put(e, last, e.global::<u32>(EXTRA));
             let value = e.mem.u32(flags.addr()) | 0x20;
             put(e, flags, value);
         }
@@ -355,7 +341,7 @@ pub fn describe(
             put(e, format, 0x24);
         }
         0xd | 0xe => {
-            put(e, width, e.global::<u32>(SIZE_01200054));
+            put(e, width, e.global::<u32>(0x0120_0054u32));
             put(e, height, if kind == 0xd { 1 } else { 0x10 });
             put(e, flags, 0xc);
             put(e, format, if kind == 0xd { 0x51 } else { 0x74 });
@@ -367,14 +353,14 @@ pub fn describe(
             put(e, format, 0x15);
         }
         0x12 => {
-            put(e, width, e.global::<u32>(WIDTH_011AD81C));
-            put(e, height, e.global::<u32>(HEIGHT_011AD820));
+            put(e, width, e.global::<u32>(0x011a_d81cu32));
+            put(e, height, e.global::<u32>(0x011a_d820u32));
             put(e, flags, 0xc);
             put(e, format, 0x15);
         }
         0x13 => {
-            put(e, width, e.global::<u32>(WIDTH_011AD81C));
-            put(e, height, e.global::<u32>(HEIGHT_011AD820));
+            put(e, width, e.global::<u32>(0x011a_d81cu32));
+            put(e, height, e.global::<u32>(0x011a_d820u32));
             put(e, flags, 4);
             put(e, format, 0x15);
             let value = e.mem.u32(flags.addr()) | 0x20;
@@ -400,8 +386,8 @@ pub fn describe(
         }
         0x18 => {
             let h = if overridden(e) {
-                put(e, width, signed_quarter(e.global::<u32>(WIDTH_011F9430)));
-                signed_quarter(e.global::<u32>(HEIGHT_011F9434))
+                put(e, width, signed_quarter(e.global::<u32>(0x011f_9430u32)));
+                signed_quarter(e.global::<u32>(0x011f_9434u32))
             } else {
                 let w = target_size(e, renderer, 0x8c) >> 2;
                 put(e, width, w);
@@ -417,13 +403,13 @@ pub fn describe(
             put(e, format, 0);
         }
         0x1a | 0x1b => {
-            put(e, height, e.global::<u32>(SIZE_011ADBC8));
-            put(e, width, e.global::<u32>(SIZE_011ADBC8));
+            put(e, height, e.global::<u32>(0x011a_dbc8u32));
+            put(e, width, e.global::<u32>(0x011a_dbc8u32));
             put(e, flags, 6);
             put(e, format, 0);
         }
         0x1c..=0x1e => {
-            let size = if e.global::<u8>(BYTE_SETTING_012004FC) != 0 {
+            let size = if e.global::<u8>(0x0120_04fcu32) != 0 {
                 0x200
             } else {
                 0x80
@@ -436,7 +422,7 @@ pub fn describe(
         0x1f => {
             helper_or_override_size(e, renderer, width, height);
             put(e, flags, 6);
-            let word = e.global::<u32>(QUERY_ARGUMENT_011F9490);
+            let word = e.global::<u32>(QUERY_ARGUMENT);
             if i32::from_ne_bytes(
                 typed_call!(
                     FAMILY,
@@ -457,7 +443,7 @@ pub fn describe(
                 helper_or_override_size(e, renderer, width, height);
             }
             put(e, flags, if kind == 0x20 { 0x42 } else { 2 });
-            let byte = e.global::<u8>(BYTE_SETTING_011AD80E) != 0;
+            let byte = e.global::<u8>(BYTE_SETTING) != 0;
             let format_word = match (kind, byte) {
                 (0x20, true) => 0x71,
                 (_, true) => 0x72,
@@ -472,8 +458,8 @@ pub fn describe(
         }
         0x25 | 0x26 | 0x28 => {
             let h = if overridden(e) {
-                put(e, width, signed_quarter(e.global::<u32>(WIDTH_011F9430)));
-                signed_quarter(e.global::<u32>(HEIGHT_011F9434))
+                put(e, width, signed_quarter(e.global::<u32>(0x011f_9430u32)));
+                signed_quarter(e.global::<u32>(0x011f_9434u32))
             } else {
                 let w = typed_call!(
                     FAMILY,
@@ -503,18 +489,18 @@ pub fn describe(
             put(e, format, 0x72);
         }
         0x2b => {
-            let size = u32::from(e.global::<u16>(SIZE_011AD830));
+            let size = u32::from(e.global::<u16>(SIZE));
             put(e, height, size);
             put(e, width, size);
             put(e, flags, 6);
-            put(e, format, e.global::<u32>(FORMAT_011AD870));
+            put(e, format, e.global::<u32>(FORMAT));
         }
         0x2d | 0x31 => aspect_size(e, renderer, width, height, format, flags, 4),
         0x30 => aspect_size(e, renderer, width, height, format, flags, 0x40),
         0x2e => {
             let h = if overridden(e) {
-                put(e, width, signed_half(e.global::<u32>(WIDTH_011F9430)));
-                signed_half(e.global::<u32>(HEIGHT_011F9434))
+                put(e, width, signed_half(e.global::<u32>(0x011f_9430u32)));
+                signed_half(e.global::<u32>(0x011f_9434u32))
             } else {
                 let w = target_size(e, renderer, 0x8c) >> 1;
                 put(e, width, w);
@@ -548,7 +534,8 @@ pub fn release(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00b6d170
-pub fn make(
+#[allow(clippy::too_many_arguments)]
+pub fn make_target(
     e: &mut Engine,
     this: Ptr,
     _unused_1: u32,
@@ -562,7 +549,7 @@ pub fn make(
     last_but_one: u32,
     last: u32,
 ) -> u32 {
-    let (made_width, made_height) = if e.global::<u8>(KEEP_SIZE_011F9183) != 0 {
+    let (made_width, made_height) = if e.global::<u8>(KEEP_SIZE) != 0 {
         (width, height)
     } else {
         let larger = if width > height { width } else { height };
@@ -573,16 +560,16 @@ pub fn make(
         (size, size)
     };
     if format != 0 {
-        e.set_global::<u8>(MAKING_FLAG_011F4AC0, 1);
-        e.set_global::<u32>(MAKING_FORMAT_011AB3C8, format);
+        e.set_global::<u8>(MAKING_FLAG, 1);
+        e.set_global::<u32>(MAKING_FORMAT, format);
     }
     let flag_8 = flags & 8;
     if flag_8 != 0 {
-        e.set_global::<u8>(FLAG_011AB3C4, 0);
+        e.set_global::<u8>(FLAG, 0);
     }
     let flag_80 = flags & 0x80;
     if flag_80 != 0 {
-        e.set_global::<u32>(SETTING_011BF400, 0);
+        e.set_global::<u32>(SETTING, 0);
     }
     let word = if flags & 0x100 == 0 {
         e.mem.u32(this.addr() + 0xa8)
@@ -607,7 +594,7 @@ pub fn make(
         }
         let name_slot = block + 0xc;
         if flags & 0x10 != 0 {
-            let renderer = e.global::<u32>(RENDERER_011F9508);
+            let renderer = e.global::<u32>(RENDERER);
             let surface = typed_call!(crate::nimain::FAMILY, 0x00ee_8330, crate::nimain::rendered_cube_map::create(e, crate::word_as(made_width), crate::word_as(renderer), crate::word_as(block))).addr();
             if surface == 0 {
                 return 0;
@@ -619,25 +606,25 @@ pub fn make(
             typed_call!(FAMILY, 0x00b6_b380, crate::shader::render_targets::construct(e, crate::word_as(object), crate::word_as(surface), crate::word_as(1u32), crate::word_as(word)); words object, surface, 1u32, word).addr()
         } else {
             let name = e
-                .call(MAKE_FIXED_STRING_00A5B690, &args![EMPTY_NAME_01011584])
+                .call(MAKE_FIXED_STRING, &args![EMPTY_NAME])
                 .u32();
             e.mem.set_u32(name_slot, name);
             let made = typed_call!(FAMILY, 0x00b6_b610, crate::shader::render_targets::create(e, crate::word_as(name_slot), crate::word_as(made_width), crate::word_as(made_height), crate::word_as(block), crate::word_as(samples), crate::word_as(bit_word), crate::word_as(word), crate::word_as(last_but_one), crate::word_as(last))).addr();
             let name = e.mem.u32(name_slot);
-            if name != e.global::<u32>(NULL_NAME_0109B220) {
+            if name != e.global::<u32>(NULL_NAME) {
                 e.call(IMPORT_INTERLOCKED_DECREMENT, &args![name.wrapping_sub(8)]);
             }
             made
         }
     });
     if format != 0 {
-        e.set_global::<u8>(MAKING_FLAG_011F4AC0, 0);
+        e.set_global::<u8>(MAKING_FLAG, 0);
     }
     if flag_8 != 0 {
-        e.set_global::<u8>(FLAG_011AB3C4, 1);
+        e.set_global::<u8>(FLAG, 1);
     }
     if flag_80 != 0 {
-        e.set_global::<u32>(SETTING_011BF400, 1);
+        e.set_global::<u32>(SETTING, 1);
     }
     made
 }
@@ -677,7 +664,7 @@ pub fn acquire(
         typed_call!(
             FAMILY,
             0x00b6_d170,
-            make(
+            make_target(
                 e, this, renderer, width, height, format, cleared, flags, kind, last, third, fourth
             )
         )

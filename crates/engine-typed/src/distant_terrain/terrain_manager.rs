@@ -261,7 +261,7 @@ fn publish_view(e: &mut Engine) {
         e.call(LOADED_GRID_WORLD_RECT, &args![tes, rect, 0.0f32]);
         typed_call!(
             crate::shader::FAMILY,
-            SET_VIEWPORT_CENTER_AND_EXTENTS,
+            0x00b4_f300,
             crate::shader::manager::set_viewport(e, rect.addr())
         );
     });

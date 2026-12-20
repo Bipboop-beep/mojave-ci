@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -81,26 +82,27 @@ fn registry(e: &mut Engine, mode: u32, status: u32) -> u32 {
     });
     this
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&DISPATCH)
+fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&DISPATCH)
         .family(&engine_typed::crt::CRT)
 }
 #[test]
 fn registry_handles() {
-    check(entry!(
+    Diff::new(entry!(
         0x00c5_d920,
         settings::open(Ptr<RegSettingCollection>, bool) -> bool
     ))
+    .with(check)
     .inputs(&[Input::Flag, Input::Of(&[0, 256])])
     .setup(|e, c| vec![registry(e, 0, c.word(1)), c.word(0)])
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c5_d9b0,
         settings::close(Ptr<RegSettingCollection>) -> bool
     ))
+    .with(check)
     .inputs(&[Input::Flag, Input::Of(&[0, 256])])
     .setup(|e, c| vec![registry(e, c.word(0), c.word(1))])
     .run()
@@ -108,16 +110,18 @@ fn registry_handles() {
 }
 #[test]
 fn registry_values() {
-    check(entry!(0x00c5_da10, settings::value_type(u32) -> u32))
+    Diff::new(entry!(0x00c5_da10, settings::value_type(u32) -> u32))
+        .with(check)
         .inputs(&[Input::Of(&[98, 83, 105])])
         .setup(|e, c| vec![setting(e, c.word(0))])
         .run()
         .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c5_d670,
         settings::write(Ptr<RegSettingCollection>, u32) -> bool
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[0, 98, 99, 83, 105]),
         Input::Of(&[0, 1, 2]),
@@ -127,10 +131,11 @@ fn registry_values() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c5_d780,
         settings::read(Ptr<RegSettingCollection>, u32) -> bool
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[0, 98, 99, 83, 105]),
         Input::Of(&[0, 1, 2]),
@@ -154,20 +159,22 @@ fn ini(e: &mut Engine, mode: u32, dest: u32) -> Vec<u32> {
 }
 #[test]
 fn ini_keys() {
-    check(entry!(0x00c4_3da0, settings::ini_section(Ptr, u32)))
+    Diff::new(entry!(0x00c4_3da0, settings::ini_section(Ptr, u32)))
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| ini(e, c.word(0), c.word(1)))
+        .with(check)
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_3e00, settings::ini_name(Ptr, u32)))
+    Diff::new(entry!(0x00c4_3e00, settings::ini_name(Ptr, u32)))
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
         .setup(|e, c| ini(e, c.word(0), c.word(1)))
+        .with(check)
         .run()
         .assert_same();
 }
-fn viewer(entry: (u32, AbiFn)) -> Diff {
-    check(entry).goes_by_address(&[
+fn viewer(diff: Diff) -> Diff {
+    check(diff).goes_by_address(&[
         0x00a7_d330,
         0x00a7_d370,
         0x00a7_d3d0,
@@ -204,20 +211,23 @@ fn strings(e: &mut Engine) -> u32 {
 }
 #[test]
 fn viewer_strings() {
-    viewer(entry!(
+    Diff::new(entry!(
         0x00c5_d610,
         settings::registry_strings(Ptr<RegSettingCollection>, u32) -> u32
     ))
+    .with(viewer)
     .setup(|e, _| vec![e.mem.alloc(0x114), strings(e)])
     .run()
     .assert_same();
 
-    viewer(entry!(0x00c4_3d00, settings::ini_strings(Ptr, Ptr) -> u32))
+    Diff::new(entry!(0x00c4_3d00, settings::ini_strings(Ptr, Ptr) -> u32))
+        .with(viewer)
         .setup(|e, _| vec![e.mem.alloc(0x114), strings(e)])
         .run()
         .assert_same();
 
-    viewer(entry!(0x00c6_15a0, settings::array_strings(Ptr, Ptr)))
+    Diff::new(entry!(0x00c6_15a0, settings::array_strings(Ptr, Ptr)))
+        .with(viewer)
         .setup(|e, _| {
             e.map(0x0120_43a4, 4);
             e.mem.set_u32(0x0120_43a4, 0x1234);
@@ -228,7 +238,8 @@ fn viewer_strings() {
         .run()
         .assert_same();
 
-    viewer(entry!(0x00c3_3280, settings::setting_strings(Ptr, Ptr)))
+    Diff::new(entry!(0x00c3_3280, settings::setting_strings(Ptr, Ptr)))
+        .with(viewer)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[98, 99, 104, 105, 102, 83, 120]), Input::Flag])
         .setup(|e, c| {

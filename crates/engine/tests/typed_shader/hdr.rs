@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -324,9 +325,8 @@ fn hdr_rig(e: &mut Engine, source: (u32, u32), first_target: (u32, u32), level: 
     e.set_global(IMAGE_SPACE_MANAGER_011F91AC, manager);
     this
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
@@ -334,7 +334,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00ba_d500, hdr::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00ba_d500, hdr::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(EFFECT_CONSTRUCT_00BA4080, |_, a| a[0].into_ret());
             e.register(ARRAY_SET_SIZE_00A90180, |_, a| a[0].into_ret());
@@ -346,7 +347,8 @@ fn construct() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00ba_d400, hdr::destroy(Ptr)))
+    Diff::new(entry!(0x00ba_d400, hdr::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(ARRAY_SET_AT_00BA3AA0, |_, _| Ret::default());
@@ -369,7 +371,8 @@ fn destroy() {
 }
 #[test]
 fn clear_adapted_light() {
-    check(entry!(0x00ba_d4a0, hdr::clear_adapted_light()))
+    Diff::new(entry!(0x00ba_d4a0, hdr::clear_adapted_light()))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(TEXTURE_RETURN_RENDERED_00BA39A0, |_, _| Ret::default());
@@ -379,7 +382,8 @@ fn clear_adapted_light() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_d4a0, hdr::clear_adapted_light()))
+    Diff::new(entry!(0x00ba_d4a0, hdr::clear_adapted_light()))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(TEXTURE_RETURN_RENDERED_00BA39A0, |_, _| Ret::default());
@@ -392,21 +396,24 @@ fn clear_adapted_light() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00ba_d580, hdr::setup(Ptr, u32, u32)))
+    Diff::new(entry!(0x00ba_d580, hdr::setup(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this, manager) = setup_rig(e, 0, 0, 0);
             args![this, manager, 0u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_d580, hdr::setup(Ptr, u32, u32)))
+    Diff::new(entry!(0x00ba_d580, hdr::setup(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this, manager) = setup_rig(e, 1, 1, 0x500);
             args![this, manager, 0u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_d580, hdr::setup(Ptr, u32, u32)))
+    Diff::new(entry!(0x00ba_d580, hdr::setup(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this, manager) = setup_rig(e, 1, 1, 0x501);
             args![this, manager, 0u32].to_vec()
@@ -417,7 +424,8 @@ fn setup() {
 #[test]
 fn render() {
     for level in [-2.25f32, 3.7, 9.5] {
-        check(entry!(0x00ba_db90, hdr::render(Ptr, u32, u32, u32, u32)))
+        Diff::new(entry!(0x00ba_db90, hdr::render(Ptr, u32, u32, u32, u32)))
+            .with(check)
             .setup(move |e, _| {
                 let this = hdr_rig(e, (8, 2), (4, 4), level);
 
@@ -428,7 +436,8 @@ fn render() {
             .run()
             .assert_same();
     }
-    check(entry!(0x00ba_db90, hdr::render(Ptr, u32, u32, u32, u32)))
+    Diff::new(entry!(0x00ba_db90, hdr::render(Ptr, u32, u32, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let this = hdr_rig(e, (8, 8), (16, 16), 0.5);
 

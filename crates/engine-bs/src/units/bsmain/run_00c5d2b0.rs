@@ -70,7 +70,7 @@ pub fn fn_00c5d2b0(e: &mut Engine, t: f32) -> f32 {
     let fifth = t * t * t * t * t * six;
     let fourth = t * t * t * t * fifteen;
     let third = t * t * t * ten;
-    (fifth - fourth + third) as f32
+    f32::from_bits(x87_store32(x87_add(x87_sub(fifth, fourth), third)))
 }
 
 // Translated from 00c5d300 (decompiled, FalloutNV.exe 1.4.0.525)

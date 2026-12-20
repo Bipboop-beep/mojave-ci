@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -72,9 +73,8 @@ const DEACTIVATE: u32 = 0x0000_1d8c;
 const SET_ALPHA: u32 = 0x0000_1d24;
 const OBJECT_VTABLE: u32 = 0x0003_0000;
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+fn check(diff: Diff) -> Diff {
+    diff.control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -87,7 +87,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 
 #[test]
 fn destroy() {
-    check(entry!(0x00a2_0650, tile_3d::destroy(Ptr<Tile3D>)))
+    Diff::new(entry!(0x00a2_0650, tile_3d::destroy(Ptr<Tile3D>)))
+        .with(check)
         .setup(|e, _| {
             quiet(
                 e,
@@ -110,10 +111,11 @@ fn destroy() {
 
 #[test]
 fn init() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0720,
         tile_3d::init(Ptr<Tile3D>, Ptr<Tile>, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         quiet(
             e,
@@ -140,7 +142,8 @@ fn init() {
 
 #[test]
 fn make_node() {
-    check(entry!(0x00a2_0800, tile_3d::make_node(Ptr<Tile3D>) -> Ptr))
+    Diff::new(entry!(0x00a2_0800, tile_3d::make_node(Ptr<Tile3D>) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(TILE_GET_STRING, |_, _| Ret::default());
@@ -169,7 +172,8 @@ fn make_node() {
 
 #[test]
 fn update_nif() {
-    check(entry!(0x00a2_0980, tile_3d::update_nif(Ptr<Tile3D>)))
+    Diff::new(entry!(0x00a2_0980, tile_3d::update_nif(Ptr<Tile3D>)))
+        .with(check)
         .setup(|e, _| {
             nif_engine(e, 0, 0);
             let this = e.new_object::<Tile3D>();
@@ -179,7 +183,8 @@ fn update_nif() {
         .run()
         .assert_same();
 
-    check(entry!(0x00a2_0980, tile_3d::update_nif(Ptr<Tile3D>)))
+    Diff::new(entry!(0x00a2_0980, tile_3d::update_nif(Ptr<Tile3D>)))
+        .with(check)
         .setup(|e, _| {
             nif_engine(e, 0, 0);
             let loaded = object(e, 1, &[]);
@@ -209,10 +214,11 @@ fn update_nif() {
 
 #[test]
 fn remove_properties() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0ba0,
         tile_3d::remove_properties(Ptr<Tile3D>, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         quiet(
@@ -235,10 +241,11 @@ fn remove_properties() {
 
 #[test]
 fn post_parse() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0c50,
         tile_3d::post_parse(Ptr<Tile3D>, i32, u32, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         quiet(e, &[BS_STRING_SET]);
         args![0x5000u32, 0xfc4u32, 0u32, 0u32].to_vec()
@@ -249,10 +256,11 @@ fn post_parse() {
 
 #[test]
 fn find_manager() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0c80,
         tile_3d::find_manager(Ptr<Tile3D>, Ptr) -> bool
     ))
+    .with(check)
     .setup(|e, _| {
         let answer = Rc::new(RefCell::new(0u32));
         let seen = answer.clone();
@@ -270,7 +278,8 @@ fn find_manager() {
 
 #[test]
 fn play() {
-    check(entry!(0x00a2_0cc0, tile_3d::play(Ptr<Tile3D>, Ptr) -> bool))
+    Diff::new(entry!(0x00a2_0cc0, tile_3d::play(Ptr<Tile3D>, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             names(e);
@@ -295,7 +304,8 @@ fn play() {
         .run()
         .assert_same();
 
-    check(entry!(0x00a2_0cc0, tile_3d::play(Ptr<Tile3D>, Ptr) -> bool))
+    Diff::new(entry!(0x00a2_0cc0, tile_3d::play(Ptr<Tile3D>, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             names(e);
@@ -309,10 +319,11 @@ fn play() {
 
 #[test]
 fn update_sequence() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0ed0,
         tile_3d::update_sequence(Ptr<Tile3D>, f32, bool) -> bool
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[0x3f00_0000, 0xbf80_0000, 0x4000_0000, 0xbf00_0000]),
         Input::Flag,
@@ -346,10 +357,11 @@ fn update_sequence() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0ed0,
         tile_3d::update_sequence(Ptr<Tile3D>, f32, bool) -> bool
     ))
+    .with(check)
     .setup(|e, _| {
         update_engine(e);
         e.register(INTERFACE_SEQUENCE_DONE, |_, _| Ret {
@@ -366,10 +378,11 @@ fn update_sequence() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_0ed0,
         tile_3d::update_sequence(Ptr<Tile3D>, f32, bool) -> bool
     ))
+    .with(check)
     .setup(|e, _| {
         update_engine(e);
         e.register(TILE_IS_TRUE, |_, _| Ret::default());
@@ -383,10 +396,12 @@ fn update_sequence() {
 
 #[test]
 fn setup_shaders() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_1340,
         tile_3d::setup_shaders(Ptr<Tile3D>, Ptr)
     ))
+    .goes_by_address(&[0x00b5_5560, 0x00bb_7a10, 0x00bb_7c30])
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let plain = object(e, 2, &[]);
@@ -435,10 +450,11 @@ fn setup_shaders() {
 
 #[test]
 fn set_color() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a2_1570,
         tile_3d::set_color(Ptr<Tile3D>, Ptr, f32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let leaf = object(e, 2, &[]);

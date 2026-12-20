@@ -1,11 +1,11 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::geometry::{noise, GEOMETRY};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::archives::ARCHIVES)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -46,7 +46,8 @@ fn constants(e: &mut Engine) {
 
 #[test]
 fn curves() {
-    check(entry!(0x00c5_d2b0, noise::fade(f32) -> f32))
+    Diff::new(entry!(0x00c5_d2b0, noise::fade(f32) -> f32))
+        .with(check)
         .inputs(&[Input::Of(&[
             0,
             0x3e80_0000,
@@ -61,7 +62,8 @@ fn curves() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c5_d300, noise::interpolate(f32, f32, f32) -> f32))
+    Diff::new(entry!(0x00c5_d300, noise::interpolate(f32, f32, f32) -> f32))
+        .with(check)
         .inputs(&[Input::Of(&[
             0,
             0x3e80_0000,
@@ -76,7 +78,8 @@ fn curves() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c5_d320, noise::sample(f32) -> f32))
+    Diff::new(entry!(0x00c5_d320, noise::sample(f32) -> f32))
+        .with(check)
         .inputs(&[
             Input::Of(&[0, 0x3f80_0000, 0x7fc0_0000]),
             Input::Of(&[0xbf00_0000, 0x3e80_0000, 0x437f_8000]),
@@ -97,7 +100,8 @@ fn curves() {
 
 #[test]
 fn registries() {
-    check(entry!(0x00c5_d4e0, noise::startup()))
+    Diff::new(entry!(0x00c5_d4e0, noise::startup()))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(REGISTRIES_STARTED, 1);
@@ -118,7 +122,8 @@ fn registries() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c5_d520, noise::shutdown()))
+    Diff::new(entry!(0x00c5_d520, noise::shutdown()))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             e.map(REGISTRIES_STARTED, 1);
@@ -139,7 +144,8 @@ fn registries() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c5_d560, noise::lookup(Ptr) -> u32))
+    Diff::new(entry!(0x00c5_d560, noise::lookup(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let p = e.mem.alloc(8);
             let vt = e.mem.alloc(0xa0);

@@ -5,39 +5,39 @@ use engine_core::prelude::*;
 
 const MAKE_FIXED_STRING: u32 = 0x00a5_b690;
 
-const NULL_NAME_0109B220: u32 = 0x0109_b220;
+const NULL_NAME: u32 = 0x0109_b220;
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-const TIME_STEP_010313D4: u32 = 0x0103_13d4;
+const TIME_STEP: u32 = 0x0103_13d4;
 
-const TIME_ADD_011F9410: u32 = 0x011f_9410;
+const TIME_ADD: u32 = 0x011f_9410;
 
-const FIRST_FRAME_011FFFEC: u32 = 0x011f_ffec;
+const FIRST_FRAME: u32 = 0x011f_ffec;
 
-const DISPLACE_011FFFED: u32 = 0x011f_ffed;
+const DISPLACE: u32 = 0x011f_ffed;
 
-const DISPLACEMENTS_011FFFFC: u32 = 0x011f_fffc;
+const DISPLACEMENTS: u32 = 0x011f_fffc;
 
-const RENDERING_01200000: u32 = 0x0120_0000;
+const RENDERING: u32 = 0x0120_0000;
 
-const CONSTANT_011FFFF4: u32 = 0x011f_fff4;
+const CONSTANT: u32 = 0x011f_fff4;
 
-const POINTS_011ADA00: u32 = 0x011a_da00;
+const POINTS: u32 = 0x011a_da00;
 
-const OLD_POINTS_011ADA10: u32 = 0x011a_da10;
+const OLD_POINTS: u32 = 0x011a_da10;
 
-const RECT_HEIGHT_010542A4: u32 = 0x0105_42a4;
+const RECT_HEIGHT: u32 = 0x0105_42a4;
 
-const RECT_Y_01013EA4: u32 = 0x0101_3ea4;
+const RECT_Y: u32 = 0x0101_3ea4;
 
-const GEOMETRY_NAME_010B7EE8: u32 = 0x010b_7ee8;
+const GEOMETRY_NAME: u32 = 0x010b_7ee8;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const IMAGE_SPACE_MANAGER_011F91AC: u32 = 0x011f_91ac;
+const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
 fn constant(e: &mut Engine, param: u32, register: u32, values: [u32; 4]) {
     typed_call!(
         FAMILY,
@@ -59,7 +59,7 @@ fn displacement_constants(e: &mut Engine, this: u32, param: u32) {
     let zero = x87_store32(0.0);
     let time = q(e, this + 0x5c);
     constant(e, param, 0, [time, zero, zero, zero]);
-    let v = q(e, CONSTANT_011FFFF4);
+    let v = q(e, CONSTANT);
     constant(e, param, 1, [v, zero, zero, zero]);
     let (a, b) = (q(e, 0x0120_0024), q(e, 0x0120_0028));
     constant(e, param, 2, [a, b, zero, zero]);
@@ -133,9 +133,9 @@ fn make_geometry(e: &mut Engine, this: u32) {
         0x00a8_7ae0,
         crate::nimain::screen_elements_data::insert(e, crate::word_as(target), 4, 0, 0)
     );
-    let height = x87_quiet_bits(e.mem.u32(RECT_HEIGHT_010542A4));
+    let height = x87_quiet_bits(e.mem.u32(RECT_HEIGHT));
     let target = elements_data(e);
-    let y = x87_quiet_bits(e.mem.u32(RECT_Y_01013EA4));
+    let y = x87_quiet_bits(e.mem.u32(RECT_Y));
     typed_call!(
         crate::nimain::FAMILY,
         0x00a8_8020,
@@ -189,9 +189,7 @@ fn make_geometry(e: &mut Engine, this: u32) {
             0x00a5_9c60,
             crate::scene::walk::update(e, crate::word_as(elements), crate::word_as(update))
         );
-        let name = e
-            .call(MAKE_FIXED_STRING, &args![GEOMETRY_NAME_010B7EE8])
-            .u32();
+        let name = e.call(MAKE_FIXED_STRING, &args![GEOMETRY_NAME]).u32();
         e.mem.set_u32(name_slot, name);
         let elements = e.mem.u32(slot);
         typed_call!(
@@ -204,7 +202,7 @@ fn make_geometry(e: &mut Engine, this: u32) {
             )
         );
         let name = e.mem.u32(name_slot);
-        if name != e.mem.u32(NULL_NAME_0109B220) {
+        if name != e.mem.u32(NULL_NAME) {
             e.call(IMPORT_INTERLOCKED_DECREMENT, &args![name.wrapping_sub(8)]);
         }
     });
@@ -228,8 +226,8 @@ fn release_points(e: &mut Engine, list: u32) {
 }
 
 fn displace_point(e: &mut Engine, this: u32, index: u32, effect: u32, param: u32, renderer: u32) {
-    let points = e.mem.u32(POINTS_011ADA00 + 4);
-    let old = e.mem.u32(OLD_POINTS_011ADA10 + 4);
+    let points = e.mem.u32(POINTS + 4);
+    let old = e.mem.u32(OLD_POINTS + 4);
     let at = |list: u32, k: u32| list.wrapping_add(index.wrapping_mul(8)).wrapping_add(k);
     let x = x87_store32(x87_sub(
         x87_m32(e.mem.u32(at(points, 0))),
@@ -308,11 +306,11 @@ pub fn render(
     _unused_4: u32,
 ) {
     let base = this.addr();
-    let step = x87_quiet_bits(e.mem.u32(TIME_STEP_010313D4));
+    let step = x87_quiet_bits(e.mem.u32(TIME_STEP));
     e.mem.set_u32(base + 0x6c, step);
     let time = x87_store32(x87_add(
         x87_m32(e.mem.u32(base + 0x5c)),
-        x87_m32(e.mem.u32(TIME_ADD_011F9410)),
+        x87_m32(e.mem.u32(TIME_ADD)),
     ));
     e.mem.set_u32(base + 0x5c, x87_quiet_bits(time));
     let total = x87_store32(x87_add(x87_load32(time), x87_m32(e.mem.u32(base + 0x68))));
@@ -341,7 +339,7 @@ pub fn render(
         };
         typed_call!(crate::scene::FAMILY, 0x00ba_37a0, crate::scene::frame::set_texture(e, crate::word_as(pong), crate::word_as(copy)));
         init_texture(e, spare);
-        if e.mem.u8(FIRST_FRAME_011FFFEC) != 0 {
+        if e.mem.u8(FIRST_FRAME) != 0 {
             let (effect, param) = effect_and_param(e, base, 0);
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 0, crate::word_as(pong), 0));
             let first = e.mem.u32(e.mem.u32(base + 0x2c) + 4);
@@ -351,36 +349,36 @@ pub fn render(
             assign(e, spare, first);
             assign(e, ping, pong);
             assign(e, pong, spare);
-            e.mem.set_u8(FIRST_FRAME_011FFFEC, 0);
+            e.mem.set_u8(FIRST_FRAME, 0);
         }
-        if e.mem.u8(DISPLACE_011FFFED) != 0 {
+        if e.mem.u8(DISPLACE) != 0 {
             let (effect, param) = effect_and_param(e, base, 1);
             displacement_constants(e, base, param);
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 0, crate::word_as(pong), 0));
             let first = e.mem.u32(e.mem.u32(base + 0x2c) + 4);
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 1, crate::word_as(first), 0));
             e.vcall(effect, 4, &args![geometry, renderer, param, 1u32]);
-            if e.mem.u8(DISPLACE_011FFFED) != 0 {
-                e.mem.set_u32(DISPLACEMENTS_011FFFFC, 0);
+            if e.mem.u8(DISPLACE) != 0 {
+                e.mem.set_u32(DISPLACEMENTS, 0);
                 let (point_effect, point_param) = effect_and_param(e, base, 2);
                 typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(point_effect), 0, crate::word_as(pong), 0));
-                if e.mem.u32(POINTS_011ADA00 + 8) != 0 {
+                if e.mem.u32(POINTS + 8) != 0 {
                     if e.mem.u32(base + 0x58) == 0 {
                         make_geometry(e, base);
                     }
                     let mut index = 0u32;
-                    while (index.cast_signed()) < e.mem.i32(POINTS_011ADA00 + 8) {
+                    while (i32::from_ne_bytes(index.to_ne_bytes())) < e.mem.i32(POINTS + 8) {
                         displace_point(e, base, index, point_effect, point_param, renderer);
-                        let n = e.mem.u32(DISPLACEMENTS_011FFFFC);
-                        e.mem.set_u32(DISPLACEMENTS_011FFFFC, n.wrapping_add(1));
+                        let n = e.mem.u32(DISPLACEMENTS);
+                        e.mem.set_u32(DISPLACEMENTS, n.wrapping_add(1));
                         index += 1;
                     }
-                    release_points(e, POINTS_011ADA00);
-                    release_points(e, OLD_POINTS_011ADA10);
+                    release_points(e, POINTS);
+                    release_points(e, OLD_POINTS);
                 }
             }
         }
-        e.mem.set_u8(RENDERING_01200000, 0);
+        e.mem.set_u8(RENDERING, 0);
         let first = e.mem.u32(e.mem.u32(base + 0x2c) + 4);
         assign(e, spare, first);
         assign(e, ping, pong);
@@ -399,7 +397,7 @@ pub fn render(
                 x87_m32(e.mem.u32(base + 0x6c)),
             ));
             e.mem.set_u32(base + 0x60, caught);
-            if e.mem.u8(DISPLACE_011FFFED) == 0 {
+            if e.mem.u8(DISPLACE) == 0 {
                 continue;
             }
             runs = runs.wrapping_add(1);
@@ -408,14 +406,14 @@ pub fn render(
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 0, crate::word_as(pong), 0));
             typed_call!(crate::scene::FAMILY, 0x00ba_3cb0, crate::scene::frame::effect_set_texture(e, crate::word_as(effect), 1, crate::word_as(ping), 1));
             e.vcall(effect, 4, &args![geometry, renderer, param, 1u32]);
-            e.mem.set_u8(RENDERING_01200000, 1);
+            e.mem.set_u8(RENDERING, 1);
             assign(e, spare, ping);
             assign(e, ping, pong);
             assign(e, pong, spare);
         }
-        if (runs.cast_signed()) % 2 == 0 {
-            let renderer_word = e.mem.u32(RENDERER_011F9508);
-            let manager = e.mem.u32(IMAGE_SPACE_MANAGER_011F91AC);
+        if (i32::from_ne_bytes(runs.to_ne_bytes())) % 2 == 0 {
+            let renderer_word = e.mem.u32(RENDERER);
+            let manager = e.mem.u32(IMAGE_SPACE_MANAGER);
             let second = typed_call!(crate::scene::FAMILY, 0x00ba_3770, crate::scene::frame::rendered_texture_of(e, crate::word_as(pong)));
             let first = typed_call!(crate::scene::FAMILY, 0x00ba_3770, crate::scene::frame::rendered_texture_of(e, crate::word_as(ping)));
             typed_call!(FAMILY, 0x00b9_7550, crate::shader::image_manager::render_indexed(e, crate::word_as(manager), 0x22, crate::word_as(renderer_word), crate::word_as(first), crate::word_as(second), 0, 1));

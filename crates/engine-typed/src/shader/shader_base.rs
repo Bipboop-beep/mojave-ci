@@ -4,23 +4,23 @@ use engine_core::prelude::*;
 
 const MAKEPATH_S: u32 = 0x00ec_825b;
 
-const SHADER_ROOT_011F9308: u32 = 0x011f_9308;
+const SHADER_ROOT: u32 = 0x011f_9308;
 
-const BS_SHADER_VTABLE_010BC618: u32 = 0x010b_c618;
+const BS_SHADER_VTABLE: u32 = 0x010b_c618;
 
-const CACHE_ROOT_011F9200: u32 = 0x011f_9200;
+const CACHE_ROOT: u32 = 0x011f_9200;
 
-const HDR_MACRO_011F941E: u32 = 0x011f_941e;
+const HDR_MACRO: u32 = 0x011f_941e;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const VERTEX_SHADER_VTABLE_010EF87C: u32 = 0x010e_f87c;
+const VERTEX_SHADER_VTABLE: u32 = 0x010e_f87c;
 
-const HDR_FOLDER_010BC608: u32 = 0x010b_c608;
+const HDR_FOLDER: u32 = 0x010b_c608;
 
-const INCLUDE_PATH_00AFE830: u32 = 0x00af_e830;
+const INCLUDE_PATH: u32 = 0x00af_e830;
 
-const DESTRUCT_00B79930: u32 = 0x00b7_9930;
+const DESTRUCT: u32 = 0x00b7_9930;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -54,7 +54,7 @@ pub fn construct_vertex(e: &mut Engine, this: Ptr, renderer: Ptr) -> Ptr {
     for offset in [0x30u32, 0x34, 0x38] {
         e.mem.set_u32(base + offset, 0);
     }
-    e.mem.set_u32(base, VERTEX_SHADER_VTABLE_010EF87C);
+    e.mem.set_u32(base, VERTEX_SHADER_VTABLE);
     this
 }
 
@@ -91,7 +91,7 @@ pub fn make_path(e: &mut Engine, file: Ptr, path: Ptr) {
             0x00ec_7f1e,
             crate::crt::ni_path::splitpath_s(
                 e,
-                crate::word_as(SHADER_ROOT_011F9308),
+                crate::word_as(SHADER_ROOT),
                 crate::word_as(drive),
                 0x10,
                 crate::word_as(root_folder),
@@ -171,17 +171,17 @@ pub fn compile(e: &mut Engine, buffer: Ptr, source: Ptr, name: Ptr, _unused_3: u
     if name.addr() == 0 {
         return;
     }
-    let root = if e.global::<u8>(CACHE_ROOT_011F9200) != 0 {
-        CACHE_ROOT_011F9200
+    let root = if e.global::<u8>(CACHE_ROOT) != 0 {
+        CACHE_ROOT
     } else {
-        SHADER_ROOT_011F9308
+        SHADER_ROOT
     };
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_65a6,
         crate::crt::string_b::strcpy_s(e, crate::word_as(buffer), 0x104, crate::word_as(root))
     );
-    if e.global::<u8>(HDR_MACRO_011F941E) != 0 {
+    if e.global::<u8>(HDR_MACRO) != 0 {
         typed_call!(
             crate::crt::FAMILY,
             0x00ec_6bd2,
@@ -189,7 +189,7 @@ pub fn compile(e: &mut Engine, buffer: Ptr, source: Ptr, name: Ptr, _unused_3: u
                 e,
                 crate::word_as(buffer),
                 0x104,
-                crate::word_as(HDR_FOLDER_010BC608)
+                crate::word_as(HDR_FOLDER)
             )
         );
     }
@@ -203,9 +203,9 @@ pub fn compile(e: &mut Engine, buffer: Ptr, source: Ptr, name: Ptr, _unused_3: u
 // Typed from 00be0f10
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, BS_SHADER_VTABLE_010BC618);
+    e.mem.set_u32(base, BS_SHADER_VTABLE);
     pass_pointer_clear(e, base + 0x5c);
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     typed_call!(
         FAMILY,
         0x00e7_5340,
@@ -223,7 +223,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x5c),
             4,
             crate::word_as(1u32),
-            crate::word_as(DESTRUCT_00B79930)
+            crate::word_as(DESTRUCT)
         )
     );
     typed_call!(
@@ -267,7 +267,7 @@ pub fn include(
     e.with_stack(0x108, |e, frame| {
         let flag = frame.addr();
         let path = flag + 4;
-        e.call(INCLUDE_PATH_00AFE830, &args![base_path, file_name, path]);
+        e.call(INCLUDE_PATH, &args![base_path, file_name, path]);
         let file = get_file(e, path);
         if file == 0 {
             return 0x8000_4005;
@@ -298,8 +298,8 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00e7_c6b0,
         crate::shader::d3d_default_shader::default_shader_construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, BS_SHADER_VTABLE_010BC618);
-    construct_pointer_array(e, base + 0x5c, 1, DESTRUCT_00B79930);
+    e.mem.set_u32(base, BS_SHADER_VTABLE);
+    construct_pointer_array(e, base + 0x5c, 1, DESTRUCT);
     pass_pointer_clear(e, base + 0x5c);
     e.mem.set_u8(base + 0x64, 0);
     this

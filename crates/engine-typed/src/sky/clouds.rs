@@ -23,7 +23,7 @@ const NI_POINTER_CONSTRUCT: u32 = 0x0066_94e0;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 /// The `NiColorA` constructor (`00414430`, `thiscall`, four `float`s).
 const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
-const STREAM_LOAD: u32 = 0x00c3_a8a0;
+
 const STREAM_SIZE: u32 = 0x5d4;
 const MODEL_SIZE: u32 = 0x1c;
 /// `"Meshes\\Sky\\Clouds.nif"`.
@@ -181,7 +181,7 @@ pub fn clouds_initialize(e: &mut Engine, this: Ptr, parent: u32) {
     );
     let loaded = engine_core::typed_call!(
         crate::nimain::FAMILY,
-        STREAM_LOAD,
+        0x00c3_a8a0,
         crate::nimain::bs_stream::load(e, crate::word_as(stream), crate::word_as(CLOUDS_PATH), 0)
     );
     if loaded != 0 {

@@ -2,23 +2,17 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const VTABLE_010B8C8C: u32 = 0x010b_8c8c;
+const VTABLE: u32 = 0x010b_8c8c;
 
-const DATA_011ADD0C: u32 = 0x011a_dd0c;
+const DATA: u32 = 0x011a_dd0c;
 
-const ADAPTED_LIGHT_012005A4: u32 = 0x0120_05a4;
+const ADAPTED_LIGHT: u32 = 0x0120_05a4;
 
-const RENDERER_011F4748: u32 = 0x011f_4748;
+const RENDERER: u32 = 0x011f_4748;
 
-const FLAG_011F941F: u32 = 0x011f_941f;
+const FLAG: u32 = 0x011f_941f;
 
-const FLAG_011F9420: u32 = 0x011f_9420;
-
-const TABLE_011ADD48: u32 = 0x011a_dd48;
-
-const TABLE_011ADD88: u32 = 0x011a_dd88;
-
-const TABLE_011ADE88: u32 = 0x011a_de88;
+const TABLE: u32 = 0x011a_dd48;
 
 struct HdrParam {
     index: u32,
@@ -78,7 +72,7 @@ const HDR_PARAMS: [HdrParam; 11] = [
         clear_55: true,
         clear_56: false,
         set_up: true,
-        constants: Some(Some((TABLE_011ADE88, 0x90))),
+        constants: Some(Some((0x011a_de88u32, 0x90))),
         effect: (0x100, 0x100),
         param_first: false,
     },
@@ -144,23 +138,19 @@ const HDR_PARAMS: [HdrParam; 11] = [
     },
 ];
 
-const TEXTURE_MANAGER_011F91A8: u32 = 0x011f_91a8;
+const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 
-const D3D_RENDERER_011F9508: u32 = 0x011f_9508;
+const D3D_RENDERER: u32 = 0x011f_9508;
 
-const IMAGE_SPACE_MANAGER_011F91AC: u32 = 0x011f_91ac;
+const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
 
-const DEBUG_TEXTURES_012005A0: u32 = 0x0120_05a0;
+const DEBUG_TEXTURES: u32 = 0x0120_05a0;
 
-const FLAG_012005A2: u32 = 0x0120_05a2;
+const TWO_TO_32: u32 = 0x0109_9378;
 
-const TWO_TO_32_01099378: u32 = 0x0109_9378;
+const LEVEL: u32 = 0x0120_03c4;
 
-const LEVEL_012003C4: u32 = 0x0120_03c4;
-
-const VALUE_012003C8: u32 = 0x0120_03c8;
-
-const VALUE_011ADBD4: u32 = 0x011a_dbd4;
+const VALUE: u32 = 0x011a_dbd4;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -168,9 +158,9 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 use super::effects::set_at;
 
 fn reciprocal(e: &mut Engine, size: u32) -> u32 {
-    let mut value = f64::from(size.cast_signed());
-    if (size.cast_signed()) < 0 {
-        value = x87_add(value, x87_m32(e.global::<u32>(TWO_TO_32_01099378)));
+    let mut value = f64::from(i32::from_ne_bytes(size.to_ne_bytes()));
+    if (i32::from_ne_bytes(size.to_ne_bytes())) < 0 {
+        value = x87_add(value, x87_m32(e.global::<u32>(TWO_TO_32)));
     }
     x87_store32(x87_div(1.0, value))
 }
@@ -279,14 +269,14 @@ fn sub_effect(e: &Engine, this: u32, index: u32) -> (u32, u32) {
 }
 
 fn device_state(e: &mut Engine, value: u32) {
-    let renderer = e.global::<u32>(RENDERER_011F4748);
+    let renderer = e.global::<u32>(RENDERER);
     let device = e.mem.u32(renderer + 0x288);
     e.vcall(device, 0x114, &args![0u32, 0xau32, value]);
 }
 // Typed from 00bad400
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010B8C8C);
+    e.mem.set_u32(base, VTABLE);
     super::effect_passes::delete_params(e, base, 0xd);
     typed_call!(
         FAMILY,
@@ -300,18 +290,18 @@ pub fn clear_adapted_light(e: &mut Engine) {
     let texture = typed_call!(
         FAMILY,
         0x00ba_3780,
-        crate::shader::effect_texture::texture(e, crate::word_as(ADAPTED_LIGHT_012005A4))
+        crate::shader::effect_texture::texture(e, crate::word_as(ADAPTED_LIGHT))
     );
     if texture != 0 {
         typed_call!(
             crate::scene::FAMILY,
             0x00ba_39a0,
-            crate::scene::frame::return_rendered_texture(e, crate::word_as(ADAPTED_LIGHT_012005A4))
+            crate::scene::frame::return_rendered_texture(e, crate::word_as(ADAPTED_LIGHT))
         );
         typed_call!(
             FAMILY,
             0x00ba_38b0,
-            crate::shader::effect_texture::clear(e, crate::word_as(ADAPTED_LIGHT_012005A4))
+            crate::shader::effect_texture::clear(e, crate::word_as(ADAPTED_LIGHT))
         );
     }
 }
@@ -324,8 +314,8 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010B8C8C);
-    e.mem.set_u32(base + 0x6c, DATA_011ADD0C);
+    e.mem.set_u32(base, VTABLE);
+    e.mem.set_u32(base + 0x6c, DATA);
     typed_call!(
         crate::nimain::FAMILY,
         0x00a9_0180,
@@ -348,8 +338,8 @@ pub fn setup(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
         crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 3)
     );
     let mut aniso = 0u8;
-    if e.global::<u8>(FLAG_011F941F) != 0 && e.global::<u8>(FLAG_011F9420) != 0 {
-        let renderer = e.global::<u32>(RENDERER_011F4748);
+    if e.global::<u8>(FLAG) != 0 && e.global::<u8>(0x011f_9420u32) != 0 {
+        let renderer = e.global::<u32>(RENDERER);
         let object = e.vcall(renderer, 0xc8, &args![]).u32();
         if e.vcall(object, 0x8c, &args![0u32]).u32() <= 0x500 {
             aniso = 1;
@@ -395,10 +385,10 @@ pub fn setup(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
         }
         let offset = match spec.constants {
             Some(None) => {
-                let (table, size, offset) = if e.global::<u8>(FLAG_011F941F) != 0 {
-                    (TABLE_011ADD48, 0x40u32, spec.effect.0)
+                let (table, size, offset) = if e.global::<u8>(FLAG) != 0 {
+                    (TABLE, 0x40u32, spec.effect.0)
                 } else {
-                    (TABLE_011ADD88, 0x100, spec.effect.1)
+                    (0x011a_dd88u32, 0x100, spec.effect.1)
                 };
                 typed_call!(
                     FAMILY,
@@ -474,7 +464,7 @@ pub fn render(e: &mut Engine, this: Ptr, geometry: u32, renderer: u32, param: u3
         let mut width = e.vcall(target, 0x94, &args![]).i32();
         let target = typed_call!(FAMILY, 0x00ba_3780, crate::shader::effect_texture::texture(e, crate::word_as(t2)));
         let mut height = e.vcall(target, 0x98, &args![]).i32();
-        let flag = u32::from(e.global::<u8>(FLAG_011F941F) != 0);
+        let flag = u32::from(e.global::<u8>(FLAG) != 0);
         if e.mem.u8(base + 0x68) != 0 {
             for offset in 0..3u32 {
                 e.mem.set_u8(t5 + offset, 0);
@@ -505,7 +495,7 @@ pub fn render(e: &mut Engine, this: Ptr, geometry: u32, renderer: u32, param: u3
             set_texel_size(e, effect_param, t1);
             render_effect(e, effect, geometry, renderer, effect_param);
         }
-        if e.global::<u8>(DEBUG_TEXTURES_012005A0) != 0 {
+        if e.global::<u8>(DEBUG_TEXTURES) != 0 {
             debug_texture(e, t1);
         }
         let assigned = typed_call!(FAMILY, 0x00ba_3940, crate::shader::effect_texture::assign(e, crate::word_as(t1), crate::word_as(t2))).addr();
@@ -513,9 +503,9 @@ pub fn render(e: &mut Engine, this: Ptr, geometry: u32, renderer: u32, param: u3
         while width > 1 || height > 1 {
             width = (width / 4).max(1);
             height = (height / 4).max(1);
-            let manager = e.global::<u32>(TEXTURE_MANAGER_011F91A8);
-            let d3d = e.global::<u32>(D3D_RENDERER_011F9508);
-            let borrowed = typed_call!(FAMILY, 0x00b6_d5e0, crate::shader::texture_pool::borrow(e, crate::word_as(manager), crate::word_as(d3d), crate::word_as(width.cast_unsigned()), crate::word_as(height.cast_unsigned()), 4, 0x71, 0, 0, 0, 0, 0));
+            let manager = e.global::<u32>(TEXTURE_MANAGER);
+            let d3d = e.global::<u32>(D3D_RENDERER);
+            let borrowed = typed_call!(FAMILY, 0x00b6_d5e0, crate::shader::texture_pool::borrow(e, crate::word_as(manager), crate::word_as(d3d), crate::word_as(u32::from_ne_bytes(width.to_ne_bytes())), crate::word_as(u32::from_ne_bytes(height.to_ne_bytes())), 4, 0x71, 0, 0, 0, 0, 0));
             typed_call!(crate::scene::FAMILY, 0x00ba_37a0, crate::scene::frame::set_texture(e, crate::word_as(t2), crate::word_as(borrowed)));
             typed_call!(FAMILY, 0x00ba_3750, crate::shader::misc::set_borrowed_byte(e, crate::word_as(t2), 1));
             if height > 1 || width > 1 {
@@ -535,7 +525,7 @@ pub fn render(e: &mut Engine, this: Ptr, geometry: u32, renderer: u32, param: u3
                 typed_call!(FAMILY, 0x00ba_3940, crate::shader::effect_texture::assign(e, crate::word_as(t1), crate::word_as(t2)));
             }
         }
-        let light = typed_call!(FAMILY, 0x00ba_3780, crate::shader::effect_texture::texture(e, crate::word_as(ADAPTED_LIGHT_012005A4)));
+        let light = typed_call!(FAMILY, 0x00ba_3780, crate::shader::effect_texture::texture(e, crate::word_as(ADAPTED_LIGHT)));
         let last_param = if light == 0 {
             let (effect, effect_param) = sub_effect(e, base, 0xc);
             set_texture(e, effect, 0, t2, 0);
@@ -547,33 +537,33 @@ pub fn render(e: &mut Engine, this: Ptr, geometry: u32, renderer: u32, param: u3
             let (effect, effect_param) = sub_effect(e, base, 0xb);
             set_texture(e, effect, 0, t2, 0);
             set_texture(e, effect, 1, t1, flag);
-            set_texture(e, effect, 2, ADAPTED_LIGHT_012005A4, 0);
+            set_texture(e, effect, 2, ADAPTED_LIGHT, 0);
             set_texel_size(e, effect_param, t2);
             render_effect(e, effect, geometry, renderer, effect_param);
-            typed_call!(crate::scene::FAMILY, 0x00ba_39a0, crate::scene::frame::return_rendered_texture(e, crate::word_as(ADAPTED_LIGHT_012005A4)));
+            typed_call!(crate::scene::FAMILY, 0x00ba_39a0, crate::scene::frame::return_rendered_texture(e, crate::word_as(ADAPTED_LIGHT)));
             effect_param
         };
-        typed_call!(FAMILY, 0x00ba_3940, crate::shader::effect_texture::assign(e, crate::word_as(ADAPTED_LIGHT_012005A4), crate::word_as(t2)));
+        typed_call!(FAMILY, 0x00ba_3940, crate::shader::effect_texture::assign(e, crate::word_as(ADAPTED_LIGHT), crate::word_as(t2)));
         typed_call!(FAMILY, 0x00ba_3840, crate::shader::effect_texture::borrow(e, crate::word_as(t4), 2));
         let data = e.mem.u32(base + 0x6c);
         let level = x87_load32(e.mem.u32(data + 4));
         let truncated = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, level); registers level).i32();
-        let level = truncated.wrapping_sub(1).clamp(0, 6).cast_unsigned();
+        let level = u32::from_ne_bytes(truncated.wrapping_sub(1).clamp(0, 6).to_ne_bytes());
         let copied = x87_quiet_bits(e.mem.u32(data + 0x1c));
-        e.set_global(VALUE_012003C8, copied);
+        e.set_global(0x0120_03c8u32, copied);
         let copied = x87_quiet_bits(e.mem.u32(e.mem.u32(base + 0x6c) + 0x18));
-        e.set_global(VALUE_011ADBD4, copied);
-        e.set_global(LEVEL_012003C4, x87_store32(f64::from(level.cast_signed() + 1)));
-        let manager = e.global::<u32>(IMAGE_SPACE_MANAGER_011F91AC);
+        e.set_global(VALUE, copied);
+        e.set_global(LEVEL, x87_store32(f64::from(i32::from_ne_bytes(level.to_ne_bytes()) + 1)));
+        let manager = e.global::<u32>(IMAGE_SPACE_MANAGER);
         let effect = e.mem.u32(e.mem.u32(manager + 8) + 4 * level + 0x5c);
         set_texture(e, effect, 0, t3, 0);
         set_texture(e, effect, 1, t3, 0);
         set_texture(e, effect, 2, t4, 0);
         if level <= 6 {
-            set_texture(e, effect, 3, ADAPTED_LIGHT_012005A4, 0);
+            set_texture(e, effect, 3, ADAPTED_LIGHT, 0);
         }
         render_effect(e, effect, geometry, renderer, last_param);
-        let effect = if e.global::<u8>(FLAG_012005A2) != 0 {
+        let effect = if e.global::<u8>(0x0120_05a2u32) != 0 {
             e.mem.u32(e.mem.u32(base + 0xc) + 0x10)
         } else {
             e.mem.u32(e.mem.u32(base + 0xc) + 0xc)
@@ -585,16 +575,16 @@ pub fn render(e: &mut Engine, this: Ptr, geometry: u32, renderer: u32, param: u3
         set_texture(e, effect, 1, t3, flag);
         let second = e.mem.u32(e.mem.u32(base + 0x2c) + 4);
         set_texture(e, effect, 2, second, 0);
-        set_texture(e, effect, 3, ADAPTED_LIGHT_012005A4, 0);
+        set_texture(e, effect, 3, ADAPTED_LIGHT, 0);
         render_effect(e, effect, geometry, renderer, final_param);
-        if e.global::<u8>(DEBUG_TEXTURES_012005A0) != 0 {
+        if e.global::<u8>(DEBUG_TEXTURES) != 0 {
             debug_texture(e, t3);
-            debug_texture(e, ADAPTED_LIGHT_012005A4);
+            debug_texture(e, ADAPTED_LIGHT);
             debug_texture(e, t4);
         }
         typed_call!(crate::scene::FAMILY, 0x00ba_39a0, crate::scene::frame::return_rendered_texture(e, crate::word_as(t3)));
         typed_call!(crate::scene::FAMILY, 0x00ba_39a0, crate::scene::frame::return_rendered_texture(e, crate::word_as(t4)));
-        let light = typed_call!(FAMILY, 0x00ba_3780, crate::shader::effect_texture::texture(e, crate::word_as(ADAPTED_LIGHT_012005A4)));
+        let light = typed_call!(FAMILY, 0x00ba_3780, crate::shader::effect_texture::texture(e, crate::word_as(ADAPTED_LIGHT)));
         if typed_call!(FAMILY, 0x00ba_3780, crate::shader::effect_texture::texture(e, crate::word_as(t1))) != light {
             typed_call!(crate::scene::FAMILY, 0x00ba_39a0, crate::scene::frame::return_rendered_texture(e, crate::word_as(t1)));
         }

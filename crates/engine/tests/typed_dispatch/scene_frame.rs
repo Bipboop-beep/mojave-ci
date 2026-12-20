@@ -420,12 +420,14 @@ fn frame_image_space_texture() {
         0x00ba_3770,
         frame::rendered_texture_of(Ptr<_>) -> u32
     ))
+    .goes_by_address(&[0x00b6_da10])
     .frame()
     .inputs(&IMAGE_TEXTURE_INPUTS)
     .setup(image_texture_words)
     .run()
     .assert_same();
     Diff::new(entry!(0x00ba_39a0, frame::return_rendered_texture(Ptr<_>)))
+        .goes_by_address(&[0x00b6_da10])
         .frame()
         .inputs(&IMAGE_TEXTURE_INPUTS)
         .setup(image_texture_words)
@@ -435,6 +437,7 @@ fn frame_image_space_texture() {
         0x00ba_3a00,
         frame::image_space_texture_destruct(Ptr<_>)
     ))
+    .goes_by_address(&[0x00b6_da10])
     .frame()
     .inputs(&IMAGE_TEXTURE_INPUTS)
     .setup(image_texture_words)
@@ -442,6 +445,7 @@ fn frame_image_space_texture() {
     .assert_same();
     // The held texture as [`held_and_new`] has it, the new one none or an object.
     Diff::new(entry!(0x00ba_37a0, frame::set_texture(Ptr<_>, u32)))
+        .goes_by_address(&[0x00b6_da10])
         .frame()
         .inputs(&HELD_INPUTS)
         .setup(|e, case| {

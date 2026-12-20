@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -29,9 +30,8 @@ const NI_OBJECT_NET_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 const NI_EXTRA_DATA_CONSTRUCTOR: u32 = 0x00a7_b2e0;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 
-pub(super) fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&DISPATCH)
+pub(super) fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::interface::INTERFACE)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
@@ -40,10 +40,11 @@ pub(super) fn check(entry: (u32, AbiFn)) -> Diff {
 
 #[test]
 fn init() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f370,
         tile_rect::init(Ptr<Tile>, Ptr<Tile>, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         quiet(e, &[TILE_INIT, TILE_SET_FLOAT, TILE_SET_NEEDS_UPDATE]);
 
@@ -55,7 +56,8 @@ fn init() {
 
 #[test]
 fn make_node() {
-    check(entry!(0x00a1_f3b0, tile_rect::make_node(Ptr<Tile>) -> Ptr))
+    Diff::new(entry!(0x00a1_f3b0, tile_rect::make_node(Ptr<Tile>) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             let this = make_node_engine(e, false, 0, true);
 
@@ -64,7 +66,8 @@ fn make_node() {
         .run()
         .assert_same();
 
-    check(entry!(0x00a1_f3b0, tile_rect::make_node(Ptr<Tile>) -> Ptr))
+    Diff::new(entry!(0x00a1_f3b0, tile_rect::make_node(Ptr<Tile>) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             let this = make_node_engine(e, true, 0x0004_1000, false);
 
@@ -73,7 +76,8 @@ fn make_node() {
         .run()
         .assert_same();
 
-    check(entry!(0x00a1_f3b0, tile_rect::make_node(Ptr<Tile>) -> Ptr))
+    Diff::new(entry!(0x00a1_f3b0, tile_rect::make_node(Ptr<Tile>) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             let this = make_node_engine(e, true, 0x0004_1000, false);
             e.register(NI_NEW, |_, _| Ret::default());
@@ -88,10 +92,11 @@ fn make_node() {
 
 #[test]
 fn extra() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_f610,
         tile_rect::extra(Ptr<TileExtra>, Ptr<Tile>, Ptr) -> Ptr<TileExtra>
     ))
+    .with(check)
     .setup(|e, _| {
         let names = Rc::new(RefCell::new(vec![]));
         let seen = names.clone();

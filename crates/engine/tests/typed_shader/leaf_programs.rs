@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -258,9 +259,8 @@ fn leaf_rig(e: &mut Engine) -> Leaf {
         widening,
     }
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -268,7 +268,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bb_2a00, leaf_programs::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00bb_2a00, leaf_programs::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(MEMSET, |_, a| a[0].into_ret());
@@ -282,7 +283,8 @@ fn construct() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bb_1c10, leaf_programs::destroy(Ptr)))
+    Diff::new(entry!(0x00bb_1c10, leaf_programs::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[VECTOR_DESTRUCT, BS_SHADER_DESTRUCT]);
@@ -296,29 +298,33 @@ fn destroy() {
 }
 #[test]
 fn bind() {
-    check(entry!(0x00bb_2580, leaf_programs::bind(Ptr, u32, u32, u32, u32, u32, u32, u32) -> u32))
-        .setup(|e, _| {
-            let leaf = leaf_rig(e);
-            e.register(GET_NUMBER_OF_ACTIVE_LIGHTS, |_, _| 0u32.into_ret());
-            e.map(0x0126_f000, 0x1000);
-            let args = args![
-                leaf.this,
-                leaf.positioned,
-                0u32,
-                0u32,
-                leaf.instance,
-                0u32,
-                0u32,
-                leaf.widening
-            ];
-            args.to_vec()
-        })
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x00bb_2580, leaf_programs::bind(Ptr, u32, u32, u32, u32, u32, u32, u32) -> u32),
+    )
+    .with(check)
+    .setup(|e, _| {
+        let leaf = leaf_rig(e);
+        e.register(GET_NUMBER_OF_ACTIVE_LIGHTS, |_, _| 0u32.into_ret());
+        e.map(0x0126_f000, 0x1000);
+        let args = args![
+            leaf.this,
+            leaf.positioned,
+            0u32,
+            0u32,
+            leaf.instance,
+            0u32,
+            0u32,
+            leaf.widening
+        ];
+        args.to_vec()
+    })
+    .run()
+    .assert_same();
 }
 #[test]
 fn reload() {
-    check(entry!(0x00bb_2be0, leaf_programs::reload(Ptr)))
+    Diff::new(entry!(0x00bb_2be0, leaf_programs::reload(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             e.register(RELEASE_RENDER_STATES_00E7F6B0, |_, _| Ret::default());
@@ -333,7 +339,8 @@ use super::branch::vobject;
 
 #[test]
 fn create() {
-    check(entry!(0x00bb_2c00, leaf_programs::create() -> Ptr))
+    Diff::new(entry!(0x00bb_2c00, leaf_programs::create() -> Ptr))
+        .with(check)
         .setup(move |e, _| {
             super::beam::creator(e, 0x00bb_2a00, &[0x00bb_1d40]);
             vec![]
@@ -344,7 +351,8 @@ fn create() {
 
 #[test]
 fn load_passes() {
-    check(entry!(0x00bb_1d40, leaf_programs::load_passes(Ptr)))
+    Diff::new(entry!(0x00bb_1d40, leaf_programs::load_passes(Ptr)))
+        .with(check)
         .setup(move |e, _| {
             pass_rig(e);
             noop(e, &[0x00e7_f6b0]);
@@ -361,10 +369,11 @@ fn load_passes() {
 
 #[test]
 fn update_pipeline() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_1f60,
         leaf_programs::update_pipeline(Ptr, u32, u32, u32, u32, u32, u32, u32)
     ))
+    .with(check)
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 6, 9])])
     .setup(|e, c| {
         let l = leaf_rig(e);
@@ -389,7 +398,8 @@ fn update_pipeline() {
 #[test]
 fn create_maps() {
     for dimmer in [0u8, 1] {
-        check(entry!(0x00bb_2d10, leaf_programs::create_maps(Ptr)))
+        Diff::new(entry!(0x00bb_2d10, leaf_programs::create_maps(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 rig(e);
                 e.map(0x011f_9000, 0x1000);

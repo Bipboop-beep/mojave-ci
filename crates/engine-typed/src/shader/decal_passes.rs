@@ -2,9 +2,9 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const PASS_POOL_0126F72C: u32 = 0x0126_f72c;
+const PASS_POOL: u32 = 0x0126_f72c;
 
-const NEW_PASSES_00E80390: u32 = 0x00e8_0390;
+const NEW_PASSES: u32 = 0x00e8_0390;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -20,7 +20,7 @@ pub fn setup(e: &mut Engine, this: Ptr, growth: u32) {
         e.mem.set_u32(block + 4, growth);
         e.mem.set_u32(block + 8, 0);
         if growth != 0 {
-            let passes = e.call(NEW_PASSES_00E80390, &args![growth]).u32();
+            let passes = e.call(NEW_PASSES, &args![growth]).u32();
             e.mem.set_u32(block, passes);
         } else {
             e.mem.set_u32(block, 0);
@@ -66,7 +66,7 @@ pub fn setup(e: &mut Engine, this: Ptr, growth: u32) {
 
 // Typed from 00e804d0
 pub fn new_pass(e: &mut Engine, slot: Ptr) {
-    let pool = e.global::<u32>(PASS_POOL_0126F72C);
+    let pool = e.global::<u32>(PASS_POOL);
     if e.mem.u32(pool + 8) == 0 {
         let growth = e.mem.u32(pool + 0x10);
         typed_call!(

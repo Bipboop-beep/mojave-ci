@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -141,9 +142,8 @@ const MAP_SLOTS: u32 = 0x0e23_0000;
 const DEVICE_SLOTS: u32 = 0x0e25_0000;
 
 const PARAM_SET_PIXEL_CONSTANT_00B8A790: u32 = 0x00b8_a790;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
         .family_with_doubles(&engine_typed::render::RENDER)
@@ -151,7 +151,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct_effect() {
-    check(entry!(0x00c0_4600, screen_quad::construct_effect(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c0_4600, screen_quad::construct_effect(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(EFFECT_CONSTRUCT_00BA4080, |_, a| a[0].into_ret());
             let this = e.mem.alloc(0x5c);
@@ -163,7 +164,8 @@ fn construct_effect() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00c0_4570, screen_quad::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c0_4570, screen_quad::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             for target in [
                 BS_SHADER_CONSTRUCT_00BE2200,
@@ -182,7 +184,8 @@ fn construct() {
 }
 #[test]
 fn create_declaration() {
-    check(entry!(0x00c0_4030, screen_quad::create_declaration(Ptr)))
+    Diff::new(entry!(0x00c0_4030, screen_quad::create_declaration(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             e.set_global(0x011f_9508, 0x1234u32);
@@ -195,10 +198,11 @@ fn create_declaration() {
 }
 #[test]
 fn assign_parameters() {
-    check(entry!(
+    Diff::new(entry!(
         0x00c0_4090,
         screen_quad::assign_parameters(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let this = e.mem.alloc(0xd0);
@@ -211,10 +215,11 @@ fn assign_parameters() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00c0_4090,
         screen_quad::assign_parameters(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let this = e.mem.alloc(0xd0);
@@ -231,7 +236,8 @@ fn assign_parameters() {
 }
 #[test]
 fn create_pass() {
-    check(entry!(0x00c0_4120, screen_quad::create_pass(Ptr) -> bool))
+    Diff::new(entry!(0x00c0_4120, screen_quad::create_pass(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0126_f000, 0x1000);
@@ -267,7 +273,8 @@ fn create_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00c0_4120, screen_quad::create_pass(Ptr) -> bool))
+    Diff::new(entry!(0x00c0_4120, screen_quad::create_pass(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0126_f000, 0x1000);
@@ -286,7 +293,8 @@ fn create_pass() {
 }
 #[test]
 fn bind_stages() {
-    check(entry!(0x00c0_4310, screen_quad::bind_stages(Ptr, u32)))
+    Diff::new(entry!(0x00c0_4310, screen_quad::bind_stages(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = stage_rig(e, 4, &[0, 0, 0]);
             let first = stage(e, 1);
@@ -298,7 +306,8 @@ fn bind_stages() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00c0_4310, screen_quad::bind_stages(Ptr, u32)))
+    Diff::new(entry!(0x00c0_4310, screen_quad::bind_stages(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = stage_rig(e, 2, &[0]);
             let only = stage(e, 0);
@@ -308,7 +317,8 @@ fn bind_stages() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00c0_4310, screen_quad::bind_stages(Ptr, u32)))
+    Diff::new(entry!(0x00c0_4310, screen_quad::bind_stages(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = stage_rig(e, 1, &[]);
             args![this, 0u32].to_vec()
@@ -318,7 +328,8 @@ fn bind_stages() {
 }
 #[test]
 fn configure_stage() {
-    check(entry!(0x00c0_43f0, screen_quad::configure_stage(Ptr, u32)))
+    Diff::new(entry!(0x00c0_43f0, screen_quad::configure_stage(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0126_f000, 0x1000);
@@ -344,7 +355,8 @@ fn configure_stage() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00c0_43f0, screen_quad::configure_stage(Ptr, u32)))
+    Diff::new(entry!(0x00c0_43f0, screen_quad::configure_stage(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0126_f000, 0x1000);
@@ -372,7 +384,8 @@ fn configure_stage() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00c0_43f0, screen_quad::configure_stage(Ptr, u32)))
+    Diff::new(entry!(0x00c0_43f0, screen_quad::configure_stage(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x0126_f000, 0x1000);
@@ -403,7 +416,8 @@ fn configure_stage() {
 }
 #[test]
 fn clear_stages() {
-    check(entry!(0x00c0_4490, screen_quad::clear_stages(Ptr, u32)))
+    Diff::new(entry!(0x00c0_4490, screen_quad::clear_stages(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = stage_rig(e, 3, &[0, 0]);
             let first = stage(e, 1);
@@ -421,7 +435,8 @@ fn clear_stages() {
 }
 #[test]
 fn destroy_effect() {
-    check(entry!(0x00c0_4620, screen_quad::destroy_effect(Ptr)))
+    Diff::new(entry!(0x00c0_4620, screen_quad::destroy_effect(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             for callee in [
@@ -446,7 +461,8 @@ fn destroy_effect() {
 }
 #[test]
 fn update() {
-    check(entry!(0x00c0_46e0, screen_quad::update(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00c0_46e0, screen_quad::update(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(PARAM_SET_PIXEL_CONSTANT_00B8A790, |_, _| Ret::default());
             let this = e.mem.alloc(0x60);

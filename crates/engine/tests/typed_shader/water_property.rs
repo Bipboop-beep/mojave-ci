@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -86,9 +87,8 @@ fn object(e: &mut Engine, count: u32) -> u32 {
     e.mem.set_u32(o + 4, count);
     o
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -104,9 +104,10 @@ fn passes() {
         .chain([0x40, 0x48, 0x80])
         .map(|flags| (flags, true, false));
     for (flags, enabled, cached) in rebuild.chain([(1, false, false), (1, true, true)]) {
-        check(
+        Diff::new(
             entry!(0x00b6_9ff0, water_property::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
         )
+        .with(check)
         .setup(move |e, _| {
             e.map(0x011a_d000, 0x1000);
             e.map(0x011f_f000, 0x1000);
@@ -151,7 +152,8 @@ fn passes() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b6_a520, water_property::destroy(Ptr)))
+    Diff::new(entry!(0x00b6_a520, water_property::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(LIST_REMOVE_ALL, |_, _| Ret::default());
             e.register(SHADER_PROPERTY_DESTROY, |_, _| Ret::default());
@@ -182,10 +184,11 @@ fn destroy() {
 }
 #[test]
 fn visit_textures() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_9e10,
         water_property::visit_textures(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let own = e.mem.alloc(8);
@@ -206,10 +209,11 @@ fn visit_textures() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_9e10,
         water_property::visit_textures(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let own = e.mem.alloc(8);
@@ -230,10 +234,11 @@ fn visit_textures() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_9e10,
         water_property::visit_textures(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let own = e.mem.alloc(8);
@@ -258,7 +263,8 @@ fn visit_textures() {
 }
 #[test]
 fn second_pass() {
-    check(entry!(0x00b6_9f30, water_property::second_pass(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b6_9f30, water_property::second_pass(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -271,7 +277,8 @@ fn second_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_9f30, water_property::second_pass(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b6_9f30, water_property::second_pass(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -286,7 +293,8 @@ fn second_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_9f30, water_property::second_pass(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b6_9f30, water_property::second_pass(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(RENDER_PASS_CONSTRUCT, |_, a| a[0].into_ret());
@@ -305,10 +313,11 @@ fn second_pass() {
 }
 #[test]
 fn viewer_strings() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_a670,
         water_property::viewer_strings(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.map(0x011f_a000, 0x1000);
@@ -329,10 +338,11 @@ fn viewer_strings() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_a670,
         water_property::viewer_strings(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.map(0x011f_a000, 0x1000);
@@ -356,10 +366,11 @@ fn viewer_strings() {
 }
 #[test]
 fn copy_members() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_a6c0,
         water_property::copy_members(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         e.map(0x011c_5000, 0x1000);
@@ -407,10 +418,11 @@ fn copy_members() {
 }
 #[test]
 fn clone_property() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_ab20,
         water_property::clone_property(Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e);
         let first = object(e, 1);

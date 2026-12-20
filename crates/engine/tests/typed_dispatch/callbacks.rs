@@ -1,5 +1,7 @@
 //! The second shader callback must resolve its target again after the first.
+use super::configure::Configure;
 use super::{forward::ForwardDiff, ret};
+use engine_core::typed::diff::Diff;
 use engine_core::{
     prelude::*,
     typed::diff::{Case, Diff, Input},
@@ -74,7 +76,8 @@ fn menus() {
         .with_forward(3, 0x00aa_4150, false)
         .run()
         .assert_same();
-    super::tile_graph::check(entry!(0x00a1_cb60, callbacks::store_xml(Ptr, Ptr)))
+    Diff::new(entry!(0x00a1_cb60, callbacks::store_xml(Ptr, Ptr)))
+        .with(super::tile_graph::check)
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, c| {
             super::tile_graph::xml_map(e);
@@ -82,7 +85,8 @@ fn menus() {
         })
         .run()
         .assert_same();
-    super::tile_rect::check(entry!(0x00a1_f140, callbacks::make_menu_node(Ptr) -> Ptr))
+    Diff::new(entry!(0x00a1_f140, callbacks::make_menu_node(Ptr) -> Ptr))
+        .with(super::tile_rect::check)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             let tile = super::tile_rect::make_node_engine(e, c.word(0) != 0, 0, c.word(1) != 0);

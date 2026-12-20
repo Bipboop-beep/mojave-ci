@@ -49,7 +49,7 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
 const TWO_TO_32: u32 = 0x0109_9378;
 
-const SUN_PIXELS_010737C8: u32 = 0x0107_37c8;
+const SUN_PIXELS: u32 = 0x0107_37c8;
 
 const IMPORT_ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 
@@ -61,7 +61,7 @@ const HALF: u32 = 0x0101_6248;
 
 const SHOW_NORMALS: u32 = 0x011f_9fc2;
 
-const SHADER_SETUP_00B7A870: u32 = 0x00b7_a870;
+const SHADER_SETUP: u32 = 0x00b7_a870;
 
 const MAKE_PASS_TREE: u32 = 0x011f_9fc1;
 
@@ -69,21 +69,21 @@ const PASS_TREE_OWNER: u32 = 0x011f_a008;
 
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 
-const PASS_TREE_NAME_010ADFAC: u32 = 0x010a_dfac;
+const PASS_TREE_NAME: u32 = 0x010a_dfac;
 
-const FIXED_STRING_EMPTY_0109B220: u32 = 0x0109_b220;
+const FIXED_STRING_EMPTY: u32 = 0x0109_b220;
 
-const LIMIT_0101E2C0: u32 = 0x0101_e2c0;
+const LIMIT: u32 = 0x0101_e2c0;
 
-const COUNTER_011FF9F0: u32 = 0x011f_f9f0;
+const COUNTER: u32 = 0x011f_f9f0;
 
-const FLAG_011AD80E: u32 = 0x011a_d80e;
+const FLAG: u32 = 0x011a_d80e;
 
-const CURRENT_PASS_011F91E0: u32 = 0x011f_91e0;
+const CURRENT_PASS: u32 = 0x011f_91e0;
 
-const CURRENT_PASS_ENUM_011F91E4: u32 = 0x011f_91e4;
+const CURRENT_PASS_ENUM: u32 = 0x011f_91e4;
 
-const SHADER_FLAGS_011F91D8: u32 = 0x011f_91d8;
+const SHADER_FLAGS: u32 = 0x011f_91d8;
 fn release_pointer(e: &mut Engine, slot: u32) {
     let object = e.mem.u32(slot);
     if object != 0 {
@@ -98,7 +98,7 @@ fn release_pointer(e: &mut Engine, slot: u32) {
 }
 
 fn word_array_size(count: u32) -> u32 {
-    count.checked_mul(4).unwrap_or(u32::MAX)
+    count.saturating_mul(4)
 }
 
 fn thread_batch_renderer(e: &mut Engine, this: Ptr<BSShaderAccumulator>) -> u32 {
@@ -311,9 +311,7 @@ pub fn create_tree(e: &mut Engine) -> u32 {
         0
     };
     e.with_stack(4, |e, handle| {
-        let name = e
-            .call(FIXED_STRING_MAKE, &args![PASS_TREE_NAME_010ADFAC])
-            .u32();
+        let name = e.call(FIXED_STRING_MAKE, &args![PASS_TREE_NAME]).u32();
         e.mem.set_u32(handle.addr(), name);
         typed_call!(
             crate::nimain::FAMILY,
@@ -321,7 +319,7 @@ pub fn create_tree(e: &mut Engine) -> u32 {
             crate::nimain::object_net::set_name(e, crate::word_as(node), crate::word_as(handle))
         );
         let name = e.mem.u32(handle.addr());
-        if name != e.mem.u32(FIXED_STRING_EMPTY_0109B220) {
+        if name != e.mem.u32(FIXED_STRING_EMPTY) {
             e.call(IMPORT_INTERLOCKED_DECREMENT, &args![name.wrapping_sub(8)]);
         }
     });
@@ -375,11 +373,11 @@ pub fn collect_query(e: &mut Engine, this: Ptr<BSShaderAccumulator>, index: u32)
             return;
         }
         let clamped = if count > 0x5dc { 0x5dc } else { count };
-        let mut value = f64::from(clamped.cast_signed());
-        if (clamped.cast_signed()) < 0 {
+        let mut value = f64::from(i32::from_ne_bytes(clamped.to_ne_bytes()));
+        if (i32::from_ne_bytes(clamped.to_ne_bytes())) < 0 {
             value = x87_add(value, x87_m32(e.mem.u32(TWO_TO_32)));
         }
-        let fraction = x87_div(value, e.mem.f64(SUN_PIXELS_010737C8));
+        let fraction = x87_div(value, e.mem.f64(SUN_PIXELS));
         e.mem.set_u32(test + 0x54, count);
         e.mem.set_u8(test + 0x4c, 0);
         let visible = x87_store32(x87_sub(1.0, fraction));
@@ -694,7 +692,7 @@ pub fn register_mode_13(
     _unused_5: u32,
 ) -> bool {
     let mode = e.get(accumulator, BSShaderAccumulator::eRenderMode);
-    let flags = e.mem.u32(SHADER_FLAGS_011F91D8);
+    let flags = e.mem.u32(SHADER_FLAGS);
     let list = e.with_stack(4, |e, local| {
         e.vcall(
             property,
@@ -720,7 +718,7 @@ pub fn register_depth(
 ) -> bool {
     let object = e.mem.u32(geometry.wrapping_add(0xb8));
     let value = x87_m32(e.mem.u32(object.wrapping_add(0x1c)));
-    let limit: f64 = e.global(LIMIT_0101E2C0);
+    let limit: f64 = e.global(LIMIT);
     if value < limit {
         return true;
     }
@@ -800,8 +798,8 @@ pub fn apply_mode(e: &mut Engine, accumulator: Ptr<BSShaderAccumulator>) {
         0x00b6_3770,
         crate::draw::drivers::draw_types(e, accumulator.cast(), 0x2d8, 0x2ef, 0, -1)
     );
-    let v = e.mem.u32(COUNTER_011FF9F0).wrapping_sub(1);
-    e.mem.set_u32(COUNTER_011FF9F0, v);
+    let v = e.mem.u32(COUNTER).wrapping_sub(1);
+    e.mem.set_u32(COUNTER, v);
     typed_call!(FAMILY, 0x00b9_7fa0, crate::shader::state::set_alpha_blend_enable(e, crate::word_as(0u32), 0); words 0u32, 0u32);
 }
 
@@ -837,7 +835,7 @@ pub fn normals(e: &mut Engine, this: Ptr<BSShaderAccumulator>, camera: u32, targ
             items = items.wrapping_add(group_count(e, batch_renderer(e, base, i), 0x5c));
         }
         let mut slot_54 = camera;
-        if texture != 0 && items.cast_signed() > 0 {
+        if texture != 0 && i32::from_ne_bytes(items.to_ne_bytes()) > 0 {
             let source = typed_call!(crate::scene::FAMILY, 0x00b6_b260, crate::scene::frame::render_target_group(e, crate::word_as(target)));
             let second = typed_call!(crate::scene::FAMILY, 0x00b6_b260, crate::scene::frame::render_target_group(e, crate::word_as(texture)));
             slot_54 = second;
@@ -1054,7 +1052,7 @@ pub fn sun_occlusion(
         crate::shader::manager::get_shader(e, 1)
     )
     .addr();
-    e.call(SHADER_SETUP_00B7A870, &args![9, 0]);
+    e.call(SHADER_SETUP, &args![9, 0]);
     let first = e.mem.u32(shader + 0x34);
     e.vcall(first, 0x24, &[]);
     let second = e.mem.u32(shader + 0x30);
@@ -1111,7 +1109,7 @@ pub fn draw_scene(e: &mut Engine, this: Ptr<BSShaderAccumulator>, camera: u32, t
         let fog = typed_call!(FAMILY,0x00b6_3c60,release_groups(e,Ptr::new(owner)));
         typed_call!(FAMILY, 0x00ba_8ec0, crate::shader::pass_list::construct_pass(e, Ptr::new(pass), 0, 0, 1, 0, 0u32); words pass, 0u32, 0u32, 1u32, 0u32, 0u32);
         let old_camera = e.mem.u32(base.wrapping_add(8));
-        let skip_second = e.mem.u8(FLAG_011AD80E);
+        let skip_second = e.mem.u8(FLAG);
         e.mem.set_u32(base.wrapping_add(8), camera);
         e.vcall(renderer, 0xb4, &args![saved]);
         e.mem.set_u32(black, zero);
@@ -1137,18 +1135,18 @@ pub fn draw_scene(e: &mut Engine, this: Ptr<BSShaderAccumulator>, camera: u32, t
             let cam = e.mem.u32(base.wrapping_add(8));
             camera_columns(e, cam, f + 0x40, f + 0x34, f + 0x28);
             holder_camera_setup(e, renderer, cam, [f + 0x40, f + 0x34, f + 0x28], cam + 0xdc);
-            e.mem.set_u32(CURRENT_PASS_011F91E0, pass);
+            e.mem.set_u32(CURRENT_PASS, pass);
             if skip_second != 0 {
                 let pass_enum = u32::from(e.mem.u16(pass + 4));
-                e.mem.set_u32(CURRENT_PASS_ENUM_011F91E4, pass_enum);
+                e.mem.set_u32(CURRENT_PASS_ENUM, pass_enum);
             } else {
                 e.mem.set_u16(pass + 4, 0x25a);
-                e.mem.set_u32(CURRENT_PASS_ENUM_011F91E4, 0x25a);
+                e.mem.set_u32(CURRENT_PASS_ENUM, 0x25a);
                 let holder = e.mem.u32(RENDER_HOLDER);
                 e.vcall(geometry, 0xdc, &args![holder]);
-                e.mem.set_u32(CURRENT_PASS_011F91E0, pass);
+                e.mem.set_u32(CURRENT_PASS, pass);
                 e.mem.set_u16(pass + 4, 0x259);
-                e.mem.set_u32(CURRENT_PASS_ENUM_011F91E4, 0x259);
+                e.mem.set_u32(CURRENT_PASS_ENUM, 0x259);
             }
             let holder = e.mem.u32(RENDER_HOLDER);
             e.vcall(geometry, 0xdc, &args![holder]);

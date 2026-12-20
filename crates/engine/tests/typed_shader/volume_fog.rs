@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -56,15 +57,15 @@ fn object(e: &mut Engine, count: u32) -> u32 {
 const VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
 
 const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
 fn reset() {
-    check(entry!(0x00bc_5320, volume_fog::reset(Ptr)))
+    Diff::new(entry!(0x00bc_5320, volume_fog::reset(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(VECTOR_DESTRUCT, |_, _| Ret::default());
@@ -81,7 +82,8 @@ fn reset() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bc_58a0,volume_fog::construct(Ptr)->Ptr))
+    Diff::new(entry!(0x00bc_58a0,volume_fog::construct(Ptr)->Ptr))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0xa8);
@@ -93,7 +95,8 @@ fn construct() {
 }
 #[test]
 fn create() {
-    check(entry!(0x00bc_59b0,volume_fog::create()->Ptr))
+    Diff::new(entry!(0x00bc_59b0,volume_fog::create()->Ptr))
+        .with(check)
         .setup(|e, _| {
             super::beam::creator(e, 0x00bc_58a0, &[]);
             vec![]

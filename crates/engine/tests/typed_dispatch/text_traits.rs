@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -16,14 +17,14 @@ fn cstring(e: &mut Engine, text: &str) -> u32 {
     e.mem.set_cstr(block, text.as_bytes());
     block
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&DISPATCH)
+fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::crt::CRT)
 }
 #[test]
 fn lookup() {
-    check(entry!(0x00a0_1860, text_traits::lookup(Ptr) -> i32))
+    Diff::new(entry!(0x00a0_1860, text_traits::lookup(Ptr) -> i32))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             for address in [0x00fd_f05c, 0x00fd_f100] {
@@ -47,7 +48,8 @@ fn lookup() {
 }
 #[test]
 fn suffix() {
-    check(entry!(0x00a0_1a20, text_traits::suffix(Ptr) -> i32))
+    Diff::new(entry!(0x00a0_1a20, text_traits::suffix(Ptr) -> i32))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             e.register(STRRCHR, |e, a| {

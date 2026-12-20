@@ -28,33 +28,25 @@ const ACCUMULATOR: u32 = 0x13c;
 
 const VIEW_FRUSTUM: u32 = 0xdc;
 
-const AXIS_011A946C: u32 = 0x011a_946c;
+const AXIS: u32 = 0x011a_946c;
 
-const AXIS_011A9478: u32 = 0x011a_9478;
+const RENDERER: u32 = 0x011f_9508;
 
-const AXIS_011A9484: u32 = 0x011a_9484;
+const CULLING_VTABLE: u32 = 0x0101_e2ec;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const BACKGROUND: u32 = 0x011a_9bd0;
 
-const CULLING_VTABLE_0101E2EC: u32 = 0x0101_e2ec;
+const GREY: u32 = 0x0101_7a3c;
 
-const BACKGROUND_011A9BD0: u32 = 0x011a_9bd0;
+const MODE: u32 = 0x011f_91b8;
 
-const GREY_01017A3C: u32 = 0x0101_7a3c;
+const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
 
-const MODE_011F91B8: u32 = 0x011f_91b8;
+const SOURCE: u32 = 0x011f_9520;
 
-const IMAGE_SPACE_MANAGER_011F91AC: u32 = 0x011f_91ac;
+const COUNTER: u32 = 0x011f_f9f0;
 
-const SOURCE_011F9520: u32 = 0x011f_9520;
-
-const COUNTER_011FF9F0: u32 = 0x011f_f9f0;
-
-const ANGLE_01030F30: u32 = 0x0103_0f30;
-
-const ANGLE_01030F38: u32 = 0x0103_0f38;
-
-const ANGLE_0101FF40: u32 = 0x0101_ff40;
+const ANGLE: u32 = 0x0101_ff40;
 use super::bs_shader::release_reference;
 
 fn release_and_clear(e: &mut Engine, member: u32) {
@@ -111,8 +103,8 @@ fn face_bit(face: u32) -> u32 {
 }
 
 fn save_background(e: &mut Engine) -> [u32; 4] {
-    let saved = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(BACKGROUND_011A9BD0 + offset));
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let saved = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(BACKGROUND + offset));
+    let renderer = e.global::<u32>(RENDERER);
     e.with_stack(0x10, |e, local| {
         for (index, word) in saved.iter().enumerate() {
             e.mem
@@ -124,8 +116,8 @@ fn save_background(e: &mut Engine) -> [u32; 4] {
 }
 
 fn set_grey(e: &mut Engine) {
-    let value = x87_quiet_bits(e.global::<u32>(GREY_01017A3C));
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let value = x87_quiet_bits(e.global::<u32>(GREY));
+    let renderer = e.global::<u32>(RENDERER);
     e.with_stack(0x10, |e, local| {
         for (index, word) in [value, value, value, x87_store32(1.0)].iter().enumerate() {
             e.mem
@@ -136,7 +128,7 @@ fn set_grey(e: &mut Engine) {
 }
 
 fn restore_background(e: &mut Engine, saved: [u32; 4]) {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     e.with_stack(0x10, |e, local| {
         for (index, word) in saved.iter().enumerate() {
             e.mem
@@ -198,7 +190,7 @@ fn make_culler(e: &mut Engine, culler: u32, camera: u32) {
         0x00a6_9400,
         crate::culling::process::process_new(e, crate::word_as(culler), 0)
     );
-    e.mem.set_u32(culler, CULLING_VTABLE_0101E2EC);
+    e.mem.set_u32(culler, CULLING_VTABLE);
     for offset in [0x90u32, 0xbc, 0xc0, 0xc4] {
         e.mem.set_u32(culler + offset, 0);
     }
@@ -232,29 +224,26 @@ pub fn set_face(e: &mut Engine, this: Ptr, face: u32) {
         })
     };
     let (point, up) = match face {
-        0 => (
-            moved(e, AXIS_011A946C, true),
-            Some(negated(e, AXIS_011A9478)),
-        ),
+        0 => (moved(e, AXIS, true), Some(negated(e, 0x011a_9478u32))),
         1 => {
-            let up = negated(e, AXIS_011A9478);
-            let x = x87_add(ld(e, AXIS_011A946C), m32(e, position));
-            let y = x87_add(ld(e, position + 4), m32(e, AXIS_011A946C + 4));
-            let z = x87_add(ld(e, position + 8), m32(e, AXIS_011A946C + 8));
+            let up = negated(e, 0x011a_9478u32);
+            let x = x87_add(ld(e, AXIS), m32(e, position));
+            let y = x87_add(ld(e, position + 4), m32(e, AXIS + 4));
+            let z = x87_add(ld(e, position + 8), m32(e, AXIS + 8));
             ([x, y, z].map(x87_store32), Some(up))
         }
-        2 => (moved(e, AXIS_011A9478, true), None),
+        2 => (moved(e, 0x011a_9478u32, true), None),
         3 => (
-            moved(e, AXIS_011A9478, false),
-            Some(negated(e, AXIS_011A9484)),
+            moved(e, 0x011a_9478u32, false),
+            Some(negated(e, 0x011a_9484u32)),
         ),
         4 => (
-            moved(e, AXIS_011A9484, true),
-            Some(negated(e, AXIS_011A9478)),
+            moved(e, 0x011a_9484u32, true),
+            Some(negated(e, 0x011a_9478u32)),
         ),
         5 => (
-            moved(e, AXIS_011A9484, false),
-            Some(negated(e, AXIS_011A9478)),
+            moved(e, 0x011a_9484u32, false),
+            Some(negated(e, 0x011a_9478u32)),
         ),
         _ => return,
     };
@@ -272,7 +261,7 @@ pub fn set_face(e: &mut Engine, this: Ptr, face: u32) {
                 }
                 point_at + 0xc
             }
-            None => AXIS_011A9484,
+            None => 0x011a_9484u32,
         };
         typed_call!(
             crate::nimain::FAMILY,
@@ -329,7 +318,7 @@ pub fn accumulate(e: &mut Engine, this: Ptr, object: u32) {
     let third = column(e, 0x70);
     let second = column(e, 0x6c);
     let first = column(e, 0x68);
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let mode = e.mem.u32(renderer + 0x200);
     if (mode == 1 || mode == 2) && e.mem.u8(renderer + 0x208) == 1 {
         e.with_stack(0x24, |e, local| {
@@ -400,7 +389,7 @@ pub fn accumulate(e: &mut Engine, this: Ptr, object: u32) {
 pub fn render_faces(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let saved = save_background(e);
-    let mode_7 = e.global::<u32>(MODE_011F91B8) == 7;
+    let mode_7 = e.global::<u32>(MODE) == 7;
     let mut mask = 0;
     if mode_7 {
         mask = u32::from(e.mem.u16(e.mem.u32(base + 0x134) + 0x110));
@@ -410,7 +399,7 @@ pub fn render_faces(e: &mut Engine, this: Ptr) {
         begin_face(e, this, face);
         if face_bit(face) & mask & 0xffff == 0 {
             update_with_zero_record(e, base);
-            if e.global::<u32>(MODE_011F91B8) == 7 {
+            if e.global::<u32>(MODE) == 7 {
                 render_face_mode_7(e, this);
             } else if e.mem.u32(base + POINTER_138) != 0 {
                 let accumulator = e.mem.u32(base + ACCUMULATOR);
@@ -428,7 +417,7 @@ pub fn render_faces(e: &mut Engine, this: Ptr) {
                     let scene = e.mem.u32(base + POINTER_138);
                     typed_call!(FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(this), crate::word_as(scene), crate::word_as(culler)));
                     let accumulator = e.mem.u32(base + ACCUMULATOR);
-                    typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e,crate::word_as(this), crate::word_as(accumulator)); words this, accumulator, 0u32);
+                    typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e,crate::word_as(this), crate::word_as(accumulator)); words this, accumulator; unused 0u32);
                     if e.mem.u32(culler + 0xc4) != 0 {
                         release_member(e, culler + 0xc4);
                         e.mem.set_u32(culler + 0xc4, 0);
@@ -463,7 +452,7 @@ pub fn render_selected(e: &mut Engine, this: Ptr, selected: u32) {
         begin_face(e, this, face);
         if face_bit(face) & mask & 0xffff == 0 {
             update_with_zero_record(e, base);
-            if e.global::<u32>(MODE_011F91B8) == 7 {
+            if e.global::<u32>(MODE) == 7 {
                 render_face_mode_7(e, this);
             } else if e.mem.u32(base + POINTER_138) != 0 {
                 let accumulator = e.mem.u32(base + ACCUMULATOR);
@@ -483,7 +472,7 @@ pub fn render_selected(e: &mut Engine, this: Ptr, selected: u32) {
                     let scene = e.mem.u32(base + POINTER_138);
                     typed_call!(FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(this), crate::word_as(scene), crate::word_as(culler)));
                     let accumulator = e.mem.u32(base + ACCUMULATOR);
-                    typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e,crate::word_as(this), crate::word_as(accumulator)); words this, accumulator, 0u32);
+                    typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e,crate::word_as(this), crate::word_as(accumulator)); words this, accumulator; unused 0u32);
                     if e.mem.u32(culler + 0xc4) != 0 {
                         release_member(e, culler + 0xc4);
                         e.mem.set_u32(culler + 0xc4, 0);
@@ -502,18 +491,18 @@ pub fn render_selected(e: &mut Engine, this: Ptr, selected: u32) {
             0x00b9_7ff0,
             crate::shader::state::set_blend(e, 6, 7, 0)
         );
-        let word = e.global::<u32>(SOURCE_011F9520);
+        let word = e.global::<u32>(SOURCE);
         e.with_stack(0x90, |e, param| {
             let param = param.addr();
             typed_call!(FAMILY, 0x00b8_a9e0, crate::shader::effect_parameters::construct(e, crate::word_as(param)));
-            let manager = e.global::<u32>(IMAGE_SPACE_MANAGER_011F91AC);
-            let renderer = e.global::<u32>(RENDERER_011F9508);
+            let manager = e.global::<u32>(IMAGE_SPACE_MANAGER);
+            let renderer = e.global::<u32>(RENDERER);
             typed_call!(FAMILY, 0x00b8_ab10, crate::shader::effect_parameters::init_map(e, crate::word_as(param), 2, 0));
             let angle = match face {
-                0 => Some(x87_load64(e.global::<u64>(ANGLE_01030F30))),
-                1 => Some(x87_load64(e.global::<u64>(ANGLE_01030F38))),
+                0 => Some(x87_load64(e.global::<u64>(0x0103_0f30u32))),
+                1 => Some(x87_load64(e.global::<u64>(0x0103_0f38u32))),
                 2 => Some(0.0),
-                3 => Some(x87_load64(e.global::<u64>(ANGLE_0101FF40))),
+                3 => Some(x87_load64(e.global::<u64>(ANGLE))),
                 _ => None,
             };
             if let Some(angle) = angle {
@@ -529,8 +518,8 @@ pub fn render_selected(e: &mut Engine, this: Ptr, selected: u32) {
                 let target = e.mem.u32(base + POINTER_130);
                 engine_core::typed_call!(crate::shader::FAMILY, 0x00b9_75f0, crate::shader::image_manager::render_indexed_pair(e, crate::word_as(manager), 0x2f, crate::word_as(renderer), crate::word_as(word), crate::word_as(target), crate::word_as(param), 0));
             }
-            let count: u32 = e.global(COUNTER_011FF9F0);
-            e.set_global(COUNTER_011FF9F0, count.wrapping_sub(1));
+            let count: u32 = e.global(COUNTER);
+            e.set_global(COUNTER, count.wrapping_sub(1));
             typed_call!(FAMILY, 0x00b9_7fa0, crate::shader::state::set_alpha_blend_enable(e, crate::word_as(0u32), 0); words 0u32, 0u32);
             typed_call!(FAMILY, 0x00b6_b790, crate::shader::render_targets::leave_mode(e));
             typed_call!(FAMILY, 0x00b8_a8e0, crate::shader::effect_parameters::delete(e, crate::word_as(param)));

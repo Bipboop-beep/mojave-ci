@@ -103,6 +103,7 @@ fn bones_and_binding() {
 #[test]
 fn create_and_compile() {
     Diff::new(entry!(0x00bc_bf00,decal::construct(Ptr)->Ptr))
+        .goes_by_address(&[0x0040_6d00])
         .with_shader_doubles()
         .setup(|e, _| {
             tile::constructor(e);
@@ -120,6 +121,7 @@ fn create_and_compile() {
             0x0040_1050,
             0x00ee_88b0,
             0x00ec_61c0,
+            0x0040_6d00,
         ])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -134,10 +136,12 @@ fn create_and_compile() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00bc_b4d0, decal::load_shaders(Ptr)))
+        .goes_by_address(&[0x0040_6d00])
         .with_create_and_compile()
         .run()
         .assert_same();
     Diff::new(entry!(0x00bc_bc70,decal::reload(Ptr)->Ret))
+        .goes_by_address(&[0x0040_6d00])
         .with_create_and_compile()
         .run()
         .assert_same();

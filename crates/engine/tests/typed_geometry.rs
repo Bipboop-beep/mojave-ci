@@ -2181,7 +2181,7 @@ fn create_tangent_space() {
             let geometry = tangent_world(e, c);
             vec![geometry]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00b6_6810])
         .goes_by_address(&[0x00a5_be90])
         .run()
         .assert_same();
@@ -2300,7 +2300,7 @@ fn create_tangent_space_second_shape() {
             }
             vec![geometry]
         })
-        .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x00aa_13e0, 0x00b6_6810])
         .goes_by_address(&[0x00a5_be90])
         .run()
         .assert_same();
@@ -3064,3 +3064,6 @@ fn pick_real_triangles() {
     .run()
     .assert_same();
 }
+
+#[path = "gamebryo/configure.rs"]
+mod configure;

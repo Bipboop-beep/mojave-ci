@@ -756,6 +756,7 @@ fn references_after_load() {
         0x0050_d1f0,
         0x0050_d210,
         0x0050_d230,
+        0x00c5_aef0,
     ])
     // `00550c60`'s cell lock (the game update family's), a stand-in here.
     .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0])
@@ -796,6 +797,7 @@ fn references_after_load_with_the_list_in_sight() {
         0x0050_d1f0,
         0x0050_d210,
         0x0050_d230,
+        0x00c5_aef0,
     ])
     .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0])
     .goes_by_address(&[0x0040_b460, 0x008d_6f30])

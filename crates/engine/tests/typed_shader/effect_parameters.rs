@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -111,9 +112,8 @@ fn destructor_engine(e: &mut Engine) {
     });
     e.put_vtable(0x0f00_0000, &[0, 0x0000_7004]);
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -123,10 +123,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn init_map() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_ab10,
         effect_parameters::init_map(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = e.mem.alloc(0x54);
@@ -135,10 +136,11 @@ fn init_map() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_ab10,
         effect_parameters::init_map(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         let this = e.mem.alloc(0x54);
@@ -146,10 +148,11 @@ fn init_map() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_ab10,
         effect_parameters::init_map(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         e.register(NI_ALLOCATE, |_, _| 0u32.into_ret());
@@ -161,7 +164,8 @@ fn init_map() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b8_a7e0, effect_parameters::destroy(Ptr)))
+    Diff::new(entry!(0x00b8_a7e0, effect_parameters::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(IMPORT_INTERLOCKED_DECREMENT, |e, a| {
                 let count = e.mem.u32(a[0]).wrapping_sub(1);
@@ -189,10 +193,11 @@ fn destroy() {
 }
 #[test]
 fn texel_offset() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a6e0,
         effect_parameters::texel_offset(Ptr, i32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         shader_param_engine(e);
         let this = e.mem.alloc(0x90);
@@ -205,10 +210,11 @@ fn texel_offset() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a6e0,
         effect_parameters::texel_offset(Ptr, i32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         shader_param_engine(e);
         let this = e.mem.alloc(0x90);
@@ -222,10 +228,11 @@ fn texel_offset() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a6e0,
         effect_parameters::texel_offset(Ptr, i32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         shader_param_engine(e);
         let this = e.mem.alloc(0x90);
@@ -240,10 +247,11 @@ fn texel_offset() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a6e0,
         effect_parameters::texel_offset(Ptr, i32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         shader_param_engine(e);
         let this = e.mem.alloc(0x90);
@@ -261,10 +269,11 @@ fn texel_offset() {
 }
 #[test]
 fn set_pixel() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a790,
         effect_parameters::set_pixel(Ptr, u32, f32, f32, f32, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         shader_param_engine(e);
         let this = e.mem.alloc(0x90);
@@ -277,7 +286,8 @@ fn set_pixel() {
 }
 #[test]
 fn select_map() {
-    check(entry!(0x00b8_a7c0, effect_parameters::select_map(Ptr)))
+    Diff::new(entry!(0x00b8_a7c0, effect_parameters::select_map(Ptr)))
+        .with(check)
         .setup(|e, _| {
             shader_param_engine(e);
             let this = e.mem.alloc(0x90);
@@ -286,7 +296,8 @@ fn select_map() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b8_a7c0, effect_parameters::select_map(Ptr)))
+    Diff::new(entry!(0x00b8_a7c0, effect_parameters::select_map(Ptr)))
+        .with(check)
         .setup(|e, _| {
             shader_param_engine(e);
             let this = e.mem.alloc(0x90);
@@ -299,10 +310,11 @@ fn select_map() {
 }
 #[test]
 fn copy_range() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a8b0,
         effect_parameters::copy_range(Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         shader_param_engine(e);
         e.register(MEMCPY, |_, _| Ret::default());
@@ -315,10 +327,11 @@ fn copy_range() {
 }
 #[test]
 fn set_entry() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a8d0,
         effect_parameters::set_entry(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         shader_param_engine(e);
         e.register(MAP_SET_AT, |_, _| Ret::default());
@@ -330,7 +343,8 @@ fn set_entry() {
 }
 #[test]
 fn delete() {
-    check(entry!(0x00b8_a8e0, effect_parameters::delete(Ptr)))
+    Diff::new(entry!(0x00b8_a8e0, effect_parameters::delete(Ptr)))
+        .with(check)
         .setup(|e, _| {
             destructor_engine(e);
             let this = e.mem.alloc(0x90);
@@ -341,7 +355,8 @@ fn delete() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b8_a9e0, effect_parameters::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b8_a9e0, effect_parameters::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             shader_param_engine(e);
             e.register(EFFECT_PARAM_CONSTRUCT, |_, _| Ret::default());
@@ -361,10 +376,11 @@ fn construct() {
 }
 #[test]
 fn set_vertex() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a760,
         effect_parameters::set_vertex(Ptr, u32, f32, f32, f32, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         let this = e.mem.alloc(0x80);
         let buffer = e.mem.alloc(0x100);
@@ -384,10 +400,11 @@ fn set_vertex() {
 }
 #[test]
 fn copy_pixel() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b8_a860,
         effect_parameters::copy_pixel(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let this = e.mem.alloc(0x80);
         let buffer = e.mem.alloc(0x100);

@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -13,18 +14,18 @@ const CHECK_CREATE_WATER_FOG_PASS_ARRAY_00BA97B0: u32 = 0x00ba_97b0;
 const CALLBACK: u32 = 0x0f00_0100;
 
 const GET_RTTI: u32 = 0x0f00_0108;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::render::RENDER)
 }
 #[test]
 fn visit_textures() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_f8d0,
         unlit_slots::visit_textures(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.put_vtable(0x0f00_1000, &[0, 0, GET_RTTI]);
         e.register(GET_RTTI, |e, a| e.mem.u32(a[0] + 8).into_ret());
@@ -40,10 +41,11 @@ fn visit_textures() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_f8d0,
         unlit_slots::visit_textures(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.put_vtable(0x0f00_1000, &[0, 0, GET_RTTI]);
         e.register(GET_RTTI, |e, a| e.mem.u32(a[0] + 8).into_ret());
@@ -59,10 +61,11 @@ fn visit_textures() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_f8d0,
         unlit_slots::visit_textures(Ptr, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         e.put_vtable(0x0f00_1000, &[0, 0, GET_RTTI]);
         e.register(GET_RTTI, |e, a| e.mem.u32(a[0] + 8).into_ret());
@@ -81,10 +84,11 @@ fn visit_textures() {
 }
 #[test]
 fn fog_passes() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_f930,
         unlit_slots::fog_passes(Ptr<BSShaderProperty>, u32) -> u32
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, c| {
         e.register(CHECK_CREATE_WATER_FOG_PASS_ARRAY_00BA97B0, |_, _| {
@@ -113,10 +117,11 @@ fn fog_passes() {
 
 #[test]
 fn passes() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b6_f5c0,
         unlit_slots::passes(Ptr<BSShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[

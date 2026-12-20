@@ -9030,7 +9030,7 @@ fn scene_bgs_primitive_sphere_build() {
         1 => prepare_sphere_build_makes_the_geometry_once(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_1130])
+    .goes_by_address(&[0x0044_1130, 0x00b5_7e30])
     .goes_by_address(&[0x00a5_b950])
     .goes_by_address(&[0x00a7_1c40])
     .run()

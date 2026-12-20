@@ -1,13 +1,13 @@
+use super::configure::Configure;
 use super::{object, ret, set_slot};
+use engine_core::typed::diff::Diff;
 use engine_core::{
     prelude::*,
     typed::diff::{Diff, Input},
 };
 use engine_typed::multibound::{portals, MULTIBOUND};
-fn portal(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family(&MULTIBOUND)
-        .goes_by_address(&[0x00c3_35d0])
+fn portal(diff: Diff) -> Diff {
+    diff.family(&MULTIBOUND).goes_by_address(&[0x00c3_35d0])
 }
 fn set(e: &mut Engine, p: u32, v: u32) {
     e.mem.set_u32(p, v);
@@ -80,7 +80,8 @@ fn queue(e: &mut Engine, n: u32) -> (u32, u32, u32) {
 }
 #[test]
 fn list_ownership() {
-    portal(entry!(0x00c5_c160, portals::take_head(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00c5_c160, portals::take_head(Ptr, u32) -> u32))
+        .with(portal)
         .goes_by_address(&[0x0066_b0d0, 0x0045_cee0])
         .inputs(&[Input::Of(&[1, 2, 3])])
         .setup(|e, c| {
@@ -90,7 +91,8 @@ fn list_ownership() {
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_c290, portals::take_tail(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00c5_c290, portals::take_tail(Ptr, u32) -> u32))
+        .with(portal)
         .goes_by_address(&[0x0066_b0d0, 0x0045_cee0])
         .inputs(&[Input::Of(&[1, 2, 3])])
         .setup(|e, c| {
@@ -100,7 +102,8 @@ fn list_ownership() {
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_bfb0, portals::take_at(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00c5_bfb0, portals::take_at(Ptr, u32, u32) -> u32))
+        .with(portal)
         .goes_by_address(&[0x0066_b0d0, 0x0045_cee0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
@@ -115,7 +118,8 @@ fn list_ownership() {
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_bda0, portals::take_room(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00c5_bda0, portals::take_room(Ptr, u32, u32) -> u32))
+        .with(portal)
         .goes_by_address(&[0x0066_b0d0, 0x0045_cee0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
@@ -227,49 +231,56 @@ fn graph(e: &mut Engine, mode: u32) -> (u32, u32) {
 }
 #[test]
 fn graph_membership() {
-    portal(entry!(0x00c5_ae70, portals::add_occluder(Ptr, u32)))
+    Diff::new(entry!(0x00c5_ae70, portals::add_occluder(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x0043_a010])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b140, portals::add_portal(Ptr, u32)))
+    Diff::new(entry!(0x00c5_b140, portals::add_portal(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x0043_a010])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_aec0, portals::remove_occluder(Ptr, u32)))
+    Diff::new(entry!(0x00c5_aec0, portals::remove_occluder(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x00c3_a250])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b190, portals::remove_portal(Ptr, u32)))
+    Diff::new(entry!(0x00c5_b190, portals::remove_portal(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x0057_c730])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_aef0, portals::add_room(Ptr, u32)))
+    Diff::new(entry!(0x00c5_aef0, portals::add_room(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x00a5_a310])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b060, portals::remove_room(Ptr, u32)))
+    Diff::new(entry!(0x00c5_b060, portals::remove_room(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x0066_b0d0, 0x0045_cee0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b1c0, portals::queue_attach(Ptr, u32)))
+    Diff::new(entry!(0x00c5_b1c0, portals::queue_attach(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[
             0x0043_a010,
             0x006e_5cc0,
@@ -282,7 +293,8 @@ fn graph_membership() {
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b370, portals::queue_detach(Ptr, u32)))
+    Diff::new(entry!(0x00c5_b370, portals::queue_detach(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[
             0x0043_a010,
             0x006e_5cc0,
@@ -295,62 +307,71 @@ fn graph_membership() {
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b5f0, portals::attach(Ptr, u32)))
+    Diff::new(entry!(0x00c5_b5f0, portals::attach(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x00a5_eb20])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b740, portals::detach(Ptr, u32)))
+    Diff::new(entry!(0x00c5_b740, portals::detach(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x006e_5cc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b9a0, portals::add_unbound(Ptr, u32)))
+    Diff::new(entry!(0x00c5_b9a0, portals::add_unbound(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x006c_61b0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_ba50, portals::remove_unbound(Ptr, u32)))
+    Diff::new(entry!(0x00c5_ba50, portals::remove_unbound(Ptr, u32)))
+        .with(portal)
         .goes_by_address(&[0x0082_28f0, 0x0042_fb60])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(graph_case)
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b4d0, portals::reset_visible(Ptr)))
+    Diff::new(entry!(0x00c5_b4d0, portals::reset_visible(Ptr)))
+        .with(portal)
         .goes_by_address(&[0x004d_ffa0])
         .setup(|e, _| vec![graph(e, 1).0])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_b8d0, portals::drain_queues(Ptr)))
+    Diff::new(entry!(0x00c5_b8d0, portals::drain_queues(Ptr)))
+        .with(portal)
         .goes_by_address(&[0x00a5_eb20, 0x006e_5cc0, 0x00e7_4d40])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![graph(e, c.word(0)).0])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_bb60, portals::take_visible(Ptr, Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c5_bb60, portals::take_visible(Ptr, Ptr, u32) -> Ptr))
+        .with(portal)
         .goes_by_address(&[0x006e_5cc0])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![graph(e, 1).0 + 0x3c, e.mem.alloc(4), c.word(0)])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_bef0, portals::remove_range(Ptr, u32, u32)))
+    Diff::new(entry!(0x00c5_bef0, portals::remove_range(Ptr, u32, u32)))
+        .with(portal)
         .goes_by_address(&[0x0082_28f0, 0x0042_fb60])
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![graph(e, 1).0 + 0x68, c.word(0), c.word(1)])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c5_ac00, portals::destroy_graph(Ptr)))
+    Diff::new(entry!(0x00c5_ac00, portals::destroy_graph(Ptr)))
+        .with(portal)
         .goes_by_address(&[
             0x00b7_1300,
             0x004a_4650,
@@ -431,47 +452,54 @@ fn side(e: &mut Engine, mode: u32) -> u32 {
 }
 #[test]
 fn portal_visibility() {
-    portal(entry!(0x00c4_f390, portals::clone_portal(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x00c4_f390, portals::clone_portal(Ptr, Ptr) -> Ptr))
+        .with(portal)
         .goes_by_address(&[0x00aa_13e0, 0x00c4_f420, 0x0066_b0d0])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![shared(e, c.word(0)), 0x5555])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_f460, portals::new_shared(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c4_f460, portals::new_shared(Ptr, u32) -> Ptr))
+        .with(portal)
         .goes_by_address(&[0x00a5_ecb0, 0x00c4_7660])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![shared(e, c.word(0)), 0xaaaa])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_f550, portals::destroy_shared(Ptr)))
+    Diff::new(entry!(0x00c4_f550, portals::destroy_shared(Ptr)))
+        .with(portal)
         .goes_by_address(&[0x00c4_7770, 0x00b5_af80, 0x00a5_e930])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![shared(e, c.word(0))])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_f620, portals::clone_shared(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x00c4_f620, portals::clone_shared(Ptr, Ptr) -> Ptr))
+        .with(portal)
         .goes_by_address(&[0x00aa_13e0, 0x00c4_f6c0, 0x00a5_ecb0, 0x00c4_7660])
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![shared(e, c.word(0)), 0x9999])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_f8e0, portals::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c4_f8e0, portals::construct(Ptr) -> Ptr))
+        .with(portal)
         .goes_by_address(&[0x0066_b0d0])
         .setup(|e, _| vec![shared(e, 1)])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_f860, portals::bound_kind(Ptr) -> u32))
+    Diff::new(entry!(0x00c4_f860, portals::bound_kind(Ptr) -> u32))
+        .with(portal)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![side(e, c.word(0))])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_f7b0, portals::either_side(Ptr) -> u32))
+    Diff::new(entry!(0x00c4_f7b0, portals::either_side(Ptr) -> u32))
+        .with(portal)
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let p = e.mem.alloc(0x108);
@@ -486,7 +514,8 @@ fn portal_visibility() {
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_f6d0, portals::cull_children(Ptr, Ptr)))
+    Diff::new(entry!(0x00c4_f6d0, portals::cull_children(Ptr, Ptr)))
+        .with(portal)
         .goes_by_address(&[0x00a5_9e00])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
@@ -527,7 +556,8 @@ fn query(e: &mut Engine, state: u32) -> u32 {
 }
 #[test]
 fn hardware_queries() {
-    portal(entry!(0x00c4_ecf0, portals::new_query(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c4_ecf0, portals::new_query(Ptr) -> Ptr))
+        .with(portal)
         .setup(|e, _| {
             let p = query(e, 0);
             let r = e.mem.alloc(0x28c);
@@ -540,7 +570,8 @@ fn hardware_queries() {
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_ed40, portals::release_query(Ptr)))
+    Diff::new(entry!(0x00c4_ed40, portals::release_query(Ptr)))
+        .with(portal)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = query(e, 0);
@@ -552,25 +583,29 @@ fn hardware_queries() {
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_ed70, portals::begin_query(Ptr) -> bool))
+    Diff::new(entry!(0x00c4_ed70, portals::begin_query(Ptr) -> bool))
+        .with(portal)
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![query(e, c.word(0))])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_edb0, portals::end_query(Ptr)))
+    Diff::new(entry!(0x00c4_edb0, portals::end_query(Ptr)))
+        .with(portal)
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![query(e, c.word(0))])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_edf0, portals::query_status(Ptr, Ptr, u8) -> u8))
+    Diff::new(entry!(0x00c4_edf0, portals::query_status(Ptr, Ptr, u8) -> u8))
+        .with(portal)
         .inputs(&[Input::Of(&[0, 1, 0x100]), Input::Of(&[0, 1, 0x100, 0x101])])
         .setup(|e, c| vec![query(e, c.word(0)), e.mem.alloc(4), c.word(1)])
         .run()
         .assert_same();
 
-    portal(entry!(0x00c4_ee40, portals::query_ready(Ptr, Ptr, u8) -> bool))
+    Diff::new(entry!(0x00c4_ee40, portals::query_ready(Ptr, Ptr, u8) -> bool))
+        .with(portal)
         .inputs(&[Input::Of(&[0, 1, 0x100]), Input::Of(&[0, 1, 0x100, 0x101])])
         .setup(|e, c| vec![query(e, c.word(0)), e.mem.alloc(4), c.word(1)])
         .run()

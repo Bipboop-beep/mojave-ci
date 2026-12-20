@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -15,9 +16,8 @@ const DEPTH_FACTOR: u32 = 0x010b_9e30;
 const DISTANCE_SCALE: u32 = 0x0103_a480;
 
 const END_DISTANCE: u32 = 0x0103_17c4;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::culling::CULLING)
@@ -25,10 +25,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_8180,
         fog_property::construct(Ptr<BSFogProperty>) -> Ptr<BSFogProperty>
     ))
+    .with(check)
     .setup(|e, _| {
         for page in [0x0103_1000, 0x0103_a000, 0x010b_9000, 0x011f_4000] {
             e.map(page, 0x1000);
@@ -57,7 +58,8 @@ fn construct() {
 
 #[test]
 fn delete() {
-    check(entry!(0x00a9_9f40,fog_property::delete(Ptr,u32)->Ptr))
+    Diff::new(entry!(0x00a9_9f40,fog_property::delete(Ptr,u32)->Ptr))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, u32::MAX])])
         .setup(|e, c| {
             e.register(0x00a5_c240, |_, _| Ret::default());

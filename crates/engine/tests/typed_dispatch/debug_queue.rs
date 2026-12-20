@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -464,9 +465,8 @@ pub(super) fn floating_world(e: &mut Engine) -> (Ptr<DebugText>, u32) {
     (this, node)
 }
 
-pub(super) fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+pub(super) fn check(diff: Diff) -> Diff {
+    diff.control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -482,7 +482,8 @@ pub(super) fn check(entry: (u32, AbiFn)) -> Diff {
 
 #[test]
 fn tick() {
-    check(entry!(0x00a0_df80, debug_queue::tick()))
+    Diff::new(entry!(0x00a0_df80, debug_queue::tick()))
+        .with(check)
         .setup(|e, _| {
             world(e);
             e.register(IS_IN_MENU_MODE, |_, _| ret(1));
@@ -491,7 +492,8 @@ fn tick() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_df80, debug_queue::tick()))
+    Diff::new(entry!(0x00a0_df80, debug_queue::tick()))
+        .with(check)
         .setup(|e, _| {
             world(e);
             e.map(INSTANCE & !0xfff, 0x1000);
@@ -527,7 +529,8 @@ fn tick() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_df80, debug_queue::tick()))
+    Diff::new(entry!(0x00a0_df80, debug_queue::tick()))
+        .with(check)
         .setup(|e, _| {
             world(e);
             e.map(INSTANCE & !0xfff, 0x1000);
@@ -541,7 +544,8 @@ fn tick() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_df80, debug_queue::tick()))
+    Diff::new(entry!(0x00a0_df80, debug_queue::tick()))
+        .with(check)
         .setup(|e, _| {
             world(e);
             e.map(INSTANCE & !0xfff, 0x1000);
@@ -560,14 +564,17 @@ fn tick() {
 
 #[test]
 fn reset() {
-    check(entry!(0x00a0_e2a0, debug_queue::reset(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e2a0, debug_queue::reset(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             world(e);
             let this = new_debug_text(e);
             e.register(GET_FULL_HELP, |_, _| ret(0));
             e.register(FTOL, |_, a| {
                 let value = f64::from_bits(a[0] as u64 | (a[1] as u64) << 32);
-                ret(engine_core::x87::fistp_chop(value).cast_unsigned())
+                ret(u32::from_ne_bytes(
+                    engine_core::x87::fistp_chop(value).to_ne_bytes(),
+                ))
             });
             args![this].to_vec()
         })
@@ -577,7 +584,8 @@ fn reset() {
 
 #[test]
 fn drain() {
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             let tls = e.tls();
@@ -590,7 +598,8 @@ fn drain() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             show(e, this, 0, "abc", 10.0, 20.0, 1);
@@ -600,7 +609,8 @@ fn drain() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             show(e, this, 2, "old", 10.0, 20.0, 1);
@@ -610,7 +620,8 @@ fn drain() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             let print_data = queue(e, this, 1, "one\ntwo\nthree", 10.0, 20.0, 1);
@@ -619,7 +630,8 @@ fn drain() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             let print_data = queue(e, this, 1, "one\ntwo", 10.0, 20.0, 1);
@@ -630,7 +642,8 @@ fn drain() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             queue(e, this, 1, "", 10.0, 20.0, 1);
@@ -638,7 +651,8 @@ fn drain() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             for index in 0..200 {
@@ -655,7 +669,8 @@ fn drain() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             e.register(GET_DEBUG_TEXT_ROOT, |_, _| ret(0));
@@ -667,7 +682,8 @@ fn drain() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+    Diff::new(entry!(0x00a0_e770, debug_queue::drain(Ptr<DebugText>)))
+        .with(check)
         .setup(|e, _| {
             let this = drain_world(e);
             show(e, this, 4, "old", 12.0, 14.0, 2);
@@ -682,10 +698,11 @@ fn drain() {
 
 #[test]
 fn queue_update() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a0_f730,
         debug_queue::queue_update(Ptr<DebugText>, u32, i32) -> i32
     ))
+    .with(check)
     .setup(|e, _| {
         world(e);
         let this = new_debug_text(e);
@@ -698,10 +715,11 @@ fn queue_update() {
 
 #[test]
 fn print() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a0_f8b0,
         debug_queue::print(Ptr<DebugText>, u32, f32, f32, i32, i32, f32, i32, Ptr) -> u32
     ))
+    .with(check)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e);
@@ -720,10 +738,11 @@ fn print() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00a0_f8b0,
         debug_queue::print(Ptr<DebugText>, u32, f32, f32, i32, i32, f32, i32, Ptr) -> u32
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0x4110_0000, 0x7f80_0033])])
     .setup(|e, c| {
         world(e);
@@ -753,10 +772,11 @@ fn print() {
 
 #[test]
 fn create_rounds_before_scaling_and_centering() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a0_fe20,
         debug_queue::create(Ptr<DebugText>, u32, f32, f32, i32, i32, Ptr) -> Ptr
     ))
+    .with(check)
     .control_words(&[0x007f, 0x027f])
     .setup(|e, _| {
         builder_world(e);
@@ -784,10 +804,11 @@ fn create_rounds_before_scaling_and_centering() {
 
 #[test]
 fn create() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a0_fe20,
         debug_queue::create(Ptr<DebugText>, u32, f32, f32, i32, i32, Ptr) -> Ptr
     ))
+    .with(check)
     .setup(|e, _| {
         builder_world(e);
         let this = new_debug_text(e);
@@ -799,10 +820,11 @@ fn create() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00a0_fe20,
         debug_queue::create(Ptr<DebugText>, u32, f32, f32, i32, i32, Ptr) -> Ptr
     ))
+    .with(check)
     .setup(|e, _| {
         builder_world(e);
         let this = new_debug_text(e);
@@ -816,10 +838,11 @@ fn create() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00a0_fe20,
         debug_queue::create(Ptr<DebugText>, u32, f32, f32, i32, i32, Ptr) -> Ptr
     ))
+    .with(check)
     .setup(|e, _| {
         builder_world(e);
         let this = new_debug_text(e);
@@ -832,10 +855,11 @@ fn create() {
 
 #[test]
 fn copy_at() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_03e0,
         debug_queue::copy_at(Ptr<DebugText>, u32, f32, f32, i32) -> bool
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let (x, y, justify) = match c.word(0) {
@@ -863,10 +887,11 @@ fn copy_at() {
 
 #[test]
 fn text_at() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_0630,
         debug_queue::text_at(Ptr<DebugText>, f32, f32, i32) -> u32
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         let (x, y, justify) = match c.word(0) {
@@ -887,10 +912,11 @@ fn text_at() {
 
 #[test]
 fn create_floating() {
-    check(entry!(
+    Diff::new(entry!(
         0x00a1_0770,
         debug_queue::create_floating(u32, f32, f32, f32, u32, u32, u32, u8) -> Ptr
     ))
+    .with(check)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         builder_world(e);
@@ -908,7 +934,9 @@ fn create_floating() {
 
 #[test]
 fn update_floating() {
-    check(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
+    Diff::new(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
+        .goes_by_address(&[0x00b5_7e30])
+        .with(check)
         .inputs(&[Input::Of(&[0x4090_0000, 0x7f80_0033])])
         .setup(|e, c| {
             let (_, node) = floating_world(e);
@@ -918,7 +946,9 @@ fn update_floating() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
+    Diff::new(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
+        .goes_by_address(&[0x00b5_7e30])
+        .with(check)
         .inputs(&[Input::Of(&[0x40f0_0000, 0x7f80_0033])])
         .setup(|e, c| {
             let (this, node) = floating_world(e);
@@ -937,7 +967,9 @@ fn update_floating() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
+    Diff::new(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
+        .goes_by_address(&[0x00b5_7e30])
+        .with(check)
         .setup(|e, _| {
             let (_, node) = floating_world(e);
             let old_billboard = new_node(e);
@@ -949,7 +981,9 @@ fn update_floating() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
+    Diff::new(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
+        .goes_by_address(&[0x00b5_7e30])
+        .with(check)
         .setup(|e, _| {
             floating_world(e);
             let text = put_text(e, "msg");

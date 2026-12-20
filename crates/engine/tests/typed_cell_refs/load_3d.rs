@@ -1134,6 +1134,7 @@ fn tes_object_refr_load_3d() {
             0x004b_f220,
             0x0042_5fd0,
             0x00a5_fd70,
+            0x00b5_5b80,
         ])
         .goes_by_address(BATCH_NATIVES)
         .goes_by_address(&[0x0041_8460, 0x0042_2020, 0x0042_0ed0, 0x004f_8960])

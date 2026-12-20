@@ -2,7 +2,7 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const SCENE_GLOBAL_011F4748: u32 = 0x011f_4748;
+const SCENE_GLOBAL: u32 = 0x011f_4748;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -36,11 +36,11 @@ const LEVELS: u32 = 0x60;
 
 const REVISION: u32 = 0x68;
 
-const FORMAT_PREFS_011A9598: u32 = 0x011a_9598;
+const FORMAT_PREFS: u32 = 0x011a_9598;
 
-const SWITCH_011F4448: u32 = 0x011f_4448;
+const SWITCH: u32 = 0x011f_4448;
 
-const MIPMAPPED_011A9595: u32 = 0x011a_9595;
+const MIPMAPPED: u32 = 0x011a_9595;
 
 const D3DFMT_A8R8G8B8: u32 = 0x15;
 
@@ -245,7 +245,7 @@ pub fn fade_alpha(e: &mut Engine, node: Ptr, alpha: f32) {
 
 // Typed from 00b6bbd0
 pub fn sample_texture(e: &mut Engine, texture: u32, format: u32) -> u32 {
-    let renderer = e.mem.u32(SCENE_GLOBAL_011F4748);
+    let renderer = e.mem.u32(SCENE_GLOBAL);
     e.with_stack(0x5c, |e, frame| {
         let f = frame.addr();
         let code_at = f;
@@ -266,7 +266,7 @@ pub fn sample_texture(e: &mut Engine, texture: u32, format: u32) -> u32 {
             crate::shader::d3d_system_desc::d3d_format_from_pixel_format(e, crate::word_as(copy))
         );
         e.mem.set_u32(code_at, code);
-        if code.cast_signed() > D3DFMT_DXT1.cast_signed() {
+        if i32::from_ne_bytes(code.to_ne_bytes()) > i32::from_ne_bytes(D3DFMT_DXT1.to_ne_bytes()) {
             if code != D3DFMT_DXT3 && code != D3DFMT_DXT5 {
                 return 0;
             }
@@ -404,9 +404,9 @@ pub fn sample_texture(e: &mut Engine, texture: u32, format: u32) -> u32 {
         });
         let system = e.mem.u32(system_at);
         e.vcall(system, 8, &args![]);
-        let kept = e.mem.u8(SWITCH_011F4448);
+        let kept = e.mem.u8(SWITCH);
         let name = e.mem.u32(e.mem.u32(CONVERTED_TEXTURE_NAME));
-        e.mem.set_u8(SWITCH_011F4448, 0);
+        e.mem.set_u8(SWITCH, 0);
         let created = typed_call!(
             crate::nimain::FAMILY,
             0x00a5_ff10,
@@ -414,19 +414,19 @@ pub fn sample_texture(e: &mut Engine, texture: u32, format: u32) -> u32 {
                 e,
                 crate::word_as(pixel_data),
                 crate::word_as(name),
-                crate::word_as(FORMAT_PREFS_011A9598)
+                crate::word_as(FORMAT_PREFS)
             )
         )
         .addr();
-        e.mem.set_u8(MIPMAPPED_011A9595, u8::from(levels > 1));
-        e.mem.set_u8(SWITCH_011F4448, kept);
+        e.mem.set_u8(MIPMAPPED, u8::from(levels > 1));
+        e.mem.set_u8(SWITCH, kept);
         created
     })
 }
 
 // Typed from 00b6bee0
 pub fn accumulate_scene(e: &mut Engine, first: u32, second: u32, process: Ptr) {
-    let scene = e.global::<u32>(SCENE_GLOBAL_011F4748);
+    let scene = e.global::<u32>(SCENE_GLOBAL);
     if scene == 0 || first == 0 || second == 0 {
         return;
     }
@@ -438,7 +438,7 @@ pub fn accumulate_scene(e: &mut Engine, first: u32, second: u32, process: Ptr) {
             if held != 0 {
                 e.call(INTERLOCKED_INCREMENT, &args![held.wrapping_add(4)]);
             }
-            let scene = e.global::<u32>(SCENE_GLOBAL_011F4748);
+            let scene = e.global::<u32>(SCENE_GLOBAL);
             let accumulator = e.mem.u32(process.addr().wrapping_add(0xc4));
             typed_call!(
                 crate::scene::FAMILY,
@@ -467,7 +467,7 @@ pub fn accumulate_scene(e: &mut Engine, first: u32, second: u32, process: Ptr) {
 
 // Typed from 00b6bfc0
 pub fn accumulate_list(e: &mut Engine, object: u32, list: Ptr, process: Ptr) {
-    let scene = e.global::<u32>(SCENE_GLOBAL_011F4748);
+    let scene = e.global::<u32>(SCENE_GLOBAL);
     if scene == 0 || object == 0 {
         return;
     }
@@ -475,7 +475,7 @@ pub fn accumulate_list(e: &mut Engine, object: u32, list: Ptr, process: Ptr) {
     if held != 0 {
         e.call(INTERLOCKED_INCREMENT, &args![held.wrapping_add(4)]);
     }
-    let scene = e.global::<u32>(SCENE_GLOBAL_011F4748);
+    let scene = e.global::<u32>(SCENE_GLOBAL);
     let accumulator = e.mem.u32(process.addr().wrapping_add(0xc4));
     typed_call!(
         crate::scene::FAMILY,

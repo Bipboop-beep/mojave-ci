@@ -2,23 +2,23 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const EMPTY_STRING_01011584: u32 = 0x0101_1584;
+const EMPTY_STRING: u32 = 0x0101_1584;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const BOLT_VTABLE_010BA3B0: u32 = 0x010b_a3b0;
+const BOLT_VTABLE: u32 = 0x010b_a3b0;
 
-const COLOR_011A9BE0: u32 = 0x011a_9be0;
+const COLOR: u32 = 0x011a_9be0;
 
-const SEGMENT_COUNT_01201F50: u32 = 0x0120_1f50;
+const SEGMENT_COUNT: u32 = 0x0120_1f50;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
-const TWO_TO_32_01099378: u32 = 0x0109_9378;
+const TWO_TO_32: u32 = 0x0109_9378;
 
-const QUARTER_010290B0: u32 = 0x0102_90b0;
+const QUARTER: u32 = 0x0102_90b0;
 
-const SHARED_POINTER_01201F58: u32 = 0x0120_1f58;
+const SHARED_POINTER: u32 = 0x0120_1f58;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
@@ -35,27 +35,27 @@ const BOLT_RENDER_STATES: [(u32, u32); 10] = [
     (0xe, 0),
 ];
 
-const NAME_WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
+const NAME_WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 
-const NAME_FVARS_010AF454: u32 = 0x010a_f454;
+const NAME_FVARS: u32 = 0x010a_f454;
 
-const NAME_EYE_POSITION_010AF5D8: u32 = 0x010a_f5d8;
+const NAME_EYE_POSITION: u32 = 0x010a_f5d8;
 
-const NAME_BOLT_DATA_010BA50C: u32 = 0x010b_a50c;
+const NAME_BOLT_DATA: u32 = 0x010b_a50c;
 
-const NAME_CORE_COLOR_010BA500: u32 = 0x010b_a500;
+const NAME_CORE_COLOR: u32 = 0x010b_a500;
 
-const NAME_GLOW_COLOR_010BA4F4: u32 = 0x010b_a4f4;
+const NAME_GLOW_COLOR: u32 = 0x010b_a4f4;
 
-const SEGMENT_INDICES_01201F4C: u32 = 0x0120_1f4c;
+const SEGMENT_INDICES: u32 = 0x0120_1f4c;
 
-const SEGMENTS_011AE61C: u32 = 0x011a_e61c;
+const SEGMENTS: u32 = 0x011a_e61c;
 
-const STARTED_01201F54: u32 = 0x0120_1f54;
+const STARTED: u32 = 0x0120_1f54;
 
-const MINUS_ONE_01012054: u32 = 0x0101_2054;
+const MINUS_ONE: u32 = 0x0101_2054;
 
-const RADIUS_01018BFC: u32 = 0x0101_8bfc;
+const RADIUS: u32 = 0x0101_8bfc;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -71,14 +71,14 @@ use super::effect_passes::allocate_array;
 use super::property::make_constant_map;
 
 fn bolt_count(e: &mut Engine) -> u32 {
-    let mut count = e.global::<u32>(SEGMENT_COUNT_01201F50);
+    let mut count = e.global::<u32>(SEGMENT_COUNT);
     if count == 0 {
-        count = if (e.global::<i32>(SHADER_MODEL_011F91C0)) < 2 {
+        count = if (e.global::<i32>(SHADER_MODEL)) < 2 {
             0x4b
         } else {
             0xeb
         };
-        e.set_global(SEGMENT_COUNT_01201F50, count);
+        e.set_global(SEGMENT_COUNT, count);
     }
     count
 }
@@ -101,23 +101,23 @@ fn child_bolt_property(e: &mut Engine, child: u32) -> u32 {
 
 // Typed from 00bc0b70
 pub fn segment_indices(e: &mut Engine) -> u32 {
-    let block = e.global::<u32>(SEGMENT_INDICES_01201F4C);
+    let block = e.global::<u32>(SEGMENT_INDICES);
     if block != 0 {
         return block;
     }
-    let count = bolt_count(e).wrapping_mul(e.global::<u32>(SEGMENTS_011AE61C));
-    let size = count.wrapping_mul(4).checked_mul(4).unwrap_or(u32::MAX);
+    let count = bolt_count(e).wrapping_mul(e.global::<u32>(SEGMENTS));
+    let size = count.wrapping_mul(4).saturating_mul(4);
     let block = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
-    e.set_global(SEGMENT_INDICES_01201F4C, block);
+    e.set_global(SEGMENT_INDICES, block);
     let mut index = 0u32;
     while index < count {
-        let mut value = f64::from(index.cast_signed());
-        if (index.cast_signed()) < 0 {
-            value = x87_add(value, x87_m32(e.global::<u32>(TWO_TO_32_01099378)));
+        let mut value = f64::from(i32::from_ne_bytes(index.to_ne_bytes()));
+        if (i32::from_ne_bytes(index.to_ne_bytes())) < 0 {
+            value = x87_add(value, x87_m32(e.global::<u32>(TWO_TO_32)));
         }
         let value_bits = x87_store32(value);
         index += 1;
-        let segments_bits = x87_store32(f64::from(e.global::<i32>(SEGMENTS_011AE61C)));
+        let segments_bits = x87_store32(f64::from(e.global::<i32>(SEGMENTS)));
         let value = x87_load32(value_bits);
         let segments = x87_load32(segments_bits);
         let low_bits = x87_store32(x87_div(value, segments));
@@ -129,14 +129,14 @@ pub fn segment_indices(e: &mut Engine) -> u32 {
             e.mem.set_u32(entry.wrapping_add(offset), word);
         }
     }
-    e.global::<u32>(SEGMENT_INDICES_01201F4C)
+    e.global::<u32>(SEGMENT_INDICES)
 }
 
 // Typed from 00bc0c90
 pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     let base = this.addr();
     typed_call!(FAMILY, 0x00be_2200, super::shader_base::construct(e, this));
-    e.mem.set_u32(base, BOLT_VTABLE_010BA3B0);
+    e.mem.set_u32(base, BOLT_VTABLE);
     for offset in [0x118u32, 0x11c, 0x120, 0x124] {
         e.mem.set_f32(base + offset, 0.0);
     }
@@ -159,17 +159,17 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     }
     for copy in [0x16cu32, 0x17c] {
         for index in 0..4u32 {
-            let word = e.global::<u32>(COLOR_011A9BE0 + 4 * index);
+            let word = e.global::<u32>(COLOR + 4 * index);
             e.mem.set_u32(base + copy + 4 * index, word);
         }
     }
     bolt_count(e);
-    let count = e.global::<u32>(SEGMENT_COUNT_01201F50);
-    let mut loaded = f64::from(count.cast_signed());
-    if (count.cast_signed()) < 0 {
-        loaded = x87_add(loaded, x87_m32(e.global::<u32>(TWO_TO_32_01099378)));
+    let count = e.global::<u32>(SEGMENT_COUNT);
+    let mut loaded = f64::from(i32::from_ne_bytes(count.to_ne_bytes()));
+    if (i32::from_ne_bytes(count.to_ne_bytes())) < 0 {
+        loaded = x87_add(loaded, x87_m32(e.global::<u32>(TWO_TO_32)));
     }
-    let quarter = f64::from_bits(e.global::<u64>(QUARTER_010290B0));
+    let quarter = f64::from_bits(e.global::<u64>(QUARTER));
     let scaled = x87_load32(x87_store32(x87_mul(loaded, quarter)));
     let rounded = typed_call!(
         crate::crt::FAMILY,
@@ -178,7 +178,8 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
     );
     let rounded = x87_load32(x87_store32(rounded));
 
-    let segments = engine_core::x87::fistp_chop64(rounded).cast_unsigned() & 0xffff_ffff;
+    let segments =
+        u64::from_ne_bytes(engine_core::x87::fistp_chop64(rounded).to_ne_bytes()) & 0xffff_ffff;
     let segments = u32::try_from(segments).unwrap();
     let elements = segments.wrapping_mul(4);
     let buffer = allocate_array(e, elements, 0x10);
@@ -209,8 +210,8 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
 // Typed from 00bc0f80
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, BOLT_VTABLE_010BA3B0);
-    super::bs_shader::clear_pointer(e, SHARED_POINTER_01201F58);
+    e.mem.set_u32(base, BOLT_VTABLE);
+    super::bs_shader::clear_pointer(e, SHARED_POINTER);
     let buffer = e.mem.u32(base + 0x70);
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, buffer]);
     e.mem.set_u32(base + 0x70, 0);
@@ -230,7 +231,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bc10e0
 pub fn create(e: &mut Engine) -> Ptr {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,
@@ -315,15 +316,15 @@ pub fn stop(e: &mut Engine, node: u32, property: u32) {
         }
         index += 1;
     }
-    let started = e.global::<u32>(STARTED_01201F54).wrapping_sub(1);
-    e.set_global(STARTED_01201F54, started);
-    if started.cast_signed() <= 0 {
-        let shared = e.global::<u32>(SHARED_POINTER_01201F58);
+    let started = e.global::<u32>(STARTED).wrapping_sub(1);
+    e.set_global(STARTED, started);
+    if i32::from_ne_bytes(started.to_ne_bytes()) <= 0 {
+        let shared = e.global::<u32>(SHARED_POINTER);
         if shared != 0 {
             super::bs_shader::release_reference(e, shared);
-            e.set_global(SHARED_POINTER_01201F58, 0u32);
+            e.set_global(SHARED_POINTER, 0u32);
         }
-        e.set_global(STARTED_01201F54, 0u32);
+        e.set_global(STARTED, 0u32);
     }
 }
 
@@ -343,7 +344,7 @@ pub fn load_pass(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 00bc15a0
 pub fn geometry(e: &mut Engine) -> u32 {
-    let shared = e.global::<u32>(SHARED_POINTER_01201F58);
+    let shared = e.global::<u32>(SHARED_POINTER);
     if shared != 0 {
         return shared;
     }
@@ -351,16 +352,16 @@ pub fn geometry(e: &mut Engine) -> u32 {
     if count == 0 {
         return 0;
     }
-    let quads = e.global::<u32>(SEGMENTS_011AE61C).wrapping_mul(count);
+    let quads = e.global::<u32>(SEGMENTS).wrapping_mul(count);
     let vertices = quads.wrapping_mul(4) & 0xffff;
     let triangles = quads.wrapping_mul(2) & 0xffff;
     let allocate =
         |e: &mut Engine, size: u32| e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
-    let positions = allocate(e, vertices.checked_mul(0xc).unwrap_or(u32::MAX));
-    let index_bytes = triangles.wrapping_mul(3).checked_mul(2).unwrap_or(u32::MAX);
+    let positions = allocate(e, vertices.saturating_mul(0xc));
+    let index_bytes = triangles.wrapping_mul(3).saturating_mul(2);
     let indices = allocate(e, index_bytes);
     if quads != 0 {
-        let minus_one = x87_quiet_bits(e.global::<u32>(MINUS_ONE_01012054));
+        let minus_one = x87_quiet_bits(e.global::<u32>(MINUS_ONE));
         let one = 0x3f80_0000u32;
         let quad = [
             minus_one, minus_one, 0, one, minus_one, 0, one, one, 0, minus_one, one, 0,
@@ -467,7 +468,7 @@ pub fn geometry(e: &mut Engine) -> u32 {
     };
     let bound = e.mem.u32(shape.wrapping_add(0xb8));
     let center = [0x10u32, 0x14, 0x18].map(|offset| e.mem.u32(bound + offset));
-    let radius = x87_quiet_bits(e.global::<u32>(RADIUS_01018BFC));
+    let radius = x87_quiet_bits(e.global::<u32>(RADIUS));
     e.mem.set_u32(bound + 0x1c, radius);
     for (offset, word) in [0x10u32, 0x14, 0x18].iter().zip(center) {
         e.mem.set_u32(bound + offset, word);
@@ -496,15 +497,15 @@ pub fn geometry(e: &mut Engine) -> u32 {
             crate::word_as(property)
         )
     );
-    let old = e.global::<u32>(SHARED_POINTER_01201F58);
+    let old = e.global::<u32>(SHARED_POINTER);
     if old != shape {
         if old != 0 {
             super::bs_shader::release_reference(e, old);
         }
-        e.set_global(SHARED_POINTER_01201F58, shape);
+        e.set_global(SHARED_POINTER, shape);
         e.call(IMPORT_INTERLOCKED_INCREMENT, &args![shape.wrapping_add(4)]);
     }
-    e.global::<u32>(SHARED_POINTER_01201F58)
+    e.global::<u32>(SHARED_POINTER)
 }
 
 // Typed from 00bc18d0
@@ -535,8 +536,8 @@ pub fn start(e: &mut Engine, node: u32) -> u32 {
         return 0;
     }
     typed_call!(FAMILY, 0x00bc_15a0, geometry(e));
-    let started = e.global::<u32>(STARTED_01201F54).wrapping_add(1);
-    e.set_global(STARTED_01201F54, started);
+    let started = e.global::<u32>(STARTED).wrapping_add(1);
+    e.set_global(STARTED, started);
     e.vcall(property, 0x9c, &args![clone]);
     property
 }
@@ -552,7 +553,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             base,
             0x34,
             [
-                NAME_WORLD_VIEW_PROJ_TRANSPOSE_010A1E50,
+                NAME_WORLD_VIEW_PROJ_TRANSPOSE,
                 0x2000_0009,
                 0,
                 0,
@@ -569,12 +570,12 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             base,
             0x34,
             [
-                NAME_FVARS_010AF454,
+                NAME_FVARS,
                 0x1000_0009,
                 0,
                 4,
                 4,
-                EMPTY_STRING_01011584,
+                EMPTY_STRING,
                 0x40,
                 4,
                 base + 0x128,
@@ -586,12 +587,12 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             base,
             0x34,
             [
-                NAME_EYE_POSITION_010AF5D8,
+                NAME_EYE_POSITION,
                 0x1000_0007,
                 0,
                 8,
                 1,
-                EMPTY_STRING_01011584,
+                EMPTY_STRING,
                 0x10,
                 4,
                 base + 0x118,
@@ -599,19 +600,19 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             ],
         );
         bolt_count(e);
-        let count = e.global::<u32>(SEGMENT_COUNT_01201F50);
+        let count = e.global::<u32>(SEGMENT_COUNT);
         let buffer = e.mem.u32(base + 0x70);
         super::property::add_constant_entry(
             e,
             base,
             0x34,
             [
-                NAME_BOLT_DATA_010BA50C,
+                NAME_BOLT_DATA,
                 0x1000_0009,
                 0,
                 0xe,
                 count,
-                EMPTY_STRING_01011584,
+                EMPTY_STRING,
                 count.wrapping_shl(4),
                 4,
                 buffer,
@@ -623,8 +624,8 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
     if e.mem.u32(pixel_map) == 0 {
         make_constant_map(e, base, 0x30, 2);
         for (name, register, data) in [
-            (NAME_CORE_COLOR_010BA500, 0u32, base + 0x16c),
-            (NAME_GLOW_COLOR_010BA4F4, 1, base + 0x17c),
+            (NAME_CORE_COLOR, 0u32, base + 0x16c),
+            (NAME_GLOW_COLOR, 1, base + 0x17c),
         ] {
             super::property::add_constant_entry(
                 e,
@@ -636,7 +637,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                     0,
                     register,
                     1,
-                    EMPTY_STRING_01011584,
+                    EMPTY_STRING,
                     0x10,
                     4,
                     data,

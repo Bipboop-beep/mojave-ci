@@ -2,21 +2,21 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const SHADER_VTABLE_010BAD98: u32 = 0x010b_ad98;
+const SHADER_VTABLE: u32 = 0x010b_ad98;
 
-const GLOBAL_POINTER_01201FC4: u32 = 0x0120_1fc4;
+const GLOBAL_POINTER: u32 = 0x0120_1fc4;
 
-const BEAM_VERTEX_010BAD80: u32 = 0x010b_ad80;
+const BEAM_VERTEX: u32 = 0x010b_ad80;
 
-const BEAM_VSO_010BAD74: u32 = 0x010b_ad74;
+const BEAM_VSO: u32 = 0x010b_ad74;
 
-const BEAM_PIXEL_010BAD60: u32 = 0x010b_ad60;
+const BEAM_PIXEL: u32 = 0x010b_ad60;
 
-const BEAM_PSO_010BAD54: u32 = 0x010b_ad54;
+const BEAM_PSO: u32 = 0x010b_ad54;
 
-const PROFILE_VS_1_1_010A93EC: u32 = 0x010a_93ec;
+const PROFILE_VS_1_1: u32 = 0x010a_93ec;
 
 const BEAM_FRAME_BYTES: u32 = 0x2b4;
 
@@ -38,31 +38,31 @@ const BEAM_RENDER_STATES: [(u32, u32); 10] = [
     (0xe, 0),
 ];
 
-const WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
+const WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 
-const FVARS_010AF454: u32 = 0x010a_f454;
+const FVARS: u32 = 0x010a_f454;
 
-const FOG_VERTEX_010BAF00: u32 = 0x010b_af00;
+const FOG_VERTEX: u32 = 0x010b_af00;
 
-const FOG_PIXEL_010BAF40: u32 = 0x010b_af40;
+const FOG_PIXEL: u32 = 0x010b_af40;
 
-const MACRO_SINGLE_PASS_010BAF34: u32 = 0x010b_af34;
+const MACRO_SINGLE_PASS: u32 = 0x010b_af34;
 
-const FORMAT_FOG_VERTEX_010BAEE8: u32 = 0x010b_aee8;
+const FORMAT_FOG_VERTEX: u32 = 0x010b_aee8;
 
-const FORMAT_FOG_PIXEL_010BAF1C: u32 = 0x010b_af1c;
+const FORMAT_FOG_PIXEL: u32 = 0x010b_af1c;
 
-const PROFILE_VS_2_0_010A93E4: u32 = 0x010a_93e4;
+const PROFILE_VS_2_0: u32 = 0x010a_93e4;
 
-const PROFILE_VS_3_0_010A93DC: u32 = 0x010a_93dc;
+const PROFILE_VS_3_0: u32 = 0x010a_93dc;
 
-const PROFILE_PS_2_A_010A93C4: u32 = 0x010a_93c4;
+const PROFILE_PS_2_A: u32 = 0x010a_93c4;
 
-const PROFILE_PS_3_0_010A93B4: u32 = 0x010a_93b4;
+const PROFILE_PS_3_0: u32 = 0x010a_93b4;
 
-const SECOND_SHADERS_011AD80E: u32 = 0x011a_d80e;
+const SECOND_SHADERS: u32 = 0x011a_d80e;
 
-const FOG_EMPTY_01011584: u32 = 0x0101_1584;
+const FOG_EMPTY: u32 = 0x0101_1584;
 
 const FOG_FRAME_BYTES: u32 = 0x2bc;
 
@@ -71,11 +71,11 @@ const FOG_BUFFERS: ShaderBuffers = ShaderBuffers {
     path: 0x1b4,
 };
 
-const PROPERTY_CONSTRUCT_00BC3BB0: u32 = 0x00bc_3bb0;
+const PROPERTY_CONSTRUCT: u32 = 0x00bc_3bb0;
 
-const RTTI_01201FB8: u32 = 0x0120_1fb8;
+const RTTI: u32 = 0x0120_1fb8;
 
-const LABEL_010BAD48: u32 = 0x010b_ad48;
+const LABEL: u32 = 0x010b_ad48;
 
 const FLAG_LABELS: [(u32, u32); 3] = [
     (0x80, 0x010b_ad30),
@@ -83,13 +83,13 @@ const FLAG_LABELS: [(u32, u32); 3] = [
     (0x200, 0x010b_ad14),
 ];
 
-const USE_PROPERTY_00654640: u32 = 0x0065_4640;
+const USE_PROPERTY: u32 = 0x0065_4640;
 
 use super::shader_inline::{compile_source, set_up_sources, ShaderBuffers, ShaderSource};
 
 use super::shader_inline::ShaderCompile;
 
-const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
+const CONSTANT_EMPTY_NAME: u32 = 0x0101_1584;
 
 const TLS_ALLOCATION_CONTEXT: u32 = 0x2b4;
 
@@ -110,7 +110,7 @@ pub(super) fn with_allocation_context<R>(
 
 fn compile_fog_pair(e: &mut Engine, this: u32, frame: u32, format: u32, slot: u32, pixel: bool) {
     for index in 0..2u32 {
-        if index == 1 && e.global::<u8>(SECOND_SHADERS_011AD80E) == 0 {
+        if index == 1 && e.global::<u8>(SECOND_SHADERS) == 0 {
             continue;
         }
         let profile = e.mem.u32(frame + 0x10 + 4 * index);
@@ -138,7 +138,7 @@ pub fn create_property(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(PROPERTY_CONSTRUCT_00BC3BB0, &args![block]).u32()
+    e.call(PROPERTY_CONSTRUCT, &args![block]).u32()
 }
 
 // Typed from 00bc43b0
@@ -150,7 +150,7 @@ pub fn clone_property(e: &mut Engine, this: Ptr, word: u32) -> u32 {
             crate::crt::ni_file::allocate(e, 0x180)
         );
         let made = if block != 0 {
-            e.call(PROPERTY_CONSTRUCT_00BC3BB0, &args![block]).u32()
+            e.call(PROPERTY_CONSTRUCT, &args![block]).u32()
         } else {
             0
         };
@@ -180,7 +180,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
             crate::word_as(strings)
         )
     );
-    let rtti = e.global::<u32>(RTTI_01201FB8);
+    let rtti = e.global::<u32>(RTTI);
     let mut slot = typed_call!(
         crate::nimain::FAMILY,
         0x00a7_d330,
@@ -192,11 +192,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     slot = typed_call!(
         crate::nimain::FAMILY,
         0x00a7_d5a0,
-        crate::nimain::viewer_strings::ptr_value(
-            e,
-            crate::word_as(LABEL_010BAD48),
-            crate::word_as(value)
-        )
+        crate::nimain::viewer_strings::ptr_value(e, crate::word_as(LABEL), crate::word_as(value))
     )
     .addr();
     super::property::add_viewer_string(e, strings, slot);
@@ -229,14 +225,14 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
         )
     );
     if property != 0 {
-        e.call(USE_PROPERTY_00654640, &args![geometry, property]);
+        e.call(USE_PROPERTY, &args![geometry, property]);
     }
     result
 }
 
 // Typed from 00bc4610
 pub fn clear_global(e: &mut Engine) {
-    super::bs_shader::clear_pointer(e, GLOBAL_POINTER_01201FC4);
+    super::bs_shader::clear_pointer(e, GLOBAL_POINTER);
 }
 
 // Typed from 00bc4640
@@ -268,14 +264,14 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             frame,
             &[ShaderSource {
                 offset: 0x5c,
-                words: &[BEAM_VERTEX_010BAD80, 0, 0],
+                words: &[BEAM_VERTEX, 0, 0],
                 cleared: 0x40,
             }],
         );
         let vertex = ShaderCompile {
             source: 0x5c,
-            output: BEAM_VSO_010BAD74,
-            profile: PROFILE_VS_1_1_010A93EC,
+            output: BEAM_VSO,
+            profile: PROFILE_VS_1_1,
             pixel: false,
             slot: 0xb8,
         };
@@ -287,13 +283,13 @@ pub fn compile(e: &mut Engine, this: Ptr) {
             frame,
             &[ShaderSource {
                 offset: 0x10,
-                words: &[BEAM_PIXEL_010BAD60, 0, 0],
+                words: &[BEAM_PIXEL, 0, 0],
                 cleared: 0x40,
             }],
         );
         let pixel = ShaderCompile {
             source: 0x10,
-            output: BEAM_PSO_010BAD54,
+            output: BEAM_PSO,
             profile,
             pixel: true,
             slot: 0xbc,
@@ -311,7 +307,7 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, SHADER_VTABLE_010BAD98);
+    e.mem.set_u32(base, SHADER_VTABLE);
     e.mem.set_u32(base + 0xb4, 0);
     e.mem.set_u32(base + 0xb8, 0);
     e.mem.set_u32(base + 0xbc, 0);
@@ -334,8 +330,8 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
 // Typed from 00bc49a0
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, SHADER_VTABLE_010BAD98);
-    super::bs_shader::clear_pointer(e, GLOBAL_POINTER_01201FC4);
+    e.mem.set_u32(base, SHADER_VTABLE);
+    super::bs_shader::clear_pointer(e, GLOBAL_POINTER);
     super::bs_shader::clear_pass(e, base + 0xb4);
     super::bs_shader::clear_pointer(e, base + 0xb8);
     super::bs_shader::clear_pointer(e, base + 0xbc);
@@ -366,7 +362,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bc4af0
 pub fn create(e: &mut Engine) -> Ptr {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,
@@ -493,7 +489,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             base,
             0x34,
             [
-                WORLD_VIEW_PROJ_TRANSPOSE_010A1E50,
+                WORLD_VIEW_PROJ_TRANSPOSE,
                 0x2000_0009,
                 0,
                 0,
@@ -510,12 +506,12 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             base,
             0x34,
             [
-                FVARS_010AF454,
+                FVARS,
                 0x1000_0009,
                 0,
                 4,
                 4,
-                CONSTANT_EMPTY_NAME_01011584,
+                CONSTANT_EMPTY_NAME,
                 0x40,
                 4,
                 base + 0x74,
@@ -533,25 +529,25 @@ pub fn load_fog_vertex(e: &mut Engine, this: Ptr) {
     let this = this.addr();
     e.with_stack(FOG_FRAME_BYTES, |e, frame| {
         let frame = frame.addr();
-        e.mem.set_u32(frame + 0x10, PROFILE_VS_2_0_010A93E4);
-        e.mem.set_u32(frame + 0x14, PROFILE_VS_3_0_010A93DC);
+        e.mem.set_u32(frame + 0x10, PROFILE_VS_2_0);
+        e.mem.set_u32(frame + 0x14, PROFILE_VS_3_0);
         set_up_sources(
             e,
             frame,
             &[
                 ShaderSource {
                     offset: 0x18,
-                    words: &[FOG_VERTEX_010BAF00, 0],
+                    words: &[FOG_VERTEX, 0],
                     cleared: 0x44,
                 },
                 ShaderSource {
                     offset: 0x64,
-                    words: &[FOG_VERTEX_010BAF00, 0],
+                    words: &[FOG_VERTEX, 0],
                     cleared: 0x44,
                 },
             ],
         );
-        compile_fog_pair(e, this, frame, FORMAT_FOG_VERTEX_010BAEE8, 0x78, false);
+        compile_fog_pair(e, this, frame, FORMAT_FOG_VERTEX, 0x78, false);
     });
 }
 
@@ -560,30 +556,25 @@ pub fn load_fog_pixel(e: &mut Engine, this: Ptr) {
     let this = this.addr();
     e.with_stack(FOG_FRAME_BYTES, |e, frame| {
         let frame = frame.addr();
-        e.mem.set_u32(frame + 0x10, PROFILE_PS_2_A_010A93C4);
-        e.mem.set_u32(frame + 0x14, PROFILE_PS_3_0_010A93B4);
+        e.mem.set_u32(frame + 0x10, PROFILE_PS_2_A);
+        e.mem.set_u32(frame + 0x14, PROFILE_PS_3_0);
         set_up_sources(
             e,
             frame,
             &[
                 ShaderSource {
                     offset: 0x18,
-                    words: &[FOG_PIXEL_010BAF40, 0],
+                    words: &[FOG_PIXEL, 0],
                     cleared: 0x44,
                 },
                 ShaderSource {
                     offset: 0x64,
-                    words: &[
-                        FOG_PIXEL_010BAF40,
-                        MACRO_SINGLE_PASS_010BAF34,
-                        FOG_EMPTY_01011584,
-                        0,
-                    ],
+                    words: &[FOG_PIXEL, MACRO_SINGLE_PASS, FOG_EMPTY, 0],
                     cleared: 0x3c,
                 },
             ],
         );
-        compile_fog_pair(e, this, frame, FORMAT_FOG_PIXEL_010BAF1C, 0x80, true);
+        compile_fog_pair(e, this, frame, FORMAT_FOG_PIXEL, 0x80, true);
     });
 }
 

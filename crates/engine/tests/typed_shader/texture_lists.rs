@@ -1,6 +1,7 @@
 const RENDERER: u32 = 0x0f10_0000;
 
 const MADE: u32 = 0x0f20_0000;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -266,9 +267,8 @@ fn texture_with_target(e: &mut Engine, references: u32) -> u32 {
     e.mem.set_u32(texture + 0x10, target);
     texture
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::animation::ANIMATION)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
@@ -282,7 +282,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b6_dd80, texture_lists::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b6_dd80, texture_lists::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             let (this,) = constructor_rig(e, 0, 1);
             let _renderer = e.global::<u32>(RENDERER_011F9508);
@@ -290,7 +291,8 @@ fn construct() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_dd80, texture_lists::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b6_dd80, texture_lists::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             let (this,) = constructor_rig(e, 0, 4);
             let _renderer = e.global::<u32>(RENDERER_011F9508);
@@ -298,7 +300,8 @@ fn construct() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_dd80, texture_lists::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b6_dd80, texture_lists::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             let (this,) = constructor_rig(e, 0, 8);
             let buffer = e.mem.alloc(8);
@@ -311,7 +314,8 @@ fn construct() {
 }
 #[test]
 fn warm_up() {
-    check(entry!(0x00b6_e450, texture_lists::warm_up(Ptr, u32)))
+    Diff::new(entry!(0x00b6_e450, texture_lists::warm_up(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this, _inner) = warm_up_rig(e);
             e.set_global(SETTING_011F941E, 1u8);
@@ -321,7 +325,8 @@ fn warm_up() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_e450, texture_lists::warm_up(Ptr, u32)))
+    Diff::new(entry!(0x00b6_e450, texture_lists::warm_up(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this, _) = warm_up_rig(e);
             e.set_global(SETTING_011F941F, 1u8);
@@ -344,7 +349,8 @@ fn warm_up() {
 }
 #[test]
 fn trim() {
-    check(entry!(0x00b6_dd00, texture_lists::trim(Ptr, u32, u8)))
+    Diff::new(entry!(0x00b6_dd00, texture_lists::trim(Ptr, u32, u8)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(LIST_REMOVE_AT_00E7D7F0, |e, a| {
@@ -382,7 +388,8 @@ fn trim() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_dd00, texture_lists::trim(Ptr, u32, u8)))
+    Diff::new(entry!(0x00b6_dd00, texture_lists::trim(Ptr, u32, u8)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(LIST_REMOVE_AT_00E7D7F0, |e, a| {
@@ -423,7 +430,8 @@ fn trim() {
 }
 #[test]
 fn resize() {
-    check(entry!(0x00b6_ee70, texture_lists::resize(Ptr, u32, u32)))
+    Diff::new(entry!(0x00b6_ee70, texture_lists::resize(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = manager(e);
@@ -436,7 +444,8 @@ fn resize() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_ee70, texture_lists::resize(Ptr, u32, u32)))
+    Diff::new(entry!(0x00b6_ee70, texture_lists::resize(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = manager(e);
@@ -463,7 +472,8 @@ fn resize() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_ee70, texture_lists::resize(Ptr, u32, u32)))
+    Diff::new(entry!(0x00b6_ee70, texture_lists::resize(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = manager(e);
@@ -476,7 +486,8 @@ fn resize() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b6_f0b0, texture_lists::destroy(Ptr)))
+    Diff::new(entry!(0x00b6_f0b0, texture_lists::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = manager(e);
@@ -522,7 +533,8 @@ fn destroy() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_f0b0, texture_lists::destroy(Ptr)))
+    Diff::new(entry!(0x00b6_f0b0, texture_lists::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = manager(e);
@@ -543,7 +555,8 @@ fn destroy() {
 }
 #[test]
 fn link() {
-    check(entry!(0x00b6_f460, texture_lists::link(Ptr, u32)))
+    Diff::new(entry!(0x00b6_f460, texture_lists::link(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(LINK_OBJECT_00BA8A70, |_, _| Ret::default());
@@ -554,7 +567,8 @@ fn link() {
 }
 #[test]
 fn enabled() {
-    check(entry!(0x00b6_f470, texture_lists::enabled(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_f470, texture_lists::enabled(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(LINK_OBJECT_00BA8A70, |_, _| Ret::default());
@@ -565,14 +579,16 @@ fn enabled() {
 }
 #[test]
 fn update() {
-    check(entry!(0x00b6_f480, texture_lists::update(Ptr, u32)))
+    Diff::new(entry!(0x00b6_f480, texture_lists::update(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let this = e.mem.alloc(0x88);
             args![this, 3u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_f480, texture_lists::update(Ptr, u32)))
+    Diff::new(entry!(0x00b6_f480, texture_lists::update(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let this = e.mem.alloc(0x88);
             args![this, 2u32].to_vec()
@@ -614,7 +630,8 @@ fn by_kind() {
         (3, None, 0),
         (3, None, 1),
     ] {
-        check(entry!(0x00b6_e110, texture_lists::by_kind(Ptr,u32,u32,u32,u32,u32) ->u32))
+        Diff::new(entry!(0x00b6_e110, texture_lists::by_kind(Ptr,u32,u32,u32,u32,u32) ->u32))
+            .with(check)
             .setup(move |e, _| {
                 let (this,) = engine(e);
                 if let Some(slot) = slot {

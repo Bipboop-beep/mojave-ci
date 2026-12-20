@@ -2,7 +2,7 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
@@ -46,65 +46,59 @@ const EIGHT_ENTRIES: [[u32; 5]; 8] = [
     [7, 0xf, 0xe, 2, 0],
 ];
 
-const LIGHTING30_VTABLE_010BA0F8: u32 = 0x010b_a0f8;
+const LIGHTING30_VTABLE: u32 = 0x010b_a0f8;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
-const WORD_SETTING_011AE60C: u32 = 0x011a_e60c;
+const WORD_SETTING: u32 = 0x011a_e60c;
 
-const AMBIENT_01201B30: u32 = 0x0120_1b30;
+const AMBIENT: u32 = 0x0120_1b30;
 
-const FOG_COLOR_011A9BD0: u32 = 0x011a_9bd0;
+const FOG_COLOR: u32 = 0x011a_9bd0;
 
-const RENDER_STATE_0126F74C: u32 = 0x0126_f74c;
+const RENDER_STATE: u32 = 0x0126_f74c;
 
-const CAMERA_011F91C8: u32 = 0x011f_91c8;
+const CAMERA: u32 = 0x011f_91c8;
 
-const SHADERS_01200DD8: u32 = 0x0120_0dd8;
+const SHADERS: u32 = 0x0120_0dd8;
 
-const PAIRS_01200C48: u32 = 0x0120_0c48;
+const PAIRS: u32 = 0x0120_0c48;
 
-const PAIRS_01200D10: u32 = 0x0120_0d10;
+const PASSES: u32 = 0x0120_0ec0;
 
-const PASSES_01200EC0: u32 = 0x0120_0ec0;
+const CONSTANTS: u32 = 0x0120_10f0;
 
-const SHADERS_01201080: u32 = 0x0120_1080;
+const SHADER_CALL: u32 = 0x00be_0870;
 
-const FLAGS_012010C4: u32 = 0x0120_10c4;
+const MODE: u32 = 0x011f_91b8;
 
-const CONSTANTS_012010F0: u32 = 0x0120_10f0;
+const ALWAYS_SCALE: u32 = 0x011f_941e;
 
-const SHADER_CALL_00BE0870: u32 = 0x00be_0870;
+const LIGHT_COLOR: u32 = 0x011f_a0d0;
 
-const MODE_011F91B8: u32 = 0x011f_91b8;
+const LIGHT_SCALE: u32 = 0x011f_9184;
 
-const ALWAYS_SCALE_011F941E: u32 = 0x011f_941e;
+const FOG_LIGHTS: u32 = 0x011f_91a7;
 
-const LIGHT_COLOR_011FA0D0: u32 = 0x011f_a0d0;
+const LIGHT_LIMIT: u32 = 0x011a_e60c;
 
-const LIGHT_SCALE_011F9184: u32 = 0x011f_9184;
+const NO_FOURTH: u32 = 0x011f_9427;
 
-const FOG_LIGHTS_011F91A7: u32 = 0x011f_91a7;
+const HALF: u32 = 0x0101_6248;
 
-const LIGHT_LIMIT_011AE60C: u32 = 0x011a_e60c;
+const LIGHT_DATA: u32 = 0x0120_1c70;
 
-const NO_FOURTH_011F9427: u32 = 0x011f_9427;
+const LIGHT_ENTRIES: u32 = 0x0120_1c90;
 
-const HALF_01016248: u32 = 0x0101_6248;
+const LIGHT_DATA_ENABLE: u32 = 0x0120_10e8;
 
-const LIGHT_DATA_01201C70: u32 = 0x0120_1c70;
+const SHADER_MODEL_3: u32 = 0x011f_94a4;
 
-const LIGHT_ENTRIES_01201C90: u32 = 0x0120_1c90;
+const PROFILE_VS_3_0: u32 = 0x010a_93dc;
 
-const LIGHT_DATA_ENABLE_012010E8: u32 = 0x0120_10e8;
+const VERTEX_NAME_FORMAT: u32 = 0x010b_9f78;
 
-const SHADER_MODEL_3_011F94A4: u32 = 0x011f_94a4;
-
-const PROFILE_VS_3_0_010A93DC: u32 = 0x010a_93dc;
-
-const VERTEX_NAME_FORMAT_010B9F78: u32 = 0x010b_9f78;
-
-const VERTEX_SHADERS_01200DD8: u32 = 0x0120_0dd8;
+const VERTEX_SHADERS: u32 = 0x0120_0dd8;
 
 const VERTEX_SOURCES: [&[u32]; 57] = [
     &[0x010b_9ff4, 0],
@@ -667,23 +661,23 @@ const PIXEL_SOURCES: [&[u32]; 50] = [
     &[0x010b_a034, 0x010a_f130, 0x0101_1584, 0],
 ];
 
-const FORMAT_INT_01020774: u32 = 0x0102_0774;
+const FORMAT_INT: u32 = 0x0102_0774;
 
-const SHADOW_SIZE_011F91B0: u32 = 0x011f_91b0;
+const SHADOW_SIZE: u32 = 0x011f_91b0;
 
-const TWENTY_010BA030: u32 = 0x010b_a030;
+const TWENTY: u32 = 0x010b_a030;
 
-const PROFILE_PS_3_0_010A93B4: u32 = 0x010a_93b4;
+const PROFILE_PS_3_0: u32 = 0x010a_93b4;
 
-const PIXEL_NAME_FORMAT_010BA024: u32 = 0x010b_a024;
+const PIXEL_NAME_FORMAT: u32 = 0x010b_a024;
 
-const LOW_LIGHT_NAME_FORMAT_010BA014: u32 = 0x010b_a014;
+const LOW_LIGHT_NAME_FORMAT: u32 = 0x010b_a014;
 
-const PIXEL_SHADERS_01200C48: u32 = 0x0120_0c48;
+const PIXEL_SHADERS: u32 = 0x0120_0c48;
 
-const LOW_LIGHT_SHADERS_01200D10: u32 = 0x0120_0d10;
+const LOW_LIGHT_SHADERS: u32 = 0x0120_0d10;
 
-const VERTEX_MAP_MADE_01201F28: u32 = 0x0120_1f28;
+const VERTEX_MAP_MADE: u32 = 0x0120_1f28;
 
 const VERTEX_PREDEFINED: [([u32; 8], u32); 4] = [
     (
@@ -1186,33 +1180,21 @@ const SECOND_PIXEL_ENTRIES: [[u32; 10]; 3] = [
     ],
 ];
 
-const PICK_PASS_00C0BD40: u32 = 0x00c0_bd40;
+const PICK_PASS: u32 = 0x00c0_bd40;
 
-const MASKS_01200A28: u32 = 0x0120_0a28;
+const MASKS: u32 = 0x0120_0868;
 
-const MASKS_01200868: u32 = 0x0120_0868;
+const FLAGS: u32 = 0x0120_0848;
 
-const FLAGS_01200854: u32 = 0x0120_0854;
+const SETTING: u32 = 0x011f_941c;
 
-const FLAGS_01200848: u32 = 0x0120_0848;
+const TEXTURE: u32 = 0x011f_9510;
 
-const SETTING_011F941C: u32 = 0x011f_941c;
+const LIGHT: u32 = 0x0120_0be8;
 
-const TEXTURE_011F9510: u32 = 0x011f_9510;
+const FOG: u32 = 0x0120_0c28;
 
-const TEXTURE_011F9518: u32 = 0x011f_9518;
-
-const TEXTURE_011F952C: u32 = 0x011f_952c;
-
-const LIGHT_01200BE8: u32 = 0x0120_0be8;
-
-const LIGHT_01200BF8: u32 = 0x0120_0bf8;
-
-const LIGHT_01200C18: u32 = 0x0120_0c18;
-
-const FOG_01200C28: u32 = 0x0120_0c28;
-
-const FOG_KIND_011F91C4: u32 = 0x011f_91c4;
+const FOG_KIND: u32 = 0x011f_91c4;
 
 use super::bs_shader::clear_pass as pass_pointer_clear;
 
@@ -1246,33 +1228,30 @@ use super::water_programs::move_words_up;
 
 fn release_shared(e: &mut Engine) {
     for index in 0..57u32 {
-        super::bs_shader::clear_pointer(e, SHADERS_01200DD8 + 4 * index);
+        super::bs_shader::clear_pointer(e, SHADERS + 4 * index);
     }
     for index in 0..50u32 {
-        super::bs_shader::clear_pointer(e, PAIRS_01200C48 + 4 * index);
-        super::bs_shader::clear_pointer(e, PAIRS_01200D10 + 4 * index);
+        super::bs_shader::clear_pointer(e, PAIRS + 4 * index);
+        super::bs_shader::clear_pointer(e, 0x0120_0d10u32 + 4 * index);
     }
     for index in 0..0x70u32 {
-        pass_pointer_clear(e, PASSES_01200EC0 + 4 * index);
+        pass_pointer_clear(e, PASSES + 4 * index);
     }
     for index in 0..17u32 {
-        super::bs_shader::clear_pointer(e, SHADERS_01201080 + 4 * index);
+        super::bs_shader::clear_pointer(e, 0x0120_1080u32 + 4 * index);
     }
     for index in 0..10u32 {
-        super::bs_shader::clear_pointer(e, FLAGS_012010C4 + 4 * index);
+        super::bs_shader::clear_pointer(e, 0x0120_10c4u32 + 4 * index);
     }
-    let color = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(FOG_COLOR_011A9BD0 + offset));
+    let color = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(FOG_COLOR + offset));
     for (index, word) in color.iter().enumerate() {
-        e.set_global::<u32>(
-            CONSTANTS_012010F0 + 4 * u32::try_from(index).unwrap(),
-            *word,
-        );
+        e.set_global::<u32>(CONSTANTS + 4 * u32::try_from(index).unwrap(), *word);
     }
-    move_words_up(e, CONSTANTS_012010F0 + 0x10, CONSTANTS_012010F0, 0x28c);
+    move_words_up(e, CONSTANTS + 0x10, CONSTANTS, 0x28c);
     for (index, word) in color.iter().enumerate() {
-        e.set_global::<u32>(AMBIENT_01201B30 + 4 * u32::try_from(index).unwrap(), *word);
+        e.set_global::<u32>(AMBIENT + 4 * u32::try_from(index).unwrap(), *word);
     }
-    move_words_up(e, AMBIENT_01201B30 + 0x10, AMBIENT_01201B30, 0xf8);
+    move_words_up(e, AMBIENT + 0x10, AMBIENT, 0xf8);
 }
 
 fn write_sources(e: &mut Engine, first: u32, sources: &[&'static [u32]]) {
@@ -1361,11 +1340,11 @@ pub fn load_vertex(e: &mut Engine, this: Ptr) {
             let block = frame + 0x20 + 0x4c * index;
             let file = e.mem.u32(block);
             typed_call!(FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
-            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, VERTEX_NAME_FORMAT_010B9F78, index]); words name, 0x104u32, VERTEX_NAME_FORMAT_010B9F78, index);
-            let slot = VERTEX_SHADERS_01200DD8 + 4 * index;
+            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, VERTEX_NAME_FORMAT, index]); words name, 0x104u32, VERTEX_NAME_FORMAT, index);
+            let slot = VERTEX_SHADERS + 4 * index;
             if matches!(index, 1 | 4 | 7 | 10) {
-                let profile = if e.global::<u8>(SHADER_MODEL_3_011F94A4) != 0 {
-                    PROFILE_VS_3_0_010A93DC
+                let profile = if e.global::<u8>(SHADER_MODEL_3) != 0 {
+                    PROFILE_VS_3_0
                 } else {
                     e.mem.u32(frame + 0x1c)
                 };
@@ -1398,17 +1377,17 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(frame + 0x14, base);
         write_sources(e, frame + 0x2c, &PIXEL_SOURCES);
         let profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(0u32)); words 0u32);
-        let twenty_chars = e.global::<u16>(TWENTY_010BA030);
+        let twenty_chars = e.global::<u16>(TWENTY);
         e.mem.set_u16(frame + 0x24, 0x34);
-        let size = e.global::<u32>(SHADOW_SIZE_011F91B0);
+        let size = e.global::<u32>(SHADOW_SIZE);
         e.mem.set_u16(frame + 0x1c, twenty_chars);
         e.mem.set_u16(frame + 0x20, 0x32);
-        let end = e.global::<u8>(TWENTY_010BA030 + 2);
+        let end = e.global::<u8>(TWENTY + 2);
         e.mem.set_u32(frame + 0x28, profile);
         e.mem.set_u8(frame + 0x22, 0);
         e.mem.set_u8(frame + 0x26, 0);
         e.mem.set_u8(frame + 0x1e, end);
-        typed_call!(crate::crt::FAMILY, 0x00ec_623a, crate::crt::printf::sprintf_entry(e,&args![frame + 0x18, FORMAT_INT_01020774, size]); words frame + 0x18, FORMAT_INT_01020774, size);
+        typed_call!(crate::crt::FAMILY, 0x00ec_623a, crate::crt::printf::sprintf_entry(e,&args![frame + 0x18, FORMAT_INT, size]); words frame + 0x18, FORMAT_INT, size);
         for offset in [0x8e0u32, 0x91c, 0x968] {
             e.mem.set_u32(frame + offset, frame + 0x18);
         }
@@ -1422,10 +1401,10 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
             let profile = e.mem.u32(frame + 0x28);
             let file = e.mem.u32(macros - 4);
             typed_call!(FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(path)));
-            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, PIXEL_NAME_FORMAT_010BA024, index]); words name, 0x104u32, PIXEL_NAME_FORMAT_010BA024, index);
+            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, PIXEL_NAME_FORMAT, index]); words name, 0x104u32, PIXEL_NAME_FORMAT, index);
             let mode = u32::from_ne_bytes(typed_call!(crate::cell_refs::FAMILY, 0x004d_c060, crate::cell_refs::methods::renderer_get_value_when_set(e, crate::word_as(0u32)); words 0u32).to_ne_bytes());
-            let slot = PIXEL_SHADERS_01200C48 + 4 * index;
-            let flagged = e.global::<u8>(SHADER_MODEL_3_011F94A4) != 0;
+            let slot = PIXEL_SHADERS + 4 * index;
+            let flagged = e.global::<u8>(SHADER_MODEL_3) != 0;
             let (chosen, inline) = if mode == 7 {
                 if index < 0x18 {
                     e.mem.set_u32(macros + 4, four);
@@ -1440,7 +1419,7 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
                 }
                 if shader_model_3_block(index) {
                     if flagged {
-                        (PROFILE_PS_3_0_010A93B4, true)
+                        (PROFILE_PS_3_0, true)
                     } else {
                         e.mem.set_u32(macros + 0xc, twenty);
                         (profile, true)
@@ -1450,7 +1429,7 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
                 }
             } else if shader_model_3_block(index) {
                 if flagged {
-                    (PROFILE_PS_3_0_010A93B4, false)
+                    (PROFILE_PS_3_0, false)
                 } else {
                     e.mem.set_u32(macros + 0xc, twenty);
                     (profile, false)
@@ -1470,13 +1449,13 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
                 typed_call!(crate::dispatch::FAMILY, 0x00a5_f860, crate::dispatch::methods::interlocked_decrement_initialize(e, crate::word_as(slot), crate::word_as(shader)));
             }
             if index < 0x18 {
-                typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, LOW_LIGHT_NAME_FORMAT_010BA014, index]); words name, 0x104u32, LOW_LIGHT_NAME_FORMAT_010BA014, index);
+                typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![name, 0x104u32, LOW_LIGHT_NAME_FORMAT, index]); words name, 0x104u32, LOW_LIGHT_NAME_FORMAT, index);
                 e.mem.set_u32(macros + 4, two);
-                let slot = LOW_LIGHT_SHADERS_01200D10 + 4 * index;
+                let slot = LOW_LIGHT_SHADERS + 4 * index;
                 let profile = e.mem.u32(frame + 0x28);
                 if shader_model_3_block(index) {
-                    let chosen = if e.global::<u8>(SHADER_MODEL_3_011F94A4) != 0 {
-                        PROFILE_PS_3_0_010A93B4
+                    let chosen = if e.global::<u8>(SHADER_MODEL_3) != 0 {
+                        PROFILE_PS_3_0
                     } else {
                         e.mem.set_u32(macros + 0xc, twenty);
                         profile
@@ -1504,7 +1483,7 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bbb7f0
 pub fn release_passes(e: &mut Engine, this: Ptr) {
-    let mut at = PASSES_01200EC0;
+    let mut at = PASSES;
     while (at as i32) < 0x0120_1080 {
         let pass = e.global::<u32>(at);
         e.vcall(this.addr(), 0x128, &args![pass]);
@@ -1514,10 +1493,8 @@ pub fn release_passes(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bbb820
 pub fn choose_pass(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ret {
-    let pass = e
-        .call(PICK_PASS_00C0BD40, &args![this, first, second])
-        .u32();
-    e.set_global(RENDER_STATE_0126F74C, pass);
+    let pass = e.call(PICK_PASS, &args![this, first, second]).u32();
+    e.set_global(RENDER_STATE, pass);
     let states = e.mem.u32(pass + 0x30);
     typed_call!(
         FAMILY,
@@ -1528,6 +1505,7 @@ pub fn choose_pass(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ret {
 }
 
 // Typed from 00bbc0a4
+#[allow(clippy::too_many_arguments)]
 pub fn setup_lights(
     e: &mut Engine,
     property: Ptr,
@@ -1582,48 +1560,47 @@ pub fn setup_lights(
             index += 1;
         }
     }
-    if e.global::<u8>(ALWAYS_SCALE_011F941E) != 0 && e.mem.u32(property.addr() + 0x20) & 0x400 != 0
-    {
-        let color = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(LIGHT_COLOR_011FA0D0 + offset));
-        let factor = x87_load32(e.global::<u32>(LIGHT_SCALE_011F9184));
+    if e.global::<u8>(ALWAYS_SCALE) != 0 && e.mem.u32(property.addr() + 0x20) & 0x400 != 0 {
+        let color = [0u32, 4, 8, 0xc].map(|offset| e.global::<u32>(LIGHT_COLOR + offset));
+        let factor = x87_load32(e.global::<u32>(LIGHT_SCALE));
         let first = x87_store32(x87_mul(x87_load32(color[0]), factor));
-        e.set_global::<u32>(LIGHT_COLOR_011FA0D0, first);
+        e.set_global::<u32>(LIGHT_COLOR, first);
         let second = x87_store32(x87_mul(x87_load32(color[1]), factor));
-        e.set_global::<u32>(LIGHT_COLOR_011FA0D0 + 4, second);
+        e.set_global::<u32>(LIGHT_COLOR + 4, second);
         let third = x87_store32(x87_mul(x87_load32(color[2]), factor));
-        e.set_global::<u32>(LIGHT_COLOR_011FA0D0 + 8, third);
+        e.set_global::<u32>(LIGHT_COLOR + 8, third);
         let fourth = x87_store32(x87_mul(factor, x87_m32(color[3])));
-        e.set_global::<u32>(LIGHT_COLOR_011FA0D0 + 0xc, fourth);
+        e.set_global::<u32>(LIGHT_COLOR + 0xc, fourth);
     }
-    if e.global::<u8>(FOG_LIGHTS_011F91A7) != 0 {
+    if e.global::<u8>(FOG_LIGHTS) != 0 {
         for index in 0..4u32 {
-            let word = e.global::<u32>(FOG_COLOR_011A9BD0 + 4 * index);
-            e.set_global::<u32>(LIGHT_COLOR_011FA0D0 + 4 * index, word);
+            let word = e.global::<u32>(FOG_COLOR + 4 * index);
+            e.set_global::<u32>(LIGHT_COLOR + 4 * index, word);
         }
     }
-    let data_enable = e.global::<u32>(LIGHT_DATA_ENABLE_012010E8);
+    let data_enable = e.global::<u32>(LIGHT_DATA_ENABLE);
     if pass < 0x1bd {
         let limited = if count != 0 {
-            let limit = e.global::<i32>(LIGHT_LIMIT_011AE60C);
+            let limit = e.global::<i32>(LIGHT_LIMIT);
             let mut value = count as i32;
             if limit < value {
                 value = limit;
             }
-            (value.wrapping_sub(1) as u32) & 0xffff
+            u32::from_ne_bytes(value.wrapping_sub(1).to_ne_bytes()) & 0xffff
         } else {
             0
         };
-        e.set_global::<u32>(LIGHT_DATA_01201C70, 1.0f32.to_bits());
+        e.set_global::<u32>(LIGHT_DATA, 1.0f32.to_bits());
         let as_float = x87_store32(f64::from(limited as i32));
-        e.set_global::<u32>(LIGHT_DATA_01201C70 + 4, as_float);
+        e.set_global::<u32>(LIGHT_DATA + 4, as_float);
         let extra = x87_quiet_bits(e.mem.u32(material.addr() + 0x38));
-        e.set_global::<u32>(LIGHT_DATA_01201C70 + 8, extra);
-        let fourth = if e.global::<u8>(NO_FOURTH_011F9427) != 0 {
+        e.set_global::<u32>(LIGHT_DATA + 8, extra);
+        let fourth = if e.global::<u8>(NO_FOURTH) != 0 {
             0.0f32
         } else {
             1.0
         };
-        e.set_global::<u32>(LIGHT_DATA_01201C70 + 0xc, fourth.to_bits());
+        e.set_global::<u32>(LIGHT_DATA + 0xc, fourth.to_bits());
         e.mem
             .set_u32(data_enable + 0x20, limited.wrapping_mul(2).wrapping_add(3));
     } else if pass == 0x1c3 {
@@ -1631,36 +1608,36 @@ pub fn setup_lights(
             crate::draw::FAMILY,
             0x00b7_0790,
             crate::draw::lights::active_light_count(e, crate::word_as(property))
-        ) as u16;
+        ) & 0xffff;
         if active == 0 {
-            if e.global::<u32>(MODE_011F91B8) == 0xa {
-                let half = x87_quiet_bits(e.global::<u32>(HALF_01016248));
+            if e.global::<u32>(MODE) == 0xa {
+                let half = x87_quiet_bits(e.global::<u32>(HALF));
                 for index in 0..3u32 {
-                    e.set_global::<u32>(LIGHT_DATA_01201C70 + 0x10 + 4 * index, half);
+                    e.set_global::<u32>(LIGHT_DATA + 0x10 + 4 * index, half);
                 }
-                e.set_global::<u32>(LIGHT_DATA_01201C70 + 0x1c, 1.0f32.to_bits());
+                e.set_global::<u32>(LIGHT_DATA + 0x1c, 1.0f32.to_bits());
             } else {
                 for index in 0..4u32 {
-                    let word = e.global::<u32>(AMBIENT_01201B30 + 4 * index);
-                    e.set_global::<u32>(LIGHT_DATA_01201C70 + 0x10 + 4 * index, word);
+                    let word = e.global::<u32>(AMBIENT + 4 * index);
+                    e.set_global::<u32>(LIGHT_DATA + 0x10 + 4 * index, word);
                 }
             }
         }
-        let data_enable = e.global::<u32>(LIGHT_DATA_ENABLE_012010E8);
+        let data_enable = e.global::<u32>(LIGHT_DATA_ENABLE);
         e.mem.set_u32(data_enable + 0x20, 2);
     } else {
         e.mem.set_u32(data_enable + 0x20, 3);
-        e.set_global::<u32>(LIGHT_DATA_01201C70, 0);
+        e.set_global::<u32>(LIGHT_DATA, 0);
         let second = if pass.wrapping_sub(0x1c4) <= 3 {
             1.0f32
         } else {
             0.0
         };
-        e.set_global::<u32>(LIGHT_DATA_01201C70 + 4, second.to_bits());
+        e.set_global::<u32>(LIGHT_DATA + 4, second.to_bits());
     }
-    let directional = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_load32(e.global::<u32>(LIGHT_DATA_01201C70))); registers x87_load32(e.global::<u32>(LIGHT_DATA_01201C70)))
+    let directional = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_load32(e.global::<u32>(LIGHT_DATA))); registers x87_load32(e.global::<u32>(LIGHT_DATA)))
         .u32();
-    let points = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_load32(e.global::<u32>(LIGHT_DATA_01201C70 + 4))); registers x87_load32(e.global::<u32>(LIGHT_DATA_01201C70 + 4)))
+    let points = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_load32(e.global::<u32>(LIGHT_DATA + 4))); registers x87_load32(e.global::<u32>(LIGHT_DATA + 4)))
         .u32();
     let mut done = 0u32;
     e.with_stack(0x54, |e, frame| {
@@ -1668,10 +1645,10 @@ pub fn setup_lights(
         let input = frame;
         let output = frame + 0x24;
         let unit = frame + 0xc;
-        if !(0x1c4..=0x1c7).contains(&pass) && (directional as i32) > 0 {
+        if !(0x1c4..=0x1c7).contains(&pass) && i32::from_ne_bytes(directional.to_ne_bytes()) > 0 {
             done = directional;
             for index in 0..directional {
-                let entry = LIGHT_ENTRIES_01201C90 + 0x20 * index;
+                let entry = LIGHT_ENTRIES + 0x20 * index;
                 for component in 0..3u32 {
                     let value = x87_load32(e.mem.u32(entry + 4 * component));
                     e.mem.set_u32(input + 4 * component, x87_store32(-value));
@@ -1710,10 +1687,10 @@ pub fn setup_lights(
                 }
             }
         }
-        if (points as i32) > 0 {
-            let camera = e.global::<u32>(CAMERA_011F91C8);
+        if i32::from_ne_bytes(points.to_ne_bytes()) > 0 {
+            let camera = e.global::<u32>(CAMERA);
             for index in 0..points {
-                let entry = LIGHT_ENTRIES_01201C90 + 0x20 * (done + index);
+                let entry = LIGHT_ENTRIES + 0x20 * (done + index);
                 let words = [0u32, 4, 8, 0xc].map(|offset| e.mem.u32(entry + offset));
                 let position = [0x1e4u32, 0x1e8, 0x1ec].map(|offset| e.mem.u32(camera + offset));
                 let sums = [
@@ -1790,7 +1767,7 @@ pub fn construct(
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, LIGHTING30_VTABLE_010BA0F8);
+    e.mem.set_u32(base, LIGHTING30_VTABLE);
     for offset in (0x6cu32..=0x98).step_by(4) {
         e.mem.set_u32(base + offset, 0);
     }
@@ -1815,8 +1792,8 @@ pub fn construct(
     e.set_global::<u32>(0x0120_0848, 0);
     e.set_global::<u32>(0x0120_084c, 0);
     e.set_global::<u16>(0x0120_0850, 0);
-    if e.global::<i32>(SHADER_MODEL_011F91C0) < 7 {
-        e.set_global::<u32>(WORD_SETTING_011AE60C, 5);
+    if e.global::<i32>(SHADER_MODEL) < 7 {
+        e.set_global::<u32>(WORD_SETTING, 5);
     }
     e.mem.set_u32(base + 0x9c, 0);
     e.mem.set_u32(base + 0xa0, 1);
@@ -1826,7 +1803,7 @@ pub fn construct(
 // Typed from 00bbc9c0
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, LIGHTING30_VTABLE_010BA0F8);
+    e.mem.set_u32(base, LIGHTING30_VTABLE);
     release_shared(e);
     super::bs_shader::clear_pointer(e, base + 0x28);
     for offset in (0x7cu32..=0x98).step_by(4) {
@@ -1848,7 +1825,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bbce70
 pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
-    e.call(SHADER_CALL_00BE0870, &args![this]);
+    e.call(SHADER_CALL, &args![this]);
     release_shared(e);
     true
 }
@@ -1856,7 +1833,7 @@ pub fn load_passes(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00bbd0d0
 pub fn create(e: &mut Engine) -> Ptr {
     let make = |e: &mut Engine, entries: u32| {
-        let renderer = e.global::<u32>(RENDERER_011F9508);
+        let renderer = e.global::<u32>(RENDERER);
         typed_call!(
             FAMILY,
             0x00e7_6700,
@@ -1994,26 +1971,26 @@ pub fn select_pass(e: &mut Engine, kind: u32) {
     };
     let mut bit = 1u32;
     for i in 0..0x11u32 {
-        let object = e.global::<u32>(SHADERS_01201080 + 4 * i);
+        let object = e.global::<u32>(0x0120_1080u32 + 4 * i);
         if object != 0 {
-            let mask = e.global::<u32>(MASKS_01200A28.wrapping_add(index.wrapping_mul(4)));
+            let mask = e.global::<u32>(0x0120_0a28u32.wrapping_add(index.wrapping_mul(4)));
             e.mem
                 .set_u8(object + 8, u8::from(mask & bit.rotate_left(1) != 0));
         }
         bit = bit.rotate_left(1);
-        let mask = e.global::<u32>(MASKS_01200A28.wrapping_add(index.wrapping_mul(4)));
-        e.set_global(FLAGS_01200854 + i, u8::from(mask & bit != 0));
+        let mask = e.global::<u32>(0x0120_0a28u32.wrapping_add(index.wrapping_mul(4)));
+        e.set_global(0x0120_0854u32 + i, u8::from(mask & bit != 0));
     }
     for j in 1..=10u32 {
-        let object = e.global::<u32>(FLAGS_012010C4 + 4 * (j - 1));
+        let object = e.global::<u32>(0x0120_10c4u32 + 4 * (j - 1));
         if object != 0 {
-            let mask = e.global::<u32>(MASKS_01200868.wrapping_add(index.wrapping_mul(4)));
-            e.mem.set_u8(object + 8, (mask >> j) as u8 & 1);
+            let mask = e.global::<u32>(MASKS.wrapping_add(index.wrapping_mul(4)));
+            e.mem.set_u8(object + 8, (mask >> j).to_le_bytes()[0] & 1);
         }
-        let mask = e.global::<u32>(MASKS_01200868.wrapping_add(index.wrapping_mul(4)));
-        e.set_global(FLAGS_01200848 + (j - 1), (mask >> j) as u8 & 1);
+        let mask = e.global::<u32>(MASKS.wrapping_add(index.wrapping_mul(4)));
+        e.set_global(FLAGS + (j - 1), (mask >> j).to_le_bytes()[0] & 1);
     }
-    let value = if !(10..=15).contains(&kind) && e.global::<u8>(SETTING_011F941C) & 1 == 0 {
+    let value = if !(10..=15).contains(&kind) && e.global::<u8>(SETTING) & 1 == 0 {
         if kind.wrapping_sub(0x1d3) <= 3 {
             3
         } else if kind.wrapping_sub(0x1cc) <= 0x13 {
@@ -2026,7 +2003,7 @@ pub fn select_pass(e: &mut Engine, kind: u32) {
     } else {
         0
     };
-    let pass = e.global::<u32>(PASSES_01200EC0.wrapping_add(index.wrapping_mul(4)));
+    let pass = e.global::<u32>(PASSES.wrapping_add(index.wrapping_mul(4)));
     pass_render_state(e, pass, 0xa8, value);
 }
 
@@ -2042,9 +2019,9 @@ pub fn bind_diffuse(e: &mut Engine, this: Ptr, geometry: Ptr, pass: Ptr) {
     let mut texture = e.mem.u32(e.mem.u32(geometry + 0xb0));
     if texture == 0 {
         texture = if e.mem.u32(geometry + 0x20) & 0x80 != 0 {
-            e.global::<u32>(TEXTURE_011F9518)
+            e.global::<u32>(0x011f_9518u32)
         } else {
-            e.global::<u32>(TEXTURE_011F9510)
+            e.global::<u32>(TEXTURE)
         };
     }
     e.mem.set_u32(stage + 8, texture);
@@ -2058,7 +2035,7 @@ pub fn bind_diffuse(e: &mut Engine, this: Ptr, geometry: Ptr, pass: Ptr) {
     let texture = if own != 0 {
         own
     } else {
-        e.global::<u32>(TEXTURE_011F952C)
+        e.global::<u32>(0x011f_952cu32)
     };
     e.mem.set_u32(stage + 8, texture);
     typed_call!(
@@ -2103,7 +2080,7 @@ pub fn bind_normal(e: &mut Engine, this: Ptr, geometry: Ptr, pass: Ptr) {
     let texture = if own != 0 {
         own
     } else {
-        e.global::<u32>(TEXTURE_011F952C)
+        e.global::<u32>(0x011f_952cu32)
     };
     e.mem.set_u32(stage + 8, texture);
     typed_call!(
@@ -2134,25 +2111,21 @@ pub fn bind(e: &mut Engine, _this: Ptr, flag: u32, geometry: Ptr, _unused_2: u32
     if object != 0 {
         for index in 0..8u32 {
             let word = e.mem.u32(object + 0xc + 4 * index);
-            e.set_global(LIGHT_01200BF8 + 4 * index, word);
+            e.set_global(0x0120_0bf8u32 + 4 * index, word);
         }
-        for (offset, target) in [
-            (0x4cu32, LIGHT_01200BE8),
-            (0x50, LIGHT_01200BE8 + 4),
-            (0x54, LIGHT_01200C18),
-        ] {
+        for (offset, target) in [(0x4cu32, LIGHT), (0x50, LIGHT + 4), (0x54, 0x0120_0c18u32)] {
             let word = x87_quiet_bits(e.mem.u32(object + offset));
             e.set_global(target, word);
         }
-        e.set_global(LIGHT_01200C18 + 4, x87_store32(1.0));
+        e.set_global(0x0120_0c18u32 + 4, x87_store32(1.0));
     }
     for index in 0..8u32 {
-        e.set_global(FOG_01200C28 + 4 * index, x87_store32(0.0));
+        e.set_global(FOG + 4 * index, x87_store32(0.0));
     }
     if flag == 0 {
         return;
     }
-    let kind = u32::from(e.global::<u8>(FOG_KIND_011F91C4));
+    let kind = u32::from(e.global::<u8>(FOG_KIND));
     let fog = typed_call!(
         crate::draw::FAMILY,
         0x00b5_5520,
@@ -2175,18 +2148,15 @@ pub fn bind(e: &mut Engine, _this: Ptr, flag: u32, geometry: Ptr, _unused_2: u32
         x87_store32(0.0),
     ];
     for (index, word) in words.iter().enumerate() {
-        e.set_global(
-            FOG_01200C28 + 0x10 + 4 * u32::try_from(index).unwrap(),
-            *word,
-        );
+        e.set_global(FOG + 0x10 + 4 * u32::try_from(index).unwrap(), *word);
     }
     for (index, word) in colour.iter().enumerate() {
         e.set_global(
-            FOG_01200C28 + 4 * u32::try_from(index).unwrap(),
+            FOG + 4 * u32::try_from(index).unwrap(),
             x87_quiet_bits(*word),
         );
     }
-    e.set_global(FOG_01200C28 + 0xc, x87_store32(0.0));
+    e.set_global(FOG + 0xc, x87_store32(0.0));
 }
 
 // Typed from 00bbf5a0
@@ -2194,8 +2164,8 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let renderer_word = base + 0x18;
     let vertex_slot = base + 0x34;
-    if e.mem.u32(vertex_slot) == 0 && e.global::<u8>(VERTEX_MAP_MADE_01201F28) == 0 {
-        e.set_global::<u8>(VERTEX_MAP_MADE_01201F28, 1);
+    if e.mem.u32(vertex_slot) == 0 && e.global::<u8>(VERTEX_MAP_MADE) == 0 {
+        e.set_global::<u8>(VERTEX_MAP_MADE, 1);
         make_map_through_assign(e, vertex_slot, renderer_word, 0);
         for (words, handle) in VERTEX_PREDEFINED {
             let map = e.mem.u32(vertex_slot);

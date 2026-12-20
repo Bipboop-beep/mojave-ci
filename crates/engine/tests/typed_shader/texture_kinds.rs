@@ -27,6 +27,7 @@ const NAME: u32 = 0x0d20_0008;
 const RENDERER: u32 = 0x0d30_0000;
 
 const SEEN: u32 = 0x0d40_0000;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -155,9 +156,8 @@ const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const MAKE_TEXTURE_00B6B610: u32 = 0x00b6_b610;
 
 const MAKE_FIXED_STRING_00A5B690: u32 = 0x00a5_b690;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
@@ -166,10 +166,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 fn describe() {
     for kind in 0..=0x34u32 {
         for (width, override_size) in [(1279u32, 0u8), (1921, 0), (1921, 1)] {
-            check(entry!(
+            Diff::new(entry!(
                 0x00b6_c2c0,
                 texture_kinds::describe(Ptr, u32, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr)
             ))
+            .with(check)
             .setup(move |e, _| {
                 let (renderer, o) = rig(e, (width, 1081), (1535, 809), 7);
                 e.mem.set_u8(0x011f_9426, override_size);
@@ -185,21 +186,24 @@ fn describe() {
 }
 #[test]
 fn width() {
-    check(entry!(0x00b6_c1a0, texture_kinds::width(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_c1a0, texture_kinds::width(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = surfaces(e, true, true);
             args![renderer].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_c1a0, texture_kinds::width(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_c1a0, texture_kinds::width(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = surfaces(e, true, false);
             args![renderer].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_c1a0, texture_kinds::width(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_c1a0, texture_kinds::width(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = surfaces(e, false, true);
             args![renderer].to_vec()
@@ -209,21 +213,24 @@ fn width() {
 }
 #[test]
 fn height() {
-    check(entry!(0x00b6_c1d0, texture_kinds::height(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_c1d0, texture_kinds::height(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = surfaces(e, true, true);
             args![renderer].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_c1d0, texture_kinds::height(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_c1d0, texture_kinds::height(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = surfaces(e, true, false);
             args![renderer].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_c1d0, texture_kinds::height(Ptr) -> u32))
+    Diff::new(entry!(0x00b6_c1d0, texture_kinds::height(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (renderer,) = surfaces(e, false, true);
             args![renderer].to_vec()
@@ -234,15 +241,17 @@ fn height() {
 #[test]
 fn samples() {
     for v in [-1i32, 0, 1, 2, 16, 17] {
-        check(entry!(0x00b6_c200,texture_kinds::samples(i32)->u32))
+        Diff::new(entry!(0x00b6_c200,texture_kinds::samples(i32)->u32))
             .setup(move |_, _| args![v].to_vec())
+            .with(check)
             .run()
             .assert_same();
     }
 }
 #[test]
 fn free_blocks() {
-    check(entry!(0x00b6_c130, texture_kinds::free_blocks()))
+    Diff::new(entry!(0x00b6_c130, texture_kinds::free_blocks()))
+        .with(check)
         .setup(|e, _| {
             e.map(0x0109_b000, 0x1000);
             e.map(0x011f_a000, 0x1000);
@@ -262,7 +271,8 @@ fn free_blocks() {
 }
 #[test]
 fn release() {
-    check(entry!(0x00b6_d130, texture_kinds::release(Ptr)))
+    Diff::new(entry!(0x00b6_d130, texture_kinds::release(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(IMPORT_INTERLOCKED_DECREMENT, |e, a| {
                 let v = e.mem.u32(a[0]).wrapping_sub(1);
@@ -283,7 +293,8 @@ fn release() {
 }
 #[test]
 fn acquire() {
-    check(entry!(0x00b6_d370, texture_kinds::acquire(Ptr, u32, u32, u32, u32) -> u32))
+    Diff::new(entry!(0x00b6_d370, texture_kinds::acquire(Ptr, u32, u32, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             const NAME: u32 = 0x0d20_0008;
             const OBJECT: u32 = 0x0d10_0000;
@@ -367,6 +378,6 @@ fn make() {
         (false, 0, OBJECT, 3, 2, 0, 0x10, 2),
         (false, SURFACE, 0, 3, 2, 0, 0x10, 2),
     ] {
-        check(entry!(0x00b6_d170, texture_kinds::make(Ptr,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32) ->u32)).setup(move |e,_|{let (this,)=maker(e,keep,surface,allocation);vec![this,1,w,h,format,5,flags,7,samples,0x99,0x77]}).run().assert_same();
+        Diff::new(entry!(0x00b6_d170, texture_kinds::make_target(Ptr,u32,u32,u32,u32,u32,u32,u32,u32,u32,u32) ->u32)).with(check).setup(move |e,_|{let (this,)=maker(e,keep,surface,allocation);vec![this,1,w,h,format,5,flags,7,samples,0x99,0x77]}).run().assert_same();
     }
 }

@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -279,9 +280,8 @@ const RTTI_011F444C: u32 = 0x011f_444c;
 const RTTI_011F4AC4: u32 = 0x011f_4ac4;
 
 const n070_SLOTS: u32 = 0x0f10_0000;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -290,7 +290,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bd_1ab0, debug_passes::destroy(Ptr)))
+    Diff::new(entry!(0x00bd_1ab0, debug_passes::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[VECTOR_DESTRUCT, BS_SHADER_DESTRUCT]);
@@ -305,14 +306,16 @@ fn destroy() {
 }
 #[test]
 fn select_target() {
-    check(entry!(0x00bd_1cf0, debug_passes::select_target(Ptr, Ptr)))
+    Diff::new(entry!(0x00bd_1cf0, debug_passes::select_target(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _screen, _textures) = draw_rig(e, &[(0, 64, 64), (5, 128, 64)], 1);
             args![this, 0u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_1cf0, debug_passes::select_target(Ptr, Ptr)))
+    Diff::new(entry!(0x00bd_1cf0, debug_passes::select_target(Ptr, Ptr)))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let (this, _, _) = draw_rig(e, &[(3, 31, 47), (15, 0x8000_0081, 719)], 3);
@@ -333,7 +336,8 @@ fn select_target() {
 }
 #[test]
 fn initialize() {
-    check(entry!(0x00bd_24c0, debug_passes::initialize(Ptr) -> bool))
+    Diff::new(entry!(0x00bd_24c0, debug_passes::initialize(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             const MAP_SLOTS: u32 = 0x0e30_0000;
             const MAP_VTABLE: u32 = 0x0e31_0000;
@@ -372,7 +376,8 @@ fn initialize() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_24c0, debug_passes::initialize(Ptr) -> bool))
+    Diff::new(entry!(0x00bd_24c0, debug_passes::initialize(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             map_globals(e);
@@ -411,7 +416,8 @@ fn initialize() {
 }
 #[test]
 fn reload() {
-    check(entry!(0x00bd_1940, debug_passes::reload(Ptr)))
+    Diff::new(entry!(0x00bd_1940, debug_passes::reload(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             e.register(PIXEL_PROFILE_00B4F380, |_, _| 0x0f20_0000u32.into_ret());
@@ -423,7 +429,7 @@ fn reload() {
 }
 #[test]
 fn bind_texture() {
-    check(entry!(0x00bd_1c50, debug_passes::bind_texture(Ptr, u32, u32, u32, u32, u32, u32, u32) -> u32)).setup(|e,_|{n070_rig(e,);
+    Diff::new(entry!(0x00bd_1c50, debug_passes::bind_texture(Ptr, u32, u32, u32, u32, u32, u32, u32) -> u32)).with(check).setup(|e,_|{n070_rig(e,);
 let this = n070_object(e, 0xc0);
 let stage = e.mem.alloc(0x10);
 let stages = e.mem.alloc(4);
@@ -443,7 +449,8 @@ args![this, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32].to_vec()}).run().assert_sa
 }
 #[test]
 fn set_texture() {
-    check(entry!(0x00bd_22c0, debug_passes::set_texture(Ptr, Ptr)))
+    Diff::new(entry!(0x00bd_22c0, debug_passes::set_texture(Ptr, Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[RTTI_011F444C, RTTI_011F4AC4, 0])])
         .setup(|e, c| {
             n070_rig(e);
@@ -462,7 +469,8 @@ fn set_texture() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_22c0, debug_passes::set_texture(Ptr, Ptr)))
+    Diff::new(entry!(0x00bd_22c0, debug_passes::set_texture(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let this = e.mem.alloc(0xb0);
@@ -478,7 +486,8 @@ fn set_texture() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_22c0, debug_passes::set_texture(Ptr, Ptr)))
+    Diff::new(entry!(0x00bd_22c0, debug_passes::set_texture(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let this = e.mem.alloc(0xb0);
@@ -500,7 +509,8 @@ fn set_texture() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bd_1950,debug_passes::construct(Ptr)->Ptr))
+    Diff::new(entry!(0x00bd_1950,debug_passes::construct(Ptr)->Ptr))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0xc0);
@@ -512,7 +522,8 @@ fn construct() {
 }
 #[test]
 fn load() {
-    check(entry!(0x00bd_16f0, debug_passes::load(Ptr)))
+    Diff::new(entry!(0x00bd_16f0, debug_passes::load(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_rig(e);
             e.register(0x00b4_f380, |_, _| 0x0ed0_0000u32.into_ret());
@@ -523,7 +534,8 @@ fn load() {
 }
 #[test]
 fn load_passes() {
-    check(entry!(0x00bd_20e0,debug_passes::load_passes(Ptr)->bool))
+    Diff::new(entry!(0x00bd_20e0,debug_passes::load_passes(Ptr)->bool))
+        .with(check)
         .setup(|e, _| {
             super::beam::pass_rig(e);
             let this = e.mem.alloc(0xc0);
@@ -538,7 +550,8 @@ fn load_passes() {
 }
 #[test]
 fn create() {
-    check(entry!(0x00bd_23f0,debug_passes::create()->Ptr))
+    Diff::new(entry!(0x00bd_23f0,debug_passes::create()->Ptr))
+        .with(check)
         .setup(|e, _| {
             super::beam::creator(e, 0x00bd_1950, &[0x00bd_16f0, 0x00bd_20e0]);
             vec![]

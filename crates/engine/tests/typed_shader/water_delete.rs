@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -6,14 +7,14 @@ use engine_typed::shader::{water_delete, SHADER};
 const MEMORY_FREE: u32 = 0x00aa_4060;
 
 const ARRAY_VTABLE_010B7F00: u32 = 0x010b_7f00;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
 }
 #[test]
 fn delete() {
-    check(entry!(0x00ba_11e0, water_delete::delete(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00ba_11e0, water_delete::delete(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             const DEALLOCATE: u32 = 0x0e00_9000;
 
@@ -28,7 +29,8 @@ fn delete() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_11e0, water_delete::delete(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00ba_11e0, water_delete::delete(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             const DEALLOCATE: u32 = 0x0e00_9000;
 

@@ -28435,7 +28435,7 @@ fn r6f5_distant_block_new() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .family(&DISTANT_TERRAIN)
-    .goes_by_address(&[0x0063_3c90])
+    .goes_by_address(&[0x0063_3c90, 0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
     .plain(0x006f_5160)
     .goes_by_address(&[0x0052_8cb0])
     .inputs(&[
@@ -29459,7 +29459,7 @@ fn losm_debug_geometry() {
         .common()
         .by(base)
         .translation_calls_plainly(&[0x006e_1670])
-        .goes_by_address(&[0x0060_bef0])
+        .goes_by_address(&[0x0060_bef0, 0x00b5_7e30])
         .goes_by_address(&[0x0068_c9f0])
         .goes_by_address(&[0x0043_91c0])
         .inputs(&[Input::Of(&[0, 0x4416_0000, 0x7fc0_0000])])
@@ -63192,7 +63192,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
     ))
     .common()
     .translation_calls_plainly(&navmesh_render_plain(0x006a_37a0))
-    .goes_by_address(&[0x00b6_fc90])
+    .goes_by_address(&[0x00b6_fc90, 0x00b5_7e30])
     .goes_by_address(&[0x0041_4430, 0x0044_1130])
     .goes_by_address(&[
         0x0040_1000,

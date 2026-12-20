@@ -1232,14 +1232,14 @@ pub fn drop_ini_setting_51(e: &mut Engine) {
 pub fn destroy_three(e: &mut Engine) {
     const GLOBAL: u32 = 0x0120_2e20;
     const VTABLE: u32 = 0x010c_1c5c;
-    const DESTROY: u32 = 0x00c4_6420;
+
     const COUNT: u32 = 3;
     e.mem.set_u32(GLOBAL, VTABLE);
     let block = e.mem.u32(GLOBAL + FIRST);
     if block != 0 {
         engine_core::typed_call!(
             crate::garbage::FAMILY,
-            DESTROY,
+            0x00c4_6420,
             crate::garbage::deferred::destroy_slots(e, Ptr::new(block), COUNT)
         );
     }

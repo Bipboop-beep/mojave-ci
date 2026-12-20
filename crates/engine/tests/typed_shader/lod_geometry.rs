@@ -57,14 +57,14 @@ const TOP_ROOT: u32 = 0x0060_000c;
 const DELETE: u32 = 0x0060_0004;
 
 const CLONE: u32 = 0x0060_00f4;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{lod_geometry, SHADER};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -170,7 +170,8 @@ fn scene(e: &mut Engine, strips: bool) -> (u32, u32, u32) {
 #[test]
 fn cached_geometry() {
     for (level, key, hit) in [(0, 7, false), (1, 0, false), (1, 7, true), (1, 8, false)] {
-        check(entry!(0x00b5_87c0,lod_geometry::cached_geometry(Ptr)->u32))
+        Diff::new(entry!(0x00b5_87c0,lod_geometry::cached_geometry(Ptr)->u32))
+            .with(check)
             .setup(move |e, _| {
                 rig(e, level);
                 if hit {
@@ -186,7 +187,8 @@ fn cached_geometry() {
             .run()
             .assert_same();
     }
-    check(entry!(0x00b5_87c0,lod_geometry::cached_geometry(Ptr)->u32))
+    Diff::new(entry!(0x00b5_87c0,lod_geometry::cached_geometry(Ptr)->u32))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             rig(e, 1);
@@ -219,7 +221,8 @@ fn cached_geometry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_87c0,lod_geometry::cached_geometry(Ptr)->u32))
+    Diff::new(entry!(0x00b5_87c0,lod_geometry::cached_geometry(Ptr)->u32))
+        .with(check)
         .setup(|e, _| {
             rig(e, 2);
             let (root, _, _) = scene(e, true);

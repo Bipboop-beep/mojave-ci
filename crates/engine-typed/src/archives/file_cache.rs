@@ -88,7 +88,7 @@ pub fn construct_system_file(
     e.mem.set_u32(base, 0);
     e.mem.set_u32(base + 4, second);
     e.mem.set_u32(base + 8, third);
-    e.mem.set_u8(base + 12, fourth as u8);
+    e.mem.set_u8(base + 12, fourth.to_le_bytes()[0]);
     let opened = e.call(0x00af_eac0, &args![this, path]).u32();
     e.mem.set_u32(base, opened);
     this

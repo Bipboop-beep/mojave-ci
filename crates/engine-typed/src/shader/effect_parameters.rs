@@ -2,7 +2,7 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -14,17 +14,15 @@ const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-const CONSTANT_GROUP_010AFF90: u32 = 0x010a_ff90;
+const CONSTANT_GROUP: u32 = 0x010a_ff90;
 
-const EMPTY_STRING_01011584: u32 = 0x0101_1584;
+const EMPTY_STRING: u32 = 0x0101_1584;
 
 const TWO_TO_32_FLOAT: u32 = 0x0109_9378;
 
 const HALF_DOUBLE: u32 = 0x0101_1588;
 
-const FLAG_011F9440: u32 = 0x011f_9440;
-
-const MEMSET: u32 = 0x00ec_61c0;
+const FLAG: u32 = 0x011f_9440;
 
 const SHADER_PARAM_VTABLE: u32 = 0x010a_ff8c;
 
@@ -49,7 +47,7 @@ fn make_constant_map(e: &mut Engine, slot: u32, kind: u32) {
         crate::crt::ni_file::allocate(e, 0x44)
     );
     let map = if block != 0 {
-        let renderer = e.global::<u32>(RENDERER_011F9508);
+        let renderer = e.global::<u32>(RENDERER);
         typed_call!(
             FAMILY,
             0x00b7_e330,
@@ -87,7 +85,7 @@ fn assign_pointer(e: &mut Engine, slot: u32, object: u32) {
 fn make_constant_group(e: &mut Engine, base: u32, count: u32, slots: (u32, u32, u32)) {
     let (count_slot, buffer_slot, map_slot) = slots;
     e.mem.set_u32(base + count_slot, count);
-    if (count.cast_signed()) <= 0 {
+    if (i32::from_ne_bytes(count.to_ne_bytes())) <= 0 {
         return;
     }
     let old = e.mem.u32(base + buffer_slot);
@@ -104,12 +102,12 @@ fn make_constant_group(e: &mut Engine, base: u32, count: u32, slots: (u32, u32, 
         map,
         8,
         &args![
-            CONSTANT_GROUP_010AFF90,
+            CONSTANT_GROUP,
             0x1000_0000u32,
             0u32,
             0u32,
             count,
-            EMPTY_STRING_01011584,
+            EMPTY_STRING,
             count.wrapping_shl(4),
             4u32,
             buffer,
@@ -119,8 +117,8 @@ fn make_constant_group(e: &mut Engine, base: u32, count: u32, slots: (u32, u32, 
 }
 
 fn unsigned_to_x87(e: &Engine, word: u32) -> f64 {
-    let value = f64::from(word.cast_signed());
-    if (word.cast_signed()) < 0 {
+    let value = f64::from(i32::from_ne_bytes(word.to_ne_bytes()));
+    if (i32::from_ne_bytes(word.to_ne_bytes())) < 0 {
         x87_add(value, x87_m32(e.global::<u32>(TWO_TO_32_FLOAT)))
     } else {
         value
@@ -145,7 +143,7 @@ pub fn texel_offset(e: &mut Engine, this: Ptr, index: i32, width: u32, height: u
     let (x, y) = if index == 0
         || e.mem.u8(this
             .addr()
-            .wrapping_add(index.cast_unsigned())
+            .wrapping_add(u32::from_ne_bytes(index.to_ne_bytes()))
             .wrapping_add(0x54))
             != 0
     {
@@ -159,7 +157,7 @@ pub fn texel_offset(e: &mut Engine, this: Ptr, index: i32, width: u32, height: u
         (0.0f32.to_bits(), 0.0f32.to_bits())
     };
     let buffer = e.mem.u32(this.addr() + 0x3c);
-    let slot = buffer.wrapping_add((index.cast_unsigned()).wrapping_mul(16));
+    let slot = buffer.wrapping_add((u32::from_ne_bytes(index.to_ne_bytes())).wrapping_mul(16));
     e.mem.set_u32(slot, x87_quiet_bits(x));
     e.mem.set_u32(slot + 4, x87_quiet_bits(y));
     e.mem.set_u32(slot + 8, 0.0f32.to_bits());
@@ -191,11 +189,7 @@ pub fn set_pixel(e: &mut Engine, this: Ptr, index: u32, x: f32, y: f32, z: f32, 
 
 // Typed from 00b8a7c0
 pub fn select_map(e: &mut Engine, this: Ptr) {
-    let value = if e.global::<u8>(FLAG_011F9440) != 0 {
-        7
-    } else {
-        0
-    };
+    let value = if e.global::<u8>(FLAG) != 0 { 7 } else { 0 };
     e.mem.set_u32(this.addr() + 0x28, value);
 }
 

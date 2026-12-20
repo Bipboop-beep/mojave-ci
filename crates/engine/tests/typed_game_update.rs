@@ -1922,7 +1922,7 @@ fn game_update_image_space_frame() {
         image_space::update_image_space(u32, u8)
     ))
     .steps()
-    .goes_by_address(&[0x0053_2220])
+    .goes_by_address(&[0x0053_2220, 0x00b8_b760, 0x00b8_b7d0, 0x00b8_b8d0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Flag,
@@ -2012,26 +2012,31 @@ fn manager_pass(diff: Diff) -> Diff {
 fn game_update_manager_steps() {
     let variants = [Input::Of(&[0, 1, 2, 3])];
     Diff::new(entry!(0x00b8_b500, image_space::manager_start_frame(u32)))
+        .goes_by_address(&[0x00b8_bc80])
         .inputs(&variants)
         .pass(manager_pass)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_b9a0, image_space::manager_reset_values(u32)))
+        .goes_by_address(&[0x00b8_bc80])
         .inputs(&variants)
         .pass(manager_pass)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_aea0, image_space::manager_reset_blend(u32)))
+        .goes_by_address(&[0x00b8_bc80])
         .inputs(&variants)
         .pass(manager_pass)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_ccb0, image_space::manager_settle(u32)))
+        .goes_by_address(&[0x00b8_bc80])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .pass(manager_pass)
         .run()
         .assert_same();
     Diff::new(entry!(0x00b8_d020, image_space::manager_hand_out(u32)))
+        .goes_by_address(&[0x00b8_bc80])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .pass(manager_pass)
         .run()
@@ -2040,11 +2045,13 @@ fn game_update_manager_steps() {
         0x00b8_b440,
         image_space::manager_set_globals(u32, u32)
     ))
+    .goes_by_address(&[0x00b8_bc80])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 0x100])])
     .pass(manager_pass)
     .run()
     .assert_same();
     Diff::new(entry!(0x004e_3270, image_space::image_space_manager() -> u32))
+        .goes_by_address(&[0x00b8_bc80])
         .steps_of(0x004e_3270)
         .setup(|e, _| {
             step_world(e);
@@ -2513,7 +2520,7 @@ fn game_update_instance_apply() {
     // transition, not started yet, weather or with or without a target, the modifier's bytes.
     Diff::new(entry!(0x0052_97e0, image_space::form_instance_apply(u32)))
         .steps()
-        .goes_by_address(&[0x0053_2220])
+        .goes_by_address(&[0x0053_2220, 0x00b8_b8d0])
         .inputs(&[Input::Of(&[
             0x08,
             0x00,
@@ -2538,6 +2545,7 @@ fn game_update_instance_apply() {
         .assert_same();
     // The strength of a strengthless form instance (only the last strength) still applies.
     Diff::new(entry!(0x0052_97e0, image_space::form_instance_apply(u32)))
+        .goes_by_address(&[0x00b8_b8d0])
         .steps()
         .inputs(&[Input::Of(&[0x7fc0_0000, 0xbf80_0000, 0])])
         .setup(|e, case| {
@@ -2551,6 +2559,7 @@ fn game_update_instance_apply() {
         .assert_same();
     let temporaries = [Input::Of(&[0x00, 0x02, 0x04, 0x08, 0x06, 0x0b])];
     Diff::new(entry!(0x0052_a060, image_space::dof_apply(u32)))
+        .goes_by_address(&[0x00b8_b8d0])
         .steps()
         .inputs(&temporaries)
         .setup(|e, case| {
@@ -2561,6 +2570,7 @@ fn game_update_instance_apply() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0052_a330, image_space::rb_apply(u32)))
+        .goes_by_address(&[0x00b8_b8d0])
         .steps()
         .inputs(&temporaries)
         .setup(|e, case| {
@@ -2571,6 +2581,7 @@ fn game_update_instance_apply() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0052_a670, image_space::drb_apply(u32)))
+        .goes_by_address(&[0x00b8_b8d0])
         .steps()
         .inputs(&temporaries)
         .setup(|e, case| {
@@ -2617,6 +2628,7 @@ fn game_update_modifier_values() {
         0x0053_1720,
         image_space::modifier_set_values(u32, f32, f32, u32)
     ))
+    .goes_by_address(&[0x00b8_b760, 0x00b8_b8d0])
     .pass(modifier_pass)
     .run()
     .assert_same();
@@ -2624,6 +2636,7 @@ fn game_update_modifier_values() {
         0x0053_1d20,
         image_space::modifier_add_values(u32, f32, f32)
     ))
+    .goes_by_address(&[0x00b8_b760, 0x00b8_b8d0])
     .pass(modifier_add_pass)
     .run()
     .assert_same();
@@ -2692,7 +2705,7 @@ fn game_update_player() {
     Diff::new(entry!(0x0086_f940, frame::update_player(u32)))
         .steps()
         .ignore_calls(&[0x0055_0200])
-        .goes_by_address(&[0x0045_2580, 0x0045_7d70])
+        .goes_by_address(&[0x0045_2580, 0x0045_7d70, 0x00b6_55b0])
         .goes_by_address(&[0x0045_0fb0, 0x0054_7590])
         .inputs(&[
             Input::Of(&[0x10, 0x11, 0x02, 0x06, 0x18, 0x08, 0x00, 0x16, 0x30, 0x38]),
@@ -8654,7 +8667,7 @@ fn grid_cell_array_destructor_chain() {
     ))
     .grid_common()
     .translation_calls_plainly(&[0x0055_9450])
-    .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0055_9450, 0x00b6_da10])
     .goes_by_address(&[0x0040_1030, 0x0042_26e0, 0x0045_cec0, 0x0066_b0d0])
     .inputs(&[Input::Of(GRID_SIDES_AND_COORDS), Input::Flag])
     .setup(|e, case| {
@@ -8670,7 +8683,7 @@ fn grid_cell_array_destructor_chain() {
     ))
     .grid_common()
     .translation_calls_plainly(&[0x0055_9450])
-    .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0055_9450, 0x00b6_da10])
     .goes_by_address(&[0x0040_1030, 0x0042_26e0, 0x0045_cec0, 0x0066_b0d0])
     .inputs(&[Input::Of(GRID_SIDES_AND_COORDS)])
     .setup(|e, case| {
@@ -9013,7 +9026,7 @@ fn grid_cell_array_clear_canopy_shadow_mask_texture() {
     ))
     .grid_common()
     .translation_calls_plainly(&[0x0055_9450])
-    .goes_by_address(&[0x0055_9450])
+    .goes_by_address(&[0x0055_9450, 0x00b6_da10])
     .goes_by_address(&[0x0066_b0d0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {

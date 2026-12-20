@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -6,15 +7,15 @@ use engine_typed::dispatch::{xui, DISPATCH};
 const XUI_GLOBAL_011DAAC0: u32 = 0x011d_aac0;
 const QUERY_004A4080: u32 = 0x004a_4080;
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&DISPATCH)
+fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
 }
 
 #[test]
 fn xui_up() {
-    check(entry!(0x0070_edf0, xui::xui_up() -> bool))
+    Diff::new(entry!(0x0070_edf0, xui::xui_up() -> bool))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 0x100, 0x101]), Input::Flag])
         .setup(|e, c| {
             e.map(XUI_GLOBAL_011DAAC0, 4);

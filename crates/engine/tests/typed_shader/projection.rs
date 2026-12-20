@@ -9,6 +9,7 @@ const HALF_DOUBLE_01011588: u32 = 0x0101_1588;
 const SCALE_01017870: u32 = 0x0101_7870;
 
 const SQRT_00EC6040: u32 = 0x00ec_6040;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -400,9 +401,8 @@ fn points_rig(e: &mut Engine, room: u16) -> (u32, u32, u32) {
     e.mem.set_u32(object, vtable);
     (value, batch, object)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::animation::ANIMATION)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -415,7 +415,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b5_a410, projection::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b5_a410, projection::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.set_global(HALF_01016248, 0x7fa0_0000u32);
@@ -427,7 +428,8 @@ fn construct() {
 }
 #[test]
 fn construct_pair() {
-    check(entry!(0x00b5_a590, projection::construct_pair(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b5_a590, projection::construct_pair(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = e.mem.alloc(0xd4);
@@ -439,21 +441,24 @@ fn construct_pair() {
 }
 #[test]
 fn clear() {
-    check(entry!(0x00b5_9890, projection::clear()))
+    Diff::new(entry!(0x00b5_9890, projection::clear()))
+        .with(check)
         .setup(|e, _| {
             let (_first,) = first_rig(e, &[(2, 0x99)], 3, vec![0x1000, 0, 0x3000]);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_9890, projection::clear()))
+    Diff::new(entry!(0x00b5_9890, projection::clear()))
+        .with(check)
         .setup(|e, _| {
             let (_first,) = first_rig(e, &[], 5, vec![]);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_9890, projection::clear()))
+    Diff::new(entry!(0x00b5_9890, projection::clear()))
+        .with(check)
         .setup(|e, _| {
             let (_,) = first_rig(e, &[(0, 0x99)], 0, vec![]);
             vec![]
@@ -463,7 +468,8 @@ fn clear() {
 }
 #[test]
 fn update_entries() {
-    check(entry!(0x00b5_9940, projection::update_entries()))
+    Diff::new(entry!(0x00b5_9940, projection::update_entries()))
+        .with(check)
         .setup(|e, _| {
             let (_second,) = second_rig(e, &[(1, 0x99)], 1, vec![]);
             let value = object(e, 1);
@@ -477,14 +483,16 @@ fn update_entries() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_9940, projection::update_entries()))
+    Diff::new(entry!(0x00b5_9940, projection::update_entries()))
+        .with(check)
         .setup(|e, _| {
             let (_,) = second_rig(e, &[(0, 0x99)], 0, vec![]);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_9940, projection::update_entries()))
+    Diff::new(entry!(0x00b5_9940, projection::update_entries()))
+        .with(check)
         .setup(|e, _| {
             let (_second,) = second_rig(e, &[], 2, vec![]);
             vec![]
@@ -494,7 +502,8 @@ fn update_entries() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b5_9c20, projection::destroy(Ptr)))
+    Diff::new(entry!(0x00b5_9c20, projection::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _params) = effect_rig(e, true);
             args![this].to_vec()
@@ -504,7 +513,8 @@ fn destroy() {
 }
 #[test]
 fn destroy_pair() {
-    check(entry!(0x00b5_a110, projection::destroy_pair(Ptr)))
+    Diff::new(entry!(0x00b5_a110, projection::destroy_pair(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _params) = effect_rig(e, true);
             let texture = e.mem.alloc(0x10);
@@ -517,7 +527,8 @@ fn destroy_pair() {
 }
 #[test]
 fn update() {
-    check(entry!(0x00b5_9cb0, projection::update(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b5_9cb0, projection::update(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(PARAM_SET_PIXEL_CONSTANT_00B8A790, |_, _| Ret::default());
@@ -536,7 +547,8 @@ fn update() {
 }
 #[test]
 fn active() {
-    check(entry!(0x00b5_9d10, projection::active(Ptr) -> u32))
+    Diff::new(entry!(0x00b5_9d10, projection::active(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             let this = e.mem.alloc(0x74);
@@ -546,7 +558,8 @@ fn active() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_9d10, projection::active(Ptr) -> u32))
+    Diff::new(entry!(0x00b5_9d10, projection::active(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             let this = e.mem.alloc(0x74);
@@ -560,7 +573,8 @@ fn active() {
 }
 #[test]
 fn active_pair() {
-    check(entry!(0x00b5_a3f0, projection::active_pair(Ptr) -> u32))
+    Diff::new(entry!(0x00b5_a3f0, projection::active_pair(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             let this = e.mem.alloc(0x74);
@@ -574,7 +588,8 @@ fn active_pair() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00b5_a4a0, projection::setup(Ptr, u32, u32)))
+    Diff::new(entry!(0x00b5_a4a0, projection::setup(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this, manager) = setup_rig(e);
             args![this, manager, 0u32].to_vec()
@@ -584,7 +599,8 @@ fn setup() {
 }
 #[test]
 fn setup_pair() {
-    check(entry!(0x00b5_a720, projection::setup_pair(Ptr, u32, u32)))
+    Diff::new(entry!(0x00b5_a720, projection::setup_pair(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             let (this, manager) = setup_rig(e);
             args![this, manager, 0u32].to_vec()
@@ -594,7 +610,8 @@ fn setup_pair() {
 }
 #[test]
 fn destroy_entries() {
-    check(entry!(0x00b5_95b0, projection::destroy_entries(Ptr)))
+    Diff::new(entry!(0x00b5_95b0, projection::destroy_entries(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             for callee in [
@@ -617,7 +634,8 @@ fn destroy_entries() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_95b0, projection::destroy_entries(Ptr)))
+    Diff::new(entry!(0x00b5_95b0, projection::destroy_entries(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let later = object(e, 2);
@@ -634,7 +652,8 @@ fn destroy_entries() {
 }
 #[test]
 fn insert() {
-    check(entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             batch_rig(e, 0, 4);
             let key = key(e);
@@ -644,7 +663,8 @@ fn insert() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             batch_rig(e, 0x500, 4);
             let cell = 0x0006_0002u32;
@@ -661,7 +681,8 @@ fn insert() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             batch_rig(e, 0x500, 1);
             let key = key(e);
@@ -671,7 +692,8 @@ fn insert() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b5_96a0, projection::insert(Ptr, u32, Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             batch_rig(e, 0x500, 1);
             let full = batch(e, 1, 4, 4);
@@ -687,10 +709,11 @@ fn insert() {
 }
 #[test]
 fn append() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b5_9ae0,
         projection::append(u32, u32, u32, Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (_value, _batch, object) = points_rig(e, 5);
         let key = key(e);
@@ -713,10 +736,11 @@ fn append() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b5_9ae0,
         projection::append(u32, u32, u32, Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (value, _, object) = points_rig(e, 5);
         let key = key(e);
@@ -733,10 +757,11 @@ fn append() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b5_9ae0,
         projection::append(u32, u32, u32, Ptr, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         batch_rig(e, 0, 1);
         let key = key(e);
@@ -747,7 +772,8 @@ fn append() {
 }
 #[test]
 fn update_pair() {
-    check(entry!(0x00b5_a220, projection::update_pair(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b5_a220, projection::update_pair(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_9000, 0x1000);
             e.map(0x0101_6000, 0x1000);
@@ -773,7 +799,8 @@ fn update_pair() {
 }
 #[test]
 fn borrow() {
-    check(entry!(0x00b5_a340, projection::borrow(Ptr, u32)))
+    Diff::new(entry!(0x00b5_a340, projection::borrow(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let this = e.mem.alloc(0xd4);
             let textures = e.mem.alloc(0x10);
@@ -800,7 +827,8 @@ fn borrow() {
 }
 #[test]
 fn give_back() {
-    check(entry!(0x00b5_a3a0, projection::give_back(Ptr)))
+    Diff::new(entry!(0x00b5_a3a0, projection::give_back(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let this = e.mem.alloc(0xd4);
             let textures = e.mem.alloc(0x10);
@@ -827,11 +855,12 @@ fn give_back() {
 }
 #[test]
 fn unused() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b5_a8c0,
         projection::unused(Ptr, u32, u32, u32, u32, u32, u32)
     ))
     .setup(|_, _| args![0u32, 1u32, 2u32, 3u32, 4u32, 5u32, 6u32].to_vec())
+    .with(check)
     .run()
     .assert_same();
 }
@@ -875,7 +904,8 @@ fn view_rig(e: &mut Engine, depth: f32, corners: [f32; 4]) {
 #[test]
 fn project() {
     for (y, height) in [(-4.0f32, 3.0f32), (3.0, 2.0), (0.25, 0.125)] {
-        check(entry!(0x00b5_9d30, projection::project(Ptr, Ptr, Ptr)))
+        Diff::new(entry!(0x00b5_9d30, projection::project(Ptr, Ptr, Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 view_rig(e, 1.3, [0.12, 0.83, 0.94, 0.07]);
                 let view = e.global::<u32>(VIEW_011F9684);
@@ -904,7 +934,8 @@ fn project() {
         (-1.0, 0.0),
         (1.0, 4.0),
     ] {
-        check(entry!(0x00b5_9d30, projection::project(Ptr, Ptr, Ptr)))
+        Diff::new(entry!(0x00b5_9d30, projection::project(Ptr, Ptr, Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 view_rig(e, depth, [0.0, 1.0, 1.0, 0.0]);
                 let view = e.global::<u32>(VIEW_011F9684);

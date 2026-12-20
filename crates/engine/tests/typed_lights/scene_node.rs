@@ -740,6 +740,7 @@ fn scene_node_follow_moved_light() {
 #[test]
 fn scene_node_drop_all_shadow_maps() {
     Diff::new(entry!(0x00b5_b1f0, lists::drop_all_shadow_maps(Ptr<_>)))
+        .goes_by_address(&[0x00b6_d130])
         .node()
         .inputs(&seeds_and(&[Input::Flag]))
         .setup(|e, case| {
@@ -1520,6 +1521,7 @@ fn scene_node_add_listed_light() {
         0x00b5_eca0,
         node::add_listed_light(Ptr<_>, u32) -> u32
     ))
+    .goes_by_address(&[0x00b6_e110])
     .node()
     .inputs(&seeds_and(&[
         Input::Of(&[0, 1, 2]),
@@ -1787,7 +1789,7 @@ fn scene_node_update_dynamic_shadows() {
         e.mem.set_u32(tls + 0x2b4, 0x55);
         vec![w.node, 0x1234]
     })
-    .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_13e0, 0x00bd_8290])
     .run()
     .assert_same();
 }
@@ -1834,6 +1836,7 @@ fn doomed_world(e: &mut Engine, seed: u32) -> u32 {
 #[test]
 fn scene_node_destruct() {
     Diff::new(entry!(0x00b5_e5a0, node::destruct(Ptr<_>)))
+        .goes_by_address(&[0x00b4_f2f0, 0x00b6_da10])
         .node()
         .inputs(&seeds_and(&[]))
         .setup(|e, case| vec![doomed_world(e, case.word(0))])
@@ -1847,7 +1850,7 @@ fn scene_node_delete() {
         .node()
         .inputs(&seeds_and(&[Input::Of(&[0, 1, 2, 3])]))
         .setup(|e, case| vec![doomed_world(e, case.word(0)), case.word(1)])
-        .goes_by_address(&[0x00aa_1460])
+        .goes_by_address(&[0x00aa_1460, 0x00b4_f2f0, 0x00b6_da10])
         .goes_by_address(&[0x00a7_4480])
         .run()
         .assert_same();

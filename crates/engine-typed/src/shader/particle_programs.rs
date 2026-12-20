@@ -2,7 +2,7 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const EMPTY_STRING_01011584: u32 = 0x0101_1584;
+const EMPTY_STRING: u32 = 0x0101_1584;
 
 crate::image! {
     /// `NiAdditionalGeometryData` (Xbox PDB), using PC field offsets.
@@ -19,9 +19,9 @@ crate::image! {
     }
 }
 
-const PARTICLE_VTABLE_010B80A8: u32 = 0x010b_80a8;
+const PARTICLE_VTABLE: u32 = 0x010b_80a8;
 
-const SHARED_POINTER_012003F4: u32 = 0x0120_03f4;
+const SHARED_POINTER: u32 = 0x0120_03f4;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
@@ -37,49 +37,49 @@ const PARTICLE_RENDER_STATES: [(u32, u32); 9] = [
     (0xe, 0),
 ];
 
-const ADDITIONAL_GEOMETRY_VTABLE_0102E274: u32 = 0x0102_e274;
+const ADDITIONAL_GEOMETRY_VTABLE: u32 = 0x0102_e274;
 
-const DATA_BLOCK_ARRAY_VTABLE_0102E474: u32 = 0x0102_e474;
+const DATA_BLOCK_ARRAY_VTABLE: u32 = 0x0102_e474;
 
-const STREAM_CONSTRUCT_00639940: u32 = 0x0063_9940;
+const STREAM_CONSTRUCT: u32 = 0x0063_9940;
 
-const NAME_WORLD_VIEW_PROJ_TRANSPOSE_010A1E50: u32 = 0x010a_1e50;
+const NAME_WORLD_VIEW_PROJ_TRANSPOSE: u32 = 0x010a_1e50;
 
-const NAME_WIND_010B8234: u32 = 0x010b_8234;
+const NAME_WIND: u32 = 0x010b_8234;
 
-const NAME_COLOR1_010AFF68: u32 = 0x010a_ff68;
+const NAME_COLOR1: u32 = 0x010a_ff68;
 
-const NAME_COLOR2_010AFF60: u32 = 0x010a_ff60;
+const NAME_COLOR2: u32 = 0x010a_ff60;
 
-const NAME_COLOR3_010B822C: u32 = 0x010b_822c;
+const NAME_COLOR3: u32 = 0x010b_822c;
 
-const NAME_VELOCITY_010B8220: u32 = 0x010b_8220;
+const NAME_VELOCITY: u32 = 0x010b_8220;
 
-const NAME_ACCELERATION_010B8210: u32 = 0x010b_8210;
+const NAME_ACCELERATION: u32 = 0x010b_8210;
 
-const NAME_SCALE_ADJUSTMENT_010B81FC: u32 = 0x010b_81fc;
+const NAME_SCALE_ADJUSTMENT: u32 = 0x010b_81fc;
 
-const NAME_FVARS_010AF454: u32 = 0x010a_f454;
+const NAME_FVARS: u32 = 0x010a_f454;
 
-const NAME_PARTICLE_DATA_010B81EC: u32 = 0x010b_81ec;
+const NAME_PARTICLE_DATA: u32 = 0x010b_81ec;
 
-const SCALE_ADJUSTMENT_011ADCCC: u32 = 0x011a_dccc;
+const SCALE_ADJUSTMENT: u32 = 0x011a_dccc;
 
-const PARTICLE_COUNT_012003EC: u32 = 0x0120_03ec;
+const PARTICLE_COUNT: u32 = 0x0120_03ec;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
-const ACCUMULATOR_011F91E0: u32 = 0x011f_91e0;
+const ACCUMULATOR: u32 = 0x011f_91e0;
 
-const FALLBACK_011F4288: u32 = 0x011f_4288;
+const FALLBACK: u32 = 0x011f_4288;
 
-const CURRENT_PASS_0126F74C: u32 = 0x0126_f74c;
+const CURRENT_PASS: u32 = 0x0126_f74c;
 
-const MINUS_ONE_01012054: u32 = 0x0101_2054;
+const MINUS_ONE: u32 = 0x0101_2054;
 
-const STARTED_012003F0: u32 = 0x0120_03f0;
+const STARTED: u32 = 0x0120_03f0;
 
-const RADIUS_010231A0: u32 = 0x0102_31a0;
+const RADIUS: u32 = 0x0102_31a0;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -114,8 +114,6 @@ fn particle_property(e: &Engine, geometry: u32) -> u32 {
     }
 }
 
-use super::effect_passes::element_count as particle_count;
-
 fn copy_floats(e: &mut Engine, from: u32, to: u32, pairs: &[(u32, u32)]) {
     for (source, target) in pairs {
         let word = x87_quiet_bits(e.mem.u32(from + source));
@@ -142,8 +140,8 @@ fn child_particle_property(e: &mut Engine, child: u32) -> u32 {
 // Typed from 00ba5740
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, PARTICLE_VTABLE_010B80A8);
-    super::bs_shader::clear_pointer(e, SHARED_POINTER_012003F4);
+    e.mem.set_u32(base, PARTICLE_VTABLE);
+    super::bs_shader::clear_pointer(e, SHARED_POINTER);
     let block = e.mem.u32(base + 0x70);
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
     e.mem.set_u32(base + 0x70, 0);
@@ -248,7 +246,7 @@ pub fn bind(e: &mut Engine, _this: Ptr, geometry: Ptr) {
 // Typed from 00ba5ee0
 pub fn update(e: &mut Engine, this: Ptr, geometry: Ptr) {
     let base = this.addr();
-    let accumulator = e.mem.u32(e.global::<u32>(ACCUMULATOR_011F91E0));
+    let accumulator = e.mem.u32(e.global::<u32>(ACCUMULATOR));
     let space = accumulator + 0x68;
     let member = e.mem.u32(base + 0x18);
     typed_call!(FAMILY, 0x00e6_fbb0, crate::shader::accumulator::set_world_transform(e, crate::word_as(member), crate::word_as(space), crate::word_as(0u32)); words member, space, 0u32);
@@ -342,7 +340,11 @@ pub fn update(e: &mut Engine, this: Ptr, geometry: Ptr) {
         e.mem.set_u32(base + 0xc4, x87_store32(x87_div(1.0, size)));
         let rate = x87_div(1.0, x87_m32(e.mem.u32(property + 0x138)));
         e.mem.set_u32(base + 0xc8, x87_store32(rate));
-        let count = particle_count(e);
+        let count = typed_call!(
+            FAMILY,
+            0x00ba_52d0,
+            crate::shader::effect_passes::element_count(e)
+        );
         let records = e.mem.u32(property + 0x60);
         let block = e.mem.u32(base + 0x70);
         typed_call!(
@@ -358,7 +360,7 @@ pub fn update(e: &mut Engine, this: Ptr, geometry: Ptr) {
     }
     let mut object = e.mem.u32(accumulator + 0x20);
     if object == 0 {
-        object = FALLBACK_011F4288;
+        object = FALLBACK;
     }
     let word_34 = e.mem.u32(e.mem.u32(accumulator + 0xb8) + 0x34);
     let word_bc = e.mem.u32(accumulator + 0xbc);
@@ -367,7 +369,7 @@ pub fn update(e: &mut Engine, this: Ptr, geometry: Ptr) {
         if map == 0 {
             continue;
         }
-        let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+        let pass = e.global::<u32>(CURRENT_PASS);
         let shader = e.mem.u32(pass + pass_offset);
         if shader == 0 {
             continue;
@@ -398,7 +400,7 @@ pub fn clear(e: &mut Engine, _this: Ptr, geometry: Ptr) {
     if property == 0 {
         return;
     }
-    let pass = e.global::<u32>(CURRENT_PASS_0126F74C);
+    let pass = e.global::<u32>(CURRENT_PASS);
     let stage = e.mem.u32(e.mem.u32(pass + 0x24));
     let texture = e.mem.u32(property + 0x118);
     e.mem.set_u32(stage + 8, texture);
@@ -428,15 +430,15 @@ pub fn stop(e: &mut Engine, owner: u32, property: u32) {
         }
         index += 1;
     }
-    let started = e.global::<u32>(STARTED_012003F0).wrapping_sub(1);
-    e.set_global(STARTED_012003F0, started);
-    if started.cast_signed() <= 0 {
-        let shared = e.global::<u32>(SHARED_POINTER_012003F4);
+    let started = e.global::<u32>(STARTED).wrapping_sub(1);
+    e.set_global(STARTED, started);
+    if i32::from_ne_bytes(started.to_ne_bytes()) <= 0 {
+        let shared = e.global::<u32>(SHARED_POINTER);
         if shared != 0 {
             super::bs_shader::release_reference(e, shared);
-            e.set_global(SHARED_POINTER_012003F4, 0u32);
+            e.set_global(SHARED_POINTER, 0u32);
         }
-        e.set_global(STARTED_012003F0, 0u32);
+        e.set_global(STARTED, 0u32);
     }
 }
 
@@ -469,13 +471,13 @@ pub fn additional_data(
         0x00a5_d3a0,
         crate::nimain::object::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, ADDITIONAL_GEOMETRY_VTABLE_0102E274);
+    e.mem.set_u32(base, ADDITIONAL_GEOMETRY_VTABLE);
     e.mem.set_u16(base + 0x24, 0);
     e.mem.set_u16(base + 0x2a, 1);
     e.mem.set_u16(base + 0x26, 0);
     e.mem.set_u16(base + 0x28, 0);
     e.mem.set_u32(base + 0x20, 0);
-    e.mem.set_u32(base + 0x1c, DATA_BLOCK_ARRAY_VTABLE_0102E474);
+    e.mem.set_u32(base + 0x1c, DATA_BLOCK_ARRAY_VTABLE);
     e.set(
         this,
         NiAdditionalGeometryData::m_usVertexCount,
@@ -497,7 +499,7 @@ pub fn additional_data(
                 crate::word_as(block),
                 0x1c,
                 crate::word_as(stream_count),
-                crate::word_as(STREAM_CONSTRUCT_00639940)
+                crate::word_as(STREAM_CONSTRUCT)
             )
         );
         block
@@ -523,24 +525,28 @@ pub fn additional_data(
 
 // Typed from 00ba64e0
 pub fn geometry(e: &mut Engine) -> u32 {
-    if e.global::<u32>(SHADER_MODEL_011F91C0) == 0 {
+    if e.global::<u32>(SHADER_MODEL) == 0 {
         return 0;
     }
-    let shared = e.global::<u32>(SHARED_POINTER_012003F4);
+    let shared = e.global::<u32>(SHARED_POINTER);
     if shared != 0 {
         return shared;
     }
-    let count = particle_count(e) & 0xffff;
+    let count = typed_call!(
+        FAMILY,
+        0x00ba_52d0,
+        crate::shader::effect_passes::element_count(e)
+    ) & 0xffff;
     let triangles = count.wrapping_mul(2) & 0xffff;
     let vertices = count.wrapping_mul(4) & 0xffff;
     let allocate =
         |e: &mut Engine, size: u32| e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
-    let index_bytes = triangles.wrapping_mul(3).checked_mul(2).unwrap_or(u32::MAX);
+    let index_bytes = triangles.wrapping_mul(3).saturating_mul(2);
     let indices = allocate(e, index_bytes);
-    let positions = allocate(e, vertices.checked_mul(0xc).unwrap_or(u32::MAX));
-    let uvs = allocate(e, vertices.checked_mul(8).unwrap_or(u32::MAX));
+    let positions = allocate(e, vertices.saturating_mul(0xc));
+    let uvs = allocate(e, vertices.saturating_mul(8));
     if count != 0 {
-        let minus_one = x87_quiet_bits(e.global::<u32>(MINUS_ONE_01012054));
+        let minus_one = x87_quiet_bits(e.global::<u32>(MINUS_ONE));
         let one = 0x3f80_0000u32;
         let quad = [
             minus_one, minus_one, 0, one, minus_one, 0, one, one, 0, minus_one, one, 0,
@@ -660,7 +666,7 @@ pub fn geometry(e: &mut Engine) -> u32 {
     };
     let bound = e.mem.u32(shape.wrapping_add(0xb8));
     let center = [0x10u32, 0x14, 0x18].map(|offset| e.mem.u32(bound + offset));
-    let radius = x87_quiet_bits(e.global::<u32>(RADIUS_010231A0));
+    let radius = x87_quiet_bits(e.global::<u32>(RADIUS));
     e.mem.set_u32(bound + 0x1c, radius);
     for (offset, word) in [0x10u32, 0x14, 0x18].iter().zip(center) {
         e.mem.set_u32(bound + offset, word);
@@ -689,15 +695,15 @@ pub fn geometry(e: &mut Engine) -> u32 {
             crate::word_as(property)
         )
     );
-    let old = e.global::<u32>(SHARED_POINTER_012003F4);
+    let old = e.global::<u32>(SHARED_POINTER);
     if old != shape {
         if old != 0 {
             super::bs_shader::release_reference(e, old);
         }
-        e.set_global(SHARED_POINTER_012003F4, shape);
+        e.set_global(SHARED_POINTER, shape);
         e.call(IMPORT_INTERLOCKED_INCREMENT, &args![shape.wrapping_add(4)]);
     }
-    e.global::<u32>(SHARED_POINTER_012003F4)
+    e.global::<u32>(SHARED_POINTER)
 }
 
 // Typed from 00ba68d0
@@ -725,7 +731,7 @@ pub fn start(e: &mut Engine, owner: u32, holder: u32) -> u32 {
     let radius_bits = e.mem.u32(bound + 0x1c);
     let mut camera = e.mem.u32(holder + 0x20);
     if camera == 0 {
-        camera = FALLBACK_011F4288;
+        camera = FALLBACK;
     }
     let value = x87_load32(e.mem.u32(camera + 0xc));
     let doubled_bits = x87_store32(x87_add(value, value));
@@ -767,8 +773,8 @@ pub fn start(e: &mut Engine, owner: u32, holder: u32) -> u32 {
             0x00ba_64e0,
             crate::shader::particle_programs::geometry(e)
         );
-        let started = e.global::<u32>(STARTED_012003F0).wrapping_add(1);
-        e.set_global(STARTED_012003F0, started);
+        let started = e.global::<u32>(STARTED).wrapping_add(1);
+        e.set_global(STARTED, started);
     }
     property
 }
@@ -783,10 +789,10 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             e.mem.u32(vertex_map),
             0x68,
             &[
-                NAME_WORLD_VIEW_PROJ_TRANSPOSE_010A1E50,
+                NAME_WORLD_VIEW_PROJ_TRANSPOSE,
                 0x2000_0009,
                 0,
-                EMPTY_STRING_01011584,
+                EMPTY_STRING,
                 0,
                 0,
                 0,
@@ -794,18 +800,13 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             ],
         );
         for (name, register, size, data) in [
-            (NAME_WIND_010B8234, 0xfu32, 0x10u32, base + 0xec),
-            (NAME_COLOR1_010AFF68, 9, 0x10, base + 0xfc),
-            (NAME_COLOR2_010AFF60, 0xa, 0x10, base + 0x10c),
-            (NAME_COLOR3_010B822C, 0xb, 0x10, base + 0x11c),
-            (NAME_VELOCITY_010B8220, 0xc, 0xc, base + 0xd4),
-            (NAME_ACCELERATION_010B8210, 0xd, 0xc, base + 0xe0),
-            (
-                NAME_SCALE_ADJUSTMENT_010B81FC,
-                0xe,
-                0x10,
-                SCALE_ADJUSTMENT_011ADCCC,
-            ),
+            (NAME_WIND, 0xfu32, 0x10u32, base + 0xec),
+            (NAME_COLOR1, 9, 0x10, base + 0xfc),
+            (NAME_COLOR2, 0xa, 0x10, base + 0x10c),
+            (NAME_COLOR3, 0xb, 0x10, base + 0x11c),
+            (NAME_VELOCITY, 0xc, 0xc, base + 0xd4),
+            (NAME_ACCELERATION, 0xd, 0xc, base + 0xe0),
+            (NAME_SCALE_ADJUSTMENT, 0xe, 0x10, SCALE_ADJUSTMENT),
         ] {
             super::property::add_constant_entry(
                 e,
@@ -817,7 +818,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                     0,
                     register,
                     1,
-                    EMPTY_STRING_01011584,
+                    EMPTY_STRING,
                     size,
                     4,
                     data,
@@ -830,32 +831,36 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
             base,
             0x34,
             [
-                NAME_FVARS_010AF454,
+                NAME_FVARS,
                 0x1000_0009,
                 0,
                 4,
                 5,
-                EMPTY_STRING_01011584,
+                EMPTY_STRING,
                 0x50,
                 4,
                 base + 0x84,
                 0,
             ],
         );
-        particle_count(e);
-        let count = e.global::<u32>(PARTICLE_COUNT_012003EC);
+        typed_call!(
+            FAMILY,
+            0x00ba_52d0,
+            crate::shader::effect_passes::element_count(e)
+        );
+        let count = e.global::<u32>(PARTICLE_COUNT);
         let data = e.mem.u32(base + 0x70);
         super::property::add_constant_entry(
             e,
             base,
             0x34,
             [
-                NAME_PARTICLE_DATA_010B81EC,
+                NAME_PARTICLE_DATA,
                 0x1000_0009,
                 0,
                 0x12,
                 count.wrapping_mul(3),
-                EMPTY_STRING_01011584,
+                EMPTY_STRING,
                 count.wrapping_mul(3).wrapping_shl(4),
                 4,
                 data,

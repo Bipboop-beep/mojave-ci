@@ -26,10 +26,10 @@ fn retain_slot(e: &mut Engine, slot: u32) {
         add_ref(e, held);
     }
 }
-fn replace(e: &mut Engine, slot: u32, read: impl Fn(&Engine) -> u32) {
-    if e.mem.u32(slot) != read(e) {
+fn replace(e: &mut Engine, slot: u32, read_value: impl Fn(&Engine) -> u32) {
+    if e.mem.u32(slot) != read_value(e) {
         release_slot(e, slot);
-        let next = read(e);
+        let next = read_value(e);
         e.mem.set_u32(slot, next);
         retain_slot(e, slot);
     }

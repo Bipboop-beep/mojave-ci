@@ -1,4 +1,5 @@
 const CAMERA_011F91C8: u32 = 0x011f_91c8;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -454,9 +455,8 @@ fn textured(e: &mut Engine) -> (u32, u32) {
     e.mem.set_u32(geometry + 0xdc, n070_object);
     (geometry, n070_object)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -466,7 +466,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn load_passes() {
-    check(entry!(0x00bb_ce70, lighting_programs::load_passes(Ptr) -> bool))
+    Diff::new(entry!(0x00bb_ce70, lighting_programs::load_passes(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let shader = object(e, 1);
@@ -485,7 +486,8 @@ fn load_passes() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bb_c9c0, lighting_programs::destroy(Ptr)))
+    Diff::new(entry!(0x00bb_c9c0, lighting_programs::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = e.mem.alloc(0xa4);
@@ -501,10 +503,11 @@ fn destroy() {
 }
 #[test]
 fn setup_lights() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_c0a4,
         lighting_programs::setup_lights(Ptr, u32, Ptr, u32, Ptr, u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         light_engine(e);
         camera(e, [1.11, 2.27, 3.29]);
@@ -553,10 +556,11 @@ fn setup_lights() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_c0a4,
         lighting_programs::setup_lights(Ptr, u32, Ptr, u32, Ptr, u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         light_engine(e);
         camera(e, [1.11, 2.27, 3.29]);
@@ -606,10 +610,11 @@ fn setup_lights() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_c0a4,
         lighting_programs::setup_lights(Ptr, u32, Ptr, u32, Ptr, u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         light_engine(e);
         camera(e, [1.11, 2.27, 3.29]);
@@ -659,10 +664,11 @@ fn setup_lights() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_c0a4,
         lighting_programs::setup_lights(Ptr, u32, Ptr, u32, Ptr, u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         light_engine(e);
         camera(e, [1.11, 2.27, 3.29]);
@@ -712,10 +718,11 @@ fn setup_lights() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_c0a4,
         lighting_programs::setup_lights(Ptr, u32, Ptr, u32, Ptr, u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         light_engine(e);
         e.map(0x0101_6000, 0x1000);
@@ -735,10 +742,11 @@ fn setup_lights() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_c0a4,
         lighting_programs::setup_lights(Ptr, u32, Ptr, u32, Ptr, u32, u32, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         light_engine(e);
         e.map(0x0101_6000, 0x1000);
@@ -768,7 +776,8 @@ fn setup_lights() {
 }
 #[test]
 fn load_vertex() {
-    check(entry!(0x00bb_96f0, lighting_programs::load_vertex(Ptr)))
+    Diff::new(entry!(0x00bb_96f0, lighting_programs::load_vertex(Ptr)))
+        .with(check)
         .setup(|e, _| {
             loader_engine(e);
             e.set_global::<u8>(SHADER_MODEL_3_011F94A4, 1);
@@ -780,7 +789,8 @@ fn load_vertex() {
 }
 #[test]
 fn load_pixel() {
-    check(entry!(0x00bb_a5d0, lighting_programs::load_pixel(Ptr)))
+    Diff::new(entry!(0x00bb_a5d0, lighting_programs::load_pixel(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pixel_engine(e, 7);
             let this = e.mem.alloc(0xa4);
@@ -788,7 +798,8 @@ fn load_pixel() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_a5d0, lighting_programs::load_pixel(Ptr)))
+    Diff::new(entry!(0x00bb_a5d0, lighting_programs::load_pixel(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pixel_engine(e, 0);
             e.set_global::<u8>(SHADER_MODEL_3_011F94A4, 1);
@@ -797,7 +808,8 @@ fn load_pixel() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_a5d0, lighting_programs::load_pixel(Ptr)))
+    Diff::new(entry!(0x00bb_a5d0, lighting_programs::load_pixel(Ptr)))
+        .with(check)
         .setup(|e, _| {
             pixel_engine(e, 5);
             let this = e.mem.alloc(0xa4);
@@ -808,7 +820,8 @@ fn load_pixel() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00bb_f5a0, lighting_programs::create_maps(Ptr)))
+    Diff::new(entry!(0x00bb_f5a0, lighting_programs::create_maps(Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 5, 10, 15]), Input::Flag])
         .setup(|e, c| {
             super::tile_maps::map_rig(e);
@@ -840,7 +853,8 @@ fn create_maps() {
 }
 #[test]
 fn release_passes() {
-    check(entry!(0x00bb_b7f0, lighting_programs::release_passes(Ptr)))
+    Diff::new(entry!(0x00bb_b7f0, lighting_programs::release_passes(Ptr)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             for i in 0..0x70u32 {
@@ -854,7 +868,8 @@ fn release_passes() {
 }
 #[test]
 fn choose_pass() {
-    check(entry!(0x00bb_b820, lighting_programs::choose_pass(Ptr, u32, u32) -> Ret))
+    Diff::new(entry!(0x00bb_b820, lighting_programs::choose_pass(Ptr, u32, u32) -> Ret))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let pass = e.mem.alloc(0x40);
@@ -869,10 +884,11 @@ fn choose_pass() {
 }
 #[test]
 fn clear_textures() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_c610,
         lighting_programs::clear_textures(Ptr, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         let (pass, _stages) = pass(e, 4);
@@ -885,7 +901,8 @@ fn clear_textures() {
 }
 #[test]
 fn select_pass() {
-    check(entry!(0x00bb_d880, lighting_programs::select_pass(u32)))
+    Diff::new(entry!(0x00bb_d880, lighting_programs::select_pass(u32)))
+        .with(check)
         .setup(|e, _| {
             n070_rig(e);
             let shader = e.mem.alloc(0x80);
@@ -925,7 +942,8 @@ fn select_pass() {
         (0x1d7, 0x5f, 0, 0xf),
         (0x1df, 0x67, 0, 0xf),
     ] {
-        check(entry!(0x00bb_d880, lighting_programs::select_pass(u32)))
+        Diff::new(entry!(0x00bb_d880, lighting_programs::select_pass(u32)))
+            .with(check)
             .setup(move |e, _| {
                 n070_rig(e);
                 e.register(NEW_RENDER_STATES_00E7F5D0, |e, _| {
@@ -967,10 +985,11 @@ fn select_pass() {
 }
 #[test]
 fn bind_diffuse() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_dcd0,
         lighting_programs::bind_diffuse(Ptr, Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         e.register(STAGE_SET_00E7DE90, |_, _| Ret::default());
@@ -988,10 +1007,11 @@ fn bind_diffuse() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_dcd0,
         lighting_programs::bind_diffuse(Ptr, Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         e.register(STAGE_SET_00E7DE90, |_, _| Ret::default());
@@ -1010,10 +1030,11 @@ fn bind_diffuse() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_dcd0,
         lighting_programs::bind_diffuse(Ptr, Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         e.register(STAGE_SET_00E7DE90, |_, _| Ret::default());
@@ -1034,10 +1055,11 @@ fn bind_diffuse() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_dcd0,
         lighting_programs::bind_diffuse(Ptr, Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         e.register(STAGE_SET_00E7DE90, |_, _| Ret::default());
@@ -1062,10 +1084,11 @@ fn bind_diffuse() {
 }
 #[test]
 fn bind_normal() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_dda0,
         lighting_programs::bind_normal(Ptr, Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         e.register(STAGE_SET_00E7DE90, |_, _| Ret::default());
@@ -1079,10 +1102,11 @@ fn bind_normal() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_dda0,
         lighting_programs::bind_normal(Ptr, Ptr, Ptr)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         e.register(STAGE_SET_00E7DE90, |_, _| Ret::default());
@@ -1100,10 +1124,11 @@ fn bind_normal() {
 }
 #[test]
 fn bind() {
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_de20,
         lighting_programs::bind(Ptr, u32, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         let (geometry, n070_object) = textured(e);
@@ -1126,10 +1151,11 @@ fn bind() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_de20,
         lighting_programs::bind(Ptr, u32, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         let (geometry, n070_object) = textured(e);
@@ -1152,10 +1178,11 @@ fn bind() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00bb_de20,
         lighting_programs::bind(Ptr, u32, Ptr, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         n070_rig(e);
         let (geometry, n070_object) = textured(e);
@@ -1201,7 +1228,8 @@ fn counting(e: &mut Engine) {
 #[test]
 fn construct() {
     for model in [1i32, 2] {
-        check(entry!(0x00bb_c640, lighting_programs::construct(Ptr,Ptr,Ptr,Ptr,Ptr) -> Ptr))
+        Diff::new(entry!(0x00bb_c640, lighting_programs::construct(Ptr,Ptr,Ptr,Ptr,Ptr) -> Ptr))
+            .with(check)
             .setup(move |e, _| {
                 rig(e);
                 for page in [0x0120_0000, 0x011f_9000, 0x011a_e000] {
@@ -1221,7 +1249,8 @@ fn construct() {
 
 #[test]
 fn create() {
-    check(entry!(0x00bb_d0d0, lighting_programs::create() -> Ptr))
+    Diff::new(entry!(0x00bb_d0d0, lighting_programs::create() -> Ptr))
+        .with(check)
         .setup(move |e, _| {
             super::beam::creator(e, 0x00bb_c640, &[]);
             counting(e);
@@ -1240,7 +1269,8 @@ fn setup_geometry() {
         (0, 0, 2),
         (1, 0, 2),
     ] {
-        check(entry!(0x00bb_d820, lighting_programs::setup_geometry(Ptr,Ptr,Ptr) -> u32))
+        Diff::new(entry!(0x00bb_d820, lighting_programs::setup_geometry(Ptr,Ptr,Ptr) -> u32))
+            .with(check)
             .setup(move |e, _| {
                 engine(e);
                 let this = e.mem.alloc(0xa4);

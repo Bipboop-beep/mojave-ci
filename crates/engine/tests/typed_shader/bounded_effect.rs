@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -288,9 +289,8 @@ fn bound_rig(e: &mut Engine, found: bool) -> (u32, u32) {
     e.mem.set_u32(this, target);
     (this, target)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -301,7 +301,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bd_7120, bounded_effect::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00bd_7120, bounded_effect::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             for target in [
                 BASE_CONSTRUCT_00BD6EC0,
@@ -321,7 +322,8 @@ fn construct() {
 }
 #[test]
 fn resize() {
-    check(entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)))
+    Diff::new(entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let (this, _old) = array(e);
@@ -329,7 +331,8 @@ fn resize() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)))
+    Diff::new(entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let (this, _old) = array(e);
@@ -339,7 +342,8 @@ fn resize() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)))
+    Diff::new(entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let (this, _old) = array(e);
@@ -349,7 +353,8 @@ fn resize() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)))
+    Diff::new(entry!(0x00bd_6ae0, bounded_effect::resize(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let (this, _old) = array(e);
@@ -362,7 +367,8 @@ fn resize() {
 }
 #[test]
 fn construct_base() {
-    check(entry!(0x00bd_6ec0, bounded_effect::construct_base(Ptr) -> Ptr))
+    Diff::new(entry!(0x00bd_6ec0, bounded_effect::construct_base(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             let this = e.mem.alloc(0x68);
@@ -374,7 +380,8 @@ fn construct_base() {
 }
 #[test]
 fn borrow() {
-    check(entry!(0x00bd_6980, bounded_effect::borrow(Ptr, u32)))
+    Diff::new(entry!(0x00bd_6980, bounded_effect::borrow(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -385,7 +392,8 @@ fn borrow() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_6980, bounded_effect::borrow(Ptr, u32)))
+    Diff::new(entry!(0x00bd_6980, bounded_effect::borrow(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -399,7 +407,8 @@ fn borrow() {
 }
 #[test]
 fn release() {
-    check(entry!(0x00bd_6a30, bounded_effect::release(Ptr)))
+    Diff::new(entry!(0x00bd_6a30, bounded_effect::release(Ptr)))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -414,7 +423,8 @@ fn release() {
 }
 #[test]
 fn active() {
-    check(entry!(0x00bd_6ab0, bounded_effect::active(Ptr) -> bool))
+    Diff::new(entry!(0x00bd_6ab0, bounded_effect::active(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -423,7 +433,8 @@ fn active() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_6ab0, bounded_effect::active(Ptr) -> bool))
+    Diff::new(entry!(0x00bd_6ab0, bounded_effect::active(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -433,7 +444,8 @@ fn active() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_6ab0, bounded_effect::active(Ptr) -> bool))
+    Diff::new(entry!(0x00bd_6ab0, bounded_effect::active(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -447,7 +459,8 @@ fn active() {
 }
 #[test]
 fn update() {
-    check(entry!(0x00bd_66c0, bounded_effect::update(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00bd_66c0, bounded_effect::update(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -485,7 +498,8 @@ fn update() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_66c0, bounded_effect::update(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00bd_66c0, bounded_effect::update(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -524,7 +538,8 @@ fn update() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_66c0, bounded_effect::update(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00bd_66c0, bounded_effect::update(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -567,7 +582,8 @@ fn update() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00bd_6bb0, bounded_effect::setup(Ptr, Ptr, u32)))
+    Diff::new(entry!(0x00bd_6bb0, bounded_effect::setup(Ptr, Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             b056_engine(e);
             let slots: Vec<u32> = (0..0x40u32).map(|i| 0x0e91_0000 + 4 * i).collect();
@@ -596,7 +612,8 @@ fn setup() {
 }
 #[test]
 fn append() {
-    check(entry!(0x00bd_5d70, bounded_effect::append(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00bd_5d70, bounded_effect::append(Ptr, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = holder(e, 1);
@@ -608,7 +625,8 @@ fn append() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_5d70, bounded_effect::append(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00bd_5d70, bounded_effect::append(Ptr, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = holder(e, 1);
@@ -620,7 +638,8 @@ fn append() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_5d70, bounded_effect::append(Ptr, u32, u32) -> u32))
+    Diff::new(entry!(0x00bd_5d70, bounded_effect::append(Ptr, u32, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = holder(e, 1);
@@ -637,7 +656,8 @@ fn append() {
 }
 #[test]
 fn set_center() {
-    check(entry!(0x00bd_5dd0, bounded_effect::set_center(Ptr, u32)))
+    Diff::new(entry!(0x00bd_5dd0, bounded_effect::set_center(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0x28);
@@ -651,7 +671,8 @@ fn set_center() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_5dd0, bounded_effect::set_center(Ptr, u32)))
+    Diff::new(entry!(0x00bd_5dd0, bounded_effect::set_center(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0x28);
@@ -668,14 +689,16 @@ fn set_center() {
 }
 #[test]
 fn update_bound() {
-    check(entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)))
+    Diff::new(entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _target) = bound_rig(e, true);
             args![this].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)))
+    Diff::new(entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _target) = bound_rig(e, false);
             let other = vobject(e, 8, &[]);
@@ -684,7 +707,8 @@ fn update_bound() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)))
+    Diff::new(entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _target) = bound_rig(e, false);
             e.register(FIND_00653290, |_, _| 0u32.into_ret());
@@ -692,7 +716,8 @@ fn update_bound() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)))
+    Diff::new(entry!(0x00bd_5e40, bounded_effect::update_bound(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _target) = bound_rig(e, false);
             e.register(FIND_00653290, |_, _| 0u32.into_ret());
@@ -704,7 +729,8 @@ fn update_bound() {
 }
 #[test]
 fn clear() {
-    check(entry!(0x00bd_6150, bounded_effect::clear(Ptr)))
+    Diff::new(entry!(0x00bd_6150, bounded_effect::clear(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this, _target) = bound_rig(e, true);
             let entries = e.mem.u32(this + 0x10);
@@ -718,71 +744,75 @@ fn clear() {
 #[test]
 fn construct_entries() {
     for (kind, model, flag) in [(0u8, 2i32, 0u32), (1, 1, 1)] {
-        check(entry!(0x00bd_6190, bounded_effect::construct_entries(Ptr, u32, u32, u32) -> Ptr))
-            .setup(move |e, _| {
-                rig(e);
-                for page in [
-                    0x0101_1000u32,
-                    0x0109_4000,
-                    0x010b_c000,
-                    0x011f_9000,
-                    0x0120_2000,
-                ] {
-                    e.map(page, 0x1000);
-                }
-                e.set_global(SHADER_MODEL_011F91C0, model);
-                for target in [
-                    MEMBER_CONSTRUCT_00B57E70,
-                    ATTACH_PROPERTY,
-                    PREPARE_OBJECT,
-                    ADDITIONAL_DATA_SET_BLOCK_COUNT,
-                    ADDITIONAL_DATA_SET_BLOCK,
-                    ADDITIONAL_DATA_SET_STREAM,
-                    GEOMETRY_DATA_00A67260,
-                ] {
-                    e.register(target, |_, _| Ret::default());
-                }
-                e.register(NI_ALLOCATE_00AA13E0, |e, a| e.mem.alloc(a[0]).into_ret());
-                let constructor = if kind == 1 {
-                    0x00c1_a480
-                } else {
-                    GEOMETRY_CONSTRUCT_00C1A660
-                };
-                e.register(constructor, |e, a| {
-                    e.mem.set_u32(a[0], REFERENCE_VTABLE);
-                    let data = e.mem.alloc(0x40);
-                    e.mem.set_u32(a[0] + 0xb8, data);
-                    a[0].into_ret()
-                });
-                e.register_double(PROPERTY_CONSTRUCT_00B57F90, move |e, a| {
-                    e.mem.set_u32(a[0], REFERENCE_VTABLE);
-                    e.mem.set_u32(a[0] + 0x20, if flag == 0 { 4 } else { 0 });
-                    e.mem.set_u32(a[0] + 0x38, 0x3838);
-                    a[0].into_ret()
-                });
-                e.register(ADDITIONAL_DATA_CONSTRUCT, |_, a| a[0].into_ret());
-                let source = object(e, 0);
-                e.mem.set_u32(source + 8, 0x88);
-                e.mem.set_u8(source + 0xc, kind);
-                e.mem.set_u32(source + 0x10, 0x1010);
-                e.mem.set_u32(source + 0x14, 3);
-                let texture = object(e, 0);
-                e.mem.set_u32(source + 0x18, texture);
-                e.mem.set_u32(source + 0x1c, 0x1c1c);
-                e.mem.set_u32(source + 0x20, 0x2020);
-                e.mem.set_u32(source + 0x24, 0x2424);
-                e.mem.set_u16(source + 0x2c, 2);
-                e.mem.set_u8(source + 0x30, 1 - kind);
-                let this = e.mem.alloc(0x28);
-                args![this, source, 7u32, flag].to_vec()
-            })
-            .run()
-            .assert_same();
+        Diff::new(
+            entry!(0x00bd_6190, bounded_effect::construct_entries(Ptr, u32, u32, u32) -> Ptr),
+        )
+        .with(check)
+        .setup(move |e, _| {
+            rig(e);
+            for page in [
+                0x0101_1000u32,
+                0x0109_4000,
+                0x010b_c000,
+                0x011f_9000,
+                0x0120_2000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.set_global(SHADER_MODEL_011F91C0, model);
+            for target in [
+                MEMBER_CONSTRUCT_00B57E70,
+                ATTACH_PROPERTY,
+                PREPARE_OBJECT,
+                ADDITIONAL_DATA_SET_BLOCK_COUNT,
+                ADDITIONAL_DATA_SET_BLOCK,
+                ADDITIONAL_DATA_SET_STREAM,
+                GEOMETRY_DATA_00A67260,
+            ] {
+                e.register(target, |_, _| Ret::default());
+            }
+            e.register(NI_ALLOCATE_00AA13E0, |e, a| e.mem.alloc(a[0]).into_ret());
+            let constructor = if kind == 1 {
+                0x00c1_a480
+            } else {
+                GEOMETRY_CONSTRUCT_00C1A660
+            };
+            e.register(constructor, |e, a| {
+                e.mem.set_u32(a[0], REFERENCE_VTABLE);
+                let data = e.mem.alloc(0x40);
+                e.mem.set_u32(a[0] + 0xb8, data);
+                a[0].into_ret()
+            });
+            e.register_double(PROPERTY_CONSTRUCT_00B57F90, move |e, a| {
+                e.mem.set_u32(a[0], REFERENCE_VTABLE);
+                e.mem.set_u32(a[0] + 0x20, if flag == 0 { 4 } else { 0 });
+                e.mem.set_u32(a[0] + 0x38, 0x3838);
+                a[0].into_ret()
+            });
+            e.register(ADDITIONAL_DATA_CONSTRUCT, |_, a| a[0].into_ret());
+            let source = object(e, 0);
+            e.mem.set_u32(source + 8, 0x88);
+            e.mem.set_u8(source + 0xc, kind);
+            e.mem.set_u32(source + 0x10, 0x1010);
+            e.mem.set_u32(source + 0x14, 3);
+            let texture = object(e, 0);
+            e.mem.set_u32(source + 0x18, texture);
+            e.mem.set_u32(source + 0x1c, 0x1c1c);
+            e.mem.set_u32(source + 0x20, 0x2020);
+            e.mem.set_u32(source + 0x24, 0x2424);
+            e.mem.set_u16(source + 0x2c, 2);
+            e.mem.set_u8(source + 0x30, 1 - kind);
+            let this = e.mem.alloc(0x28);
+            args![this, source, 7u32, flag].to_vec()
+        })
+        .run()
+        .assert_same();
     }
 }
 #[test]
 fn destroy_entries() {
-    check(entry!(0x00bd_6570, bounded_effect::destroy_entries(Ptr)))
+    Diff::new(entry!(0x00bd_6570, bounded_effect::destroy_entries(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
@@ -805,7 +835,8 @@ use super::branch::vobject;
 
 #[test]
 fn destroy_base() {
-    check(entry!(0x00bd_6f30, bounded_effect::destroy_base(Ptr)))
+    Diff::new(entry!(0x00bd_6f30, bounded_effect::destroy_base(Ptr)))
+        .with(check)
         .setup(move |e, _| {
             b056_engine(e);
             let this = effect(e);
@@ -819,7 +850,8 @@ fn destroy_base() {
 
 #[test]
 fn destroy() {
-    check(entry!(0x00bd_6fc0, bounded_effect::destroy(Ptr)))
+    Diff::new(entry!(0x00bd_6fc0, bounded_effect::destroy(Ptr)))
+        .with(check)
         .setup(move |e, _| {
             b056_engine(e);
             let this = effect(e);

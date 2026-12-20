@@ -2,39 +2,31 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const VTABLE_010BA350: u32 = 0x010b_a350;
+const VTABLE: u32 = 0x010b_a350;
 
-const FLOATS_01201F30: u32 = 0x0120_1f30;
+const FLOATS: u32 = 0x0120_1f30;
 
-const TEXTURE_01201F40: u32 = 0x0120_1f40;
+const TEXTURE: u32 = 0x0120_1f40;
 
-const TEXTURE_01201F44: u32 = 0x0120_1f44;
-
-const TEXTURE_01201F48: u32 = 0x0120_1f48;
-
-const POINTER_01201F58: u32 = 0x0120_1f58;
+const POINTER: u32 = 0x0120_1f58;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const SCANLINES_PATH_01078990: u32 = 0x0107_8990;
+const SCANLINES_PATH: u32 = 0x0107_8990;
 
-const DISTORT_PATH_010B9F24: u32 = 0x010b_9f24;
+const DISTORT_PATH: u32 = 0x010b_9f24;
 
-const CONSTANT_011AE614: u32 = 0x011a_e614;
+const CONSTANT: u32 = 0x011a_e614;
 
-const CONSTANT_01201F2C: u32 = 0x0120_1f2c;
+const BOLT_VERTEX_SOURCE: u32 = 0x010b_a39c;
 
-const CONSTANT_011AE618: u32 = 0x011a_e618;
+const BOLT_PIXEL_SOURCE: u32 = 0x010b_a37c;
 
-const BOLT_VERTEX_SOURCE_010BA39C: u32 = 0x010b_a39c;
+const BOLT_VERTEX_NAME: u32 = 0x010b_a390;
 
-const BOLT_PIXEL_SOURCE_010BA37C: u32 = 0x010b_a37c;
+const BOLT_PIXEL_NAME: u32 = 0x010b_a370;
 
-const BOLT_VERTEX_NAME_010BA390: u32 = 0x010b_a390;
-
-const BOLT_PIXEL_NAME_010BA370: u32 = 0x010b_a370;
-
-const PROFILE_VS_1_1_010A93EC: u32 = 0x010a_93ec;
+const PROFILE_VS_1_1: u32 = 0x010a_93ec;
 
 const BOLT_FRAME_BYTES: u32 = 0x2b4;
 
@@ -45,19 +37,19 @@ const BOLT_BUFFERS: ShaderBuffers = ShaderBuffers {
 
 const BOLT_VERTEX_BLOCK: ShaderSource = ShaderSource {
     offset: 0x5c,
-    words: &[BOLT_VERTEX_SOURCE_010BA39C, 0, 0],
+    words: &[BOLT_VERTEX_SOURCE, 0, 0],
     cleared: 0x40,
 };
 
 const BOLT_PIXEL_BLOCK: ShaderSource = ShaderSource {
     offset: 0x10,
-    words: &[BOLT_PIXEL_SOURCE_010BA37C, 0, 0],
+    words: &[BOLT_PIXEL_SOURCE, 0, 0],
     cleared: 0x40,
 };
 
-const SEGMENT_COUNT_01201F50: u32 = 0x0120_1f50;
+const SEGMENT_COUNT: u32 = 0x0120_1f50;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
@@ -144,8 +136,8 @@ pub(super) fn texture_at(e: &Engine, base: u32, index: u32) -> u32 {
 // Typed from 00bc0360
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010BA350);
-    for pointer in [TEXTURE_01201F40, TEXTURE_01201F44, TEXTURE_01201F48] {
+    e.mem.set_u32(base, VTABLE);
+    for pointer in [TEXTURE, 0x0120_1f44u32, 0x0120_1f48u32] {
         super::bs_shader::clear_pointer(e, pointer);
     }
     e.with_stack(4, |e, local| {
@@ -164,7 +156,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bc0500
 pub fn release_textures(e: &mut Engine, this: Ptr) {
-    super::bs_shader::clear_pointer(e, TEXTURE_01201F44);
+    super::bs_shader::clear_pointer(e, 0x0120_1f44u32);
     clear_texture_slots(e, this.addr());
 }
 
@@ -184,11 +176,7 @@ pub(super) fn clear_texture_slots(e: &mut Engine, base: u32) {
 // Typed from 00bc0550
 pub fn supply(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
     let base = this.addr();
-    for (index, shared) in [
-        (3u32, TEXTURE_01201F40),
-        (4, TEXTURE_01201F48),
-        (2, TEXTURE_01201F44),
-    ] {
+    for (index, shared) in [(3u32, TEXTURE), (4, 0x0120_1f48u32), (2, 0x0120_1f44u32)] {
         let value = e.global::<u32>(shared);
         let texture = texture_at(e, base, index);
         typed_call!(
@@ -205,9 +193,9 @@ pub fn supply(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
     let parameter = e.mem.u32(parameters);
     let quiet = |e: &Engine, addr: u32| x87_quiet_bits(e.global::<u32>(addr));
     let words = [
-        quiet(e, CONSTANT_011AE614),
-        quiet(e, CONSTANT_01201F2C),
-        quiet(e, CONSTANT_011AE618),
+        quiet(e, CONSTANT),
+        quiet(e, 0x0120_1f2cu32),
+        quiet(e, 0x011a_e618u32),
         0.0f32.to_bits(),
     ];
     typed_call!(
@@ -223,7 +211,7 @@ pub fn supply(e: &mut Engine, this: Ptr, _unused_0: u32) -> bool {
             crate::word_as(words[3])
         )
     );
-    let words = [0u32, 4, 8, 0xc].map(|offset| quiet(e, FLOATS_01201F30 + offset));
+    let words = [0u32, 4, 8, 0xc].map(|offset| quiet(e, FLOATS + offset));
     typed_call!(
         FAMILY,
         0x00b8_a790,
@@ -248,7 +236,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00ba_4080,
         crate::shader::effect_passes::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, VTABLE_010BA350);
+    e.mem.set_u32(base, VTABLE);
     typed_call!(
         crate::nimain::FAMILY,
         0x00a9_0180,
@@ -256,7 +244,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     );
     e.mem.set_u8(base + 4, 0);
     for index in [0u32, 3, 1, 2] {
-        e.set_global(FLOATS_01201F30 + 4 * index, 1.0f32);
+        e.set_global(FLOATS + 4 * index, 1.0f32);
     }
     this
 }
@@ -274,13 +262,13 @@ pub fn setup(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
         0x00a9_0180,
         crate::nimain::old_screen_space::element_array_set_size(e, crate::word_as(base + 0x28), 5)
     );
-    typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(SCANLINES_PATH_01078990), crate::word_as(1u32), crate::word_as(TEXTURE_01201F40), crate::word_as(0u32), crate::word_as(0u32)); words SCANLINES_PATH_01078990, 1u32, TEXTURE_01201F40, 0u32, 0u32);
-    let scanlines = e.global::<u32>(TEXTURE_01201F40);
-    typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(DISTORT_PATH_010B9F24), crate::word_as(1u32), crate::word_as(TEXTURE_01201F48), crate::word_as(0u32), crate::word_as(0u32)); words DISTORT_PATH_010B9F24, 1u32, TEXTURE_01201F48, 0u32, 0u32);
+    typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(SCANLINES_PATH), crate::word_as(1u32), crate::word_as(TEXTURE), crate::word_as(0u32), crate::word_as(0u32)); words SCANLINES_PATH, 1u32, TEXTURE, 0u32, 0u32);
+    let scanlines = e.global::<u32>(TEXTURE);
+    typed_call!(FAMILY, 0x00b5_5840, crate::shader::manager::get_texture(e, crate::word_as(DISTORT_PATH), crate::word_as(1u32), crate::word_as(0x0120_1f48u32), crate::word_as(0u32), crate::word_as(0u32)); words DISTORT_PATH, 1u32, 0x0120_1f48u32, 0u32, 0u32);
     e.with_stack(8, |e, locals| {
         let first = locals.addr();
         let second = first + 4;
-        let distort = e.global::<u32>(TEXTURE_01201F48);
+        let distort = e.global::<u32>(0x0120_1f48u32);
         e.mem.set_u32(second, distort);
         new_texture(e, base, 3, first);
         let texture = texture_at(e, base, 3);
@@ -345,7 +333,7 @@ pub fn setup(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
         crate::shader::effect_parameters::init_map(e, crate::word_as(parameter), 0, 3)
     );
     e.mem.set_u32(parameter + 0x28, 1);
-    let first = [CONSTANT_011AE614, CONSTANT_01201F2C, CONSTANT_011AE618]
+    let first = [CONSTANT, 0x0120_1f2cu32, 0x011a_e618u32]
         .map(|addr| x87_quiet_bits(e.global::<u32>(addr)));
     typed_call!(
         FAMILY,
@@ -360,8 +348,7 @@ pub fn setup(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
             crate::word_as(0.0f32)
         )
     );
-    let second =
-        [0u32, 1, 2, 3].map(|index| x87_quiet_bits(e.global::<u32>(FLOATS_01201F30 + 4 * index)));
+    let second = [0u32, 1, 2, 3].map(|index| x87_quiet_bits(e.global::<u32>(FLOATS + 4 * index)));
     typed_call!(
         FAMILY,
         0x00b8_a790,
@@ -414,7 +401,7 @@ pub fn setup(e: &mut Engine, this: Ptr, owner: Ptr, _unused_2: u32) {
 
 // Typed from 00bc0940
 pub fn clear_global(e: &mut Engine) {
-    super::bs_shader::clear_pointer(e, POINTER_01201F58);
+    super::bs_shader::clear_pointer(e, POINTER);
 }
 
 // Typed from 00bc0970
@@ -444,14 +431,14 @@ pub fn compile(e: &mut Engine, this: Ptr) {
         set_up_sources(e, frame, &[BOLT_VERTEX_BLOCK]);
         let vertex = compile_source(
             e, base, frame, &BOLT_BUFFERS, frame + BOLT_VERTEX_BLOCK.offset,
-            BOLT_VERTEX_NAME_010BA390, None, PROFILE_VS_1_1_010A93EC, false,
+            BOLT_VERTEX_NAME, None, PROFILE_VS_1_1, false,
         );
         super::bs_shader::assign_pointer(e, base + 0x18c, vertex);
         let profile = typed_call!(FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(1u32)); words 1u32);
         set_up_sources(e, frame, &[BOLT_PIXEL_BLOCK]);
         let pixel = compile_source(
             e, base, frame, &BOLT_BUFFERS, frame + BOLT_PIXEL_BLOCK.offset,
-            BOLT_PIXEL_NAME_010BA370, None, profile, true,
+            BOLT_PIXEL_NAME, None, profile, true,
         );
         super::bs_shader::assign_pointer(e, base + 0x190, pixel);
     });
@@ -459,12 +446,12 @@ pub fn compile(e: &mut Engine, this: Ptr) {
 
 // Typed from 00bc0b40
 pub fn segment_count(e: &mut Engine) -> u32 {
-    let count = e.global::<u32>(SEGMENT_COUNT_01201F50);
+    let count = e.global::<u32>(SEGMENT_COUNT);
     if count != 0 {
         return count;
     }
-    let below = u32::from(e.global::<i32>(SHADER_MODEL_011F91C0) < 2);
+    let below = u32::from(e.global::<i32>(SHADER_MODEL) < 2);
     let count = (below.wrapping_sub(1) & 0xa0) + 0x4b;
-    e.set_global(SEGMENT_COUNT_01201F50, count);
+    e.set_global(SEGMENT_COUNT, count);
     count
 }

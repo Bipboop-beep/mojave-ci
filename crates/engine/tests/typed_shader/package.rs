@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -134,9 +135,8 @@ fn n013_rig(e: &mut Engine) {
     e.register(MEMSET, |_, _| Ret::default());
     e.register(STRCPY_S, |_, _| Ret::default());
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::animation::ANIMATION)
         .family_with_doubles(&engine_typed::archives::ARCHIVES)
@@ -148,7 +148,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b7_ff40, package::construct(Ptr, i32) -> Ptr))
+    Diff::new(entry!(0x00b7_ff40, package::construct(Ptr, i32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             package_rig(e);
             let this = e.mem.alloc(0x1c);
@@ -157,7 +158,8 @@ fn construct() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_ff40, package::construct(Ptr, i32) -> Ptr))
+    Diff::new(entry!(0x00b7_ff40, package::construct(Ptr, i32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             package_rig(e);
             let this = e.mem.alloc(0x1c);
@@ -166,7 +168,8 @@ fn construct() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_ff40, package::construct(Ptr, i32) -> Ptr))
+    Diff::new(entry!(0x00b7_ff40, package::construct(Ptr, i32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             package_rig(e);
             let this = e.mem.alloc(0x1c);
@@ -185,7 +188,8 @@ fn load() {
         (100, 2, 8, 0x20c),
         (101, 2, 12, 0x20c),
     ] {
-        check(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
+        Diff::new(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
+            .with(check)
             .setup(move |e, _| {
                 file_rig(e, version, count, header, block);
                 let this = e.mem.alloc(0x1c);
@@ -194,7 +198,8 @@ fn load() {
             .run()
             .assert_same();
     }
-    check(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             package_rig(e);
             e.register(FILE_FINDER_GET_FILE, |_, _| Ret::default());
@@ -203,7 +208,8 @@ fn load() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00b7_fe40, package::load(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             package_rig(e);
             e.register(FILE_FINDER_GET_FILE, |_, _| Ret::default());
@@ -215,7 +221,8 @@ fn load() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b7_fd50, package::destroy(Ptr) -> u32))
+    Diff::new(entry!(0x00b7_fd50, package::destroy(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
             e.register(MAP_CLEAN_UP_00B7FC50, |_, _| 0x99u32.into_ret());
@@ -229,21 +236,24 @@ fn destroy() {
 }
 #[test]
 fn destroy_map() {
-    check(entry!(0x00b7_fc50, package::destroy_map(Ptr) -> u32))
+    Diff::new(entry!(0x00b7_fc50, package::destroy_map(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (map,) = map_rig(e, 1);
             args![map].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fc50, package::destroy_map(Ptr) -> u32))
+    Diff::new(entry!(0x00b7_fc50, package::destroy_map(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (map,) = map_rig(e, 0);
             args![map].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fc50, package::destroy_map(Ptr) -> u32))
+    Diff::new(entry!(0x00b7_fc50, package::destroy_map(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             let (map,) = map_rig(e, 1);
             e.mem.set_u32(map + 4, 0);
@@ -254,7 +264,8 @@ fn destroy_map() {
 }
 #[test]
 fn destroy_base() {
-    check(entry!(0x00b7_fbe0, package::destroy_base(Ptr) -> u32))
+    Diff::new(entry!(0x00b7_fbe0, package::destroy_base(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             const SEEN: u32 = 0x0e50_0000;
 
@@ -276,7 +287,8 @@ fn destroy_base() {
 }
 #[test]
 fn set_blend() {
-    check(entry!(0x00b8_0040, package::set_blend(Ptr, u32, u32, u32)))
+    Diff::new(entry!(0x00b8_0040, package::set_blend(Ptr, u32, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let pass = e.mem.alloc(0x68);
@@ -284,7 +296,8 @@ fn set_blend() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b8_0040, package::set_blend(Ptr, u32, u32, u32)))
+    Diff::new(entry!(0x00b8_0040, package::set_blend(Ptr, u32, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             let pass = e.mem.alloc(0x68);
@@ -297,7 +310,8 @@ fn set_blend() {
 }
 #[test]
 fn lookup() {
-    check(entry!(0x00b7_fac0, package::lookup(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b7_fac0, package::lookup(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(SHADER_MAP_GET_AT_00A53C30, |e, a| {
                 assert_eq!(e.mem.u32(a[2]), 0);
@@ -311,7 +325,8 @@ fn lookup() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fac0, package::lookup(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00b7_fac0, package::lookup(Ptr, u32) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(SHADER_MAP_GET_AT_00A53C30, |e, a| {
                 assert_eq!(e.mem.u32(a[2]), 0);
@@ -328,7 +343,8 @@ fn lookup() {
 }
 #[test]
 fn keys_equal() {
-    check(entry!(0x00b7_fce0, package::keys_equal(Ptr, u32, u32) -> bool))
+    Diff::new(entry!(0x00b7_fce0, package::keys_equal(Ptr, u32, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(NI_STRICMP, |_, a| {
                 u32::from(a[0] != a[1]).wrapping_neg().into_ret()
@@ -337,7 +353,8 @@ fn keys_equal() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fce0, package::keys_equal(Ptr, u32, u32) -> bool))
+    Diff::new(entry!(0x00b7_fce0, package::keys_equal(Ptr, u32, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             e.register(NI_STRICMP, |_, a| {
                 u32::from(a[0] != a[1]).wrapping_neg().into_ret()
@@ -349,7 +366,8 @@ fn keys_equal() {
 }
 #[test]
 fn init_entry() {
-    check(entry!(0x00b7_fa40, package::init_entry(Ptr, u32, u32, u32) -> Ptr))
+    Diff::new(entry!(0x00b7_fa40, package::init_entry(Ptr, u32, u32, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             let entry = e.mem.alloc(0x108);
@@ -357,7 +375,8 @@ fn init_entry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fa40, package::init_entry(Ptr, u32, u32, u32) -> Ptr))
+    Diff::new(entry!(0x00b7_fa40, package::init_entry(Ptr, u32, u32, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             let entry = e.mem.alloc(0x108);
@@ -366,7 +385,8 @@ fn init_entry() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fa40, package::init_entry(Ptr, u32, u32, u32) -> Ptr))
+    Diff::new(entry!(0x00b7_fa40, package::init_entry(Ptr, u32, u32, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             let entry = e.mem.alloc(0x108);
@@ -378,7 +398,8 @@ fn init_entry() {
 }
 #[test]
 fn delete_base() {
-    check(entry!(0x00b7_fd00, package::delete_base(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00b7_fd00, package::delete_base(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             e.register(MAP_REMOVE_ALL_00B601A0, |_, _| Ret::default());
@@ -388,7 +409,8 @@ fn delete_base() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fd00, package::delete_base(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00b7_fd00, package::delete_base(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             e.register(MAP_REMOVE_ALL_00B601A0, |_, _| Ret::default());
@@ -401,7 +423,8 @@ fn delete_base() {
 }
 #[test]
 fn delete_map() {
-    check(entry!(0x00b7_fd20, package::delete_map(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00b7_fd20, package::delete_map(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             e.register(MAP_REMOVE_ALL_00B601A0, |_, _| Ret::default());
@@ -411,7 +434,8 @@ fn delete_map() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fd20, package::delete_map(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00b7_fd20, package::delete_map(Ptr, u8) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             e.register(MAP_REMOVE_ALL_00B601A0, |_, _| Ret::default());
@@ -424,7 +448,8 @@ fn delete_map() {
 }
 #[test]
 fn append() {
-    check(entry!(0x00b7_fd90, package::append(Ptr, u32, u32, u32)))
+    Diff::new(entry!(0x00b7_fd90, package::append(Ptr, u32, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             e.register(ENTRY_ARRAY_SET_SIZE_00A90180, |_, _| Ret::default());
@@ -441,7 +466,8 @@ fn append() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b7_fd90, package::append(Ptr, u32, u32, u32)))
+    Diff::new(entry!(0x00b7_fd90, package::append(Ptr, u32, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             n013_rig(e);
             e.register(ENTRY_ARRAY_SET_SIZE_00A90180, |_, _| Ret::default());
@@ -464,7 +490,8 @@ fn append() {
 
 #[test]
 fn index() {
-    check(entry!(0x00b7_faf0, package::index() -> u32))
+    Diff::new(entry!(0x00b7_faf0, package::index() -> u32))
+        .with(check)
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, u32::MAX]),
             Input::Flag,

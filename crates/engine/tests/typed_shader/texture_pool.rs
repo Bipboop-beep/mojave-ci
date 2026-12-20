@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -118,9 +119,8 @@ fn fill_unused(e: &mut Engine, this: u32, entries: &[u32]) -> Vec<u32> {
     e.mem.set_u32(this + 0x78, nodes[0]);
     nodes
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::animation::ANIMATION)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -130,7 +130,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn give_back() {
-    check(entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)))
+    Diff::new(entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             return_rig(e);
             let this = e.mem.alloc(0x90);
@@ -138,7 +139,8 @@ fn give_back() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)))
+    Diff::new(entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             return_rig(e);
             let this = e.mem.alloc(0x90);
@@ -169,7 +171,8 @@ fn give_back() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)))
+    Diff::new(entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             return_rig(e);
             let this = e.mem.alloc(0x90);
@@ -200,7 +203,8 @@ fn give_back() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)))
+    Diff::new(entry!(0x00b6_da10, texture_pool::give_back(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             return_rig(e);
             let this = e.mem.alloc(0x90);
@@ -234,14 +238,14 @@ fn give_back() {
 }
 #[test]
 fn borrow() {
-    check(entry!(0x00b6_d5e0, texture_pool::borrow(Ptr, Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).setup(|e,_|{let (this, renderer,) = borrow_rig(e,);
+    Diff::new(entry!(0x00b6_d5e0, texture_pool::borrow(Ptr, Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).with(check).setup(|e,_|{let (this, renderer,) = borrow_rig(e,);
 let entry = pool_entry(e, 16, 16, 0x15, 0x20);
 e.mem.set_u32(entry + 0x14, 9);
 fill_unused(e, this, &[entry]);
 args![
                 this, renderer, 16u32, 16u32, 0x20u32, 0x15u32, 0x1bu32, 0x16u32, 0u32, 0u32, 0u32
             ].to_vec()}).run().assert_same();
-    check(entry!(0x00b6_d5e0, texture_pool::borrow(Ptr, Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).setup(|e,_|{let (this, renderer,) = borrow_rig(e,);
+    Diff::new(entry!(0x00b6_d5e0, texture_pool::borrow(Ptr, Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32) -> u32)).with(check).setup(|e,_|{let (this, renderer,) = borrow_rig(e,);
 let entry = pool_entry(e, 16, 16, 0x15, 0x20);
 e.mem.set_u32(entry + 0x14, 9);
 fill_unused(e, this, &[entry]);

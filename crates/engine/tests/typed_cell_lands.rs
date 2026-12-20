@@ -2376,6 +2376,10 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             0x00a6_7090,
             0x00a7_ee30,
             0x00aa_13e0,
+            0x00b5_7e30,
+            0x00b6_6640,
+            0x00b6_6f50,
+            0x00b6_8660,
         ])
         .goes_by_address(&[0x0062_1e60, 0x0062_1f60])
         .goes_by_address(&[0x0040_19a0])

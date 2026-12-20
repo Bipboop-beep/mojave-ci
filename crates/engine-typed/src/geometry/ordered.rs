@@ -28,8 +28,8 @@ fn viewer_strings_add(e: &mut Engine, strings: u32, string: u32) {
 }
 
 const LAST_VERSION_WITHOUT_FLAG: u32 = 0x17;
-const DEFAULT_BOUND_011F4288: u32 = 0x011f_4288;
-const CLASS_RTTI_01201F84: u32 = 0x0120_1f84;
+const DEFAULT_BOUND: u32 = 0x011f_4288;
+const CLASS_RTTI: u32 = 0x0120_1f84;
 const LABEL_HAS_STATIC_BOUND: u32 = 0x010b_a848;
 const LABEL_ALPHA_SORT_BOUND: u32 = 0x010b_a834;
 
@@ -126,7 +126,7 @@ pub fn on_visible(e: &mut Engine, this: Ptr, culler: u32) {
             if bound != 0 {
                 bound
             } else {
-                DEFAULT_BOUND_011F4288
+                DEFAULT_BOUND
             }
         };
         engine_core::typed_call!(
@@ -209,7 +209,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         0x00a5_ea70,
         crate::nimain::node::get_viewer_strings(e, crate::word_as(this), crate::word_as(strings))
     );
-    let class_name = e.mem.u32(CLASS_RTTI_01201F84);
+    let class_name = e.mem.u32(CLASS_RTTI);
     let text = typed_call!(
         crate::nimain::FAMILY,
         0x00a7_d330,

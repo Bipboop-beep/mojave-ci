@@ -3,6 +3,7 @@ const TEXTURE_DESTRUCT_00BA3A00: u32 = 0x00ba_3a00;
 const EFFECT_DESTRUCT_00BA3D30: u32 = 0x00ba_3d30;
 
 const MEMORY_DEALLOCATE_00AA4060: u32 = 0x00aa_4060;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -139,16 +140,16 @@ fn seed_rig(e: &mut Engine, seed: f32) -> (u32,) {
     let this = e.mem.alloc(0x2c0);
     (this,)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
         .family_with_doubles(&engine_typed::scene::SCENE)
 }
 #[test]
 fn construct() {
-    check(entry!(0x00b9_b830, noise_passes::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b9_b830, noise_passes::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(EFFECT_CONSTRUCT_00BA4080, |_, a| a[0].into_ret());
             e.map(0x011a_d000, 0x1000);
@@ -165,7 +166,8 @@ fn construct() {
 }
 #[test]
 fn seed() {
-    check(entry!(0x00b9_b400, noise_passes::seed(Ptr, u32)))
+    Diff::new(entry!(0x00b9_b400, noise_passes::seed(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011a_d000, 0x1000);
             let table: Vec<u8> = (0..=255u8).collect();
@@ -175,7 +177,8 @@ fn seed() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_b400, noise_passes::seed(Ptr, u32)))
+    Diff::new(entry!(0x00b9_b400, noise_passes::seed(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011a_d000, 0x1000);
             let table: Vec<u8> = (0..=255u8).collect();
@@ -188,7 +191,8 @@ fn seed() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00b9_b950, noise_passes::setup(Ptr, u32, u32)))
+    Diff::new(entry!(0x00b9_b950, noise_passes::setup(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x011a_d000, 0x1000);
@@ -221,7 +225,8 @@ fn setup() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_b950, noise_passes::setup(Ptr, u32, u32)))
+    Diff::new(entry!(0x00b9_b950, noise_passes::setup(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.map(0x011a_d000, 0x1000);
@@ -259,30 +264,33 @@ fn setup() {
 }
 #[test]
 fn update() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_b540,
         noise_passes::update(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _effects) = render_rig(e, 1);
         args![this, 0x11u32, 0x22u32, 0x33u32, 0x44u32].to_vec()
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_b540,
         noise_passes::update(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _) = render_rig(e, 0);
         args![this, 0u32, 0u32, 0u32, 0u32].to_vec()
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_b540,
         noise_passes::update(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _) = render_rig(e, 0);
         let list = e.mem.u32(this + 0xc);
@@ -298,14 +306,16 @@ fn update() {
 }
 #[test]
 fn active() {
-    check(entry!(0x00b9_b7f0, noise_passes::active(Ptr)))
+    Diff::new(entry!(0x00b9_b7f0, noise_passes::active(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = seed_rig(e, 2.75);
             args![this].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_b7f0, noise_passes::active(Ptr)))
+    Diff::new(entry!(0x00b9_b7f0, noise_passes::active(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = seed_rig(e, 2.75);
 
@@ -317,14 +327,16 @@ fn active() {
 }
 #[test]
 fn render() {
-    check(entry!(0x00b9_bac0, noise_passes::render(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b9_bac0, noise_passes::render(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             let (this,) = seed_rig(e, -1.5);
             args![this, 0u32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_bac0, noise_passes::render(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00b9_bac0, noise_passes::render(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             let (this,) = seed_rig(e, -1.5);
 
@@ -337,7 +349,8 @@ fn render() {
 
 #[test]
 fn destroy() {
-    check(entry!(0x00b9_b450, noise_passes::destroy(Ptr)))
+    Diff::new(entry!(0x00b9_b450, noise_passes::destroy(Ptr)))
+        .with(check)
         .setup(move |e, _| {
             rig(e);
             for callee in [

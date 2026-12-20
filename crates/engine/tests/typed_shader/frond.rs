@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -56,16 +57,16 @@ fn object(e: &mut Engine, count: u32) -> u32 {
 const VECTOR_DESTRUCT: u32 = 0x00ec_5fce;
 
 const BS_SHADER_DESTRUCT: u32 = 0x00be_0f10;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bd_2b60, frond::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00bd_2b60, frond::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0xa8);
@@ -77,7 +78,8 @@ fn construct() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00bd_2c40, frond::destroy(Ptr)))
+    Diff::new(entry!(0x00bd_2c40, frond::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(VECTOR_DESTRUCT, |_, _| Ret::default());
@@ -96,7 +98,8 @@ fn destroy() {
 #[test]
 fn load() {
     for model in [1i32, 2] {
-        check(entry!(0x00bd_2730, frond::load(Ptr)))
+        Diff::new(entry!(0x00bd_2730, frond::load(Ptr)))
+            .with(check)
             .setup(move |e, _| {
                 super::bolt::loader_rig(e);
                 e.map(0x011f_9000, 0x1000);
@@ -110,7 +113,8 @@ fn load() {
 }
 #[test]
 fn load_pass() {
-    check(entry!(0x00bd_2d50, frond::load_pass(Ptr)))
+    Diff::new(entry!(0x00bd_2d50, frond::load_pass(Ptr)))
+        .with(check)
         .setup(|e, _| {
             super::beam::pass_rig(e);
             let this = e.mem.alloc(0xa8);
@@ -125,7 +129,8 @@ fn load_pass() {
 }
 #[test]
 fn create() {
-    check(entry!(0x00bd_2e70,frond::create()->Ptr))
+    Diff::new(entry!(0x00bd_2e70,frond::create()->Ptr))
+        .with(check)
         .setup(|e, _| {
             super::beam::creator(e, 0x00bd_2b60, &[0x00bd_2d50]);
             vec![]

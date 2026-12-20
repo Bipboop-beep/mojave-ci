@@ -4,50 +4,43 @@ use super::FAMILY;
 use crate::animation::frustum_fov::is_kind_of;
 use engine_core::prelude::*;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const DEBUG_SHADER_VTABLE_010BBD08: u32 = 0x010b_bd08;
+const DEBUG_SHADER_VTABLE: u32 = 0x010b_bd08;
 
-const POINTER_CONSTRUCT_006694E0: u32 = 0x0066_94e0;
+const POINTER_CONSTRUCT: u32 = 0x0066_94e0;
 
-const POINTER_DESTRUCT_0045CEC0: u32 = 0x0045_cec0;
+const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
-const VERTEX_SOURCE_010BBCE8: u32 = 0x010b_bce8;
+const VERTEX_SOURCE: u32 = 0x010b_bce8;
 
-const PIXEL_SOURCE_010B0820: u32 = 0x010b_0820;
+const PIXEL_SOURCE: u32 = 0x010b_0820;
 
-const MACRO_CHANNELMASK_010BBCC4: u32 = 0x010b_bcc4;
+const MACRO_CHANNELMASK: u32 = 0x010b_bcc4;
 
-const EMPTY_STRING_01011584: u32 = 0x0101_1584;
+const EMPTY_STRING: u32 = 0x0101_1584;
 
-const OUTPUT_VSO_010BBCDC: u32 = 0x010b_bcdc;
+const OUTPUT_VSO: u32 = 0x010b_bcdc;
 
-const OUTPUT_PSO_010BBCD0: u32 = 0x010b_bcd0;
+const OUTPUT_PSO: u32 = 0x010b_bcb8;
 
-const OUTPUT_PSO_010BBCB8: u32 = 0x010b_bcb8;
-
-const PROFILE_VS_1_1_010A93EC: u32 = 0x010a_93ec;
+const PROFILE_VS_1_1: u32 = 0x010a_93ec;
 
 const VERTEX_BLOCK: ShaderSource = ShaderSource {
     offset: 0xa8,
-    words: &[VERTEX_SOURCE_010BBCE8, 0, 0],
+    words: &[VERTEX_SOURCE, 0, 0],
     cleared: 0x40,
 };
 
 const PIXEL_BLOCK: ShaderSource = ShaderSource {
     offset: 0x5c,
-    words: &[PIXEL_SOURCE_010B0820, 0, 0],
+    words: &[PIXEL_SOURCE, 0, 0],
     cleared: 0x40,
 };
 
 const MASKED_PIXEL_BLOCK: ShaderSource = ShaderSource {
     offset: 0x10,
-    words: &[
-        PIXEL_SOURCE_010B0820,
-        MACRO_CHANNELMASK_010BBCC4,
-        EMPTY_STRING_01011584,
-        0,
-    ],
+    words: &[PIXEL_SOURCE, MACRO_CHANNELMASK, EMPTY_STRING, 0],
     cleared: 0x3c,
 };
 
@@ -56,54 +49,49 @@ const LOAD_SHADERS_BUFFERS: ShaderBuffers = ShaderBuffers {
     path: 0x1f8,
 };
 
-const RENDERER_OBJECT_011F4748: u32 = 0x011f_4748;
+const RENDERER_OBJECT: u32 = 0x011f_4748;
 
-const RECT_LEFT_010181BC: u32 = 0x0101_81bc;
+const RECT_OFFSET: u32 = 0x0103_c7c8;
 
-const RECT_OFFSET_0103C7C8: u32 = 0x0103_c7c8;
+const COLUMN_STEP: u32 = 0x0101_1588;
 
-const COLUMN_STEP_01011588: u32 = 0x0101_1588;
+const ROW_STEP: u32 = 0x0101_1598;
 
-const ROW_STEP_01011598: u32 = 0x0101_1598;
+const WIDTH_SCALE: u32 = 0x0106_b168;
 
-const WIDTH_SCALE_0106B168: u32 = 0x0106_b168;
-
-const HEIGHT_SCALE_010760F0: u32 = 0x0107_60f0;
+const HEIGHT_SCALE: u32 = 0x0107_60f0;
 
 const ONE_BITS: u32 = 0x3f80_0000;
 
-const CALL_00BE0870: u32 = 0x00be_0870;
+const CALL: u32 = 0x00be_0870;
 
-const RECT_LEFT_01012054: u32 = 0x0101_2054;
+const RECT_LEFT: u32 = 0x0101_2054;
 
-const RECT_WIDTH_010162C0: u32 = 0x0101_62c0;
+const RECT_WIDTH: u32 = 0x0101_62c0;
 
-const RECT_HEIGHT_0104A494: u32 = 0x0104_a494;
+const RECT_HEIGHT: u32 = 0x0104_a494;
 
-const CHANNEL_MASK_010BBE44: u32 = 0x010b_be44;
+const CHANNEL_MASK: u32 = 0x010b_be44;
 
-const CHANNEL_MASK_011AE620: u32 = 0x011a_e620;
+const CURRENT_PASS: u32 = 0x0126_f74c;
 
-const CURRENT_PASS_0126F74C: u32 = 0x0126_f74c;
+const TEXTURE_INDEX: u32 = 0x0120_2338;
 
-const TEXTURE_INDEX_01202338: u32 = 0x0120_2338;
+const RTTI: u32 = 0x011f_444c;
 
-const RTTI_011F444C: u32 = 0x011f_444c;
-
-const RTTI_011F4AC4: u32 = 0x011f_4ac4;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
-const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
+const DESTRUCT: u32 = 0x00b6_6f20;
 
 use super::shader_inline::{compile_source, set_up_sources, ShaderBuffers, ShaderSource};
 
 use super::shader_inline::ShaderCompile;
 
-const CONSTANT_EMPTY_NAME_01011584: u32 = 0x0101_1584;
+const CONSTANT_EMPTY_NAME: u32 = 0x0101_1584;
 
 fn fitted(ratio: f64) -> (u32, u32) {
     let ratio_bits = x87_store32(ratio);
@@ -124,8 +112,8 @@ pub fn load(e: &mut Engine, this: Ptr) {
             VERTEX_BLOCK,
             ShaderCompile {
                 source: 0xa8,
-                output: OUTPUT_VSO_010BBCDC,
-                profile: PROFILE_VS_1_1_010A93EC,
+                output: OUTPUT_VSO,
+                profile: PROFILE_VS_1_1,
                 pixel: false,
                 slot: 0xb0,
             },
@@ -134,7 +122,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
             PIXEL_BLOCK,
             ShaderCompile {
                 source: 0x5c,
-                output: OUTPUT_PSO_010BBCD0,
+                output: 0x010b_bcd0u32,
                 profile: pixel_profile,
                 pixel: true,
                 slot: 0xb4,
@@ -144,7 +132,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
             MASKED_PIXEL_BLOCK,
             ShaderCompile {
                 source: 0x10,
-                output: OUTPUT_PSO_010BBCB8,
+                output: OUTPUT_PSO,
                 profile: pixel_profile,
                 pixel: true,
                 slot: 0xb8,
@@ -183,20 +171,20 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x00be_2200,
         crate::shader::shader_base::construct(e, crate::word_as(base))
     );
-    e.mem.set_u32(base, DEBUG_SHADER_VTABLE_010BBD08);
+    e.mem.set_u32(base, DEBUG_SHADER_VTABLE);
     e.call(
         VECTOR_CONSTRUCT,
         &args![
             base + 0x6c,
             4u32,
             0x10u32,
-            POINTER_CONSTRUCT_006694E0,
-            POINTER_DESTRUCT_0045CEC0
+            POINTER_CONSTRUCT,
+            POINTER_DESTRUCT
         ],
     );
     e.mem.set_u32(base + 0xac, 0);
     e.mem.set_u32(base + 0xb0, 0);
-    super::render_targets::construct_pointer_array(e, base + 0xb4, 2, DESTRUCT_00B66F20);
+    super::render_targets::construct_pointer_array(e, base + 0xb4, 2, DESTRUCT);
     e.mem.set_u32(base + 0x68, 10);
     super::bs_shader::clear_pointer(e, base + 0xb0);
     for index in 0..2u32 {
@@ -213,7 +201,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00bd1ab0
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, DEBUG_SHADER_VTABLE_010BBD08);
+    e.mem.set_u32(base, DEBUG_SHADER_VTABLE);
     super::bs_shader::clear_pointer(e, base + 0xb0);
     for index in 0..2u32 {
         super::bs_shader::clear_pointer(e, base + 0xb4 + 4 * index);
@@ -230,7 +218,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0xb4),
             4,
             crate::word_as(2u32),
-            crate::word_as(DESTRUCT_00B66F20)
+            crate::word_as(DESTRUCT)
         )
     );
     for offset in [0xb0u32, 0xac] {
@@ -247,7 +235,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x6c),
             4,
             crate::word_as(0x10u32),
-            crate::word_as(POINTER_DESTRUCT_0045CEC0)
+            crate::word_as(POINTER_DESTRUCT)
         )
     );
     engine_core::typed_call!(
@@ -258,6 +246,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00bd1c50
+#[allow(clippy::too_many_arguments)]
 pub fn bind_texture(
     e: &mut Engine,
     this: Ptr,
@@ -280,7 +269,7 @@ pub fn bind_texture(
     );
     e.mem.set_u32(stage + 8, texture);
     let pass = e.mem.u32(base + 0x5c);
-    let index = e.global::<u32>(TEXTURE_INDEX_01202338);
+    let index = e.global::<u32>(TEXTURE_INDEX);
     let new = e
         .mem
         .u32(base.wrapping_add(index.wrapping_mul(4)).wrapping_add(0xb4));
@@ -298,7 +287,7 @@ pub fn bind_texture(
         }
     }
     let pass = e.mem.u32(base + 0x5c);
-    e.set_global(CURRENT_PASS_0126F74C, pass);
+    e.set_global(CURRENT_PASS, pass);
     0
 }
 
@@ -322,11 +311,11 @@ pub fn select_target(e: &mut Engine, this: Ptr, target: Ptr) {
         };
         (width, height)
     } else {
-        let renderer = e.global::<u32>(RENDERER_OBJECT_011F4748);
+        let renderer = e.global::<u32>(RENDERER_OBJECT);
         let screen = e.vcall(renderer, 0xc8, &args![]).u32();
         let width = e.vcall(screen, 0x8c, &args![0u32]).u32();
         let width = x87_store32(unsigned_load(e, width));
-        let renderer = e.global::<u32>(RENDERER_OBJECT_011F4748);
+        let renderer = e.global::<u32>(RENDERER_OBJECT);
         let screen = e.vcall(renderer, 0xc8, &args![]).u32();
         let height = e.vcall(screen, 0x90, &args![0u32]).u32();
         (width, height)
@@ -337,10 +326,10 @@ pub fn select_target(e: &mut Engine, this: Ptr, target: Ptr) {
     let inverse = x87_store32(x87_div(1.0, x87_m32(second)));
     e.with_stack(0x10, |e, rectangle| {
         let rectangle = rectangle.addr();
-        let left = x87_quiet_bits(e.global::<u32>(RECT_LEFT_010181BC));
+        let left = x87_quiet_bits(e.global::<u32>(0x0101_81bcu32));
         e.mem.set_u32(rectangle, left);
         e.mem.set_u32(rectangle + 4, x87_quiet_bits(scaled));
-        let offset = f64::from_bits(e.global::<u64>(RECT_OFFSET_0103C7C8));
+        let offset = f64::from_bits(e.global::<u64>(RECT_OFFSET));
         let bottom = x87_store32(x87_sub(x87_load32(inverse), offset));
         e.mem.set_u32(rectangle + 8, bottom);
         e.mem.set_u32(rectangle + 0xc, 0);
@@ -367,14 +356,14 @@ pub fn select_target(e: &mut Engine, this: Ptr, target: Ptr) {
                 let row = x87_store32(unsigned_load(e, index >> 2));
                 let column = x87_store32(unsigned_load(e, index & 3));
                 let data = e.mem.u32(screen + 0xb8);
-                let step = f64::from_bits(e.global::<u64>(COLUMN_STEP_01011588));
+                let step = f64::from_bits(e.global::<u64>(COLUMN_STEP));
 
                 let x = x87_store32(x87_sub(x87_mul(x87_load32(column), step), 1.0));
-                let step = f64::from_bits(e.global::<u64>(ROW_STEP_01011598));
+                let step = f64::from_bits(e.global::<u64>(ROW_STEP));
                 let y = x87_store32(x87_add(1.0, x87_mul(x87_load32(row), step)));
-                let factor = f64::from_bits(e.global::<u64>(WIDTH_SCALE_0106B168));
+                let factor = f64::from_bits(e.global::<u64>(WIDTH_SCALE));
                 let w = x87_store32(x87_mul(x87_load32(scaled), factor));
-                let factor = f64::from_bits(e.global::<u64>(HEIGHT_SCALE_010760F0));
+                let factor = f64::from_bits(e.global::<u64>(HEIGHT_SCALE));
                 let h = x87_store32(x87_mul(x87_load32(inverse), factor));
                 typed_call!(
                     crate::nimain::FAMILY,
@@ -397,11 +386,11 @@ pub fn select_target(e: &mut Engine, this: Ptr, target: Ptr) {
                 );
                 e.mem.set_u32(screen + 0xc0, this);
                 e.vcall(this, 0x50, &args![screen]);
-                let renderer = e.global::<u32>(RENDERER_OBJECT_011F4748);
+                let renderer = e.global::<u32>(RENDERER_OBJECT);
                 let mode = e.mem.u32(renderer + 0x200);
                 let renderer = if (mode == 1 || mode == 2) && e.mem.u8(renderer + 0x208) == 1 {
                     e.vcall(renderer, 0x190, &args![rectangle]);
-                    e.global::<u32>(RENDERER_OBJECT_011F4748)
+                    e.global::<u32>(RENDERER_OBJECT)
                 } else {
                     renderer
                 };
@@ -498,7 +487,7 @@ pub fn set_texture(e: &mut Engine, this: Ptr, texture: Ptr) {
     if texture == 0 {
         return;
     }
-    if !is_kind_of(e, texture, RTTI_011F444C) && !is_kind_of(e, texture, RTTI_011F4AC4) {
+    if !is_kind_of(e, texture, RTTI) && !is_kind_of(e, texture, 0x011f_4ac4u32) {
         return;
     }
     let at = base + 0x6c + 4 * slot;
@@ -518,7 +507,7 @@ pub fn set_texture(e: &mut Engine, this: Ptr, texture: Ptr) {
 
 // Typed from 00bd23f0
 pub fn create(e: &mut Engine) -> Ptr {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,
@@ -567,7 +556,7 @@ pub fn create(e: &mut Engine) -> Ptr {
 // Typed from 00bd24c0
 pub fn initialize(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    let result = e.call(CALL_00BE0870, &args![base]).bool();
+    let result = e.call(CALL, &args![base]).bool();
     e.with_stack(0xc, |e, record| {
         let record = record.addr();
         e.mem.set_u32(record, 0);
@@ -591,10 +580,10 @@ pub fn initialize(e: &mut Engine, this: Ptr) -> bool {
         typed_call!(crate::nimain::FAMILY, 0x00a8_7ae0, crate::nimain::screen_elements_data::insert(e, crate::word_as(data), 4, 0, 0));
         let data = e.mem.u32(e.mem.u32(base + 0xac) + 0xb8);
         let floats = [
-            RECT_LEFT_01012054,
+            RECT_LEFT,
             0,
-            RECT_WIDTH_010162C0,
-            RECT_HEIGHT_0104A494,
+            RECT_WIDTH,
+            RECT_HEIGHT,
         ]
         .map(|at| {
             if at == 0 {
@@ -620,15 +609,15 @@ pub fn initialize(e: &mut Engine, this: Ptr) -> bool {
             base,
             0x30,
             [
-                CHANNEL_MASK_010BBE44,
+                CHANNEL_MASK,
                 0x1000_0007,
                 0,
                 5,
                 1,
-                CONSTANT_EMPTY_NAME_01011584,
+                CONSTANT_EMPTY_NAME,
                 0x10,
                 4,
-                CHANNEL_MASK_011AE620,
+                0x011a_e620u32,
                 0,
             ],
         );

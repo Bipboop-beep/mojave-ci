@@ -48,57 +48,55 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const ARRAY_SET_SIZE_0096AD30: u32 = 0x0096_ad30;
+const ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
 const TARGET_ARRAY_COMPACT: u32 = 0x004a_fc80;
 
 const POINTER_ARRAY_ALLOCATE: u32 = 0x005e_0ba0;
 
-const TARGET_ARRAY_VTABLE_0101FBCC: u32 = 0x0101_fbcc;
+const TARGET_ARRAY_VTABLE: u32 = 0x0101_fbcc;
 
-const TARGET_ARRAY_VTABLE_0101FBD4: u32 = 0x0101_fbd4;
+const POINTER_DESTRUCT: u32 = 0x0045_cec0;
 
-const POINTER_DESTRUCT_0045CEC0: u32 = 0x0045_cec0;
+const BIP_PREFIX: u32 = 0x0102_05ac;
 
-const BIP_PREFIX_010205AC: u32 = 0x0102_05ac;
+const NULL_NAME: u32 = 0x0109_b220;
 
-const NULL_NAME_0109B220: u32 = 0x0109_b220;
-
-const BIP01_NAME_0101E460: u32 = 0x0101_e460;
+const BIP01_NAME: u32 = 0x0101_e460;
 
 const TRI_BASED_GEOM_RTTI: u32 = 0x011f_5b70;
 
 const LIGHTING_PROPERTY_RTTI: u32 = 0x011f_a560;
 
-const INSTANCE_INDEX_01200420: u32 = 0x0120_0420;
+const INSTANCE_INDEX: u32 = 0x0120_0420;
 
-const INSTANCE_USERS_01200424: u32 = 0x0120_0424;
+const INSTANCE_USERS: u32 = 0x0120_0424;
 
-const BS_RANDOM_011C4180: u32 = 0x011c_4180;
+const BS_RANDOM: u32 = 0x011c_4180;
 
-const BS_RANDOM_GUARD_011C4B4C: u32 = 0x011c_4b4c;
+const BS_RANDOM_GUARD: u32 = 0x011c_4b4c;
 
 const BS_RANDOM_CONSTRUCT: u32 = 0x00aa_5140;
 
 const BS_RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 
-const FLOAT_MAX_01016970: u32 = 0x0101_6970;
+const FLOAT_MAX: u32 = 0x0101_6970;
 
-const UNUSED_BIRTH_0107CC20: u32 = 0x0107_cc20;
+const UNUSED_BIRTH: u32 = 0x0107_cc20;
 
-const TWO_TO_MINUS_32_010229C0: u32 = 0x0102_29c0;
+const TWO_TO_MINUS_32: u32 = 0x0102_29c0;
 
-const DEGREES_TO_RADIANS_01023128: u32 = 0x0102_3128;
+const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 
-const HUNDRED_01017A40: u32 = 0x0101_7a40;
+const HUNDRED: u32 = 0x0101_7a40;
 
-const RAND_MAX_01029790: u32 = 0x0102_9790;
+const RAND_MAX: u32 = 0x0102_9790;
 
-const ONE_01012070: u32 = 0x0101_2070;
+const ONE: u32 = 0x0101_2070;
 
-const DOUBLE_MAX_010231B0: u32 = 0x0102_31b0;
+const DOUBLE_MAX: u32 = 0x0102_31b0;
 
-const ZERO_POINT_011F426C: u32 = 0x011f_426c;
+const ZERO_POINT: u32 = 0x011f_426c;
 
 pub(super) type Particles = ParticleShaderProperty;
 
@@ -117,14 +115,14 @@ fn rand(e: &mut Engine) -> i32 {
 }
 
 fn signed_unit(e: &mut Engine, r: i32) -> u32 {
-    let k: f64 = e.mem.f64(RAND_MAX_01029790);
-    let one: f64 = e.mem.f64(ONE_01012070);
+    let k: f64 = e.mem.f64(RAND_MAX);
+    let one: f64 = e.mem.f64(ONE);
     let v = f64::from(r);
     x87_store32(x87_sub(x87_div(x87_add(v, v), k), one))
 }
 
 fn unit(e: &mut Engine, r: i32) -> u32 {
-    let k: f64 = e.mem.f64(RAND_MAX_01029790);
+    let k: f64 = e.mem.f64(RAND_MAX);
     x87_store32(x87_div(f64::from(r), k))
 }
 
@@ -179,9 +177,9 @@ fn store_particle(
 
 fn zero_point(e: &Engine) -> [u32; 3] {
     [
-        e.mem.u32(ZERO_POINT_011F426C),
-        e.mem.u32(ZERO_POINT_011F426C + 4),
-        e.mem.u32(ZERO_POINT_011F426C + 8),
+        e.mem.u32(ZERO_POINT),
+        e.mem.u32(ZERO_POINT + 4),
+        e.mem.u32(ZERO_POINT + 8),
     ]
 }
 
@@ -205,7 +203,7 @@ fn random_target(
     accept: impl Fn(&Engine, u32) -> bool,
 ) -> u32 {
     loop {
-        let r = rand(e).cast_unsigned();
+        let r = u32::from_ne_bytes(rand(e).to_ne_bytes());
         let count = u32::from(e.mem.u16(this.addr() + 0x126));
         let array = e.mem.u32(this.addr() + 0x120);
         let target = e.mem.u32(array.wrapping_add((r % count).wrapping_mul(4)));
@@ -286,12 +284,12 @@ fn unitize(e: &mut Engine, point: [u32; 3]) -> [u32; 3] {
 }
 
 fn bs_random(e: &mut Engine, bound: u32) -> u32 {
-    let guard = e.mem.u32(BS_RANDOM_GUARD_011C4B4C);
+    let guard = e.mem.u32(BS_RANDOM_GUARD);
     if guard & 1 == 0 {
-        e.mem.set_u32(BS_RANDOM_GUARD_011C4B4C, guard | 1);
-        e.call(BS_RANDOM_CONSTRUCT, &args![BS_RANDOM_011C4180]);
+        e.mem.set_u32(BS_RANDOM_GUARD, guard | 1);
+        e.call(BS_RANDOM_CONSTRUCT, &args![BS_RANDOM]);
     }
-    e.call(BS_RANDOM_UNSIGNED_INT, &args![BS_RANDOM_011C4180, bound])
+    e.call(BS_RANDOM_UNSIGNED_INT, &args![BS_RANDOM, bound])
         .u32()
 }
 
@@ -302,7 +300,7 @@ fn random_between(e: &Engine, low: u32, high: u32, random: u32) -> f64 {
     let low = x87_load32(low);
     let span = x87_sub(high, low);
     let scaled = x87_mul(span, load_unsigned(e, random));
-    let scaled = x87_mul(scaled, e.mem.f64(TWO_TO_MINUS_32_010229C0));
+    let scaled = x87_mul(scaled, e.mem.f64(TWO_TO_MINUS_32));
     x87_add(low, scaled)
 }
 
@@ -310,7 +308,7 @@ fn is_bip01(e: &Engine, name: u32) -> bool {
     let mut offset = 0u32;
     loop {
         let a = e.mem.u8(name.wrapping_add(offset));
-        let b = e.mem.u8(BIP01_NAME_0101E460 + offset);
+        let b = e.mem.u8(BIP01_NAME + offset);
         if a != b {
             return false;
         }
@@ -343,10 +341,10 @@ pub fn init(e: &mut Engine, this: Ptr<Particles>, time: f32) {
     let b = x87_load32(b);
     let speed_low = x87_store32(x87_sub(1.0, b));
     let speed_high = x87_store32(x87_add(1.0, b));
-    let max = x87_store32(x87_load32(e.mem.u32(FLOAT_MAX_01016970)));
-    let unused_birth = x87_store32(x87_load32(e.mem.u32(UNUSED_BIRTH_0107CC20)));
-    let degrees: f64 = e.mem.f64(DEGREES_TO_RADIANS_01023128);
-    let hundred: f64 = e.mem.f64(HUNDRED_01017A40);
+    let max = x87_store32(x87_load32(e.mem.u32(FLOAT_MAX)));
+    let unused_birth = x87_store32(x87_load32(e.mem.u32(UNUSED_BIRTH)));
+    let degrees: f64 = e.mem.f64(DEGREES_TO_RADIANS);
+    let hundred: f64 = e.mem.f64(HUNDRED);
     let mut offset = 0u32;
     for _ in 0..count {
         let set = |e: &mut Engine, field: u32, value: u32| {
@@ -387,11 +385,11 @@ pub fn init(e: &mut Engine, this: Ptr<Particles>, time: f32) {
         let count_x = e.get(this, Particles::fTextureCountX);
         let bound_x = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_load32(count_x)); registers x87_load32(count_x)).u32();
         let x = bs_random(e, bound_x);
-        let x = x87_store32(f64::from(x.cast_signed()));
+        let x = x87_store32(f64::from(i32::from_ne_bytes(x.to_ne_bytes())));
         let count_y = e.get(this, Particles::fTextureCountY);
         let bound_y = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, x87_load32(count_y)); registers x87_load32(count_y)).u32();
         let y = bs_random(e, bound_y);
-        let y = x87_store32(f64::from(y.cast_signed()));
+        let y = x87_store32(f64::from(i32::from_ne_bytes(y.to_ne_bytes())));
         let y = x87_store32(x87_div(
             x87_load32(y),
             x87_m32(e.get(this, Particles::fTextureCountY)),
@@ -443,13 +441,13 @@ pub fn emit_second(e: &mut Engine, this: Ptr<Particles>, index: u32) {
 
 // Typed from 00ba73a0
 pub fn instance_index(e: &mut Engine) -> u32 {
-    let block = e.mem.u32(INSTANCE_INDEX_01200420);
+    let block = e.mem.u32(INSTANCE_INDEX);
     if block != 0 {
         return block;
     }
     let count = particle_count(e);
     let block = super::effect_passes::allocate_array(e, count.wrapping_mul(4), 4);
-    e.mem.set_u32(INSTANCE_INDEX_01200420, block);
+    e.mem.set_u32(INSTANCE_INDEX, block);
     let mut at = block.wrapping_add(8);
     let mut index = 0u32;
     while index < count {
@@ -460,10 +458,11 @@ pub fn instance_index(e: &mut Engine) -> u32 {
             e.mem.set_u32(at.wrapping_sub(back), x87_quiet_bits(value));
         }
     }
-    e.mem.u32(INSTANCE_INDEX_01200420)
+    e.mem.u32(INSTANCE_INDEX)
 }
 
 // Typed from 00ba7420
+#[allow(clippy::too_many_arguments)]
 pub fn update_geometry(
     e: &mut Engine,
     this: Ptr<BSShaderProperty>,
@@ -528,7 +527,7 @@ pub fn copy_streams(e: &mut Engine, this: Ptr<Particles>, index: u32) {
     let skin = e.mem.u32(target + 0xbc);
     if skin != 0 {
         let bones = e.mem.u32(e.mem.u32(skin + 8) + 0x44);
-        let r = rand(e).cast_unsigned();
+        let r = u32::from_ne_bytes(rand(e).to_ne_bytes());
         let bone_list = e.mem.u32(skin + 0x14);
         let bone = e
             .mem
@@ -545,7 +544,7 @@ pub fn copy_streams(e: &mut Engine, this: Ptr<Particles>, index: u32) {
         return;
     }
     let vertices = u32::from(e.mem.u16(e.mem.u32(target + 0xb8) + 8));
-    let r = rand(e).cast_unsigned();
+    let r = u32::from_ne_bytes(rand(e).to_ne_bytes());
     let vertex = r % vertices;
     let data = e.mem.u32(target + 0xb8);
     if data == 0 {
@@ -604,7 +603,7 @@ pub fn copy_streams(e: &mut Engine, this: Ptr<Particles>, index: u32) {
             if array != 0 {
                 array.wrapping_add(vertex.wrapping_mul(0xc))
             } else {
-                ZERO_POINT_011F426C
+                ZERO_POINT
             }
         };
         let at = from(e.mem.u32(data + 0x20));
@@ -660,7 +659,7 @@ pub fn update(e: &mut Engine, this: Ptr<Particles>, time: f32, follow: u8, emit:
     ));
     let dt = x87_store32(x87_load32(dt).abs());
     let dt = x87_quiet_bits(dt);
-    let count = particle_count(e).cast_signed();
+    let count = i32::from_ne_bytes(particle_count(e).to_ne_bytes());
     let ratio = x87_mul(
         x87_load32(e.get(this, Particles::fMaxParticleRatio)),
         f64::from(count),
@@ -703,9 +702,9 @@ pub fn update(e: &mut Engine, this: Ptr<Particles>, time: f32, follow: u8, emit:
         }
     }
 
-    let max = x87_load32(e.mem.u32(FLOAT_MAX_01016970));
-    let unused_birth = x87_store32(x87_load32(e.mem.u32(UNUSED_BIRTH_0107CC20)));
-    let double_max: f64 = e.mem.f64(DOUBLE_MAX_010231B0);
+    let max = x87_load32(e.mem.u32(FLOAT_MAX));
+    let unused_birth = x87_store32(x87_load32(e.mem.u32(UNUSED_BIRTH)));
+    let double_max: f64 = e.mem.f64(DOUBLE_MAX);
     let mut index = 0i32;
     let mut at = 0u32;
     while index < count {
@@ -748,17 +747,17 @@ pub fn update(e: &mut Engine, this: Ptr<Particles>, time: f32, follow: u8, emit:
                     0 => typed_call!(
                         FAMILY,
                         0x00ba_74a0,
-                        copy_streams(e, this, index.cast_unsigned())
+                        copy_streams(e, this, u32::from_ne_bytes(index.to_ne_bytes()))
                     ),
                     1 => typed_call!(
                         FAMILY,
                         0x00ba_7860,
-                        emit_first(e, this, index.cast_unsigned())
+                        emit_first(e, this, u32::from_ne_bytes(index.to_ne_bytes()))
                     ),
                     2 => typed_call!(
                         FAMILY,
                         0x00ba_71d0,
-                        emit_second(e, this, index.cast_unsigned())
+                        emit_second(e, this, u32::from_ne_bytes(index.to_ne_bytes()))
                     ),
                     _ => {}
                 }
@@ -803,14 +802,14 @@ pub fn destroy(e: &mut Engine, this: Ptr<Particles>) {
     );
     let data = e.get(this, Particles::pInstanceData);
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, data]);
-    let users = e.mem.u32(INSTANCE_USERS_01200424).wrapping_sub(1);
-    e.mem.set_u32(INSTANCE_USERS_01200424, users);
+    let users = e.mem.u32(INSTANCE_USERS).wrapping_sub(1);
+    e.mem.set_u32(INSTANCE_USERS, users);
     if users == 0 {
-        let block = e.mem.u32(INSTANCE_INDEX_01200420);
+        let block = e.mem.u32(INSTANCE_INDEX);
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
-        e.mem.set_u32(INSTANCE_INDEX_01200420, 0);
+        e.mem.set_u32(INSTANCE_INDEX, 0);
     }
-    e.mem.set_u32(array, TARGET_ARRAY_VTABLE_0101FBCC);
+    e.mem.set_u32(array, TARGET_ARRAY_VTABLE);
     let elements = e.mem.u32(array + 4);
     if elements != 0 {
         let count = e.mem.u32(elements.wrapping_sub(4));
@@ -822,7 +821,7 @@ pub fn destroy(e: &mut Engine, this: Ptr<Particles>) {
                 crate::word_as(elements),
                 4,
                 crate::word_as(count),
-                crate::word_as(POINTER_DESTRUCT_0045CEC0)
+                crate::word_as(POINTER_DESTRUCT)
             )
         );
         e.call(
@@ -866,10 +865,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr<Particles>, strings: u32) {
         e.mem.set_u32(element.addr(), text);
         if size >= capacity {
             let grow = u32::from(e.get(array, NiTArray::m_usGrowBy));
-            e.call(
-                ARRAY_SET_SIZE_0096AD30,
-                &args![strings, grow.wrapping_add(size)],
-            );
+            e.call(ARRAY_SET_SIZE, &args![strings, grow.wrapping_add(size)]);
         }
         typed_call!(
             crate::process::FAMILY,
@@ -901,13 +897,13 @@ pub fn construct(e: &mut Engine, this: Ptr<Particles>) -> Ptr<Particles> {
     e.set(this, Particles::spBaseTexture, 0);
     let array = base + 0x11c;
     e.mem.set_u16(array + 8, 10);
-    e.mem.set_u32(array, TARGET_ARRAY_VTABLE_0101FBCC);
+    e.mem.set_u32(array, TARGET_ARRAY_VTABLE);
     e.mem.set_u16(array + 0xe, 10);
     e.mem.set_u16(array + 0xa, 0);
     e.mem.set_u16(array + 0xc, 0);
     let elements = e.call(POINTER_ARRAY_ALLOCATE, &args![10u32]).u32();
     e.mem.set_u32(array + 4, elements);
-    e.mem.set_u32(array, TARGET_ARRAY_VTABLE_0101FBD4);
+    e.mem.set_u32(array, 0x0101_fbd4u32);
     let texture = e.get(this, Particles::spBaseTexture);
     if texture != 0 {
         release(e, texture);
@@ -954,8 +950,8 @@ pub fn construct(e: &mut Engine, this: Ptr<Particles>) -> Ptr<Particles> {
             crate::word_as(count.wrapping_mul(0x30))
         )
     );
-    let users = e.mem.u32(INSTANCE_USERS_01200424).wrapping_add(1);
-    e.mem.set_u32(INSTANCE_USERS_01200424, users);
+    let users = e.mem.u32(INSTANCE_USERS).wrapping_add(1);
+    e.mem.set_u32(INSTANCE_USERS, users);
     let property: Ptr<BSShaderProperty> = this.cast();
     e.mem.set_u32(property.addr() + 0x58, 0x18);
     e.set(property, BSShaderProperty::unknown_1c, 0x11);
@@ -1030,17 +1026,12 @@ pub fn collect_geometry(e: &mut Engine, this: Ptr<Particles>, object: u32) {
         return;
     }
     let name = e.mem.u32(node + 8);
-    if name != e.mem.u32(NULL_NAME_0109B220)
+    if name != e.mem.u32(NULL_NAME)
         && u32::from_ne_bytes(
             typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_8a19,
-                crate::crt::string::strncmp(
-                    e,
-                    crate::word_as(name),
-                    crate::word_as(BIP_PREFIX_010205AC),
-                    3
-                )
+                crate::crt::string::strncmp(e, crate::word_as(name), crate::word_as(BIP_PREFIX), 3)
             )
             .to_ne_bytes(),
         ) == 0

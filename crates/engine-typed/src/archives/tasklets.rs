@@ -526,7 +526,7 @@ pub fn submit(e: &mut Engine, this: u32, group: u32, task: u32, flag: u32) -> u8
     {
         e.mem.set_u32(task.wrapping_add(8), group);
         e.mem.set_u8(task.wrapping_add(4), 0);
-        if flag as u8 != 0 {
+        if flag.to_le_bytes()[0] != 0 {
             e.mem.set_u8(group.wrapping_add(0x2d), 0);
         }
         let queued = typed_call!(FAMILY, 0x00b0_2130, enqueue(e, Ptr::new(this), task));

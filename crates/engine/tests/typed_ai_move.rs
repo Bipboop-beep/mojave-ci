@@ -1095,6 +1095,7 @@ fn move_step() {
             0x0055_2490,
             0x0064_4a50,
             0x00ca_2ad0,
+            0x00b6_5f60,
         ])
         .goes_by_address(&[
             0x0043_7bd0,
@@ -1657,6 +1658,7 @@ fn move_pass_with_the_step_in_its_slot() {
         0x005b_e5c0,
         0x0096_8670,
         0x00ca_2ad0,
+        0x00b6_5f60,
     ])
     .ignore_calls(&[0x0071_7e50])
     .goes_by_address(&[0x0050_8100, 0x0052_5420, 0x0055_2490, 0x0064_4a50])

@@ -17,19 +17,28 @@ const USER: u32 = 0x00fd_f484;
 const PACKAGES: u32 = 0xc;
 const STRINGS: u32 = 8;
 
-fn instance(e: &mut Engine, slot: u32, size: u32, construct: fn(&mut Engine, u32) -> u32) -> u32 {
+fn instance(
+    e: &mut Engine,
+    slot: u32,
+    size: u32,
+    construct_instance: fn(&mut Engine, u32) -> u32,
+) -> u32 {
     if e.global::<u32>(slot) == 0 {
         let block = allocate(e, size);
-        let object = if block == 0 { 0 } else { construct(e, block) };
+        let object = if block == 0 {
+            0
+        } else {
+            construct_instance(e, block)
+        };
         e.set_global(slot, object);
     }
     e.global(slot)
 }
-fn release(e: &mut Engine, slot: u32, destroy: fn(&mut Engine, u32)) {
+fn release(e: &mut Engine, slot: u32, destroy_instance: fn(&mut Engine, u32)) {
     if e.global::<u32>(slot) != 0 {
         let object = e.global::<u32>(slot);
         if object != 0 {
-            destroy(e, object);
+            destroy_instance(e, object);
             deallocate(e, object);
         }
         e.set_global(slot, 0u32);
@@ -384,12 +393,12 @@ fn static_utility(
     guard: u32,
     object: u32,
     exit: u32,
-    construct: fn(&mut Engine, u32) -> u32,
+    construct_instance: fn(&mut Engine, u32) -> u32,
 ) -> u32 {
     let flags = e.global::<u32>(guard);
     if flags & 1 == 0 {
         e.set_global(guard, flags | 1);
-        construct(e, object);
+        construct_instance(e, object);
         typed_call!(
             crt::FAMILY,
             0x00ec_658f,

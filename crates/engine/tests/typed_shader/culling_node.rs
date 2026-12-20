@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -26,9 +27,8 @@ const NI_NODE_GET_VIEWER_STRINGS: u32 = 0x00a5_ea70;
 const NI_ALLOCATE: u32 = 0x00aa_13e0;
 
 const NI_NODE_COPY_MEMBERS: u32 = 0x00a5_dc80;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::culling::CULLING)
@@ -37,7 +37,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn flush() {
-    check(entry!(0x00bc_2960, culling_node::flush()))
+    Diff::new(entry!(0x00bc_2960, culling_node::flush()))
+        .with(check)
         .setup(|e, _| {
             e.map(0x0120_1000, 0x1000);
             e.register(PENDING_CALL_B4E380, |_, _| Ret::default());
@@ -50,7 +51,8 @@ fn flush() {
 }
 #[test]
 fn delete() {
-    check(entry!(0x00bc_29e0, culling_node::delete(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00bc_29e0, culling_node::delete(Ptr, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.map(0x0101_6000, 0x1000);
             e.map(0x010b_a000, 0x1000);
@@ -64,7 +66,8 @@ fn delete() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_29e0, culling_node::delete(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00bc_29e0, culling_node::delete(Ptr, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.map(0x0101_6000, 0x1000);
             e.map(0x010b_a000, 0x1000);
@@ -81,7 +84,8 @@ fn delete() {
 }
 #[test]
 fn cull() {
-    check(entry!(0x00bc_2ae0, culling_node::cull(Ptr, u32)))
+    Diff::new(entry!(0x00bc_2ae0, culling_node::cull(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let culler = e.mem.alloc(0xc8);
             let state = e.mem.alloc(0x88);
@@ -95,7 +99,8 @@ fn cull() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_2ae0, culling_node::cull(Ptr, u32)))
+    Diff::new(entry!(0x00bc_2ae0, culling_node::cull(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             let culler = e.mem.alloc(0xc8);
             let state = e.mem.alloc(0x88);
@@ -113,7 +118,8 @@ fn cull() {
 }
 #[test]
 fn construct() {
-    check(entry!(0x00bc_2980, culling_node::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00bc_2980, culling_node::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.map(0x0101_6000, 0x1000);
             e.map(0x010b_a000, 0x1000);
@@ -130,7 +136,8 @@ fn construct() {
 }
 #[test]
 fn viewer_strings() {
-    check(entry!(0x00bc_29c0, culling_node::viewer_strings(Ptr, u32)))
+    Diff::new(entry!(0x00bc_29c0, culling_node::viewer_strings(Ptr, u32)))
+        .with(check)
         .setup(|e, _| {
             e.register(NI_NODE_GET_VIEWER_STRINGS, |_, _| Ret::default());
             args![0x1000u32, 0x2000u32].to_vec()
@@ -140,7 +147,8 @@ fn viewer_strings() {
 }
 #[test]
 fn clone_node() {
-    check(entry!(0x00bc_2a30, culling_node::clone_node(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00bc_2a30, culling_node::clone_node(Ptr, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(NI_NODE_CONSTRUCT, |_, _| Ret::default());
             e.register(NI_NODE_COPY_MEMBERS, |_, _| Ret::default());
@@ -153,7 +161,8 @@ fn clone_node() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_2a30, culling_node::clone_node(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00bc_2a30, culling_node::clone_node(Ptr, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(NI_NODE_CONSTRUCT, |_, _| Ret::default());
             e.register(NI_NODE_COPY_MEMBERS, |_, _| Ret::default());

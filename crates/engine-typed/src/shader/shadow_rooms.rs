@@ -25,13 +25,13 @@ const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
-const POINT_011F426C: u32 = 0x011f_426c;
+const POINT: u32 = 0x011f_426c;
 
-const COLOR_011F4998: u32 = 0x011f_4998;
+const COLOR: u32 = 0x011f_4998;
 
-const FOG_DISTANCE_010AD6E0: u32 = 0x010a_d6e0;
+const FOG_DISTANCE: u32 = 0x010a_d6e0;
 
-const FOG_COLOR_01016248: u32 = 0x0101_6248;
+const FOG_COLOR: u32 = 0x0101_6248;
 
 const LIGHT_SP_LIGHT: u32 = 0xf8;
 
@@ -39,7 +39,7 @@ const AV_WORLD_TRANSLATE: u32 = 0x8c;
 
 const LIGHT_CAST_SHADOW: u32 = 0xec;
 
-const FRUSTUM_00C49850: u32 = 0x00c4_9850;
+const FRUSTUM: u32 = 0x00c4_9850;
 
 const FRUSTUM_ADD_OCCLUDER: u32 = 0x00c4_7d20;
 
@@ -55,13 +55,13 @@ const ITEM_LOCK: u32 = 0x011c_5f80;
 
 const ITEM_LOCK_COUNT: u32 = 0x011c_5f84;
 
-const ITEM_REFILL_0043A080: u32 = 0x0043_a080;
+const ITEM_REFILL: u32 = 0x0043_a080;
 
 const LIGHT_LIST_COUNT: u32 = 0xbc;
 
-const QUARTER_010290B0: u32 = 0x0102_90b0;
+const QUARTER: u32 = 0x0102_90b0;
 
-const THREE_QUARTERS_0101DE30: u32 = 0x0101_de30;
+const THREE_QUARTERS: u32 = 0x0101_de30;
 
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
@@ -263,7 +263,7 @@ fn visit_other_side(
     );
     let mut item = e.global::<u32>(ITEM_FREE_LIST);
     if item == 0 {
-        e.call(ITEM_REFILL_0043A080, &args![]);
+        e.call(ITEM_REFILL, &args![]);
         item = e.global::<u32>(ITEM_FREE_LIST);
     }
     let following = e.mem.u32(item);
@@ -478,6 +478,7 @@ fn visit_other_side(
     }
 }
 // Typed from 00b5b610
+#[allow(clippy::too_many_arguments)]
 pub fn clip_edge(
     e: &mut Engine,
     this: Ptr<ShadowSceneNode>,
@@ -530,7 +531,7 @@ pub fn clip_edge(
     let ni_light = e.mem.u32(sun.wrapping_add(LIGHT_SP_LIGHT));
     let first = colour_peak(e, ni_light.wrapping_add(0xc8));
     e.mem.set_u32(first_peak.addr(), first);
-    let quarter = f64::from_bits(e.global::<u64>(QUARTER_010290B0));
+    let quarter = f64::from_bits(e.global::<u64>(QUARTER));
     let direction = [
         e.mem.u32(ni_light.wrapping_add(0xf0)),
         e.mem.u32(ni_light.wrapping_add(0xf4)),
@@ -564,7 +565,7 @@ pub fn clip_edge(
             |e: &Engine, base: u32| [e.mem.u32(base), e.mem.u32(base + 4), e.mem.u32(base + 8)];
         (read(e, towards), read(e, sun_direction))
     });
-    let scale = x87_load64(e.global::<u64>(THREE_QUARTERS_0101DE30));
+    let scale = x87_load64(e.global::<u64>(THREE_QUARTERS));
 
     let scaled_x = x87_store32(x87_mul(x87_load32(towards[0]), scale));
     let scaled_y = x87_store32(x87_mul(x87_load32(towards[1]), scale));
@@ -640,7 +641,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr<ShadowSceneNode>, strings: Ptr) 
         let lights = e.mem.u32(this.addr().wrapping_add(LIGHT_LIST_COUNT));
         e.mem.set_u32(slot, 0);
         let mut index = 0u32;
-        while index.cast_signed() < i32::try_from(lights & 0xffff).unwrap() {
+        while i32::from_ne_bytes(index.to_ne_bytes()) < i32::try_from(lights & 0xffff).unwrap() {
             let position = index & 0xffff;
             let light = if position >= lights {
                 0
@@ -770,7 +771,7 @@ pub fn construct(e: &mut Engine, this: Ptr<ShadowSceneNode>) -> Ptr<ShadowSceneN
     e.set(this, ShadowSceneNode::iCurrentCubeMapFace, 0);
     e.set(this, ShadowSceneNode::bDisableLightUpdate, 0);
     e.set(this, ShadowSceneNode::bVisibleUnboundSpace, 1);
-    copy_three_words(e, base + 0x1f0, POINT_011F426C);
+    copy_three_words(e, base + 0x1f0, POINT);
     e.set(this, ShadowSceneNode::pBSPortalGraph, 0);
 
     let light = new_shadow_scene_light(e);
@@ -795,10 +796,10 @@ pub fn construct(e: &mut Engine, this: Ptr<ShadowSceneNode>) -> Ptr<ShadowSceneN
     } else {
         0
     };
-    copy_three_words(e, directional.wrapping_add(0xc8), COLOR_011F4998);
+    copy_three_words(e, directional.wrapping_add(0xc8), COLOR);
     let count = e.mem.u32(directional.wrapping_add(0xa8)).wrapping_add(1);
     e.mem.set_u32(directional.wrapping_add(0xa8), count);
-    copy_three_words(e, directional.wrapping_add(0xd4), COLOR_011F4998);
+    copy_three_words(e, directional.wrapping_add(0xd4), COLOR);
     let count = e.mem.u32(directional.wrapping_add(0xa8)).wrapping_add(1);
     e.mem.set_u32(directional.wrapping_add(0xa8), count);
     let sun = new_shadow_scene_light(e);
@@ -817,11 +818,11 @@ pub fn construct(e: &mut Engine, this: Ptr<ShadowSceneNode>) -> Ptr<ShadowSceneN
             .u32();
         e.vcall(base, 0x78, &args![bound]);
         let bound = e.get(this, ShadowSceneNode::m_kWorldBound);
-        let x = e.global::<u32>(POINT_011F426C);
+        let x = e.global::<u32>(POINT);
         e.mem.set_u32(bound, x);
-        let y = e.global::<u32>(POINT_011F426C + 4);
+        let y = e.global::<u32>(POINT + 4);
         e.mem.set_u32(bound + 4, y);
-        let z = e.global::<u32>(POINT_011F426C + 8);
+        let z = e.global::<u32>(POINT + 8);
         e.mem.set_u32(bound + 0xc, 0);
         e.mem.set_u32(bound + 8, z);
     }
@@ -831,7 +832,7 @@ pub fn construct(e: &mut Engine, this: Ptr<ShadowSceneNode>) -> Ptr<ShadowSceneN
     let flags = e.get(this, ShadowSceneNode::m_uFlags);
     e.set(this, ShadowSceneNode::m_uFlags, flags | 0x2000);
     e.set(this, ShadowSceneNode::bWireframe, 0);
-    copy_three_words(e, base + 0x1e4, POINT_011F426C);
+    copy_three_words(e, base + 0x1e4, POINT);
     e.set(this, ShadowSceneNode::bAllowLightRemoveQueues, 1);
 
     let memory = typed_call!(
@@ -851,14 +852,14 @@ pub fn construct(e: &mut Engine, this: Ptr<ShadowSceneNode>) -> Ptr<ShadowSceneN
     };
     assign(e, base + 0x134, fog);
 
-    let distance = x87_quiet_bits(e.global::<u32>(FOG_DISTANCE_010AD6E0));
+    let distance = x87_quiet_bits(e.global::<u32>(FOG_DISTANCE));
     let fog = e.get(this, ShadowSceneNode::spFog);
     e.mem.set_u32(fog + 0x2c, distance);
     e.mem.set_u32(fog + 0x30, distance);
     let fog = e.get(this, ShadowSceneNode::spFog);
     e.mem.set_u32(fog + 0x34, distance);
     e.mem.set_u32(fog + 0x38, distance);
-    let color = x87_quiet_bits(e.global::<u32>(FOG_COLOR_01016248));
+    let color = x87_quiet_bits(e.global::<u32>(FOG_COLOR));
     let fog = e.get(this, ShadowSceneNode::spFog);
     for offset in [0x20u32, 0x24, 0x28] {
         e.mem.set_u32(fog + offset, color);
@@ -903,8 +904,7 @@ pub fn visit_rooms(
                 .u32(camera.wrapping_add(AV_WORLD_TRANSLATE + 4 * word_index));
             e.mem.set_u32(point + 4 * word_index, value);
         }
-        let first_item;
-        if start == 0 {
+        let first_item = if start == 0 {
             let graph = e.get(this, ShadowSceneNode::pBSPortalGraph);
             e.set(this, ShadowSceneNode::bVisibleUnboundSpace, 1);
             if e.mem.u32(graph.wrapping_add(0x10)) != 0 {
@@ -919,7 +919,7 @@ pub fn visit_rooms(
             e.mem.set_u32(item + 8, 0);
             e.mem.set_u32(item, 0);
             e.mem.set_u32(item + 4, 0);
-            first_item = item;
+            item
         } else {
             let memory = e
                 .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0xa4u32])
@@ -962,8 +962,8 @@ pub fn visit_rooms(
             e.mem.set_u32(item + 8, start);
             e.mem.set_u32(item, 0);
             e.mem.set_u32(item + 4, 0);
-            first_item = item;
-        }
+            item
+        };
         e.mem.set_u32(queue + 8, 1);
         e.mem.set_u32(queue + 4, first_item);
         let mut item = first_item;
@@ -1019,7 +1019,7 @@ pub fn visit_rooms(
                 e.set(this, ShadowSceneNode::bVisibleUnboundSpace, 1);
                 (node_frustum, graph.wrapping_add(0x14))
             };
-            e.call(FRUSTUM_00C49850, &args![frustum]);
+            e.call(FRUSTUM, &args![frustum]);
             let mut portal_item = e.mem.u32(portals);
             while portal_item != 0 {
                 let portal = item_element(e, portal_item);

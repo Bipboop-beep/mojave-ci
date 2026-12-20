@@ -172,7 +172,7 @@ pub fn clear(e: &mut Engine, this: u32, free_buffer: u32) {
     let count = e.mem.u32(this + SIZE);
     let data = e.mem.u32(this + DATA);
     release_slots(e, data, count);
-    if free_buffer as u8 != 0 {
+    if free_buffer.to_le_bytes()[0] != 0 {
         release_buffer(e, this);
         e.mem.set_u32(this + DATA, 0);
         e.mem.set_u32(this + CAPACITY, 0);

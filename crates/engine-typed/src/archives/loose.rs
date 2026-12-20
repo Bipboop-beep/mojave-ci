@@ -74,7 +74,7 @@ pub fn count_newer(e: &mut Engine, this: u32, root: u32, folder: u32, time: u32)
             return 0;
         }
         strcpy_s(e, folder_copy, MAX_PATH, folder);
-        let len = strlen(e, folder_copy) as u8;
+        let len = strlen(e, folder_copy).to_le_bytes()[0];
         if len > 1 {
             e.mem.set_u8(folder_copy + u32::from(len) - 1, 0);
         }

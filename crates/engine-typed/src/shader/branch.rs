@@ -2,37 +2,37 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
-const VTABLE_010BC070: u32 = 0x010b_c070;
+const VTABLE: u32 = 0x010b_c070;
 
-const SPECULAR_VALUE_011ADBCC: u32 = 0x011a_dbcc;
+const SPECULAR_VALUE: u32 = 0x011a_dbcc;
 
-const BASE_PIXEL_010AF2D4: u32 = 0x010a_f2d4;
+const BASE_PIXEL: u32 = 0x010a_f2d4;
 
-const AMB_DIFF_DIR_TEXTURE_PIXEL_010AF21C: u32 = 0x010a_f21c;
+const AMB_DIFF_DIR_TEXTURE_PIXEL: u32 = 0x010a_f21c;
 
-const AMB_DIFF_DIR_AND_PT_PIXEL_010AF1EC: u32 = 0x010a_f1ec;
+const AMB_DIFF_DIR_AND_PT_PIXEL: u32 = 0x010a_f1ec;
 
-const DIFFUSE_DIR_PIXEL_010AF294: u32 = 0x010a_f294;
+const DIFFUSE_DIR_PIXEL: u32 = 0x010a_f294;
 
-const DIFFUSE_PT_PIXEL_010AF2B4: u32 = 0x010a_f2b4;
+const DIFFUSE_PT_PIXEL: u32 = 0x010a_f2b4;
 
-const SPECULAR_DIR_PIXEL_010AF244: u32 = 0x010a_f244;
+const SPECULAR_DIR_PIXEL: u32 = 0x010a_f244;
 
-const SPECULAR_PT_PIXEL_010AF268: u32 = 0x010a_f268;
+const SPECULAR_PT_PIXEL: u32 = 0x010a_f268;
 
-const MACRO_VC_010AED64: u32 = 0x010a_ed64;
+const MACRO_VC: u32 = 0x010a_ed64;
 
-const MACRO_TEX_010AECAC: u32 = 0x010a_ecac;
+const MACRO_TEX: u32 = 0x010a_ecac;
 
-const MACRO_SPECMULT_010AF288: u32 = 0x010a_f288;
+const MACRO_SPECMULT: u32 = 0x010a_f288;
 
-const MACRO_FOG_010AECE0: u32 = 0x010a_ece0;
+const MACRO_FOG: u32 = 0x010a_ece0;
 
-const EMPTY_01011584: u32 = 0x0101_1584;
+const EMPTY: u32 = 0x0101_1584;
 
-const FORMAT_STB1_PIXEL_010BC060: u32 = 0x010b_c060;
+const FORMAT_STB1_PIXEL: u32 = 0x010b_c060;
 
 const PIXEL_FRAME_BYTES: u32 = 0x684;
 
@@ -44,65 +44,65 @@ const PIXEL_NAME: u32 = 0x57c;
 
 const PIXEL_BLOCKS: u32 = 0x20;
 
-const PASSES_01202350: u32 = 0x0120_2350;
+const PASSES: u32 = 0x0120_2350;
 
-const PASSES_END_012023C8: u32 = 0x0120_23c8;
+const PASSES_END: u32 = 0x0120_23c8;
 
-const BASE_DESTRUCT_00B79DE0: u32 = 0x00b7_9de0;
+const BASE_DESTRUCT: u32 = 0x00b7_9de0;
 
-const CALL_00BE0870: u32 = 0x00be_0870;
+const CALL: u32 = 0x00be_0870;
 
-const AD_VERTEX_010AEB54: u32 = 0x010a_eb54;
+const AD_VERTEX: u32 = 0x010a_eb54;
 
-const ADTS_VERTEX_010AEBF4: u32 = 0x010a_ebf4;
+const ADTS_VERTEX: u32 = 0x010a_ebf4;
 
-const DIFFUSE_PT_VERTEX_010AEB34: u32 = 0x010a_eb34;
+const DIFFUSE_PT_VERTEX: u32 = 0x010a_eb34;
 
-const SPECULAR_VERTEX_010AEB14: u32 = 0x010a_eb14;
+const SPECULAR_VERTEX: u32 = 0x010a_eb14;
 
-const SIMPLE_SHADOW_VERTEX_010AE968: u32 = 0x010a_e968;
+const SIMPLE_SHADOW_VERTEX: u32 = 0x010a_e968;
 
-const BASE_VERTEX_010AEDA8: u32 = 0x010a_eda8;
+const BASE_VERTEX: u32 = 0x010a_eda8;
 
-const AMB_DIFFUSE_DIR_TEXTURE_VERTEX_010AECE4: u32 = 0x010a_ece4;
+const AMB_DIFFUSE_DIR_TEXTURE_VERTEX: u32 = 0x010a_ece4;
 
-const AMB_DIFFUSE_DIR_AND_PT_VERTEX_010AECB8: u32 = 0x010a_ecb8;
+const AMB_DIFFUSE_DIR_AND_PT_VERTEX: u32 = 0x010a_ecb8;
 
-const DIFFUSE_DIR_VERTEX_010AED68: u32 = 0x010a_ed68;
+const DIFFUSE_DIR_VERTEX: u32 = 0x010a_ed68;
 
-const DIFFUSE_PT_1X_VERTEX_010AED88: u32 = 0x010a_ed88;
+const DIFFUSE_PT_1X_VERTEX: u32 = 0x010a_ed88;
 
-const SPECULAR_DIR_VERTEX_010AED10: u32 = 0x010a_ed10;
+const SPECULAR_DIR_VERTEX: u32 = 0x010a_ed10;
 
-const SPECULAR_PT_VERTEX_010AED34: u32 = 0x010a_ed34;
+const SPECULAR_PT_VERTEX: u32 = 0x010a_ed34;
 
-const MACRO_LIGHTS_010AEB98: u32 = 0x010a_eb98;
+const MACRO_LIGHTS: u32 = 0x010a_eb98;
 
-const MACRO_PROJ_SHADOW_010AEBA0: u32 = 0x010a_eba0;
+const MACRO_PROJ_SHADOW: u32 = 0x010a_eba0;
 
-const MACRO_SPECULAR_010AEB8C: u32 = 0x010a_eb8c;
+const MACRO_SPECULAR: u32 = 0x010a_eb8c;
 
-const MACRO_POINT_010AEB0C: u32 = 0x010a_eb0c;
+const MACRO_POINT: u32 = 0x010a_eb0c;
 
-const MACRO_NUM_PT_LIGHTS_010AEAFC: u32 = 0x010a_eafc;
+const MACRO_NUM_PT_LIGHTS: u32 = 0x010a_eafc;
 
-const MACRO_SHADOWMAP_010AE95C: u32 = 0x010a_e95c;
+const MACRO_SHADOWMAP: u32 = 0x010a_e95c;
 
-const MACRO_TREE_0101C544: u32 = 0x0101_c544;
+const MACRO_TREE: u32 = 0x0101_c544;
 
-const VALUE_2_01063F3C: u32 = 0x0106_3f3c;
+const VALUE_2: u32 = 0x0106_3f3c;
 
-const VALUE_3_01063F30: u32 = 0x0106_3f30;
+const VALUE_3: u32 = 0x0106_3f30;
 
-const FORMAT_STB1_VERTEX_010BC050: u32 = 0x010b_c050;
+const FORMAT_STB1_VERTEX: u32 = 0x010b_c050;
 
-const FORMAT_STB2_VERTEX_010BC040: u32 = 0x010b_c040;
+const FORMAT_STB2_VERTEX: u32 = 0x010b_c040;
 
-const PROFILE_VS_1_1_010A93EC: u32 = 0x010a_93ec;
+const PROFILE_VS_1_1: u32 = 0x010a_93ec;
 
-const PROFILE_VS_2_0_010A93E4: u32 = 0x010a_93e4;
+const PROFILE_VS_2_0: u32 = 0x010a_93e4;
 
-const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
+const SHADER_MODEL: u32 = 0x011f_91c0;
 
 const VERTEX_FRAME_BYTES: u32 = 0xb10;
 
@@ -114,17 +114,17 @@ const VERTEX_BUFFERS: ShaderBuffers = ShaderBuffers {
 const VERTEX_SOURCES: [ShaderSource; 30] = [
     ShaderSource {
         offset: 0x60c,
-        words: &[BASE_VERTEX_010AEDA8, MACRO_TREE_0101C544, EMPTY_01011584, 0],
+        words: &[BASE_VERTEX, MACRO_TREE, EMPTY, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x658,
         words: &[
-            AMB_DIFFUSE_DIR_TEXTURE_VERTEX_010AECE4,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            MACRO_VC_010AED64,
-            EMPTY_01011584,
+            AMB_DIFFUSE_DIR_TEXTURE_VERTEX,
+            MACRO_TREE,
+            EMPTY,
+            MACRO_VC,
+            EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -132,206 +132,132 @@ const VERTEX_SOURCES: [ShaderSource; 30] = [
     ShaderSource {
         offset: 0x6a4,
         words: &[
-            AMB_DIFFUSE_DIR_TEXTURE_VERTEX_010AECE4,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            MACRO_VC_010AED64,
-            EMPTY_01011584,
+            AMB_DIFFUSE_DIR_TEXTURE_VERTEX,
+            MACRO_TREE,
+            EMPTY,
+            MACRO_VC,
+            EMPTY,
             0,
         ],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x6f0,
-        words: &[
-            AMB_DIFFUSE_DIR_AND_PT_VERTEX_010AECB8,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[AMB_DIFFUSE_DIR_AND_PT_VERTEX, MACRO_TREE, EMPTY, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x73c,
-        words: &[
-            DIFFUSE_DIR_VERTEX_010AED68,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[DIFFUSE_DIR_VERTEX, MACRO_TREE, EMPTY, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x788,
-        words: &[
-            DIFFUSE_PT_1X_VERTEX_010AED88,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[DIFFUSE_PT_1X_VERTEX, MACRO_TREE, EMPTY, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x7d4,
-        words: &[
-            BASE_VERTEX_010AEDA8,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            MACRO_VC_010AED64,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[BASE_VERTEX, MACRO_TREE, EMPTY, MACRO_VC, EMPTY, 0],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x820,
-        words: &[
-            SPECULAR_DIR_VERTEX_010AED10,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[SPECULAR_DIR_VERTEX, MACRO_TREE, EMPTY, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x86c,
-        words: &[
-            SPECULAR_PT_VERTEX_010AED34,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[SPECULAR_PT_VERTEX, MACRO_TREE, EMPTY, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x8b8,
-        words: &[
-            BASE_VERTEX_010AEDA8,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            MACRO_FOG_010AECE0,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[BASE_VERTEX, MACRO_TREE, EMPTY, MACRO_FOG, EMPTY, 0],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x1c,
-        words: &[
-            AD_VERTEX_010AEB54,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_2_01063F3C,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[AD_VERTEX, MACRO_LIGHTS, VALUE_2, MACRO_TREE, EMPTY, 0],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x68,
         words: &[
-            AD_VERTEX_010AEB54,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_2_01063F3C,
-            MACRO_PROJ_SHADOW_010AEBA0,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            AD_VERTEX,
+            MACRO_LIGHTS,
+            VALUE_2,
+            MACRO_PROJ_SHADOW,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x2c,
     },
     ShaderSource {
         offset: 0xb4,
-        words: &[
-            AD_VERTEX_010AEB54,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_3_01063F30,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[AD_VERTEX, MACRO_LIGHTS, VALUE_3, MACRO_TREE, EMPTY, 0],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x100,
         words: &[
-            AD_VERTEX_010AEB54,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_3_01063F30,
-            MACRO_PROJ_SHADOW_010AEBA0,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            AD_VERTEX,
+            MACRO_LIGHTS,
+            VALUE_3,
+            MACRO_PROJ_SHADOW,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x2c,
     },
     ShaderSource {
         offset: 0x14c,
-        words: &[ADTS_VERTEX_010AEBF4, MACRO_TREE_0101C544, EMPTY_01011584, 0],
+        words: &[ADTS_VERTEX, MACRO_TREE, EMPTY, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x198,
-        words: &[
-            ADTS_VERTEX_010AEBF4,
-            MACRO_PROJ_SHADOW_010AEBA0,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[ADTS_VERTEX, MACRO_PROJ_SHADOW, EMPTY, MACRO_TREE, EMPTY, 0],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x1e4,
-        words: &[
-            ADTS_VERTEX_010AEBF4,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_2_01063F3C,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[ADTS_VERTEX, MACRO_LIGHTS, VALUE_2, MACRO_TREE, EMPTY, 0],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x230,
         words: &[
-            ADTS_VERTEX_010AEBF4,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_2_01063F3C,
-            MACRO_PROJ_SHADOW_010AEBA0,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            ADTS_VERTEX,
+            MACRO_LIGHTS,
+            VALUE_2,
+            MACRO_PROJ_SHADOW,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x2c,
     },
     ShaderSource {
         offset: 0x27c,
-        words: &[
-            ADTS_VERTEX_010AEBF4,
-            MACRO_SPECULAR_010AEB8C,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[ADTS_VERTEX, MACRO_SPECULAR, EMPTY, MACRO_TREE, EMPTY, 0],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x2c8,
         words: &[
-            ADTS_VERTEX_010AEBF4,
-            MACRO_SPECULAR_010AEB8C,
-            EMPTY_01011584,
-            MACRO_PROJ_SHADOW_010AEBA0,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            ADTS_VERTEX,
+            MACRO_SPECULAR,
+            EMPTY,
+            MACRO_PROJ_SHADOW,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -339,13 +265,13 @@ const VERTEX_SOURCES: [ShaderSource; 30] = [
     ShaderSource {
         offset: 0x314,
         words: &[
-            ADTS_VERTEX_010AEBF4,
-            MACRO_SPECULAR_010AEB8C,
-            EMPTY_01011584,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_2_01063F3C,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            ADTS_VERTEX,
+            MACRO_SPECULAR,
+            EMPTY,
+            MACRO_LIGHTS,
+            VALUE_2,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -353,15 +279,15 @@ const VERTEX_SOURCES: [ShaderSource; 30] = [
     ShaderSource {
         offset: 0x360,
         words: &[
-            ADTS_VERTEX_010AEBF4,
-            MACRO_SPECULAR_010AEB8C,
-            EMPTY_01011584,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_2_01063F3C,
-            MACRO_PROJ_SHADOW_010AEBA0,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            ADTS_VERTEX,
+            MACRO_SPECULAR,
+            EMPTY,
+            MACRO_LIGHTS,
+            VALUE_2,
+            MACRO_PROJ_SHADOW,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
             0,
             0,
@@ -378,11 +304,11 @@ const VERTEX_SOURCES: [ShaderSource; 30] = [
     ShaderSource {
         offset: 0x3ac,
         words: &[
-            DIFFUSE_PT_VERTEX_010AEB34,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_2_01063F3C,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            DIFFUSE_PT_VERTEX,
+            MACRO_LIGHTS,
+            VALUE_2,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x34,
@@ -390,59 +316,47 @@ const VERTEX_SOURCES: [ShaderSource; 30] = [
     ShaderSource {
         offset: 0x3f8,
         words: &[
-            DIFFUSE_PT_VERTEX_010AEB34,
-            MACRO_LIGHTS_010AEB98,
-            VALUE_3_01063F30,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            DIFFUSE_PT_VERTEX,
+            MACRO_LIGHTS,
+            VALUE_3,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x444,
-        words: &[
-            SPECULAR_VERTEX_010AEB14,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[SPECULAR_VERTEX, MACRO_TREE, EMPTY, 0],
         cleared: 0x3c,
     },
     ShaderSource {
         offset: 0x490,
         words: &[
-            SPECULAR_VERTEX_010AEB14,
-            MACRO_PROJ_SHADOW_010AEBA0,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            SPECULAR_VERTEX,
+            MACRO_PROJ_SHADOW,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x4dc,
-        words: &[
-            SPECULAR_VERTEX_010AEB14,
-            MACRO_POINT_010AEB0C,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
-            0,
-        ],
+        words: &[SPECULAR_VERTEX, MACRO_POINT, EMPTY, MACRO_TREE, EMPTY, 0],
         cleared: 0x34,
     },
     ShaderSource {
         offset: 0x528,
         words: &[
-            SPECULAR_VERTEX_010AEB14,
-            MACRO_NUM_PT_LIGHTS_010AEAFC,
-            VALUE_2_01063F3C,
-            MACRO_POINT_010AEB0C,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            SPECULAR_VERTEX,
+            MACRO_NUM_PT_LIGHTS,
+            VALUE_2,
+            MACRO_POINT,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -450,13 +364,13 @@ const VERTEX_SOURCES: [ShaderSource; 30] = [
     ShaderSource {
         offset: 0x574,
         words: &[
-            SPECULAR_VERTEX_010AEB14,
-            MACRO_NUM_PT_LIGHTS_010AEAFC,
-            VALUE_3_01063F30,
-            MACRO_POINT_010AEB0C,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            SPECULAR_VERTEX,
+            MACRO_NUM_PT_LIGHTS,
+            VALUE_3,
+            MACRO_POINT,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x2c,
@@ -464,18 +378,18 @@ const VERTEX_SOURCES: [ShaderSource; 30] = [
     ShaderSource {
         offset: 0x5c0,
         words: &[
-            SIMPLE_SHADOW_VERTEX_010AE968,
-            MACRO_SHADOWMAP_010AE95C,
-            EMPTY_01011584,
-            MACRO_TREE_0101C544,
-            EMPTY_01011584,
+            SIMPLE_SHADOW_VERTEX,
+            MACRO_SHADOWMAP,
+            EMPTY,
+            MACRO_TREE,
+            EMPTY,
             0,
         ],
         cleared: 0x34,
     },
 ];
 
-const DESTRUCT_00B66F20: u32 = 0x00b6_6f20;
+const DESTRUCT: u32 = 0x00b6_6f20;
 
 use super::bs_shader::clear_pass as pass_pointer_clear;
 
@@ -503,8 +417,8 @@ fn clear_shader_pointers(e: &mut Engine, base: u32) {
     for index in 0..0xau32 {
         super::bs_shader::clear_pointer(e, base + 0x104 + 4 * index);
     }
-    let mut slot = PASSES_01202350;
-    while slot < PASSES_END_012023C8 {
+    let mut slot = PASSES;
+    while slot < PASSES_END {
         pass_pointer_clear(e, slot);
         slot += 4;
     }
@@ -529,13 +443,13 @@ pub fn load_vertex(e: &mut Engine, this: Ptr) {
                 &VERTEX_BUFFERS,
                 0x60c + 0x4c * index,
                 this + 0x8c + 4 * index,
-                FORMAT_STB1_VERTEX_010BC050,
+                FORMAT_STB1_VERTEX,
                 index,
-                PROFILE_VS_1_1_010A93EC,
+                PROFILE_VS_1_1,
                 false,
             );
         }
-        if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
+        if e.global::<i32>(SHADER_MODEL) < 2 {
             return;
         }
         for index in 0..20u32 {
@@ -545,9 +459,9 @@ pub fn load_vertex(e: &mut Engine, this: Ptr) {
                 frame,
                 &VERTEX_BUFFERS,
                 frame + 0x1c + 0x4c * index,
-                FORMAT_STB2_VERTEX_010BC040,
+                FORMAT_STB2_VERTEX,
                 Some(index),
-                PROFILE_VS_2_0_010A93E4,
+                PROFILE_VS_2_0,
                 false,
             );
             super::bs_shader::assign_pointer(e, this + 0xb4 + 4 * index, shader);
@@ -561,15 +475,15 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
     e.with_stack(PIXEL_FRAME_BYTES, |e, frame| {
         let frame = frame.addr();
         let number = frame + PIXEL_NUMBER;
-        let value = x87_load32(e.global::<u32>(SPECULAR_VALUE_011ADBCC));
+        let value = x87_load32(e.global::<u32>(SPECULAR_VALUE));
         typed_call!(crate::crt::FAMILY, 0x00ec_dd16, crate::crt::text::gcvt(e, value, crate::word_as(0xcu32), crate::word_as(number)));
-        let empty = EMPTY_01011584;
+        let empty = EMPTY;
         let blocks: [(&[u32], u32); 10] = [
-            (&[BASE_PIXEL_010AF2D4, 0], 0x44),
+            (&[BASE_PIXEL, 0], 0x44),
             (
                 &[
-                    AMB_DIFF_DIR_TEXTURE_PIXEL_010AF21C,
-                    MACRO_VC_010AED64,
+                    AMB_DIFF_DIR_TEXTURE_PIXEL,
+                    MACRO_VC,
                     empty,
                     0,
                 ],
@@ -577,22 +491,22 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
             ),
             (
                 &[
-                    AMB_DIFF_DIR_TEXTURE_PIXEL_010AF21C,
-                    MACRO_VC_010AED64,
+                    AMB_DIFF_DIR_TEXTURE_PIXEL,
+                    MACRO_VC,
                     empty,
                     0,
                 ],
                 0x3c,
             ),
-            (&[AMB_DIFF_DIR_AND_PT_PIXEL_010AF1EC, 0], 0x44),
-            (&[DIFFUSE_DIR_PIXEL_010AF294, 0], 0x44),
-            (&[DIFFUSE_PT_PIXEL_010AF2B4, 0], 0x44),
+            (&[AMB_DIFF_DIR_AND_PT_PIXEL, 0], 0x44),
+            (&[DIFFUSE_DIR_PIXEL, 0], 0x44),
+            (&[DIFFUSE_PT_PIXEL, 0], 0x44),
             (
                 &[
-                    BASE_PIXEL_010AF2D4,
-                    MACRO_TEX_010AECAC,
+                    BASE_PIXEL,
+                    MACRO_TEX,
                     empty,
-                    MACRO_VC_010AED64,
+                    MACRO_VC,
                     empty,
                     0,
                 ],
@@ -600,8 +514,8 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
             ),
             (
                 &[
-                    SPECULAR_DIR_PIXEL_010AF244,
-                    MACRO_SPECMULT_010AF288,
+                    SPECULAR_DIR_PIXEL,
+                    MACRO_SPECMULT,
                     number,
                     0,
                 ],
@@ -609,14 +523,14 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
             ),
             (
                 &[
-                    SPECULAR_PT_PIXEL_010AF268,
-                    MACRO_SPECMULT_010AF288,
+                    SPECULAR_PT_PIXEL,
+                    MACRO_SPECMULT,
                     number,
                     0,
                 ],
                 0x3c,
             ),
-            (&[BASE_PIXEL_010AF2D4, MACRO_FOG_010AECE0, empty, 0], 0x3c),
+            (&[BASE_PIXEL, MACRO_FOG, empty, 0], 0x3c),
         ];
         for (index, (words, cleared)) in blocks.iter().enumerate() {
             let block = frame + PIXEL_BLOCKS + 0x4c * u32::try_from(index).unwrap();
@@ -632,7 +546,7 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
                 continue;
             }
             engine_core::typed_call!(crate::shader::FAMILY, 0x00be_0c00, crate::shader::shader_base::make_path(e, crate::word_as(file), crate::word_as(frame + PIXEL_PATH)));
-            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![frame + PIXEL_NAME, 0x104u32, FORMAT_STB1_PIXEL_010BC060, index]); words frame + PIXEL_NAME, 0x104u32, FORMAT_STB1_PIXEL_010BC060, index);
+            typed_call!(crate::crt::FAMILY, 0x0040_6d00, crate::crt::game_wrappers::sprintf_s(e,&args![frame + PIXEL_NAME, 0x104u32, FORMAT_STB1_PIXEL, index]); words frame + PIXEL_NAME, 0x104u32, FORMAT_STB1_PIXEL, index);
             let shader = e
                 .call(
                     COMPILE_PIXEL_SHADER,
@@ -655,7 +569,7 @@ pub fn load(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.vcall(base, 0x144, &args![]);
     e.vcall(base, 0x15c, &args![]);
-    if e.global::<i32>(SHADER_MODEL_011F91C0) >= 2 {
+    if e.global::<i32>(SHADER_MODEL) >= 2 {
         e.vcall(base, 0x160, &args![]);
     }
 }
@@ -687,12 +601,12 @@ pub fn setup_geometry(e: &mut Engine, _this: Ptr, geometry: Ptr) -> bool {
 // Typed from 00bd4000
 pub fn load_table(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let mut slot = PASSES_01202350;
+    let mut slot = PASSES;
     loop {
         let pass = e.mem.u32(slot);
         e.vcall(base, 0x128, &args![pass]);
         slot += 4;
-        if slot >= PASSES_END_012023C8 {
+        if slot >= PASSES_END {
             break;
         }
     }
@@ -713,9 +627,9 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
             Ptr::new(0)
         )
     );
-    e.mem.set_u32(base, VTABLE_010BC070);
-    construct_pointer_array(e, base + 0x8c, 0x1e, DESTRUCT_00B66F20);
-    construct_pointer_array(e, base + 0x104, 0xa, DESTRUCT_00B66F20);
+    e.mem.set_u32(base, VTABLE);
+    construct_pointer_array(e, base + 0x8c, 0x1e, DESTRUCT);
+    construct_pointer_array(e, base + 0x104, 0xa, DESTRUCT);
     e.mem.set_u32(base + 0x68, 5);
     this
 }
@@ -723,7 +637,7 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
 // Typed from 00bd4570
 pub fn destroy(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.mem.set_u32(base, VTABLE_010BC070);
+    e.mem.set_u32(base, VTABLE);
     clear_shader_pointers(e, base);
     typed_call!(
         crate::crt::FAMILY,
@@ -733,7 +647,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x104),
             4,
             crate::word_as(0xau32),
-            crate::word_as(DESTRUCT_00B66F20)
+            crate::word_as(DESTRUCT)
         )
     );
     typed_call!(
@@ -744,23 +658,23 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             crate::word_as(base + 0x8c),
             4,
             crate::word_as(0x1eu32),
-            crate::word_as(DESTRUCT_00B66F20)
+            crate::word_as(DESTRUCT)
         )
     );
-    e.call(BASE_DESTRUCT_00B79DE0, &args![base]);
+    e.call(BASE_DESTRUCT, &args![base]);
 }
 
 // Typed from 00bd46a0
 pub fn reset(e: &mut Engine, this: Ptr) -> bool {
     let base = this.addr();
-    e.call(CALL_00BE0870, &args![base]);
+    e.call(CALL, &args![base]);
     clear_shader_pointers(e, base);
     true
 }
 
 // Typed from 00bd4750
 pub fn create(e: &mut Engine) -> Ptr {
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let declaration = typed_call!(
         FAMILY,
         0x00e7_6700,

@@ -4,19 +4,17 @@ use engine_core::prelude::*;
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const RENDERER_011F9508: u32 = 0x011f_9508;
+const RENDERER: u32 = 0x011f_9508;
 
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
-const LIST_CONSTRUCT_00B998E0: u32 = 0x00b9_98e0;
+const LIST_CONSTRUCT: u32 = 0x00b9_98e0;
 
-const LIST_DESTRUCT_00B5C7C0: u32 = 0x00b5_c7c0;
+const LIST_DESTRUCT: u32 = 0x00b5_c7c0;
 
-const OBJECT_011F4748: u32 = 0x011f_4748;
+const OBJECT: u32 = 0x011f_4748;
 
-const FLAG_011BF400: u32 = 0x011b_f400;
-
-const CLEARED_WORDS_00B6DD80: [u32; 14] = [
+const CLEARED_WORDS: [u32; 14] = [
     0x80, 0x78, 0x7c, 0x8c, 0x84, 0x88, 0x98, 0x90, 0x94, 0xa4, 0x9c, 0xa0, 0xa8, 0xac,
 ];
 
@@ -38,13 +36,7 @@ const LOCAL_30: u32 = 0x1c;
 
 const LOCAL_34: u32 = 0x20;
 
-const SETTING_011F941E: u32 = 0x011f_941e;
-
-const SETTING_011F941F: u32 = 0x011f_941f;
-
-const SETTING_011F9420: u32 = 0x011f_9420;
-
-const OBJECT_011F91AC: u32 = 0x011f_91ac;
+const SETTING: u32 = 0x011f_941e;
 
 const SLOT_14: u32 = 0;
 
@@ -65,7 +57,7 @@ struct ListKind {
     clears_flag: bool,
 }
 
-const LIST_KINDS_00B6E450: [ListKind; 4] = [
+const LIST_KINDS: [ListKind; 4] = [
     ListKind {
         unused: 0xc,
         kind: 0x11,
@@ -96,13 +88,13 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
-const FLAG_011A2FE4: u32 = 0x011a_2fe4;
+const FLAG: u32 = 0x011a_2fe4;
 
-const NODE_POOL_FREE_011C5F58: u32 = 0x011c_5f58;
+const NODE_POOL_FREE: u32 = 0x011c_5f58;
 
-const NODE_POOL_LOCK_011C5F80: u32 = 0x011c_5f80;
+const NODE_POOL_LOCK: u32 = 0x011c_5f80;
 
-const NODE_POOL_LOCK_COUNT_011C5F84: u32 = 0x011c_5f84;
+const NODE_POOL_LOCK_COUNT: u32 = 0x011c_5f84;
 
 const TLS_ALLOCATION_CONTEXT: u32 = 0x2b4;
 
@@ -135,7 +127,7 @@ fn surface_format_word(e: &mut Engine, surface: u32) -> u32 {
     } else {
         0
     };
-    let object = e.global::<u32>(OBJECT_011F4748);
+    let object = e.global::<u32>(OBJECT);
     e.vcall(object, 0x94, &args![format, 0x20u32, 8u32]).u32()
 }
 
@@ -196,16 +188,16 @@ fn remove_head_entry(e: &mut Engine, list: u32) {
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_fbf0,
-        crate::dispatch::refs::lock(e, crate::word_as(NODE_POOL_LOCK_011C5F80), 0)
+        crate::dispatch::refs::lock(e, crate::word_as(NODE_POOL_LOCK), 0)
     );
     e.mem.set_u32(node.wrapping_add(4), 0);
-    let free = e.mem.u32(NODE_POOL_FREE_011C5F58);
+    let free = e.mem.u32(NODE_POOL_FREE);
     e.mem.set_u32(node, free);
-    let lock_count = e.mem.u32(NODE_POOL_LOCK_COUNT_011C5F84).wrapping_sub(1);
-    e.mem.set_u32(NODE_POOL_LOCK_COUNT_011C5F84, lock_count);
-    e.mem.set_u32(NODE_POOL_FREE_011C5F58, node);
+    let lock_count = e.mem.u32(NODE_POOL_LOCK_COUNT).wrapping_sub(1);
+    e.mem.set_u32(NODE_POOL_LOCK_COUNT, lock_count);
+    e.mem.set_u32(NODE_POOL_FREE, node);
     if lock_count == 0 {
-        e.mem.set_u32_release(NODE_POOL_LOCK_011C5F80, 0);
+        e.mem.set_u32_release(NODE_POOL_LOCK, 0);
     }
     let count = e.mem.u32(list.wrapping_add(8)).wrapping_sub(1);
     e.mem.set_u32(list.wrapping_add(8), count);
@@ -259,19 +251,13 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     for array in [base, base.wrapping_add(0x3c)] {
         e.call(
             VECTOR_CONSTRUCT,
-            &args![
-                array,
-                0xcu32,
-                5u32,
-                LIST_CONSTRUCT_00B998E0,
-                LIST_DESTRUCT_00B5C7C0
-            ],
+            &args![array, 0xcu32, 5u32, LIST_CONSTRUCT, LIST_DESTRUCT],
         );
     }
-    for offset in CLEARED_WORDS_00B6DD80 {
+    for offset in CLEARED_WORDS {
         e.mem.set_u32(base.wrapping_add(offset), 0);
     }
-    let renderer = e.global::<u32>(RENDERER_011F9508);
+    let renderer = e.global::<u32>(RENDERER);
     let depth_member = base.wrapping_add(0xa8);
     e.with_stack(0x24, |e, frame| {
         let local = |offset: u32| frame.addr().wrapping_add(offset);
@@ -316,7 +302,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
             let format = surface_format_word(e, surface);
             let width = e.mem.u32(local(LOCAL_18));
             let height = e.mem.u32(local(LOCAL_14));
-            e.set_global(FLAG_011BF400, 0u32);
+            e.set_global(0x011b_f400u32, 0u32);
             let buffer = typed_call!(
                 crate::nimain::FAMILY,
                 0x00a9_fe90,
@@ -339,14 +325,14 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
                     crate::word_as(buffer)
                 )
             );
-            e.set_global(FLAG_011BF400, 1u32);
+            e.set_global(0x011b_f400u32, 1u32);
             let held = e.mem.u32(depth_member);
             e.vcall(device, 0xac, &args![held]);
         } else {
             let surface = e.vcall(device, 0xb0, &args![0u32]).u32();
             let format = surface_format_word(e, surface);
             let samples = e.mem.u32(local(LOCAL_14));
-            e.set_global(FLAG_011BF400, 0u32);
+            e.set_global(0x011b_f400u32, 0u32);
             e.mem.set_u32(local(LOCAL_34), format);
             let height = e.vcall(device, 0x90, &args![0u32]).u32();
             let width = e.vcall(device, 0x8c, &args![0u32]).u32();
@@ -363,7 +349,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
                 )
             )
             .addr();
-            e.set_global(FLAG_011BF400, 1u32);
+            e.set_global(0x011b_f400u32, 1u32);
             e.vcall(device, 0xac, &args![buffer]);
             typed_call!(
                 FAMILY,
@@ -387,7 +373,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
             let second = e.mem.u32(local(LOCAL_30));
             let height = if first > second { first } else { second };
             let format = e.mem.u32(local(LOCAL_34));
-            e.set_global(FLAG_011BF400, 0u32);
+            e.set_global(0x011b_f400u32, 0u32);
             let buffer = typed_call!(
                 crate::nimain::FAMILY,
                 0x00a9_fe90,
@@ -410,7 +396,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
                     crate::word_as(buffer)
                 )
             );
-            e.set_global(FLAG_011BF400, 1u32);
+            e.set_global(0x011b_f400u32, 1u32);
         }
     });
     let held = e.mem.u32(base.wrapping_add(0xac));
@@ -584,7 +570,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
         let mut flags = 0u32;
         let mut borrowed = [0u32; 13];
         let mut count = 0usize;
-        if e.global::<u8>(SETTING_011F941E) != 0 {
+        if e.global::<u8>(SETTING) != 0 {
             for (size, format) in [
                 (1u32, 0x24u32),
                 (1, 0x24),
@@ -593,7 +579,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
                 (0x10, 0x26),
                 (0x40, 0x26),
             ] {
-                let main = e.global::<u32>(RENDERER_011F9508);
+                let main = e.global::<u32>(RENDERER);
                 borrowed[count] = typed_call!(
                     FAMILY,
                     0x00b6_d5e0,
@@ -614,7 +600,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
                 );
                 count += 1;
             }
-            let main = e.global::<u32>(RENDERER_011F9508);
+            let main = e.global::<u32>(RENDERER);
             borrowed[count] = borrow_of_kind(
                 e,
                 this,
@@ -639,13 +625,13 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
                 slot(SLOT_14),
             ];
             for kind in [0u32, 4] {
-                let main = e.global::<u32>(RENDERER_011F9508);
+                let main = e.global::<u32>(RENDERER);
                 borrowed[count] = borrow_of_kind(e, this, main, kind, later_outs);
                 count += 1;
             }
             borrowed[count] =
-                if e.global::<u8>(SETTING_011F941F) != 0 && e.global::<u8>(SETTING_011F9420) != 0 {
-                    let main = e.global::<u32>(RENDERER_011F9508);
+                if e.global::<u8>(0x011f_941fu32) != 0 && e.global::<u8>(0x011f_9420u32) != 0 {
+                    let main = e.global::<u32>(RENDERER);
                     borrow_of_kind(e, this, main, 1, later_outs)
                 } else {
                     0
@@ -661,7 +647,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
             slot(SLOT_14),
         ];
         for kind in [3u32, 6, 6] {
-            let main = e.global::<u32>(RENDERER_011F9508);
+            let main = e.global::<u32>(RENDERER);
             borrowed[count] = borrow_of_kind(e, this, main, kind, later_outs);
             count += 1;
         }
@@ -681,7 +667,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
 
         let holder = e
             .mem
-            .u32(e.global::<u32>(OBJECT_011F91AC).wrapping_add(0x318));
+            .u32(e.global::<u32>(0x011f_91acu32).wrapping_add(0x318));
         let (source, kept) = if holder != 0 {
             (holder.wrapping_add(0x30), e.mem.u32(slot(SLOT_1C)))
         } else {
@@ -699,7 +685,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
         let inner = e.mem.u32(object.wrapping_add(0x24));
         e.vcall(inner, 0x94, &args![]);
 
-        for list in &LIST_KINDS_00B6E450 {
+        for list in &LIST_KINDS {
             let unused = base.wrapping_add(list.unused);
             let texture = if e.mem.u32(unused.wrapping_add(8)) == 0 {
                 borrow_of_kind(e, this, renderer, list.kind, later_outs)
@@ -957,8 +943,8 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
                 }
             }
         }
-        if e.mem.u8(FLAG_011A2FE4) == 0 {
-            let renderer = e.mem.u32(OBJECT_011F4748);
+        if e.mem.u8(FLAG) == 0 {
+            let renderer = e.mem.u32(OBJECT);
             typed_call!(FAMILY, 0x00b6_ee70, resize(e, this, renderer, 0));
         }
         let taken = frame + 8;
@@ -1030,7 +1016,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
                 crate::word_as(array),
                 0xc,
                 crate::word_as(5u32),
-                crate::word_as(LIST_DESTRUCT_00B5C7C0)
+                crate::word_as(LIST_DESTRUCT)
             )
         );
     }

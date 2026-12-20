@@ -18,7 +18,7 @@ const TILE_SHADER_PROPERTY_RTTI: u32 = 0x0120_07d8;
 
 const STRING_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 
-const TEXTURE_RTTI_011F444C: u32 = 0x011f_444c;
+const TEXTURE_RTTI: u32 = 0x011f_444c;
 
 const TEXTURE_SLOT_9C: u32 = 0x9c;
 
@@ -169,11 +169,7 @@ pub fn viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
         let cast = typed_call!(
             crate::dispatch::FAMILY,
             0x0065_3290,
-            crate::dispatch::scene::cast(
-                e,
-                crate::word_as(texture),
-                crate::word_as(TEXTURE_RTTI_011F444C)
-            )
+            crate::dispatch::scene::cast(e, crate::word_as(texture), crate::word_as(TEXTURE_RTTI))
         )
         .addr();
         if cast == 0 {

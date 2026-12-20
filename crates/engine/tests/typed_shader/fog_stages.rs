@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -152,15 +153,15 @@ fn shader(e: &mut Engine) -> (u32, [u32; 4]) {
     }
     (this, shaders)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
 }
 #[test]
 fn stop() {
-    check(entry!(0x00bc_5450, fog_stages::stop(Ptr) -> u8))
+    Diff::new(entry!(0x00bc_5450, fog_stages::stop(Ptr) -> u8))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(SHADER_CALL_00BE0870, |_, _| 0x1234_5602u32.into_ret());
@@ -177,7 +178,8 @@ fn stop() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00bc_5510, fog_stages::setup(Ptr) -> bool))
+    Diff::new(entry!(0x00bc_5510, fog_stages::setup(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             e.map(0x011a_d000, 0x1000);
@@ -187,7 +189,8 @@ fn setup() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_5510, fog_stages::setup(Ptr) -> bool))
+    Diff::new(entry!(0x00bc_5510, fog_stages::setup(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             e.map(0x011a_d000, 0x1000);

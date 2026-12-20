@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -151,9 +152,8 @@ fn grouping_engine(e: &mut Engine) -> (u32,) {
     let this = e.mem.alloc(0x98);
     (this,)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::scene_node::SCENE_NODE)
         .family_with_doubles(&engine_typed::pathing::PATHING)
@@ -165,10 +165,11 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn reset() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_98e0,
         batch_lists::reset(Ptr<NiTPointerList>) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         e.register(POINTER_LIST_REMOVE_ALL, |_, _| 0u32.into_ret());
         e.register(VECTOR_CONSTRUCTOR_ITERATOR, |_, a| a[0].into_ret());
@@ -182,7 +183,8 @@ fn reset() {
 }
 #[test]
 fn clear() {
-    check(entry!(0x00b9_98f0, batch_lists::clear(Ptr)))
+    Diff::new(entry!(0x00b9_98f0, batch_lists::clear(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(POINTER_LIST_REMOVE_ALL, |_, _| 0u32.into_ret());
             e.register(VECTOR_CONSTRUCTOR_ITERATOR, |_, a| a[0].into_ret());
@@ -196,7 +198,8 @@ fn clear() {
 }
 #[test]
 fn construct_lists() {
-    check(entry!(0x00b9_a530, batch_lists::construct_lists(Ptr) -> Ptr))
+    Diff::new(entry!(0x00b9_a530, batch_lists::construct_lists(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(POINTER_LIST_REMOVE_ALL, |_, _| 0u32.into_ret());
             e.register(VECTOR_CONSTRUCTOR_ITERATOR, |_, a| a[0].into_ret());
@@ -212,7 +215,8 @@ fn construct_lists() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b9_9bb0, batch_lists::destroy(Ptr) -> u32))
+    Diff::new(entry!(0x00b9_9bb0, batch_lists::destroy(Ptr) -> u32))
+        .with(check)
         .setup(|e, _| {
             e.register(POINTER_LIST_REMOVE_ALL, |_, _| 0u32.into_ret());
             e.register(VECTOR_CONSTRUCTOR_ITERATOR, |_, a| a[0].into_ret());
@@ -228,7 +232,8 @@ fn destroy() {
 }
 #[test]
 fn construct_list() {
-    check(entry!(0x00b9_a560, batch_lists::construct_list(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00b9_a560, batch_lists::construct_list(Ptr, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(PERSISTENT_LIST_CLEAR, |e, a| {
                 assert_eq!(e.mem.u32(a[0]), PERSISTENT_LIST_VTABLE);
@@ -246,10 +251,11 @@ fn construct_list() {
 #[test]
 fn construct_group() {
     for (kind, fail) in [(99u32, 0x24u32), (99, 0), (100, 0), (101, 0), (102, 0)] {
-        check(entry!(
+        Diff::new(entry!(
             0x00b9_a5b0,
             batch_lists::construct_group(Ptr<BSBatchRenderer>, u32, i32) -> Ptr<BSBatchRenderer>
         ))
+        .with(check)
         .setup(move |e, _| {
             renderer_engine(e, fail);
             let this = e.mem.alloc(0x98);
@@ -263,7 +269,8 @@ fn construct_group() {
 }
 #[test]
 fn push_front() {
-    check(entry!(0x00b9_8e20, batch_lists::push_front(Ptr, Ptr)))
+    Diff::new(entry!(0x00b9_8e20, batch_lists::push_front(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -274,7 +281,8 @@ fn push_front() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_8e20, batch_lists::push_front(Ptr, Ptr)))
+    Diff::new(entry!(0x00b9_8e20, batch_lists::push_front(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -285,7 +293,8 @@ fn push_front() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b9_8e20, batch_lists::push_front(Ptr, Ptr)))
+    Diff::new(entry!(0x00b9_8e20, batch_lists::push_front(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
@@ -300,7 +309,8 @@ fn push_front() {
 }
 #[test]
 fn destroy_group() {
-    check(entry!(0x00b9_a410, batch_lists::destroy_group(Ptr)))
+    Diff::new(entry!(0x00b9_a410, batch_lists::destroy_group(Ptr)))
+        .with(check)
         .setup(|e, _| {
             engine(e);
             quiet(e, PERSISTENT_LIST_CLEAR);
@@ -315,10 +325,11 @@ fn destroy_group() {
 }
 #[test]
 fn destroy_renderer() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_aa80,
         batch_lists::destroy_renderer(Ptr<BSBatchRenderer>)
     ))
+    .with(check)
     .translation_calls_plainly(&[0x00b9_9bc0])
     .setup(|e, _| {
         engine(e);
@@ -347,10 +358,11 @@ fn destroy_renderer() {
 }
 #[test]
 fn start_grouping() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_ac80,
         batch_lists::start_grouping(Ptr<BSBatchRenderer>, Ptr, u8, Ptr, u8)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = grouping_engine(e);
         let _cam = camera(e, [1.0, 0.0, 0.0]);
@@ -359,10 +371,11 @@ fn start_grouping() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_ac80,
         batch_lists::start_grouping(Ptr<BSBatchRenderer>, Ptr, u8, Ptr, u8)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = grouping_engine(e);
         let cam = camera(e, [1.0, 0.0, 0.0]);
@@ -372,10 +385,11 @@ fn start_grouping() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_ac80,
         batch_lists::start_grouping(Ptr<BSBatchRenderer>, Ptr, u8, Ptr, u8)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this,) = grouping_engine(e);
         let pool = e.mem.alloc(0xc);
@@ -396,10 +410,11 @@ fn start_grouping() {
 }
 #[test]
 fn stop_grouping() {
-    check(entry!(
+    Diff::new(entry!(
         0x00b9_aec0,
         batch_lists::stop_grouping(Ptr<BSBatchRenderer>)
     ))
+    .with(check)
     .setup(|e, _| {
         engine(e);
         quiet(e, PERSISTENT_LIST_CLEAR);
@@ -430,7 +445,8 @@ fn element(e: &mut Engine, head: u32, tail: u32, count: u32) -> u32 {
 #[test]
 fn delete() {
     for flags in [0, 0x100, 1] {
-        check(entry!(0x00b9_9b70, batch_lists::delete(Ptr,u32) ->Ptr))
+        Diff::new(entry!(0x00b9_9b70, batch_lists::delete(Ptr,u32) ->Ptr))
+            .with(check)
             .setup(move |e, _| {
                 engine(e);
                 quiet(e, PERSISTENT_LIST_CLEAR);

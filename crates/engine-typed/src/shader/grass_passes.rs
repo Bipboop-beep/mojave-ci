@@ -4,17 +4,11 @@ use engine_core::prelude::*;
 
 const LIGHTS_ENABLED: u32 = 0x011f_9ef0;
 
-const SETTING_011F9427: u32 = 0x011f_9427;
-
-const SETTING_011F95E4: u32 = 0x011f_95e4;
-
-const SETTING_FLAGS_011F91D8: u32 = 0x011f_91d8;
+const SETTING_FLAGS: u32 = 0x011f_91d8;
 
 const SHADER_LEVEL: u32 = 0x011f_91c0;
 
-const SETTING_011FD890: u32 = 0x011f_d890;
-
-const SETTING_011F941E: u32 = 0x011f_941e;
+const SETTING: u32 = 0x011f_941e;
 fn add_pass(e: &mut Engine, list: u32, words: [u32; 8]) {
     let [a, b, c, d, f, g, h, i] = words;
     typed_call!(
@@ -64,7 +58,14 @@ fn build_passes(e: &mut Engine, base: u32, geometry: u32) {
     e.mem.set_u32(list + 0x10, 0);
     e.with_stack(4, |e, iterator| {
         let lights = if e.global::<u8>(LIGHTS_ENABLED) != 0 {
-            u16::try_from(typed_call!(crate::draw::FAMILY, 0x00b7_07d0, crate::draw::lights::active_non_shadow_light_count(e, crate::word_as(base))) & 0xffff).unwrap()
+            u16::try_from(
+                typed_call!(
+                    crate::draw::FAMILY,
+                    0x00b7_07d0,
+                    crate::draw::lights::active_non_shadow_light_count(e, crate::word_as(base))
+                ) & 0xffff,
+            )
+            .unwrap()
         } else {
             0
         };
@@ -72,15 +73,15 @@ fn build_passes(e: &mut Engine, base: u32, geometry: u32) {
         let wide = flags & 0x400 != 0;
         let long = flags & 0x1000 != 0;
         let extra = flags & 0x2000 != 0;
-        let special = e.global::<u8>(SETTING_011F9427) == 0
-            && e.global::<u32>(SETTING_011F95E4) != 0
-            && e.global::<u8>(SETTING_FLAGS_011F91D8) & 0x20 != 0
+        let special = e.global::<u8>(0x011f_9427u32) == 0
+            && e.global::<u32>(0x011f_95e4u32) != 0
+            && e.global::<u8>(SETTING_FLAGS) & 0x20 != 0
             && e.global::<i32>(SHADER_LEVEL) >= 2
             && {
-                let value: u32 = e.global(SETTING_011FD890);
+                let value: u32 = e.global(0x011f_d890u32);
                 engine_core::x87::x87_fistp64_chop(X87Ext::load32(value)) & 0xffff_ffff != 0
             };
-        let mut pass = if e.global::<u8>(SETTING_011F941E) != 0 {
+        let mut pass = if e.global::<u8>(SETTING) != 0 {
             0x246
         } else {
             0
@@ -92,18 +93,42 @@ fn build_passes(e: &mut Engine, base: u32, geometry: u32) {
         let list = e.mem.u32(base + 0x3c);
         add_pass(e, list, [geometry, pass, 1, 0, 0, 0, 0, 0]);
         if lights > 0 {
-            let light = typed_call!(crate::draw::FAMILY, 0x00b7_0600, crate::draw::lights::first_active_non_shadow_light(e, crate::word_as(base), crate::word_as(iterator)));
+            let light = typed_call!(
+                crate::draw::FAMILY,
+                0x00b7_0600,
+                crate::draw::lights::first_active_non_shadow_light(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(iterator)
+                )
+            );
             let list = e.mem.u32(base + 0x3c);
             let count = e.mem.u32(list + 0x10);
             let passes = e.mem.u32(list + 4);
             let last = e
                 .mem
                 .u32(passes.wrapping_add(count.wrapping_mul(4)).wrapping_sub(4));
-            typed_call!(FAMILY, 0x00ba_8c50, crate::shader::pass_list::set_lights(e, Ptr::new(last), 1, crate::varargs::Call([light])); words last, 1u32, light);
+            typed_call!(
+                FAMILY,
+                0x00ba_8c50,
+                crate::shader::pass_list::set_lights(
+                    e,
+                    Ptr::new(last),
+                    1,
+                    crate::varargs::Call([light])
+                )
+            );
         }
-        if e.global::<i32>(SHADER_LEVEL) >= 3 && e.global::<u8>(SETTING_FLAGS_011F91D8) & 0x10 != 0
-        {
-            let mut light = typed_call!(crate::draw::FAMILY, 0x00b7_0590, crate::draw::lights::first_active_light(e, crate::word_as(base), crate::word_as(iterator)));
+        if e.global::<i32>(SHADER_LEVEL) >= 3 && e.global::<u8>(SETTING_FLAGS) & 0x10 != 0 {
+            let mut light = typed_call!(
+                crate::draw::FAMILY,
+                0x00b7_0590,
+                crate::draw::lights::first_active_light(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(iterator)
+                )
+            );
             while light != 0 {
                 if e.mem.u8(light + 0xec) != 0 {
                     let list = e.mem.u32(base + 0x3c);
@@ -115,12 +140,21 @@ fn build_passes(e: &mut Engine, base: u32, geometry: u32) {
                     };
                     add_pass(e, list, [geometry, light_pass, 0, 1, light, 0, 0, 0]);
                 }
-                light = typed_call!(crate::draw::FAMILY, 0x00b7_0680, crate::draw::lights::next_active_light(e, crate::word_as(base), crate::word_as(iterator)));
+                light = typed_call!(
+                    crate::draw::FAMILY,
+                    0x00b7_0680,
+                    crate::draw::lights::next_active_light(
+                        e,
+                        crate::word_as(base),
+                        crate::word_as(iterator)
+                    )
+                );
             }
         }
     });
 }
 // Typed from 00b60790
+#[allow(clippy::too_many_arguments)]
 pub fn passes(
     e: &mut Engine,
     this: Ptr,

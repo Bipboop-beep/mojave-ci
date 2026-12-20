@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -10,9 +11,8 @@ const NODE_CONSTRUCT: u32 = 0x00bc_2bd0;
 const NI_NODE_IS_EQUAL: u32 = 0x00a5_e600;
 
 const FLOAT4_EQUAL_00A92660: u32 = 0x00a9_2660;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::culling::CULLING)
@@ -20,7 +20,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn create() {
-    check(entry!(0x00bc_2cb0, node_factory::create() -> Ptr))
+    Diff::new(entry!(0x00bc_2cb0, node_factory::create() -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(NI_ALLOCATE, |_, _| Ret::default());
             e.register(NODE_CONSTRUCT, |_, _| panic!("no object"));
@@ -28,7 +29,8 @@ fn create() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_2cb0, node_factory::create() -> Ptr))
+    Diff::new(entry!(0x00bc_2cb0, node_factory::create() -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(NI_ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
             e.register(NODE_CONSTRUCT, |_, a| Ret {
@@ -42,7 +44,8 @@ fn create() {
 }
 #[test]
 fn equal() {
-    check(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             const ANSWERS: u32 = 0x03f0_0000;
 
@@ -59,7 +62,8 @@ fn equal() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             const ANSWERS: u32 = 0x03f0_0000;
 
@@ -77,7 +81,8 @@ fn equal() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             const ANSWERS: u32 = 0x03f0_0000;
 
@@ -96,7 +101,8 @@ fn equal() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             const ANSWERS: u32 = 0x03f0_0000;
 
@@ -115,7 +121,8 @@ fn equal() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+    Diff::new(entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             const ANSWERS: u32 = 0x03f0_0000;
 

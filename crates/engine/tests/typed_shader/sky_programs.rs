@@ -7,6 +7,7 @@ const VERTEX_PROFILE: u32 = 0x0f40_0000;
 const PIXEL_PROFILE: u32 = 0x0f40_0010;
 
 use super::branch::vobject;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -183,9 +184,8 @@ const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const SHADER_DATA_CONSTRUCT: u32 = 0x00ba_f3c0;
 
 const SHADER_DATA_CONVERT: u32 = 0x00bb_0180;
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
@@ -193,7 +193,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00b8_8670, sky_programs::destroy(Ptr)))
+    Diff::new(entry!(0x00b8_8670, sky_programs::destroy(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             noop(e, &[VECTOR_DESTRUCT, BS_SHADER_DESTRUCT]);
@@ -210,7 +211,8 @@ fn destroy() {
 }
 #[test]
 fn bind() {
-    check(entry!(0x00b8_9970, sky_programs::bind(Ptr) -> bool))
+    Diff::new(entry!(0x00b8_9970, sky_programs::bind(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(CALL_00BE0870, |_, _| 1u32.into_ret());
@@ -225,7 +227,8 @@ fn bind() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00b8_84b0, sky_programs::setup(Ptr)))
+    Diff::new(entry!(0x00b8_84b0, sky_programs::setup(Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = vobject(e, 0xe4, &[]);
@@ -239,7 +242,8 @@ fn setup() {
 }
 #[test]
 fn reload() {
-    check(entry!(0x00b8_9960, sky_programs::reload(Ptr) -> bool))
+    Diff::new(entry!(0x00b8_9960, sky_programs::reload(Ptr) -> bool))
+        .with(check)
         .setup(|e, _| {
             pass_rig(e);
             e.register(VERTEX_PROFILE_00B4F3E0, |_, _| 0x0f40_0000u32.into_ret());
@@ -254,7 +258,8 @@ fn reload() {
 }
 #[test]
 fn create_maps() {
-    check(entry!(0x00b8_99a0, sky_programs::create_maps(u32)))
+    Diff::new(entry!(0x00b8_99a0, sky_programs::create_maps(u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             for page in [0x0101_2000u32, 0x0101_3000, 0x010a_f000, 0x011a_9000] {
@@ -290,7 +295,8 @@ fn create_maps() {
 
 #[test]
 fn create() {
-    check(entry!(0x00b8_a390, sky_programs::create() ->Ptr))
+    Diff::new(entry!(0x00b8_a390, sky_programs::create() ->Ptr))
+        .with(check)
         .setup(move |e, _| {
             super::beam::creator(e, 0x00b8_a1f0, &[0x00b8_74f0, 0x00b8_87c0]);
             vec![]
@@ -301,7 +307,8 @@ fn create() {
 
 #[test]
 fn construct() {
-    check(entry!(0x00b8_a1f0, sky_programs::construct(Ptr) ->Ptr))
+    Diff::new(entry!(0x00b8_a1f0, sky_programs::construct(Ptr) ->Ptr))
+        .with(check)
         .setup(move |e, _| {
             rig(e);
             e.map(0x011a_9000, 0x1000);
@@ -319,7 +326,8 @@ fn construct() {
 
 #[test]
 fn load() {
-    check(entry!(0x00b8_74f0, sky_programs::load(Ptr)))
+    Diff::new(entry!(0x00b8_74f0, sky_programs::load(Ptr)))
+        .with(check)
         .setup(move |e, _| {
             loader_rig(e);
             e.register(VERTEX_PROFILE_00B4F3E0, |_, _| VERTEX_PROFILE.into_ret());
@@ -330,8 +338,10 @@ fn load() {
             e.register(GCVT, |e, a| {
                 let value = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32));
                 assert_eq!(a[2], 0xc);
-                e.mem
-                    .set_u32(a[3], engine_core::x87::fistp_chop(value).cast_unsigned());
+                e.mem.set_u32(
+                    a[3],
+                    u32::from_ne_bytes(engine_core::x87::fistp_chop(value).to_ne_bytes()),
+                );
                 Ret::default()
             });
             e.map(0x011f_f000, 0x1000);
@@ -347,7 +357,8 @@ fn load() {
 
 #[test]
 fn load_passes() {
-    check(entry!(0x00b8_87c0, sky_programs::load_passes(Ptr) ->bool))
+    Diff::new(entry!(0x00b8_87c0, sky_programs::load_passes(Ptr) ->bool))
+        .with(check)
         .setup(move |e, _| {
             pass_rig(e);
             let this = e.mem.alloc(0xe4);

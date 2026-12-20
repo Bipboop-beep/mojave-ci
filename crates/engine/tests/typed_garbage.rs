@@ -441,3 +441,6 @@ fn garbage_collector_core() {
         .run()
         .assert_same();
 }
+
+#[path = "gamebryo/configure.rs"]
+mod configure;

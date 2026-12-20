@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -224,9 +225,8 @@ fn property(e: &mut Engine, count: u32, targets: &[u32]) -> Ptr<Particles> {
     e.mem.set_u16(this.addr() + 0x126, targets.len() as u16);
     this
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -275,10 +275,11 @@ fn random_lifetime_rounds_before_scaling() {
 
 #[test]
 fn init() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_6e00,
         particle_data::init(Ptr<Particles>, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 2, vec![]);
         e.register(BS_RANDOM_CONSTRUCT, STUB);
@@ -309,10 +310,11 @@ fn init() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_6e00,
         particle_data::init(Ptr<Particles>, f32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 0, vec![]);
         let this = property(e, 1, &[]);
@@ -324,10 +326,11 @@ fn init() {
 }
 #[test]
 fn emit_second() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_71d0,
         particle_data::emit_second(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 2, vec![32767, 32767, 0]);
         let target = object(e);
@@ -338,10 +341,11 @@ fn emit_second() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_71d0,
         particle_data::emit_second(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![0, 32767, 0]);
         let target = object(e);
@@ -351,10 +355,11 @@ fn emit_second() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_71d0,
         particle_data::emit_second(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![]);
         let this = property(e, 1, &[]);
@@ -366,14 +371,16 @@ fn emit_second() {
 }
 #[test]
 fn instance_index() {
-    check(entry!(0x00ba_73a0, particle_data::instance_index() -> u32))
+    Diff::new(entry!(0x00ba_73a0, particle_data::instance_index() -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e, 3, vec![]);
             vec![]
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_73a0, particle_data::instance_index() -> u32))
+    Diff::new(entry!(0x00ba_73a0, particle_data::instance_index() -> u32))
+        .with(check)
         .setup(|e, _| {
             rig(e, 3, vec![]);
             let block = e.mem.alloc(0x30);
@@ -386,10 +393,11 @@ fn instance_index() {
 }
 #[test]
 fn update_geometry() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7420,
         particle_data::update_geometry(Ptr<BSShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![]);
         let this = e.new_object::<BSShaderProperty>();
@@ -412,10 +420,11 @@ fn update_geometry() {
 }
 #[test]
 fn copy_streams() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_74a0,
         particle_data::copy_streams(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 2, vec![0, 1, 3]);
         let skipped = object(e);
@@ -436,10 +445,11 @@ fn copy_streams() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_74a0,
         particle_data::copy_streams(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![1, 0]);
         let target = object(e);
@@ -452,10 +462,11 @@ fn copy_streams() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_74a0,
         particle_data::copy_streams(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         const STREAMS_READY: u32 = 0x0f00_008c;
         rig(e, 1, vec![0, 0]);
@@ -491,10 +502,11 @@ fn copy_streams() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_74a0,
         particle_data::copy_streams(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         const STREAMS_READY: u32 = 0x0f00_008c;
         rig(e, 1, vec![0, 0, 0, 32767, 0]);
@@ -522,10 +534,11 @@ fn copy_streams() {
 }
 #[test]
 fn emit_first() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7860,
         particle_data::emit_first(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![0, 32767, 32767, 0]);
         let target = object(e);
@@ -539,10 +552,11 @@ fn emit_first() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7860,
         particle_data::emit_first(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 2, vec![0, 0, 32767, 0]);
         let target = object(e);
@@ -555,10 +569,11 @@ fn emit_first() {
 }
 #[test]
 fn update() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7b60,
         particle_data::update(Ptr<Particles>, f32, u8, u8)
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         rig(e, 4, vec![0, 32767, 0, 32767]);
@@ -584,10 +599,11 @@ fn update() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7b60,
         particle_data::update(Ptr<Particles>, f32, u8, u8)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 3, vec![]);
         let this = property(e, 3, &[]);
@@ -606,10 +622,11 @@ fn update() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7b60,
         particle_data::update(Ptr<Particles>, f32, u8, u8)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![]);
         let this = property(e, 1, &[]);
@@ -643,10 +660,11 @@ fn update() {
 }
 #[test]
 fn construct() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7f70,
         particle_data::construct(Ptr<Particles>) -> Ptr<Particles>
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 2, vec![]);
         e.register(POINTER_ARRAY_ALLOCATE, |e, a| {
@@ -658,10 +676,11 @@ fn construct() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7f70,
         particle_data::construct(Ptr<Particles>) -> Ptr<Particles>
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![]);
         e.register(POINTER_ARRAY_ALLOCATE, |e, a| {
@@ -675,7 +694,8 @@ fn construct() {
 }
 #[test]
 fn destroy() {
-    check(entry!(0x00ba_7df0, particle_data::destroy(Ptr<Particles>)))
+    Diff::new(entry!(0x00ba_7df0, particle_data::destroy(Ptr<Particles>)))
+        .with(check)
         .setup(|e, _| {
             rig(e, 2, vec![]);
             e.register(POINTER_ARRAY_ALLOCATE, |e, a| {
@@ -699,10 +719,11 @@ fn destroy() {
 }
 #[test]
 fn delete() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_8270,
         particle_data::delete(Ptr<Particles>, u8) -> Ptr<Particles>
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![]);
         e.register(POINTER_ARRAY_ALLOCATE, |e, a| {
@@ -716,10 +737,11 @@ fn delete() {
 }
 #[test]
 fn clone_property() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_82a0,
         particle_data::clone_property(Ptr<Particles>, u32) -> u32
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![]);
         e.register(POINTER_ARRAY_ALLOCATE, |e, a| {
@@ -733,10 +755,11 @@ fn clone_property() {
 }
 #[test]
 fn viewer_strings() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_7f20,
         particle_data::viewer_strings(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         rig(e, 1, vec![]);
         e.register(POINTER_ARRAY_ALLOCATE, |e, a| {
@@ -760,10 +783,11 @@ fn viewer_strings() {
 #[test]
 fn collect_targets() {
     for kind in 0..4u32 {
-        check(entry!(
+        Diff::new(entry!(
             0x00ba_8560,
             particle_data::collect_targets(Ptr<Particles>, u32)
         ))
+        .with(check)
         .setup(move |e, _| {
             let (this, node, unlit) = targets(e);
             e.set(this, Particles::eEmitterType, kind);
@@ -823,10 +847,11 @@ fn targets(e: &mut Engine) -> (Ptr<Particles>, u32, u32) {
 }
 #[test]
 fn collect_geometry() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_8320,
         particle_data::collect_geometry(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(move |e, _| {
         let (this, node, _) = targets(e);
         vec![this.addr(), node]
@@ -837,10 +862,11 @@ fn collect_geometry() {
 
 #[test]
 fn collect_target() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_8480,
         particle_data::collect_target(Ptr<Particles>, u32)
     ))
+    .with(check)
     .setup(move |e, _| {
         let (this, node, _) = targets(e);
         vec![this.addr(), node]

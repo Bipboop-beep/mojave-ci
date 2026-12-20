@@ -760,6 +760,7 @@ fn set_persistent_1e() {
         0x0056_4a00,
         refr_lifecycle::set_persistent_1e(u32, u8)
     ))
+    .goes_by_address(&[0x00b4_f9a0])
     .with_byte()
     .run()
     .assert_same();

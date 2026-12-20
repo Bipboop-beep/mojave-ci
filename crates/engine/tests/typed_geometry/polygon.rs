@@ -1,3 +1,4 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -5,9 +6,8 @@ use engine_typed::geometry::{polygon, GEOMETRY};
 
 use engine_typed::{pathing::layout::SimpleArray, shader::layout::NiTArray};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family(&leaf::LEAVES)
         // The native array movers copy the elements directly instead of calling memmove.
         .ignore_calls(&[0x00ec_7230])
@@ -152,10 +152,11 @@ fn indices(e: &mut Engine, p: u32, offset: u32, ids: &[u16]) {
 }
 #[test]
 fn projection_and_area() {
-    check(entry!(
+    Diff::new(entry!(
         0x00c4_c530,
         polygon::transform_points(Ptr, u32, Ptr, Ptr, Ptr, Ptr)
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 2]), Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, c| {
         let m = e.mem.alloc(52);
@@ -181,16 +182,18 @@ fn projection_and_area() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c4_dcf0,
         polygon::orientation(Ptr, f32, f32, f32, f32, f32, f32, f32, f32, f32) -> i32
     ))
+    .with(check)
     .inputs(&[Input::Of(&[0, 0xbf80_0000, 0x3f80_0000, 0x7fa0_1234])])
     .setup(|_, c| vec![0, 0, 0, 1, 1.0f32.to_bits(), 0, 2, 0, c.word(0), 3])
     .run()
     .assert_same();
 
-    check(entry!(0x00c4_d9d0, polygon::signed_area(Ptr) -> f32))
+    Diff::new(entry!(0x00c4_d9d0, polygon::signed_area(Ptr) -> f32))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let p = world(e, c.word(0));
@@ -199,7 +202,8 @@ fn projection_and_area() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_cf00, polygon::flatten(Ptr)))
+    Diff::new(entry!(0x00c4_cf00, polygon::flatten(Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let p = world(e, c.word(0));
@@ -208,7 +212,8 @@ fn projection_and_area() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_ce00, polygon::center(Ptr)))
+    Diff::new(entry!(0x00c4_ce00, polygon::center(Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let p = world(e, c.word(0));
@@ -217,7 +222,8 @@ fn projection_and_area() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_cdc0, polygon::prepare(Ptr)))
+    Diff::new(entry!(0x00c4_cdc0, polygon::prepare(Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let p = world(e, c.word(0));
@@ -226,7 +232,8 @@ fn projection_and_area() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_db20, polygon::build_outline(Ptr)))
+    Diff::new(entry!(0x00c4_db20, polygon::build_outline(Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let p = world(e, c.word(0));
@@ -238,7 +245,8 @@ fn projection_and_area() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_e900, polygon::reverse(Ptr<SimpleArray>)))
+    Diff::new(entry!(0x00c4_e900, polygon::reverse(Ptr<SimpleArray>)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let p = world(e, c.word(0));
@@ -247,7 +255,8 @@ fn projection_and_area() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_da80, polygon::triangle_area(Ptr, u32, u32, u32) -> f32))
+    Diff::new(entry!(0x00c4_da80, polygon::triangle_area(Ptr, u32, u32, u32) -> f32))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 3])])
         .setup(|e, c| vec![world(e, 2), 0, c.word(0), 2])
         .run()
@@ -255,7 +264,8 @@ fn projection_and_area() {
 }
 #[test]
 fn clipping() {
-    check(entry!(0x00c4_dd60, polygon::is_ear(Ptr, u32, u32, u32) -> bool))
+    Diff::new(entry!(0x00c4_dd60, polygon::is_ear(Ptr, u32, u32, u32) -> bool))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, c| {
             let p = world(e, 5);
@@ -270,21 +280,25 @@ fn clipping() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_de80, polygon::contains_triangle(Ptr, f32, f32, u32, u32, u32) -> bool))
-        .inputs(&[
-            Input::Of(&[0, 0x3f80_0000, 0x4040_0000, 0x40a0_0000]),
-            Input::Of(&[0xbf80_0000, 0x4000_0000, 0x40a0_0000]),
-        ])
-        .setup(|e, c| {
-            let p = world(e, 2);
-            indices(e, p, 8, &[0, 1, 2, 2, 3, 0]);
-            e.mem.set_u32(p + 0x28, 2);
-            vec![p, c.word(0), c.word(1), 0, 1, 2]
-        })
-        .run()
-        .assert_same();
+    Diff::new(
+        entry!(0x00c4_de80, polygon::contains_triangle(Ptr, f32, f32, u32, u32, u32) -> bool),
+    )
+    .with(check)
+    .inputs(&[
+        Input::Of(&[0, 0x3f80_0000, 0x4040_0000, 0x40a0_0000]),
+        Input::Of(&[0xbf80_0000, 0x4000_0000, 0x40a0_0000]),
+    ])
+    .setup(|e, c| {
+        let p = world(e, 2);
+        indices(e, p, 8, &[0, 1, 2, 2, 3, 0]);
+        e.mem.set_u32(p + 0x28, 2);
+        vec![p, c.word(0), c.word(1), 0, 1, 2]
+    })
+    .run()
+    .assert_same();
 
-    check(entry!(0x00c4_e0a0, polygon::contains(Ptr, f32, f32) -> bool))
+    Diff::new(entry!(0x00c4_e0a0, polygon::contains(Ptr, f32, f32) -> bool))
+        .with(check)
         .inputs(&[
             Input::Of(&[0, 0x3f80_0000, 0x4040_0000, 0x40a0_0000]),
             Input::Of(&[0xbf80_0000, 0x4000_0000, 0x40a0_0000]),
@@ -298,7 +312,8 @@ fn clipping() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_cf80, polygon::triangulate(Ptr)))
+    Diff::new(entry!(0x00c4_cf80, polygon::triangulate(Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[1, 2, 4, 5]), Input::Flag])
         .setup(|e, c| {
             let p = world(e, c.word(0));
@@ -312,7 +327,8 @@ fn clipping() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_e160, polygon::make_shape(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00c4_e160, polygon::make_shape(Ptr, u32) -> u32))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = world(e, 1);
@@ -324,7 +340,8 @@ fn clipping() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_e1e0, polygon::make_data(Ptr) -> u32))
+    Diff::new(entry!(0x00c4_e1e0, polygon::make_data(Ptr) -> u32))
+        .with(check)
         .inputs(&[Input::Flag, Input::Of(&[0x4020_0000, 0x7fa0_1234])])
         .setup(|e, c| {
             let p = world(e, 2);
@@ -341,12 +358,14 @@ fn clipping() {
 }
 #[test]
 fn lifetime() {
-    check(entry!(0x00c4_ca80, polygon::construct(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c4_ca80, polygon::construct(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| vec![world(e, 2)])
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_cba0, polygon::with_points(Ptr, Ptr) -> Ptr))
+    Diff::new(entry!(0x00c4_cba0, polygon::with_points(Ptr, Ptr) -> Ptr))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, c| {
             let p = world(e, c.word(0));
@@ -355,7 +374,8 @@ fn lifetime() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c4_ccd0, polygon::destroy(Ptr)))
+    Diff::new(entry!(0x00c4_ccd0, polygon::destroy(Ptr)))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = world(e, 1);
@@ -373,7 +393,8 @@ fn lifetime() {
         .run()
         .assert_same();
 
-    check(entry!(0x0049_e3e0, polygon::delete(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x0049_e3e0, polygon::delete(Ptr, u32) -> Ptr))
+        .with(check)
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = world(e, 1);
@@ -393,10 +414,11 @@ fn lifetime() {
 }
 #[test]
 fn array_changes() {
-    check(entry!(
+    Diff::new(entry!(
         0x00c4_e760,
         polygon::remove_point(Ptr<SimpleArray>, u32, u8)
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[4, 16, 0x401, 0x801, 0x804]),
         Input::Of(&[0, 1, 3]),
@@ -406,10 +428,11 @@ fn array_changes() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c4_e9b0,
         polygon::remove_order(Ptr<SimpleArray>, u32, u8)
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[4, 16, 0x401, 0x801, 0x804]),
         Input::Of(&[0, 1, 3]),
@@ -419,10 +442,11 @@ fn array_changes() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c4_eb50,
         polygon::remove_index(Ptr<SimpleArray>, u32, u8)
     ))
+    .with(check)
     .inputs(&[
         Input::Of(&[4, 16, 0x401, 0x801, 0x804]),
         Input::Of(&[0, 1, 3]),
@@ -432,10 +456,11 @@ fn array_changes() {
     .run()
     .assert_same();
 
-    check(entry!(
+    Diff::new(entry!(
         0x00c4_c8d0,
         polygon::append(Ptr<NiTArray>, u32) -> u32
     ))
+    .with(check)
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         world(e, 0);
@@ -451,7 +476,8 @@ fn array_changes() {
     .run()
     .assert_same();
 
-    check(entry!(0x00c4_c920, polygon::resize(Ptr<NiTArray>, u32)))
+    Diff::new(entry!(0x00c4_c920, polygon::resize(Ptr<NiTArray>, u32)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 4, 6])])
         .setup(|e, c| {
             world(e, 0);
@@ -469,7 +495,8 @@ fn array_changes() {
 }
 #[test]
 fn extra_data() {
-    check(entry!(0x00c5_4040, polygon::copy_marks(Ptr, Ptr, Ptr)))
+    Diff::new(entry!(0x00c5_4040, polygon::copy_marks(Ptr, Ptr, Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             let p = e.mem.alloc(64);
@@ -484,7 +511,8 @@ fn extra_data() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c5_4dd0, polygon::copy_bounds(Ptr, Ptr, Ptr)))
+    Diff::new(entry!(0x00c5_4dd0, polygon::copy_bounds(Ptr, Ptr, Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             let p = e.mem.alloc(64);
@@ -499,7 +527,8 @@ fn extra_data() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c5_ced0, polygon::scissor_shape(Ptr, u32, u32, u32, u32) -> Ptr))
+    Diff::new(entry!(0x00c5_ced0, polygon::scissor_shape(Ptr, u32, u32, u32, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(0x00a7_44a0, |_, a| ret(a[0]));
             vec![e.mem.alloc(0xd4), 2, 5, 8, 11]
@@ -507,7 +536,8 @@ fn extra_data() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c6_3ab0, polygon::decal_data(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00c6_3ab0, polygon::decal_data(Ptr, u32) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.register(0x00a7_b2e0, |_, a| ret(a[0]));
             let p = e.mem.alloc(64);
@@ -517,7 +547,8 @@ fn extra_data() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c6_4640, polygon::decal_group(Ptr) -> Ptr))
+    Diff::new(entry!(0x00c6_4640, polygon::decal_group(Ptr) -> Ptr))
+        .with(check)
         .setup(|e, _| {
             e.map(0x011f_426c, 12);
             e.mem.write(0x011f_426c, b"abcdefghijkl");
@@ -526,7 +557,8 @@ fn extra_data() {
         .run()
         .assert_same();
 
-    check(entry!(0x00c6_4710, polygon::clear_list(Ptr)))
+    Diff::new(entry!(0x00c6_4710, polygon::clear_list(Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, c| {
             let l = e.mem.alloc(12);

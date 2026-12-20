@@ -2,11 +2,11 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const SECOND_THREAD_ENABLED_011F94B4: u32 = 0x011f_94b4;
+const SECOND_THREAD_ENABLED: u32 = 0x011f_94b4;
 
-const THREAD_ARGUMENT_01200080: u32 = 0x0120_0080;
+const THREAD_ARGUMENT: u32 = 0x0120_0080;
 
-const THREAD_CODE_00BA3190: u32 = 0x00ba_3190;
+const THREAD_CODE: u32 = 0x00ba_3190;
 
 const THREAD_NAME: u32 = 0x010b_7f84;
 
@@ -32,7 +32,7 @@ const BS_CULLING_PROCESS_VTABLE: u32 = 0x0101_e2ec;
 
 const RENDERING_THREAD_VTABLE: u32 = 0x010b_7f50;
 
-const BS_THREAD_DESTROY_00AA63C0: u32 = 0x00aa_63c0;
+const BS_THREAD_DESTROY: u32 = 0x00aa_63c0;
 
 const BS_THREAD_INITIALIZE: u32 = 0x00aa_6430;
 
@@ -42,23 +42,21 @@ const BS_THREAD_SET_THREAD_PRIORITY: u32 = 0x00aa_6560;
 
 const BS_THREAD_SET_NAME: u32 = 0x00aa_6540;
 
-const FORMAT_00406D00: u32 = 0x0040_6d00;
-
 const DEFAULT_THREAD_NAME_FORMAT: u32 = 0x010b_7f64;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
 const CLOSE_HANDLE: u32 = 0x00fd_f07c;
 
-const RENDERING_SYSTEM_01200088: u32 = 0x0120_0088;
+const RENDERING_SYSTEM: u32 = 0x0120_0088;
 
-const TASK_1_LIST_012000F0: u32 = 0x0120_00f0;
+const TASK_1_LIST: u32 = 0x0120_00f0;
 
-const TASKS_END_012003D0: u32 = 0x0120_03d0;
+const TASKS_END: u32 = 0x0120_03d0;
 
-const THREAD_1_STAGE_COUNT_012000AC: u32 = 0x0120_00ac;
+const THREAD_1_STAGE_COUNT: u32 = 0x0120_00ac;
 
-const THREAD_1_STAGE_HANDLE_012000B0: u32 = 0x0120_00b0;
+const THREAD_1_STAGE_HANDLE: u32 = 0x0120_00b0;
 
 const TLS_ALLOCATION_CONTEXT: u32 = 0x2bc;
 
@@ -84,7 +82,7 @@ pub fn add_thread(
     }
     let slot = this
         .addr()
-        .wrapping_add((index.cast_unsigned()).wrapping_mul(4));
+        .wrapping_add((u32::from_ne_bytes(index.to_ne_bytes())).wrapping_mul(4));
     if e.mem.u32(slot) != 0 {
         return;
     }
@@ -125,7 +123,7 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     e.call(CLOSE_HANDLE, &args![handle]);
     let handle = e.mem.u32(base + 0x34);
     e.call(CLOSE_HANDLE, &args![handle]);
-    e.call(BS_THREAD_DESTROY_00AA63C0, &args![base]);
+    e.call(BS_THREAD_DESTROY, &args![base]);
     if flags & 1 != 0 {
         e.call(MEMORY_DEALLOCATE, &args![FRUSTUM_ALLOCATOR, base]);
     }
@@ -135,14 +133,14 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 // Typed from 00ba3190
 pub fn run(e: &mut Engine) {
     let mut stage = 1i32;
-    let mut task = TASK_1_LIST_012000F0;
+    let mut task = TASK_1_LIST;
     loop {
         typed_call!(
             FAMILY,
             0x00ba_3130,
             crate::shader::tasks::wait_thread_stage(
                 e,
-                crate::word_as(RENDERING_SYSTEM_01200088),
+                crate::word_as(RENDERING_SYSTEM),
                 crate::word_as(0i32),
                 crate::word_as(stage)
             )
@@ -237,14 +235,14 @@ pub fn run(e: &mut Engine) {
                 );
             });
         }
-        if e.global::<u8>(SECOND_THREAD_ENABLED_011F94B4) != 0 {
-            let handle = e.mem.u32(THREAD_1_STAGE_HANDLE_012000B0);
+        if e.global::<u8>(SECOND_THREAD_ENABLED) != 0 {
+            let handle = e.mem.u32(THREAD_1_STAGE_HANDLE);
             e.call(RELEASE_SEMAPHORE, &args![handle, 1u32, 0u32]);
-            e.call(INTERLOCKED_INCREMENT, &args![THREAD_1_STAGE_COUNT_012000AC]);
+            e.call(INTERLOCKED_INCREMENT, &args![THREAD_1_STAGE_COUNT]);
         }
         task += 0x20;
         stage += 1;
-        if (task.cast_signed()) >= TASKS_END_012003D0.cast_signed() {
+        if (i32::from_ne_bytes(task.to_ne_bytes())) >= i32::from_ne_bytes(TASKS_END.to_ne_bytes()) {
             break;
         }
     }
@@ -307,8 +305,8 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00ba3720
 pub fn create_threads(e: &mut Engine, this: Ptr) {
-    if e.global::<u8>(SECOND_THREAD_ENABLED_011F94B4) != 0 {
-        let word = e.global::<u32>(THREAD_ARGUMENT_01200080);
+    if e.global::<u8>(SECOND_THREAD_ENABLED) != 0 {
+        let word = e.global::<u32>(THREAD_ARGUMENT);
         typed_call!(
             FAMILY,
             0x00ba_2e00,
@@ -317,7 +315,7 @@ pub fn create_threads(e: &mut Engine, this: Ptr) {
                 crate::word_as(this.addr()),
                 crate::word_as(1u32),
                 crate::word_as(word),
-                crate::word_as(THREAD_CODE_00BA3190),
+                crate::word_as(THREAD_CODE),
                 crate::word_as(THREAD_NAME),
                 0x20000
             )

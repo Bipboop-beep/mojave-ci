@@ -637,7 +637,9 @@ pub fn read_master(e: &mut Engine) -> i32 {
         count = count.wrapping_add(1);
         text = separator.wrapping_add(4);
         separator = 0;
-        if (text.wrapping_sub(buffer).cast_signed()) < read.cast_signed() {
+        if (i32::from_ne_bytes(text.wrapping_sub(buffer).to_ne_bytes()))
+            < i32::from_ne_bytes(read.to_ne_bytes())
+        {
             separator = e.call(STRSTR, &args![text, FILE_SEPARATOR]).u32();
         }
     }
@@ -704,7 +706,9 @@ pub fn compress_and_store(e: &mut Engine, path: Ptr, text: Ptr) -> Ptr<XmlStorag
             length = length.wrapping_sub(1);
         } else if second_last == b' ' && last == b'/' && c == b'>' {
             length = length.wrapping_sub(1);
-            let at = output.wrapping_add(length.cast_unsigned()).wrapping_sub(1);
+            let at = output
+                .wrapping_add(u32::from_ne_bytes(length.to_ne_bytes()))
+                .wrapping_sub(1);
             e.mem.set_u8(at, b'/');
         } else if third_last == b'<' && second_last == b'!' && last == b'-' && c == b'-' {
             last = 0;
@@ -721,7 +725,10 @@ pub fn compress_and_store(e: &mut Engine, path: Ptr, text: Ptr) -> Ptr<XmlStorag
                 in_closing_tag = true;
             }
         }
-        e.mem.set_u8(output.wrapping_add(length.cast_unsigned()), c);
+        e.mem.set_u8(
+            output.wrapping_add(u32::from_ne_bytes(length.to_ne_bytes())),
+            c,
+        );
         length = length.wrapping_add(1);
         third_last = second_last;
         second_last = last;
@@ -730,13 +737,18 @@ pub fn compress_and_store(e: &mut Engine, path: Ptr, text: Ptr) -> Ptr<XmlStorag
         if break_line {
             in_closing_tag = false;
             break_line = false;
-            e.mem
-                .set_u8(output.wrapping_add(length.cast_unsigned()), b'\n');
+            e.mem.set_u8(
+                output.wrapping_add(u32::from_ne_bytes(length.to_ne_bytes())),
+                b'\n',
+            );
             length = length.wrapping_add(1);
             since_line_break = 0;
         }
     }
-    e.mem.set_u8(output.wrapping_add(length.cast_unsigned()), 0);
+    e.mem.set_u8(
+        output.wrapping_add(u32::from_ne_bytes(length.to_ne_bytes())),
+        0,
+    );
     if owns_text {
         super::tile::deallocate(e, source);
     }
@@ -744,7 +756,11 @@ pub fn compress_and_store(e: &mut Engine, path: Ptr, text: Ptr) -> Ptr<XmlStorag
     if storage.is_null() {
         return Ptr::NULL;
     }
-    e.set(storage, XmlStorage::iFileSize, length.cast_unsigned());
+    e.set(
+        storage,
+        XmlStorage::iFileSize,
+        u32::from_ne_bytes(length.to_ne_bytes()),
+    );
     e.set(storage, XmlStorage::pXMLData, Ptr::new(output));
     storage
 }
@@ -994,7 +1010,7 @@ pub fn set_tile(e: &mut Engine, this: Ptr<Menu>, tile: Ptr<Tile>, skip_enter_sta
                 e,
                 crate::word_as(class)
             );
-            words class,0u32
+            words class; unused 0u32
         );
     }
     if typed_call!(

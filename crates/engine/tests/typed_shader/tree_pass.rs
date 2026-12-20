@@ -13,14 +13,14 @@ const CRT_SQRT_00EC6040: u32 = 0x00ec_6040;
 const INTERPOLATE_004B3AB0: u32 = 0x004b_3ab0;
 
 const SET_ALPHA: u32 = 0x00ba_8ab0;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
 use engine_typed::shader::{tree_pass, SHADER};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::scene::SCENE)
@@ -38,7 +38,8 @@ fn update() {
         (70.0, 1, 2, 0.0, false),
         (f32::NAN, 1, 2, 40.0, true),
     ] {
-        check(entry!(0x00bb_41e0, tree_pass::update(Ptr,u32,u32,u32,u32,u32,u32) -> u32))
+        Diff::new(entry!(0x00bb_41e0, tree_pass::update(Ptr,u32,u32,u32,u32,u32,u32) -> u32))
+            .with(check)
             .setup(move |e, _| {
                 e.map(0x011f_4000, 0x1000);
                 e.map(0x011f_9000, 0x1000);

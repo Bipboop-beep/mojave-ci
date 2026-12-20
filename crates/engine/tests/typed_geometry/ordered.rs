@@ -1,11 +1,11 @@
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::geometry::{ordered, GEOMETRY};
 
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .family_with_doubles(&GEOMETRY)
+fn check(diff: Diff) -> Diff {
+    diff.family_with_doubles(&GEOMETRY)
         .family_with_doubles(&engine_typed::collision::COLLISION)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::culling::CULLING)
@@ -75,7 +75,9 @@ fn stream(e: &mut Engine, version: u32) -> u32 {
 
 #[test]
 fn sorting_bound() {
-    check(entry!(0x00bc_2c50, ordered::copy_members(Ptr, u32, u32)))
+    Diff::new(entry!(0x00bc_2c50, ordered::copy_members(Ptr, u32, u32)))
+        .goes_by_address(&[0x00bc_2bd0])
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let node = world(e, c.word(0));
@@ -84,7 +86,9 @@ fn sorting_bound() {
         .run()
         .assert_same();
 
-    check(entry!(0x00bc_2e00, ordered::clone_node(Ptr, u32) -> u32))
+    Diff::new(entry!(0x00bc_2e00, ordered::clone_node(Ptr, u32) -> u32))
+        .goes_by_address(&[0x00bc_2bd0])
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let node = world(e, c.word(0));
@@ -93,7 +97,9 @@ fn sorting_bound() {
         .run()
         .assert_same();
 
-    check(entry!(0x00bc_2d70, ordered::on_visible(Ptr, u32)))
+    Diff::new(entry!(0x00bc_2d70, ordered::on_visible(Ptr, u32)))
+        .goes_by_address(&[0x00bc_2bd0])
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let node = world(e, c.word(0));
@@ -104,7 +110,9 @@ fn sorting_bound() {
         .run()
         .assert_same();
 
-    check(entry!(0x00bc_2f30, ordered::viewer_strings(Ptr, u32)))
+    Diff::new(entry!(0x00bc_2f30, ordered::viewer_strings(Ptr, u32)))
+        .goes_by_address(&[0x00bc_2bd0])
+        .with(check)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             let node = world(e, c.word(0));
@@ -124,13 +132,15 @@ fn sorting_bound() {
 
 #[test]
 fn versioned_flag() {
-    check(entry!(0x00bc_2e80, ordered::load_binary(Ptr, Ptr)))
+    Diff::new(entry!(0x00bc_2e80, ordered::load_binary(Ptr, Ptr)))
+        .with(check)
         .inputs(&[Input::Of(&[0x17, 0x18])])
         .setup(|e, c| vec![world(e, 3), stream(e, c.word(0))])
         .run()
         .assert_same();
 
-    check(entry!(0x00bc_2ee0, ordered::save_binary(Ptr, u32)))
+    Diff::new(entry!(0x00bc_2ee0, ordered::save_binary(Ptr, u32)))
+        .with(check)
         .inputs(&[Input::Of(&[0x17, 0x18])])
         .setup(|e, c| vec![world(e, 3), stream(e, c.word(0))])
         .run()

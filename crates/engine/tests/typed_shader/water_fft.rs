@@ -5,6 +5,7 @@ const CONSTANT_0101712C: u32 = 0x0101_712c;
 const CONSTANT_010249D8: u32 = 0x0102_49d8;
 
 const EFFECT_DESTRUCT_00BA3D30: u32 = 0x00ba_3d30;
+use super::configure::Configure;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -309,9 +310,8 @@ fn render_rig(e: &mut Engine, passes: u32, flag: u8) -> (u32, Vec<u32>) {
     }
     (this, effects)
 }
-fn check(entry: (u32, AbiFn)) -> Diff {
-    Diff::new(entry)
-        .control_words(super::ROUNDING_BY_THREAD)
+fn check(diff: Diff) -> Diff {
+    diff.control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::nimain::NIMAIN)
@@ -319,7 +319,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
 }
 #[test]
 fn free_texture_memory() {
-    check(entry!(0x00ba_1250, water_fft::free_texture_memory(Ptr)))
+    Diff::new(entry!(0x00ba_1250, water_fft::free_texture_memory(Ptr)))
+        .with(check)
         .setup(|e, _| {
             e.register(TEXTURE_GET_TEXTURE_00BA3780, |e, a| {
                 e.mem.u32(a[0] + 4).into_ret()
@@ -337,7 +338,8 @@ fn free_texture_memory() {
 }
 #[test]
 fn setup() {
-    check(entry!(0x00ba_1770, water_fft::setup(Ptr, u32, u32)))
+    Diff::new(entry!(0x00ba_1770, water_fft::setup(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             e.map(0x0e70_0000, 0x1000);
             e.mem.write(0x0e70_0000, &[0xcc; 0x1000]);
@@ -371,7 +373,8 @@ fn setup() {
 }
 #[test]
 fn active() {
-    check(entry!(0x00ba_13b0, water_fft::active(Ptr, u32) -> bool))
+    Diff::new(entry!(0x00ba_13b0, water_fft::active(Ptr, u32) -> bool))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.set_global(SPEED_011F940C, 50.0f32);
@@ -384,14 +387,16 @@ fn active() {
 }
 #[test]
 fn random() {
-    check(entry!(0x00ba_13d0, water_fft::random(f32, f32) -> f32))
+    Diff::new(entry!(0x00ba_13d0, water_fft::random(f32, f32) -> f32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             args![10.0f32, 2.0f32].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_13d0, water_fft::random(f32, f32) -> f32))
+    Diff::new(entry!(0x00ba_13d0, water_fft::random(f32, f32) -> f32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.register(RAND_00ECADB8, |_, _| 32767u32.into_ret());
@@ -401,7 +406,8 @@ fn random() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_13d0, water_fft::random(f32, f32) -> f32))
+    Diff::new(entry!(0x00ba_13d0, water_fft::random(f32, f32) -> f32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.set_global(TABLE_THRESHOLDS_011ADA24, 0.25f32);
@@ -414,7 +420,8 @@ fn random() {
 }
 #[test]
 fn spectrum() {
-    check(entry!(0x00ba_1480, water_fft::spectrum(Ptr, f32, f32) -> f32))
+    Diff::new(entry!(0x00ba_1480, water_fft::spectrum(Ptr, f32, f32) -> f32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.set_global(PARAMETER_01200064, 0.0f32);
@@ -426,7 +433,8 @@ fn spectrum() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_1480, water_fft::spectrum(Ptr, f32, f32) -> f32))
+    Diff::new(entry!(0x00ba_1480, water_fft::spectrum(Ptr, f32, f32) -> f32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.set_global(PARAMETER_01200064, 0.0f32);
@@ -438,7 +446,8 @@ fn spectrum() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_1480, water_fft::spectrum(Ptr, f32, f32) -> f32))
+    Diff::new(entry!(0x00ba_1480, water_fft::spectrum(Ptr, f32, f32) -> f32))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.set_global(PARAMETER_01200064, 0.0f32);
@@ -455,7 +464,8 @@ fn spectrum() {
 }
 #[test]
 fn fill_utility() {
-    check(entry!(0x00ba_1ac0, water_fft::fill_utility(Ptr, u32, u32)))
+    Diff::new(entry!(0x00ba_1ac0, water_fft::fill_utility(Ptr, u32, u32)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             let this = e.mem.alloc(0xc0);
@@ -470,7 +480,8 @@ fn fill_utility() {
 }
 #[test]
 fn copy_spectrum() {
-    check(entry!(0x00ba_1f20, water_fft::copy_spectrum(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_1f20, water_fft::copy_spectrum(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.set_global(GRID_SIZE_01200054, 2u32);
@@ -484,7 +495,8 @@ fn copy_spectrum() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_1f20, water_fft::copy_spectrum(Ptr, Ptr)))
+    Diff::new(entry!(0x00ba_1f20, water_fft::copy_spectrum(Ptr, Ptr)))
+        .with(check)
         .setup(|e, _| {
             rig(e);
             e.set_global(GRID_SIZE_01200054, 2u32);
@@ -503,14 +515,16 @@ fn copy_spectrum() {
 }
 #[test]
 fn update_constants() {
-    check(entry!(0x00ba_20e0, water_fft::update_constants(Ptr)))
+    Diff::new(entry!(0x00ba_20e0, water_fft::update_constants(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = spectrum_rig(e, 2, 0);
             args![this].to_vec()
         })
         .run()
         .assert_same();
-    check(entry!(0x00ba_20e0, water_fft::update_constants(Ptr)))
+    Diff::new(entry!(0x00ba_20e0, water_fft::update_constants(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = spectrum_rig(e, 64, 1);
             args![this].to_vec()
@@ -520,7 +534,8 @@ fn update_constants() {
 }
 #[test]
 fn update_buffers() {
-    check(entry!(0x00ba_2590, water_fft::update_buffers(Ptr)))
+    Diff::new(entry!(0x00ba_2590, water_fft::update_buffers(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = spectrum_rig(e, 2, 0);
             locked_texture(e, this + 0x88, 8);
@@ -535,7 +550,8 @@ fn update_buffers() {
 }
 #[test]
 fn initialize() {
-    check(entry!(0x00ba_26f0, water_fft::initialize(Ptr)))
+    Diff::new(entry!(0x00ba_26f0, water_fft::initialize(Ptr)))
+        .with(check)
         .setup(|e, _| {
             let (this,) = spectrum_rig(e, 2, 0);
             locked_texture(e, this + 0x88, 8);
@@ -556,10 +572,11 @@ fn initialize() {
 }
 #[test]
 fn render() {
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_2760,
         water_fft::render(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _effects) = render_rig(e, 2, 1);
         e.mem.set_u8(this + 5, 1);
@@ -567,10 +584,11 @@ fn render() {
     })
     .run()
     .assert_same();
-    check(entry!(
+    Diff::new(entry!(
         0x00ba_2760,
         water_fft::render(Ptr, u32, u32, u32, u32)
     ))
+    .with(check)
     .setup(|e, _| {
         let (this, _effects) = render_rig(e, 0, 0);
         args![this, 0u32, 0u32, 0u32, 0u32].to_vec()
@@ -581,7 +599,8 @@ fn render() {
 
 #[test]
 fn destroy() {
-    check(entry!(0x00ba_12d0, water_fft::destroy(Ptr)))
+    Diff::new(entry!(0x00ba_12d0, water_fft::destroy(Ptr)))
+        .with(check)
         .setup(move |e, _| {
             for callee in [
                 ARRAY_SET_AT_00BA3AA0,
@@ -610,7 +629,8 @@ fn destroy() {
 #[test]
 fn construct() {
     for large in [0u8, 1] {
-        check(entry!(0x00ba_15e0, water_fft::construct(Ptr) ->Ptr))
+        Diff::new(entry!(0x00ba_15e0, water_fft::construct(Ptr) ->Ptr))
+            .with(check)
             .setup(move |e, _| {
                 e.register(EFFECT_CONSTRUCT_00BA4080, |_, a| a[0].into_ret());
                 e.register(ARRAY_SET_SIZE_00A90180, |_, a| a[0].into_ret());
