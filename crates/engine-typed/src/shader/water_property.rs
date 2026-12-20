@@ -185,7 +185,7 @@ pub fn second_pass(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
             .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x10u32])
             .u32();
         let pass = if block != 0 {
-            typed_call!(FAMILY, 0x00ba_8ec0, crate::shader::pass_list::construct_pass(e, crate::word_as(block), crate::word_as(geometry), crate::word_as(pass_number), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32)); words block, geometry, pass_number, 1u32, 0u32, 0u32).addr()
+            typed_call!(FAMILY, 0x00ba_8ec0, crate::shader::pass_list::construct_pass(e, crate::word_as(block), crate::word_as(geometry), crate::word_as(pass_number), crate::word_as(1u32), crate::word_as(0u32), 0u32); words block, geometry, pass_number, 1u32, 0u32, 0u32).addr()
         } else {
             0
         };

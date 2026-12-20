@@ -233,7 +233,7 @@ pub fn fade_alpha(e: &mut Engine, node: Ptr, alpha: f32) {
                         .set_u32(property.wrapping_add(0x2c), x87_quiet_bits(alpha.to_bits()));
                 }
             }
-            let next = e.vcall(child, 0xc, &args![]).ptr();
+            let next: Ptr = e.vcall(child, 0xc, &args![]).ptr();
             typed_call!(FAMILY, 0x00b6_bb30, fade_alpha(e, next, alpha));
         }
         index += 1;
@@ -330,9 +330,9 @@ pub fn sample_texture(e: &mut Engine, texture: u32, format: u32) -> u32 {
                 let source = e.mem.u32(source_at);
                 let target = e.mem.u32(target_at.addr());
                 typed_call!(
-                    crate::main::FAMILY,
+                    crate::main_unit::FAMILY,
                     0x00ee_6de6,
-                    crate::main::components::d3dxmath_query_import_slot(
+                    crate::main_unit::components::d3dxmath_query_import_slot(
                         e,
                         crate::word_as(target),
                         0,

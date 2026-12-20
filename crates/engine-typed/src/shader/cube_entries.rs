@@ -194,8 +194,8 @@ pub fn remove_word(e: &mut Engine, this: Ptr, word: u32) -> u16 {
     let mut index = i32::from(e.mem.u16(this.addr() + 0x12)) - 1;
     while index >= 0 {
         let words = e.mem.u32(this.addr() + 0x18);
-        if e.mem.u32(words.wrapping_add(u32::from(index) * 4)) == word {
-            typed_call!(FAMILY, 0x00bd_85b0, remove(e, this, u32::from(index)));
+        if e.mem.u32(words.wrapping_add(index.cast_unsigned() * 4)) == word {
+            typed_call!(FAMILY, 0x00bd_85b0, remove(e, this, index.cast_unsigned()));
         }
         index -= 1;
     }

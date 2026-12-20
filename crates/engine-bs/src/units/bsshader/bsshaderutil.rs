@@ -190,7 +190,7 @@ pub fn bs_shader_util_recursive_set_property_fade_alpha(e: &mut Engine, node: Pt
                         .set_u32(property.wrapping_add(0x2c), x87_quiet_bits(alpha.to_bits()));
                 }
             }
-            let next = e.vcall(child, 0xc, &args![]).ptr();
+            let next: Ptr = e.vcall(child, 0xc, &args![]).ptr();
             e.call(0x00b6_bb30, &args![next, alpha]);
         }
         index += 1;
