@@ -84,11 +84,6 @@ pub fn memory_manager_initialize(e: &mut Engine, this: Ptr<MemoryManager>) {
     e.mem.set_u32(tls + TLS_CONTEXT, 0);
 }
 
-/// `00a0c850` (thiscall, three words: the position, the key and the value out-parameters;
-/// the map iterator step), `ScrapHeap`'s destructor body `00aa5460` (thiscall), `00ae91f0`
-/// (thiscall on the map; unnamed), `00aa5950` and `00aa68a0` (no arguments) and `00aa4a60`
-/// (thiscall on the map: the map's destructor shape).
-const MAP_STEP: u32 = 0x00a0_c850;
 const SCRAP_HEAP_DTOR: u32 = 0x00aa_5460;
 
 /// Deletes each non-null heap of the array at `array_field` (as many as the `u16` at
@@ -138,7 +133,17 @@ pub fn fn_00aa3a40(e: &mut Engine, this: Ptr<MemoryManager>) {
         let (position, key, value) = (frame.addr() + 8, frame.addr() + 4, frame.addr());
         e.mem.set_u32(position, first);
         while e.mem.u32(position) != 0 {
-            e.call(MAP_STEP, &args![map, position, key, value]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a0_c850,
+                crate::dispatch::tile_graph::next_entry(
+                    e,
+                    crate::word_as(map),
+                    crate::word_as(position),
+                    crate::word_as(key),
+                    crate::word_as(value)
+                )
+            );
             let heap = e.mem.u32(value);
             if heap != 0 {
                 e.call(SCRAP_HEAP_DTOR, &args![heap]);

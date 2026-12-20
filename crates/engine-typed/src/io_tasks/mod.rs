@@ -393,7 +393,11 @@ pub fn fn_00c3f090(e: &mut Engine, this: Ptr, node: Ptr) {
     set_word(e, this, 0x0c, count);
     let queue = word(e, this, 0);
     if count == e.mem.u32(queue + 0x0c) {
-        e.call(0x00c4_2b80, &args![this]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c4_2b80,
+            crate::lockfree::retirement::collect_queue(e, crate::word_as(this))
+        );
     }
 }
 
@@ -577,7 +581,14 @@ pub fn fn_00c3ec80(
     let interfaces = if storage == 0 {
         0
     } else {
-        e.call(0x00c4_2180, &args![storage, bucket_count]).u32()
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY, 0x00c4_2180,
+            crate::lockfree::retirement::new_slots(e,
+                crate::word_as(storage),
+                crate::word_as(bucket_count)
+            ); registers storage, bucket_count
+        )
+        .u32()
     };
     set_word(e, this, 0x14, interfaces);
     e.mem.set_u32(tls, previous);
@@ -610,7 +621,14 @@ pub fn fn_00c3eeb0(e: &mut Engine, this: Ptr, node_limit: u32, queue: Ptr) -> Pt
     let manager = if storage == 0 {
         0
     } else {
-        e.call(0x00c4_2180, &args![storage, node_limit]).u32()
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY, 0x00c4_2180,
+            crate::lockfree::retirement::new_slots(e,
+                crate::word_as(storage),
+                crate::word_as(node_limit)
+            ); registers storage, node_limit
+        )
+        .u32()
     };
     set_word(e, this, 0x14, manager);
     e.mem.set_u32(tls, previous);
@@ -764,7 +782,16 @@ pub fn bs_task_manager_thread_construct(
     manager: Ptr,
     thread_id: u32,
 ) -> Ptr {
-    e.call(0x00c4_2dd0, &args![this, thread_id, 0x010c_1748u32]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c4_2dd0,
+        crate::lockfree::retirement::new_thread(
+            e,
+            crate::word_as(this),
+            crate::word_as(thread_id),
+            crate::word_as(0x010c_1748u32)
+        )
+    );
     set_word(e, this, 0, 0x010c_1740);
     set_word(e, this, 0x30, manager.addr());
     this
@@ -1259,7 +1286,16 @@ pub fn fn_00c403d0(e: &mut Engine, this: Ptr, first: u32, second: u32, third: u3
             observed.u32() == previous
         });
         if expected {
-            e.call(0x00c4_1f40, &args![this, word(e, this, 0x14) & !1]);
+            let node = word(e, this, 0x14) & !1;
+            engine_core::typed_call!(
+                crate::lockfree::FAMILY,
+                0x00c4_1f40,
+                crate::lockfree::retirement::retire_map_node(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(node)
+                )
+            );
         } else {
             engine_core::typed_call!(
                 crate::lockfree::FAMILY,
@@ -1335,7 +1371,16 @@ pub fn fn_00c40680(e: &mut Engine, this: Ptr, first: u32, second: u32) -> bool {
                 == expected
         });
         if unlinked {
-            e.call(0x00c4_1f40, &args![this, word(e, this, 0x14) & !1]);
+            let node = word(e, this, 0x14) & !1;
+            engine_core::typed_call!(
+                crate::lockfree::FAMILY,
+                0x00c4_1f40,
+                crate::lockfree::retirement::retire_map_node(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(node)
+                )
+            );
         } else {
             typed_call!(
                 FAMILY,
@@ -1500,7 +1545,15 @@ pub fn fn_00c40b70(e: &mut Engine, this: Ptr, replace_manager: bool) {
                     );
                     e.mem.set_u32(current + 8, 0);
                 }
-                e.call(0x00c4_1fe0, &args![this, current]);
+                engine_core::typed_call!(
+                    crate::lockfree::FAMILY,
+                    0x00c4_1fe0,
+                    crate::lockfree::retirement::release_map_node(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(current)
+                    )
+                );
             }
             index = index.wrapping_add(1);
         }
@@ -1509,7 +1562,14 @@ pub fn fn_00c40b70(e: &mut Engine, this: Ptr, replace_manager: bool) {
             let replacement = if storage == 0 {
                 0
             } else {
-                e.call(0x00c4_2180, &args![storage, capacity]).u32()
+                engine_core::typed_call!(
+                    crate::lockfree::FAMILY, 0x00c4_2180,
+                    crate::lockfree::retirement::new_slots(e,
+                        crate::word_as(storage),
+                        crate::word_as(capacity)
+                    ); registers storage, capacity
+                )
+                .u32()
             };
             set_word(e, this, 0x14, replacement);
         }
@@ -1715,7 +1775,11 @@ pub fn fn_00c420d0(e: &mut Engine, this: Ptr) {
         let slots = word(e, this, 8);
         let interface = e.mem.u32(slots + index.wrapping_mul(8) + 4);
         if interface != 0 {
-            e.call(0x00c4_2b40, &args![interface]);
+            engine_core::typed_call!(
+                crate::lockfree::FAMILY,
+                0x00c4_2b40,
+                crate::lockfree::retirement::drain_map(e, crate::word_as(interface))
+            );
             e.call(DEALLOCATE, &args![0x011f_6238u32, interface]);
         }
         index = index.wrapping_add(1);
@@ -1740,7 +1804,11 @@ pub fn fn_00c41330(e: &mut Engine, this: Ptr, keep_cleared: bool) {
     let capacity = e.mem.u32(word(e, this, 0x14));
     let manager = word(e, this, 0x14);
     if manager != 0 {
-        e.call(0x00c4_22d0, &args![manager]);
+        engine_core::typed_call!(
+            crate::lockfree::FAMILY,
+            0x00c4_22d0,
+            crate::lockfree::retirement::drop_slots(e, crate::word_as(manager))
+        );
         e.call(DEALLOCATE, &args![0x011f_6238u32, manager]);
     }
     set_word(e, this, 0x14, 0);
@@ -1783,7 +1851,14 @@ pub fn fn_00c41330(e: &mut Engine, this: Ptr, keep_cleared: bool) {
         let manager = if storage == 0 {
             0
         } else {
-            e.call(0x00c4_2180, &args![storage, capacity]).u32()
+            engine_core::typed_call!(
+                crate::lockfree::FAMILY, 0x00c4_2180,
+                crate::lockfree::retirement::new_slots(e,
+                    crate::word_as(storage),
+                    crate::word_as(capacity)
+                ); registers storage, capacity
+            )
+            .u32()
         };
         set_word(e, this, 0x14, manager);
     }
@@ -1886,7 +1961,15 @@ pub fn fn_00c41ac0(e: &mut Engine, this: Ptr, bucket: u32, task: Ptr) -> bool {
                     }
                     continue 'restart;
                 }
-                e.call(0x00c4_1f40, &args![this, node]);
+                engine_core::typed_call!(
+                    crate::lockfree::FAMILY,
+                    0x00c4_1f40,
+                    crate::lockfree::retirement::retire_map_node(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(node)
+                    )
+                );
             }
             let next = word(e, this, 0x18);
             set_word(e, this, 0x14, next);

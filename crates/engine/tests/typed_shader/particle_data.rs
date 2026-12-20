@@ -308,6 +308,7 @@ fn init() {
         e.set(this, Particles::iParticleCount, 9);
         args![this, 7.5f32].to_vec()
     })
+    .goes_by_address(&[0x00aa_5140, 0x00aa_5230])
     .run()
     .assert_same();
     Diff::new(entry!(

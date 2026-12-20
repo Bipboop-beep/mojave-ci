@@ -31,7 +31,6 @@ const POINT_EQUALS: u32 = 0x0043_90c0;
 const INDEX_ARRAY_VTABLE: u32 = 0x0106_abe4;
 const ORDER_ARRAY_VTABLE: u32 = 0x0101_6024;
 const SLOT_ATTACH: u32 = 0xdc;
-const FURNITURE_MARKS_ADD: u32 = 0x00c5_4b70;
 const SCISSOR_TRI_SHAPE_VTABLE: u32 = 0x010c_2e7c;
 const BASE_VTABLE: u32 = 0x010a_0d24;
 const DECAL_PLACEMENT_VECTOR_VTABLE: u32 = 0x010c_38ac;
@@ -1224,9 +1223,14 @@ pub fn copy_marks(e: &mut Engine, this: Ptr, clone: Ptr, cloning: Ptr) {
     while index < count {
         let marks = e.mem.u32(this.addr().wrapping_add(0x10));
         let mark = marks.wrapping_add(index.wrapping_mul(0x10));
-        e.call(
-            FURNITURE_MARKS_ADD,
-            &args![clone.addr().wrapping_add(0xc), mark],
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00c5_4b70,
+            crate::scene::bsfurnituremarker::ni_t_array_furniture_mark_add(
+                e,
+                crate::word_as(clone.addr().wrapping_add(0xc)),
+                crate::word_as(mark)
+            )
         );
         index = index.wrapping_add(1);
     }

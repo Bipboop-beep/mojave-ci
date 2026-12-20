@@ -119,6 +119,7 @@ fn registries() {
             }
             vec![]
         })
+        .goes_by_address(&[0x00c5_5200, 0x00c5_46c0])
         .run()
         .assert_same();
 
@@ -141,6 +142,7 @@ fn registries() {
             }
             vec![]
         })
+        .goes_by_address(&[0x00c5_52a0, 0x00c5_4760])
         .run()
         .assert_same();
 

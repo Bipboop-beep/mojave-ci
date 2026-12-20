@@ -46,7 +46,6 @@ const BS_NODE_REFERENCES_VTABLE: u32 = 0x010c_13f4;
 const BS_NODE_REFERENCES_SIZE: u32 = 0x18;
 const NODE_ARRAY: u32 = 0x8;
 const NODE_ARRAY_VTABLE: u32 = 0x0106_9d84;
-const NODE_ARRAY_SET_SIZE: u32 = 0x00c4_c920;
 
 // Typed from 00c64780
 /// Release the old reference name before copying a replacement.
@@ -230,9 +229,14 @@ pub fn bs_node_references_link_object(e: &mut Engine, this: Ptr, stream: u32) {
     if count == 0 {
         return;
     }
-    e.call(
-        NODE_ARRAY_SET_SIZE,
-        &args![this.addr().wrapping_add(NODE_ARRAY), count],
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_c920,
+        crate::geometry::polygon::resize(
+            e,
+            crate::word_as(this.addr().wrapping_add(NODE_ARRAY)),
+            crate::word_as(count)
+        )
     );
     let pairs = count >> 1;
     let mut index = 0u32;

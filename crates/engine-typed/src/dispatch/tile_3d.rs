@@ -29,7 +29,6 @@ const BS_STRING_FORMAT: u32 = 0x0040_6f60;
 const STRSTR: u32 = 0x00ec_7750;
 const CHILDREN_COMPACT: u32 = 0x004a_fc80;
 const SEQUENCE_ACTIVATE: u32 = 0x00a3_4f20;
-const BS_TIMER_ENABLE: u32 = 0x00aa_5040;
 const BS_TIMER_TICK: u32 = 0x00aa_4ee0;
 const TIMER: u32 = 0x011f_3560;
 const GET_TICK_COUNT: u32 = 0x00fd_f060;
@@ -204,7 +203,11 @@ pub fn init(e: &mut Engine, this: Ptr<Tile3D>, parent: Ptr<Tile>, name: Ptr, set
         0x00a0_74d0,
         crate::dispatch::tile_graph::set_needs_update(e, crate::word_as(this), 3)
     );
-    e.call(BS_TIMER_ENABLE, &args![TIMER]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5040,
+        crate::bs_core::bstimer::bs_timer_enable(e, crate::word_as(TIMER))
+    );
     let now = e.call(GET_TICK_COUNT, &args![]).u32();
     e.call(BS_TIMER_TICK, &args![TIMER, now]);
 }

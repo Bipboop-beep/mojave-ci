@@ -72,21 +72,8 @@ const SCRAP_HEAP_ALLOCATE: u32 = 0x00aa_54a0;
 const SCRAP_HEAP_DEALLOCATE: u32 = 0x00aa_5610;
 /// The alignment the scrap arrays pass to `ScrapHeap::Allocate`.
 const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
-/// `BSOcclusionPlane` methods (Xbox PDB names where the map has them):
-/// `GetFrustumPlanes(x, y, z, out)`, `GetVertices(out)`,
-/// `GetJoinedPlaneType()`, `WithinFrustum(planes, flag, x, y, z)`,
-/// `WithinFrustumFullTest(planes)`, and the two unnamed siblings
-/// `00c344c0(planes, position)` and `00c347d0(planes)`.
-const OCCLUSION_GET_FRUSTUM_PLANES: u32 = 0x00c3_3870;
-const OCCLUSION_GET_VERTICES: u32 = 0x00c3_5c10;
-const OCCLUSION_GET_JOINED_PLANE_TYPE: u32 = 0x00c3_5980;
-const OCCLUSION_WITHIN_FRUSTUM: u32 = 0x00c3_3cf0;
 const OCCLUSION_WITHIN_FRUSTUM_FULL_TEST: u32 = 0x00c3_4350;
 const OCCLUSION_TEST_AGAINST_VIEW: u32 = 0x00c3_44c0;
-const OCCLUSION_TEST_PLANES: u32 = 0x00c3_47d0;
-/// `00b5aa00`: four flag bytes of an occlusion plane (+0xE6 to +0xE9) packed
-/// into a 4-bit value, a bit set for each byte that is zero.
-const OCCLUSION_FLAG_BITS: u32 = 0x00b5_aa00;
 
 /// A debug-message routine (`005b5e40(text)`), called with the address of
 /// the text.
@@ -353,17 +340,14 @@ pub fn fn_00c47b50(e: &mut Engine, this: Frustum, plane: Ptr, _unused_1: u32) {
     e.with_stack(0x30 + 0x10, |e, scratch| {
         let vertices = scratch.addr();
         let portal_plane = vertices + 0x30;
-        e.call(OCCLUSION_GET_VERTICES, &args![plane, vertices]);
+        engine_core::typed_call!(crate::geometry::FAMILY, 0x00c3_5c10, crate::geometry::occlusion::get_vertices(e, crate::word_as(plane), crate::word_as(vertices)));
         engine_core::typed_call!(crate::culling::FAMILY, 0x00a6_99d0, crate::culling::camera::plane_through_points(e,crate::word_as(portal_plane),crate::word_as(vertices),crate::word_as(vertices + 12),crate::word_as(vertices + 24)));
         append_op(e, this, OP_PORTAL);
         let free_plane = e.get(this, BSCompoundFrustum::iFreePlane);
         append_op(e, this, free_plane);
         let position = view_position_words(e, this);
         let planes = plane_address(e, this, free_plane);
-        e.call(
-            OCCLUSION_GET_FRUSTUM_PLANES,
-            &args![plane, position[0], position[1], position[2], planes],
-        );
+        engine_core::typed_call!(crate::geometry::FAMILY, 0x00c3_3870, crate::geometry::occlusion::frustum_planes(e, crate::word_as(plane), crate::word_as(position[0]), crate::word_as(position[1]), crate::word_as(position[2]), crate::word_as(planes)));
         let dot = typed_call!(
             leaf::FAMILY,
             0x004b_6190,
@@ -390,7 +374,11 @@ pub fn fn_00c47b50(e: &mut Engine, this: Frustum, plane: Ptr, _unused_1: u32) {
 /// Choose occlusion tests according to the plane's join type.
 pub fn bs_compound_frustum_add_occlusion_plane(e: &mut Engine, this: Frustum, plane: Ptr) {
     let plane_start = plane.addr();
-    let joined_type = e.call(OCCLUSION_GET_JOINED_PLANE_TYPE, &args![plane]).i32();
+    let joined_type = engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c3_5980,
+        crate::geometry::occlusion::joined_type(e, crate::word_as(plane))
+    );
     let joined: u32 = if joined_type == 1 {
         let slot = if e.mem.u32(plane_start + 0xf0) == 0 {
             3
@@ -417,11 +405,8 @@ pub fn bs_compound_frustum_add_occlusion_plane(e: &mut Engine, this: Frustum, pl
             let first_plane = vertices + 0x30;
             let second_plane = first_plane + 0x10;
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_c620, crate::cell_refs::tes_p2::ni_frustum_planes_ni_frustum_planes(e,crate::word_as(frustum)));
-            e.call(
-                OCCLUSION_GET_FRUSTUM_PLANES,
-                &args![plane, position[0], position[1], position[2], frustum],
-            );
-            e.call(OCCLUSION_GET_VERTICES, &args![plane, vertices]);
+            engine_core::typed_call!(crate::geometry::FAMILY, 0x00c3_3870, crate::geometry::occlusion::frustum_planes(e, crate::word_as(plane), crate::word_as(position[0]), crate::word_as(position[1]), crate::word_as(position[2]), crate::word_as(frustum)));
+            engine_core::typed_call!(crate::geometry::FAMILY, 0x00c3_5c10, crate::geometry::occlusion::get_vertices(e, crate::word_as(plane), crate::word_as(vertices)));
             engine_core::typed_call!(crate::culling::FAMILY, 0x00a6_99d0, crate::culling::camera::plane_through_points(e,crate::word_as(first_plane),crate::word_as(vertices),crate::word_as(vertices + 12),crate::word_as(vertices + 24)));
             let first_side = typed_call!(
                 leaf::FAMILY,
@@ -430,11 +415,8 @@ pub fn bs_compound_frustum_add_occlusion_plane(e: &mut Engine, this: Frustum, pl
             )
             .into_ret()
             .i32();
-            e.call(
-                OCCLUSION_GET_FRUSTUM_PLANES,
-                &args![joined, position[0], position[1], position[2], frustum],
-            );
-            e.call(OCCLUSION_GET_VERTICES, &args![joined, vertices]);
+            engine_core::typed_call!(crate::geometry::FAMILY, 0x00c3_3870, crate::geometry::occlusion::frustum_planes(e, crate::word_as(joined), crate::word_as(position[0]), crate::word_as(position[1]), crate::word_as(position[2]), crate::word_as(frustum)));
+            engine_core::typed_call!(crate::geometry::FAMILY, 0x00c3_5c10, crate::geometry::occlusion::get_vertices(e, crate::word_as(joined), crate::word_as(vertices)));
             let made = engine_core::typed_call!(crate::culling::FAMILY, 0x00a6_99d0, crate::culling::camera::plane_through_points(e,crate::word_as(second_plane),crate::word_as(vertices),crate::word_as(vertices + 12),crate::word_as(vertices + 24)); registers second_plane, vertices, vertices + 12, vertices + 24)
                 .u32();
             // The plane the call returns is copied over the first one.
@@ -478,9 +460,17 @@ pub fn bs_compound_frustum_add_occlusion_plane(e: &mut Engine, this: Frustum, pl
             let own_sets = [first, first + 2];
             for set in own_sets {
                 let planes = plane_address(e, this, set);
-                e.call(
-                    OCCLUSION_GET_FRUSTUM_PLANES,
-                    &args![plane, position[0], position[1], position[2], planes],
+                engine_core::typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00c3_3870,
+                    crate::geometry::occlusion::frustum_planes(
+                        e,
+                        crate::word_as(plane),
+                        crate::word_as(position[0]),
+                        crate::word_as(position[1]),
+                        crate::word_as(position[2]),
+                        crate::word_as(planes)
+                    )
                 );
             }
             // Which of the six planes of set 2 goes inactive depends on
@@ -495,9 +485,17 @@ pub fn bs_compound_frustum_add_occlusion_plane(e: &mut Engine, this: Frustum, pl
             let joined_sets = [first + 1, first + 3];
             for set in joined_sets {
                 let planes = plane_address(e, this, set);
-                e.call(
-                    OCCLUSION_GET_FRUSTUM_PLANES,
-                    &args![joined_plane, position[0], position[1], position[2], planes],
+                engine_core::typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00c3_3870,
+                    crate::geometry::occlusion::frustum_planes(
+                        e,
+                        crate::word_as(joined_plane),
+                        crate::word_as(position[0]),
+                        crate::word_as(position[1]),
+                        crate::word_as(position[2]),
+                        crate::word_as(planes)
+                    )
                 );
             }
             let shift_joined = if slot_first {
@@ -526,9 +524,17 @@ fn add_single_occlusion_test(e: &mut Engine, this: Frustum, plane: Ptr) {
     append_op(e, this, free_plane);
     let position = view_position_words(e, this);
     let planes = plane_address(e, this, free_plane);
-    e.call(
-        OCCLUSION_GET_FRUSTUM_PLANES,
-        &args![plane, position[0], position[1], position[2], planes],
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c3_3870,
+        crate::geometry::occlusion::frustum_planes(
+            e,
+            crate::word_as(plane),
+            crate::word_as(position[0]),
+            crate::word_as(position[1]),
+            crate::word_as(position[2]),
+            crate::word_as(planes)
+        )
     );
     e.set(this, BSCompoundFrustum::iFreePlane, free_plane + 1);
 }
@@ -569,7 +575,16 @@ pub fn bs_compound_frustum_build_for_portal(
                 BSCompoundFrustum::iFreePlane,
                 free_plane.wrapping_add(1),
             );
-            if inside && e.call(OCCLUSION_FLAG_BITS, &args![portal]).u32() == 0xf {
+            if inside
+                && engine_core::typed_call!(
+                    crate::shader::FAMILY, 0x00b5_aa00,
+                    crate::shader::shader_flags::pack(e,
+                        crate::word_as(portal)
+                    ); registers portal
+                )
+                .u32()
+                    == 0xf
+            {
                 let to = plane_address(e, this, source_set);
                 e.mem.set_u32(to + 0x60, 0);
             }
@@ -628,13 +643,28 @@ pub fn fn_00c49560(e: &mut Engine, this: Frustum, plane: Ptr) -> bool {
                 let x: u32 = e.global(VIEW_POSITION_GLOBAL);
                 let y: u32 = e.global(VIEW_POSITION_GLOBAL + 4);
                 let z: u32 = e.global(VIEW_POSITION_GLOBAL + 8);
-                e.call(
-                    OCCLUSION_WITHIN_FRUSTUM,
-                    &args![plane, planes, 0u32, x, y, z],
+                engine_core::typed_call!(
+                    crate::geometry::FAMILY, 0x00c3_3cf0,
+                    crate::geometry::occlusion::within_frustum(e,
+                        crate::word_as(plane),
+                        crate::word_as(planes),
+                        crate::word_as(0u32),
+                        crate::word_as(x),
+                        crate::word_as(y),
+                        crate::word_as(z)
+                    ); registers plane, planes, 0u32, x, y, z
                 )
                 .bool()
             } else {
-                !e.call(OCCLUSION_TEST_PLANES, &args![plane, planes]).bool()
+                !engine_core::typed_call!(
+                    crate::geometry::FAMILY,
+                    0x00c3_47d0,
+                    crate::geometry::occlusion::all_in_front(
+                        e,
+                        crate::word_as(plane),
+                        crate::word_as(planes)
+                    )
+                )
             }
         });
     }

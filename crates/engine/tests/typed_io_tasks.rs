@@ -349,6 +349,7 @@ fn task_manager_constructor_sets_thread_count() {
         })
         .goes_by_address(&[0x00ec_61c0])
         .goes_by_address(&[0x00c4_2f50])
+        .goes_by_address(&[0x00c4_2180, 0x00c4_2dd0])
         .run()
         .assert_same();
 }
@@ -420,6 +421,7 @@ fn priority_queue_constructor_allocates_one_interface() {
             let queue = block(e, 0x10);
             args![queue, 1, 1, Ptr::<()>::new(0)].to_vec()
         })
+        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -472,6 +474,7 @@ fn map_constructor_sets_capacity_and_arrays() {
             let map = block(e, 0x28);
             args![map, 2, 1, 4].to_vec()
         })
+        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -486,6 +489,7 @@ fn thread_constructor_sets_manager() {
             let manager = block(e, 4);
             args![thread, manager, 7].to_vec()
         })
+        .goes_by_address(&[0x00c4_2dd0])
         .run()
         .assert_same();
 }
@@ -499,6 +503,7 @@ fn queue_interface_constructor_sets_sentinel() {
             let interface = block(e, 0x40);
             args![interface, 2, Ptr::<()>::new(0x1234)].to_vec()
         })
+        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -875,6 +880,7 @@ fn map_constructor_signed_decrement_skips_high_bit_capacity() {
             let map = block(e, 0x28);
             args![map, 1, 0x8000_0001u32, 1].to_vec()
         })
+        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -977,6 +983,7 @@ fn queue_constructor_rechecks_count_after_nested_constructor() {
             });
             args![queue, 2, 1, Ptr::<()>::new(0)].to_vec()
         })
+        .goes_by_address(&[0x00c4_2180])
         .run()
         .assert_same();
 }
@@ -1151,6 +1158,7 @@ fn map_remove_reuses_saved_normalized_successor_after_cas() {
             args![interface, 1, 2, 3].to_vec()
         })
         .goes_by_address(&[0x00c4_16a0, 0x0044_e010])
+        .goes_by_address(&[0x00c4_1f40])
         .run()
         .assert_same();
 }
@@ -1232,6 +1240,7 @@ fn map_remove_by_task_keeps_successor_after_first_cas_callback() {
             args![interface, 0, task.addr()].to_vec()
         })
         .goes_by_address(&[0x0044_e010, 0x0044_dd60])
+        .goes_by_address(&[0x00c4_1f40])
         .run()
         .assert_same();
 }
@@ -1337,6 +1346,7 @@ fn queue_delete_frees_when_flag_set() {
             args![queue, 1].to_vec()
         })
         .goes_by_address(&[0x0040_fbf0])
+        .goes_by_address(&[0x00c4_22d0])
         .run()
         .assert_same();
 }
@@ -1351,6 +1361,7 @@ fn queue_destructor_clears_manager_and_vtable() {
             args![queue].to_vec()
         })
         .goes_by_address(&[0x0040_fbf0])
+        .goes_by_address(&[0x00c4_22d0])
         .run()
         .assert_same();
 }
@@ -1583,6 +1594,7 @@ fn queue_clear_drops_empty_manager_and_restores_tls() {
             args![queue, true].to_vec()
         })
         .goes_by_address(&[0x0040_fbf0])
+        .goes_by_address(&[0x00c4_22d0])
         .run()
         .assert_same();
 }
@@ -1614,6 +1626,7 @@ fn queue_clear_keeps_captured_successor_but_reloads_head_for_delete() {
             args![queue, true].to_vec()
         })
         .goes_by_address(&[0x0040_fbf0, 0x0044_dd60])
+        .goes_by_address(&[0x00c4_22d0])
         .run()
         .assert_same();
 }

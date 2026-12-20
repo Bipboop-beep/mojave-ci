@@ -47,7 +47,11 @@ pub fn set_log_2938(e: &mut Engine, name: Ptr) {
 
 // Typed from 00c3bcf0
 pub fn new_handler(e: &mut Engine, this: Ptr, flag: u8) -> Ptr {
-    e.call(0x00aa_4c60, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4c60,
+        crate::bs_core::pool_map::bs_core_message_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), HANDLER_TABLE);
     e.mem.set_u8(this.addr() + 4, flag);
     e.set_global(HANDLER, this.addr());
@@ -107,7 +111,11 @@ pub fn destroy_handler(e: &mut Engine, this: Ptr) {
     if e.global::<u32>(HANDLER) == this.addr() {
         e.set_global(HANDLER, 0u32);
     }
-    e.call(0x00aa_4c80, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_4c80,
+        crate::bs_core::pool_map::bs_core_message_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c3c0c0

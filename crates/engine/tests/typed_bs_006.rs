@@ -846,6 +846,7 @@ args![0x1234, 0x89, 3, 4, 5].to_vec()
                 0x00ec_61c0,
                 0x00aa_4a60,
             ])
+            .goes_by_address(&[0x00a0_c850])
             .run()
             .assert_same();
         }

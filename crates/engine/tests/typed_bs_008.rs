@@ -962,6 +962,7 @@ mod bscompoundfrustum_cases {
                 vec![f.addr(), plane, 0xdead]
             })
             .goes_by_address(&[0x00a6_99d0, 0x00ec_6cde])
+            .goes_by_address(&[0x00c3_5c10, 0x00c3_3870])
             .run()
             .assert_same();
             Diff::new(entry!(
@@ -996,6 +997,7 @@ mod bscompoundfrustum_cases {
                 vec![f.addr(), src.addr(), e.mem.alloc(0x110)]
             })
             .goes_by_address(&[0x00c4_a1e0, 0x00c4_a070, 0x00c4_9700])
+            .goes_by_address(&[0x00b5_aa00])
             .run()
             .assert_same();
         }
@@ -1118,6 +1120,7 @@ mod bscompoundfrustum_cases {
 
                 args![frustum, plane].to_vec()
             })
+            .goes_by_address(&[0x00c3_5980, 0x00c3_3870])
             .run()
             .assert_same();
         }
@@ -1168,6 +1171,7 @@ mod bscompoundfrustum_cases {
 
                 args![frustum, plane].to_vec()
             })
+            .goes_by_address(&[0x00c3_3cf0])
             .run()
             .assert_same();
         }
@@ -1788,6 +1792,7 @@ mod bsdecalpvextradata_cases {
         e.mem.set_u32(this + 0x1c, 0x6000);
 args![this, 0u32].to_vec()
 }).goes_by_address(&[0x00a7_b300])
+.goes_by_address(&[0x00c6_4710])
 .run().assert_same();
         }
 
@@ -1812,6 +1817,7 @@ args![this, 0u32].to_vec()
                 args![this, 0x700u32].to_vec()
             })
             .goes_by_address(&[0x00aa_13e0, 0x00a9_9c40])
+            .goes_by_address(&[0x00c6_3ab0, 0x00c6_4640])
             .run()
             .assert_same();
         }
@@ -1839,6 +1845,7 @@ args![this, 0u32].to_vec()
                 args![this, 0x900u32].to_vec()
             })
             .goes_by_address(&[0x00a9_9d30, 0x00a3_0370, 0x00a4_1770])
+            .goes_by_address(&[0x00c6_4640])
             .run()
             .assert_same();
         }
@@ -1854,6 +1861,7 @@ args![this, 0u32].to_vec()
                     args![].to_vec()
                 })
                 .goes_by_address(&[0x00aa_13e0, 0x00a5_b950])
+                .goes_by_address(&[0x00c6_3ab0])
                 .run()
                 .assert_same();
         }
@@ -2070,6 +2078,7 @@ mod edges {
                 vec![e.mem.alloc(64)]
             })
             .goes_by_address(&[0x00a7_b300])
+            .goes_by_address(&[0x00c6_4710])
             .run()
             .assert_same();
         Diff::new(entry!(

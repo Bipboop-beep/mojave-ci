@@ -107,6 +107,7 @@ fn handler_lifetime() {
             globals(e);
             vec![HANDLER, c.word(0)]
         })
+        .goes_by_address(&[0x00aa_4c60])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -122,6 +123,7 @@ fn handler_lifetime() {
         e.register_double(0x00aa_3e40, move |_, _| ret(block));
         vec![2, 4, 8, 16, CALLBACK]
     })
+    .goes_by_address(&[0x00aa_4c60])
     .run()
     .assert_same();
     Diff::new(entry!(0x00c3_c460, messages::create_handler()))
@@ -134,6 +136,7 @@ fn handler_lifetime() {
             e.register_double(0x00aa_3e40, move |_, _| ret(block));
             vec![]
         })
+        .goes_by_address(&[0x00aa_4c60])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_c0c0, messages::reset_logging()))
@@ -161,6 +164,7 @@ fn handler_lifetime() {
             });
             vec![HANDLER]
         })
+        .goes_by_address(&[0x00aa_4c80])
         .run()
         .assert_same();
     Diff::new((0x00c3_c220, messages::output as AbiFn))

@@ -2682,6 +2682,7 @@ fn free_trait_list() {
 
             args![].to_vec()
         })
+        .goes_by_address(&[0x00ae_91f0, 0x00ae_83e0])
         .run()
         .assert_same();
 }
@@ -4555,6 +4556,7 @@ fn remove_fade_control() {
 
         args![tile, TRAIT_RED].to_vec()
     })
+    .goes_by_address(&[0x00ae_83e0])
     .run()
     .assert_same();
 }
@@ -4695,6 +4697,7 @@ fn update_fade_controls() {
                 add_fade(e, tile, TRAIT_RED, (13.2, 212.87), 1000.25, kind);
                 vec![]
             })
+            .goes_by_address(&[0x00ae_83e0])
             .run()
             .assert_same();
     }
@@ -5578,6 +5581,7 @@ fn bs_simple_list_fade_control_remove() {
         e.mem.set_u32(slot, 2);
         args![list, slot].to_vec()
     })
+    .goes_by_address(&[0x00ae_83e0])
     .run()
     .assert_same();
 }

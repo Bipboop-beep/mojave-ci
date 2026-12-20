@@ -563,6 +563,7 @@ mod bsaudiomanager_cases {
                 args![task, sound].to_vec()
             })
             .goes_by_address(&[0x00af_4310])
+            .goes_by_address(&[0x00c3_ce60, 0x00c3_cee0, 0x00c3_cf60])
             .run()
             .assert_same();
         }
@@ -585,6 +586,7 @@ mod bsaudiomanager_cases {
                 });
                 args![task].to_vec()
             })
+            .goes_by_address(&[0x00c3_cea0])
             .run()
             .assert_same();
         }
@@ -616,6 +618,7 @@ mod bsaudiomanager_cases {
                 let block = e.mem.alloc(0x38);
                 args![block, 1].to_vec()
             })
+            .goes_by_address(&[0x00c3_cea0])
             .run()
             .assert_same();
         }

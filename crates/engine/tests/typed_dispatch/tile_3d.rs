@@ -136,6 +136,7 @@ fn init() {
 
         args![0x5000u32, 1u32, 2u32, 3u32].to_vec()
     })
+    .goes_by_address(&[0x00aa_5040])
     .run()
     .assert_same();
 }

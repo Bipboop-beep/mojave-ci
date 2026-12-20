@@ -5,7 +5,6 @@ pub use super::menu_archive::Menu;
 
 const MENU_VTABLE: u32 = 0x0109_5484;
 const MENU_OPEN_BYTES: u32 = 0x011f_308f;
-const TEMPLATE_LIST_CLEAR: u32 = 0x00ae_83e0;
 const MAIN_GLOBAL: u32 = 0x011d_ea0c;
 
 // Typed from 00a1c4a0
@@ -81,7 +80,11 @@ pub fn destroy(e: &mut Engine, this: Ptr<Menu>) {
         }
     }
     let list = this.addr().wrapping_add(8);
-    e.call(TEMPLATE_LIST_CLEAR, &args![list]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(list))
+    );
     if typed_call!(
         crate::interface::FAMILY,
         0x0070_23c0,
@@ -118,5 +121,9 @@ pub fn destroy(e: &mut Engine, this: Ptr<Menu>) {
             e.mem.set_u16(object.wrapping_add(0x1b92), flags | 8);
         }
     }
-    e.call(TEMPLATE_LIST_CLEAR, &args![list]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(list))
+    );
 }

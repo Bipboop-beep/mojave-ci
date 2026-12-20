@@ -87,16 +87,8 @@ const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// `WaitForSingleObject` import slot.
 const IMPORT_WAIT_FOR_SINGLE_OBJECT: u32 = 0x00fd_f1c8;
 
-/// The pointer-map operations the manager's four maps use; all take the map
-/// as `this`.
-/// `GetNext`: `(map, position slot, key out, value out)`.
-const MAP_GET_NEXT: u32 = 0x00a0_c850;
 /// `GetAt`: `(map, key, value out)`, true when the key is present.
 const MAP_GET_VALUE: u32 = 0x00a1_e380;
-
-/// The function (`00c45830`, cdecl, one argument) `FreeMessage` calls with
-/// the pointer a message was holding.
-const RELEASE_MESSAGE_POINTER: u32 = 0x00c4_5830;
 
 // Virtual slots of a sound (`BSGameSound`, Xbox PDB vtable offsets).
 /// `BSGameSound::IsPlaying`.
@@ -180,17 +172,6 @@ const LISTENER_SLOT_SET_POSITION: u32 = 0x08;
 
 const LISTENER_SLOT_GET_ENVIRONMENT: u32 = 0x2c;
 
-/// `BSSimpleList<AudioDebugString *>`'s append `(list, &element)`.
-const SIMPLE_LIST_ADD: u32 = 0x00af_25b0;
-
-/// The base constructor of the task (`00c3ce60`, one word: 0).
-const LOAD_TASK_BASE_CONSTRUCTOR: u32 = 0x00c3_ce60;
-/// The base destructor of the task.
-const LOAD_TASK_BASE_DESTRUCTOR: u32 = 0x00c3_cea0;
-/// Sets the task's file name `(task, name)`.
-const LOAD_TASK_SET_FILE_NAME: u32 = 0x00c3_cee0;
-/// Sets the task's context `(task, 3)`.
-const LOAD_TASK_SET_CONTEXT: u32 = 0x00c3_cf60;
 /// The base description formatter (`00c3d0e0`, `(task, a, b, text)`).
 const LOAD_TASK_DESCRIBE: u32 = 0x00c3_d0e0;
 /// The vtables: `AudioLoadTask`, `BSAudioManagerThread`.
@@ -496,9 +477,16 @@ fn map_next(e: &mut Engine, map: Ptr<NiTPointerMap>, position: &mut u32) -> (u32
     let current = *position;
     e.with_stack(12, |e, slots| {
         e.mem.set_u32(slots.addr(), current);
-        e.call(
-            MAP_GET_NEXT,
-            &[map.addr(), slots.addr(), slots.addr() + 4, slots.addr() + 8],
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a0_c850,
+            crate::dispatch::tile_graph::next_entry(
+                e,
+                crate::word_as(map.addr()),
+                crate::word_as(slots.addr()),
+                crate::word_as(slots.addr() + 4),
+                crate::word_as(slots.addr() + 8)
+            )
         );
         *position = e.mem.u32(slots.addr());
         (e.mem.u32(slots.addr() + 4), e.mem.u32(slots.addr() + 8))
@@ -844,7 +832,15 @@ fn add_debug_line(e: &mut Engine, list: u32, index: u32, text: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), raw);
-        e.call(SIMPLE_LIST_ADD, &[list, slot.addr()]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00af_25b0,
+            crate::dispatch::platform::add_tail(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot.addr())
+            )
+        );
     });
 }
 
@@ -1185,15 +1181,31 @@ pub fn bs_audio_manager_remove_load_task(e: &mut Engine, this: Ptr<BSAudioManage
 /// Initialize the base task before attaching its audio state.
 // Translation incomplete: 00ae6f50 - C++ exception unwinding (SEH frame state) and the /GS stack cookie check (00ec408c) are not translated.
 pub fn fn_00ae6f50(e: &mut Engine, this: Ptr<AudioLoadTask>, sound: u32) -> Ptr<AudioLoadTask> {
-    e.call(LOAD_TASK_BASE_CONSTRUCTOR, &[this.addr(), 0]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_ce60,
+        crate::lockfree::queued_files::construct_entry(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(0)
+        )
+    );
     e.mem.set_u32(this.addr(), AUDIO_LOAD_TASK_VTABLE);
     e.set(this, AudioLoadTask::pSound, sound);
     e.with_stack(0x104, |e, buffer| {
         let sound = e.get(this, AudioLoadTask::pSound);
         engine_core::typed_call!(crate::archives::FAMILY, 0x00af_4310, crate::archives::paths::without_data(e,crate::word_as(sound + SOUND_FILENAME),crate::word_as(buffer.addr()),crate::word_as(0x104)); registers sound + SOUND_FILENAME, buffer.addr(), 0x104);
-        e.call(LOAD_TASK_SET_FILE_NAME, &[this.addr(), buffer.addr()]);
+        engine_core::typed_call!(crate::lockfree::FAMILY, 0x00c3_cee0, crate::lockfree::queued_files::set_name(e, crate::word_as(this.addr()), crate::word_as(buffer.addr())));
     });
-    e.call(LOAD_TASK_SET_CONTEXT, &[this.addr(), 3]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cf60,
+        crate::lockfree::queued_files::find_entry(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(3)
+        )
+    );
     this
 }
 
@@ -1201,7 +1213,11 @@ pub fn fn_00ae6f50(e: &mut Engine, this: Ptr<AudioLoadTask>, sound: u32) -> Ptr<
 /// Restore the audio task vtable before base teardown.
 pub fn fn_00ae7020(e: &mut Engine, this: Ptr<AudioLoadTask>) {
     e.mem.set_u32(this.addr(), AUDIO_LOAD_TASK_VTABLE);
-    e.call(LOAD_TASK_BASE_DESTRUCTOR, &[this.addr()]);
+    engine_core::typed_call!(
+        crate::lockfree::FAMILY,
+        0x00c3_cea0,
+        crate::lockfree::queued_files::destroy_entry(e, crate::word_as(this.addr()))
+    );
 }
 
 // Typed from 00ae7050
@@ -1916,7 +1932,11 @@ pub fn fn_00ae8650(e: &mut Engine, this: Ptr<BSSoundMessage>) -> Ptr<BSSoundMess
 pub fn bs_sound_message_destructor(e: &mut Engine, this: Ptr<BSSoundMessage>) {
     let object = e.get(this, BSSoundMessage::spData);
     if object != 0 {
-        e.call(RELEASE_MESSAGE_POINTER, &[object]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x00c4_5830,
+            crate::garbage::deferred::enqueue(e, crate::word_as(object))
+        );
     }
     let object = e.get(this, BSSoundMessage::spData);
     drop_reference(e, object);
@@ -2462,7 +2482,11 @@ fn message_register_moving_sound(
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_e240, crate::dispatch::object_callbacks::remove_key(e, crate::word_as(moving.addr()), crate::word_as(id)); registers moving.addr(), id);
         let old = e.mem.u32(old_slot);
         if old != 0 && e.mem.u32(old + 4) == 1 {
-            e.call(RELEASE_MESSAGE_POINTER, &[old]);
+            engine_core::typed_call!(
+                crate::garbage::FAMILY,
+                0x00c4_5830,
+                crate::garbage::deferred::enqueue(e, crate::word_as(old))
+            );
         }
         engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e,crate::word_as(old_slot),crate::word_as(0)); registers old_slot, 0);
     }
@@ -3577,7 +3601,11 @@ fn message_purge_moving_sounds(e: &mut Engine, this: Ptr<BSAudioManager>) {
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a1_e240, crate::dispatch::object_callbacks::remove_key(e, crate::word_as(moving.addr()), crate::word_as(key)); registers moving.addr(), key);
         let object = e.mem.u32(object_slot);
         if e.mem.u32(object + 4) == 1 {
-            e.call(RELEASE_MESSAGE_POINTER, &[object]);
+            engine_core::typed_call!(
+                crate::garbage::FAMILY,
+                0x00c4_5830,
+                crate::garbage::deferred::enqueue(e, crate::word_as(object))
+            );
         }
         engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e,crate::word_as(object_slot),crate::word_as(0)); registers object_slot, 0);
         let (_, found) = map_get(e, sounds, key, sound);

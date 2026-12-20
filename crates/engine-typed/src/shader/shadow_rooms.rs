@@ -39,16 +39,6 @@ const AV_WORLD_TRANSLATE: u32 = 0x8c;
 
 const LIGHT_CAST_SHADOW: u32 = 0xec;
 
-const FRUSTUM: u32 = 0x00c4_9850;
-
-const FRUSTUM_ADD_OCCLUDER: u32 = 0x00c4_7d20;
-
-const FRUSTUM_ADD_PORTAL: u32 = 0x00c4_7b50;
-
-const FRUSTUM_BUILD: u32 = 0x00c4_8db0;
-
-const FRUSTUM_TEST: u32 = 0x00c4_9560;
-
 const ITEM_FREE_LIST: u32 = 0x011c_5f58;
 
 const ITEM_LOCK: u32 = 0x011c_5f80;
@@ -179,7 +169,15 @@ fn add_active_occluders(e: &mut Engine, frustum: u32, list: u32, word: u32, poin
             );
             started = true;
         }
-        e.call(FRUSTUM_ADD_OCCLUDER, &args![frustum, occluder]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00c4_7d20,
+            crate::culling::bscompoundfrustum::bs_compound_frustum_add_occlusion_plane(
+                e,
+                crate::word_as(frustum),
+                crate::word_as(occluder)
+            )
+        );
     }
     if started {
         typed_call!(
@@ -201,7 +199,16 @@ fn merge_cut(e: &mut Engine, target: u32, frustum: u32, portal: u32) {
             0x00c4_7660,
             crate::culling::compound_arrays::new(e, crate::word_as(local))
         );
-        e.call(FRUSTUM_BUILD, &args![local, frustum, portal]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00c4_8db0,
+            crate::culling::bscompoundfrustum::bs_compound_frustum_build_for_portal(
+                e,
+                crate::word_as(local),
+                crate::word_as(frustum),
+                crate::word_as(portal)
+            )
+        );
         typed_call!(
             crate::culling::FAMILY,
             0x00c4_8800,
@@ -227,8 +234,26 @@ fn add_tested(e: &mut Engine, frustum: u32, list: u32, test: u32, unchecked: boo
         if occluder == 0 {
             continue;
         }
-        if unchecked && test == 0 || e.call(FRUSTUM_TEST, &args![test, occluder]).u8() != 0 {
-            e.call(FRUSTUM_ADD_OCCLUDER, &args![frustum, occluder]);
+        if unchecked && test == 0
+            || engine_core::typed_call!(
+                crate::culling::FAMILY, 0x00c4_9560,
+                crate::culling::bscompoundfrustum::fn_00c49560(e,
+                    crate::word_as(test),
+                    crate::word_as(occluder)
+                ); registers test, occluder
+            )
+            .u8()
+                != 0
+        {
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c4_7d20,
+                crate::culling::bscompoundfrustum::bs_compound_frustum_add_occlusion_plane(
+                    e,
+                    crate::word_as(frustum),
+                    crate::word_as(occluder)
+                )
+            );
         }
     }
 }
@@ -305,7 +330,16 @@ fn visit_other_side(
                     merge_cut(e, node_frustum, frustum, portal);
                 }
             }
-            e.call(FRUSTUM_ADD_PORTAL, &args![node_frustum, portal, 0u32]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c4_7b50,
+                crate::culling::bscompoundfrustum::fn_00c47b50(
+                    e,
+                    crate::word_as(node_frustum),
+                    crate::word_as(portal),
+                    crate::word_as(0u32)
+                )
+            );
             add_tested(e, node_frustum, occluders, frustum, false);
             if involved(e) {
                 typed_call!(
@@ -352,7 +386,16 @@ fn visit_other_side(
                     );
                 }
             }
-            e.call(FRUSTUM_ADD_PORTAL, &args![node_frustum, portal, 0u32]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c4_7b50,
+                crate::culling::bscompoundfrustum::fn_00c47b50(
+                    e,
+                    crate::word_as(node_frustum),
+                    crate::word_as(portal),
+                    crate::word_as(0u32)
+                )
+            );
             add_tested(e, node_frustum, occluders, frustum, false);
             typed_call!(
                 crate::culling::FAMILY,
@@ -396,7 +439,16 @@ fn visit_other_side(
                 );
             }
         }
-        e.call(FRUSTUM_ADD_PORTAL, &args![target, portal, 0u32]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00c4_7b50,
+            crate::culling::bscompoundfrustum::fn_00c47b50(
+                e,
+                crate::word_as(target),
+                crate::word_as(portal),
+                crate::word_as(0u32)
+            )
+        );
         add_tested(e, target, other.wrapping_add(0xc0), frustum, false);
         typed_call!(
             crate::culling::FAMILY,
@@ -445,7 +497,16 @@ fn visit_other_side(
             merge_cut(e, target, source, portal);
         }
     }
-    e.call(FRUSTUM_ADD_PORTAL, &args![target, portal, 0u32]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_7b50,
+        crate::culling::bscompoundfrustum::fn_00c47b50(
+            e,
+            crate::word_as(target),
+            crate::word_as(portal),
+            crate::word_as(0u32)
+        )
+    );
     add_tested(e, target, other.wrapping_add(0xc0), source, true);
     if has_planes(e, source) || e.mem.u32(other.wrapping_add(0xc8)) != 0 {
         if e.mem.u32(target.wrapping_add(0x28)) == 1 {
@@ -1019,7 +1080,14 @@ pub fn visit_rooms(
                 e.set(this, ShadowSceneNode::bVisibleUnboundSpace, 1);
                 (node_frustum, graph.wrapping_add(0x14))
             };
-            e.call(FRUSTUM, &args![frustum]);
+            engine_core::typed_call!(
+                crate::culling::FAMILY,
+                0x00c4_9850,
+                crate::culling::bscompoundfrustum::bs_compound_frustum_prethread_op_list(
+                    e,
+                    crate::word_as(frustum)
+                )
+            );
             let mut portal_item = e.mem.u32(portals);
             while portal_item != 0 {
                 let portal = item_element(e, portal_item);
@@ -1027,7 +1095,16 @@ pub fn visit_rooms(
                 if portal == 0 || e.mem.u32(portal.wrapping_add(0x40)) != 0 {
                     continue;
                 }
-                if e.call(FRUSTUM_TEST, &args![frustum, portal]).u8() == 0 {
+                if engine_core::typed_call!(
+                    crate::culling::FAMILY, 0x00c4_9560,
+                    crate::culling::bscompoundfrustum::fn_00c49560(e,
+                        crate::word_as(frustum),
+                        crate::word_as(portal)
+                    ); registers frustum, portal
+                )
+                .u8()
+                    == 0
+                {
                     continue;
                 }
                 let mut other = e.mem.u32(portal.wrapping_add(0xfc));

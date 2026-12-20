@@ -111,6 +111,7 @@ fn singletons() {
             }
             vec![]
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -126,6 +127,7 @@ fn singletons() {
             }
             vec![]
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -250,6 +252,7 @@ fn award_queue() {
             });
             vec![head]
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 }
@@ -269,6 +272,7 @@ fn downloads() {
             storage(e, false);
             vec![packages(e, c.word(0) != 0)]
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -312,6 +316,7 @@ fn downloads() {
             e.register_double(0x00fd_f494, move |_, _| ret(answer));
             vec![packages(e, true), 4, 7]
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -322,6 +327,7 @@ fn downloads() {
             storage(e, false);
             vec![packages(e, c.word(0) != 0), 0x100 | c.word(1)]
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 
@@ -499,6 +505,7 @@ fn utility_lifecycle() {
             });
             vec![p]
         })
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
 

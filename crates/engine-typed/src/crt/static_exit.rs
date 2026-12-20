@@ -194,16 +194,22 @@ pub fn delete_lock_1(e: &mut Engine) {
 
 // Typed from 00fda150
 pub fn destroy_global_3(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00ae_83e0;
     const GLOBAL: u32 = 0x011f_3348;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fda170
 pub fn destroy_global_4(e: &mut Engine) {
-    const DESTRUCTOR: u32 = 0x00ae_83e0;
     const GLOBAL: u32 = 0x011f_3350;
-    e.call(DESTRUCTOR, &args![GLOBAL]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(GLOBAL))
+    );
 }
 
 // Typed from 00fda190

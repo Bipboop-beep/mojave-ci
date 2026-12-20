@@ -403,11 +403,13 @@ fn global_from_00fda000() {
     Diff::new(entry!(0x00fd_a150, static_exit::destroy_global_3()))
         .with_global(0x011f_3348)
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a170, static_exit::destroy_global_4()))
         .with_global(0x011f_3350)
         .goes_by_address(&[0x00aa_10f0])
+        .goes_by_address(&[0x00ae_83e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a190, static_exit::drop_map_2()))

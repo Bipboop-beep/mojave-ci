@@ -25,12 +25,6 @@ pub fn fn_00c64600(_e: &mut Engine, _this: Ptr) -> u32 {
     0x0120_43d4
 }
 
-/// The class's constructor (`00c63ab0`; `thiscall`: value).
-const DECAL_PLACEMENT_VECTOR_CONSTRUCTOR: u32 = 0x00c6_3ab0;
-/// The decal placement group constructor (`00c64640`; `thiscall`).
-const GROUP_CONSTRUCTOR: u32 = 0x00c6_4640;
-/// The skinned-object list's clear (`00c64710`; `thiscall`).
-const LIST_CLEAR: u32 = 0x00c6_4710;
 const CREATE_SETUP_ARGUMENT: u32 = 0x011f_49e0;
 /// The memory manager (`011f6238`) with its allocate (`00aa3e40`) and free (`00aa4060`),
 /// both `thiscall` with one stack word.
@@ -64,7 +58,13 @@ fn new_group(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(GROUP_CONSTRUCTOR, &args![block]).u32()
+    engine_core::typed_call!(
+        crate::geometry::FAMILY, 0x00c6_4640,
+        crate::geometry::polygon::decal_group(e,
+            crate::word_as(block)
+        ); registers block
+    )
+    .u32()
 }
 
 // Typed from 00c63b40
@@ -81,7 +81,11 @@ pub fn fn_00c63b40(e: &mut Engine, this: Ptr) {
         }
         e.mem.set_u32(slot, 0);
     }
-    e.call(LIST_CLEAR, &args![object + 0x34]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c6_4710,
+        crate::geometry::polygon::clear_list(e, crate::word_as(object + 0x34))
+    );
     e.mem.set_u32(object, BASE_VTABLE);
     engine_core::typed_call!(
         crate::nimain::FAMILY,
@@ -167,8 +171,14 @@ pub fn bs_decal_placement_vector_extra_data_create_clone(
     let clone = if block == 0 {
         0
     } else {
-        e.call(DECAL_PLACEMENT_VECTOR_CONSTRUCTOR, &args![block, 0u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::geometry::FAMILY, 0x00c6_3ab0,
+            crate::geometry::polygon::decal_data(e,
+                crate::word_as(block),
+                crate::word_as(0u32)
+            ); registers block, 0u32
+        )
+        .u32()
     };
     let clone = Ptr::new(clone);
     typed_call!(
@@ -256,8 +266,14 @@ pub fn fn_00c64530(e: &mut Engine) -> Ptr {
     let object = if block == 0 {
         0
     } else {
-        e.call(DECAL_PLACEMENT_VECTOR_CONSTRUCTOR, &args![block, 0u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::geometry::FAMILY, 0x00c6_3ab0,
+            crate::geometry::polygon::decal_data(e,
+                crate::word_as(block),
+                crate::word_as(0u32)
+            ); registers block, 0u32
+        )
+        .u32()
     };
     engine_core::typed_call!(
         crate::nimain::FAMILY,

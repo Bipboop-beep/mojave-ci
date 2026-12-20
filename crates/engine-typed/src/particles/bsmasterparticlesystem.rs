@@ -37,9 +37,6 @@ const CHILD_PARTICLES: u32 = 0xcc;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 /// `NiStream::GetNumberOfLinkIDs` (`00a63460`, engine map; `thiscall`).
 const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
-/// `00c4c920` (`thiscall` on the array, one word: the size; no Xbox PDB
-/// name).
-const ARRAY_SET_SIZE: u32 = 0x00c4_c920;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`, engine map; `thiscall`).
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 
@@ -107,7 +104,11 @@ pub fn bs_master_particle_system_link_object(
         return;
     }
     let array = this.addr() + CHILD_PARTICLES;
-    e.call(ARRAY_SET_SIZE, &args![array, count]);
+    engine_core::typed_call!(
+        crate::geometry::FAMILY,
+        0x00c4_c920,
+        crate::geometry::polygon::resize(e, crate::word_as(array), crate::word_as(count))
+    );
     e.with_stack(4, |e, element| {
         let mut index = 0u32;
         while index < count {

@@ -116,7 +116,11 @@ pub fn submit_awards(e: &mut Engine, this: u32) {
         let stats = e.call(STATS, &args![]).u32();
         e.vcall(stats, 0x28, &args![]);
     }
-    e.call(0x00ae_83e0, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00af25b0
@@ -178,7 +182,14 @@ pub fn destroy_dlc(e: &mut Engine, this: u32) {
         scene::containers::list_clear(e, Ptr::new(this.wrapping_add(0x1c)))
     );
     for offset in [0x14, PACKAGES] {
-        e.call(0x00ae_83e0, &args![this.wrapping_add(offset)]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ae_83e0,
+            crate::bs_audio::bsaudiomanager::fn_00ae83e0(
+                e,
+                crate::word_as(this.wrapping_add(offset))
+            )
+        );
     }
 }
 
@@ -244,7 +255,11 @@ pub fn clear_packages(e: &mut Engine, this: u32, flag: u32) {
         }
         node = e.mem.u32(node.wrapping_add(4));
     }
-    e.call(0x00ae_83e0, &args![head]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_83e0,
+        crate::bs_audio::bsaudiomanager::fn_00ae83e0(e, crate::word_as(head))
+    );
 }
 
 // Typed from 00af2b10

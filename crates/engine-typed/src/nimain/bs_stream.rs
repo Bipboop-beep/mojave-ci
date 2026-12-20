@@ -38,7 +38,6 @@ const BS_NODE_REFERENCES_VTABLE: u32 = 0x010c_13f4;
 const BS_NODE_REFERENCES_SIZE: u32 = 0x18;
 const NODE_REFERENCES_ARRAY_VTABLE: u32 = 0x0106_9d84;
 const NODE_REFERENCES_ARRAY_BASE_VTABLE: u32 = 0x0106_9d7c;
-const BS_REFERENCE_SET_NAME: u32 = 0x00c6_4780;
 const NI_STREAM_INSERT_OBJECT: u32 = 0x00a6_6370;
 const NI_STREAM_SAVE_STREAM: u32 = 0x00a6_6850;
 const NI_STREAM_REMOVE_ALL_OBJECTS: u32 = 0x00a6_44f0;
@@ -494,7 +493,15 @@ pub fn register_object(e: &mut Engine, this: Ptr, object: u32) -> u8 {
                 );
                 e.mem.set_u32(block, BS_REFERENCE_VTABLE);
                 e.mem.set_u32(block.wrapping_add(8), 0);
-                e.call(BS_REFERENCE_SET_NAME, &args![block, name]);
+                engine_core::typed_call!(
+                    crate::scene::FAMILY,
+                    0x00c6_4780,
+                    crate::scene::bsreference::bs_reference_set_name(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(name)
+                    )
+                );
                 block
             };
             typed_call!(FAMILY, 0x00c3_b970, assign(e, Ptr::new(reference), created));
@@ -823,7 +830,15 @@ pub fn assign(e: &mut Engine, this: Ptr, object: u32) -> Ptr {
 // Typed from 00c3b9f0
 pub fn delete_reference(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), BS_REFERENCE_VTABLE);
-    e.call(BS_REFERENCE_SET_NAME, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c6_4780,
+        crate::scene::bsreference::bs_reference_set_name(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x00a5_d3d0,

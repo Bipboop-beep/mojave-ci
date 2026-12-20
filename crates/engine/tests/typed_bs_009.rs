@@ -659,6 +659,7 @@ mod bsmasterparticlesystem_cases {
                 args![this, new].to_vec()
             })
             .goes_by_address(&[0x00a5_e9d0, 0x0096_ae90])
+            .goes_by_address(&[0x00c4_c920])
             .run()
             .assert_same();
         }
