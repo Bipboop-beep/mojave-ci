@@ -65,11 +65,6 @@ const THREAD_1_STAGE_COUNT_012000AC: u32 = 0x0120_00ac;
 const THREAD_1_STAGE_HANDLE_012000B0: u32 = 0x0120_00b0;
 
 const TLS_ALLOCATION_CONTEXT: u32 = 0x2bc;
-const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
-
-const FORMAT_00406D00: u32 = 0x0040_6d00;
-
-const TLS_ALLOCATION_CONTEXT: u32 = 0x2b4;
 
 fn clear_reference(e: &mut Engine, slot: u32) {
     let object = e.mem.u32(slot);

@@ -41,15 +41,6 @@ const FILTER_MODE_PRIMITIVE_ARRAY_VTABLE: u32 = 0x0102_32cc;
 const MAP_BASE_VTABLE: u32 = 0x0106_cf88;
 
 const MAP_VTABLE: u32 = 0x0106_cf68;
-const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-
-const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
-const MEMORY_MANAGER: u32 = 0x011f_6238;
-
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-
-const MEMSET: u32 = 0x00ec_61c0;
 
 fn make_constant_map(e: &mut Engine, slot: u32, kind: u32) {
     let block = typed_call!(

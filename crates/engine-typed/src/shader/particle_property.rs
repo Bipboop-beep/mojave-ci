@@ -6,7 +6,7 @@
 
 use crate::native::Real;
 use engine_core::ptr::Ptr;
-use engine_core::{args, Engine};
+use engine_core::Engine;
 
 /// The `double` `FLT_MAX` (`010231b0`) that marks an unused particle's `fXPos`.
 const UNUSED_MARK: u32 = 0x0102_31b0;

@@ -33,7 +33,7 @@
 use engine_core::abi::Unread;
 use engine_core::ptr::{Field, Ptr};
 use engine_core::typed::{Family, FamilyId, Threads};
-use engine_core::{entry, AbiFn, Ret};
+use engine_core::{entry, AbiFn};
 
 pub mod accumulator;
 pub mod base_property;
