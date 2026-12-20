@@ -6,6 +6,54 @@ use super::components::{
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
+pub(super) fn controller(e: &Engine, procedure: Ptr) -> Ptr {
+    Ptr::new(e.mem.u32(procedure.addr() + 4))
+}
+
+pub(super) fn position(e: &mut Engine, actor: Ptr) -> Ptr {
+    Ptr::new(e.vcall(actor.addr(), 0x1f4, &[]).u32())
+}
+
+pub(super) fn combat_state(e: &mut Engine, p: Ptr) -> Ptr {
+    let owner = controller(e, p);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_6150,
+        crate::cell_refs::records::get_tes_world_space_p_music_type(e, owner)
+    )
+}
+
+pub(super) fn fail(e: &mut Engine, p: Ptr, reason: u32) {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009c_aac0,
+        super::lifecycle::combatprocedureactivateobject_initialize_field_c(e, p, reason)
+    );
+}
+
+pub(super) fn move_mode(e: &mut Engine, p: Ptr, mode: u32) {
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_6e20,
+        super::operations::combat_procedure_set_move_mode(e, p, mode)
+    );
+}
+
+pub(super) fn timer_start_time(e: &mut Engine, at: Ptr) -> f64 {
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_7f50,
+        crate::pathing::search::first_float(e, at.cast())
+    )
+}
+pub(super) fn timer_duration(e: &mut Engine, at: Ptr) -> f64 {
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_9130,
+        crate::pathing::search::second_float(e, at.cast())
+    )
+}
+
 pub(super) fn component_time_stamp_age(e: &mut Engine, stamp: Ptr) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

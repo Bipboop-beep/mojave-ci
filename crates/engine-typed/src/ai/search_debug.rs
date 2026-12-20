@@ -1,6 +1,6 @@
 //! Combat search diagnostics, including the group's progress through its search area.
 use super::{combat_behavior, combat_groups, combat_procedures, lifecycle, operations, FAMILY};
-use crate::{cell_refs, dispatch, forms, game_update, pathing};
+use crate::{cell_refs, dispatch, forms, game_update};
 use engine_core::{
     args, entry,
     typed::leaf,
@@ -16,24 +16,12 @@ fn group_timer(e: &mut Engine, group: Ptr) -> Ptr {
         dispatch::scene::part_e0(e, group)
     )
 }
-fn started(e: &mut Engine, at: Ptr) -> f64 {
-    typed_call!(
-        pathing::FAMILY,
-        0x006a_7f50,
-        pathing::search::first_float(e, at.cast())
-    )
-}
-fn duration(e: &mut Engine, at: Ptr) -> f64 {
-    typed_call!(
-        pathing::FAMILY,
-        0x006b_9130,
-        pathing::search::second_float(e, at.cast())
-    )
-}
 fn outside_area(e: &mut Engine, group: Ptr, actor: Ptr, looking: Ptr) -> bool {
     let timer = group_timer(e, group);
-    let area_start = started(e, timer);
-    if started(e, looking).partial_cmp(&area_start) != Some(std::cmp::Ordering::Greater) {
+    let area_start = super::combat_procedures::timer_start_time(e, timer);
+    if super::combat_procedures::timer_start_time(e, looking).partial_cmp(&area_start)
+        != Some(std::cmp::Ordering::Greater)
+    {
         return false;
     }
     let space = e.with_stack(16, |e, out| {
@@ -120,7 +108,7 @@ pub fn display(e: &mut Engine, p: Ptr, printer: Ptr, x: u32, y: u32) {
             ];
             print(e, labels[(state - 4) as usize]);
             let looking = p.byte_add(0x1c);
-            let total = duration(e, looking);
+            let total = super::combat_procedures::timer_duration(e, looking);
             let since = f64::from(super::combat_procedures::component_time_stamp_age(
                 e, looking,
             ));
@@ -131,7 +119,7 @@ pub fn display(e: &mut Engine, p: Ptr, printer: Ptr, x: u32, y: u32) {
             );
             if state == 7 && outside_area(e, group, Ptr::new(actor), looking) {
                 let at = group_timer(e, group);
-                let total = duration(e, at);
+                let total = super::combat_procedures::timer_duration(e, at);
                 let at = group_timer(e, group);
                 let since = f64::from(super::combat_procedures::component_time_stamp_age(e, at));
                 e.vcall(

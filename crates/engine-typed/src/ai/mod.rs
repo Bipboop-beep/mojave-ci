@@ -302,10 +302,13 @@ pub mod destroy;
 pub mod detailed_paths;
 pub mod dialogue;
 pub mod engage_debug;
+pub mod evade;
 pub mod factories;
 pub mod fields;
 pub mod grenade;
 pub mod group;
+pub mod hiding;
+pub mod in_cover;
 pub mod lifecycle;
 pub mod low_attack;
 pub mod low_process;
@@ -353,6 +356,7 @@ pub mod run_009cbad0;
 pub mod run_009cc0c0;
 pub mod run_009d0890;
 pub mod run_009d2520;
+pub mod search;
 pub mod search_debug;
 
 fn decal_random_floor(e: &mut Engine, random: f32) -> f64 {
@@ -2533,8 +2537,12 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(move_ai::funcs());
     all.extend(optimal::funcs());
     all.extend(engage_debug::funcs());
+    all.extend(evade::funcs());
+    all.extend(hiding::funcs());
+    all.extend(in_cover::funcs());
     all.extend(ranged_debug::funcs());
     all.extend(search_debug::funcs());
+    all.extend(search::funcs());
     all.extend(dialogue::funcs());
     all.extend(factories::funcs());
     all.extend(grenade::funcs());

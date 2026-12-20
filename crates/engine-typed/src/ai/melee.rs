@@ -1,5 +1,6 @@
 //! Combat decisions, movement and debug output for the melee attack procedure.
 
+use super::combat_procedures::{combat_state, controller, position};
 use super::{
     actor_frame, actor_p3, actor_pathing, actor_steps, combat_procedures, combat_utilities, fields,
     lifecycle, methods, operations, FAMILY,
@@ -11,10 +12,6 @@ use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x87_sub,
 };
 use engine_core::{args, entry, typed::leaf, typed_call, AbiFn, Engine, Ptr};
-
-fn controller(e: &Engine, procedure: Ptr) -> Ptr {
-    Ptr::new(e.mem.u32(procedure.addr() + 4))
-}
 
 fn attacker(e: &mut Engine, procedure: Ptr) -> u32 {
     typed_call!(
@@ -435,10 +432,6 @@ fn setting(e: &mut Engine, id: u32) -> u32 {
         game_update::readers::setting_float(e, id)
     );
     e.mem.u32(value)
-}
-
-fn position(e: &mut Engine, actor: Ptr) -> Ptr {
-    Ptr::new(e.vcall(actor.addr(), 0x1f4, &[]).u32())
 }
 
 struct MeleePath {
@@ -1940,15 +1933,6 @@ pub fn pick_attack(
 }
 
 // Combat decisions
-
-fn combat_state(e: &mut Engine, p: Ptr) -> Ptr {
-    let owner = controller(e, p);
-    typed_call!(
-        cell_refs::FAMILY,
-        0x0058_6150,
-        cell_refs::records::get_tes_world_space_p_music_type(e, owner)
-    )
-}
 
 struct CombatDecision {
     procedure: Ptr,

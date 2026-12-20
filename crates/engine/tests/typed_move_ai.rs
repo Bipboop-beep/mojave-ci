@@ -253,3 +253,257 @@ fn search_diagnostics() {
     .run()
     .assert_same();
 }
+
+#[test]
+fn hiding_timeout_and_cover_changes() {
+    Diff::new(entry!(0x009d_6140, ai::hiding::update(Ptr)))
+        .family(&ai::AI)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&cell_refs::CELL_REFS)
+        .family(&pathing::PATHING)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::facegen::FACEGEN)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6]), Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            for page in [0x0101_2000, 0x0101_7000, 0x011c_f000, 0x011f_1000] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f64(0x0101_2070, 1.);
+            e.mem.set_f64(0x0101_7a10, 4096.);
+            e.mem.set_f32(0x011c_fde8, 100.);
+            let mode = c.word(0);
+            e.mem.set_f32(
+                0x011f_1bf0,
+                match mode {
+                    0 => 15.,
+                    1 => 6.,
+                    _ => 9.,
+                },
+            );
+            let p = e.mem.alloc(0x80);
+            let vt = e.mem.alloc(0x200);
+            let controller = e.mem.alloc(0x200);
+            let state = e.mem.alloc(0x300);
+            let actor = e.mem.alloc(0x100);
+            let target = e.mem.alloc(0x100);
+            let record = e.mem.alloc(0x40);
+            e.mem.set_u32(p + 4, controller);
+            e.mem.set_u32(controller + 0xbc, actor);
+            e.mem.set_u32(controller + 0x9c, state);
+            e.mem.set_u32(p + 0x10, 2);
+            e.mem.set_f32(p + 0x18, 5.);
+            e.mem.set_f32(p + 0x1c, 5.);
+            e.mem.set_u8(p + 0x3c, c.word(1).to_le_bytes()[0]);
+            e.mem.set_u8(p + 0x3d, c.word(2).to_le_bytes()[0]);
+            e.mem.set_u8(state + 0xd8, 1);
+            e.mem.set_u8(state + 0x71, u8::from(mode >= 3));
+            if mode == 2 {
+                e.mem.set_u32(state + 0xc4, record);
+                e.mem.set_u8(record, 1);
+            }
+            if mode >= 4 {
+                e.mem.set_u32(controller + 0xc0, target);
+            }
+            if mode == 6 {
+                e.mem.set_f32(state + 0xa0, 8.);
+            }
+            e.mem.set_u32(actor, vt);
+            e.mem.set_u32(target, vt);
+            e.mem
+                .set_f32(target + 48, if mode == 4 { 50. } else { 125. });
+            e.mem.set_u32(vt + 0x1f4, 0xdead_1300);
+            e.register_double(0xdead_1300, |_, a| (a[0] + 48).into_ret());
+            e.register_double(0x0052_7a40, |e, a| {
+                let dx = f64::from(e.mem.f32(a[0]) - e.mem.f32(a[1]));
+                (dx * dx).into_ret()
+            });
+            vec![p]
+        })
+        .goes_by_address(&[0x005d_43c0, 0x0041_d460])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn cover_waiting_holding_and_expiry() {
+    Diff::new(entry!(0x009d_25b0, ai::in_cover::update(Ptr)))
+        .family(&ai::AI)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&cell_refs::CELL_REFS)
+        .family(&pathing::PATHING)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::forms::FORMS)
+        .family(&dispatch::DISPATCH)
+        .inputs(&[
+            Input::Of(&[3, 7, 8]),
+            Input::Of(&[0, 1, 2, 3, 4, 5]),
+            Input::Flag,
+        ])
+        .setup(|e, c| {
+            for page in [
+                0x0101_1000,
+                0x0101_2000,
+                0x0101_6000,
+                0x0101_d000,
+                0x0109_1000,
+                0x011f_1000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f64(0x0101_1590, 2.);
+            e.mem.set_f64(0x0101_db80, 4.);
+            e.mem.set_f32(0x0101_62c0, 2.);
+            e.mem.set_f64(0x0109_1138, 256.);
+            e.mem.set_f32(0x011f_1bf0, 10.);
+            let p = e.mem.alloc(0x80);
+            let vt = e.mem.alloc(0x200);
+            let controller = e.mem.alloc(0x200);
+            let state = e.mem.alloc(0x300);
+            let actor = e.mem.alloc(0x100);
+            let target = e.mem.alloc(0x100);
+            let cover = e.mem.alloc(0x100);
+            let mode = c.word(1);
+            e.mem.set_u32(p + 4, controller);
+            e.mem.set_u32(controller + 0xbc, actor);
+            e.mem.set_u32(controller + 0xc0, target);
+            e.mem.set_u32(controller + 0x9c, state);
+            e.mem.set_u32(p + 0x10, c.word(0));
+            e.mem.set_u32(p + 0x14, cover);
+            // Using the secondary slot lets us observe the failure paths without deleting the tested cover.
+            if mode != 0 {
+                e.mem.set_u32(state + 0xe8, cover);
+            }
+            e.mem.set_u8(state + 0x71, 1);
+            e.mem.set_u8(state + 0x72, u8::from(mode >= 3));
+            e.mem.set_f32(p + 0x3c, 5.);
+            e.mem.set_f32(p + 0x44, 8.);
+            e.mem.set_f32(p + 0x48, if mode == 1 { 1. } else { 5. });
+            e.mem.set_f32(p + 0x5c, if mode == 1 { 1. } else { 8. });
+            e.mem.set_f32(p + 0x60, if mode == 2 { 10. } else { 5. });
+            if mode >= 4 {
+                e.mem.set_f32(p + 0x64, if mode == 4 { 9. } else { 1. });
+                e.mem.set_f32(p + 0x68, 2.);
+            }
+            e.mem.set_u32(actor, vt);
+            e.mem.set_u32(target, vt);
+            e.mem
+                .set_f32(target + 48, if c.word(2) == 0 { 5. } else { 200. });
+            e.mem.set_u32(vt + 0x1f4, 0xdead_1300);
+            e.register_double(0xdead_1300, |_, a| (a[0] + 48).into_ret());
+            vec![p]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn search_start_fade_and_look_around() {
+    Diff::new(entry!(0x009d_8d40, ai::search::update(Ptr)))
+        .family(&ai::AI)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&cell_refs::CELL_REFS)
+        .family(&pathing::PATHING)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::forms::FORMS)
+        .family(&dispatch::DISPATCH)
+        .inputs(&[
+            Input::Of(&[0, 4, 5, 6, 7, 9]),
+            Input::Of(&[0, 1, 2]),
+            Input::Flag,
+        ])
+        .setup(|e, c| {
+            for page in [0x0101_2000, 0x0101_6000, 0x011f_1000] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f64(0x0101_2070, 1.);
+            e.mem.set_f32(0x0101_62c0, 2.);
+            e.mem.set_f32(0x011f_1bf0, 10.);
+            let p = e.mem.alloc(0x80);
+            let controller = e.mem.alloc(0x200);
+            let state = e.mem.alloc(0x300);
+            let actor = e.mem.alloc(0x200);
+            let group = e.mem.alloc(0x200);
+            let process = e.mem.alloc(0x500);
+            let mode = c.word(1);
+            e.mem.set_u32(p + 4, controller);
+            e.mem.set_u32(controller + 0xbc, actor);
+            e.mem.set_u32(controller + 0x9c, state);
+            e.mem.set_u32(controller + 0x80, group);
+            e.mem.set_u32(controller + 0x144, 4);
+            if mode != 0 {
+                e.mem.set_u32(actor + 0x68, process);
+            }
+            e.mem
+                .set_f32(process + 0x3ec, if mode == 1 { 0. } else { 1. });
+            e.mem.set_u32(p + 0x10, c.word(0));
+            e.mem.set_u32(p + 0x3c, 0);
+            e.mem.set_f32(p + 0x1c, 5.);
+            e.mem
+                .set_f32(p + 0x20, if c.word(2) == 0 { 5. } else { 2. });
+            e.mem.set_f32(group + 0xe0, if mode == 0 { 6. } else { 1. });
+            if mode == 2 {
+                e.mem.set_u32(group + 0xfc, actor);
+            }
+            vec![p]
+        })
+        .goes_by_address(&[0x005d_43c0, 0x0041_d460])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn search_travel_wait_failure_and_arrival() {
+    Diff::new(entry!(0x009d_8d40, ai::search::update(Ptr)))
+        .family(&ai::AI)
+        .family(&engine_core::typed::leaf::LEAVES)
+        .family(&cell_refs::CELL_REFS)
+        .family(&pathing::PATHING)
+        .family(&engine_typed::magic::MAGIC)
+        .family(&engine_typed::forms::FORMS)
+        .family(&engine_typed::game_update::GAME_UPDATE)
+        .family(&dispatch::DISPATCH)
+        .inputs(&[Input::Of(&[1, 2, 3, 8]), Input::Of(&[0, 1, 2])])
+        .setup(|e, c| {
+            for page in [
+                0x0101_2000,
+                0x0101_6000,
+                0x0101_d000,
+                0x011c_f000,
+                0x011f_1000,
+            ] {
+                e.map(page, 0x1000);
+            }
+            e.mem.set_f32(0x011f_1bf0, 10.);
+            e.mem.set_f64(0x0101_db88, 30.);
+            let p = e.mem.alloc(0x80);
+            let controller = e.mem.alloc(0x200);
+            let state = e.mem.alloc(0x300);
+            let actor = e.mem.alloc(0x200);
+            let group = e.mem.alloc(0x300);
+            let mover = e.mem.alloc(0x200);
+            let path = e.mem.alloc(0x100);
+            e.mem.set_u32(p + 4, controller);
+            e.mem.set_u32(controller + 0xbc, actor);
+            e.mem.set_u32(controller + 0x9c, state);
+            e.mem.set_u32(controller + 0x80, group);
+            e.mem.set_u32(actor + 0x190, mover);
+            e.mem.set_u32(p + 0x10, c.word(0));
+            for off in [0x14, 0x24] {
+                e.mem.set_f32(p + off, 9.);
+                e.mem.set_f32(p + off + 4, 3.);
+            }
+            e.mem.set_u8(mover + 0x70, u8::from(c.word(1) == 1));
+            e.mem.set_u8(mover + 0x74, u8::from(c.word(1) == 0));
+            e.mem.set_u32(mover + 0x6c, 6);
+            e.mem.set_u32(mover + 0x20, path);
+            e.mem.set_u32(path + 0x10, 1);
+            e.mem.set_i32(path + 0x18, -1);
+            vec![p]
+        })
+        // The mover reads the path pointer, node count and path flags in place.
+        .ignore_calls(&[0x005a_4320, 0x0055_9450, 0x0076_b610, 0x006b_05d0])
+        .run()
+        .assert_same();
+}
