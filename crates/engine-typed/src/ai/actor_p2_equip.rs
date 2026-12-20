@@ -108,7 +108,6 @@ const BIPED_MODEL_OF: u32 = 0x0048_0db0;
 const PLAYER_AMMO_SWAP_HELPER: u32 = 0x0094_62c0;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
-const POTION_NOTIFY: u32 = 0x005f_5950;
 const PLAYER_POISON_CHOICE: u32 = 0x0095_e6f0;
 const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
@@ -796,9 +795,19 @@ pub fn equip_object(
                     }
                 } else {
                     for notification in [5u32, 9] {
-                        e.call(
-                            POTION_NOTIFY,
-                            &args![notification, 1u32, form, 0u32, 0u32, 0u32, 0u32],
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x005f_5950,
+                            crate::forms::challenge::count_event(
+                                e,
+                                crate::word_as(notification),
+                                crate::word_as(1u32),
+                                crate::word_as(form),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32),
+                                crate::word_as(0u32)
+                            )
                         );
                     }
                     set_action_flag(e, form, actor, list, USED);

@@ -8988,6 +8988,7 @@ fn execute_script_push_actor_away_function() {
         entry!(0x005d_6b60, quest_commands::script_push_actor_away_function(ScriptArgs) -> bool),
     )
     .goes_by_address(EXECUTE_CALLS)
+    .goes_by_address(&[0x005f_5950])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)

@@ -1736,20 +1736,19 @@ pub fn misc_stat_manager_mod_val(e: &mut Engine, id: i32, amount: i32) {
             ),
         );
         e.mem.set_i32(stat.byte_add(I_VAL).addr(), value);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x005f_5950,
-            &args![
-                ARGUMENT,
-                amount,
-                0u32,
-                0u32,
-                u32::from(u16::from_le_bytes([
-                    id.to_le_bytes()[0],
-                    id.to_le_bytes()[1]
-                ])),
-                0u32,
-                0u32
-            ],
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(ARGUMENT),
+                crate::word_as(amount),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(u32::from(id as u16)),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         let class = engine_core::typed_call!(
             crate::forms::FAMILY,

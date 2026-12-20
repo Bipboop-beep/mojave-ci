@@ -823,6 +823,7 @@ fn actor_p2_equip_equips_each_form_type() {
     .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .on_world(&EQUIP, true, equip_words)
     .goes_by_address(&[0x0051_5040])
+    .goes_by_address(&[0x005f_5950])
     .run()
     .assert_same();
 }

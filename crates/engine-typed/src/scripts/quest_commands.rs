@@ -278,7 +278,6 @@ const FORM_TYPE_WITH_EQUIP_TEXT: u32 = 0x28;
 const FORM_TYPE_WITH_HEALTH: u32 = 0x18;
 const FOV_DEFAULT: u32 = 0x0102_f0f8;
 const FOV_LIMIT: u32 = 0x0103_b1a4;
-const PUSH_ACTOR_AWAY: u32 = 0x005f_5950;
 const GENERAL_RTTI_ACTOR: u32 = 0x0118_46d4;
 const GENERAL_RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
@@ -4801,9 +4800,19 @@ pub fn script_push_actor_away_function(e: &mut Engine, a: ScriptArgs) -> bool {
             };
 
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-            e.call(
-                PUSH_ACTOR_AWAY,
-                &args![3u32, 1u32, form, count, 0xffffu32, 2u32, 0u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_5950,
+                crate::forms::challenge::count_event(
+                    e,
+                    crate::word_as(3u32),
+                    crate::word_as(1u32),
+                    crate::word_as(form),
+                    crate::word_as(count),
+                    crate::word_as(0xffffu32),
+                    crate::word_as(2u32),
+                    crate::word_as(0u32)
+                )
             );
         }
 

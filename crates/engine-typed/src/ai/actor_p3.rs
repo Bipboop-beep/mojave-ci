@@ -10750,8 +10750,6 @@ const MAGIC_SHADER_HOLDER: u32 = 0x011c_3f2c;
 /// RTTI type descriptor of `TESActorBase` and of `TESCreature`.
 const RTTI_TYPE_TES_ACTOR_BASE: u32 = 0x0118_46e8;
 const RTTI_TYPE_TES_CREATURE: u32 = 0x0118_3a00;
-/// Statistics worker (`005f5950`, cdecl, 7 words).
-const STATISTICS_WORKER_5F5950: u32 = 0x005f_5950;
 /// The `float` setting (distance) that decides whether a dying actor speaks.
 const DEATH_VOICE_DISTANCE_SETTING: u32 = 0x011d_0f9c;
 
@@ -10919,23 +10917,35 @@ fn record_kill_statistics(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>
         for (first, second) in [(1u32, 1u32), (0, 1)] {
             let number = weapon_number(e, weapon_form);
             let slot = weapon_slot(e, weapon_form);
-            e.call(
-                STATISTICS_WORKER_5F5950,
-                &args![first, second, base, weapon_form, 0u32, slot, number],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_5950,
+                crate::forms::challenge::count_event(
+                    e,
+                    crate::word_as(first),
+                    crate::word_as(second),
+                    crate::word_as(base),
+                    crate::word_as(weapon_form),
+                    crate::word_as(0u32),
+                    crate::word_as(slot),
+                    crate::word_as(number)
+                )
             );
         }
         let number = weapon_number(e, weapon_form);
-        e.call(
-            STATISTICS_WORKER_5F5950,
-            &args![
-                2u32,
-                1u32,
-                0u32,
-                weapon_form,
-                0u32,
-                u32::from(creature_type as i8 as i16 as u16),
-                number
-            ],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(2u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(weapon_form),
+                crate::word_as(0u32),
+                crate::word_as(u32::from(creature_type as i8 as i16 as u16)),
+                crate::word_as(number)
+            )
         );
     }
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) == 4 {
@@ -17288,17 +17298,19 @@ fn hit_me_start(e: &mut Engine, s: &mut HitMe) -> bool {
             .u32();
         }
         let limb_word = limb_word(e, hit);
-        e.call(
-            STATISTICS_WORKER_5F5950,
-            &args![
-                3u32,
-                1u32,
-                base,
-                weapon,
-                limb_word,
-                1u32,
-                u32::from(s.weapon_type)
-            ],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(3u32),
+                crate::word_as(1u32),
+                crate::word_as(base),
+                crate::word_as(weapon),
+                crate::word_as(limb_word),
+                crate::word_as(1u32),
+                crate::word_as(u32::from(s.weapon_type))
+            )
         );
     }
     true
@@ -17750,31 +17762,35 @@ fn hit_me_player_statistics(e: &mut Engine, s: &mut HitMe) {
         ))
         .u32();
         let limb = limb_word(e, hit);
-        e.call(
-            STATISTICS_WORKER_5F5950,
-            &args![
-                8u32,
-                value,
-                base,
-                s.weapon(e),
-                limb,
-                selected & 0xffff,
-                u32::from(s.weapon_type)
-            ],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_5950,
+            crate::forms::challenge::count_event(
+                e,
+                crate::word_as(8u32),
+                crate::word_as(value),
+                crate::word_as(base),
+                crate::word_as(s.weapon(e)),
+                crate::word_as(limb),
+                crate::word_as(selected & 0xffff),
+                crate::word_as(u32::from(s.weapon_type))
+            )
         );
     }
     let limb = limb_word(e, hit);
-    e.call(
-        STATISTICS_WORKER_5F5950,
-        &args![
-            3u32,
-            1u32,
-            base,
-            s.weapon(e),
-            limb,
-            0u32,
-            u32::from(s.weapon_type)
-        ],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5950,
+        crate::forms::challenge::count_event(
+            e,
+            crate::word_as(3u32),
+            crate::word_as(1u32),
+            crate::word_as(base),
+            crate::word_as(s.weapon(e)),
+            crate::word_as(limb),
+            crate::word_as(0u32),
+            crate::word_as(u32::from(s.weapon_type))
+        )
     );
 }
 
@@ -19515,32 +19531,36 @@ fn hit_me_finish(e: &mut Engine, s: &mut HitMe) {
             let weapon = s.weapon(e);
             if s.crippled {
                 let limb = limb_word(e, hit);
-                e.call(
-                    STATISTICS_WORKER_5F5950,
-                    &args![
-                        3u32,
-                        1u32,
-                        base,
-                        weapon,
-                        limb,
-                        3u32,
-                        u32::from(s.weapon_type)
-                    ],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_5950,
+                    crate::forms::challenge::count_event(
+                        e,
+                        crate::word_as(3u32),
+                        crate::word_as(1u32),
+                        crate::word_as(base),
+                        crate::word_as(weapon),
+                        crate::word_as(limb),
+                        crate::word_as(3u32),
+                        crate::word_as(u32::from(s.weapon_type))
+                    )
                 );
             }
             if s.moved {
                 let limb = limb_word(e, hit);
-                e.call(
-                    STATISTICS_WORKER_5F5950,
-                    &args![
-                        3u32,
-                        1u32,
-                        base,
-                        weapon,
-                        limb,
-                        2u32,
-                        u32::from(s.weapon_type)
-                    ],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_5950,
+                    crate::forms::challenge::count_event(
+                        e,
+                        crate::word_as(3u32),
+                        crate::word_as(1u32),
+                        crate::word_as(base),
+                        crate::word_as(weapon),
+                        crate::word_as(limb),
+                        crate::word_as(2u32),
+                        crate::word_as(u32::from(s.weapon_type))
+                    )
                 );
             }
         }

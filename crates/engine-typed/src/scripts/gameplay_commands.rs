@@ -1186,7 +1186,11 @@ pub fn script_enable_shared_action(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([value]) = a.parse_into(e, [0]) else {
         return false;
     };
-    e.call(0x005f_6110, &args![value, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_6110,
+        crate::forms::challenge::count_form(e, value, 1u32)
+    );
     true
 }
 

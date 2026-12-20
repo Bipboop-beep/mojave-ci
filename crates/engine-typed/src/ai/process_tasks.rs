@@ -3513,9 +3513,19 @@ pub fn playercharacter_initialize_globals(e: &mut Engine) {
         if weapon != 0 {
             for code in [FIELD_5, FIELD_9] {
                 let value = e.mem.u32(player.byte_add(P_PENDING_POISON).addr());
-                e.call(
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
                     0x005f_5950,
-                    &args![code, 1u32, value, 0u32, 0u32, 0u32, 0u32],
+                    crate::forms::challenge::count_event(
+                        e,
+                        crate::word_as(code),
+                        crate::word_as(1u32),
+                        crate::word_as(value),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
                 );
             }
             let value = e.mem.u32(player.byte_add(P_PENDING_POISON).addr());
