@@ -69,6 +69,7 @@ fn menu() {
         .family(&CRT)
         .inputs(super::menu_maps::MAP_CASES)
         .setup(super::menu_maps::map)
+        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_1d80, deleting::delete_print_data_array(Ptr, u32) -> Ptr))
@@ -97,6 +98,7 @@ fn menu() {
         .family(&CRT)
         .inputs(super::menu_maps::MAP_CASES)
         .setup(super::menu_maps::map)
+        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a1_ec40, deleting::delete_build_map(Ptr, u32) -> Ptr))
@@ -104,6 +106,7 @@ fn menu() {
         .family(&CRT)
         .inputs(super::menu_maps::MAP_CASES)
         .setup(super::menu_maps::map)
+        .goes_by_address(&[0x00ae_91f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_19e0, deleting::delete_radial_tile(Ptr, u32) -> Ptr))

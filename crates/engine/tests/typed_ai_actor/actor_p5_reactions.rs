@@ -888,6 +888,7 @@ fn actor_p5_reactions_dialogue_package() {
     ))
     .on_world(&SEEDS, &[], |w, _| vec![w.actor])
     .goes_by_address(&[0x005f_65d0])
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

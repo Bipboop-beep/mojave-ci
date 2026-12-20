@@ -1350,7 +1350,6 @@ const ARRAY_DESTRUCTOR_CLOSED_DOORS: u32 = 0x0069_1dc0;
 const MAP_DESTRUCTOR: u32 = 0x0069_1ea0;
 const OBSTACLES_DESTRUCTOR: u32 = 0x0069_1f90;
 const AVOID_NODES_DESTRUCTOR: u32 = 0x0069_1fe0;
-const INFO_SET_NAV_MESH: u32 = 0x005a_8040;
 const GET_PARENT_CELL: u32 = 0x0059_bb30;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const CELL_GET_X: u32 = 0x0054_4c30;
@@ -1536,7 +1535,11 @@ pub fn mesh_destroy(e: &mut Engine, this: Ptr<NavMesh>) {
     );
     let info = e.get(this, NavMesh::info);
     if info != 0 {
-        e.call(INFO_SET_NAV_MESH, &args![info, 0u32]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x005a_8040,
+            crate::io_tasks::fn_005a8040(e, crate::word_as(info), crate::word_as(0u32))
+        );
     }
     let map = e.get(this, NavMesh::obstacle_map);
     if map != 0 {

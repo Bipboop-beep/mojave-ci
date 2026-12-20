@@ -63,7 +63,6 @@ const RENDER_BUILD_STORAGE: u32 = 0x011f_32d0;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const MAP_REMOVE_ALL: u32 = 0x00ae_91f0;
 const FILE_READ_FUNCTION: u32 = 0x08;
 const FILE_WRITE_FUNCTION: u32 = 0x0c;
 const FILE_OPENED: u32 = 0x2c;
@@ -467,7 +466,11 @@ pub fn clear(e: &mut Engine) {
             }
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![XML_HASH]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_91f0,
+        crate::bs_audio::audio_maps::fn_00ae91f0(e, crate::word_as(XML_HASH))
+    );
     e.with_stack(12, |e, locals| {
         let (node, key, value) = (locals.addr(), locals.addr() + 4, locals.addr() + 8);
         let first = first_map_node(e, XML_PARSED_HASH);
@@ -488,7 +491,11 @@ pub fn clear(e: &mut Engine) {
             delete_build_storage(e, storage);
         }
     });
-    e.call(MAP_REMOVE_ALL, &args![XML_PARSED_HASH]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ae_91f0,
+        crate::bs_audio::audio_maps::fn_00ae91f0(e, crate::word_as(XML_PARSED_HASH))
+    );
 }
 
 // Typed from 00a1c970

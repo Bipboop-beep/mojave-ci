@@ -2183,7 +2183,7 @@ pub fn tes_furniture_verify_markers(e: &mut Engine, this: Ptr) {
         return;
     }
     let model_data = e.vcall(this.addr(), SLOT, &args![0u32]).u32();
-    let markers = e.call(0x00c5_4400, &args![model_data]).u32();
+    let markers = engine_core::typed_call!(crate::scene::FAMILY, 0x00c5_4400, crate::scene::bsfurnituremarker::bs_furniture_marker_find(e,crate::word_as(model_data)); registers model_data).u32();
     if markers == 0 {
         let model = this.addr() + FIELD_3C;
         let path = e.vcall(model, SLOT_2, &args![]).u32();

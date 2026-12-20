@@ -24,7 +24,6 @@ const TEXTURE_FORMAT_PREFS: u32 = 0x011a_9598;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const NI_FIXED_STRING_EMPTY: u32 = 0x0109_b220;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
-const BS_SCISSOR_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00c5_cf30;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 pub(super) fn release_after_use(e: &mut Engine, handle: u32, f: impl FnOnce(&mut Engine, Ptr)) {
@@ -419,12 +418,24 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileImage>) -> Ptr {
                 let height = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, height); registers height).u32();
                 let width = f64::from(typed_call!(crate::interface::FAMILY, 0x0070_6e00, crate::interface::interface_cpp_p2::interface_get_screen_width(e)));
                 let width = typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, width); registers width).u32();
-                e.call(
-                    BS_SCISSOR_TRI_SHAPE_CONSTRUCTOR,
-                    &args![
-                        block, 4u32, vertices, normals, 0u32, uvs, 1u32, 0u32, 2u32, triangles,
-                        0u32, 0u32, width, height
-                    ],
+                engine_core::typed_call!(
+                    crate::scene::FAMILY, 0x00c5_cf30,
+                    crate::scene::bsscissortrishape::bs_scissor_tri_shape_bs_scissor_tri_shape(e,
+                        crate::word_as(block),
+                        crate::word_as(4u32),
+                        crate::word_as(vertices),
+                        crate::word_as(normals),
+                        crate::word_as(0u32),
+                        crate::word_as(uvs),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(2u32),
+                        crate::word_as(triangles),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(width),
+                        crate::word_as(height)
+                    ); registers block, 4u32, vertices, normals, 0u32, uvs, 1u32, 0u32, 2u32, triangles, 0u32, 0u32, width, height
                 )
                 .u32()
             };

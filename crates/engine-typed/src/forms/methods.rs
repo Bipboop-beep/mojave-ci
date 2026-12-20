@@ -646,7 +646,11 @@ pub fn bgsdestructibleobjectform_initialize_globals(e: &mut Engine) -> Ptr {
     let guard = e.mem.u32(RANDOM_GENERATOR_INITIALIZED);
     if (guard & 1) == 0 {
         e.mem.set_u32(RANDOM_GENERATOR_INITIALIZED, guard | 1);
-        e.call(0x00aa_5140, &args![RANDOM_GENERATOR]);
+        engine_core::typed_call!(
+            crate::bs_core::FAMILY,
+            0x00aa_5140,
+            crate::bs_core::bsrandom::bs_random_bs_random(e, crate::word_as(RANDOM_GENERATOR))
+        );
     }
     Ptr::<()>::new(RANDOM_GENERATOR)
 }

@@ -47,7 +47,6 @@ const STEP: u32 = 0x0102_90b0;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TESFORM_TYPE: u32 = 0x0118_3028;
 const GLOBAL_TYPE: u32 = 0x0118_3ad4;
-const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 
 // Typed from 005a6150
 /// Bit 0x2 of the word at +0x70.
@@ -328,7 +327,7 @@ pub fn copy(e: &mut Engine, this: Ptr, source: u32) {
         )
     );
     e.mem.set_u8(this.addr() + TYPE, kind);
-    let value = e.call(GLOBAL_VALUE_OF, &args![other]).f64();
+    let value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(other)); registers other).f64();
     e.mem.set_u32(this.addr() + VALUE, x87_store32(value));
 }
 
@@ -369,7 +368,7 @@ pub fn compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if mine != theirs {
         return true;
     }
-    let mine = e.call(GLOBAL_VALUE_OF, &args![this]).f64();
-    let theirs = e.call(GLOBAL_VALUE_OF, &args![other]).f64();
+    let mine = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(this)); registers this).f64();
+    let theirs = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(other)); registers other).f64();
     mine != theirs
 }

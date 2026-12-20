@@ -1498,6 +1498,7 @@ fn setup_world_pass() {
         vec![main, object, 0x5a5a, case.word(1), case.word(2)]
     })
     .goes_by_address(&[0x00a7_4480])
+    .goes_by_address(&[0x00c4_9850])
     .run()
     .assert_same();
 }

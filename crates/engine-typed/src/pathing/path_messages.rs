@@ -992,7 +992,11 @@ pub fn path_manager_impl_construct(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(this.addr() + 4)
         )
     );
-    e.call(0x00aa_5fc0, &args![this.addr() + TASK_GROUP]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_5fc0,
+        crate::bs_core::pair::fn_00aa5fc0(e, crate::word_as(this.addr() + TASK_GROUP))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0044_fae0,
@@ -1145,7 +1149,13 @@ pub fn update_requests(e: &mut Engine, this: Ptr) {
     );
     match e.mem.u32(this.addr() + PATH_MANAGER_IMPL_STATE) {
         1 => {
-            if e.call(0x00aa_6220, &args![this.addr() + TASK_GROUP]).bool() {
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_6220,
+                crate::bs_core::lock_ops::fn_00aa6220(e, crate::word_as(this.addr() + TASK_GROUP))
+            ))
+            .bool()
+            {
                 e.mem.set_u32(this.addr() + PATH_MANAGER_IMPL_STATE, 2);
             } else {
                 let retries = e.mem.u32(this.addr() + PATH_MANAGER_IMPL_PAUSE_RETRIES);
@@ -1156,7 +1166,11 @@ pub fn update_requests(e: &mut Engine, this: Ptr) {
             }
         }
         3 => {
-            e.call(0x00aa_62e0, &args![this.addr() + TASK_GROUP]);
+            engine_core::typed_call!(
+                crate::bs_core::FAMILY,
+                0x00aa_62e0,
+                crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.addr() + TASK_GROUP))
+            );
             e.mem.set_u32(this.addr() + PATH_MANAGER_IMPL_STATE, 0);
             e.mem
                 .set_u32(this.addr() + PATH_MANAGER_IMPL_PAUSE_RETRIES, 0);
@@ -1352,7 +1366,7 @@ pub fn cancel_requests(e: &mut Engine, this: Ptr) {
             }
         }
         engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_c480, crate::lockfree::map::clear(e, crate::word_as(this.addr() + TASK_INDEX), 0u8); words this.addr() + TASK_INDEX, 0u32);
-        e.call(0x00aa_6060, &args![this.addr() + TASK_GROUP]);
+        engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_6060, crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(e,crate::word_as(this.addr() + TASK_GROUP)));
         e.mem.set_u32(this.addr() + PATH_MANAGER_IMPL_STATE, 2);
         e.mem
             .set_u8(this.addr() + PATH_MANAGER_IMPL_CANCEL_PATHS, 0);

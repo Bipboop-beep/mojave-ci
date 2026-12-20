@@ -6,7 +6,13 @@ use super::*;
 use crate::configure::Configure;
 use engine_typed::particles::{mesh_data, mesh_system, strip_data, strip_system};
 
-fn make_strip_data(e: &mut Engine, count: u16, max_pts: u16, active: u16, has_color: bool) -> u32 {
+pub(super) fn make_strip_data(
+    e: &mut Engine,
+    count: u16,
+    max_pts: u16,
+    active: u16,
+    has_color: bool,
+) -> u32 {
     let data = e.mem.alloc(0x90);
     e.mem.set_u16(data + 8, count);
     e.mem.set_u16(data + 0x50, active);

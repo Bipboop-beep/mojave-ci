@@ -16,7 +16,6 @@ const SET_EVENT: u32 = 0x00fd_f0d0;
 const WAIT_FOR_SINGLE_OBJECT: u32 = 0x00fd_f1c8;
 /// `0052d240` (a thiscall method): destroys a member (its body calls `00483710`).
 /// `00aa63c0` (a thiscall method): the destructor of the object's base part.
-const DESTROY_BASE: u32 = 0x00aa_63c0;
 /// The byte `00713d90` returns (set by `008c78c0`, cleared by `008c7990`).
 const WORKERS_RUNNING: u32 = 0x011d_fa19;
 /// The byte `008c7bc0` returns and `008c80e0` sets.
@@ -193,7 +192,11 @@ pub fn destroy(e: &mut Engine, this: u32) {
         0x0055_a2d0,
         crate::forms::fallout_shared::close_handle_4(e, crate::word_as(this.wrapping_add(0x30)))
     );
-    e.call(DESTROY_BASE, &args![this]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_63c0,
+        crate::bs_core::bsthread_xenon::fn_00aa63c0(e, crate::word_as(this))
+    );
 }
 
 // Typed from 008c7830

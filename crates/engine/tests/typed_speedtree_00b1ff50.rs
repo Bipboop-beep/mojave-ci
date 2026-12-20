@@ -740,7 +740,8 @@ fn erase_guide_vectors() {
         let out = heap(e, 8);
         vec![at, out, 0, from, 0, to]
     })
-    .run()
+    .goes_by_address(&[0x00aa_7830])
+.run()
     .assert_same();
 }
 

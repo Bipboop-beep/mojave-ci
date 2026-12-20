@@ -57,8 +57,6 @@ const MAIN_MOUSE_MOVE: u32 = 0x0087_1d10;
 /// The `IOManager` pointer (`01202d98`) and its calls `00c3e310`,
 /// `00877d30`, `00c3e340`.
 const IO_MANAGER: u32 = 0x0120_2d98;
-const IO_MANAGER_OPEN: u32 = 0x00c3_e310;
-const IO_MANAGER_CLOSE: u32 = 0x00c3_e340;
 /// The object at `011c3b3c` and its call `00449030`.
 const SOUND_SYSTEM: u32 = 0x011c_3b3c;
 
@@ -522,7 +520,11 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
     );
     if e.global::<u32>(IO_MANAGER) != 0 {
         let io = e.global::<u32>(IO_MANAGER);
-        e.call(IO_MANAGER_OPEN, &args![io]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x00c3_e310,
+            crate::io_tasks::fn_00c3e310(e, crate::word_as(io))
+        );
     }
     let object = e.global::<u32>(SOUND_SYSTEM);
     typed_call!(
@@ -537,7 +539,11 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
         crate::main_unit::main_p2::fn_00877d30(e, crate::word_as(io))
     );
     let io = e.global::<u32>(IO_MANAGER);
-    e.call(IO_MANAGER_CLOSE, &args![io]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e340,
+        crate::io_tasks::fn_00c3e340(e, crate::word_as(io))
+    );
     let instance = typed_call!(
         crate::archives::FAMILY,
         0x00af_f100,
@@ -588,7 +594,11 @@ pub fn fn_00869f30(e: &mut Engine, kind: u32) {
     e.vcall(tasklets, 8, &args![]);
     if e.global::<u32>(IO_MANAGER) != 0 {
         let io = e.global::<u32>(IO_MANAGER);
-        e.call(IO_MANAGER_OPEN, &args![io]);
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY,
+            0x00c3_e310,
+            crate::io_tasks::fn_00c3e310(e, crate::word_as(io))
+        );
     }
 }
 

@@ -281,6 +281,7 @@ fn game_sound_00aefd20() {
         }
         vec![SOUND, REGION]
     })
+    .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10])
     .run()
     .assert_same();
 }
@@ -445,6 +446,7 @@ fn game_sound_00aed660() {
         answers(e, 0, 0);
         vec![SOUND, case.f32(0).to_bits()]
     })
+    .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10])
     .run()
     .assert_same();
 }
@@ -495,6 +497,7 @@ fn game_sound_00aed080() {
             }
             vec![SOUND, case.word(1)]
         })
+        .goes_by_address(&[0x00ae_9af0])
         .run()
         .assert_same();
 }
@@ -544,6 +547,7 @@ fn game_sound_00aefda0() {
         e.register(STUBS + 0x44, |e, _| ret(e.mem.u32(ANSWERS)));
         vec![SOUND, case.f32(0).to_bits(), case.f32(1).to_bits()]
     })
+    .goes_by_address(&[0x00ae_9cf0])
     .run()
     .assert_same();
 }
@@ -674,6 +678,7 @@ fn game_sound_00aeafb0() {
             full_sound(e, case.word(0));
             vec![SOUND]
         })
+        .goes_by_address(&[0x00ae_93f0])
         .run()
         .assert_same();
 }
@@ -691,6 +696,7 @@ fn game_sound_00af1cc0() {
         full_sound(e, case.word(0));
         vec![SOUND, case.word(1)]
     })
+    .goes_by_address(&[0x00ae_93f0])
     .run()
     .assert_same();
 }
@@ -927,6 +933,7 @@ fn game_sound_00aeac20() {
         );
         vec![SOUND, case.word(0)]
     })
+    .goes_by_address(&[0x00ae_9360])
     .run()
     .assert_same();
 }
@@ -942,6 +949,7 @@ fn game_sound_00aeae10() {
         construction(e);
         vec![SOUND]
     })
+    .goes_by_address(&[0x00ae_9360])
     .run()
     .assert_same();
 }
@@ -1151,6 +1159,7 @@ fn game_sound_00aef090() {
         placement(e, case.word(0), case.word(2), case.word(3));
         vec![SOUND, case.word(1), 0x4120_0000, 0]
     })
+    .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10])
     .run()
     .assert_same();
 }
@@ -1170,6 +1179,7 @@ fn game_sound_00aed990() {
             e.mem.set_u32(SOUND + 0x218, case.word(1));
             vec![SOUND]
         })
+        .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10])
         .run()
         .assert_same();
 }
@@ -1258,6 +1268,7 @@ fn game_sound_00aebff0() {
         e.register(0x00aa_4060, |_, _| ret(0));
         vec![SOUND]
     })
+    .goes_by_address(&[0x00ae_9c50])
     .run()
     .assert_same();
 }
@@ -1515,6 +1526,7 @@ fn game_sound_00aeb270() {
             e.register(0x005b_5e40, |_, _| ret(0));
             vec![SOUND]
         })
+        .goes_by_address(&[0x00ae_9c50, 0x00ae_9d50])
         .run()
         .assert_same();
 }
@@ -1630,6 +1642,7 @@ fn game_sound_00aec530() {
             e.register(0x005b_5e40, |_, _| ret(0));
             vec![SOUND]
         })
+        .goes_by_address(&[0x00ae_9cf0, 0x00ae_9d10, 0x00ae_9c50, 0x00ae_9de0])
         .run()
         .assert_same();
 }
@@ -1850,6 +1863,7 @@ fn game_sound_00af0630() {
             e.register(0x005b_5e40, |_, _| ret(0));
             vec![SOUND, ORIGINAL, case.word(10)]
         })
+        .goes_by_address(&[0x00ae_97a0, 0x00ae_9c50])
         .run()
         .assert_same();
 }

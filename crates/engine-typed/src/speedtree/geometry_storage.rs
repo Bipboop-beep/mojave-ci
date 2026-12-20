@@ -17,7 +17,6 @@ const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
 const BAD_ALLOC_VTABLE: u32 = 0x0101_76f8;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
 const STRING_NPOS: u32 = 0x0101_73f0;
-const TRIVIAL_DESTRUCTOR: u32 = 0x00aa_7830;
 const CONSTRUCT_POINTER_VECTOR: u32 = 0x00b1_7db0;
 const CONSTRUCT_STRIP_VECTOR: u32 = 0x00b3_1270;
 const CONSTRUCT_COLOR_VECTOR: u32 = 0x00ab_a4f0;
@@ -795,8 +794,19 @@ pub fn compute_extents(e: &mut Engine, this: Ptr<CIndexedGeometry>, extents: Ptr
                         let value = e.mem.u32(grown + 4 * word);
                         e.mem.set_u32(extents.addr() + 4 * word, value);
                     }
-                    e.call(TRIVIAL_DESTRUCTOR, &args![result.addr() + 0x18]);
-                    e.call(TRIVIAL_DESTRUCTOR, &args![result]);
+                    engine_core::typed_call!(
+                        crate::bs_core::FAMILY,
+                        0x00aa_7830,
+                        crate::bs_core::memory_heap::fn_00aa7830(
+                            e,
+                            crate::word_as(result.addr() + 0x18)
+                        )
+                    );
+                    engine_core::typed_call!(
+                        crate::bs_core::FAMILY,
+                        0x00aa_7830,
+                        crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(result))
+                    );
                 });
             });
         });

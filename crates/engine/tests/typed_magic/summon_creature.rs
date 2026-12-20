@@ -311,6 +311,7 @@ fn destructors_unload_when_cached() {
                 e.mem.set_u8(this + CACHED, u8::from(cached));
                 vec![this, c.word(0)]
             })
+            .goes_by_address(&[0x00ad_8ce0])
             .run()
             .assert_same();
     }
@@ -325,6 +326,7 @@ fn destructors_unload_when_cached() {
             e.mem.set_u8(this + CACHED, 1);
             vec![this]
         })
+        .goes_by_address(&[0x00ad_8ce0])
         .run()
         .assert_same();
 }

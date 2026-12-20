@@ -33,9 +33,7 @@ const SOUND_BY_NAME: u32 = 0x0046_16c0;
 const ACTOR_NODE: u32 = 0x1d0;
 const PLAY_HIT_SHADER: u32 = 0x0096_2290;
 const HANDLE_BY_ID: u32 = 0x00ad_73b0;
-const HANDLE_SET_NODE: u32 = 0x00ad_8f20;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
-const HANDLE_SET_3D: u32 = 0x00ad_8830;
 /// The tail's checks: a sequence's word, a time and something else.
 const AFTER_KEYS: u32 = 0x0059_bb30;
 
@@ -541,7 +539,15 @@ fn sound_play(e: &mut Engine, actor: Ptr, sound: u32, node: u32, at: &dyn Fn(u32
         }
     }
     if node != 0 {
-        e.call(HANDLE_SET_NODE, &args![handle, node]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8f20,
+            crate::bs_audio::handle::set_object_to_follow(
+                e,
+                crate::word_as(handle),
+                crate::word_as(node)
+            )
+        );
     }
     e.call(
         HANDLE_SET_POSITION,
@@ -552,7 +558,15 @@ fn sound_play(e: &mut Engine, actor: Ptr, sound: u32, node: u32, at: &dyn Fn(u32
             x87_quiet_bits(position[2])
         ],
     );
-    e.call(HANDLE_SET_3D, &args![handle, u32::from(flagged)]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(
+            e,
+            crate::word_as(handle),
+            crate::word_as(u32::from(flagged))
+        )
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,

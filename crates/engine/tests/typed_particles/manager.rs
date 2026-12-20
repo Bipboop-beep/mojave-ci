@@ -9,8 +9,7 @@ use engine_typed::{
     particles::{manager, PARTICLES},
 };
 
-#[path = "../typed_lifecycle/allocator.rs"]
-mod allocator;
+use crate::allocator;
 
 fn allocate_system(e: &mut Engine, ok: bool) {
     if ok {

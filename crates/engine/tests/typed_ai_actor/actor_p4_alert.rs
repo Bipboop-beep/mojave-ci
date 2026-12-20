@@ -704,6 +704,7 @@ fn actor_p4_alert_frame_updates() {
         },
     )
     .goes_by_address(&[0x004e_44f0])
+    .goes_by_address(&[0x00ad_8930, 0x00ad_8f20, 0x00ad_8830])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_5d10, actor_alert::frame_update(Ptr<_>, f32)))

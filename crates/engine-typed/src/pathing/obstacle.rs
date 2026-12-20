@@ -57,7 +57,6 @@ const OWNER_STATE: u32 = 0x0070_ec90;
 const OWNER_SET_OLD: u32 = 0x0069_bb00;
 const MESH_SET_A: u32 = 0x0069_42c0;
 const MESH_SET_B: u32 = 0x006d_3100;
-const INFO_SET_MESH: u32 = 0x005a_8040;
 /// Debug scope guard (a 4-byte local): constructor (`0040_4eb0`) and destructor (`0040_4ee0`), and
 /// the source path of the unit.
 const SCOPE_GUARD_CTOR: u32 = 0x0040_4eb0;
@@ -691,7 +690,11 @@ pub fn finish(e: &mut Engine, this: Ptr) -> bool {
         crate::cell_refs::tes_p2::fn_00458b50(e, crate::word_as(new_mesh))
     );
     let info = e.mem.u32(task + P_INFO);
-    e.call(INFO_SET_MESH, &args![info, new_mesh_pointer]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x005a_8040,
+        crate::io_tasks::fn_005a8040(e, crate::word_as(info), crate::word_as(new_mesh_pointer))
+    );
     true
 }
 

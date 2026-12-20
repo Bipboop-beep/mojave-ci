@@ -545,6 +545,7 @@ fn update_advances_starts_and_finishes_the_effect() {
         );
         vec![base, c.f32(1).to_bits()]
     })
+    .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0])
     .run()
     .assert_same();
 }
@@ -1861,6 +1862,7 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         vec![this.addr()]
     })
     .goes_by_address(&[0x004e_75d0])
+    .goes_by_address(&[0x00ad_8830])
     .run()
     .assert_same();
 }

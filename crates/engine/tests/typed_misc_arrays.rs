@@ -494,6 +494,7 @@ fn misc_arrays_window_procedure() {
             e.mem.set_u32(ANSWER, instance);
             vec![c.word(0)]
         })
+        .goes_by_address(&[0x00c3_e340])
         .run()
         .assert_same();
     // 0086a0a0: the main window procedure, one case per branch.

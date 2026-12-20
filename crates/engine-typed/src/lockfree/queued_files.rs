@@ -350,7 +350,16 @@ pub fn requeue(e: &mut Engine, this: u32, priority: u32) {
         e.vcall(child, 0x1c, &args![priority]);
     });
     let manager = e.mem.u32(IO_MANAGER);
-    e.call(0x00c3_df40, &args![manager, this, priority]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_df40,
+        crate::io_tasks::io_manager_requeue_task(
+            e,
+            crate::word_as(manager),
+            crate::word_as(this),
+            crate::word_as(priority)
+        )
+    );
 }
 
 // Typed from 00c3cb70
@@ -503,7 +512,17 @@ pub fn open(e: &mut Engine, this: u32, archive: u32, mode: u32) -> u32 {
 // Typed from 00c3da50
 pub fn new_io_manager(e: &mut Engine, this: Ptr) -> Ptr {
     let base = this.addr();
-    e.call(0x00c3_e4f0, &args![this, 10u32, 1u32, 0x78u32]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e4f0,
+        crate::io_tasks::fn_00c3e4f0(
+            e,
+            crate::word_as(this),
+            crate::word_as(10u32),
+            crate::word_as(1u32),
+            crate::word_as(0x78u32)
+        )
+    );
     e.mem.set_u32(base, 0x010c_1604);
     for field in [0x70, 0x78, 0x6c, 0x7c, 0x80] {
         e.mem.set_u32(base + field, 0);
@@ -511,7 +530,16 @@ pub fn new_io_manager(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x68, 6);
     let block = e.call(0x00aa_3e40, &args![MANAGER, 0x10u32]).u32();
     let queue = if block != 0 {
-        e.call(0x00c3_e8b0, &args![block, 6u32, 7u32, 8u32]).u32()
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY, 0x00c3_e8b0,
+            crate::io_tasks::fn_00c3e8b0(e,
+                crate::word_as(block),
+                crate::word_as(6u32),
+                crate::word_as(7u32),
+                crate::word_as(8u32)
+            ); registers block, 6u32, 7u32, 8u32
+        )
+        .u32()
     } else {
         0
     };
@@ -535,7 +563,15 @@ pub fn enqueue_io_task(e: &mut Engine, this: Ptr, task: Ptr) -> bool {
         }
     }
     e.vcall(task.addr(), 0x18, &[]);
-    while !e.call(0x00c3_fb50, &args![this, task]).bool() {
+    while !engine_core::typed_call!(
+        crate::io_tasks::FAMILY, 0x00c3_fb50,
+        crate::io_tasks::fn_00c3fb50(e,
+            crate::word_as(this),
+            crate::word_as(task)
+        ); registers this, task
+    )
+    .bool()
+    {
         let sequence = e.call(INC, &args![0x0120_2d9cu32]).u16();
         let packed = e.mem.u64(key);
         e.mem.set_u64(key, (packed & !0xffff) | u64::from(sequence));

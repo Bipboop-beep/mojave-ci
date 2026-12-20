@@ -264,7 +264,15 @@ fn release_furniture(e: &mut Engine, high: u32, process: u32, target: u32) {
         return;
     }
     let marker = e.vcall(process, 0x4d4, &[]).u32();
-    e.call(0x00c5_4550, &args![marker, 0.0f32]);
+    engine_core::typed_call!(
+        crate::scene::FAMILY,
+        0x00c5_4550,
+        crate::scene::bsfurnituremarker::furniture_mark_set_heading(
+            e,
+            crate::word_as(marker),
+            crate::word_as(0.0f32)
+        )
+    );
     let marker = e.vcall(process, 0x4d4, &[]).u32();
     typed_call!(
         crate::cell_refs::FAMILY,

@@ -88,9 +88,6 @@ const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 /// `BSSoundHandle::FadeOutAndRelease` (`00ad8da0`, one word), `BSSoundHandle::GetDuration`
 /// (`00ad8b30`, no words, `ST0`) and `BSAudio::EndAllSoundsOfType` (`00ad8780`, one word).
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
-const SOUND_HANDLE_GET_DURATION: u32 = 0x00ad_8b30;
 /// `Interface::IsTopMenuID` (`00702450`, `cdecl`, one word) and
 /// `InterfaceManager::PlayMenuSound` (`00717280`, `cdecl`, one word).
 const IS_TOP_MENU_ID: u32 = 0x0070_2450;
@@ -259,7 +256,11 @@ fn play_sound(e: &mut Engine, name: u32) {
                 &args![audio, local, name, 0x121u32],
             )
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+        );
         // The local handle's destructor (`00483710`) does nothing, done in place.
     });
 }
@@ -493,7 +494,15 @@ pub fn companion_wheel_menu_close(e: &mut Engine, fade: u8) {
     }
     if fade != 0 {
         let handle = open_wheel(e) + 0x7c;
-        e.call(SOUND_HANDLE_FADE_OUT_AND_RELEASE, &args![handle, 100u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8da0,
+            crate::bs_audio::handle::fade_out_and_release(
+                e,
+                crate::word_as(handle),
+                crate::word_as(100u32)
+            )
+        );
     }
     let object: u32 = e.global(FLAGGED_OBJECT);
     if !typed_call!(
@@ -1476,7 +1485,7 @@ fn display_subtitle_at(e: &mut Engine, this: Ptr<CompanionWheelMenu>, block: u32
             let tile = e.mem.u32(base + 0x58);
             set_string(e, tile, 0xfc4, chars);
         }
-        let duration = e.call(SOUND_HANDLE_GET_DURATION, &args![handle]).i32();
+        let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(handle)); registers handle).i32();
         time = x87_store32(f64::from(duration));
         let zero: f64 = e.global(ZERO_DOUBLE);
         if x87_load32(time) == zero {

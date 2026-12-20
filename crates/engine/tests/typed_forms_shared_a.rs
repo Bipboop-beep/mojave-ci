@@ -683,6 +683,7 @@ fn chance_none() {
             }
             vec![l]
         })
+        .goes_by_address(&[0x0052_6ac0])
         .run()
         .assert_same();
 }

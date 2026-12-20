@@ -568,6 +568,7 @@ fn calendar_00867950_reads_the_time_scale() {
         let calendar = calendar_with(e, [0, 0, 0, 0, 0, c.word(0)]);
         vec![calendar]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -660,6 +661,7 @@ fn calendar_00867c60_truncates_the_year() {
         };
         vec![calendar]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -694,6 +696,7 @@ fn calendar_00867d20_reads_the_month_as_a_signed_byte() {
         let calendar = calendar_with(e, [0, c.word(0), 0, 0, 0, 0]);
         vec![calendar]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -714,6 +717,7 @@ fn calendar_00867da0_reads_the_hour() {
         };
         vec![calendar]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -843,6 +847,7 @@ fn record_00867890_folds_the_hour_into_days() {
         e.mem.set_u32(calendar + 0x18, 9);
         vec![calendar]
     })
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }

@@ -623,11 +623,7 @@ pub fn bgsdestructibleobjectform_forward(e: &mut Engine, this: Ptr, flag: u8) {
 
 // Typed from 00476be0
 pub fn bgsdestructibleobjectform_forward_2(e: &mut Engine, this: Ptr) -> u32 {
-    const BGSDESTRUCTIBLEOBJECTFORM_FORWARD_2_TARGET: u32 = 0x00aa_5230;
-    e.call(
-        BGSDESTRUCTIBLEOBJECTFORM_FORWARD_2_TARGET,
-        &args![this, u32::MAX],
-    )
+    engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_5230, crate::bs_core::bsrandom::bs_random_unsigned_int(e,crate::word_as(this),crate::word_as(u32::MAX)); registers this, u32::MAX)
     .u32()
 }
 
@@ -5054,21 +5050,21 @@ pub fn combatmanager_forward_to_member(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00995870
 pub fn combatplanner_forward_to_member(e: &mut Engine, this: Ptr) -> bool {
     const OFFSET: u32 = 0x14;
-    const COMBATPLANNER_FORWARD_TO_MEMBER_TARGET: u32 = 0x00aa_6330;
-    e.call(
-        COMBATPLANNER_FORWARD_TO_MEMBER_TARGET,
-        &args![this.byte_add(OFFSET)],
-    )
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6330,
+        crate::bs_core::lock_ops::fn_00aa6330(e, crate::word_as(this.byte_add(OFFSET)))
+    ))
     .bool()
 }
 
 // Typed from 00995890
 pub fn combatplanner_forward_to_member_2(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 0x14;
-    const COMBATPLANNER_FORWARD_TO_MEMBER_2_TARGET: u32 = 0x00aa_62e0;
-    e.call(
-        COMBATPLANNER_FORWARD_TO_MEMBER_2_TARGET,
-        &args![this.byte_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.byte_add(OFFSET)))
     );
 }
 
@@ -5149,10 +5145,13 @@ pub fn combatstate_forward_3(e: &mut Engine, this: Ptr, space: u32) {
 // Typed from 0099c210
 pub fn combatstate_forward_to_member(e: &mut Engine, this: u32) {
     const OFFSET: u32 = 0x14;
-    const COMBATSTATE_FORWARD_TO_MEMBER_TARGET: u32 = 0x00aa_6060;
-    e.call(
-        COMBATSTATE_FORWARD_TO_MEMBER_TARGET,
-        &args![this.wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.wrapping_add(OFFSET))
+        )
     );
 }
 
@@ -5700,28 +5699,28 @@ pub fn bhk_world_set_hk_object(e: &mut Engine, this: Ptr, hk_object: u32) {
 // Typed from 00c66630
 pub fn bhk_on_startup_callback_delete_adjustor_8(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 8;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66640
 pub fn bhk_on_startup_callback_delete_adjustor_12(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0xc;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66650
 pub fn bhk_on_startup_callback_delete_adjustor_16(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0x10;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 
 // Typed from 00c66660
 pub fn bhk_on_startup_callback_delete_adjustor_20(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const BASE_ADJUSTMENT: u32 = 0x14;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); words this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT)), crate::word_as(flags)); registers this.addr().wrapping_sub(BASE_ADJUSTMENT), flags))
     .ptr()
 }
 

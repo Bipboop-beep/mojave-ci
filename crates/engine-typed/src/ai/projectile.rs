@@ -430,12 +430,32 @@ pub fn fn_009c4e60(
 // Typed from 009c4f90
 pub fn projectile_stop_countdown_sound(e: &mut Engine, this: Ptr<Projectile>) {
     let handle = this.addr() + COUNTDOWN_SOUND;
-    if !e.call(0x00ad_8ce0, &args![handle]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
         return;
     }
-    e.call(0x00ad_88f0, &args![handle]);
-    if e.call(0x00ad_8ce0, &args![handle]).bool() {
-        e.call(0x00ad_8d10, &args![handle]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_88f0,
+        crate::bs_audio::handle::stop(e, crate::word_as(handle))
+    );
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
 }
 
@@ -1032,7 +1052,11 @@ pub fn fn_009c43e0(e: &mut Engine, this: Ptr<Projectile>, target: u32, silent: u
                         crate::word_as(position)
                     )
                 );
-                e.call(0x00ad_8830, &args![handle, 0u32]);
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8830,
+                    crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0048_3710,
@@ -1274,7 +1298,13 @@ pub fn fn_009c4c80(e: &mut Engine, this: Ptr<Projectile>, reference: u32) {
 // Typed from 009c4ec0
 pub fn projectile_start_countdown_sound(e: &mut Engine, this: Ptr<Projectile>) {
     let handle = this.addr() + COUNTDOWN_SOUND;
-    if e.call(0x00ad_8ce0, &args![handle]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
         return;
     }
     let base = typed_call!(
@@ -3281,7 +3311,15 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
             crate::extra_data::access::save_form(e, crate::word_as(this))
         );
         if !typed_call!(FAMILY, 0x009b_c870, fn_009bc870(e, Ptr::new(base))) {
-            e.call(0x00ad_8da0, &args![this.byte_add(SOUND_HANDLE), 1000u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8da0,
+                crate::bs_audio::handle::fade_out_and_release(
+                    e,
+                    crate::word_as(this.byte_add(SOUND_HANDLE)),
+                    crate::word_as(1000u32)
+                )
+            );
         }
     }
     if typed_call!(
@@ -5031,7 +5069,15 @@ pub fn fn_009bca60(
             start_launch_sound(e, this, base_object, shooter);
         }
         if test_flags(e, this, 1) {
-            e.call(0x00ad_8830, &args![this.byte_add(SOUND_HANDLE), 1u32]);
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(
+                    e,
+                    crate::word_as(this.byte_add(SOUND_HANDLE)),
+                    crate::word_as(1u32)
+                )
+            );
             e.set(this, Projectile::bSoundFired, true);
         }
     } else if projectile != 0 && test_flags(e, this, 1) {
@@ -5140,7 +5186,15 @@ fn start_launch_sound(e: &mut Engine, this: Ptr<Projectile>, base_object: Ptr, s
         )
     );
     let root = e.vcall(this.addr(), 0x1D0, &args![]).u32();
-    e.call(0x00ad_8f20, &args![this.byte_add(SOUND_HANDLE), root]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8f20,
+        crate::bs_audio::handle::set_object_to_follow(
+            e,
+            crate::word_as(this.byte_add(SOUND_HANDLE)),
+            crate::word_as(root)
+        )
+    );
     let sound = typed_call!(
         crate::multibound::FAMILY,
         0x004f_d3e0,
@@ -6643,7 +6697,15 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
     if !(range >= distance) {
         return;
     }
-    e.call(0x00ad_8830, &args![this.byte_add(SOUND_HANDLE), 1u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(
+            e,
+            crate::word_as(this.byte_add(SOUND_HANDLE)),
+            crate::word_as(1u32)
+        )
+    );
     e.set(this, Projectile::bSoundFired, true);
     if e.global::<u8>(0x011f_20a4) == 0 {
         return;
@@ -7860,7 +7922,11 @@ fn play_impact_sound(e: &mut Engine, projectile: Ptr<Projectile>, handle: u32, p
     let y = x87_quiet(e.mem.f32(point + 4));
     let z = x87_quiet(e.mem.f32(point + 8));
     e.call(0x00ad_8b60, &args![handle, x, y, z]);
-    e.call(0x00ad_8830, &args![handle, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+    );
 }
 
 /// The cyan debug marker `009c0d80` draws at `position`.
@@ -9058,7 +9124,11 @@ fn play_sound_at(e: &mut Engine, handle: u32, sound: u32, location: Ptr) {
     let y = x87_quiet(e.mem.f32(location.addr() + 4));
     let z = x87_quiet(e.mem.f32(location.addr() + 8));
     e.call(0x00ad_8b60, &args![handle, x, y, z]);
-    e.call(0x00ad_8830, &args![handle, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8830,
+        crate::bs_audio::handle::play(e, crate::word_as(handle), crate::word_as(0u32))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,

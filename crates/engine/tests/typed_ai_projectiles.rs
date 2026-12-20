@@ -104,6 +104,7 @@ fn flame_scalar_deleting_destructor() {
         stub(e, &[RELEASE]);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_6060, 0x00aa_62e0])
     .run()
     .assert_same();
 }

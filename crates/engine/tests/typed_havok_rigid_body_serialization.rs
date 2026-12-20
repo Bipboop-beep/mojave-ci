@@ -1752,6 +1752,7 @@ args![0x1234u32+case.word(0), source, list].to_vec()
             args![rig.util].to_vec()
         })
         .goes_by_address(&[0x00a2_9680])
+        .goes_by_address(&[0x00aa_4d80])
         .run()
         .assert_same();
     }
@@ -2091,7 +2092,8 @@ mod bhkragdollpenetrationutil_object {
                 args![util].to_vec()
             })
             .goes_by_address(&[0x00ec_62f6])
-            .run()
+            .goes_by_address(&[0x00aa_4d80])
+.run()
             .assert_same();
     }
 

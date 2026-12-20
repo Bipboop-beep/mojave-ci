@@ -38,9 +38,6 @@ const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 /// `0081e570` / `00570f70`: the constructor's two alternatives for its eleventh word.
 const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
-const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
-const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
-const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_SET_VOLUME: u32 = 0x00ad_89e0;
 const MAKE_SOUND_HANDLE: u32 = 0x0093_3150;
 const EFFECT_ITEM_GET_DURATION: u32 = 0x0040_44d0;
@@ -167,8 +164,18 @@ fn remake_flight_sound(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_u32_at_84(e, crate::word_as(form))
     );
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     e.with_stack(0x0c, |e, temporary| {
         let made = e
@@ -348,9 +355,23 @@ pub fn fn_008196e0(e: &mut Engine, this: Ptr) {
     count_projectile(e, this, false);
     typed_call!(FAMILY, 0x0081_9830, fn_00819830(e, this));
     let handle = base.wrapping_add(0xbc);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
-        e.call(SOUND_HANDLE_STOP, &args![handle]);
-        e.call(SOUND_HANDLE_RELEASE, &args![handle]);
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_88f0,
+            crate::bs_audio::handle::stop(e, crate::word_as(handle))
+        );
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8d10,
+            crate::bs_audio::handle::release(e, crate::word_as(handle))
+        );
     }
     let light = e.mem.u32(base.wrapping_add(0xcc));
     // The exe tests the word, then its copy.
@@ -1025,7 +1046,13 @@ pub fn magic_fog_projectile_update(e: &mut Engine, this: Ptr, time: f32) {
         );
     }
     let handle = base.wrapping_add(0xbc);
-    if e.call(SOUND_HANDLE_IS_VALID, &args![handle]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8ce0,
+        crate::bs_audio::handle::is_valid(e, crate::word_as(handle))
+    ))
+    .bool()
+    {
         let half = x87_store32(x87_div(
             x87_load32(e.mem.u32(base.wrapping_add(0xac))),
             e.mem.f64(TWO),

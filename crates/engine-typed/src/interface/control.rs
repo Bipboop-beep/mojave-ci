@@ -1363,8 +1363,7 @@ pub fn computers_menu_computers_menu(e: &mut Engine, this: Ptr) -> Ptr {
         (SOUND_CHAR_ENTER, FLAGS_2, FIELD_DC),
     ] {
         e.with_stack(FRAME_BYTES, |e, handle| {
-            let sound = e
-                .call(0x00ae_5680, &args![audio, handle, name, flags])
+            let sound = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_5680, crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(e,crate::word_as(audio),crate::word_as(handle),crate::word_as(name),crate::word_as(flags)); registers audio, handle, name, flags)
                 .u32();
             engine_core::typed_call!(
                 crate::extra_data::FAMILY,
@@ -1499,7 +1498,7 @@ pub fn container_menu_pickpocket_check(e: &mut Engine, this: Ptr, target: u32, v
         crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
     )
     .addr();
-    let roll = e.call(0x00aa_5230, &args![random, ARGUMENT_2]).u32();
+    let roll = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_5230, crate::bs_core::bsrandom::bs_random_unsigned_int(e,crate::word_as(random),crate::word_as(ARGUMENT_2)); registers random, ARGUMENT_2).u32();
     if roll < chance {
         if (e.mem.u32(this.byte_add(PLB_CURR_LISTBOX).addr())
             == this.addr().wrapping_add(CONTAINER))

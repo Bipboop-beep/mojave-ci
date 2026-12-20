@@ -49,7 +49,6 @@ const NI_BOOL_INTERPOLATOR_RTTI: u32 = 0x011f_404c;
 const NI_BLEND_BOOL_INTERPOLATOR_RTTI: u32 = 0x011f_407c;
 
 /// Unconverted callees.
-const SET_REALLOCATE: u32 = 0x00c1_beb0;
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
 
 /// Vtable slots.
@@ -604,7 +603,15 @@ pub fn primitive_set_add(e: &mut Engine, this: Ptr, value: Ptr) {
         } else {
             1
         };
-        e.call(SET_REALLOCATE, &args![this, wanted]);
+        engine_core::typed_call!(
+            crate::particles::FAMILY,
+            0x00c1_beb0,
+            crate::particles::bspsysmultitargetemitterctlr::fn_00c1beb0(
+                e,
+                crate::word_as(this),
+                crate::word_as(wanted)
+            )
+        );
     }
     let size = e.mem.u32(base + 8);
     let data = e.mem.u32(base);

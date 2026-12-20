@@ -599,6 +599,7 @@ fn contacts_update() {
         .inputs(UPDATE)
         .float_sweep(FLOAT_SWEEP)
         .expect_stops(update_stops)
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -687,6 +688,7 @@ fn contacts_update_slow_body() {
             Input::F32Swept(0x428c_0000),
         ])
         .max_cases(64)
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }
@@ -723,6 +725,7 @@ fn contacts_update_rounding() {
         .inputs(ROUNDING)
         .max_cases(128)
         .float_sweep(FLOAT_SWEEP)
+        .goes_by_address(&[0x00aa_5230])
         .run()
         .assert_same();
 }

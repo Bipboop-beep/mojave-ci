@@ -324,8 +324,6 @@ const MODEL_LOADER_SINGLETON: u32 = 0x011c_3b3c;
 const MODEL_TEST_SLOT: u32 = 0x10;
 const MODEL_TYPE_ACCEPTED: u32 = 6;
 const MORPH_CONTROLLER_TYPE: u32 = 0x011f_3728;
-const MULTI_BOUND_AABB_CONSTRUCT: u32 = 0x00c3_7ec0;
-const MULTI_BOUND_CONSTRUCT: u32 = 0x00c3_5e00;
 const NAME_SLOT: u32 = 0x130;
 const NAV_POINTER_FROM_RAW: u32 = 0x0046_4fc0;
 const NI_ARRAY_COMPACT: u32 = 0x0060_0bc0;
@@ -4008,7 +4006,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
             let bound = if block.is_null() {
                 Ptr::NULL
             } else {
-                e.call(MULTI_BOUND_CONSTRUCT, &args![block]).ptr::<()>()
+                engine_core::typed_call!(crate::multibound::FAMILY, 0x00c3_5e00, crate::multibound::bsmultibound::bs_multi_bound_bs_multi_bound(e,crate::word_as(block)); registers block).ptr::<()>()
             };
             let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::crt::FAMILY,
@@ -4019,7 +4017,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
             let shape = if block.is_null() {
                 Ptr::NULL
             } else {
-                e.call(MULTI_BOUND_AABB_CONSTRUCT, &args![block])
+                engine_core::typed_call!(crate::multibound::FAMILY, 0x00c3_7ec0, crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_bs_multi_bound_aabb(e,crate::word_as(block)); registers block)
                     .ptr::<()>()
             };
             engine_core::typed_call!(

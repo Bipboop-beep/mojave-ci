@@ -15,7 +15,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// The destructor the linker shares between the empty classes (`CVec`): it does nothing
 /// (`00aa7830`).
-const TRIVIAL_DESTRUCTOR: u32 = 0x00aa_7830;
 /// The `std::string` helpers: `_Tidy(built, new size)` (`0044a730`; `(0, 0)` makes the string
 /// empty, `(1, 0)` destroys it) and `assign(source, offset, count)` (`0044a580`); `[010173f0]` is
 /// the `npos` the string assignments pass as their count.
@@ -249,7 +248,11 @@ pub fn erase_guide_vectors(
             let end = e.mem.u32(t + 0x10);
             let mut element = new_end;
             while element != end {
-                e.call(TRIVIAL_DESTRUCTOR, &args![element]);
+                engine_core::typed_call!(
+                    crate::bs_core::FAMILY,
+                    0x00aa_7830,
+                    crate::bs_core::memory_heap::fn_00aa7830(e, crate::word_as(element))
+                );
                 element = element.wrapping_add(0x18);
             }
             e.mem.set_u32(t + 0x10, new_end);

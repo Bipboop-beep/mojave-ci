@@ -75,7 +75,6 @@ const PLAY_MENU_SOUND: u32 = 0x0071_7280;
 /// The audio object (`BSAudio::GetInstance`), the sound lookup and play.
 const AUDIO_OBJECT: u32 = 0x011f_6d98;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
@@ -933,7 +932,11 @@ fn play_sound(e: &mut Engine, name: u32) {
                 &args![audio, handle, name, 0x121u32],
             )
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![found, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(found), crate::word_as(0u32))
+        );
     });
 }
 

@@ -141,7 +141,6 @@ const MARKER_BOTTOM: u32 = 0x0102_295c;
 const MARKER_RIGHT_X: u32 = 0x0101_6248;
 const MARKER_TOP_Y: u32 = 0x0101_6088;
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
-const MEM_STATS_OUTPUT_SET: u32 = 0x00aa_47c0;
 const MESSAGE_PART_A: u32 = 0x011d_3db4;
 const MESSAGE_PART_B: u32 = 0x011d_3114;
 const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
@@ -1942,7 +1941,16 @@ pub fn script_output_mem_stats(e: &mut Engine, a: ScriptArgs) -> bool {
         crate::draw_f::memory::memory_manager(e)
     )
     .addr();
-    e.call(MEM_STATS_OUTPUT_SET, &args![output, heap_dump, 0u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_47c0,
+        crate::bs_core::heap_lookup::fn_00aa47c0(
+            e,
+            crate::word_as(output),
+            crate::word_as(heap_dump),
+            crate::word_as(0u32)
+        )
+    );
 
     e.call(SPRINTF_S, &args![path, 0x200u32, FORMAT_MODEL_DUMP, name]);
     engine_core::typed_call!(crate::archives::FAMILY, 0x00b0_0260, crate::archives::files::construct(e, crate::word_as(model_file), crate::word_as(path), 1u32, 0x4000u32, 0u8); words model_file, path, 1u32, 0x4000u32, 0u32);
@@ -2458,7 +2466,16 @@ pub fn dump_memory(e: &mut Engine, a: ScriptArgs) -> bool {
         crate::draw_f::memory::memory_manager(e)
     )
     .addr();
-    e.call(MEM_STATS_OUTPUT_SET, &args![output, heap_dump, 1u32]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_47c0,
+        crate::bs_core::heap_lookup::fn_00aa47c0(
+            e,
+            crate::word_as(output),
+            crate::word_as(heap_dump),
+            crate::word_as(1u32)
+        )
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0087_84d0,
@@ -5338,7 +5355,7 @@ pub fn update_object_mark(e: &mut Engine, _a: ScriptArgs) -> bool {
 pub fn guarded_step(e: &mut Engine, this: Ptr, arg: u32) -> bool {
     e.with_stack(4, |e, guard| {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(guard), 9u32, 1u8, crate::word_as(SETTING_H_FILE), 0x19du32); words guard, 9u32, 1u32, SETTING_H_FILE, 0x19du32);
-        let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005e_0830, crate::forms::run_005e::set_name_then_slot(e, crate::word_as(this), crate::word_as(arg), 0u8); words this, arg, 0u32)).bool();
+        let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005e_0830, crate::forms::run_005e::set_name_then_slot(e, crate::word_as(this), crate::word_as(arg), 0u8); registers this, arg, 0u32)).bool();
         if result {
             e.vcall(this.addr(), VSLOT_SETTING_24, &args![]);
             e.vcall(this.addr(), VSLOT_SETTING_1C, &args![]);

@@ -24,10 +24,6 @@ const GEOMETRY_RTTI: u32 = 0x0120_24c0;
 
 const LOOKUP_ARGUMENT: u32 = 0x0120_24b8;
 
-const MULTI_BOUND_CONSTRUCTOR: u32 = 0x00c3_5e00;
-
-const MULTI_BOUND_AABB_CONSTRUCTOR: u32 = 0x00c3_7ec0;
-
 const RENDERER_LEVEL: u32 = 0x011f_91c0;
 
 const RENDERER_FLAG: u32 = 0x011f_941e;
@@ -567,10 +563,22 @@ pub fn construct(
     });
     assign(e, base + 4, node, true);
     let multi_bound = new_object(e, 0x10, |e, block| {
-        e.call(MULTI_BOUND_CONSTRUCTOR, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::multibound::FAMILY, 0x00c3_5e00,
+            crate::multibound::bsmultibound::bs_multi_bound_bs_multi_bound(e,
+                crate::word_as(block)
+            ); registers block
+        )
+        .u32()
     });
     let aabb = new_object(e, 0x24, |e, block| {
-        e.call(MULTI_BOUND_AABB_CONSTRUCTOR, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::multibound::FAMILY, 0x00c3_7ec0,
+            crate::multibound::bsmultiboundaabb::bs_multi_bound_aabb_bs_multi_bound_aabb(e,
+                crate::word_as(block)
+            ); registers block
+        )
+        .u32()
     });
     assign(e, multi_bound.wrapping_add(0xc), aabb, true);
     let node = e.mem.u32(base + 4);

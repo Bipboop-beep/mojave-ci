@@ -33,8 +33,6 @@ const SETTING_VTABLE: u32 = 0x0108_39ac;
 const LIMIT_WORD: u32 = 0x011a_95fc;
 /// The I/O manager global and its begin/end callbacks.
 const IO_MANAGER: u32 = 0x0120_2d98;
-const IO_MANAGER_BEGIN: u32 = 0x00c3_e310;
-const IO_MANAGER_END: u32 = 0x00c3_e340;
 const PAIR_OBJECT_BEGIN: u32 = 0x004a_0370;
 const PAIR_OBJECT_END: u32 = 0x004a_03c0;
 const SCOPE_CLOSE_CALL_A: u32 = 0x00a5_b460;
@@ -208,7 +206,11 @@ pub fn fn_00878160(
     begin_pair: u8,
 ) {
     let io_manager = e.global::<u32>(IO_MANAGER);
-    e.call(IO_MANAGER_BEGIN, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e310,
+        crate::io_tasks::fn_00c3e310(e, crate::word_as(io_manager))
+    );
     if begin_pair != 0 {
         let result = typed_call!(
             crate::facegen::FAMILY,
@@ -264,7 +266,11 @@ pub fn fn_00878200(e: &mut Engine, scope: Ptr<FreeScope>) {
         e.call(PAIR_OBJECT_END, &args![object]);
     }
     let io_manager = e.global::<u32>(IO_MANAGER);
-    e.call(IO_MANAGER_END, &args![io_manager]);
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY,
+        0x00c3_e340,
+        crate::io_tasks::fn_00c3e340(e, crate::word_as(io_manager))
+    );
 }
 
 // ---------------------------------------------------------------------------------------------

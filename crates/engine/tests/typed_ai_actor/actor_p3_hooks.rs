@@ -115,6 +115,13 @@ fn compare_sites(entry: (u32, AbiFn), expected: &[u32], seed: fn(&mut Engine) ->
             .goes_by_address(&[0x0055_32a0])
             .goes_by_address(&[0x004c_8c10])
             .goes_by_address(&[0x0057_b0a0])
+            .goes_by_address(&[
+                0x00ad_8930,
+                0x00ad_8d10,
+                0x00ad_88f0,
+                0x00ad_8ce0,
+                0x00ad_8830,
+            ])
             .run()
             .assert_same();
         let wanted = if mode == OFF { &[][..] } else { expected };

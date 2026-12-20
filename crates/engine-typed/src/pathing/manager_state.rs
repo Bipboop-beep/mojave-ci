@@ -7,7 +7,6 @@ use engine_core::typed_call;
 use engine_core::{args, Engine};
 
 /// Callees.
-const TRY_READ_LOCK: u32 = 0x00aa_6120;
 const CANCELLATION_COMPLETE: u32 = 0x004f_1540;
 
 /// The impl's state word offset (`PATH_MANAGER_IMPL_STATE`).
@@ -92,6 +91,10 @@ pub fn cancel_unless_complete(e: &mut Engine, this: Ptr, action: u8) {
 /// loop that raises the reader count; true once taken). Each success must be paired with
 /// [`super::manager_messages::read_unlock`] (`006eb7b0`), or a reader count leaks.
 pub fn try_read_lock(e: &mut Engine, this: Ptr) -> bool {
-    e.call(TRY_READ_LOCK, &args![this.addr() + TASK_READ_LOCK])
-        .bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6120,
+        crate::bs_core::lock_ops::fn_00aa6120(e, crate::word_as(this.addr() + TASK_READ_LOCK))
+    ))
+    .bool()
 }

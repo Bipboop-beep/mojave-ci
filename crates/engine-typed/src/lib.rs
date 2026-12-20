@@ -21,6 +21,8 @@ pub mod anim_keys;
 pub mod animation;
 pub mod archives;
 pub mod audio;
+pub mod bs_audio;
+pub mod bs_core;
 pub mod cell_refs;
 pub mod collision;
 pub mod crt;
@@ -41,6 +43,7 @@ pub mod geometry;
 pub mod havok;
 pub mod hud;
 pub mod interface;
+pub mod io_tasks;
 pub mod lights;
 pub mod lockfree;
 pub mod magic;
@@ -137,7 +140,7 @@ macro_rules! image {
 /// its tests read (a family left out here is never registered; the repository hygiene test
 /// `every_declared_family_is_provided` finds a `pub static .. : Family` of any crate that no list
 /// or `provide` call names).
-pub static FAMILIES: [&engine_core::typed::Family; 50] = [
+pub static FAMILIES: [&engine_core::typed::Family; 53] = [
     &crate::lockfree::LOCKFREE,
     &crate::culling::CULLING,
     &crate::pathing::PATHING,
@@ -188,6 +191,9 @@ pub static FAMILIES: [&engine_core::typed::Family; 50] = [
     &crate::sky::SKY,
     &crate::wrapped::WRAPPED,
     &crate::refr_3d::REFR_3D,
+    &crate::io_tasks::IO_TASKS,
+    &crate::bs_core::BS_CORE,
+    &crate::bs_audio::BS_AUDIO,
 ];
 
 /// This crate's part in `Engine::new`, as the `engine` facade takes each engine crate's: it
@@ -213,7 +219,7 @@ mod tests {
     use engine_core::typed::{parse_switch, Family, Mode};
 
     /// This crate's families, in the order `units::funcs` provides them.
-    fn families() -> [&'static Family; 50] {
+    fn families() -> [&'static Family; 53] {
         crate::FAMILIES
     }
 
@@ -302,11 +308,11 @@ mod tests {
         assert!(off.iter().all(|m| *m == Mode::Off));
         let one_off = parse_switch(Some("shader:off"), &families).unwrap();
         assert_eq!(one_off[3], Mode::Off);
-        assert!(one_off.iter().filter(|m| **m == Mode::On).count() == families.len() - 1);
+        assert!(one_off.iter().filter(|m| **m == Mode::On).count() == past.len() - 1);
         // `NV_TYPED=geometry:off` still turns the geometry family (index 12) off, and only it.
         let geometry_off = parse_switch(Some("geometry:off"), &families).unwrap();
         assert_eq!(geometry_off[12], Mode::Off);
-        assert!(geometry_off.iter().filter(|m| **m == Mode::On).count() == families.len() - 1);
+        assert!(geometry_off.iter().filter(|m| **m == Mode::On).count() == past.len() - 1);
     }
 
     /// No two of this crate's families (with the core's) hold the same address, past their gate or not:

@@ -322,7 +322,8 @@ fn constructor_initialises_the_fog() {
         ]
     })
     .goes_by_address(&[0x0054_8230, 0x0055_32a0])
-    .run()
+    .goes_by_address(&[0x00ad_8ce0])
+.run()
     .assert_same();
 }
 
@@ -359,6 +360,7 @@ fn destructor_releases_everything() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00ad_8ce0, 0x00ad_88f0, 0x00ad_8d10])
         .run()
         .assert_same();
 }
@@ -697,6 +699,7 @@ fn update_ages_and_pulses() {
         }
         vec![this, time.to_bits()]
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

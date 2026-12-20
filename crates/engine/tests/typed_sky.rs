@@ -3831,6 +3831,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
         0x00a7_2ca0,
     ])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -3888,6 +3889,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
         0x00a7_2ca0,
     ])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -3919,6 +3921,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         0x00a7_2ca0,
     ])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3956,6 +3959,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         0x00a7_2ca0,
     ])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }
@@ -4001,6 +4005,7 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
     })
     .goes_by_address(&[0x004d_7d70])
     .goes_by_address(&[0x00a7_4480, 0x00a8_16a0])
+    .goes_by_address(&[0x0052_6ac0])
     .run()
     .assert_same();
 }

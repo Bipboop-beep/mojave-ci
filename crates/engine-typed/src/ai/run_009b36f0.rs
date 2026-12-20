@@ -91,12 +91,10 @@ const RTTI_BS_STRIP_PARTICLE_SYSTEM: u32 = 0x0120_2560;
 const RTTI_NI_PSYS_EMITTER: u32 = 0x0120_2540;
 /// `00526ac0` (named `BSMultiBoundCapsule::QMultiBoundRadius` in the engine map; a
 /// folded getter): `thiscall`; a float in `ST0`.
-const EMITTER_SIZE: u32 = 0x0052_6ac0;
 /// `0.0` and `1.0` (`double`, `0x01012060` and `0x01012070`).
 const ZERO: u32 = 0x0101_2060;
 const ONE: u32 = 0x0101_2070;
 /// `004e75d0` (unnamed, `teswater`): `thiscall`, one word (`RET 4`); returns a pointer.
-const SOUND_PLAY: u32 = 0x00ad_8830;
 /// The `Setting`s `grenade_update` reads (`0x011cee0c` and `0x011cf534`).
 const SETTING_LIMIT_A: u32 = 0x011c_ee0c;
 const SETTING_LIMIT_B: u32 = 0x011c_f534;
@@ -657,7 +655,7 @@ pub fn particle_size(e: &mut Engine, node: u32) -> f32 {
                     )
                 )) != 0
             {
-                size = x87_store32(e.call(EMITTER_SIZE, &args![modifier]).f64());
+                size = x87_store32(engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(modifier)); registers modifier).f64());
             }
             index = index.wrapping_add(1);
         }
@@ -1009,7 +1007,7 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
                     );
                     let position = e.vcall(p, 0x1f4, &[]).u32();
                     typed_call!(crate::magic::FAMILY, 0x0068_a7d0, crate::magic::methods::bstempeffectparticle_invoke_bs_sound_handle_set_position(e, crate::word_as(handle), crate::word_as(position)));
-                    e.call(SOUND_PLAY, &args![handle, 0u32]);
+                    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(handle),crate::word_as(0u32)));
                     typed_call!(
                         crate::dispatch::FAMILY,
                         0x0048_3710,

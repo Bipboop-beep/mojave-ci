@@ -2652,6 +2652,7 @@ fn process_lists_p2_publish_calendar() {
             e.mem.set_u32(lists + 0x30, 8);
             vec![lists]
         })
+        .goes_by_address(&[0x00ad_88f0, 0x00ad_8d10])
         .run()
         .assert_same();
 }

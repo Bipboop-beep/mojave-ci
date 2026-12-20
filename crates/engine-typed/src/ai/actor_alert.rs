@@ -47,7 +47,7 @@ use crate::{ai_queries, dispatch, extra_data, pathing};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::x87::{x87_load32, x87_m32, x87_quiet_bits, x87_store32, x87_sub};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The player.
 const PLAYER: u32 = 0x011d_ea3c;
@@ -728,7 +728,13 @@ pub fn speech_update(e: &mut Engine, this: Ptr, delta: f32, speaker: Ptr, notify
             0x008a_dcb0,
             actor_life_state::face_animation_data(e, Ptr::new(actor))
         );
-        if !e.call(0x00ad_8930, &args![sound_state]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8930,
+            crate::bs_audio::handle::is_playing(e, crate::word_as(sound_state))
+        ))
+        .bool()
+        {
             if special_idle != 0 && e.mem.u32(special_idle.wrapping_add(IDLE_ACTOR)) != 0 {
                 e.mem.set_u32(special_idle.wrapping_add(IDLE_ACTOR), 0);
             }

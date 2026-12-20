@@ -440,10 +440,6 @@ const SHOW_SUBTITLES_TEXT: u32 = 0x0107_25c4;
 const SKILL_FORMAT: u32 = 0x0104_700c;
 const SKILL_SHORT_FORMAT: u32 = 0x0107_2850;
 const SOUND_CHAR_SINGLE: u32 = 0x0107_2130;
-const SOUND_HANDLE_FADE_OUT: u32 = 0x00ad_8da0;
-const SOUND_HANDLE_GET_DURATION: u32 = 0x00ad_8b30;
-const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-const SOUND_HANDLE_PLAY_AFTER: u32 = 0x00ad_8870;
 const SPACE_TEXT: u32 = 0x0102_0770;
 const SPRINTF_S: u32 = 0x0040_6d00;
 const STACKING_TYPE_ONE: u32 = 0x0107_04f0;
@@ -458,7 +454,6 @@ const TAB_LABEL_TRAIT_NAME: u32 = 0x0106_ed20;
 const TAKE_ALL_FUNC: u32 = 0x0075_da60;
 const TAKE_ALL_SOUND: u32 = 0x0107_22c0;
 const TENTH_DOUBLE: u32 = 0x0107_2758;
-const TERMINAL_AUDIO_SOUND_BY_NAME: u32 = 0x00ae_5680;
 const TERMINAL_HACK_VALUE: u32 = 0x0050_1270;
 const TERMINAL_IS_UNLOCKED: u32 = 0x0050_1ae0;
 const TERMINAL_MENU_FILE: u32 = 0x0107_20e8;
@@ -467,7 +462,6 @@ const TERMINAL_PLAYER: u32 = 0x011d_ea3c;
 const TERMINAL_PRINT_MESSAGE: u32 = 0x005b_5e40;
 const TERMINAL_SETTING_STRING: u32 = 0x004c_69f0;
 const TERMINAL_SHOW_MESSAGE: u32 = 0x0070_52f0;
-const TERMINAL_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const TERMINAL_STRING_FORMAT: u32 = 0x0040_6f60;
 const TERMINAL_TRAIT_0XFA9: u32 = 0xfa9;
 const TERMINAL_TRAIT_DEPTH: u32 = 0xfad;
@@ -2279,7 +2273,11 @@ fn play_named_sound(e: &mut Engine, name: u32) {
         let sound = e
             .call(AUDIO_SOUND_BY_NAME, &args![audio, handle, name, 0x121u32])
             .u32();
-        e.call(SOUND_HANDLE_PLAY, &args![sound, 0u32]);
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(e, crate::word_as(sound), crate::word_as(0u32))
+        );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0048_3710,
@@ -3134,9 +3132,14 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
             )
         );
         let me = e.global::<u32>(MENU_SINGLETON);
-        e.call(
-            TERMINAL_SOUND_HANDLE_PLAY,
-            &args![me.wrapping_add(0xc4), 0u32],
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(me.wrapping_add(0xc4)),
+                crate::word_as(0u32)
+            )
         );
         let me = e.global::<u32>(MENU_SINGLETON);
         let reference = word(e, me, 0xac);
@@ -3257,9 +3260,14 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 e.mem.set_u8(this.wrapping_add(0xc1), 1);
             }
         }
-        e.call(
-            TERMINAL_SOUND_HANDLE_PLAY,
-            &args![this.wrapping_add(0xdc), 0u32],
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(this.wrapping_add(0xdc)),
+                crate::word_as(0u32)
+            )
         );
     } else if id == 0xd && (word(e, this, 0xb0) as i32) < 2 {
         typed_call!(
@@ -3276,9 +3284,14 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             crate::word_as(tile)
         )
     ) {
-        e.call(
-            TERMINAL_SOUND_HANDLE_PLAY,
-            &args![this.wrapping_add(0xdc), 0u32],
+        engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8830,
+            crate::bs_audio::handle::play(
+                e,
+                crate::word_as(this.wrapping_add(0xdc)),
+                crate::word_as(0u32)
+            )
         );
         let item = e
             .call(LIST_BOX_ITEM_OF, &args![this.wrapping_add(0x68), tile])
@@ -3951,9 +3964,14 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
                 );
                 if e.mem.u8(text) == e.mem.u8(PROMPT_TEXT) {
                     let me = e.global::<u32>(MENU_SINGLETON);
-                    e.call(
-                        TERMINAL_SOUND_HANDLE_PLAY,
-                        &args![me.wrapping_add(0xdc), 0u32],
+                    engine_core::typed_call!(
+                        crate::bs_audio::FAMILY,
+                        0x00ad_8830,
+                        crate::bs_audio::handle::play(
+                            e,
+                            crate::word_as(me.wrapping_add(0xdc)),
+                            crate::word_as(0u32)
+                        )
                     );
                 }
             }
@@ -4027,13 +4045,9 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
                         crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)
                     )
                     .addr();
-                    let sound = e
-                        .call(
-                            TERMINAL_AUDIO_SOUND_BY_NAME,
-                            &args![audio, handle, SOUND_CHAR_SINGLE, 0x121u32],
-                        )
+                    let sound = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_5680, crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(e,crate::word_as(audio),crate::word_as(handle),crate::word_as(SOUND_CHAR_SINGLE),crate::word_as(0x121u32)); registers audio, handle, SOUND_CHAR_SINGLE, 0x121u32)
                         .u32();
-                    e.call(SOUND_HANDLE_PLAY_AFTER, &args![sound, delay, 0u32]);
+                    engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8870, crate::bs_audio::handle::play_after(e,crate::word_as(sound),crate::word_as(delay),crate::word_as(0u32)));
                     engine_core::typed_call!(
                         crate::dispatch::FAMILY,
                         0x0048_3710,
@@ -4046,9 +4060,14 @@ pub fn computers_menu_animating_text_manager_update(e: &mut Engine, this: Ptr) {
             let item = head_item(e, this);
             e.call(ANIMATING_TEXT_UPDATE, &args![item]);
             let me = e.global::<u32>(MENU_SINGLETON);
-            e.call(
-                TERMINAL_SOUND_HANDLE_PLAY,
-                &args![me.wrapping_add(0xd0), 0u32],
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8830,
+                crate::bs_audio::handle::play(
+                    e,
+                    crate::word_as(me.wrapping_add(0xd0)),
+                    crate::word_as(0u32)
+                )
             );
         }
         let mut x = 0i32;
@@ -4487,7 +4506,15 @@ pub fn container_menu_close(e: &mut Engine) {
         return;
     }
     let bark = me(e).wrapping_add(REACTIVITY_BARK);
-    e.call(SOUND_HANDLE_FADE_OUT, &args![bark, 0x64u32]);
+    engine_core::typed_call!(
+        crate::bs_audio::FAMILY,
+        0x00ad_8da0,
+        crate::bs_audio::handle::fade_out_and_release(
+            e,
+            crate::word_as(bark),
+            crate::word_as(0x64u32)
+        )
+    );
     match e.get(menu(e), ContainerMenu::eContainerMode) {
         1 => {
             let reference = e.get(menu(e), ContainerMenu::pContainerRef);
@@ -5930,7 +5957,7 @@ pub fn container_menu_display_container_menu_subtitle(
                     let string = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
                     set_string(e, tile, TRAIT_STRING, string);
                 }
-                let duration = e.call(SOUND_HANDLE_GET_DURATION, &args![sound]).i32();
+                let duration = engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8b30, crate::bs_audio::handle::get_duration(e,crate::word_as(sound)); registers sound).i32();
                 let mut time = x87_store32(f64::from(duration));
 
                 if x87_m32(time) == e.global::<f64>(ZERO_DOUBLE) {

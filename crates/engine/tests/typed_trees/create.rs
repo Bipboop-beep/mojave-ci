@@ -171,6 +171,7 @@ fn create_tree() {
         create_world(e, source, case.word(1) != 0, case.f32(2))
     })
     .goes_by_address(&[0x00a5_b950, 0x00a5_d2c0, 0x00a5_d680])
+    .goes_by_address(&[0x00aa_7830])
     .run()
     .assert_same();
 }

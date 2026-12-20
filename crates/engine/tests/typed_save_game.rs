@@ -1944,6 +1944,7 @@ fn game_00847df0() {
         })
         .goes_by_address(&[0x0084_b5c0])
         .goes_by_address(&[0x00a7_4480])
+        .goes_by_address(&[0x00c3_e310])
         .run()
         .assert_same();
 }

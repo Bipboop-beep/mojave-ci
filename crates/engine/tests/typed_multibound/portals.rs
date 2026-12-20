@@ -529,6 +529,7 @@ fn portal_visibility() {
             e.mem.set_u16(p + 0xa8, c.word(1) as u16);
             vec![p, culler]
         })
+        .goes_by_address(&[0x00c4_9850])
         .run()
         .assert_same();
 }

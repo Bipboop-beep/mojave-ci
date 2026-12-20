@@ -465,7 +465,7 @@ pub fn query_get_anim_group(e: &mut Engine, this: u32, group: u32) -> f64 {
         .u16();
     let animation = e.vcall(this, SLOT, &args![]).u32();
     let value = i16::from_ne_bytes(
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::animation::FAMILY, 0x0049_4300, crate::animation::anim_object::group_speed_as_int(e, crate::word_as(animation), crate::word_as(u32::from(anim_group))); words animation, u32::from(anim_group)))
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::animation::FAMILY, 0x0049_4300, crate::animation::anim_object::group_speed_as_int(e, crate::word_as(animation), crate::word_as(u32::from(anim_group))); registers animation, u32::from(anim_group)))
             .u16()
             .to_ne_bytes(),
     );
@@ -1979,7 +1979,7 @@ pub fn player_character_set_slow_mo_camera(
             .u32();
         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8900, crate::extra_data::access::sound_handle_copy(e, crate::word_as(handle), crate::word_as(found)));
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0048_3710, crate::dispatch::refs::nothing_1(e, crate::word_as(temporary)));
-        e.call(0x00ad_8830, &args![handle, 0u32]);
+        engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8830, crate::bs_audio::handle::play(e,crate::word_as(handle),crate::word_as(0u32)));
         if (mode == 0)
             || ((engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,

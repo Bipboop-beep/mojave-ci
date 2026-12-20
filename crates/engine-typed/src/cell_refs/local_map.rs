@@ -121,8 +121,6 @@ const SOURCE_LINE: u32 = 0x2251;
 /// `BSCullingProcess`'s constructor (`thiscall(this, 0)`), its culling mode's begin
 /// (`thiscall(this, mode)`) and end (`thiscall(this)`), and the modes of the scene and of the cell's
 /// child 6.
-const CULLING_BEGIN: u32 = 0x00c4_f270;
-const CULLING_END: u32 = 0x00c4_f2d0;
 const CULLING_SCENE: u32 = 3;
 const CULLING_CHILD: u32 = 1;
 const FIRST_KIND: u32 = 0x1e;
@@ -635,7 +633,15 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
             crate::word_as(ACCUMULATOR_MODE)
         )
     );
-    e.call(CULLING_BEGIN, &args![culling, CULLING_SCENE]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f270,
+        crate::culling::bscullingprocess::fn_00c4f270(
+            e,
+            crate::word_as(culling),
+            crate::word_as(CULLING_SCENE)
+        )
+    );
     engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00b6_bee0,
@@ -646,9 +652,21 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
             crate::word_as(culling)
         )
     );
-    e.call(CULLING_END, &args![culling]);
+    engine_core::typed_call!(
+        crate::culling::FAMILY,
+        0x00c4_f2d0,
+        crate::culling::bscullingprocess::fn_00c4f2d0(e, crate::word_as(culling))
+    );
     if cell_child(e, this, CHILD_DRAWN) != 0 {
-        e.call(CULLING_BEGIN, &args![culling, CULLING_CHILD]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00c4_f270,
+            crate::culling::bscullingprocess::fn_00c4f270(
+                e,
+                crate::word_as(culling),
+                crate::word_as(CULLING_CHILD)
+            )
+        );
         let child = cell_child(e, this, CHILD_DRAWN);
         engine_core::typed_call!(
             crate::shader::FAMILY,
@@ -660,7 +678,11 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
                 crate::word_as(culling)
             )
         );
-        e.call(CULLING_END, &args![culling]);
+        engine_core::typed_call!(
+            crate::culling::FAMILY,
+            0x00c4_f2d0,
+            crate::culling::bscullingprocess::fn_00c4f2d0(e, crate::word_as(culling))
+        );
     }
     let object = held(e, accumulator);
     e.call(SCENE_DRAW, &args![camera, object, 0u32]);

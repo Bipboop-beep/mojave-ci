@@ -1443,9 +1443,35 @@ pub fn ai_task_thread_manager_add_thread(e: &mut Engine, this: Ptr, processor: u
         this.addr() + (u32::from_ne_bytes(count.to_ne_bytes()) * STEP),
         constructed.addr(),
     );
-    e.call(0x00aa_6430, &args![constructed, ARGUMENT_2, 0u32, 0u32]);
-    e.call(0x00aa_6550, &args![constructed, processor]);
-    e.call(0x00aa_6540, &args![constructed, RECORD]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6430,
+        crate::bs_core::bsthread_xenon::bs_thread_initialize(
+            e,
+            crate::word_as(constructed),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6550,
+        crate::bs_core::bsthread_xenon::bs_thread_set_thread_processor(
+            e,
+            crate::word_as(constructed),
+            crate::word_as(processor)
+        )
+    );
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6540,
+        crate::bs_core::bsthread_xenon::bs_thread_set_name(
+            e,
+            crate::word_as(constructed),
+            crate::word_as(RECORD)
+        )
+    );
     e.mem.set_i32(this.addr() + FIELD_C, count.wrapping_add(1));
 }
 
@@ -2693,7 +2719,7 @@ pub fn middle_high_process_load_sit_sleep_idle(
         engine_core::typed::leaf::word_at_20(e, reference)
     );
     let model = e.vcall(reference, SLOT, &args![]).u32();
-    let markers = e.call(0x00c5_4400, &args![model]).u32();
+    let markers = engine_core::typed_call!(crate::scene::FAMILY, 0x00c5_4400, crate::scene::bsfurnituremarker::bs_furniture_marker_find(e,crate::word_as(model)); registers model).u32();
     if (markers == 0) || (u32::from(e.mem.u8(p + FIELD_144)) >= engine_core::typed_call!(crate::forms::FAMILY, 0x0050_9490, crate::forms::lifecycle::tesfurniture_query_forward(e, crate::word_as(markers)); registers markers).u32()) {
 e.vcall(p, SLOT_2, &args![actor]);
 return;
@@ -4325,12 +4351,23 @@ pub fn query_double_1_5(e: &mut Engine, this: Ptr, value: f32) -> u8 {
 // Typed from 00983280
 pub fn combatcovermap_update_lock_for_write(e: &mut Engine, this: Ptr, owner: u32, second: u32) {
     const FIELD_14: u32 = 0x14;
-    e.call(0x00aa_6060, &args![this.addr() + FIELD_14]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.addr() + FIELD_14)
+        )
+    );
     let location = component_location_for(e, this, second);
     e.inline_helper()
         .call(0x0098_2e70, &args![Ptr::<()>::new(location), owner, second]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0067_fdb0, crate::forms::schedule::set_day_of_week(e, crate::word_as(second), 1u8); words second, 1u32);
-    e.call(0x00aa_62e0, &args![this.addr() + FIELD_14]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.addr() + FIELD_14))
+    );
 }
 
 // Typed from 00983420
@@ -4341,14 +4378,25 @@ pub fn combatcovermap_test_lock_for_write(
     second: u32,
 ) -> bool {
     const FIELD_14: u32 = 0x14;
-    e.call(0x00aa_6060, &args![this.addr() + FIELD_14]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_6060,
+        crate::bs_core::bsreadwritelock::bs_read_write_lock_lock_for_write(
+            e,
+            crate::word_as(this.addr() + FIELD_14)
+        )
+    );
     let location = component_location_for(e, this, second);
     let added = e
         .inline_helper()
         .call(0x0098_2f40, &args![Ptr::<()>::new(location), owner, second])
         .bool();
     engine_core::typed_call!(crate::forms::FAMILY, 0x0067_fdb0, crate::forms::schedule::set_day_of_week(e, crate::word_as(second), crate::word_as(u32::from(added))); words second, u32::from(added));
-    e.call(0x00aa_62e0, &args![this.addr() + FIELD_14]);
+    engine_core::typed_call!(
+        crate::bs_core::FAMILY,
+        0x00aa_62e0,
+        crate::bs_core::lock_ops::fn_00aa62e0(e, crate::word_as(this.addr() + FIELD_14))
+    );
     added
 }
 
@@ -6196,7 +6244,7 @@ let cinfo = Ptr::<()>::new(frame.addr() + FIELD_30);
 let text_object = Ptr::<()>::new(frame.addr() + FIELD_1C);
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_e090, crate::cell_refs::lifecycle::tesobjectrefr_query_2(e, crate::word_as(cinfo)));
 let sphere = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, crate::word_as(ARGUMENT)))).ptr::<()>();
-let sphere_shape = if sphere.is_null() { Ptr::<()>::NULL } else { let radius = engine_core::typed_call!(crate::forms::FAMILY, 0x0064_4930, crate::forms::fields::combatformulas_read_f32_at_94(e, crate::word_as(this))); engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(sphere), crate::word_as(radius), 1u8); words sphere, radius, 1u32)).ptr::<()>() };
+let sphere_shape = if sphere.is_null() { Ptr::<()>::NULL } else { let radius = engine_core::typed_call!(crate::forms::FAMILY, 0x0064_4930, crate::forms::fields::combatformulas_read_f32_at_94(e, crate::word_as(this))); engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_e950, crate::cell_refs::components::bhk_sphere_shape_bhk_sphere_shape(e, crate::word_as(sphere), crate::word_as(radius), 1u8); registers sphere, radius, 1u32)).ptr::<()>() };
 let shape = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::dispatch::FAMILY, 0x004a_e750, crate::dispatch::scene::character_proxy(e, crate::word_as(sphere_shape)))).ptr::<()>();
 e.mem.set_u32(cinfo.addr() + FIELD_4, shape.addr());
 let text_seed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_be10, crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e))).ptr::<()>();

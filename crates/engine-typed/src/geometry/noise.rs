@@ -126,8 +126,16 @@ pub fn sample(e: &mut Engine, x: f32) -> f32 {
 pub fn startup(e: &mut Engine) {
     if e.global::<u8>(REGISTRIES_STARTED) == 0 {
         e.call(0x00c6_5530, &args![]);
-        e.call(0x00c5_5200, &args![]);
-        e.call(0x00c5_46c0, &args![]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00c5_5200,
+            crate::scene::bsbound::fn_00c55200(e)
+        );
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00c5_46c0,
+            crate::scene::bsfurnituremarker::fn_00c546c0(e)
+        );
         typed_call!(
             crate::particles::FAMILY,
             0x00c6_18f0,
@@ -156,8 +164,16 @@ pub fn startup(e: &mut Engine) {
 pub fn shutdown(e: &mut Engine) {
     if e.global::<u8>(REGISTRIES_STARTED) != 0 {
         e.call(0x00c6_55d0, &args![]);
-        e.call(0x00c5_52a0, &args![]);
-        e.call(0x00c5_4760, &args![]);
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00c5_52a0,
+            crate::scene::bsbound::fn_00c552a0(e)
+        );
+        engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x00c5_4760,
+            crate::scene::bsfurnituremarker::fn_00c54760(e)
+        );
         typed_call!(
             crate::particles::FAMILY,
             0x00c6_1990,

@@ -333,8 +333,13 @@ image! {
 
 /// The family's functions, by exe address.
 #[rustfmt::skip]
+pub mod bsmasterparticlesystem;
+pub mod bspsysmultitargetemitterctlr;
+pub mod bspsyssimplecolormodifier;
+pub mod bspsysstripupdatemodifier;
+
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut functions = vec![
         entry!(0x00c4_65a0, motion::wind_construct(Ptr) -> Ptr),
         entry!(0x00c4_65e0, motion::wind_update(Ptr, f32, Ptr<NiPSysData>)),
         entry!(0x00c4_6670, motion::wind_clone(Ptr, Ptr) -> Ptr),
@@ -348,8 +353,14 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c4_68c0, motion::set_wind(f32, f32)),
         entry!(0x00c4_6930, motion::wind_delete(Ptr, u32) -> Ptr),
         entry!(0x00c6_3330, motion::parent_construct(Ptr) -> Ptr),
-        entry!(0x00c6_34b0, motion::parent_initialize(Ptr, Ptr<NiPSysData>, u16)),
-        entry!(0x00c6_3520, motion::parent_update(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(
+            0x00c6_34b0,
+            motion::parent_initialize(Ptr, Ptr<NiPSysData>, u16)
+        ),
+        entry!(
+            0x00c6_3520,
+            motion::parent_update(Ptr, f32, Ptr<NiPSysData>)
+        ),
         entry!(0x00c6_3780, motion::parent_reset(Ptr)),
         entry!(0x00c6_37b0, motion::parent_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00c6_3840, motion::parent_copy(Ptr, Ptr, Ptr)),
@@ -405,7 +416,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c6_1990, array_tags::release_points()),
         entry!(0x00c6_1a10, array_emitter::construct_with_settings(Ptr, u32, u32, u32, f32, f32, f32, f32, f32, f32, u32, u32, u32, u32, f32, f32, f32, f32) -> Ptr),
         entry!(0x00c6_1b10, array_emitter::construct(Ptr) -> Ptr),
-        entry!(0x00c6_1ba0, array_emitter::compute_volume_initial_position_and_velocity(Ptr, u32, u32, u32)),
+        entry!(
+            0x00c6_1ba0,
+            array_emitter::compute_volume_initial_position_and_velocity(Ptr, u32, u32, u32)
+        ),
         entry!(0x00c6_1bc0, array_emitter::create_clone(Ptr, u32) -> Ptr),
         entry!(0x00c6_1c50, array_emitter::copy_members(Ptr, Ptr, u32)),
         entry!(0x00c6_1cc0, array_emitter::process_clone(Ptr, u32)),
@@ -422,14 +436,36 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c6_27e0, array_emitter::set_emitter_obj(Ptr, u32)),
         entry!(0x00c6_2800, array_emitter::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c6_2890, array_emitter::destroy_array(Ptr<NiTArray>)),
-        entry!(0x00c6_28c0, array_emitter::resize_objects(Ptr<NiTArray>, u32)),
+        entry!(
+            0x00c6_28c0,
+            array_emitter::resize_objects(Ptr<NiTArray>, u32)
+        ),
         entry!(0x00c6_2b90, array_emitter::set_at(Ptr<NiTArray>, u32, u32)),
-        entry!(0x00c6_2cc0, array_emitter::append(Ptr<NiTArray>, u32) -> u32),
-        entry!(0x00c6_2d10, array_emitter::remove_at(Ptr<NiTArray>, u32, u32) -> u32),
-        entry!(0x00c6_2f40, array_emitter::ni_t_array_remove_all(Ptr<NiTArray>)),
+        entry!(
+            0x00c6_2cc0,
+            array_emitter::append(Ptr<NiTArray>, u32) -> u32
+        ),
+        entry!(
+            0x00c6_2d10,
+            array_emitter::remove_at(Ptr<NiTArray>, u32, u32) -> u32
+        ),
+        entry!(
+            0x00c6_2f40,
+            array_emitter::ni_t_array_remove_all(Ptr<NiTArray>)
+        ),
         entry!(0x00c6_3030, array_emitter::compact(Ptr<NiTArray>)),
-        entry!(0x00c6_3210, array_emitter::ni_t_primitive_array_scalar_deleting_destructor(Ptr<NiTArray>, u32) -> Ptr<NiTArray>),
-        entry!(0x00c6_3260, array_emitter::init_array(Ptr<NiTArray>, u16, u16) -> Ptr<NiTArray>),
+        entry!(
+            0x00c6_3210,
+            array_emitter::ni_t_primitive_array_scalar_deleting_destructor(
+                Ptr<NiTArray>,
+                u32,
+            )
+                -> Ptr<NiTArray>
+        ),
+        entry!(
+            0x00c6_3260,
+            array_emitter::init_array(Ptr<NiTArray>, u16, u16) -> Ptr<NiTArray>
+        ),
         entry!(0x00c6_32f0, array_emitter::delete_extra(Ptr, u32) -> Ptr),
         entry!(0x00c6_32e0, array_emitter::extra_rtti(Ptr) -> u32),
         entry!(0x00c6_3320, array_emitter::emitter_rtti(Ptr) -> u32),
@@ -438,33 +474,84 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c6_1f80, array_emitter::save_binary(Ptr, Ptr)),
         entry!(0x00c6_1fa0, array_emitter::is_equal(Ptr, Ptr) -> u8),
         entry!(0x00c2_71c0, system::update_ctlr(Ptr<NiTimeController>, Ptr)),
-        entry!(0x00c1_ae40, system::update_system(Ptr<NiParticleSystem>, f32)),
-        entry!(0x00c1_b260, system::do_update_system(Ptr<NiParticleSystem>, f32)),
-        entry!(0x00c2_e670, modifiers::bomb(Ptr<NiPSysBombModifier>, f32, Ptr<NiPSysData>)),
+        entry!(
+            0x00c1_ae40,
+            system::update_system(Ptr<NiParticleSystem>, f32)
+        ),
+        entry!(
+            0x00c1_b260,
+            system::do_update_system(Ptr<NiParticleSystem>, f32)
+        ),
+        entry!(
+            0x00c2_e670,
+            modifiers::bomb(Ptr<NiPSysBombModifier>, f32, Ptr<NiPSysData>)
+        ),
         entry!(0x00c2_8bc0, modifiers::position(Ptr, f32, Ptr<NiPSysData>)),
-        entry!(0x00c2_f010, modifiers::age_death(Ptr<NiPSysAgeDeathModifier>, f32, Ptr<NiPSysData>)),
-        entry!(0x00c2_4cc0, modifiers::remove_particle(Ptr<NiPSysData>, u32)),
+        entry!(
+            0x00c2_f010,
+            modifiers::age_death(Ptr<NiPSysAgeDeathModifier>, f32, Ptr<NiPSysData>)
+        ),
+        entry!(
+            0x00c2_4cc0,
+            modifiers::remove_particle(Ptr<NiPSysData>, u32)
+        ),
         entry!(0x00c2_06b0, modifiers::rotation(Ptr, f32, Ptr<NiPSysData>)),
-        entry!(0x00c2_a390, modifiers::grow_fade(Ptr<NiPSysGrowFadeModifier>, f32, Ptr<NiPSysData>)),
-        entry!(0x00c2_df20, modifiers::bound_update(Ptr<NiPSysBoundUpdateModifier>, f32, Ptr<NiPSysData>)),
-        entry!(0x00c2_d720, modifiers::set_update_skip(Ptr<NiPSysBoundUpdateModifier>, u32)),
-        entry!(0x00c6_02e0, modifiers::simple_color(Ptr<BSPSysSimpleColorModifier>, u32, Ptr<NiPSysData>)),
-        entry!(0x00c1_c630, emitter_ctlr::update(Ptr<NiTimeController>, Ptr)),
-        entry!(0x00c1_c3c0, emitter_ctlr::emit(Ptr, f32, f32, f32, f32, f32, f32)),
+        entry!(
+            0x00c2_a390,
+            modifiers::grow_fade(Ptr<NiPSysGrowFadeModifier>, f32, Ptr<NiPSysData>)
+        ),
+        entry!(
+            0x00c2_df20,
+            modifiers::bound_update(Ptr<NiPSysBoundUpdateModifier>, f32, Ptr<NiPSysData>)
+        ),
+        entry!(
+            0x00c2_d720,
+            modifiers::set_update_skip(Ptr<NiPSysBoundUpdateModifier>, u32)
+        ),
+        entry!(
+            0x00c6_02e0,
+            modifiers::simple_color(Ptr<BSPSysSimpleColorModifier>, u32, Ptr<NiPSysData>)
+        ),
+        entry!(
+            0x00c1_c630,
+            emitter_ctlr::update(Ptr<NiTimeController>, Ptr)
+        ),
+        entry!(
+            0x00c1_c3c0,
+            emitter_ctlr::emit(Ptr, f32, f32, f32, f32, f32, f32)
+        ),
         entry!(0x00c1_bf90, emitter_ctlr::emitter_active_interpolator(Ptr) -> Ptr),
         entry!(0x00c1_bb90, emitter_ctlr::blend_item_time(Ptr, u8) -> f32),
         entry!(0x0063_9b60, emitter_ctlr::birth_rate_interpolator(Ptr) -> u32),
         entry!(0x00c1_c2f0, emitter_ctlr::emitter_ctlr_rtti(Ptr) -> Ptr),
         entry!(0x00c2_9d40, emitter_ctlr::active_ctlr_rtti(Ptr) -> u32),
-        entry!(0x00c3_2cb0, emitter_ctlr::bool_ctlr_update(Ptr<NiTimeController>, Ptr)),
+        entry!(
+            0x00c3_2cb0,
+            emitter_ctlr::bool_ctlr_update(Ptr<NiTimeController>, Ptr)
+        ),
         entry!(0x00c2_9d60, emitter_ctlr::set_target_bool(Ptr, u32)),
         entry!(0x00c2_20c0, emitters::emit_particles(Ptr, f32, u32, Ptr)),
         entry!(0x00c1_aee0, emitters::initialize_new_particle(Ptr, u32)),
-        entry!(0x00c2_07a0, emitters::rotation_initialize(Ptr, Ptr<NiPSysData>, u32)),
-        entry!(0x00c3_1cf0, emitters::volume_position_velocity(Ptr, Ptr, Ptr)),
-        entry!(0x00c2_01d0, emitters::box_position_velocity(Ptr, Ptr, Ptr, Ptr)),
-        entry!(0x00c1_fe20, emitters::sphere_position_velocity(Ptr, Ptr, Ptr, Ptr)),
-        entry!(0x00c1_fa50, emitters::cylinder_position_velocity(Ptr, Ptr, Ptr, Ptr)),
+        entry!(
+            0x00c2_07a0,
+            emitters::rotation_initialize(Ptr, Ptr<NiPSysData>, u32)
+        ),
+        entry!(
+            0x00c3_1cf0,
+            emitters::volume_position_velocity(Ptr, Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_01d0,
+            emitters::box_position_velocity(Ptr, Ptr, Ptr, Ptr)
+        ),
+        entry!(
+            0x00c1_fe20,
+            emitters::sphere_position_velocity(Ptr, Ptr, Ptr, Ptr)
+        ),
+        entry!(
+            0x00c1_fa50,
+            emitters::cylinder_position_velocity(Ptr, Ptr, Ptr, Ptr)
+        ),
         entry!(0x00c1_f5f0, mesh_emitter::position_velocity(Ptr, Ptr, Ptr)),
         entry!(0x00c1_eb20, mesh_emitter::face_emit(Ptr, Ptr, Ptr, Ptr) -> bool),
         entry!(0x00c1_d9e0, mesh_emitter::vertex_emit(Ptr, Ptr, Ptr, Ptr) -> bool),
@@ -475,14 +562,26 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_4ea0, data::add_particle(Ptr<NiPSysData>) -> u16),
         entry!(0x00c2_4d20, data::resolve_added(Ptr<NiPSysData>)),
         entry!(0x00c2_4e90, data::data_rtti(Ptr) -> Ptr),
-        entry!(0x00a9_64c0, data::particles_remove_particle(Ptr<NiPSysData>, u32)),
+        entry!(
+            0x00a9_64c0,
+            data::particles_remove_particle(Ptr<NiPSysData>, u32)
+        ),
         entry!(0x00a6_7090, data::mark_as_changed(Ptr, u32)),
-        entry!(0x00a7_5e40, data::strips_triangle_indices(Ptr, u32, Ptr, Ptr, Ptr)),
+        entry!(
+            0x00a7_5e40,
+            data::strips_triangle_indices(Ptr, u32, Ptr, Ptr, Ptr)
+        ),
         entry!(0x00ee_8990, data::answer_false(Ptr) -> bool),
         entry!(0x00c2_8410, reset_on_loop::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c2_8430, reset_on_loop::create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_8490, reset_on_loop::update(Ptr<NiTimeController>, Ptr)),
-        entry!(0x00c2_84f0, reset_on_loop::target_is_required_type(Ptr<NiTimeController>) -> bool),
+        entry!(
+            0x00c2_8490,
+            reset_on_loop::update(Ptr<NiTimeController>, Ptr)
+        ),
+        entry!(
+            0x00c2_84f0,
+            reset_on_loop::target_is_required_type(Ptr<NiTimeController>) -> bool
+        ),
         entry!(0x00c2_8520, reset_on_loop::get_viewer_strings(Ptr, Ptr)),
         entry!(0x00c28400, reset_on_loop::get_rtti() -> u32),
         entry!(0x00a2_f8b0, reset_on_loop::register_streamables(Ptr, Ptr) -> bool),
@@ -514,7 +613,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_1910, objects::update_wrapper(Ptr, Ptr, u32)),
         entry!(0x00c2_1f00, objects::emitter_constructor(Ptr) -> Ptr),
         entry!(0x00c2_1f60, objects::emitter_copy_members(Ptr, Ptr, Ptr)),
-        entry!(0x00c2_4c90, objects::psys_data_constructor(Ptr<NiPSysData>) -> Ptr<NiPSysData>),
+        entry!(
+            0x00c2_4c90,
+            objects::psys_data_constructor(Ptr<NiPSysData>) -> Ptr<NiPSysData>
+        ),
         // volume_emitter.rs
         entry!(0x00c3_1c70, volume_emitter::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c31bc0, volume_emitter::get_rtti() -> u32),
@@ -630,11 +732,23 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_1e10, mesh_system::get_rtti() -> u32),
         entry!(0x00c2_1900, mesh_system::set_model_data(Ptr, Ptr)),
         entry!(0x00c2_1960, mesh_system::load_binary(Ptr, Ptr)),
-        entry!(0x00c2_1a10, mesh_system::purge_renderer_data_for_pools(Ptr, u32)),
-        entry!(0x00c2_1a80, mesh_system::update_downward_pass(Ptr, Ptr, u32)),
-        entry!(0x00c2_1b60, mesh_system::update_properties_downward(Ptr, u32)),
+        entry!(
+            0x00c2_1a10,
+            mesh_system::purge_renderer_data_for_pools(Ptr, u32)
+        ),
+        entry!(
+            0x00c2_1a80,
+            mesh_system::update_downward_pass(Ptr, Ptr, u32)
+        ),
+        entry!(
+            0x00c2_1b60,
+            mesh_system::update_properties_downward(Ptr, u32)
+        ),
         entry!(0x00c2_1b90, mesh_system::on_visible(Ptr, u32)),
-        entry!(0x00c2_1bb0, mesh_system::set_selective_update_flags(Ptr, u32, u32, u32)),
+        entry!(
+            0x00c2_1bb0,
+            mesh_system::set_selective_update_flags(Ptr, u32, u32, u32)
+        ),
         entry!(0x00c2_1bf0, mesh_system::update_world_data(Ptr, u32)),
         entry!(0x00c2_1c60, mesh_system::update_world_bound(Ptr)),
         entry!(0x00c2_1cb0, mesh_system::purge_renderer_data(Ptr, u32)),
@@ -668,46 +782,159 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_1f10, particle_info::load_binary(Ptr, Ptr)),
         // particle_system.rs (gamebryo-041)
         entry!(0x00c1_ad80, particle_system::set_model_data(Ptr, Ptr)),
-        entry!(0x00c1_b060, particle_system::process_clone(Ptr<NiParticleSystem>, Ptr)),
-        entry!(0x00c1_b0b0, particle_system::register_streamables(Ptr<NiParticleSystem>, Ptr) -> bool),
-        entry!(0x00c1_b0f0, particle_system::find_modifier_by_name(Ptr<NiParticleSystem>, Ptr) -> u32),
-        entry!(0x00c1_b120, particle_system::perform_system_reset(Ptr<NiParticleSystem>)),
-        entry!(0x00c1_b1d0, particle_system::is_equal(Ptr<NiParticleSystem>, Ptr<NiParticleSystem>) -> bool),
-        entry!(0x00c1_b3a0, particle_system::load_binary(Ptr<NiParticleSystem>, Ptr)),
-        entry!(0x00c1_b400, particle_system::save_binary(Ptr<NiParticleSystem>, Ptr)),
-        entry!(0x00c1_b520, particle_system::list_insert_before(Ptr<engine_core::types::NiTPointerList>, Ptr<engine_core::types::NiTListItem>, Ptr) -> Ptr<engine_core::types::NiTListItem>),
-        entry!(0x00c1_b5c0, particle_system::construct(Ptr<NiParticleSystem>) -> Ptr<NiParticleSystem>),
-        entry!(0x00c1_b610, particle_system::add_modifier(Ptr<NiParticleSystem>, Ptr)),
-        entry!(0x00c1_b6f0, particle_system::copy_members(Ptr<NiParticleSystem>, Ptr<NiParticleSystem>, Ptr)),
+        entry!(
+            0x00c1_b060,
+            particle_system::process_clone(Ptr<NiParticleSystem>, Ptr)
+        ),
+        entry!(
+            0x00c1_b0b0,
+            particle_system::register_streamables(Ptr<NiParticleSystem>, Ptr) -> bool
+        ),
+        entry!(
+            0x00c1_b0f0,
+            particle_system::find_modifier_by_name(Ptr<NiParticleSystem>, Ptr) -> u32
+        ),
+        entry!(
+            0x00c1_b120,
+            particle_system::perform_system_reset(Ptr<NiParticleSystem>)
+        ),
+        entry!(
+            0x00c1_b1d0,
+            particle_system::is_equal(Ptr<NiParticleSystem>, Ptr<NiParticleSystem>) -> bool
+        ),
+        entry!(
+            0x00c1_b3a0,
+            particle_system::load_binary(Ptr<NiParticleSystem>, Ptr)
+        ),
+        entry!(
+            0x00c1_b400,
+            particle_system::save_binary(Ptr<NiParticleSystem>, Ptr)
+        ),
+        entry!(
+            0x00c1_b520,
+            particle_system::list_insert_before(
+                Ptr<engine_core::types::NiTPointerList>,
+                Ptr<engine_core::types::NiTListItem>,
+                Ptr,
+            )
+                -> Ptr<engine_core::types::NiTListItem>
+        ),
+        entry!(
+            0x00c1_b5c0,
+            particle_system::construct(Ptr<NiParticleSystem>) -> Ptr<NiParticleSystem>
+        ),
+        entry!(
+            0x00c1_b610,
+            particle_system::add_modifier(Ptr<NiParticleSystem>, Ptr)
+        ),
+        entry!(
+            0x00c1_b6f0,
+            particle_system::copy_members(Ptr<NiParticleSystem>, Ptr<NiParticleSystem>, Ptr)
+        ),
         entry!(0x00c1_b7f0, particle_system::factory() -> Ptr<NiParticleSystem>),
-        entry!(0x00c1_b810, particle_system::link_object(Ptr<NiParticleSystem>, Ptr)),
-        entry!(0x00c1_b850, particle_system::get_viewer_strings(Ptr<NiParticleSystem>, Ptr)),
-        entry!(0x00c1_b9e0, particle_system::create_clone(Ptr<NiParticleSystem>, Ptr) -> Ptr<NiParticleSystem>),
+        entry!(
+            0x00c1_b810,
+            particle_system::link_object(Ptr<NiParticleSystem>, Ptr)
+        ),
+        entry!(
+            0x00c1_b850,
+            particle_system::get_viewer_strings(Ptr<NiParticleSystem>, Ptr)
+        ),
+        entry!(
+            0x00c1_b9e0,
+            particle_system::create_clone(Ptr<NiParticleSystem>, Ptr) -> Ptr<NiParticleSystem>
+        ),
         // age_death.rs (gamebryo-041)
         entry!(0x00c2_8b60, age_death::register_streamables(Ptr, Ptr) -> bool),
         entry!(0x00c2_efe0, age_death::get_rtti() -> u32),
-        entry!(0x00c2_ef60, age_death::link_object(Ptr<NiPSysAgeDeathModifier>, Ptr)),
-        entry!(0x00c2_eff0, age_death::scalar_deleting_destructor(Ptr<NiPSysAgeDeathModifier>, u32) -> Ptr<NiPSysAgeDeathModifier>),
-        entry!(0x00c2_f150, age_death::create_clone(Ptr<NiPSysAgeDeathModifier>, Ptr) -> Ptr<NiPSysAgeDeathModifier>),
-        entry!(0x00c2_f1a0, age_death::process_clone(Ptr<NiPSysAgeDeathModifier>, Ptr)),
-        entry!(0x00c2_f200, age_death::load_binary(Ptr<NiPSysAgeDeathModifier>, Ptr)),
-        entry!(0x00c2_ef80, age_death::is_equal(Ptr<NiPSysAgeDeathModifier>, Ptr<NiPSysAgeDeathModifier>) -> bool),
-        entry!(0x00c2_f260, age_death::save_binary(Ptr<NiPSysAgeDeathModifier>, Ptr)),
-        entry!(0x00c2_f2c0, age_death::get_viewer_strings(Ptr<NiPSysAgeDeathModifier>, Ptr)),
+        entry!(
+            0x00c2_ef60,
+            age_death::link_object(Ptr<NiPSysAgeDeathModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_eff0,
+            age_death::scalar_deleting_destructor(
+                Ptr<NiPSysAgeDeathModifier>,
+                u32,
+            ) -> Ptr<NiPSysAgeDeathModifier>
+        ),
+        entry!(
+            0x00c2_f150,
+            age_death::create_clone(
+                Ptr<NiPSysAgeDeathModifier>,
+                Ptr,
+            ) -> Ptr<NiPSysAgeDeathModifier>
+        ),
+        entry!(
+            0x00c2_f1a0,
+            age_death::process_clone(Ptr<NiPSysAgeDeathModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_f200,
+            age_death::load_binary(Ptr<NiPSysAgeDeathModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_ef80,
+            age_death::is_equal(Ptr<NiPSysAgeDeathModifier>, Ptr<NiPSysAgeDeathModifier>) -> bool
+        ),
+        entry!(
+            0x00c2_f260,
+            age_death::save_binary(Ptr<NiPSysAgeDeathModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_f2c0,
+            age_death::get_viewer_strings(Ptr<NiPSysAgeDeathModifier>, Ptr)
+        ),
         // modifier_base.rs (gamebryo-046)
         entry!(0x00c3_1710, modifier_base::get_rtti() -> u32),
-        entry!(0x00c3_1650, modifier_base::link_object(Ptr<NiPSysModifier>, Ptr)),
-        entry!(0x00c3_1670, modifier_base::register_streamables(Ptr<NiPSysModifier>, Ptr) -> bool),
-        entry!(0x00c3_16a0, modifier_base::construct_named(Ptr<NiPSysModifier>, Ptr, u32) -> Ptr<NiPSysModifier>),
-        entry!(0x00c3_1720, modifier_base::construct(Ptr<NiPSysModifier>) -> Ptr<NiPSysModifier>),
+        entry!(
+            0x00c3_1650,
+            modifier_base::link_object(Ptr<NiPSysModifier>, Ptr)
+        ),
+        entry!(
+            0x00c3_1670,
+            modifier_base::register_streamables(Ptr<NiPSysModifier>, Ptr) -> bool
+        ),
+        entry!(
+            0x00c3_16a0,
+            modifier_base::construct_named(Ptr<NiPSysModifier>, Ptr, u32) -> Ptr<NiPSysModifier>
+        ),
+        entry!(
+            0x00c3_1720,
+            modifier_base::construct(Ptr<NiPSysModifier>) -> Ptr<NiPSysModifier>
+        ),
         entry!(0x00c3_1750, modifier_base::destruct(Ptr<NiPSysModifier>)),
-        entry!(0x00c3_1780, modifier_base::copy_members(Ptr<NiPSysModifier>, Ptr<NiPSysModifier>, Ptr)),
-        entry!(0x00c3_17e0, modifier_base::process_clone(Ptr<NiPSysModifier>, Ptr)),
-        entry!(0x00c3_1830, modifier_base::is_equal(Ptr<NiPSysModifier>, Ptr<NiPSysModifier>) -> bool),
-        entry!(0x00c3_1870, modifier_base::scalar_deleting_destructor(Ptr<NiPSysModifier>, u32) -> Ptr<NiPSysModifier>),
-        entry!(0x00c3_18b0, modifier_base::load_binary(Ptr<NiPSysModifier>, Ptr)),
-        entry!(0x00c3_1950, modifier_base::save_binary(Ptr<NiPSysModifier>, Ptr)),
-        entry!(0x00c3_19e0, modifier_base::get_viewer_strings(Ptr<NiPSysModifier>, Ptr)),
+        entry!(
+            0x00c3_1780,
+            modifier_base::copy_members(Ptr<NiPSysModifier>, Ptr<NiPSysModifier>, Ptr)
+        ),
+        entry!(
+            0x00c3_17e0,
+            modifier_base::process_clone(Ptr<NiPSysModifier>, Ptr)
+        ),
+        entry!(
+            0x00c3_1830,
+            modifier_base::is_equal(Ptr<NiPSysModifier>, Ptr<NiPSysModifier>) -> bool
+        ),
+        entry!(
+            0x00c3_1870,
+            modifier_base::scalar_deleting_destructor(
+                Ptr<NiPSysModifier>,
+                u32,
+            ) -> Ptr<NiPSysModifier>
+        ),
+        entry!(
+            0x00c3_18b0,
+            modifier_base::load_binary(Ptr<NiPSysModifier>, Ptr)
+        ),
+        entry!(
+            0x00c3_1950,
+            modifier_base::save_binary(Ptr<NiPSysModifier>, Ptr)
+        ),
+        entry!(
+            0x00c3_19e0,
+            modifier_base::get_viewer_strings(Ptr<NiPSysModifier>, Ptr)
+        ),
         // modifier_ctlr.rs (gamebryo-046)
         entry!(0x00c3_1290, modifier_ctlr::get_rtti() -> u32),
         entry!(0x00a5_7630, modifier_ctlr::link_object(Ptr, Ptr)),
@@ -726,10 +953,16 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_15b0, modifier_ctlr::get_viewer_strings(Ptr, Ptr)),
         // modifier_active_ctlr.rs (gamebryo-046)
         entry!(0x00c2_9d30, modifier_active_ctlr::link_object(Ptr, Ptr)),
-        entry!(0x00c2_9d50, modifier_active_ctlr::get_target_bool_value(Ptr, Ptr)),
+        entry!(
+            0x00c2_9d50,
+            modifier_active_ctlr::get_target_bool_value(Ptr, Ptr)
+        ),
         entry!(0x00c2_9d80, modifier_active_ctlr::create_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00c2_9dd0, modifier_active_ctlr::interp_target_is_correct_type(Ptr, Ptr) -> bool),
-        entry!(0x00c2_9e00, modifier_active_ctlr::get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_9e00,
+            modifier_active_ctlr::get_viewer_strings(Ptr, Ptr)
+        ),
         // modifier_bool_ctlr.rs (gamebryo-046)
         entry!(0x00c3_2be0, modifier_bool_ctlr::get_rtti() -> u32),
         entry!(0x00a4_1220, modifier_bool_ctlr::save_binary(Ptr, Ptr)),
@@ -739,16 +972,28 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_2bf0, modifier_bool_ctlr::link_object(Ptr, Ptr)),
         entry!(0x00c3_2b80, modifier_bool_ctlr::create_pose_interpolator(Ptr, u32) -> u32),
         entry!(0x00c3_2bc0, modifier_bool_ctlr::interpolator_is_correct_type(Ptr, Ptr, u32) -> u32),
-        entry!(0x00c3_2c70, modifier_bool_ctlr::synchronize_pose_interpolator(Ptr, Ptr, u32)),
-        entry!(0x00c3_2d30, modifier_bool_ctlr::get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c3_2c70,
+            modifier_bool_ctlr::synchronize_pose_interpolator(Ptr, Ptr, u32)
+        ),
+        entry!(
+            0x00c3_2d30,
+            modifier_bool_ctlr::get_viewer_strings(Ptr, Ptr)
+        ),
         // modifier_float_ctlr.rs (gamebryo-046)
         entry!(0x00c3_2e00, modifier_float_ctlr::get_rtti() -> u32),
         entry!(0x00a3_a710, modifier_float_ctlr::interpolator_is_correct_type(Ptr, Ptr, u32) -> u32),
         entry!(0x00c3_2da0, modifier_float_ctlr::create_pose_interpolator(Ptr, u32) -> u32),
         entry!(0x00c3_2e10, modifier_float_ctlr::link_object(Ptr, Ptr)),
-        entry!(0x00c3_2e90, modifier_float_ctlr::synchronize_pose_interpolator(Ptr, Ptr, u32)),
+        entry!(
+            0x00c3_2e90,
+            modifier_float_ctlr::synchronize_pose_interpolator(Ptr, Ptr, u32)
+        ),
         entry!(0x00c3_2ee0, modifier_float_ctlr::update(Ptr, Ptr)),
-        entry!(0x00c3_2f60, modifier_float_ctlr::get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c3_2f60,
+            modifier_float_ctlr::get_viewer_strings(Ptr, Ptr)
+        ),
         // position_modifier.rs (gamebryo-046)
         entry!(0x00c2_8b90, position_modifier::get_rtti() -> u32),
         entry!(0x00c2_8b50, position_modifier::load_binary(Ptr, Ptr)),
@@ -762,7 +1007,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_7770, radial_field::save_binary(Ptr, Ptr)),
         entry!(0x00c2_85a0, radial_field::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00c2_85d0, radial_field::create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_8620, radial_field::update_no_attenuation_no_dir_no_dist(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(
+            0x00c2_8620,
+            radial_field::update_no_attenuation_no_dir_no_dist(Ptr, f32, Ptr<NiPSysData>)
+        ),
         entry!(0x00c2_8760, radial_field::load_binary(Ptr, Ptr)),
         entry!(0x00c2_87a0, radial_field::update(Ptr, f32, Ptr<NiPSysData>)),
         entry!(0x00c2_8a90, radial_field::get_viewer_strings(Ptr, Ptr)),
@@ -788,7 +1036,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_0f00, mesh_update::load_binary(Ptr, Ptr)),
         entry!(0x00c2_0f30, mesh_update::process_clone(Ptr, Ptr)),
         entry!(0x00c2_0f80, mesh_update::register_streamables(Ptr, Ptr) -> bool),
-        entry!(0x00c2_0fd0, mesh_update::array_pop_back(Ptr<NiTArray>, Ptr) -> Ptr),
+        entry!(
+            0x00c2_0fd0,
+            mesh_update::array_pop_back(Ptr<NiTArray>, Ptr) -> Ptr
+        ),
         entry!(0x00c2_1080, mesh_update::update(Ptr, f32, Ptr)),
         entry!(0x00c2_11c0, mesh_update::save_binary(Ptr, Ptr)),
         entry!(0x00c2_1230, mesh_update::is_equal(Ptr, Ptr) -> bool),
@@ -809,17 +1060,26 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c1_ba80, emitter_ctlr_ops::get_interpolator_index(Ptr, Ptr) -> u16),
         entry!(0x00c1_bad0, emitter_ctlr_ops::create_pose_interpolator(Ptr, u16) -> Ptr),
         entry!(0x00c1_bb20, emitter_ctlr_ops::create_blend_interpolator(Ptr, u16, u32, u32, f32, u32) -> Ptr),
-        entry!(0x00c1_bbc0, emitter_ctlr_ops::guarantee_time_range(Ptr, f32, f32)),
+        entry!(
+            0x00c1_bbc0,
+            emitter_ctlr_ops::guarantee_time_range(Ptr, f32, f32)
+        ),
         entry!(0x00c1_bc10, emitter_ctlr_ops::reset_time_extrema(Ptr)),
         entry!(0x00c1_bc90, emitter_ctlr_ops::get_interpolator(Ptr, u16) -> Ptr),
-        entry!(0x00c1_bcc0, emitter_ctlr_ops::set_interpolator(Ptr, Ptr, u16)),
+        entry!(
+            0x00c1_bcc0,
+            emitter_ctlr_ops::set_interpolator(Ptr, Ptr, u16)
+        ),
         entry!(0x00c1_bd30, emitter_ctlr_ops::copy_members(Ptr, Ptr, Ptr)),
         entry!(0x00c1_bdc0, emitter_ctlr_ops::process_clone(Ptr, Ptr)),
         entry!(0x00c1_bdf0, emitter_ctlr_ops::load_binary(Ptr, Ptr)),
         entry!(0x00c1_be10, emitter_ctlr_ops::register_streamables(Ptr, Ptr) -> bool),
         entry!(0x00c1_be40, emitter_ctlr_ops::save_binary(Ptr, Ptr)),
         entry!(0x00c1_be60, emitter_ctlr_ops::is_equal(Ptr, Ptr) -> bool),
-        entry!(0x00c1_bf10, emitter_ctlr_ops::bool_interpolator_replace_keys(Ptr, u32, u32, u32)),
+        entry!(
+            0x00c1_bf10,
+            emitter_ctlr_ops::bool_interpolator_replace_keys(Ptr, u32, u32, u32)
+        ),
         entry!(0x00c1_bff0, emitter_ctlr_ops::target_is_required_type(Ptr) -> bool),
         entry!(0x00c1_c040, emitter_ctlr_ops::interpolator_is_correct_type(Ptr, Ptr, u16) -> bool),
         entry!(0x00c1_c0e0, emitter_ctlr_ops::link_object(Ptr, Ptr)),
@@ -858,7 +1118,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a9_67e0, psys_data::set_active_vertex_count(Ptr, u16)),
         entry!(0x00a9_68a0, psys_data::set_rotations(Ptr, u32)),
         entry!(0x00a9_68c0, psys_data::set_rotation_axes(Ptr, u32)),
-        entry!(0x00a9_68e0, psys_data::set_sub_texture_offsets(Ptr, u32, u8)),
+        entry!(
+            0x00a9_68e0,
+            psys_data::set_sub_texture_offsets(Ptr, u32, u8)
+        ),
         entry!(0x00c2_4da0, psys_data::factory() -> Ptr),
         entry!(0x00c2_4de0, psys_data::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00c2_4ef0, psys_data::destruct(Ptr)),
@@ -871,9 +1134,15 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         // drag_field.rs (gamebryo-044)
         entry!(0x00c2_c800, drag_field::get_rtti() -> u32),
         entry!(0x00c2_c810, drag_field::scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x00c2_c830, drag_field::update_unbounded_no_dir(Ptr, f32, Ptr)),
+        entry!(
+            0x00c2_c830,
+            drag_field::update_unbounded_no_dir(Ptr, f32, Ptr)
+        ),
         entry!(0x00c2_c8d0, drag_field::create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_c950, drag_field::update_no_attenuation_no_dir(Ptr, f32, Ptr)),
+        entry!(
+            0x00c2_c950,
+            drag_field::update_no_attenuation_no_dir(Ptr, f32, Ptr)
+        ),
         entry!(0x00c2_cae0, drag_field::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00c2_cb20, drag_field::update(Ptr, f32, Ptr)),
         entry!(0x00c2_ce10, drag_field::load_binary(Ptr, Ptr)),
@@ -908,47 +1177,110 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a7_24d0, emitter_ctlr_data::link_object(Ptr, Ptr)),
         entry!(0x00c2_baa0, emitter_ctlr_data::get_rtti() -> u32),
         entry!(0x00c2_bab0, emitter_ctlr_data::is_equal(Ptr, Ptr) -> bool),
-        entry!(0x00c2_bb70, emitter_ctlr_data::replace_birth_rate_keys(Ptr, u32, u32, u32)),
-        entry!(0x00c2_bbd0, emitter_ctlr_data::replace_emitter_active_keys(Ptr, u32, u32, u32)),
+        entry!(
+            0x00c2_bb70,
+            emitter_ctlr_data::replace_birth_rate_keys(Ptr, u32, u32, u32)
+        ),
+        entry!(
+            0x00c2_bbd0,
+            emitter_ctlr_data::replace_emitter_active_keys(Ptr, u32, u32, u32)
+        ),
         entry!(0x00c2_bc30, emitter_ctlr_data::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c2_bc90, emitter_ctlr_data::load_binary(Ptr, Ptr)),
         entry!(0x00c2_bdf0, emitter_ctlr_data::save_binary(Ptr, Ptr)),
         entry!(0x00c2_bf00, emitter_ctlr_data::get_viewer_strings(Ptr, Ptr)),
         // emitter_float_ctlrs.rs (gamebryo-044)
         entry!(0x00c2_b9a0, emitter_float_ctlrs::declination_get_rtti() -> u32),
-        entry!(0x00c2_a1b0, emitter_float_ctlrs::declination_get_target_float(Ptr, Ptr)),
-        entry!(0x00c2_b9b0, emitter_float_ctlrs::declination_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_a1b0,
+            emitter_float_ctlrs::declination_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_b9b0,
+            emitter_float_ctlrs::declination_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_b9c0, emitter_float_ctlrs::declination_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_ba10, emitter_float_ctlrs::declination_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_ba10,
+            emitter_float_ctlrs::declination_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b8b0, emitter_float_ctlrs::declination_var_get_rtti() -> u32),
-        entry!(0x00c2_b8c0, emitter_float_ctlrs::declination_var_get_target_float(Ptr, Ptr)),
-        entry!(0x00c2_a0b0, emitter_float_ctlrs::declination_var_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_b8c0,
+            emitter_float_ctlrs::declination_var_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_a0b0,
+            emitter_float_ctlrs::declination_var_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_b8d0, emitter_float_ctlrs::declination_var_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_b920, emitter_float_ctlrs::declination_var_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b920,
+            emitter_float_ctlrs::declination_var_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b750, emitter_float_ctlrs::initial_radius_get_rtti() -> u32),
-        entry!(0x00c2_b760, emitter_float_ctlrs::initial_radius_get_target_float(Ptr, Ptr)),
-        entry!(0x00c2_b770, emitter_float_ctlrs::initial_radius_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_b760,
+            emitter_float_ctlrs::initial_radius_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_b770,
+            emitter_float_ctlrs::initial_radius_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_b780, emitter_float_ctlrs::initial_radius_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_b820, emitter_float_ctlrs::initial_radius_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b820,
+            emitter_float_ctlrs::initial_radius_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b650, emitter_float_ctlrs::life_span_get_rtti() -> u32),
-        entry!(0x00c2_b660, emitter_float_ctlrs::life_span_get_target_float(Ptr, Ptr)),
-        entry!(0x00c2_b670, emitter_float_ctlrs::life_span_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_b660,
+            emitter_float_ctlrs::life_span_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_b670,
+            emitter_float_ctlrs::life_span_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_b680, emitter_float_ctlrs::life_span_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_b6d0, emitter_float_ctlrs::life_span_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b6d0,
+            emitter_float_ctlrs::life_span_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b550, emitter_float_ctlrs::planar_angle_get_rtti() -> u32),
-        entry!(0x00c2_b560, emitter_float_ctlrs::planar_angle_get_target_float(Ptr, Ptr)),
-        entry!(0x00c2_b570, emitter_float_ctlrs::planar_angle_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_b560,
+            emitter_float_ctlrs::planar_angle_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_b570,
+            emitter_float_ctlrs::planar_angle_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_b580, emitter_float_ctlrs::planar_angle_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_b5d0, emitter_float_ctlrs::planar_angle_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b5d0,
+            emitter_float_ctlrs::planar_angle_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b460, emitter_float_ctlrs::planar_angle_var_get_rtti() -> u32),
-        entry!(0x00c2_a8b0, emitter_float_ctlrs::planar_angle_var_get_target_float(Ptr, Ptr)),
-        entry!(0x00c2_b470, emitter_float_ctlrs::planar_angle_var_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_a8b0,
+            emitter_float_ctlrs::planar_angle_var_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_b470,
+            emitter_float_ctlrs::planar_angle_var_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_b480, emitter_float_ctlrs::planar_angle_var_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_b4d0, emitter_float_ctlrs::planar_angle_var_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b4d0,
+            emitter_float_ctlrs::planar_angle_var_get_viewer_strings(Ptr, Ptr)
+        ),
         // gamebryo-048: base constructors, helpers, CopyMembers thunks and 29 factories
         entry!(0x00c2_a090, modifier_float_ctlr::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c3_1260, modifier_ctlr::construct(Ptr) -> Ptr),
-        entry!(0x00c3_1640, modifier_base::set_system_pointer(Ptr<NiPSysModifier>, u32)),
+        entry!(
+            0x00c3_1640,
+            modifier_base::set_system_pointer(Ptr<NiPSysModifier>, u32)
+        ),
         entry!(0x00c3_1af0, volume_emitter::construct(Ptr) -> Ptr),
         entry!(0x00c3_1b10, volume_emitter::copy_members(Ptr, Ptr, Ptr)),
         entry!(0x00c3_1e50, particle_info::construct(Ptr) -> Ptr),
@@ -956,7 +1288,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_2020, field_modifier::copy_members(Ptr, Ptr, Ptr)),
         entry!(0x00c3_2b60, modifier_bool_ctlr::construct(Ptr) -> Ptr),
         entry!(0x00c3_2d80, modifier_float_ctlr::construct(Ptr) -> Ptr),
-        entry!(0x00c3_2de0, modifier_float_ctlr::copy_members(Ptr, Ptr, Ptr)),
+        entry!(
+            0x00c3_2de0,
+            modifier_float_ctlr::copy_members(Ptr, Ptr, Ptr)
+        ),
         entry!(0x00c2_7350, factories::create_turbulence_field() -> Ptr),
         entry!(0x00c2_83b0, factories::create_reset_on_loop_ctlr() -> Ptr),
         entry!(0x00c2_8570, factories::create_radial_field() -> Ptr),
@@ -988,27 +1323,63 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_0790, factories::create_air_field_air_friction_ctlr() -> Ptr),
         // gamebryo-042: air-field controllers (21), air field (16), bomb (9), bound update (11),
         // box emitter (11), collider base (13), collider manager (13)
-        entry!(0x00c2_9e80, air_field_ctlrs::air_friction_load_binary(Ptr, Ptr)),
+        entry!(
+            0x00c2_9e80,
+            air_field_ctlrs::air_friction_load_binary(Ptr, Ptr)
+        ),
         entry!(0x00c2_9f80, air_field_ctlrs::air_friction_register_streamables(Ptr, Ptr) -> bool),
         entry!(0x00c2_a190, air_field_ctlrs::air_friction_is_equal(Ptr, Ptr) -> bool),
-        entry!(0x00c2_b450, air_field_ctlrs::air_friction_link_object(Ptr, Ptr)),
-        entry!(0x00c2_b8a0, air_field_ctlrs::air_friction_save_binary(Ptr, Ptr)),
+        entry!(
+            0x00c2_b450,
+            air_field_ctlrs::air_friction_link_object(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_b8a0,
+            air_field_ctlrs::air_friction_save_binary(Ptr, Ptr)
+        ),
         entry!(0x00c3_06f0, air_field_ctlrs::air_friction_interp_target_is_correct_type(Ptr, Ptr) -> bool),
         entry!(0x00c3_07c0, air_field_ctlrs::air_friction_get_rtti() -> u32),
-        entry!(0x00c3_07d0, air_field_ctlrs::air_friction_get_target_float(Ptr, Ptr)),
-        entry!(0x00c3_07e0, air_field_ctlrs::air_friction_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c3_07d0,
+            air_field_ctlrs::air_friction_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c3_07e0,
+            air_field_ctlrs::air_friction_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c3_0830, air_field_ctlrs::air_friction_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c3_0880, air_field_ctlrs::air_friction_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c3_0880,
+            air_field_ctlrs::air_friction_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c3_0630, air_field_ctlrs::inherit_velocity_get_rtti() -> u32),
-        entry!(0x00c3_0640, air_field_ctlrs::inherit_velocity_get_target_float(Ptr, Ptr)),
-        entry!(0x00c3_0650, air_field_ctlrs::inherit_velocity_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c3_0640,
+            air_field_ctlrs::inherit_velocity_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c3_0650,
+            air_field_ctlrs::inherit_velocity_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c3_06a0, air_field_ctlrs::inherit_velocity_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c3_0740, air_field_ctlrs::inherit_velocity_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c3_0740,
+            air_field_ctlrs::inherit_velocity_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_f3d0, air_field_ctlrs::spread_get_rtti() -> u32),
-        entry!(0x00c2_f3e0, air_field_ctlrs::spread_get_target_float(Ptr, Ptr)),
-        entry!(0x00c2_f3f0, air_field_ctlrs::spread_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_f3e0,
+            air_field_ctlrs::spread_get_target_float(Ptr, Ptr)
+        ),
+        entry!(
+            0x00c2_f3f0,
+            air_field_ctlrs::spread_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_f440, air_field_ctlrs::spread_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_f490, air_field_ctlrs::spread_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_f490,
+            air_field_ctlrs::spread_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_c110, air_field::process_clone(Ptr, Ptr)),
         entry!(0x00c2_f4e0, air_field::link_object(Ptr, Ptr)),
         entry!(0x00c2_f4f0, air_field::register_streamables(Ptr, Ptr) -> bool),
@@ -1025,26 +1396,83 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c3_0170, air_field::load_binary(Ptr, Ptr)),
         entry!(0x00c3_02a0, air_field::save_binary(Ptr, Ptr)),
         entry!(0x00c3_03c0, air_field::get_viewer_strings(Ptr, Ptr)),
-        entry!(0x00c2_e520, bomb_modifier::link_object(Ptr<NiPSysBombModifier>, Ptr)),
+        entry!(
+            0x00c2_e520,
+            bomb_modifier::link_object(Ptr<NiPSysBombModifier>, Ptr)
+        ),
         entry!(0x00c2_e540, bomb_modifier::get_rtti() -> u32),
         entry!(0x00c2_e550, bomb_modifier::scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x00c2_e570, bomb_modifier::create_clone(Ptr<NiPSysBombModifier>, Ptr) -> Ptr<NiPSysBombModifier>),
-        entry!(0x00c2_e610, bomb_modifier::process_clone(Ptr<NiPSysBombModifier>, Ptr)),
-        entry!(0x00c2_eaf0, bomb_modifier::is_equal(Ptr<NiPSysBombModifier>, Ptr<NiPSysBombModifier>) -> bool),
-        entry!(0x00c2_eb80, bomb_modifier::load_binary(Ptr<NiPSysBombModifier>, Ptr)),
-        entry!(0x00c2_ec40, bomb_modifier::save_binary(Ptr<NiPSysBombModifier>, Ptr)),
-        entry!(0x00c2_ed00, bomb_modifier::get_viewer_strings(Ptr<NiPSysBombModifier>, Ptr)),
+        entry!(
+            0x00c2_e570,
+            bomb_modifier::create_clone(Ptr<NiPSysBombModifier>, Ptr) -> Ptr<NiPSysBombModifier>
+        ),
+        entry!(
+            0x00c2_e610,
+            bomb_modifier::process_clone(Ptr<NiPSysBombModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_eaf0,
+            bomb_modifier::is_equal(Ptr<NiPSysBombModifier>, Ptr<NiPSysBombModifier>) -> bool
+        ),
+        entry!(
+            0x00c2_eb80,
+            bomb_modifier::load_binary(Ptr<NiPSysBombModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_ec40,
+            bomb_modifier::save_binary(Ptr<NiPSysBombModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_ed00,
+            bomb_modifier::get_viewer_strings(Ptr<NiPSysBombModifier>, Ptr)
+        ),
         entry!(0x00c2_d6d0, bound_update::link_object(Ptr, Ptr)),
-        entry!(0x00c2_d6e0, bound_update::is_equal(Ptr<NiPSysBoundUpdateModifier>, Ptr<NiPSysBoundUpdateModifier>) -> bool),
+        entry!(
+            0x00c2_d6e0,
+            bound_update::is_equal(
+                Ptr<NiPSysBoundUpdateModifier>,
+                Ptr<NiPSysBoundUpdateModifier>,
+            ) -> bool
+        ),
         entry!(0x00c2_d710, bound_update::get_rtti() -> u32),
-        entry!(0x00c2_d880, bound_update::strip_bound_update(Ptr<NiPSysBoundUpdateModifier>, f32, Ptr<NiPSysData>)),
-        entry!(0x00c2_dc70, bound_update::set_system_pointer(Ptr<NiPSysBoundUpdateModifier>, u32)),
-        entry!(0x00c2_dca0, bound_update::scalar_deleting_destructor(Ptr<NiPSysBoundUpdateModifier>, u32) -> Ptr<NiPSysBoundUpdateModifier>),
-        entry!(0x00c2_dce0, bound_update::mesh_bound_update(Ptr<NiPSysBoundUpdateModifier>, f32, Ptr<NiPSysData>)),
-        entry!(0x00c2_dec0, bound_update::create_clone(Ptr<NiPSysBoundUpdateModifier>, Ptr) -> Ptr<NiPSysBoundUpdateModifier>),
-        entry!(0x00c2_e370, bound_update::load_binary(Ptr<NiPSysBoundUpdateModifier>, Ptr)),
-        entry!(0x00c2_e3f0, bound_update::save_binary(Ptr<NiPSysBoundUpdateModifier>, Ptr)),
-        entry!(0x00c2_e430, bound_update::get_viewer_strings(Ptr<NiPSysBoundUpdateModifier>, Ptr)),
+        entry!(
+            0x00c2_d880,
+            bound_update::strip_bound_update(Ptr<NiPSysBoundUpdateModifier>, f32, Ptr<NiPSysData>)
+        ),
+        entry!(
+            0x00c2_dc70,
+            bound_update::set_system_pointer(Ptr<NiPSysBoundUpdateModifier>, u32)
+        ),
+        entry!(
+            0x00c2_dca0,
+            bound_update::scalar_deleting_destructor(
+                Ptr<NiPSysBoundUpdateModifier>,
+                u32,
+            ) -> Ptr<NiPSysBoundUpdateModifier>
+        ),
+        entry!(
+            0x00c2_dce0,
+            bound_update::mesh_bound_update(Ptr<NiPSysBoundUpdateModifier>, f32, Ptr<NiPSysData>)
+        ),
+        entry!(
+            0x00c2_dec0,
+            bound_update::create_clone(
+                Ptr<NiPSysBoundUpdateModifier>,
+                Ptr,
+            ) -> Ptr<NiPSysBoundUpdateModifier>
+        ),
+        entry!(
+            0x00c2_e370,
+            bound_update::load_binary(Ptr<NiPSysBoundUpdateModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_e3f0,
+            bound_update::save_binary(Ptr<NiPSysBoundUpdateModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_e430,
+            bound_update::get_viewer_strings(Ptr<NiPSysBoundUpdateModifier>, Ptr)
+        ),
         entry!(0x00c1_fdd0, box_emitter::register_streamables(Ptr, Ptr) -> bool),
         entry!(0x00c2_0150, box_emitter::process_clone(Ptr, Ptr)),
         entry!(0x00c2_0160, box_emitter::link_object(Ptr, Ptr)),
@@ -1083,53 +1511,113 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_d5e0, collider_manager::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c2_d630, collider_manager::get_viewer_strings(Ptr, Ptr)),
         entry!(0x00c2_9e90, field_and_rot_ctlrs::initial_rot_speed_var_get_rtti() -> u32),
-        entry!(0x00c2_9ea0, field_and_rot_ctlrs::field_magnitude_get_target_float(Ptr, Ptr)),
+        entry!(
+            0x00c2_9ea0,
+            field_and_rot_ctlrs::field_magnitude_get_target_float(Ptr, Ptr)
+        ),
         entry!(0x00c2_9eb0, field_and_rot_ctlrs::initial_rot_speed_var_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_9f00, field_and_rot_ctlrs::initial_rot_speed_var_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_9f00,
+            field_and_rot_ctlrs::initial_rot_speed_var_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_9f90, field_and_rot_ctlrs::initial_rot_speed_get_rtti() -> u32),
-        entry!(0x00c2_9fa0, field_and_rot_ctlrs::emitter_speed_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_9fa0,
+            field_and_rot_ctlrs::emitter_speed_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_9fb0, field_and_rot_ctlrs::initial_rot_speed_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_a000, field_and_rot_ctlrs::initial_rot_speed_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_a000,
+            field_and_rot_ctlrs::initial_rot_speed_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_a080, field_and_rot_ctlrs::initial_rot_angle_var_get_rtti() -> u32),
         entry!(0x00c2_a0c0, field_and_rot_ctlrs::initial_rot_angle_var_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_a110, field_and_rot_ctlrs::initial_rot_angle_var_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_a110,
+            field_and_rot_ctlrs::initial_rot_angle_var_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_a1a0, field_and_rot_ctlrs::initial_rot_angle_get_rtti() -> u32),
         entry!(0x00c2_a1c0, field_and_rot_ctlrs::initial_rot_angle_create_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00c2_a210, field_and_rot_ctlrs::initial_rot_angle_interp_target_is_correct_type(Ptr, Ptr) -> bool),
-        entry!(0x00c2_a260, field_and_rot_ctlrs::initial_rot_angle_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_a260,
+            field_and_rot_ctlrs::initial_rot_angle_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_a8a0, field_and_rot_ctlrs::gravity_strength_get_rtti() -> u32),
         entry!(0x00c2_a8c0, field_and_rot_ctlrs::gravity_strength_create_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00c2_a910, field_and_rot_ctlrs::gravity_strength_interp_target_is_correct_type(Ptr, Ptr) -> bool),
-        entry!(0x00c2_a960, field_and_rot_ctlrs::gravity_strength_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_a960,
+            field_and_rot_ctlrs::gravity_strength_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b040, field_and_rot_ctlrs::field_max_distance_get_rtti() -> u32),
-        entry!(0x00c2_b050, field_and_rot_ctlrs::field_max_distance_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_b050,
+            field_and_rot_ctlrs::field_max_distance_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_b070, field_and_rot_ctlrs::field_max_distance_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_b0c0, field_and_rot_ctlrs::field_max_distance_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b0c0,
+            field_and_rot_ctlrs::field_max_distance_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b140, field_and_rot_ctlrs::field_magnitude_get_rtti() -> u32),
-        entry!(0x00c2_b150, field_and_rot_ctlrs::field_magnitude_set_target_float(Ptr, f32)),
+        entry!(
+            0x00c2_b150,
+            field_and_rot_ctlrs::field_magnitude_set_target_float(Ptr, f32)
+        ),
         entry!(0x00c2_b160, field_and_rot_ctlrs::field_magnitude_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_b1b0, field_and_rot_ctlrs::field_magnitude_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b1b0,
+            field_and_rot_ctlrs::field_magnitude_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b230, field_and_rot_ctlrs::field_attenuation_get_rtti() -> u32),
         entry!(0x00c2_b240, field_and_rot_ctlrs::field_attenuation_create_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00c2_b290, field_and_rot_ctlrs::field_attenuation_interp_target_is_correct_type(Ptr, Ptr) -> bool),
-        entry!(0x00c2_b2e0, field_and_rot_ctlrs::field_attenuation_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b2e0,
+            field_and_rot_ctlrs::field_attenuation_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c2_b360, field_and_rot_ctlrs::emitter_speed_get_rtti() -> u32),
-        entry!(0x00c2_b370, field_and_rot_ctlrs::emitter_speed_get_target_float(Ptr, Ptr)),
+        entry!(
+            0x00c2_b370,
+            field_and_rot_ctlrs::emitter_speed_get_target_float(Ptr, Ptr)
+        ),
         entry!(0x00c2_b380, field_and_rot_ctlrs::emitter_speed_create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_b3d0, field_and_rot_ctlrs::emitter_speed_get_viewer_strings(Ptr, Ptr)),
+        entry!(
+            0x00c2_b3d0,
+            field_and_rot_ctlrs::emitter_speed_get_viewer_strings(Ptr, Ptr)
+        ),
         entry!(0x00c3_2060, field_modifier::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00c3_20f0, field_modifier::get_rtti() -> u32),
         entry!(0x00c3_2100, field_modifier::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c3_2120, field_modifier::load_binary(Ptr, Ptr)),
         entry!(0x00c3_21f0, field_modifier::save_binary(Ptr, Ptr)),
         entry!(0x00c3_22b0, field_modifier::get_viewer_strings(Ptr, Ptr)),
-        entry!(0x00c2_a2f0, grow_fade::is_equal(Ptr<NiPSysGrowFadeModifier>, Ptr<NiPSysGrowFadeModifier>) -> bool),
+        entry!(
+            0x00c2_a2f0,
+            grow_fade::is_equal(Ptr<NiPSysGrowFadeModifier>, Ptr<NiPSysGrowFadeModifier>) -> bool
+        ),
         entry!(0x00c2_a360, grow_fade::get_rtti() -> u32),
         entry!(0x00c2_a370, grow_fade::scalar_deleting_destructor(Ptr, u32) -> Ptr),
-        entry!(0x00c2_a4b0, grow_fade::create_clone(Ptr<NiPSysGrowFadeModifier>, Ptr) -> Ptr<NiPSysGrowFadeModifier>),
-        entry!(0x00c2_a530, grow_fade::load_binary(Ptr<NiPSysGrowFadeModifier>, Ptr)),
-        entry!(0x00c2_a610, grow_fade::save_binary(Ptr<NiPSysGrowFadeModifier>, Ptr)),
-        entry!(0x00c2_a6e0, grow_fade::get_viewer_strings(Ptr<NiPSysGrowFadeModifier>, Ptr)),
+        entry!(
+            0x00c2_a4b0,
+            grow_fade::create_clone(
+                Ptr<NiPSysGrowFadeModifier>,
+                Ptr,
+            ) -> Ptr<NiPSysGrowFadeModifier>
+        ),
+        entry!(
+            0x00c2_a530,
+            grow_fade::load_binary(Ptr<NiPSysGrowFadeModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_a610,
+            grow_fade::save_binary(Ptr<NiPSysGrowFadeModifier>, Ptr)
+        ),
+        entry!(
+            0x00c2_a6e0,
+            grow_fade::get_viewer_strings(Ptr<NiPSysGrowFadeModifier>, Ptr)
+        ),
         entry!(0x00c2_67f0, gravity_field::save_binary(Ptr, Ptr)),
         entry!(0x00c2_6db0, gravity_field::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00c2_a9b0, gravity_field::get_rtti() -> u32),
@@ -1137,27 +1625,45 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c2_a9e0, gravity_field::construct(Ptr) -> Ptr),
         entry!(0x00c2_aa50, gravity_field::factory() -> u32),
         entry!(0x00c2_aa70, gravity_field::load_binary(Ptr, Ptr)),
-        entry!(0x00c2_aac0, gravity_field::update_no_attenuation_no_dist(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(
+            0x00c2_aac0,
+            gravity_field::update_no_attenuation_no_dist(Ptr, f32, Ptr<NiPSysData>)
+        ),
         entry!(0x00c2_ac50, gravity_field::create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_acb0, gravity_field::update(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(
+            0x00c2_acb0,
+            gravity_field::update(Ptr, f32, Ptr<NiPSysData>)
+        ),
         entry!(0x00c2_af80, gravity_field::get_viewer_strings(Ptr, Ptr)),
         entry!(0x00c2_2a80, gravity_modifier::construct(Ptr) -> Ptr),
         entry!(0x00c2_2ad0, gravity_modifier::factory() -> Ptr),
         entry!(0x00c2_2af0, gravity_modifier::get_rtti() -> u32),
         entry!(0x00c2_2b00, gravity_modifier::create_clone(Ptr, Ptr) -> Ptr),
-        entry!(0x00c2_2b70, gravity_modifier::update(Ptr, f32, Ptr<NiPSysData>)),
+        entry!(
+            0x00c2_2b70,
+            gravity_modifier::update(Ptr, f32, Ptr<NiPSysData>)
+        ),
         entry!(0x00c2_35f0, gravity_modifier::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00c2_36b0, gravity_modifier::load_binary(Ptr, Ptr)),
         entry!(0x00c2_37c0, gravity_modifier::save_binary(Ptr, Ptr)),
         entry!(0x00c2_38c0, gravity_modifier::get_viewer_strings(Ptr, Ptr)),
         entry!(0x00c1_cf20, mesh_emitter_ops::skinned_data_construct(Ptr) -> Ptr),
-        entry!(0x00c1_d230, mesh_emitter_ops::skin_vertex(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, u32)),
+        entry!(
+            0x00c1_d230,
+            mesh_emitter_ops::skin_vertex(Ptr, Ptr, Ptr, Ptr, Ptr, Ptr, u32)
+        ),
         entry!(0x00c1_d660, mesh_emitter_ops::skinned_data_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c1_d6b0, mesh_emitter_ops::is_equal(Ptr, Ptr) -> bool),
         entry!(0x00c1_d740, mesh_emitter_ops::alloc_geom_array_elements(u32) -> Ptr),
         entry!(0x00c1_d790, mesh_emitter_ops::alloc_ref_array_elements(u32) -> Ptr),
-        entry!(0x00c1_d7e0, mesh_emitter_ops::geom_array_set_at(Ptr, u32, Ptr)),
-        entry!(0x00c1_d8b0, mesh_emitter_ops::skinned_array_set_at(Ptr, u32, Ptr)),
+        entry!(
+            0x00c1_d7e0,
+            mesh_emitter_ops::geom_array_set_at(Ptr, u32, Ptr)
+        ),
+        entry!(
+            0x00c1_d8b0,
+            mesh_emitter_ops::skinned_array_set_at(Ptr, u32, Ptr)
+        ),
         entry!(0x00c1_d980, mesh_emitter_ops::geom_array_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c1_d9b0, mesh_emitter_ops::skinned_array_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c1_dec0, mesh_emitter_ops::skinned_vertex_emit(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool),
@@ -1172,10 +1678,18 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00c1_f4f0, mesh_emitter_ops::get_rtti() -> Ptr),
         entry!(0x00c1_f500, mesh_emitter_ops::scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x00c1_f550, mesh_emitter_ops::construct(Ptr) -> Ptr),
-        entry!(0x00c1_f790, mesh_emitter_ops::add_geometry_emitter(Ptr, Ptr)),
+        entry!(
+            0x00c1_f790,
+            mesh_emitter_ops::add_geometry_emitter(Ptr, Ptr)
+        ),
         entry!(0x00c1_f880, mesh_emitter_ops::create_clone(Ptr, Ptr) -> Ptr),
         entry!(0x00c1_f8f0, mesh_emitter_ops::process_clone(Ptr, Ptr)),
         entry!(0x00c1_f970, mesh_emitter_ops::factory() -> Ptr),
         entry!(0x00c1_f990, mesh_emitter_ops::link_object(Ptr, Ptr)),
-    ]
+    ];
+    functions.extend(bsmasterparticlesystem::registrations());
+    functions.extend(bspsysmultitargetemitterctlr::registrations());
+    functions.extend(bspsyssimplecolormodifier::registrations());
+    functions.extend(bspsysstripupdatemodifier::registrations());
+    functions
 }

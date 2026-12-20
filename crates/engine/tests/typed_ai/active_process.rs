@@ -13340,6 +13340,7 @@ fn actor_process_dialogue() {
         9 => prepare_test_process_dialogue_turns_the_actors_toward_each_other(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }
@@ -13657,6 +13658,7 @@ fn actor_update() {
         29 => prepare_test_update_greets_the_player_who_is_detected_close_by(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00ad_8ce0])
     .run()
     .assert_same();
 }

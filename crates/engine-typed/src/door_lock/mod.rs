@@ -56,7 +56,6 @@ const TYPE_TES_ACTOR_BASE: u32 = 0x0118_46e8;
 const GET_FACTION_RANK: u32 = 0x0047_d680;
 /// The value of a `TESGlobal` (`00526ac0`) and the `double` it is compared with (`01012060`,
 /// 0.0).
-const GLOBAL_VALUE: u32 = 0x0052_6ac0;
 const ZERO: u32 = 0x0101_2060;
 /// `InventoryChanges::ContainerHasObjects` (`004cffe0`, six words).
 const CONTAINER_HAS_OBJECTS: u32 = 0x004c_ffe0;
@@ -168,7 +167,7 @@ fn global_refuses(e: &mut Engine, this: Ptr<DoorLock>) -> bool {
     if global == 0 {
         return true;
     }
-    let value = e.call(GLOBAL_VALUE, &args![global]).f32();
+    let value = engine_core::typed_call!(crate::multibound::FAMILY, 0x0052_6ac0, crate::multibound::bsmultiboundcapsule::fn_00526ac0(e,crate::word_as(global)); registers global).f32();
     f64::from(value) == e.global::<f64>(ZERO)
 }
 

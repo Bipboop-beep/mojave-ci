@@ -1121,10 +1121,30 @@ pub fn bs_temp_effect_particle_stop_sounds(e: &mut Engine, this: Ptr) {
     const FIELD_68: u32 = 0x68;
     for offset in [FIELD_5C, FIELD_68] {
         let sound = this.addr() + offset;
-        if e.call(0x00ad_8ce0, &args![sound]).bool() {
-            e.call(0x00ad_88f0, &args![sound]);
-            if e.call(0x00ad_8ce0, &args![sound]).bool() {
-                e.call(0x00ad_8d10, &args![sound]);
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::bs_audio::FAMILY,
+            0x00ad_8ce0,
+            crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+        ))
+        .bool()
+        {
+            engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_88f0,
+                crate::bs_audio::handle::stop(e, crate::word_as(sound))
+            );
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::bs_audio::FAMILY,
+                0x00ad_8ce0,
+                crate::bs_audio::handle::is_valid(e, crate::word_as(sound))
+            ))
+            .bool()
+            {
+                engine_core::typed_call!(
+                    crate::bs_audio::FAMILY,
+                    0x00ad_8d10,
+                    crate::bs_audio::handle::release(e, crate::word_as(sound))
+                );
             }
         }
     }

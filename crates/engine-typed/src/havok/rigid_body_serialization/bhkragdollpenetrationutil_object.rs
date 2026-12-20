@@ -4,8 +4,6 @@ use crate::havok::rigid_body_serialization::bhkragdollpenetrationutil_link::syst
 use engine_core::prelude::*;
 const BUDGET_SECONDS: u32 = 0x0126_82b4;
 
-const GET_TIMER: u32 = 0x00aa_4d80;
-
 const MILLISECONDS: u32 = 0x0101_7b70;
 
 const RESET_DETECTION: u32 = 0x00d1_fa20;
@@ -29,7 +27,7 @@ pub fn restarting_detection_marks_every_system_and_resets_the_timer(
     let budget = e.global::<f32>(BUDGET_SECONDS);
     let milliseconds = e.global::<f64>(MILLISECONDS);
     let budget = crate::native::to_float(f64::from(x87_quiet(budget)) * milliseconds);
-    let now = e.call(GET_TIMER, &args![]).u64();
+    let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers ).u64();
     e.set(this, BhkRagdollPenetrationUtil::timerStart, now);
     let scale = e.global::<f32>(TICK_SCALE);
     let ticks = engine_core::typed_call!(

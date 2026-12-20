@@ -183,7 +183,13 @@ fn with_task_map(e: &mut Engine, this: Ptr, body: impl FnOnce(&mut Engine, u32) 
         0x0040_fbf0,
         crate::dispatch::refs::lock(e, lock.cast(), 0)
     );
-    let interface = e.call(0x00c3_f750, &args![this]).u32();
+    let interface = engine_core::typed_call!(
+        crate::io_tasks::FAMILY, 0x00c3_f750,
+        crate::io_tasks::fn_00c3f750(e,
+            crate::word_as(this)
+        ); registers this
+    )
+    .u32();
     let result = body(e, interface);
     let count = lock.addr().wrapping_add(4);
     e.mem.set_u32(count, e.mem.u32(count).wrapping_sub(1));
@@ -195,8 +201,17 @@ fn with_task_map(e: &mut Engine, this: Ptr, body: impl FnOnce(&mut Engine, u32) 
 
 fn find_task_in(e: &mut Engine, interface: u32, low: u32, high: u32, value: u32) -> bool {
     let bucket = task_bucket(e, interface, low, high);
-    e.call(0x00c3_fe80, &args![interface, bucket, low, high, value])
-        .bool()
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY, 0x00c3_fe80,
+        crate::io_tasks::fn_00c3fe80(e,
+            crate::word_as(interface),
+            crate::word_as(bucket),
+            crate::word_as(low),
+            crate::word_as(high),
+            crate::word_as(value)
+        ); registers interface, bucket, low, high, value
+    )
+    .bool()
 }
 
 fn insert_task_in(
@@ -208,9 +223,16 @@ fn insert_task_in(
     value: u32,
     flag: u32,
 ) -> bool {
-    e.call(
-        0x00c3_ffb0,
-        &args![interface, bucket, low, high, value, flag & 0xff],
+    engine_core::typed_call!(
+        crate::io_tasks::FAMILY, 0x00c3_ffb0,
+        crate::io_tasks::fn_00c3ffb0(e,
+            crate::word_as(interface),
+            crate::word_as(bucket),
+            crate::word_as(low),
+            crate::word_as(high),
+            crate::word_as(value),
+            crate::word_as(flag & 0xff)
+        ); registers interface, bucket, low, high, value, flag & 0xff
     )
     .bool()
 }
@@ -232,7 +254,16 @@ pub fn insert_task(e: &mut Engine, this: Ptr, low: u32, high: u32, value: u32, f
 pub fn remove_task(e: &mut Engine, this: Ptr, low: u32, high: u32) -> bool {
     with_task_map(e, this, |e, map| {
         let bucket = task_bucket(e, map, low, high);
-        e.call(0x00c4_03d0, &args![map, bucket, low, high]).bool()
+        engine_core::typed_call!(
+            crate::io_tasks::FAMILY, 0x00c4_03d0,
+            crate::io_tasks::fn_00c403d0(e,
+                crate::word_as(map),
+                crate::word_as(bucket),
+                crate::word_as(low),
+                crate::word_as(high)
+            ); registers map, bucket, low, high
+        )
+        .bool()
     })
 }
 
@@ -241,7 +272,15 @@ pub fn visit_held_task(e: &mut Engine, this: Ptr, key: u32, object: u32) -> bool
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), object);
         let result = with_task_map(e, this, |e, map| {
-            e.call(0x00c4_0680, &args![map, key, slot]).bool()
+            engine_core::typed_call!(
+                crate::io_tasks::FAMILY, 0x00c4_0680,
+                crate::io_tasks::fn_00c40680(e,
+                    crate::word_as(map),
+                    crate::word_as(key),
+                    crate::word_as(slot)
+                ); registers map, key, slot
+            )
+            .bool()
         });
         let held = e.mem.u32(slot.addr());
         if held != 0 {
@@ -272,7 +311,13 @@ pub fn insert_task_at(
 
 // Typed from 00c3f4c0
 pub fn find_task_unlocked(e: &mut Engine, this: Ptr, low: u32, high: u32, value: u32) -> bool {
-    let map = e.call(0x00c3_f750, &args![this]).u32();
+    let map = engine_core::typed_call!(
+        crate::io_tasks::FAMILY, 0x00c3_f750,
+        crate::io_tasks::fn_00c3f750(e,
+            crate::word_as(this)
+        ); registers this
+    )
+    .u32();
     find_task_in(e, map, low, high, value)
 }
 
@@ -283,15 +328,15 @@ pub fn allocate_task_interface(e: &mut Engine, this: Ptr, index: u32) -> u32 {
         if block != 0 {
             let entries = e.mem.u32(this.addr().wrapping_add(4));
             let triple = entries.wrapping_add(index.wrapping_mul(12));
-            e.call(
-                0x00c3_fe00,
-                &args![
-                    block,
-                    this,
-                    triple,
-                    triple.wrapping_add(4),
-                    triple.wrapping_add(8)
-                ],
+            engine_core::typed_call!(
+                crate::io_tasks::FAMILY, 0x00c3_fe00,
+                crate::io_tasks::fn_00c3fe00(e,
+                    crate::word_as(block),
+                    crate::word_as(this),
+                    crate::word_as(triple),
+                    crate::word_as(triple.wrapping_add(4)),
+                    crate::word_as(triple.wrapping_add(8))
+                ); registers block, this, triple, triple.wrapping_add(4), triple.wrapping_add(8)
             )
             .u32()
         } else {

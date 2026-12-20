@@ -602,6 +602,7 @@ fn clear_cvec_vector_checks_end_then_erases_the_whole_range() {
             vec![vector]
         })
         .expect_stops(|case| case.word(0) >= 4)
+        .goes_by_address(&[0x00aa_7830])
         .run()
         .assert_same();
 }
