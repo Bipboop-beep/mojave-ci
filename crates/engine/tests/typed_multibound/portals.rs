@@ -361,6 +361,8 @@ fn graph_membership() {
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let p = graph(e, 2).0;
+            e.map(0x011f_4400, 4);
+            set(e, 0x011f_4400, 1);
             if c.word(0) == 0 {
                 set(e, p + 0x40, 0);
             }
