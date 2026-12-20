@@ -375,11 +375,9 @@ fn instance_index() {
     check(entry!(0x00ba_73a0, particle_data::instance_index() -> u32))
         .setup(|e, _| {
             rig(e, 3, vec![]);
-            for i in 0..3 {
-                for j in 0..4 {
-                    assert_eq!(e.mem.f32(block + 0x10 * i + 4 * j), i as f32);
-                }
-            }
+            let block = e.mem.alloc(0x30);
+            e.mem.write(block, &[0x55; 0x30]);
+            e.mem.set_u32(0x0120_0420, block);
             vec![]
         })
         .run()

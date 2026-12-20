@@ -533,9 +533,6 @@ fn bind() {
             e.register(RENDER_STATE_00B97FA0, |_, _| Ret::default());
             e.register(RENDER_STATE_00B97FF0, |_, _| Ret::default());
             e.register(INDEX_MAP_00BA5060, |_, a| (a[0] * 10).into_ret());
-            let (geometry, property) = make_geometry(e, 0x11);
-            e.mem.set_u32(property + 0x108, 1);
-            e.mem.set_u32(property + 0x10c, 2);
             let (geometry, _) = make_geometry(e, 0x10);
             args![0u32, geometry].to_vec()
         })
@@ -618,8 +615,6 @@ fn clear() {
             let pass = e.mem.alloc(0x28);
             e.mem.set_u32(pass + 0x24, stages);
             e.set_global(CURRENT_PASS_0126F74C, pass);
-            let (geometry, property) = make_geometry(e, 0x11);
-            e.mem.set_u32(property + 0x118, 0x1180);
             let (geometry, _) = make_geometry(e, 0x12);
             args![0u32, geometry].to_vec()
         })
