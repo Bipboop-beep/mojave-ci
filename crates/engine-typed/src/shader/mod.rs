@@ -99,8 +99,11 @@ pub mod node_factory;
 pub mod package;
 pub mod particle_property;
 pub mod pass_list;
+pub mod pass_reset;
+pub mod pass_settings;
 pub mod passes_1x;
 pub mod passes_2x;
+pub mod post_process;
 pub mod pp_lighting;
 pub mod program_creator_hlsl;
 pub mod program_factory;
@@ -108,6 +111,7 @@ pub mod property;
 pub mod reloads;
 pub mod render_targets;
 pub mod render_workers;
+pub mod screen_quad;
 pub mod shader_data;
 mod shader_inline;
 pub mod shadow_maps;
@@ -197,6 +201,41 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00b7_1b90, pass_reset::reset(Ptr)),
+        entry!(0x00b7_1920, pass_settings::create_lighting() -> u32),
+        entry!(0x00b7_19c0, pass_settings::minimum(f64, f64) -> f64),
+        entry!(0x00b7_19e0, pass_settings::intensity(Ptr) -> f32),
+        entry!(
+            0x00b7_1a10,
+            pass_settings::set_render_state(Ptr, u32, u32, u32)
+        ),
+        entry!(0x00c0_4030, screen_quad::create_declaration(Ptr)),
+        entry!(0x00c0_4090, screen_quad::assign_parameters(Ptr, u32)),
+        entry!(0x00c0_4120, screen_quad::create_pass(Ptr) -> bool),
+        entry!(0x00c0_4310, screen_quad::bind_stages(Ptr, u32)),
+        entry!(0x00c0_43f0, screen_quad::configure_stage(Ptr, u32)),
+        entry!(0x00c0_4490, screen_quad::clear_stages(Ptr, u32)),
+        entry!(0x00c0_4570, screen_quad::construct(Ptr) -> Ptr),
+        entry!(0x00c0_4600, screen_quad::construct_effect(Ptr) -> Ptr),
+        entry!(0x00c0_4620, screen_quad::destroy_effect(Ptr)),
+        entry!(0x00c0_46e0, screen_quad::update(Ptr, u32) -> bool),
+        entry!(0x00c0_2ce0, post_process::select_pass(u32)),
+        entry!(0x00c0_2d40, post_process::inverse_size(Ptr) -> f32),
+        entry!(0x00c0_2e20, post_process::clear_stages(Ptr, u32, u32)),
+        entry!(0x00c0_2f30, post_process::update_accumulator(u32, u32) -> u32),
+        entry!(0x00c0_2f70, post_process::set_masks(u32)),
+        entry!(0x00c0_3260, post_process::return_texture(Ptr)),
+        entry!(0x00c0_3270, post_process::destroy(Ptr)),
+        entry!(0x00c0_3350, post_process::update(Ptr, u32) -> bool),
+        entry!(0x00c0_3390, post_process::borrow(Ptr, u32)),
+        entry!(0x00c0_33c0, post_process::construct(Ptr) -> Ptr),
+        entry!(0x00c0_3410, post_process::setup(Ptr, u32, u32)),
+        entry!(0x00c0_3580, post_process::destroy_pair(Ptr)),
+        entry!(0x00c0_36b0, post_process::active(Ptr) -> u32),
+        entry!(0x00c0_36f0, post_process::borrow_pair(Ptr, u32)),
+        entry!(0x00c0_3740, post_process::update_pair(Ptr, u32) -> bool),
+        entry!(0x00c0_3810, post_process::construct_pair(Ptr) -> Ptr),
+        entry!(0x00c0_38b0, post_process::setup_pair(Ptr, u32, u32)),
         entry!(0x0070_b760, manager::set_shadow_node(Ptr, u8)),
         entry!(0x00b4_f1a0, manager::register_streamables()),
         entry!(0x00b4_f2e0, manager::open_file(u32, u32, u32) -> u32),

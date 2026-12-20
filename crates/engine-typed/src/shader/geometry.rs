@@ -1247,9 +1247,6 @@ const WEIGHT_THIRD: u32 = 0x010a_e8b0;
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
 const POINT_LENGTH: u32 = 0x0045_7990;
 
-const DOUBLE_HELPER: u32 = 0x00b7_19c0;
-const COLOUR_LUMINANCE: u32 = 0x00b7_19e0;
-
 // Typed from 00b7ba70
 /// `ShadowLightShader::SetupGeometryConstants_AmbientEmittance` (engine map), `thiscall` with
 /// four words: the shader property (flags at +0x20 and +0x24, a float at +0x28, its vtable
@@ -1393,9 +1390,9 @@ fn ambient_emittance_now(e: &mut Engine, property: Ptr, rendering: Ptr, block: P
                 let radius = f32::from_bits(packet::light_value_word(e, values, 0xe0));
                 let ratio = narrow(length / f64::from(radius));
                 let raised = engine_core::typed_call!(crate::magic::FAMILY, 0x0068b050, crate::magic::effect_updates::larger_value(e, 0.0f64, crate::word_as(ratio.to_bits())); registers 0.0f64, ratio.to_bits()).f64();
-                let limited = e.call(DOUBLE_HELPER, &args![1.0f64, raised]).f64();
+                let limited = engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19c0, crate::shader::pass_settings::minimum(e, 1.0f64, raised));
                 let falloff = 1.0 - narrow(limited);
-                let brightness = e.call(COLOUR_LUMINANCE, &args![scaled]).f64();
+                let brightness = f64::from(engine_core::typed_call!(crate::shader::FAMILY, 0x00b7_19e0, crate::shader::pass_settings::intensity(e, crate::word_as(scaled))));
                 light_part = mul_d(falloff, brightness);
             }
             let chosen = if luminance < light_part {

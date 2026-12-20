@@ -110,7 +110,7 @@ const FLAG_OBJECT_011FEC44: u32 = 0x011f_ec44;
 // The exe tests an empty range (pass < 0x2d8 and pass > 0x2ef); the test stays.
 #[allow(clippy::impossible_comparisons)]
 pub fn fn_00c02ce0(e: &mut Engine, pass: u32) {
-    fn_00c02f70(e, pass);
+    e.call(0x00c0_2f70, &args![pass]);
     let object = e.global::<u32>(FLAG_OBJECT_011FEC6C);
     let set = pass == 0xc1 || pass == 0xc2;
     e.mem.set_u8(object + 8, u8::from(set));
