@@ -4,8 +4,6 @@ use engine_core::prelude::*;
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
 const RENDERER_011F9508: u32 = 0x011f_9508;
 
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
@@ -40,8 +38,6 @@ const LOCAL_30: u32 = 0x1c;
 
 const LOCAL_34: u32 = 0x20;
 
-const BORROW_RENDERED_TEXTURE: u32 = 0x00b6_d5e0;
-
 const SETTING_011F941E: u32 = 0x011f_941e;
 
 const SETTING_011F941F: u32 = 0x011f_941f;
@@ -61,6 +57,13 @@ const SLOT_20: u32 = 0xc;
 const SLOT_24: u32 = 0x10;
 
 const SLOT_28: u32 = 0x14;
+
+struct ListKind {
+    unused: u32,
+    kind: u32,
+    flag: u32,
+    clears_flag: bool,
+}
 
 const LIST_KINDS_00B6E450: [ListKind; 4] = [
     ListKind {
@@ -110,20 +113,13 @@ const FRAME_COUNT: u32 = 4;
 const FRAME_QUERY_OUTS: [u32; 6] = [0x8, 0xc, 0x10, 0x14, 0x18, 0x1c];
 
 const FRAME_POINTER: u32 = 0x20;
-fn release(e: &mut Engine, object: u32) {
-    let left = e
-        .call(IMPORT_INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
+use super::bs_shader::release_reference;
 
 fn assign(e: &mut Engine, member: u32, object: u32) {
     let old = e.mem.u32(member);
     if old != object {
         if old != 0 {
-            release(e, old);
+            release_reference(e, old);
         }
         e.mem.set_u32(member, object);
         if object != 0 {
@@ -185,7 +181,7 @@ fn remove_head_entry(e: &mut Engine, list: u32) {
     let entry = e.mem.u32(node.wrapping_add(8));
     let object = e.mem.u32(entry);
     if object != 0 {
-        release(e, object);
+        release_reference(e, object);
         e.mem.set_u32(entry, 0);
     }
     let node = e.mem.u32(list);
@@ -215,7 +211,7 @@ fn remove_head_entry(e: &mut Engine, list: u32) {
     e.mem.set_u32(list.wrapping_add(8), count);
     let object = e.mem.u32(entry);
     if object != 0 {
-        release(e, object);
+        release_reference(e, object);
     }
     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, entry]);
 }
@@ -243,7 +239,7 @@ pub fn trim(e: &mut Engine, this: Ptr, _unused_1: u32, keep: u8) {
                     );
                     let object = e.mem.u32(entry);
                     if object != 0 {
-                        release(e, object);
+                        release_reference(e, object);
                     }
                     e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, entry]);
                     node = e.mem.u32(position);
@@ -419,7 +415,7 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
     });
     let held = e.mem.u32(base.wrapping_add(0xac));
     if held != 0 {
-        release(e, held);
+        release_reference(e, held);
         e.mem.set_u32(base.wrapping_add(0xac), 0);
     }
     for list in 0..5u32 {
@@ -559,7 +555,24 @@ pub fn by_kind(
             0,
             e.mem.u32(argument_slot(5)),
         ];
-        e.call(BORROW_RENDERED_TEXTURE, &words).u32()
+        typed_call!(
+            FAMILY,
+            0x00b6_d5e0,
+            super::texture_pool::borrow(
+                e,
+                Ptr::new(words[0]),
+                Ptr::new(words[1]),
+                words[2],
+                words[3],
+                words[4],
+                words[5],
+                words[6],
+                words[7],
+                words[8],
+                words[9],
+                words[10]
+            )
+        )
     })
 }
 
@@ -680,7 +693,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
         if flags & 1 != 0 {
             flags &= !1;
             if kept != 0 {
-                release(e, kept);
+                release_reference(e, kept);
             }
         }
         let inner = e.mem.u32(object.wrapping_add(0x24));
@@ -710,7 +723,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
                     )
                 );
                 if texture != 0 {
-                    release(e, texture);
+                    release_reference(e, texture);
                 }
                 typed_call!(
                     crate::lights::FAMILY,
@@ -723,7 +736,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
                 );
                 let taken = e.mem.u32(slot(SLOT_18));
                 if taken != 0 {
-                    release(e, taken);
+                    release_reference(e, taken);
                 }
                 texture
             };
@@ -744,7 +757,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
                     crate::word_as(slot(SLOT_14))
                 )
             );
-            release(e, texture);
+            release_reference(e, texture);
             let flagged = flags & list.flag != 0;
             e.mem.set_u32(texture.wrapping_add(0x2c), list.kind);
             let owner = e.mem.u32(texture.wrapping_add(0x30));
@@ -754,7 +767,7 @@ pub fn warm_up(e: &mut Engine, this: Ptr, renderer: u32) {
                 }
                 let temporary = e.mem.u32(slot(SLOT_14));
                 if temporary != 0 {
-                    release(e, temporary);
+                    release_reference(e, temporary);
                 }
             }
             let inner = e.mem.u32(owner.wrapping_add(0x24));
@@ -813,7 +826,7 @@ pub fn resize(e: &mut Engine, this: Ptr, renderer: u32, count: u32) {
                 );
                 let texture = e.mem.u32(count_slot);
                 if texture != 0 {
-                    release(e, texture);
+                    release_reference(e, texture);
                 }
                 left -= 1;
                 if left == 0 {
@@ -892,7 +905,7 @@ pub fn resize(e: &mut Engine, this: Ptr, renderer: u32, count: u32) {
                     )
                 );
                 if texture != 0 {
-                    release(e, texture);
+                    release_reference(e, texture);
                 }
                 left -= 1;
                 if left == 0 {
@@ -925,7 +938,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
                 );
                 let taken = e.mem.u32(slot);
                 if taken != 0 {
-                    release(e, taken);
+                    release_reference(e, taken);
                 }
                 if e.mem.u32(base.wrapping_add(count)) == 0 {
                     break;
@@ -966,7 +979,7 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
                 );
                 let object = e.mem.u32(taken);
                 if object != 0 {
-                    release(e, object);
+                    release_reference(e, object);
                 }
                 if e.mem.u32(list.wrapping_add(8)) == 0 {
                     break;
@@ -978,14 +991,14 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
         let member = base.wrapping_add(offset);
         let object = e.mem.u32(member);
         if object != 0 {
-            release(e, object);
+            release_reference(e, object);
             e.mem.set_u32(member, 0);
         }
     }
     for offset in [0xacu32, 0xa8] {
         let object = e.mem.u32(base.wrapping_add(offset));
         if object != 0 {
-            release(e, object);
+            release_reference(e, object);
         }
     }
     typed_call!(

@@ -886,7 +886,7 @@ pub fn fn_00b6d370(
     fourth: u32,
 ) -> u32 {
     e.with_stack(0x18, |e, frame| {
-        let at = |offset: u32| Ptr::new(frame.addr() + offset);
+        let at = |offset: u32| -> Ptr { Ptr::new(frame.addr() + offset) };
         // Locals as the exe lays them out: +0 cleared, +4 format, +8 height, +0xc width;
         // then the two argument slots (+0x10 the renderer's, +0x14 the kind's).
         e.mem.set_u32(frame.addr() + 0x10, renderer);

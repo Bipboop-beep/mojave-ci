@@ -1,5 +1,9 @@
 //! BSShader: projection.
-use super::FAMILY;
+use super::{
+    effects::set_at,
+    post_process::{delete_param, new_param},
+    FAMILY,
+};
 use engine_core::prelude::*;
 
 const VECTOR_CONSTRUCT_00EC782F: u32 = 0x00ec_782f;
@@ -70,62 +74,8 @@ fn first_position(e: &Engine, map: u32) -> u32 {
     0
 }
 
-fn set_at(e: &mut Engine, array: u32, index: u32, value: u32) {
-    e.with_stack(4, |e, local| {
-        e.mem.set_u32(local.addr(), value);
-        typed_call!(
-            crate::scene::FAMILY,
-            0x00ba_3aa0,
-            crate::scene::frame::texture_array_set_at(
-                e,
-                crate::word_as(array),
-                crate::word_as(index),
-                crate::word_as(local.addr())
-            )
-        );
-    });
-}
-
-fn delete_param(e: &mut Engine, this: u32, index: u32) {
-    let element = e.mem.u32(this + 0x1c) + 4 * index;
-    if e.mem.u32(element) != 0 {
-        let param = e.mem.u32(element);
-        if param != 0 {
-            e.vcall(param, 0, &args![1u32]);
-        }
-        set_at(e, this + 0x18, index, 0);
-    }
-}
-
 fn active_when_positive(e: &Engine, value: f32) -> u32 {
     u32::from(0.0 < value && e.global::<u8>(ENABLED_011F968C) != 0)
-}
-
-fn new_param(e: &mut Engine, map: u32) -> u32 {
-    let block = e
-        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
-        .u32();
-    let param = if block != 0 {
-        typed_call!(
-            FAMILY,
-            0x00b8_a9e0,
-            crate::shader::effect_parameters::construct(e, crate::word_as(block))
-        )
-        .addr()
-    } else {
-        0
-    };
-    typed_call!(
-        FAMILY,
-        0x00b8_ab10,
-        crate::shader::effect_parameters::init_map(
-            e,
-            crate::word_as(param),
-            0,
-            crate::word_as(map)
-        )
-    );
-    param
 }
 
 fn indexed_effect(e: &Engine, manager: u32) -> u32 {

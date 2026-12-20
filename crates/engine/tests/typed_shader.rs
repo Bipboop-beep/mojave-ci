@@ -5680,7 +5680,7 @@ fn draw_stand_ins(e: &mut Engine) {
         0x00b6_da10,
         0x00b9_a410,
     ] {
-        e.register(addr, |_, _| ret(0));
+        e.register_double(addr, |_, _| ret(0));
     }
     for slot in [0x17c, 0x180, 0x198] {
         e.register(VT_FN + slot, |_, _| ret(1));
@@ -5697,8 +5697,8 @@ fn draw_stand_ins(e: &mut Engine) {
     e.map(0x0120_0000, 0x3000);
     let enable = e.mem.alloc(0x10);
     set(e, 0x0120_10c4, enable);
-    e.register(0x00b6_3420, |_, _| ret(0x0bad_7ee0));
-    e.register(0x00b6_e110, |_, _| ret(0x00c0_c0a0));
+    e.register_double(0x00b6_3420, |_, _| ret(0x0bad_7ee0));
+    e.register_double(0x00b6_e110, |_, _| ret(0x00c0_c0a0));
     let group = e.mem.alloc(8);
     set(e, group + 4, 1);
     e.register_double(0x00b6_b260, move |_, _| ret(group));
@@ -5871,7 +5871,7 @@ impl DrawCommon for Diff {
     /// The draw family's settings for a test of `entry`: the plain calls but the entry itself.
     fn draw_common_at(self, entry: u32) -> Diff {
         let plain: Vec<u32> = DRAW_PLAIN.iter().copied().filter(|a| *a != entry).collect();
-        self.common()
+        shared(self.family_with_doubles(&shader::SHADER))
             .family(&draw::DRAW)
             .translation_calls_plainly(&plain)
             .float_sweep(0)

@@ -108,20 +108,13 @@ fn copy_three_words(e: &mut Engine, to: u32, from: u32) {
     }
 }
 
-fn release(e: &mut Engine, object: u32) {
-    let left = e
-        .call(IMPORT_INTERLOCKED_DECREMENT, &args![object.wrapping_add(4)])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
+use super::bs_shader::release_reference;
 
 fn assign(e: &mut Engine, slot: u32, object: u32) {
     let old = e.mem.u32(slot);
     if old != object {
         if old != 0 {
-            release(e, old);
+            release_reference(e, old);
         }
         e.mem.set_u32(slot, object);
         if object != 0 {
@@ -802,7 +795,7 @@ pub fn construct(e: &mut Engine, this: Ptr<ShadowSceneNode>) -> Ptr<ShadowSceneN
 
     let map = e.get(this, ShadowSceneNode::pWindowReflectionEnvMap);
     if map != 0 {
-        release(e, map);
+        release_reference(e, map);
         e.set(this, ShadowSceneNode::pWindowReflectionEnvMap, 0);
     }
     e.set(this, ShadowSceneNode::iCurrentCubeMapFace, 0);
