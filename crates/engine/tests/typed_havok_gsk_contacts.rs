@@ -1055,7 +1055,7 @@ mod hkpheightfieldagent_conversion {
     fn hkp_height_field_agent_static_get_closest_points() {
         const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
         const LOCAL_SPHERES: [Vec4; 3] = [
-            [1.25, 2.5, 3.75, 1.0],
+            [-10.0, 2.5, 3.75, 1.0],
             [4.0, 5.0, 6.0, 0.7],
             [7.125, 8.25, 9.375, 1.0],
         ];

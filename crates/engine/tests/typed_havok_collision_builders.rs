@@ -690,8 +690,8 @@ mod hkpboxshape_geometry {
             e.set_global(MINUS_ONE, -1.0f32);
 
             let (from, to, hit_fraction) = (
-                [-3.3, 0.7, -0.4, 0.0],
-                [4.1, -0.9, 1.3, 0.0],
+                [-3.37, 0.7, -0.4, 0.0],
+                [4.13, -0.9, 1.3, 0.0],
                 case.word(0) as f32 * 0.25,
             );
 
