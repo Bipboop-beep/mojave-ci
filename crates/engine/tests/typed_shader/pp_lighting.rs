@@ -17,7 +17,7 @@ fn pp_lighting_slots() {
         0x00bb_4520,
         shader::pp_lighting::construct(Ptr<_>) -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     .setup(|e, _| {
         e.register(0x00b6_6f50, |_, _| Ret::default());
         let this = e.mem.alloc(0x108);
@@ -28,7 +28,7 @@ fn pp_lighting_slots() {
     .assert_same();
     // The destructor.
     Diff::new(entry!(0x00bb_45b0, shader::pp_lighting::destroy(Ptr<_>)))
-        .common()
+        .with_shader_doubles()
         .setup(|e, _| {
             e.register(0x00b6_7380, |_, _| Ret::default());
             let this = e.mem.alloc(0x108);
@@ -41,7 +41,7 @@ fn pp_lighting_slots() {
         0x00bb_45c0,
         shader::pp_lighting::rtti(Ptr<_>) -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     .setup(|e, _| {
         let this = e.mem.alloc(0x10);
         vec![this]
@@ -53,7 +53,7 @@ fn pp_lighting_slots() {
         0x00bb_44f0,
         shader::pp_lighting::jump_68dc0(Ptr<_>, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Of(&[0, 0x1234])])
     .setup(|e, case| {
         e.register(0x00b6_8dc0, |_, _| Ret::default());
@@ -65,7 +65,7 @@ fn pp_lighting_slots() {
         0x00bb_4500,
         shader::pp_lighting::jump_667e0(Ptr<_>, u32) -> bool
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let answer = case.word(0);
@@ -78,7 +78,7 @@ fn pp_lighting_slots() {
         0x00bb_4510,
         shader::pp_lighting::post_link_object(Ptr<_>, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Of(&[0, 0x1234])])
     .setup(|e, case| {
         e.register(0x00b6_8fe0, |_, _| Ret::default());
@@ -92,7 +92,7 @@ fn pp_lighting_slots() {
 fn pp_lighting_create() {
     // The allocation succeeds or fails.
     Diff::new(entry!(0x00bb_45d0, shader::pp_lighting::create_object() -> u32))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00aa_13e0])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -158,7 +158,7 @@ fn pp_lighting_more_slots() {
         0x00bb_4540,
         shader::pp_lighting::construct_with_object(Ptr<_>, u32) -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Of(&[0x0b10_0000])])
     .setup(|e, _case| {
         e.register(0x00b6_6f50, |_, _| Ret::default());
@@ -177,7 +177,7 @@ fn pp_lighting_more_slots() {
         0x00bb_4650,
         shader::pp_lighting::delete_object(Ptr<_>, u32) -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00aa_1460])
     .inputs(&[Input::Of(&[0, 1, 0xffff_fffe])])
     .setup(|e, case| {
@@ -193,7 +193,7 @@ fn pp_lighting_more_slots() {
         0x00bb_4680,
         shader::pp_lighting::create_clone(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00aa_13e0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -215,7 +215,7 @@ fn pp_lighting_more_slots() {
         0x00bb_5dd0,
         shader::pp_lighting::own_pass(Ptr<_>, u32) -> u32
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[
         Input::Of(&[0, 2, 0x0400_0000, 0x0800_0000, 0x0600_0002]),
         Input::Flag,
@@ -246,7 +246,7 @@ fn pp_lighting_more_slots() {
         0x00bb_5ff0,
         shader::pp_lighting::setup_geometry(Ptr<_>, u32) -> bool
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00a5_9d30])
     .inputs(&[Input::Of(&[0, 1, 0x0008_0000]), Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -272,7 +272,7 @@ fn pp_lighting_viewer_strings() {
         0x00bb_5fa0,
         shader::pp_lighting::get_viewer_strings(Ptr<_>, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Flag])
     .setup(|e, case| {

@@ -108,7 +108,8 @@ trait Tasks {
 
 impl Tasks for Diff {
     fn tasks(self) -> Diff {
-        self.common().goes_by_address(&[0x00c4_7660, 0x00c4_77f0])
+        self.with_shader_doubles()
+            .goes_by_address(&[0x00c4_7660, 0x00c4_77f0])
     }
 }
 
@@ -421,7 +422,7 @@ fn tasks_append_item() {
 fn tasks_accumulator_lists() {
     // The batch renderers in use (0, 1, 2) over the world's accumulator.
     Diff::new(entry!(0x00b6_30c0, shader::tasks::clear_passes(Ptr<_>)))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let w = world(e);

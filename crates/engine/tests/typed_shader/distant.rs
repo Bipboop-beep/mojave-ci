@@ -124,19 +124,19 @@ pub(super) fn shared_items(e: &mut Engine, map: u32, old: u32) {
 #[test]
 fn clamp_modes_and_hidden_bit() {
     Diff::new(entry!(0x00b5_7e80, distant::set_clamp_d3d(Ptr, u32)))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Of(&[0, 2, 3, 4, u32::MAX])])
         .setup(|e, c| vec![distant_property(e, 1), c.word(0)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b5_7fe0, distant::set_clamp(Ptr, u32)))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Of(&[0, 2, 3, 4, u32::MAX])])
         .setup(|e, c| vec![distant_property(e, 1), c.word(0)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b5_8070,distant::set_hidden(u8) -> u8))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Flag, Input::Of(&[0, 1, 0x80])])
         .setup(|e, c| {
             e.map(0x011f_9000, 4096);
@@ -176,13 +176,13 @@ fn lighting_lifetime() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b5_81c0, distant::destroy_parameters(Ptr)))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![parameters(e, c.word(0))])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b5_84c0,distant::delete_parameters(Ptr,u8) -> Ptr))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2, 0xff])])
         .setup(|e, c| vec![parameters(e, c.word(0)), c.word(1)])

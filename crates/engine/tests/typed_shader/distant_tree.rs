@@ -225,7 +225,7 @@ fn distant_tree_viewer_strings() {
         0x00bb_74e0,
         shader::distant_tree::get_viewer_strings(Ptr<_>, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(super::base_property::VIEWER)
     .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
     .goes_by_address(&[0x0096_ae90])

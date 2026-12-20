@@ -131,7 +131,7 @@ fn refraction(e: &mut Engine, held: bool, parameter: bool) -> u32 {
 #[test]
 fn refraction_life() {
     Diff::new(entry!(0x00bd_93d0, shader::effects::refraction_new(Ptr) -> Ptr))
-        .common()
+        .with_shader_doubles()
         .setup(|e, _| {
             let o = refraction(e, true, false);
             for offset in (0x58..0x68).step_by(4) {
@@ -145,14 +145,14 @@ fn refraction_life() {
         0x00bd_9160,
         shader::effects::refraction_destroy(Ptr)
     ))
-    .common()
+    .with_shader_doubles()
     .family(&scene::SCENE)
     .inputs(&[Input::Flag; 2])
     .setup(|e, c| vec![refraction(e, c.word(0) != 0, c.word(1) != 0)])
     .run()
     .assert_same();
     Diff::new(entry!(0x00bd_9400, shader::effects::refraction_delete(Ptr, u32) -> Ptr))
-        .common()
+        .with_shader_doubles()
         .family(&scene::SCENE)
         .inputs(&[Input::Of(&[2, 3])])
         .setup(|e, c| vec![refraction(e, true, true), c.word(0)])
@@ -163,13 +163,13 @@ fn refraction_life() {
 #[test]
 fn refraction_normals() {
     Diff::new(entry!(0x00bd_9230, shader::effects::has_normals(Ptr) -> u32))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Flag])
         .setup(|e, c| vec![refraction(e, c.word(0) != 0, false)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00bd_9380, shader::effects::normals_texture(Ptr, bool) -> u32))
-        .common()
+        .with_shader_doubles()
         .family(&scene::SCENE)
         .inputs(&[Input::Flag, Input::Of(&[0x100, 1])])
         .setup(|e, c| vec![refraction(e, c.word(0) != 0, false), c.word(1)])
@@ -190,7 +190,7 @@ fn menu_background() {
         0x00c0_4730,
         shader::effects::menu_setup(Ptr, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .family(&scene::SCENE)
     .goes_by_address(&[0x00a9_0180])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2]), Input::Flag])
@@ -241,7 +241,7 @@ fn refraction_parameters() {
         0x00bd_9420,
         shader::effects::refraction_setup(Ptr, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .family(&scene::SCENE)
     .goes_by_address(&[0x00a9_0180])
     .inputs(&[Input::Flag])
@@ -267,7 +267,7 @@ fn refraction_parameters() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00bd_9240, shader::effects::refraction_update(Ptr, u32) -> bool))
-        .common()
+        .with_shader_doubles()
         .setup(|e, _| {
             let o = refraction(e, false, true);
             let manager = e.mem.alloc(0x308);
@@ -285,7 +285,7 @@ fn refraction_render() {
         0x00bd_92b0,
         shader::effects::refraction_render(Ptr, u32, u32, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .family(&scene::SCENE)
     .family(&draw::DRAW)
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
@@ -317,7 +317,7 @@ fn effects_life() {
         0x00ba_a160,
         shader::effects::effect_new(Ptr<_>) -> Ptr<_>
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Flag])
     .setup(|e, _| {
         world(e);
@@ -330,7 +330,7 @@ fn effects_life() {
         0x00ba_a0e0,
         shader::effects::property_destroy(Ptr<_>)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world(e);
@@ -347,7 +347,7 @@ fn effects_life() {
     // The effect's destructor: the parameter list none, an empty element, an element with a
     // parameter (whose slot 0 is a stand-in).
     Diff::new(entry!(0x00ba_a180, shader::effects::effect_destroy(Ptr<_>)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00ba_3aa0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -374,7 +374,7 @@ fn effects_life() {
             0x00ba_a220,
             shader::effects::effect_delete(Ptr<_>, u32) -> Ptr<_>
         ))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Of(&FLAGS)])
         .setup(|e, case| {
             world(e);
@@ -389,7 +389,7 @@ fn effects_life() {
             0x00ba_a140,
             shader::effects::property_delete(Ptr<_>, u32) -> Ptr<_>
         ))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&FLAGS)])
         .setup(|e, case| {
@@ -410,7 +410,7 @@ fn effects_setup() {
         0x00ba_a240,
         shader::effects::effect_setup(Ptr<_>, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ba_3aa0, 0x00a9_0180])
     // A failed allocation is written through as it is by the input set-up: both stop there.
     .expect_stops(|case| case.word(0) == 0)
@@ -435,7 +435,7 @@ fn effects_setup() {
 fn effects_forward_to_effect_0() {
     // The array at +0xc; its effect 0's slot +0x18 is a stand-in answering 0.
     Diff::new((0x00ba_a210, shader::effects::forward_to_effect_0 as AbiFn))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             world(e);
@@ -462,7 +462,7 @@ fn effects_update_params() {
             0x00ba_a330,
             shader::effects::update_params(Ptr<_>, u32) -> bool
         ))
-        .common()
+        .with_shader_doubles()
         .control_words(&[control])
         .allow_nan_payloads()
         .inputs(&inputs)
@@ -492,7 +492,7 @@ fn effects_update_params() {
 #[test]
 fn effects_pass_each() {
     Diff::new(entry!(0x00ba_a3c0, shader::effects::pass_each(Ptr<_>)))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Flag])
         .setup(|e, _| {
             world(e);
@@ -529,7 +529,7 @@ fn effects_set_inputs() {
         0x00ba_3b10,
         shader::effects::set_one_input(Ptr<_>, u32, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&inputs)
     .setup(|e, case| set_inputs_world(e, case, 1))
@@ -539,7 +539,7 @@ fn effects_set_inputs() {
         0x00ba_3b50,
         shader::effects::set_two_inputs(Ptr<_>, u32, u32, u32, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&inputs)
     .setup(|e, case| set_inputs_world(e, case, 2))
@@ -549,7 +549,7 @@ fn effects_set_inputs() {
         0x00ba_3ba0,
         shader::effects::set_three_inputs(Ptr<_>, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&inputs)
     .setup(|e, case| set_inputs_world(e, case, 3))
@@ -559,7 +559,7 @@ fn effects_set_inputs() {
         0x00ba_3c00,
         shader::effects::set_four_inputs(Ptr<_>, u32, u32, u32, u32, u32, u32, u32, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&inputs)
     .setup(|e, case| set_inputs_world(e, case, 4))
@@ -570,7 +570,7 @@ fn effects_set_inputs() {
         0x00ba_3c70,
         shader::effects::set_effect_words(Ptr<_>, u32, u32, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ba_3aa0])
     .inputs(&[Input::Of(&[0, 1, 4]), Input::Of(&[0x111, 0x222, 0x333])])
     .setup(|e, case| {

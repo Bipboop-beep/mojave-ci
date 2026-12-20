@@ -136,19 +136,19 @@ fn destruction() {
 #[test]
 fn texture_access() {
     Diff::new(entry!(0x00b6_fd00,unlit::rtti(Ptr)->u32))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .setup(|e, _| vec![property(e)])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_fd10, unlit::set_clamp(Ptr, u32)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .setup(|e, _| vec![property(e), 0x102])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_fd20,unlit::base_map(Ptr)->u32))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .setup(|e, _| {
             let o = property(e);
@@ -158,7 +158,7 @@ fn texture_access() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_f520, unlit::preload(Ptr)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -172,7 +172,7 @@ fn texture_access() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_f4f0, unlit::post_link(Ptr, u32)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])
         .goes_by_address(&[0x00a5_c6a0])
         .inputs(&[Input::Flag])
@@ -437,7 +437,7 @@ pub(super) trait Fixtures {
 }
 impl Fixtures for Diff {
     fn with_viewer_strings(self, address: u32) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .goes_by_address(super::base_property::VIEWER)
             .goes_by_address(&[0x00c4_bb40])
             .goes_by_address(&[0x00a5_c200, 0x00a5_d7a0, 0x00a9_5190, 0x00a8_15c0])

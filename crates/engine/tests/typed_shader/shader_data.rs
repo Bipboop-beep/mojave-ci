@@ -120,7 +120,7 @@ fn textures(e: &mut Engine, base: u32, mode: u32) -> u32 {
 #[test]
 fn defaults_and_factory() {
     Diff::new(entry!(0x00ba_f3c0, data::construct(Ptr)))
-        .common()
+        .with_shader_doubles()
         .setup(|e, _| {
             let (base, _, _) = world(e, 0);
             for i in (0..0xb8).step_by(4) {
@@ -131,7 +131,7 @@ fn defaults_and_factory() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_f120,data::new_property(Ptr)->u32))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(EXTERNAL)
         .inputs(&[KINDS, Input::Flag])
         .setup(|e, c| {
@@ -148,7 +148,7 @@ fn defaults_and_factory() {
 #[test]
 fn texture_formats_and_flags() {
     Diff::new(entry!(0x00ba_f580, data::texture_alpha(Ptr)))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             let (base, _, _) = world(e, 0);
@@ -158,7 +158,7 @@ fn texture_formats_and_flags() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_f640, data::flags(Ptr, u32, u32)))
-        .common()
+        .with_shader_doubles()
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, u32::MAX, 0x5555_5555, 0xaaaa_aaaa]),
@@ -228,7 +228,7 @@ fn lighting_and_material_controllers() {
 #[test]
 fn alpha_and_conversion() {
     Diff::new(entry!(0x00ba_ff20, data::add_alpha(Ptr, u32)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(EXTERNAL)
         .inputs(&[Input::Flag; 3])
         .setup(|e, c| {
@@ -245,7 +245,7 @@ fn alpha_and_conversion() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00bb_0040, data::add_shader(Ptr, u32)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(EXTERNAL)
         .inputs(&[KINDS])
         .setup(|e, c| {
@@ -255,7 +255,7 @@ fn alpha_and_conversion() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00bb_0180, data::convert_geometry(Ptr, u32, u8)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(EXTERNAL)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0x80])])
         .setup(|e, c| {
@@ -274,7 +274,7 @@ trait Fixtures {
 }
 impl Fixtures for Diff {
     fn with_names_clamps_and_falloff(self) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .goes_by_address(EXTERNAL)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
@@ -286,7 +286,7 @@ impl Fixtures for Diff {
             })
     }
     fn with_lighting_and_material_controllers(self) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .goes_by_address(EXTERNAL)
             .inputs(&[Input::Flag, Input::Flag])
             .setup(|e, c| {

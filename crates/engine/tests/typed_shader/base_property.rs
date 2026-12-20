@@ -393,7 +393,7 @@ pub(super) fn labels(e: &mut Engine) {
 #[test]
 fn viewer_strings() {
     Diff::new(entry!(0x00ba_9890, base::viewer_strings(Ptr, u32)))
-        .common()
+        .with_shader_doubles()
         .family(&engine_typed::process::PROCESS)
         .goes_by_address(VIEWER)
         .control_words(ROUNDING_BY_THREAD)

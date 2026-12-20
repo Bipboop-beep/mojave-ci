@@ -45,7 +45,7 @@ fn sky_hdr_update_params() {
             0x00ba_e560,
             shader::sky::hdr_update_params(Ptr<_>, u32) -> bool
         ))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00ba_39a0])
         .control_words(&[control])
         .allow_nan_payloads()
@@ -108,7 +108,7 @@ fn sky_property_slots() {
         0x00ba_e740,
         shader::sky::post_link_object(Ptr<_>, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&inputs)
     .setup(|e, case| {
         pages(e);
@@ -129,7 +129,7 @@ fn sky_property_slots() {
         0x00ba_e780,
         shader::sky::setup_geometry(Ptr<_>, u32) -> bool
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00a5_a040])
     .inputs(&[Input::Flag, Input::Of(&[0xffff_ff64, 0x0e00_0000])])
     .setup(|e, case| {

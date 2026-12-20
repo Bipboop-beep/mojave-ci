@@ -77,7 +77,7 @@ pub(super) trait Property {
 }
 impl Property for Diff {
     fn tree(self) -> Self {
-        self.common().goes_by_address(&[
+        self.with_shader_doubles().goes_by_address(&[
             0x00aa_13e0,
             0x00aa_1460,
             0x00ec_61c0,

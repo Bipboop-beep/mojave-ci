@@ -10,7 +10,7 @@ fn replace_or_keep_texture() {
         0x00ba_87f0,
         texture_set::resolve_texture(Ptr, u32, Ptr)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[
         Input::Of(&[0, 4, 5]),
         Input::Of(&[0, 1, 2]),
