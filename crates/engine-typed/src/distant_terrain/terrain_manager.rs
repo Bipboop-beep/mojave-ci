@@ -259,7 +259,11 @@ fn publish_view(e: &mut Engine) {
     e.with_stack(LOADED_GRID_RECT_SIZE, |e, rect| {
         let tes = e.global::<u32>(TES);
         e.call(LOADED_GRID_WORLD_RECT, &args![tes, rect, 0.0f32]);
-        e.call(SET_VIEWPORT_CENTER_AND_EXTENTS, &args![rect]);
+        typed_call!(
+            crate::shader::FAMILY,
+            SET_VIEWPORT_CENTER_AND_EXTENTS,
+            crate::shader::manager::set_viewport(e, rect.addr())
+        );
     });
 }
 

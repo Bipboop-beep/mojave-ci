@@ -2,7 +2,7 @@
 //! properties its model holds.
 
 use super::tree_geometry::{
-    level_object, ATTACH_PROPERTY, PRECACHE_GEOMETRY, PREPARE_OBJECT, RENDERER, SHAPE_CONSTRUCT,
+    level_object, ATTACH_PROPERTY, PRECACHE_GEOMETRY, RENDERER, SHAPE_CONSTRUCT,
 };
 use super::tree_manager::in_heap_scope;
 use super::tree_model::{
@@ -298,7 +298,11 @@ fn prepare_branch(e: &mut Engine, this: Ptr<BSTreeModel>, node: u32, level: u16)
             textures
         )
     );
-    e.call(PREPARE_OBJECT, &args![geometry, 0u32, 0u32]);
+    typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_7e30,
+        crate::shader::manager::prepare_object(e, geometry, 0, 0)
+    );
     pack_branch(e, this, level, geometry);
     let data = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::cell_refs::FAMILY,

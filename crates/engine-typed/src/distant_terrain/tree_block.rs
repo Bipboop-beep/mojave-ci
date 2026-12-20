@@ -1657,7 +1657,11 @@ pub fn attach_tree_block(e: &mut Engine, this: Ptr<BGSDistantTreeBlock>) {
                     let geometry = held(e, slot);
                     e.call(NI_AV_OBJECT_ATTACH_PROPERTY, &args![geometry, property]);
                     let geometry = held(e, slot);
-                    e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![geometry, 0u32, 0u32]);
+                    typed_call!(
+                        crate::shader::FAMILY,
+                        SHADER_MANAGER_PREPARE_OBJECT,
+                        crate::shader::manager::prepare_object(e, geometry, 0, 0)
+                    );
                     for shared in [TREE_SHARED_STENCIL, TREE_SHARED_ALPHA] {
                         let property = held(e, Ptr::new(shared));
                         let geometry = held(e, slot);

@@ -48,9 +48,7 @@ const BILLBOARD_SET_NAME: u32 = 0x0102_bf34;
 const SHARED_TEXTURE: u32 = 0x0065_6db0;
 const PROPERTY_SLOT_100: u32 = 0x100;
 const PROPERTY_SLOT_E4: u32 = 0xe4;
-/// `BSShaderManager::PrepareObject`, the renderer, its `PrecacheGeometry` slot and what runs the
-/// precaching.
-pub(super) const PREPARE_OBJECT: u32 = 0x00b5_7e30;
+/// The renderer and its `PrecacheGeometry` slot.
 pub(super) const RENDERER: u32 = 0x0043_c4b0;
 pub(super) const PRECACHE_GEOMETRY: u32 = 0xec;
 

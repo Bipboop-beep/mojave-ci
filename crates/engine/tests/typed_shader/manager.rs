@@ -763,12 +763,13 @@ fn get_shader() {
         .run()
         .assert_same();
     check(entry!(0x00b5_5560, manager::get_shader(u32) -> Ptr))
-        .setup(|e, _| {
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
             shader_rig(e);
             let tls = e.tls();
             e.mem.set_u32(tls + TLS_CONTEXT, 9);
             e.mem.set_u32(SHADER_TABLE_011F9548 + 4, 0x7777);
-            e.set_global(GLOBAL_011F9508, 0u32);
+            e.set_global(GLOBAL_011F9508, c.word(0));
             args![1u32].to_vec()
         })
         .run()
@@ -936,17 +937,41 @@ fn shader_level_string() {
 }
 #[test]
 fn configure_device() {
-    check(entry!(
-        0x00b4_f710,
-        manager::configure_device(u32, u32, u8, Ptr, Ptr, i32)
-    ))
-    .setup(|e, _| {
-        b000s_rig(e);
-        e.set_global(PROFILE_SETTING_011F91BC, 9u32);
-        args![0x200u32, 0x200u32, 0u32, 0u32, ATI, 0x200u32].to_vec()
-    })
-    .run()
-    .assert_same();
+    for (pixel, vertex, force, device, driver, limit) in [
+        (0x200, 0x200, 0, 0, ATI, 0x200),
+        (0x200, 0x200, 0, 0x5000, 0, 0x200),
+        (0x300, 0x300, 0, 0x5000, ATI, 0x60),
+        (0x300, 0x200, 0, 0x5000, ATI, 0x61),
+        (0x200, 0x300, 0, 0x5000, NV, 0xff),
+        (0x300, 0x300, 0, 0x5000, NV, 0x100),
+        (0x200, 0x200, 0, 0x5000, IG, u32::MAX),
+        (0x300, 0x300, 1, 0x5000, IG, 0x100),
+        (0x200, 0x200, 0, 0x5000, 0x5400, 0x100),
+        (0x100, 0x200, 0, 0x5000, NV, 0x100),
+        (0x200, 0x100, 0, 0x5000, ATI, 0x100),
+        (0, 0x200, 1, 0x5000, IG, 0x100),
+        (0x200, 0, 0, 0x5000, NV, 0x100),
+    ] {
+        check(entry!(
+            0x00b4_f710,
+            manager::configure_device(u32, u32, u8, Ptr, Ptr, i32)
+        ))
+        .setup(move |e, _| {
+            b000s_rig(e);
+            e.set_global(PROFILE_SETTING_011F91BC, 9u32);
+            e.set_global(0x011f_91d8, 0x51u32);
+            e.set_global(0x011f_941e, 1u8);
+            e.set_global(0x011a_d80e, 1u8);
+            e.set_global(0x011f_94d8, 1u8);
+            e.set_global(0x011f_94e4, 0x55u8);
+            if driver == ATI {
+                e.set_global(FLOAT_SOURCE_010A9478, 0x7f80_0123u32);
+            }
+            vec![pixel, vertex, force, device, driver, limit]
+        })
+        .run()
+        .assert_same();
+    }
 }
 #[test]
 fn set_viewport() {
@@ -1418,12 +1443,18 @@ fn prepare_geometry() {
         0x00b5_79e0,
         manager::prepare_geometry(u32, u32, u8, u8)
     ))
-    .setup(|e, _| {
+    .inputs(&[
+        Input::Of(&[SHADER_RTTI_01202040, 0x0120_0508, 0]),
+        Input::Flag,
+    ])
+    .setup(|e, c| {
         prepare_engine(e);
+        let slot30 = c.word(1);
+        e.register_double(0x0000_7030, move |_, _| eax(slot30));
         let property = b047_object(e, 1);
         e.mem.set_u32(property + 0x58, 3);
         e.register_double(GET_PROPERTY, move |_, _| eax(property));
-        let first = shader(e, SHADER_RTTI_01202040);
+        let first = shader(e, c.word(0));
         e.set_global(GLOBAL_011F9508, 1u32);
         e.set_global(SHADER_TABLE_011F9548 + 12, first);
         let geometry = b047_object(e, 1);
@@ -1491,15 +1522,20 @@ fn prepare_geometry() {
         0x00b5_79e0,
         manager::prepare_geometry(u32, u32, u8, u8)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[2, 7, 8, u32::MAX])])
+    .setup(|e, c| {
         prepare_engine(e);
         let property = b047_object(e, 1);
         let replacement = b047_object(e, 1);
         e.mem.set_u32(property + 0x58, 0);
         e.register_double(GET_PROPERTY, move |_, _| eax(property));
         e.register_double(0x0000_70b0, move |_, _| eax(replacement));
-        e.register(0x0000_708c, |_, _| eax(2));
-        stub(e, &[NI_POINTER_ASSIGN_0066B0D0]);
+        let slot = c.word(0);
+        e.register_double(0x0000_708c, move |_, _| eax(slot));
+        e.register(NI_POINTER_ASSIGN_0066B0D0, |e, a| {
+            e.mem.set_u32(a[0], a[1]);
+            Ret::default()
+        });
         let geometry = b047_object(e, 1);
         args![geometry, 0u32, 0u32, 0u32].to_vec()
     })
@@ -1681,26 +1717,11 @@ fn notify_shaders() {
 #[test]
 fn pass_name() {
     check(entry!(0x00b4_f9d0, manager::pass_name(u32) -> u32))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 1, 0x157, 0x2f5, 0x2f6, u32::MAX])])
+        .setup(|e, c| {
             n012_rig(e);
             e.register(SPRINTF_S_00406D00, |_, _| Ret::default());
-            args![1u32].to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b4_f9d0, manager::pass_name(u32) -> u32))
-        .setup(|e, _| {
-            n012_rig(e);
-            e.register(SPRINTF_S_00406D00, |_, _| Ret::default());
-            args![0x157u32].to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00b4_f9d0, manager::pass_name(u32) -> u32))
-        .setup(|e, _| {
-            n012_rig(e);
-            e.register(SPRINTF_S_00406D00, |_, _| Ret::default());
-            args![0x2f5u32].to_vec()
+            vec![c.word(0)]
         })
         .run()
         .assert_same();
@@ -1840,6 +1861,14 @@ fn set_forced_darkness() {
 }
 #[test]
 fn restore_device() {
+    check(entry!(0x00b5_78a0, manager::restore_device()))
+        .setup(|e, _| {
+            set_up_rig(e, 0);
+            e.register(0x00b7_ff40, |_, a| a[0].into_ret());
+            vec![]
+        })
+        .run()
+        .assert_same();
     check(entry!(0x00b5_78a0, manager::restore_device()))
         .setup(|e, _| {
             n012_rig(e);

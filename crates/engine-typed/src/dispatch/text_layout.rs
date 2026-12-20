@@ -172,8 +172,6 @@ pub(crate) const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 pub(crate) const INTERFACE_TEXT_NAME: u32 = 0x0109_50b4;
 
-pub(crate) const BS_SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
-
 pub(crate) const INTERFACE_TEXT_ICONS_NAME: u32 = 0x0109_50c4;
 
 pub(crate) const ICON_SHADER_COLOR: u32 = 0x011a_9be0;
@@ -261,8 +259,6 @@ pub(crate) const TAG_END_FONT: u32 = 0x0109_520c;
 pub(crate) const FONT_LINE_RISES: u32 = 0x011a_709c;
 
 pub(crate) const POINTER_LIST_ADD_HEAD: u32 = 0x00a0_c9f0;
-
-pub(crate) const BS_SHADER_MANAGER_GET_SHADER: u32 = 0x00b5_5560;
 
 pub(crate) const RENDER_RED: u32 = 0x0109_5274;
 

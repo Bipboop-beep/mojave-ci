@@ -1791,6 +1791,7 @@ fn prepares_regular_and_stinger_geometry_when_needed() {
     .family(&multibound::MULTIBOUND)
     .family(&scene::SCENE)
     .family(&setup::SETUP)
+    .family_with_doubles(&engine_typed::shader::SHADER)
     .goes_by_address(&[0x0040_30b0, 0x00a5_9d30])
     .goes_by_address(&[0x0063_3ba0])
     .goes_by_address(&[0x0094_db80])
@@ -1921,6 +1922,7 @@ fn prepares_stinger_leaf_geometry_and_skips_empty_children() {
     .family(&multibound::MULTIBOUND)
     .family(&scene::SCENE)
     .family(&setup::SETUP)
+    .family_with_doubles(&engine_typed::shader::SHADER)
     .goes_by_address(&[0x0063_3ba0, 0x0094_db80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(move |e, case| {
@@ -2024,6 +2026,7 @@ fn prepares_every_shape_of_the_block_only_with_lod_fixes() {
     .family(&multibound::MULTIBOUND)
     .family(&scene::SCENE)
     .family(&setup::SETUP)
+    .family_with_doubles(&engine_typed::shader::SHADER)
     .goes_by_address(&[0x0063_3ba0, 0x0094_db80])
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0043_a010, 0x0063_3c90, 0x006e_5cc0])

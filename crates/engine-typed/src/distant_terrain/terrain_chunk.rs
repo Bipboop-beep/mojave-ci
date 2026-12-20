@@ -720,7 +720,11 @@ pub fn prepare(e: &mut Engine, this: Ptr<BGSTerrainChunk>) {
         set_blend_weights(e, Ptr::new(property), 0.0, 0.0, 1.0)
     );
     let mesh = held(e, mesh_slot);
-    e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![mesh, 0u32, 0u32]);
+    typed_call!(
+        crate::shader::FAMILY,
+        SHADER_MANAGER_PREPARE_OBJECT,
+        crate::shader::manager::prepare_object(e, mesh, 0, 0)
+    );
     assign_scene_pointer(
         e,
         this.byte_add(BGSTerrainChunk::lighting_property.off),

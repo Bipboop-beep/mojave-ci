@@ -1391,9 +1391,12 @@ fn prepare_geometry_for_renderer(
 /// The geometry's shader and its updates, before the visibility update.
 fn set_shader_and_update(e: &mut Engine, geometry: impl Fn(&mut Engine) -> u32, property: u32) {
     let shader_id = e.call(SHADER_ID, &args![property]).u32();
-    let shader = e
-        .call(BS_SHADER_MANAGER_GET_SHADER, &args![shader_id])
-        .u32();
+    let shader = typed_call!(
+        crate::shader::FAMILY,
+        BS_SHADER_MANAGER_GET_SHADER,
+        crate::shader::manager::get_shader(e, shader_id)
+    )
+    .addr();
     let target = Ptr::new(geometry(e));
     typed_call!(
         setup::FAMILY,
