@@ -967,7 +967,6 @@ fn tile_getters_diff() {
         dispatch::tile::get_float(Ptr<_>, i32) -> f32
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_0f30])
     .inputs(&inputs)
     .setup(setup)
     .run()
@@ -977,7 +976,6 @@ fn tile_getters_diff() {
         dispatch::tile::get_string(Ptr<_>, i32) -> Ptr
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_0f30])
     .inputs(&inputs)
     .setup(setup)
     .run()
@@ -987,7 +985,6 @@ fn tile_getters_diff() {
         dispatch::tile::is_true(Ptr<_>, i32) -> bool
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_0f30])
     .inputs(&inputs)
     .setup(setup)
     .run()
@@ -1037,7 +1034,7 @@ fn tile_setters_diff() {
         dispatch::tile::set_float(Ptr<_>, i32, f32, u8)
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_1000])
+    .family(&crt::CRT)
     .inputs(&[
         Input::Of(&[0, 1, 2, 5, 100, 101]),
         Input::Of(SET_IDS),
@@ -1054,7 +1051,6 @@ fn tile_setters_diff() {
         dispatch::tile::set_string(Ptr<_>, i32, Ptr<_>, u8)
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_1000])
     .inputs(&[
         Input::Of(&[0, 1, 2, 5, 100, 101]),
         Input::Of(SET_IDS),
@@ -1064,6 +1060,7 @@ fn tile_setters_diff() {
         Input::Flag,
     ])
     .setup(|e, case| setter_case(e, case, case.word(2)))
+    .family(&crt::CRT)
     .run()
     .assert_same();
 }
@@ -1087,7 +1084,7 @@ fn tile_set_int_diff() {
         dispatch::tile::set_int(Ptr<_>, i32, i32)
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_1000])
+    .family(&crt::CRT)
     .inputs(&[
         Input::Of(&[0, 2, 5, 101]),
         Input::Of(SET_IDS),
@@ -1110,7 +1107,8 @@ fn tile_poke_diff() {
         dispatch::tile::poke(Ptr<_>, i32, f32)
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_12d0, 0x00a0_1000])
+    .family(&crt::CRT)
+    .translation_calls_plainly(&[0x00a0_12d0])
     .inputs(&[Input::Of(&[0, 2, 5, 101]), Input::Of(SET_IDS), Input::F32])
     .setup(|e, case| {
         setter_world(e);
@@ -1180,7 +1178,7 @@ fn tile_absolute_position_diff() {
         dispatch::tile::absolute_x(Ptr<_>) -> f32
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_11b0, 0x00a0_0f30])
+    .translation_calls_plainly(&[0x00a0_11b0])
     .inputs(&inputs)
     .float_sweep(32)
     .setup(setup)
@@ -1191,7 +1189,7 @@ fn tile_absolute_position_diff() {
         dispatch::tile::absolute_y(Ptr<_>) -> f32
     ))
     .family(&dispatch::DISPATCH)
-    .translation_calls_plainly(&[0x00a0_11b0, 0x00a0_0f30])
+    .translation_calls_plainly(&[0x00a0_11b0])
     .inputs(&inputs)
     .float_sweep(32)
     .setup(setup)
@@ -1538,7 +1536,7 @@ fn find_by_path_diff() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&crt::CRT)
-    .translation_calls_plainly(&[0x00a0_18d0, 0x00a0_3d40, 0x00a0_3da0, 0x00a0_8f20])
+    .translation_calls_plainly(&[0x00a0_3da0, 0x00a0_8f20])
     .inputs(&[
         Input::Of(&[1, 2, 3, 5, 7, 8, 9]),
         Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17]),

@@ -233,10 +233,6 @@ impl Families for Diff {
             // length in its own body: the translation's getter (`0043d4d0`), interpolation (`004b3ab0`),
             // point difference (`00439ef0`) and squared length (`004a7290`) calls are left out.
             .ignore_calls(&[0x0043_d4d0, 0x004b_3ab0, 0x0043_9ef0, 0x004a_7290])
-            // The translated tile getters and setters (reached by address from the translated compass)
-            // find and make the trait value by plain Rust calls; the typed ones by
-            // `typed_call!` (as in `menu_tiles`).
-            .translation_calls_plainly(&[0x00a0_0f30, 0x00a0_1000])
             .float_ulps(ULPS)
     }
 }

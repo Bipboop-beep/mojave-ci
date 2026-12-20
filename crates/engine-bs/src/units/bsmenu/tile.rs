@@ -1766,7 +1766,7 @@ pub fn fn_00a01160(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 /// The float of trait `trait_id` (`Tile::Value::fValue`), 0.0 when the tile
 /// has no such trait.
 pub fn fn_00a011b0(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> f32 {
-    let value: Ptr<TileValue> = tile_get_value(e, this, trait_id).cast();
+    let value: Ptr<TileValue> = e.call(0x00a0_0f30, &args![this, trait_id]).ptr();
     if value.is_null() {
         0.0
     } else {
@@ -1778,7 +1778,7 @@ pub fn fn_00a011b0(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> f32 {
 /// `Tile::GetString` (Xbox PDB): the string of trait `trait_id`
 /// (`Tile::Value::strValue`), null when the tile has no such trait.
 pub fn tile_get_string(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> Ptr {
-    let value: Ptr<TileValue> = tile_get_value(e, this, trait_id).cast();
+    let value: Ptr<TileValue> = e.call(0x00a0_0f30, &args![this, trait_id]).ptr();
     if value.is_null() {
         Ptr::NULL
     } else {
@@ -1789,7 +1789,7 @@ pub fn tile_get_string(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> Ptr {
 // Translated from 00a01230 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `Tile::IsTrue` (Xbox PDB): the trait exists and its float is not 0.0.
 pub fn tile_is_true(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> bool {
-    let value: Ptr<TileValue> = tile_get_value(e, this, trait_id).cast();
+    let value: Ptr<TileValue> = e.call(0x00a0_0f30, &args![this, trait_id]).ptr();
     if value.is_null() {
         return false;
     }
@@ -1810,7 +1810,7 @@ pub fn tile_poke(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, value: f32) {
 /// Sets the float of trait `trait_id` (creating the trait when needed)
 /// through `Tile::Value::SetFloat(value, flag)`, under `Tile::Lock`.
 pub fn fn_00a012d0(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, value: f32, flag: u8) {
-    let trait_value = tile_get_or_create_value(e, this, trait_id);
+    let trait_value = e.call(0x00a0_1000, &args![this, trait_id]).ptr::<()>();
     if !trait_value.is_null() {
         lock(e);
         e.call(VALUE_SET_FLOAT, &args![trait_value, value, u32::from(flag)]);
@@ -1822,7 +1822,7 @@ pub fn fn_00a012d0(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, value: f32, f
 /// Sets the string of trait `trait_id` (creating the trait when needed)
 /// through `Tile::Value::SetString(string, flag)`, under `Tile::Lock`.
 pub fn fn_00a01350(e: &mut Engine, this: Ptr<Tile>, trait_id: i32, string: Ptr, flag: u8) {
-    let trait_value = tile_get_or_create_value(e, this, trait_id);
+    let trait_value = e.call(0x00a0_1000, &args![this, trait_id]).ptr::<()>();
     if !trait_value.is_null() {
         lock(e);
         e.call(

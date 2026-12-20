@@ -4127,26 +4127,16 @@ fn set_needs_update() {
         0x00a0_74d0,
         tile_graph::set_needs_update(Ptr<Tile>, u32)
     ))
-    .setup(|e, _| {
+    .inputs(&[
+        engine_core::typed::diff::Input::Of(&[UPDATE_POSITION, UPDATE_COLOR, FLAG_PROMOTED]),
+        engine_core::typed::diff::Input::Of(&[0, FLAG_DIRTY]),
+    ])
+    .setup(|e, c| {
         tile_engine(e, 0x00a0_74d0);
-        let queued = Rc::new(RefCell::new(vec![]));
-        let seen = queued.clone();
-        e.register_double(LIST_ADD_TAIL, move |e, a| {
-            assert_eq!(a[0], DIRTY_TILES_LIST);
-            seen.borrow_mut().push(e.mem.u32(a[1]));
-            Ret::default()
-        });
+        e.register_double(LIST_ADD_TAIL, |_, _| Ret::default());
         let tile = typed_tile(e, TYPE_RECT);
-        e.set(tile, Tile::uiFlags, UPDATE_POSITION);
-        e.call(0x00a0_7530, &args![tile, UPDATE_COLOR]);
-        assert_eq!(
-            e.get(tile, Tile::uiFlags),
-            UPDATE_POSITION | UPDATE_COLOR | FLAG_DIRTY
-        );
-
-        e.call(0x00a0_7530, &args![tile, UPDATE_COLOR]);
-        e.call(0x00a0_7530, &args![tile, FLAG_DIRTY]);
-        args![tile, FLAG_PROMOTED].to_vec()
+        e.set(tile, Tile::uiFlags, UPDATE_POSITION | c.word(1));
+        args![tile, c.word(0)].to_vec()
     })
     .run()
     .assert_same();
@@ -5178,18 +5168,24 @@ fn next_entry() {
         0x00a0_c850,
         tile_graph::next_entry(Ptr<NiTPointerMap>, u32, u32, u32)
     ))
-    .setup(|e, _| {
+    .inputs(&[engine_core::typed::diff::Input::Of(&[1, 2, 3])])
+    .setup(|e, c| {
         batch4_engine(e, 0x00a0_c850);
         install_map_vtable(e);
         let map = make_map(e, 4, false);
-        for (key, value) in [(1, 10), (5, 50), (2, 20), (3, 30)] {
-            e.call(0x00a0_c6c0, &args![map, key, value]);
-        }
         let table = e.get(map, NiTPointerMap::m_ppkHashTable);
+        for key in [1u32, 5, 2, 3] {
+            let bucket = table + 4 * (key % 4);
+            let node = e.mem.alloc(12);
+            e.mem.set_u32(node, e.mem.u32(bucket));
+            e.mem.set_u32(node + 4, key);
+            e.mem.set_u32(node + 8, key * 10);
+            e.mem.set_u32(bucket, node);
+        }
+        e.mem.set_u32(map.addr() + 12, 4);
         let slot = e.mem.alloc(12);
-        let (key_out, value_out) = (slot + 4, slot + 8);
-        e.mem.set_u32(slot, e.mem.u32(table + 4));
-        args![map, slot, key_out, value_out].to_vec()
+        e.mem.set_u32(slot, e.mem.u32(table + 4 * c.word(0)));
+        args![map, slot, slot + 4, slot + 8].to_vec()
     })
     .run()
     .assert_same();
@@ -5236,9 +5232,11 @@ fn insert_after() {
         batch4_engine(e, 0x00a0_ca70);
         let list: Ptr<NiTPointerList> = e.new_object();
         let slot = e.mem.alloc(4);
-        e.mem.set_u32(slot, 1);
-        e.call(0x00a0_c9f0, &args![list, slot]);
-        let first = e.get(list, NiTPointerList::m_pkHead);
+        let first = e.mem.alloc(12);
+        e.mem.set_u32(first + 8, 1);
+        e.set(list, NiTPointerList::m_pkHead, first);
+        e.set(list, NiTPointerList::m_pkTail, first);
+        e.set(list, NiTPointerList::m_uiCount, 1);
 
         e.mem.set_u32(slot, 3);
         args![list, first, slot].to_vec()
