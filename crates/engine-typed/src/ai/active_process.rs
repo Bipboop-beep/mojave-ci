@@ -496,7 +496,6 @@ const DEFAULT_TALK_DISTANCE: u32 = 0x0102_226c;
 const DEGREES_SETTING: u32 = 0x011c_da1c;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DELAY_FROM_FATIGUE: u32 = 0x0064_34f0;
-const DELETE_ATTACHED_ARROWS: u32 = 0x008c_ddd0;
 const DETECTED_ACTOR_LIST: u32 = 0x25c;
 const DETECTION_CHECK_DEAD_TALK: u32 = 0x2c6;
 const DETECTION_CLOSE_DISTANCE: u32 = 0x0101_1590;
@@ -16399,7 +16398,11 @@ pub fn process_travel(
             }
         }
         if e.mem.i16(process + PROCESS_SHOTS_FIRED) != 0 {
-            e.call(DELETE_ATTACHED_ARROWS, &args![location_ref, 1u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008c_ddd0,
+                crate::ai::attached_arrows::delete_attached(e, crate::word_as(location_ref), true)
+            );
             e.mem.set_i16(process + PROCESS_SHOTS_FIRED, 0);
             e.mem.set_i16(process + PROCESS_SHOTS_TO_FIRE, -1);
         }

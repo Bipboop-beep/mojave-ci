@@ -202,6 +202,11 @@ fn stand_ins(e: &mut Engine) {
         0x011d_d000,
         0x011d_e000,
         0x011f_2000,
+        0x011f_4000,
+        0x0101_3000,
+        0x0101_7000,
+        0x0102_2000,
+        0x0520_0000,
     ] {
         e.map(page, 0x1000);
     }
@@ -238,8 +243,23 @@ fn stand_ins(e: &mut Engine) {
         0x0095_0a60 => 0x30, 0x0043_7bf0 => 0x31, 0x0043_7bd0 => 0x32, 0x0067_0b90 => 0x33,
         0x0067_0fc0 => 0x34, 0x0082_6b40 => 0x35, 0x0082_6b90 => 0x36, 0x0040_1000 => 0x37,
         0x0067_f3c0 => 0x39, 0x0067_1d30 => 0x3a, 0x0067_0b30 => 0x3b,
-        0x00ec_43fb => 0x3d, 0x009e_d0d0 => 0x3e,
+        0x00ec_43fb => 0x3d,
     );
+    // A real back-up package now runs here. Keep the fixture's allocator and
+    // intercept only the package setters, target lifetime and world queries.
+    for address in [
+        0x0067_f1f0,
+        0x0067_2fc0,
+        0x007b_3fa0,
+        0x0068_00b0,
+        0x0068_0110,
+        0x0067_4d70,
+        0x0057_5d70,
+        0x006d_7110,
+    ] {
+        e.register(address, |_, _| Ret::default());
+    }
+    e.register(0x0067_ff70, |_, a| ret(a[0]));
     // The heading's normalization (`004b1480`) and the calendar's hour, in ST0.
     e.register(0x004b_1480, logged_float::<0x0e>);
     e.register(0x0086_7da0, logged_float::<0x19>);
@@ -286,10 +306,11 @@ fn world(e: &mut Engine, seed: u32, gates: u64) -> World {
     let first_person = e.mem.alloc(0x40);
     let weapon = e.mem.alloc(0x10);
     let weapon_form = e.mem.alloc(0x10);
-    let cell = e.mem.alloc(0x10);
+    let cell = e.mem.alloc(0x30);
     let made = e.mem.alloc(0x100);
     let block = e.mem.alloc(0x10);
-    let back_up = e.mem.alloc(0x40);
+    let back_up = e.mem.alloc(0x90);
+    e.mem.set_u32(back_up + 0x30, block);
     e.mem
         .set_u32(PLAYER, if on(PLAYER_IS) { actor } else { other });
     // The actor: its process, mover, talking byte, form word and evaluation bytes.
@@ -785,6 +806,22 @@ fn actor_p4_packages_new_packages() {
         actor_packages::start_back_up_package(Ptr<_>)
     ))
     .on_world(&BACK_UP_PACKAGE, &[], |w, _, _| vec![w.actor])
+    .goes_by_address(&[
+        0x0067_f1f0,
+        0x0067_ff70,
+        0x0067_2fc0,
+        0x007b_3fa0,
+        0x0068_00b0,
+        0x0068_0110,
+        0x0067_4d70,
+        0x0042_5fd0,
+        0x0043_9ef0,
+        0x004a_0c10,
+        0x0045_bb20,
+        0x0043_9e90,
+        0x0057_5d70,
+        0x006d_7110,
+    ])
     .run()
     .assert_same();
 }

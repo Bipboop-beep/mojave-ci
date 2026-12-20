@@ -343,7 +343,7 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
         &[0x4120_0000, 0, 0x8000_0000, 0x7f80_0001, 0x3f80_0001],
         Kind::Plain,
     ), // Calendar::GetHour
-    (0x008c_6ca0, &[OTHER, FORM_B], Kind::Plain), // CreateActorPackageData
+    (0x008c_6ca0, &[OTHER, FORM_B], Kind::Typed), // CreateActorPackageData
     (0x0085_7a10, UNREAD, Kind::Extra), // SaveNumericID
     (0x0085_7aa0, IDS, Kind::ReadExtra), // LoadNumericID
     (0x0086_48e0, IDS, Kind::ReadWord), // LoadFormID_ov2
@@ -502,6 +502,7 @@ fn scripted_calls(
 /// they ran as themselves in the Diffs: to count their calls (and, for the remove, to end a loop
 /// until empty). The script leaves them out.
 const REACH_DOUBLES: &[(u32, Kind)] = &[
+    (0x008c_6ca0, Kind::Plain),
     (0x0093_7730, Kind::Plain),
     (0x0090_5330, Kind::Remove),
     (0x0093_7160, Kind::Plain),
@@ -616,6 +617,17 @@ fn register(e: &mut Engine, addr: u32, block: u32, kind: Kind) {
             } else {
                 answer
             }
+        } else if kind == Kind::Read
+            && a[2] == 1
+            && a[1] == e.mem.u32(self::block(double(0x0086_48e0)) + 0x28) + 5
+        {
+            // The data tag is five bytes past the form ID local. Supply a guard record
+            // or the absent sentinel, since the loader calls slot 0x10 directly.
+            if answer == 0xff {
+                0xff
+            } else {
+                14
+            }
         } else {
             answer
         };
@@ -704,6 +716,10 @@ impl World {
             buffer: 0,
         };
         e.map(CONTROL, 0x2000);
+        e.map(0x0109_3000, 0x1000);
+        // GuardActorPackageData can load itself and be deleted by Clear.
+        e.mem.set_u32(0x0109_33c8 + 0x10, VT_FN + 0x10);
+        e.mem.set_u32(0x0109_33c8, VT_FN);
         e.map(BUFFER, 0x2_0000);
         // `MiddleHighProcess::GetProcedureIndexRunning` (`0091ec20`, in slot 0x280 below) asks slots
         // 0x20c and 0x21c too, and `HighProcess`'s level copy (`008d9fa0`) slot 0x78 (`008d9ff8`):
@@ -1408,6 +1424,7 @@ fn current_package() {
         let package = w.one_of(&[0, FORM_A, FORM_B]);
         vec![w.process(), package, w.word()]
     })
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1539,6 +1556,7 @@ fn save_and_load() {
     ))
     .in_world(&MOST, |w| w.process_and(3))
     .goes_by_address(&[0x0085_79e0])
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1578,6 +1596,7 @@ fn save_and_load_of_a_buffer() {
         base_process::load_game_buffer(Ptr, u32)
     ))
     .in_world(&MANY, |w| w.with_buffer(false))
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1605,6 +1624,7 @@ fn save_and_load_of_a_buffer() {
     .in_world(&MANY, |w| w.with_buffer(false))
     // The package's typed `FinishLoadGame` reads and clears flag 0 (`008c6b00`, `008c6920`) in place.
     .ignore_calls(&[0x008c_6b00, 0x008c_6920])
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(0x008d_1070, base_process::revert_buffer(Ptr, u32)))
@@ -1782,6 +1802,7 @@ fn low_process_load_first_seeds() {
     .allow_nan_payloads()
     .goes_by_address(&[0x0085_79e0])
     .goes_by_address(&[0x0066_e920])
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }
@@ -1797,6 +1818,7 @@ fn low_process_load_last_seeds() {
     .allow_nan_payloads()
     .goes_by_address(&[0x0085_79e0])
     .goes_by_address(&[0x0066_e920])
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }
@@ -1812,6 +1834,7 @@ fn middle_low_process_load_first_seeds() {
     .allow_nan_payloads()
     .goes_by_address(&[0x0085_79e0])
     .goes_by_address(&[0x0066_e920])
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }
@@ -1827,6 +1850,7 @@ fn middle_low_process_load_last_seeds() {
     .allow_nan_payloads()
     .goes_by_address(&[0x0085_79e0])
     .goes_by_address(&[0x0066_e920])
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }
@@ -1842,6 +1866,7 @@ fn low_process_save_and_load_of_a_buffer() {
         .in_world(&MOST, World::low_buffer)
         .ignore_calls(LOW_IN_PLACE)
         .goes_by_address(&[0x0066_e920])
+        .goes_by_address(&[0x0067_d920])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_0a60, low_process::revert_buffer(Ptr, u32)))
@@ -1866,6 +1891,7 @@ fn low_process_save_and_load_of_a_buffer() {
     .in_world(&MANY, World::low_buffer)
     .ignore_calls(LOW_IN_PLACE)
     .goes_by_address(&[0x0066_e920])
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1920,6 +1946,7 @@ fn package_record() {
         let package = w.one_of(&[0, FORM_A, FORM_B]);
         vec![w.package(), package, w.word()]
     })
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_6130, actor_package::move_to(Ptr, Ptr)))
@@ -1960,6 +1987,7 @@ fn package_save_and_load() {
     Diff::new(entry!(0x008c_6320, actor_package::load_game(Ptr, u32, u32)))
         .in_world(&MOST, |w| w.package_and(2))
         .goes_by_address(&[0x0085_79e0])
+        .goes_by_address(&[0x0067_d920])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1990,6 +2018,7 @@ fn package_save_and_load_of_a_buffer() {
         actor_package::load_game_buffer(Ptr, Ptr)
     ))
     .in_world(&MOST, |w| w.with_buffer(true))
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -2010,6 +2039,7 @@ fn package_save_and_load_of_a_buffer() {
     .in_world(&MOST, |w| w.with_buffer(true))
     // The typed version reads and clears flag 0 (`008c6b00`, `008c6920`) in place.
     .ignore_calls(&[0x008c_6b00, 0x008c_6920])
+    .goes_by_address(&[0x0067_d920])
     .run()
     .assert_same();
 }

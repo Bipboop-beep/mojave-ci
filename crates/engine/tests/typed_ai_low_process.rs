@@ -3503,6 +3503,7 @@ fn targets_greetings_and_schedules() {
         0x0097_ede0,
     ])
     .goes_by_address(&[0x0042_5fd0])
+    .goes_by_address(&[0x0067_d920, 0x005e_04c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3728,6 +3729,7 @@ fn acquire_lists_procedures_and_loads() {
     .ignore_calls(&[0x0055_9450])
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x0067_d920, 0x005e_04c0])
     .run()
     .assert_same();
 }

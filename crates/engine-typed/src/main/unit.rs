@@ -1654,7 +1654,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             0x0071_3d80,
             crate::ai::actor_update::thread_table(e)
         );
-        e.call(0x008c_73a0, &args![manager]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008c_73a0,
+            crate::ai::package_data::release_task_threads(e, crate::word_as(manager))
+        );
     }
     typed_call!(
         crate::dispatch::FAMILY,

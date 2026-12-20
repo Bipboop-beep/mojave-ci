@@ -279,7 +279,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 );
                 let count = typed_call!(super::FAMILY, 0x0057_0f60, fn_00570f60(e));
                 if (count as i32) > 0 {
-                    e.call(0x008c_ddd0, &args![me, 1u32]);
+                    typed_call!(
+                        crate::ai::FAMILY,
+                        0x008c_ddd0,
+                        crate::ai::attached_arrows::delete_attached(e, crate::word_as(me), true)
+                    );
                 }
             }
             if actor == 0 || actor == e.global::<u32>(GLOBAL_PLAYER) {

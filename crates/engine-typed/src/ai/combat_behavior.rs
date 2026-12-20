@@ -1164,9 +1164,11 @@ pub fn actor_value_cache_set_cached_actor_value_out_of_date(
             .addr()
             .wrapping_add((u32::from_ne_bytes(actor_value.to_ne_bytes())).wrapping_mul(STRIDE));
         e.mem.set_u8(entry, 1);
-        e.inline_helper().call(
-            0x008c_6f70,
-            &args![this, u32::from_ne_bytes(actor_value.to_ne_bytes())],
+        engine_core::typed_call!(
+            crate::ai::FAMILY, 0x008c_6f70,
+            crate::ai::package_data::invalidate_dependents(
+                e, crate::word_as(this), u32::from_ne_bytes(actor_value.to_ne_bytes())
+            ); inline
         );
     }
 }
@@ -2454,7 +2456,12 @@ pub fn low_process_should_update_combat_controller_or_end_combat(
         crate::ai_queries::queries::package_type(e, crate::word_as(next))
     ))
     .u32();
-    let data = e.call(0x008c_6ca0, &args![kind]).u32();
+    let data = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_6ca0,
+        crate::ai::package_data::create_package_data(e, crate::word_as(kind))
+    )
+    .addr();
     if data != 0 {
         engine_core::typed_call!(
             crate::extra_data::FAMILY,

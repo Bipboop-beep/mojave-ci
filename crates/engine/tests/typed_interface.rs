@@ -7590,6 +7590,9 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x008c_49b7, "ai"),
         (0x008c_7c4e, "ai"),
         (0x008c_7e18, "ai"),
+        // JIP G42 supplies the move-away distance for the two back-up point queries.
+        (0x009e_d3f8, "ai"),
+        (0x009e_d528, "ai"),
         // JIP LN NVSE's combat controller seams, kept with e.site: the constructor's cleared size and
         // its InitCombatControllerHook, and the controller size of `CombatManager`'s AddCombatant,
         // AddGroupMember and AddPretendCombatant.

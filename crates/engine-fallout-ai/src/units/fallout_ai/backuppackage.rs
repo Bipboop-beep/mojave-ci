@@ -165,9 +165,13 @@ pub fn back_up_package_initialize_back_up_package(
         if cell != 0 {
             let found = e.with_stack(0xc, |e, out| {
                 let result = if e.call(CELL_TEST, &args![cell]).bool() {
-                    fn_009ed380(e, out.addr(), actor, reference)
+                    e.inline_helper()
+                        .call(0x009e_d380, &args![out, actor, reference])
+                        .u32()
                 } else {
-                    fn_009ed4b0(e, out.addr(), actor, reference)
+                    e.inline_helper()
+                        .call(0x009e_d4b0, &args![out, actor, reference])
+                        .u32()
                 };
                 [
                     e.mem.u32(result),
