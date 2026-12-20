@@ -40,8 +40,12 @@ use engine_typed::{crt, culling, pathing, render};
 mod base_property;
 #[path = "typed_shader/beam.rs"]
 mod beam;
+#[path = "typed_shader/bolt.rs"]
+mod bolt;
 #[path = "typed_shader/bolt_effect.rs"]
 mod bolt_effect;
+#[path = "typed_shader/bolt_property.rs"]
+mod bolt_property;
 #[path = "typed_shader/bs_shader.rs"]
 mod bs_shader;
 #[path = "typed_shader/constant_map.rs"]
@@ -110,8 +114,14 @@ mod fog_effect;
 mod fog_property;
 #[path = "typed_shader/fog_stages.rs"]
 mod fog_stages;
+#[path = "typed_shader/frond.rs"]
+mod frond;
+#[path = "typed_shader/frond_maps.rs"]
+mod frond_maps;
 #[path = "typed_shader/grass.rs"]
 mod grass;
+#[path = "typed_shader/hair_passes.rs"]
+mod hair_passes;
 #[path = "typed_shader/image_space.rs"]
 mod image_space;
 #[path = "typed_shader/lighting_links.rs"]
@@ -188,6 +198,8 @@ mod texture_set;
 mod tile;
 #[path = "typed_shader/tile_clone.rs"]
 mod tile_clone;
+#[path = "typed_shader/tile_maps.rs"]
+mod tile_maps;
 #[path = "typed_shader/tile_property.rs"]
 mod tile_property;
 #[path = "typed_shader/tree_property.rs"]

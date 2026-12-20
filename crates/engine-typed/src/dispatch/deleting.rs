@@ -456,7 +456,11 @@ pub fn delete_effect_0360(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bc1540
 pub fn delete_bolt_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bc_0f80, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_0f80,
+        crate::shader::bolt::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x194)
 }
 
@@ -492,7 +496,11 @@ pub fn delete_debug_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bd2fd0
 pub fn delete_shader_five(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bd_2c40, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_2c40,
+        crate::shader::frond::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xa8)
 }
 

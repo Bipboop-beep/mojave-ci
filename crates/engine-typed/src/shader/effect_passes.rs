@@ -98,7 +98,7 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 
 use super::shader_inline::{compile_source, set_up_sources, ShaderBuffers, ShaderSource};
 
-fn allocate_array(e: &mut Engine, count: u32, size: u32) -> u32 {
+pub(super) fn allocate_array(e: &mut Engine, count: u32, size: u32) -> u32 {
     let bytes = count.saturating_mul(size);
     e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, bytes]).u32()
 }

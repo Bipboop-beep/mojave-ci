@@ -39,7 +39,9 @@ pub mod accumulator;
 pub mod base_property;
 pub mod batch;
 pub mod beam;
+pub mod bolt;
 pub mod bolt_effect;
+pub mod bolt_property;
 pub mod bs_shader;
 pub mod constant_map;
 pub mod constants;
@@ -88,8 +90,11 @@ pub mod effects;
 pub mod fog_effect;
 pub mod fog_property;
 pub mod fog_stages;
+pub mod frond;
+pub mod frond_maps;
 pub mod geometry;
 pub mod grass;
+pub mod hair_passes;
 pub mod image_space;
 pub mod layout;
 pub mod lighting;
@@ -134,6 +139,7 @@ pub mod texture_set;
 pub mod textures;
 pub mod tile;
 pub mod tile_clone;
+pub mod tile_maps;
 pub mod tile_property;
 pub mod tree_property;
 pub mod unlit;
@@ -209,6 +215,111 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00bd_3000, frond_maps::create_maps(Ptr)),
+        entry!(0x00bd_2730, frond::load(Ptr)),
+        entry!(0x00bd_2b60, frond::construct(Ptr) -> Ptr),
+        entry!(0x00bd_2c40, frond::destroy(Ptr)),
+        entry!(0x00bd_2d50, frond::load_pass(Ptr)),
+        entry!(0x00bd_2e70, frond::create() -> Ptr),
+        entry!(0x00bc_aff0, tile_maps::create_maps(Ptr)),
+        entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32),
+        entry!(
+            0x00bc_1b90,
+            bolt_property::setup_geometry(Ptr<bolt_property::BoltShaderProperty>, u32) -> u32
+        ),
+        entry!(
+            0x00bc_1ba0,
+            bolt_property::shift_segments(Ptr<bolt_property::BoltShaderProperty>, f32)
+        ),
+        entry!(
+            0x00bc_1c10,
+            bolt_property::cut_back(Ptr<bolt_property::BoltShaderProperty>, i32) -> i32
+        ),
+        entry!(
+            0x00bc_1c70,
+            bolt_property::drop_front(Ptr<bolt_property::BoltShaderProperty>, i32)
+        ),
+        entry!(
+            0x00bc_1cc0,
+            bolt_property::timed_drop(Ptr<bolt_property::BoltShaderProperty>, f32, f32)
+        ),
+        entry!(
+            0x00bc_1d40,
+            bolt_property::construct(
+                Ptr<bolt_property::BoltShaderProperty>,
+            ) -> Ptr<bolt_property::BoltShaderProperty>
+        ),
+        entry!(
+            0x00bc_1fa0,
+            bolt_property::destroy(Ptr<bolt_property::BoltShaderProperty>)
+        ),
+        entry!(
+            0x00bc_2020,
+            bolt_property::clone_property(Ptr<bolt_property::BoltShaderProperty>, u32) -> u32
+        ),
+        entry!(
+            0x00bc_20a0,
+            bolt_property::place_segment(
+                Ptr<bolt_property::BoltShaderProperty>,
+                i32,
+                i32,
+                i32,
+                i32,
+            )
+        ),
+        entry!(
+            0x00bc_2360,
+            bolt_property::reset(Ptr<bolt_property::BoltShaderProperty>)
+        ),
+        entry!(
+            0x00bc_2510,
+            bolt_property::delete(
+                Ptr<bolt_property::BoltShaderProperty>,
+                u8,
+            ) -> Ptr<bolt_property::BoltShaderProperty>
+        ),
+        entry!(
+            0x00bc_2540,
+            bolt_property::passes(
+                Ptr<bolt_property::BoltShaderProperty>,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+            ) -> u32
+        ),
+        entry!(
+            0x00bc_2590,
+            bolt_property::grow(Ptr<bolt_property::BoltShaderProperty>, i32)
+        ),
+        entry!(
+            0x00bc_2660,
+            bolt_property::grow_by_distance(Ptr<bolt_property::BoltShaderProperty>, f32, f32)
+        ),
+        entry!(
+            0x00bc_2740,
+            bolt_property::update(Ptr<bolt_property::BoltShaderProperty>, f32, f32, f32, u32)
+        ),
+        entry!(
+            0x00bc_28b0,
+            bolt_property::dispatch(Ptr<bolt_property::BoltShaderProperty>, f32, f32, f32, u32)
+        ),
+        entry!(
+            0x00bc_28f0,
+            bolt_property::viewer_strings(Ptr<bolt_property::BoltShaderProperty>, u32)
+        ),
+        entry!(0x00bc_0b70, bolt::segment_indices() -> u32),
+        entry!(0x00bc_0c90, bolt::construct(Ptr, Ptr) -> Ptr),
+        entry!(0x00bc_0f80, bolt::destroy(Ptr)),
+        entry!(0x00bc_10e0, bolt::create() -> Ptr),
+        entry!(0x00bc_1210, bolt::setup_pass(Ptr)),
+        entry!(0x00bc_1470, bolt::stop(u32, u32)),
+        entry!(0x00bc_1570, bolt::load_pass(Ptr) -> bool),
+        entry!(0x00bc_15a0, bolt::geometry() -> u32),
+        entry!(0x00bc_18d0, bolt::start(u32) -> u32),
+        entry!(0x00bc_1950, bolt::create_maps(Ptr)),
         entry!(0x00bd_16f0, debug_passes::load(Ptr)),
         entry!(0x00bd_1940, debug_passes::reload(Ptr)),
         entry!(0x00bd_1950, debug_passes::construct(Ptr) -> Ptr),
