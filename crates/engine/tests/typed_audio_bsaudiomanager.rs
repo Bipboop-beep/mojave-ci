@@ -307,6 +307,26 @@ fn message_pop(e: &mut Engine, stack: u32) -> u32 {
     0
 }
 
+fn install_tail_links(e: &mut Engine) {
+    e.register(0x0043_a010, |e, _| ret(e.mem.alloc(12))); // new node
+    e.register(0x00a1_1db0, |e, a| {
+        // link a node at the tail
+        let node = a[1];
+        let tail = e.mem.u32(a[0] + 4);
+        e.mem.set_u32(node, 0);
+        e.mem.set_u32(node + 4, tail);
+        if tail != 0 {
+            e.mem.set_u32(tail, node);
+        } else {
+            e.mem.set_u32(a[0], node);
+        }
+        e.mem.set_u32(a[0] + 4, node);
+        let count = e.mem.u32(a[0] + 8);
+        e.mem.set_u32(a[0] + 8, count.wrapping_add(1));
+        Ret::default()
+    });
+}
+
 /// Every external callee the batch's code reaches, with a stand-in that keeps a plain
 /// implementation of its effect.
 fn world(e: &mut Engine) {
@@ -542,23 +562,7 @@ fn world(e: &mut Engine) {
         e.mem.free(node);
         ret(element)
     });
-    e.register(0x0043_a010, |e, _| ret(e.mem.alloc(12))); // new node
-    e.register(0x00a1_1db0, |e, a| {
-        // link a node at the tail
-        let node = a[1];
-        let tail = e.mem.u32(a[0] + 4);
-        e.mem.set_u32(node, 0);
-        e.mem.set_u32(node + 4, tail);
-        if tail != 0 {
-            e.mem.set_u32(tail, node);
-        } else {
-            e.mem.set_u32(a[0], node);
-        }
-        e.mem.set_u32(a[0] + 4, node);
-        let count = e.mem.u32(a[0] + 8);
-        e.mem.set_u32(a[0] + 8, count.wrapping_add(1));
-        Ret::default()
-    });
+    install_tail_links(e);
     e.register(0x00ae_7f90, |e, a| ret(list_remove_head(e, a[0])));
     e.register(0x00ae_8bf0, |e, a| {
         list_append(e, a[0], e.mem.u32(a[1]));
@@ -1779,6 +1783,82 @@ fn bsaudiomanager_00add960() {
         let queue = e.mem.alloc(0x50);
         install_vtable(e, queue, &[(0x48, SLOT_UPDATE)]);
         e.mem.set_u32(LOAD_QUEUE, queue);
+        vec![this.addr(), sound]
+    })
+    .run()
+    .assert_same();
+}
+
+/// A fresh file reaches both the real task constructor and the pointer-list append.
+/// The queue sees the new task before the manager adds it to its loading list.
+#[test]
+fn fresh_sound_queues_a_load_task() {
+    Diff::new(entry!(
+        0x00ad_d960,
+        audio::bsaudiomanager::fn_00add960(Ptr<BSAudioManager>, u32)
+    ))
+    .family(&audio::AUDIO)
+    .family(&engine_typed::bs_audio::BS_AUDIO)
+    .goes_by_address(&[0x00c3_ce60, 0x00af_4310, 0x00c3_cee0, 0x00c3_cf60])
+    .goes_by_address(&[0x0043_a010, 0x00a1_1db0])
+    .inputs(&[Input::Flag])
+    .setup(|e, case| {
+        for page in [0x011f_6000, 0x011f_7000, 0x0120_2000] {
+            e.map(page, 0x1000);
+        }
+        e.mem.set_u32(AUDIO, AUDIO_OBJECT);
+        e.mem.set_u8(AUDIO_OBJECT + 4, 1);
+        let this = e.new_object::<BSAudioManager>();
+        let sound = e.mem.alloc(0x200);
+        e.mem.set_cstr(sound + 0x36, b"data\\sound\\fresh.wav");
+        e.mem.set_u32(sound + 0x144, 0x55);
+        e.mem.set_u32(sound + 0x148, 0x66);
+        let task = if case.word(0) == 0 {
+            0
+        } else {
+            e.mem.alloc(0x38)
+        };
+        let queue = e.mem.alloc(4);
+        install_vtable(e, queue, &[(0x48, SLOT_UPDATE)]);
+        e.mem.set_u32(LOAD_QUEUE, queue);
+        install_tail_links(e);
+        e.register(0x00fd_f05c, |_, _| Ret::default());
+        e.register_double(0x00fd_f100, move |e, a| {
+            if a[0] == this.addr() + 0x10c {
+                let list = this.addr() + 0x124;
+                assert_eq!(e.mem.u32(list + 8), 1);
+                assert_eq!(e.mem.u32(e.mem.u32(list) + 8), task);
+            }
+            Ret::default()
+        });
+        e.register_double(0x00aa_3e40, move |_, a| {
+            assert_eq!(a[1], 0x38);
+            ret(task)
+        });
+        e.register(0x00c3_ce60, |_, a| ret(a[0]));
+        e.register(0x00af_4310, |e, a| {
+            assert_eq!(e.mem.cstr(a[0]), b"data\\sound\\fresh.wav");
+            e.mem.set_cstr(a[1], b"sound\\fresh.wav");
+            ret(0)
+        });
+        e.register(0x00c3_cee0, |e, a| {
+            assert_eq!(e.mem.cstr(a[1]), b"sound\\fresh.wav");
+            ret(0)
+        });
+        e.register(0x00c3_cf60, |_, a| {
+            assert_eq!(a[1], 3);
+            ret(0)
+        });
+        e.register_double(SLOT_UPDATE, move |e, a| {
+            assert_eq!(a, &[queue, task]);
+            assert_eq!(e.mem.u32(this.addr() + 0x12c), 0);
+            assert_eq!(e.mem.u32(sound + 8), 0x8000);
+            assert_eq!(e.mem.u32(sound + 0x10), 0x1000);
+            if task != 0 {
+                assert_eq!(e.mem.u32(task + 0x30), sound);
+            }
+            ret(0)
+        });
         vec![this.addr(), sound]
     })
     .run()
