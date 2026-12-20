@@ -1,12 +1,10 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::dispatch::{menu_archive, DISPATCH};
 
 use engine_typed::dispatch::widget::Tile;
-use menu_archive::BuildStorage;
 use menu_archive::Menu;
-use menu_archive::XmlStorage;
 const FADE_SHOWN: i32 = 1;
 const FADING_OUT: i32 = 2;
 const FADING_IN: i32 = 8;
@@ -435,13 +433,12 @@ fn remove_xml() {
 #[test]
 fn parsed_template() {
     check(entry!(0x00a1_cb30, menu_archive::parsed_template(Ptr) -> Ptr<BuildStorage>))
-        .setup(|e, _| {
+        .inputs(&[Input::Flag])
+        .setup(|e, c| {
             engine(e);
             make_map(e, XML_PARSED_HASH);
             add_node(e, XML_PARSED_HASH, "a.xml", 0x300);
-            let a = string(e, "a.xml");
-            let b = string(e, "b.xml");
-            [a].to_vec()
+            vec![string(e, if c.word(0) == 0 { "a.xml" } else { "b.xml" })]
         })
         .run()
         .assert_same();
