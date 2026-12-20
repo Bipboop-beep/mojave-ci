@@ -468,6 +468,7 @@ fn load_binary_reads_the_index_and_an_old_link() {
             .set_u32(stream.wrapping_add(STREAM_FILE_VERSION), case.word(0));
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }

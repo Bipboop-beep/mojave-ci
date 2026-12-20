@@ -520,6 +520,7 @@ fn load_binary_reads_the_times_and_links_both_objects() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a5_d610])
+    .goes_by_address(&[0x00a6_4620])
     .run()
     .assert_same();
 }

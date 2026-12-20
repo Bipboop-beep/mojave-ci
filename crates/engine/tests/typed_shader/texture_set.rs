@@ -43,6 +43,7 @@ fn replace_or_keep_texture() {
 fn stream_names() {
     Diff::new(entry!(0x00ba_88d0, texture_set::load(Ptr, Ptr)))
         .with_stream_names()
+        .goes_by_address(&[0x00a6_4ce0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00ba_8970, texture_set::save(Ptr, u32)))

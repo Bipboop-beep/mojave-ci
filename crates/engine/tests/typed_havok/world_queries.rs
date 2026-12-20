@@ -6605,6 +6605,7 @@ fn world_bhk_world_init_system() {
             1 => prepare_init_system_builds_the_havok_system_once(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00a6_4900])
         .run()
         .assert_same();
 }

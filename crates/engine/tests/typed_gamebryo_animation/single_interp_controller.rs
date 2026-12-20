@@ -162,6 +162,7 @@ fn load_binary_resolves_the_link_for_new_files() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a6_d5e0])
+    .goes_by_address(&[0x00a6_4620])
     .run()
     .assert_same();
 }

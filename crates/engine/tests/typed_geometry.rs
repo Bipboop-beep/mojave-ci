@@ -1693,6 +1693,7 @@ fn load_binary() {
         .setup(load_world)
         .goes_by_address(&[0x00a2_9680, 0x00a6_7aa0])
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a6_34e0, 0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -1723,6 +1724,7 @@ fn load_binary_short_reads() {
         })
         .goes_by_address(&[0x00a2_9680, 0x00a6_7aa0])
         .goes_by_address(&[0x00a5_d610])
+        .goes_by_address(&[0x00a6_34e0, 0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -1909,6 +1911,7 @@ fn save_binary() {
             set(e, 0x011f_4880, 0x0bad_9999);
             vec![data, s]
         })
+        .goes_by_address(&[0x00a6_34f0])
         .run()
         .assert_same();
 }

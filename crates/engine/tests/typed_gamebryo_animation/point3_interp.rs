@@ -263,6 +263,7 @@ fn point3_interp_load_binary() {
             let stream = e.mem.alloc(0x10);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 }

@@ -419,6 +419,7 @@ fn renderer_transform_draw_and_lifecycle() {
             vec![renderer]
         })
         .goes_by_address(&[0x00e9_1fd0])
+        .goes_by_address(&[0x00a6_3520])
         .run()
         .assert_same();
 

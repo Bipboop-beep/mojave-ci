@@ -131,6 +131,7 @@ fn load() {
         let this = e.mem.alloc(0xb0);
         args![this, stream].to_vec()
     })
+    .goes_by_address(&[0x00a6_4ce0])
     .run()
     .assert_same();
 }
@@ -256,6 +257,7 @@ fn save() {
         e.mem.set_u32(this + 0x94, 0x6000);
         args![this, stream].to_vec()
     })
+    .goes_by_address(&[0x00a6_4160])
     .run()
     .assert_same();
 }

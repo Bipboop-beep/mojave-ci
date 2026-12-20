@@ -800,6 +800,7 @@ fn look_at_load_binary() {
             }
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_4620, 0x00a6_4df0, 0x00a6_4ea0])
         .run()
         .assert_same();
 }
@@ -832,6 +833,7 @@ fn look_at_save_binary() {
             }
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
 }

@@ -459,6 +459,7 @@ fn sequence_create_from_stream_and_file() {
         e.mem.set_u32(result, old);
         vec![0x4000, 0, result, 0]
     })
+    .goes_by_address(&[0x00a6_3be0, 0x00a6_5300, 0x00a6_6150])
     .run()
     .assert_same();
 }

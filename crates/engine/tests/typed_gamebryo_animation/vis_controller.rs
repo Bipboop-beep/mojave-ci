@@ -115,6 +115,7 @@ fn vis_controller_load_link_and_viewer_strings() {
             vec![this, stream]
         })
         .goes_by_address(&[TIME_CONTROLLER_LOAD_BINARY])
+        .goes_by_address(&[0x00a6_45b0, 0x00a6_4620])
         .run()
         .assert_same();
 

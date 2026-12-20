@@ -675,6 +675,7 @@ fn load_binary_reads_flag_index_and_member() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a6_d450])
+    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }

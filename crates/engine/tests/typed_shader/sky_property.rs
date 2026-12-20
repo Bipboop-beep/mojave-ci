@@ -425,6 +425,7 @@ fn sky_property_load_save() {
         0x00a7_d5a0,
         0x00a7_d5e0,
     ])
+    .goes_by_address(&[0x00a6_4ce0])
     .run()
     .assert_same();
     // The stream word written.

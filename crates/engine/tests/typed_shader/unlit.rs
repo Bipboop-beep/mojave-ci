@@ -219,6 +219,7 @@ fn streaming() {
             });
             vec![o, stream]
         })
+        .goes_by_address(&[0x00a6_4ce0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_fc20, unlit::save_binary(Ptr, u32)))

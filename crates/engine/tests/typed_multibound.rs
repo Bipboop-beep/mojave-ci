@@ -2069,6 +2069,7 @@ fn multibound_node_members() {
         })
         .goes_by_address(&[0x00a5_dd40])
         .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_6d60, node::save_binary(Ptr, Ptr)))

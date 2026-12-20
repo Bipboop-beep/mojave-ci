@@ -6436,6 +6436,7 @@ fn motion_load_binary() {
         2 => prepare_load_binary_limits_the_velocity_and_fixes_massless_bodies(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00a6_4670])
     .run()
     .assert_same();
 }

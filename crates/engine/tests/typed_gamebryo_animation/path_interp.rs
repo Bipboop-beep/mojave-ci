@@ -759,6 +759,7 @@ fn path_interp_load_binary() {
             let stream = stream(e, 0x0090_0300, 0);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
 }
@@ -801,6 +802,7 @@ fn path_interp_link_object() {
             e.mem.set_u32(this + 0x24, (-1.0f32).to_bits());
             vec![this, 0x6000]
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }
