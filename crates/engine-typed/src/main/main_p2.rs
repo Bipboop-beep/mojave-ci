@@ -4558,7 +4558,11 @@ pub fn main_init_sky(e: &mut Engine) {
         let node_a = pointer_get(e, 0x011d_eb00);
         let node_b = pointer_get(e, 0x011d_eb34);
         let sky: u32 = e.global(0x011d_ea20);
-        e.call(0x0063_a630, &args![sky, node_b, node_a]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_a630,
+            crate::sky::initialize::initialize(e, sky, node_b, node_a)
+        );
         let sun = pointer_get(e, 0x011d_eda4);
         let sky: u32 = e.global(0x011d_ea20);
         let sky_part = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, sky));

@@ -78,7 +78,7 @@ fn refresh(e: &mut Engine, sky: u32) {
     }
 }
 
-fn world_locked(e: &mut Engine) -> bool {
+pub(super) fn world_locked(e: &mut Engine) -> bool {
     let world = e.global::<u32>(0x011d_df38);
     typed_call!(
         extra_data::FAMILY,
@@ -139,7 +139,7 @@ fn select(e: &mut Engine, sky: u32, weather: u32) {
     e.mem.set_u32(sky + FLAGS, flags | 1);
 }
 
-fn setting(e: &mut Engine, key: u32) -> f32 {
+pub(super) fn setting(e: &mut Engine, key: u32) -> f32 {
     let slot = typed_call!(
         game_update::FAMILY,
         0x0040_3e20,

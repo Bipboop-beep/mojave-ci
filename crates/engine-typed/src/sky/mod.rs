@@ -18,7 +18,9 @@ pub mod climate;
 pub mod clouds;
 pub mod colors;
 pub mod fog;
+pub mod frame;
 pub mod hdr;
+pub mod initialize;
 pub mod layout;
 pub mod moon;
 pub mod palette;
@@ -89,4 +91,11 @@ pub(crate) fn pointer_make(e: &mut Engine, slot: u32) -> Ptr {
         0x0063_3c90,
         animation::queued::pointer_init(e, Ptr::new(slot), Ptr::new(0))
     )
+}
+
+fn delete_component(e: &mut Engine, slot: u32) {
+    let part = e.mem.u32(slot);
+    if part != 0 {
+        e.vcall(part, 0, &engine_core::args![1u32]);
+    }
 }

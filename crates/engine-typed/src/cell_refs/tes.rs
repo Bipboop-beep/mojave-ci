@@ -1428,7 +1428,11 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
             seconds = setting_float(e, SETTING_ANIMATION_MULT) as f64 * frame_time;
         }
         let sky = e.get(this, TES::pSky);
-        e.call(0x0063_ac70, &args![sky, native::to_float(seconds)]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0063_ac70,
+            crate::sky::frame::update(e, sky.addr(), native::to_float(seconds))
+        );
     }
     if setting_uint(e, SETTING_NUM_HW_THREADS) as i32 == 1 {
         typed_call!(FAMILY, 0x0045_37c0, tes_update_cell_main_thread(e, this));
@@ -1476,7 +1480,11 @@ pub fn tes_update_cell_main_thread(e: &mut Engine, this: Ptr<TES>) {
         ))
     };
     let sky = e.get(this, TES::pSky);
-    e.call(0x0063_ac70, &args![sky, native::to_float(seconds)]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_ac70,
+        crate::sky::frame::update(e, sky.addr(), native::to_float(seconds))
+    );
     e.with_stack(12, |e, update| {
         let time: f32 = e.global(TIME_ACCUMULATOR);
         typed_call!(

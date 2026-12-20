@@ -3155,7 +3155,11 @@ pub fn playercharacter_update_setting_float_pointer(e: &mut Engine, this: Ptr) {
         0x008d_8520,
         engine_core::typed::leaf::word_at_68(e, holder)
     );
-    e.call(0x0063_ac70, &args![sky, source]);
+    engine_core::typed_call!(
+        crate::sky::FAMILY,
+        0x0063_ac70,
+        crate::sky::frame::update(e, sky, source)
+    );
     engine_core::typed_call!(
         crate::process::FAMILY,
         0x0097_23f0,

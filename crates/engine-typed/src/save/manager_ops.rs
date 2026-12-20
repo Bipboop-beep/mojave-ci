@@ -117,7 +117,6 @@ const LIST_COUNT: u32 = 0x005a_e380;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 const PLAYER_NAME: u32 = 0x0055_d520;
-const SKY_UPDATE: u32 = 0x0063_ac70;
 const FADER_ACTIVE: u32 = 0x0070_1450;
 const DIRECTORY_CONSTRUCT: u32 = 0x00b0_0820;
 const DIRECTORY_NEXT: u32 = 0x00b0_0720;
@@ -235,7 +234,11 @@ fn update_sky_for_save(e: &mut Engine) {
     );
     let world = e.global::<u32>(WORLD);
     let owner = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, world));
-    e.call(SKY_UPDATE, &args![owner, seconds]);
+    typed_call!(
+        crate::sky::FAMILY,
+        0x0063_ac70,
+        crate::sky::frame::update(e, owner, seconds)
+    );
 }
 
 // Typed from 008467e0

@@ -228,20 +228,8 @@ pub fn init_sound(
 pub fn short_update(e: &mut Engine, sky: u32, delta: f32) {
     typed_call!(FAMILY, 0x0063_b120, super::palette::update(e, sky));
     typed_call!(FAMILY, 0x0063_bce0, super::fog::update(e, sky));
-    for offset in [0x20, 0x28] {
-        let component = e.mem.u32(sky + offset);
-        if component != 0 {
-            e.vcall(component, 12, &args![sky, delta]);
-        }
-    }
-    typed_call!(
-        crate::cell_refs::FAMILY,
-        0x004d_ce50,
-        crate::cell_refs::reference_lifecycle::renderer_test_renderer_getter(
-            e,
-            Ptr::new(sky + 0x48)
-        )
-    );
+    super::frame::components(e, sky, delta, &[0x20, 0x28]);
+    super::frame::publish_fog(e, sky);
 }
 
 // Typed from 0063dd50
@@ -462,7 +450,7 @@ pub fn delete_sky(e: &mut Engine, sky: u32, flags: u32) -> u32 {
     sky
 }
 
-fn root_scene(e: &mut Engine, slot: u32) -> u32 {
+pub(super) fn root_scene(e: &mut Engine, slot: u32) -> u32 {
     let root = pointer_get(e, slot);
     typed_call!(
         ai::FAMILY,
@@ -476,10 +464,7 @@ fn root_scene(e: &mut Engine, slot: u32) -> u32 {
 pub fn destroy_sky(e: &mut Engine, sky: u32) {
     e.mem.set_u32(sky, 0x0104_edec);
     for offset in [0x20, 0x24, 0x2c, 0x28, 0x30, 0x34, 0x38] {
-        let part = e.mem.u32(sky + offset);
-        if part != 0 {
-            e.vcall(part, 0, &args![1u32]);
-        }
+        super::delete_component(e, sky + offset);
     }
     pointer_set(e, sky + 8, 0);
     let slot = sky + 4;
@@ -874,7 +859,7 @@ pub fn load_sky(e: &mut Engine, sky: u32, buffer: u32) {
     for offset in [0xe4, 0xe8, 0xf8] {
         read_bytes(e, buffer, sky + offset, 4);
     }
-    e.call(0x0063_ac70, &args![sky, 0.0f32]);
+    typed_call!(FAMILY, 0x0063_ac70, super::frame::update(e, sky, 0.0));
     typed_call!(FAMILY, 0x0063_ef20, super::hdr::update(e, sky));
 }
 
@@ -887,6 +872,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_d1d0, super::transition::update(u32)),
         entry!(0x0063_ca20, super::climate::rebuild(u32)),
         entry!(0x0063_e2f0, super::climate::load(u32)),
+        entry!(0x0063_a630, super::initialize::initialize(u32, u32, u32)),
+        entry!(0x0063_ac70, super::frame::update(u32, f32)),
         entry!(0x0063_ef20, super::hdr::update(u32)),
         entry!(0x0063_d5e0, super::weather_audio::update(u32)),
         entry!(0x0063_ddb0, add_sounds(u32, u32)),
