@@ -91,7 +91,9 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     );
     for offset in [0x28u32, 0x24, 0x20] {
         let object = e.mem.u32(base.wrapping_add(offset));
-        super::bs_shader::release_reference(e, object);
+        if object != 0 {
+            super::bs_shader::release_reference(e, object);
+        }
     }
     typed_call!(
         crate::crt::FAMILY,
@@ -120,7 +122,9 @@ pub fn push(e: &mut Engine, object: u32) {
     let slot = POINTER_STACK_011FA024.wrapping_add(count.wrapping_mul(4));
     let held = e.mem.u32(slot);
     if held != object {
-        super::bs_shader::release_reference(e, held);
+        if held != 0 {
+            super::bs_shader::release_reference(e, held);
+        }
         e.mem.set_u32(slot, object);
         if object != 0 {
             e.call(IMPORT_INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);

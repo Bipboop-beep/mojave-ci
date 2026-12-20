@@ -26,6 +26,7 @@ pub(super) fn for_release(e: &mut Engine, count: u32) -> u32 {
 fn release_programs_and_bases() {
     Diff::new(entry!(0x00c0_3a20, image_space::destroy(Ptr)))
         .common()
+        .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![for_release(e, c.word(0))])
         .run()
@@ -91,11 +92,7 @@ fn texture_and_target_dimensions() {
             });
             e.register(VT_FN + 0x98, |_, _| ret(720));
             e.register(VT_FN + 0x94, |_, _| ret(1280));
-            e.register(0x00b8_a6e0, |e, a| {
-                set(e, a[0] + 8 * a[1], a[2]);
-                set(e, a[0] + 8 * a[1] + 4, a[3]);
-                Ret::default()
-            });
+            e.mem.set_f64(0x0101_1588, 0.5);
             let entry = e.mem.alloc(8);
             set(e, entry + 4, texture);
             set(e, entries, entry);
@@ -104,7 +101,10 @@ fn texture_and_target_dimensions() {
             set(e, shader + 0x98, entries);
             e.mem.set_u16(shader + 0x9e, c.word(2) as u16);
             if c.word(1) != 0 {
-                let param = e.mem.alloc(24);
+                let param = e.mem.alloc(0x88);
+                let constants = e.mem.alloc(48);
+                set(e, param + 0x3c, constants);
+                e.mem.set_u8(param + 0x55, 1);
                 set(e, shader + 0xcc, param);
             }
             vec![shader]
@@ -193,6 +193,7 @@ impl Manager for Diff {
             .family(&scene::SCENE)
             .inputs(&[Input::Flag, Input::Flag])
             .setup(move |e, c| {
+                e.map(0x011f_9000, 0x1000);
                 e.map(0x011a_d000, 0x1000);
                 e.mem.set_u8(0x011a_d884, c.word(0) as u8);
                 e.map(0x0120_2000, 0x1000);
