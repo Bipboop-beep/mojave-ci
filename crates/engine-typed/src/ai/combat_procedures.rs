@@ -2564,7 +2564,7 @@ pub fn combatprocedureattackmelee_invoke_word_at_10(e: &mut Engine, this: Ptr) {
                 0x009c_f570,
                 combatprocedureattackmelee_invoke_get_target(e, crate::word_as(this)); inline);
         }
-        e.inline_helper().call(0x009c_d5e0, &args![this]);
+        engine_core::typed_call!(super::FAMILY,0x009c_d5e0,super::melee::choose_maneuver(e,this); inline);
     }
 }
 
@@ -2684,7 +2684,7 @@ pub fn combatprocedureattackmelee_invoke_get_target(e: &mut Engine, this: Ptr) {
             );
         }
         1 => {
-            e.inline_helper().call(0x009c_cfb0, &args![this]);
+            engine_core::typed_call!(super::FAMILY, 0x009c_cfb0, super::melee::update_block(e, this); inline);
         }
         CASE => {
             engine_core::typed_call!(
@@ -2725,7 +2725,7 @@ pub fn combatprocedureattackmelee_invoke_get_target(e: &mut Engine, this: Ptr) {
             if (target != 0) && e.vcall(target, SLOT_2, &args![0u32]).bool() {
                 return;
             }
-            e.inline_helper().call(0x009c_c510, &args![this]);
+            engine_core::typed_call!(super::FAMILY,0x009c_c510,super::melee::decide_combat(e,this); inline);
         }
         _ => {}
     };

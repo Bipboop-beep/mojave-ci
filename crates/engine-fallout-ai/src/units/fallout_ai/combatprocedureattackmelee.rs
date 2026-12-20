@@ -658,15 +658,21 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
 
     // The compiler's switch on the maneuver state (table `009cc474`).
     match e.call(WORD_AT_10, &args![t]).u32() {
-        0 => fn_009cd430(e, this),
+        0 => {
+            e.inline_helper().call(0x009c_d430, &args![this]);
+        }
         1 => {
             e.inline_helper().call(0x009c_de10, &args![this]);
         }
-        2 => handle_dodge(e, this),
+        2 => {
+            e.inline_helper().call(0x009c_db00, &args![this]);
+        }
         3 => {
             e.inline_helper().call(0x009c_df80, &args![this]);
         }
-        4 => fn_009ce1d0(e, this),
+        4 => {
+            e.inline_helper().call(0x009c_e1d0, &args![this]);
+        }
         _ => {}
     }
 
@@ -890,18 +896,23 @@ pub fn fn_009cc510(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         e.with_stack(8, |e, flags| {
             let shout = flags.addr();
             let power = shout + 4;
-            let attack = fn_009ccb20(
-                e,
-                this,
-                attacking,
-                facing,
-                reach,
-                target_attacking,
-                target_action_4,
-                target_recoiling,
-                Ptr::new(shout),
-                Ptr::new(power),
-            );
+            let attack = e
+                .inline_helper()
+                .call(
+                    0x009c_cb20,
+                    &args![
+                        this,
+                        attacking,
+                        facing,
+                        reach,
+                        target_attacking,
+                        target_action_4,
+                        target_recoiling,
+                        shout,
+                        power
+                    ],
+                )
+                .u32();
             if attack == 0xff {
                 return;
             }
@@ -1007,15 +1018,20 @@ pub fn fn_009ccb20(
         .bool();
     if !attacking {
         if e.mem.u8(shout.addr()) != 0 {
-            attack = select_power_attack(
-                e,
-                this,
-                facing,
-                f32::from_bits(reach),
-                u32::from(target_attacking),
-                u32::from(target_action_4),
-                0,
-            );
+            attack = e
+                .inline_helper()
+                .call(
+                    0x009c_e870,
+                    &args![
+                        this,
+                        facing,
+                        f32::from_bits(reach),
+                        u32::from(target_attacking),
+                        u32::from(target_action_4),
+                        0u32
+                    ],
+                )
+                .u32();
         }
         if attack == 0xff && in_reach {
             attack = if weapon == 0 {
@@ -1039,15 +1055,20 @@ pub fn fn_009ccb20(
         return attack;
     }
     if e.mem.u8(shout.addr()) != 0 {
-        attack = select_power_attack(
-            e,
-            this,
-            facing,
-            f32::from_bits(reach),
-            u32::from(target_attacking),
-            u32::from(target_action_4),
-            0,
-        );
+        attack = e
+            .inline_helper()
+            .call(
+                0x009c_e870,
+                &args![
+                    this,
+                    facing,
+                    f32::from_bits(reach),
+                    u32::from(target_attacking),
+                    u32::from(target_action_4),
+                    0u32
+                ],
+            )
+            .u32();
     }
     if attack != 0xff || !in_reach {
         return attack;
@@ -1171,7 +1192,7 @@ pub fn fn_009ccfb0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         return;
     }
     if !busy {
-        fn_009cd150(e, this);
+        e.inline_helper().call(0x009c_d150, &args![this]);
     }
 }
 
@@ -1289,7 +1310,7 @@ pub fn fn_009cd430(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     if e.call(CONTROLLER_TEST_1900, &args![controller]).bool()
         || e.call(WORD_AT_14, &args![t]).u32() == 1
     {
-        fn_009cd150(e, this);
+        e.inline_helper().call(0x009c_d150, &args![this]);
         return;
     }
     // A local the function sets to 0 and never changes.
@@ -1324,7 +1345,7 @@ pub fn fn_009cd430(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             return;
         }
     }
-    maneuver_decision(e, this);
+    e.inline_helper().call(0x009c_d5e0, &args![this]);
 }
 
 // Translated from 009cd5e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1871,7 +1892,7 @@ pub fn fn_009ce1d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
                 || (!e.call(ACTOR_TEST_8B3C70, &args![attacker]).bool()
                     && goal_within_reach(e, this, attacker, target, reach, goal, difference));
             if !done {
-                fn_009ce5b0(e, this, location);
+                e.inline_helper().call(0x009c_e5b0, &args![this, location]);
             }
         });
     }
@@ -1951,7 +1972,8 @@ pub fn fn_009ce1d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         return;
     }
     if e.get(this, CombatProcedureAttackMelee::eCombatState) != 0 {
-        fn_009cf090(e, this, facing, reach);
+        e.inline_helper()
+            .call(0x009c_f090, &args![this, facing, reach]);
     }
 }
 
@@ -2429,19 +2451,28 @@ pub fn fn_009cf090(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>, facing
     let target_action_4 = target_action == 4;
     let target_recoiling = target_action == 8 || target_action == 0xa;
     let target_blocked = e.call(GET_BLOCKED, &args![target]).bool();
-    let attack = select_power_attack(
-        e,
-        this,
-        facing,
-        reach,
-        u32::from(target_attacking),
-        u32::from(target_action_4),
-        1,
-    );
+    let attack = e
+        .inline_helper()
+        .call(
+            0x009c_e870,
+            &args![
+                this,
+                facing,
+                reach,
+                u32::from(target_attacking),
+                u32::from(target_action_4),
+                1u32
+            ],
+        )
+        .u32();
     if attack == 0xff {
         return;
     }
-    if !fn_009cf420(e, this, attack) {
+    if !e
+        .inline_helper()
+        .call(0x009c_f420, &args![this, attack])
+        .bool()
+    {
         return;
     }
     let roll = (e.call(RANDOM_U32, &args![]).u32() % 100) as i32;

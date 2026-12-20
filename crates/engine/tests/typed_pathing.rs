@@ -1418,6 +1418,28 @@ fn inputs1(parts: &[Input]) -> Vec<Input> {
 // ---- Point helpers ----
 
 #[test]
+fn directed_point_subtraction() {
+    // Melee movement cancels equal heights. Rounding down must yield negative zero.
+    Diff::new(entry!(
+        0x0043_9ef0,
+        point::subtract(Ptr<_>, Ptr<_>, Ptr<_>) -> Ptr<_>
+    ))
+    .goes_by_address(LOCKFREE_HELPERS)
+    .common()
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+    .plain(0x0043_9ef0)
+    .inputs(&FIXED)
+    .setup(|e, _| {
+        stand_ins(e);
+        let a = point(e, [1.0f32.to_bits(), 0x7f80_1234, 0]);
+        let b = point(e, [0x3300_0000, 0, 0]);
+        vec![a, e.mem.alloc(12), b]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
 fn subtract() {
     for base in BY_THREAD {
         Diff::new(entry!(

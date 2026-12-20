@@ -2,8 +2,8 @@
 //! the square root and absolute value wrappers under them.
 //!
 //! Native float maths (ADR-0014's float rule, [`super`]'s floats): a helper whose every result is one
-//! operation on two floats, stored, computes in plain `f32` on every thread (the same float either
-//! way); the squared lengths, sums of products, run in [`Real`] at the thread's precision.
+//! operation on two floats can use plain `f32` for finite operands rounded to nearest. Point sums
+//! and differences use x87 for directed rounding and NaNs. Squared lengths use [`Real`].
 
 use super::layout::Point2;
 use super::{float, FAMILY};
@@ -37,7 +37,17 @@ pub fn subtract(
     out: Ptr<NiPoint3>,
     other: Ptr<NiPoint3>,
 ) -> Ptr<NiPoint3> {
-    let [x, y, z] = each(e, this, other, |a, b| a - b);
+    let [x, y, z] = each(e, this, other, |a, b| {
+        if directed_rounding() || !a.is_finite() || !b.is_finite() {
+            use engine_core::x87::{x87_load32, x87_m32, x87_store32, x87_sub};
+            f32::from_bits(x87_store32(x87_sub(
+                x87_load32(a.to_bits()),
+                x87_m32(b.to_bits()),
+            )))
+        } else {
+            a - b
+        }
+    });
     new_point(e, out, x, y, z);
     out
 }

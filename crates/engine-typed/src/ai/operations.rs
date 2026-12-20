@@ -4433,7 +4433,11 @@ pub fn handle_attack(e: &mut Engine, this: Ptr) {
                 crate::word_as(ARGUMENT_2)
             )
         );
-        e.call(0x009c_c510, &args![this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009c_c510,
+            super::melee::decide_combat(e, this)
+        );
     }
     let controller = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr();
     let weapon = engine_core::typed_call!(
@@ -4530,7 +4534,11 @@ pub fn combatprocedureattackmelee_invoke_set_move_mode(e: &mut Engine, this: Ptr
             crate::word_as(three)
         )
     );
-    e.call(0x009c_e1d0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009c_e1d0,
+        super::melee::update_advance(e, this)
+    );
 }
 
 // Typed from 009cf660

@@ -971,7 +971,7 @@ pub(super) fn component_controller_of(e: &mut Engine, this: Ptr) -> u32 {
     (Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr()))).addr()
 }
 
-fn component_goal_within_reach(
+pub(super) fn component_goal_within_reach(
     e: &mut Engine,
     this: Ptr,
     attacker: u32,
@@ -7056,7 +7056,7 @@ pub fn combatprocedureattackmelee_invoke_word_at_10(e: &mut Engine, this: Ptr) {
             ) != 0)
                 || component_goal_within_reach(e, this, attacker, target, reach, goal, difference);
             if !done {
-                e.inline_helper().call(0x009c_e5b0, &args![this, location]);
+                engine_core::typed_call!(super::FAMILY,0x009c_e5b0,super::melee::path_to_melee_point(e,this,location); inline);
             }
             return;
         }

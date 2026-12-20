@@ -301,6 +301,7 @@ pub mod fields;
 pub mod group;
 pub mod lifecycle;
 pub mod low_process;
+pub mod melee;
 pub mod methods;
 pub mod middle_low_process;
 pub mod mobile_object;
@@ -2515,6 +2516,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(back_up::funcs());
     all.extend(camera_shake::funcs());
     all.extend(group::funcs());
+    all.extend(melee::funcs());
     all.extend(package_data::funcs());
     all.extend(combat_behavior::funcs());
     all.extend(actor_state::funcs());

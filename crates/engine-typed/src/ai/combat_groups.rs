@@ -2709,8 +2709,7 @@ pub fn combatprocedureattackmelee_invoke_get_attacker(e: &mut Engine, this: Ptr)
                 crate::word_as(reach)
             )
         );
-        e.inline_helper()
-            .call(0x009c_e5b0, &args![this, location.addr()]);
+        engine_core::typed_call!(super::FAMILY,0x009c_e5b0,super::melee::path_to_melee_point(e,this,location.addr()); inline);
     });
     e.inline_helper().call(0x009c_df80, &args![this]);
 }
@@ -2805,10 +2804,7 @@ pub fn combat_movement_restrictions_update_timer_expired(
             0x0097_ae90,
             super::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
         );
-        let step = e
-            .inline_helper()
-            .call(0x009c_ff90, &args![this, actor, direction])
-            .u32();
+        let step = engine_core::typed_call!(super::FAMILY, 0x009c_ff90, super::melee::probe_movement(e, this, actor, direction); inline);
         let current = e.mem.u32(this.byte_add(C_CURRENT_UPDATE).addr());
         e.mem.set_u32(
             this.byte_add(C_CURRENT_UPDATE).addr(),
