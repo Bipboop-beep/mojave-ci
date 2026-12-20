@@ -170,7 +170,7 @@ fn strength_below_one(e: &Engine) -> bool {
     1.0f32 > e.global::<f32>(BLUR_STRENGTH_012003D0)
 }
 
-fn new_shader_param(e: &mut Engine) -> u32 {
+pub(super) fn new_shader_param(e: &mut Engine) -> u32 {
     let block = e
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
         .u32();

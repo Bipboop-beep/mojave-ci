@@ -38,10 +38,12 @@ use engine_core::{entry, AbiFn};
 pub mod accumulator;
 pub mod base_property;
 pub mod batch;
+pub mod bolt_effect;
 pub mod bs_shader;
 pub mod constant_map;
 pub mod constants;
 pub mod creators;
+pub mod culling_node;
 pub mod d3d_default_shader;
 pub mod d3d_dx9_render_state;
 pub mod d3d_dx9_textures;
@@ -81,6 +83,7 @@ pub mod effect_parameters;
 pub mod effect_passes;
 pub mod effect_texture;
 pub mod effects;
+pub mod fog_effect;
 pub mod fog_property;
 pub mod geometry;
 pub mod grass;
@@ -127,6 +130,7 @@ pub mod tasks;
 pub mod texture_set;
 pub mod textures;
 pub mod tile;
+pub mod tile_clone;
 pub mod tile_property;
 pub mod tree_property;
 pub mod unlit;
@@ -201,6 +205,44 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00bc_2960, culling_node::flush()),
+        entry!(0x00bc_2980, culling_node::construct(Ptr) -> Ptr),
+        entry!(0x00bc_29c0, culling_node::viewer_strings(Ptr, u32)),
+        entry!(0x00bc_29e0, culling_node::delete(Ptr, u32) -> Ptr),
+        entry!(0x00bc_2a30, culling_node::clone_node(Ptr, u32) -> Ptr),
+        entry!(0x00bc_2ae0, culling_node::cull(Ptr, u32)),
+        entry!(0x00bc_0360, bolt_effect::destroy(Ptr)),
+        entry!(0x00bc_0500, bolt_effect::release_textures(Ptr)),
+        entry!(0x00bc_0550, bolt_effect::supply(Ptr, u32) -> bool),
+        entry!(0x00bc_0600, bolt_effect::construct(Ptr) -> Ptr),
+        entry!(0x00bc_06c0, bolt_effect::setup(Ptr, Ptr, u32)),
+        entry!(0x00bc_0940, bolt_effect::clear_global()),
+        entry!(0x00bc_0970, bolt_effect::reset(Ptr)),
+        entry!(0x00bc_09b0, bolt_effect::compile(Ptr)),
+        entry!(0x00bc_0b40, bolt_effect::segment_count() -> u32),
+        entry!(0x00bb_8250, fog_effect::delete_property(Ptr, u32) -> Ptr),
+        entry!(0x00bb_8280, fog_effect::clone_property(Ptr, u32) -> u32),
+        entry!(0x00bb_8300, fog_effect::viewer_strings(Ptr, u32)),
+        entry!(0x00bb_83d0, fog_effect::destroy(Ptr)),
+        entry!(0x00bb_8590, fog_effect::release_textures(Ptr)),
+        entry!(0x00bb_85e0, fog_effect::supply(Ptr, u32) -> bool),
+        entry!(0x00bb_8890, fog_effect::render(Ptr, u32, u32, u32, u32)),
+        entry!(0x00bb_8900, fog_effect::construct(Ptr) -> Ptr),
+        entry!(0x00bb_89b0, fog_effect::setup(Ptr, Ptr, u32)),
+        entry!(0x00bb_8ea0, fog_effect::destroy_overlay(Ptr)),
+        entry!(0x00bb_9010, fog_effect::release_overlay(Ptr)),
+        entry!(0x00bb_9020, fog_effect::update_overlay(Ptr, u32) -> u32),
+        entry!(0x00bb_9180, fog_effect::construct_overlay(Ptr) -> Ptr),
+        entry!(0x00bb_9200, fog_effect::setup_overlay(Ptr, Ptr, u32)),
+        entry!(0x00bb_9560, fog_effect::allocate_passes(Ptr) -> bool),
+        entry!(0x00bb_9590, fog_effect::initialize(Ptr)),
+        entry!(0x00bb_9640, fog_effect::set_stage(Ptr, u32, Ptr)),
+        entry!(0x00bb_9660, fog_effect::reset(Ptr)),
+        entry!(0x00bb_7d70, tile_clone::destroy(Ptr)),
+        entry!(0x00bb_7e70, tile_clone::clone_property(Ptr, u32) -> u32),
+        entry!(0x00bb_7ef0, tile_clone::create() -> u32),
+        entry!(0x00bb_7f90, tile_clone::viewer_strings(Ptr, u32)),
+        entry!(0x00bb_8140, tile_clone::scale_depth(Ptr, f32)),
         entry!(0x00b7_1b90, pass_reset::reset(Ptr)),
         entry!(0x00b7_1920, pass_settings::create_lighting() -> u32),
         entry!(0x00b7_19c0, pass_settings::minimum(f64, f64) -> f64),

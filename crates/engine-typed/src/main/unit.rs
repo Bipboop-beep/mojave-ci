@@ -1904,7 +1904,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x00a6_2090,
         crate::dispatch::runtime_objects::release_global_objects(e)
     );
-    e.call(0x00bc_2960, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_2960,
+        crate::shader::culling_node::flush(e)
+    );
     // Renderer::Kill (Xbox PDB)
     typed_call!(crate::cell_refs::FAMILY, 0x004d_a4d0, crate::cell_refs::methods::renderer_kill(e, 1u8); words 1u32);
     typed_call!(FAMILY, 0x0086_bd00, fn_0086bd00(e));
@@ -3966,7 +3970,11 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
         crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(held), 1u8)
     );
     let held = pointer_get(e, FOG_HOLDER);
-    e.call(0x00bb_8140, &args![held, FLOAT_ONE]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_8140,
+        crate::shader::tile_clone::scale_depth(e, crate::word_as(held), crate::word_as(FLOAT_ONE))
+    );
     let held = pointer_get(e, FOG_HOLDER);
     engine_core::typed_call!(
         crate::shader::FAMILY,
@@ -4043,7 +4051,12 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
 
     // The LOD nodes.
     let lod_root = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0xb8, |e, block| {
-        e.call(0x00bc_2980, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bc_2980,
+            crate::shader::culling_node::construct(e, crate::word_as(block))
+        )
+        .addr()
     });
     e.set_global(LOD_ROOT_NODE, lod_root);
     name_object(e, 0x0108_2c80, |e| e.global::<u32>(LOD_ROOT_NODE));
