@@ -362,7 +362,11 @@ pub fn delete_image_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b9b930
 pub fn delete_effect_b830(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b9_b450, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b9_b450,
+        crate::shader::noise_passes::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
@@ -412,7 +416,11 @@ pub fn delete_tall_grass_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bad560
 pub fn delete_hdr(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00ba_d400, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_d400,
+        crate::shader::hdr::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 

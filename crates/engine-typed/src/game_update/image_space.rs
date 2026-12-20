@@ -70,9 +70,6 @@ const T_DURATION: u32 = 0x1c;
 /// The target's bound refresh (slot 0xbc) before its world bound is read.
 const SLOT_TARGET_PREPARE: u32 = 0xbc;
 
-const MANAGER_DOF_WITH_TARGET: u32 = 0x00b8_b8d0;
-const MANAGER_RB_WITH_TARGET: u32 = 0x00b8_b760;
-const MANAGER_DRB_WITH_TARGET: u32 = 0x00b8_b7d0;
 /// The removal of an instance that ran out: its `NiPointer`'s construction, the list's removal and
 /// xNVSE's `OnRemoveIMOD` seam at that call (`0086fe75`).
 const POINTER_NEW: u32 = 0x0063_3c90;
@@ -117,8 +114,6 @@ const SINGLES: [(u32, u32); 11] = [
 const FRAME: u32 = 0x90;
 /// The modifier's scale of its point into a local (`004a4f40`) and the world bound reader's leaf.
 const SCALE_INTO: u32 = 0x004a_4f40;
-/// The manager's effect set-ups `00b8d020` runs on effect 4: the alternative is by address.
-const EFFECT_SET_UP_ALTERNATIVE: u32 = 0x00b8_bc80;
 
 /// A float's bits as the x87 leaves them after `FLD`/`FSTP`.
 #[inline]
@@ -486,9 +481,17 @@ pub fn dof_apply(e: &mut Engine, this: u32) {
         let mask = pushed(e, this, 0x28);
         let mode = e.mem.u32(this.wrapping_add(0x2c));
         let strength = pushed(e, this, I_STRENGTH);
-        e.call(
-            MANAGER_DOF_WITH_TARGET,
-            &args![m, strength, mode, mask, bound],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_b8d0,
+            crate::shader::image_manager::set_parameters(
+                e,
+                crate::word_as(m),
+                crate::word_as(strength),
+                crate::word_as(mode),
+                crate::word_as(mask),
+                crate::word_as(bound)
+            )
         );
     } else {
         let range = pushed(e, this, 0x24);
@@ -521,9 +524,19 @@ pub fn rb_apply(e: &mut Engine, this: u32) {
     let rampup = pushed(e, this, 0x20);
     let strength = pushed(e, this, I_STRENGTH);
     if let Some(bound) = bound {
-        e.call(
-            MANAGER_RB_WITH_TARGET,
-            &args![m, strength, rampup, start, rampdown, down_start, bound],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_b760,
+            crate::shader::image_manager::radial_blur(
+                e,
+                crate::word_as(m),
+                crate::word_as(strength),
+                crate::word_as(rampup),
+                crate::word_as(start),
+                crate::word_as(rampdown),
+                crate::word_as(down_start),
+                crate::word_as(bound)
+            )
         );
     } else {
         let f = f32::from_bits;
@@ -559,9 +572,18 @@ pub fn drb_apply(e: &mut Engine, this: u32) {
         let rampup = pushed(e, this, 0x20);
         let mode = e.mem.u32(this.wrapping_add(0x40));
         let strength = pushed(e, this, I_STRENGTH);
-        e.call(
-            MANAGER_DRB_WITH_TARGET,
-            &args![m, strength, mode, rampup, start, bound],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_b7d0,
+            crate::shader::image_manager::depth_blur(
+                e,
+                crate::word_as(m),
+                crate::word_as(strength),
+                crate::word_as(mode),
+                crate::word_as(rampup),
+                crate::word_as(start),
+                crate::word_as(bound)
+            )
         );
     } else {
         let start = pushed(e, this, 0x24);
@@ -758,9 +780,19 @@ pub fn modifier_set_values(e: &mut Engine, this: u32, start: f32, scale: f32, ta
                 value(e, 0x44),
                 value(e, 0x24),
             ];
-            e.call(
-                MANAGER_RB_WITH_TARGET,
-                &args![m, group[0], group[1], group[2], group[3], group[4], bound],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_b760,
+                crate::shader::image_manager::radial_blur(
+                    e,
+                    crate::word_as(m),
+                    crate::word_as(group[0]),
+                    crate::word_as(group[1]),
+                    crate::word_as(group[2]),
+                    crate::word_as(group[3]),
+                    crate::word_as(group[4]),
+                    crate::word_as(bound)
+                )
             );
         } else {
             let point = if use_bound {
@@ -803,7 +835,18 @@ pub fn modifier_set_values(e: &mut Engine, this: u32, start: f32, scale: f32, ta
             e.vcall(target, SLOT_TARGET_PREPARE, &args![]);
             let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, target));
             let pair = scaled(e, 0x18);
-            e.call(MANAGER_DOF_WITH_TARGET, &args![m, pair, flag, 0u32, bound]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_b8d0,
+                crate::shader::image_manager::set_parameters(
+                    e,
+                    crate::word_as(m),
+                    crate::word_as(pair),
+                    crate::word_as(flag),
+                    0,
+                    crate::word_as(bound)
+                )
+            );
         } else {
             let (low, high) = if use_pair_bound {
                 (0.0, 1.0)
@@ -1579,7 +1622,11 @@ pub fn manager_hand_out(e: &mut Engine, this: u32) {
         e.mem.set_u32(dof.wrapping_add(0x74), mode);
     }
     if e.mem.u8(at(0x2cc)) != 0 {
-        e.call(EFFECT_SET_UP_ALTERNATIVE, &args![dof]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_bc80,
+            crate::shader::image_manager::set_flags(e, crate::word_as(dof))
+        );
     } else {
         typed_call!(FAMILY, 0x00b8_bc20, effect_passes_on(e, dof));
     }

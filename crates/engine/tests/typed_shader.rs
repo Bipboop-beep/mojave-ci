@@ -138,6 +138,12 @@ mod grass;
 mod group_storage;
 #[path = "typed_shader/hair_passes.rs"]
 mod hair_passes;
+#[path = "typed_shader/hdr.rs"]
+mod hdr;
+#[path = "typed_shader/image_manager.rs"]
+mod image_manager;
+#[path = "typed_shader/image_setup.rs"]
+mod image_setup;
 #[path = "typed_shader/image_space.rs"]
 mod image_space;
 #[path = "typed_shader/lighting_links.rs"]
@@ -158,10 +164,14 @@ mod lod_stream;
 mod manager;
 #[path = "typed_shader/materials.rs"]
 mod materials;
+#[path = "typed_shader/menu_unpack.rs"]
+mod menu_unpack;
 #[path = "typed_shader/misc.rs"]
 mod misc;
 #[path = "typed_shader/node_factory.rs"]
 mod node_factory;
+#[path = "typed_shader/noise_passes.rs"]
+mod noise_passes;
 #[path = "typed_shader/package.rs"]
 mod package;
 #[path = "typed_shader/particle_property.rs"]
@@ -198,6 +208,8 @@ mod render_targets;
 mod render_workers;
 #[path = "typed_shader/rendered_group.rs"]
 mod rendered_group;
+#[path = "typed_shader/scissor_state.rs"]
+mod scissor_state;
 #[path = "typed_shader/screen_quad.rs"]
 mod screen_quad;
 #[path = "typed_shader/shader_data.rs"]

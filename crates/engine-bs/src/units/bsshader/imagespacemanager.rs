@@ -7071,15 +7071,17 @@ pub fn fn_00b97550(
         with_image_space_context(e, |e| {
             let block = e.mem.u32(this.addr() + EFFECTS);
             let effect = e.mem.u32(block.wrapping_add(index.wrapping_mul(4)));
-            image_space_manager_render_effect_ov2(
-                e,
-                this,
-                effect,
-                word,
-                first_source,
-                second_source,
-                fifth,
-                sixth,
+            e.call(
+                0x00b8_c830,
+                &args![
+                    this,
+                    effect,
+                    word,
+                    first_source,
+                    second_source,
+                    fifth,
+                    sixth
+                ],
             );
         });
     });
@@ -7673,7 +7675,10 @@ pub fn fn_00b975f0(
     e.mem.set_u32(tls + TLS_CONTEXT, CONTEXT_IMAGE_SPACE);
     let table = e.mem.u32(this.addr() + EFFECTS);
     let effect = e.mem.u32(table.wrapping_add(index.wrapping_mul(4)));
-    fn_00b8c980(e, this, effect, renderer, first, second, fifth, sixth);
+    e.call(
+        0x00b8_c980,
+        &args![this, effect, renderer, first, second, fifth, sixth],
+    );
     e.mem.set_u32(tls + TLS_CONTEXT, saved);
 }
 

@@ -151,7 +151,6 @@ const CHILD_DRAWN: u32 = 6;
 /// The image space effect from the first texture into the second (`thiscall(manager, kind)` for
 /// the effect, `thiscall(manager, effect, holder, from, to, 0, 0)` for its draw).
 const IMAGE_SPACE_EFFECT: u32 = 0x004e_bbc0;
-const IMAGE_SPACE_RENDER: u32 = 0x00b8_c830;
 const EFFECT_KIND: u32 = 0xe;
 /// The tree manager's bytes: +0x18 (the trees on) and +0x1b (set for the exterior picture).
 const TREES_ON: u32 = 0x18;
@@ -679,9 +678,19 @@ fn draw_picture(e: &mut Engine, this: u32, camera: u32, frame: Ptr) {
     let from = held(e, first);
     let holder = render_target_holder(e);
     let manager = image_space_manager(e);
-    e.call(
-        IMAGE_SPACE_RENDER,
-        &args![manager, effect, holder, from, to, 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_c830,
+        crate::shader::image_manager::render_second(
+            e,
+            crate::word_as(manager),
+            crate::word_as(effect),
+            crate::word_as(holder),
+            crate::word_as(from),
+            crate::word_as(to),
+            0,
+            0
+        )
     );
     end_pass(e, main_pass);
     e.call(

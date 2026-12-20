@@ -118,8 +118,6 @@ const MAKE_PASS_TREE: u32 = 0x011f_9fc1;
 
 const PASS_TREE_OWNER: u32 = 0x011f_a008;
 
-const IMAGE_SPACE_RENDER_EFFECT: u32 = 0x00b9_7550;
-
 const FIXED_STRING_MAKE: u32 = 0x00a5_b690;
 
 const PASS_TREE_NAME_010ADFAC: u32 = 0x010a_dfac;
@@ -1222,10 +1220,7 @@ pub fn draw_scene(e: &mut Engine, this: Ptr<BSShaderAccumulator>, camera: u32, t
             e.mem.set_u8(effect.wrapping_add(5), 1);
             e.mem.set_u32(effect.wrapping_add(0x64), w3);
             let manager = e.mem.u32(IMAGE_SPACE_MANAGER);
-            e.call(
-                IMAGE_SPACE_RENDER_EFFECT,
-                &args![manager, 0xdu32, renderer, target, target, 0u32, 1u32],
-            );
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b9_7550, crate::shader::image_manager::render_indexed(e, crate::word_as(manager), 0xd, crate::word_as(renderer), crate::word_as(target), crate::word_as(target), 0, 1));
         }
         typed_call!(crate::draw::FAMILY, 0x00b7_1300, crate::draw::own::remove_all(e, crate::word_as(base.wrapping_add(0x90))));
         e.vcall(renderer, 0xac, &args![saved]);

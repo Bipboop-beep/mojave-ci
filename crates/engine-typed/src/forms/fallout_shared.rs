@@ -1422,9 +1422,6 @@ const SPELL_ARGUMENT: u32 = 0x0102_1d84;
 const MODIFIER_DEFAULT: u32 = 0x011c_9750;
 const SET_COLOR_A: u32 = 0x00b8_b540;
 const SET_COLOR_B: u32 = 0x00b8_b610;
-/// The manager calls of `00532220` that only it makes.
-const SET_BOUND_POINT: u32 = 0x00b8_b1c0;
-const SET_PAIR_BOUND_POINT: u32 = 0x00b8_bb70;
 /// The two-float point operators: `004e8880` (`this - other`) and `004dfe30` (`this + other`).
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
 const POINT2_ADD: u32 = 0x004d_fe30;
@@ -1739,7 +1736,16 @@ pub fn blend_modifiers(
                 0x0043_d450,
                 leaf::world_bound(e, first_object)
             );
-            e.call(SET_BOUND_POINT, &args![manager, bound, mine_point]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_b1c0,
+                crate::shader::image_manager::project(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(bound),
+                    crate::word_as(mine_point)
+                )
+            );
         }
         if e.mem.u8(second + 0xe8) != 0 && second_object != 0 {
             // The exe calls slot 0xbc of the first object here.
@@ -1749,7 +1755,16 @@ pub fn blend_modifiers(
                 0x0043_d450,
                 leaf::world_bound(e, second_object)
             );
-            e.call(SET_BOUND_POINT, &args![manager, bound, their_point]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_b1c0,
+                crate::shader::image_manager::project(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(bound),
+                    crate::word_as(their_point)
+                )
+            );
         }
         for (modifier, at) in [(first, mine_point), (second, their_point)] {
             if e.mem.u8(modifier + 0xe8) == 0 {
@@ -1826,7 +1841,16 @@ pub fn blend_modifiers(
                 0x0043_d450,
                 leaf::world_bound(e, first_object)
             );
-            e.call(SET_PAIR_BOUND_POINT, &args![manager, bound, mine_pair]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_bb70,
+                crate::shader::image_manager::set_distance(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(bound),
+                    crate::word_as(mine_pair)
+                )
+            );
         }
         if e.mem.u8(second + 0x100) != 0 && second_object != 0 {
             e.vcall(second_object, 0xbc, &args![]);
@@ -1835,7 +1859,16 @@ pub fn blend_modifiers(
                 0x0043_d450,
                 leaf::world_bound(e, second_object)
             );
-            e.call(SET_PAIR_BOUND_POINT, &args![manager, bound, their_pair]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_bb70,
+                crate::shader::image_manager::set_distance(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(bound),
+                    crate::word_as(their_pair)
+                )
+            );
         }
         for (modifier, at, x_slot, y_slot, temporary) in [
             (first, mine_pair, 0x24u32, 0x44u32, 0x140u32),

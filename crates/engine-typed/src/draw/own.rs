@@ -431,7 +431,6 @@ const PASS_TREE_ASSIGN: u32 = 0x0066_b0d0;
 const REFLECTION_COPY: u32 = 0x011f_943c;
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
-const IMAGE_SPACE_RENDER: u32 = 0x00b9_7550;
 const RENDER_TARGET_OF: u32 = 0x00b6_b260;
 
 /// Makes the render pass tree when asked (`011f9fc1`): made for the accumulator, given to its owner,
@@ -476,9 +475,19 @@ pub(crate) fn copy_reflection(e: &mut Engine) {
     let source = e.global::<u32>(super::packet::REFLECTION_SOURCE);
     let renderer = e.global::<u32>(super::packet::RENDERER);
     let image_space = e.global::<u32>(IMAGE_SPACE_MANAGER);
-    e.call(
-        IMAGE_SPACE_RENDER,
-        &args![image_space, 0x22u32, renderer, source, copy, 0u32, 1u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b9_7550,
+        crate::shader::image_manager::render_indexed(
+            e,
+            crate::word_as(image_space),
+            0x22,
+            crate::word_as(renderer),
+            crate::word_as(source),
+            crate::word_as(copy),
+            0,
+            1
+        )
     );
     let source = e.global::<u32>(super::packet::REFLECTION_SOURCE);
     let target = e.call(RENDER_TARGET_OF, &args![source]).u32();

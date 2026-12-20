@@ -426,7 +426,6 @@ const HUNDRED: u32 = 0x0101_7a40;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
 const ICON: u32 = 0x5C;
-const IMAGE_SPACE_PARAMETERS_ENDIAN: u32 = 0x00b8_ad00;
 const IMPACT_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const INIT_ITEM_REFERENCES: [(u32, u32, u32); 6] = [
     // Male and female voice types (`.?AVBGSVoiceType@@`).
@@ -2683,7 +2682,11 @@ fn swap_parameter_blocks(e: &mut Engine, base: u32) {
         let block = base
             .wrapping_add(index.wrapping_mul(0x98))
             .wrapping_add(0x238);
-        e.call(IMAGE_SPACE_PARAMETERS_ENDIAN, &args![block]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_ad00,
+            crate::shader::image_manager::endian(e, crate::word_as(block))
+        );
         index += 1;
     }
 }
@@ -6375,10 +6378,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     ) != 0)
                     {
                         for set in 0..2u32 {
-                            e.call(
-                                IMAGE_SPACE_PARAMETERS_ENDIAN,
-                                &args![base + 0x238 + set * 0x98],
-                            );
+                            engine_core::typed_call!(crate::shader::FAMILY, 0x00b8_ad00, crate::shader::image_manager::endian(e, crate::word_as(base + 0x238 + set * 0x98)));
                         }
                     }
                 }

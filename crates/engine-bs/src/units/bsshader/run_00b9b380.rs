@@ -200,7 +200,7 @@ pub fn fn_00b9b950(e: &mut Engine, this: Ptr, manager: u32, _unused_1: u32) {
     if e.mem.u8(base + 0x2b8) == 0 {
         let seed = X87Ext::load32(e.global::<u32>(SEED_011F9410));
         let seed = x87_fistp64_chop(seed) as u32;
-        fn_00b9b400(e, this, seed);
+        e.call(0x00b9_b400, &args![this, seed]);
         e.mem.set_u8(base + 0x2b8, 1);
     }
     for index in 0..2u32 {
@@ -371,7 +371,7 @@ pub fn fn_00b9b540(
 fn fill_tables(e: &mut Engine, this: Ptr) {
     let seed = X87Ext::load32(e.global::<u32>(SEED_011F9410));
     let seed = x87_fistp64_chop(seed) as u32;
-    fn_00b9b400(e, this, seed);
+    e.call(0x00b9_b400, &args![this, seed]);
     e.mem.set_u8(this.addr() + 0x2b8, 1);
 }
 

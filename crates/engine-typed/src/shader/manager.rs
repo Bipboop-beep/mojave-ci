@@ -332,8 +332,6 @@ const OBJECT_TYPE_FUNCTION_011F91EC: u32 = 0x011f_91ec;
 
 const DEBUG_SHADER_011F956C: u32 = 0x011f_956c;
 
-const QUERY_00B97900: u32 = 0x00b9_7900;
-
 const RENDERER_OBJECT_011F4748: u32 = 0x011f_4748;
 
 const SHADER_RTTI_012021B8: u32 = 0x0120_21b8;
@@ -355,10 +353,6 @@ const OBJECT_00654640: u32 = 0x0065_4640;
 const SHADER_TABLE_END_011F95D4: u32 = 0x011f_95d4;
 
 const RTTI_0126F554: u32 = 0x0126_f554;
-
-const DESTRUCTOR_00B97690: u32 = 0x00b9_7690;
-
-const CONSTRUCTOR_00B97A80: u32 = 0x00b9_7a80;
 
 const GLOBAL_011F91E0: u32 = 0x011f_91e0;
 
@@ -729,9 +723,16 @@ fn image_space_in(e: &mut Engine, index: u32, second: u32, third: u32) {
         e.mem.set_u32(slots.addr(), second);
         e.mem.set_u32(slots.addr() + 4, third);
         let object = e.global::<u32>(OBJECT_011F91AC);
-        e.call(
-            QUERY_00B97900,
-            &args![object, index, slots.addr(), slots.addr() + 4],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b9_7900,
+            crate::shader::image_setup::render_chain(
+                e,
+                crate::word_as(object),
+                crate::word_as(index),
+                crate::word_as(slots.addr()),
+                crate::word_as(slots.addr() + 4)
+            )
         );
     });
     for stage in 0..8u32 {
@@ -1974,7 +1975,11 @@ pub fn shutdown(e: &mut Engine, full: u8) {
         e.set_global(0x011f_917cu32, 0u32);
         let object = e.global::<u32>(OBJECT_011F91AC);
         if object != 0 {
-            e.call(0x00b9_7690, &args![object]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b9_7690,
+                crate::shader::image_manager::destroy(e, crate::word_as(object))
+            );
             e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
             e.set_global(OBJECT_011F91AC, 0u32);
         }
@@ -2782,7 +2787,12 @@ pub fn initialize(e: &mut Engine) {
             }
             let memory = allocate(e, 0x31c);
             let object = if memory != 0 {
-                e.call(0x00b9_7a80, &args![memory]).u32()
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b9_7a80,
+                    crate::shader::image_setup::construct(e, crate::word_as(memory))
+                )
+                .addr()
             } else {
                 0
             };
@@ -2832,7 +2842,11 @@ pub fn initialize(e: &mut Engine) {
         0x00ba_3720,
         crate::shader::render_workers::create_threads(e, Ptr::new(0x0120_0088))
     );
-    e.call(0x00b9_7c10, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b9_7c10,
+        crate::shader::image_setup::initialize(e)
+    );
     let copied = e.global::<u32>(GLOBAL_011F94F0);
     let count = e.global::<u32>(ACCUMULATOR_COUNT_011F916C);
     e.set_global(GLOBAL_011A9608, copied);
@@ -2934,7 +2948,11 @@ pub fn restore_device(e: &mut Engine) {
     );
     let object = e.global::<u32>(OBJECT_011F91AC);
     if object != 0 {
-        e.call(DESTRUCTOR_00B97690, &args![object]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b9_7690,
+            crate::shader::image_manager::destroy(e, crate::word_as(object))
+        );
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, object]);
         e.set_global(OBJECT_011F91AC, 0u32);
     }
@@ -2968,7 +2986,12 @@ pub fn restore_device(e: &mut Engine) {
             .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x31cu32])
             .u32();
         let object = if block != 0 {
-            e.call(CONSTRUCTOR_00B97A80, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b9_7a80,
+                crate::shader::image_setup::construct(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
