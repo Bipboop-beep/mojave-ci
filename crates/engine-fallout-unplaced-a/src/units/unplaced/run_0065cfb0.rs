@@ -1446,7 +1446,7 @@ fn vector_assign(e: &mut Engine, this: Ptr, other: Ptr, f: &VectorAssign) -> Ptr
     }
     let other_size = e.call(f.size, &args![other]).u32();
     if other_size <= e.call(f.size, &args![this]).u32() {
-        let (from, to, at) = (first(e, theirs), last(e, theirs), first(e, mine));
+        let (at, to, from) = (first(e, mine), last(e, theirs), first(e, theirs));
         let end = e.call(f.copy, &args![from, to, at]).u32();
         let old_last = last(e, mine);
         e.call(f.destroy, &args![this, end, old_last]);
@@ -1459,9 +1459,9 @@ fn vector_assign(e: &mut Engine, this: Ptr, other: Ptr, f: &VectorAssign) -> Ptr
     if other_size <= e.call(f.capacity, &args![this]).u32() {
         let count = e.call(f.size, &args![this]).u32();
         let middle = count.wrapping_mul(f.element).wrapping_add(first(e, theirs));
-        let (from, at) = (first(e, theirs), first(e, mine));
+        let (at, from) = (first(e, mine), first(e, theirs));
         e.call(f.copy, &args![from, middle, at]);
-        let (to, at) = (last(e, theirs), last(e, mine));
+        let (at, to) = (last(e, mine), last(e, theirs));
         let end = e
             .call(f.uninitialized_copy, &args![this, middle, to, at])
             .u32();
@@ -1469,7 +1469,7 @@ fn vector_assign(e: &mut Engine, this: Ptr, other: Ptr, f: &VectorAssign) -> Ptr
         return this;
     }
     if first(e, mine) != 0 {
-        let (old_first, old_last) = (first(e, mine), last(e, mine));
+        let (old_last, old_first) = (last(e, mine), first(e, mine));
         e.call(f.destroy, &args![this, old_first, old_last]);
         let bytes = e.mem.u32(mine + VECTOR_END).wrapping_sub(first(e, mine));
         let elements = if f.element == 1 {
@@ -1485,7 +1485,7 @@ fn vector_assign(e: &mut Engine, this: Ptr, other: Ptr, f: &VectorAssign) -> Ptr
     }
     let count = e.call(f.size, &args![other]).u32();
     if e.call(f.buy, &args![this, count]).u8() != 0 {
-        let (from, to, at) = (first(e, theirs), last(e, theirs), first(e, mine));
+        let (at, to, from) = (first(e, mine), last(e, theirs), first(e, theirs));
         let end = e
             .call(f.uninitialized_copy, &args![this, from, to, at])
             .u32();
@@ -2760,6 +2760,35 @@ mod n076_tests {
         );
         assert_eq!(calls_to(&e, f.buy), vec![vec![this, 12]]);
         assert_eq!(e.mem.u32(this + VECTOR_LAST), 0x900c);
+    }
+
+    #[test]
+    fn assignment_reads_the_destination_before_the_source_and_reloads_storage() {
+        let mut e = assign_engine();
+        let this = vector(&mut e, 0x1000, 2, 3);
+        let other = vector(&mut e, 0x2000, 7, 7);
+        // Isolate the caller's field reads from those in the size and capacity queries.
+        e.register_double(ASSIGN_1.size, move |_, a| {
+            (if a[0] == this { 2u32 } else { 7u32 }).into_ret()
+        });
+        e.register(ASSIGN_1.capacity, |_, _| 3u32.into_ret());
+        e.mem.read_audit_begin();
+        e.call(0x0065_f0c0, &args![this, other]);
+        let reads = e.mem.read_audit_end();
+        assert_eq!(
+            reads,
+            [
+                (this + VECTOR_FIRST, 4),
+                (this + VECTOR_LAST, 4),
+                (this + VECTOR_FIRST, 4),
+                (this + VECTOR_END, 4),
+                (this + VECTOR_FIRST, 4),
+                (this + VECTOR_FIRST, 4),
+                (this + VECTOR_FIRST, 4),
+                (other + VECTOR_LAST, 4),
+                (other + VECTOR_FIRST, 4),
+            ]
+        );
     }
 
     #[test]

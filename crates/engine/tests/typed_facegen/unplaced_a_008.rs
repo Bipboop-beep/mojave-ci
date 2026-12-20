@@ -205,7 +205,7 @@ impl UnplacedA008Diff for Diff {
 
     fn vector_assign_cases(self, element: u32) -> Diff {
         self.batch()
-            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+            .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
             .setup(move |e, case: &Case| {
                 setup_world(e, false);
                 let mine = sentinel_alloc(e, 0x18);
@@ -231,10 +231,19 @@ impl UnplacedA008Diff for Diff {
                         init_vector_at(e, mine, element, 2, 6, 0, 37);
                         init_vector_at(e, theirs, element, 5, 5, 0, 41);
                     }
-                    5 => {
+                    5 | 7 => {
                         let extra = if element == 6 { 5 } else { 0 };
                         init_vector_at(e, mine, element, 2, 3, extra, 43);
                         init_vector_at(e, theirs, element, 7, 7, 0, 47);
+                        if case.word(0) == 7 {
+                            // Empty the source during deallocation. The fresh size query must
+                            // now pass zero to _Buy and skip the uninitialized copy.
+                            e.register_double(0x0040_1030, move |e, _| {
+                                let first = e.mem.u32(theirs + 0xc);
+                                e.mem.set_u32(theirs + 0x10, first);
+                                Ret::default()
+                            });
+                        }
                     }
                     _ => {
                         init_vector_at(e, mine, element, 0, 0, 0, 53);
@@ -952,25 +961,62 @@ fn unplaced_a_008_vector_assign() {
     .assert_same();
 }
 
+fn calls_to(e: &Engine, callee: u32) -> usize {
+    e.call_log
+        .as_ref()
+        .unwrap()
+        .iter()
+        .filter(|(addr, _)| *addr == callee)
+        .count()
+}
+
 #[test]
 fn unplaced_a_008_loop_callee_counts() {
-    let mut e = Engine::new();
-    setup_world(&mut e, false);
-    e.call_log = Some(vec![]);
-    let base = build_destroy_array(&mut e, 0x34, 3);
-    e.call(0x0065_e510, &args![base, base + 3 * 0x34, 0x7000u32]);
-    assert_eq!(
-        e.mem.u32(DTOR_COUNT),
-        6,
-        "3 elements x (member + base dtor)"
-    );
+    for (element, range, destroy) in [
+        (0xc, 0x0065_e2d0, 0x0065_e9a0),
+        (8, 0x0065_e360, 0x0065_e9a0),
+        (0x20, 0x0065_e3f0, 0x0065_e9c0),
+        (0x2c, 0x0065_e480, 0x0065_e9e0),
+        (0x34, 0x0065_e510, 0x0065_ea00),
+        (0x38, 0x0065_e5a0, 0x0065_ea20),
+        (0x1c, 0x0065_e630, 0x0065_ea40),
+        (0x58, 0x0065_e6c0, 0x0065_ea60),
+    ] {
+        let mut e = Engine::new();
+        setup_world(&mut e, false);
+        let base = build_destroy_array(&mut e, element, 3);
+        e.call_log = Some(vec![]);
+        e.call(range, &args![base, base + 3 * element, 0x7000u32]);
+        assert_eq!(calls_to(&e, destroy), 3, "record size {element:#x}");
+        match element {
+            0x34 | 0x38 => assert_eq!(e.mem.u32(DTOR_COUNT), 6),
+            0x58 => {
+                assert_eq!(calls_to(&e, 0x0065_f060), 9);
+                assert_eq!(e.mem.u32(DTOR_COUNT), 18);
+            }
+            _ => {}
+        }
+    }
+}
 
-    e.mem.set_u32(DTOR_COUNT, 0);
-    let egt = build_destroy_array(&mut e, 0x58, 1);
-    e.call(0x0065_ee50, &args![egt]);
-    assert_eq!(
-        e.mem.u32(DTOR_COUNT),
-        6,
-        "3 plane vectors x (tidy + base dtor)"
-    );
+#[test]
+fn unplaced_a_008_copy_callee_counts() {
+    for &word in ROUNDING_BY_THREAD {
+        for (element, copy, assign, member, members) in [
+            (0x1c, 0x0065_e1f0, 0x0065_eb60, 0x0065_eed0, 1),
+            (0x58, 0x0065_e260, 0x0065_eb90, 0x0065_f0c0, 3),
+        ] {
+            let mut e = Engine::new();
+            setup_world(&mut e, false);
+            let (first, last, dst) = setup_morph_copy_buffers(&mut e, element, 3);
+            e.call_log = Some(vec![]);
+            let saved = engine_core::x87::control_word();
+            engine_core::x87::set_control_word(word);
+            let end = e.call(copy, &args![first, last, dst]).u32();
+            engine_core::x87::set_control_word(saved);
+            assert_eq!(end, dst + 3 * element);
+            assert_eq!(calls_to(&e, assign), 3);
+            assert_eq!(calls_to(&e, member), 3 * members);
+        }
+    }
 }

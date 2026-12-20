@@ -54,58 +54,10 @@ pub fn iterator_equals(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     e.mem.u32(this.addr().wrapping_add(4)) == e.mem.u32(other.addr().wrapping_add(4))
 }
 
-/// Shared checked `std::copy` wrapper for morph records (`0065e1f0`, `0065e260`).
-fn checked_morph_copy(
-    e: &mut Engine,
-    first: u32,
-    last: u32,
-    destination: u32,
-    copy_inner: fn(&mut Engine, u32, u32, u32, u32, u32, u32) -> u32,
-) -> u32 {
-    e.with_stack(0x18, |e, frame| {
-        let ebp = frame.addr().wrapping_add(4);
-        let first_at = ebp.wrapping_add(8);
-        let last_at = ebp.wrapping_add(0xc);
-        let destination_at = ebp.wrapping_add(0x10);
-        e.mem.set_u32(first_at, first);
-        e.mem.set_u32(last_at, last);
-        e.mem.set_u32(destination_at, destination);
-        e.mem.set_u8(ebp.wrapping_sub(1), 0);
-        let tag = typed_call!(
-            super::FAMILY,
-            0x0065_e750,
-            iterator_tag_entry(e, &args![destination_at, first_at, destination_at]);
-            words destination_at, first_at, destination_at
-        )
-        .u8();
-        e.mem.set_u8(ebp.wrapping_sub(2), tag);
-        let zero = u32::from(e.mem.u8(ebp.wrapping_sub(1)));
-        let tag = u32::from(e.mem.u8(ebp.wrapping_sub(2)));
-        let category_at = typed_call!(
-            super::FAMILY,
-            0x0065_fd70,
-            super::vectors::first_word(e, ebp.wrapping_sub(3), first_at, destination_at)
-        );
-        let category = u32::from(e.mem.u8(category_at));
-        let dest = e.mem.u32(destination_at);
-        let last = typed_call!(
-            super::FAMILY,
-            0x0065_fe40,
-            super::vectors::unwrap(e, last_at)
-        );
-        let first = typed_call!(
-            super::FAMILY,
-            0x0065_fe40,
-            super::vectors::unwrap(e, first_at)
-        );
-        copy_inner(e, first, last, dest, category, tag, zero)
-    })
-}
-
 // Typed from 0065e1f0
 /// Checked `std::copy` for 0x1c-byte EGM morph records (`cdecl`), forwarding to `0065e760`.
 pub fn copy_1c_checked(e: &mut Engine, first: u32, last: u32, destination: u32) -> u32 {
-    checked_morph_copy(e, first, last, destination, |e, a, b, c, d, f, g| {
+    super::vectors::checked_copy::<8>(e, first, last, destination, |e, a, b, c, d, f, g| {
         typed_call!(super::FAMILY, 0x0065_e760, copy_1c(e, a, b, c, d, f, g))
     })
 }
@@ -113,41 +65,15 @@ pub fn copy_1c_checked(e: &mut Engine, first: u32, last: u32, destination: u32) 
 // Typed from 0065e260
 /// Checked `std::copy` for 0x58-byte EGT morph records (`cdecl`), forwarding to `0065e7c0`.
 pub fn copy_58_checked(e: &mut Engine, first: u32, last: u32, destination: u32) -> u32 {
-    checked_morph_copy(e, first, last, destination, |e, a, b, c, d, f, g| {
+    super::vectors::checked_copy::<8>(e, first, last, destination, |e, a, b, c, d, f, g| {
         typed_call!(super::FAMILY, 0x0065_e7c0, copy_58(e, a, b, c, d, f, g))
     })
-}
-
-/// Shared `std::_Destroy_range` wrapper fetching the iterator category tag (`0065e750`).
-fn destroy_range_with_tag(
-    e: &mut Engine,
-    first: u32,
-    last: u32,
-    allocator: u32,
-    destroy_range_fn: fn(&mut Engine, u32, u32, u32, u32),
-) {
-    e.with_stack(8, |e, arguments| {
-        let first_at = arguments.addr();
-        let last_at = first_at.wrapping_add(4);
-        e.mem.set_u32(first_at, first);
-        e.mem.set_u32(last_at, last);
-        let tag = typed_call!(
-            super::FAMILY,
-            0x0065_e750,
-            iterator_tag_entry(e, &args![first_at, first_at, last_at]);
-            words first_at, first_at, last_at
-        )
-        .u8();
-        let last = e.mem.u32(last_at);
-        let first = e.mem.u32(first_at);
-        destroy_range_fn(e, first, last, allocator, u32::from(tag));
-    });
 }
 
 // Typed from 0065e2d0
 /// `std::_Destroy_range` for 0xc-byte elements (`cdecl`), dispatching to `0065e820`.
 pub fn destroy_range_c(e: &mut Engine, first: u32, last: u32, allocator: u32) {
-    destroy_range_with_tag(e, first, last, allocator, |e, f, l, a, t| {
+    super::vectors::destroy_range_with(e, first, last, allocator, |e, f, l, a, t| {
         typed_call!(super::FAMILY, 0x0065_e820, destroy_each_c(e, f, l, a, t));
     });
 }
@@ -190,7 +116,7 @@ pub fn allocate_c(e: &mut Engine, count: u32, _hint: u32) -> u32 {
 // Typed from 0065e360
 /// `std::_Destroy_range` for 8-byte elements (`cdecl`), dispatching to `0065e850`.
 pub fn destroy_range_8(e: &mut Engine, first: u32, last: u32, allocator: u32) {
-    destroy_range_with_tag(e, first, last, allocator, |e, f, l, a, t| {
+    super::vectors::destroy_range_with(e, first, last, allocator, |e, f, l, a, t| {
         typed_call!(super::FAMILY, 0x0065_e850, destroy_each_8(e, f, l, a, t));
     });
 }
@@ -204,7 +130,7 @@ pub fn allocate_8(e: &mut Engine, count: u32, _hint: u32) -> u32 {
 // Typed from 0065e3f0
 /// `std::_Destroy_range` for 0x20-byte elements (`cdecl`), dispatching to `0065e880`.
 pub fn destroy_range_20(e: &mut Engine, first: u32, last: u32, allocator: u32) {
-    destroy_range_with_tag(e, first, last, allocator, |e, f, l, a, t| {
+    super::vectors::destroy_range_with(e, first, last, allocator, |e, f, l, a, t| {
         typed_call!(super::FAMILY, 0x0065_e880, destroy_each_20(e, f, l, a, t));
     });
 }
@@ -218,7 +144,7 @@ pub fn allocate_20(e: &mut Engine, count: u32, _hint: u32) -> u32 {
 // Typed from 0065e480
 /// `std::_Destroy_range` for 0x2c-byte elements (`cdecl`), dispatching to `0065e8b0`.
 pub fn destroy_range_2c(e: &mut Engine, first: u32, last: u32, allocator: u32) {
-    destroy_range_with_tag(e, first, last, allocator, |e, f, l, a, t| {
+    super::vectors::destroy_range_with(e, first, last, allocator, |e, f, l, a, t| {
         typed_call!(super::FAMILY, 0x0065_e8b0, destroy_each_2c(e, f, l, a, t));
     });
 }
@@ -232,7 +158,7 @@ pub fn allocate_2c(e: &mut Engine, count: u32, _hint: u32) -> u32 {
 // Typed from 0065e510
 /// `std::_Destroy_range` for 0x34-byte elements (`cdecl`), dispatching to `0065e8e0`.
 pub fn destroy_range_34(e: &mut Engine, first: u32, last: u32, allocator: u32) {
-    destroy_range_with_tag(e, first, last, allocator, |e, f, l, a, t| {
+    super::vectors::destroy_range_with(e, first, last, allocator, |e, f, l, a, t| {
         typed_call!(super::FAMILY, 0x0065_e8e0, destroy_each_34(e, f, l, a, t));
     });
 }
@@ -246,7 +172,7 @@ pub fn allocate_34(e: &mut Engine, count: u32, _hint: u32) -> u32 {
 // Typed from 0065e5a0
 /// `std::_Destroy_range` for 0x38-byte elements (`cdecl`), dispatching to `0065e910`.
 pub fn destroy_range_38(e: &mut Engine, first: u32, last: u32, allocator: u32) {
-    destroy_range_with_tag(e, first, last, allocator, |e, f, l, a, t| {
+    super::vectors::destroy_range_with(e, first, last, allocator, |e, f, l, a, t| {
         typed_call!(super::FAMILY, 0x0065_e910, destroy_each_38(e, f, l, a, t));
     });
 }
@@ -260,7 +186,7 @@ pub fn allocate_38(e: &mut Engine, count: u32, _hint: u32) -> u32 {
 // Typed from 0065e630
 /// `std::_Destroy_range` for 0x1c-byte elements (`cdecl`), dispatching to `0065e940`.
 pub fn destroy_range_1c(e: &mut Engine, first: u32, last: u32, allocator: u32) {
-    destroy_range_with_tag(e, first, last, allocator, |e, f, l, a, t| {
+    super::vectors::destroy_range_with(e, first, last, allocator, |e, f, l, a, t| {
         typed_call!(super::FAMILY, 0x0065_e940, destroy_each_1c(e, f, l, a, t));
     });
 }
@@ -274,7 +200,7 @@ pub fn allocate_1c(e: &mut Engine, count: u32, _hint: u32) -> u32 {
 // Typed from 0065e6c0
 /// `std::_Destroy_range` for 0x58-byte elements (`cdecl`), dispatching to `0065e970`.
 pub fn destroy_range_58(e: &mut Engine, first: u32, last: u32, allocator: u32) {
-    destroy_range_with_tag(e, first, last, allocator, |e, f, l, a, t| {
+    super::vectors::destroy_range_with(e, first, last, allocator, |e, f, l, a, t| {
         typed_call!(super::FAMILY, 0x0065_e970, destroy_each_58(e, f, l, a, t));
     });
 }
@@ -850,9 +776,9 @@ fn assign_vector(e: &mut Engine, this: Ptr, other: Ptr, ops: &VectorAssignOps) -
     }
     let other_size = (ops.size)(e, other);
     if other_size <= (ops.size)(e, this) {
-        let from = e.mem.u32(theirs.wrapping_add(VECTOR_FIRST));
-        let to = e.mem.u32(theirs.wrapping_add(VECTOR_LAST));
         let at = e.mem.u32(mine.wrapping_add(VECTOR_FIRST));
+        let to = e.mem.u32(theirs.wrapping_add(VECTOR_LAST));
+        let from = e.mem.u32(theirs.wrapping_add(VECTOR_FIRST));
         let end = (ops.copy)(e, from, to, at);
         let old_last = e.mem.u32(mine.wrapping_add(VECTOR_LAST));
         (ops.destroy)(e, this, end, old_last);
@@ -869,18 +795,18 @@ fn assign_vector(e: &mut Engine, this: Ptr, other: Ptr, ops: &VectorAssignOps) -
         let middle = my_size
             .wrapping_mul(ops.element)
             .wrapping_add(e.mem.u32(theirs.wrapping_add(VECTOR_FIRST)));
-        let from = e.mem.u32(theirs.wrapping_add(VECTOR_FIRST));
         let at = e.mem.u32(mine.wrapping_add(VECTOR_FIRST));
+        let from = e.mem.u32(theirs.wrapping_add(VECTOR_FIRST));
         let _ = (ops.copy)(e, from, middle, at);
-        let to = e.mem.u32(theirs.wrapping_add(VECTOR_LAST));
         let last = e.mem.u32(mine.wrapping_add(VECTOR_LAST));
+        let to = e.mem.u32(theirs.wrapping_add(VECTOR_LAST));
         let end = (ops.ucopy)(e, this, middle, to, last);
         e.mem.set_u32(mine.wrapping_add(VECTOR_LAST), end);
         return this;
     }
-    let old_first = e.mem.u32(mine.wrapping_add(VECTOR_FIRST));
-    if old_first != 0 {
+    if e.mem.u32(mine.wrapping_add(VECTOR_FIRST)) != 0 {
         let old_last = e.mem.u32(mine.wrapping_add(VECTOR_LAST));
+        let old_first = e.mem.u32(mine.wrapping_add(VECTOR_FIRST));
         (ops.destroy)(e, this, old_first, old_last);
         let bytes = e
             .mem
@@ -901,9 +827,9 @@ fn assign_vector(e: &mut Engine, this: Ptr, other: Ptr, ops: &VectorAssignOps) -
     }
     let count = (ops.size)(e, other);
     if (ops.buy)(e, this, count) {
-        let from = e.mem.u32(theirs.wrapping_add(VECTOR_FIRST));
-        let to = e.mem.u32(theirs.wrapping_add(VECTOR_LAST));
         let at = e.mem.u32(mine.wrapping_add(VECTOR_FIRST));
+        let to = e.mem.u32(theirs.wrapping_add(VECTOR_LAST));
+        let from = e.mem.u32(theirs.wrapping_add(VECTOR_FIRST));
         let end = (ops.ucopy)(e, this, from, to, at);
         e.mem.set_u32(mine.wrapping_add(VECTOR_LAST), end);
     }

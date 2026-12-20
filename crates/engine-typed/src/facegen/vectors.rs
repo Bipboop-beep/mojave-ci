@@ -454,11 +454,19 @@ type CopyStep = fn(&mut Engine, u32, u32, u32, u32, u32, u32) -> u32;
 /// `0065e750` (its `this` and second word the destination word, its first the first word); the
 /// category from `0065fd70` with the category byte's address; the unchecked last and first from
 /// `0065fe40`; then `next` with them, the destination, the category, the tag and the checked tag.
-fn checked_copy(e: &mut Engine, first: u32, last: u32, destination: u32, next: CopyStep) -> u32 {
-    e.with_stack(0x10, |e, frame| {
+/// The morph copies leave an extra eight bytes between the local and argument words.
+pub(super) fn checked_copy<const GAP: u32>(
+    e: &mut Engine,
+    first: u32,
+    last: u32,
+    destination: u32,
+    next: CopyStep,
+) -> u32 {
+    e.with_stack(0x10 + GAP, |e, frame| {
         let local = frame.addr();
         let (category, tag, checked) = (local + 1, local + 2, local + 3);
-        let (first_at, last_at, destination_at) = (local + 4, local + 8, local + 0xc);
+        let first_at = local + 4 + GAP;
+        let (last_at, destination_at) = (first_at + 4, first_at + 8);
         e.mem.set_u32(first_at, first);
         e.mem.set_u32(last_at, last);
         e.mem.set_u32(destination_at, destination);
@@ -501,7 +509,7 @@ fn checked_copy(e: &mut Engine, first: u32, last: u32, destination: u32, next: C
 /// `std::copy` of the second 6-byte vector (`cdecl`, three words): the checked copy's shape, then
 /// the element copy `0065fd80`.
 pub fn copy_b(e: &mut Engine, first: u32, last: u32, destination: u32) -> u32 {
-    checked_copy(e, first, last, destination, |e, a, b, c, d, f, g| {
+    checked_copy::<0>(e, first, last, destination, |e, a, b, c, d, f, g| {
         typed_call!(
             super::FAMILY,
             0x0065_fd80,
@@ -526,7 +534,7 @@ pub fn ucopy_a(e: &mut Engine, this: Ptr, first: u32, last: u32, destination: u3
 /// `std::copy` of the first 6-byte vector (`cdecl`, three words): the checked copy's shape, then
 /// the byte move `0065fe60`.
 pub fn copy_a(e: &mut Engine, first: u32, last: u32, destination: u32) -> u32 {
-    checked_copy(e, first, last, destination, |e, a, b, c, d, f, g| {
+    checked_copy::<0>(e, first, last, destination, |e, a, b, c, d, f, g| {
         typed_call!(super::FAMILY, 0x0065_fe60, move_a(e, a, b, c, d, f, g))
     })
 }
@@ -546,7 +554,7 @@ pub fn ucopy_b(e: &mut Engine, this: Ptr, first: u32, last: u32, destination: u3
 /// The range destructor's shape (`0065f960`, `0065f9a0`): the range in a frame of 8 bytes, the
 /// iterator tag (`0065e750`, its `this` and first word the first word's address, its second the
 /// last's), then `destroy_span` with the range, the allocator and the tag byte.
-fn destroy_range_with(
+pub(super) fn destroy_range_with(
     e: &mut Engine,
     first: u32,
     last: u32,
