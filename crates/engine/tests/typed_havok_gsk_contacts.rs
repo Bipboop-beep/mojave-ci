@@ -990,17 +990,25 @@ mod hkpheightfieldagent_conversion {
 
     #[test]
     fn hkp_height_field_agent_static_get_closest_points() {
+        const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+        const LOCAL_SPHERES: [Vec4; 3] = [
+            [1.25, 2.5, 3.75, 1.0],
+            [4.0, 5.0, 6.0, 0.7],
+            [7.125, 8.25, 9.375, 1.0],
+        ];
         Diff::new(entry!(
             0x00d3_19e0,
             hkpheightfieldagent_conversion::hkp_height_field_agent_static_get_closest_points(
                 Ptr, Ptr, Ptr, Ptr
             )
         ))
+        .control_words(ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
-            let distances: &[f32] = &[0.5, 3.0, case.word(0) as f32];
+            let eps = f32::from_bits(0x3300_0000);
+            let distances: &[f32] = &[eps, 3.0, [-eps, 0.3, 1.0][case.word(0) as usize]];
             e.map(0x0100_0000, 0x0030_0000);
             let log = new_log();
             monitor(e, 0x400);
@@ -1020,7 +1028,7 @@ mod hkpheightfieldagent_conversion {
                 Ret::default()
             });
             let spheres = e.mem.alloc(0x40);
-            for (n, sphere) in SPHERES.into_iter().enumerate() {
+            for (n, sphere) in LOCAL_SPHERES.into_iter().enumerate() {
                 store_vec(e, spheres + 0x10 * n as u32, sphere);
             }
             let shape_a = logging_object(e, &log, SHAPE_A);
@@ -3430,31 +3438,58 @@ mod hkpkdtreecollidableraycaster_scene {
 
     #[test]
     fn hkp_kd_tree_collidable_raycaster_add_mid_phase_hit() {
-        Diff::new(entry!(0x00d9_7a40, hkpkdtreecollidableraycaster_scene::hkp_kd_tree_collidable_raycaster_add_mid_phase_hit(Ptr, Ptr, Ptr) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
-
-
-        e.map(0x0100_0000, 0x0030_0000);
-
-        let log = new_log();
-        let s = setup(e, &log, case.word(0), 0);
-        e.mem.set_u32(s.candidate, 0);
-args![s.this, s.result, s.candidate].to_vec()
-}).run().assert_same();
+        Diff::new(entry!(0x00d9_7a40, hkpkdtreecollidableraycaster_scene::hkp_kd_tree_collidable_raycaster_add_mid_phase_hit(Ptr, Ptr, Ptr) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3])]).setup(|e,case|{
+            e.map(0x0100_0000, 0x0030_0000);
+            let log = new_log();
+            let mode = case.word(0);
+            let filter = if mode == 3 {
+                let f = logging_object(e, &log, 0x0910_0000);
+                e.register_double(0x0910_0004, |e, a| {
+                    e.mem.set_u8(a[1], 1);
+                    a[1].into_ret()
+                });
+                f
+            } else {
+                0
+            };
+            let s = setup(e, &log, filter, 0);
+            if mode < 2 {
+                e.mem.set_u32(s.candidate, 0);
+            } else {
+                e.register_double(OBJECT + 0x20, |e, a| {
+                    e.mem.set_u8(a[1], 1);
+                    Ret::default()
+                });
+            }
+            args![s.this, s.result, s.candidate].to_vec()
+        }).run().assert_same();
     }
 
     #[test]
     fn hk_kd_tree_collidable_ray_bundle_caster_add_mid_phase_hit() {
-        Diff::new(entry!(0x00d9_7c90, hkpkdtreecollidableraycaster_scene::hk_kd_tree_collidable_ray_bundle_caster_add_mid_phase_hit(Ptr, Ptr, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
-
-
-        e.map(0x0100_0000, 0x0030_0000);
-
-        let log = new_log();
-        let s = bundle_setup(e, &log, 0, [1.0; 4]);
-        e.mem.set_u32(s.candidate, 0);
-        let mask = lane_vector(e, [if case.word(0)==0 {u32::MAX}else{0}; 4]);
-args![s.this, s.candidate, mask].to_vec()
-}).run().assert_same();
+        Diff::new(entry!(0x00d9_7c90, hkpkdtreecollidableraycaster_scene::hk_kd_tree_collidable_ray_bundle_caster_add_mid_phase_hit(Ptr, Ptr, Ptr))).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).setup(|e,case|{
+            e.map(0x0100_0000, 0x0030_0000);
+            let log = new_log();
+            let mode = case.word(0);
+            let s = bundle_setup(e, &log, 0, [1.0; 4]);
+            if mode < 2 {
+                e.mem.set_u32(s.candidate, 0);
+            } else {
+                e.register_double(OBJECT + 0x28, |e, a| {
+                    for hit in 0..4u32 {
+                        let rec = a[3] + 0x50 * hit;
+                        store_vec(e, rec, [0.25, -0.5, 0.75, 0.0]);
+                        e.mem.set_f32(rec + 0x10, 0.375);
+                        for word in 0..12u32 {
+                            e.mem.set_u32(rec + 0x14 + 4 * word, 0x200 + hit * 0x10 + word);
+                        }
+                    }
+                    Ret::default()
+                });
+            }
+            let mask = lane_vector(e, [if mode == 1 { 0 } else { u32::MAX }; 4]);
+            args![s.this, s.candidate, mask].to_vec()
+        }).run().assert_same();
     }
 }
 mod hkpgskbaseagent_sdk {
