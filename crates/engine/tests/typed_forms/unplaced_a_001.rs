@@ -174,6 +174,7 @@ fn stage_destructors_and_clear_data() {
             .family(&scene::SCENE)
             .family_with_doubles(&crt::CRT)
             .goes_by_address(&[OPERATOR_DELETE])
+            .ignore_calls(super::IN_PLACE)
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
@@ -190,6 +191,7 @@ fn stage_destructors_and_clear_data() {
             .family(&scene::SCENE)
             .family_with_doubles(&crt::CRT)
             .goes_by_address(&[OPERATOR_DELETE])
+            .ignore_calls(super::IN_PLACE)
             .inputs(&[Input::Of(&[0, 1])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
@@ -246,6 +248,7 @@ fn stage_init_item() {
             .family(&pathing::PATHING)
             .family(&scripts::SCRIPTS)
             .family_with_doubles(&crt::CRT)
+            .goes_by_address(&[OPERATOR_DELETE])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(move |e, c| {
                 setup_stage_globals(e);
@@ -527,23 +530,20 @@ fn stage_table_insert_remove_at_and_alloc() {
 
 #[test]
 fn stage_for_value() {
-    let values: Vec<u32> = [
-        300.375f32,
-        300.0,
-        299.875,
-        173.125,
-        173.0,
-        172.625,
-        41.0,
-        13.75,
-        -0.25,
-        f32::NAN,
-        f32::INFINITY,
-        f32::NEG_INFINITY,
-    ]
-    .iter()
-    .map(|v| v.to_bits())
-    .collect();
+    const VALUES: &[u32] = &[
+        300.375f32.to_bits(),
+        300.0f32.to_bits(),
+        299.875f32.to_bits(),
+        173.125f32.to_bits(),
+        173.0f32.to_bits(),
+        172.625f32.to_bits(),
+        41.0f32.to_bits(),
+        13.75f32.to_bits(),
+        (-0.25f32).to_bits(),
+        f32::NAN.to_bits(),
+        f32::INFINITY.to_bits(),
+        f32::NEG_INFINITY.to_bits(),
+    ];
 
     for (for_entry, count_addr, array_addr) in [
         (
@@ -561,7 +561,7 @@ fn stage_for_value() {
             .family(&forms::FORMS)
             .family(&ai::AI)
             .control_words(ROUNDING_BY_THREAD)
-            .inputs(&[Input::Of(&values)])
+            .inputs(&[Input::Of(VALUES)])
             .setup(move |e, c| {
                 setup_stage_globals(e);
                 let high = make_stage(e, 300, 0);
@@ -586,8 +586,15 @@ fn alchemy_item_constructor_and_flags() {
     .family(&dispatch::DISPATCH)
     .family(&ai::AI)
     .family(&scene::SCENE)
+    .ignore_calls(super::IN_PLACE)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, _| {
+        e.map(0x011c_3000, 0x1000);
+        e.map(0x011c_5000, 0x1000);
+        e.map(0x011d_d000, 0x1000);
+        e.map(0x011d_e000, 0x1000);
+        e.mem.set_u8(0x011c_54b8, 1);
+        e.mem.set_u32(FORM_COUNT, 2);
         e.register(SET_FORM_TYPE, |_, _| Ret::default());
         vec![alloc_filled(e, 0xd8)]
     })

@@ -4468,13 +4468,13 @@ pub fn construct_radiation_stage(e: &mut Engine, this: u32) -> u32 {
     typed_call!(
         crate::forms::FAMILY,
         0x0040_19f0,
-        crate::forms::unplaced_a_001::stage_data_construct(e, Ptr::new(at(this, 0x18)))
+        crate::forms::unplaced_a_001::stage_data_construct(e, engine_core::Ptr::new(at(this, 0x18)))
     );
     e.call(0x004f_15a0, &args![this, 0x5au32]);
     typed_call!(
         crate::forms::FAMILY,
         0x0040_1b20,
-        crate::forms::unplaced_a_001::stage_initialize_data(e, Ptr::new(this))
+        crate::forms::unplaced_a_001::stage_initialize_data(e, engine_core::Ptr::new(this))
     );
     this
 }

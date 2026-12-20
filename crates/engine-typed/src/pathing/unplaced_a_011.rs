@@ -470,14 +470,10 @@ pub fn segment_crosses_edge_range(
     let edges = this.addr().wrapping_add(PATH_EDGES);
     let mut index = first;
     while index <= last {
-        let right = e
-            .mem
-            .u32(super::obstacle_debug::array_at(e, edges, index))
-            .wrapping_add(0x2c);
-        let left = e
-            .mem
-            .u32(super::obstacle_debug::array_at(e, edges, index))
-            .wrapping_add(0x20);
+        let slot = super::obstacle_debug::array_at(e, edges, index);
+        let right = e.mem.u32(slot).wrapping_add(0x2c);
+        let slot = super::obstacle_debug::array_at(e, edges, index);
+        let left = e.mem.u32(slot).wrapping_add(0x20);
         if !segments_cross(e, left, right, a, b) {
             return 0;
         }
@@ -999,11 +995,8 @@ pub fn split_corridor_vertex(
     };
     e.with_stack(0x40, |e, frame| {
         let at = |k: u32| frame.addr().wrapping_add(0x40).wrapping_sub(k);
-        let old = e.mem.u32(super::obstacle_debug::array_at(
-            e,
-            base.wrapping_add(verts),
-            index,
-        ));
+        let old_slot = super::obstacle_debug::array_at(e, base.wrapping_add(verts), index);
+        let old = e.mem.u32(old_slot);
         let new = typed_call!(FAMILY, 0x006e_dc40, alloc_unique_vert(e, this));
         e.mem.set_u32(at(0x10), new);
         copy_point(e, new, old);
@@ -1032,9 +1025,8 @@ pub fn split_corridor_vertex(
             let half = count >> 1;
             let mut moving = half;
             while moving < count {
-                let edge = e
-                    .mem
-                    .u32(super::obstacle_debug::array_at(e, old_list, moving));
+                let slot = super::obstacle_debug::array_at(e, old_list, moving);
+                let edge = e.mem.u32(slot);
                 if left != 0 {
                     e.mem.set_u32(edge, new);
                 } else {
@@ -1073,11 +1065,8 @@ pub fn split_corridor_vertex(
             0x006e_ec00,
             insert_bounds_edge(e, this, index, bounds, left)
         );
-        let side = e.mem.u32(super::obstacle_debug::array_at(
-            e,
-            base.wrapping_add(side_edges),
-            index,
-        ));
+        let side_slot = super::obstacle_debug::array_at(e, base.wrapping_add(side_edges), index);
+        let side = e.mem.u32(side_slot);
         typed_call!(
             FAMILY,
             0x006b_c870,
@@ -1087,18 +1076,16 @@ pub fn split_corridor_vertex(
                 crate::word_as(side.wrapping_add(8))
             )
         );
-        let side = e.mem.u32(super::obstacle_debug::array_at(
-            e,
-            base.wrapping_add(side_edges),
-            index,
-        ));
+        let side_slot = super::obstacle_debug::array_at(e, base.wrapping_add(side_edges), index);
+        let side = e.mem.u32(side_slot);
         let open = e.mem.u8(side.wrapping_add(0x14));
         e.mem.set_u8(bounds.wrapping_add(0x14), open);
-        let next = e.mem.u32(super::obstacle_debug::array_at(
+        let next_slot = super::obstacle_debug::array_at(
             e,
             base.wrapping_add(side_edges),
             index.wrapping_add(1),
-        ));
+        );
+        let next = e.mem.u32(next_slot);
         e.mem.set_u32(next, new);
         let path = typed_call!(FAMILY, 0x006e_e070, alloc_path_edge(e, this));
         let first = first_of(e, new_list);
@@ -1162,11 +1149,9 @@ pub fn split_corridor_vertex(
         }
         let first = first_of(e, new_list);
         let path_idx = e.mem.u32(first.wrapping_add(0x48));
-        let indexed = e.mem.u32(super::obstacle_debug::array_at(
-            e,
-            base.wrapping_add(PATH_EDGES),
-            path_idx,
-        ));
+        let indexed_slot =
+            super::obstacle_debug::array_at(e, base.wrapping_add(PATH_EDGES), path_idx);
+        let indexed = e.mem.u32(indexed_slot);
         typed_call!(
             FAMILY,
             0x006b_c870,
@@ -1196,7 +1181,8 @@ pub fn insert_bounds_edge(e: &mut Engine, this: Ptr, index: u32, bounds: u32, le
     insert_word(e, array, index, bounds);
     let mut at = index;
     while at < super::builder_build::array_size(e, array) {
-        let edge = e.mem.u32(super::obstacle_debug::array_at(e, array, at));
+        let slot = super::obstacle_debug::array_at(e, array, at);
+        let edge = e.mem.u32(slot);
         e.mem.set_u32(edge.wrapping_add(0x18), at);
         at = at.wrapping_add(1);
     }
@@ -1210,7 +1196,8 @@ pub fn insert_path_edge(e: &mut Engine, this: Ptr, index: u32, path: u32) {
     insert_word(e, array, index, path);
     let mut at = index;
     while at < super::builder_build::array_size(e, array) {
-        let edge = e.mem.u32(super::obstacle_debug::array_at(e, array, at));
+        let slot = super::obstacle_debug::array_at(e, array, at);
+        let edge = e.mem.u32(slot);
         e.mem.set_u32(edge.wrapping_add(0x48), at);
         at = at.wrapping_add(1);
     }
@@ -1467,16 +1454,19 @@ pub fn shrink_vertex(e: &mut Engine, this: Ptr, index: u32, radius: f32, left: u
         let edge_dir = at(0x58);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, edge_dir));
         let list = vert.wrapping_add(0x2c);
-        let first = e.mem.u32(super::obstacle_debug::array_at(e, list, 0));
+        let first_slot = super::obstacle_debug::array_at(e, list, 0);
+        let first = e.mem.u32(first_slot);
         if left != 0 {
             let from = e.mem.u32(first);
-            let edge = e.mem.u32(super::obstacle_debug::array_at(e, list, 0));
+            let edge_slot = super::obstacle_debug::array_at(e, list, 0);
+            let edge = e.mem.u32(edge_slot);
             let to = e.mem.u32(edge.wrapping_add(4));
             let dir = point_sub(e, to, at(0xc8), from);
             copy_point(e, edge_dir, dir);
         } else {
             let from = e.mem.u32(first.wrapping_add(4));
-            let edge = e.mem.u32(super::obstacle_debug::array_at(e, list, 0));
+            let edge_slot = super::obstacle_debug::array_at(e, list, 0);
+            let edge = e.mem.u32(edge_slot);
             let to = e.mem.u32(edge);
             let dir = point_sub(e, to, at(0xd4), from);
             copy_point(e, edge_dir, dir);
@@ -1664,16 +1654,10 @@ fn report_bad_edge(e: &mut Engine, this: Ptr, index: u32, record: u32, holder: u
 #[inline]
 fn path_bounds(e: &mut Engine, this: Ptr, index: u32) -> (u32, u32) {
     let edges = this.addr().wrapping_add(PATH_EDGES);
-    let left = e.mem.u32(
-        e.mem
-            .u32(super::obstacle_debug::array_at(e, edges, index))
-            .wrapping_add(0x4c),
-    );
-    let right = e.mem.u32(
-        e.mem
-            .u32(super::obstacle_debug::array_at(e, edges, index))
-            .wrapping_add(0x50),
-    );
+    let left_slot = super::obstacle_debug::array_at(e, edges, index);
+    let left = e.mem.u32(e.mem.u32(left_slot).wrapping_add(0x4c));
+    let right_slot = super::obstacle_debug::array_at(e, edges, index);
+    let right = e.mem.u32(e.mem.u32(right_slot).wrapping_add(0x50));
     (left, right)
 }
 
@@ -2358,7 +2342,8 @@ pub fn mark_and_interpolate_water(e: &mut Engine, this: Ptr) {
                 0x0042_fb00,
                 extra_data::arrays::navmesh_ptr_null(e, holder)
             );
-            let mesh_info = e.mem.u32(edge_field(e, this, index, 0x3c));
+            let mesh_info_addr = edge_field(e, this, index, 0x3c);
+            let mesh_info = e.mem.u32(mesh_info_addr);
             if typed_call!(
                 FAMILY,
                 0x0069_ad00,
@@ -2602,7 +2587,8 @@ pub fn straighten_corridor_path(e: &mut Engine, this: Ptr) {
                 }
             }
             if keep {
-                let handle = e.mem.u32(edge_field(e, this, j.wrapping_sub(1), 0x3c));
+                let handle_addr = edge_field(e, this, j.wrapping_sub(1), 0x3c);
+                let handle = e.mem.u32(handle_addr);
                 let pt = edge_field(e, this, j.wrapping_sub(1), 0x14);
                 add_straightened(e, this, at(0x88), pt, handle);
                 bends = 0;
@@ -3093,18 +3079,13 @@ pub fn segment_clears_bounds(e: &mut Engine, this: Ptr, from: u32, to: u32) -> u
         let array = this.addr().wrapping_add(side);
         let mut index = 0u32;
         while index < super::builder_build::array_size(e, array) {
+            let end_slot = super::obstacle_debug::array_at(e, array, index);
             let end = e
                 .mem
-                .u32(
-                    e.mem
-                        .u32(super::obstacle_debug::array_at(e, array, index))
-                        .wrapping_add(4),
-                )
+                .u32(e.mem.u32(end_slot).wrapping_add(4))
                 .wrapping_add(0xc);
-            let start = e
-                .mem
-                .u32(e.mem.u32(super::obstacle_debug::array_at(e, array, index)))
-                .wrapping_add(0xc);
+            let start_slot = super::obstacle_debug::array_at(e, array, index);
+            let start = e.mem.u32(e.mem.u32(start_slot)).wrapping_add(0xc);
             if segments_cross(e, from, to, start, end) {
                 return 0;
             }

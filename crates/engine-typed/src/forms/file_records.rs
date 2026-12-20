@@ -2502,7 +2502,7 @@ pub fn bgs_placeable_water_save(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0040_19f0,
-            crate::forms::unplaced_a_001::stage_data_construct(e, Ptr::new(block))
+            crate::forms::unplaced_a_001::stage_data_construct(e, block)
         );
         engine_core::typed_call!(
             crate::crt::FAMILY,
