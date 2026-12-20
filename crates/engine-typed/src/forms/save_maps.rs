@@ -244,11 +244,19 @@ pub fn destroy_stats(e: &mut Engine, stats: Ptr) {
 }
 
 pub(super) fn scoped<R>(e: &mut Engine, line: u32, work: impl FnOnce(&mut Engine) -> R) -> R {
+    scoped_kind(e, 0x11, line, work)
+}
+pub(super) fn scoped_kind<R>(
+    e: &mut Engine,
+    kind: u32,
+    line: u32,
+    work: impl FnOnce(&mut Engine) -> R,
+) -> R {
     temporary(e, 4, |e, scope| {
         typed_call!(
             scene::FAMILY,
             0x0040_4eb0,
-            scene::helpers::scope_enter(e, scope, 0x11u32, 1u8, 0x0108_04c8u32, line)
+            scene::helpers::scope_enter(e, scope, kind, 1u8, 0x0108_04c8u32, line)
         );
         let result = work(e);
         typed_call!(

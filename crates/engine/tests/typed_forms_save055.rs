@@ -2,5 +2,11 @@
 mod blocks;
 #[path = "typed_forms_save055/catalog.rs"]
 mod catalog;
+#[path = "typed_forms_save055/cells.rs"]
+mod cells;
+#[path = "typed_forms_save055/initial_data.rs"]
+mod initial_data;
 #[path = "typed_forms_save055/records.rs"]
 mod records;
+#[path = "typed_forms_save055/references.rs"]
+mod references;

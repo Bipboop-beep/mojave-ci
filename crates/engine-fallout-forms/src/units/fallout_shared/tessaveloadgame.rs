@@ -4720,7 +4720,7 @@ pub fn tes_save_load_game_build_changes_string(
     );
     let mut flags = flags;
     if form != 0 {
-        flags = tes_save_load_game_check_flags(e, this, Ptr::new(form), flags);
+        flags = e.call(CHECK_FLAGS, &args![this, form, flags]).u32();
     }
     let mut base = 0u32;
     if !verbose && form != 0 {

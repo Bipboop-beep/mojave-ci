@@ -41,7 +41,7 @@ fn actor_location(e: &mut Engine, buffer: Ptr, actor: Ptr, teleport: bool) -> bo
     true
 }
 
-fn extra_list(e: &mut Engine, reference: Ptr) -> u32 {
+pub(super) fn extra_list(e: &mut Engine, reference: Ptr) -> u32 {
     typed_call!(
         scripts::FAMILY,
         0x005d_43c0,

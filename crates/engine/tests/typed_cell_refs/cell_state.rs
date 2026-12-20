@@ -7222,7 +7222,7 @@ fn state_tes_object_cell_init_item() {
         0x0054_2d40,
         cell_state::tes_object_cell_init_item(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(&[0x0046_23f0, 0x0046_e8a0, 0x0085_8730])
+    .goes_by_address(&[0x0046_23f0, 0x0046_e8a0, 0x0085_8730, GAME_FINISH_A])
     .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])

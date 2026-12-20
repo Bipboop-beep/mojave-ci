@@ -12,14 +12,14 @@ use crate::{ai, ai_queries, cell_refs, dispatch, game_update, save};
 use engine_core::prelude::*;
 use engine_core::typed::leaf;
 const PLAYER: u32 = 0x011d_ea3c;
-fn parent(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn parent(e: &mut Engine, reference: u32) -> u32 {
     typed_call!(
         ai_queries::FAMILY,
         0x008d_6f30,
         ai_queries::queries::word_at_40(e, reference)
     )
 }
-fn interior(e: &mut Engine, cell: u32) -> bool {
+pub(super) fn interior(e: &mut Engine, cell: u32) -> bool {
     typed_call!(
         game_update::FAMILY,
         0x0042_5fd0,

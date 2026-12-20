@@ -7348,7 +7348,11 @@ pub fn tessaveloadgame_test_section_enter(e: &mut Engine, this: Ptr, form: Ptr) 
         crate::dispatch::refs::nothing_2(e, crate::word_as(this), 1u32)
     );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(form), 1u8); words form, 1u32);
-    e.call(0x0085_ac30, &args![this, form, flags]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0085_ac30,
+        super::initial_data::load_initial(e, this, form, flags)
+    );
     e.vcall(form.addr(), SLOT, &args![flags, 0u32]);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

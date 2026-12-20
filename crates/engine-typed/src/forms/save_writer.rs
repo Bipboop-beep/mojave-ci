@@ -143,7 +143,11 @@ impl SaveFrame {
         );
         e.mem.set_u8(self.header.addr() + 4, kind);
         let flags = e.mem.u32(self.header.addr() + 5);
-        let flags = e.call(0x0085_91b0, &args![self.game, form, flags]).u32();
+        let flags = typed_call!(
+            FAMILY,
+            0x0085_91b0,
+            super::initial_data::check_flags(e, self.game, Ptr::new(form), flags)
+        );
         e.mem.set_u32(self.header.addr() + 5, flags);
         self.write_header(e);
         self.set_header(e, self.header);
@@ -164,7 +168,11 @@ impl SaveFrame {
         write_bytes(e, self.game, self.file, cell, 2);
         if size != 0 {
             save_sections::buffered(e, self.game, self.file, u32::from(size), |e| {
-                e.call(0x0085_a520, &args![self.game, form, flags]);
+                typed_call!(
+                    FAMILY,
+                    0x0085_a520,
+                    super::initial_data::save_initial(e, self.game, Ptr::new(form), flags)
+                );
                 e.vcall(form, 0x58, &args![flags]);
             });
         }

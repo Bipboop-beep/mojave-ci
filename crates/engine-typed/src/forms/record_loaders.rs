@@ -29,7 +29,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
     ]
 }
 
-fn form_type(e: &mut Engine, file: Ptr) -> u32 {
+pub(super) fn form_type(e: &mut Engine, file: Ptr) -> u32 {
     typed_call!(
         FAMILY,
         0x0047_2660,

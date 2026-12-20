@@ -277,7 +277,6 @@ const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const FULL_NAME: u32 = u32::from_le_bytes(*b"FULL");
 const FULL_NAME_LENGTH: u32 = 0x0048_cee0;
 const FULL_NAME_OFFSET: u32 = 0x18;
-const GAME_FINISH_A: u32 = 0x0085_9690;
 const GAME_FINISH_B: u32 = 0x0085_8af0;
 const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 const GRAVITY_Z: u32 = 0x011c_a158;
@@ -825,7 +824,11 @@ pub(crate) fn initialize_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         0x0047_c850,
         crate::draw::shapes::answers_false(e, crate::word_as(save_game))
     ) {
-        e.call(GAME_FINISH_A, &args![save_game, cell]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_9690,
+            crate::forms::save_cells::restore_cell(e, save_game, cell)
+        );
         if !engine_core::typed_call!(
             crate::draw::FAMILY,
             0x0047_c850,
