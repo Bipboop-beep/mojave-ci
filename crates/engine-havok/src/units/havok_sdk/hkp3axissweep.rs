@@ -298,9 +298,32 @@ fn refined_reciprocal(e: &Engine, scale: u32) -> Vec4 {
     sub4(add4(r, r), mul4(rx, r))
 }
 
-/// `1.0 / divisor` the x87 way: in `f64`, rounded to the `float` that gets stored.
+/// `1.0 / divisor` on the x87 stack (`FLD dword; FLD1; FDIVRP`), stored as a `float`.
 fn x87_inverse(divisor: f32) -> f32 {
-    (1.0f64 / divisor as f64) as f32
+    f32::from_bits(x87_store32(x87_div(1.0, x87_load32(divisor.to_bits()))))
+}
+
+/// `1.0 / divisor` on the x87 stack (`FDIV dword` memory operand), stored as a `float`.
+fn x87_inverse_m32(divisor: f32) -> f32 {
+    f32::from_bits(x87_store32(x87_div(1.0, x87_m32(divisor.to_bits()))))
+}
+
+/// `FILD qword; FDIV dword; FSTP dword` preserving both 64-bit integer precision and sNaNs.
+fn x87_fild64_div_m32(value: i64, divisor: f32) -> f32 {
+    if divisor.is_nan() {
+        #[allow(clippy::cast_precision_loss)]
+        return f32::from_bits(x87_store32(x87_div(
+            value as f64,
+            x87_m32(divisor.to_bits()),
+        )));
+    }
+    f32::from_bits(
+        engine_core::x87::x87_fdiv(
+            engine_core::units::crt::cvt::fild64(value),
+            X87Ext::load32(divisor.to_bits()),
+        )
+        .store32(),
+    )
 }
 
 /// The check every `hkArray::pushBack` of the sweep starts with: `00c85750`, then growing
@@ -449,26 +472,6 @@ fn remove_swap_u16(e: &mut Engine, marker: u32, value: u16) {
             .u16(data.wrapping_add((new_size as u32).wrapping_mul(2)));
         e.mem
             .set_u16(data.wrapping_add((found as u32).wrapping_mul(2)), last);
-    }
-}
-
-/// `CVTPS2DQ` / `FISTP` with the default rounding (nearest even); out of range gives
-/// `0x80000000`, the x86 "integer indefinite".
-fn round_to_even(value: f32) -> i32 {
-    // `f32::round_ties_even` (Rust 1.77) spelled for the 1.75 MSRV: below
-    // 2^23, adding and removing 2^23 rounds to the nearest integer, ties to
-    // even; larger magnitudes, infinities and NaN are already integral.
-    let rounded = if value.is_nan() || value.abs() >= 8388608.0 {
-        value
-    } else if value >= 0.0 {
-        (value + 8388608.0) - 8388608.0
-    } else {
-        (value - 8388608.0) + 8388608.0
-    };
-    if rounded.is_nan() || rounded >= 2147483648.0 || rounded < -2147483648.0 {
-        i32::MIN
-    } else {
-        rounded as i32
     }
 }
 
@@ -686,7 +689,7 @@ pub fn set_32_bit_offset_and_scale(
     let inverse = [
         x87_inverse(extent[0]),
         x87_inverse(extent[1]),
-        x87_inverse(extent[2]),
+        x87_inverse_m32(extent[2]),
         zero,
     ];
     store_vec4(e, me + SCALE, mul4(inverse, [scale_float; 4]));
@@ -817,7 +820,8 @@ pub fn add_object(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, handle: u32, aabb: u
         let corner = load_vec4(e, aabb + 0x10 * half as u32);
         let converted = maxps(minps(mul4(add4(offset, corner), scale), upper), lower);
         for (lane, value) in converted.iter().enumerate() {
-            integer_box[4 * half + lane] = round_to_even(*value);
+            integer_box[4 * half + lane] =
+                engine_core::x87::x87_fistp32(x87_load32(value.to_bits()));
         }
     }
     e.with_stack(0x20, |e, block| {
@@ -862,7 +866,7 @@ pub fn get_aabb_from_node(
     let inverse = [
         x87_inverse(scale[0]),
         x87_inverse(scale[1]),
-        x87_inverse(scale[2]),
+        x87_inverse_m32(scale[2]),
     ];
     let x = e.get(this, Hkp3AxisSweep::x_endpoints);
     let y = e.get(this, Hkp3AxisSweep::y_endpoints);
@@ -876,7 +880,7 @@ pub fn get_aabb_from_node(
     let max_z = value(e, z, e.get(node, HkpBpNode::max_z));
     let zero: f32 = e.global(ZERO_FLOAT);
     let offset = load_vec4(e, me + OFFSET_LOW);
-    let product = |v: f64, k: f32| (v * k as f64) as f32;
+    let product = |v: f64, k: f32| f32::from_bits(x87_store32(x87_mul(v, x87_load32(k.to_bits()))));
     let low = [
         product(min_x, inverse[0]),
         product(min_y, inverse[1]),
@@ -1938,17 +1942,20 @@ pub fn hkp_3_axis_sweep(
 /// the upper or lower end to it when that value is at or above 12 or below. The result is
 /// `(high + low) * 0.5 - 11.0`.
 fn search_exponent_offset(e: &mut Engine, me: u32) -> f32 {
-    let mut upper: f32 = e.global(ELEVEN_FLOAT);
-    let mut lower: f32 = e.global(TEN_FLOAT);
+    let mut upper: f32 = x87_quiet(e.global(ELEVEN_FLOAT));
+    let mut lower: f32 = x87_quiet(e.global(TEN_FLOAT));
     let unit: f32 = e.global(UNIT_FLOAT);
     store_vec4(e, me + SCALE, [unit; 4]);
     let scale = load_vec4(e, me + SCALE);
     let limit = load_vec4(e, QUANTISE_MAX);
     let add = load_vec4(e, QUANTISE_ADD);
-    let half: f64 = e.global(HALF_DOUBLE);
+    let half: f64 = x87_load64(e.global::<u64>(HALF_DOUBLE));
     for _ in 0..23 {
-        let middle = ((upper as f64 + lower as f64) * half) as f32;
-        let shifted = (middle as f64 + 1.0) as f32;
+        let middle = x87_store32(x87_mul(
+            x87_add(x87_load32(upper.to_bits()), x87_m32(lower.to_bits())),
+            half,
+        ));
+        let shifted = f32::from_bits(x87_store32(x87_add(x87_load32(middle), 1.0)));
         let value = add4(
             maxps(
                 minps(mul4(add4([shifted; 4], [0.0; 4]), scale), limit),
@@ -1957,13 +1964,19 @@ fn search_exponent_offset(e: &mut Engine, me: u32) -> f32 {
             add,
         );
         if ((value[0].to_bits() >> 7) | 1) as u16 >= 0xc {
-            upper = middle;
+            upper = f32::from_bits(middle);
         } else {
-            lower = middle;
+            lower = f32::from_bits(middle);
         }
     }
-    let eleven: f64 = e.global(ELEVEN_DOUBLE);
-    ((upper as f64 + lower as f64) * half - eleven) as f32
+    let eleven: f64 = f64::from_bits(e.global::<u64>(ELEVEN_DOUBLE));
+    f32::from_bits(x87_store32(x87_sub(
+        x87_mul(
+            x87_add(x87_load32(upper.to_bits()), x87_m32(lower.to_bits())),
+            half,
+        ),
+        eleven,
+    )))
 }
 
 // Translated from 00d19fa0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2354,6 +2367,16 @@ fn quantise_vec(e: &Engine, this: u32, corner: Vec4, offset: u32) -> [u32; 4] {
 /// [`quantise_vec`] of the box corner stored at `corner`.
 fn quantise_corner(e: &Engine, this: u32, corner: u32, offset: u32) -> [u32; 4] {
     quantise_vec(e, this, load_vec4(e, corner), offset)
+}
+
+/// [`quantise_vec`] with the box corner as the `ADDPS` destination (keeps its NaN).
+fn quantise_corner_first(e: &Engine, this: u32, corner: u32, offset: u32) -> [u32; 4] {
+    let limit = load_vec4(e, QUANTISE_MAX);
+    let add = load_vec4(e, QUANTISE_ADD);
+    let scale = load_vec4(e, this + SCALE);
+    let sum = add4(load_vec4(e, corner), load_vec4(e, this + offset));
+    let value = add4(maxps(minps(mul4(sum, scale), limit), [0.0; 4]), add);
+    value.map(|lane| lane.to_bits() >> 7)
 }
 
 /// The first half of both single-box queries, after `bits` was allocated: clears the bit
@@ -3437,11 +3460,11 @@ pub fn shift_all_objects(
     let mut shifts = [0i32; 3];
     for axis in 0..3 {
         let scale = e.mem.f32(me + SCALE + 4 * axis as u32);
-        let product = scale as f64 * lanes[axis] as f64;
+        let product = x87_mul(x87_load32(scale.to_bits()), x87_m32(lanes[axis].to_bits()));
         let raw = e.call(FLOAT_TO_INT64, &args![product]).u64();
         let even = raw & 0xffff_ffff_ffff_fffe;
         shifts[axis] = even as u32 as i32;
-        lanes[axis] = ((even as i64 as f64) / scale as f64) as f32;
+        lanes[axis] = x87_fild64_div_m32(even as i64, scale);
     }
     store_vec4(e, applied, lanes);
     e.with_stack(0xc, |e, exits| {
@@ -3586,8 +3609,8 @@ pub fn add_object_batch(
                 .wrapping_add((index as u32).wrapping_mul(0x20));
             running_min = minps(running_min, load_vec4(e, box_at));
             running_max = maxps(running_max, load_vec4(e, box_at + 0x10));
-            let low = quantise_corner(e, me, box_at, OFFSET_LOW);
-            let high = quantise_corner(e, me, box_at + 0x10, OFFSET_HIGH);
+            let low = quantise_corner_first(e, me, box_at, OFFSET_LOW);
+            let high = quantise_corner_first(e, me, box_at + 0x10, OFFSET_HIGH);
             let handle = e.mem.u32(
                 e.mem
                     .u32(handles)
@@ -3999,7 +4022,7 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
     let to = load_vec4(e, input + 0x10);
     let movement = sub4(to, center);
     let negative_two = x87_quiet(e.mem.f32(NEG_TWO_FLOAT));
-    let tiny = e.mem.f64(TINY_DOUBLE);
+    let tiny = x87_load64(e.global::<u64>(TINY_DOUBLE));
     let exponent_offset = e.get(this, Hkp3AxisSweep::exponent_offset);
     let mut low_side = lower;
     let mut high_side = upper;
@@ -4012,8 +4035,12 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
     for axis in 0..3usize {
         let scale = e.mem.f32(me + SCALE + 4 * axis as u32);
         let offset = e.mem.f32(me + OFFSET_LOW + 4 * axis as u32);
-        let scaled = (movement[axis] as f64 * scale as f64) as f32;
-        let magnitude = scaled.abs();
+        let scaled_bits = x87_store32(x87_mul(
+            x87_load32(movement[axis].to_bits()),
+            x87_m32(scale.to_bits()),
+        ));
+        let scaled = f32::from_bits(scaled_bits);
+        let magnitude = f32::from_bits(x87_store32(x87_load32(scaled_bits).abs()));
         if scaled > 0.0 {
             step[axis] = 4;
             near_flag[axis] = 0;
@@ -4030,22 +4057,49 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
             near_flag[axis] = 1;
             far_flag[axis] = 0;
         }
-        let low_scaled = ((low_side[axis] as f64 + offset as f64) * scale as f64) as f32;
-        let end_scaled = ((offset as f64 + to[axis] as f64) * scale as f64) as f32;
-        if low_scaled as f64 * tiny > magnitude as f64
-            || end_scaled as f64 * tiny > magnitude as f64
+        let low_scaled_bits = x87_store32(x87_mul(
+            x87_add(
+                x87_load32(low_side[axis].to_bits()),
+                x87_m32(offset.to_bits()),
+            ),
+            x87_m32(scale.to_bits()),
+        ));
+        let end_scaled_bits = x87_store32(x87_mul(
+            x87_add(x87_load32(offset.to_bits()), x87_m32(to[axis].to_bits())),
+            x87_m32(scale.to_bits()),
+        ));
+        if x87_mul(x87_load32(low_scaled_bits), tiny) > x87_load32(magnitude.to_bits())
+            || x87_mul(x87_load32(end_scaled_bits), tiny) > x87_load32(magnitude.to_bits())
         {
             inverse[axis] = 0.0;
             start_time[axis] = negative_two;
             end_time[axis] = negative_two;
         } else {
-            let reciprocal = (1.0f64 / scaled as f64) as f32;
-            inverse[axis] = reciprocal;
-            let near_distance = (low_scaled as f64 - exponent_offset as f64) as f32;
-            start_time[axis] = (near_distance as f64 * reciprocal as f64) as f32;
-            let high_scaled = ((high_side[axis] as f64 + offset as f64) * scale as f64) as f32;
-            let far_distance = (high_scaled as f64 - exponent_offset as f64) as f32;
-            end_time[axis] = (reciprocal as f64 * far_distance as f64) as f32;
+            let reciprocal_bits = x87_store32(x87_div(1.0, x87_load32(scaled_bits)));
+            inverse[axis] = f32::from_bits(reciprocal_bits);
+            let near_distance_bits = x87_store32(x87_sub(
+                x87_load32(low_scaled_bits),
+                x87_m32(exponent_offset.to_bits()),
+            ));
+            start_time[axis] = f32::from_bits(x87_store32(x87_mul(
+                x87_load32(near_distance_bits),
+                x87_load32(reciprocal_bits),
+            )));
+            let high_scaled_bits = x87_store32(x87_mul(
+                x87_add(
+                    x87_load32(high_side[axis].to_bits()),
+                    x87_m32(offset.to_bits()),
+                ),
+                x87_m32(scale.to_bits()),
+            ));
+            let far_distance_bits = x87_store32(x87_sub(
+                x87_load32(high_scaled_bits),
+                x87_m32(exponent_offset.to_bits()),
+            ));
+            end_time[axis] = f32::from_bits(x87_store32(x87_mul(
+                x87_load32(reciprocal_bits),
+                x87_m32(far_distance_bits),
+            )));
         }
     }
 
@@ -4058,8 +4112,14 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
         for axis in 0..3usize {
             let near_value = e.mem.u16(near_cursor[axis]) as f64;
             let far_value = e.mem.u16(far_cursor[axis]) as f64;
-            let near = (near_value * inverse[axis] as f64 - start_time[axis] as f64) as f32;
-            let far = (far_value * inverse[axis] as f64 - end_time[axis] as f64) as f32;
+            let near = f32::from_bits(x87_store32(x87_sub(
+                x87_mul(near_value, x87_load32(inverse[axis].to_bits())),
+                x87_m32(start_time[axis].to_bits()),
+            )));
+            let far = f32::from_bits(x87_store32(x87_sub(
+                x87_mul(far_value, x87_load32(inverse[axis].to_bits())),
+                x87_m32(end_time[axis].to_bits()),
+            )));
             e.mem.set_f32(near_times + 4 * axis as u32, near);
             e.mem.set_f32(far_times + 4 * axis as u32, far);
         }
@@ -4104,7 +4164,10 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
                     far_cursor[axis] = next;
                     if e.mem.u16(cursor) != e.mem.u16(next) {
                         let value = e.mem.u16(next) as f64;
-                        let time = (inverse[axis] as f64 * value - end_time[axis] as f64) as f32;
+                        let time = f32::from_bits(x87_store32(x87_sub(
+                            x87_mul(x87_load32(inverse[axis].to_bits()), value),
+                            x87_m32(end_time[axis].to_bits()),
+                        )));
                         e.mem.set_f32(far_times + 4 * axis as u32, time);
                         far_axis = e.call(0x00d1_9d10, &args![far_times, scratch]).u32() as usize;
                         break;
@@ -4132,7 +4195,10 @@ pub fn cast_aabb(e: &mut Engine, this: Ptr<Hkp3AxisSweep>, input: u32, collector
                     near_cursor[axis] = next;
                     if e.mem.u16(cursor) != e.mem.u16(next) {
                         let value = e.mem.u16(next) as f64;
-                        let time = (inverse[axis] as f64 * value - start_time[axis] as f64) as f32;
+                        let time = f32::from_bits(x87_store32(x87_sub(
+                            x87_mul(x87_load32(inverse[axis].to_bits()), value),
+                            x87_m32(start_time[axis].to_bits()),
+                        )));
                         e.mem.set_f32(near_times + 4 * axis as u32, time);
                         near_axis = e.call(0x00d1_9d10, &args![near_times, scratch]).u32() as usize;
                         break;
@@ -4322,7 +4388,7 @@ pub fn cast_ray(
     e.mem.set_u8(bytes.data, 0x88);
 
     // Each ray, from the origin.
-    let tiny = e.mem.f64(TINY_DOUBLE);
+    let tiny = x87_load64(e.global::<u64>(TINY_DOUBLE));
     let exponent_offset = e.get(this, Hkp3AxisSweep::exponent_offset);
     let mut step = [0i32; 3];
     let mut collector = collectors;
@@ -4342,31 +4408,55 @@ pub fn cast_ray(
         for axis in 0..3usize {
             let scale = e.mem.f32(me + SCALE + 4 * axis as u32);
             let offset = e.mem.f32(me + OFFSET_LOW + 4 * axis as u32);
-            let scaled = (delta[axis] as f64 * scale as f64) as f32;
-            let magnitude = scaled.abs();
-            let origin_scaled = ((offset as f64 + origin[axis] as f64) * scale as f64) as f32;
-            let degenerate = origin_scaled as f64 * tiny > magnitude as f64 || {
-                let end_scaled = ((end[axis] as f64 + offset as f64) * scale as f64) as f32;
-                end_scaled as f64 * tiny > magnitude as f64
-            };
+            let scaled_bits = x87_store32(x87_mul(
+                x87_load32(delta[axis].to_bits()),
+                x87_m32(scale.to_bits()),
+            ));
+            let scaled = f32::from_bits(scaled_bits);
+            let magnitude = f32::from_bits(x87_store32(x87_load32(scaled_bits).abs()));
+            let origin_scaled_bits = x87_store32(x87_mul(
+                x87_add(
+                    x87_load32(offset.to_bits()),
+                    x87_m32(origin[axis].to_bits()),
+                ),
+                x87_m32(scale.to_bits()),
+            ));
+            let degenerate = x87_mul(x87_load32(origin_scaled_bits), tiny)
+                > x87_load32(magnitude.to_bits())
+                || {
+                    let end_scaled_bits = x87_store32(x87_mul(
+                        x87_add(x87_load32(end[axis].to_bits()), x87_m32(offset.to_bits())),
+                        x87_m32(scale.to_bits()),
+                    ));
+                    x87_mul(x87_load32(end_scaled_bits), tiny) > x87_load32(magnitude.to_bits())
+                };
             if degenerate {
                 inverse[axis] = 0.0;
                 offset_time[axis] = x87_quiet(e.mem.f32(NEG_TWO_FLOAT));
             } else {
                 step[axis] = 4;
-                let reciprocal = (1.0f64 / scaled as f64) as f32;
+                let reciprocal_bits = x87_store32(x87_div(1.0, x87_load32(scaled_bits)));
                 if scaled < 0.0 {
                     step[axis] = -4;
                     cursor[axis] = cursor[axis].wrapping_sub(4);
                 }
-                inverse[axis] = reciprocal;
-                let distance = (origin_scaled as f64 - exponent_offset as f64) as f32;
-                offset_time[axis] = (reciprocal as f64 * distance as f64) as f32;
+                inverse[axis] = f32::from_bits(reciprocal_bits);
+                let distance_bits = x87_store32(x87_sub(
+                    x87_load32(origin_scaled_bits),
+                    x87_m32(exponent_offset.to_bits()),
+                ));
+                offset_time[axis] = f32::from_bits(x87_store32(x87_mul(
+                    x87_load32(reciprocal_bits),
+                    x87_m32(distance_bits),
+                )));
             }
         }
         let time_at = |e: &Engine, cursor: u32, axis: usize| {
             let value = e.mem.u16(cursor) as f64;
-            (inverse[axis] as f64 * value - offset_time[axis] as f64) as f32
+            f32::from_bits(x87_store32(x87_sub(
+                x87_mul(value, x87_m32(inverse[axis].to_bits())),
+                x87_m32(offset_time[axis].to_bits()),
+            )))
         };
         let mut next = [0f32; 3];
         for axis in 0..3usize {
