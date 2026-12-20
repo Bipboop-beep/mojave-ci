@@ -22,7 +22,7 @@ use super::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
 use engine_core::types::NiPoint3;
-use engine_core::x87::{x87_add, x87_sub};
+use engine_core::x87::{x87_add, x87_load32, x87_m32, x87_sub, X87Ext};
 
 /// Address of the `BSMultiBoundAABB` vtable.
 pub(crate) const BS_MULTI_BOUND_AABB_VTABLE: u32 = 0x0101_e8e4;
@@ -102,12 +102,12 @@ fn point_within(e: &mut Engine, this: Ptr<BSMultiBoundAABB>, point: Ptr) -> bool
                 crate::word_as(center)
             )
         );
-        let tolerance: f64 = e.global(TOLERANCE);
         for axis in 0..3u32 {
             let value = e.mem.f32(offset.addr() + 4 * axis);
             let magnitude = absolute(e, value);
             let extent = e.mem.f32(half.addr() + 4 * axis);
-            if x87_sub(f64::from(magnitude), f64::from(extent)) > tolerance {
+            if x87_sub(f64::from(magnitude), x87_m32(extent.to_bits())) > e.global::<f64>(TOLERANCE)
+            {
                 return false;
             }
         }
@@ -326,21 +326,29 @@ pub fn bs_multi_bound_aabb_check_bound(
     this: Ptr<BSMultiBoundAABB>,
     sphere: Ptr,
 ) -> u32 {
-    let zero: f64 = e.global(ZERO);
-    let radius = quiet(e.mem.f32(sphere.addr() + 0xc));
+    // The sphere is copied before the first call. Each axis reads the
+    // box center before fabs and its half extent after fabs.
+    let points = [0, 4, 8].map(|offset| e.mem.u32(sphere.addr() + offset));
+    let radius = x87_load32(e.mem.u32(sphere.addr() + 0xc));
     let mut inside = true;
     let mut overlapping = true;
-    for axis in 0..3u32 {
-        if axis > 0 && !inside && !overlapping {
+    for (offset, point) in [0, 4, 8].into_iter().zip(points) {
+        if !inside && !overlapping {
             break;
         }
-        let point = e.mem.f32(sphere.addr() + 4 * axis);
-        let center = e.mem.f32(this.addr() + 0xc + 4 * axis);
-        let half = e.mem.f32(this.addr() + 0x18 + 4 * axis);
-        let difference = point - center;
-        let distance = absolute(e, difference) as f64;
-        inside &= x87_sub(distance, x87_sub(f64::from(half), f64::from(radius))) <= zero;
-        overlapping &= x87_sub(distance, x87_add(f64::from(half), f64::from(radius))) <= zero;
+        let center = x87_load32(e.mem.u32(this.addr() + 0xc + offset));
+        let difference = x87_sub(x87_m32(point), center);
+        let distance = f64::from(absolute(
+            e,
+            f32::from_bits(X87Ext::load64(difference).store32()),
+        ));
+        let extent = this.addr() + 0x18 + offset;
+        if inside {
+            let half = x87_load32(e.mem.u32(extent));
+            inside = x87_sub(distance, x87_sub(half, radius)) <= e.global::<f64>(ZERO);
+        }
+        let half = x87_load32(e.mem.u32(extent));
+        overlapping &= x87_sub(distance, x87_add(half, radius)) <= e.global::<f64>(ZERO);
     }
     if inside {
         2
@@ -359,7 +367,6 @@ pub fn bs_multi_bound_aabb_check_bound_ov2(
     let shape = e.mem.u32(other.addr() + 0xc);
     match e.vcall(shape, SLOT_TYPE, &args![]).u32() {
         1 => {
-            let zero: f64 = e.global(ZERO);
             let center = this.at(BSMultiBoundAABB::Center);
             let half = this.at(BSMultiBoundAABB::HalfExtents);
             e.with_stack(12, |e, offset| {
@@ -379,12 +386,14 @@ pub fn bs_multi_bound_aabb_check_bound_ov2(
                     let magnitude = absolute(e, value);
                     let other_half = e.mem.f32(shape + 0x18 + 4 * axis);
                     let own_half = e.mem.f32(half.addr() + 4 * axis);
-                    excess[axis as usize] = crate::native::to_float(x87_sub(
-                        x87_add(f64::from(magnitude), f64::from(other_half)),
-                        f64::from(own_half),
-                    ));
+                    let total = x87_add(f64::from(magnitude), x87_m32(other_half.to_bits()));
+                    let delta = x87_sub(total, x87_m32(own_half.to_bits()));
+                    excess[axis as usize] = f32::from_bits(X87Ext::load64(delta).store32());
                 }
-                if excess.iter().any(|value| *value as f64 > zero) {
+                if excess
+                    .iter()
+                    .any(|value| f64::from(*value) > e.global::<f64>(ZERO))
+                {
                     0
                 } else {
                     2
@@ -475,7 +484,7 @@ pub fn bs_multi_bound_aabb_completely_within_frustum(
 /// Use the half diagonal as the enclosing sphere's radius.
 pub fn bs_multi_bound_aabb_get_ni_bound(e: &mut Engine, this: Ptr<BSMultiBoundAABB>, out: Ptr) {
     let half = this.at(BSMultiBoundAABB::HalfExtents);
-    let radius = crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e,crate::word_as(half)); registers half).f64());
+    let radius = f32::from_bits(X87Ext::load64(engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e,crate::word_as(half)); registers half).f64()).store32());
     let center = this.at(BSMultiBoundAABB::Center);
     copy_words(e, center.addr(), out.addr(), 3);
     e.mem.set_f32(out.addr() + 0xc, quiet(radius));

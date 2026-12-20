@@ -1165,7 +1165,7 @@ mod bsmultiboundaabb_cases {
             e.map(ZERO, 8);
             e.set_global(ZERO, 0.0f64);
             e.map(TOLERANCE, 8);
-            e.set_global(TOLERANCE, 0.01f64);
+            e.set_global(TOLERANCE, f64::from(0.01f32));
             e.map(UNIT_AXES[0], 0x24);
             e.mem.set_f32(UNIT_AXES[0], 1.0);
             e.mem.set_f32(UNIT_AXES[1] + 4, 1.0);
@@ -1287,8 +1287,12 @@ mod bsmultiboundaabb_cases {
         fn fn_00c381a0_matches() {
             Diff::new(entry!(0x00c3_81a0,bsmultiboundaabb::fn_00c381a0() -> Ptr<BSMultiBoundAABB>))
                 .family(&MULTIBOUND)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Flag])
+                .setup(|e, c| {
                     engine(e);
+                    if c.word(0) == 0 {
+                        e.register(OPERATOR_NEW, |_, _| Ret::default());
+                    }
 
                     args![].to_vec()
                 })
@@ -1298,6 +1302,29 @@ mod bsmultiboundaabb_cases {
                 .assert_same();
         }
 
+        #[test]
+        fn failed_clone_forwards_null_to_copy_members() {
+            Diff::new(entry!(
+                0x00c3_7ee0,
+                bsmultiboundaabb::bs_multi_bound_aabb_create_clone(
+                    Ptr<BSMultiBoundAABB>,
+                    u32,
+                )
+                    -> Ptr<BSMultiBoundAABB>
+            ))
+            .setup(|e, _| {
+                let source = aabb(e, [0.0; 3], [0.5; 3]).addr();
+                e.register(0x00aa_13e0, |_, _| Ret::default());
+                e.register(0x00c3_7f70, |_, a| {
+                    assert_eq!(&a[1..], &[0, 0x5555]);
+                    Ret::default()
+                });
+                vec![source, 0x5555]
+            })
+            .goes_by_address(&[0x00aa_13e0, 0x00c3_7f70])
+            .run()
+            .assert_same();
+        }
         #[test]
         fn bs_multi_bound_aabb_create_clone_matches() {
             Diff::new(entry!(
@@ -1434,13 +1461,19 @@ mod bsmultiboundaabb_cases {
                 ) -> bool
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0, 1, 2, 3, 4, 5, 6, 7,
+            ])])
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .setup(|e, c| {
                 engine(e);
-                let base = Rc::new(RefCell::new(true));
-                let answer = base.clone();
-                e.register_double(NI_OBJECT_IS_EQUAL, move |_, _| ret(*answer.borrow() as u32));
+                let case = c.word(0);
+                e.register_double(NI_OBJECT_IS_EQUAL, move |_, _| ret(u32::from(case != 7)));
                 let a = aabb(e, [1.0, 2.0, 3.0], [4.0, 5.0, 6.0]);
                 let b = aabb(e, [1.0, 2.0, 3.0], [4.0, 5.0, 6.0]);
+                if (1..=6).contains(&case) {
+                    e.mem.set_f32(b.addr() + 8 + 4 * case, -0.8125);
+                }
                 args![a, b].to_vec()
             })
             .goes_by_address(&[0x00a5_d470])
@@ -1538,6 +1571,88 @@ mod bsmultiboundaabb_cases {
         }
 
         #[test]
+        fn sphere_center_is_saved_before_fabs_but_extents_are_live() {
+            Diff::new(entry!(
+                0x00c3_82b0,
+                bsmultiboundaabb::bs_multi_bound_aabb_check_bound(
+                    Ptr<BSMultiBoundAABB>,
+                    Ptr,
+                ) -> u32
+            ))
+            .family(&MULTIBOUND)
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .setup(|e, _| {
+                engine(e);
+                let this = aabb(e, [-0.000_000_03, 0.125, -0.375], [0.125, 1.0, 1.0]);
+                let ball = sphere(e, [0.75, 0.625, -0.25, 0.125]);
+                let mut axis = 0;
+                e.register_double(FABS, move |e, a| {
+                    let distance = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32)).abs();
+                    if axis == 0 {
+                        e.mem.set_f32(this.addr() + 0x18, 1.25);
+                        e.mem.set_f32(ball.addr() + 4, 17.0);
+                    } else if axis == 1 {
+                        assert_eq!(distance, 0.5);
+                    }
+                    axis += 1;
+                    Ret {
+                        st0: distance,
+                        ..Ret::default()
+                    }
+                });
+                args![this, ball].to_vec()
+            })
+            .goes_by_address(&[FABS])
+            .run()
+            .assert_same();
+        }
+
+        #[test]
+        fn oriented_spherical_and_unknown_bounds() {
+            Diff::new(entry!(
+                0x00c3_84f0,
+                bsmultiboundaabb::bs_multi_bound_aabb_check_bound_ov2(
+                    Ptr<BSMultiBoundAABB>,
+                    Ptr,
+                ) -> u32
+            ))
+            .family(&MULTIBOUND)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .setup(|e, c| {
+                engine(e);
+                let case = c.word(0);
+                let this = aabb(e, [0.0; 3], [1.0, 1.25, 1.5]);
+                let kind = if case < 3 { 2 } else { case };
+                let x = if case == 2 { 1.5 } else { 0.25 };
+                let (_, bound) = bound_of_kind(e, [x, 0.125, -0.5], [0.25; 3], kind);
+                e.register_double(0x00c3_7a00, move |e, a| {
+                    assert_ne!(case, 2);
+                    for i in 0..8 {
+                        let at = a[1] + 12 * i;
+                        e.mem.set_f32(at, i as f32 * 0.125);
+                        e.mem.set_f32(at + 4, -0.625);
+                        e.mem
+                            .set_f32(at + 8, if case == 1 && i == 7 { 1.75 } else { 0.375 });
+                    }
+                    ret(0)
+                });
+                e.register_double(NI_BOUND_DOUBLE, |e, a| {
+                    e.mem.set_f32(a[1] + 12, 0.8125);
+                    ret(0)
+                });
+                e.register_double(CHECK_SPHERE_DOUBLE, |e, a| {
+                    assert_eq!(e.mem.f32(a[1] + 12), 0.8125);
+                    ret(0x1234)
+                });
+                args![this, bound].to_vec()
+            })
+            .goes_by_address(&[POINT_SUBTRACT, FABS, 0x00c3_7a00])
+            .run()
+            .assert_same();
+        }
+
+        #[test]
         fn bs_multi_bound_aabb_check_bound_ov2_matches() {
             Diff::new(entry!(
                 0x00c3_84f0,
@@ -1574,10 +1689,13 @@ mod bsmultiboundaabb_cases {
                 bsmultiboundaabb::bs_multi_bound_aabb_get_ni_bound(Ptr<BSMultiBoundAABB>, Ptr)
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .setup(|e, c| {
                 engine(e);
-                e.register(POINT_LENGTH, |_, _a| Ret {
-                    st0: 5.5,
+                let st0 = if c.word(0) == 0 { 5.5 } else { 5.500_000_1 };
+                e.register_double(POINT_LENGTH, move |_, _a| Ret {
+                    st0,
                     ..Ret::default()
                 });
                 let this = aabb(e, [1.0, 2.0, 3.0], [3.0, 4.0, 0.0]);
@@ -2381,6 +2499,28 @@ mod edges {
             vec![a, b]
         })
         .goes_by_address(&[0x00a7_b4a0, 0x00a2_6df0])
+        .run()
+        .assert_same();
+    }
+    #[test]
+    fn failed_clone_forwards_null_to_copy_members() {
+        Diff::new(entry!(
+            0x00c5_e4d0,
+            bsmasterparticlesystem::bs_master_particle_system_create_clone(
+                Ptr<BSMasterParticleSystem>,
+                Ptr,
+            ) -> Ptr
+        ))
+        .setup(|e, _| {
+            let source = master(e).0;
+            e.register(0x00aa_13e0, |_, _| Ret::default());
+            e.register(0x00c5_e560, |_, a| {
+                assert_eq!(&a[1..], &[0, 0x5555]);
+                Ret::default()
+            });
+            vec![source, 0x5555]
+        })
+        .goes_by_address(&[0x00aa_13e0, 0x00c5_e560])
         .run()
         .assert_same();
     }
