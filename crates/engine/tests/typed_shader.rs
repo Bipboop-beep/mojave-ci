@@ -1103,6 +1103,7 @@ fn world_all(e: &mut Engine, render: bool, dispatch: bool, draw: bool) -> W {
 
 trait Common {
     fn common(self) -> Diff;
+    fn with_shader_doubles(self) -> Diff;
     /// As [`Common::common`], but the shader family not named: the shader functions Group C's
     /// set-ups reach ([`SHADER_CALLED`]) run by address, their translations on both sides. The world
     /// transform is that family's code for any thread (`f64` maths, its own tests compare it on the main
@@ -1126,6 +1127,10 @@ const SHADER_CALLED: &[u32] = &[
 impl Common for Diff {
     fn common(self) -> Diff {
         shared(self.family(&shader::SHADER))
+    }
+
+    fn with_shader_doubles(self) -> Diff {
+        shared(self.family_with_doubles(&shader::SHADER))
     }
 
     fn shader_translated(self) -> Diff {

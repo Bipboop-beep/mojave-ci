@@ -11,7 +11,7 @@ use engine_typed::shader::static_pass;
 #[test]
 fn delete_shader() {
     Diff::new(entry!(0x00be_2290,static_pass::delete_shader(Ptr,u32)->Ptr))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00aa_1460])
         .inputs(&[Input::Of(&[2, 3])])
         .setup(|e, c| {
@@ -107,7 +107,7 @@ trait StaticPass {
 }
 impl StaticPass for Diff {
     fn with_passes(self, slots: &'static [u32], stages: u32) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .max_calls(100_000)
             .goes_by_address(&[
                 0x00b7_9950,

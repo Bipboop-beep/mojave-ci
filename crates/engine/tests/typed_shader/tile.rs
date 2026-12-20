@@ -22,7 +22,7 @@ pub(super) fn constructor(e: &mut Engine) {
 #[test]
 fn construct_with_declarations() {
     Diff::new(entry!(0x00bc_aca0, tile::construct(Ptr, Ptr, Ptr) -> Ptr))
-        .common()
+        .with_shader_doubles()
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             constructor(e);
@@ -73,7 +73,7 @@ pub(super) fn declarations(e: &mut Engine, renderer: u32, shader_vt: u32, size: 
 #[test]
 fn create_shader_and_both_declarations() {
     Diff::new(entry!(0x00bc_ae90, tile::create() -> Ptr))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00aa_13e0, 0x00aa_1420, 0x0040_1050, 0x00ee_88b0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
@@ -205,7 +205,7 @@ pub(super) fn pass_pool(e: &mut Engine, count: u32, limit: u32) {
 #[test]
 fn make_two_stage_pass() {
     Diff::new(entry!(0x00bc_a3c0,tile::make_pass(Ptr) -> bool))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00e7_ecd0, 0x00ec_658f])
         .inputs(&[Input::Of(&[1, 2])])
         .setup(|e, c| {
@@ -302,7 +302,7 @@ trait Fixtures {
 }
 impl Fixtures for Diff {
     fn with_compile_all_variants(self) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .goes_by_address(&[0x00ec_61c0])
             .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
@@ -311,7 +311,7 @@ impl Fixtures for Diff {
             })
     }
     fn with_release_and_delete(self, address: u32) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .family(&crt::CRT)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {

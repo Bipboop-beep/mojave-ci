@@ -25,7 +25,7 @@ pub(super) fn for_release(e: &mut Engine, count: u32) -> u32 {
 #[test]
 fn release_programs_and_bases() {
     Diff::new(entry!(0x00c0_3a20, image_space::destroy(Ptr)))
-        .common()
+        .with_shader_doubles()
         .family(&engine_typed::dispatch::DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| vec![for_release(e, c.word(0))])
@@ -39,7 +39,7 @@ fn replace_programs_or_clear_pixel() {
         0x00c0_3ae0,
         image_space::load(Ptr, u32, u32, u32, u32, u32)
     ))
-    .common()
+    .with_shader_doubles()
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0, 0x301])])
     .setup(|e, c| {
         loaders::stand_ins(e);

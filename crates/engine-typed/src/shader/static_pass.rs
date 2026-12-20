@@ -6,7 +6,7 @@ use super::{
     FAMILY,
 };
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, entry, ptr::Ptr, typed_call, AbiFn, Engine};
+use engine_core::{entry, ptr::Ptr, typed_call, AbiFn, Engine};
 
 // Typed from 00be2290
 pub fn delete_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {

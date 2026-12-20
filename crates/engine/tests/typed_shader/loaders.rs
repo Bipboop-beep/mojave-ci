@@ -83,7 +83,7 @@ fn precipitation_vertex_shaders() {
         0x00bb_01c0,
         shader::loaders::precipitation_vertex_shaders(Ptr<_>)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ec_61c0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -107,7 +107,7 @@ fn precipitation_pixel_shaders() {
         0x00bb_0360,
         shader::loaders::precipitation_pixel_shaders(Ptr<_>)
     ))
-    .common()
+    .with_shader_doubles()
     .goes_by_address(&[0x00ec_61c0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -129,7 +129,7 @@ fn leaf_shaders() {
     // The shader model, the switch byte, the multisampling byte, and whether the shader's
     // pointers hold old objects.
     Diff::new(entry!(0x00bb_13d0, shader::loaders::leaf_shaders(Ptr<_>)))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[0x00ec_61c0])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3]),

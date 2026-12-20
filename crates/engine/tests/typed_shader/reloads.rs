@@ -10,7 +10,7 @@ trait Reload {
 }
 impl Reload for Diff {
     fn with_stages(self) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .goes_by_address(&[0x00e7_ecd0, 0x00ec_658f])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
             .setup(|e, c| {

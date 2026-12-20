@@ -21,7 +21,7 @@ fn constructor(e: &mut Engine) {
 #[test]
 fn construct() {
     Diff::new(entry!(0x00b8_0d30,splatter::construct(Ptr)->Ptr))
-        .common()
+        .with_shader_doubles()
         .setup(|e, _| {
             world(e);
             constructor(e);
@@ -36,7 +36,7 @@ fn construct() {
 #[test]
 fn create() {
     Diff::new(entry!(0x00b8_0e70,splatter::create()->Ptr))
-        .common()
+        .with_shader_doubles()
         .goes_by_address(&[
             0x00aa_13e0,
             0x00aa_1420,
@@ -281,7 +281,7 @@ trait Fixtures {
 }
 impl Fixtures for Diff {
     fn with_load_and_reload(self) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .goes_by_address(&[0x00ec_61c0, 0x00e7_ecd0, 0x00ec_658f])
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[1, 2])])
             .setup(|e, c| {
@@ -299,7 +299,7 @@ impl Fixtures for Diff {
             })
     }
     fn with_destroy(self, address: u32) -> Diff {
-        self.common()
+        self.with_shader_doubles()
             .family(&crt::CRT)
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[2, 3])])
             .setup(move |e, c| {
