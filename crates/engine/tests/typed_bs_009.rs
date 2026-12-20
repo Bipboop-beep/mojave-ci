@@ -1845,17 +1845,22 @@ mod bsmultiboundcapsule_cases {
         fn fn_00526ac0_matches() {
             Diff::new(entry!(0x0052_6ac0,bsmultiboundcapsule::fn_00526ac0(Ptr) -> f64))
                 .family(&MULTIBOUND)
-                .setup(|e, _| {
-                    let object = e.mem.alloc(0x28);
-                    e.mem.set_f32(object + 0x20, 9.0);
-                    for value in [1.5f32, -1.0, 0.0, f32::NEG_INFINITY] {
-                        e.mem.set_f32(object + 0x24, value);
-                    }
-                    // A signaling single NaN comes back quiet, its payload widened.
-                    e.mem.set_u32(object + 0x24, 0x7f80_0001);
-                    args![object].to_vec()
-                })
                 .control_words(crate::ROUNDING_BY_THREAD)
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0x3fc0_0001,
+                    0xbf81_2345,
+                    0,
+                    0x80000000,
+                    0xff800000,
+                    0x7f801234,
+                    0xff801234,
+                ])])
+                .setup(|e, c| {
+                    let object = e.mem.alloc(CAPSULE_SIZE);
+                    e.mem.set_f32(object + 0x20, 9.0);
+                    e.mem.set_u32(object + RADIUS, c.word(0));
+                    vec![object]
+                })
                 .run()
                 .assert_same();
         }
@@ -1902,66 +1907,84 @@ mod bsmultiboundcapsule_cases {
 
         #[test]
         fn bs_multi_bound_capsule_create_clone_matches() {
-            Diff::new(entry!(0x00c6_0d70,bsmultiboundcapsule::bs_multi_bound_capsule_create_clone(Ptr, Ptr) -> Ptr)).family(&MULTIBOUND).setup(|e,_|{
-
-        e.register(NI_OBJECT_CONSTRUCT, nothing);
-        e.register(NI_OBJECT_COPY_MEMBERS, nothing);
-        e.register(NI_OBJECT_DESTRUCT, nothing);
-        e.register(SIZED_DELETE, nothing);
-        e.register(OPERATOR_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
-
-        let this = capsule(e, [1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 7.0);
-        e.mem.set_u32(this + RADIUS, 0xff80_0001);
-args![this, 0x66u32].to_vec()
-}).goes_by_address(&[0x00aa_13e0])
-.goes_by_address(&[0x00a5_d3a0, 0x00a5_d450])
-.run().assert_same();
+            Diff::new(entry!(0x00c6_0d70,
+ bsmultiboundcapsule::bs_multi_bound_capsule_create_clone(Ptr, Ptr) -> Ptr))
+            .family(&MULTIBOUND)
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0x3fb0_0145,
+                0xff80_0001,
+            ])])
+            .setup(|e, c| {
+                e.register(NI_OBJECT_CONSTRUCT, nothing);
+                e.register(NI_OBJECT_COPY_MEMBERS, nothing);
+                e.register(OPERATOR_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
+                let this = capsule(
+                    e,
+                    [1.01239, 2.12753, -3.56341],
+                    [4.1273, 5.58951, 6.71233],
+                    0.,
+                );
+                e.mem.set_u32(this + RADIUS, c.word(0));
+                vec![this, 0x66]
+            })
+            .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0, 0x00a5_d450])
+            .run()
+            .assert_same();
+        }
+        #[test]
+        fn failed_capsule_clone_forwards_null_to_copy_members() {
+            Diff::new(entry!(0x00c6_0d70,
+ bsmultiboundcapsule::bs_multi_bound_capsule_create_clone(Ptr, Ptr) -> Ptr))
+            .setup(|e, _| {
+                e.register(OPERATOR_NEW, nothing);
+                e.register(0x00c6_0e00, |_, a| {
+                    assert_eq!(&a[1..], &[0, 0x66]);
+                    Ret::default()
+                });
+                vec![e.mem.alloc(CAPSULE_SIZE), 0x66]
+            })
+            .goes_by_address(&[0x00aa_13e0, 0x00c6_0e00])
+            .run()
+            .assert_same();
         }
 
         #[test]
         fn fn_00c610a0_matches() {
             Diff::new(entry!(0x00c6_10a0,bsmultiboundcapsule::fn_00c610a0() -> Ptr))
                 .family(&MULTIBOUND)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Flag])
+                .setup(|e, c| {
                     e.register(NI_OBJECT_CONSTRUCT, nothing);
-                    e.register(NI_OBJECT_COPY_MEMBERS, nothing);
-                    e.register(NI_OBJECT_DESTRUCT, nothing);
-                    e.register(SIZED_DELETE, nothing);
-                    e.register(OPERATOR_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
-
-                    let this = capsule(e, [1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 7.0);
-                    e.mem.set_u32(this + RADIUS, 0xff80_0001);
-                    let _clone = e.call(0x00c6_0d70, &args![this, 0x66u32]).u32();
-
-                    args![].to_vec()
+                    let fail = c.word(0) == 0;
+                    e.register_double(OPERATOR_NEW, move |e, a| {
+                        if fail {
+                            Ret::default()
+                        } else {
+                            e.mem.alloc(a[0]).into_ret()
+                        }
+                    });
+                    vec![]
                 })
-                .goes_by_address(&[0x00aa_13e0])
-                .goes_by_address(&[0x00a5_d3a0])
+                .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
                 .run()
                 .assert_same();
         }
 
         #[test]
         fn bs_multi_bound_capsule_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00c6_1280,bsmultiboundcapsule::bs_multi_bound_capsule_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MULTIBOUND).setup(|e,_|{
-
-        e.register(NI_OBJECT_CONSTRUCT, nothing);
-        e.register(NI_OBJECT_COPY_MEMBERS, nothing);
-        e.register(NI_OBJECT_DESTRUCT, nothing);
-        e.register(SIZED_DELETE, nothing);
-        e.register(OPERATOR_NEW, |e, a| e.mem.alloc(a[0]).into_ret());
-
-        let this = capsule(e, [1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 7.0);
-        e.mem.set_u32(this + RADIUS, 0xff80_0001);
-        let _clone = e.call(0x00c6_0d70, &args![this, 0x66u32]).u32();
-
-        let _made = e.call(0x00c6_10a0, &args![]).u32();
-
-        e.register(OPERATOR_NEW, |_, _| 0u32.into_ret());
-
-args![this, 0u32].to_vec()
-}).goes_by_address(&[0x00a5_d3d0])
-.run().assert_same();
+            Diff::new(entry!(0x00c6_1280,
+ bsmultiboundcapsule::bs_multi_bound_capsule_scalar_deleting_destructor(Ptr, u32) -> Ptr))
+            .family(&MULTIBOUND)
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
+                e.register(NI_OBJECT_DESTRUCT, nothing);
+                e.register(SIZED_DELETE, nothing);
+                vec![e.mem.alloc(CAPSULE_SIZE), c.word(0)]
+            })
+            .goes_by_address(&[0x00a5_d3d0, 0x00aa_1460])
+            .run()
+            .assert_same();
         }
 
         #[test]
@@ -2030,25 +2053,12 @@ args![this, 0u32].to_vec()
         fn fn_00c60ee0_matches() {
             Diff::new(entry!(0x00c6_0ee0,bsmultiboundcapsule::fn_00c60ee0(Ptr, Ptr) -> bool))
                 .family(&MULTIBOUND)
-                .setup(|e, _| {
-                    for address in [
-                        NI_OBJECT_LOAD_BINARY,
-                        POINT_LOAD_BINARY,
-                        STREAM_LOAD_FLOAT,
-                        NI_OBJECT_SAVE_BINARY,
-                        POINT_SAVE_BINARY,
-                        STREAM_SAVE_FLOAT,
-                    ] {
-                        e.register(address, nothing);
-                    }
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2])])
+                .setup(|e, c| {
                     e.register(NI_OBJECT_REGISTER_STREAMABLES, |_, a| {
                         (0x100 | a[1]).into_ret()
                     });
-
-                    e.call(0x00c6_0e70, &args![0x100u32, 0x200u32]);
-                    e.call(0x00c6_0f10, &args![0x100u32, 0x200u32]);
-
-                    args![0x100u32, 1u32].to_vec()
+                    vec![0x100, 0x200 + c.word(0)]
                 })
                 .goes_by_address(&[0x00a5_d2f0])
                 .run()
@@ -2057,14 +2067,39 @@ args![this, 0u32].to_vec()
 
         #[test]
         fn bs_multi_bound_capsule_is_equal_matches() {
-            Diff::new(entry!(0x00c6_0f60,bsmultiboundcapsule::bs_multi_bound_capsule_is_equal(Ptr, Ptr) -> bool)).family(&MULTIBOUND).setup(|e,_|{
-
-        e.register(NI_OBJECT_IS_EQUAL, |_, _| 1u32.into_ret());
-        let a = capsule(e, [1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 7.0);
-        let b = capsule(e, [1.0, 2.0, 3.0], [4.0, 5.0, 6.0], 7.0);
-args![a, b].to_vec()
-}).goes_by_address(&[0x00a5_d470])
-.run().assert_same();
+            Diff::new(entry!(0x00c6_0f60,
+ bsmultiboundcapsule::bs_multi_bound_capsule_is_equal(Ptr, Ptr) -> bool))
+            .family(&MULTIBOUND)
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+            ])])
+            .setup(|e, c| {
+                let case = c.word(0);
+                e.register_double(NI_OBJECT_IS_EQUAL, move |_, _| {
+                    (u32::from(case != 8)).into_ret()
+                });
+                let first = [1.234567, 2.345678, -3.456789];
+                let second = [4.56789, 5.67891, 6.78912];
+                let a = capsule(e, first, second, 7.89123);
+                let b = capsule(e, first, second, 7.89123);
+                match case {
+                    1..=7 => e.mem.set_f32(b + POINT_A + (case - 1) * 4, -0.31251),
+                    9 => {
+                        e.mem.set_u32(a + RADIUS, 0x7f80_1313);
+                        e.mem.set_u32(b + RADIUS, 0x7f80_1313);
+                    }
+                    10 => {
+                        e.mem.set_u32(a + POINT_B, 0x80000000);
+                        e.mem.set_u32(b + POINT_B, 0);
+                    }
+                    _ => {}
+                }
+                vec![a, b]
+            })
+            .goes_by_address(&[0x00a5_d470])
+            .run()
+            .assert_same();
         }
 
         #[test]
@@ -2074,16 +2109,46 @@ args![a, b].to_vec()
                 bsmultiboundcapsule::bs_multi_bound_capsule_get_viewer_strings(Ptr, Ptr)
             ))
             .family(&MULTIBOUND)
-            .setup(|e, _| {
+            .control_words(crate::ROUNDING_BY_THREAD)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0x3fa0_1234,
+                0x7f80_2345,
+                0xff80_4433,
+            ])])
+            .setup(|e, c| {
                 e.register(NI_OBJECT_GET_VIEWER_STRINGS, nothing);
                 e.register(GET_VIEWER_STRING, |_, a| a[0].into_ret());
                 e.register(POINT_GET_VIEWER_STRING, |_, a| a[1].into_ret());
-                e.register(FLOAT_VIEWER_STRING, |_, a| a[1].into_ret());
-                e.register(ADD_VIEWER_STRING, nothing);
+                let radius = c.word(0);
+                e.register_double(FLOAT_VIEWER_STRING, move |_, a| {
+                    assert_eq!(
+                        a[1],
+                        if radius == 0x3fa0_1234 {
+                            radius
+                        } else {
+                            radius | 0x0040_0000
+                        }
+                    );
+                    a[1].into_ret()
+                });
                 e.map(TYPE_NAME_WORD, 4);
                 e.set_global(TYPE_NAME_WORD, 0x4321u32);
                 let this = capsule(e, [0.0; 3], [0.0; 3], 1.5);
 
+                let mut count = 0;
+                let mut previous = None;
+                e.register_double(ADD_VIEWER_STRING, move |e, a| {
+                    if let Some((slot, text)) = previous {
+                        assert_eq!(a[1] + 4, slot);
+                        assert_eq!(e.mem.u32(slot), text);
+                    }
+                    previous = Some((a[1], e.mem.u32(a[1])));
+                    count += 1;
+                    if count == 3 {
+                        e.mem.set_u32(this + RADIUS, radius);
+                    }
+                    Ret::default()
+                });
                 args![this, 0x900u32].to_vec()
             })
             .goes_by_address(&[0x00a7_d330, 0x0096_a610, 0x00a5_9af0, 0x00a7_d550])
@@ -2374,8 +2439,23 @@ mod edges {
             bsmultiboundcapsule::bs_multi_bound_capsule_copy_members(Ptr, Ptr, Ptr)
         ))
         .family(&MULTIBOUND)
-        .setup(|e, _| {
+        .control_words(crate::ROUNDING_BY_THREAD)
+        .inputs(&[engine_core::typed::diff::Input::Of(&[
+            0x3fba_3467,
+            0x7f80_1234,
+            0xff80_1234,
+        ])])
+        .setup(|e, c| {
             let (a, b) = bounds(e);
+            for i in 0..6 {
+                e.mem.set_f32(a + 0xc + 4 * i, i as f32 + 0.371293);
+            }
+            e.mem.set_u32(a + 0x18, 0x7f80_4321);
+            let bits = c.word(0);
+            e.register_double(0x00a5_d450, move |e, _| {
+                e.mem.set_u32(a + 0x24, bits);
+                Ret::default()
+            });
             vec![a, b, 0x1234]
         })
         .goes_by_address(&[0x00a5_d450])

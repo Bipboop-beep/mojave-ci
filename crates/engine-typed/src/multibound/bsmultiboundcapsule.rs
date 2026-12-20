@@ -8,7 +8,7 @@ use engine_core::typed_call;
 // Typed from 00526ac0
 /// Load the float at offset 0x24 into the x87 result.
 pub fn fn_00526ac0(e: &mut Engine, this: Ptr) -> f64 {
-    e.mem.f32(this.addr() + 0x24) as f64
+    x87_load32(e.mem.u32(this.addr() + RADIUS))
 }
 
 // Typed from 00c60ec0
@@ -52,7 +52,7 @@ const RADIUS_LABEL: u32 = 0x0101_5a9c;
 
 use super::obb::copy_words;
 
-use super::obb::add_viewer_string;
+use crate::scene::bsbound::add_bound_string;
 
 /// Whether the points at `a` and `b` are equal component by component (`FUCOMPP` with
 /// `a`'s float loaded first; stops at the first difference).
@@ -241,19 +241,28 @@ pub fn bs_multi_bound_capsule_get_viewer_strings(e: &mut Engine, this: Ptr, stri
             crate::word_as(strings)
         )
     );
-    let type_name = e.mem.u32(TYPE_NAME_WORD);
-    let string = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e,crate::word_as(type_name)); registers type_name).u32();
-    add_viewer_string(e, strings, string);
-    let string = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9af0, crate::nimain::point3::get_viewer_string(e,crate::word_as(this.addr() + POINT_A),crate::word_as(POINT_A_LABEL)); registers this.addr() + POINT_A, POINT_A_LABEL)
-        .u32();
-    add_viewer_string(e, strings, string);
-    let string = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9af0, crate::nimain::point3::get_viewer_string(e,crate::word_as(this.addr() + POINT_B),crate::word_as(POINT_B_LABEL)); registers this.addr() + POINT_B, POINT_B_LABEL)
-        .u32();
-    add_viewer_string(e, strings, string);
-    let radius = x87_quiet_bits(e.mem.u32(this.addr() + RADIUS));
-    let string = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e,crate::word_as(RADIUS_LABEL),crate::word_as(radius)); registers RADIUS_LABEL, radius)
-        .u32();
-    add_viewer_string(e, strings, string);
+    e.with_stack(16, |e, frame| {
+        let type_name = e.mem.u32(TYPE_NAME_WORD);
+        let string = typed_call!(
+            crate::nimain::FAMILY, 0x00a7_d330,
+            crate::nimain::viewer_strings::class_name(e, crate::word_as(type_name)); registers type_name
+        ).u32();
+        add_bound_string(e, strings, frame.addr() + 12, string);
+        for (off, label, slot) in [(POINT_A, POINT_A_LABEL, 8), (POINT_B, POINT_B_LABEL, 4)] {
+            let point = this.addr() + off;
+            let string = typed_call!(
+                crate::nimain::FAMILY, 0x00a5_9af0,
+                crate::nimain::point3::get_viewer_string(e, crate::word_as(point), crate::word_as(label)); registers point, label
+            ).u32();
+            add_bound_string(e, strings, frame.addr() + slot, string);
+        }
+        let radius = x87_quiet_bits(e.mem.u32(this.addr() + RADIUS));
+        let string = typed_call!(
+            crate::nimain::FAMILY, 0x00a7_d550,
+            crate::nimain::viewer_strings::f32_value(e, crate::word_as(RADIUS_LABEL), crate::word_as(radius)); registers RADIUS_LABEL, radius
+        ).u32();
+        add_bound_string(e, strings, frame.addr(), string);
+    });
 }
 
 // Typed from 00c611d0
