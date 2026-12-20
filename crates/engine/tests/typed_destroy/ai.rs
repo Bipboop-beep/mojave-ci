@@ -148,7 +148,6 @@ fn destroy_from_00937130() {
     Diff::new(
         entry!(0x0098_3100, destroy::combat_cover_map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&AI)
     .with_destroy(0x0098_3130)
     .run()
     .assert_same();
