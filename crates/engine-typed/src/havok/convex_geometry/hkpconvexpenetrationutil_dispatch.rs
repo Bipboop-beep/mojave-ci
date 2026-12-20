@@ -122,17 +122,20 @@ pub fn a_decided_step_other_than_three_is_the_answer(
             e.set(this, PenetrationState::m_firstAttempt, 0);
             // 00dfaa55: `00df9ae0` takes its seed in EAX, here the attempt count (loaded at
             // 00dfaa3a).
-            let random = f64::from(typed_call!(
-                FAMILY,
-                0x00df_9ae0,
-                crate::havok::allocator_tables::get_f32(e, attempts as u32)
-            ));
-            let offset = e.global::<f64>(PERTURBATION_OFFSET);
-            let scale = e.global::<f64>(PERTURBATION_SCALE);
-            let step = crate::native::to_float((random - offset) * scale);
+            let random = x87_load32(
+                typed_call!(
+                    FAMILY,
+                    0x00df_9ae0,
+                    crate::havok::allocator_tables::get_f32(e, attempts as u32)
+                )
+                .to_bits(),
+            );
+            let offset = f64::from_bits(e.global::<u64>(PERTURBATION_OFFSET));
+            let scale = f64::from_bits(e.global::<u64>(PERTURBATION_SCALE));
+            let step = x87_quiet_bits(x87_store32(x87_mul(x87_sub(random, offset), scale)));
             let scratch = frame + 0x10;
             for lane in 0..3 {
-                e.mem.set_f32(scratch + 4 * lane, step);
+                e.mem.set_u32(scratch + 4 * lane, step);
             }
             for lane in 0..4 {
                 let at = this.addr() + 0x30 + 4 * lane;
@@ -160,11 +163,11 @@ pub fn state_is_built_from_the_arguments(
 ) {
     let matrix = e.mem.bytes(transform.addr(), 0x40);
     e.mem.write(this.addr(), &matrix);
-    let quiet = f64::from(x87_quiet(radius));
+    let quiet = x87_load32(radius.to_bits());
     e.set(
         this,
         PenetrationState::m_radiusSquared,
-        crate::native::to_float(quiet * quiet),
+        f32::from_bits(x87_store32(x87_mul(quiet, quiet))),
     );
     e.set(this, PenetrationState::m_field54, field_54);
     e.set(this, PenetrationState::m_field58, field_58);

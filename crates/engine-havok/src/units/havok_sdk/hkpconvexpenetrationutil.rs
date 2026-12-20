@@ -149,11 +149,11 @@ pub fn fn_00dfb1e0(
 ) {
     let matrix = e.mem.bytes(transform.addr(), 0x40);
     e.mem.write(this.addr(), &matrix);
-    let quiet = f64::from(x87_quiet(radius));
+    let quiet = x87_load32(radius.to_bits());
     e.set(
         this,
         PenetrationState::m_radiusSquared,
-        (quiet * quiet) as f32,
+        f32::from_bits(x87_store32(x87_mul(quiet, quiet))),
     );
     e.set(this, PenetrationState::m_field54, field_54);
     e.set(this, PenetrationState::m_field58, field_58);
@@ -239,13 +239,13 @@ pub fn fn_00dfa940(e: &mut Engine, this: Ptr<PenetrationState>, shapes: u32) -> 
             e.set(this, PenetrationState::m_firstAttempt, 0);
             // 00dfaa55: `00df9ae0` takes its seed in EAX, here the attempt count (loaded at
             // 00dfaa3a).
-            let random = e.call(RANDOM_VALUE, &args![attempts]).f64();
-            let offset = e.global::<f64>(PERTURBATION_OFFSET);
-            let scale = e.global::<f64>(PERTURBATION_SCALE);
-            let step = ((random - offset) * scale) as f32;
+            let random = x87_load64(e.call(RANDOM_VALUE, &args![attempts]).f64().to_bits());
+            let offset = f64::from_bits(e.global::<u64>(PERTURBATION_OFFSET));
+            let scale = f64::from_bits(e.global::<u64>(PERTURBATION_SCALE));
+            let step = x87_quiet_bits(x87_store32(x87_mul(x87_sub(random, offset), scale)));
             let scratch = frame + 0x10;
             for lane in 0..3 {
-                e.mem.set_f32(scratch + 4 * lane, step);
+                e.mem.set_u32(scratch + 4 * lane, step);
             }
             for lane in 0..4 {
                 let at = this.addr() + 0x30 + 4 * lane;

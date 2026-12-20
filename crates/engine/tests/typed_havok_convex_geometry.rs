@@ -1,5 +1,6 @@
 //! Differential fixtures for Havok convex geometry.
 use engine as _;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
 mod hkpconvexradiusbuilder_agent {
     use engine_core::prelude::*;
@@ -159,7 +160,7 @@ mod hkpconvexradiusbuilder_agent {
 
     #[test]
     fn get_plane_to_surface_distance() {
-        Diff::new(entry!(0x00de_3110, hkpconvexradiusbuilder_agent::get_plane_to_surface_distance(Ptr) -> f32)).goes_by_address(&[0x00d5_8d50,0x00d5_9200,0x00c8_5750]).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00de_3110, hkpconvexradiusbuilder_agent::get_plane_to_surface_distance(Ptr) -> f32)).goes_by_address(&[0x00d5_8d50,0x00d5_9200,0x00c8_5750]).control_words(crate::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
 
@@ -207,15 +208,15 @@ mod hkpconvexradiusbuilder_agent {
         let log=&world.log;
         let planes = world.e.mem.alloc(12);
         let plane_data = world.e.mem.alloc(32);
-        store_vec(world.e, plane_data, [0.0, 1.0, 0.0, -2.0]);
-        store_vec(world.e, plane_data + 16, [1.0, 0.0, 0.0, -10.0]);
+        store_vec(world.e, plane_data, [0.0, 1.0, 0.0, -2.1]);
+        store_vec(world.e, plane_data + 16, [1.0, 0.0, 0.0, -10.3]);
         world.e.mem.set_u32(planes, plane_data);
         world.e.mem.set_u32(planes + 4, 2);
         double(world.e, log, GET_PLANE_EQUATIONS, move |_, _| planes);
         double(world.e, log, GET_ORIGINAL_VERTICES, |e, a| {
             let data = e.mem.alloc(32);
-            store_vec(e, data, [0.0, 5.0, 0.0, 0.0]);
-            store_vec(e, data + 16, [1.0, 3.0, 0.0, 0.0]);
+            store_vec(e, data, [0.0, 10.3, 0.0, 0.0]);
+            store_vec(e, data + 16, [1.1, 3.3, 0.0, 0.0]);
             e.mem.set_u32(a[1], data);
             e.mem.set_u32(a[1] + 4, 2);
             e.mem.set_u32(a[1] + 8, 5);
@@ -455,10 +456,11 @@ mod hkpconvexlistagent3_convex_pairs {
     fn process() {
         Diff::new(entry!(0x00d3_2cd0, hkpconvexlistagent3_convex_pairs::process(Ptr, u32, Ptr, Ptr, Ptr) -> u32))
 
+            .control_words(crate::ROUNDING_BY_THREAD)
             .allow_nan_payloads()
             .max_calls(2000)
 
-            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2,3])]).setup(|e,case| {
                 e.map(0x0100_0000, 0x0030_0000);
                 let stream = e.mem.alloc(32);
                 e.register_double(0x00fd_f044, move |_, _| stream.into_ret());
@@ -466,17 +468,33 @@ mod hkpconvexlistagent3_convex_pairs {
                 let cursor = e.mem.alloc(32);
                 e.mem.set_u32(cursor, arena);
                 e.register_double(0x00c8_5750, move |_, _| cursor.into_ret());
-                let pair = e.mem.alloc(64);
+                let pair = e.mem.alloc(0x80);
                 let agent = e.mem.alloc(64);
                 let query = e.mem.alloc(256);
                 let context = e.mem.alloc(0x3100);
-                let body = e.mem.alloc(64);
+                let body = e.mem.alloc(0x50);
                 let owner = e.mem.alloc(128);
                 e.mem.set_u32(body, owner);
-                e.mem.set_u32(owner + 0x48, if case.word(0)!=0 {3} else {1});
+                e.mem.set_u32(owner + 0x48, if case.word(0) == 1 {3} else {1});
                 e.mem.set_u32(pair + 4, body);
                 e.mem.set_u16(agent + 12, 3);
                 e.mem.set_f32(0x010c_eb6c, 100.0);
+                if case.word(0) >= 2 {
+                    let first_body = e.mem.alloc(0x50);
+                    e.mem.set_u32(first_body, owner);
+                    e.mem.set_u32(pair, first_body);
+                    e.mem.set_u8(agent + 0xb, 0x20);
+                    e.mem.set_u8(agent + 0xe, 1);
+                    if case.word(0) == 2 {
+                        e.mem.set_f32(first_body + 0x4c, 1.3);
+                        e.mem.set_f32(body + 0x4c, 2.7);
+                        e.mem.set_f32(query + 0xc, -2.5);
+                    } else {
+                        e.mem.set_f32(first_body + 0x4c, -0.0);
+                        e.mem.set_f32(body + 0x4c, 0.0);
+                        e.mem.set_f32(query + 0xc, 0.1);
+                    }
+                }
                 e.register_double(0x00d3_3670, |_, _| Ret {
                     eax: 0,
                     ..Ret::default()
@@ -485,10 +503,12 @@ mod hkpconvexlistagent3_convex_pairs {
                     eax: 0,
                     ..Ret::default()
                 });
+                e.register_double(0x00d3_3260, |_, a| a[0].into_ret());
+                e.register_double(0x00d4_1a30, |_, _| 0u32.into_ret());
 
                 args![pair, 0u32, agent, query, context].to_vec()
             })
-            .goes_by_address(&[0x00d3_3670,0x00c8_5750,0x00da_4aa0]).run()
+            .goes_by_address(&[0x00d3_3670,0x00c8_5750,0x00da_4aa0,0x00d3_3260,0x00d4_1a30]).run()
             .assert_same();
     }
 }
@@ -504,6 +524,7 @@ mod hkpconvexpenetrationutil_convex_pairs {
                 Ptr, Ptr, Ptr, i32, Ptr, Ptr
             ) -> u32
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[
@@ -523,14 +544,14 @@ mod hkpconvexpenetrationutil_convex_pairs {
                 e.mem.set_f32(matrix + i * 20, 1.0);
             }
             let reference = e.mem.alloc(32);
-            e.mem.set_f32(reference + 16, 0.5);
+            e.mem.set_f32(reference + 16, 0.001);
             let shapes = e.mem.alloc(16);
             let outputs = e.mem.alloc(16);
             let count = case.word(1);
             for i in 0..count {
                 let shape = e.mem.alloc(32);
                 e.mem
-                    .set_f32(shape + 16, ((case.word(0) + i) as f32 + 1.0) * 0.25);
+                    .set_f32(shape + 16, ((case.word(0) + i) as f32 + 1.0) * 0.1 + 0.2);
                 let output = e.mem.alloc(48);
                 e.mem.set_u32(outputs + 4 * i, output);
                 e.mem.set_u32(output, 0xface0000 + i);
@@ -667,24 +688,34 @@ mod hkpconvexpenetrationutil_dispatch {
             )
                 -> i32
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
+        .goes_by_address(&[RANDOM_VALUE])
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
-            e.mem.set_f64(PERTURBATION_OFFSET, 0.0001);
-            e.mem.set_f64(PERTURBATION_SCALE, 0.0002);
+            e.mem.set_u64(PERTURBATION_OFFSET, 0x3f1a_36e2_e000_0000);
+            e.mem.set_u64(PERTURBATION_SCALE, 0x3f2a_36e2_e000_0000);
             e.map(STREAM, 0x200);
             let stream = STREAM;
             e.mem.set_u32(stream + 4, stream + 0x40);
             e.mem.set_u32(stream + 0xc, stream + 0x1f0);
             e.mem.set_u32(MONITOR_SLOT, 5);
             e.register_double(TLS_GET_VALUE, move |_, _| stream.into_ret());
-            for addr in [SIMPLEX_INIT, FILL_VERTEX, FINISH, EXACT_DEPTH, RANDOM_VALUE] {
+            for addr in [SIMPLEX_INIT, FILL_VERTEX, FINISH, EXACT_DEPTH] {
                 e.register(addr, |_, _| Ret::default());
             }
+            e.register_double(RANDOM_VALUE, |_, _| Ret {
+                st0: 0.5001f32 as f64,
+                ..Ret::default()
+            });
 
             let this = state(e);
+            e.mem.set_f32(this.addr() + 0x30, 1.3);
+            e.mem.set_f32(this.addr() + 0x34, 2.7);
+            e.mem.set_f32(this.addr() + 0x38, -0.3);
+            e.mem.set_f32(this.addr() + 0x3c, 0.1);
             scripted_step(e, vec![(1, case.word(0) as i32 + 1)]);
             args![this, 0x77u32].to_vec()
         })
@@ -708,13 +739,14 @@ mod hkpconvexpenetrationutil_dispatch {
                 u32,
             )
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
-            e.mem.set_f64(PERTURBATION_OFFSET, 0.0001);
-            e.mem.set_f64(PERTURBATION_SCALE, 0.0002);
+            e.mem.set_u64(PERTURBATION_OFFSET, 0x3f1a_36e2_e000_0000);
+            e.mem.set_u64(PERTURBATION_SCALE, 0x3f2a_36e2_e000_0000);
             e.map(STREAM, 0x200);
             let stream = STREAM;
             e.mem.set_u32(stream + 4, stream + 0x40);
@@ -730,12 +762,17 @@ mod hkpconvexpenetrationutil_dispatch {
             for i in 0..16 {
                 e.mem.set_f32(transform + 4 * i, i as f32 + 1.0);
             }
+            let radius = match case.word(0) {
+                0 => 3.0,
+                1 => 4.0,
+                _ => 1.1,
+            };
             args![
                 this,
                 0xa1u32,
                 0xa2u32,
                 Ptr::<()>::new(transform),
-                (case.word(0) as f32 + 1.0) + 2.0,
+                radius,
                 5u32,
                 6u32,
                 7u32,
@@ -984,12 +1021,26 @@ mod hkpconvexradiusbuilder_display_shapes {
                 Ptr, Ptr, Ptr, Ptr
             )
         ))
+        .control_words(crate::ROUNDING_BY_THREAD)
         .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
-        .goes_by_address(&[0x00c6_cd60])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+        .goes_by_address(&[
+            0x00c6_cd60,
+            0x00d5_71a0,
+            0x00c7_f640,
+            0x00d5_8510,
+            0x00d5_8d50,
+            0x00de_3110,
+            0x00de_3200,
+            0x00de_3360,
+        ])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
+            e.set_global(0x0101_1d78, 0.0f32);
+            e.set_global(0x0101_7718, 3.0f32);
+            e.set_global(0x0101_6248, 0.5f32);
+            e.mem.set_u64(0x0102_3b88, 0x3f74_7ae1_4000_0000);
             let builder = e.mem.alloc(64);
             let shape = e.mem.alloc(96);
             let transform = e.mem.alloc(64);
@@ -997,21 +1048,51 @@ mod hkpconvexradiusbuilder_display_shapes {
             let data = e.mem.alloc(16);
             let router = e.mem.alloc(32);
             let heap = e.mem.alloc(8);
-            let vt = e.mem.alloc(8);
-            let block = e.mem.alloc(0x80);
+            let vt = e.mem.alloc(0x18);
+            let block = e.mem.alloc(0x90);
             e.mem.set_u32(router + 16, heap);
             e.mem.set_u32(heap, vt);
             e.mem.set_u32(vt + 4, 0x0300_0014);
+            e.mem.set_u32(vt + 0xc, 0x0300_0018);
+            e.mem.set_u32(vt + 0x10, 0x0300_001c);
             e.mem.set_u32(out, data);
             e.mem.set_u32(out + 8, 4);
-            e.mem.set_u32(shape + 12, 4);
-            e.mem.set_f32(shape + 16, (case.word(0) as f32 + 1.0) * 0.5);
+            let kind = match case.word(0) {
+                2 => 2,
+                3 => 6,
+                _ => 4,
+            };
+            e.mem.set_f32(builder + 8, 0.01);
+            e.mem.set_u32(shape + 12, kind);
+            e.mem.set_f32(
+                shape + 16,
+                match case.word(0) {
+                    2 => 0.3,
+                    3 => 0.1,
+                    _ => (case.word(0) as f32 + 1.0) * 0.5,
+                },
+            );
             for i in 0..3 {
                 e.mem.set_f32(shape + 32 + 4 * i, (i + 1) as f32);
+                e.mem.set_f32(shape + 48 + 4 * i, (i + 2) as f32);
                 e.mem.set_f32(transform + 20 * i, 1.0);
             }
+            let planes = e.mem.alloc(12);
+            let plane_data = e.mem.alloc(32);
+            for (slot, plane) in [
+                (0u32, [0.0f32, 1.0, 0.0, -10.3]),
+                (16, [1.0, 0.0, 0.0, -5.1]),
+            ] {
+                for (lane, val) in plane.into_iter().enumerate() {
+                    e.mem.set_f32(plane_data + slot + 4 * lane as u32, val);
+                }
+            }
+            e.mem.set_u32(planes, plane_data);
+            e.mem.set_u32(planes + 4, 2);
             e.register_double(0x00c8_5750, move |_, _| router.into_ret());
             e.register_double(0x0300_0014, move |_, _| block.into_ret());
+            e.register_double(0x0300_0018, |e, a| e.mem.alloc(e.mem.u32(a[1])).into_ret());
+            e.register_double(0x0300_001c, |_, _| Ret::default());
             e.register_double(0x00de_1f50, |e, a| {
                 let x = e.mem.u32(a[1]);
                 e.mem.set_u32(a[0] + 0x50, x);
@@ -1021,6 +1102,36 @@ mod hkpconvexradiusbuilder_display_shapes {
                 eax: 0,
                 ..Ret::default()
             });
+            e.register_double(0x00d5_71a0, |_, _| Ret {
+                st0: 1.7f32 as f64,
+                ..Ret::default()
+            });
+            e.register_double(0x00c7_f640, |e, a| {
+                for lane in 0..4 {
+                    let word = e.mem.u32(a[2] + 4 * lane);
+                    e.mem.set_u32(a[0] + 4 * lane, word);
+                }
+                a[0].into_ret()
+            });
+            e.register_double(0x00d5_8510, |e, a| {
+                e.mem.set_u32(a[0] + 0x50, a[3]);
+                a[0].into_ret()
+            });
+            e.register_double(0x00d5_8d50, move |_, _| planes.into_ret());
+            e.register_double(0x00de_3110, |_, _| Ret {
+                st0: 2.0,
+                ..Ret::default()
+            });
+            e.register_double(0x00de_3200, |e, a| {
+                let data = e.mem.u32(a[0]);
+                let count = e.mem.u32(a[0] + 4).min(4);
+                for i in 0..count {
+                    e.mem
+                        .set_u32(a[1] + 0x50 + 4 * i, e.mem.u32(data + 16 * i + 12));
+                }
+                Ret::default()
+            });
+            e.register_double(0x00de_3360, |_, _| 0u32.into_ret());
 
             args![builder, shape, transform, out].to_vec()
         })
@@ -1134,7 +1245,7 @@ mod hkpconvexverticesshape_geometry {
 
     #[test]
     fn hkp_convex_vertices_shape_cast_ray_impl() {
-        Diff::new(entry!(0x00d5_92a0, hkpconvexverticesshape_geometry::hkp_convex_vertices_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00d5_92a0, hkpconvexverticesshape_geometry::hkp_convex_vertices_shape_cast_ray_impl(Ptr, Ptr, Ptr, Ptr) -> Ptr)).family(&HAVOK).control_words(crate::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1,2])]).setup(|e,case|{
 
 
         e.map(0x0100_0000, 0x0030_0000);
@@ -1148,10 +1259,11 @@ mod hkpconvexverticesshape_geometry {
         store_vec(e, LANE_STEP, [4.0; 4]);
 
         let this = cube(e);
-let (this,from,to,hit_fraction,) = (this,
-            [3.0, 0.1, 0.2, 0.0],
-            [-3.0, 0.1, 0.2, 0.0],
-            1.0,);
+let (this,from,to,hit_fraction,) = if case.word(0) == 2 {
+            (this, [2.0, 0.1, 0.2, 0.0], [1.0 - 1e-3, 0.1, 0.2, 0.0], 1.0)
+        } else {
+            (this, [3.0, 0.1, 0.2, 0.0], [-3.0, 0.1, 0.2, 0.0], 1.0)
+        };
 
         let _stream = profile_stream(e);
         let input = e.mem.alloc(0x30);
@@ -1759,18 +1871,18 @@ mod hkpconvexshape_sdk {
 
     #[test]
     fn hkp_convex_shape_get_maximum_projection() {
-        Diff::new(entry!(0x00c9_e1f0, hkpconvexshape_sdk::hkp_convex_shape_get_maximum_projection(Ptr, Ptr) -> f32)).family(&HAVOK).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
+        Diff::new(entry!(0x00c9_e1f0, hkpconvexshape_sdk::hkp_convex_shape_get_maximum_projection(Ptr, Ptr) -> f32)).family(&HAVOK).control_words(crate::ROUNDING_BY_THREAD).allow_nan_payloads().max_calls(2000).inputs(&[engine_core::typed::diff::Input::Of(&[0,1])]).setup(|e,case|{
 
 
         let this = shape(e);
-        e.mem.set_f32(this + 0x10, 0.5);
+        e.mem.set_f32(this + 0x10, 0.3);
         let direction = e.mem.alloc(0x10);
-        store_lanes(e, direction, [(case.word(0) as f32 + 1.0), 2.0, 3.0, 0.0]);
+        store_lanes(e, direction, [(case.word(0) as f32 + 1.1), 2.3, 3.7, 0.0]);
         let seen = Rc::new(RefCell::new(vec![]));
         let log = Rc::clone(&seen);
         e.register_double(SLOT_SUPPORT, move |e, a| {
             log.borrow_mut().extend_from_slice(a);
-            store_lanes(e, a[2], [4.0, 5.0, 6.0, 7.0]);
+            store_lanes(e, a[2], [4.1, 5.3, 6.7, 7.1]);
             Ret::default()
         });
 args![this, direction].to_vec()

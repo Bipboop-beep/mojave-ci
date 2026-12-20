@@ -1,4 +1,3 @@
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::constraint_tools::hkpconstraintutils_dispatch::store_lanes;
 use crate::havok::data_objects::lanes_op;
 use crate::havok::data_objects::load_lanes;
@@ -191,7 +190,7 @@ pub fn hk_calc_multi_penetration_depth(
             restore(e);
             return 0;
         }
-        let offset = rounded(x87_load32(depth) - x87_load32(reference_float));
+        let offset = x87_sub(x87_load32(depth), x87_load32(reference_float));
         e.mem.set_f64(frame + 0x28, offset);
         let mut state_cursor = base + 0x134;
         for _ in 0..count {
@@ -221,7 +220,7 @@ pub fn hk_calc_multi_penetration_depth(
             let contact = load_lanes(e, frame + 0x80);
             let shape = e.mem.u32(state_cursor - 4);
             let shape_float = engine_core::x87::x87_quiet_bits(e.mem.u32(shape + 0x10));
-            let lowered = rounded(e.mem.f64(frame + 0x28) - x87_load32(shape_float));
+            let lowered = x87_sub(e.mem.f64(frame + 0x28), x87_load32(shape_float));
             let sideways = lanes_op(
                 lanes_op(broadcast(contact, 1), rows[1], mul),
                 lanes_op(broadcast(contact, 0), rows[0], mul),
@@ -236,7 +235,7 @@ pub fn hk_calc_multi_penetration_depth(
             store_lanes(e, output, point);
             let output = e.mem.u32(state_cursor);
             e.mem
-                .set_u32(output + 0x1c, crate::native::to_float(lowered).to_bits());
+                .set_u32(output + 0x1c, x87_quiet_bits(x87_store32(lowered)));
             state_cursor += RECORD_SIZE;
         }
         restore(e);
