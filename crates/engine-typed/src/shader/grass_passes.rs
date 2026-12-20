@@ -101,7 +101,7 @@ fn build_passes(e: &mut Engine, base: u32, geometry: u32) {
             let last = e
                 .mem
                 .u32(passes.wrapping_add(count.wrapping_mul(4)).wrapping_sub(4));
-            typed_call!(FAMILY, 0x00ba_8c50, crate::shader::pass_list::set_lights(e, crate::word_as(last), crate::word_as(1u32), crate::word_as(light)); words last, 1u32, light);
+            typed_call!(FAMILY, 0x00ba_8c50, crate::shader::pass_list::set_lights(e, Ptr::new(last), 1, crate::varargs::Call([light])); words last, 1u32, light);
         }
         if e.global::<i32>(SHADER_LEVEL) >= 3 && e.global::<u8>(SETTING_FLAGS_011F91D8) & 0x10 != 0
         {

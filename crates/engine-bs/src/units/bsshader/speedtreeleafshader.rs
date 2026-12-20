@@ -1650,7 +1650,8 @@ mod n071_tests {
         e.call(0x00bb_2be0, &args![this]);
         let log = order(&e);
         assert_eq!(log[1], slot_target(&e, this, 0x13c));
-        assert_eq!(log[2], NEW_PASS_00E804D0);
+        assert_eq!(log[2], SHADER_METHOD_00BB1D40);
+        assert_eq!(log[3], NEW_PASS_00E804D0);
         assert_eq!(calls(&e, NEW_PASS_00E804D0).len(), 2);
     }
 }
