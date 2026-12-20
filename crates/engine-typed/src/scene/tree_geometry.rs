@@ -1168,9 +1168,15 @@ fn billboard_properties(e: &mut Engine, this: Ptr<BSTreeModel>, alpha: u32) {
     });
     attach_to_billboard(e, this, lighting);
     let textures = pointer(e, at(this, BSTreeModel::spBillboardTextureSet));
-    e.call(
-        LOAD_TEXTURE_SET,
-        &args![lighting, BILLBOARD_SET_NAME, textures],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6ad0,
+        crate::shader::lighting_textures::load_texture_set(
+            e,
+            crate::word_as(lighting),
+            crate::word_as(BILLBOARD_SET_NAME),
+            crate::word_as(textures)
+        )
     );
     let texture = e.call(SHARED_TEXTURE, &args![]).u32();
     e.vcall(lighting, PROPERTY_SLOT_100, &args![0u32, texture]);

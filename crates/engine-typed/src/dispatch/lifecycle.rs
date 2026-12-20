@@ -901,7 +901,11 @@ pub fn ni_rtti_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_58: u32 = 0x58;
     const FIELD_1C: u32 = 0x1c;
     const VALUE: u32 = 0xb;
-    e.call(0x00b6_6f50, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6f50,
+        crate::shader::lighting_textures::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), SPEEDTREE_BILLBOARD_VTABLE);
     e.mem.set_u32(this.addr() + OFFSET_58, 1);
     e.mem.set_u32(this.addr() + FIELD_1C, VALUE);

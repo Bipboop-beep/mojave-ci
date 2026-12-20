@@ -631,7 +631,6 @@ const SETTING_WEAP_STRENGTH_REQ_PENALTY: u32 = 0x011c_e534;
 const SETTING_WOBBLE_TO_SKILL_CONVERSION: u32 = 0x011c_f7f8;
 const SET_FLOAT_AT_0X10: u32 = 0x0062_1b20;
 const SET_SCOPE_EFFECT: u32 = 0x0051f570;
-const SET_TEXTURE_EFFECT_DATA: u32 = 0x00b6_75c0;
 const SHELL_CASING_MODEL: u32 = 0x1D0;
 const SHELL_CASING_NODE_NAME: u32 = 0x0102_cb00;
 const SLOTS: u32 = 0x1c;
@@ -5083,7 +5082,7 @@ pub fn tint_scenegraph(e: &mut Engine, node: Ptr, colour: Ptr, effect_data: Ptr)
             .u32();
         if lighting != 0 {
             let data = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-            e.call(SET_TEXTURE_EFFECT_DATA, &args![lighting, data]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_75c0, crate::shader::lighting_textures::set_effect_data(e, crate::word_as(lighting), crate::word_as(data)));
         }
         let children = children_of(e, node);
         if children != 0 {
@@ -5109,7 +5108,11 @@ pub fn un_tint_scenegraph(e: &mut Engine, node: Ptr) {
     );
     let lighting = { let arg0 = CAST_CLASS; let arg1 = property; engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_3270, crate::dispatch::scene::cast_if(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }.u32();
     if lighting != 0 {
-        e.call(SET_TEXTURE_EFFECT_DATA, &args![lighting, 0u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_75c0,
+            crate::shader::lighting_textures::set_effect_data(e, crate::word_as(lighting), 0)
+        );
     }
     let children = children_of(e, node);
     if children != 0 {

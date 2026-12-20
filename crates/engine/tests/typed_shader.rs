@@ -106,6 +106,8 @@ mod image_space;
 mod lighting_links;
 #[path = "typed_shader/lighting_slots.rs"]
 mod lighting_slots;
+#[path = "typed_shader/lighting_textures.rs"]
+mod lighting_textures;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
 #[path = "typed_shader/lod_stream.rs"]

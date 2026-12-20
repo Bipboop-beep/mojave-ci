@@ -1537,7 +1537,11 @@ pub fn destruct_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const SPEEDTREE_BILLBOARD_VTABLE: u32 = 0x010b_8330;
     const OBJECT_SIZE: u32 = 0x104;
     e.mem.set_u32(this.addr(), SPEEDTREE_BILLBOARD_VTABLE);
-    e.call(0x00b6_7380, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_7380,
+        crate::shader::lighting_textures::destroy(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

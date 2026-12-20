@@ -41,7 +41,6 @@ const NODE_POOL_LOCK_COUNT: u32 = 0x011c_5f84;
 const NODE_POOL_FREE: u32 = 0x011c_5f58;
 
 const FORMAT_COMPONENT_MASK: u32 = 0x00a6_2190;
-const NI_POINTER_RELEASE: u32 = 0x00b6_6f20;
 
 const FORMAT_PAL4: u32 = 0x011a_a180;
 const FORMAT_PALA4: u32 = 0x011a_a1c8;
@@ -2225,8 +2224,16 @@ pub fn convert_pixel_data(
                 || e.vcall(t, 0x30, &args![destination, current, 0xffff_ffffu32])
                     .bool())
         {
-            e.call(NI_POINTER_RELEASE, &args![mipmapped]);
-            e.call(NI_POINTER_RELEASE, &args![expanded]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_6f20,
+                crate::shader::lighting_textures::destroy_pointer(e, crate::word_as(mipmapped))
+            );
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_6f20,
+                crate::shader::lighting_textures::destroy_pointer(e, crate::word_as(expanded))
+            );
             return destination;
         }
         let mut palette_data = 0;
@@ -2598,7 +2605,14 @@ pub fn generate_mipmap_pyramid_from_files(
                 .wrapping_sub(e.mem.u32(image_offsets));
             if size != image_size {
                 e.vcall(data, 0, &args![1u32]);
-                e.call(NI_POINTER_RELEASE, &args![image_slot]);
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b6_6f20,
+                    crate::shader::lighting_textures::destroy_pointer(
+                        e,
+                        crate::word_as(image_slot)
+                    )
+                );
                 return Ptr::NULL;
             }
             let from = e
@@ -2625,7 +2639,11 @@ pub fn generate_mipmap_pyramid_from_files(
                     image_converter::set_pixel_data_palette(e, Ptr::new(data), Ptr::new(pal))
                 );
             }
-            e.call(NI_POINTER_RELEASE, &args![image_slot]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_6f20,
+                crate::shader::lighting_textures::destroy_pointer(e, crate::word_as(image_slot))
+            );
         }
         Ptr::new(data)
     })
