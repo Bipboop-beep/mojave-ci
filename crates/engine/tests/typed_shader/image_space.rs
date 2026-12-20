@@ -203,9 +203,10 @@ impl Manager for Diff {
                 loaders::counted_objects(e);
                 let manager = e.mem.alloc(0x320);
                 let array = e.mem.alloc(0x1d4);
+                let textures = e.mem.alloc(12);
                 set(e, manager + 4, 0x1234_5687);
                 set(e, manager + 8, array);
-                set(e, manager + 0x2c, array);
+                set(e, manager + 0x2c, textures);
                 set(e, manager + 0x1e8, 0x5555);
                 set(e, manager + 0x1ec, 0x6666);
                 let vt = vtable(e, &[]);
@@ -230,6 +231,12 @@ impl Manager for Diff {
                 let texture = obj(e, 0x34, vt);
                 set(e, texture + 4, 1);
                 set(e, texture + 0x30, 0x100);
+                if c.word(1) != 0 {
+                    let fog = e.mem.alloc(8);
+                    e.mem.set_u8(fog + 1, c.word(0) as u8);
+                    set(e, fog + 4, texture);
+                    set(e, textures + 8, fog);
+                }
                 if c.word(0) != 0 {
                     e.mem.set_u8(manager + 0x205, 1);
                     set(e, manager + 0x208, texture);
