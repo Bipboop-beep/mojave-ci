@@ -64,8 +64,6 @@ const MINUS_ONE_01012054: u32 = 0x0101_2054;
 const RADIUS_01018BFC: u32 = 0x0101_8bfc;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
-const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-
 const BS_SHADER_CONSTRUCT: u32 = 0x00be_2200;
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -111,14 +109,6 @@ fn child_bolt_property(e: &mut Engine, child: u32) -> u32 {
     }
 }
 
-fn release_shared(e: &mut Engine, object: u32) {
-    let left = e
-        .call(IMPORT_INTERLOCKED_DECREMENT, &args![object + 4])
-        .u32();
-    if left == 0 {
-        e.vcall(object, 4, &args![]);
-    }
-}
 // Typed from 00bc0b70
 pub fn segment_indices(e: &mut Engine) -> u32 {
     let block = e.global::<u32>(SEGMENT_INDICES_01201F4C);
@@ -183,14 +173,7 @@ pub fn construct(e: &mut Engine, this: Ptr, declaration: Ptr) -> Ptr {
             e.mem.set_u32(base + copy + 4 * index, word);
         }
     }
-    if e.global::<u32>(SEGMENT_COUNT_01201F50) == 0 {
-        let count = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
-            0x4b
-        } else {
-            0xeb
-        };
-        e.set_global::<u32>(SEGMENT_COUNT_01201F50, count);
-    }
+    bolt_count(e);
     let count = e.global::<u32>(SEGMENT_COUNT_01201F50);
     let mut loaded = f64::from(count.cast_signed());
     if (count.cast_signed()) < 0 {
@@ -347,7 +330,7 @@ pub fn stop(e: &mut Engine, node: u32, property: u32) {
     if started.cast_signed() <= 0 {
         let shared = e.global::<u32>(SHARED_POINTER_01201F58);
         if shared != 0 {
-            release_shared(e, shared);
+            super::bs_shader::release_reference(e, shared);
             e.set_global(SHARED_POINTER_01201F58, 0u32);
         }
         e.set_global(STARTED_01201F54, 0u32);
@@ -523,7 +506,7 @@ pub fn geometry(e: &mut Engine) -> u32 {
     let old = e.global::<u32>(SHARED_POINTER_01201F58);
     if old != shape {
         if old != 0 {
-            release_shared(e, old);
+            super::bs_shader::release_reference(e, old);
         }
         e.set_global(SHARED_POINTER_01201F58, shape);
         e.call(IMPORT_INTERLOCKED_INCREMENT, &args![shape.wrapping_add(4)]);
@@ -622,14 +605,7 @@ pub fn create_maps(e: &mut Engine, this: Ptr) {
                 0,
             ],
         );
-        if e.global::<u32>(SEGMENT_COUNT_01201F50) == 0 {
-            let count = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
-                0x4b
-            } else {
-                0xeb
-            };
-            e.set_global::<u32>(SEGMENT_COUNT_01201F50, count);
-        }
+        bolt_count(e);
         let count = e.global::<u32>(SEGMENT_COUNT_01201F50);
         let buffer = e.mem.u32(base + 0x70);
         super::property::add_constant_entry(

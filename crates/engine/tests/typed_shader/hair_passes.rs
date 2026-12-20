@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{hair_passes, SHADER};
 
 const PP_GET_RENDER_PASSES: u32 = 0x00b6_7be0;
@@ -28,6 +28,8 @@ const FLOAT_MAX_00404010: u32 = 0x0040_4010;
 const SET_FLAG_00441130: u32 = 0x0044_1130;
 
 const DEPTH_PASSES_WANTED_005BF7B0: u32 = 0x005b_f7b0;
+const GET_PROPERTY: u32 = 0x00a5_9d30;
+const ADD_DEPTH_MAP_PASS: u32 = 0x00bd_f650;
 
 const ADD_TEXTURE_EFFECT_PASS_1X: u32 = 0x00bd_9d00;
 
@@ -131,14 +133,22 @@ fn passes() {
         .run()
         .assert_same();
     check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
-        .setup(|e, _| {
-            let (this, _sun, sun_data) = rig(e, 2);
-            e.mem.set_f32(sun_data + 0xd4, 4.0);
+        .inputs(&[Input::Of(&[1, 2, 3]), Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
+            let lights = c.word(0);
+            let (this, _sun, sun_data) = rig(e, lights);
+            let sun = [4.0, 0.5, 0.0, -0.25][c.word(1) as usize];
+            e.mem.set_f32(sun_data + 0xd4, sun);
             let first = light(e, 1.0, 3.0);
-            let second = light(e, 1.0, 0.0);
+            let second = if lights >= 2 { light(e, 1.0, 0.0) } else { 0 };
+            let third = if lights == 3 { light(e, 0.25, 2.0) } else { 0 };
             e.register_double(FIRST_LIGHT, move |_, _| first.into_ret());
-            let mut handed = vec![second, 0];
-            e.register_double(NEXT_LIGHT, move |_, _| handed.remove(0).into_ret());
+            let mut remaining = [second, third].into_iter();
+            e.register_double(NEXT_LIGHT, move |_, _| remaining.next().unwrap().into_ret());
+            e.register_double(SET_FLAG_00441130, move |_, a| {
+                assert_eq!(a, &[this, 0x29, u32::from(third != 0)]);
+                Ret::default()
+            });
             let geometry = e.mem.alloc(0xc0);
             let bound = e.mem.alloc(0x10);
             e.mem.set_u32(geometry + 0x20, bound);
@@ -162,6 +172,37 @@ fn passes() {
             let geometry = e.mem.alloc(0xc0);
             let counter = e.mem.alloc(4);
             args![this, geometry, 2u32, counter, 1u32, 0u32, 1u32].to_vec()
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn depth_passes() {
+    check(entry!(0x00bc_3e40, hair_passes::passes(Ptr, u32, u32, u32, u32, u32, u32) -> u32))
+        .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Flag])
+        .setup(|e, c| {
+            let (this, _, _) = rig(e, 0);
+            let geometry = e.mem.alloc(0xc0);
+            let skinned = c.word(2);
+            e.mem.set_u32(geometry + 0xbc, skinned);
+            let alpha = e.mem.alloc(0x1c);
+            e.mem.set_u16(alpha + 0x18, (c.word(1) << 9) as u16);
+            let direct = if c.word(0) == 1 { alpha } else { 0 };
+            if c.word(0) == 2 {
+                e.mem.set_u32(geometry + 0x9c, alpha);
+            }
+            e.register(DEPTH_PASSES_WANTED_005BF7B0, |_, _| 1u32.into_ret());
+            e.register_double(GET_PROPERTY, move |_, _| direct.into_ret());
+            let tested = u32::from(c.word(0) != 0 && c.word(1) != 0);
+            e.register_double(ADD_DEPTH_MAP_PASS, move |_, a| {
+                assert_eq!(
+                    a,
+                    &[this, geometry, skinned, (geometry & !0xff) | tested, 0x500]
+                );
+                Ret::default()
+            });
+            vec![this, geometry, 2, 0, 1, 0x500, 1]
         })
         .run()
         .assert_same();
