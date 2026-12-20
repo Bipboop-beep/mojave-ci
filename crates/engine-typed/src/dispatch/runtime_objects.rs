@@ -1302,7 +1302,7 @@ pub fn update_stage_setup(e: &mut Engine, this: Ptr, owner: u32, geometry: u32, 
     let stage = component_owner_stage(e, owner, index);
     let texture = e.vcall(geometry, SLOT, &args![ARGUMENT, 0u32]).u32();
     e.mem.set_u32(stage + FIELD_8, texture);
-    e.call(0x00bb_9640, &args![this, stage, geometry]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_9640, crate::shader::fog_effect::set_stage(e, crate::word_as(this), crate::word_as(stage), crate::word_as(geometry)); registers this, stage, geometry).u32()
 }
 
 // Typed from 00c0bb50
@@ -1367,7 +1367,7 @@ pub fn update_stage_setup_2(
         };
     }
     e.mem.set_u32(stage + FIELD_8, texture);
-    e.call(0x00bb_9640, &args![this, stage, geometry]).u32()
+    engine_core::typed_call!(crate::shader::FAMILY, 0x00bb_9640, crate::shader::fog_effect::set_stage(e, crate::word_as(this), crate::word_as(stage), crate::word_as(geometry)); registers this, stage, geometry).u32()
 }
 
 // Typed from 00c65490

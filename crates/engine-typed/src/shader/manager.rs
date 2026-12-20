@@ -362,8 +362,6 @@ const SHADER_TABLE_END_011F95D4: u32 = 0x011f_95d4;
 
 const RTTI_0126F554: u32 = 0x0126_f554;
 
-const RESET_00BC0940: u32 = 0x00bc_0940;
-
 const RESET_00BC4610: u32 = 0x00bc_4610;
 
 const DESTRUCTOR_00B97690: u32 = 0x00b9_7690;
@@ -1953,7 +1951,11 @@ pub fn shutdown(e: &mut Engine, full: u8) {
         typed_call!(FAMILY, 0x00b6_2a20, super::grass::clear_caches(e));
         e.call(0x00b5_9940, &args![]);
         typed_call!(FAMILY, 0x00ba_50d0, super::effect_passes::release_global(e));
-        e.call(0x00bc_0940, &args![]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00bc_0940,
+            crate::shader::bolt_effect::clear_global(e)
+        );
         e.call(0x00bc_4610, &args![]);
         for global in [
             0x011f_950c,
@@ -2887,7 +2889,11 @@ pub fn restore_device(e: &mut Engine) {
         0x00ba_50d0,
         crate::shader::effect_passes::release_global(e)
     );
-    e.call(RESET_00BC0940, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_0940,
+        crate::shader::bolt_effect::clear_global(e)
+    );
     e.call(RESET_00BC4610, &args![]);
     let object = e.global::<u32>(OBJECT_011F91AC);
     if object != 0 {

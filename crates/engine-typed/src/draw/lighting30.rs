@@ -1497,12 +1497,6 @@ pub fn bone_setup(
     0
 }
 
-/// What lighting 3.0's stage set-ups call by address (none reads or writes the draw's own state; each works on the
-/// pass handed to it): a stage's set-up after its texture (`00bb9640`, `thiscall(shader, stage, property)`), the
-/// rendered texture's `GetTexture` (`004bc320`), the pass constants' setters (`00c0bae0`, `00c0bb20`, `00c0bb50`,
-/// `00c0bba0`, `00c0bc00`, `00c0bcf0`, `thiscall(shader, pass, ...)`; the pair stages `00c0bbd0` are typed: [`pair_stages`]) and the two set-ups of their own
-/// (`00bbdda0`, `00bbdcd0`, `thiscall(shader, property, pass)`).
-const STAGE_SETUP: u32 = 0x00bb_9640;
 const RENDERED_TEXTURE: u32 = 0x004b_c320;
 const CONSTANTS_BC00: u32 = 0x00c0_bc00;
 const SETUP_DDA0: u32 = 0x00bb_dda0;
@@ -1528,7 +1522,16 @@ fn first_stage(e: &mut Engine, this: u32, pass: u32, property: u32) {
     let source = e.global::<u32>(property.wrapping_add(0xac));
     let texture = e.global::<u32>(source);
     own::set_stage_texture(e, stage, texture);
-    e.call(STAGE_SETUP, &args![this, stage, property]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_9640,
+        crate::shader::fog_effect::set_stage(
+            e,
+            crate::word_as(this),
+            crate::word_as(stage),
+            crate::word_as(property)
+        )
+    );
 }
 
 // Typed from 00c0cd80
@@ -1555,7 +1558,16 @@ pub fn stage_textures(e: &mut Engine, this: Ptr, pass_type: u32, property: u32) 
                 texture = e.global::<u32>(DEFAULT_TEXTURE);
             }
             own::set_stage_texture(e, second, texture);
-            e.call(STAGE_SETUP, &args![base, second, property]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bb_9640,
+                crate::shader::fog_effect::set_stage(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(second),
+                    crate::word_as(property)
+                )
+            );
         }
         shadow_stage(e, pass, property);
     }
@@ -1792,7 +1804,16 @@ pub fn emittance_stage(e: &mut Engine, this: Ptr, pass: u32, property: u32) {
         texture
     };
     own::set_stage_texture(e, stage, texture);
-    e.call(STAGE_SETUP, &args![this.addr(), stage, property]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_9640,
+        crate::shader::fog_effect::set_stage(
+            e,
+            crate::word_as(this.addr()),
+            crate::word_as(stage),
+            crate::word_as(property)
+        )
+    );
     let value = engine_core::x87::x87_quiet_bits(capture::word(e, property, 0x30));
     own::set_constant_word(e, EMITTANCE_VALUE, value);
 }

@@ -38,12 +38,16 @@ use engine_typed::{crt, culling, pathing, render};
 
 #[path = "typed_shader/base_property.rs"]
 mod base_property;
+#[path = "typed_shader/bolt_effect.rs"]
+mod bolt_effect;
 #[path = "typed_shader/bs_shader.rs"]
 mod bs_shader;
 #[path = "typed_shader/constant_map.rs"]
 mod constant_map;
 #[path = "typed_shader/creators.rs"]
 mod creators;
+#[path = "typed_shader/culling_node.rs"]
+mod culling_node;
 #[path = "typed_shader/d3d_creators_buffers.rs"]
 mod d3d_creators_buffers;
 #[path = "typed_shader/d3d_dx9_render_state.rs"]
@@ -96,6 +100,8 @@ mod effect_passes;
 mod effect_texture;
 #[path = "typed_shader/effects.rs"]
 mod effects;
+#[path = "typed_shader/fog_effect.rs"]
+mod fog_effect;
 #[path = "typed_shader/fog_property.rs"]
 mod fog_property;
 #[path = "typed_shader/grass.rs"]
@@ -174,6 +180,8 @@ mod tasks;
 mod texture_set;
 #[path = "typed_shader/tile.rs"]
 mod tile;
+#[path = "typed_shader/tile_clone.rs"]
+mod tile_clone;
 #[path = "typed_shader/tile_property.rs"]
 mod tile_property;
 #[path = "typed_shader/tree_property.rs"]

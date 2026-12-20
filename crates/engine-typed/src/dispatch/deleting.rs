@@ -410,19 +410,31 @@ pub fn delete_distant_tree_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
 
 // Typed from 00bb7f60
 pub fn delete_tile_property(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bb_7d70, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_7d70,
+        crate::shader::tile_clone::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0xb0)
 }
 
 // Typed from 00bb8990
 pub fn delete_effect_8900(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bb_83d0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_83d0,
+        crate::shader::fog_effect::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00bb91e0
 pub fn delete_effect_9180(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bb_8ea0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bb_8ea0,
+        crate::shader::fog_effect::destroy_overlay(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
@@ -434,7 +446,11 @@ pub fn delete_lighting_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bc06a0
 pub fn delete_effect_0360(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bc_0360, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bc_0360,
+        crate::shader::bolt_effect::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
