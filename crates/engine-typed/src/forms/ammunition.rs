@@ -120,7 +120,7 @@ fn warn(e: &mut Engine, ammo: Ptr, message: u32, id: u32) {
     e.call(0x005b_5e40, &args![message, id, name, form_id]);
 }
 
-fn cast_form(e: &mut Engine, form: u32, target: u32) -> u32 {
+pub(super) fn cast_form(e: &mut Engine, form: u32, target: u32) -> u32 {
     typed_call!(
         crt::FAMILY,
         0x00ec_43fb,

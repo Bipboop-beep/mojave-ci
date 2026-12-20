@@ -487,3 +487,306 @@ fn screen_matching_uses_cell_id_or_world_and_grid() {
         .run()
         .assert_same();
 }
+use engine_typed::forms::land_records;
+#[test]
+fn land_load_reads_zero_tags_and_only_appends_nonzero_grass() {
+    const TAGS: &[&[u8; 4]] = &[
+        b"EDID",
+        b"OBND",
+        b"HNAM",
+        b"SNAM",
+        b"GNAM",
+        b"GNAM",
+        b"\0\0\0\0",
+        b"TNAM",
+    ];
+    Diff::new(entry!(0x0054_12a0,land_records::load_land(Ptr,Ptr)->bool))
+        .goes_by_address(CALLS)
+        .goes_by_address(&[0x0089_1170, 0x0090_5820])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let args = stream(e, c.word(0), 0x12, TAGS);
+            let file = args[1];
+            e.register_double(0x0047_26f0, move |e, _| {
+                let i = e.mem.u32(file) + 1;
+                e.mem.set_u32(file, i);
+                (i < TAGS.len() as u32).into_ret()
+            });
+            e.register_double(0x0047_27f0, move |e, a| {
+                let i = e.mem.u32(file);
+                if i != 4 {
+                    e.mem.set_u32(a[1], 0x40 + i);
+                }
+                true.into_ret()
+            });
+            e.register_double(0x0089_1170, |_, a| (a[0] + 0x20).into_ret());
+            e.register_double(0x0090_5820, |e, a| {
+                let id = e.mem.u32(a[1]);
+                assert_eq!(id, 0x45);
+                e.mem.set_u32(a[0], id);
+                Ret::default()
+            });
+            args
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn land_compare_checks_grass_order_and_length() {
+    Diff::new(entry!(0x0054_0ec0,land_records::different_land(Ptr,Ptr)->bool))
+        .family(&LEAVES)
+        .goes_by_address(&[
+            0x00ec_43fb,
+            0x0048_5270,
+            0x00ec_4835,
+            0x0096_11e0,
+            0x0089_1170,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let a = e.mem.alloc(0x30);
+            let b = e.mem.alloc(0x30);
+            e.mem.set_u8(b + 0x1f, u8::from(mode == 3));
+            e.mem.set_u32(b + 0x20, u32::from(mode == 5));
+            if mode == 6 {
+                let tail = e.mem.alloc(8);
+                e.mem.set_u32(a + 0x24, tail);
+            }
+            e.register_double(0x00ec_43fb, move |_, _| {
+                if mode == 0 { 0 } else { b }.into_ret()
+            });
+            e.register_double(0x0048_5270, move |_, _| {
+                (0x100 | u32::from(mode == 1)).into_ret()
+            });
+            e.register_double(0x00ec_4835, move |_, _| u32::from(mode == 2).into_ret());
+            e.register_double(0x0096_11e0, move |_, _| u32::from(mode == 4).into_ret());
+            e.register_double(0x0089_1170, |_, a| (a[0] + 0x20).into_ret());
+            vec![a, b + 4]
+        })
+        .run()
+        .assert_same();
+}
+const RESOLVE: &[u32] = &[
+    0x0048_4e60,
+    0x0048_5d50,
+    0x0048_39c0,
+    0x00ec_43fb,
+    0x0063_f7b0,
+];
+fn resolution(e: &mut Engine) -> u32 {
+    let owner = idle_world(e);
+    e.register_double(0x0048_4e60, |_, _| 0x5500u32.into_ret());
+    e.register_double(0x0048_5d50, |e, a| {
+        let v = e.mem.u32(a[0]);
+        e.mem.set_u32(a[0], v + 1);
+        Ret::default()
+    });
+    e.register_double(0x0048_39c0, |_, a| {
+        if a[0] == 2 { 0 } else { a[0] - 1 }.into_ret()
+    });
+    e.register_double(0x00ec_43fb, |_, a| a[0].into_ret());
+    e.register_double(0x0063_f7b0, |e, a| {
+        let next = e.mem.u32(a[0] + 4);
+        let value = if next == 0 { 0 } else { e.mem.u32(next) };
+        e.mem.set_u32(a[0], value);
+        e.mem.set_u32(a[0] + 4, 0);
+        Ret::default()
+    });
+    owner
+}
+#[test]
+fn land_grass_resolution_removes_missing_nodes_and_checks_textures() {
+    Diff::new(entry!(0x0054_0fe0, land_records::resolve_land(Ptr)))
+        .family(&LEAVES)
+        .goes_by_address(RESOLVE)
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x0089_1170,
+            0x0090_5330,
+            0x0072_6c60,
+            0x0054_1250,
+            0x0048_4ab0,
+        ])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let land = resolution(e);
+            let set = e.mem.alloc(0x50);
+            let table = e.mem.u32(land);
+            e.mem.set_u32(set, table);
+            e.mem.set_u32(set + 0x30, table);
+            e.mem.set_u32(table + 0x8c, 0x00ab_2110);
+            e.mem.set_u32(
+                land + 0x18,
+                match mode {
+                    1 => 0,
+                    2 => 1,
+                    _ => set,
+                },
+            );
+            let next = e.mem.alloc(8);
+            e.mem
+                .set_u32(land + 0x20, if mode == 3 { 1 } else { 0x3311 });
+            e.mem.set_u32(land + 0x24, next);
+            e.mem.set_u32(next, if mode == 4 { 1 } else { 0x3322 });
+            e.register_double(0x0040_13e0, move |_, _| (mode == 0).into_ret());
+            e.register_double(0x0089_1170, |_, a| (a[0] + 0x20).into_ret());
+            e.register_double(0x0090_5330, |e, a| {
+                e.mem.set_u32(a[0] + 4, 0);
+                Ret::default()
+            });
+            e.register_double(0x0072_6c60, |e, a| {
+                let v = e.mem.u32(a[1]);
+                e.mem.set_u32(a[0], v);
+                Ret::default()
+            });
+            e.register_double(0x00ab_2110, move |_, a| {
+                u32::from(mode == 5 || a[1] == 0).into_ret()
+            });
+            for at in [0x0054_1250, 0x0048_4ab0] {
+                e.register_double(at, |_, _| Ret::default());
+            }
+            vec![land]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn leveled_resolution_removes_missing_objects_and_reports_global() {
+    Diff::new(entry!(0x0048_8570, land_records::resolve_leveled(Ptr, Ptr)))
+        .family(&LEAVES)
+        .goes_by_address(RESOLVE)
+        .goes_by_address(&[0x0048_1760, 0x0040_e7f0])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let owner = resolution(e);
+            let list = e.mem.alloc(0x20);
+            let node = e.mem.alloc(8);
+            let entry = e.mem.alloc(12);
+            let other = e.mem.alloc(12);
+            e.mem.set_u32(list + 4, entry);
+            e.mem.set_u32(list + 8, node);
+            e.mem.set_u32(node, other);
+            e.mem.set_u32(entry, if mode < 4 { 1 } else { 0x8811 });
+            e.mem.set_u32(other, 0x5566);
+            e.mem.set_u32(other + 8, 0x6633);
+            e.mem.set_u32(
+                list + 0x10,
+                match mode {
+                    4 => 0,
+                    5 => 0x5522,
+                    _ => 1,
+                },
+            );
+            e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x0048_1760, |e, a| {
+                assert_eq!(a[1], 1);
+                e.mem.free(a[0]);
+                0u32.into_ret()
+            });
+            e.register_double(0x0040_e7f0, |_, a| {
+                assert_eq!(a[0], 0x6633);
+                Ret::default()
+            });
+            e.register_double(0x0047_4cb0, move |_, _| (mode & 1).into_ret());
+            vec![list, if mode == 0 { 0 } else { owner }]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn furniture_activates_seats_and_checks_every_sleep_denial() {
+    use engine_typed::forms::furniture_use;
+    const CALLS: &[u32] = &[
+        0x00ec_43fb,
+        0x0095_0340,
+        0x0050_98c0,
+        0x0050_9890,
+        0x0050_94b0,
+        0x0050_94f0,
+        0x0095_3d80,
+        0x0056_7790,
+        0x0057_85e0,
+        0x008d_6f30,
+        0x0054_44c0,
+        0x0057_5d10,
+        0x0097_64a0,
+        0x0050_98e0,
+        0x0082_2e00,
+        0x0070_54f0,
+        0x0040_3df0,
+    ];
+    Diff::new(entry!(0x0050_95b0,furniture_use::activate(Ptr,Ptr,Ptr,u32,u32,u32)->bool))
+        .goes_by_address(CALLS)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let player = e.mem.alloc(0xb0);
+            let table = e.mem.alloc(0x44c);
+            e.mem.set_u32(player, table);
+            e.map(0x011d_ea3c, 4);
+            e.map(0x0101_62c0, 4);
+            e.mem
+                .set_u32(0x011d_ea3c, if mode == 5 { 0 } else { player });
+            e.mem.set_u32(0x0101_62c0, 0x7f80_1234);
+            for slot in [0x214, 0x418, 0x1f4, 0x448] {
+                let address = 0x00ab_3000 + slot;
+                e.mem.set_u32(table + slot, address);
+                e.register_double(address, move |_, _| {
+                    match slot {
+                        0x214 if mode == 1 => 0x100u32,
+                        0x1f4 => 0x4000,
+                        0x448 if mode == 7 => 1,
+                        _ => 0,
+                    }
+                    .into_ret()
+                });
+            }
+            e.register_double(0x00ec_43fb, move |_, _| {
+                if mode == 0 { 0 } else { player }.into_ret()
+            });
+            for at in [
+                0x0095_0340,
+                0x0050_98c0,
+                0x0050_9890,
+                0x0095_3d80,
+                0x0070_54f0,
+            ] {
+                e.register_double(at, |_, _| Ret::default());
+            }
+            e.register_double(0x0056_86b0, move |e, a| {
+                e.mem.set_u8(a[4] + 14, 3);
+                (mode != 2).into_ret()
+            });
+            e.register_double(0x0050_94b0, |e, a| {
+                (0x100 | u32::from(e.mem.u8(a[0] + 14))).into_ret()
+            });
+            e.register_double(0x0050_94f0, move |_, a| {
+                assert_eq!(a[0], 3);
+                (mode != 3).into_ret()
+            });
+            e.register_double(0x0056_7790, move |_, _| {
+                u32::from(matches!(mode, 4 | 5 | 12)).into_ret()
+            });
+            e.register_double(0x0057_85e0, move |_, _| (mode == 12).into_ret());
+            e.register_double(0x008d_6f30, |_, _| 0x4250u32.into_ret());
+            e.register_double(0x0054_44c0, move |_, _| (mode == 6).into_ret());
+            e.register_double(0x0057_5d10, |_, _| 0x101u32.into_ret());
+            e.register_double(0x0097_64a0, move |_, a| {
+                assert_eq!(a[1], 1);
+                (mode == 8).into_ret()
+            });
+            e.register_double(0x0050_98e0, move |_, _| (mode == 9).into_ret());
+            e.register_double(0x0082_2e00, move |_, _| (mode == 10).into_ret());
+            e.register_double(0x0040_3df0, |_, a| a[0].into_ret());
+            e.register_double(0x0070_52f0, |_, a| {
+                assert_eq!(a[4], 0x7f80_1234);
+                Ret::default()
+            });
+            vec![0x4010, 0x5100, player, 1, 2, 3]
+        })
+        .run()
+        .assert_same();
+}

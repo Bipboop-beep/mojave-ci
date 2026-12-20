@@ -3931,7 +3931,11 @@ pub fn tes_lev_creature_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_8570, &args![this.addr() + FIELD_30, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8570,
+        super::land_records::resolve_leveled(e, Ptr::new(this.addr() + FIELD_30), this)
+    );
     e.call(0x0048_aa80, &args![this.addr() + FIELD_4C, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
@@ -3946,7 +3950,11 @@ pub fn init_item_invoke_form_skips_init(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_8570, &args![this.addr().wrapping_add(STEP), this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8570,
+        super::land_records::resolve_leveled(e, Ptr::new(this.addr().wrapping_add(STEP)), this)
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 

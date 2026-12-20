@@ -199,7 +199,7 @@ fn component_save_entry(e: &mut Engine, entry: u32) {
     }
 }
 
-fn component_cast_land_texture(e: &mut Engine, other: Ptr) -> u32 {
+pub(super) fn component_cast_land_texture(e: &mut Engine, other: Ptr) -> u32 {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_LAND_TEXTURE: u32 = 0x0118_6350;
     engine_core::typed_call!(
