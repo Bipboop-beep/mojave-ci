@@ -2569,6 +2569,7 @@ fn tesobjectdoor_invoke_audio_paths() {
         file_records::tesobjectdoor_invoke_audio(Ptr)
     ))
     .family(&LEAVES)
+    .goes_by_address(&[0x0051_9290])
     .with_paths(
         &[
             &[

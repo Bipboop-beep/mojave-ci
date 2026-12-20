@@ -132,7 +132,7 @@ pub fn save_container_record(e: &mut Engine, form: Ptr) {
     }
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, form.addr()));
 }
-fn destinations(e: &mut Engine, form: Ptr) -> u32 {
+pub(super) fn destinations(e: &mut Engine, form: Ptr) -> u32 {
     typed_call!(
         main_unit::FAMILY,
         0x0087_1a30,

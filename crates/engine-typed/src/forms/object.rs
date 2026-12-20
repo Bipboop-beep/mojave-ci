@@ -151,7 +151,7 @@ fn as_float(value: f64) -> f32 {
 }
 
 /// Three words copied from `from` to `to`, in order.
-fn copy_three_words(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_three_words(e: &mut Engine, from: u32, to: u32) {
     for offset in [0u32, 4, 8] {
         let word = e.mem.u32(at(from, offset));
         e.mem.set_u32(at(to, offset), word);

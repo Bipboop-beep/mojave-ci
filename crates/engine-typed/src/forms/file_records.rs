@@ -3573,7 +3573,7 @@ pub fn tesobjectdoor_invoke_audio(e: &mut Engine, reference: Ptr) {
     const RECORD: u32 = 0x011d_8980;
     const GLOBAL: u32 = 0x011d_e134;
     if !reference.is_null() {
-        e.inline_helper().call(0x0051_9290, &[]);
+        engine_core::typed_call!(crate::forms::FAMILY,0x0051_9290,crate::forms::door_travel::update_door_followers(e); inline);
         let player = e.mem.u32(PLAYER_REFERENCE);
         if engine_core::typed_call!(
             crate::ai_queries::FAMILY,

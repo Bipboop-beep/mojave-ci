@@ -856,8 +856,9 @@ pub fn fn_005180b0(
         if actor == player {
             e.mem.set_u32(player + 0x200, 0);
         }
-        let ignores =
-            tes_object_door_can_actor_ignore_lock_ov2(e, reference, Ptr::new(actor), 1, 1);
+        let ignores = e
+            .call(0x0051_8f00, &args![reference, actor, 1u32, 1u32])
+            .u8();
         if lock != 0 && e.call(0x0050_21a0, &args![lock]).bool() && ignores == 0 {
             if let LockOutcome::Answer(answer) = activate_locked(e, reference, actor, acquire, lock)
             {
@@ -898,7 +899,7 @@ pub fn fn_005180b0(
         let player: u32 = e.global(PLAYER_REFERENCE);
         e.mem.set_u8(player + 0x20c, 1);
         e.call(0x0096_2880, &args![player]);
-        fn_00518b70(e, this, reference);
+        e.call(0x0051_8b70, &args![this, reference]);
         let player: u32 = e.global(PLAYER_REFERENCE);
         e.mem.set_u8(player + 0x20c, 0);
         return true;
