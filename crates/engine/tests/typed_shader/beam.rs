@@ -276,7 +276,9 @@ fn setup() {
             let shaders = [object(e, 1), object(e, 1)];
             e.mem.set_u32(this + 0xb8, shaders[0]);
             e.mem.set_u32(this + 0xbc, shaders[1]);
-            let pass = e.mem.u32(this + 0xb4);
+            let pass = e.mem.alloc(0x70);
+            e.mem.set_u32(this + 0xb4, pass);
+            e.mem.set_u32(pass + 0x64, 1);
             e.mem.set_u32(pass + 0x18, 1);
             args![this].to_vec()
         })
