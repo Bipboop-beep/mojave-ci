@@ -1422,9 +1422,9 @@ fn update_tile_texture(
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_WIDTH), crate::word_as(width), crate::word_as(1u32)); words this, TRAIT_FILE_WIDTH, width, 1u32);
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_HEIGHT), crate::word_as(height), crate::word_as(1u32)); words this, TRAIT_FILE_HEIGHT, height, 1u32);
             } else {
-                let file_width = crate::native::to_float(f64::from(width) / divisor);
+                let file_width = crate::native::to_float(x87_div(f64::from(width), divisor));
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_WIDTH), crate::word_as(file_width), crate::word_as(1u32)); words this, TRAIT_FILE_WIDTH, file_width, 1u32);
-                let file_height = crate::native::to_float(f64::from(height) / divisor);
+                let file_height = crate::native::to_float(x87_div(f64::from(height), divisor));
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_HEIGHT), crate::word_as(file_height), crate::word_as(1u32)); words this, TRAIT_FILE_HEIGHT, file_height, 1u32);
             }
             typed_call!(
@@ -1438,14 +1438,16 @@ fn update_tile_texture(
             if f64::from(zoom) == e.global::<f64>(ZERO) {
                 zoom = e.global::<f32>(HUNDRED_FLOAT);
             }
-            let scale = f64::from(zoom) / e.global::<f64>(HUNDRED_DOUBLE);
+            let scale = x87_div(f64::from(zoom), e.global::<f64>(HUNDRED_DOUBLE));
             if is_blank_name(e, name) {
-                typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_WIDTH), crate::word_as(crate::native::to_float(f64::from(width) * scale)), crate::word_as(1u32)); words this, TRAIT_FILE_WIDTH, crate::native::to_float(f64::from(width) * scale), 1u32);
-                typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_HEIGHT), crate::word_as(crate::native::to_float(f64::from(height) * scale)), crate::word_as(1u32)); words this, TRAIT_FILE_HEIGHT, crate::native::to_float(f64::from(height) * scale), 1u32);
+                typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_WIDTH), crate::word_as(crate::native::to_float(x87_mul(f64::from(width),scale))), crate::word_as(1u32)); words this, TRAIT_FILE_WIDTH, crate::native::to_float(x87_mul(f64::from(width),scale)), 1u32);
+                typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_HEIGHT), crate::word_as(crate::native::to_float(x87_mul(f64::from(height),scale))), crate::word_as(1u32)); words this, TRAIT_FILE_HEIGHT, crate::native::to_float(x87_mul(f64::from(height),scale)), 1u32);
             } else {
-                let file_width = crate::native::to_float(f64::from(width) * scale / divisor);
+                let file_width =
+                    crate::native::to_float(x87_div(x87_mul(f64::from(width), scale), divisor));
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_WIDTH), crate::word_as(file_width), crate::word_as(1u32)); words this, TRAIT_FILE_WIDTH, file_width, 1u32);
-                let file_height = crate::native::to_float(f64::from(height) * scale / divisor);
+                let file_height =
+                    crate::native::to_float(x87_div(x87_mul(f64::from(height), scale), divisor));
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(TRAIT_FILE_HEIGHT), crate::word_as(file_height), crate::word_as(1u32)); words this, TRAIT_FILE_HEIGHT, file_height, 1u32);
             }
             typed_call!(
@@ -1627,14 +1629,14 @@ fn update_image_geometry(
         {
             let texture = e.mem.u32(property + 0x60);
             let file_height = f64::from(e.vcall(texture, 0x98, &[]).u32());
-            let ratio = f64::from(height) / file_height;
+            let ratio = x87_div(f64::from(height), file_height);
             let file_width = f64::from(e.vcall(texture, 0x94, &[]).u32());
-            texture_width = crate::native::to_float(file_width * ratio);
+            texture_width = crate::native::to_float(x87_mul(file_width, ratio));
         } else if zoom >= 0.0 {
             if f64::from(zoom) == e.global::<f64>(ZERO) {
                 zoom = e.global::<f32>(HUNDRED_FLOAT);
             }
-            let scale = f64::from(zoom) / e.global::<f64>(HUNDRED_DOUBLE);
+            let scale = x87_div(f64::from(zoom), e.global::<f64>(HUNDRED_DOUBLE));
             let name = typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11f0,
@@ -1649,26 +1651,32 @@ fn update_image_geometry(
             let texture = e.mem.u32(property + 0x60);
             if is_blank_name(e, name) {
                 let file_width = f64::from(e.vcall(texture, 0x94, &[]).u32());
-                texture_width = crate::native::to_float(file_width * scale);
+                texture_width = crate::native::to_float(x87_mul(file_width, scale));
                 let file_height = f64::from(e.vcall(texture, 0x98, &[]).u32());
-                texture_height = crate::native::to_float(file_height * scale);
+                texture_height = crate::native::to_float(x87_mul(file_height, scale));
             } else {
                 let divisor = f64::from(e.mem.f32(this.addr() + 0x38));
                 let file_width = f64::from(e.vcall(texture, 0x94, &[]).u32());
-                texture_width = crate::native::to_float(file_width * scale / divisor);
+                texture_width =
+                    crate::native::to_float(x87_div(x87_mul(file_width, scale), divisor));
                 let divisor = f64::from(e.mem.f32(this.addr() + 0x38));
                 let file_height = f64::from(e.vcall(texture, 0x98, &[]).u32());
-                texture_height = crate::native::to_float(file_height * scale / divisor);
+                texture_height =
+                    crate::native::to_float(x87_div(x87_mul(file_height, scale), divisor));
             }
         }
     }
     let data = e.mem.u32(child + 0xb8);
     let coordinates = e.mem.u32(data + 0x2c);
     if coordinates != 0 {
-        let mut left = crate::native::to_float(f64::from(crop_x) / f64::from(texture_width));
-        let mut top = crate::native::to_float(f64::from(crop_y) / f64::from(texture_height));
-        let mut span_x = crate::native::to_float(f64::from(width) / f64::from(texture_width));
-        let mut span_y = crate::native::to_float(f64::from(height) / f64::from(texture_height));
+        let mut left =
+            crate::native::to_float(x87_div(f64::from(crop_x), f64::from(texture_width)));
+        let mut top =
+            crate::native::to_float(x87_div(f64::from(crop_y), f64::from(texture_height)));
+        let mut span_x =
+            crate::native::to_float(x87_div(f64::from(width), f64::from(texture_width)));
+        let mut span_y =
+            crate::native::to_float(x87_div(f64::from(height), f64::from(texture_height)));
         if !typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_0f30,
@@ -1722,16 +1730,18 @@ fn update_image_geometry(
                 let rect_top = e.mem.f32(atlas_rect.addr() + 8);
                 let rect_bottom = e.mem.f32(atlas_rect.addr() + 12);
                 let atlas_width =
-                    crate::native::to_float(f64::from(rect_right) - f64::from(rect_left));
+                    crate::native::to_float(x87_sub(f64::from(rect_right), f64::from(rect_left)));
                 let atlas_height =
-                    crate::native::to_float(f64::from(rect_bottom) - f64::from(rect_top));
+                    crate::native::to_float(x87_sub(f64::from(rect_bottom), f64::from(rect_top)));
                 if atlas_width > 0.0 && atlas_height > 0.0 {
-                    left = crate::native::to_float(
-                        f64::from(left) * f64::from(atlas_width) + f64::from(rect_left),
-                    );
-                    top = crate::native::to_float(
-                        f64::from(top) * f64::from(atlas_height) + f64::from(rect_top),
-                    );
+                    left = crate::native::to_float(x87_add(
+                        x87_mul(f64::from(left), f64::from(atlas_width)),
+                        f64::from(rect_left),
+                    ));
+                    top = crate::native::to_float(x87_add(
+                        x87_mul(f64::from(top), f64::from(atlas_height)),
+                        f64::from(rect_top),
+                    ));
                     span_x = atlas_width;
                     span_y = atlas_height;
                 }
@@ -1745,8 +1755,10 @@ fn update_image_geometry(
                     )
                 );
                 if zoom > 0.0 {
-                    zoom =
-                        crate::native::to_float(f64::from(zoom) / e.global::<f64>(HUNDRED_DOUBLE));
+                    zoom = crate::native::to_float(x87_div(
+                        f64::from(zoom),
+                        e.global::<f64>(HUNDRED_DOUBLE),
+                    ));
                     let tile_width = f64::from(typed_call!(
                         crate::dispatch::FAMILY,
                         0x00a0_11b0,
@@ -1765,7 +1777,10 @@ fn update_image_geometry(
                             crate::word_as(TRAIT_FILE_WIDTH)
                         )
                     ));
-                    span_x = crate::native::to_float(tile_width / file_width * f64::from(zoom));
+                    span_x = crate::native::to_float(x87_mul(
+                        x87_div(tile_width, file_width),
+                        f64::from(zoom),
+                    ));
                     let tile_height = f64::from(typed_call!(
                         crate::dispatch::FAMILY,
                         0x00a0_11b0,
@@ -1784,12 +1799,15 @@ fn update_image_geometry(
                             crate::word_as(TRAIT_FILE_HEIGHT)
                         )
                     ));
-                    span_y = crate::native::to_float(tile_height / file_height * f64::from(zoom));
+                    span_y = crate::native::to_float(x87_mul(
+                        x87_div(tile_height, file_height),
+                        f64::from(zoom),
+                    ));
                 }
             });
         }
-        let right = crate::native::to_float(f64::from(span_x) + f64::from(left));
-        let bottom = crate::native::to_float(f64::from(span_y) + f64::from(top));
+        let right = crate::native::to_float(x87_add(f64::from(span_x), f64::from(left)));
+        let bottom = crate::native::to_float(x87_add(f64::from(span_y), f64::from(top)));
         let coordinate_values = [left, top, left, bottom, right, top, right, bottom];
         for (index, value) in (0u32..).zip(coordinate_values.iter()) {
             e.mem.set_f32(coordinates + index * 4, *value);
@@ -1882,7 +1900,8 @@ fn update_tile_position(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mu
             0x00a0_11b0,
             crate::dispatch::tile::get_float(e, crate::word_as(this), crate::word_as(TRAIT_Y))
         );
-        translation[1] = crate::native::to_float(f64::from(depth) * e.global::<f64>(DEPTH_SCALE));
+        translation[1] =
+            crate::native::to_float(x87_mul(f64::from(depth), e.global::<f64>(DEPTH_SCALE)));
         let root: Ptr<Tile> = Ptr::new(typed_call!(
             crate::interface::FAMILY,
             0x0070_6cd0,
@@ -1894,22 +1913,25 @@ fn update_tile_position(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mu
                 0x0070_6e00,
                 crate::interface::interface_cpp_p2::interface_get_screen_width(e)
             );
-            translation[0] = crate::native::to_float(
-                f64::from(translation[0]) - f64::from(screen_width) / e.global::<f64>(TWO),
-            );
+            translation[0] = crate::native::to_float(x87_sub(
+                f64::from(translation[0]),
+                x87_div(f64::from(screen_width), e.global::<f64>(TWO)),
+            ));
             let screen_height = typed_call!(
                 crate::interface::FAMILY,
                 0x0070_6df0,
                 crate::interface::interface_cpp_p2::interface_get_screen_height(e)
             );
-            let sum = f64::from(screen_height) + f64::from(translation[2]);
+            let sum = x87_add(f64::from(screen_height), f64::from(translation[2]));
             let screen_height = typed_call!(
                 crate::interface::FAMILY,
                 0x0070_6df0,
                 crate::interface::interface_cpp_p2::interface_get_screen_height(e)
             );
-            translation[2] =
-                crate::native::to_float(sum - f64::from(screen_height) / e.global::<f64>(TWO));
+            translation[2] = crate::native::to_float(x87_sub(
+                sum,
+                x87_div(f64::from(screen_height), e.global::<f64>(TWO)),
+            ));
         }
         let model = e.get(this, Tile::spModel).addr();
         set_translation(e, model, translation);
@@ -1945,23 +1967,26 @@ fn update_tile_position(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mu
         let mut translation = default_translation(e);
         let model = e.get(this, Tile::spModel).addr();
         set_translation(e, model, translation);
-        translation[0] = crate::native::to_float(
+        translation[0] = crate::native::to_float(x87_add(
             f64::from(typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
                 crate::dispatch::tile::get_float(e, crate::word_as(this), crate::word_as(TRAIT_X))
-            )) + f64::from(translation[0]),
-        );
-        translation[2] = crate::native::to_float(
+            )),
+            f64::from(translation[0]),
+        ));
+        translation[2] = crate::native::to_float(x87_add(
             f64::from(-typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11b0,
                 crate::dispatch::tile::get_float(e, crate::word_as(this), crate::word_as(TRAIT_Y))
-            )) + f64::from(translation[2]),
-        );
-        translation[1] = crate::native::to_float(
-            f64::from(depth) * e.global::<f64>(DEPTH_SCALE) + f64::from(translation[1]),
-        );
+            )),
+            f64::from(translation[2]),
+        ));
+        translation[1] = crate::native::to_float(x87_add(
+            x87_mul(f64::from(depth), e.global::<f64>(DEPTH_SCALE)),
+            f64::from(translation[1]),
+        ));
         let model = e.get(this, Tile::spModel).addr();
         let mut index = 0u32;
         while model != 0 && index < u32::from(e.mem.u16(model + 0xa8)) {
@@ -2112,17 +2137,17 @@ fn scissor_scale(e: &mut Engine, this: Ptr<Tile>) -> (f32, f32, f32, f32) {
         0x0070_6e00,
         crate::interface::interface_cpp_p2::interface_get_screen_width(e)
     );
-    let mut scale_x = crate::native::to_float(f64::from(width) / f64::from(screen_width));
+    let mut scale_x = crate::native::to_float(x87_div(f64::from(width), f64::from(screen_width)));
     let screen_height = typed_call!(
         crate::interface::FAMILY,
         0x0070_6df0,
         crate::interface::interface_cpp_p2::interface_get_screen_height(e)
     );
-    let scale_y = crate::native::to_float(f64::from(height) / f64::from(screen_height));
+    let scale_y = crate::native::to_float(x87_div(f64::from(height), f64::from(screen_height)));
     let menu = typed_call!(FAMILY, 0x00a0_3c90, get_menu(e, this));
     if typed_call!(crate::interface::FAMILY, 0x0070_7a30, crate::interface::interface_cpp_p2::interface_is_rendered_menu(e, crate::word_as(menu)); registers menu).u8() != 0 {
         let aspect = typed_call!(crate::interface::FAMILY, 0x0070_6e70, crate::interface::interface_cpp_p2::interface_get_screen_aspect_ratio(e));
-        scale_x = crate::native::to_float(f64::from(aspect) * f64::from(scale_x));
+        scale_x = crate::native::to_float(x87_mul(f64::from(aspect),f64::from(scale_x)));
     }
     (scale_x, scale_y, width, height)
 }
@@ -2148,15 +2173,21 @@ fn scissor_rectangle(
         0x00a0_11b0,
         crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(TRAIT_WIDTH))
     );
-    let right = crate::native::to_float((f64::from(width) + f64::from(left)) * f64::from(scale_x));
+    let right = crate::native::to_float(x87_mul(
+        x87_add(f64::from(width), f64::from(left)),
+        f64::from(scale_x),
+    ));
     let height = typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_11b0,
         crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(TRAIT_HEIGHT))
     );
-    let bottom = crate::native::to_float((f64::from(height) + f64::from(top)) * f64::from(scale_y));
-    let left = crate::native::to_float(f64::from(left) * f64::from(scale_x));
-    let top = crate::native::to_float(f64::from(top) * f64::from(scale_y));
+    let bottom = crate::native::to_float(x87_mul(
+        x87_add(f64::from(height), f64::from(top)),
+        f64::from(scale_y),
+    ));
+    let left = crate::native::to_float(x87_mul(f64::from(left), f64::from(scale_x)));
+    let top = crate::native::to_float(x87_mul(f64::from(top), f64::from(scale_y)));
     (left, top, right, bottom)
 }
 
@@ -2578,13 +2609,19 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
     let fade_type = e.get(control, FadeControl::eFadeType);
 
     let mix = |progress: f32| {
-        (f64::from(end) - f64::from(start)) * f64::from(progress) + f64::from(start)
+        x87_add(
+            x87_mul(
+                x87_sub(f64::from(end), f64::from(start)),
+                f64::from(progress),
+            ),
+            f64::from(start),
+        )
     };
     let progress_now = |e: &mut Engine| {
         let now = tick_count(e);
         let elapsed = now.wrapping_sub(e.get(control, FadeControl::uiStartTime));
         let duration = e.get(control, FadeControl::fDurationMillis);
-        crate::native::to_float(f64::from(elapsed) / f64::from(duration))
+        crate::native::to_float(x87_div(f64::from(elapsed), f64::from(duration)))
     };
     match fade_type {
         FADE_STANDARD => {
@@ -2594,8 +2631,10 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
             }
             if tile_type(e, tile) == TYPE_3D && trait_id == TRAIT_ALPHA {
                 let model = e.get(tile, Tile::spModel);
-                let alpha =
-                    crate::native::to_float(mix(progress) / e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE));
+                let alpha = crate::native::to_float(x87_div(
+                    mix(progress),
+                    e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE),
+                ));
                 typed_call!(FAMILY, 0x00a0_8720, fade_in_3d(e, tile, model, alpha));
             }
             typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(crate::native::to_float(mix(progress))), crate::word_as(1u32)); words tile, trait_id, crate::native::to_float(mix(progress)), 1u32);
@@ -2644,8 +2683,10 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                     progress = 0.0;
                 }
                 if fade_type == FADE_BLINK_THRICE || fade_type == FADE_BLINK_FAST_FADE {
-                    let next =
-                        crate::native::to_float(f64::from(flash) + e.global::<f64>(ONE_DOUBLE));
+                    let next = crate::native::to_float(x87_add(
+                        f64::from(flash),
+                        e.global::<f64>(ONE_DOUBLE),
+                    ));
                     let flash_id = typed_call!(
                         crate::dispatch::FAMILY,
                         0x00a0_1860,
@@ -2684,16 +2725,19 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                     );
                 }
             } else {
-                let swing = crate::native::to_float(
-                    f64::from(progress) * e.global::<f64>(TWO) - e.global::<f64>(ONE_DOUBLE),
-                );
+                let swing = crate::native::to_float(x87_sub(
+                    x87_mul(f64::from(progress), e.global::<f64>(TWO)),
+                    e.global::<f64>(ONE_DOUBLE),
+                ));
                 let magnitude = crate::native::to_float(typed_call!(
                     crate::crt::FAMILY,
                     0x00ec_6cde,
                     crate::crt::math::fabs(e, f64::from(swing))
                 ));
-                let weight =
-                    crate::native::to_float(e.global::<f64>(ONE_DOUBLE) - f64::from(magnitude));
+                let weight = crate::native::to_float(x87_sub(
+                    e.global::<f64>(ONE_DOUBLE),
+                    f64::from(magnitude),
+                ));
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(crate::native::to_float(mix(weight))), crate::word_as(1u32)); words tile, trait_id, crate::native::to_float(mix(weight)), 1u32);
             }
         }
@@ -2701,10 +2745,14 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
             let progress = progress_now(e);
             if (f64::from(progress)) < e.global::<f64>(FADE_RISE_END_DOUBLE) {
                 let rise = e.global::<f32>(FADE_RISE_END_FLOAT);
-                let ratio = (f64::from(progress) - 0.0) / (f64::from(rise) - 0.0);
-                let value = crate::native::to_float(
-                    f64::from(start) + (f64::from(end) - f64::from(start)) * ratio,
+                let ratio = x87_div(
+                    x87_sub(f64::from(progress), 0.0),
+                    x87_sub(f64::from(rise), 0.0),
                 );
+                let value = crate::native::to_float(x87_add(
+                    f64::from(start),
+                    x87_mul(x87_sub(f64::from(end), f64::from(start)), ratio),
+                ));
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(value), crate::word_as(1u32)); words tile, trait_id, value, 1u32);
             } else if (f64::from(progress)) < e.global::<f64>(FADE_FALL_START_DOUBLE) {
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(end), crate::word_as(1u32)); words tile, trait_id, end, 1u32);
@@ -2721,10 +2769,14 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                 );
             } else {
                 let fall = f64::from(e.global::<f32>(FADE_FALL_START_FLOAT));
-                let ratio = (f64::from(progress) - fall) / (e.global::<f64>(ONE_DOUBLE) - fall);
-                let value = crate::native::to_float(
-                    f64::from(end) + (f64::from(start) - f64::from(end)) * ratio,
+                let ratio = x87_div(
+                    x87_sub(f64::from(progress), fall),
+                    x87_sub(e.global::<f64>(ONE_DOUBLE), fall),
                 );
+                let value = crate::native::to_float(x87_add(
+                    f64::from(end),
+                    x87_mul(x87_sub(f64::from(start), f64::from(end)), ratio),
+                ));
                 typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(value), crate::word_as(1u32)); words tile, trait_id, value, 1u32);
             }
         }
@@ -2841,23 +2893,26 @@ fn turn_model_shapes(e: &mut Engine, child: Ptr<Tile>) {
     let mut translation = default_translation(e);
     let model = e.get(child, Tile::spModel);
     set_translation(e, model.addr(), translation);
-    translation[0] = crate::native::to_float(
+    translation[0] = crate::native::to_float(x87_add(
         f64::from(typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_11b0,
             crate::dispatch::tile::get_float(e, crate::word_as(child), crate::word_as(TRAIT_X))
-        )) + f64::from(translation[0]),
-    );
-    translation[2] = crate::native::to_float(
+        )),
+        f64::from(translation[0]),
+    ));
+    translation[2] = crate::native::to_float(x87_add(
         f64::from(-typed_call!(
             crate::dispatch::FAMILY,
             0x00a0_11b0,
             crate::dispatch::tile::get_float(e, crate::word_as(child), crate::word_as(TRAIT_Y))
-        )) + f64::from(translation[2]),
-    );
-    translation[1] = crate::native::to_float(
-        f64::from(depth) * e.global::<f64>(DEPTH_SCALE) + f64::from(translation[1]),
-    );
+        )),
+        f64::from(translation[2]),
+    ));
+    translation[1] = crate::native::to_float(x87_add(
+        x87_mul(f64::from(depth), e.global::<f64>(DEPTH_SCALE)),
+        f64::from(translation[1]),
+    ));
     let model = e.get(child, Tile::spModel).addr();
     let mut index = 0u32;
     while model != 0 && index < u32::from(e.mem.u16(model + 0xa8)) {
@@ -4964,29 +5019,30 @@ pub fn add_fade_control(
     e.set(control, FadeControl::iTrait, trait_id);
     e.set(control, FadeControl::fStartValue, from);
     e.set(control, FadeControl::fEndValue, to);
-    let millis = crate::native::to_float(f64::from(seconds) * e.global::<f64>(THOUSAND));
+    let millis = crate::native::to_float(x87_mul(f64::from(seconds), e.global::<f64>(THOUSAND)));
     e.set(control, FadeControl::fDurationMillis, millis);
     let now = tick_count(e);
     e.set(control, FadeControl::uiStartTime, now);
     e.set(control, FadeControl::eFadeType, fade_type);
     if fade_type == FADE_BLINK_FAST_FADE {
-        let flashes = crate::native::to_float(f64::from(seconds) / e.global::<f64>(HALF));
+        let flashes = crate::native::to_float(x87_div(f64::from(seconds), e.global::<f64>(HALF)));
         let flash_count = typed_call!(
             FAMILY,
             0x00a0_0940,
             add_user_trait(e, Ptr::new(FLASH_COUNT_NAME), -1)
         );
         typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), flash_count, 0.0f32, 1u8); words this, flash_count, 0.0f32, 1u32);
-        let total = crate::native::to_float(f64::from(flashes) - e.global::<f64>(TWO));
+        let total = crate::native::to_float(x87_sub(f64::from(flashes), e.global::<f64>(TWO)));
         let total_count = typed_call!(
             FAMILY,
             0x00a0_0940,
             add_user_trait(e, Ptr::new(TOTAL_FLASH_COUNT_NAME), -1)
         );
         typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(this), crate::word_as(total_count), crate::word_as(total), crate::word_as(1u32)); words this, total_count, total, 1u32);
-        let millis = crate::native::to_float(
-            f64::from(seconds) / f64::from(flashes) * e.global::<f64>(THOUSAND),
-        );
+        let millis = crate::native::to_float(x87_mul(
+            x87_div(f64::from(seconds), f64::from(flashes)),
+            e.global::<f64>(THOUSAND),
+        ));
         e.set(control, FadeControl::fDurationMillis, millis);
     }
     if fade_type == FADE_BLINK_THRICE {
@@ -5075,7 +5131,7 @@ pub fn get_fade_finished(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) -> bool
     let now = tick_count(e);
     let elapsed = now.wrapping_sub(e.get(control, FadeControl::uiStartTime));
     let duration = e.get(control, FadeControl::fDurationMillis);
-    let ratio = f64::from(elapsed) / f64::from(duration);
+    let ratio = x87_div(f64::from(elapsed), f64::from(duration));
     ratio >= e.global::<f64>(ONE_DOUBLE)
 }
 
@@ -5861,14 +5917,18 @@ pub fn recursive_rotation_update(e: &mut Engine, this: Ptr<Tile>) {
             0x00a0_1230,
             crate::dispatch::tile::is_true(e, crate::word_as(this), crate::word_as(TRAIT_LOCUS))
         ) {
-            child_x = crate::native::to_float(f64::from(child_x) + f64::from(x));
-            child_y = crate::native::to_float(f64::from(child_y) + f64::from(y));
+            child_x = crate::native::to_float(x87_add(f64::from(child_x), f64::from(x)));
+            child_y = crate::native::to_float(x87_add(f64::from(child_y), f64::from(y)));
         }
-        let new_axis_x =
-            crate::native::to_float((f64::from(x) + f64::from(axis_x)) - f64::from(child_x));
+        let new_axis_x = crate::native::to_float(x87_sub(
+            x87_add(f64::from(x), f64::from(axis_x)),
+            f64::from(child_x),
+        ));
         typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(child), crate::word_as(TRAIT_ROTATE_AXIS_X), crate::word_as(new_axis_x), crate::word_as(1u32)); words child, TRAIT_ROTATE_AXIS_X, new_axis_x, 1u32);
-        let new_axis_y =
-            crate::native::to_float((f64::from(y) + f64::from(axis_y)) - f64::from(child_y));
+        let new_axis_y = crate::native::to_float(x87_sub(
+            x87_add(f64::from(y), f64::from(axis_y)),
+            f64::from(child_y),
+        ));
         typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(child), crate::word_as(TRAIT_ROTATE_AXIS_Y), crate::word_as(new_axis_y), crate::word_as(1u32)); words child, TRAIT_ROTATE_AXIS_Y, new_axis_y, 1u32);
         let angle = typed_call!(
             crate::dispatch::FAMILY,

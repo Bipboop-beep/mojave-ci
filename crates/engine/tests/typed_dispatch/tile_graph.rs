@@ -294,6 +294,7 @@ pub(crate) const TRAIT_ZOOM: i32 = 0xfb8;
 const VA_REF: i32 = 2023;
 
 const FADE_STANDARD: i32 = 0;
+const FADE_IN_HOLD_FADE_OUT: i32 = 4;
 
 const FADE_BLINK_THRICE: i32 = 2;
 
@@ -1935,32 +1936,6 @@ fn install_flash_traits(e: &mut Engine) {
         e.mem.set_i32(a[2], id);
         1u32.into_ret()
     });
-}
-
-fn run_fades(
-    e: &mut Engine,
-    tile: Ptr<Tile>,
-    fades: &[(i32, f32, f32, f32, i32)],
-    now: u32,
-) -> (Vec<(i32, f32)>, Vec<u32>) {
-    e.mem.set_u32(FADE_CONTROLS_LIST, 0);
-    e.mem.set_u32(FADE_CONTROLS_LIST + 4, 0);
-    let clock = install_clock(e);
-    clock.set(now);
-    let sets = record_float_sets(e);
-    let controls: Vec<u32> = fades
-        .iter()
-        .map(|&(trait_id, start, end, duration, kind)| {
-            add_fade(e, tile, trait_id, (start, end), duration, kind)
-        })
-        .collect();
-    e.call(0x00a0_80d0, &args![]);
-    let made = sets
-        .borrow()
-        .iter()
-        .map(|&(id, value, _)| (id, value))
-        .collect();
-    (made, controls)
 }
 
 fn install_ni_pointer_assign(e: &mut Engine) {
@@ -3796,7 +3771,7 @@ fn update_tile() {
         give_trait(e, tile, TRAIT_Y, 7.0);
         give_trait(e, tile, TRAIT_DEPTH, 2.0);
         give_trait(e, tile, TRAIT_ROTATE_AXIS_X, 10.0);
-        give_trait(e, tile, TRAIT_ROTATE_AXIS_Y, 4.0);
+        give_trait(e, tile, TRAIT_ROTATE_AXIS_Y, 4.21);
         give_trait(e, tile, TRAIT_ROTATE_ANGLE, std::f32::consts::FRAC_PI_2);
         e.set_global(DEFAULT_TRANSLATION, 1.0f32);
         e.set_global(DEFAULT_TRANSLATION + 4, 2.0f32);
@@ -3851,10 +3826,10 @@ fn update_tile() {
         e.mem.set_f32(image.vertices, 9.0);
         give_trait(e, image.tile, TRAIT_WIDTH, 64.0);
         give_trait(e, image.tile, TRAIT_HEIGHT, 32.0);
-        give_trait(e, image.tile, TRAIT_CROP_X, 32.0);
-        give_trait(e, image.tile, TRAIT_CROP_Y, 16.0);
+        give_trait(e, image.tile, TRAIT_CROP_X, 32.19);
+        give_trait(e, image.tile, TRAIT_CROP_Y, 16.37);
 
-        give_trait(e, image.tile, TRAIT_ZOOM, 50.0);
+        give_trait(e, image.tile, TRAIT_ZOOM, 53.71);
 
         args![image.tile, true].to_vec()
     })
@@ -3962,8 +3937,8 @@ fn update_tile() {
         let (_, tile) = scissor_scene(e);
         give_trait(e, tile, TRAIT_X, 10.0);
         give_trait(e, tile, TRAIT_Y, 20.0);
-        give_trait(e, tile, TRAIT_WIDTH, 100.0);
-        give_trait(e, tile, TRAIT_HEIGHT, 50.0);
+        give_trait(e, tile, TRAIT_WIDTH, 100.137);
+        give_trait(e, tile, TRAIT_HEIGHT, 50.93);
         let model = make_model(e, &[]);
         e.set(tile, Tile::spModel, Ptr::new(model));
         let property = e.mem.alloc(0xb0);
@@ -3987,8 +3962,8 @@ fn update_tile() {
         give_trait(e, window, TRAIT_CLIP_WINDOW, 1.0);
         give_trait(e, window, TRAIT_X, 10.0);
         give_trait(e, window, TRAIT_Y, 20.0);
-        give_trait(e, window, TRAIT_WIDTH, 100.0);
-        give_trait(e, window, TRAIT_HEIGHT, 50.0);
+        give_trait(e, window, TRAIT_WIDTH, 100.137);
+        give_trait(e, window, TRAIT_HEIGHT, 50.93);
         let inner = updating_tile(e, TYPE_RECT).0;
         add_child(e, window, inner);
         let property = e.mem.alloc(0xb0);
@@ -4452,27 +4427,31 @@ fn update_fade_controls() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00a0_80d0, tile_graph::update_fade_controls()))
-        .setup(|e, _| {
-            tile_engine(e, 0x00a0_80d0);
-            provide_constants(e);
-            install_value_array_doubles(e);
-            install_simple_list_doubles(e);
-            let tile = typed_tile(e, TYPE_RECT);
-            let (sets, controls) = run_fades(
-                e,
-                tile,
-                &[(TRAIT_RED, 100.0, 200.0, 1000.0, FADE_STANDARD)],
-                250,
-            );
-
-            let clock = install_clock(e);
-            clock.set(5000);
-            let sets = record_float_sets(e);
-            vec![]
-        })
-        .run()
-        .assert_same();
+    for (kind, tick) in [
+        (FADE_STANDARD, 165),
+        (FADE_STANDARD, 5000),
+        (FADE_IN_HOLD_FADE_OUT, 103),
+        (FADE_IN_HOLD_FADE_OUT, 503),
+        (FADE_IN_HOLD_FADE_OUT, 931),
+        (FADE_IN_HOLD_FADE_OUT, 1001),
+    ] {
+        check(entry!(0x00a0_80d0, tile_graph::update_fade_controls()))
+            .setup(move |e, _| {
+                tile_engine(e, 0x00a0_80d0);
+                provide_constants(e);
+                install_value_array_doubles(e);
+                install_simple_list_doubles(e);
+                let tile = typed_tile(e, TYPE_RECT);
+                e.mem.set_u32(FADE_CONTROLS_LIST, 0);
+                e.mem.set_u32(FADE_CONTROLS_LIST + 4, 0);
+                install_clock(e).set(tick);
+                record_float_sets(e);
+                add_fade(e, tile, TRAIT_RED, (13.2, 212.87), 1000.25, kind);
+                vec![]
+            })
+            .run()
+            .assert_same();
+    }
 }
 #[test]
 fn fade_in_3d() {
@@ -4988,8 +4967,8 @@ fn recursive_rotation_update() {
         for (id, value) in [
             (TRAIT_X, 10.0),
             (TRAIT_Y, 20.0),
-            (TRAIT_ROTATE_AXIS_X, 3.0),
-            (TRAIT_ROTATE_AXIS_Y, 4.0),
+            (TRAIT_ROTATE_AXIS_X, 3.17),
+            (TRAIT_ROTATE_AXIS_Y, 4.21),
             (TRAIT_ROTATE_ANGLE, 0.5),
             (TRAIT_LOCUS, 1.0),
         ] {

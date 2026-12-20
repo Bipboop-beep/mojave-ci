@@ -3536,12 +3536,12 @@ fn update_tile_texture(
                 e.call(0x00a0_12d0, &args![this, TRAIT_FILE_WIDTH, width, 1u32]);
                 e.call(0x00a0_12d0, &args![this, TRAIT_FILE_HEIGHT, height, 1u32]);
             } else {
-                let file_width = (width as f64 / divisor) as f32;
+                let file_width = (x87_div(width as f64, divisor)) as f32;
                 e.call(
                     0x00a0_12d0,
                     &args![this, TRAIT_FILE_WIDTH, file_width, 1u32],
                 );
-                let file_height = (height as f64 / divisor) as f32;
+                let file_height = (x87_div(height as f64, divisor)) as f32;
                 e.call(
                     0x00a0_12d0,
                     &args![this, TRAIT_FILE_HEIGHT, file_height, 1u32],
@@ -3554,28 +3554,33 @@ fn update_tile_texture(
             if zoom as f64 == e.global::<f64>(ZERO) {
                 zoom = e.global::<f32>(HUNDRED_FLOAT);
             }
-            let scale = zoom as f64 / e.global::<f64>(HUNDRED_DOUBLE);
+            let scale = x87_div(zoom as f64, e.global::<f64>(HUNDRED_DOUBLE));
             if is_blank_name(e, name) {
                 e.call(
                     0x00a0_12d0,
-                    &args![this, TRAIT_FILE_WIDTH, (width as f64 * scale) as f32, 1u32],
+                    &args![
+                        this,
+                        TRAIT_FILE_WIDTH,
+                        (x87_mul(width as f64, scale)) as f32,
+                        1u32
+                    ],
                 );
                 e.call(
                     0x00a0_12d0,
                     &args![
                         this,
                         TRAIT_FILE_HEIGHT,
-                        (height as f64 * scale) as f32,
+                        (x87_mul(height as f64, scale)) as f32,
                         1u32
                     ],
                 );
             } else {
-                let file_width = (width as f64 * scale / divisor) as f32;
+                let file_width = (x87_div(x87_mul(width as f64, scale), divisor)) as f32;
                 e.call(
                     0x00a0_12d0,
                     &args![this, TRAIT_FILE_WIDTH, file_width, 1u32],
                 );
-                let file_height = (height as f64 * scale / divisor) as f32;
+                let file_height = (x87_div(x87_mul(height as f64, scale), divisor)) as f32;
                 e.call(
                     0x00a0_12d0,
                     &args![this, TRAIT_FILE_HEIGHT, file_height, 1u32],
@@ -3709,14 +3714,14 @@ fn update_image_geometry(
         {
             let texture = e.mem.u32(property + 0x60);
             let file_height = e.vcall(texture, 0x98, &[]).u32() as f64;
-            let ratio = height as f64 / file_height;
+            let ratio = x87_div(height as f64, file_height);
             let file_width = e.vcall(texture, 0x94, &[]).u32() as f64;
-            texture_width = (file_width * ratio) as f32;
+            texture_width = (x87_mul(file_width, ratio)) as f32;
         } else if zoom >= 0.0 {
             if zoom as f64 == e.global::<f64>(ZERO) {
                 zoom = e.global::<f32>(HUNDRED_FLOAT);
             }
-            let scale = zoom as f64 / e.global::<f64>(HUNDRED_DOUBLE);
+            let scale = x87_div(zoom as f64, e.global::<f64>(HUNDRED_DOUBLE));
             let name = e
                 .call(0x00a0_11f0, &args![this, TRAIT_FILENAME])
                 .ptr::<()>()
@@ -3724,26 +3729,26 @@ fn update_image_geometry(
             let texture = e.mem.u32(property + 0x60);
             if is_blank_name(e, name) {
                 let file_width = e.vcall(texture, 0x94, &[]).u32() as f64;
-                texture_width = (file_width * scale) as f32;
+                texture_width = (x87_mul(file_width, scale)) as f32;
                 let file_height = e.vcall(texture, 0x98, &[]).u32() as f64;
-                texture_height = (file_height * scale) as f32;
+                texture_height = (x87_mul(file_height, scale)) as f32;
             } else {
                 let divisor = e.mem.f32(this.addr() + 0x38) as f64;
                 let file_width = e.vcall(texture, 0x94, &[]).u32() as f64;
-                texture_width = (file_width * scale / divisor) as f32;
+                texture_width = (x87_div(x87_mul(file_width, scale), divisor)) as f32;
                 let divisor = e.mem.f32(this.addr() + 0x38) as f64;
                 let file_height = e.vcall(texture, 0x98, &[]).u32() as f64;
-                texture_height = (file_height * scale / divisor) as f32;
+                texture_height = (x87_div(x87_mul(file_height, scale), divisor)) as f32;
             }
         }
     }
     let data = e.mem.u32(child + 0xb8);
     let coordinates = e.mem.u32(data + 0x2c);
     if coordinates != 0 {
-        let mut left = (crop_x as f64 / texture_width as f64) as f32;
-        let mut top = (crop_y as f64 / texture_height as f64) as f32;
-        let mut span_x = (width as f64 / texture_width as f64) as f32;
-        let mut span_y = (height as f64 / texture_height as f64) as f32;
+        let mut left = (x87_div(crop_x as f64, texture_width as f64)) as f32;
+        let mut top = (x87_div(crop_y as f64, texture_height as f64)) as f32;
+        let mut span_x = (x87_div(width as f64, texture_width as f64)) as f32;
+        let mut span_y = (x87_div(height as f64, texture_height as f64)) as f32;
         if !e
             .call(0x00a0_0f30, &args![this, TRAIT_TEX_ATLAS])
             .ptr::<()>()
@@ -3771,30 +3776,32 @@ fn update_image_geometry(
                 let rect_right = e.mem.f32(atlas_rect.addr() + 4);
                 let rect_top = e.mem.f32(atlas_rect.addr() + 8);
                 let rect_bottom = e.mem.f32(atlas_rect.addr() + 12);
-                let atlas_width = (rect_right as f64 - rect_left as f64) as f32;
-                let atlas_height = (rect_bottom as f64 - rect_top as f64) as f32;
+                let atlas_width = (x87_sub(rect_right as f64, rect_left as f64)) as f32;
+                let atlas_height = (x87_sub(rect_bottom as f64, rect_top as f64)) as f32;
                 if atlas_width > 0.0 && atlas_height > 0.0 {
-                    left = (left as f64 * atlas_width as f64 + rect_left as f64) as f32;
-                    top = (top as f64 * atlas_height as f64 + rect_top as f64) as f32;
+                    left = (x87_add(x87_mul(left as f64, atlas_width as f64), rect_left as f64))
+                        as f32;
+                    top =
+                        (x87_add(x87_mul(top as f64, atlas_height as f64), rect_top as f64)) as f32;
                     span_x = atlas_width;
                     span_y = atlas_height;
                 }
                 let mut zoom = e.call(0x00a0_11b0, &args![this, TRAIT_ZOOM]).f32();
                 if zoom > 0.0 {
-                    zoom = (zoom as f64 / e.global::<f64>(HUNDRED_DOUBLE)) as f32;
+                    zoom = (x87_div(zoom as f64, e.global::<f64>(HUNDRED_DOUBLE))) as f32;
                     let tile_width = e.call(0x00a0_11b0, &args![this, TRAIT_WIDTH]).f32() as f64;
                     let file_width =
                         e.call(0x00a0_11b0, &args![this, TRAIT_FILE_WIDTH]).f32() as f64;
-                    span_x = (tile_width / file_width * zoom as f64) as f32;
+                    span_x = (x87_mul(x87_div(tile_width, file_width), zoom as f64)) as f32;
                     let tile_height = e.call(0x00a0_11b0, &args![this, TRAIT_HEIGHT]).f32() as f64;
                     let file_height =
                         e.call(0x00a0_11b0, &args![this, TRAIT_FILE_HEIGHT]).f32() as f64;
-                    span_y = (tile_height / file_height * zoom as f64) as f32;
+                    span_y = (x87_mul(x87_div(tile_height, file_height), zoom as f64)) as f32;
                 }
             });
         }
-        let right = (span_x as f64 + left as f64) as f32;
-        let bottom = (span_y as f64 + top as f64) as f32;
+        let right = (x87_add(span_x as f64, left as f64)) as f32;
+        let bottom = (x87_add(span_y as f64, top as f64)) as f32;
         let coordinate_values = [left, top, left, bottom, right, top, right, bottom];
         for (index, value) in coordinate_values.iter().enumerate() {
             e.mem.set_f32(coordinates + index as u32 * 4, *value);
@@ -3857,16 +3864,19 @@ fn update_tile_position(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mu
         let mut translation = default_translation(e);
         translation[0] = e.call(0x00a0_11b0, &args![this, TRAIT_X]).f32();
         translation[2] = -e.call(0x00a0_11b0, &args![this, TRAIT_Y]).f32();
-        translation[1] = (depth as f64 * e.global::<f64>(DEPTH_SCALE)) as f32;
+        translation[1] = (x87_mul(depth as f64, e.global::<f64>(DEPTH_SCALE))) as f32;
         let root: Ptr<Tile> = e.call(INTERFACE_GET_MENUS_ROOT, &args![]).ptr();
         if e.get(this, Tile::pParent) == root {
             let screen_width = e.call(SCREEN_WIDTH, &args![]).f32();
-            translation[0] =
-                (translation[0] as f64 - screen_width as f64 / e.global::<f64>(TWO)) as f32;
+            translation[0] = (x87_sub(
+                translation[0] as f64,
+                x87_div(screen_width as f64, e.global::<f64>(TWO)),
+            )) as f32;
             let screen_height = e.call(SCREEN_HEIGHT, &args![]).f32();
-            let sum = screen_height as f64 + translation[2] as f64;
+            let sum = x87_add(screen_height as f64, translation[2] as f64);
             let screen_height = e.call(SCREEN_HEIGHT, &args![]).f32();
-            translation[2] = (sum - screen_height as f64 / e.global::<f64>(TWO)) as f32;
+            translation[2] =
+                (x87_sub(sum, x87_div(screen_height as f64, e.global::<f64>(TWO)))) as f32;
         }
         let model = e.get(this, Tile::spModel).addr();
         set_translation(e, model, translation);
@@ -3898,12 +3908,18 @@ fn update_tile_position(e: &mut Engine, this: Ptr<Tile>, flag: bool, result: &mu
         let mut translation = default_translation(e);
         let model = e.get(this, Tile::spModel).addr();
         set_translation(e, model, translation);
-        translation[0] = (e.call(0x00a0_11b0, &args![this, TRAIT_X]).f32() as f64
-            + translation[0] as f64) as f32;
-        translation[2] = (-e.call(0x00a0_11b0, &args![this, TRAIT_Y]).f32() as f64
-            + translation[2] as f64) as f32;
-        translation[1] =
-            (depth as f64 * e.global::<f64>(DEPTH_SCALE) + translation[1] as f64) as f32;
+        translation[0] = (x87_add(
+            e.call(0x00a0_11b0, &args![this, TRAIT_X]).f32() as f64,
+            translation[0] as f64,
+        )) as f32;
+        translation[2] = (x87_add(
+            -e.call(0x00a0_11b0, &args![this, TRAIT_Y]).f32() as f64,
+            translation[2] as f64,
+        )) as f32;
+        translation[1] = (x87_add(
+            x87_mul(depth as f64, e.global::<f64>(DEPTH_SCALE)),
+            translation[1] as f64,
+        )) as f32;
         let model = e.get(this, Tile::spModel).addr();
         let mut index = 0u32;
         while model != 0 && index < e.mem.u16(model + 0xa8) as u32 {
@@ -3990,13 +4006,13 @@ fn scissor_scale(e: &mut Engine, this: Ptr<Tile>) -> (f32, f32, f32, f32) {
         height = e.call(RENDERED_MENU_HEIGHT, &args![]).f32();
     }
     let screen_width = e.call(SCREEN_WIDTH, &args![]).f32();
-    let mut scale_x = (width as f64 / screen_width as f64) as f32;
+    let mut scale_x = (x87_div(width as f64, screen_width as f64)) as f32;
     let screen_height = e.call(SCREEN_HEIGHT, &args![]).f32();
-    let scale_y = (height as f64 / screen_height as f64) as f32;
+    let scale_y = (x87_div(height as f64, screen_height as f64)) as f32;
     let menu = e.call(0x00a0_3c90, &args![this]).ptr::<()>();
     if e.call(INTERFACE_IS_RENDERED_MENU, &args![menu]).u8() != 0 {
         let aspect = e.call(SCREEN_ASPECT_RATIO, &args![]).f32();
-        scale_x = (aspect as f64 * scale_x as f64) as f32;
+        scale_x = (x87_mul(aspect as f64, scale_x as f64)) as f32;
     }
     (scale_x, scale_y, width, height)
 }
@@ -4012,11 +4028,11 @@ fn scissor_rectangle(
     let left = e.call(0x00a0_13d0, &args![tile]).f32();
     let top = e.call(0x00a0_1440, &args![tile]).f32();
     let width = e.call(0x00a0_11b0, &args![tile, TRAIT_WIDTH]).f32();
-    let right = ((width as f64 + left as f64) * scale_x as f64) as f32;
+    let right = (x87_mul(x87_add(width as f64, left as f64), scale_x as f64)) as f32;
     let height = e.call(0x00a0_11b0, &args![tile, TRAIT_HEIGHT]).f32();
-    let bottom = ((height as f64 + top as f64) * scale_y as f64) as f32;
-    let left = (left as f64 * scale_x as f64) as f32;
-    let top = (top as f64 * scale_y as f64) as f32;
+    let bottom = (x87_mul(x87_add(height as f64, top as f64), scale_y as f64)) as f32;
+    let left = (x87_mul(left as f64, scale_x as f64)) as f32;
+    let top = (x87_mul(top as f64, scale_y as f64)) as f32;
     (left, top, right, bottom)
 }
 
@@ -4628,21 +4644,24 @@ pub fn tile_add_fade_control(
     e.set(control, FadeControl::iTrait, trait_id);
     e.set(control, FadeControl::fStartValue, from);
     e.set(control, FadeControl::fEndValue, to);
-    let millis = (seconds as f64 * e.global::<f64>(THOUSAND)) as f32;
+    let millis = (x87_mul(seconds as f64, e.global::<f64>(THOUSAND))) as f32;
     e.set(control, FadeControl::fDurationMillis, millis);
     let now = tick_count(e);
     e.set(control, FadeControl::uiStartTime, now);
     e.set(control, FadeControl::eFadeType, fade_type);
     if fade_type == FADE_BLINK_FAST_FADE {
-        let flashes = (seconds as f64 / e.global::<f64>(HALF)) as f32;
+        let flashes = (x87_div(seconds as f64, e.global::<f64>(HALF))) as f32;
         let flash_count = e.call(0x00a0_0940, &args![FLASH_COUNT_NAME, -1]).i32();
         e.call(0x00a0_12d0, &args![this, flash_count, 0.0f32, 1u32]);
-        let total = (flashes as f64 - e.global::<f64>(TWO)) as f32;
+        let total = (x87_sub(flashes as f64, e.global::<f64>(TWO))) as f32;
         let total_count = e
             .call(0x00a0_0940, &args![TOTAL_FLASH_COUNT_NAME, -1])
             .i32();
         e.call(0x00a0_12d0, &args![this, total_count, total, 1u32]);
-        let millis = (seconds as f64 / flashes as f64 * e.global::<f64>(THOUSAND)) as f32;
+        let millis = (x87_mul(
+            x87_div(seconds as f64, flashes as f64),
+            e.global::<f64>(THOUSAND),
+        )) as f32;
         e.set(control, FadeControl::fDurationMillis, millis);
     }
     if fade_type == FADE_BLINK_THRICE {
@@ -4767,7 +4786,7 @@ pub fn tile_get_fade_finished(e: &mut Engine, this: Ptr<Tile>, trait_id: i32) ->
     let now = tick_count(e);
     let elapsed = now.wrapping_sub(e.get(control, FadeControl::uiStartTime));
     let duration = e.get(control, FadeControl::fDurationMillis);
-    let ratio = elapsed as f64 / duration as f64;
+    let ratio = x87_div(elapsed as f64, duration as f64);
     ratio >= e.global::<f64>(ONE_DOUBLE)
 }
 
@@ -4821,12 +4840,17 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
     let tile = e.get(control, FadeControl::pParent);
     let fade_type = e.get(control, FadeControl::eFadeType);
     // `(end - start) * progress + start`, all in the FPU's precision.
-    let mix = |progress: f32| (end as f64 - start as f64) * progress as f64 + start as f64;
+    let mix = |progress: f32| {
+        x87_add(
+            x87_mul(x87_sub(end as f64, start as f64), progress as f64),
+            start as f64,
+        )
+    };
     let progress_now = |e: &mut Engine| {
         let now = tick_count(e);
         let elapsed = now.wrapping_sub(e.get(control, FadeControl::uiStartTime));
         let duration = e.get(control, FadeControl::fDurationMillis);
-        (elapsed as f64 / duration as f64) as f32
+        (x87_div(elapsed as f64, duration as f64)) as f32
     };
     match fade_type {
         FADE_STANDARD => {
@@ -4836,7 +4860,7 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
             }
             if tile_type(e, tile) == TYPE_3D && trait_id == TRAIT_ALPHA {
                 let model = e.get(tile, Tile::spModel);
-                let alpha = (mix(progress) / e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE)) as f32;
+                let alpha = (x87_div(mix(progress), e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE))) as f32;
                 e.call(0x00a0_8720, &args![tile, model, alpha]);
             }
             e.call(
@@ -4864,7 +4888,7 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                     progress = 0.0;
                 }
                 if fade_type == FADE_BLINK_THRICE || fade_type == FADE_BLINK_FAST_FADE {
-                    let next = (flash as f64 + e.global::<f64>(ONE_DOUBLE)) as f32;
+                    let next = (x87_add(flash as f64, e.global::<f64>(ONE_DOUBLE))) as f32;
                     let flash_id = e.call(0x00a0_1860, &args![FLASH_COUNT_NAME]).i32();
                     e.call(0x00a0_12d0, &args![tile, flash_id, next, 1u32]);
                     if fade_type == FADE_BLINK_THRICE && flash as f64 > three {
@@ -4883,10 +4907,12 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                     e.call(FADE_LIST_ADD_HEAD, &args![finished, node]);
                 }
             } else {
-                let swing =
-                    (progress as f64 * e.global::<f64>(TWO) - e.global::<f64>(ONE_DOUBLE)) as f32;
+                let swing = (x87_sub(
+                    x87_mul(progress as f64, e.global::<f64>(TWO)),
+                    e.global::<f64>(ONE_DOUBLE),
+                )) as f32;
                 let magnitude = e.call(FABS, &args![swing as f64]).f64() as f32;
-                let weight = (e.global::<f64>(ONE_DOUBLE) - magnitude as f64) as f32;
+                let weight = (x87_sub(e.global::<f64>(ONE_DOUBLE), magnitude as f64)) as f32;
                 e.call(
                     0x00a0_12d0,
                     &args![tile, trait_id, mix(weight) as f32, 1u32],
@@ -4897,8 +4923,11 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
             let progress = progress_now(e);
             if (progress as f64) < e.global::<f64>(FADE_RISE_END_DOUBLE) {
                 let rise = e.global::<f32>(FADE_RISE_END_FLOAT);
-                let ratio = (progress as f64 - 0.0) / (rise as f64 - 0.0);
-                let value = (start as f64 + (end as f64 - start as f64) * ratio) as f32;
+                let ratio = x87_div(x87_sub(progress as f64, 0.0), x87_sub(rise as f64, 0.0));
+                let value = (x87_add(
+                    start as f64,
+                    x87_mul(x87_sub(end as f64, start as f64), ratio),
+                )) as f32;
                 e.call(0x00a0_12d0, &args![tile, trait_id, value, 1u32]);
             } else if (progress as f64) < e.global::<f64>(FADE_FALL_START_DOUBLE) {
                 e.call(0x00a0_12d0, &args![tile, trait_id, end, 1u32]);
@@ -4907,8 +4936,14 @@ fn update_fade_control(e: &mut Engine, node: u32, control: Ptr<FadeControl>, fin
                 e.call(FADE_LIST_ADD_HEAD, &args![finished, node]);
             } else {
                 let fall = e.global::<f32>(FADE_FALL_START_FLOAT) as f64;
-                let ratio = (progress as f64 - fall) / (e.global::<f64>(ONE_DOUBLE) - fall);
-                let value = (end as f64 + (start as f64 - end as f64) * ratio) as f32;
+                let ratio = x87_div(
+                    x87_sub(progress as f64, fall),
+                    x87_sub(e.global::<f64>(ONE_DOUBLE), fall),
+                );
+                let value = (x87_add(
+                    end as f64,
+                    x87_mul(x87_sub(start as f64, end as f64), ratio),
+                )) as f32;
                 e.call(0x00a0_12d0, &args![tile, trait_id, value, 1u32]);
             }
         }
@@ -6379,15 +6414,15 @@ pub fn tile_recursive_rotation_update(e: &mut Engine, this: Ptr<Tile>) {
         let mut child_x = e.call(0x00a0_11b0, &args![child, TRAIT_X]).f32();
         let mut child_y = e.call(0x00a0_11b0, &args![child, TRAIT_Y]).f32();
         if e.call(0x00a0_1230, &args![this, TRAIT_LOCUS]).bool() {
-            child_x = (child_x as f64 + x as f64) as f32;
-            child_y = (child_y as f64 + y as f64) as f32;
+            child_x = (x87_add(child_x as f64, x as f64)) as f32;
+            child_y = (x87_add(child_y as f64, y as f64)) as f32;
         }
-        let new_axis_x = ((x as f64 + axis_x as f64) - child_x as f64) as f32;
+        let new_axis_x = (x87_sub(x87_add(x as f64, axis_x as f64), child_x as f64)) as f32;
         e.call(
             0x00a0_12d0,
             &args![child, TRAIT_ROTATE_AXIS_X, new_axis_x, 1u32],
         );
-        let new_axis_y = ((y as f64 + axis_y as f64) - child_y as f64) as f32;
+        let new_axis_y = (x87_sub(x87_add(y as f64, axis_y as f64), child_y as f64)) as f32;
         e.call(
             0x00a0_12d0,
             &args![child, TRAIT_ROTATE_AXIS_Y, new_axis_y, 1u32],
@@ -6409,11 +6444,18 @@ fn turn_model_shapes(e: &mut Engine, child: Ptr<Tile>) {
     let mut translation = default_translation(e);
     let model = e.get(child, Tile::spModel);
     set_translation(e, model.addr(), translation);
-    translation[0] =
-        (e.call(0x00a0_11b0, &args![child, TRAIT_X]).f32() as f64 + translation[0] as f64) as f32;
-    translation[2] =
-        (-e.call(0x00a0_11b0, &args![child, TRAIT_Y]).f32() as f64 + translation[2] as f64) as f32;
-    translation[1] = (depth as f64 * e.global::<f64>(DEPTH_SCALE) + translation[1] as f64) as f32;
+    translation[0] = (x87_add(
+        e.call(0x00a0_11b0, &args![child, TRAIT_X]).f32() as f64,
+        translation[0] as f64,
+    )) as f32;
+    translation[2] = (x87_add(
+        -e.call(0x00a0_11b0, &args![child, TRAIT_Y]).f32() as f64,
+        translation[2] as f64,
+    )) as f32;
+    translation[1] = (x87_add(
+        x87_mul(depth as f64, e.global::<f64>(DEPTH_SCALE)),
+        translation[1] as f64,
+    )) as f32;
     let model = e.get(child, Tile::spModel).addr();
     let mut index = 0u32;
     while model != 0 && index < e.mem.u16(model + 0xa8) as u32 {
@@ -13008,6 +13050,27 @@ mod tests {
         e.call_log = Some(vec![]);
         tile_update_fade_controls(&mut e);
         assert!(e.call_log.as_ref().unwrap().is_empty());
+    }
+
+    #[test]
+    fn fade_rounds_each_step_at_the_threads_precision() {
+        let mut e = tile_engine();
+        provide_constants(&mut e);
+        install_value_array_doubles(&mut e);
+        install_simple_list_doubles(&mut e);
+        let tile = typed_tile(&mut e, TYPE_RECT);
+        let saved = crate::x87::control_word();
+        for (word, expected) in [(0x007f, 0x4238_8c9d), (0x027f, 0x4238_8c9c)] {
+            crate::x87::set_control_word(word);
+            let (sets, _) = run_fades(
+                &mut e,
+                tile,
+                &[(TRAIT_RED, 13.2, 212.87, 1000.25, FADE_STANDARD)],
+                165,
+            );
+            crate::x87::set_control_word(saved);
+            assert_eq!(sets, vec![(TRAIT_RED, f32::from_bits(expected))]);
+        }
     }
 
     #[test]
