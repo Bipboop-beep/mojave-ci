@@ -37,9 +37,8 @@ mod hkpphysicssystem_callback {
             0x00d0_6130,
             hkpphysicssystem_callback::physics_system_remove_rigid_body(Ptr, i32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let array: u32 = BODIES;
             let vtable = e.mem.alloc(0x20);
@@ -84,9 +83,8 @@ mod hkpphysicssystem_callback {
             0x00d0_61b0,
             hkpphysicssystem_callback::physics_system_remove_constraint(Ptr, i32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let array: u32 = CONSTRAINTS;
             let vtable = e.mem.alloc(0x20);
@@ -131,9 +129,8 @@ mod hkpphysicssystem_callback {
             0x00d0_61f0,
             hkpphysicssystem_callback::physics_system_remove_action(Ptr, i32)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let array: u32 = ACTIONS;
             let vtable = e.mem.alloc(0x20);
@@ -489,7 +486,6 @@ mod hkpphantom_dispatch {
             hkpphantom_dispatch::hkp_phantom_remove_null_overlap_listeners(Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -515,7 +511,6 @@ mod hkpphantom_dispatch {
             hkpphantom_dispatch::null_phantom_listeners_are_swept_out(Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -567,7 +562,6 @@ mod hkpphysicssystem_dispatch {
             0x00d0_6090,
             hkpphysicssystem_dispatch::physics_system_remove_all(Ptr)
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1530,7 +1524,6 @@ mod hkpphysicscontext_listener {
             hkpphysicscontext_listener::hkp_physics_context_register_all_physics_processes()
         ))
         .goes_by_address(&VIEWER_REGISTRATIONS)
-        .allow_nan_payloads()
         .max_calls(2000)
         .setup(|e, _| {
             for address in VIEWER_REGISTRATIONS {
@@ -1590,7 +1583,6 @@ mod hkpphysicscontext_listener {
             )
         ))
         .goes_by_address(&[0x00cd_1330])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1710,7 +1702,6 @@ mod hkpphysicscontext_listener {
             )
         ))
         .goes_by_address(&[0x00c8_5750, 0x00c9_0940])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -1733,7 +1724,6 @@ mod hkpphysicscontext_listener {
             )
         ))
         .goes_by_address(&[0x00cd_2080, 0x00cd_22f0])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -2070,7 +2060,6 @@ mod hkpphysicscontext_query {
                 Ptr, u32
             )
         ))
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -2556,9 +2545,8 @@ mod hkpphysicsdata_scene {
             hkpphysicsdata_scene::try_move_entity(Ptr, Ptr, u32)
         ))
         .goes_by_address(&[0x00c9_bff0, 0x00d0_64a0, 0x00d0_6130])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+        .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log: Log = Rc::default();
@@ -2599,7 +2587,13 @@ mod hkpphysicsdata_scene {
             active_entities(&mut f, vec![0x22]);
             let source = system_with(f.e, &[0x11, 0x22]);
             let destination = system_with(f.e, &[0x33]);
-            args![destination, source, 0x22u32 + case.word(0)].to_vec()
+            let entity = match case.word(0) {
+                0 => 0x22u32,
+                1 => 0x23,
+                2 => 0x33,
+                _ => 0x11,
+            };
+            args![destination, source, entity].to_vec()
         })
         .run()
         .assert_same();
@@ -2612,7 +2606,6 @@ mod hkpphysicsdata_scene {
             hkpphysicsdata_scene::find_by_name_ignores_case_and_unnamed_entries(Ptr, u32) -> u32
         ))
         .goes_by_address(&[0x00cb_0fe0])
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2857,7 +2850,6 @@ mod hkpphantom_sdk {
             hkpphantom_sdk::remove_listener_shifts_the_rest_down(Ptr, u32)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2878,7 +2870,6 @@ mod hkpphantom_sdk {
             hkpphantom_sdk::hkp_phantom_remove_phantom_overlap_listener(Ptr, u32)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
         .max_calls(2000)
         .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
         .setup(|e, case| {
