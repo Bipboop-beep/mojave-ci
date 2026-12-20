@@ -58,13 +58,31 @@ mod bsgamesound_cases {
                 bsgamesound::bs_game_sound_set_filename(Ptr<BSGameSound>, Ptr, u8) -> bool
             ))
             .family(&BS_AUDIO)
-            .setup(|e, _| {
-                audio_engine(e, false);
+            .inputs(&[
+                engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5]),
+                engine_core::typed::diff::Input::Flag,
+            ])
+            .setup(|e, c| {
+                let mode = c.word(0);
+                audio_engine(e, mode == 2 || mode == 5);
                 let sound = e.new_object::<BSGameSound>();
-                let name = e.mem.alloc(16);
-                e.mem.set_cstr(name, b"a\\b.wav");
-
-                args![sound, name, 0u32].to_vec()
+                let name = match mode {
+                    3 => 0,
+                    4 => sound.addr() + 0x36,
+                    _ => e.mem.alloc(16),
+                };
+                if name != 0 {
+                    let bytes: &[u8] = match mode {
+                        1 | 5 => b"fx/",
+                        2 => b"fx\\",
+                        _ => b"a\\b.wav",
+                    };
+                    e.mem.set_cstr(name, bytes);
+                }
+                if mode == 5 {
+                    e.set(sound, BSGameSound::iDirectoryHash, 0x7654);
+                }
+                vec![sound.addr(), name, c.word(1)]
             })
             .goes_by_address(&[0x00ec_65a6, 0x00ec_6130])
             .run()
@@ -115,12 +133,15 @@ mod bsgamesound_cases {
                 e.set(source, BSGameSound::iDirectoryHash, 6);
                 e.set(source, BSGameSound::iStateFlags, 0x20);
                 e.set(source, BSGameSound::iFaderAttenuation, 9);
+                e.set(source, BSGameSound::fBeginTime, 0.8125f32.to_bits());
+                e.set(source, BSGameSound::fMaxDist, 0xff80_1234);
                 e.set(source, BSGameSound::fEndTime, 0x7f80_0001);
                 e.set(source, BSGameSound::pSoundPlayContext, 0x1234);
                 let sound = e.new_object::<BSGameSound>();
                 args![sound, source, 0u32].to_vec()
             })
             .goes_by_address(&[0x00ec_65a6, 0x00ec_6130, 0x00ad_9060])
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -252,7 +273,15 @@ mod bsgamesound_cases {
         fn bs_game_sound_get_name_hash_matches() {
             Diff::new(entry!(0x00ae_9d80,bsgamesound::bs_game_sound_get_name_hash(Ptr) -> u32))
                 .family(&BS_AUDIO)
-                .setup(|_e, _| args![0u32].to_vec())
+                .inputs(&[engine_core::typed::diff::Input::Flag])
+                .setup(|e, c| {
+                    if c.word(0) == 0 {
+                        return vec![0];
+                    }
+                    let name = e.mem.alloc(8);
+                    e.mem.set_cstr(name, b"a\x80z");
+                    vec![name]
+                })
                 .run()
                 .assert_same();
         }
