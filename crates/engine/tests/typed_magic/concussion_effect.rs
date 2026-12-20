@@ -150,7 +150,6 @@ fn apply_engine(
     e.register(0x0052_99a0, ok);
     e.register(0x0045_3a70, |_, _| ret(0x5555));
     e.register(0x00ad_7550, |_, a| a[1].into_ret());
-    e.register(0x00ad_8830, ok);
     e.register(0x0048_3710, ok);
     let process = object_with_slots(e, 0x9000, &[(0x44, 0)]);
     let actor = object_with_slots(e, 0x7000, &[(0x360, slot360)]);
@@ -172,7 +171,17 @@ fn apply_triggers_sound_and_reaction() {
         effect::concussion_effect_check_apply_concussion(Ptr<ConcussionEffect>, u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_3e20, 0x008b_e870])
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x008b_e870,
+        0x0094_df60,
+        0x0080_bfa0,
+        0x0052_99a0,
+        0x0045_3a70,
+        0x00ad_8830,
+        0x0048_3710,
+    ])
+    .control_words(&super::ROUNDING_BY_THREAD)
     .inputs(&[
         Input::F32,
         Input::F64,
@@ -191,10 +200,55 @@ fn apply_triggers_sound_and_reaction() {
             case.word(3),
             case.word(4),
         );
+        e.register(0x00ad_8830, ok);
         vec![this, actor]
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn concussion_plays_the_supplied_handle_only_while_awake() {
+    let played = std::rc::Rc::new(std::cell::Cell::new(false));
+    let seen = played.clone();
+    Diff::new(entry!(
+        0x0080_be40,
+        effect::concussion_effect_check_apply_concussion(Ptr<ConcussionEffect>, u32)
+    ))
+    .family(&magic::MAGIC)
+    .family(&leaf::LEAVES)
+    .family(&engine_typed::bs_audio::BS_AUDIO)
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x008b_e870,
+        0x0094_df60,
+        0x0052_99a0,
+        0x0045_3a70,
+        0x00ad_9060,
+        0x0048_3710,
+    ])
+    .control_words(&super::ROUNDING_BY_THREAD)
+    .inputs(&[Input::Flag])
+    .setup(move |e, case| {
+        let resting = case.word(0);
+        let (this, actor) = apply_engine(e, 0.375, 0.0, 0, 1, resting);
+        e.register(0x00ad_7550, |e, a| {
+            e.mem.set_u32(a[1], 0x1234);
+            a[1].into_ret()
+        });
+        e.register(0x00ad_9060, |_, _| ret(0x4600));
+        let seen = seen.clone();
+        e.register_double(0x00ad_b3e0, move |_, a| {
+            assert_eq!(resting, 0);
+            seen.set(true);
+            assert_eq!(a, &[0x4600, 0x1234, 0]);
+            ret(1)
+        });
+        vec![this, actor]
+    })
+    .run()
+    .assert_same();
+    assert!(played.get());
 }
 
 #[test]
@@ -211,6 +265,7 @@ fn update_adds_time_and_checks_an_actor_target() {
     .float_sweep(8)
     .setup(|e, case| {
         let (this, actor) = apply_engine(e, case.f32(0), 0.0, 0, 0, 0);
+        e.register(0x00ad_8830, ok);
         e.mem.set_f32(this + 0x48, case.f32(1));
         e.register(0x0045_34f0, ok);
         let target = case.word(2) != 0;

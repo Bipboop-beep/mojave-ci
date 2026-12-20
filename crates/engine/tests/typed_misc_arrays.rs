@@ -486,15 +486,28 @@ fn misc_arrays_window_procedure() {
         .goes_by_address(&[0x0043_c4b0])
         .goes_by_address(&[0x0086_7090])
         .goes_by_address(&[0x0070_ad30, 0x0078_d050])
-        .inputs(&[Input::Of(&[0, 2])])
+        .inputs(&[Input::Of(&[0, 2]), Input::Flag])
         .setup(|e, c| {
             world(e);
             // The instances the callback asks for: a real object with a vtable.
             let instance = object(e, 0x10);
             e.mem.set_u32(ANSWER, instance);
+            if c.word(1) != 0 {
+                // Both I/O waits must use the current manager.
+                e.mem.set_u32(0x0120_2d98, instance);
+                e.register(0x00c3_e340, |e, a| {
+                    let replacement = e.mem.alloc(16);
+                    e.mem.set_u32(0x0120_2d98, replacement);
+                    slot(e, a)
+                });
+                e.register(0x00c3_e310, |e, a| {
+                    assert_eq!(a[0], e.mem.u32(0x0120_2d98));
+                    slot(e, a)
+                });
+            }
             vec![c.word(0)]
         })
-        .goes_by_address(&[0x00c3_e340])
+        .goes_by_address(&[0x00c3_e310, 0x00c3_e340])
         .run()
         .assert_same();
     // 0086a0a0: the main window procedure, one case per branch.

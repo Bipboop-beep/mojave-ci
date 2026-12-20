@@ -1811,7 +1811,7 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
     ])
     .goes_by_address(&[0x005e_39b0])
     .goes_by_address(&[SETTING_FLAG])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 10, 18, 22, 50, 54])])
     .setup(|e, c| {
         let selector = c.word(0);
         save_world(e, 0x2a, false);
@@ -1863,7 +1863,7 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         vec![this.addr()]
     })
     .goes_by_address(&[0x004e_75d0])
-    .goes_by_address(&[0x00ad_8830])
+    .goes_by_address(&[SOUND_PLAY, SOUND_IS_VALID, SOUND_STOP, SOUND_RELEASE])
     .run()
     .assert_same();
 }
