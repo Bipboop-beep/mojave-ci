@@ -302,17 +302,29 @@ fn depth_world(e: &mut Engine, depth_tile: u32) -> u32 {
     let root = e.mem.alloc(0x40);
     let first = e.mem.alloc(12);
     let second = e.mem.alloc(12);
+    let third = e.mem.alloc(12);
     let tile_with_menu = e.mem.alloc(0x40);
+    let shallower = e.mem.alloc(0x40);
     let tile_without = e.mem.alloc(0x40);
     e.mem.set_u32(root + 4, first);
     e.mem.set_u32(first, second);
     e.mem.set_u32(first + 8, tile_with_menu);
-    e.mem.set_u32(second + 8, tile_without);
+    e.mem.set_u32(second, third);
+    e.mem.set_u32(second + 8, shallower);
+    e.mem.set_u32(third + 8, tile_without);
     let menu = e.mem.alloc(0x28);
     e.mem.set_i32(menu + 0x18, 3);
+    let thinner = e.mem.alloc(0x28);
+    e.mem.set_i32(thinner + 0x18, 1);
     e.register_double(INTERFACE_GET_MENUS_ROOT, move |_, _| ret(root));
     e.register_double(TILE_GET_MENU, move |_, a| {
-        ret(if a[0] == tile_with_menu { menu } else { 0 })
+        ret(if a[0] == tile_with_menu {
+            menu
+        } else if a[0] == shallower {
+            thinner
+        } else {
+            0
+        })
     });
     e.register(FTOL, |_, a| {
         ret(engine_core::x87::fistp_chop(f64::take(a, &mut 0)).cast_unsigned())
@@ -694,7 +706,8 @@ fn render_template() {
         0x00a1_ddb0,
         menu_archive::render_template(Ptr<Menu>, Ptr<Tile>, Ptr, Ptr<Tile>) -> Ptr<Tile>
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .setup(|e, c| {
         engine(e);
         let menu: Ptr<Menu> = e.new_object();
         let first = e.mem.alloc(0x14);
@@ -707,7 +720,22 @@ fn render_template() {
         e.mem.set_u32(menu.addr() + 8, first);
         e.mem.set_u32(menu.addr() + 0xc, node);
         e.mem.set_u32(node, second);
-        let handle = string(e, "main");
+        let name = string(e, "main");
+        let (name, handle, last) = match c.word(0) {
+            0 => (name, string(e, "main"), 0x8888u32),
+            1 => (name, first_name, 0),
+            2 => (0, 0, 0),
+            3 => (name, string(e, "missing"), 0),
+            4 => {
+                e.mem.set_u32(menu.addr() + 8, 0);
+                e.mem.set_u32(second, 0);
+                (name, second_name, 0)
+            }
+            _ => {
+                e.mem.set_u32(node, 0);
+                (name, second_name, 0)
+            }
+        };
         e.register_double(NI_FIXED_STRING_CREATE, move |_, _| ret(handle));
         e.register(BUILD_STORAGE_CONSTRUCT, |_, a| ret(a[0]));
         e.register(TILE_BUILD_AND_NAME_TREE, |e, _| {
@@ -719,8 +747,7 @@ fn render_template() {
         stub(e, INTERLOCKED_DECREMENT);
         e.set_global(RENDER_BUILD_STORAGE, 0x6666u32);
         let parent = 0x7777u32;
-        let name = string(e, "main");
-        args![menu, parent, name, 0x8888u32].to_vec()
+        args![menu, parent, name, last].to_vec()
     })
     .run()
     .assert_same();
@@ -736,7 +763,7 @@ fn max_depth() {
             e.mem.set_u32(depth_tile + 0x2c, model);
             e.mem.set_f32(model + 0x58, 1.0);
             e.mem.set_f32(model + 0x60, 3.0);
-            tile_traits(e, &[], &[(TRAIT_DEPTH, 4.0)]);
+            tile_traits(e, &[], &[(TRAIT_DEPTH, 14.0)]);
             depth_world(e, depth_tile);
             vec![]
         })

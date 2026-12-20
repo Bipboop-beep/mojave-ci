@@ -103,7 +103,7 @@ fn destroy() {
         .run()
         .assert_same();
     check(entry!(0x00a1_c520, menu_lifetime::destroy(Ptr<Menu>)))
-        .inputs(&[Input::Flag])
+        .inputs(&[Input::Flag, Input::Of(&[1001, 0x43c, 0x43d])])
         .setup(|e, c| {
             use engine_core::extend::{Hook, Owner, SiteSlot};
             rig(e);
@@ -117,8 +117,9 @@ fn destroy() {
             for i in (0..0x28).step_by(4) {
                 e.mem.set_u32(this + i, 0);
             }
-            e.mem.set_u32(this + 0x20, 1001);
-            e.mem.set_u8(MENU_OPEN_BYTES + 1001, 1);
+            let id = c.word(1);
+            e.mem.set_u32(this + 0x20, id);
+            e.mem.set_u8(MENU_OPEN_BYTES + id, 1);
             args![this].to_vec()
         })
         .run()

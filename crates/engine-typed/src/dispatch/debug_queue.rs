@@ -849,7 +849,7 @@ fn build_floating_text(
             DebugTextData::fY,
             crate::native::to_float(f64::from(anchor)),
         );
-        e.set(element, DebugTextData::fDie, die);
+        e.set(element, DebugTextData::fDie, x87_quiet(die));
         string_set(e, element.at(DebugTextData::pText).addr(), text);
         set_node(e, element.addr() + DebugTextData::spNode.off, billboard);
         let this = typed_call!(
@@ -1125,7 +1125,7 @@ pub fn print(
             string_set(e, data.at(DebugTextData::pText).addr(), text);
             e.set(print_data, SPrintData::eType, 1);
             e.set(print_data, SPrintData::iLineNumber, line_number);
-            e.set(print_data, SPrintData::fDie, die);
+            e.set(print_data, SPrintData::fDie, x87_quiet(die));
             e.set(print_data, SPrintData::iFont, font);
             store_color(e, data, color);
             found = true;
@@ -1145,8 +1145,8 @@ pub fn print(
             .cast::<DebugTextData>()
         };
         string_set(e, data.at(DebugTextData::pText).addr(), text);
-        e.set(data, DebugTextData::fX, x);
-        e.set(data, DebugTextData::fY, y);
+        e.set(data, DebugTextData::fX, x87_quiet(x));
+        e.set(data, DebugTextData::fY, x87_quiet(y));
         e.set(data, DebugTextData::iJustify, justify);
         store_color(e, data, color);
         let print_block = allocate_block(e, 0x18);
@@ -1154,7 +1154,7 @@ pub fn print(
         e.set(print_data, SPrintData::pTextData, data);
         e.set(print_data, SPrintData::eType, 1);
         e.set(print_data, SPrintData::iLineNumber, line_number);
-        e.set(print_data, SPrintData::fDie, die);
+        e.set(print_data, SPrintData::fDie, x87_quiet(die));
         e.set(print_data, SPrintData::iFont, font);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), print_block);
@@ -1203,20 +1203,21 @@ pub fn create(
             scale = e.global(WIDE_SCALE);
         }
         let half_width: f64 = e.global(SCREEN_HALF_WIDTH);
-        let x = crate::native::to_float((f64::from(x) - half_width) * f64::from(scale));
+        let offset = x87_sub(f64::from(x), half_width);
+        let x = f32::from_bits(x87_store32(x87_mul(offset, f64::from(scale))));
         let screen = typed_call!(
             crate::interface::FAMILY,
             0x0070_6df0,
             crate::interface::interface_cpp_p2::interface_get_screen_height(e)
         );
-        let up = f64::from(screen) - f64::from(y);
+        let up = x87_sub(f64::from(screen), f64::from(y));
         let half = typed_call!(
             crate::interface::FAMILY,
             0x0070_6df0,
             crate::interface::interface_cpp_p2::interface_get_screen_height(e)
         );
         let divisor: f64 = e.global(TWO_DOUBLE);
-        let y = crate::native::to_float(up - f64::from(half) / divisor);
+        let y = f32::from_bits(x87_store32(x87_sub(up, x87_div(f64::from(half), divisor))));
         let alignment = match justify {
             3 => 4u32,
             2 => 2u32,
@@ -1583,7 +1584,8 @@ pub fn update_floating(e: &mut Engine, node: Ptr, text: u32, height: i32, die: f
                 let element = e.mem.u32(cursor + 8);
                 cursor = e.mem.u32(cursor);
                 if e.mem.u32(element + DebugTextData::spNode.off) == wanted {
-                    e.mem.set_f32(element + DebugTextData::fDie.off, die);
+                    e.mem
+                        .set_f32(element + DebugTextData::fDie.off, x87_quiet(die));
                     return true;
                 }
             }

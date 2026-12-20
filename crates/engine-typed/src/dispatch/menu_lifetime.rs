@@ -2,11 +2,9 @@
 use engine_core::prelude::*;
 
 pub use super::menu_archive::Menu;
-use engine_core::units::platform::MEMORY_MANAGER;
 
 const MENU_VTABLE: u32 = 0x0109_5484;
 const MENU_OPEN_BYTES: u32 = 0x011f_308f;
-const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const TEMPLATE_LIST_CLEAR_00AE83E0: u32 = 0x00ae_83e0;
 const MAIN_GLOBAL_011DEA0C: u32 = 0x011d_ea0c;
 
@@ -75,7 +73,7 @@ pub fn destroy(e: &mut Engine, this: Ptr<Menu>) {
                     0x00a0_c190,
                     crate::dispatch::templates::destroy_template(e, crate::word_as(template))
                 );
-                e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, template]);
+                super::tile::deallocate(e, template);
             }
             node = e.mem.u32(node.wrapping_add(4));
         }

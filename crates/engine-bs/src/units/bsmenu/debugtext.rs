@@ -1456,7 +1456,7 @@ pub fn debug_text_print(
             string_set(e, data.at(DebugTextData::pText).addr(), text);
             e.set(print_data, SPrintData::eType, 1);
             e.set(print_data, SPrintData::iLineNumber, line_number);
-            e.set(print_data, SPrintData::fDie, die);
+            e.set(print_data, SPrintData::fDie, x87_quiet(die));
             e.set(print_data, SPrintData::iFont, font);
             store_color(e, data, color);
             found = true;
@@ -1471,8 +1471,8 @@ pub fn debug_text_print(
             e.call(0x00a1_1880, &args![block]).ptr::<DebugTextData>()
         };
         string_set(e, data.at(DebugTextData::pText).addr(), text);
-        e.set(data, DebugTextData::fX, x);
-        e.set(data, DebugTextData::fY, y);
+        e.set(data, DebugTextData::fX, x87_quiet(x));
+        e.set(data, DebugTextData::fY, x87_quiet(y));
         e.set(data, DebugTextData::iJustify, justify);
         store_color(e, data, color);
         let print_block = allocate_block(e, 0x18);
@@ -1480,7 +1480,7 @@ pub fn debug_text_print(
         e.set(print_data, SPrintData::pTextData, data);
         e.set(print_data, SPrintData::eType, 1);
         e.set(print_data, SPrintData::iLineNumber, line_number);
-        e.set(print_data, SPrintData::fDie, die);
+        e.set(print_data, SPrintData::fDie, x87_quiet(die));
         e.set(print_data, SPrintData::iFont, font);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), print_block);
@@ -1524,12 +1524,13 @@ pub fn debug_text_create_debug_text(
             scale = e.global(WIDE_SCALE);
         }
         let half_width: f64 = e.global(SCREEN_HALF_WIDTH);
-        let x = ((x as f64 - half_width) * scale as f64) as f32;
+        let offset = x87_sub(f64::from(x), half_width);
+        let x = f32::from_bits(x87_store32(x87_mul(offset, f64::from(scale))));
         let screen = e.call(GET_SCREEN_HEIGHT, &[]).f32();
-        let up = screen as f64 - y as f64;
+        let up = x87_sub(f64::from(screen), f64::from(y));
         let half = e.call(GET_SCREEN_HEIGHT, &[]).f32();
         let divisor: f64 = e.global(TWO_DOUBLE);
-        let y = (up - half as f64 / divisor) as f32;
+        let y = f32::from_bits(x87_store32(x87_sub(up, x87_div(f64::from(half), divisor))));
         let alignment = match justify {
             3 => 4u32,
             2 => 2u32,
@@ -1869,7 +1870,8 @@ pub fn fn_00a10c00(e: &mut Engine, node: Ptr, text: u32, height: i32, die: f32) 
                 let element = e.mem.u32(cursor + 8);
                 cursor = e.mem.u32(cursor);
                 if e.mem.u32(element + DebugTextData::spNode.off) == wanted {
-                    e.mem.set_f32(element + DebugTextData::fDie.off, die);
+                    e.mem
+                        .set_f32(element + DebugTextData::fDie.off, x87_quiet(die));
                     return true;
                 }
             }
@@ -1978,7 +1980,7 @@ fn build_floating_text(
         };
         e.set(element, DebugTextData::fX, anchor as f32);
         e.set(element, DebugTextData::fY, anchor as f32);
-        e.set(element, DebugTextData::fDie, die);
+        e.set(element, DebugTextData::fDie, x87_quiet(die));
         string_set(e, element.at(DebugTextData::pText).addr(), text);
         set_node(e, element.addr() + DebugTextData::spNode.off, billboard);
         let this = e.call(0x00a0_d9e0, &args![1u32]).ptr::<DebugText>();

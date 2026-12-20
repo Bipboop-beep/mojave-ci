@@ -702,11 +702,21 @@ fn print() {
         0x00a0_f8b0,
         debug_queue::print(Ptr<DebugText>, u32, f32, f32, i32, i32, f32, i32, Ptr) -> u32
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag])
+    .setup(|e, c| {
         world(e);
         let this = new_debug_text(e);
         let text = put_text(e, "abc");
-        args![this, text, 10.0f32, 20.0f32, 2i32, 3i32, 4.5f32, 6i32, 0u32].to_vec()
+        let (x, y, die) = if c.word(0) == 0 {
+            (10.0f32, 20.0f32, 4.5f32)
+        } else {
+            (
+                f32::from_bits(0x7f80_0011),
+                f32::from_bits(0xff80_0022),
+                f32::from_bits(0x7f80_0033),
+            )
+        };
+        args![this, text, x, y, 2i32, 3i32, die, 6i32, 0u32].to_vec()
     })
     .run()
     .assert_same();
@@ -714,7 +724,8 @@ fn print() {
         0x00a0_f8b0,
         debug_queue::print(Ptr<DebugText>, u32, f32, f32, i32, i32, f32, i32, Ptr) -> u32
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0x4110_0000, 0x7f80_0033])])
+    .setup(|e, c| {
         world(e);
         let this = new_debug_text(e);
         let _first = queue(e, this, 1, "old", 10.0, 20.0, 2);
@@ -723,7 +734,49 @@ fn print() {
             e.mem.set_f32(colors + 4 * i as u32, *lane);
         }
         let text = put_text(e, "new");
-        args![this, text, 10.0f32, 20.0f32, 2i32, 5i32, 9.0f32, 7i32, colors].to_vec()
+        args![
+            this,
+            text,
+            10.0f32,
+            20.0f32,
+            2i32,
+            5i32,
+            c.word(0),
+            7i32,
+            colors
+        ]
+        .to_vec()
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn create_rounds_before_scaling_and_centering() {
+    check(entry!(
+        0x00a0_fe20,
+        debug_queue::create(Ptr<DebugText>, u32, f32, f32, i32, i32, Ptr) -> Ptr
+    ))
+    .control_words(&[0x007f, 0x027f])
+    .setup(|e, _| {
+        builder_world(e);
+        let this = new_debug_text(e);
+        e.mem.set_u8(WIDE_FLAG, 1);
+        e.register(GET_SCREEN_HEIGHT, |_, _| Ret {
+            st0: 720.0,
+            ..Ret::default()
+        });
+        e.register(UPDATE_PROPERTIES, |e, a| {
+            let expected = match engine_core::x87::control_word() {
+                0x007f => (0xc455_4cab, 0x43b3_f334),
+                0x027f => (0xc455_4caa, 0x43b3_f333),
+                word => panic!("unexpected control word {word:x}"),
+            };
+            assert_eq!((e.mem.u32(a[0] + 0x58), e.mem.u32(a[0] + 0x60)), expected);
+            ret(0)
+        });
+        let text = put_text(e, "hi");
+        args![this, text, 0.1f32, 0.1f32, 3i32, 0i32, 0u32].to_vec()
     })
     .run()
     .assert_same();
@@ -856,16 +909,18 @@ fn create_floating() {
 #[test]
 fn update_floating() {
     check(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0x4090_0000, 0x7f80_0033])])
+        .setup(|e, c| {
             let (_, node) = floating_world(e);
             let text = put_text(e, "msg");
 
-            args![node, text, 30i32, 4.5f32].to_vec()
+            args![node, text, 30i32, c.word(0)].to_vec()
         })
         .run()
         .assert_same();
     check(entry!(0x00a1_0c00, debug_queue::update_floating(Ptr, u32, i32, f32) -> bool))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0x40f0_0000, 0x7f80_0033])])
+        .setup(|e, c| {
             let (this, node) = floating_world(e);
             let billboard = new_node(e);
             let extra = new_extra(e, 30, 12, billboard);
@@ -878,7 +933,7 @@ fn update_floating() {
             e.set(list, NiTPointerList::m_pkHead, list_node);
             let text = put_text(e, "msg");
 
-            args![node, text, 30i32, 7.5f32].to_vec()
+            args![node, text, 30i32, c.word(0)].to_vec()
         })
         .run()
         .assert_same();
