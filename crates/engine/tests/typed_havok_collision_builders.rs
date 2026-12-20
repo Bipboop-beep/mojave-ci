@@ -1,6 +1,22 @@
 //! Differential fixtures for Havok collision and constraint building.
 use engine as _;
 type Observations<T> = std::rc::Rc<std::cell::RefCell<Vec<T>>>;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
+const MAX_FLOAT_BITS: u64 = 0x47ef_fffd_c000_0000;
+const LIMIT_SCALE_BITS: u64 = 0x3fa9_9999_a000_0000;
+const TINY_BITS: u64 = 0x3c9c_d2b2_a000_0000;
+
+fn fill_6b(e: &mut engine_core::Engine, addr: u32, len: u32) {
+    let mut off = 0u32;
+    while off + 4 <= len {
+        e.mem.set_u32(addr + off, 0x6b6b_6b6b);
+        off += 4;
+    }
+    while off < len {
+        e.mem.set_u8(addr + off, 0x6b);
+        off += 1;
+    }
+}
 mod hkpboxshape_agent {
     use engine_core::prelude::*;
     use engine_core::typed::diff::{Diff, Input};
@@ -642,8 +658,8 @@ mod hkpboxshape_geometry {
 
     fn the_box(e: &mut Engine) -> Ptr<HkpBoxShape> {
         let this = e.new_object::<HkpBoxShape>();
-        store_vec(e, this.addr() + HALF_EXTENTS, [1.0, 2.0, 3.0, 4.0]);
-        e.set(this, HkpBoxShape::m_radius, 0.5);
+        store_vec(e, this.addr() + HALF_EXTENTS, [1.3, 2.1, 2.7, 3.3]);
+        e.set(this, HkpBoxShape::m_radius, 0.3);
         this
     }
 
@@ -659,7 +675,7 @@ mod hkpboxshape_geometry {
             ) -> Ptr
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 4])])
         .setup(|e, case| {
@@ -674,20 +690,23 @@ mod hkpboxshape_geometry {
             e.set_global(MINUS_ONE, -1.0f32);
 
             let (from, to, hit_fraction) = (
-                [-5.0, 0.0, 0.0, 0.0],
-                [5.0, 0.0, 0.0, 0.0],
+                [-3.3, 0.7, -0.4, 0.0],
+                [4.1, -0.9, 1.3, 0.0],
                 case.word(0) as f32 * 0.25,
             );
 
             let this = the_box(e);
             let _stream = profile_stream(e);
             let input = e.mem.alloc(0x30);
+            crate::fill_6b(e, input, 0x30);
             store_vec(e, input, from);
             store_vec(e, input + 0x10, to);
             let output = e.mem.alloc(0x50);
+            crate::fill_6b(e, output, 0x50);
             e.mem.set_f32(output + 0x10, hit_fraction);
             e.mem.set_u32(output + 0x40, 3);
             let result = e.mem.alloc(8);
+            crate::fill_6b(e, result, 8);
             args![this, result, input, output].to_vec()
         })
         .run()
@@ -827,12 +846,16 @@ mod hkpbreakableconstraintdata_group {
             )
         ))
         .goes_by_address(&[0x00d4_e020])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[4, 5, 6])])
+        .inputs(&[Input::Of(&[4, 5, 6, 7])])
         .goes_by_address(&[X87_SQRT])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
+            e.set_global(0x0101_1d78, 0.0f32);
+            for lane in 0..4 {
+                e.mem.set_f32(0x010e_c7f0 + 4 * lane, 1.0);
+            }
             e.register_double(X87_SQRT, |_, a| {
                 let x = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
                 Ret {
@@ -841,7 +864,16 @@ mod hkpbreakableconstraintdata_group {
                 }
             });
             let log = Rc::default();
-            let (this, p) = callback_setup(e, &log, &[3.0, 4.0], case.word(0) as f32, 0);
+            let (this, p) = if case.word(0) == 7 {
+                let (this, p) = callback_setup(e, &log, &[1.3, 2.7, 0.6, 1.9, 0.4], 1.7, 1);
+                for word in 0..12u32 {
+                    e.mem
+                        .set_f32(p.runtime + 0x44 + 4 * word, 0.3 + 0.7 * word as f32);
+                }
+                (this, p)
+            } else {
+                callback_setup(e, &log, &[3.0, 4.0], case.word(0) as f32, 0)
+            };
             args![this, p.params].to_vec()
         })
         .run()
@@ -1008,23 +1040,39 @@ mod hkpbroadphaseborder_group {
             0x00d0_7de0,
             0x00c9_36a0,
         ])
-        .allow_nan_payloads()
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
             let log = Rc::default();
+            let alt_world = e.mem.alloc(0x340);
+            for (offset, word) in [(0x310, 21), (0x314, 22), (0x318, 23), (0x31c, 24)] {
+                e.mem.set_u32(alt_world + offset, word);
+            }
+            for (offset, word) in [(0x320, 31), (0x324, 32), (0x328, 33), (0x32c, 34)] {
+                e.mem.set_u32(alt_world + offset, word);
+            }
             log_callees(
                 e,
                 &log,
                 &[
                     ADD_REFERENCE,
-                    ADD_WORLD_DELETION_LISTENER,
                     ADD_POST_SIMULATION_LISTENER,
                     ADD_OVERLAP_LISTENER,
                     ADD_PHANTOM,
                 ],
             );
+            let sink = Rc::clone(&log);
+            let rewrite_world = case.word(0) == 2;
+            e.register_double(ADD_WORLD_DELETION_LISTENER, move |e, a| {
+                sink.borrow_mut()
+                    .push((ADD_WORLD_DELETION_LISTENER, a.to_vec()));
+                if rewrite_world {
+                    // `a[1]` is `border + 8`; rewrite `border + 0x14` (world) after the call.
+                    e.mem.set_u32(a[1] + 0xc, alt_world);
+                }
+                Ret::default()
+            });
             let _allocator = memory(e, &log);
             let sink = Rc::clone(&log);
             e.register_double(AABB_PHANTOM_CONSTRUCT, move |e, a| {
@@ -1090,19 +1138,30 @@ mod hkpbuildjacobianfromatoms_link {
         let atom = e.mem.alloc(0x10);
         e.mem.set_u8(atom + 3, kind);
         e.mem.set_f32(atom + 4, limit);
-        e.mem.set_f32(ATOM_SCALE_TABLE + 4 * u32::from(kind), 0.25);
+        e.mem.set_f32(ATOM_SCALE_TABLE + 4 * u32::from(kind), 0.3);
         let (body_a, body_b) = (e.mem.alloc(0x100), e.mem.alloc(0x100));
+        store_vec(e, body_a + 0x30, [1.3, 1.1, 0.9, 0.7]);
+        store_vec(e, body_b + 0x30, [2.3, 1.9, 1.7, 0.4]);
+        for body in [body_a, body_b] {
+            store_vec(e, body + 0x50, [1.0, 0.0, 0.0, 0.0]);
+            store_vec(e, body + 0x60, [0.0, 1.0, 0.0, 0.0]);
+            store_vec(e, body + 0x70, [0.0, 0.0, 1.0, 0.0]);
+        }
         let info = e.mem.alloc(0x80);
-        e.mem.set_f32(info + 0x20, 2.0);
-        e.mem.set_f32(info + 0x24, 1.0);
+        e.mem.set_f32(info + 0x20, 2.3);
+        e.mem.set_f32(info + 0x24, 1.7);
         e.mem.set_u32(info + 0x30, body_a);
         e.mem.set_u32(info + 0x34, body_b);
 
-        e.mem.set_f32(body_a + 0x44, 1.0);
-        e.mem.set_f32(body_b + 0x40, 1.0);
+        e.mem.set_f32(body_a + 0x44, 1.1);
+        e.mem.set_f32(body_b + 0x40, 1.3);
         let (a, b) = (e.mem.alloc(0x40), e.mem.alloc(0x40));
-        e.mem.set_f32(b + 0x30, 1.0);
+        store_vec(e, a + 0x30, [0.2, 0.5, -0.3, 0.0]);
+        store_vec(e, b + 0x30, [1.3, -0.7, 0.4, 0.0]);
         let records = e.mem.alloc(0x200);
+        for word in 0..0x80u32 {
+            e.mem.set_u32(records + 4 * word, 0x4000_0000);
+        }
         let cursor = e.mem.alloc(8);
         e.mem.set_u32(cursor, records);
         Scene {
@@ -1143,7 +1202,7 @@ mod hkpbuildjacobianfromatoms_link {
             0x00d6_ced0,
             hkpbuildjacobianfromatoms_link::the_atom_supplies_the_limit_and_the_scale_of_three_records(Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
         .goes_by_address(&[0x00d6_c630])
@@ -1152,7 +1211,7 @@ mod hkpbuildjacobianfromatoms_link {
 
         e.map(0x0100_0000, 0x0030_0000);
         e.set_global(EPSILON, 1.1920929e-7f64);
-        e.set_global(MAX_FLOAT, f64::from(f32::MAX));
+        e.set_global(MAX_FLOAT, f64::from_bits(crate::MAX_FLOAT_BITS));
         for (i, axis) in [
             [1.0f32, 0.0, 0.0, 0.0],
             [0.0, 1.0, 0.0, 0.0],
@@ -1168,13 +1227,18 @@ mod hkpbuildjacobianfromatoms_link {
         }
 
         e.register(ROTATE_ANGULAR, |e, a| {
-            for (lane, value) in [1.0f32, 0.0, 0.0, 0.0].into_iter().enumerate() {
+            for (lane, value) in [1.3f32, -0.7, 0.4, 0.0].into_iter().enumerate() {
                 e.mem.set_f32(a[0] + 4 * lane as u32, value);
             }
             Ret::default()
         });
 
-        let s = scene(e, if case.word(0)==0 {0.5} else {f32::MAX}, 3);
+        let limit = if case.word(0) == 0 {
+            0.7
+        } else {
+            f64::from_bits(crate::MAX_FLOAT_BITS) as f32
+        };
+        let s = scene(e, limit, 3);
 args![s.atom, s.info, s.a, s.b, s.cursor].to_vec()
 })
 .run()
@@ -1190,28 +1254,70 @@ args![s.atom, s.info, s.a, s.b, s.cursor].to_vec()
             )
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
-        .inputs(&[Input::Of(&[0, 0x1111_1111])])
+        .inputs(&[Input::Of(&[0, 0x1111_1111, 0x14])])
         .setup(|e, case| {
             e.map(0x0100_0000, 0x0030_0000);
-            e.set_global(EPSILON, 1.1920929e-7f64);
+            e.set_global(EPSILON, f64::from_bits(0x3e80_0000_0000_0000));
+            e.set_global(0x0104_da4c, f32::EPSILON);
+            e.set_global(0x0101_1d78, 0.0f32);
+            e.set_global(0x0101_6248, 0.5f32);
+            e.set_global(0x0101_7718, 3.0f32);
+            for lane in 0..4u32 {
+                e.mem.set_u32(0x010c_44d0 + 4 * lane, 0x8000_0000);
+            }
+            for axis in 0..3u32 {
+                let mut vector = [0.0f32; 4];
+                vector[axis as usize] = 1.0;
+                store_vec(e, AXIS_TABLE + 0x10 * axis, vector);
+            }
 
             let info = e.mem.alloc(0x80);
+            e.mem.set_f32(info + 8, 1.7);
+            e.mem.set_f32(info + 0x24, 5.1);
             e.mem.set_u32(info + 0x60, case.word(0));
             e.mem.set_u32(info + 0x64, 0x2222_2222);
             e.mem.set_u32(info + 0x6c, 0x3333_3333);
             e.mem.set_u32(info + 0x70, 0x4444_4444);
             let (body_b, body_a) = (identity_body(e), identity_body(e));
-            e.mem.set_u32(info + 0x38, body_b);
-            e.mem.set_u32(info + 0x3c, body_a);
-
-            let atom = e.mem.alloc(0x90);
-            e.mem.set_u16(atom, 2);
             let records = e.mem.alloc(0x100);
+            e.mem.set_f32(records, 2.0);
+            e.mem.set_f32(records + 0x10, 2.0);
             let cursor = e.mem.alloc(8);
             e.mem.set_u32(cursor, records);
-            args![atom, 0x90u32, info, cursor].to_vec()
+            if case.word(0) == 0x14 {
+                let phys_a = e.mem.alloc(0x80);
+                let phys_b = e.mem.alloc(0x80);
+                store_vec(e, phys_a + 0x30, [1.3, 1.1, 0.9, 0.7]);
+                store_vec(e, phys_a + 0x40, [0.1, 0.2, 0.3, 0.0]);
+                store_vec(e, phys_b + 0x30, [2.3, 1.9, 1.7, 0.4]);
+                store_vec(e, phys_b + 0x40, [-0.2, 0.4, -0.1, 0.0]);
+                for body in [phys_a, phys_b] {
+                    store_vec(e, body + 0x50, [1.0, 0.0, 0.0, 0.0]);
+                    store_vec(e, body + 0x60, [0.0, 1.0, 0.0, 0.0]);
+                    store_vec(e, body + 0x70, [0.0, 0.0, 1.0, 0.0]);
+                }
+                store_vec(e, body_a + 0x30, [0.3, 1.1, -0.4, 0.0]);
+                store_vec(e, body_b + 0x30, [-0.2, 0.5, 0.7, 0.0]);
+                e.mem.set_u32(info + 0x30, phys_a);
+                e.mem.set_u32(info + 0x34, phys_b);
+                e.mem.set_u32(info + 0x38, body_b);
+                e.mem.set_u32(info + 0x3c, body_a);
+                let atom = e.mem.alloc(0x40);
+                e.mem.set_u16(atom, 0x14);
+                store_vec(e, atom + 0x10, [3.4, 1.7, 0.9, 0.0]);
+                store_vec(e, atom + 0x20, [0.6, -4.1, -0.3, 0.0]);
+                e.mem.set_f32(atom + 0x30, 1.3);
+                e.mem.set_f32(atom + 0x34, 2.3);
+                args![atom, 0x40u32, info, cursor].to_vec()
+            } else {
+                e.mem.set_u32(info + 0x38, body_b);
+                e.mem.set_u32(info + 0x3c, body_a);
+                let atom = e.mem.alloc(0x90);
+                e.mem.set_u16(atom, 2);
+                args![atom, 0x90u32, info, cursor].to_vec()
+            }
         })
         .run()
         .assert_same();
@@ -1229,7 +1335,7 @@ mod hkpbuildjacobianfromatoms_manifold {
             hkpbuildjacobianfromatoms_manifold::begin_angular_motor(Ptr, Ptr, Ptr, Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -1245,11 +1351,15 @@ mod hkpbuildjacobianfromatoms_manifold {
             let record = e.mem.alloc(0x30);
             let axis = e.mem.alloc(16);
             let out = e.mem.alloc(4);
-            e.mem.set_f32(axis, case.word(0) as f32);
+            e.mem.set_f32(axis, case.word(0) as f32 + 0.3);
+            e.mem.set_f32(axis + 4, -0.7);
+            e.mem.set_f32(axis + 8, 0.4);
             for offset in [0x30, 0x34] {
                 let body = e.mem.alloc(0x90);
                 e.mem.set_u32(info + offset, body);
-                e.mem.set_f32(body + 0x30, 2.0);
+                e.mem.set_f32(body + 0x30, 2.3);
+                e.mem.set_f32(body + 0x34, 1.7);
+                e.mem.set_f32(body + 0x38, 0.9);
                 for i in 0..3 {
                     e.mem.set_f32(body + 0x50 + i * 20, 1.0);
                 }
@@ -1269,7 +1379,7 @@ mod hkpbuildjacobianfromatoms_manifold {
             )
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -1285,11 +1395,15 @@ mod hkpbuildjacobianfromatoms_manifold {
             let record = e.mem.alloc(0x30);
             let axis = e.mem.alloc(16);
             let out = e.mem.alloc(4);
-            e.mem.set_f32(axis, case.word(0) as f32);
+            e.mem.set_f32(axis, case.word(0) as f32 + 0.3);
+            e.mem.set_f32(axis + 4, -0.7);
+            e.mem.set_f32(axis + 8, 0.4);
             for offset in [0x30, 0x34] {
                 let body = e.mem.alloc(0x90);
                 e.mem.set_u32(info + offset, body);
-                e.mem.set_f32(body + 0x30, 2.0);
+                e.mem.set_f32(body + 0x30, 2.3);
+                e.mem.set_f32(body + 0x34, 1.7);
+                e.mem.set_f32(body + 0x38, 0.9);
                 for i in 0..3 {
                     e.mem.set_f32(body + 0x50 + i * 20, 1.0);
                 }
@@ -1636,13 +1750,13 @@ mod hkpbuildjacobianfromatoms_spatial {
     }
 
     fn info(e: &mut Engine) -> u32 {
-        let first = body(e, [1.0; 3], [0.0; 4]);
-        let second = body(e, [2.0; 3], [0.0; 4]);
+        let first = body(e, [1.3, 1.1, 0.9], [0.1, 0.2, 0.3, 0.0]);
+        let second = body(e, [2.3, 1.9, 1.7], [-0.2, 0.4, -0.1, 0.0]);
         let info = e.mem.alloc(0x80);
-        e.mem.set_f32(info + 4, 0.5);
-        e.mem.set_f32(info + 8, 1.5);
-        e.mem.set_f32(info + 0x20, 2.0);
-        e.mem.set_f32(info + 0x24, 5.0);
+        e.mem.set_f32(info + 4, 0.3);
+        e.mem.set_f32(info + 8, 1.7);
+        e.mem.set_f32(info + 0x20, 2.3);
+        e.mem.set_f32(info + 0x24, 5.1);
         e.mem.set_u32(info + 0x30, first);
         e.mem.set_u32(info + 0x34, second);
         info
@@ -1650,16 +1764,16 @@ mod hkpbuildjacobianfromatoms_spatial {
 
     fn spring_points() -> [Vec4; 4] {
         [
-            [0.0, 1.0, 0.0, 0.0],
-            [0.0, 0.0, 0.0, 0.0],
-            [3.0, 1.0, 0.0, 0.0],
-            [0.0, -4.0, 0.0, 0.0],
+            [0.3, 1.1, -0.4, 0.0],
+            [-0.2, 0.5, 0.7, 0.0],
+            [3.4, 1.7, 0.9, 0.0],
+            [0.6, -4.1, -0.3, 0.0],
         ]
     }
 
     fn body(e: &mut Engine, inverse: [f32; 3], position: Vec4) -> u32 {
         let body = e.mem.alloc(0x80);
-        store_vec(e, body + 0x30, [inverse[0], inverse[1], inverse[2], 0.5]);
+        store_vec(e, body + 0x30, [inverse[0], inverse[1], inverse[2], 0.7]);
         store_vec(e, body + 0x40, position);
         for axis in 0..3u32 {
             let mut row = [0.0f32; 4];
@@ -1687,7 +1801,7 @@ mod hkpbuildjacobianfromatoms_spatial {
             hkpbuildjacobianfromatoms_spatial::the_length_record_of_three_blocks_matches_the_one_block_form(Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1,2])])
         .setup(|e, case| {
@@ -1703,8 +1817,8 @@ mod hkpbuildjacobianfromatoms_spatial {
         e.set_global(TWO_PI, f64::from_bits(0x4019_21fb_6000_0000));
         e.set_global(MINUS_ONE, -1.0f64);
         e.set_global(HALF, 0.5f64);
-        e.set_global(TINY, 1e-16f64);
-        e.set_global(LIMIT_SCALE, 0.25f64);
+        e.set_global(TINY, f64::from_bits(crate::TINY_BITS));
+        e.set_global(LIMIT_SCALE, f64::from_bits(crate::LIMIT_SCALE_BITS));
         e.set_global(MINUS_ONE_FLOAT, -1.0f32);
         for lane in 0..4 {
             e.mem.set_u32(SIGN_MASK + 4 * lane, 0x8000_0000);
@@ -1732,22 +1846,24 @@ mod hkpbuildjacobianfromatoms_spatial {
         for (index, point) in points.into_iter().enumerate() {
             store_vec(e, block + 0x10 * index as u32, point);
         }
-        e.mem.set_f32(block + 0x40, case.word(0) as f32);
-        e.mem.set_f32(block + 0x44, 2.0);
+        e.mem.set_f32(block + 0x40, case.word(0) as f32 + 0.3);
+        e.mem.set_f32(block + 0x44, 2.3);
         let record = e.mem.alloc(0x80);
+        e.mem.set_f32(record, 2.0);
         let cursor = cell(e, record);
         e.call(0x00d6_e300, &args![block, info, cursor]);
         let _expected: Vec<u32> = (0..0x10).map(|n| e.mem.u32(record + 4 * n)).collect();
         let first = e.mem.alloc(0x40);
         store_vec(e, first + 0x10, points[2]);
         store_vec(e, first + 0x20, points[3]);
-        e.mem.set_f32(first + 0x30, 1.0);
-        e.mem.set_f32(first + 0x34, 2.0);
+        e.mem.set_f32(first + 0x30, 1.3);
+        e.mem.set_f32(first + 0x34, 2.3);
         let second = e.mem.alloc(0x40);
         store_vec(e, second + 0x30, points[0]);
         let third = e.mem.alloc(0x40);
         store_vec(e, third + 0x30, points[1]);
         let other = e.mem.alloc(0x80);
+        e.mem.set_f32(other, 2.0);
         let other_cursor = cell(e, other);
 args![Ptr::<()>::new(first),
             Ptr::<()>::new(second),
@@ -1766,7 +1882,7 @@ args![Ptr::<()>::new(first),
             hkpbuildjacobianfromatoms_spatial::both_header_records_hold_the_ids_the_value_and_the_flag(Ptr, Ptr, f32, u8)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,7])])
         .setup(|e, case| {
@@ -1774,7 +1890,7 @@ args![Ptr::<()>::new(first),
 
         e.map(0x0100_0000, 0x0030_0000);
         e.set_global(EPSILON, f64::from(f32::EPSILON));
-        e.set_global(MAX_FLOAT, f64::from(f32::MAX));
+        e.set_global(MAX_FLOAT, f64::from_bits(crate::MAX_FLOAT_BITS));
         for axis in 0..3u32 {
             let mut vector = [0.0f32; 4];
             vector[axis as usize] = 1.0;
@@ -1855,25 +1971,29 @@ mod hkpbuildjacobianfromatoms_sweep {
     }
 
     fn spin_info(e: &mut Engine, spin: bool) -> u32 {
-        let first = spin_body(e, [0.0; 4], [1.0, 1.0, 1.0, 0.5], [0.0; 4]);
-        let angular = if spin { [0.0, 0.0, 1.0, 0.0] } else { [0.0; 4] };
-        let second = spin_body(e, [0.0; 4], [2.0, 2.0, 2.0, 0.5], angular);
+        let first = spin_body(e, [0.1, 0.2, 0.3, 0.0], [1.3, 1.1, 0.9, 0.7], [0.0; 4]);
+        let angular = if spin {
+            [0.3, -0.7, 1.1, 0.0]
+        } else {
+            [0.0; 4]
+        };
+        let second = spin_body(e, [-0.2, 0.4, -0.1, 0.0], [2.3, 1.9, 1.7, 0.4], angular);
         let info = e.mem.alloc(0x80);
-        e.mem.set_f32(info + 0x20, 2.0);
-        e.mem.set_f32(info + 0x24, 5.0);
+        e.mem.set_f32(info + 0x20, 2.3);
+        e.mem.set_f32(info + 0x24, 5.1);
         e.mem.set_u32(info + 0x30, first);
         e.mem.set_u32(info + 0x34, second);
         info
     }
 
     fn info(e: &mut Engine) -> u32 {
-        let first = body(e, [1.0; 3], [0.0; 4]);
-        let second = body(e, [2.0; 3], [0.0; 4]);
+        let first = body(e, [1.3, 1.1, 0.9], [0.1, 0.2, 0.3, 0.0]);
+        let second = body(e, [2.3, 1.9, 1.7], [-0.2, 0.4, -0.1, 0.0]);
         let info = e.mem.alloc(0x80);
-        e.mem.set_f32(info + 4, 0.5);
-        e.mem.set_f32(info + 8, 1.5);
-        e.mem.set_f32(info + 0x20, 2.0);
-        e.mem.set_f32(info + 0x24, 5.0);
+        e.mem.set_f32(info + 4, 0.3);
+        e.mem.set_f32(info + 8, 1.7);
+        e.mem.set_f32(info + 0x20, 2.3);
+        e.mem.set_f32(info + 0x24, 5.1);
         e.mem.set_u32(info + 0x30, first);
         e.mem.set_u32(info + 0x34, second);
         info
@@ -1895,7 +2015,7 @@ mod hkpbuildjacobianfromatoms_sweep {
 
     fn body(e: &mut Engine, inverse: [f32; 3], position: Vec4) -> u32 {
         let body = e.mem.alloc(0x80);
-        store_vec(e, body + 0x30, [inverse[0], inverse[1], inverse[2], 0.5]);
+        store_vec(e, body + 0x30, [inverse[0], inverse[1], inverse[2], 0.7]);
         store_vec(e, body + 0x40, position);
         for axis in 0..3u32 {
             let mut row = [0.0f32; 4];
@@ -1955,7 +2075,7 @@ mod hkpbuildjacobianfromatoms_sweep {
         e.mem.set_u8(atom + 3, 0);
         e.mem.set_u16(atom + 4, 0x10);
         e.mem.set_u16(atom + 6, 0x14);
-        e.mem.set_f32(atom + 0xc, 3.0);
+        e.mem.set_f32(atom + 0xc, 3.3);
         e.mem.set_u32(atom + 0x10, 0xabc);
         atom
     }
@@ -1978,10 +2098,10 @@ mod hkpbuildjacobianfromatoms_sweep {
 
     fn spring_points() -> [Vec4; 4] {
         [
-            [0.0, 1.0, 0.0, 0.0],
-            [0.0, 0.0, 0.0, 0.0],
-            [3.0, 1.0, 0.0, 0.0],
-            [0.0, -4.0, 0.0, 0.0],
+            [0.3, 1.1, -0.4, 0.0],
+            [-0.2, 0.5, 0.7, 0.0],
+            [3.4, 1.7, 0.9, 0.0],
+            [0.6, -4.1, -0.3, 0.0],
         ]
     }
 
@@ -2033,8 +2153,8 @@ mod hkpbuildjacobianfromatoms_sweep {
         e.set_global(TWO_PI, f64::from_bits(0x4019_21fb_6000_0000));
         e.set_global(MINUS_ONE, -1.0f64);
         e.set_global(HALF, 0.5f64);
-        e.set_global(TINY, 1e-16f64);
-        e.set_global(LIMIT_SCALE, 0.25f64);
+        e.set_global(TINY, f64::from_bits(crate::TINY_BITS));
+        e.set_global(LIMIT_SCALE, f64::from_bits(crate::LIMIT_SCALE_BITS));
         e.set_global(MINUS_ONE_FLOAT, -1.0f32);
         for lane in 0..4 {
             e.mem.set_u32(SIGN_MASK + 4 * lane, 0x8000_0000);
@@ -2060,7 +2180,7 @@ mod hkpbuildjacobianfromatoms_sweep {
     fn axis_globals(e: &mut Engine) {
         e.map(0x0100_0000, 0x0030_0000);
         e.set_global(EPSILON, f64::from(f32::EPSILON));
-        e.set_global(MAX_FLOAT, f64::from(f32::MAX));
+        e.set_global(MAX_FLOAT, f64::from_bits(crate::MAX_FLOAT_BITS));
         for axis in 0..3u32 {
             let mut vector = [0.0f32; 4];
             vector[axis as usize] = 1.0;
@@ -2080,7 +2200,7 @@ mod hkpbuildjacobianfromatoms_sweep {
             )
         ))
         .goes_by_address(&[0x004b_4ab0])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -2093,17 +2213,24 @@ mod hkpbuildjacobianfromatoms_sweep {
             e.mem.set_u32(info + 0x60, 0x1234);
             let list = e.mem.alloc(0x20);
             e.mem.set_u32(info + 0x68, list);
-            let a = point(e, [case.word(0) as f32, 0.0, 0.0, 0.0]);
-            let b = point(e, [3.0, 0.0, 0.0, 0.0]);
+            let a = point(e, [case.word(0) as f32 + 0.3, -0.7, 0.4, 0.0]);
+            let b = point(e, [3.3, 1.1, -0.6, 0.0]);
             let record = e.mem.alloc(0x90);
+            for word in 0..0x24u32 {
+                e.mem.set_u32(record + 4 * word, 0x4000_0000);
+            }
             let cursor = cell(e, record);
             args![
                 Ptr::<()>::new(info),
                 Ptr::<()>::new(a),
                 Ptr::<()>::new(b),
                 Ptr::<()>::new(cursor),
-                f32::MAX,
-                4.0
+                if case.word(0) == 0 {
+                    f64::from_bits(crate::MAX_FLOAT_BITS) as f32
+                } else {
+                    0.7
+                },
+                4.3
             ]
             .to_vec()
         })
@@ -2118,7 +2245,7 @@ mod hkpbuildjacobianfromatoms_sweep {
             hkpbuildjacobianfromatoms_sweep::plain_axis_records_carry_the_axis_the_angular_terms_and_the_mass(Ptr, Ptr, Ptr, Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1,2])])
         .setup(|e, case| {
@@ -2127,8 +2254,8 @@ mod hkpbuildjacobianfromatoms_sweep {
         axis_globals(e);
 
         let info = spin_info(e, false);
-        let a = point(e, [case.word(0) as f32, 0.0, 0.0, 0.0]);
-        let b = point(e, [3.0, 0.0, 0.0, 0.0]);
+        let a = point(e, [case.word(0) as f32 + 0.3, -0.7, 0.4, 0.0]);
+        let b = point(e, [3.3, 1.1, -0.6, 0.0]);
         let record = e.mem.alloc(0x90);
 args![Ptr::<()>::new(a),
             Ptr::<()>::new(b),
@@ -2148,21 +2275,22 @@ args![Ptr::<()>::new(a),
             )
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 2])])
         .setup(|e, case| {
             axis_globals(e);
 
             let info = spin_info(e, false);
-            e.mem.set_f32(info + 8, 1.5);
+            e.mem.set_f32(info + 8, 1.7);
             let input = e.mem.alloc(0x40);
-            store_vec(e, input, [1.0, 0.0, 0.0, 0.0]);
-            e.mem.set_f32(input + 0x10, case.word(0) as f32);
-            e.mem.set_f32(input + 0x14, 3.0);
-            e.mem.set_f32(input + 0x18, 4.0);
-            e.mem.set_f32(input + 0x1c, 0.5);
+            store_vec(e, input, [1.3, -0.7, 0.4, 0.0]);
+            e.mem.set_f32(input + 0x10, case.word(0) as f32 + 0.3);
+            e.mem.set_f32(input + 0x14, 3.7);
+            e.mem.set_f32(input + 0x18, 4.3);
+            e.mem.set_f32(input + 0x1c, 0.7);
             let record = e.mem.alloc(0x40);
+            e.mem.set_f32(record, 2.0);
             let cursor = cell(e, record);
             args![
                 Ptr::<()>::new(input),
@@ -2184,22 +2312,22 @@ args![Ptr::<()>::new(a),
             )
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             axis_globals(e);
 
             let block = e.mem.alloc(0x40);
-            for (index, value) in [2.0f32, 7.0, 3.0, 4.0, 8.0, 9.0].into_iter().enumerate() {
+            for (index, value) in [2.3f32, 7.1, 3.7, 4.3, 8.9, 9.3].into_iter().enumerate() {
                 e.mem.set_f32(block + 4 * index as u32, value);
             }
             let state = e.mem.alloc(0x10);
-            e.mem.set_f32(state + 4, case.word(0) as f32 * 0.5);
-            e.mem.set_f32(state + 8, 10.0);
+            e.mem.set_f32(state + 4, (case.word(0) as f32 + 1.0) * 0.3);
+            e.mem.set_f32(state + 8, 10.7);
             let begin = e.mem.alloc(0x40);
             let record = e.mem.alloc(0x40);
-            e.mem.set_f32(record, 1.0);
+            e.mem.set_f32(record, 2.0);
             let cursor = cell(e, record);
             args![
                 Ptr::<()>::new(block),
@@ -2219,27 +2347,27 @@ args![Ptr::<()>::new(a),
             0x00d6_d2e0,
             hkpbuildjacobianfromatoms_sweep::the_angular_limit_record_wraps_the_angle_into_the_limit(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32
         ))
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
         .setup(|e, case| {
 
-        let angle = [0.5f64,5.0][case.word(0) as usize];
+        let angle = [0.7f64,5.3][case.word(0) as usize];
 
         solver_globals(e);
 
             let log = Log::default();
             atan2_double(e, &log, angle);
             let info = e.mem.alloc(0x80);
-            e.mem.set_f32(info + 0x40, 2.0);
+            e.mem.set_f32(info + 0x40, 2.3);
             let limits = e.mem.alloc(0x20);
-            e.mem.set_f32(limits + 4, 1.0);
+            e.mem.set_f32(limits + 4, 1.3);
             e.mem.set_u32(info + 0x64, limits);
             let atom = e.mem.alloc(0x20);
             e.mem.set_u8(atom + 2, 1);
-            e.mem.set_f32(atom + 4, 0.25);
-            e.mem.set_f32(atom + 8, 0.75);
-            e.mem.set_f32(atom + 0xc, 3.0);
+            e.mem.set_f32(atom + 4, 0.3);
+            e.mem.set_f32(atom + 8, 0.7);
+            e.mem.set_f32(atom + 0xc, 3.1);
             let (rows_a, rows_b) = (identity(e), identity(e));
             let record = e.mem.alloc(0x40);
 args![Ptr::<()>::new(atom),
@@ -2258,25 +2386,25 @@ args![Ptr::<()>::new(atom),
             0x00d6_d450,
             hkpbuildjacobianfromatoms_sweep::the_summed_axis_record_normalises_the_sum_or_keeps_the_second_axis(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32
         ))
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
         .setup(|e, case| {
 
-        let second_axis = [[1.0f32,0.0,0.0],[-1.0,0.0,0.0]][case.word(0) as usize];
+        let second_axis = [[1.3f32,0.7,-0.4],[-1.0,0.0,0.0]][case.word(0) as usize];
 
         solver_globals(e);
 
             let log = Log::default();
-            atan2_double(e, &log, 0.5);
+            atan2_double(e, &log, 0.53);
             let info = e.mem.alloc(0x80);
-            e.mem.set_f32(info + 0x40, 2.0);
+            e.mem.set_f32(info + 0x40, 2.3);
             let atom = e.mem.alloc(0x20);
             e.mem.set_u8(atom + 3, 0);
             e.mem.set_u8(atom + 4, 1);
-            e.mem.set_f32(atom + 8, 0.25);
-            e.mem.set_f32(atom + 0xc, 0.75);
-            e.mem.set_f32(atom + 0x10, 4.0);
+            e.mem.set_f32(atom + 8, 0.3);
+            e.mem.set_f32(atom + 0xc, 0.7);
+            e.mem.set_f32(atom + 0x10, 4.3);
             let (base_a, base_b) = (identity(e), identity(e));
             store_vec(
                 e,
@@ -2300,7 +2428,7 @@ args![Ptr::<()>::new(base_a),
             0x00d6_d5d0,
             hkpbuildjacobianfromatoms_sweep::the_two_axis_record_scales_the_angle_and_signs_the_axis(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32
         ))
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
         .goes_by_address(&[X87_SQRT])
@@ -2311,7 +2439,7 @@ args![Ptr::<()>::new(base_a),
         solver_globals(e);
 
         let log = Log::default();
-        atan2_double(e, &log, 2.0);
+        atan2_double(e, &log, 2.3);
         e.register_double(X87_SQRT, |_, a| {
             let mut next = 0;
             Ret {
@@ -2320,19 +2448,19 @@ args![Ptr::<()>::new(base_a),
             }
         });
         let info = e.mem.alloc(0x80);
-        e.mem.set_f32(info + 0x40, 2.0);
-        e.mem.set_f32(info + 0xc, 0.5);
+        e.mem.set_f32(info + 0x40, 2.3);
+        e.mem.set_f32(info + 0xc, 0.7);
         let limits = e.mem.alloc(0x20);
-        e.mem.set_f32(limits + 4, -3.0);
-        e.mem.set_f32(limits + 8, 4.0);
+        e.mem.set_f32(limits + 4, -3.3);
+        e.mem.set_f32(limits + 8, 4.7);
         e.mem.set_u32(info + 0x64, limits);
         let atom = e.mem.alloc(0x20);
         e.mem.set_u8(atom + 3, 0);
         e.mem.set_u8(atom + 4, if parallel { 0 } else { 1 });
         e.mem.set_u8(atom + 5, 1);
-        e.mem.set_f32(atom + 8, 0.25);
-        e.mem.set_f32(atom + 0xc, 0.75);
-        e.mem.set_f32(atom + 0x10, 4.0);
+        e.mem.set_f32(atom + 8, 0.3);
+        e.mem.set_f32(atom + 0xc, 0.7);
+        e.mem.set_f32(atom + 0x10, 4.3);
         let (rows_a, rows_b) = (identity(e), identity(e));
         let record = e.mem.alloc(0x40);
         let ( _log, [atom, record, info, rows_a, rows_b]) = (log, [atom, record, info, rows_a, rows_b]);
@@ -2352,7 +2480,7 @@ args![Ptr::<()>::new(atom),
             0x00d6_d720,
             hkpbuildjacobianfromatoms_sweep::the_limit_variant_lowers_the_bound_by_the_angle_overshoot(Ptr, Ptr, Ptr, Ptr, Ptr) -> u32
         ))
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
         .goes_by_address(&[X87_SQRT])
@@ -2363,7 +2491,7 @@ args![Ptr::<()>::new(atom),
         solver_globals(e);
 
         let log = Log::default();
-        atan2_double(e, &log, 2.0);
+        atan2_double(e, &log, 2.3);
         e.register_double(X87_SQRT, |_, a| {
             let mut next = 0;
             Ret {
@@ -2372,19 +2500,20 @@ args![Ptr::<()>::new(atom),
             }
         });
         let info = e.mem.alloc(0x80);
-        e.mem.set_f32(info + 0x40, 2.0);
-        e.mem.set_f32(info + 0xc, 0.5);
+        e.mem.set_f32(info + 0x40, 2.3);
+        e.mem.set_f32(info + 0xc, 0.7);
         let limits = e.mem.alloc(0x20);
-        e.mem.set_f32(limits + 4, -3.0);
-        e.mem.set_f32(limits + 8, 4.0);
+        e.mem.set_f32(limits + 4, -3.3);
+        e.mem.set_f32(limits + 8, 4.7);
         e.mem.set_u32(info + 0x64, limits);
         let atom = e.mem.alloc(0x20);
         e.mem.set_u8(atom + 3, 0);
         e.mem.set_u8(atom + 4, if parallel { 0 } else { 1 });
         e.mem.set_u8(atom + 5, 1);
-        e.mem.set_f32(atom + 8, 0.25);
-        e.mem.set_f32(atom + 0xc, 0.75);
-        e.mem.set_f32(atom + 0x10, 4.0);
+        e.mem.set_u8(atom + 6, 8);
+        e.mem.set_f32(atom + 8, 0.3);
+        e.mem.set_f32(atom + 0xc, 0.7);
+        e.mem.set_f32(atom + 0x10, 4.3);
         let (rows_a, rows_b) = (identity(e), identity(e));
         let record = e.mem.alloc(0x40);
         let ( _, [atom, record, info, rows_a, rows_b]) = (log, [atom, record, info, rows_a, rows_b]);
@@ -2405,7 +2534,7 @@ args![Ptr::<()>::new(atom),
             hkpbuildjacobianfromatoms_sweep::friction_calls_the_builder_for_a_nonzero_value_and_otherwise_writes_a_record(Ptr, Ptr, Ptr, u32)
         ))
         .goes_by_address(&[0x00dc_efb0])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
         .setup(|e, case| {
@@ -2429,6 +2558,7 @@ args![Ptr::<()>::new(atom),
         let info = e.mem.alloc(0x80);
         e.mem.set_u32(info + 0x64, 0xabcd);
         let record = e.mem.alloc(0x20);
+        e.mem.set_f32(record, 2.0);
         let cursor = cell(e, record);
 args![Ptr::<()>::new(atom),
             Ptr::<()>::new(cursor),
@@ -2448,15 +2578,15 @@ args![Ptr::<()>::new(atom),
             )
         ))
         .goes_by_address(&[0x00dc_fff0])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             solver_globals(e);
 
             let log = Log::default();
-            atan2_double(e, &log, if case.word(0) == 0 { -0.75 } else { 0.75 });
-            motor_double(e, &log, [5.0, 7.0, 2.0, 4.0, 8.0, 9.0]);
+            atan2_double(e, &log, if case.word(0) == 0 { -0.73 } else { 0.73 });
+            motor_double(e, &log, [5.3, 7.1, 2.3, 4.7, 8.9, 9.3]);
             let info = info(e);
             let limits = e.mem.alloc(0x40);
             e.mem.set_u32(limits, 0x1111);
@@ -2488,15 +2618,15 @@ args![Ptr::<()>::new(atom),
             )
         ))
         .goes_by_address(&[0x00cd_5530, 0x00dc_fff0])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             solver_globals(e);
 
             let log = Log::default();
-            atan2_double(e, &log, 0.5);
-            motor_double(e, &log, [5.0, 7.0, 2.0, 4.0, 8.0, 9.0]);
+            atan2_double(e, &log, 0.53);
+            motor_double(e, &log, [5.3, 7.1, 2.3, 4.7, 8.9, 9.3]);
 
             e.register_double(SET_MUL_MAT3_MAT3, |e, a| {
                 for axis in 0..3u32 {
@@ -2538,7 +2668,7 @@ args![Ptr::<()>::new(atom),
             hkpbuildjacobianfromatoms_sweep::the_friction_atom_passes_a_block_or_appends_the_placeholder(Ptr, Ptr, Ptr, Ptr, Ptr)
         ))
         .goes_by_address(&[0x00dc_f100])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
         .setup(|e, case| {
@@ -2563,8 +2693,9 @@ args![Ptr::<()>::new(atom),
         let atom = e.mem.alloc(0x10);
         e.mem.set_u8(atom + 2, case.word(0) as u8);
         e.mem.set_u8(atom + 3, 1);
-        e.mem.set_f32(atom + 4, 0.5);
+        e.mem.set_f32(atom + 4, 0.3);
         let record = e.mem.alloc(0x20);
+        e.mem.set_f32(record, 2.0);
         let cursor = cell(e, record);
 args![Ptr::<()>::new(atom),
             Ptr::<()>::new(info),
@@ -2583,14 +2714,14 @@ args![Ptr::<()>::new(atom),
             hkpbuildjacobianfromatoms_sweep::the_length_record_holds_the_directions_arms_and_the_stretch(Ptr, Ptr, Ptr)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[1,2])])
         .setup(|e, case| {
 
 
         solver_globals(e);
-e.mem.set_f32(ANGLE_SCALE_TABLE+4,case.word(0) as f32);
+e.mem.set_f32(ANGLE_SCALE_TABLE+4,case.word(0) as f32 + 0.3);
 
         let points = spring_points();
         let info = info(e);
@@ -2598,9 +2729,10 @@ e.mem.set_f32(ANGLE_SCALE_TABLE+4,case.word(0) as f32);
         for (index, point) in points.into_iter().enumerate() {
             store_vec(e, block + 0x10 * index as u32, point);
         }
-        e.mem.set_f32(block + 0x40, 1.0);
-        e.mem.set_f32(block + 0x44, 2.0);
+        e.mem.set_f32(block + 0x40, 1.3);
+        e.mem.set_f32(block + 0x44, 2.3);
         let record = e.mem.alloc(0x80);
+        e.mem.set_f32(record, 2.0);
         let cursor = cell(e, record);
 args![Ptr::<()>::new(block), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_vec()
 })
@@ -2615,7 +2747,7 @@ args![Ptr::<()>::new(block), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_ve
             hkpbuildjacobianfromatoms_sweep::the_lowering_modifier_scales_the_info_copy_and_caps_the_node_entries(Ptr, Ptr, Ptr)
         ))
         .goes_by_address(&[0x00d7_2190])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,1])])
         .goes_by_address(&[0x00d6_f460])
@@ -2642,24 +2774,24 @@ args![Ptr::<()>::new(block), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_ve
             }
             let info = e.mem.alloc(0x80);
             for (offset, value) in [
-                (0, 2.0f32),
-                (4, 3.0),
-                (0x24, 5.0),
-                (0x40, 7.0),
-                (0x44, 11.0),
+                (0, 2.3f32),
+                (4, 3.7),
+                (0x24, 5.1),
+                (0x40, 7.3),
+                (0x44, 11.7),
             ] {
                 e.mem.set_f32(info + offset, value);
             }
             let (atom, node) = modifier_atom(e, kind);
-            e.mem.set_f32(atom + 0x20, 0.5);
-            e.mem.set_f32(atom + 0x24, 0.25);
+            e.mem.set_f32(atom + 0x20, 0.3);
+            e.mem.set_f32(atom + 0x24, 0.7);
             e.mem.set_u16(node + 4, 2);
             e.mem.set_u16(node + 6, 1);
             e.mem.set_u8(node + 0xa, 0x20);
-            e.mem.set_f32(node + 0x4c, 1.0);
-            e.mem.set_f32(node + 0x6c, 10.0);
+            e.mem.set_f32(node + 0x4c, 1.3);
+            e.mem.set_f32(node + 0x6c, 10.7);
             e.mem.set_f32(node + 0x60, 100.0);
-            e.mem.set_f32(node + 0x80, 5.0);
+            e.mem.set_f32(node + 0x80, 5.3);
             let record = e.mem.alloc(0x40);
             let cursor = cell(e, record + 0x10);
 args![Ptr::<()>::new(info), Ptr::<()>::new(atom), Ptr::<()>::new(cursor)].to_vec()
@@ -2826,7 +2958,7 @@ args![Ptr::<()>::new(atom), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_vec
             )
         ))
         .goes_by_address(&[0x00d7_2030, 0x00dc_edd0, 0x00d7_2190])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2890,7 +3022,7 @@ args![Ptr::<()>::new(atom), Ptr::<()>::new(info), Ptr::<()>::new(cursor)].to_vec
             hkpbuildjacobianfromatoms_sweep::both_header_records_hold_the_ids_the_value_and_the_flag(Ptr, Ptr, f32, u8)
         ))
         .family(&HAVOK)
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0,7])])
         .setup(|e, case| {
@@ -2921,7 +3053,7 @@ args![Ptr::<()>::new(info), Ptr::<()>::new(cursor), 1.5, case.word(0) as u8].to_
             )
         ))
         .goes_by_address(&[0x00dd_0260, 0x00dc_fff0, 0x00dd_03c0])
-        .allow_nan_payloads()
+        .control_words(crate::ROUNDING_BY_THREAD)
         .max_calls(2000)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -2936,7 +3068,7 @@ args![Ptr::<()>::new(info), Ptr::<()>::new(cursor), 1.5, case.word(0) as u8].to_
                 e.mem.set_f32(a[4], 0.125);
                 Ret::default()
             });
-            motor_double(e, &log, [5.0, 7.0, 2.0, 4.0, 8.0, 9.0]);
+            motor_double(e, &log, [5.3, 7.1, 2.3, 4.7, 8.9, 9.3]);
             spy(e, LINEAR_VELOCITY_COMMIT, &log);
             let info = e.mem.alloc(0x80);
             let limits = e.mem.alloc(0x40);
@@ -2944,18 +3076,19 @@ args![Ptr::<()>::new(info), Ptr::<()>::new(cursor), 1.5, case.word(0) as u8].to_
             e.mem.set_u32(limits + 4, 0x2222);
             e.mem.set_u32(info + 0x64, limits);
             let first = e.mem.alloc(0x40);
-            store_vec(e, first + 0x30, [4.0, 0.0, 0.0, 0.0]);
+            store_vec(e, first + 0x30, [4.3, -0.7, 0.4, 0.0]);
             let second = e.mem.alloc(0x40);
-            store_vec(e, second + 0x30, [1.0, 0.0, 0.0, 0.0]);
-            store_vec(e, second + 0x10, [1.0, 0.0, 0.0, 0.0]);
+            store_vec(e, second + 0x30, [1.1, 0.5, -0.3, 0.0]);
+            store_vec(e, second + 0x10, [1.3, 0.2, 0.4, 0.0]);
             let atom = e.mem.alloc(0x20);
             e.mem.set_u8(atom + 2, case.word(0) as u8);
             e.mem.set_u8(atom + 3, 1);
             e.mem.set_u16(atom + 4, 0x10);
             e.mem.set_u16(atom + 6, 0x14);
-            e.mem.set_f32(atom + 8, 2.5);
+            e.mem.set_f32(atom + 8, 2.7);
             e.mem.set_u32(atom + 0xc, 0xbeef);
             let record = e.mem.alloc(0x40);
+            e.mem.set_f32(record, 2.0);
             let cursor = cell(e, record);
             args![
                 Ptr::<()>::new(atom),

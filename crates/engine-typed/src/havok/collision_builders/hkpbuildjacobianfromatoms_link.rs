@@ -1,7 +1,6 @@
 use crate::havok::animation_tracks::cross;
 use crate::havok::box_contacts::hkpballgun_geometry::load_vec;
 use crate::havok::box_contacts::hkpballgun_geometry::store_vec;
-use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::bv_tree_agent3::zip_with;
 use crate::havok::capsule_triangle_agent::copy_vec;
 use crate::havok::contacts::shufps;
@@ -14,10 +13,9 @@ type Vec4 = [f32; 4];
 const ATOM_SCALE_TABLE: u32 = 0x010c_7948;
 
 pub(super) fn add_epsilon(e: &mut Engine, record: u32) {
-    let epsilon: f64 = e.global(EPSILON);
-    let old = x87_quiet(e.mem.f32(record));
-    e.mem
-        .set_f32(record, crate::native::to_float(f64::from(old) + epsilon));
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let old = x87_load32(e.mem.u32(record));
+    e.mem.set_u32(record, x87_store32(x87_add(old, epsilon)));
 }
 
 fn dispatch_atom(
@@ -209,22 +207,22 @@ fn angle_record(e: &mut Engine, fp: u32, cursor: Ptr) {
     let sum = angular_pair(e, fp + SCHEMA, fp + 0x120, record);
     e.mem.set_u32(fp + 0x298, sum.to_bits());
     let epsilon = epsilon_on_stack(e);
-    let mass = through_float(rounded(x87_load32(sum.to_bits()) + epsilon));
+    let mass = through_float(x87_add(x87_load32(sum.to_bits()), epsilon));
     fstp(e, fp + 0x10, mass);
-    fstp(e, record + 0xc, rounded(weight / mass));
+    fstp(e, record + 0xc, x87_div(weight, mass));
     let negated = -fld(e, fp + SCHEMA + 8);
     fstp(e, fp + 0x10, negated);
     let angle = fld(e, fp + 0x138);
     let c = fld(e, fp + 0x10);
-    fstp(e, record + 0x1c, rounded(angle * c));
+    fstp(e, record + 0x1c, x87_mul(angle, c));
     let record = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), record + 0x30);
-    let first = rounded(rounded(fld(e, fp + 0x130) * c) * weight);
+    let first = x87_mul(x87_mul(fld(e, fp + 0x130), c), weight);
     fstp(e, record + 0x20, first);
-    let second = rounded(rounded(c * m32(e, fp + 0x134)) * weight);
+    let second = x87_mul(x87_mul(c, m32(e, fp + 0x134)), weight);
     fstp(e, record + 0x24, second);
     fstp(e, record + 0x28, weight);
-    let sum = rounded(epsilon + m32(e, record));
+    let sum = x87_add(epsilon, m32(e, record));
     fstp(e, record, sum);
     e.mem.set_u8(record, 0xd);
 }
@@ -242,9 +240,9 @@ fn atom_angle_cone(e: &mut Engine, atom: u32, fp: u32) {
     e.mem.set_u32(fp + 0x278, length.to_bits());
     let loaded = x87_load32(length.to_bits());
     let normal = if compare_status(loaded, m64(e, TINY)) & 0x41 == 0 {
-        let half = rounded(loaded * m64(e, HALF));
+        let half = x87_mul(loaded, m64(e, HALF));
         fstp(e, fp + 0x178, half);
-        let inverse = store_float(rounded(1.0 / loaded));
+        let inverse = x87_store32(x87_div(1.0, loaded));
         e.mem.set_u32(fp + 0x10, inverse);
         mul([f32::from_bits(inverse); 4], sum)
     } else {
@@ -262,9 +260,9 @@ fn atom_angle_cone(e: &mut Engine, atom: u32, fp: u32) {
     e.mem.set_u32(fp + 0x290, along.to_bits());
     let angle = atan2_of(e, along, across);
     fstp(e, fp + 0x138, angle);
-    let weight = rounded(fld(e, atom + 0x10) * m32(e, fp + SCHEMA + 0x40));
+    let weight = x87_mul(fld(e, atom + 0x10), m32(e, fp + SCHEMA + 0x40));
     let half = fld(e, fp + 0x178);
-    let weight = rounded(rounded(weight * half) * half);
+    let weight = x87_mul(x87_mul(weight, half), half);
     store_vec(e, fp + 0x120, normal);
     fstp(e, fp + 0x13c, weight);
 }
@@ -274,7 +272,7 @@ fn atom_angle_limit(e: &mut Engine, atom: u32, fp: u32) -> bool {
         return false;
     }
     let axis = u32::from(e.mem.u8(atom + 3));
-    let weight = rounded(fld(e, atom + 0xc) * m32(e, fp + SCHEMA + 0x40));
+    let weight = x87_mul(fld(e, atom + 0xc), m32(e, fp + SCHEMA + 0x40));
     let next = u32::from(e.mem.u8(NEXT_AXIS_TABLE + axis));
     let next_b = load_vec(e, fp + ROWS_B + next);
     fstp(e, fp + 0x13c, weight);
@@ -293,7 +291,7 @@ fn atom_angle_limit(e: &mut Engine, atom: u32, fp: u32) -> bool {
     let angle = atan2_of(e, dot, turned);
     let counter = e.mem.u32(fp + SCHEMA + 0x64);
     fstp(e, fp + 0x138, angle);
-    let limit = rounded(fld(e, counter + 4) * m64(e, MINUS_ONE));
+    let limit = x87_mul(fld(e, counter + 4), m64(e, MINUS_ONE));
     fstp(e, fp + 0x10, limit);
     let limit = fld(e, fp + 0x10);
     wrap_turns(e, fp + 0x138, limit);
@@ -325,18 +323,18 @@ fn atom_angle_twist(e: &mut Engine, atom: u32, fp: u32) -> bool {
     fstp(e, fp + 0x30, root);
     let length = f32::from_bits(e.mem.u32(fp + 0x30));
     let angle = atan2_of(e, length, dot);
-    let scaled = rounded(angle * m32(e, ANGLE_SCALE_TABLE + 4 * index));
+    let scaled = x87_mul(angle, m32(e, ANGLE_SCALE_TABLE + 4 * index));
     let index = u32::from(e.mem.u8(atom + 5));
-    let value = rounded(scaled + m32(e, ANGLE_OFFSET_TABLE + 4 * index));
+    let value = x87_add(scaled, m32(e, ANGLE_OFFSET_TABLE + 4 * index));
     let sign_at = AXIS_SIGN_TABLE.wrapping_sub(4 * index);
     let slot = u32::from(e.mem.u8(atom + 6));
     fstp(e, fp + 0x5c, value);
     let sign = fld(e, sign_at);
     fstp(e, fp + 0x3c, sign);
     let sign = f32::from_bits(e.mem.u32(fp + 0x3c));
-    let weight = rounded(fld(e, atom + 0x10) * m32(e, fp + SCHEMA + 0x40));
+    let weight = x87_mul(fld(e, atom + 0x10), m32(e, fp + SCHEMA + 0x40));
     fstp(e, fp + 0x13c, weight);
-    let inverse = rounded(1.0 / fld(e, fp + 0x30));
+    let inverse = x87_div(1.0, fld(e, fp + 0x30));
     fstp(e, fp + 0x10, inverse);
     let value = fld(e, fp + 0x5c);
     fstp(e, fp + 0x138, value);
@@ -401,7 +399,7 @@ fn atom_angular_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
         let at = (offset as i16 as i32 as u32)
             .wrapping_add(e.mem.u32(fp + SCHEMA + 0x64))
             .wrapping_add(4);
-        let limit = rounded(fld(e, at) * m64(e, MINUS_ONE));
+        let limit = x87_mul(fld(e, at), m64(e, MINUS_ONE));
         fstp(e, fp + 0x10, limit);
         let limit = fld(e, fp + 0x10);
         wrap_turns(e, fp + 0x2c, limit)
@@ -422,10 +420,10 @@ fn atom_angular_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     let bound = e.mem.u32(counter);
     e.mem.set_u32(fp + 0x148, bound);
     let bound = e.mem.u32(counter + 4);
-    let remaining = rounded(target - m32(e, value));
+    let remaining = x87_sub(target, m32(e, value));
     e.mem.set_u32(fp + 0x14c, bound);
     fstp(e, fp + 0x150, remaining);
-    let passed = rounded(m32(e, value) - angle);
+    let passed = x87_sub(m32(e, value), angle);
     fstp(e, fp + 0x154, passed);
     e.call(
         0x00dc_fff0,
@@ -435,7 +433,7 @@ fn atom_angular_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
             Ptr::<()>::new(fp + 0x200)
         ],
     );
-    let weight = rounded(fld(e, fp + 0x200) * m32(e, fp + SCHEMA + 8));
+    let weight = x87_mul(fld(e, fp + 0x200), m32(e, fp + SCHEMA + 8));
     fstp(e, record + 0x1c, weight);
     motor_commit_record(e, fp, cursor, true);
     let now = fld(e, value);
@@ -669,11 +667,11 @@ fn atom_contact_lowering(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     let copy = fp + 0x600;
     copy_schema(e, fp, copy);
     let scale = fld(e, fp + 0x38);
-    fstp(e, copy + 0x24, rounded(scale * m32(e, fp + SCHEMA + 0x24)));
-    fstp(e, copy + 0x40, rounded(scale * m32(e, fp + SCHEMA + 0x40)));
+    fstp(e, copy + 0x24, x87_mul(scale, m32(e, fp + SCHEMA + 0x24)));
+    fstp(e, copy + 0x40, x87_mul(scale, m32(e, fp + SCHEMA + 0x40)));
     let id = u32::from(e.mem.u16(atom + 0x12));
     e.mem.set_u32(fp + 0x38, id);
-    fstp(e, copy + 0x44, rounded(scale * m32(e, fp + SCHEMA + 0x44)));
+    fstp(e, copy + 0x44, x87_mul(scale, m32(e, fp + SCHEMA + 0x44)));
     let node = modifier_target(e, atom);
     let count = u32::from(e.mem.u16(node + 4));
     let skip = u32::from(e.mem.u16(node + 6));
@@ -720,13 +718,13 @@ fn atom_distance(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     e.mem.set_u32(fp + 0x30, length.to_bits());
     let small = fld(e, SMALL_FLOAT);
     if parity_even(compare_status(loaded, small), 0x41) {
-        let inverse = f32::from_bits(store_float(rounded(1.0 / loaded)));
+        let inverse = f32::from_bits(x87_store32(x87_div(1.0, loaded)));
         store_vec(e, fp + 0x320, mul([inverse; 4], difference));
     } else {
         copy_vec(e, AXIS_TABLE, fp + 0x320);
-        e.mem.set_u32(fp + 0x30, store_float(0.0));
+        e.mem.set_u32(fp + 0x30, x87_store32(0.0));
     }
-    let scale = store_float(rounded(fld(e, atom + 4) - m32(e, fp + 0x30)));
+    let scale = x87_store32(x87_sub(fld(e, atom + 4), m32(e, fp + 0x30)));
     engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_f5b0, crate::havok::packfile_agents::hkp1dbilateralconstraintbuildjacobian_state::scaled_records_agree_and_differ_in_the_header_and_cursor_ov2(e,crate::word_as(fp + 0x300),crate::word_as(fp + SCHEMA),crate::word_as(cursor.addr()),crate::word_as(f32::from_bits(scale))));
 }
 
@@ -777,19 +775,19 @@ fn atom_length(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     e.mem.set_u32(fp + 0x294, inertia.to_bits());
     let epsilon = epsilon_on_stack(e);
     let numerator = fld(e, fp + 0x5fc);
-    fstp(e, fp + 0x38, rounded(scale * scale));
+    fstp(e, fp + 0x38, x87_mul(scale, scale));
     let first_length = {
         let d = sub(near, load_vec(e, fp + 0x590));
         let s = mul(d, d);
         (s[2] + (s[1] + s[0])).sqrt()
     };
     e.mem.set_u32(fp + 0x2a8, first_length.to_bits());
-    let mass = rounded(fld(e, fp + 0x38) * m32(e, body_b + 0x3c));
-    let mass = rounded(rounded(mass + m32(e, body_a + 0x3c)) + epsilon);
+    let mass = x87_mul(fld(e, fp + 0x38), m32(e, body_b + 0x3c));
+    let mass = x87_add(x87_add(mass, m32(e, body_a + 0x3c)), epsilon);
     fstp(e, fp + 0x38, mass);
-    let denominator = rounded(fld(e, fp + 0x38) + m32(e, fp + 0x294));
+    let denominator = x87_add(fld(e, fp + 0x38), m32(e, fp + 0x294));
     fstp(e, fp + 0x38, denominator);
-    let quotient = rounded(numerator / m32(e, fp + 0x38));
+    let quotient = x87_div(numerator, m32(e, fp + 0x38));
     let second_length = {
         let d = sub(pivot_a, load_vec(e, fp + 0x560));
         let s = mul(d, d);
@@ -797,15 +795,15 @@ fn atom_length(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     };
     e.mem.set_u32(fp + 0x274, second_length.to_bits());
     fstp(e, record + 0x2c, quotient);
-    let reach = rounded(rounded(scale * m32(e, fp + 0x274)) + m32(e, fp + 0x2a8));
+    let reach = x87_add(x87_mul(scale, m32(e, fp + 0x274)), m32(e, fp + 0x2a8));
     fstp(e, fp + 0x38, reach);
-    let excess = rounded(fld(e, fp + 0x38) - m32(e, fp + 0x570));
+    let excess = x87_sub(fld(e, fp + 0x38), m32(e, fp + 0x570));
     fstp(e, fp + 0x38, excess);
-    let error = rounded(fld(e, fp + 0x38) * m32(e, fp + 0x5f8));
+    let error = x87_mul(fld(e, fp + 0x38), m32(e, fp + 0x5f8));
     fstp(e, record + 0xc, error);
     let record = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), record + 0x40);
-    let sum = rounded(epsilon + m32(e, record));
+    let sum = x87_add(epsilon, m32(e, record));
     fstp(e, record, sum);
     e.mem.set_u8(record, 0xb);
 }
@@ -879,7 +877,7 @@ fn atom_linear_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
         ],
     );
     let pivot_a = load_vec(e, fp + PIVOT_A);
-    let remaining = rounded(fld(e, atom + 8) - m32(e, value));
+    let remaining = x87_sub(fld(e, atom + 8), m32(e, value));
     let pivot_b = load_vec(e, fp + PIVOT_B);
     e.mem.set_u32(block + 4, fp + SCHEMA);
     let counter = e.mem.u32(fp + SCHEMA + 0x64);
@@ -893,7 +891,7 @@ fn atom_linear_motor(e: &mut Engine, atom: u32, fp: u32, cursor: Ptr) {
     let along = products[2] + (products[1] + products[0]);
     e.mem.set_u32(block + 0xc, second);
     e.mem.set_u32(fp + 0x264, along.to_bits());
-    let passed = rounded(current - m32(e, fp + 0x264));
+    let passed = x87_sub(current, m32(e, fp + 0x264));
     fstp(e, block + 0x14, passed);
     e.call(
         0x00dc_fff0,
@@ -1089,7 +1087,7 @@ fn placeholder_loaded(e: &mut Engine, cursor: Ptr) {
     let record = e.mem.u32(cursor.addr());
     let first = fld(e, record);
     e.mem.set_u8(record + 4, 1);
-    let sum = rounded(first + m64(e, EPSILON));
+    let sum = x87_add(first, m64(e, EPSILON));
     fstp(e, record, sum);
     e.mem.set_u8(record, 3);
     e.mem.set_u32(cursor.addr(), record + 0x10);
@@ -1225,7 +1223,7 @@ pub(in crate::havok) fn fld(e: &Engine, address: u32) -> f64 {
 }
 
 pub(in crate::havok) fn fstp(e: &mut Engine, address: u32, value: f64) {
-    e.mem.set_u32(address, store_float(value));
+    e.mem.set_u32(address, x87_store32(value));
 }
 
 fn length_direction(e: &mut Engine, difference: Vec4, fallback: Vec4, squared_at: u32) -> Vec4 {
@@ -1243,11 +1241,11 @@ fn length_direction(e: &mut Engine, difference: Vec4, fallback: Vec4, squared_at
 fn lower_target(e: &mut Engine, atom: u32, fp: u32, entry: u32, target: u32) {
     let value = fld(e, entry);
     fstp(e, fp + 0x2c, value);
-    let product = rounded(fld(e, atom + 0x24) * m32(e, fp + SCHEMA + 4));
-    let product = rounded(product * m32(e, fp + SCHEMA));
-    let quotient = rounded(product / m32(e, atom + 0x20));
+    let product = x87_mul(fld(e, atom + 0x24), m32(e, fp + SCHEMA + 4));
+    let product = x87_mul(product, m32(e, fp + SCHEMA));
+    let quotient = x87_div(product, m32(e, atom + 0x20));
     fstp(e, fp + 0x34, quotient);
-    let lowered = rounded(fld(e, fp + 0x34) + m32(e, fp + 0x2c));
+    let lowered = x87_add(fld(e, fp + 0x34), m32(e, fp + 0x2c));
     if compare_status(fld(e, target), lowered) & 0x41 == 0 {
         fstp(e, target, lowered);
     }
@@ -1282,9 +1280,9 @@ fn motor_begin(
     let record = e.mem.u32(cursor.addr());
     let sum = angular_pair(e, fp + SCHEMA, axis_at, record);
     e.mem.set_u32(sum_at, sum.to_bits());
-    let mass = through_float(rounded(x87_load32(sum.to_bits()) + m64(e, EPSILON)));
+    let mass = through_float(x87_add(x87_load32(sum.to_bits()), m64(e, EPSILON)));
     fstp(e, scratch, mass);
-    let inverse = through_float(rounded(1.0 / mass));
+    let inverse = through_float(x87_div(1.0, mass));
     fstp(e, scratch, inverse);
     fstp(e, record + 0xc, inverse);
     fstp(e, fp + 0x140, inverse);
@@ -1293,20 +1291,20 @@ fn motor_begin(
 
 fn motor_commit_record(e: &mut Engine, fp: u32, cursor: Ptr, tau_first: bool) {
     let second = e.mem.u32(cursor.addr());
-    let sum = rounded(fld(e, second) + m64(e, EPSILON));
+    let sum = x87_add(fld(e, second), m64(e, EPSILON));
     fstp(e, second, sum);
     e.mem.set_u8(second, 0xf);
     let first = if tau_first {
         let tau = fld(e, fp + SCHEMA + 4);
         e.mem.set_u32(cursor.addr(), second + 0x40);
-        rounded(tau * m32(e, fp + 0x208))
+        x87_mul(tau, m32(e, fp + 0x208))
     } else {
         let out = fld(e, fp + 0x208);
         e.mem.set_u32(cursor.addr(), second + 0x40);
-        rounded(out * m32(e, fp + SCHEMA + 4))
+        x87_mul(out, m32(e, fp + SCHEMA + 4))
     };
     fstp(e, second + 0x20, first);
-    let product = rounded(fld(e, fp + 0x20c) * m32(e, fp + SCHEMA + 4));
+    let product = x87_mul(fld(e, fp + 0x20c), m32(e, fp + SCHEMA + 4));
     fstp(e, second + 0x24, product);
     for (to, from) in [(0x28, 0x204), (0x2c, 0x210), (0x30, 0x214)] {
         let value = fld(e, fp + from);
@@ -1325,7 +1323,7 @@ fn parity_even(status: u8, mask: u8) -> bool {
 
 fn placeholder_from_stack(e: &mut Engine, cursor: Ptr, marker: u8) {
     let record = e.mem.u32(cursor.addr());
-    let sum = rounded(epsilon_on_stack(e) + m32(e, record));
+    let sum = x87_add(epsilon_on_stack(e), m32(e, record));
     e.mem.set_u8(record + 4, marker);
     fstp(e, record, sum);
     e.mem.set_u8(record, 3);
@@ -1384,8 +1382,8 @@ fn ragdoll_motor_axis(e: &mut Engine, fp: u32, cursor: Ptr, motor: u32) {
     let bound = e.mem.u32(pair.wrapping_add(counter).wrapping_add(4));
     let value_at = e.mem.u32(fp + 0x2c).wrapping_add(e.mem.u32(fp + 0x34));
     e.mem.set_u32(fp + 0x14c, bound);
-    fstp(e, fp + 0x150, rounded(second - m32(e, value_at)));
-    fstp(e, fp + 0x154, rounded(m32(e, value_at) - first));
+    fstp(e, fp + 0x150, x87_sub(second, m32(e, value_at)));
+    fstp(e, fp + 0x154, x87_sub(m32(e, value_at), first));
     e.call(
         0x00dc_fff0,
         &args![
@@ -1394,7 +1392,7 @@ fn ragdoll_motor_axis(e: &mut Engine, fp: u32, cursor: Ptr, motor: u32) {
             Ptr::<()>::new(fp + 0x200)
         ],
     );
-    let weight = rounded(fld(e, fp + 0x200) * m32(e, fp + SCHEMA + 8));
+    let weight = x87_mul(fld(e, fp + 0x200), m32(e, fp + SCHEMA + 8));
     let value_at = e.mem.u32(fp + 0x2c).wrapping_add(e.mem.u32(fp + 0x34));
     fstp(e, record + 0x1c, weight);
     motor_commit_record(e, fp, cursor, false);
@@ -1413,7 +1411,7 @@ pub(super) fn rotate_rows(c: Vec4, rows: [Vec4; 3]) -> Vec4 {
 }
 
 fn through_float(value: f64) -> f64 {
-    x87_load32(store_float(value))
+    x87_load32(x87_store32(value))
 }
 
 fn twist_limit(e: &mut Engine, fp: u32, slot: u32, value: f64) {
@@ -1424,14 +1422,14 @@ fn twist_limit(e: &mut Engine, fp: u32, slot: u32, value: f64) {
     let negated = -fld(e, counter + 4);
     fstp(e, fp + 0x10, negated);
     let a = fld(e, fp + 0x2c);
-    fstp(e, fp + 0x34, rounded(value - a));
+    fstp(e, fp + 0x34, x87_sub(value, a));
     let c = fld(e, fp + 0x10);
     let x = fld(e, fp + 0x34);
-    fstp(e, fp + 0x3c, rounded(c - x));
+    fstp(e, fp + 0x3c, x87_sub(c, x));
     let half = x87_load64(e.mem.u64(HALF));
-    let half_m = rounded(fld(e, fp + SCHEMA + 0xc) * half);
+    let half_m = x87_mul(fld(e, fp + SCHEMA + 0xc), half);
     fstp(e, fp + 0x30, half_m);
-    fstp(e, fp + 0x10, rounded(a * m64(e, LIMIT_SCALE)));
+    fstp(e, fp + 0x10, x87_mul(a, m64(e, LIMIT_SCALE)));
     let scaled = fld(e, fp + 0x10);
     let half_m = fld(e, fp + 0x30);
     if parity_even(compare_status(half_m, scaled), 0x05) {
@@ -1440,16 +1438,16 @@ fn twist_limit(e: &mut Engine, fp: u32, slot: u32, value: f64) {
         fstp(e, fp + 0x30, scaled);
     }
     let bound = fld(e, fp + 0x30);
-    fstp(e, fp + 0x2c, rounded(a - bound));
-    fstp(e, fp + 0x34, rounded(x + bound));
+    fstp(e, fp + 0x2c, x87_sub(a, bound));
+    fstp(e, fp + 0x34, x87_add(x, bound));
     let y = fld(e, fp + 0x3c);
-    let blend = rounded(half * rounded(half_m + rounded(bound + bound)));
+    let blend = x87_mul(half, x87_add(half_m, x87_add(bound, bound)));
     fstp(e, fp + 0x10, blend);
     let blend = fld(e, fp + 0x10);
     if !parity_even(compare_status(blend, -y), 0x05) && parity_even(compare_status(0.0, c), 0x44) {
-        let low = rounded(fld(e, fp + 0x2c) - y);
+        let low = x87_sub(fld(e, fp + 0x2c), y);
         fstp(e, fp + 0x2c, low);
-        let high = rounded(y + m32(e, fp + 0x34));
+        let high = x87_add(y, m32(e, fp + 0x34));
         fstp(e, fp + 0x34, high);
     }
     let small = fld(e, SMALL_FLOAT);
@@ -1466,17 +1464,17 @@ fn wrap_turns(e: &mut Engine, angle_at: u32, limit: f64) -> f64 {
     let pi = x87_load64(e.mem.u64(PI));
     let two_pi = x87_load64(e.mem.u64(TWO_PI));
     let mut angle = fld(e, angle_at);
-    if compare_status(pi, rounded(limit - angle)) & 0x05 == 0x01 {
+    if compare_status(pi, x87_sub(limit, angle)) & 0x05 == 0x01 {
         loop {
-            fstp(e, angle_at, rounded(angle + two_pi));
+            fstp(e, angle_at, x87_add(angle, two_pi));
             angle = fld(e, angle_at);
-            if compare_status(rounded(limit - angle), pi) != 0 {
+            if compare_status(x87_sub(limit, angle), pi) != 0 {
                 break;
             }
         }
     }
-    while compare_status(rounded(angle - limit), pi) & 0x41 == 0 {
-        fstp(e, angle_at, rounded(angle - two_pi));
+    while compare_status(x87_sub(angle, limit), pi) & 0x41 == 0 {
+        fstp(e, angle_at, x87_sub(angle, two_pi));
         angle = fld(e, angle_at);
     }
     angle
@@ -1501,7 +1499,7 @@ fn ragdoll_axis(
     e.mem.set_u32(length_at, length.to_bits());
     let loaded = x87_load32(length.to_bits());
     if compare_status(loaded, m64(e, TINY)) & 0x41 == 0 {
-        let inverse = store_float(rounded(1.0 / loaded));
+        let inverse = x87_store32(x87_div(1.0, loaded));
         e.mem.set_u32(inverse_at, inverse);
         mul([f32::from_bits(inverse); 4], sum)
     } else {
@@ -1530,7 +1528,7 @@ pub fn the_atom_supplies_the_limit_and_the_scale_of_three_records(
 ) {
     let limit = x87_quiet(e.mem.f32(atom.addr() + 4));
     let kind = u32::from(e.mem.u8(atom.addr() + 3));
-    let scale = e.mem.f32(ATOM_SCALE_TABLE + kind * 4);
+    let scale = x87_quiet(e.mem.f32(ATOM_SCALE_TABLE + kind * 4));
     let (a, b) = (
         Ptr::<()>::new(a.addr() + 0x30),
         Ptr::<()>::new(b.addr() + 0x30),
@@ -1617,10 +1615,6 @@ pub fn hk_solver_build_jacobian_from_atoms_not_contact(
             }
         }
     });
-}
-
-fn store_float(v: f64) -> u32 {
-    crate::native::to_float(v).to_bits()
 }
 
 fn sum3(v: Vec4) -> f32 {

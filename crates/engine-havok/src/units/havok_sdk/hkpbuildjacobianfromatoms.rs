@@ -47,9 +47,9 @@ const ANGULAR_FRICTION: u32 = 0x00dc_efb0;
 /// The 16-byte write position of the first float of a record: adds `FLT_EPSILON` through the
 /// x87 stack (the old word is what the stream held before, converted to a double).
 fn add_epsilon(e: &mut Engine, record: u32) {
-    let epsilon: f64 = e.global(EPSILON);
-    let old = x87_quiet(e.mem.f32(record));
-    e.mem.set_f32(record, (f64::from(old) + epsilon) as f32);
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let old = x87_load32(e.mem.u32(record));
+    e.mem.set_u32(record, x87_store32(x87_add(old, epsilon)));
 }
 
 /// `(c.x * r0 + c.y * r1) + c.z * r2`: the vector `c` carried through three rows (the code adds
@@ -116,15 +116,20 @@ fn axis_record(e: &mut Engine, info: u32, a: u32, b: u32, record: u32, axis: u32
         mul(mul(angular_a, angular_a), inverse_a),
     );
     let sum = pair_sum(terms, add(inverse_a, inverse_b));
-    let epsilon: f64 = e.global(EPSILON);
-    let total = (f64::from(sum) + epsilon) as f32;
-    e.mem.set_f32(record + 0x2c, total);
-    e.mem
-        .set_f32(record + 0x1c, (f64::from(slope) / f64::from(total)) as f32);
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let total_bits = x87_store32(x87_add(x87_load32(sum.to_bits()), epsilon));
+    e.mem.set_u32(record + 0x2c, total_bits);
+    e.mem.set_u32(
+        record + 0x1c,
+        x87_store32(x87_div(x87_m32(slope.to_bits()), x87_load32(total_bits))),
+    );
     let distance = sum3(mul(sub(load_vec(e, b), load_vec(e, a)), axis_vector));
-    e.mem.set_f32(
+    e.mem.set_u32(
         record + 0xc,
-        (f64::from(distance) * f64::from(weight)) as f32,
+        x87_store32(x87_mul(
+            x87_load32(distance.to_bits()),
+            x87_m32(weight.to_bits()),
+        )),
     );
 }
 
@@ -204,8 +209,11 @@ pub fn fn_00d6c630(e: &mut Engine, info: Ptr, a: Ptr, b: Ptr, cursor: Ptr, limit
     let body_a = e.mem.u32(info + 0x30);
     let body_b = e.mem.u32(info + 0x34);
     let mut record = e.mem.u32(cursor.addr());
-    let weight_reciprocal = 1.0f64 / f64::from(e.mem.f32(info + 0x20));
-    let step = (weight_reciprocal * f64::from(scale)) as f32;
+    let weight_reciprocal = x87_div(1.0, x87_load32(e.mem.u32(info + 0x20)));
+    let step = f32::from_bits(x87_store32(x87_mul(
+        weight_reciprocal,
+        x87_m32(scale.to_bits()),
+    )));
     let a_point = load_vec(e, a.addr());
     let b_point = load_vec(e, b.addr());
     let from_a = sub(a_point, load_vec(e, body_a + 0x40));
@@ -237,8 +245,11 @@ pub fn fn_00d6c630(e: &mut Engine, info: Ptr, a: Ptr, b: Ptr, cursor: Ptr, limit
             record,
             AXIS_TABLE + 0x10 * axis,
         );
-        let scaled = (f64::from(error[axis as usize]) * f64::from(e.mem.f32(info + 0x20))) as f32;
-        e.mem.set_f32(record + 0xc, scaled);
+        let scaled = x87_store32(x87_mul(
+            x87_load32(error[axis as usize].to_bits()),
+            x87_m32(e.mem.u32(info + 0x20)),
+        ));
+        e.mem.set_u32(record + 0xc, scaled);
         add_epsilon(e, record);
         if f64::from(limit) == max_float {
             e.mem.set_u8(record, 5);
@@ -290,21 +301,23 @@ pub fn fn_00d6cb30(e: &mut Engine, input: Ptr, info: Ptr, cursor: Ptr) {
     let k = x87_quiet(e.mem.f32(input + 0x1c));
     let record = e.mem.u32(cursor.addr());
     let sum = angular_pair(e, info, input, record);
-    let epsilon: f64 = e.global(EPSILON);
-    let total = (f64::from(sum) + epsilon) as f32;
-    e.mem
-        .set_f32(record + 0xc, (f64::from(k) / f64::from(total)) as f32);
-    let m = -x87_quiet(e.mem.f32(info + 8));
-    let fourth = x87_quiet(e.mem.f32(input + 0x10));
-    let fifth = x87_quiet(e.mem.f32(input + 0x14));
-    let sixth = e.mem.f32(input + 0x18);
-    e.mem
-        .set_f32(record + 0x1c, (f64::from(sixth) * f64::from(m)) as f32);
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let total_bits = x87_store32(x87_add(x87_load32(sum.to_bits()), epsilon));
+    e.mem.set_u32(
+        record + 0xc,
+        x87_store32(x87_div(x87_load32(k.to_bits()), x87_load32(total_bits))),
+    );
+    let m = -x87_load32(e.mem.u32(info + 8));
+    let fourth = x87_load32(e.mem.u32(input + 0x10));
+    let fifth = x87_m32(e.mem.u32(input + 0x14));
+    let sixth = x87_load32(e.mem.u32(input + 0x18));
+    let k_ext = x87_load32(k.to_bits());
+    e.mem.set_u32(record + 0x1c, x87_store32(x87_mul(sixth, m)));
     e.mem.set_u32(cursor.addr(), record + 0x30);
-    let first = (f64::from(fourth) * f64::from(m)) * f64::from(k);
-    e.mem.set_f32(record + 0x20, first as f32);
-    let second = (f64::from(m) * f64::from(fifth)) * f64::from(k);
-    e.mem.set_f32(record + 0x24, second as f32);
+    let first = x87_mul(x87_mul(fourth, m), k_ext);
+    e.mem.set_u32(record + 0x20, x87_store32(first));
+    let second = x87_mul(x87_mul(m, fifth), k_ext);
+    e.mem.set_u32(record + 0x24, x87_store32(second));
     e.mem.set_f32(record + 0x28, k);
     add_epsilon(e, record);
     e.mem.set_u8(record, 0xd);
@@ -321,11 +334,11 @@ pub fn fn_00d6cc80(e: &mut Engine, info: Ptr, record: Ptr, vector: Ptr, out: Ptr
 
 fn angular_motor_begin(e: &mut Engine, info: u32, vector: u32, record: u32, out: u32) {
     let sum = angular_pair(e, info, vector, record);
-    let epsilon: f64 = e.global(EPSILON);
-    let total = (f64::from(sum) + epsilon) as f32;
-    let inverse = (1.0f64 / f64::from(total)) as f32;
-    e.mem.set_f32(record + 0xc, inverse);
-    e.mem.set_f32(out, inverse);
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let total_bits = x87_store32(x87_add(x87_load32(sum.to_bits()), epsilon));
+    let inverse_bits = x87_store32(x87_div(1.0, x87_load32(total_bits)));
+    e.mem.set_u32(record + 0xc, inverse_bits);
+    e.mem.set_u32(out, inverse_bits);
 }
 
 // Translated from 00d6cd70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -358,20 +371,20 @@ pub fn hk1d_angular_velocity_motor_commit_jacobian(
     cursor: Ptr,
 ) {
     let (block, state) = (block.addr(), state.addr());
-    let product = f64::from(e.mem.f32(state + 8)) * f64::from(e.mem.f32(block));
-    e.mem.set_f32(begin.addr() + 0x1c, product as f32);
+    let product = x87_mul(x87_load32(e.mem.u32(state + 8)), x87_m32(e.mem.u32(block)));
+    e.mem.set_u32(begin.addr() + 0x1c, x87_store32(product));
     let record = e.mem.u32(cursor.addr());
     add_epsilon(e, record);
     e.mem.set_u8(record, 0xf);
     e.mem.set_u32(cursor.addr(), record + 0x40);
-    let scale = f64::from(e.mem.f32(state + 4));
-    e.mem.set_f32(
+    let scale = x87_m32(e.mem.u32(state + 4));
+    e.mem.set_u32(
         record + 0x20,
-        (f64::from(e.mem.f32(block + 8)) * scale) as f32,
+        x87_store32(x87_mul(x87_load32(e.mem.u32(block + 8)), scale)),
     );
-    e.mem.set_f32(
+    e.mem.set_u32(
         record + 0x24,
-        (f64::from(e.mem.f32(block + 0xc)) * scale) as f32,
+        x87_store32(x87_mul(x87_load32(e.mem.u32(block + 0xc)), scale)),
     );
     for (to, from) in [(0x28, 4), (0x2c, 0x10), (0x30, 0x14)] {
         let value = x87_quiet(e.mem.f32(block + from));
@@ -535,29 +548,29 @@ const AXIS_SIGN_TABLE: u32 = 0x010d_33e4;
 /// the two x87 loops do: each step is added or subtracted in double precision and stored as a
 /// `float`; a comparison with NaN is false.
 fn wrap_angle(e: &Engine, angle: f32, limit: f32) -> f32 {
-    let pi: f64 = e.global(PI);
-    let two_pi: f64 = e.global(TWO_PI);
-    let limit = f64::from(limit);
-    let mut angle = angle;
-    if pi < limit - f64::from(angle) {
+    let pi = x87_load64(e.mem.u64(PI));
+    let two_pi = x87_load64(e.mem.u64(TWO_PI));
+    let limit = x87_load32(limit.to_bits());
+    let mut angle_bits = angle.to_bits();
+    if pi < x87_sub(limit, x87_load32(angle_bits)) {
         loop {
-            angle = (f64::from(angle) + two_pi) as f32;
-            let again = limit - f64::from(angle) > pi;
+            angle_bits = x87_store32(x87_add(x87_load32(angle_bits), two_pi));
+            let again = x87_sub(limit, x87_load32(angle_bits)) > pi;
             if !again {
                 break;
             }
         }
     }
-    if f64::from(angle) - limit > pi {
+    if x87_sub(x87_load32(angle_bits), limit) > pi {
         loop {
-            angle = (f64::from(angle) - two_pi) as f32;
-            let again = f64::from(angle) - limit > pi;
+            angle_bits = x87_store32(x87_sub(x87_load32(angle_bits), two_pi));
+            let again = x87_sub(x87_load32(angle_bits), limit) > pi;
             if !again {
                 break;
             }
         }
     }
-    angle
+    f32::from_bits(angle_bits)
 }
 
 // Translated from 00d6d2e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -585,9 +598,11 @@ pub fn fn_00d6d2e0(
     let axis = u32::from(e.mem.u8(atom + 3));
     let first = u32::from(e.mem.u8(NEXT_AXIS_TABLE + axis));
     let second = u32::from(e.mem.u8(THIRD_AXIS_TABLE + axis));
-    let product =
-        f64::from(x87_quiet(e.mem.f32(info + 0x40))) * f64::from(x87_quiet(e.mem.f32(atom + 0xc)));
-    e.mem.set_f32(record + 0x1c, product as f32);
+    let product = x87_mul(
+        x87_load32(e.mem.u32(info + 0x40)),
+        x87_m32(e.mem.u32(atom + 0xc)),
+    );
+    e.mem.set_u32(record + 0x1c, x87_store32(product));
     let axis_row = axis << 4;
     let row = load_vec(e, rows_a.addr() + axis_row);
     store_vec(e, record, row);
@@ -607,8 +622,11 @@ pub fn fn_00d6d2e0(
         )
         .f32();
     let limits = e.mem.u32(info + 0x64);
-    let scale: f64 = e.global(MINUS_ONE);
-    let limit = (f64::from(x87_quiet(e.mem.f32(limits + 4))) * scale) as f32;
+    let scale = x87_load64(e.mem.u64(MINUS_ONE));
+    let limit = f32::from_bits(x87_store32(x87_mul(
+        x87_load32(e.mem.u32(limits + 4)),
+        scale,
+    )));
     let wrapped = wrap_angle(e, angle, limit);
     e.mem.set_f32(record + 0x18, wrapped);
     0
@@ -654,13 +672,13 @@ pub fn fn_00d6d450(
     let sum = add(axis_a, axis_b);
     let length = sum3(mul(sum, sum)).sqrt();
     let tiny: f64 = e.global(TINY);
-    let (half, normal) = if f64::from(x87_quiet(length)) > tiny {
-        let half_constant: f64 = e.global(HALF);
-        let half = (half_constant * f64::from(length)) as f32;
-        let inverse = (1.0f64 / f64::from(length)) as f32;
-        (half, mul([inverse; 4], sum))
+    let (half_bits, normal) = if x87_load32(length.to_bits()) > tiny {
+        let half_constant = x87_load64(e.mem.u64(HALF));
+        let half_bits = x87_store32(x87_mul(half_constant, x87_load32(length.to_bits())));
+        let inverse = f32::from_bits(x87_store32(x87_div(1.0, x87_load32(length.to_bits()))));
+        (half_bits, mul([inverse; 4], sum))
     } else {
-        (0.0f32, axis_b)
+        (0u32, axis_b)
     };
     let other_b = load_vec(e, base_b + other_row);
     let tangent = cross(normal, other_b);
@@ -676,11 +694,15 @@ pub fn fn_00d6d450(
         .f32();
     e.mem.set_f32(record + 0x18, angle);
     store_vec(e, record, normal);
-    let weight =
-        f64::from(x87_quiet(e.mem.f32(info + 0x40))) * f64::from(x87_quiet(e.mem.f32(atom + 0x10)));
-    let half = f64::from(x87_quiet(half));
-    e.mem
-        .set_f32(record + 0x1c, ((weight * half) * half) as f32);
+    let weight = x87_mul(
+        x87_load32(e.mem.u32(info + 0x40)),
+        x87_m32(e.mem.u32(atom + 0x10)),
+    );
+    let half = x87_load32(half_bits);
+    e.mem.set_u32(
+        record + 0x1c,
+        x87_store32(x87_mul(x87_mul(weight, half), half)),
+    );
     0
 }
 
@@ -711,31 +733,35 @@ fn axis_angle_record(
     }
     let index = u32::from(e.mem.u8(atom + 5));
     let dot = sum3(mul(b, a));
-    let length = e
-        .call(X87_SQRT, &args![f64::from(x87_quiet(squared))])
-        .f32();
+    let length_bits = x87_store32(
+        e.call(X87_SQRT, &args![x87_load32(squared.to_bits())])
+            .f64(),
+    );
     let angle = e
         .call(
             ATAN2_APPROXIMATION,
-            &args![x87_quiet(length).to_bits(), x87_quiet(dot).to_bits()],
+            &args![x87_quiet_bits(length_bits), x87_quiet(dot).to_bits()],
         )
         .f64();
-    let scale = f64::from(e.global::<f32>(ANGLE_SCALE_TABLE + 4 * index));
-    let offset = f64::from(e.global::<f32>(ANGLE_OFFSET_TABLE + 4 * index));
-    let value = (angle * scale + offset) as f32;
+    let scale = x87_m32(e.mem.u32(ANGLE_SCALE_TABLE + 4 * index));
+    let offset = x87_m32(e.mem.u32(ANGLE_OFFSET_TABLE + 4 * index));
+    let value_bits = x87_store32(x87_add(x87_mul(angle, scale), offset));
     let sign = x87_quiet(e.global::<f32>(AXIS_SIGN_TABLE.wrapping_sub(4 * index)));
-    let weight =
-        f64::from(x87_quiet(e.mem.f32(info + 0x40))) * f64::from(x87_quiet(e.mem.f32(atom + 0x10)));
-    e.mem.set_f32(record + 0x1c, weight as f32);
-    let inverse = (1.0f64 / f64::from(x87_quiet(length))) as f32;
-    e.mem.set_f32(record + 0x18, x87_quiet(value));
+    let weight_bits = x87_store32(x87_mul(
+        x87_load32(e.mem.u32(info + 0x40)),
+        x87_m32(e.mem.u32(atom + 0x10)),
+    ));
+    e.mem.set_u32(record + 0x1c, weight_bits);
+    let inverse_bits = x87_store32(x87_div(1.0, x87_load32(length_bits)));
+    let inverse = f32::from_bits(inverse_bits);
+    e.mem.set_u32(record + 0x18, x87_quiet_bits(value_bits));
     let scaled = mul(mul([inverse; 4], turned), [sign; 4]);
     store_vec(e, record, scaled);
     let tau = x87_quiet(e.mem.f32(atom + 8));
     e.mem.set_f32(record + 0x10, tau);
     let limit_value = x87_quiet(e.mem.f32(atom + 0xc));
     e.mem.set_f32(record + 0x14, limit_value);
-    Some(value)
+    Some(f32::from_bits(value_bits))
 }
 
 // Translated from 00d6d5d0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -787,32 +813,42 @@ pub fn fn_00d6d720(
         return 0;
     }
     let limits = e.mem.u32(info + 0x64);
-    let a = x87_quiet(e.mem.f32(limits + slot));
-    let c = -x87_quiet(e.mem.f32(limits + 4));
-    let x = (f64::from(angle) - f64::from(a)) as f32;
-    let y = (f64::from(c) - f64::from(x)) as f32;
-    let half_constant: f64 = e.global(HALF);
-    let m = x87_quiet(e.mem.f32(info + 0xc));
-    let half_m = (half_constant * f64::from(m)) as f32;
-    let scale: f64 = e.global(LIMIT_SCALE);
-    let a_scaled = (f64::from(a) * scale) as f32;
-    let bound = if half_m < a_scaled { a_scaled } else { half_m };
-    let mut low = (f64::from(a) - f64::from(bound)) as f32;
-    let mut high = (f64::from(x) + f64::from(bound)) as f32;
-    let sum = f64::from(half_m) + (f64::from(bound) + f64::from(bound));
-    let blend = (half_constant * sum) as f32;
-    if blend < -y && f64::from(c) != 0.0 {
-        low = (f64::from(low) - f64::from(y)) as f32;
-        high = (f64::from(y) + f64::from(high)) as f32;
-    }
-    let small: f32 = e.global(SMALL_FLOAT);
-    low = if x87_quiet(small) < low {
-        low
+    let a = x87_load32(e.mem.u32(limits + slot));
+    let c = -x87_load32(e.mem.u32(limits + 4));
+    let x_bits = x87_store32(x87_sub(x87_load32(angle.to_bits()), a));
+    let x = x87_load32(x_bits);
+    let y_bits = x87_store32(x87_sub(c, x));
+    let y = x87_load32(y_bits);
+    let half_constant = x87_load64(e.mem.u64(HALF));
+    let m = x87_load32(e.mem.u32(info + 0xc));
+    let half_m_bits = x87_store32(x87_mul(m, half_constant));
+    let half_m = x87_load32(half_m_bits);
+    let scale = x87_load64(e.mem.u64(LIMIT_SCALE));
+    let a_scaled_bits = x87_store32(x87_mul(a, scale));
+    let a_scaled = x87_load32(a_scaled_bits);
+    let bound_bits = if half_m < a_scaled {
+        a_scaled_bits
     } else {
-        x87_quiet(small)
+        half_m_bits
     };
-    e.mem.set_f32(limits + slot, low);
-    e.mem.set_f32(record + 0x18, high);
+    let bound = x87_load32(bound_bits);
+    let mut low_bits = x87_store32(x87_sub(a, bound));
+    let mut high_bits = x87_store32(x87_add(x, bound));
+    let sum = x87_add(half_m, x87_add(bound, bound));
+    let blend_bits = x87_store32(x87_mul(half_constant, sum));
+    if x87_load32(blend_bits) < -y && c != 0.0 {
+        low_bits = x87_store32(x87_sub(x87_load32(low_bits), y));
+        high_bits = x87_store32(x87_add(y, x87_m32(high_bits)));
+    }
+    let small_bits = e.mem.u32(SMALL_FLOAT);
+    let small = x87_load32(small_bits);
+    low_bits = if small < x87_load32(low_bits) {
+        low_bits
+    } else {
+        x87_quiet_bits(small_bits)
+    };
+    e.mem.set_u32(limits + slot, low_bits);
+    e.mem.set_u32(record + 0x18, high_bits);
     0
 }
 
@@ -836,16 +872,23 @@ fn calc_motor_data(e: &mut Engine, motor: u32, block: [u32; 6]) -> [f32; 6] {
 /// the tag 15, `out[2]` and `out[3]` times `info.float[1]` at `+0x20` and `+0x24` and `out[1]`,
 /// `out[4]` and `out[5]` at `+0x28`, `+0x2c` and `+0x30`; the cursor moves on by 0x40.
 fn commit_motor_record(e: &mut Engine, info: u32, cursor: Ptr, begin: u32, out: [f32; 6]) {
-    let weight = f64::from(x87_quiet(e.mem.f32(info + 8))) * f64::from(out[0]);
-    e.mem.set_f32(begin + 0x1c, weight as f32);
+    let weight_bits = x87_store32(x87_mul(
+        x87_load32(e.mem.u32(info + 8)),
+        x87_m32(out[0].to_bits()),
+    ));
+    e.mem.set_u32(begin + 0x1c, weight_bits);
     let record = e.mem.u32(cursor.addr());
     add_epsilon(e, record);
     e.mem.set_u8(record, 0xf);
-    let tau = f64::from(x87_quiet(e.mem.f32(info + 4)));
-    e.mem
-        .set_f32(record + 0x20, (f64::from(out[2]) * tau) as f32);
-    e.mem
-        .set_f32(record + 0x24, (f64::from(out[3]) * tau) as f32);
+    let tau = x87_m32(e.mem.u32(info + 4));
+    e.mem.set_u32(
+        record + 0x20,
+        x87_store32(x87_mul(x87_load32(out[2].to_bits()), tau)),
+    );
+    e.mem.set_u32(
+        record + 0x24,
+        x87_store32(x87_mul(x87_load32(out[3].to_bits()), tau)),
+    );
     e.mem.set_u32(cursor.addr(), record + 0x40);
     e.mem.set_f32(record + 0x28, x87_quiet(out[1]));
     e.mem.set_f32(record + 0x2c, x87_quiet(out[4]));
@@ -908,8 +951,8 @@ pub fn build_jacobian_from_ang_motor_atom(
     let offset = e.mem.u16(atom + 8);
     if offset != 0 {
         let at = limits.wrapping_add(offset as i16 as i32 as u32);
-        let scale: f64 = e.global(MINUS_ONE);
-        let bound = (f64::from(x87_quiet(e.mem.f32(at + 4))) * scale) as f32;
+        let scale = x87_load64(e.mem.u64(MINUS_ONE));
+        let bound = f32::from_bits(x87_store32(x87_mul(x87_load32(e.mem.u32(at + 4)), scale)));
         angle = wrap_angle(e, angle, bound);
     }
     if e.mem.u8(flag) == 0 {
@@ -919,18 +962,19 @@ pub fn build_jacobian_from_ang_motor_atom(
     let axis_vector = (axis << 4) + rows_a.addr();
     let inverse = angular_inverse(e, info, axis_vector, record);
     let bounds = [e.mem.u32(limits), e.mem.u32(limits + 4)];
-    let target = x87_quiet(e.mem.f32(atom + 0xc));
-    let current = x87_quiet(e.mem.f32(value));
-    let remaining = (f64::from(target) - f64::from(current)) as f32;
-    let current = x87_quiet(e.mem.f32(value));
-    let passed = (f64::from(current) - f64::from(angle)) as f32;
+    let target = x87_load32(e.mem.u32(atom + 0xc));
+    let remaining_bits = x87_store32(x87_sub(target, x87_m32(e.mem.u32(value))));
+    let passed_bits = x87_store32(x87_sub(
+        x87_m32(e.mem.u32(value)),
+        x87_load32(angle.to_bits()),
+    ));
     let block = [
         inverse.to_bits(),
         info,
         bounds[0],
         bounds[1],
-        remaining.to_bits(),
-        passed.to_bits(),
+        remaining_bits,
+        passed_bits,
     ];
     let out = calc_motor_data(e, motor, block);
     commit_motor_record(e, info, cursor, record, out);
@@ -947,11 +991,11 @@ pub fn build_jacobian_from_ang_motor_atom(
 /// `float` stored at `record + 0xc` and returned (the begin step of the motor builders).
 fn angular_inverse(e: &mut Engine, info: u32, vector: u32, record: u32) -> f32 {
     let sum = angular_pair(e, info, vector, record);
-    let epsilon: f64 = e.global(EPSILON);
-    let total = (f64::from(sum) + epsilon) as f32;
-    let inverse = (1.0f64 / f64::from(x87_quiet(total))) as f32;
-    e.mem.set_f32(record + 0xc, inverse);
-    inverse
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let total_bits = x87_store32(x87_add(x87_load32(sum.to_bits()), epsilon));
+    let inverse_bits = x87_store32(x87_div(1.0, x87_load32(total_bits)));
+    e.mem.set_u32(record + 0xc, inverse_bits);
+    f32::from_bits(inverse_bits)
 }
 
 /// `hkMatrix3::setMulMat3Mat3` (engine map; cdecl: the result matrix, two matrices).
@@ -961,9 +1005,9 @@ const SET_MUL_MAT3_MAT3: u32 = 0x00cd_5530;
 /// three lanes is above `1e-16`, else `fallback`.
 fn limit_axis(e: &Engine, sum: Vec4, fallback: Vec4) -> Vec4 {
     let length = x87_quiet(sum3(mul(sum, sum)).sqrt());
-    let tiny: f64 = e.global(TINY);
-    if f64::from(length) > tiny {
-        let inverse = (1.0f64 / f64::from(length)) as f32;
+    let tiny = x87_load64(e.mem.u64(TINY));
+    if x87_load32(length.to_bits()) > tiny {
+        let inverse = f32::from_bits(x87_store32(x87_div(1.0, x87_load32(length.to_bits()))));
         mul([inverse; 4], sum)
     } else {
         fallback
@@ -1055,17 +1099,21 @@ pub fn build_jacobian_from_ragdoll_motor_atom(
                 e.mem.u32(limits + 8 * motor_index),
                 e.mem.u32(limits + 8 * motor_index + 4),
             ];
-            let current = x87_quiet(e.mem.f32(value));
-            let remaining = (f64::from(second_angle) - f64::from(current)) as f32;
-            let current = x87_quiet(e.mem.f32(value));
-            let passed = (f64::from(current) - f64::from(first_angle)) as f32;
+            let remaining_bits = x87_store32(x87_sub(
+                x87_load32(second_angle.to_bits()),
+                x87_m32(e.mem.u32(value)),
+            ));
+            let passed_bits = x87_store32(x87_sub(
+                x87_m32(e.mem.u32(value)),
+                x87_load32(first_angle.to_bits()),
+            ));
             let block = [
                 inverse.to_bits(),
                 info,
                 bounds[0],
                 bounds[1],
-                remaining.to_bits(),
-                passed.to_bits(),
+                remaining_bits,
+                passed_bits,
             ];
             let out = calc_motor_data(e, motor, block);
             commit_motor_record(e, info, cursor, record, out);
@@ -1195,24 +1243,42 @@ fn spring_record(
         mul(mul(angular_b, angular_b), inverse_b),
     );
     let inertia = sum3(terms);
-    let scale_squared = (f64::from(scale) * f64::from(scale)) as f32;
-    let mass_a = e.mem.f32(body_a + 0x3c);
-    let mass_b = e.mem.f32(body_b + 0x3c);
-    let epsilon: f64 = e.global(EPSILON);
-    let mass_term =
-        ((f64::from(scale_squared) * f64::from(mass_b) + f64::from(mass_a)) + epsilon) as f32;
-    let denominator = (f64::from(mass_term) + f64::from(inertia)) as f32;
+    let scale_ext = x87_load32(scale.to_bits());
+    let scale_squared_bits = x87_store32(x87_mul(scale_ext, scale_ext));
+    let mass_a_bits = e.mem.u32(body_a + 0x3c);
+    let mass_b_bits = e.mem.u32(body_b + 0x3c);
+    let epsilon = x87_load64(e.mem.u64(EPSILON));
+    let mass_term_bits = x87_store32(x87_add(
+        x87_add(
+            x87_mul(x87_load32(scale_squared_bits), x87_m32(mass_b_bits)),
+            x87_m32(mass_a_bits),
+        ),
+        epsilon,
+    ));
+    let denominator_bits = x87_store32(x87_add(
+        x87_load32(mass_term_bits),
+        x87_m32(inertia.to_bits()),
+    ));
     let first_length = sum3(mul(first_difference, first_difference)).sqrt();
     let second_length = sum3(mul(second_difference, second_difference)).sqrt();
-    e.mem.set_f32(
+    e.mem.set_u32(
         record + 0x2c,
-        (f64::from(info_numerator) / f64::from(denominator)) as f32,
+        x87_store32(x87_div(
+            x87_load32(info_numerator.to_bits()),
+            x87_load32(denominator_bits),
+        )),
     );
-    let reach = (f64::from(scale) * f64::from(second_length) + f64::from(first_length)) as f32;
-    let excess = (f64::from(reach) - f64::from(offset)) as f32;
-    e.mem.set_f32(
+    let reach_bits = x87_store32(x87_add(
+        x87_mul(x87_m32(second_length.to_bits()), scale_ext),
+        x87_m32(first_length.to_bits()),
+    ));
+    let excess_bits = x87_store32(x87_sub(x87_load32(reach_bits), x87_m32(offset.to_bits())));
+    e.mem.set_u32(
         record + 0xc,
-        (f64::from(excess) * f64::from(info_weight)) as f32,
+        x87_store32(x87_mul(
+            x87_load32(excess_bits),
+            x87_m32(info_weight.to_bits()),
+        )),
     );
     let next = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), next.wrapping_add(0x40));
@@ -1272,23 +1338,21 @@ pub fn fn_00d6ea70(e: &mut Engine, info: Ptr, atom: Ptr, cursor: Ptr) {
     let (info, atom) = (info.addr(), atom.addr());
     let position = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), position.wrapping_sub(0x10));
-    let scale = x87_quiet(e.mem.f32(atom + 0x20));
+    let scale = x87_load32(e.mem.u32(atom + 0x20));
     let id = u32::from(e.mem.u16(atom + 0x12));
-    let numerator = x87_quiet(e.mem.f32(info + 0x24));
+    let numerator = x87_load32(e.mem.u32(info + 0x24));
     e.with_stack(0x80, |e, copy| {
         let copy = copy.addr();
         for word in 0..0x20 {
             let value = e.mem.u32(info + 4 * word);
             e.mem.set_u32(copy + 4 * word, value);
         }
-        e.mem.set_f32(
-            copy + 0x24,
-            (f64::from(numerator) * f64::from(scale)) as f32,
-        );
-        let first = f64::from(x87_quiet(e.mem.f32(info + 0x40))) * f64::from(scale);
-        e.mem.set_f32(copy + 0x40, first as f32);
-        let second = f64::from(scale) * f64::from(x87_quiet(e.mem.f32(info + 0x44)));
-        e.mem.set_f32(copy + 0x44, second as f32);
+        e.mem
+            .set_u32(copy + 0x24, x87_store32(x87_mul(numerator, scale)));
+        let first = x87_mul(x87_load32(e.mem.u32(info + 0x40)), scale);
+        e.mem.set_u32(copy + 0x40, x87_store32(first));
+        let second = x87_mul(scale, x87_m32(e.mem.u32(info + 0x44)));
+        e.mem.set_u32(copy + 0x44, x87_store32(second));
         let mut node = atom;
         loop {
             node = e.mem.u32(node + 0x14);
@@ -1301,18 +1365,21 @@ pub fn fn_00d6ea70(e: &mut Engine, info: Ptr, atom: Ptr, cursor: Ptr) {
         let stride = u32::from(e.mem.u8(node + 0xa));
         let targets = node.wrapping_add(0x30).wrapping_add(skip << 5);
         for entry in 0..count {
-            let value = x87_quiet(e.mem.f32(node + 0x4c + 0x20 * entry));
-            let atom_numerator = f64::from(x87_quiet(e.mem.f32(atom + 0x24)));
-            let first_factor = f64::from(x87_quiet(e.mem.f32(info + 4)));
-            let second_factor = f64::from(x87_quiet(e.mem.f32(info)));
-            let divisor = f64::from(x87_quiet(e.mem.f32(atom + 0x20)));
-            let quotient = (((atom_numerator * first_factor) * second_factor) / divisor) as f32;
-            let sum = f64::from(quotient) + f64::from(value);
+            let value = x87_load32(e.mem.u32(node + 0x4c + 0x20 * entry));
+            let atom_numerator = x87_load32(e.mem.u32(atom + 0x24));
+            let first_factor = x87_m32(e.mem.u32(info + 4));
+            let second_factor = x87_m32(e.mem.u32(info));
+            let divisor = x87_m32(e.mem.u32(atom + 0x20));
+            let quotient_bits = x87_store32(x87_div(
+                x87_mul(x87_mul(atom_numerator, first_factor), second_factor),
+                divisor,
+            ));
+            let sum = x87_add(x87_load32(quotient_bits), value);
             let target = targets
                 .wrapping_add(stride.wrapping_mul(entry))
                 .wrapping_add(0x10);
-            if f64::from(x87_quiet(e.mem.f32(target))) > sum {
-                e.mem.set_f32(target, sum as f32);
+            if x87_load32(e.mem.u32(target)) > sum {
+                e.mem.set_u32(target, x87_store32(sum));
             }
         }
         let next = e.mem.u32(atom + 0x14);
@@ -1532,19 +1599,20 @@ pub fn build_jacobian_from_lin_motor_atom(
             &args![second + axis_row, first + 0x30, info, record, block],
         );
         e.mem.set_u32(block_address + 4, info);
-        let target = x87_quiet(e.mem.f32(atom + 8));
-        let current = x87_quiet(e.mem.f32(value));
-        let remaining = (f64::from(target) - f64::from(current)) as f32;
+        let remaining_bits = x87_store32(x87_sub(
+            x87_load32(e.mem.u32(atom + 8)),
+            x87_m32(e.mem.u32(value)),
+        ));
         let bounds = [e.mem.u32(limits), e.mem.u32(limits + 4)];
         e.mem.set_u32(block_address + 8, bounds[0]);
-        e.mem.set_f32(block_address + 0x10, remaining);
-        let current = x87_quiet(e.mem.f32(value));
+        e.mem.set_u32(block_address + 0x10, remaining_bits);
+        let current = x87_load32(e.mem.u32(value));
         e.mem.set_u32(block_address + 0xc, bounds[1]);
         let relative = sub(load_vec(e, first + 0x30), load_vec(e, second + 0x30));
         let axis = load_vec(e, second + axis_row);
         let along = sum3(mul(relative, axis));
-        let passed = (f64::from(current) - f64::from(along)) as f32;
-        e.mem.set_f32(block_address + 0x14, passed);
+        let passed_bits = x87_store32(x87_sub(current, x87_m32(along.to_bits())));
+        e.mem.set_u32(block_address + 0x14, passed_bits);
         e.with_stack(0x18, |e, out| {
             e.call(CALC_MOTOR_DATA, &args![motor, block, out]);
             e.call(LINEAR_VELOCITY_COMMIT, &args![out, info, record, cursor]);
@@ -1673,7 +1741,7 @@ const ATOM_SCALE_TABLE: u32 = 0x010c_7948;
 pub fn fn_00d6ced0(e: &mut Engine, atom: Ptr, info: Ptr, a: Ptr, b: Ptr, cursor: Ptr) {
     let limit = x87_quiet(e.mem.f32(atom.addr() + 4));
     let kind = u32::from(e.mem.u8(atom.addr() + 3));
-    let scale = e.mem.f32(ATOM_SCALE_TABLE + kind * 4);
+    let scale = x87_quiet(e.mem.f32(ATOM_SCALE_TABLE + kind * 4));
     let (a, b) = (
         Ptr::<()>::new(a.addr() + 0x30),
         Ptr::<()>::new(b.addr() + 0x30),
