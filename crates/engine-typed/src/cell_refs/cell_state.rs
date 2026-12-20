@@ -339,9 +339,6 @@ const OWNER_QUERY_SLOT: u32 = 0x100;
 const PATH_BUFFER_SIZE: u32 = 0x104;
 const PLAYER_HELPER_FORM: u32 = 0x011c_a254;
 const PLAYER_OBJECT: u32 = 0x011d_ea3c;
-const PORTAL_ALWAYS_RENDER_ADD: u32 = 0x00c5_b1c0;
-const PORTAL_ALWAYS_RENDER_REMOVE: u32 = 0x00c5_ba50;
-const PORTAL_ALWAYS_RENDER_SET: u32 = 0x00c5_b9a0;
 const PORTAL_GEOMETRY_NAME: u32 = 0x0102_ed50;
 const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
 const REFERENCE_DEFER_SLOT: u32 = 0x1cc;
@@ -4467,12 +4464,12 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
         );
         if engine_core::typed_call!(crate::culling::FAMILY, 0x00c5_b5d0, crate::culling::shared::always_render_count(e, crate::word_as(options)); registers options).u32() == 0 {
             let node_a = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_97a0, crate::cell_refs::components::tesobjectcell_query_argument(e, crate::word_as(this))).addr();
-            e.call(PORTAL_ALWAYS_RENDER_ADD, &args![options, node_a]);
+            engine_core::typed_call!(crate::multibound::FAMILY,0x00c5_b1c0,crate::multibound::portals::queue_attach(e,crate::word_as(options),crate::word_as(node_a)));
             let node_b = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_a050, crate::cell_refs::components::tesobjectcell_query(e, crate::word_as(this))).addr();
-            e.call(PORTAL_ALWAYS_RENDER_ADD, &args![options, node_b]);
+            engine_core::typed_call!(crate::multibound::FAMILY,0x00c5_b1c0,crate::multibound::portals::queue_attach(e,crate::word_as(options),crate::word_as(node_b)));
             let table = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 0u32));
             let child = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_bc00, crate::multibound::getters::node_child(e, crate::word_as(table), 5u32));
-            e.call(PORTAL_ALWAYS_RENDER_ADD, &args![options, child]);
+            engine_core::typed_call!(crate::multibound::FAMILY,0x00c5_b1c0,crate::multibound::portals::queue_attach(e,crate::word_as(options),crate::word_as(child)));
         }
         let child = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::multibound::FAMILY,
@@ -4495,25 +4492,57 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
             0x0054_aa60,
             crate::cell_refs::components::tesobjectcell_query_argument_2(e, crate::word_as(this))
         );
-        e.call(PORTAL_ALWAYS_RENDER_SET, &args![options, node]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b9a0,
+            crate::multibound::portals::add_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node)
+            )
+        );
         let node = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_a050,
             crate::cell_refs::components::tesobjectcell_query(e, crate::word_as(this))
         );
-        e.call(PORTAL_ALWAYS_RENDER_SET, &args![options, node]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b9a0,
+            crate::multibound::portals::add_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node)
+            )
+        );
         let child = engine_core::typed_call!(
             crate::multibound::FAMILY,
             0x0045_6fc0,
             crate::multibound::getters::cell_child(e, crate::word_as(this), 2u32)
         );
-        e.call(PORTAL_ALWAYS_RENDER_SET, &args![options, child]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b9a0,
+            crate::multibound::portals::add_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(child)
+            )
+        );
         let node = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0052_4cf0,
             crate::dispatch::forward::tesobjectweap_forward(e, crate::word_as(this))
         );
-        e.call(PORTAL_ALWAYS_RENDER_SET, &args![options, node]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_b9a0,
+            crate::multibound::portals::add_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node)
+            )
+        );
         e.set(this, TESObjectCELL::bCellDetached, false);
     });
 }
@@ -4698,26 +4727,58 @@ pub fn tes_object_cell_detach(e: &mut Engine, this: Ptr<TESObjectCELL>, detach_h
             crate::cell_refs::components::tesobjectcell_query_argument_2(e, crate::word_as(this))
         )
         .addr();
-        e.call(PORTAL_ALWAYS_RENDER_REMOVE, &args![options, node_c]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_ba50,
+            crate::multibound::portals::remove_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node_c)
+            )
+        );
         let node_b = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_a050,
             crate::cell_refs::components::tesobjectcell_query(e, crate::word_as(this))
         )
         .addr();
-        e.call(PORTAL_ALWAYS_RENDER_REMOVE, &args![options, node_b]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_ba50,
+            crate::multibound::portals::remove_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node_b)
+            )
+        );
         let child = engine_core::typed_call!(
             crate::multibound::FAMILY,
             0x0045_6fc0,
             crate::multibound::getters::cell_child(e, crate::word_as(this), 2u32)
         );
-        e.call(PORTAL_ALWAYS_RENDER_REMOVE, &args![options, child]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_ba50,
+            crate::multibound::portals::remove_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(child)
+            )
+        );
         let node_d = engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0052_4cf0,
             crate::dispatch::forward::tesobjectweap_forward(e, crate::word_as(this))
         );
-        e.call(PORTAL_ALWAYS_RENDER_REMOVE, &args![options, node_d]);
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c5_ba50,
+            crate::multibound::portals::remove_unbound(
+                e,
+                crate::word_as(options),
+                crate::word_as(node_d)
+            )
+        );
     }
     engine_core::typed_call!(
         crate::game_update::FAMILY,

@@ -406,11 +406,8 @@ const OWNERSHIP_VALUE_LIMIT: u32 = 0x0101_2060;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const PLAY_SOUND_HANDLE: u32 = 0x00ad_8830;
-const PORTAL_GRAPH_ADD_PORTAL: u32 = 0x00c5_b140;
-const PORTAL_GRAPH_ADD_ROOM: u32 = 0x00c5_aef0;
 const PORTAL_MARKER_FORM_23C: u32 = 0x011c_a23c;
 const PORTAL_SHARED_GEOMETRY_NAME: u32 = 0x0102_edc4;
-const PORTAL_SHARED_NODE_CONSTRUCT: u32 = 0x00c4_f460;
 const PORTAL_TARGET_ADD: u32 = 0x004e_d8c0;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PRIMITIVE_SLOT_MAKE_SHAPE: u32 = 0x14;
@@ -909,7 +906,21 @@ fn attach_portal(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
         0x0042_0e00,
         crate::extra_data::rooms::set_portal(e, crate::word_as(list), crate::word_as(shape))
     );
-    let node = construct_scene_object(e, 0xc4, PORTAL_SHARED_NODE_CONSTRUCT, &[shape]);
+    let block = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00aa_13e0,
+        crate::crt::ni_file::allocate(e, 0xc4)
+    );
+    let node = if block == 0 {
+        0
+    } else {
+        engine_core::typed_call!(
+            crate::multibound::FAMILY,
+            0x00c4_f460,
+            crate::multibound::portals::new_shared(e, crate::word_as(block), crate::word_as(shape))
+        )
+        .addr()
+    };
     e.with_stack(4, |e, name| {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -965,7 +976,15 @@ fn attach_portal(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
                 0x009d_9f20,
                 crate::dispatch::methods::address_of_offset(e, crate::word_as(this))
             );
-            e.call(PORTAL_GRAPH_ADD_PORTAL, &args![graph, shape]);
+            engine_core::typed_call!(
+                crate::multibound::FAMILY,
+                0x00c5_b140,
+                crate::multibound::portals::add_portal(
+                    e,
+                    crate::word_as(graph),
+                    crate::word_as(shape)
+                )
+            );
             continue;
         }
         let mut room = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -1132,7 +1151,11 @@ fn attach_room(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr) {
         0x009d_9f20,
         crate::dispatch::methods::address_of_offset(e, crate::word_as(this))
     );
-    e.call(PORTAL_GRAPH_ADD_ROOM, &args![graph, room]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c5_aef0,
+        crate::multibound::portals::add_room(e, crate::word_as(graph), crate::word_as(room))
+    );
 }
 
 fn base_form(e: &mut Engine, reference: Ptr) -> Ptr {

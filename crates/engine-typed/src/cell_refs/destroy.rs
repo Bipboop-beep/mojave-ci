@@ -466,7 +466,11 @@ pub fn bgsdecalmanager_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, f
 
 // Typed from 004a4410
 pub fn scalar_deleting_destructor_9(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00c4_ed40, &args![this]);
+    engine_core::typed_call!(
+        crate::multibound::FAMILY,
+        0x00c4_ed40,
+        crate::multibound::portals::release_query(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

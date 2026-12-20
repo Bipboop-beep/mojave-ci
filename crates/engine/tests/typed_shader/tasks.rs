@@ -476,6 +476,7 @@ fn tasks_occlusion_result() {
         shader::tasks::occlusion_result(Ptr<_>, u32, u32) -> u8
     ))
     .tasks()
+    .goes_by_address(&[0x00c4_ed40, 0x00c4_edf0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Flag,

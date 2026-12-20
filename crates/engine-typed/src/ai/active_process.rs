@@ -751,7 +751,6 @@ const PLAYER_KNOWS_ACTOR: u32 = 0x0096_2720;
 const PLAYER_LEVEL_SETTING: u32 = 0x011c_dad0;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const POINT_TO_SCALED_VECTOR: u32 = 0x004b_4e50;
-const PORTAL_FACE_QUERY: u32 = 0x00c4_f7b0;
 const PROCEDURE_TABLE: u32 = 0x011a_3ff0;
 const PROCEDURE_TYPE_FIELD: u32 = 0x18;
 const PROCESS_AGGRO_LIST: u32 = 0x274;
@@ -15445,7 +15444,11 @@ pub fn update_bone_detail(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                     0x0040_30b0,
                     crate::magic::alchemy_item::addiction_item(e, crate::word_as(object))
                 );
-                in_view = e.call(PORTAL_FACE_QUERY, &args![inner]).i32() == 1;
+                in_view = engine_core::typed_call!(
+                    crate::multibound::FAMILY,
+                    0x00c4_f7b0,
+                    crate::multibound::portals::either_side(e, crate::word_as(inner))
+                ) == 1;
             }
         }
         if !in_view && !dialogue {

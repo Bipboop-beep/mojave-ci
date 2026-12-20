@@ -55,7 +55,7 @@ pub fn fn_00c5bfb0(e: &mut Engine, this: Ptr, result: u32, iterator: u32) -> u32
     if node == e.mem.u32(list) {
         let next = e.mem.u32(node);
         e.mem.set_u32(iterator, next);
-        fn_00c5c160(e, this, result);
+        e.call(0x00c5_c160, &args![this, result]).u32();
         return result;
     }
     if node == e.mem.u32(list + 4) {
