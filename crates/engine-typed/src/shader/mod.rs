@@ -89,6 +89,7 @@ pub mod layout;
 pub mod lighting;
 pub mod lighting_links;
 pub mod lighting_slots;
+pub mod lighting_textures;
 pub mod loaders;
 pub mod lod_stream;
 pub mod materials;
@@ -195,6 +196,45 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00b6_6850, lighting_textures::destroy_arrays(Ptr)),
+        entry!(0x00b6_69f0, lighting_textures::destroy_effect_data(Ptr)),
+        entry!(
+            0x00b6_6ad0,
+            lighting_textures::load_texture_set(Ptr, u32, u32)
+        ),
+        entry!(0x00b6_6db0, lighting_textures::release_textures(Ptr)),
+        entry!(0x00b6_6e20, lighting_textures::depth_pass(Ptr, u32) -> u32),
+        entry!(0x00b6_6f20, lighting_textures::destroy_pointer(Ptr)),
+        entry!(0x00b6_6f50, lighting_textures::construct(Ptr) -> Ptr),
+        entry!(
+            0x00b6_7200,
+            lighting_textures::set_texture(Ptr, u32, u32, u32)
+        ),
+        entry!(0x00b6_7290, lighting_textures::set_diffuse(Ptr, u32, u32)),
+        entry!(0x00b6_72e0, lighting_textures::set_normal(Ptr, u32, u32)),
+        entry!(0x00b6_7330, lighting_textures::set_glow(Ptr, u32, u32)),
+        entry!(0x00b6_7380, lighting_textures::destroy(Ptr)),
+        entry!(0x00b6_75c0, lighting_textures::set_effect_data(Ptr, u32)),
+        entry!(0x00b6_7610, lighting_textures::clone_property(Ptr, u32) -> u32),
+        entry!(0x00b6_76a0, lighting_textures::copy_members(Ptr, Ptr)),
+        entry!(0x00b6_7a40, lighting_textures::setup_geometry(Ptr, u32) -> bool),
+        entry!(0x00b6_83e0, lighting_textures::pass_count(Ptr, u32) -> u16),
+        entry!(0x00b6_8450, lighting_textures::grow(Ptr)),
+        entry!(0x00b6_8660, lighting_textures::load_set_at(Ptr, u32, u32)),
+        entry!(
+            0x00b6_8770,
+            lighting_textures::set_refraction(u32, u32, u32, u32, u32, u32)
+        ),
+        entry!(0x00b6_8880, lighting_textures::choose_pass(Ptr, u32, u32, u32) -> u32),
+        entry!(0x00b6_8b10, lighting_textures::update_flags(Ptr)),
+        entry!(0x00b6_8c10, lighting_textures::passes(Ptr, u32) -> u32),
+        entry!(0x00b6_8d30, lighting_textures::load_normal(Ptr)),
+        entry!(0x00b6_8d50, lighting_textures::create() -> u32),
+        entry!(0x00b6_8dc0, lighting_textures::load(Ptr, u32)),
+        entry!(0x00b6_8ed0, lighting_textures::save(Ptr, u32)),
+        entry!(0x00b6_8fe0, lighting_textures::post_link(Ptr, u32)),
+        entry!(0x00b6_90d0, lighting_textures::viewer_strings(Ptr, u32)),
+        entry!(0x00b6_9be0, lighting_textures::create_renderer_property(Ptr, u32) -> u32),
         entry!(
             0x00b6_f5c0,
             unlit_slots::passes(Ptr<layout::BSShaderProperty>, u32, u32, u32, u32, u32, u32) -> u32

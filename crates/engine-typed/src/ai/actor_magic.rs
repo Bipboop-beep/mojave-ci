@@ -2191,9 +2191,18 @@ pub fn set_refraction(e: &mut Engine, this: Ptr, enabled: u8, value: f32) {
         flag = 0;
     }
     let source = e.vcall(actor, 0x1d0, &[]).u32();
-    e.call(
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
         0x00b6_8770,
-        &args![source, flag, amount, 0u32, 0.0f32, 0u32],
+        crate::shader::lighting_textures::set_refraction(
+            e,
+            crate::word_as(source),
+            crate::word_as(flag),
+            crate::word_as(amount),
+            0,
+            crate::word_as(0.0f32),
+            0
+        )
     );
     let list = typed_call!(
         crate::scripts::FAMILY,

@@ -2445,9 +2445,18 @@ pub fn playercharacter_invoke_player_get_root_node(
     }
     for first_person in [1, 0] {
         let root = engine_core::typed_call!(super::FAMILY, 0x0095_0bb0, super::actor_update::player_3d(e, crate::word_as(this), crate::word_as(first_person)); words this, first_person);
-        e.call(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
             0x00b6_8770,
-            &args![root, u32::from(flag), value, 0u32, 0.0f32, 1u32],
+            crate::shader::lighting_textures::set_refraction(
+                e,
+                crate::word_as(root),
+                crate::word_as(u32::from(flag)),
+                crate::word_as(value),
+                0,
+                crate::word_as(0.0f32),
+                1
+            )
         );
     }
     let extra = engine_core::typed_call!(

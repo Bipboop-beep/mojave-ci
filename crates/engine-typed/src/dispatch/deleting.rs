@@ -262,19 +262,31 @@ pub fn delete_room_map(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00b67580
 pub fn delete_lighting_data(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b6_6850, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6850,
+        crate::shader::lighting_textures::destroy_arrays(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x14)
 }
 
 // Typed from 00b675a0
 pub fn delete_lighting_material(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b6_69f0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_69f0,
+        crate::shader::lighting_textures::destroy_effect_data(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x74)
 }
 
 // Typed from 00b68fb0
 pub fn delete_lighting_property(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00b6_7380, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_7380,
+        crate::shader::lighting_textures::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x104)
 }
 

@@ -1060,7 +1060,15 @@ pub fn get_viewer_strings_update_base_get_viewer_strings(
     const M_US_MAX_SIZE: u32 = 8;
     const M_US_GROW_BY: u32 = 0xe;
     const FRAME_BYTES: u32 = 4;
-    e.call(0x00b6_90d0, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_90d0,
+        crate::shader::lighting_textures::viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let name = e.mem.u32(SPEEDTREE_BILLBOARD_RTTI);
     let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e, crate::word_as(name)); registers name).u32();
     let size = u32::from(e.mem.u16(strings.byte_add(M_US_SIZE).addr()));

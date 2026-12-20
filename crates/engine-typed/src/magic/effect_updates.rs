@@ -274,7 +274,6 @@ const HEALTH: u32 = 0x10;
 const HIT_EFFECT_IDLE: u32 = 0x0103_bdb8;
 const INIT_PARTICLE_DATA: u32 = 0x00ba_6e00;
 
-const LIGHTING_LOAD_TEXTURE_SET: u32 = 0x00b6_6ad0;
 const LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00bb_4520;
 const LISTED_DECAL_COUNT: u32 = 0x011d_6a20;
 const LOOKUP_ARGUMENT: u32 = 0x011f_36ac;
@@ -3863,9 +3862,15 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
             crate::word_as(texture_set)
         )
     );
-    e.call(
-        LIGHTING_LOAD_TEXTURE_SET,
-        &args![lighting, 0u32, shader_texture_set],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_6ad0,
+        crate::shader::lighting_textures::load_texture_set(
+            e,
+            crate::word_as(lighting),
+            0,
+            crate::word_as(shader_texture_set)
+        )
     );
     let supported = e.vcall(lighting, 0xf4, &args![1u32, 0u32]).u32();
     if supported != 0 && !forced_no_lighting {

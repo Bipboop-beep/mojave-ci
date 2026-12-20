@@ -249,7 +249,6 @@ const SETTING_INT_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 const SETTING_LOD_DISTANCE_FAR: u32 = 0x011d_877c;
 const SETTING_LOD_DISTANCE_NEAR: u32 = 0x011d_8724;
 const SET_ACTION: u32 = 0x0057_2d50;
-const SET_REFRACTION_RECURSE: u32 = 0x00b6_8770;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const SKY_DEFAULT_WEATHER: u32 = 0x18;
 const SKY_FORCE_WEATHER: u32 = 0x0063_d0e0;
@@ -3189,17 +3188,44 @@ pub fn script_set_target_refraction(e: &mut Engine, a: ScriptArgs) -> bool {
             .vcall(this_obj.addr(), REFR_GET_TARGET_SLOT, &args![])
             .u32();
         if property != 0 {
-            e.call(
-                SET_REFRACTION_RECURSE,
-                &args![property, 0u32, 0.0f32, 0u32, 0.0f32, 0u32],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_8770,
+                crate::shader::lighting_textures::set_refraction(
+                    e,
+                    crate::word_as(property),
+                    0,
+                    crate::word_as(0.0f32),
+                    0,
+                    crate::word_as(0.0f32),
+                    0
+                )
             );
-            e.call(
-                SET_REFRACTION_RECURSE,
-                &args![property, 0u32, 0.0f32, 1u32, 0.0f32, 0u32],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_8770,
+                crate::shader::lighting_textures::set_refraction(
+                    e,
+                    crate::word_as(property),
+                    0,
+                    crate::word_as(0.0f32),
+                    1,
+                    crate::word_as(0.0f32),
+                    0
+                )
             );
-            e.call(
-                SET_REFRACTION_RECURSE,
-                &args![property, enable, power, 0u32, 0.0f32, 0u32],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_8770,
+                crate::shader::lighting_textures::set_refraction(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(enable),
+                    crate::word_as(power),
+                    0,
+                    crate::word_as(0.0f32),
+                    0
+                )
             );
         }
     }
@@ -3236,9 +3262,18 @@ pub fn script_set_target_refraction_fire(e: &mut Engine, a: ScriptArgs) -> bool 
             .u32();
         if property != 0 {
             let fire_period = float_from_int(period as i32);
-            e.call(
-                SET_REFRACTION_RECURSE,
-                &args![property, enable, power, 1u32, fire_period, 0u32],
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_8770,
+                crate::shader::lighting_textures::set_refraction(
+                    e,
+                    crate::word_as(property),
+                    crate::word_as(enable),
+                    crate::word_as(power),
+                    1,
+                    crate::word_as(fire_period),
+                    0
+                )
             );
             if echo_enabled(e) {
                 let name = e.call(REFR_GET_NAME_TEXT, &args![a.this_obj]).u32();
