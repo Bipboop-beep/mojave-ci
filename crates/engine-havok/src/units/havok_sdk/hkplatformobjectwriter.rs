@@ -131,11 +131,12 @@ pub fn hk_platform_object_writer_write_object(
         let relocation = frame.addr() + 0x14;
         e.call(OFFSET_WRITER_CONSTRUCT, &args![writer]);
         let mut target = stream.addr();
-        if cache != 0 {
+        if e.mem.u32(me + 0xc) != 0 {
             let name = e.call(CLASS_GET_NAME, &args![converted_class]).u32();
             let order = e.call(STRING_COMPARE, &args![name, CLASS_NAME]).u32();
             if order == 0 {
                 let layout = e.call(0x00e0_2a70, &engine_core::args![this]).u32();
+                let cache = e.mem.u32(me + 0xc);
                 let converted_object = e
                     .call(
                         0x00e0_2cb0,

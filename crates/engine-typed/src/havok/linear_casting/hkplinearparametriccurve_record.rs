@@ -23,7 +23,10 @@ pub fn hkp_linear_parametric_curve_get_point(
     } else {
         float_to_int(e, parameter)
     };
-    let fraction = crate::native::to_float((parameter as f64) - (index as f64));
+    let fraction = f32::from_bits(x87_store32(x87_sub(
+        x87_load32(parameter.to_bits()),
+        index as f64,
+    )));
     let next = index.wrapping_add(1);
     if next >= count(e, this) {
         let from = point(e, this, index);

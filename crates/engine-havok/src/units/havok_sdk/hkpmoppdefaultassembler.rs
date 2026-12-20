@@ -1184,7 +1184,7 @@ pub fn hkp_mopp_default_assembler_find_planes(
     let mut negative = 0i32;
     let mut last = 0u32;
     for lane in 0..3u32 {
-        let value = f64::from(x87_quiet(e.mem.f32(extents + 4 * lane)));
+        let value = x87_load32(e.mem.u32(extents + 4 * lane));
         if value == 0.0 {
             continue;
         }
@@ -1194,16 +1194,22 @@ pub fn hkp_mopp_default_assembler_find_planes(
             negative += 1;
         }
     }
-    let first_bound = f64::from(x87_quiet(e.mem.f32(node + 0x64)));
-    let second_bound = f64::from(x87_quiet(e.mem.f32(node + 0x68)));
+    let first_bound = x87_load32(e.mem.u32(node + 0x64));
+    let second_bound = x87_load32(e.mem.u32(node + 0x68));
     if nonzero == 1 {
-        let scale = f64::from(x87_quiet(e.mem.f32(this + 0x3c)));
-        let origin = f64::from(e.mem.f32(this + 0x30 + 4 * last));
-        let product = x87_mul(x87_sub(first_bound, origin), scale) as f32;
+        let scale = x87_load32(e.mem.u32(this + 0x3c));
+        let origin_bits = e.mem.u32(this + 0x30 + 4 * last);
+        let product = f32::from_bits(x87_store32(x87_mul(
+            x87_sub(first_bound, x87_m32(origin_bits)),
+            scale,
+        )));
         let floored = floor(e, product);
         let first = e.call(FLOAT_TO_INT, &args![floored.to_bits()]).i32();
-        let scale = f64::from(x87_quiet(e.mem.f32(this + 0x3c)));
-        let product = x87_mul(x87_sub(second_bound, origin), scale) as f32;
+        let scale = x87_load32(e.mem.u32(this + 0x3c));
+        let product = f32::from_bits(x87_store32(x87_mul(
+            x87_sub(second_bound, x87_load32(origin_bits)),
+            scale,
+        )));
         let floored = floor(e, product);
         let second = e.call(FLOAT_TO_INT, &args![floored.to_bits()]).i32();
         let base = e.mem.i32(info + 0x28 + 4 * last);
@@ -1217,8 +1223,8 @@ pub fn hkp_mopp_default_assembler_find_planes(
         e.mem.set_i32(second_out.addr(), high.clamp(0, 0xff));
         return;
     }
-    let scale = f64::from(x87_quiet(e.mem.f32(this + 0x3c)));
-    let inverse = x87_div(1.0, scale) as f32;
+    let scale = x87_load32(e.mem.u32(this + 0x3c));
+    let inverse = x87_store32(x87_div(1.0, scale));
     let fill = e.mem.u32(SPLIT_LANE_FILL);
     let origin = load_lanes(e, this + 0x30);
     let base = [
@@ -1229,13 +1235,15 @@ pub fn hkp_mopp_default_assembler_find_planes(
     ];
     let shift = e.mem.u32(info + 0x24);
     let extent_lanes = load_lanes(e, extents);
-    let scaled = lanes_op(base, [inverse.to_bits(); 4], mul);
+    let scaled = lanes_op(base, [inverse; 4], mul);
     let moved = lanes_op(scaled, origin, add);
     let products = lanes_op(moved, extent_lanes, mul);
-    let sum = f64::from(x87_quiet(f32::from_bits(lane_sum(products))));
-    let power = f64::from(1i32.wrapping_shl(shift) as f32);
-    let first_scaled = x87_div(x87_mul(x87_sub(first_bound, sum), scale), power);
-    let second_scaled = x87_div(x87_mul(x87_sub(second_bound, sum), scale), power);
+    let sum = x87_load32(lane_sum(products));
+    let power = f64::from(f32::from_bits(x87_store32(1i32.wrapping_shl(shift) as f64)));
+    let first_scale = x87_load32(e.mem.u32(this + 0x3c));
+    let first_scaled = x87_div(x87_mul(x87_sub(first_bound, sum), first_scale), power);
+    let second_scale = x87_m32(e.mem.u32(this + 0x3c));
+    let second_scaled = x87_div(x87_mul(x87_sub(second_bound, sum), second_scale), power);
     let (outer, inner) = match nonzero {
         2 => (e.mem.f64(FACTOR_HALF), e.mem.f64(FACTOR_PAIR_TWO)),
         3 => (e.mem.f64(FACTOR_THREE_OUTER), e.mem.f64(FACTOR_THREE_INNER)),
@@ -1261,7 +1269,7 @@ pub fn hkp_mopp_default_assembler_find_planes(
 
 /// The bits of the float an x87 value is stored as before `hkFloorToInt` takes it.
 fn floor_to_int_argument(value: f64) -> u32 {
-    (value as f32).to_bits()
+    x87_store32(value)
 }
 
 // Translated from 00e07b90 (decompiled, FalloutNV.exe 1.4.0.525)
