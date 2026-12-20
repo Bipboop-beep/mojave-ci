@@ -198,6 +198,7 @@ pub fn make_node(e: &mut Engine, this: Ptr<TileText>) -> Ptr {
     let is_html = trait_value(e, this, TRAIT_IS_HTML) > e.global::<f64>(ZERO);
     let alpha = x87_store32(trait_value(e, this, TRAIT_ALPHA));
 
+    // The executable reads brightness and the default colors even though it discards them.
     x87_store32(trait_value(e, this, TRAIT_BRIGHTNESS));
     let scaled_alpha = if x87_load32(alpha) == e.global::<f64>(ZERO) {
         0.0

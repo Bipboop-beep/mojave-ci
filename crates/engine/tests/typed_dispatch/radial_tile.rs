@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::dispatch::{radial_tile, DISPATCH};
 
 const ZERO_DOUBLE: u32 = 0x0101_2060;
@@ -60,17 +60,23 @@ fn destroy() {
 #[test]
 fn contains() {
     check(entry!(0x00a2_16b0, radial_tile::contains(Ptr, f32, f32) -> bool))
-        .setup(|e, _| {
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+        .setup(|e, c| {
             let this = setup(e);
-            args![this, 60.0f32, 40.0f32].to_vec()
-        })
-        .run()
-        .assert_same();
-
-    check(entry!(0x00a2_16b0, radial_tile::contains(Ptr, f32, f32) -> bool))
-        .setup(|e, _| {
-            let this = setup(e);
-            args![this, 14.0f32, 32.0f32].to_vec()
+            let (x, y): (f32, f32) = match c.word(0) {
+                0 => (60., 40.),
+                1 => (14., 32.),
+                2 => (60., 48.),
+                3 => (10., 40.),
+                4 => (20., 40.),
+                5 => (222., 40.),
+                _ => {
+                    e.register(INTERFACE_GET_REAL_SCREEN_WIDTH, |_, _| st0(0.));
+                    (0.046875, 0.03125)
+                }
+            };
+            args![this, x, y].to_vec()
         })
         .run()
         .assert_same();

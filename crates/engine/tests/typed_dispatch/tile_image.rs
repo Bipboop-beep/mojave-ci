@@ -66,6 +66,7 @@ const NODE_VTABLE: u32 = 0x0003_0000;
 
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::ai::AI)
         .family_with_doubles(&engine_typed::archives::ARCHIVES)

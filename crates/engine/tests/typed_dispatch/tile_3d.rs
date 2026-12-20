@@ -74,6 +74,7 @@ const OBJECT_VTABLE: u32 = 0x0003_0000;
 
 fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .family_with_doubles(&DISPATCH)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
@@ -315,22 +316,31 @@ fn update_sequence() {
     .inputs(&[
         Input::Of(&[0x3f00_0000, 0xbf80_0000, 0x4000_0000, 0xbf00_0000]),
         Input::Flag,
+        Input::Flag,
     ])
     .setup(|e, c| {
         update_engine(e);
-        let times = Rc::new(RefCell::new(vec![]));
-        let seen = times.clone();
+        let first = c.word(2) == 0;
+        let time = f32::from_bits(c.word(0));
+        let force = c.word(1) != 0;
+        let expected = if first {
+            0.0
+        } else if time == -1.0 {
+            1.75 // (3 + 0.75) wrapped at 2 seconds
+        } else if force || time > 1.0 {
+            (time * 2.0).clamp(0.0, 2.0)
+        } else {
+            time
+        };
         e.register_double(NI_AV_OBJECT_UPDATE, move |e, a| {
-            seen.borrow_mut()
-                .push((e.mem.f32(a[1]), e.mem.bytes(a[1] + 4, 5)));
+            assert_eq!(e.mem.u32(a[1]), expected.to_bits());
+            assert_eq!(e.mem.bytes(a[1] + 4, 5), &[1, 0, 0, 0, 0]);
             Ret::default()
         });
         e.register(INTERFACE_SEQUENCE_DONE, |_, _| Ret::default());
         let (this, _) = animated(e);
-        let current = sequence(e, 1, 2.0, -f32::MAX);
+        let current = sequence(e, 1, 2.0, if first { -f32::MAX } else { 3.0 });
         e.set(this, Tile3D::pCurrentSequence, Ptr::new(current));
-        let time = f32::from_bits(c.word(0));
-        let force = c.word(1) != 0;
         args![this, time, force].to_vec()
     })
     .run()

@@ -298,8 +298,16 @@ pub fn register_texture(
         if source.is_null() {
             e.with_stack(0x400, |e, buffer| {
                 e.mem.set_u8(buffer.addr(), 0);
-                typed_call!(crate::crt::FAMILY, 0x00ec_61c0, crate::crt::mem::memset(e, crate::word_as(buffer.addr() + 1), 0, 0x3ff));
-                typed_call!(FAMILY,0x00a1_f7d0,resolve_path(e,path,scale,hint.to_bits(),buffer));
+                typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_61c0,
+                    crate::crt::mem::memset(e, crate::word_as(buffer.addr() + 1), 0, 0x3ff)
+                );
+                typed_call!(
+                    FAMILY,
+                    0x00a1_f7d0,
+                    resolve_path(e, path, scale, hint.to_bits(), buffer)
+                );
                 if e.mem.i8(buffer.addr()) != 0 {
                     let mut handle = fixed_string(e, buffer.addr());
                     typed_call!(crate::render::FAMILY, 0x00a6_1b90, crate::render::texture_palette::get_texture_by_path(e, crate::word_as(handle), crate::word_as(texture)));
