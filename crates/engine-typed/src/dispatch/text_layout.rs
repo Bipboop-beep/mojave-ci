@@ -312,7 +312,7 @@ fn compute_geometry_bound(e: &mut Engine, geometry: u32) {
         crate::geometry::bound::compute_from_data(
             e,
             crate::word_as(data + 0x10),
-            crate::word_as(count.cast_unsigned()),
+            crate::word_as(u32::from(count)),
             crate::word_as(vertices)
         )
     );
@@ -501,7 +501,7 @@ fn load_letter_metrics(e: &mut Engine, this: Ptr<Font>, tallest: &mut f32) {
 
         let data = e.get(this, Font::pFontData);
         let letter_height = x87_quiet(e.mem.f32(data.wrapping_add(i * 0x38) + 0x150));
-        let keep = (f64::from(letter_height)) < *f64::from(tallest);
+        let keep = f64::from(letter_height) < f64::from(*tallest);
         *tallest = x87_quiet(if keep { *tallest } else { letter_height });
 
         let drop = x87_quiet(e.get(this, Font::fMaxDrop));
@@ -1789,7 +1789,7 @@ pub fn prep_text(e: &mut Engine, this: Ptr<Font>, text: u32, data: Ptr<TextData>
         e.mem.set_u8(dest.wrapping_add(pos), 0);
         typed_call!(crate::magic::FAMILY, 0x0040_37f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(data), crate::word_as(dest), 0));
         e.set(data, TextData::iWidth, widest);
-        e.set(data, TextData::iHeight, fistp(f64::from(height)));
+        e.set(data, TextData::iHeight, engine_core::x87::fistp(f64::from(height)));
         e.set(data, TextData::iLineStart, 0);
         e.set(data, TextData::iLineEnd, lines);
         e.set(data, TextData::iCharCount, pos.cast_signed());

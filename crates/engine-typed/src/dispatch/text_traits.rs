@@ -1,5 +1,4 @@
 //! Resolve trait names and numeric suffixes in the text table.
-use super::FAMILY;
 use engine_core::prelude::*;
 
 const TEXT_TABLE: u32 = 0x011f_32f4;
