@@ -444,6 +444,61 @@ fn fn_00ad8e20() {
     .assert_same();
 }
 
+// A callback may replace a handle before its ID is pushed. The manager
+// lookup happens later, after the ID is already on the argument stack.
+#[test]
+fn callbacks_replace_the_id_before_manager_lookup() {
+    for (entry, method, tail) in [
+        (
+            entry!(
+                0x00ad_8e60,
+                handle::set_completion_callback(Ptr<Handle>, u32, u32)
+            ),
+            0x00ad_bfd0,
+            &[CALLBACK, 0x1234] as &'static [u32],
+        ),
+        (
+            entry!(0x00ad_8ec0, handle::fn_00ad8ec0(Ptr<Handle>, u32, u32)),
+            0x00ad_c050,
+            &[CALLBACK, 0x1234] as &'static [u32],
+        ),
+        (
+            entry!(0x00ad_8f20, handle::set_object_to_follow(Ptr<Handle>, u32)),
+            0x00ad_c1e0,
+            &[0x1234] as &'static [u32],
+        ),
+    ] {
+        Diff::new(entry)
+            .family(&BS_AUDIO)
+            .inputs(&[Input::Of(&[u32::MAX, 77])])
+            .setup(move |e, c| {
+                let h: Ptr<Handle> = e.new_object();
+                e.set(h, Handle::id, c.word(0));
+                e.mem.map(0x011f_6000, 4096);
+                e.mem.set_u32(0x011f_6d98, 0x011f_6100);
+                e.mem.set_u32(0x011f_6e08, CALLBACK);
+                e.register_double(CALLBACK, move |e, _| {
+                    e.set(h, Handle::id, 91);
+                    Ret::default()
+                });
+                e.register_double(0x00ad_9060, move |e, _| {
+                    e.set(h, Handle::id, 92);
+                    0x0300_1234u32.into_ret()
+                });
+                e.register_double(method, |_, a| {
+                    assert_eq!(a[1], 91);
+                    Ret::default()
+                });
+                let mut words = vec![h.addr()];
+                words.extend_from_slice(tail);
+                words
+            })
+            .goes_by_address(&[0x00ad_9060])
+            .run()
+            .assert_same();
+    }
+}
+
 #[test]
 fn set_completion_callback() {
     Diff::new(entry!(
