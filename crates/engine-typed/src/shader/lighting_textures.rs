@@ -36,8 +36,6 @@ const SWITCH: u32 = 0x011f_9422;
 
 const DEFAULT_TEXTURE: u32 = 0x011f_9510;
 
-const STREAM_STEP: u32 = 0x00a6_45b0;
-
 const EXTRA_DATA_NAME: u32 = 0x011f_94bc;
 
 const SLOT_IS_TRI_BASED_GEOM: u32 = 0x1c;
@@ -1184,7 +1182,11 @@ pub fn load(e: &mut Engine, this: Ptr, stream: u32) {
         e.mem.set_u32(slot, stream);
         e.mem.set_u32(slot, 4);
         stream_read(e, stream, base + 0xd8, 4, slot);
-        e.call(STREAM_STEP, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+        );
         if e.mem.u32(stream + 4) < 0x17 {
             e.mem.set_u32(local, 1);
             stream_read(e, stream, slot, 1, local);

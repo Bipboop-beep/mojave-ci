@@ -55,7 +55,6 @@ const INTERP_CONTROLLER_RESET_TIME_EXTREMA: u32 = 0x00a2_f8f0;
 const INTERP_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a2_f8b0;
 const INTERP_CONTROLLER_IS_EQUAL: u32 = 0x00c2_83f0;
 const INTERP_CONTROLLER_GET_VIEWER_STRINGS: u32 = 0x00a2_f980;
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 const VIEWER_STRINGS_GROW: u32 = 0x0096_ad30;
 const VIEWER_STRINGS_SET_AT: u32 = 0x0096_ae90;
 
@@ -144,7 +143,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_FILE_VERSION)) < VERSION_10_1_0_104 {
         return;
     }
-    let linked = e.call(STREAM_RESOLVE_LINK_ID, &args![stream.addr()]).u32();
+    let linked = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, Ptr::new(stream.addr()))
+    );
     assign_pointer(e, this.addr().wrapping_add(INTERPOLATOR), linked);
 }
 

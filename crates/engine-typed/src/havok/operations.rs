@@ -127,7 +127,11 @@ pub fn bhk_ni_collision_object_link_object(e: &mut Engine, this: Ptr, stream: Pt
         e.mem
             .set_u32(scene.addr() + FIELD_30, (flags & MASK) | MASK_2);
     }
-    let body = e.call(0x00a6_3430, &args![stream]).ptr::<()>();
+    let body = Ptr::<()>::new(typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    ));
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c6_b980,

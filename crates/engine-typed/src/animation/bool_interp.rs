@@ -37,8 +37,6 @@ const BASE_SAVE_BINARY: u32 = 0x00a9_5ca0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
 const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const BASE_GET_SEQUENCE_INTERPOLATOR: u32 = 0x00a5_7050;
-/// `NiStream::ResolveLinkID` (`00a64620`).
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
 /// `NiBoolData::GuaranteeKeysAtStartAndEnd` (`00a537a0`) and `GetSequenceData` (`00a53910`).
 const BOOL_DATA_GUARANTEE_KEYS: u32 = 0x00a5_37a0;
 const BOOL_DATA_GET_SEQUENCE_DATA: u32 = 0x00a5_3910;
@@ -438,7 +436,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let position = e.mem.u32(file.wrapping_add(4));
     e.mem
         .set_u32(file.wrapping_add(4), position.wrapping_add(got));
-    let data = e.call(STREAM_RESOLVE_LINK_ID, &args![stream]).u32();
+    let data = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4620,
+        crate::nimain::stream::resolve_link_id(e, stream.cast())
+    );
     set_bool_data(e, t, data);
 }
 

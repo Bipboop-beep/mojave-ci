@@ -120,7 +120,11 @@ pub fn link_collection(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     let mut index = 0;
     while index < u32::from(e.mem.u16(this.addr().wrapping_add(12))) {
-        let linked = e.call(0x00a6_3430, &args![stream]).u32();
+        let linked = typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_3430,
+            crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+        );
         let array = e.mem.u32(this.addr().wrapping_add(8));
         e.mem.set_u32(array.wrapping_add(index * 4), linked);
         // The store can change the array pointer if the stream links into the collection itself.
@@ -168,7 +172,11 @@ pub fn load_collection(e: &mut Engine, this: Ptr, stream: Ptr) {
     }
     let mut index = 0;
     while index < u32::from(e.mem.u16(count_at)) {
-        e.call(0x00a6_45b0, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
         index += 1;
     }
 }

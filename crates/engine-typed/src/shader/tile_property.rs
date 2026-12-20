@@ -36,10 +36,6 @@ const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
 const TILE_SHADER_PROPERTY_VTABLE: u32 = 0x010b_9d28;
 
-const NI_STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
-
-const STREAM_SAVE_C_STRING: u32 = 0x00a6_4160;
-
 // Typed from 00bb7a10
 pub fn set_texture(e: &mut Engine, this: Ptr<TileShaderProperty>, texture: u32) {
     let old = e.get(this, TileShaderProperty::spTileTexture);
@@ -171,7 +167,11 @@ pub fn load(e: &mut Engine, this: Ptr<TileShaderProperty>, stream: u32) {
     super::base_property::read(e, stream, this.addr().wrapping_add(0x8c));
     e.with_stack(4, |e, text| {
         e.mem.set_u32(text.addr(), 0);
-        e.call(NI_STREAM_LOAD_C_STRING, &args![stream, text]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_4ce0,
+            crate::nimain::stream::load_c_string(e, Ptr::new(stream), text)
+        );
         let loaded = e.mem.u32(text.addr());
         let name = this.addr().wrapping_add(0x94);
         typed_call!(
@@ -213,7 +213,11 @@ pub fn save(e: &mut Engine, this: Ptr<TileShaderProperty>, stream: u32) {
     let position = e.mem.u32(output.wrapping_add(4)).wrapping_add(wrote);
     e.mem.set_u32(output.wrapping_add(4), position);
     let text = e.get(this, TileShaderProperty::TextureFilename_pString);
-    e.call(STREAM_SAVE_C_STRING, &args![stream, text]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_4160,
+        crate::nimain::stream::save_c_string(e, Ptr::new(stream), text)
+    );
 }
 
 // Typed from 00bb7c30

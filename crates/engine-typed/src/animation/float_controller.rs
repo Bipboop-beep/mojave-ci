@@ -23,10 +23,6 @@ const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// The class's `NiRTTI` record, whose first word is the class name.
 const CLASS_NAME_POINTER: u32 = 0x011f_4230;
-/// `00a645b0` (`thiscall` on the stream, no stack word): reads one link ID (4 bytes) and appends
-/// it to the stream's link-ID list; `NiStream::GetObjectFromLinkID` (`00a63430`).
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `InterlockedIncrement` / `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -73,7 +69,11 @@ fn assign_float_data(e: &mut Engine, controller: u32, new: u32) {
 /// data's link ID read from the stream.
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d5e0, crate::nimain::time_controller::load_binary(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00a57990
@@ -134,7 +134,11 @@ pub fn process_clone(e: &mut Engine, this: Ptr, cloning: Ptr) {
 /// released, when they differ).
 pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    let data = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_float_data(e, this.addr(), data);
 }
 

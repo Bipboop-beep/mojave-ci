@@ -56,10 +56,6 @@ const VTABLE: u32 = 0x0109_893c;
 /// `LoadBinary` (`00a6d5e0`), `LinkObject` (`00a6d500`), `SaveBinary` (`00a6d730`), member copy
 /// (`00a6cfe0`, (clone, cloning)) and `GetViewerStrings` (`00a6d830`): all `thiscall`.
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
-/// `NiStream`'s link-ID read (`00a645b0`) and `GetObjectFromLinkID` (`00a63430`), both
-/// `thiscall` on the stream without arguments.
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `NiFloatKey::GenInterp` (`00a26b40`, `cdecl`, (time, keys, key type, count, &last index, key
 /// size); the value in ST0).
 const FLOAT_KEY_GEN_INTERP: u32 = 0x00a2_6b40;
@@ -678,8 +674,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         transfer(e, READ, stream, t + SMOOTHING, (4, count));
         transfer(e, READ, stream, t + FOLLOW_AXIS, (2, count));
     });
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
 }
 
 // Typed from 00a4adc0
@@ -692,9 +696,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let t = this.addr();
     engine_core::typed_call!(crate::nimain::FAMILY, 0x00a6_d500, crate::nimain::time_controller::link_object(e, crate::word_as(this), crate::word_as(stream)); registers this, stream);
-    let path = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let path = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     assign_counted(e, t + PATH_DATA, path);
-    let percentage = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let percentage = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     assign_counted(e, t + PERCENT_DATA, percentage);
     let flags = e.mem.u16(t + FLAGS) | 1;
     e.mem.set_u16(t + FLAGS, flags);

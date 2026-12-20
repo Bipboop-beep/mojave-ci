@@ -1,8 +1,9 @@
 //! Differential tests for `NiAVObject` (`00a59e50`..`00a5b230`) and `NiTMapBase::GetAt` (`00b63170`).
 
 use super::math_world::{
-    all_viewer_doubles, build_pointer_list, make_pointer_map, make_rtti, make_stream,
-    make_viewer_strings, object_world, register_stream_doubles, FAKE_STREAM_REG_OBJ,
+    absorb_net_reads, all_viewer_doubles, build_pointer_list, loader_map, make_pointer_map,
+    make_rtti, make_stream, make_viewer_strings, object_world, register_stream_doubles,
+    stream_groups_all, FAKE_STREAM_REG_OBJ,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -25,14 +26,11 @@ const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const AV_OBJECT_DROP: u32 = 0x00a5_a390;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const CREATE_OBJECT_BY_NAME: u32 = 0x00a6_34b0;
-const STREAM_GET_GROUP: u32 = 0x00a6_34e0;
 const CLONE_MAP_LOOKUP: u32 = 0x00a5_3c30;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
 
 const FAKE_RENDER_PURGE: u32 = 0x00ff_2308;
+const FAKE_CREATE_COLLISION: u32 = 0x00ff_2380;
 const FAKE_PROC_CLONE: u32 = 0x00ff_230c;
 const FAKE_REG_STREAM: u32 = 0x00ff_2310;
 const FAKE_PROP_TYPE: u32 = 0x00ff_2314;
@@ -396,6 +394,7 @@ fn av_object_streaming_and_viewer_strings() {
         av_object::load_binary(Ptr<NiAVObject>, Ptr)
     ))
     .family(&NIMAIN)
+    .family(&engine_typed::animation::ANIMATION)
     .goes_by_address(&[POINT_DIFFERS, POINTER_ASSIGN])
     .control_words(&[MAIN_THREAD])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -406,7 +405,6 @@ fn av_object_streaming_and_viewer_strings() {
             e.mem.set_u8(0x0109_b0f8 + i as u32, b);
         }
         register_stream_doubles(e);
-        e.register(STREAM_GET_GROUP, |_, _| 0x4444u32.into_ret());
         e.register(FAKE_SET_GROUP, |_, _| Ret::default());
         e.register(FAKE_COLL_INIT, |_, _| Ret::default());
         e.register(FAKE_COLL_CONVERT, |_, _| Ret::default());
@@ -418,9 +416,11 @@ fn av_object_streaming_and_viewer_strings() {
         let coll = e.mem.alloc(0x20);
         e.mem.set_u32(coll, coll_vt);
         let make_coll = mode == 0 || mode == 1;
-        e.register_double(CREATE_OBJECT_BY_NAME, move |_, _| {
+        // `NiStream::CreateObject` (the family's) finds the class and runs its creation function.
+        e.register_double(FAKE_CREATE_COLLISION, move |_, _| {
             if make_coll { coll } else { 0 }.into_ret()
         });
+        loader_map(e, Some(FAKE_CREATE_COLLISION));
         e.register(POINTER_ASSIGN, |e, a| {
             e.mem.set_u32(a[0], a[1]);
             Ret::default()
@@ -429,7 +429,7 @@ fn av_object_streaming_and_viewer_strings() {
             match a[2] {
                 1 => e.mem.set_u8(a[1], u8::from(mode == 1)),
                 2 => e.mem.set_u16(a[1], 0x05a5),
-                4 => e.mem.set_u32(a[1], if mode == 0 { 1 } else { 0x1234_5678 }),
+                4 => e.mem.set_u32(a[1], u32::from(mode == 0)),
                 _ => {}
             }
             a[2].into_ret()
@@ -442,6 +442,8 @@ fn av_object_streaming_and_viewer_strings() {
             _ => (0x22, 0x1402_0007),
         };
         let stream = make_stream(e, nif_ver, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        absorb_net_reads(e, stream);
+        stream_groups_all(e, stream, |_| 0x4444);
         e.mem.set_u32(stream + 4, bs_ver);
         if mode == 1 {
             for (i, &b) in b"NiCollisionSwitch\0".iter().enumerate() {
@@ -485,38 +487,17 @@ fn av_object_streaming_and_viewer_strings() {
         let prop = e.mem.alloc(0x20);
         e.mem.set_u32(prop, vt);
         e.mem.set_u32(prop + 4, 2);
-        let counts = std::rc::Rc::new(std::cell::Cell::new(0u32));
-        let cnt = counts.clone();
-        e.register_double(STREAM_GET_COUNT, move |_, _| {
-            let n = cnt.get();
-            cnt.set(n + 1);
-            if n == 0 { 0 } else { 2 }.into_ret()
-        });
-        let objs = std::rc::Rc::new(std::cell::Cell::new(0u32));
-        let oc = objs.clone();
-        e.register_double(STREAM_GET_OBJECT, move |_, _| {
-            let n = oc.get();
-            oc.set(n + 1);
-            match n {
-                0 => 0,
-                1 => prop,
-                2 => 0,
-                _ => {
-                    if mode == 2 {
-                        prop
-                    } else {
-                        0
-                    }
-                }
-            }
-            .into_ret()
-        });
         let version = match mode {
             0 => 0x0401_0007,
             1 => 0x0500_0000,
             _ => 0x1402_0007,
         };
         let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        // `GetNumberOfLinkIDs` and `GetObjectFromLinkID` (the family's) take the stream's tables in
+        // order: the first block counts none and the others two; the link ids name objects 0, 1, 2...,
+        // which are null, the property, null, then the property (mode 2) or null.
+        let rest = if mode == 2 { prop } else { 0 };
+        super::math_world::stream_links(e, stream, &[0], 2, &[0, prop, 0], rest);
         vec![e.mem.alloc(0x9c), stream]
     })
     .run()
@@ -539,6 +520,7 @@ fn av_object_streaming_and_viewer_strings() {
         e.register(FAKE_WRITE, |_, a| a[2].into_ret());
         e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        absorb_net_reads(e, stream);
         let this = e.mem.alloc(0x9c);
         e.mem.set_u32(this + 0x30, 0x0008_000f);
         if c.word(0) != 0 {

@@ -401,7 +401,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_2840,
         super::collider_base::load_binary(e, this, stream)
     );
-    e.call(0x00a6_45b0, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
     if e.mem.u32(stream.addr() + STREAM_VERSION) >= VERSION_RADIUS {
         e.with_stack(4, |e, slot| {
             stream_read(e, stream.addr(), this.addr() + RADIUS, 4, 4, slot.addr());

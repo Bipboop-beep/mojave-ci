@@ -13,8 +13,6 @@ use engine_typed::nimain::{layout, pixel_data, NIMAIN};
 
 const RTTI: u32 = 0x011f_4a90;
 const OBJECT_STREAM_BASE: u32 = 0x00a8_9af0;
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 const ALLOCATE: u32 = 0x00aa_13e0;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const MEMCPY: u32 = 0x00ec_44d0;
@@ -106,7 +104,31 @@ fn stream(e: &mut Engine, version: u32, words: Vec<u32>) -> u32 {
     e.mem.set_u32(stream + 0x24c, file);
     e.mem.set_u32(stream + 0x250, file);
     e.mem.set_u32(stream + 0xd8, version);
+    link_id_room(e, stream);
     stream
+}
+
+/// A stream for the real `GetObjectFromLinkID` (`00a63430`, native in the same family, so no
+/// double): every link id it hands out is 0, and object 0 is `linked`.
+fn linked_stream(e: &mut Engine, linked: u32) -> u32 {
+    let stream = e.mem.alloc(0x5c4);
+    let ids = e.mem.alloc(0x20);
+    e.mem.set_u32(stream + 0x254, ids);
+    e.mem.set_u32(stream + 0x258, 8);
+    e.mem.set_u32(stream + 0x25c, 8);
+    let objects = e.mem.alloc(8);
+    e.mem.set_u32(objects, linked);
+    e.mem.set_u32(stream + 0x1f0, objects);
+    stream
+}
+
+/// Room in a stream's link id set for the real `ReadLinkID` (`00a645b0`, native in the same family,
+/// so no double): it reads the id from the stream and adds it there.
+fn link_id_room(e: &mut Engine, stream: u32) {
+    let ids = e.mem.alloc(0x40);
+    e.mem.set_u32(stream + 0x254, ids);
+    e.mem.set_u32(stream + 0x258, 0x10);
+    e.mem.set_u32(stream + 0x25c, 0);
 }
 
 #[test]
@@ -145,7 +167,6 @@ fn pixel_data_link_object() {
         let palette = e.mem.alloc(0x20);
         e.mem.set_u32(palette + 4, 0);
         let answer = if c.word(0) == 1 { 0 } else { palette };
-        e.register_double(GET_OBJECT_FROM_LINK_ID, move |_, _| answer.into_ret());
         let this = e.mem.alloc(0x74);
         let old = e.mem.alloc(0x20);
         e.mem.set_u32(old + 4, 1);
@@ -157,7 +178,8 @@ fn pixel_data_link_object() {
         if c.word(0) == 2 {
             e.mem.set_u32(this + 0x4c, palette);
         }
-        vec![this, 0x4444]
+        let stream = linked_stream(e, answer);
+        vec![this, stream]
     })
     .run()
     .assert_same();
@@ -421,16 +443,16 @@ fn pixel_data_load_binary() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         e.register(PIXEL_FORMAT_LOAD, |_, _| Ret::default());
-        e.register(READ_LINK_ID, |_, _| Ret::default());
         e.register(MEMCPY, memcpy);
         e.register(NI_ALLOC, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
-        // Levels 2, stride 1, (4, 2, 0), (2, 1, 8), last 10, then the face count.
+        // The link id ReadLinkID takes, then levels 2, stride 1, (4, 2, 0), (2, 1, 8), last 10,
+        // then the face count.
         let version = if c.word(0) == 1 {
             0x0a03_0005
         } else {
             0x0a03_0006
         };
-        let stream = stream(e, version, vec![2, 1, 4, 2, 0, 2, 1, 8, 10, 1]);
+        let stream = stream(e, version, vec![7, 2, 1, 4, 2, 0, 2, 1, 8, 10, 1]);
         let this = e.mem.alloc(0x74);
         let vtable = e.mem.alloc(0x100);
         e.mem.set_u32(this, vtable);

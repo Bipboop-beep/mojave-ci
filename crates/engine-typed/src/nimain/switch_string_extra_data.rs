@@ -7,7 +7,7 @@ use super::helpers::{
     store_viewer_string_inline, stream_io_stack,
 };
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiSwitchStringExtraData` vtable, RTTI, size and field offsets.
 const SWITCH_STRING_VTABLE: u32 = 0x0109_ff64;
@@ -19,9 +19,6 @@ const FIELD_INDEX: u32 = 0x14;
 const INVALID_INDEX: u32 = u32::MAX;
 const WORD_BYTES: u32 = 4;
 
-/// Unconverted `NiStream` C-string transfer helpers and viewer-string labels.
-const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 const TEXT_SIZE: u32 = 0x0109_df4c;
 const TEXT_VALUE: u32 = 0x010a_0004;
 const TEXT_INDEX: u32 = 0x0109_fff8;
@@ -229,7 +226,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 .mem
                 .u32(base.wrapping_add(FIELD_VALUES))
                 .wrapping_add(i.wrapping_mul(4));
-            e.call(STREAM_LOAD_C_STRING, &args![stream, slot]);
+            typed_call!(
+                super::FAMILY,
+                0x00a6_4ce0,
+                super::stream::load_c_string(e, stream.cast(), Ptr::new(slot))
+            );
             i = i.wrapping_add(1);
         }
     }
@@ -253,7 +254,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 .u32(base.wrapping_add(FIELD_VALUES))
                 .wrapping_add(i.wrapping_mul(4)),
         );
-        e.call(STREAM_SAVE_STRING, &args![stream, text]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4160,
+            super::stream::save_c_string(e, stream.cast(), text)
+        );
         i = i.wrapping_add(1);
     }
     stream_io_stack(e, stream, true, base.wrapping_add(FIELD_INDEX), WORD_BYTES);

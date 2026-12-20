@@ -16,8 +16,6 @@ const SLOT_REGISTER_STREAMABLES: u32 = 0x54;
 const SLOT_ADD_VIEWER_STRINGS: u32 = 0x64;
 const STREAM_SLOT_SAVE_LINK_ID: u32 = 0x30;
 
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const AV_OBJECT_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 
 fn bind_scene_object(e: &mut Engine, this: Ptr, object: Ptr) {
@@ -39,7 +37,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_d610,
         object::load_binary(e, this, stream)
     );
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00a80ff0
@@ -49,7 +51,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, this, stream.addr())
     );
-    let scene_object = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let scene_object = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     e.mem
         .set_u32(this.addr().wrapping_add(FIELD_SCENE_OBJECT), scene_object);
 }

@@ -22,10 +22,6 @@ const DATA_INFOS: u32 = 0x70;
 const INFO_SIZE: u32 = 0x1c;
 const INFO_LAST_UPDATE: u32 = 0x14;
 
-/// Unconverted stream link helpers.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// Vtable slots.
 const STREAM_SAVE_LINK_ID_SLOT: u32 = 0x30;
 const CREATE_CLONE_SLOT: u32 = 0x48;
@@ -59,7 +55,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_18b0,
         modifier_base::load_binary(e, this.cast(), stream)
     );
-    e.call(READ_LINK_ID, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00c2d300
@@ -146,7 +146,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_1650,
         modifier_base::link_object(e, this.cast(), stream)
     );
-    let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let object = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_ref_counted(e, this.addr().wrapping_add(COLLIDERS), object);
 }
 

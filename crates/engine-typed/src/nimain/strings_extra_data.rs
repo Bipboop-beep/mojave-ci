@@ -6,7 +6,7 @@ use super::helpers::{
     store_viewer_string_inline, stream_io_stack, viewer_class_name, viewer_str, viewer_u32,
 };
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 /// `NiStringsExtraData` RTTI record, vtable, size and field offsets.
 const STRINGS_EXTRA_DATA_RTTI: u32 = 0x011f_5ebc;
@@ -14,10 +14,6 @@ const STRINGS_EXTRA_DATA_VTABLE: u32 = 0x010a_0134;
 const STRINGS_EXTRA_DATA_SIZE: u32 = 0x14;
 const FIELD_SIZE: u32 = 0x0c;
 const FIELD_VALUES: u32 = 0x10;
-
-/// `NiStream` C-string read/write helpers.
-const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
 
 /// Viewer-string labels `"m_uiSize"` and `"m_ppcValue[i]"`.
 const LABEL_SIZE: u32 = 0x0109_df4c;
@@ -190,7 +186,11 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     let mut i = 0u32;
     while i < e.mem.u32(this.addr() + FIELD_SIZE) {
         let text = e.mem.u32(e.mem.u32(this.addr() + FIELD_VALUES) + i * 4);
-        e.call(STREAM_SAVE_STRING, &args![stream, text]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4160,
+            super::stream::save_c_string(e, stream.cast(), text)
+        );
         i += 1;
     }
 }
@@ -216,7 +216,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         let values = e.mem.u32(base + FIELD_VALUES);
         e.mem.set_u32(values + i * 4, 0);
         let slot = e.mem.u32(base + FIELD_VALUES) + i * 4;
-        e.call(STREAM_LOAD_C_STRING, &args![stream, slot]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4ce0,
+            super::stream::load_c_string(e, stream.cast(), Ptr::new(slot))
+        );
         i += 1;
     }
 }

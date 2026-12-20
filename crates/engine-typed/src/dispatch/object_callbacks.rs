@@ -1834,8 +1834,20 @@ pub fn bs_attach_points_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                 this.addr() + ATTACH_POINTS_ARRAY,
                 index,
             );
-            e.call(0x00a6_41f0, &args![stream, pair]);
-            e.call(0x00a6_41f0, &args![stream, pair.wrapping_add(STEP)]);
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_41f0,
+                crate::nimain::stream::save_fixed_string(e, stream.cast(), Ptr::new(pair))
+            );
+            engine_core::typed_call!(
+                crate::nimain::FAMILY,
+                0x00a6_41f0,
+                crate::nimain::stream::save_fixed_string(
+                    e,
+                    stream.cast(),
+                    Ptr::new(pair.wrapping_add(STEP))
+                )
+            );
             index += FIELD_1;
         }
     });

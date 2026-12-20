@@ -19,9 +19,6 @@ const MAP_REMOVE_AT: u32 = 0x00aa_0250;
 const MAP_REMOVE_ALL: u32 = 0x00aa_01f0;
 const CLONE_MAP_GET_AT: u32 = 0x00a5_3c30;
 const FIXED_STRING_FROM: u32 = 0x00a5_b690;
-const STREAM_RESOLVE_LINK_ID: u32 = 0x00a6_4620;
-const STREAM_LOAD_C_STRING: u32 = 0x00a6_4ce0;
-const STREAM_SAVE_C_STRING: u32 = 0x00a6_4160;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -55,7 +52,6 @@ fn setup_palette_world(e: &mut Engine) -> (u32, u32) {
     e.register(MAP_REMOVE_AT, |_, _| Ret::default());
     e.register(MAP_REMOVE_ALL, |_, _| Ret::default());
     e.register_double(FIXED_STRING_FROM, move |_, _| named.into_ret());
-    e.register(STREAM_SAVE_C_STRING, |_, _| Ret::default());
     e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1].max(1)).into_ret());
     e.register(MEMORY_DEALLOCATE, |_, _| Ret::default());
     e.register(NI_NEW, |e, a| e.mem.alloc(a[0].max(1)).into_ret());
@@ -287,16 +283,16 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         default_av_object_palette::load_binary(Ptr, Ptr)
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[BASE_LOAD_BINARY, NI_FREE])
+    .goes_by_address(&[BASE_LOAD_BINARY, NI_ALLOC, NI_FREE])
     .setup(|e, _| {
-        let (_empty, named) = setup_palette_world(e);
-        e.register(STREAM_RESOLVE_LINK_ID, |_, _| 0x5555_0001u32.into_ret());
-        e.register_double(STREAM_LOAD_C_STRING, move |e, a| {
-            e.mem.set_u32(a[1], named);
-            Ret::default()
-        });
-        e.register(FAKE_READ, |e, a| {
-            e.mem.set_u32(a[1], 1);
+        setup_palette_world(e);
+        let mut words = [1u32, 1, 5, 1].into_iter();
+        e.register_double(FAKE_READ, move |e, a| {
+            if a[2] == 5 {
+                e.mem.write(a[1], b"NodeA");
+            } else {
+                e.mem.set_u32(a[1], words.next().unwrap_or(0));
+            }
             a[2].into_ret()
         });
         let pvt = e.mem.alloc(0x98);
@@ -304,6 +300,7 @@ fn palette_clone_streaming_equality_and_viewer_strings() {
         let pal = e.mem.alloc(0x1c);
         e.mem.set_u32(pal, pvt);
         let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        super::math_world::stream_links(e, stream, &[], 0, &[], 0x5555_0001);
         vec![pal, stream]
     })
     .run()

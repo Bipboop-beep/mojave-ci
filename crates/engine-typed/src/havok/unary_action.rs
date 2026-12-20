@@ -10,10 +10,6 @@ use super::convex_shape::cinfo_of;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
-/// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result unused
-/// by `LoadBinary`) and `GetObjectFromLinkID` (`00a63430`).
-const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// The map lookup `CopyMembers` finds the copy of the target with (`00a53c30`, `ECX` = the
 /// `bhkWorld::Add_ov3` (Xbox PDB, `00c6b3c0`, `ECX` = the world, one word).
 const ERROR_HANDLER: u32 = 0x0126_8360;
@@ -66,7 +62,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c86790
 pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
-    e.call(STREAM_UNNAMED_READ, &args![stream]);
+    engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream))
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_7650,
@@ -127,7 +127,11 @@ pub fn copy_members(e: &mut Engine, this: Ptr, source: u32, process: u32) {
 // Typed from 00c86870
 pub fn link_object(e: &mut Engine, this: Ptr, stream: u32) {
     let cinfo = cinfo_of(e, this);
-    let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let linked = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     if linked != 0 {
         let object = e.mem.u32(linked + 8);
         e.mem.set_u32(cinfo + 4, object);

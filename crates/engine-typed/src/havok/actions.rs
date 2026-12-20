@@ -195,11 +195,6 @@ pub fn bhk_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
 
 // ---- bhkBinaryAction ----
 
-/// `NiStream` (the nistream unit): `00a645b0` reads a link id (`this` = the stream, no stack
-/// word) and `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream) reads one and
-/// answers the object.
-const STREAM_LOAD_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 /// `NiObject::RegisterStreamables` thunk (`00a81fe0`, a jump to `00a5d2f0`; `(this, stream)`).
 /// The word the `bhkBinaryAction` class passes to `NiGetViewerString`.
 const BINARY_ACTION_CLASS_NAME_POINTER: u32 = 0x0126_8198;
@@ -255,8 +250,16 @@ pub fn bhk_binary_action_destructor(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c8a7a0
 pub fn bhk_binary_action_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(STREAM_LOAD_LINK_ID, &args![stream]);
-    e.call(STREAM_LOAD_LINK_ID, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
     typed_call!(
         crate::havok::FAMILY,
         0x00c8_7650,
@@ -315,8 +318,16 @@ pub fn bhk_binary_action_copy_members(e: &mut Engine, this: Ptr, clone: Ptr, pro
 
 // Typed from 00c8a910
 pub fn bhk_binary_action_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
-    let first = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
-    let second = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let first = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
+    let second = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let cinfo = cinfo_of(e, this);
     if first != 0 {
         let body = e.mem.u32(first + 8);

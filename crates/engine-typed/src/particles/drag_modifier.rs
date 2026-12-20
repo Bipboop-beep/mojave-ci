@@ -39,8 +39,6 @@ const INFO_SIZE: u32 = 0x1c;
 const INFO_LAST_UPDATE: u32 = 0x14;
 const TRANSLATION: u32 = 0x24;
 
-/// Unconverted stream helper and vtable slots.
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_SAVE_LINK_ID_SLOT: u32 = 0x30;
 const IS_EQUAL_SLOT: u32 = 0x5c;
 
@@ -257,7 +255,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_18b0,
         modifier_base::load_binary(e, this.cast(), stream)
     );
-    e.call(READ_LINK_ID, &args![stream_addr]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(stream_addr))
+    );
     typed_call!(
         crate::nimain::FAMILY,
         0x00a5_9be0,

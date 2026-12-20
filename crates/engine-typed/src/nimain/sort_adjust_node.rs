@@ -4,7 +4,7 @@
 use super::helpers::{ni_new, ni_sized_delete, stream_io_one, stream_io_stack};
 use super::node;
 use engine_core::ptr::Ptr;
-use engine_core::{args, entry, typed_call, AbiFn, Engine};
+use engine_core::{entry, typed_call, AbiFn, Engine};
 
 const NI_SORT_ADJUST_NODE_RTTI: u32 = 0x011f_5ed8;
 const NI_SORT_ADJUST_NODE_VTABLE: u32 = 0x010a_0384;
@@ -13,8 +13,6 @@ const FIELD_SORTING_MODE: u32 = 0xac;
 
 const STREAM_VERSION: u32 = 0xd8;
 const VERSION_20_0_0_4: u32 = 0x1400_0004;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 
 const CULLER_VISIBLE: u32 = 0x08;
 const OBJECT_FLAGS: u32 = 0x30;
@@ -134,7 +132,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         node::link_object(e, this, stream.addr())
     );
     if e.mem.u32(stream.addr() + STREAM_VERSION) < VERSION_20_0_0_4 {
-        e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
     }
 }
 
@@ -152,7 +154,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem.set_u32(this.addr() + FIELD_SORTING_MODE, 0);
     }
     if e.mem.u32(s + STREAM_VERSION) < VERSION_20_0_0_4 {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 

@@ -27,10 +27,6 @@ const PARTITION_COUNT: u32 = 0x08;
 
 const STREAM_VERSION: u32 = 0xd8;
 const VERSION_10_1_0_101: u32 = 0x0a01_0065;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_GET_NUMBER_OF_LINK_IDS: u32 = 0x00a6_3460;
 
 const REGISTER_STREAMABLES_SLOT: u32 = 0x54;
 const IS_EQUAL_SLOT: u32 = 0x5c;
@@ -60,7 +56,11 @@ fn construct_skin_instance(e: &mut Engine, object: u32) {
 }
 
 fn linked(e: &mut Engine, stream: Ptr) -> u32 {
-    e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    )
 }
 
 fn cloned(e: &mut Engine, cloning: Ptr, key: u32, out: u32) -> bool {
@@ -96,12 +96,28 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a5_d610,
         object::load_binary(e, this, stream)
     );
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
     if e.mem.u32(stream.addr() + STREAM_VERSION) >= VERSION_10_1_0_101 {
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
     }
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
-    e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
+    typed_call!(
+        super::FAMILY,
+        0x00a6_4670,
+        super::stream::read_multiple_link_ids(e, stream.cast())
+    );
 }
 
 // Typed from 00a86380
@@ -120,7 +136,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     }
     let root = linked(e, stream);
     e.mem.set_u32(base + FIELD_ROOT_PARENT, root);
-    let count = e.call(STREAM_GET_NUMBER_OF_LINK_IDS, &args![stream]).u32();
+    let count = typed_call!(
+        super::FAMILY,
+        0x00a6_3460,
+        super::stream::get_number_of_link_ids(e, stream.cast())
+    );
     let bones = ni_alloc(e, count.wrapping_mul(4));
     e.mem.set_u32(base + FIELD_BONES, bones);
     for index in 0..count {

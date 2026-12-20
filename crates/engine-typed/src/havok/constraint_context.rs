@@ -911,7 +911,11 @@ pub fn ni_pointer_update_stream_get_object_from_link_id(e: &mut Engine, this: Pt
     let cinfo = e.with_stack(FRAME_BYTES, |e, created| {
         e.vcall(this.addr(), SLOT, &args![created]).u32()
     });
-    let object = e.call(0x00a6_3430, &args![stream]).u32();
+    let object = engine_core::typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let old = e.mem.u32(cinfo + FIELD_4);
     if old != object {
         component_release_reference(e, old);

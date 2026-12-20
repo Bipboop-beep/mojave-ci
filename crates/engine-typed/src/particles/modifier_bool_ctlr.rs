@@ -14,10 +14,6 @@ const INTERPOLATOR: u32 = 0x34;
 const STREAM_VERSION: u32 = 0xd8;
 const VERSION_INTERPOLATOR_LINK: u32 = 0x0a01_0068;
 
-/// Unconverted stream helpers.
-const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
-
 /// Vtable slots.
 const INTERPOLATOR_IS_BOOL: u32 = 0xa4;
 const GET_TARGET_BOOL_VALUE: u32 = 0xf0;
@@ -65,7 +61,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         modifier_ctlr::load_binary(e, this, stream)
     );
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) < VERSION_INTERPOLATOR_LINK {
-        e.call(READ_LINK_ID, &args![stream]);
+        typed_call!(
+            crate::nimain::FAMILY,
+            0x00a6_45b0,
+            crate::nimain::stream::read_link_id(e, stream.cast())
+        );
     }
 }
 
@@ -79,7 +79,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(stream.addr().wrapping_add(STREAM_VERSION)) >= VERSION_INTERPOLATOR_LINK {
         return;
     }
-    let data = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let data = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, stream.cast())
+    );
     let block = ni_new(e, 0x20);
     let interpolator = if block == 0 {
         0

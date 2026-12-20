@@ -170,7 +170,11 @@ pub fn load(e: &mut Engine, this: Ptr, stream: Ptr) {
         e.mem.i32(word.addr())
     });
     for _ in 0..count {
-        e.call(0x00a6_45b0, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
     }
     typed_call!(
         FAMILY,
@@ -192,7 +196,11 @@ pub fn link(e: &mut Engine, this: Ptr, stream: Ptr) {
         extra_data::link_object(e, this, stream)
     );
     each_slot(e, this.addr() + ARRAY, |e, slot, _| {
-        let linked = e.call(0x00a6_3430, &args![stream]).u32();
+        let linked = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         e.mem.set_u32(slot, linked);
     });
 }

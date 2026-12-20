@@ -194,7 +194,10 @@ pub(super) fn alloc_viewer_strings(e: &mut Engine, cap: u16, len: u16, grow: u16
 /// Allocates a mock `NiStream` (version at `+0xd8`, reader at `+0x24c`, writer at `+0x250`) backed
 /// by `bytes` in `STREAM_BUF_ADDR`.
 pub(super) fn alloc_stream(e: &mut Engine, version: u32, initial_bytes: &[u8]) -> u32 {
-    let stream = object(e, 0x260);
+    let stream = object(e, 0x5c4);
+    let links = e.mem.alloc(4);
+    e.mem.set_u32(stream + 0x254, links);
+    e.mem.set_u32(stream + 0x258, 1);
     e.mem.set_u32(stream + 0xd8, version);
     let buf = e.mem.alloc(initial_bytes.len().max(256) as u32);
     for (i, &b) in (0u32..).zip(initial_bytes) {
@@ -512,8 +515,54 @@ pub(super) fn setup_bv(e: &mut Engine) {
     e.register(0x00aa_3e40, mem_alloc);
     e.register(0x00aa_4060, mem_dealloc);
     e.register(0x0096_ad30, viewer_strings_grow);
-    e.register(0x00a6_4900, logged::<0x2d>);
-    e.register(0x00a6_3520, logged::<0x2e>);
+    // The loader map `ms_pkLoaders` (`011f4784`), empty at first: `NiStream::RegisterLoader` and
+    // `UnregisterLoader` (`00a64900`, `00a63520`, the nimain family's) and the map's `SetAt` and
+    // `RemoveAt` (the dispatch family's) run on both sides. The hash (slot 4) logs the class name and
+    // answers bucket 0; the key comparison (slot 8) logs both keys and answers no match, so a
+    // registration always adds a node and an unregistration finds none; the node set-up (slot 0xc) logs
+    // the creation function and keeps the key and it. New nodes come from the list node pool (the
+    // draw_f family's allocation, under the dispatch family's lock), here a free list of eight.
+    let loader_vt = e.mem.alloc(0x10);
+    e.mem.set_u32(loader_vt + 4, 0x00ff_5f00);
+    e.mem.set_u32(loader_vt + 8, 0x00ff_5f04);
+    e.mem.set_u32(loader_vt + 0xc, 0x00ff_5f08);
+    e.register(0x00ff_5f00, |e, a| {
+        log(e, 0x2e, a.get(1).copied().unwrap_or(0));
+        ret(0)
+    });
+    e.register(0x00ff_5f04, |e, a| {
+        log(e, 0x2d, a.get(1).copied().unwrap_or(0));
+        log(e, 0x2d, a.get(2).copied().unwrap_or(0));
+        ret(0)
+    });
+    e.register(0x00ff_5f08, |e, a| {
+        log(e, 0x2c, a.get(3).copied().unwrap_or(0));
+        e.mem.set_u32(a[1].wrapping_add(4), a[2]);
+        e.mem.set_u32(a[1].wrapping_add(8), a[3]);
+        ret(0)
+    });
+    e.map(0x011c_5000, 0x1000);
+    let mut free = 0;
+    for _ in 0..8 {
+        let node = e.mem.alloc(0xc);
+        e.mem.set_u32(node, free);
+        free = node;
+    }
+    e.mem.set_u32(0x011c_5f58, free);
+    e.register(0x00fd_f1d0, |_, _| ret(0x11));
+    e.register(0x00fd_f1bc, |e, a| {
+        let old = e.mem.u32(a[0]);
+        if old == a[2] {
+            e.mem.set_u32(a[0], a[1]);
+        }
+        ret(old)
+    });
+    let loader_buckets = e.mem.alloc(4);
+    let loaders = e.mem.alloc(0x14);
+    e.mem.set_u32(loaders, loader_vt);
+    e.mem.set_u32(loaders + 4, 1);
+    e.mem.set_u32(loaders + 8, loader_buckets);
+    e.mem.set_u32(0x011f_4784, loaders);
     e.register(0x00e9_8aa0, logged::<0x2f>);
     e.register(0x00a8_1020, logged::<0x24>);
     e.register(0x00a8_1050, logged::<0x26>);

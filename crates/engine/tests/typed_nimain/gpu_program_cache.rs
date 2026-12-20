@@ -20,7 +20,6 @@ const LOAD_FLAG_BYTE: u32 = 0x00a5_7580;
 const LOAD_VERSION_WORD: u32 = 0x00a5_75b0;
 const PROGRAM_ASSIGN: u32 = 0x00a5_f860;
 const BSPLINE_DEGREE3_BASIS: u32 = 0x00a6_2660;
-const NEW_STRING_ARRAY: u32 = 0x00a6_3ae0;
 const FREE_STRING_ARRAY: u32 = 0x00a6_44a0;
 const STREAM_READ_PLAIN: u32 = 0x00a8_d8b0;
 const MAP_REMOVE_ALL: u32 = 0x00aa_01f0;
@@ -106,8 +105,11 @@ fn setup_cache_world(e: &mut Engine) -> u32 {
     e.register(NI_NEW, |e, a| e.mem.alloc(a[0].max(4)).into_ret());
     e.register(NI_SIZED_DELETE, |_, _| Ret::default());
     e.register(MAP_REMOVE_ALL, |_, _| Ret::default());
-    e.register(NEW_STRING_ARRAY, |e, a| {
-        e.mem.alloc((a[0] * 4).max(4)).into_ret()
+    e.register(0x0040_1050, |e, a| {
+        for i in 0..a[2] {
+            e.mem.set_u32(a[0] + i * a[1], e.mem.u32(0x0109_b220));
+        }
+        Ret::default()
     });
     e.register(FREE_STRING_ARRAY, |_, _| Ret::default());
     e.register(CREATE_DIRECTORY, |_, _| 1u32.into_ret());
@@ -941,7 +943,7 @@ fn cache_find_construct_and_destruct() {
         gpu_program_cache::construct(Ptr, u32, u32, u32) -> Ptr
     ))
     .family(&NIMAIN)
-    .goes_by_address(&[NI_ALLOC, MEMSET])
+    .goes_by_address(&[NI_ALLOC, MEMSET, 0x0040_1050])
     .setup(|e, _| {
         setup_cache_world(e);
         let this = e.mem.alloc(0x3c);

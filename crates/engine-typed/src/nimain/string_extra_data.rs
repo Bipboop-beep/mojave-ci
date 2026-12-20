@@ -18,9 +18,6 @@ const FIELD_STRING: u32 = 0x0c;
 const STREAM_VERSION: u32 = 0xd8;
 const FIXED_STRING_VERSION: u32 = 0x1401_0001;
 const STREAM_REGISTER_FIXED_STRING_SLOT: u32 = 0x20;
-const STREAM_SAVE_FIXED_STRING: u32 = 0x00a6_41f0;
-const STREAM_LOAD_FIXED_STRING: u32 = 0x00a6_4df0;
-const STREAM_LOAD_C_STRING_AS_FIXED_STRING: u32 = 0x00a6_4ea0;
 
 /// Viewer-string label `"m_kString"`.
 const LABEL_STRING: u32 = 0x0109_d430;
@@ -49,9 +46,10 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a7_b2c0,
         extra_data::save_binary(e, this, stream)
     );
-    e.call(
-        STREAM_SAVE_FIXED_STRING,
-        &args![stream, this.addr() + FIELD_STRING],
+    typed_call!(
+        super::FAMILY,
+        0x00a6_41f0,
+        super::stream::save_fixed_string(e, stream.cast(), Ptr::new(this.addr() + FIELD_STRING))
     );
 }
 
@@ -86,12 +84,17 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
     );
     let string_slot = this.addr().wrapping_add(FIELD_STRING);
     if e.mem.u32(stream.addr() + STREAM_VERSION) < FIXED_STRING_VERSION {
-        e.call(
-            STREAM_LOAD_C_STRING_AS_FIXED_STRING,
-            &args![stream, string_slot],
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4ea0,
+            super::stream::load_c_string_as_fixed_string(e, stream.cast(), Ptr::new(string_slot))
         );
     } else {
-        e.call(STREAM_LOAD_FIXED_STRING, &args![stream, string_slot]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_4df0,
+            super::stream::load_fixed_string(e, stream.cast(), Ptr::new(string_slot))
+        );
     }
 }
 

@@ -29,9 +29,6 @@ const REGISTER_STREAMABLES_SLOT: u32 = 0x54;
 const IS_EQUAL_SLOT: u32 = 0x5c;
 const STREAM_SAVE_LINK_ID_SLOT: u32 = 0x30;
 
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
-
 fn append_rect(e: &mut Engine, set: u32, rect: u32) {
     let allocated = e.mem.u32(set + 4);
     if e.mem.u32(set + 8) == allocated {
@@ -136,7 +133,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a8_9af0,
         crate::scene::helpers::nothing(e, this, stream.addr())
     );
-    let property = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let property = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_ref_counted(e, this.addr() + FIELD_TEX_PROP, property);
 }
 
@@ -273,7 +274,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             i += 1;
         }
     });
-    e.call(STREAM_READ_LINK_ID, &args![stream]);
+    typed_call!(
+        super::FAMILY,
+        0x00a6_45b0,
+        super::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00a95a90

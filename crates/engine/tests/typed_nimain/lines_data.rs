@@ -2,7 +2,7 @@
 
 use super::math_world::{
     all_viewer_doubles, make_rtti, make_stream, make_viewer_strings, object_world,
-    FAKE_STREAM_REG_OBJ,
+    stream_objects_all, FAKE_STREAM_REG_OBJ,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -18,7 +18,6 @@ const GEOM_DATA_SAVE: u32 = 0x00a6_8520;
 const NOTHING_STUB: u32 = 0x00a8_9af0;
 const BOUNDS_DIFFER: u32 = 0x00a9_26b0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
 const FAKE_READ: u32 = 0x00ff_2880;
 const FAKE_WRITE: u32 = 0x00ff_2884;
 const FAKE_SAVE_LINK: u32 = 0x00ff_2888;
@@ -166,8 +165,8 @@ fn lines_data_all_eight_functions() {
         .setup(|e, c| {
             object_world(e);
             let linked = e.mem.alloc(0x10);
-            e.register_double(STREAM_GET_OBJECT, move |_, _| linked.into_ret());
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            stream_objects_all(e, stream, linked);
             vec![e.mem.alloc(0x44), stream]
         })
         .run()

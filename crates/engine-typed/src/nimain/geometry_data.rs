@@ -53,9 +53,6 @@ const SLOT_IS_EQUAL: u32 = 0x5c;
 const SLOT_GET_VIEWER_STRINGS: u32 = 0x60;
 const SLOT_GET_VB_READY: u32 = 0x8c;
 
-/// Callees not yet native.
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-
 /// Viewer-string field labels.
 const LABEL_VERTICES: u32 = 0x0109_c14c;
 const LABEL_VERTEX_PTR: u32 = 0x0109_c140;
@@ -596,7 +593,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         crate::scene::helpers::nothing(e, this, stream.addr())
     );
     if e.mem.u32(stream.addr() + STREAM_FILE_VERSION) >= ADDITIONAL_LINK_VERSION {
-        let obj = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+        let obj = typed_call!(
+            super::FAMILY,
+            0x00a6_3430,
+            super::stream::get_object_from_link_id(e, stream.cast())
+        );
         assign_ref_counted(e, this.addr() + FIELD_ADDITIONAL_DATA, obj);
     }
 }

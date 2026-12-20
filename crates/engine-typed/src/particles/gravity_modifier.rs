@@ -42,7 +42,6 @@ const STREAM_VERSION: u32 = 0xd8;
 const VERSION_TURBULENCE: u32 = 0x0a00_010e;
 const STREAM_BS_VERSION: u32 = 0x04;
 const BS_VERSION_WORLD_ALIGNED: u32 = 0x14;
-const READ_LINK_ID: u32 = 0x00a6_45b0;
 const SLOT_SAVE_LINK_ID: u32 = 0x30;
 
 /// Viewer string labels and text constants.
@@ -523,7 +522,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00c3_18b0,
         modifier_base::load_binary(e, this.cast(), stream)
     );
-    e.call(READ_LINK_ID, &args![s]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, Ptr::new(s))
+    );
     typed_call!(
         crate::nimain::FAMILY,
         0x00a5_9be0,

@@ -208,6 +208,8 @@ mod specular_property;
 mod spot_light;
 #[path = "typed_nimain/stencil_property.rs"]
 mod stencil_property;
+#[path = "typed_nimain/stream.rs"]
+mod stream;
 #[path = "typed_nimain/string.rs"]
 mod string;
 #[path = "typed_nimain/string_extra_data.rs"]

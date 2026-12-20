@@ -21,9 +21,6 @@ const NI_UV_CONTROLLER_RTTI: u32 = 0x011f_3f18;
 const NI_UV_CONTROLLER_SIZE: u32 = 0x50;
 /// `NiTimeController` base methods not yet native.
 const TIME_CONTROLLER_REGISTER_STREAMABLES: u32 = 0x00a6_d0f0;
-/// `NiStream` link helpers (`GetObjectFromLinkID`, `ReadLinkID`).
-const STREAM_GET_OBJECT_FROM_LINK: u32 = 0x00a6_3430;
-const STREAM_READ_LINK: u32 = 0x00a6_45b0;
 /// `NiTimeController` offsets: `m_fLoKeyTime` (+0x14), `m_fHiKeyTime` (+0x18),
 /// `m_fScaledTime` (+0x28), `m_pkTarget` (+0x2c).
 const TIME_LO_KEY: u32 = 0x14;
@@ -123,7 +120,11 @@ pub fn link_object(e: &mut Engine, this: Ptr<NiUVController>, stream: u32) {
             crate::word_as(stream)
         )
     );
-    let object = e.call(STREAM_GET_OBJECT_FROM_LINK, &args![stream]).u32();
+    let object = typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_3430,
+        crate::nimain::stream::get_object_from_link_id(e, Ptr::new(stream))
+    );
     assign_counted(e, this.addr() + 0x48, object);
 }
 
@@ -522,7 +523,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiUVController>, stream: Ptr) {
     e.with_stack(4, |e, word| {
         stream_read(e, stream, this.addr() + 0x44, 2, word.addr());
     });
-    e.call(STREAM_READ_LINK, &args![stream]);
+    typed_call!(
+        crate::nimain::FAMILY,
+        0x00a6_45b0,
+        crate::nimain::stream::read_link_id(e, stream.cast())
+    );
 }
 
 // Typed from 00a46070

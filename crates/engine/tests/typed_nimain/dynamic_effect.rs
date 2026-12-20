@@ -1,8 +1,9 @@
 //! Differential tests for `NiDynamicEffect` (`00a68d80`..`00a69390`).
 
 use super::math_world::{
-    all_viewer_doubles, build_pointer_list, make_pointer_map, make_rtti, make_stream,
-    make_viewer_strings, object_world, pool_world, register_stream_doubles,
+    absorb_net_reads, all_viewer_doubles, build_pointer_list, empty_loader_map, make_pointer_map,
+    make_rtti, make_stream, make_viewer_strings, object_world, pool_world, register_stream_doubles,
+    stream_links,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -16,8 +17,6 @@ const LIST_REMOVE_ALL: u32 = 0x00b7_1300;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const STRINGS_SET_AT: u32 = 0x0096_ae90;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
 const MATRIX_EQ: u32 = 0x004d_9ae0;
 const POINT_DIFFERS: u32 = 0x0043_9090;
 const NEXT_INDEX_COUNTER: u32 = 0x011a_9b58;
@@ -157,14 +156,14 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
 
     Diff::new(entry!(0x00a6_8ea0, dynamic_effect::load_binary(Ptr, Ptr)))
         .family(&NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
         .goes_by_address(&[0x0043_9090])
         .control_words(&[MAIN_THREAD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| {
             object_world(e);
             register_stream_doubles(e);
-            e.register(0x00a6_34e0, |_, _| 0u32.into_ret());
-            e.register(0x00a6_34b0, |_, _| 0u32.into_ret());
+            empty_loader_map(e);
             e.register(0x0043_9090, |_, _| 0u32.into_ret());
             e.register(0x00ff_2454, |_, _| Ret::default());
             let vt = e.mem.alloc(0x100);
@@ -189,6 +188,7 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
                 a[2].into_ret()
             });
             let stream = make_stream(e, version, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let this = e.mem.alloc(0xc4);
             e.mem.set_u32(this, vt);
             e.mem.set_u8(this + 0x9c, 7);
@@ -208,6 +208,7 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
             e.register(FAKE_WRITE, |_, a| a[2].into_ret());
             e.register(FAKE_SAVE_LINK, |_, _| Ret::default());
             let stream = make_stream(e, 0x1402_0007, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            absorb_net_reads(e, stream);
             let this = e.mem.alloc(0xc4);
             e.mem.set_u8(this + 0x9c, 1);
             match c.word(0) {
@@ -228,24 +229,11 @@ fn dynamic_effect_equality_streaming_and_viewer_strings() {
         .setup(|e, c| {
             object_world(e);
             pool_world(e, 1);
-            let counts = std::rc::Rc::new(std::cell::Cell::new(0u32));
-            let cc = counts.clone();
-            e.register_double(STREAM_GET_COUNT, move |_, _| {
-                let n = cc.get();
-                cc.set(n + 1);
-                // NiObjectNET / NiAVObject read extra/property counts first (0), then NiDynamicEffect gets 3.
-                if n >= 2 { 3u32 } else { 0 }.into_ret()
-            });
             let node_a = e.mem.alloc(0x20);
             let node_b = e.mem.alloc(0x20);
-            let objs = std::rc::Rc::new(std::cell::RefCell::new(
-                vec![0u32, 0, node_a, 0, node_b].into_iter(),
-            ));
-            let oc = objs.clone();
-            e.register_double(STREAM_GET_OBJECT, move |_, _| {
-                oc.borrow_mut().next().unwrap_or(0).into_ret()
-            });
             let stream = make_stream(e, c.word(0), FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+            // NiObjectNET and NiAVObject take counts of 0 first, then NiDynamicEffect 3.
+            stream_links(e, stream, &[0, 0], 3, &[0, 0, node_a, 0, node_b], 0);
             vec![e.mem.alloc(0xc4), stream]
         })
         .run()

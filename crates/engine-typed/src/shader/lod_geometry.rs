@@ -4,8 +4,6 @@ use engine_core::prelude::*;
 
 const SHADER_MODEL: u32 = 0x011f_91c0;
 
-const STREAM_CONSTRUCT: u32 = 0x00a6_6150;
-
 const BS_STREAM_VTABLE: u32 = 0x0101_6904;
 
 const RTTI_STRIPS: u32 = 0x011f_4a20;
@@ -592,7 +590,7 @@ pub fn cached_geometry(e: &mut Engine, request: Ptr) -> u32 {
         let stream = at(0x6a4);
         let held_slot = at(0x6f0);
         let text = at(0xd8);
-        e.call(STREAM_CONSTRUCT, &args![stream]);
+        typed_call!( crate::nimain::FAMILY, 0x00a6_6150, crate::nimain::stream::construct(e, Ptr::new(stream)));
         e.mem.set_u32(stream, BS_STREAM_VTABLE);
         e.mem.set_u32(at(0xdc), 0);
         e.mem.set_u32(at(0xe0), 0);

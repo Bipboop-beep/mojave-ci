@@ -34,13 +34,8 @@ const POINTER_ASSIGN: u32 = 0x00a5_f860;
 const BASE_SAVE_BINARY: u32 = 0x00a5_d7b0;
 const BASE_REGISTER_STREAMABLES: u32 = 0x00a6_2130;
 const BASE_IS_EQUAL: u32 = 0x00a6_2140;
-const STREAM_SET_TEXTURE: u32 = 0x00a6_33b0;
-const STREAM_GET_TEXTURE: u32 = 0x00a6_33d0;
-const STREAM_GET_OBJECT: u32 = 0x00a6_3430;
-const STREAM_GET_COUNT: u32 = 0x00a6_3460;
-const STREAM_NEXT_PATH: u32 = 0x00a6_36b0;
-const STREAM_SET_SEARCH_PATH: u32 = 0x00a6_36f0;
-const STREAM_SET_COUNT: u32 = 0x00a6_4700;
+const PALETTE_SET: u32 = 0x00a6_1c50;
+const PALETTE_GET: u32 = 0x00a6_1b90;
 const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_NEW: u32 = 0x00aa_13e0;
@@ -147,13 +142,14 @@ fn setup_world(e: &mut Engine) {
     e.register(BASE_SAVE_BINARY, |_, _| Ret::default());
     e.register(BASE_REGISTER_STREAMABLES, |_, _| 1u32.into_ret());
     e.register(BASE_IS_EQUAL, |_, _| 1u32.into_ret());
-    e.register(STREAM_SET_TEXTURE, |_, _| Ret::default());
-    e.register(STREAM_GET_TEXTURE, |_, _| Ret::default());
-    e.register(STREAM_GET_OBJECT, |_, _| 0u32.into_ret());
-    e.register(STREAM_GET_COUNT, |_, _| 0u32.into_ret());
-    e.register(STREAM_NEXT_PATH, |_, _| 0u32.into_ret());
-    e.register(STREAM_SET_SEARCH_PATH, |_, _| Ret::default());
-    e.register(STREAM_SET_COUNT, |_, _| Ret::default());
+    e.register(PALETTE_SET, |_, _| Ret::default());
+    e.register(PALETTE_GET, |_, _| false.into_ret());
+    e.register(0x00aa_2a00, |_, _| true.into_ret());
+    e.register(0x00ec_8d5f, |e, a| {
+        let path = e.mem.cstr(a[2]);
+        e.mem.set_cstr(a[0], &path);
+        0u32.into_ret()
+    });
     e.register(FILE_GET_FILE, |_, _| 0u32.into_ret());
     e.register(FILE_ACCESS, |_, _| 0u32.into_ret());
     e.register(FILENAME_CONSTRUCT, |_, a| a[0].into_ret());
@@ -629,10 +625,9 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         e.mem.set_u32(tex + 0x3c, old_pd);
         e.mem.set_u8(tex + 0x42, u8::from(c.word(0) == 2));
         let count = u32::from(c.word(0) != 0);
-        e.register_double(STREAM_GET_COUNT, move |_, _| count.into_ret());
         let linked = make_counted_obj(e, 1);
-        e.register_double(STREAM_GET_OBJECT, move |_, _| linked.into_ret());
         let stream = make_stream(e, 0x1402_0004, FAKE_READ, FAKE_WRITE, FAKE_SAVE_LINK);
+        super::math_world::stream_links(e, stream, &[], count, &[], linked);
         vec![tex, stream]
     })
     .run()
@@ -705,6 +700,10 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
     .family(&NIMAIN)
     .goes_by_address(&[
         BASE_LOAD_BINARY,
+        PALETTE_SET,
+        PALETTE_GET,
+        0x00aa_2a00,
+        0x00ec_8d5f,
         FILE_ACCESS,
         FIXED_STRING_ASSIGN,
         FILENAME_CONSTRUCT,
@@ -733,6 +732,11 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
             if a[2] == 1 {
                 let b = if n == 0 { ext_byte } else { 1 };
                 e.mem.set_u8(a[1], b);
+            } else if n == 1 && (ext_byte != 0 || ver >= 0x0a00_0104) {
+                // Older streams store a byte count. Newer ones store a string table index.
+                e.mem.set_u32(a[1], if ver < 0x1401_0001 { 8 } else { 0 });
+            } else if a[2] == 8 {
+                e.mem.write(a[1], b"cand.dds");
             } else if a[2] == 4 {
                 e.mem.set_u32(a[1], layout_val);
             }
@@ -742,34 +746,26 @@ fn source_texture_load_pixel_data_stream_and_viewer() {
         let svt = e.mem.u32(stream);
         e.mem.set_u32(svt + 0x28, FAKE_STREAM_FOUND);
         if c.word(0) == 2 || c.word(0) == 3 {
-            let tries = Rc::new(Cell::new(0u32));
-            e.register_double(STREAM_NEXT_PATH, move |e, a| {
-                let t = tries.get();
-                tries.set(t + 1);
-                if t == 0 || t == 2 {
-                    e.mem.set_cstr(a[1], b"cand.dds");
-                    1u32.into_ret()
-                } else {
-                    0u32.into_ret()
-                }
-            });
+            e.mem.set_u8(0x011f_4780, 1);
+            let h = make_handle(e, 2, b"cand.dds");
+            e.mem.set_u32(e.mem.u32(stream + 0x238), h);
             if c.word(0) == 2 {
                 let found_tex = make_counted_obj(e, 2);
-                e.register_double(STREAM_GET_TEXTURE, move |e, a| {
-                    e.mem.set_u32(a[2], found_tex);
-                    Ret::default()
+                e.register_double(PALETTE_GET, move |e, a| {
+                    e.mem.set_u32(a[1], found_tex);
+                    true.into_ret()
                 });
             } else {
                 e.register(FILE_ACCESS, |_, _| 1u32.into_ret());
             }
         } else if c.word(0) == 4 || c.word(0) == 5 {
             let h = make_handle(e, 2, b"int.dds");
-            e.mem.set_u32(tex + 0x34, h);
+            e.mem.set_u32(e.mem.u32(stream + 0x238), h);
             if c.word(0) == 5 {
                 let found_tex = make_counted_obj(e, 2);
-                e.register_double(STREAM_GET_TEXTURE, move |e, a| {
-                    e.mem.set_u32(a[2], found_tex);
-                    Ret::default()
+                e.register_double(PALETTE_GET, move |e, a| {
+                    e.mem.set_u32(a[1], found_tex);
+                    true.into_ret()
                 });
             }
         }

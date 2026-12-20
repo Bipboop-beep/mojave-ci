@@ -373,7 +373,7 @@ fn array_data() {
         register_stream_doubles(e);
         let stream = make_stream(e, c.word(0), 0, 0x0341_1020, 0);
         e.register(0x0341_1020, |_, a| a[2].into_ret());
-        e.register(0x00a6_3430, |_, _| 0x1600u32.into_ret());
+        super::math_world::stream_links(e, stream, &[], 0, &[], 0x1600);
         for (slot, result) in [
             (FAKE_STREAM_REG_OBJ, c.word(1)),
             (FAKE_STREAM_REG_STR, c.word(2)),
@@ -826,11 +826,7 @@ fn texture_streams() {
         e.register(0x0341_2420, |_, a| a[2].into_ret());
         e.register(0x0341_2430, |_, _| Ret::default());
         e.register(0x00a8_9af0, |_, _| Ret::default());
-        let mut next = 0x6500u32;
-        e.register_double(0x00a6_3430, move |_, _| {
-            next += 4;
-            next.into_ret()
-        });
+        super::math_world::stream_links(e, stream, &[], 0, &[0x6504, 0x6508, 0x650c], 0);
         vec![texture(e, count, 3), stream]
     };
     let sizes = &[Input::Of(&[0, 3])];

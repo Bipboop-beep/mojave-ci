@@ -68,8 +68,6 @@ const VERSION_ONE_OLD_WORD: u32 = 0x0401_0010;
 
 /// Overridable / unconverted callees.
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
-const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 
 /// Viewer-string format strings, extra buffer room and field labels.
 const MODE_STRING_EXTRA: u32 = 0x19;
@@ -368,7 +366,11 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         0x00a6_9070,
         dynamic_effect::link_object(e, this, stream)
     );
-    let texture = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
+    let texture = typed_call!(
+        super::FAMILY,
+        0x00a6_3430,
+        super::stream::get_object_from_link_id(e, stream.cast())
+    );
     assign_ref_counted(e, this.addr().wrapping_add(FIELD_TEXTURE), texture);
 }
 
@@ -631,7 +633,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             let value = e.mem.u32(a);
             e.mem.set_u32(base.wrapping_add(offset), value);
         }
-        e.call(STREAM_READ_LINK_ID, &args![stream]);
+        typed_call!(
+            super::FAMILY,
+            0x00a6_45b0,
+            super::stream::read_link_id(e, stream.cast())
+        );
         stream_io_one(e, stream, false, argument, 1, b, 1);
         let enable = u8::from(e.mem.u8(argument) != 0);
         e.mem.set_u8(base.wrapping_add(FIELD_PLANE_ENABLE), enable);
