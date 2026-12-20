@@ -4582,7 +4582,11 @@ pub fn explosion_attach_light(e: &mut Engine, this: Ptr) {
         0x004f_b070,
         crate::forms::bgs_explosion::word_at_80(e, crate::word_as(base))
     );
-    let light = e.call(0x0050_d810, &args![form, this, node, 0u32]).u32();
+    let light = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_d810,
+        crate::forms::lights::generate(e, Ptr::new(form), this.addr(), node, false)
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

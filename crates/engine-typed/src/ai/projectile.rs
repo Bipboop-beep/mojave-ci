@@ -246,8 +246,6 @@ fn low_byte(word: u32) -> u8 {
     word as u8
 }
 
-const GEN_DYNAMIC: u32 = 0x0050_d810;
-
 // Typed from 009c3d90
 pub fn fn_009c3d90(e: &mut Engine, this: Ptr<Projectile>) {
     if e.vcall(this.addr(), 0x1d0, &args![]).u32() == 0 {
@@ -283,9 +281,11 @@ pub fn fn_009c3d90(e: &mut Engine, this: Ptr<Projectile>) {
         crate::cell_refs::records::tes_world_space_get_parent_world_simple(e, crate::word_as(base))
     )
     .addr();
-    let dynamic = e
-        .call(GEN_DYNAMIC, &args![light, this, light_base, 0u32])
-        .u32();
+    let dynamic = typed_call!(
+        crate::forms::FAMILY,
+        0x0050_d810,
+        crate::forms::lights::generate(e, Ptr::new(light), this.addr(), light_base, false)
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

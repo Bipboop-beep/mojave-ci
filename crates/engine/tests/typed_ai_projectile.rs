@@ -447,6 +447,7 @@ fn makes_the_projectile_light() {
         projectile::fn_009c3d90(Ptr<Projectile>)
     ))
     .common()
+    .goes_by_address(&[0x0050_d810])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         world(e);

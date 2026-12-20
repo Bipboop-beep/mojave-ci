@@ -9,6 +9,7 @@ use engine_core::prelude::*;
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0050_caf0,load_light(Ptr,Ptr)->bool),
         entry!(0x005a_68d0, load_screen_record(Ptr,Ptr) -> bool),
         entry!(0x005a_6ec0, can_display_screen(Ptr,Ptr) -> bool),
         entry!(0x005a_72f0, load_screen_type(Ptr,Ptr) -> bool),
@@ -81,7 +82,7 @@ fn read_components(
     file: Ptr,
     name_offset: u32,
     layout: Layout,
-    mut handle: impl FnMut(&mut Engine, &[u8; 4]),
+    handle: impl FnMut(&mut Engine, &[u8; 4]),
 ) {
     typed_call!(
         FAMILY,
@@ -95,6 +96,16 @@ fn read_components(
             tesform::set_flag_8(e, form.addr(), false)
         );
     }
+    component_chunks(e, form, file, name_offset, layout, handle)
+}
+fn component_chunks(
+    e: &mut Engine,
+    form: Ptr,
+    file: Ptr,
+    name_offset: u32,
+    layout: Layout,
+    mut handle: impl FnMut(&mut Engine, &[u8; 4]),
+) {
     loop {
         let tag = typed_call!(
             FAMILY,
@@ -1101,4 +1112,112 @@ pub fn can_display_screen(e: &mut Engine, screen: Ptr, form: Ptr) -> bool {
         node = super::actor_base_data::node_next(e, node);
     }
     false
+}
+
+fn light_word(e: &mut Engine, file: Ptr, word: Ptr) -> u32 {
+    e.mem.set_u32(word.addr(), 0);
+    typed_call!(
+        FAMILY,
+        0x0047_27f0,
+        operations::tes_file_get_chunk_data(e, file, word)
+    );
+    e.mem.u32(word.addr())
+}
+fn light_data(e: &mut Engine, form: Ptr, file: Ptr) {
+    use engine_core::x87::{x87_load32, x87_quiet_bits};
+    let data = form.byte_add(0x9c);
+    typed_call!(
+        FAMILY,
+        0x0048_61f0,
+        tesform::load_data(e, form.addr(), file.addr(), data.addr(), 0x18u16)
+    );
+    if convert_endian(e, file) {
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x0069_3dc0,
+            crate::pathing::navmesh_loadsave::data_chunk_byte_swap(e, data)
+        );
+    }
+    let zero = e.global::<f64>(0x0101_2060);
+    if x87_load32(e.mem.u32(form.addr() + 0xb0)) == zero {
+        let default = x87_quiet_bits(e.global::<u32>(0x0102_49d8));
+        e.mem.set_u32(form.addr() + 0xb0, default);
+    }
+    if x87_load32(e.mem.u32(form.addr() + 0xac)) == zero {
+        e.mem.set_u32(form.addr() + 0xac, 1.0f32.to_bits());
+    }
+}
+// Typed from 0050caf0
+pub fn load_light(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    if form_type(e, file) & 0xff != 0x1e {
+        return false;
+    }
+    typed_call!(
+        FAMILY,
+        0x0048_5110,
+        tesform::load_form(e, form.addr(), file.addr())
+    );
+    typed_call!(
+        FAMILY,
+        0x0048_4ab0,
+        tesform::set_flag_8(e, form.addr(), false)
+    );
+    e.mem.set_u32(form.addr() + 0xb0, 0);
+    e.mem.set_u32(form.addr() + 0xac, 0);
+    e.with_stack(4, |e, word| {
+        component_chunks(e, form, file, 0x30, Layout::Flora, |e, tag| match tag {
+            b"MOSD" | b"MODD" | b"MODL" | b"MODT" => {
+                e.call(0x0048_92d0, &args![component(form, 0x3c), file]);
+            }
+            b"MODS" => {
+                let size = size_of_chunk(e, file);
+                e.with_stack(size, |e, buf| {
+                    read_sized(e, file, buf, size);
+                    let version = typed_call!(
+                        magic::FAMILY,
+                        0x0040_3570,
+                        magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
+                    );
+                    e.call(0x0048_a7b0, &args![form.byte_add(0x3c), buf, size, version]);
+                });
+            }
+            b"SCRI" => {
+                let script = form.byte_add(0x78);
+                let id = light_word(e, file, word);
+                set_id(e, script, id);
+                typed_call!(
+                    FAMILY,
+                    0x0048_cd90,
+                    inventory_updates::tes_scriptable_form_init_item(e, script, form)
+                );
+            }
+            b"DEST" | b"DSTD" => {
+                let part = Ptr::new(component(form, 0x94));
+                typed_call!(
+                    FAMILY,
+                    0x0047_81e0,
+                    super::impact_records::bgs_destructible_object_form_load_chunk(e, part, file)
+                );
+            }
+
+            b"ICON" => {
+                e.call(0x0048_e3d0, &args![component(form, 0x5c), file]);
+            }
+            b"MICO" => message_icon(e, form, 0x68, file),
+            b"DATA" => light_data(e, form, file),
+            b"FNAM" => {
+                typed_call!(
+                    FAMILY,
+                    0x0047_27f0,
+                    operations::tes_file_get_chunk_data(e, file, form.byte_add(0xb4))
+                );
+            }
+            b"SNAM" => {
+                let id = light_word(e, file, word);
+                e.mem.set_u32(form.addr() + 0xb8, id);
+            }
+            _ => {}
+        })
+    });
+    true
 }

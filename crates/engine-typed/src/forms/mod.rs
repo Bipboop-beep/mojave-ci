@@ -229,6 +229,7 @@ pub mod inventory_updates;
 pub mod land_records;
 pub mod leveled_list;
 pub mod lifecycle;
+pub mod lights;
 pub mod load_screen;
 pub mod location_save;
 pub mod media;
@@ -1488,6 +1489,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(file_records::funcs());
     all.extend(idle_order::funcs());
     all.extend(land_records::funcs());
+    all.extend(lights::funcs());
     all.extend(furniture_use::funcs());
     all.extend(image_modifier::funcs());
     all.extend(impact_records::funcs());

@@ -4234,7 +4234,11 @@ pub fn muzzleflash_call_member_projectile_light(e: &mut Engine, this: Ptr) {
         0x004f_d3a0,
         crate::forms::fields::read_u32_at_74(e, crate::word_as(projectile))
     );
-    let light = e.call(0x0050_d810, &args![form, 0u32, node, 1u32]).u32();
+    let light = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_d810,
+        crate::forms::lights::generate(e, Ptr::new(form), 0u32, node, true)
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

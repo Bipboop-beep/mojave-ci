@@ -790,3 +790,386 @@ fn furniture_activates_seats_and_checks_every_sleep_denial() {
         .run()
         .assert_same();
 }
+use engine_typed::forms::lights;
+#[test]
+fn light_load_handles_script_sound_and_data_defaults() {
+    Diff::new(entry!(0x0050_caf0,record_loaders::load_light(Ptr,Ptr)->bool))
+        .goes_by_address(CALLS)
+        .goes_by_address(&[
+            0x0040_3570,
+            0x006e_cd40,
+            0x0048_cd90,
+            0x0047_81e0,
+            0x0047_a290,
+            0x0069_3dc0,
+        ])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let args = stream(
+                e,
+                mode,
+                0x1e,
+                &[
+                    b"EDID", b"OBND", b"FULL", b"MODL", b"MODD", b"MOSD", b"MODT", b"MODS",
+                    b"ICON", b"MICO", b"DSTD", b"DEST", b"SCRI", b"DATA", b"FNAM", b"SNAM",
+                    b"????",
+                ],
+            );
+            e.map(0x0101_2060, 8);
+            e.map(0x0102_49d8, 4);
+            e.mem.set_u32(0x0102_49d8, 0x7f80_4321);
+            for address in [
+                0x0048_a7b0,
+                0x006e_cd40,
+                0x0048_cd90,
+                0x0047_81e0,
+                0x0047_a290,
+                0x0069_3dc0,
+            ] {
+                e.register_double(address, |_, _| Ret::default());
+            }
+            e.register_double(0x0040_3570, |_, _| 0x1234_5678u32.into_ret());
+            e.register_double(0x0048_61f0, move |e, a| {
+                e.mem
+                    .set_u32(a[2] + 16, if mode > 2 { 0x7f80_0001 } else { 0x8000_0000 });
+                e.mem
+                    .set_u32(a[2] + 20, if mode > 3 { 0x4000_0000 } else { 0 });
+                true.into_ret()
+            });
+            args
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn light_attenuation_checks_flags_methods_and_zero_distance() {
+    Diff::new(entry!(0x0050_c350, lights::attenuate(u32, u32)))
+        .goes_by_address(&[
+            0x0065_3270,
+            0x0040_3e20,
+            0x0050_c630,
+            0x0050_c660,
+            0x0050_c690,
+            0x005f_36f0,
+            0x0050_e620,
+            0x0043_d4d0,
+            0x0045_0410,
+        ])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
+            Input::Of(&[0, 7, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            e.map(0x011c_8fa0, 0x100);
+            e.map(0x011d_ea10, 4);
+            e.map(0x0101_2060, 8);
+            e.map(0x0101_6408, 8);
+            e.set_global(0x0101_6408, 2.25f64);
+            e.mem
+                .set_u8(0x011c_8fa0, if mode > 7 { 7 } else { mode as u8 });
+            for slot in [
+                0x011c_9000,
+                0x011c_8fb0,
+                0x011c_908c,
+                0x011c_906c,
+                0x011c_9040,
+            ] {
+                e.mem.set_u32(
+                    slot,
+                    if mode == 15 {
+                        0x7f80_1234
+                    } else {
+                        1.375f32.to_bits()
+                    },
+                );
+            }
+            for slot in [0x011c_9054, 0x011c_907c] {
+                e.mem.set_u32(slot, mode % 4);
+            }
+            e.register_double(0x0065_3270, move |_, _| {
+                if mode == 0 { 0u32 } else { 0x1234 }.into_ret()
+            });
+            for addr in [0x0040_3e20, 0x0043_d4d0] {
+                e.register_double(addr, |_, a| a[0].into_ret());
+            }
+            for addr in [0x0050_c630, 0x0050_c660, 0x0050_c690] {
+                e.register_double(addr, |_, _| Ret::default());
+            }
+            e.register_double(0x005f_36f0, move |_, _| (mode & 1).into_ret());
+            e.register_double(0x0050_e620, move |_, _| (mode < 4).into_ret());
+            e.register_double(0x0045_0410, |_, _| 1.000000059604645f64.into_ret());
+            vec![123, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+fn light_object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
+    let object = e.mem.alloc(0x100);
+    let table = e.mem.alloc(0x200);
+    e.mem.set_u32(object, table);
+    for &(offset, value) in slots {
+        let address = table + offset;
+        e.mem.set_u32(address, address);
+        e.register_double(address, move |_, _| value.into_ret());
+    }
+    object
+}
+fn light_pointers(e: &mut Engine) {
+    e.register_double(0x0063_3c90, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        a[0].into_ret()
+    });
+    e.register_double(0x0045_cec0, |e, a| {
+        e.mem.set_u32(a[0], 0);
+        Ret::default()
+    });
+}
+fn light_tree(e: &mut Engine, mode: u32) -> Vec<u32> {
+    let branch = light_object(e, &[(12, 1)]);
+    let mesh = light_object(e, &[(12, 0)]);
+    let root = e.mem.alloc(8);
+    e.register_double(0x0043_b480, move |_, a| {
+        if a[0] == root { 3u32 } else { 0 }.into_ret()
+    });
+    e.register_double(0x0043_b4a0, move |_, a| {
+        [0, branch, mesh][a[1] as usize].into_ret()
+    });
+    light_pointers(e);
+    e.register_double(0x0043_b300, move |_, _| (mode == 2).into_ret());
+    e.register_double(0x00a5_9d30, move |_, _| (mode & 1).into_ret());
+    e.register_double(0x004b_c450, |_, _| Ret::default());
+    vec![if mode == 0 { 0 } else { root }]
+}
+#[test]
+fn light_find_walks_nulls_branches_and_geometry() {
+    Diff::new(entry!(0x0050_d6d0,lights::find_light(u32)->u32))
+        .family(&LEAVES)
+        .goes_by_address(&[
+            0x0043_b480,
+            0x0043_b4a0,
+            0x0063_3c90,
+            0x0045_cec0,
+            0x0043_b300,
+            0x0050_d6d0,
+        ])
+        .inputs(&[MODES])
+        .setup(|e, c| light_tree(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn light_stop_particles_descends_and_skips_missing_properties() {
+    Diff::new(entry!(0x0050_d640, lights::stop_particles(u32)))
+        .goes_by_address(&[0x0043_b480, 0x0043_b4a0, 0x00a5_9d30, 0x0050_d640])
+        .inputs(&[MODES])
+        .setup(|e, c| light_tree(e, c.word(0)))
+        .run()
+        .assert_same();
+}
+#[test]
+fn light_model_node_wraps_non_nodes_and_handles_failed_allocations() {
+    Diff::new(entry!(0x0050_d4c0,lights::model_node(Ptr,u32)->u32))
+        .goes_by_address(&[0x0044_a670, 0x00aa_13e0, 0x00a5_ecb0])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let form = e.mem.alloc(0x70);
+            let model = light_object(e, &[(0x14, 0xdead)]);
+            e.mem.set_u32(form + 0x3c, e.mem.u32(model));
+            let object = light_object(e, &[(12, mode & 1)]);
+            let root = light_object(e, &[(12, 1), (0xdc, 0)]);
+            e.register_double(0x0044_a670, move |_, _| (mode > 1).into_ret());
+            e.register_double(0x0050_fe50, move |_, _| {
+                if mode == 4 { 0 } else { object }.into_ret()
+            });
+            e.register_double(0x00aa_13e0, move |_, _| {
+                if mode == 0 { 0 } else { root }.into_ret()
+            });
+            e.register_double(0x00a5_ecb0, |_, a| a[0].into_ret());
+            vec![form, 0x1234]
+        })
+        .run()
+        .assert_same();
+}
+#[test]
+fn light_clone_releases_models_and_covers_named_and_fade_nodes() {
+    const EFFECTS: &[u32] = &[
+        0x0043_81b0,
+        0x00a5_b950,
+        0x0069_3ef0,
+        0x004a_d050,
+        0x004a_d270,
+        0x00a5_a040,
+        0x0050_d810,
+    ];
+    Diff::new(entry!(0x0050_d250,lights::clone_3d(Ptr,u32)->u32))
+        .family(&LEAVES)
+        .goes_by_address(EFFECTS)
+        .goes_by_address(&[
+            0x0063_3c90,
+            0x0045_cec0,
+            0x0048_cee0,
+            0x0043_8170,
+            0x0050_d4a0,
+            0x0056_7400,
+            0x00aa_13e0,
+            0x00a5_d2c0,
+        ])
+        .inputs(&[MODES])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            light_pointers(e);
+            let model = light_object(e, &[(0x10, if mode == 1 { 0x4321 } else { 0 })]);
+            let form = light_object(
+                e,
+                &[(0x174, if mode == 0 { 0 } else { model }), (0x130, 0x1234)],
+            );
+            for &addr in EFFECTS {
+                e.register_double(addr, |_, _| Ret::default());
+            }
+            e.register_double(0x0047_4cb0, |_, _| 17u32.into_ret());
+            e.register_double(0x0048_cee0, move |_, _| (mode > 3).into_ret());
+            e.register_double(0x0043_8170, |_, a| a[0].into_ret());
+            e.register_double(0x0050_d4a0, move |_, _| (mode & 1).into_ret());
+            e.register_double(0x0056_7400, |_, _| 1.375f64.into_ret());
+            e.register_double(0x00aa_13e0, move |_, _| {
+                if mode == 2 { 0u32 } else { 0xabcd }.into_ret()
+            });
+            e.register_double(0x00b4_e150, |_, a| a[0].into_ret());
+            e.register_double(0x00a5_d2c0, |_, _| 0x8765u32.into_ret());
+            vec![form, if mode == 4 { 0 } else { 0x1111 }]
+        })
+        .run()
+        .assert_same();
+}
+fn jip_light_size(_: &mut Engine, args: &[u32]) -> Option<u32> {
+    assert!(args.is_empty());
+    Some(0x110)
+}
+#[test]
+fn light_generate_checks_water_addons_and_jip_point_light_size() {
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
+    const EFFECTS: &[u32] = &[
+        0x0048_4a70,
+        0x0050_d640,
+        0x0043_81b0,
+        0x00a5_b950,
+        0x0057_2610,
+        0x004b_c280,
+        0x0050_dd50,
+        0x004b_c2e0,
+        0x0050_ddb0,
+        0x00b5_c940,
+        0x0050_c350,
+        0x0050_dd20,
+    ];
+    Diff::new(entry!(0x0050_d810,lights::generate(Ptr,u32,u32,bool)->u32))
+        .family(&LEAVES)
+        .goes_by_address(EFFECTS)
+        .goes_by_address(&[
+            0x008d_6f30,
+            0x0057_b0a0,
+            0x0040_1170,
+            0x0057_8400,
+            0x004a_0bd0,
+            0x0050_de10,
+            0x0050_d6d0,
+            0x00aa_13e0,
+            0x00a7_d670,
+            0x0043_8170,
+            0x0056_8cb0,
+            0x0043_b230,
+            0x004a_8a90,
+            0x005d_43c0,
+            0x0041_f810,
+            0x0050_dd90,
+            0x0045_0b80,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            e.map(0x0101_e568, 8);
+            e.set_global(0x0101_e568, 255.0f64);
+            let position = e.mem.alloc(12);
+            e.mem.set_u32(
+                position + 8,
+                if mode == 7 {
+                    0x7f80_1234
+                } else {
+                    1f32.to_bits()
+                },
+            );
+            let reference = light_object(e, &[(0x1f4, position), (0x100, mode & 1)]);
+            let form = light_object(e, &[(0x130, 0x1122)]);
+            e.mem.set_u32(reference + 0x20, form);
+            e.mem.set_u32(form + 0xa0, 234);
+            e.mem.set_u32(form + 0xa4, 0xff20_4080);
+            e.mem.set_u32(
+                form + 0xa8,
+                match mode {
+                    2 | 3 => 0x20,
+                    4 | 5 => 4,
+                    _ => 0,
+                },
+            );
+            e.mem.set_u32(form + 0xb4, 0x7f80_4321);
+            let parent = light_object(e, &[(0xdc, 0)]);
+            let holder = light_object(e, &[(12, parent)]);
+            let node = light_object(e, &[(0x9c, if mode == 5 { holder } else { 0 }), (0xdc, 0)]);
+            let controller = light_object(e, &[(0x9c, mode & 1)]);
+            let list = e.mem.alloc(8);
+            e.mem.set_u32(list, mode & 1);
+            for &addr in EFFECTS {
+                e.register_double(addr, |_, _| Ret::default());
+            }
+            e.register_double(0x0040_6d00, |_, _| Ret::default());
+            for (addr, answer) in [
+                (0x008d_6f30, u32::from(mode != 6)),
+                (0x0040_1170, 0x1e),
+                (0x0057_8400, 1),
+                (0x0050_de10, 0x88),
+                (0x0050_d6d0, if mode < 6 { 0x1111 } else { 0 }),
+                (0x0043_b230, controller),
+                (0x004a_8a90, 0),
+                (0x005d_43c0, reference + 0x44),
+                (0x0041_f810, if mode > 8 { list } else { 0 }),
+                (0x0050_dd90, 0x101),
+                (0x0045_0b80, 0x1234),
+            ] {
+                e.register_double(addr, move |_, _| answer.into_ret());
+            }
+            e.register_double(0x004a_0bd0, |e, a| {
+                for offset in [0, 4, 8] {
+                    e.mem
+                        .set_u32(a[1] + offset, e.mem.u32(a[0] + offset) ^ 0x8000_0000);
+                }
+                a[1].into_ret()
+            });
+            e.register_double(0x0057_b0a0, |_, _| 2.0f64.into_ret());
+            e.register_double(0x0056_8cb0, move |_, _| {
+                if mode == 9 { f64::NAN } else { -12.75f64 }.into_ret()
+            });
+            e.register_double(0x0043_8170, |_, a| a[0].into_ret());
+            e.register_double(0x00a7_d670, |_, a| a[0].into_ret());
+            if mode >= 10 {
+                e.set_jip_patches(jip_patches::INSTALLED);
+            }
+            if mode == 9 || mode == 11 {
+                e.on_site(SiteSlot::new(Owner::Jip, 0x0050_da73), jip_light_size);
+            }
+            e.register_double(0x00aa_13e0, move |_, a| {
+                assert_eq!(a[0], if mode == 11 { 0x110 } else { 0xfc });
+                if mode == 8 { 0u32 } else { 0x4444 }.into_ret()
+            });
+            vec![
+                form,
+                if mode == 1 { 0 } else { reference },
+                if mode == 0 { 0 } else { node },
+                mode & 1,
+            ]
+        })
+        .run()
+        .assert_same();
+}

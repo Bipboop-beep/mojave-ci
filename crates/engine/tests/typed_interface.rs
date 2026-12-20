@@ -7663,6 +7663,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x009d_10f3, "ai"),
         (0x005f_a977, "forms"),
         (0x005f_b122, "forms"),
+        (0x0050_da73, "forms"),
     ];
     let e = Engine::new_untyped_for_test();
     let mut members = std::collections::HashMap::new();
