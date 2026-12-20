@@ -2102,6 +2102,7 @@ fn tes_test_all_cells_starts_and_stops_the_run() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00a7_4410, 0x00a7_4480])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }

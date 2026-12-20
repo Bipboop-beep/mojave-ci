@@ -796,6 +796,7 @@ mod bspsyssimplecolormodifier_cases {
                     e.mem.write(this, &[0xaa; 0x60]);
                     args![this].to_vec()
                 })
+                .control_words(super::super::ROUNDING_BY_THREAD)
                 .run()
                 .assert_same();
         }

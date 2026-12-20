@@ -1255,6 +1255,7 @@ mod bsaudiomanager_cases {
                 }
                 args![message].to_vec()
             })
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -1334,6 +1335,7 @@ mod bsaudiomanager_cases {
                 }
                 args![record].to_vec()
             })
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -1400,6 +1402,7 @@ mod bsaudiomanager_cases {
                 args![info].to_vec()
             })
             .goes_by_address(&[0x00ae_8770])
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }
@@ -1456,6 +1459,7 @@ mod bsaudiomanager_cases {
                 args![info].to_vec()
             })
             .goes_by_address(&[0x00ae_8830])
+            .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
         }

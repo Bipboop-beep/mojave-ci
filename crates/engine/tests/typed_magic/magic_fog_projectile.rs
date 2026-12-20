@@ -700,6 +700,7 @@ fn update_ages_and_pulses() {
         vec![this, time.to_bits()]
     })
     .goes_by_address(&[0x00ad_8ce0])
+    .control_words(&super::ROUNDING_BY_THREAD)
     .run()
     .assert_same();
 }

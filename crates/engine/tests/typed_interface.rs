@@ -12740,6 +12740,7 @@ fn map_menu_do_idle_diff() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00ad_8830, 0x00ad_8ce0, 0x00ad_8930, 0x00ad_88b0])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -12908,6 +12909,7 @@ fn map_menu_update_playing_sounds_diff() {
     .goes_by_address(&[0x00ad_7c00, 0x00ad_8650])
     .goes_by_address(&[0x0040_37d0])
     .goes_by_address(&[0x00ad_8ce0, 0x00ad_8830, 0x00ad_8930, 0x00ad_8b30])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -16467,6 +16469,7 @@ fn quantity_menu_create_diff() {
     ))
     .in_arena(&[Arg::Int, Arg::Word, Arg::Word], CALLEES, &[])
     .max_cases(32)
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -17755,6 +17758,7 @@ fn lock_pick_menu_rotate_lockpick_diff() {
     .goes_by_address(&[0x0047_6c00, 0x0064_94b0])
     .goes_by_address(&[0x0043_fa80, 0x0043_f850])
     .goes_by_address(&[0x00aa_5230, 0x00ad_8830])
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }

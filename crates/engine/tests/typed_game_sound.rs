@@ -1864,6 +1864,7 @@ fn game_sound_00af0630() {
             vec![SOUND, ORIGINAL, case.word(10)]
         })
         .goes_by_address(&[0x00ae_97a0, 0x00ae_9c50])
+        .control_words(&ROUNDING_BY_THREAD)
         .run()
         .assert_same();
 }

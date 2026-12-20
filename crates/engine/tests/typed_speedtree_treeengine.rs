@@ -1980,6 +1980,7 @@ fn branch_reduction_moves_large_branches_and_fills_each_detail_level() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_7830])
+        .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .run()
         .assert_same();
 }

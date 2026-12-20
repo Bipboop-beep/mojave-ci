@@ -995,6 +995,7 @@ fn projectile_update_runs_its_steps() {
         stub_float(e, 0x0084_d030, 0.25);
         vec![this.addr(), case.word(0)]
     })
+    .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
     .run()
     .assert_same();
 }
@@ -2219,7 +2220,7 @@ fn launches_a_projectile() {
         ]
     })
     .max_cases(8)
-    .goes_by_address(&[0x00a6_d2d0]).run()
+    .goes_by_address(&[0x00a6_d2d0]).control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f]).run()
     .assert_same();
 }
 
