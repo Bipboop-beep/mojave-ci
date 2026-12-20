@@ -88,6 +88,10 @@ mod dx9_renderer_ops;
 mod effect_base;
 #[path = "typed_shader/effect_node.rs"]
 mod effect_node;
+#[path = "typed_shader/effect_parameters.rs"]
+mod effect_parameters;
+#[path = "typed_shader/effect_passes.rs"]
+mod effect_passes;
 #[path = "typed_shader/effect_texture.rs"]
 mod effect_texture;
 #[path = "typed_shader/effects.rs"]
@@ -126,6 +130,8 @@ mod property;
 mod reloads;
 #[path = "typed_shader/render_targets.rs"]
 mod render_targets;
+#[path = "typed_shader/render_workers.rs"]
+mod render_workers;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
 #[path = "typed_shader/sky.rs"]

@@ -1019,7 +1019,11 @@ pub fn effect_cinematic_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_60: u32 = 0x60;
     const VTABLE_3: u32 = 0x011a_e694;
     let base = this.addr();
-    e.call(0x00ba_4080, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u8(base + OFFSET_58, 0);
     e.mem.set_u32(base + OFFSET_64, 0);
     e.mem.set_u32(base, VTABLE);
@@ -1051,7 +1055,11 @@ pub fn effect_refraction_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const EFFECT_TEXTURES: u32 = 0x28;
     const ARGUMENT_2_2: u32 = 4;
     let base = this.addr();
-    e.call(0x00ba_4080, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_4080,
+        crate::shader::effect_passes::construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(base + OFFSET_58, 0);
     e.mem.set_u32(base, VTABLE);
     e.call(

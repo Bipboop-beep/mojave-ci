@@ -8,8 +8,6 @@ use crate::native::Real;
 use engine_core::ptr::Ptr;
 use engine_core::{args, Engine};
 
-/// The particle count (`00ba52d0`, `cdecl`, no arguments: the word at `012003ec`).
-const PARTICLE_COUNT: u32 = 0x00ba_52d0;
 /// The `double` `FLT_MAX` (`010231b0`) that marks an unused particle's `fXPos`.
 const UNUSED_MARK: u32 = 0x0102_31b0;
 /// `ParticleShader::ParticleData`: `fXPos` +0, `fBirthTime` +0xc; 0x30 bytes each.
@@ -54,7 +52,14 @@ fn shift_body<R: Real>(e: &mut Engine, this: Ptr, time_bits: u32) {
     let base = this.addr();
     let delta = R::load(time_bits) - R::load(e.mem.u32(base + TIMER));
     let delta = R::load(delta.store());
-    let count = e.call(PARTICLE_COUNT, &args![]).i32();
+    let count = i32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_52d0,
+            crate::shader::effect_passes::element_count(e)
+        )
+        .to_ne_bytes(),
+    );
     let mark = e.mem.f64(UNUSED_MARK);
     let mut done = 0i32;
     if count >= 4 {

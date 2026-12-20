@@ -33,7 +33,7 @@
 use engine_core::abi::Unread;
 use engine_core::ptr::{Field, Ptr};
 use engine_core::typed::{Family, FamilyId, Threads};
-use engine_core::{entry, AbiFn};
+use engine_core::{entry, AbiFn, Ret};
 
 pub mod accumulator;
 pub mod base_property;
@@ -77,6 +77,8 @@ pub mod dx9_renderer;
 pub mod dx9_renderer_ops;
 pub mod effect_base;
 pub mod effect_node;
+pub mod effect_parameters;
+pub mod effect_passes;
 pub mod effect_texture;
 pub mod effects;
 pub mod geometry;
@@ -99,6 +101,7 @@ pub mod program_factory;
 pub mod property;
 pub mod reloads;
 pub mod render_targets;
+pub mod render_workers;
 pub mod shader_data;
 mod shader_inline;
 pub mod shadow_maps;
@@ -185,6 +188,73 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00ba_3e30, effect_passes::supply_inputs(Ptr, u32)),
+        entry!(0x00ba_3f20, effect_passes::render(Ptr, u32, u32, u32, u32)),
+        entry!(0x00ba_3f90, effect_passes::resize(Ptr, u32)),
+        entry!(
+            0x00ba_3fd0,
+            effect_passes::render_active(Ptr, u32, u32, u32, u32)
+        ),
+        entry!(0x00ba_4050, effect_passes::delete_buffer(Ptr, u32) -> Ptr),
+        entry!(0x00ba_4080, effect_passes::construct(Ptr) -> Ptr),
+        entry!(0x00ba_4170, effect_passes::delete(Ptr, u32) -> Ptr),
+        entry!(0x00ba_4190, effect_passes::destroy_pair(Ptr)),
+        entry!(0x00ba_4270, effect_passes::interpolate(Ptr, u32) -> u32),
+        entry!(0x00ba_4480, effect_passes::destroy_composite(Ptr)),
+        entry!(0x00ba_4530, effect_passes::borrow_textures(Ptr, u32)),
+        entry!(0x00ba_4580, effect_passes::return_textures(Ptr)),
+        entry!(0x00ba_45d0, effect_passes::active(Ptr) -> u32),
+        entry!(0x00ba_4640, effect_passes::construct_pair(Ptr) -> Ptr),
+        entry!(0x00ba_46c0, effect_passes::setup_pair(Ptr, Ptr, u32)),
+        entry!(0x00ba_4880, effect_passes::construct_composite(Ptr) -> Ptr),
+        entry!(0x00ba_4940, effect_passes::setup_composite(Ptr, Ptr, u32)),
+        entry!(
+            0x00ba_4d20,
+            effect_passes::render_blur(Ptr, u32, u32, u32, u32)
+        ),
+        entry!(0x00ba_4ee0, effect_passes::inverse_size(Ptr, u32) -> u32),
+        entry!(0x00ba_5060, effect_passes::map_index(u32) -> u32),
+        entry!(0x00ba_50d0, effect_passes::release_global()),
+        entry!(0x00ba_5100, effect_passes::restore(Ptr) -> Ret),
+        entry!(0x00ba_5130, effect_passes::compile(Ptr)),
+        entry!(0x00ba_52b0, effect_passes::select_pass(Ptr, u32)),
+        entry!(0x00ba_52d0, effect_passes::element_count() -> u32),
+        entry!(0x00ba_52f0, effect_passes::init_constants(Ptr)),
+        entry!(0x00ba_5320, effect_passes::set_aspect()),
+        entry!(0x00ba_53c0, effect_passes::assign_pass(Ptr, Ptr) -> Ptr),
+        entry!(0x00ba_53f0, effect_passes::construct_shader(Ptr, Ptr) -> Ptr),
+        entry!(
+            0x00ba_2e00,
+            render_workers::add_thread(Ptr, i32, u32, u32, u32, u32)
+        ),
+        entry!(0x00ba_2ff0, render_workers::delete(Ptr, u8) -> Ptr),
+        entry!(0x00ba_3190, render_workers::run()),
+        entry!(0x00ba_3620, render_workers::destroy_arrays(Ptr)),
+        entry!(0x00ba_3690, render_workers::construct(Ptr) -> Ptr),
+        entry!(0x00ba_3720, render_workers::create_threads(Ptr)),
+        entry!(
+            0x00b8_a6e0,
+            effect_parameters::texel_offset(Ptr, i32, u32, u32)
+        ),
+        entry!(
+            0x00b8_a760,
+            effect_parameters::set_vertex(Ptr, u32, f32, f32, f32, f32)
+        ),
+        entry!(
+            0x00b8_a790,
+            effect_parameters::set_pixel(Ptr, u32, f32, f32, f32, f32)
+        ),
+        entry!(0x00b8_a7c0, effect_parameters::select_map(Ptr)),
+        entry!(0x00b8_a7e0, effect_parameters::destroy(Ptr)),
+        entry!(0x00b8_a860, effect_parameters::copy_pixel(Ptr, u32, u32)),
+        entry!(
+            0x00b8_a8b0,
+            effect_parameters::copy_range(Ptr, u32, u32, u32)
+        ),
+        entry!(0x00b8_a8d0, effect_parameters::set_entry(Ptr, u32, u32)),
+        entry!(0x00b8_a8e0, effect_parameters::delete(Ptr)),
+        entry!(0x00b8_a9e0, effect_parameters::construct(Ptr) -> Ptr),
+        entry!(0x00b8_ab10, effect_parameters::init_map(Ptr, u32, u32)),
         entry!(0x00bc_2cb0, node_factory::create() -> Ptr),
         entry!(0x00bc_2d20, node_factory::equal(Ptr, Ptr) -> bool),
         entry!(0x00bc_2bd0, effect_node::construct(Ptr) -> Ptr),

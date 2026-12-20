@@ -25,9 +25,6 @@ const HDR_TEXTURE: u32 = 0x0120_05a4;
 /// The object at `011f91ac`: its word at +8 is an object whose word at +0xc gives the constants
 /// block (its vtable slot +0x20).
 const OBJECT: u32 = 0x011f_91ac;
-/// `ImageSpaceShaderParam::SetPixelConstant` (`00b8a790`) and the pixel-constant copy `00b8a8b0`.
-const SET_PIXEL_CONSTANT: u32 = 0x00b8_a790;
-const COPY_PIXEL_CONSTANTS: u32 = 0x00b8_a8b0;
 /// The `float` the clamped constant is computed from (`011f9410`), the `double` factor
 /// (`01015a38`), the bounds it is clamped to (`01012060`, `01012070`) and the `float`
 /// `011add08`.
@@ -147,14 +144,30 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     let params_2 = e.mem.u32(params.wrapping_add(8));
     let constants = e.mem.u32(holder.wrapping_add(0xc));
     let value = engine_core::x87::x87_quiet_bits(e.mem.u32(data.wrapping_add(0x10)));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_2, 1u32, value, 0u32, 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_2),
+            1,
+            crate::word_as(value),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
     let block = e.vcall(constants, 0x20, &args![]).u32();
-    e.call(
-        COPY_PIXEL_CONSTANTS,
-        &args![params_2, 0x13u32, block, 0x40u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a8b0,
+        crate::shader::effect_parameters::copy_range(
+            e,
+            crate::word_as(params_2),
+            0x13,
+            crate::word_as(block),
+            0x40
+        )
     );
 
     let scaled = scaled(e.mem.u32(SCALE), e.mem.f64(FACTOR));
@@ -173,32 +186,52 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     } else {
         engine_core::x87::x87_quiet_bits(low)
     };
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![
-            params_11,
-            0u32,
-            0u32,
-            0u32,
-            engine_core::x87::x87_quiet_bits(clamped),
-            0u32
-        ],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_11),
+            0,
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(engine_core::x87::x87_quiet_bits(clamped)),
+            crate::word_as(0u32)
+        )
     );
     let data = e.mem.u32(base + 0x6c);
     let last = engine_core::x87::x87_quiet_bits(e.mem.u32(data.wrapping_add(0x14)));
     let first = engine_core::x87::x87_quiet_bits(e.mem.u32(data));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_11, 1u32, 0u32, 0u32, first, last],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_11),
+            1,
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(first),
+            crate::word_as(last)
+        )
     );
 
     let data = e.mem.u32(base + 0x6c);
     let params = e.mem.u32(base + 0x1c);
     let params_12 = e.mem.u32(params.wrapping_add(0x30));
     let value = engine_core::x87::x87_quiet_bits(e.mem.u32(data.wrapping_add(0x14)));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_12, 1u32, value, 0u32, 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_12),
+            1,
+            crate::word_as(value),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
 
     let choice = if e.mem.u8(CONSTANT_FLAG) != 0 {
@@ -208,16 +241,34 @@ pub fn hdr_update_params(e: &mut Engine, this: Ptr, _unused_1: u32) -> bool {
     };
     let params = e.mem.u32(base + 0x1c);
     let params_3 = e.mem.u32(params.wrapping_add(0xc));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_3, 0x17u32, choice, 0u32, 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_3),
+            0x17,
+            crate::word_as(choice),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
     let last = engine_core::x87::x87_quiet_bits(e.mem.u32(LAST_CONSTANT));
     let params = e.mem.u32(base + 0x1c);
     let params_2 = e.mem.u32(params.wrapping_add(8));
-    e.call(
-        SET_PIXEL_CONSTANT,
-        &args![params_2, 0x17u32, choice, 0u32, 0u32, last],
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_a790,
+        crate::shader::effect_parameters::set_pixel(
+            e,
+            crate::word_as(params_2),
+            0x17,
+            crate::word_as(choice),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(last)
+        )
     );
     true
 }

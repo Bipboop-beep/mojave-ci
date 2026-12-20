@@ -236,11 +236,25 @@ fn component_new_shader_param(e: &mut Engine, registers: u32) -> u32 {
     const ARGUMENT: u32 = 0x88;
     let block = component_memory_allocate(e, ARGUMENT);
     let param = if block != 0 {
-        e.call(0x00b8_a9e0, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b8_a9e0,
+            crate::shader::effect_parameters::construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0u32
     };
-    e.call(0x00b8_ab10, &args![param, 0u32, registers]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b8_ab10,
+        crate::shader::effect_parameters::init_map(
+            e,
+            crate::word_as(param),
+            0,
+            crate::word_as(registers)
+        )
+    );
     param
 }
 
@@ -1658,7 +1672,11 @@ pub fn update_effect_step(e: &mut Engine, this: Ptr, manager: Ptr, _unused_2: u3
     const ARGUMENT_2: u32 = 4;
     const ARGUMENT_3: u32 = 0xc8;
     let base = this.addr();
-    e.call(0x00ba_3f90, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_3f90,
+        crate::shader::effect_passes::resize(e, crate::word_as(this), 1)
+    );
     {
         let arg0 = base + EFFECT_TEXTURES;
         let arg1 = ARGUMENT;
@@ -3682,12 +3700,30 @@ pub fn update_params_test_shader_param_set_pixel_constant(
         let third = component_quiet(e, data.wrapping_add(STEP_2));
         let second = component_quiet(e, data.wrapping_add(STEP_3));
         let first = component_quiet(e, data);
-        e.call(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
             0x00b8_a790,
-            &args![param, 0u32, first, second, third, fourth],
+            crate::shader::effect_parameters::set_pixel(
+                e,
+                crate::word_as(param),
+                0,
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(third),
+                crate::word_as(fourth)
+            )
         );
         for (index, slot) in [(1, SLOT), (INDEX, SLOT_8), (INDEX_2, SLOT_12)] {
-            e.call(0x00b8_a860, &args![param, index, frame + slot]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b8_a860,
+                crate::shader::effect_parameters::copy_pixel(
+                    e,
+                    crate::word_as(param),
+                    crate::word_as(index),
+                    crate::word_as(frame + slot)
+                )
+            );
         }
     });
     false

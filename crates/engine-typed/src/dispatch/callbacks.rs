@@ -165,7 +165,11 @@ pub fn finish_accumulation(e: &mut Engine, this: Ptr) -> Ret {
 
 // Typed from 00ba5ed0
 pub fn particle_aspect(e: &mut Engine, _this: Ptr, _unused_0: u32) {
-    e.call(0x00ba_5320, &args![]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_5320,
+        crate::shader::effect_passes::set_aspect(e)
+    );
 }
 
 // Typed from 00bb9540

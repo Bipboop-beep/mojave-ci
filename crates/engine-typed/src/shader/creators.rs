@@ -10,7 +10,6 @@ use engine_core::{args, Engine};
 
 /// The renderer (`011f9508`) and shader 0x18's constructor (`00ba53f0`).
 const RENDERER: u32 = 0x011f_9508;
-const SHADER_CONSTRUCT: u32 = 0x00ba_53f0;
 
 // Typed from 00ba8a00
 /// The stream's creation function for `"BSShaderTextureSet"`: allocates 0x38 bytes and constructs
@@ -106,7 +105,16 @@ pub fn make_shader_18(e: &mut Engine) -> Ptr {
         crate::crt::ni_file::allocate(e, 0x12cu32)
     );
     let shader = if block != 0 {
-        e.call(SHADER_CONSTRUCT, &args![block, declaration]).u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_53f0,
+            crate::shader::effect_passes::construct_shader(
+                e,
+                crate::word_as(block),
+                crate::word_as(declaration)
+            )
+        )
+        .addr()
     } else {
         0
     };

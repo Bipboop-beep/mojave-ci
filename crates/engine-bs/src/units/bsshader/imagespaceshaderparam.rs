@@ -320,7 +320,7 @@ fn release_pointer(e: &mut Engine, slot: u32) {
 pub fn fn_00b8a8e0(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, SHADER_PARAM_VTABLE);
-    fn_00b8a7e0(e, this);
+    e.call(0x00b8_a7e0, &args![this]);
     e.call(MAP_DESTRUCT_006E2150, &args![base + 0x78]);
     let filter_modes = e.mem.u32(base + 0x6c);
     e.mem.set_u32(base + 0x68, FILTER_MODE_ARRAY_VTABLE);

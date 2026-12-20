@@ -39,7 +39,15 @@ impl Slots {
         }
     }
     fn replace(self, e: &mut Engine, global: u32) {
-        e.call(0x00ba_53c0, &args![self.0 + 4, global]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00ba_53c0,
+            crate::shader::effect_passes::assign_pass(
+                e,
+                crate::word_as(self.0 + 4),
+                crate::word_as(global)
+            )
+        );
     }
     fn assign(self, e: &mut Engine, offset: u32, global: u32) {
         let object = e.global::<u32>(global);
