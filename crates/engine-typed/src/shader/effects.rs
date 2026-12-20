@@ -23,7 +23,7 @@ const TWO_TO_32: u32 = 0x0109_9378;
 
 /// Element `index` of the `NiTPrimitiveArray` at `array` set to `value` through `00ba3aa0`
 /// (the word in a local).
-fn set_at(e: &mut Engine, array: u32, index: u32, value: u32) {
+pub(super) fn set_at(e: &mut Engine, array: u32, index: u32, value: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), value);
         typed_call!(

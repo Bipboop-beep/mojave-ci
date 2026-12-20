@@ -80,21 +80,7 @@ fn set_flags(e: &mut Engine, objects: u32, masks: u32, pass: u32) {
     }
 }
 
-fn set_at(e: &mut Engine, array: u32, index: u32, value: u32) {
-    e.with_stack(4, |e, local| {
-        e.mem.set_u32(local.addr(), value);
-        typed_call!(
-            crate::scene::FAMILY,
-            0x00ba_3aa0,
-            crate::scene::frame::texture_array_set_at(
-                e,
-                crate::word_as(array),
-                crate::word_as(index),
-                crate::word_as(local.addr())
-            )
-        );
-    });
-}
+use super::effects::set_at;
 
 fn delete_param(e: &mut Engine, this: u32, index: u32) {
     let element = e.mem.u32(this + 0x1c) + 4 * index;

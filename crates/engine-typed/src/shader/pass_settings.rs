@@ -8,8 +8,6 @@ const WEIGHT_0_010AE8B8: u32 = 0x010a_e8b8;
 
 const WEIGHT_1_010AE8C0: u32 = 0x010a_e8c0;
 
-const OBJECT_METHOD_00E7F430: u32 = 0x00e7_f430;
-
 const LIGHTING_PROPERTY_VTABLE: u32 = 0x010a_e7b0;
 
 // Typed from 00b71920
@@ -78,5 +76,15 @@ pub fn set_render_state(e: &mut Engine, this: Ptr, first: u32, second: u32, _unu
         e.mem.set_u32(base + 0x30, object);
     }
     let object = e.mem.u32(base + 0x30);
-    e.call(OBJECT_METHOD_00E7F430, &[object, first, second, 1]);
+    typed_call!(
+        FAMILY,
+        0x00e7_f430,
+        super::d3d_render_state_group::render_state_group_set_state(
+            e,
+            Ptr::new(object),
+            first,
+            second,
+            1
+        )
+    );
 }

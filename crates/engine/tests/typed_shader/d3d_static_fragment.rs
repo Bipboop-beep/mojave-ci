@@ -1054,7 +1054,6 @@ fn fragment_shader_passes_samplers_and_constants() {
     .setup(|e, c| {
         setup_static_world(e);
         super::setup_rsg_pools(e);
-        e.register(0x00b7_1a10, |_, _| Ret::default());
         let table = e.mem.alloc(0x40);
         e.mem.set_u32(table + 0x20 + 12, 0x33);
         e.mem.set_u32(table + 0x20 + 20, 0x55);

@@ -12342,25 +12342,18 @@ fn lighting30_material_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     } else {
         0
     };
-    // The lengths and the clamps answer in `ST0`: from their words, so a wrong word shows.
-    for addr in [0x00b7_19e0u32, 0x0045_7990] {
-        e.register(addr, |e, a| Ret {
-            st0: f64::from(f32::from_bits(e.mem.u32(a[0]))) + 1.5,
-            ..Ret::default()
-        });
-    }
+    e.map(0x010a_e000, 0x1000);
+    e.mem.set_f64(0x010a_e8b0, 0.25);
+    e.mem.set_f64(0x010a_e8b8, 0.5);
+    e.mem.set_f64(0x010a_e8c0, 2.0);
+    e.register(0x0045_7990, |e, a| Ret {
+        st0: f64::from(f32::from_bits(e.mem.u32(a[0]))) + 1.5,
+        ..Ret::default()
+    });
     e.register(0x0068_b050, |_, a| Ret {
         st0: f64::from(f32::from_bits(a[2]))
             .max(f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32))),
         ..Ret::default()
-    });
-    e.register(0x00b7_19c0, |_, a| {
-        let first = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32));
-        let second = f64::from_bits(u64::from(a[2]) | (u64::from(a[3]) << 32));
-        Ret {
-            st0: first.min(second),
-            ..Ret::default()
-        }
     });
     e.register(0x0043_9ef0, marked);
     // A point times a scalar (`00633b40`: the point, the result, the scale): the result written, so the
