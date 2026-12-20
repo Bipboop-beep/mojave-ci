@@ -41,13 +41,9 @@ const AUDIO_INIT: u32 = 0x00ad_7020;
 #[cfg(test)]
 const ERROR: u32 = 0x0040_fbe0;
 
-/// The setting object whose value byte (+4, `011f6da0`) enables audio. The code tests the
-/// object's constant address for null before taking the value's address.
+/// The executable uses the value byte at offset four of a fixed, non-null setting.
 const AUDIO_SETTING: u32 = 0x011f_6d9c;
-/// The value byte of [`AUDIO_SETTING`].
-const AUDIO_SETTING_VALUE: u32 = 0x011f_6da0;
-/// The fallback byte the code clears and reads when [`AUDIO_SETTING`] is null.
-const AUDIO_SETTING_FALLBACK: u32 = 0x0120_2800;
+const AUDIO_SETTING_VALUE: u32 = AUDIO_SETTING + 4;
 
 /// The listener interface's IID, read from the exe at `01100fa4`; its bytes are
 /// `279AFA84-4981-11CE-A521-0020AF0BE560` (the SDK's `IID_IDirectSound3DListener`).
@@ -104,6 +100,14 @@ pub fn fn_00aea730(e: &mut Engine, this: Ptr, listener: u32) -> Ptr {
     this
 }
 
+/// The dispatch object and the receiver are loaded separately for each audio call.
+fn audio_method(e: &Engine, field: u32, offset: u32) -> (u32, u32) {
+    let object = e.mem.u32(field);
+    let receiver = e.mem.u32(field);
+    let table = e.mem.u32(object);
+    (e.mem.u32(table.wrapping_add(offset)), receiver)
+}
+
 // Translated from 00aea230 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BSXenonAudio::Init` (Xbox PDB; on PC `BSWin32Audio`'s vtable slot +0x8). `thiscall`, one
 /// word (`RET 4`): the window handle, stored at +0xa0. Does nothing more once `bInitialized`
@@ -126,19 +130,9 @@ pub fn bs_xenon_audio_init(e: &mut Engine, this: Ptr<BSAudio>, window: u32) {
     if e.get(this, BSAudio::bInitialized) != 0 {
         return;
     }
-    // The compiler tests the setting object's constant address: never null, so the fallback
-    // branch cannot run; translated as the exe has it.
-    let setting = AUDIO_SETTING;
-    let enabled_at = if setting != 0 {
-        AUDIO_SETTING_VALUE
-    } else {
-        e.mem.set_u8(AUDIO_SETTING_FALLBACK, 0);
-        AUDIO_SETTING_FALLBACK
-    };
-    if e.mem.u8(enabled_at) != 0 {
-        let created = e.with_stack(0x40, |e, frame| {
-            // The game's frame from EBP-0x50: the position (-0x50, used below), the listener
-            // interface (-0x3c) and the buffer description (-0x34).
+    // Keep the description, listener output and position in the same frame.
+    e.with_stack(0x40, |e, frame| {
+        if e.mem.u8(AUDIO_SETTING_VALUE) != 0 {
             let listener_out = frame.addr() + 0x14;
             let description = frame.addr() + 0x1c;
             e.call(CO_INITIALIZE, &args![0u32]);
@@ -149,41 +143,46 @@ pub fn bs_xenon_audio_init(e: &mut Engine, this: Ptr<BSAudio>, window: u32) {
                 .call(0x00ae_a590, &args![this, result as i32, MSG_CREATE])
                 .bool()
             {
-                return false;
+                return;
             }
             let window = e.mem.u32(at + WINDOW);
-            let sound = e.mem.u32(at + DIRECT_SOUND);
-            let result = e.vcall(sound, 0x18, &args![window, 2u32]).u32();
+            let (target, sound) = audio_method(e, at + DIRECT_SOUND, 0x18);
+            let result = e.call(target, &args![sound, window, 2u32]).u32();
             e.call(
                 0x00ae_a590,
                 &args![this, result as i32, MSG_COOPERATIVE_LEVEL],
             )
             .bool();
             e.mem.set_u32(at + CAPS, 0x60);
-            let sound = e.mem.u32(at + DIRECT_SOUND);
-            let result = e.vcall(sound, 0x10, &args![at + CAPS]).u32();
+            let (target, sound) = audio_method(e, at + DIRECT_SOUND, 0x10);
+            let result = e.call(target, &args![sound, at + CAPS]).u32();
             e.call(0x00ae_a590, &args![this, result as i32, MSG_CAPS])
                 .bool();
             e.call(MEMSET, &args![description, 0u32, 0x24u32]);
             e.mem.set_u32(description, 0x24);
             e.mem.set_u32(description + 4, 0x91);
-            let sound = e.mem.u32(at + DIRECT_SOUND);
+            let (target, sound) = audio_method(e, at + DIRECT_SOUND, 0xc);
             let result = e
-                .vcall(sound, 0xc, &args![description, at + PRIMARY_BUFFER, 0u32])
+                .call(
+                    target,
+                    &args![sound, description, at + PRIMARY_BUFFER, 0u32],
+                )
                 .u32();
             if !e
                 .call(0x00ae_a590, &args![this, result as i32, MSG_PRIMARY_BUFFER])
                 .bool()
             {
-                return false;
+                return;
             }
-            let buffer = e.mem.u32(at + PRIMARY_BUFFER);
-            let result = e.vcall(buffer, 0, &args![LISTENER_IID, listener_out]).u32();
+            let (target, buffer) = audio_method(e, at + PRIMARY_BUFFER, 0);
+            let result = e
+                .call(target, &args![buffer, LISTENER_IID, listener_out])
+                .u32();
             if !e
                 .call(0x00ae_a590, &args![this, result as i32, MSG_LISTENER])
                 .bool()
             {
-                return false;
+                return;
             }
             let block = e.call(ALLOCATE, &args![MEMORY_MANAGER, 100u32]).u32();
             let listener = if block != 0 {
@@ -195,34 +194,25 @@ pub fn bs_xenon_audio_init(e: &mut Engine, this: Ptr<BSAudio>, window: u32) {
                 0
             };
             e.set(this, BSAudio::pListener, Ptr::new(listener));
-            true
-        });
-        if !created {
-            return;
         }
-    }
-    if !e.get(this, BSAudio::pListener).is_null() {
-        e.with_stack(12, |e, position| {
-            let p = position.addr();
-            // FLD float; FSTP float, three times.
-            let far = x87_quiet_bits(e.global::<u32>(FAR_POSITION));
-            e.mem.set_u32(p, far);
-            let far = x87_quiet_bits(e.global::<u32>(FAR_POSITION));
-            e.mem.set_u32(p + 4, far);
-            let far = x87_quiet_bits(e.global::<u32>(FAR_POSITION));
-            e.mem.set_u32(p + 8, far);
-            let listener = e.get(this, BSAudio::pListener).addr();
-            e.vcall(listener, 0x8, &args![p]);
-        });
-        let listener = e.get(this, BSAudio::pListener).addr();
-        // FLD1; FSTP float [ESP]: 1.0 pushed as its bit pattern.
-        e.vcall(listener, 0x30, &args![1.0f32.to_bits()]);
-    }
-    e.set(this, BSAudio::bInitialized, 1);
-    e.set(this, BSAudio::bAudioEnabled, 1);
-    let manager = e.call(MANAGER_INSTANCE, &[]).u32();
-    e.call(MANAGER_INITIALIZE, &args![manager]);
-    e.call(AUDIO_INIT, &args![this, 0u32]);
+        if !e.get(this, BSAudio::pListener).is_null() {
+            let p = frame.addr();
+            for off in [0u32, 4, 8] {
+                let far = x87_quiet_bits(e.global::<u32>(FAR_POSITION));
+                e.mem.set_u32(p + off, far);
+            }
+            let field = at + BSAudio::pListener.off;
+            let (target, listener) = audio_method(e, field, 8);
+            e.call(target, &args![listener, p]);
+            let (target, listener) = audio_method(e, field, 0x30);
+            e.call(target, &args![listener, 1.0f32.to_bits()]);
+        }
+        e.set(this, BSAudio::bInitialized, 1);
+        e.set(this, BSAudio::bAudioEnabled, 1);
+        let manager = e.call(MANAGER_INSTANCE, &[]).u32();
+        e.call(MANAGER_INITIALIZE, &args![manager]);
+        e.call(AUDIO_INIT, &args![this, 0u32]);
+    });
 }
 
 /// This unit's translated functions, by exe address.

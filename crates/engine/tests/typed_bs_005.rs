@@ -505,11 +505,13 @@ mod bsxenonaudio_cases {
         fn fn_00aea590_matches() {
             Diff::new(entry!(0x00ae_a590,bsxenonaudio::fn_00aea590(Ptr, i32, u32) -> bool))
                 .family(&BS_AUDIO)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 0x8000_4005])])
+                .setup(|e, c| {
                     e.register(ERROR, |_, _| Ret::default());
 
-                    args![0x100u32, 0u32, MSG_CREATE].to_vec()
+                    args![0x100u32, c.word(0), MSG_CREATE].to_vec()
                 })
+                .goes_by_address(&[ERROR])
                 .run()
                 .assert_same();
         }
@@ -523,6 +525,7 @@ mod bsxenonaudio_cases {
                     e.mem.write(this, &[0xcd; 100]);
                     args![this, 0x4444u32].to_vec()
                 })
+                .control_words(crate::ROUNDING_BY_THREAD)
                 .run()
                 .assert_same();
         }
@@ -601,9 +604,16 @@ args![0x5000u32].to_vec()
                 bsxenonaudiolistener::bs_audio_listener_set_gain(Ptr, f32)
             ))
             .family(&BS_AUDIO)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0x3f41_23ab,
+                0xc023_1783,
+                0x7f80_1313,
+                0xff80_6543,
+                0x8000_0000,
+            ])])
+            .setup(|e, c| {
                 let listener = e.mem.alloc(0x48);
-                args![listener, 0.75f32].to_vec()
+                args![listener, f32::from_bits(c.word(0))].to_vec()
             })
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
@@ -617,9 +627,16 @@ args![0x5000u32].to_vec()
                 bsxenonaudiolistener::bs_audio_listener_set_rolloff_factor(Ptr, f32)
             ))
             .family(&BS_AUDIO)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0x3f41_23ab,
+                0xc023_1783,
+                0x7f80_1313,
+                0xff80_6543,
+                0x8000_0000,
+            ])])
+            .setup(|e, c| {
                 let listener = e.mem.alloc(0x48);
-                args![listener, 2.5f32].to_vec()
+                args![listener, f32::from_bits(c.word(0))].to_vec()
             })
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
@@ -628,16 +645,25 @@ args![0x5000u32].to_vec()
 
         #[test]
         fn bs_audio_listener_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00ae_abb0,bsxenonaudiolistener::bs_audio_listener_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&BS_AUDIO).setup(|e,_|{
-
-
-        e.register(HEAP_FREE, |_, _| Ret::default());
-        let listener = e.mem.alloc(0x48);
-        e.mem.set_u32(listener, 0x1234);
-        e.mem.set_u32(listener + 0x44, 7);
-
-args![listener, 2u32].to_vec()
-}).run().assert_same();
+            Diff::new(entry!(
+                0x00ae_abb0,
+                bsxenonaudiolistener::bs_audio_listener_scalar_deleting_destructor(Ptr, u32) -> Ptr
+            ))
+            .family(&BS_AUDIO)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
+                e.register(HEAP_FREE, |e, a| {
+                    assert_eq!(e.mem.u32(a[1]), 0x010a_3bb4);
+                    assert_eq!(e.mem.u32(a[1] + 0x44), 0);
+                    Ret::default()
+                });
+                let listener = e.mem.alloc(0x48);
+                e.mem.set_u32(listener, 0x1234);
+                e.mem.set_u32(listener + 0x44, 7);
+                vec![listener, c.word(0)]
+            })
+            .run()
+            .assert_same();
         }
     }
 }
@@ -665,20 +691,11 @@ mod audio_defaults_cases {
         fn fn_00ad8790_matches() {
             Diff::new(entry!(0x00ad_8790,audio_defaults::fn_00ad8790(Ptr, u32) -> Ptr))
                 .family(&BS_AUDIO)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+                .setup(|e, c| {
                     e.register(BS_AUDIO_DESTRUCTOR, |_, _| Ret::default());
                     e.register(HEAP_FREE, |_, _| Ret::default());
-                    let _calls_to = |e: &Engine, addr: u32| -> Vec<Vec<u32>> {
-                        e.call_log
-                            .as_ref()
-                            .unwrap()
-                            .iter()
-                            .filter(|c| c.0 == addr)
-                            .map(|c| c.1.clone())
-                            .collect()
-                    };
-
-                    args![0x5000u32, 0u32].to_vec()
+                    args![0x5000u32, c.word(0)].to_vec()
                 })
                 .goes_by_address(&[0x00ad_7000])
                 .run()
@@ -703,7 +720,8 @@ mod audio_maps_cases {
                 audio_maps::fn_00ae91f0(Ptr<NiTPointerMap>)
             ))
             .family(&BS_AUDIO)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 e.register(0x0091_0010, |_, _| Ret::default());
                 e.register(0x0091_0018, |_, _| Ret::default());
                 e.put_vtable(0x0091_1000, &[0, 0, 0, 0, 0x0091_0010, 0, 0x0091_0018]);
@@ -712,14 +730,31 @@ mod audio_maps_cases {
                 let table = e.mem.alloc(12);
                 let a = e.mem.alloc(12);
                 let b = e.mem.alloc(12);
+                let mode = c.word(0);
                 let c = e.mem.alloc(12);
                 e.mem.set_u32(a, b);
                 e.mem.set_u32(table, a);
                 e.mem.set_u32(table + 8, c);
-                e.set(map, NiTPointerMap::m_uiHashSize, 3);
+                e.set(
+                    map,
+                    NiTPointerMap::m_uiHashSize,
+                    if mode == 0 { 0 } else { 3 },
+                );
                 e.set(map, NiTPointerMap::m_ppkHashTable, table);
                 e.set(map, NiTPointerMap::m_uiCount, 3);
 
+                if mode == 2 {
+                    let replacement = e.mem.alloc(4);
+                    e.mem.set_u32(replacement, b);
+                    e.register_double(0x0091_0010, move |e, words| {
+                        if words[1] == a {
+                            assert_eq!(e.mem.u32(table), b);
+                            e.set(map, NiTPointerMap::m_ppkHashTable, replacement);
+                            e.set(map, NiTPointerMap::m_uiHashSize, 1);
+                        }
+                        Ret::default()
+                    });
+                }
                 args![map].to_vec()
             })
             .run()
@@ -730,7 +765,8 @@ mod audio_maps_cases {
         fn fn_00ae9290_matches() {
             Diff::new(entry!(0x00ae_9290, audio_maps::fn_00ae9290(Ptr)))
                 .family(&BS_AUDIO)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     // The import slot is filled from the exe's import table at run
                     // time; here a double decrements.
                     e.register(INTERLOCKED_DECREMENT, |e, a| {
@@ -745,9 +781,9 @@ mod audio_maps_cases {
                     e.put_vtable(0x0091_3000, &[0, 0x0091_2004]);
                     let object = e.mem.alloc(8);
                     e.mem.set_u32(object, 0x0091_3000);
-                    e.mem.set_u32(object + 4, 2);
+                    e.mem.set_u32(object + 4, c.word(0));
                     let slot = e.mem.alloc(4);
-                    e.mem.set_u32(slot, object);
+                    e.mem.set_u32(slot, if c.word(0) == 0 { 0 } else { object });
 
                     args![slot].to_vec()
                 })
@@ -992,7 +1028,8 @@ mod audio_buffers_cases {
         fn fn_00aea5c0_matches() {
             Diff::new(entry!(0x00ae_a5c0,audio_buffers::fn_00aea5c0(Ptr, u32) -> Ptr))
                 .family(&BS_AUDIO)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     e.register(ALLOCATE, |_, a| Ret {
                         eax: if a[1] == 0x230 { 0x0092_0000 } else { 1 },
                         ..Ret::default()
@@ -1002,6 +1039,9 @@ mod audio_buffers_cases {
                         ..Ret::default()
                     });
 
+                    if c.word(0) == 0 {
+                        e.register(ALLOCATE, |_, _| Ret::default());
+                    }
                     args![0u32, 7u32].to_vec()
                 })
                 .goes_by_address(&[0x00ae_ac20])
@@ -1013,13 +1053,24 @@ mod audio_buffers_cases {
         fn fn_00aea640_matches() {
             Diff::new(entry!(0x00ae_a640, audio_buffers::fn_00aea640(Ptr, Ptr)))
                 .family(&BS_AUDIO)
-                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4])])
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0, 1, 2, 3, 4, 5, 6, 7, 8,
+                ])])
                 .setup(|e, c| {
                     e.map(0x0107_c000, 0x1000);
                     e.mem.set_cstr(SOUND_FOLDER, b"data\\sound\\");
                     let path = e.mem.alloc(0x104);
 
-                    let paths: &[&[u8]] = &[b"fx\\a.wav", b"song\\b.mp3", b"sonx", b"voice"];
+                    let paths: &[&[u8]] = &[
+                        b"fx\\a.wav",
+                        b"song\\b.mp3",
+                        b"sonx",
+                        b"voice",
+                        b"fo",
+                        b"st",
+                        b"sou",
+                        b"FX",
+                    ];
                     let argument = if let Some(input) = paths.get(c.word(0) as usize) {
                         e.mem.set_cstr(path, input);
                         path
@@ -1039,20 +1090,11 @@ mod audio_buffers_cases {
         #[test]
         fn fn_00aea700_matches() {
             Diff::new(entry!(0x00ae_a700,audio_buffers::fn_00aea700(Ptr, u32) -> Ptr))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+                .setup(|e, c| {
                     e.register(WIN32_AUDIO_DESTRUCTOR, |_, _| Ret::default());
                     e.register(HEAP_FREE, |_, _| Ret::default());
-                    let _calls_to = |e: &Engine, addr: u32| -> Vec<Vec<u32>> {
-                        e.call_log
-                            .as_ref()
-                            .unwrap()
-                            .iter()
-                            .filter(|c| c.0 == addr)
-                            .map(|c| c.1.clone())
-                            .collect()
-                    };
-
-                    args![0x5000u32, 2u32].to_vec()
+                    args![0x5000u32, c.word(0)].to_vec()
                 })
                 .goes_by_address(&[0x00ae_a210])
                 .run()
@@ -1331,17 +1373,129 @@ mod lifecycle {
             bsxenonaudio::bs_xenon_audio_init(Ptr<BSAudio>, u32)
         ))
         .family(&BS_AUDIO)
-        .inputs(&[Input::Flag])
+        .control_words(crate::ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
         .setup(|e, c| {
+            let mode = c.word(0);
             let p = e.mem.alloc(0xa4);
-            e.mem.set_u8(p + 5, c.word(0).to_le_bytes()[0]);
+            e.mem.set_u8(p + 5, u8::from(mode == 1));
             e.map(0x011f_6da0, 4);
-            for a in [0x00ad_9060, 0x00ad_9640, 0x00ad_7020] {
-                e.register_double(a, |_, _| Ret::default());
-            }
+            e.mem.set_u8(0x011f_6da0, u8::from(mode >= 2));
+            // Failures at device creation, primary buffer creation and listener query abort startup.
+            // Cooperative-level and caps errors only report the error.
+            let result = move |step: u32| if mode == step { 0x8000_4005u32 } else { 0 };
+            let sound = e.mem.alloc(4);
+            let next = e.mem.alloc(4);
+            let buffer = e.mem.alloc(4);
+            let replacement = e.mem.alloc(100);
+            let device_table = e.mem.alloc(0x1c);
+            e.mem.set_u32(sound, device_table);
+            e.mem.set_u32(next, device_table);
+            e.mem.set_u32(device_table + 0x18, 0x00ff_4018);
+            e.mem.set_u32(device_table + 0x10, 0x00ff_4010);
+            e.mem.set_u32(device_table + 0x0c, 0x00ff_400c);
+            let buffer_table = e.mem.alloc(4);
+            e.mem.set_u32(buffer, buffer_table);
+            e.mem.set_u32(buffer_table, 0x00ff_4100);
+            let listener_table = 0x010a_3b7c;
+            e.map(listener_table, 0x34);
+            e.mem.set_u32(listener_table + 8, 0x00ff_4208);
+            e.mem.set_u32(listener_table + 0x30, 0x00ff_4230);
+            e.mem.set_u32(replacement, listener_table);
+            e.register(0x00fd_f454, |_, _| Ret::default());
+            e.register_double(0x00ee_81e0, move |e, a| {
+                assert_eq!(a, [0, p + 0x38, 0]);
+                e.mem.set_u32(a[1], sound);
+                e.mem.set_u32(p + 0xa0, 0x7171);
+                result(2).into_ret()
+            });
+            e.register_double(0x00ff_4018, move |e, a| {
+                assert_eq!(a, [sound, 0x7171, 2]);
+                e.mem.set_u32(p + 0x38, next);
+                result(3).into_ret()
+            });
+            e.register_double(0x00ff_4010, move |e, a| {
+                assert_eq!(a, [next, p + 0x40]);
+                assert_eq!(e.mem.u32(a[1]), 0x60);
+                e.mem.set_u32(p + 0x38, sound);
+                result(4).into_ret()
+            });
+            e.register(0x00ec_61c0, |e, a| {
+                assert_eq!(&a[1..], &[0, 0x24]);
+                e.mem.write(a[0], &[0; 0x24]);
+                a[0].into_ret()
+            });
+            e.register_double(0x00ff_400c, move |e, a| {
+                assert_eq!(a[0], sound);
+                assert_eq!(e.mem.u32(a[1]), 0x24);
+                assert_eq!(e.mem.u32(a[1] + 4), 0x91);
+                assert_eq!(&a[2..], &[p + 0x3c, 0]);
+                e.mem.set_u32(a[2], buffer);
+                result(5).into_ret()
+            });
+            e.register_double(0x00ff_4100, move |e, a| {
+                assert_eq!(&a[..2], &[buffer, 0x0110_0fa4]);
+                e.mem.set_u32(a[2], 0x1234);
+                result(6).into_ret()
+            });
+            e.register_double(0x00aa_3e40, move |e, a| {
+                assert_eq!(a, [0x011f6238, 100]);
+                if mode == 7 {
+                    Ret::default()
+                } else {
+                    e.mem.alloc(a[1]).into_ret()
+                }
+            });
+            e.register(0x0040_fbe0, |_, a| {
+                assert_eq!(a, [0x010a_3b50]);
+                Ret::default()
+            });
+            let far = match mode {
+                9 => 0x7f80_1234,
+                10 => 0x3f41_23ab,
+                _ => f32::MAX.to_bits(),
+            };
+            e.map(0x0101_6970, 4);
+            e.mem.set_u32(0x0101_6970, far);
+            e.register_double(0x00ff_4208, move |e, a| {
+                assert_eq!(e.mem.u32(a[0] + 0x48), 0x1234);
+                assert_eq!(e.mem.u32(a[1] + 0x14), 0x1234);
+                for off in [0, 4, 8] {
+                    assert_eq!(
+                        e.mem.u32(a[1] + off),
+                        if mode == 9 { 0x7fc0_1234 } else { far }
+                    );
+                }
+                e.mem.set_u32(p + 0x10, replacement);
+                Ret::default()
+            });
+            e.register_double(0x00ff_4230, move |_, a| {
+                assert_eq!(a, [replacement, 1.0f32.to_bits()]);
+                Ret::default()
+            });
+            e.register_double(0x00ad_9060, move |e, _| {
+                assert!(!matches!(mode, 1 | 2 | 5 | 6));
+                assert_eq!(e.mem.u16(p + 4), 0x0101);
+                0x4567u32.into_ret()
+            });
+            e.register(0x00ad_9640, |_, a| {
+                assert_eq!(a, [0x4567]);
+                Ret::default()
+            });
+            e.register_double(0x00ad_7020, move |_, a| {
+                assert_eq!(a, [p, 0]);
+                Ret::default()
+            });
             vec![p, 7]
         })
-        .goes_by_address(&[0x00ad_9060, 0x00ad_9640, 0x00ad_7020])
+        .goes_by_address(&[
+            0x00ee_81e0,
+            0x0040_fbe0,
+            0x00ec_61c0,
+            0x00ad_9060,
+            0x00ad_9640,
+            0x00ad_7020,
+        ])
         .run()
         .assert_same();
     }
