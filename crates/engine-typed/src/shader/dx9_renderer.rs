@@ -120,7 +120,6 @@ pub(crate) const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 /// Non-native / overridable / unmerged callees called by address.
 pub(crate) const FIXED_STRING_MAKE: u32 = 0x00a5_b690; // overridable
-const MULTISAMPLE_FROM_MODE: u32 = 0x00b6_c200;
 pub(crate) const CHOOSE_DEPTH_FORMAT: u32 = 0x00e7_b0f0;
 pub(crate) const DATA_SET_STREAM_COUNT: u32 = 0x00e8_ef10;
 pub(crate) const DATA_SET_FIRST_WORD: u32 = 0x00e8_f010;
@@ -1206,7 +1205,11 @@ pub fn build_present_parameters(
     e.mem.set_u32(p + 8, format);
     e.mem.set_u32(p, width);
     e.mem.set_u32(p + 4, height);
-    let multisample = e.call(MULTISAMPLE_FROM_MODE, &args![mode]).u32();
+    let multisample = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_c200,
+        crate::shader::texture_kinds::samples(e, crate::word_as(mode))
+    );
     e.mem.set_u32(p + 0x10, multisample);
     let quality = if multisample == 1 {
         mode & 0x7fff_ffff

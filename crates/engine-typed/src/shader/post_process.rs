@@ -82,7 +82,7 @@ fn set_flags(e: &mut Engine, objects: u32, masks: u32, pass: u32) {
 
 use super::effects::set_at;
 
-fn delete_param(e: &mut Engine, this: u32, index: u32) {
+pub(super) fn delete_param(e: &mut Engine, this: u32, index: u32) {
     let element = e.mem.u32(this + 0x1c) + 4 * index;
     if e.mem.u32(element) != 0 {
         let param = e.mem.u32(element);
@@ -109,7 +109,7 @@ fn delete_texture(e: &mut Engine, this: u32, index: u32) {
     }
 }
 
-fn new_param(e: &mut Engine, map: u32) -> u32 {
+pub(super) fn new_param(e: &mut Engine, map: u32) -> u32 {
     let block = e
         .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0x88u32])
         .u32();

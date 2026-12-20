@@ -16,9 +16,6 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
-/// The manager's target creation (`00b6e110`), the target's note (`008731d0`) and its global
-/// (`011f9438`).
-const CREATE_TARGET: u32 = 0x00b6_e110;
 const CURRENT_TARGET: u32 = 0x011f_9438;
 /// The ratio's scale (`double`, `01082d20`), its clamp (`008731a0`), the colour's constructor
 /// (`00414430`), the camera root (`011deb7c`) and the colour set (`00712e60`).
@@ -98,12 +95,19 @@ pub fn frame_target(
     {
         with_profile_scope(e, 0x27, 0x1e6d, |e| {
             let factory = e.global::<u32>(TEXTURE_MANAGER);
-            created = e
-                .call(
-                    CREATE_TARGET,
-                    &args![factory, renderer, 4u32, 0u32, 0u32, 0u32],
+            created = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_e110,
+                crate::shader::texture_lists::by_kind(
+                    e,
+                    crate::word_as(factory),
+                    crate::word_as(renderer),
+                    4,
+                    0,
+                    0,
+                    0
                 )
-                .u32();
+            );
             typed_call!(
                 crate::main_unit::FAMILY,
                 0x0087_31d0,

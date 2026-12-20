@@ -1,8 +1,6 @@
 //! BSShader: lighting links.
 use engine_core::prelude::*;
 
-const BASE_LINK_OBJECT: u32 = 0x00b6_f460;
-
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -17,7 +15,11 @@ const VTABLE_010AE0C0: u32 = 0x010a_e0c0;
 
 // Typed from 00b66780
 pub fn link(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(BASE_LINK_OBJECT, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_f460,
+        crate::shader::texture_lists::link(e, crate::word_as(this), crate::word_as(stream))
+    );
     let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
     let slot = this.addr() + 0xa4;
     let old = e.mem.u32(slot);

@@ -934,12 +934,19 @@ pub fn main_update_offscreen_interface(e: &mut Engine, _this: Ptr) {
                 0x004a_0ea0,
                 crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
             );
-            let target = e
-                .call(
-                    0x00b6_e110,
-                    &args![factory, renderer, 0x2du32, 0u32, 0u32, 0u32],
+            let target = engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_e110,
+                crate::shader::texture_lists::by_kind(
+                    e,
+                    crate::word_as(factory),
+                    crate::word_as(renderer),
+                    0x2d,
+                    0,
+                    0,
+                    0
                 )
-                .u32();
+            );
             typed_call!(
                 crate::scene::FAMILY,
                 0x0066_b0d0,
@@ -1201,7 +1208,15 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
                 0x004a_0ea0,
                 crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
             );
-            e.call(0x00b6_da10, &args![factory, target]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_da10,
+                crate::shader::texture_pool::give_back(
+                    e,
+                    crate::word_as(factory),
+                    crate::word_as(target)
+                )
+            );
         }
         let renderer = typed_call!(
             crate::cell_refs::FAMILY,
@@ -1213,12 +1228,19 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             0x004a_0ea0,
             crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
-        let new_target = e
-            .call(
-                0x00b6_e110,
-                &args![factory, renderer, 6u32, 0u32, 0u32, 0u32],
+        let new_target = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_e110,
+            crate::shader::texture_lists::by_kind(
+                e,
+                crate::word_as(factory),
+                crate::word_as(renderer),
+                6,
+                0,
+                0,
+                0
             )
-            .u32();
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -2080,7 +2102,15 @@ pub fn fn_00876850(
             0x004a_0ea0,
             crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
-        e.call(0x00b6_da10, &args![factory, render_target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_da10,
+            crate::shader::texture_pool::give_back(
+                e,
+                crate::word_as(factory),
+                crate::word_as(render_target)
+            )
+        );
     }
     let accumulator = pointer_get(e, this_addr + MAIN_WORLD_ACCUM);
     e.call(0x00b6_5660, &args![accumulator]);
@@ -2845,7 +2875,15 @@ pub fn main_kill_menu_bg_texture(e: &mut Engine, _this: Ptr) {
             0x004a_0ea0,
             crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
         );
-        e.call(0x00b6_da10, &args![manager, texture]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_da10,
+            crate::shader::texture_pool::give_back(
+                e,
+                crate::word_as(manager),
+                crate::word_as(texture)
+            )
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -3985,7 +4023,7 @@ pub fn fn_00875fd0(
                 0x004a_0ea0,
                 crate::cell_refs::fields::bgsdecalmanager_read_texture_manager(e)
             );
-            e.call(0x00b6_da10, &args![factory, held]);
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_da10, crate::shader::texture_pool::give_back(e, crate::word_as(factory), crate::word_as(held)));
             typed_call!(
                 crate::scene::FAMILY,
                 0x0066_b0d0,

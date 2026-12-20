@@ -176,6 +176,8 @@ mod pp_lighting;
 mod program_creator_hlsl;
 #[path = "typed_shader/program_factory.rs"]
 mod program_factory;
+#[path = "typed_shader/projection.rs"]
+mod projection;
 #[path = "typed_shader/property.rs"]
 mod property;
 #[path = "typed_shader/reloads.rs"]
@@ -184,12 +186,18 @@ mod reloads;
 mod render_targets;
 #[path = "typed_shader/render_workers.rs"]
 mod render_workers;
+#[path = "typed_shader/rendered_group.rs"]
+mod rendered_group;
 #[path = "typed_shader/screen_quad.rs"]
 mod screen_quad;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
+#[path = "typed_shader/shader_flags.rs"]
+mod shader_flags;
 #[path = "typed_shader/shader_util.rs"]
 mod shader_util;
+#[path = "typed_shader/shadow_rooms.rs"]
+mod shadow_rooms;
 #[path = "typed_shader/sky.rs"]
 mod sky;
 #[path = "typed_shader/sky_property.rs"]
@@ -206,6 +214,12 @@ mod tall_grass;
 mod target_stack;
 #[path = "typed_shader/tasks.rs"]
 mod tasks;
+#[path = "typed_shader/texture_kinds.rs"]
+mod texture_kinds;
+#[path = "typed_shader/texture_lists.rs"]
+mod texture_lists;
+#[path = "typed_shader/texture_pool.rs"]
+mod texture_pool;
 #[path = "typed_shader/texture_set.rs"]
 mod texture_set;
 #[path = "typed_shader/tile.rs"]
@@ -5659,16 +5673,10 @@ use engine_typed::draw::{self, alpha as dalpha, drivers, own, packet};
 
 /// Callees of the draw outside the families, stood in.
 fn draw_stand_ins(e: &mut Engine) {
-    for addr in [
-        0x0066_b0d0,
-        0x00b6_b2a0,
-        0x00b9_7550,
-        0x00b6_da10,
-        0x00b9_a410,
-    ] {
-        e.register(addr, |_, _| ret(0));
-    }
-    for slot in [0x17c, 0x180, 0x198] {
+    e.register(0x0066_b0d0, |_, _| ret(0));
+    e.register_double(0x00b9_7550, |_, _| ret(0));
+    e.register_double(0x00b9_a410, |_, _| ret(0));
+    for slot in [0x17c, 0x180, 0x194, 0x198] {
         e.register(VT_FN + slot, |_, _| ret(1));
     }
     // A batch renderer's slot 0x90 (its pass types drawn).
@@ -5683,8 +5691,42 @@ fn draw_stand_ins(e: &mut Engine) {
     e.map(0x0120_0000, 0x3000);
     let enable = e.mem.alloc(0x10);
     set(e, 0x0120_10c4, enable);
-    e.register(0x00b6_3420, |_, _| ret(0x0bad_7ee0));
-    e.register(0x00b6_e110, |_, _| ret(0x00c0_c0a0));
+    e.register_double(0x00b6_3420, |_, _| ret(0x0bad_7ee0));
+    // A matching unused reflection target, borrowed by kind 5 and returned after the draw.
+    let pool = e.mem.alloc(0xb0);
+    set(e, 0x011f_91a8, pool);
+    let target_vt = vtable(
+        e,
+        &[
+            (0x8c, 0x00ff_2920),
+            (0x90, 0x00ff_2924),
+            (0x94, 0x00ff_2920),
+            (0x98, 0x00ff_2924),
+        ],
+    );
+    let target = obj(e, 0x10, target_vt);
+    e.register(0x00ff_2920, |_, _| ret(640));
+    e.register(0x00ff_2924, |_, _| ret(480));
+    let renderer = e.mem.u32(0x011f_9508);
+    let table = e.mem.u32(renderer);
+    let render_table = e.mem.alloc(0x200);
+    let slots = e.mem.bytes(table, 0x200);
+    e.mem.write(render_table, &slots);
+    set(e, renderer, render_table);
+    set(e, render_table + 0xc8, 0x00ff_2928);
+    e.register_double(0x00ff_2928, move |_, _| ret(target));
+    e.mem.set_u8(0x011f_9426, 1);
+    set(e, 0x011f_9430, 640);
+    set(e, 0x011f_9434, 480);
+    let texture = e.mem.alloc(0x40);
+    set(e, texture + 0x2c, u32::MAX);
+    set(e, texture + 0x30, target);
+    let entry = e.mem.alloc(0x18);
+    set(e, entry, texture);
+    set(e, entry + 4, 0x71);
+    pointer_list(e, pool + 0x78, &[entry]);
+    e.register(0x00e7_d7f0, |_, _| ret(0));
+    e.register(0x00b5_8570, |_, _| ret(0));
     let group = e.mem.alloc(8);
     set(e, group + 4, 1);
     e.register_double(0x00b6_b260, move |_, _| ret(group));
@@ -5860,6 +5902,7 @@ impl DrawCommon for Diff {
         self.common()
             .family(&draw::DRAW)
             .translation_calls_plainly(&plain)
+            .goes_by_address(&[0x00aa_13e0, 0x00e7_d7f0, 0x00b5_8570, 0x0043_a010])
             .float_sweep(0)
     }
 }
@@ -6237,7 +6280,8 @@ fn second_half() {
             e.mem.set_u8(d.w.acc + 0x38, c.word(0) as u8);
             active_lists(e, &d, c.word(1));
             set(e, 0x011f_9438, c.word(2) * 0x4242);
-            set(e, 0x011f_943c, c.word(3) * 0x4343);
+            let copy = e.mem.alloc(0x40);
+            set(e, 0x011f_943c, c.word(3) * copy);
             set(e, d.w.acc + 0x18c, c.word(4));
             vec![d.w.acc]
         })
@@ -11383,7 +11427,8 @@ fn the_whole_draw_reads_the_packet_the_cut_fills() {
                 }
             }
             set(e, 0x011f_9438, 0x4242);
-            set(e, 0x011f_943c, 0x4343);
+            let copy = e.mem.alloc(0x40);
+            set(e, 0x011f_943c, copy);
             let camera = full_camera(e, &d.w);
             e.with_stack(4, |_, _| ());
             (vec![camera, d.w.acc, 1], own)
@@ -15458,7 +15503,8 @@ fn acceptance_world(e: &mut Engine, setups: &[AcceptanceSetup]) -> (DrawW, Vec<u
     list_at(e, d.alpha_holders[0][0] + 0xc, &[a, b]);
     passes.extend_from_slice(&[a, b]);
     set(e, 0x011f_9438, 0x4242);
-    set(e, 0x011f_943c, 0x4343);
+    let copy = e.mem.alloc(0x40);
+    set(e, 0x011f_943c, copy);
     let camera = full_camera(e, &d.w);
     e.with_stack(4, |_, _| ());
     let words = vec![camera, d.w.acc, 1];

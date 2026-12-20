@@ -431,11 +431,6 @@ const CREATE_RENDER_PASS_TREE: u32 = 0x00b6_3420;
 const REFLECTION_COPY: u32 = 0x011f_943c;
 const TEXTURE_MANAGER: u32 = 0x011f_91a8;
 const IMAGE_SPACE_MANAGER: u32 = 0x011f_91ac;
-/// The texture manager's borrow (`00b6e110`, five words) and
-/// return (`00b6da10`), the image-space effect render (`00b97550`, six words), a rendered texture's
-/// target (`00b6b260`) and the render target set (`00b6b8d0`).
-const TEXTURE_BORROW: u32 = 0x00b6_e110;
-const TEXTURE_RETURN: u32 = 0x00b6_da10;
 const IMAGE_SPACE_RENDER: u32 = 0x00b9_7550;
 const RENDER_TARGET_OF: u32 = 0x00b6_b260;
 
@@ -463,12 +458,19 @@ pub(crate) fn copy_reflection(e: &mut Engine) {
     if copy == 0 {
         let manager = e.global::<u32>(TEXTURE_MANAGER);
         let renderer = e.global::<u32>(super::packet::RENDERER);
-        copy = e
-            .call(
-                TEXTURE_BORROW,
-                &args![manager, renderer, 5u32, 0u32, 0u32, 0u32],
+        copy = engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_e110,
+            crate::shader::texture_lists::by_kind(
+                e,
+                crate::word_as(manager),
+                crate::word_as(renderer),
+                5,
+                0,
+                0,
+                0
             )
-            .u32();
+        );
         e.set_global(REFLECTION_COPY, copy);
     }
     let source = e.global::<u32>(super::packet::REFLECTION_SOURCE);
@@ -492,7 +494,11 @@ pub(crate) fn copy_reflection(e: &mut Engine) {
 pub(crate) fn return_reflection(e: &mut Engine) {
     let copy = e.global::<u32>(REFLECTION_COPY);
     let manager = e.global::<u32>(TEXTURE_MANAGER);
-    e.call(TEXTURE_RETURN, &args![manager, copy]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_da10,
+        crate::shader::texture_pool::give_back(e, crate::word_as(manager), crate::word_as(copy))
+    );
     e.set_global(REFLECTION_COPY, 0u32);
 }
 

@@ -241,6 +241,7 @@ fn lighting() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00b5_9c20)))
         .run()
         .assert_same();
@@ -248,6 +249,7 @@ fn lighting() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00b5_a110)))
         .run()
         .assert_same();

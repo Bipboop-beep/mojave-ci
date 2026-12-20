@@ -298,7 +298,15 @@ pub fn return_rendered_texture(e: &mut Engine, this: Ptr) {
         0
     };
     let manager = e.mem.u32(TEXTURE_MANAGER);
-    e.call(0x00b6_da10, &args![manager, rendered]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_da10,
+        crate::shader::texture_pool::give_back(
+            e,
+            crate::word_as(manager),
+            crate::word_as(rendered)
+        )
+    );
     let held = at(e, base, 4);
     if held != 0 {
         release_in_place(e, held);

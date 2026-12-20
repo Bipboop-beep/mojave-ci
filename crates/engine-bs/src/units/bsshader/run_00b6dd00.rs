@@ -872,7 +872,7 @@ pub fn fn_00b6f0b0(e: &mut Engine, this: Ptr) {
         }
         if e.mem.u8(FLAG_011A2FE4) == 0 {
             let renderer = e.mem.u32(OBJECT_011F4748);
-            fn_00b6ee70(e, this, renderer, 0);
+            e.call(0x00b6_ee70, &args![this, renderer, 0u32]);
         }
         let taken = frame + 8;
         for index in 0..5u32 {

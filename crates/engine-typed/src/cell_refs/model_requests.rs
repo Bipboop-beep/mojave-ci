@@ -406,7 +406,6 @@ const BS_STREAM_LOAD: u32 = 0x00c3_a8a0;
 const BUILD_DISTANT_3D: u32 = 0x0051_cba0;
 const CELL_COUNT_SETTING: u32 = 0x011c_63cc;
 const CHILD_IDLE_DIRECTORY: u32 = 0x0101_6f58;
-const CREATE_BILLBOARD_INSTANCES: u32 = 0x00b5_9ae0;
 const CREATE_TEXTURE_FROM_FILE: u32 = 0x00a5_fe30;
 const DATA_HANDLER: u32 = 0x011d_df38;
 const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
@@ -3053,9 +3052,19 @@ pub fn queued_tree_billboard_create_billboard(e: &mut Engine, this: Ptr<QueuedTr
         let instanced = e.get(data, TreeBillboardData::pInstancedNode);
         let locations = e.get(data, TreeBillboardData::pLocArray);
         let colors = e.get(data, TreeBillboardData::pColorArray);
-        e.call(
-            CREATE_BILLBOARD_INSTANCES,
-            &args![chunk, key, instanced, record, locations, colors, size],
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b5_9ae0,
+            crate::shader::projection::append(
+                e,
+                crate::word_as(chunk),
+                crate::word_as(key),
+                crate::word_as(instanced),
+                crate::word_as(record),
+                crate::word_as(locations),
+                crate::word_as(colors),
+                crate::word_as(size)
+            )
         );
         let node = e.mem.u32(record.addr() + 4);
         if node != 0 {

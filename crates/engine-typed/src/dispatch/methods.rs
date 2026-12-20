@@ -1469,7 +1469,15 @@ pub fn initialize_globals_4(e: &mut Engine) {
     let texture = e.mem.u32(HELD_TEXTURE);
     if texture != 0 {
         let manager = e.mem.u32(TEXTURE_MANAGER);
-        e.call(0x00b6_da10, &args![manager, texture]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_da10,
+            crate::shader::texture_pool::give_back(
+                e,
+                crate::word_as(manager),
+                crate::word_as(texture)
+            )
+        );
         e.mem.set_u32(HELD_TEXTURE, 0u32);
     }
 }

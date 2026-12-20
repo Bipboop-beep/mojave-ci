@@ -18,8 +18,6 @@ const TARGET_COUNT_011FA020: u32 = 0x011f_a020;
 
 const TARGETS_011FA024: u32 = 0x011f_a024;
 
-const BEGIN_USING_TARGET_00B6B2A0: u32 = 0x00b6_b2a0;
-
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
 const NI_POINTER_CONSTRUCT_00B54620: u32 = 0x00b5_4620;
@@ -56,7 +54,16 @@ fn begin_group_in(e: &mut Engine, group: u32, flags: u32) {
         e.vcall(renderer, 0xc8, &args![]).u32()
     };
     let renderer = e.global::<u32>(GLOBAL_011F4748);
-    e.call(BEGIN_USING_TARGET_00B6B2A0, &args![renderer, begun, flags]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b2a0,
+        crate::shader::rendered_group::begin(
+            e,
+            crate::word_as(renderer),
+            crate::word_as(begun),
+            crate::word_as(flags)
+        )
+    );
     typed_call!(
         FAMILY,
         0x00b6_b050,
@@ -82,7 +89,11 @@ fn begin_held_in(e: &mut Engine) {
         group = e.vcall(renderer, 0xc8, &args![]).u32();
     }
     let renderer = e.global::<u32>(GLOBAL_011F4748);
-    e.call(BEGIN_USING_TARGET_00B6B2A0, &args![renderer, group, 0u32]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_b2a0,
+        crate::shader::rendered_group::begin(e, crate::word_as(renderer), crate::word_as(group), 0)
+    );
 }
 // Typed from 00b6b330
 pub fn leave_section(e: &mut Engine, this: Ptr) -> bool {
