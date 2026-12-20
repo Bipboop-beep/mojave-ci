@@ -91,7 +91,6 @@ const GET_OPEN_STATE_CONDITION: u32 = 0x005a_1c30;
 const PLAYER_SELECT_BOOK: u32 = 0x0094_c950;
 /// `TESCreature::InitDefaultWorn` (Xbox PDB), `thiscall` on the creature
 /// form (`actor, 1, 1, 1`).
-const INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 /// `thiscall` on the NPC form (unnamed, the unit; `actor, value, 1`).
 const NPC_REFRESH_WORN: u32 = 0x0060_6540;
 
@@ -1576,7 +1575,18 @@ pub fn fn_005cd650(e: &mut Engine, a: ScriptArgs) -> bool {
     }
     if e.vcall(actor, 0x21c, &args![]).bool() {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
-        e.call(INIT_DEFAULT_WORN, &args![form, actor, 1u32, 1u32, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9e00,
+            crate::forms::creature::init_default_worn(
+                e,
+                crate::word_as(form),
+                crate::word_as(actor),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
     } else {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         let value = e.vcall(actor, 0x1e8, &args![]).u32();

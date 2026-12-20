@@ -3691,6 +3691,7 @@ fn script_commands_p4_worn_items() {
             c4_parse(e, case.word(2) != 0, &[9]);
             c4_args(e, actor)
         })
+        .goes_by_address(&[0x005f_9e00])
         .run()
         .assert_same();
 }

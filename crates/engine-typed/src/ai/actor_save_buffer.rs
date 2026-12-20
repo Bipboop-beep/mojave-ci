@@ -694,7 +694,18 @@ pub fn finish_init_load(e: &mut Engine, this: Ptr, buffer: u32) {
     if default_items {
         if e.vcall(this.addr(), 0x21c, &args![]).bool() {
             let base = base_form(e, this);
-            e.call(0x005f_9e00, &args![base, this, 1u32, 1u32, 1u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(this),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
+            );
         } else {
             let base = base_form(e, this);
             e.call(0x0060_47c0, &args![base, this, 1u32, 1u32, 0u32, 1u32]);

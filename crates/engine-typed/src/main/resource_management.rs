@@ -101,7 +101,6 @@ const HALF_SECOND_SCALE: u32 = 0x0103_01a8;
 const HEIGHT_OFFSET: u32 = 0x0102_31d8;
 const IMPACT_MIXER_INIT_FOOTSTEPS: u32 = 0x0083_9ab0;
 const IMPACT_MIXER_UPDATE: u32 = 0x0083_9d30;
-const INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const INIT_WORN: u32 = 0x0060_47c0;
 const LAST_REGION_UPDATE: u32 = 0x011d_cfc0;
 const LISTENER_POSITION_SLOT: u32 = 0xc;
@@ -3387,7 +3386,18 @@ pub fn finish_form_entry(e: &mut Engine, _this: Ptr, entry: u32) {
                             0x0041_81e0,
                             crate::extra_data::access::save_form(e, crate::word_as(refr))
                         );
-                        e.call(INIT_DEFAULT_WORN, &args![base, refr, 1u32, 1u32, 1u32]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x005f_9e00,
+                            crate::forms::creature::init_default_worn(
+                                e,
+                                crate::word_as(base),
+                                crate::word_as(refr),
+                                crate::word_as(1u32),
+                                crate::word_as(1u32),
+                                crate::word_as(1u32)
+                            )
+                        );
                     } else {
                         let base = engine_core::typed_call!(
                             crate::extra_data::FAMILY,

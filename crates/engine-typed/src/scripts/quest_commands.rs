@@ -236,7 +236,6 @@ const COMBAT_TEXT_SIZE_MINIMUM: u32 = 0x0103_c7c8;
 const COMBAT_TEXT_SIZE_STEP: u32 = 0x0101_ffa0;
 const COORD_BLOCK_CONSTRUCT: u32 = 0x0044_9610;
 const COORD_BLOCK_DESTRUCT: u32 = 0x0044_9680;
-const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DECAL_DEBUG_FLAGS: u32 = 0x011c_57f4;
 const DECAL_OWNER: u32 = 0x011d_ea0c;
@@ -3875,9 +3874,17 @@ pub fn set_actor_levels(e: &mut Engine, a: ScriptArgs) -> bool {
                 &args![npc, actor, 1u32, 1u32, 0u32, 1u32],
             );
         } else if creature != 0 {
-            e.call(
-                CREATURE_INIT_DEFAULT_WORN,
-                &args![creature, actor, 1u32, 1u32, 1u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(creature),
+                    crate::word_as(actor),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32)
+                )
             );
         }
     }

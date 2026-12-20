@@ -7769,7 +7769,6 @@ const ACTOR_UPDATE_INVENTORY_WORKER: u32 = 0x0057_4920;
 /// the creature one): the actor, `1`, a flag, `0`, `1`.
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_47c0;
 /// `TESCreature::InitDefaultWorn` (Xbox PDB): the actor, `1`, a flag, `1`.
-const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 /// `Actor` virtual slot `0x1cc`.
 const ACTOR_SLOT_1CC: u32 = 0x1cc;
 /// Process virtual slot `0x468`.
@@ -8170,9 +8169,17 @@ pub fn fn_0089fb80(e: &mut Engine, this: Ptr<Actor>, flag: u8) {
                 &args![npc_form, this, 1u32, apply, 0u32, 1u32],
             );
         } else if !creature_form.is_null() {
-            e.call(
-                CREATURE_INIT_DEFAULT_WORN,
-                &args![creature_form, this, 1u32, apply, 1u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(creature_form),
+                    crate::word_as(this),
+                    crate::word_as(1u32),
+                    crate::word_as(apply),
+                    crate::word_as(1u32)
+                )
             );
         }
     }

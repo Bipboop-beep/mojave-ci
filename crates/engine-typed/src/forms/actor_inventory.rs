@@ -2170,7 +2170,7 @@ fn no_unequip_message(e: &mut Engine, _actor: u32) {
     );
 }
 
-fn process_of(e: &mut Engine, actor: u32) -> u32 {
+pub(super) fn process_of(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
 }
 

@@ -33,7 +33,7 @@ const TX01: u32 = 0x3130_5854;
 const INTV: u32 = 0x5654_4e49;
 const CARD: u32 = 0x4452_4143;
 
-fn component(form: Ptr, offset: u32) -> u32 {
+pub(super) fn component(form: Ptr, offset: u32) -> u32 {
     if form.is_null() {
         0
     } else {

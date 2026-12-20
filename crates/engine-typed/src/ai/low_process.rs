@@ -1930,7 +1930,6 @@ const TYPE_NPC: u32 = 0x0118_3a1c;
 const TYPE_CREATURE: u32 = 0x0118_3a00;
 
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_6540;
-const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 const PACKAGE_LOCATION_WORLD_SPACE: u32 = 0x0067_5a50;
 const PACKAGE_LOCATION_CELL: u32 = 0x0067_5c20;
@@ -2272,9 +2271,17 @@ pub fn process_remove_worn(e: &mut Engine, this: Ptr, actor: u32, advance: u8) {
         let worn = e.vcall(actor, 0x1e8, &[]).u32();
         e.call(NPC_INIT_DEFAULT_WORN, &args![npc, actor, worn, 1u32]);
     } else if creature != 0 {
-        e.call(
-            CREATURE_INIT_DEFAULT_WORN,
-            &args![creature, actor, u32::from(first), u32::from(second), 1u32],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9e00,
+            crate::forms::creature::init_default_worn(
+                e,
+                crate::word_as(creature),
+                crate::word_as(actor),
+                crate::word_as(u32::from(first)),
+                crate::word_as(u32::from(second)),
+                crate::word_as(1u32)
+            )
         );
     }
     if advance != 0 {

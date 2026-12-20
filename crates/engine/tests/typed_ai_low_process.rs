@@ -3676,6 +3676,7 @@ fn acquire_lists_procedures_and_loads() {
         words.push(advance);
         words
     })
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
     Diff::new(entry!(0x0091_1f00, low_process::process_sandbox(Ptr, Ptr)))

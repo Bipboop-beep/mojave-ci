@@ -483,7 +483,6 @@ const COMBAT_MANAGER_POINTER: u32 = 0x011f_1958;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const COVER_REQUEST_FLOAT: u32 = 0x0102_36e0;
 const COVER_SET_SNEAK_HEIGHT: u32 = 0x0050_76c0;
-const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const CRIME_WORD_AT_24: u32 = 0x0059_bb30;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DATA_HANDLER_GLOBAL: u32 = 0x011c_3f2c;
@@ -1680,9 +1679,17 @@ fn acquire_take_next_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, 
     } else if e.vcall(a, ACTOR_SLOT_0X21C, &args![]).bool() {
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
         if form != 0 {
-            e.call(
-                CREATURE_INIT_DEFAULT_WORN,
-                &args![form, actor, first_flag, second_flag, 1u32],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(actor),
+                    crate::word_as(first_flag),
+                    crate::word_as(second_flag),
+                    crate::word_as(1u32)
+                )
             );
         }
     }
@@ -5964,15 +5971,17 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                         if form != 0 {
-                            e.call(
-                                CREATURE_INIT_DEFAULT_WORN,
-                                &args![
-                                    form,
-                                    actor,
-                                    u32::from(first_flag),
-                                    u32::from(second_flag),
-                                    1u32
-                                ],
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x005f_9e00,
+                                crate::forms::creature::init_default_worn(
+                                    e,
+                                    crate::word_as(form),
+                                    crate::word_as(actor),
+                                    crate::word_as(u32::from(first_flag)),
+                                    crate::word_as(u32::from(second_flag)),
+                                    crate::word_as(1u32)
+                                )
                             );
                         }
                     }
@@ -20464,9 +20473,17 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, actor));
                         if form != 0 {
-                            e.call(
-                                CREATURE_INIT_DEFAULT_WORN,
-                                &args![form, actor, 1u32, second_flag, 1u32],
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x005f_9e00,
+                                crate::forms::creature::init_default_worn(
+                                    e,
+                                    crate::word_as(form),
+                                    crate::word_as(actor),
+                                    crate::word_as(1u32),
+                                    crate::word_as(second_flag),
+                                    crate::word_as(1u32)
+                                )
                             );
                         }
                     }

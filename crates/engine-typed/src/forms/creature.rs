@@ -7,6 +7,8 @@ use engine_core::x87::{fistp_chop, x87_load32, x87_mul};
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x005f_9340, init_item(Ptr)),
+        entry!(0x005f_9e00, init_default_worn(Ptr, u32, u32, u8, u8)),
         entry!(0x005f_7c20, save(Ptr)),
         entry!(0x005f_8d70,attack_damage(Ptr)->u16),
         entry!(0x005f_8e90,health(Ptr)->u32),
@@ -287,4 +289,292 @@ pub fn save(e: &mut Engine, creature: Ptr) {
         }
     }
     typed_call!(FAMILY, 0x0048_5680, super::tesform::close_form(e, base));
+}
+
+fn resolve_member(e: &mut Engine, creature: Ptr, offset: u32, raw: u32, kind: u32) -> (u32, u32) {
+    let id = e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), raw);
+        let file = typed_call!(
+            FAMILY,
+            0x0048_4e60,
+            super::tesform::get_file(e, creature.addr(), -1i32)
+        );
+        typed_call!(
+            FAMILY,
+            0x0048_5d50,
+            super::tesform::add_compile_index(e, slot.addr(), file)
+        );
+        e.mem.u32(slot.addr())
+    });
+    let form = typed_call!(FAMILY, 0x0048_39c0, super::tesform::form_by_id(e, id));
+    let resolved = typed_call!(
+        crt::FAMILY,
+        0x00ec_43fb,
+        crt::rtti::rt_dyn_cast(e, form, 0u32, 0x0118_3028u32, kind, 0u32)
+    );
+    e.mem.set_u32(creature.addr() + offset, resolved);
+    (id, resolved)
+}
+
+fn missing_member(e: &mut Engine, creature: Ptr, message: u32, id: u32) {
+    let name = e.vcall(creature.addr(), 0x130, &[]).u32();
+    let own = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, creature));
+    e.call(0x005b_5e40, &args![message, id, own, name]);
+}
+
+fn resolve_sound_source(e: &mut Engine, creature: Ptr) {
+    let base = creature.addr();
+    if typed_call!(
+        FAMILY,
+        0x0046_1580,
+        methods::tesdatahandler_get_offset(e, creature.byte_add(0x30), 0x100u32)
+    ) {
+        return;
+    }
+    let raw = e.mem.u32(base + 0x128);
+    if raw == 0 {
+        return;
+    }
+    let (id, source) = resolve_member(e, creature, 0x128, raw, 0x0118_3a00);
+    if source == 0 {
+        missing_member(e, creature, 0x0104_95e0, id);
+    } else if source == base || e.call(0x0059_bb30, &args![source + 0x30]).u32() != 0 {
+        let own = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, creature));
+        let name = e.vcall(base, 0x130, &[]).u32();
+        let source = e.mem.u32(base + 0x128);
+        let source_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, source));
+        let source = e.mem.u32(base + 0x128);
+        let source_name = e.vcall(source, 0x130, &[]).u32();
+        e.call(
+            0x005b_5e40,
+            &args![0x0104_9598u32, source_name, source_id, name, own],
+        );
+        e.mem.set_u32(base + 0x128, 0);
+    }
+}
+
+fn init_components(e: &mut Engine, creature: Ptr) {
+    let base = creature.addr();
+    typed_call!(
+        FAMILY,
+        0x0048_cd90,
+        super::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            creature.byte_add(0xf4),
+            creature
+        )
+    );
+    typed_call!(
+        FAMILY,
+        0x0048_1bb0,
+        super::actor_inventory::tes_container_init_item(e, Ptr::new(base + 0x64), creature)
+    );
+    e.call(0x0048_d400, &args![base + 0x7c, creature]);
+    e.call(0x0047_beb0, &args![base + 0x70, creature]);
+    typed_call!(
+        FAMILY,
+        0x0047_f4c0,
+        super::ai_form::init_item(e, base + 0x90, base)
+    );
+    typed_call!(
+        FAMILY,
+        0x0047_d8b0,
+        actor_base_data::init_item(e, base + 0x30, base)
+    );
+    typed_call!(
+        FAMILY,
+        0x0047_8be0,
+        super::impact_records::bgs_destructible_object_form_init_item(
+            e,
+            Ptr::new(base + 0x104),
+            creature
+        )
+    );
+    let flags = e.mem.u32(base + 0x34);
+    if flags & 1 != 0 {
+        e.mem.set_u32(base + 0x34, flags & !0x0084_0070);
+    }
+}
+
+// Typed from 005f9340
+pub fn init_item(e: &mut Engine, creature: Ptr) {
+    if typed_call!(
+        crate::dispatch::FAMILY,
+        0x0040_13e0,
+        crate::dispatch::form_words::flag_8(e, creature)
+    ) {
+        return;
+    }
+    let base = creature.addr();
+    init_components(e, creature);
+    resolve_sound_source(e, creature);
+    if e.mem.u32(base + 0x140) != 0 {
+        let raw = e.vcall(base, 0x188, &[]).u32();
+        if raw != 0 {
+            let (id, style) = resolve_member(e, creature, 0x140, raw, 0x0118_627c);
+            if style == 0 {
+                missing_member(e, creature, 0x0104_9548, id);
+            }
+        }
+    }
+    if e.vcall(base, 0x188, &[]).u32() == 0 {
+        let style = typed_call!(
+            crate::dispatch::FAMILY,
+            0x0050_5000,
+            crate::dispatch::forward::tes_combat_style_forward_lookup_form(e)
+        );
+        e.vcall(base, 0x18c, &args![style]);
+    }
+    let raw = e.mem.u32(base + 0x144);
+    if raw != 0 {
+        let (id, parts) = resolve_member(e, creature, 0x144, raw, 0x0118_61bc);
+        if parts == 0 {
+            missing_member(e, creature, 0x0104_94f8, id);
+        }
+    }
+    for (offset, kind, message) in [
+        (0x14c, 0x0118_62dc, 0x0102_c740u32),
+        (0x158, 0x0118_63d4, 0x0104_94bc),
+    ] {
+        let raw = e.mem.u32(base + offset);
+        if raw == 0 {
+            continue;
+        }
+        let (id, resolved) = resolve_member(e, creature, offset, raw, kind);
+        if resolved == 0 {
+            let own = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, creature));
+            let name = e.vcall(base, 0x130, &[]).u32();
+            e.call(0x005b_5e40, &args![message, id, name, own]);
+        }
+    }
+    if e.vcall(base + 0xb0, 0x10, &[]).u32() == 0 {
+        typed_call!(
+            FAMILY,
+            0x0056_5210,
+            super::actor_base::set_starts_dead(e, base, 1u8)
+        );
+    }
+    typed_call!(
+        FAMILY,
+        0x0048_4ab0,
+        super::tesform::set_flag_8(e, base, true)
+    );
+}
+
+fn set_save_state(e: &mut Engine, value: u8) -> u8 {
+    let game = e.global::<u32>(0x011d_df38);
+    typed_call!(
+        FAMILY,
+        0x0046_23f0,
+        super::inventory_updates::tesdatahandler_clear(e, Ptr::new(game), value)
+    )
+}
+
+fn reset_equipment(e: &mut Engine, actor: u32) {
+    if actor == 0 || super::actor_inventory::process_of(e, actor) == 0 {
+        return;
+    }
+    for slot in [0x168, 0x16c, 0x164] {
+        let process = super::actor_inventory::process_of(e, actor);
+        e.vcall(process, slot, &args![0u32]);
+    }
+    let process = super::actor_inventory::process_of(e, actor);
+    e.vcall(process, 0x160, &args![0u32, 0u32, 0u32]);
+}
+
+fn equip_weapon(e: &mut Engine, creature: Ptr, reference: u32, item: u32) {
+    let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+    if !typed_call!(
+        FAMILY,
+        0x005f_a120,
+        methods::tescreature_test_limit(e, creature, form)
+    ) {
+        return;
+    }
+    let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+    if !e.call(0x0057_5400, &args![reference, form]).bool() {
+        let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
+        e.vcall(reference, 0x184, &args![form, 1u32, 0u32, 0u32]);
+    }
+}
+
+// Typed from 005f9e00
+pub fn init_default_worn(
+    e: &mut Engine,
+    creature: Ptr,
+    reference: u32,
+    _unused: u32,
+    equip: u8,
+    keep: u8,
+) {
+    let saved = if keep == 0 {
+        Some(set_save_state(e, 0))
+    } else {
+        None
+    };
+    if e.vcall(reference, 0x100, &[]).bool() {
+        typed_call!(
+            crate::refr_3d::FAMILY,
+            0x0057_1b50,
+            crate::refr_3d::equip::tes_object_refr_remove_weapon(e, Ptr::new(reference))
+        );
+    }
+    let changes = typed_call!(
+        FAMILY,
+        0x004b_f220,
+        super::component_queries::inventory_changes_get_inventory_changes(e, reference)
+    );
+    typed_call!(
+        FAMILY,
+        0x004b_fe50,
+        super::inventory_stacks::inventory_changes_remove_all_objects_worn(
+            e,
+            Ptr::new(changes),
+            1u32,
+            reference
+        )
+    );
+    let actor = typed_call!(
+        crt::FAMILY,
+        0x00ec_43fb,
+        crt::rtti::rt_dyn_cast(e, reference, 0u32, 0x0118_41ccu32, 0x0118_46d4u32, 0u32)
+    );
+    reset_equipment(e, actor);
+    // Only the first item slot can be populated in this routine.
+    let item = e.with_stack(4, |e, score| {
+        e.mem.set_u32(score.addr(), 0);
+        if equip == 0 || changes == 0 {
+            return 0;
+        }
+        typed_call!(
+            FAMILY,
+            0x004c_7400,
+            super::actor_inventory::best_weapon(
+                e,
+                Ptr::new(changes),
+                creature.addr(),
+                score.addr(),
+                6i32,
+                1u8
+            )
+        )
+    });
+    if item != 0 {
+        equip_weapon(e, creature, reference, item);
+        typed_call!(
+            cell_refs::FAMILY,
+            0x0044_59e0,
+            cell_refs::destroy::modelloader_scalar_deleting_destructor_12(e, Ptr::new(item), 1u32)
+        );
+    }
+    if let Some(value) = saved {
+        set_save_state(e, value);
+    }
+    if actor != 0 && super::actor_inventory::process_of(e, actor) != 0 {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008c_26e0,
+            crate::ai::actor_magic::cast_permanent_magic(e, Ptr::new(actor), true)
+        );
+    }
 }

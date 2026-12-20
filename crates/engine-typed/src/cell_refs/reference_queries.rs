@@ -1008,7 +1008,18 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr) {
             );
         } else {
             let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-            e.call(0x005f_9e00, &args![base_form, reference, 1u32, flag, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_9e00,
+                crate::forms::creature::init_default_worn(
+                    e,
+                    crate::word_as(base_form),
+                    crate::word_as(reference),
+                    crate::word_as(1u32),
+                    crate::word_as(flag),
+                    crate::word_as(0u32)
+                )
+            );
         }
         let animation_data = if base_form != 0 {
             base_form + FIELD_DC

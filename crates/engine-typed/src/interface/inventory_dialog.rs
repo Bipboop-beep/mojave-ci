@@ -290,7 +290,6 @@ const IMAGE_X: u32 = 0x0105_0280;
 const NEXT_DIALOG_INFO: u32 = 0x0061_af30;
 const CHALLENGE_INFO: u32 = 0x0061_f2b0;
 const INFO_RUN_RESULT: u32 = 0x0061_f170;
-const INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const INIT_FUNC: u32 = 0x0075_d160;
 const INPUT_CONTROLS: u32 = 0x0087_7720;
 const INPUT_GLOBALS: u32 = 0x011d_ea0c;
@@ -979,7 +978,18 @@ fn close_companion(e: &mut Engine) {
         let reference = e.get(menu(e), ContainerMenu::pContainerRef);
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
         let reference = e.get(menu(e), ContainerMenu::pContainerRef);
-        e.call(INIT_DEFAULT_WORN, &args![base, reference, 1u32, 1u32, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_9e00,
+            crate::forms::creature::init_default_worn(
+                e,
+                crate::word_as(base),
+                crate::word_as(reference),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
     } else {
         let reference = e.get(menu(e), ContainerMenu::pContainerRef);
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));

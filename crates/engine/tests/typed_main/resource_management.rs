@@ -4557,6 +4557,7 @@ fn resources_finish_form_entry() {
         4 => prepare_finishing_an_entry(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
 }

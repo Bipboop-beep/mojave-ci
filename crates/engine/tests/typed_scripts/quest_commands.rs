@@ -9162,6 +9162,7 @@ fn execute_set_actor_levels() {
             0x004d_1440,
             0x004d_17a0,
         ])
+        .goes_by_address(&[0x005f_9e00])
         .run()
         .assert_same();
 }

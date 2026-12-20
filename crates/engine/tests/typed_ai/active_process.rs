@@ -11847,6 +11847,7 @@ fn actor_process_escort() {
         35 => prepare_test_high_process_process_escort_waits_for_the_special_idle_to_finish(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
 }
@@ -12627,6 +12628,7 @@ fn actor_process_acquire() {
         }
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005f_9e00])
     .run()
     .assert_same();
 }
