@@ -1675,7 +1675,11 @@ fn add_default_entry(e: &mut Engine, actor: u32, node: u32, entry: u32) {
 /// the entry's item)`.
 fn entry_health(e: &mut Engine, entry: u32, extra: u32) {
     let item = e.mem.u32(entry.wrapping_add(4));
-    let health = e.call(0x0048_72e0, &args![item]).u32();
+    let health = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_72e0,
+        crate::forms::record_loaders::health_component(e, crate::word_as(item))
+    );
     let health_entry = e.mem.u32(entry.wrapping_add(8));
     engine_core::typed_call!(
         crate::forms::FAMILY,

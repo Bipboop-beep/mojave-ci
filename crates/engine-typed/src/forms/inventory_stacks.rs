@@ -40,7 +40,6 @@ const FORM_NAME_SLOT: u32 = 0x130;
 const FORM_TYPE_LEVELED_ITEM: u32 = 0x34;
 const FORM_TYPE_WEAPON: u32 = 0x28;
 const GAME_DATA_MANAGER_GLOBAL: u32 = 0x011c_3f2c;
-const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const ICON_DIRECTORY: u32 = 0x0102_07c0;
 const INVENTORY_CHANGES_GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
@@ -3144,7 +3143,11 @@ pub fn convert_container_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
             let extra = new_extra_list(e);
             let count = e.mem.u16(object) as u32;
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(count)); words extra, count);
-            let health_form = e.call(GET_FORM_AS_HEALTH_FORM, &args![form]).u32();
+            let health_form = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_72e0,
+                crate::forms::record_loaders::health_component(e, crate::word_as(form))
+            );
             let third = e.mem.u32(object + 8);
             engine_core::typed_call!(
                 crate::forms::FAMILY,

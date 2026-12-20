@@ -281,7 +281,6 @@ const GENERAL_RTTI_ACTOR: u32 = 0x0118_46d4;
 const GENERAL_RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_DEFAULT_OPEN_CONDITION: u32 = 0x005a_27e0;
-const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const GET_INVENTORY_COUNT: u32 = 0x0057_5590;
 const GET_INVENTORY_ENTRY: u32 = 0x0057_54a0;
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
@@ -1885,7 +1884,7 @@ pub fn place_at_reference(
         if !e.vcall(form_addr, 0xe4, &args![]).bool() {
             return placed;
         }
-        let health_form = e.call(GET_FORM_AS_HEALTH_FORM, &args![form_addr]).u32();
+        let health_form = engine_core::typed_call!(crate::forms::FAMILY,0x0048_72e0,crate::forms::record_loaders::health_component(e,crate::word_as(form_addr)));
         let tes = e.global::<u32>(TES);
         let own_position = e.vcall(this_addr, 0x1f4, &args![]).u32();
         let far = !engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_1110, crate::cell_refs::components::tes_test_get_interior_cell(e, crate::word_as(tes), crate::word_as(own_position)));
@@ -5531,7 +5530,7 @@ pub fn place_picked_form(e: &mut Engine, args: ScriptArgs) -> bool {
         }
         let form = e.mem.u32(at(8));
         e.mem.set_u32(at(0x184), form);
-        let health = e.call(GET_FORM_AS_HEALTH_FORM, &args![form]).u32();
+        let health = engine_core::typed_call!(crate::forms::FAMILY,0x0048_72e0,crate::forms::record_loaders::health_component(e,crate::word_as(form)));
         e.mem.set_u32(at(0x188), health);
         let tes = e.global::<u32>(N045_TES);
         if !engine_core::typed_call!(

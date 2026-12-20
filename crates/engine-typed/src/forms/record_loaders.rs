@@ -9,6 +9,15 @@ use engine_core::prelude::*;
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x005a_68d0, load_screen_record(Ptr,Ptr) -> bool),
+        entry!(0x005a_6ec0, can_display_screen(Ptr,Ptr) -> bool),
+        entry!(0x005a_72f0, load_screen_type(Ptr,Ptr) -> bool),
+        entry!(0x0050_9450, marker_enabled(Ptr,u32) -> bool),
+        entry!(0x0048_72e0, health_component(Ptr) -> u32),
+        entry!(0x005f_dcb0, load_hair(Ptr,Ptr) -> bool),
+        entry!(0x005f_e810, load_idle(Ptr,Ptr) -> bool),
+        entry!(0x0052_b440, load_image_space(Ptr,Ptr) -> bool),
+        entry!(0x0050_8fd0, load_furniture(Ptr,Ptr) -> bool),
         entry!(0x0050_8610,load_flora(Ptr,Ptr)->bool),
         entry!(0x0048_2f40, load_description(Ptr, Ptr, u32)),
         entry!(0x0052_ac90,load_climate(Ptr,Ptr)->bool),
@@ -62,7 +71,8 @@ fn aligned_chunk(
 }
 enum Layout {
     Standard,
-    Class,
+    Aligned,
+    Screen,
     Flora,
 }
 fn read_components(
@@ -78,7 +88,7 @@ fn read_components(
         0x0048_5110,
         tesform::load_form(e, form.addr(), file.addr())
     );
-    if !matches!(layout, Layout::Class) {
+    if !matches!(layout, Layout::Aligned) {
         typed_call!(
             FAMILY,
             0x0048_4ab0,
@@ -105,7 +115,7 @@ fn read_components(
             b"EDID" => aligned_chunk(
                 e,
                 file,
-                if matches!(layout, Layout::Class) {
+                if matches!(layout, Layout::Aligned | Layout::Screen) {
                     0
                 } else {
                     16
@@ -118,7 +128,7 @@ fn read_components(
             b"OBND" => {
                 e.vcall(form.addr(), 0xe0, &args![file]);
             }
-            b"FULL" => {
+            b"FULL" if name_offset != 0 => {
                 typed_call!(
                     FAMILY,
                     0x0048_7050,
@@ -390,7 +400,7 @@ pub fn load_class(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
     if form_type(e, file) != 7 {
         return false;
     }
-    read_components(e, form, file, 0x18, Layout::Class, |e, tag| match tag {
+    read_components(e, form, file, 0x18, Layout::Aligned, |e, tag| match tag {
         b"DATA" => class_data(e, form, file),
         b"DESC" => description(e, form, file),
         b"ICON" => {
@@ -643,4 +653,452 @@ pub fn load_flora(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
         _ => {}
     });
     true
+}
+
+// Typed from 00509450
+pub fn marker_enabled(e: &mut Engine, form: Ptr, index: u32) -> bool {
+    index < 32 && e.mem.u32(form.addr() + 0x90) & (1u32 << index) != 0
+}
+// Typed from 004872e0
+pub fn health_component(e: &mut Engine, form: Ptr) -> u32 {
+    if form.is_null() {
+        return 0;
+    }
+    let kind=typed_call!(crate::dispatch::FAMILY,0x0040_1170,crate::dispatch::form_words::byte_at_4(e,form); registers form).u32();
+    match kind {
+        0x18 => form.addr() + 0x68,
+        0x28 => form.addr() + 0x94,
+        0x2a | 0x2b => form.addr() + 0xb0,
+        _ => 0,
+    }
+}
+// Typed from 005fdcb0
+pub fn load_hair(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    if form_type(e, file) != 10 {
+        return false;
+    }
+    read_components(e, form, file, 0x18, Layout::Aligned, |e, tag| match tag {
+        b"MODL" | b"MODT" => {
+            e.call(0x0048_92d0, &args![component(form, 0x24), file]);
+        }
+        b"ICON" => {
+            e.call(0x0048_e3d0, &args![component(form, 0x3c), file]);
+        }
+        b"DATA" => read_sized(e, file, form.byte_add(0x48), 1),
+        _ => {}
+    });
+    true
+}
+fn idle_links(e: &mut Engine, form: Ptr, file: Ptr) {
+    e.with_stack(8, |e, pair| {
+        typed_call!(
+            crate::crt::FAMILY,
+            0x0040_3d30,
+            crate::crt::mem::memset_wrapper(e, pair, 0i32, 8u32)
+        );
+        read_sized(e, file, pair, 8);
+        if convert_endian(e, file) {
+            typed_call!(
+                FAMILY,
+                0x0046_2230,
+                lifecycle::tesdatahandler_invoke_swap_word(e, pair)
+            );
+        }
+        let parent = e.mem.u32(pair.addr());
+        let previous = e.mem.u32(pair.addr() + 4);
+        e.mem.set_u32(form.addr() + 0x44, parent);
+        e.mem.set_u32(form.addr() + 0x48, previous);
+    });
+    let manager = e.mem.u32(0x011c_b6a0);
+    e.call(0x005f_fbf0, &args![manager, form]);
+}
+// Typed from 005fe810
+pub fn load_idle(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    if form_type(e, file) != 0x48 {
+        return false;
+    }
+    read_components(e, form, file, 0, Layout::Aligned, |e, tag| match tag {
+        b"MODL" | b"MODT" => {
+            e.call(0x0048_92d0, &args![component(form, 0x18), file]);
+        }
+        b"CTDA" => {
+            let conditions = typed_call!(
+                crate::dispatch::FAMILY,
+                0x0043_6aa0,
+                crate::dispatch::refs::position(e, form)
+            );
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x0068_0960,
+                crate::scripts::condition::condition_load(e, conditions, file)
+            );
+        }
+        b"DATA" => {
+            let data = form.byte_add(0x38);
+            typed_call!(
+                FAMILY,
+                0x0048_61f0,
+                tesform::load_data(e, form.addr(), file.addr(), data.addr(), 8u16)
+            );
+            if convert_endian(e, file) {
+                typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x005f_ea20,
+                    crate::dispatch::forward::tesidleform_forward_to_member_swap_short(e, data)
+                );
+            }
+        }
+        b"ANAM" => idle_links(e, form, file),
+        _ => {}
+    });
+    true
+}
+fn parameter_block(e: &mut Engine, to: Ptr, capacity: u32, from: Ptr, bytes: u32) {
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x004b_7580,
+        crate::dispatch::forward::globalfunc_forward_crt_memcpy_s(e, to, capacity, from, bytes)
+    );
+}
+// Typed from 0052b440
+pub fn load_image_space(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    if form_type(e, file).to_le_bytes()[0] != 0x53 {
+        return false;
+    }
+    typed_call!(
+        FAMILY,
+        0x0048_5110,
+        tesform::load_form(e, form.addr(), file.addr())
+    );
+    typed_call!(
+        FAMILY,
+        0x0048_4ab0,
+        tesform::set_flag_8(e, form.addr(), false)
+    );
+    e.with_stack(0x98, |e, buf| loop {
+        let tag = typed_call!(
+            FAMILY,
+            0x0047_26b0,
+            operations::tes_file_get_tes_chunk(e, file)
+        );
+        if tag == 0 {
+            break;
+        }
+        match &tag.to_le_bytes() {
+            b"EDID" => {
+                let size = size_of_chunk(e, file);
+                e.with_stack(size, |e, name| {
+                    read_sized(e, file, name, 0x200);
+                    e.vcall(form.addr(), 0x134, &args![name]);
+                });
+            }
+            b"OBND" => {
+                e.vcall(form.addr(), 0xe0, &args![file]);
+            }
+            b"DNAM" => {
+                let data = form.byte_add(0x18);
+                read_sized(e, file, buf, 0x98);
+                if size_of_chunk(e, file) < 0x98 {
+                    parameter_block(e, data, 0x3c, buf, 0x38);
+                    e.mem.set_f32(form.addr() + 0x50, 1.0);
+                    parameter_block(e, form.byte_add(0x54), 0x5c, buf.byte_add(0x38), 0x5c);
+                } else {
+                    parameter_block(e, data, 0x98, buf, 0x98);
+                }
+                if convert_endian(e, file) {
+                    e.call(0x00b8_ad00, &args![data]);
+                }
+            }
+            _ => {}
+        }
+        if !typed_call!(
+            FAMILY,
+            0x0047_26f0,
+            components::tes_file_next_chunk(e, file)
+        ) {
+            break;
+        }
+    });
+    true
+}
+
+// Typed from 00508fd0
+pub fn load_furniture(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    // These temporaries stay live across chunk boundaries and are released in allocation order.
+    let mut buffers = Vec::new();
+    let mut reserve = |e: &mut Engine, bytes| {
+        let block = e.mem.alloc(bytes);
+        buffers.push(block);
+        Ptr::<()>::new(block)
+    };
+    typed_call!(
+        FAMILY,
+        0x0048_5110,
+        tesform::load_form(e, form.addr(), file.addr())
+    );
+    typed_call!(
+        FAMILY,
+        0x0048_4ab0,
+        tesform::set_flag_8(e, form.addr(), false)
+    );
+    loop {
+        let tag = typed_call!(
+            FAMILY,
+            0x0047_26b0,
+            operations::tes_file_get_tes_chunk(e, file)
+        );
+        if tag == 0 {
+            break;
+        }
+        match &tag.to_le_bytes() {
+            b"EDID" | b"MODS" => {
+                let size = size_of_chunk(e, file);
+                let buf = reserve(e, size);
+                if tag == u32::from_le_bytes(*b"EDID") {
+                    read_sized(e, file, buf, 0x200);
+                    e.vcall(form.addr(), 0x134, &args![buf]);
+                } else {
+                    read_sized(e, file, buf, size);
+                    let version = typed_call!(
+                        magic::FAMILY,
+                        0x0040_3570,
+                        magic::alchemy_item::form_version(e, Ptr::new(file.addr()))
+                    );
+                    e.call(0x0048_a7b0, &args![form.byte_add(0x3c), buf, size, version]);
+                }
+            }
+            b"OBND" => {
+                e.vcall(form.addr(), 0xe0, &args![file]);
+            }
+            b"FULL" => {
+                typed_call!(
+                    FAMILY,
+                    0x0048_7050,
+                    form_components::load_full_name(e, component(form, 0x30), file.addr())
+                );
+            }
+            b"MOSD" | b"MODD" | b"MODL" | b"MODT" => {
+                e.call(0x0048_92d0, &args![component(form, 0x3c), file]);
+            }
+            b"SCRI" => {
+                let word = reserve(e, 4);
+                e.mem.set_u32(word.addr(), 0);
+                typed_call!(
+                    FAMILY,
+                    0x0047_27f0,
+                    operations::tes_file_get_chunk_data(e, file, word)
+                );
+                let script = form.byte_add(0x5c);
+                let value = e.mem.u32(word.addr());
+                set_id(e, script, value);
+                typed_call!(
+                    FAMILY,
+                    0x0048_cd90,
+                    inventory_updates::tes_scriptable_form_init_item(e, script, form)
+                );
+            }
+            b"DEST" | b"DSTD" => {
+                let part = Ptr::new(component(form, 0x68));
+                typed_call!(
+                    FAMILY,
+                    0x0047_81e0,
+                    super::impact_records::bgs_destructible_object_form_load_chunk(e, part, file)
+                );
+            }
+            b"MNAM" => {
+                typed_call!(
+                    FAMILY,
+                    0x0047_27f0,
+                    operations::tes_file_get_chunk_data(e, file, form.byte_add(0x90))
+                );
+            }
+            _ => {}
+        }
+        if !typed_call!(
+            FAMILY,
+            0x0047_26f0,
+            components::tes_file_next_chunk(e, file)
+        ) {
+            break;
+        }
+    }
+    for block in buffers {
+        e.mem.free(block);
+    }
+    true
+}
+
+use crate::{ai_queries, game_update};
+use engine_core::typed::leaf;
+
+// Typed from 005a72f0
+pub fn load_screen_type(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    let data = form.byte_add(0x18);
+    read_components(e, form, file, 0, Layout::Standard, |e, tag| {
+        if tag == b"DATA" {
+            typed_call!(
+                FAMILY,
+                0x0048_61f0,
+                tesform::load_data(e, form.addr(), file.addr(), data.addr(), 0x58u16)
+            );
+        }
+    });
+    if convert_endian(e, file) {
+        typed_call!(
+            FAMILY,
+            0x005a_7400,
+            super::load_screen::swap_load_screen_data(e, data)
+        );
+    }
+    true
+}
+// Typed from 005a68d0
+pub fn load_screen_record(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
+    read_components(e, form, file, 0, Layout::Screen, |e, tag| match tag {
+        b"ICON" => {
+            e.call(0x0048_e3d0, &args![component(form, 0x18), file]);
+        }
+        b"DESC" => aligned_chunk(e, file, 0, Some(0), |e, text, _| {
+            typed_call!(
+                magic::FAMILY,
+                0x0040_37f0,
+                magic::effect_processing::bs_string_set(e, form.byte_add(0x38), text, 0u32)
+            );
+        }),
+        b"LNAM" => {
+            let location = typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 12u32)
+            );
+            e.with_stack(4,|e,slot|{
+          e.mem.set_u32(slot.addr(),location.addr());
+          read_sized(e,file,location,12);
+          if convert_endian(e,file){typed_call!(FAMILY,0x005a_6b10,actor_forms::tesloadscreen_call_member_swap_word_in_place(e,location); inline);}
+          e.call(0x005a_e3d0,&args![form.byte_add(0x2c),slot]);
+       });
+        }
+        b"FNAM" => {
+            let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
+            let editor = e.vcall(form.addr(), 0x130, &[]).u32();
+            let filename = typed_call!(
+                crate::scene::FAMILY,
+                0x0089_1170,
+                crate::scene::frame::member_at_20(e, file)
+            );
+            e.call(0x005b_5e40, &args![0x0103_6808u32, filename, editor, id]);
+        }
+        b"WMI1" => {
+            let value = e.with_stack(4, |e, word| {
+                typed_call!(
+                    FAMILY,
+                    0x0047_27f0,
+                    operations::tes_file_get_chunk_data(e, file, word)
+                );
+                e.mem.u32(word.addr())
+            });
+            if value != 0 {
+                e.mem.set_u32(form.addr() + 0x34, value);
+            }
+        }
+        _ => {}
+    });
+    true
+}
+enum Location {
+    Interior(u32),
+    Exterior { world: u32, key: u32 },
+}
+fn location_id(e: &mut Engine, form: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form))
+}
+fn location(e: &mut Engine, form: Ptr) -> Option<Location> {
+    let kind=typed_call!(crate::dispatch::FAMILY,0x0040_1170,crate::dispatch::form_words::byte_at_4(e,form); registers form).u32();
+    let interior = |e: &mut Engine, cell: u32| {
+        typed_call!(
+            game_update::FAMILY,
+            0x0042_5fd0,
+            game_update::frame::cell_is_interior(e, cell)
+        )
+    };
+    match kind {
+        0x39 => {
+            if interior(e, form.addr()) {
+                return Some(Location::Interior(location_id(e, form.addr())));
+            }
+            let world = typed_call!(
+                cell_refs::FAMILY,
+                0x0054_ddd0,
+                cell_refs::cell_members::world_space(e, form.addr())
+            );
+            if world == 0 {
+                return None;
+            }
+            let world = location_id(e, world);
+            let y = typed_call!(
+                game_update::FAMILY,
+                0x0054_4c60,
+                game_update::frame::cell_grid_y(e, form.addr())
+            );
+            let x = typed_call!(
+                game_update::FAMILY,
+                0x0054_4c30,
+                game_update::frame::cell_grid_x(e, form.addr())
+            );
+            let key = typed_call!(cell_refs::FAMILY,0x0058_7410,cell_refs::methods::tesworldspace_get_shift(e,crate::word_as(x),crate::word_as(y)); words x,y);
+            Some(Location::Exterior { world, key })
+        }
+        0x3a..=0x40 | 0x69 => {
+            let cell = typed_call!(
+                ai_queries::FAMILY,
+                0x008d_6f30,
+                ai_queries::queries::word_at_40(e, form.addr())
+            );
+            if cell != 0 && interior(e, cell) {
+                return Some(Location::Interior(location_id(e, cell)));
+            }
+            let world = typed_call!(
+                cell_refs::FAMILY,
+                0x0057_5d70,
+                cell_refs::reference_streams::tes_object_refr_get_world_space(e, form)
+            );
+            if world == 0 {
+                return None;
+            }
+            let world = location_id(e, world);
+            let pos = e.vcall(form.addr(), 0x1f4, &[]).u32();
+            let key = typed_call!(
+                cell_refs::FAMILY,
+                0x0058_7440,
+                cell_refs::reference_updates::tes_world_space_get_key_for_world_coord(
+                    e,
+                    Ptr::new(pos)
+                )
+            );
+            Some(Location::Exterior { world, key })
+        }
+        0x41 => Some(Location::Interior(location_id(e, form.addr()))),
+        _ => None,
+    }
+}
+// Typed from 005a6ec0
+pub fn can_display_screen(e: &mut Engine, screen: Ptr, form: Ptr) -> bool {
+    let Some(location) = location(e, form) else {
+        return false;
+    };
+    let mut node = screen.addr() + 0x2c;
+    while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
+        let item = super::unplaced_members::item(e, node);
+        let matches = match location {
+            Location::Interior(id) => id != 0 && e.mem.u32(item) == id,
+            Location::Exterior { world, key } => {
+                world != 0 && e.mem.u32(item + 4) == world && e.mem.u32(item + 8) == key
+            }
+        };
+        if matches {
+            return true;
+        }
+        node = super::actor_base_data::node_next(e, node);
+    }
+    false
 }

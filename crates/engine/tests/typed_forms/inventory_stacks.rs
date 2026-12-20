@@ -4085,6 +4085,7 @@ fn inventory_convert_container_objects() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_container_objects_become_entries_with_their_own_extra_list(e))
+    .goes_by_address(&[0x0048_72e0])
     .run()
     .assert_same();
 }

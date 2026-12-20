@@ -84,7 +84,6 @@ const LIST_APPEND: u32 = 0x005a_e3d0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
 const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
@@ -699,7 +698,12 @@ pub fn repair_services_menu_filter_func(e: &mut Engine, item: u32) -> bool {
     if e.vcall(form, 0x94, &args![]).bool() {
         return true;
     }
-    if e.call(GET_FORM_AS_HEALTH_FORM, &args![form]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_72e0,
+        crate::forms::record_loaders::health_component(e, crate::word_as(form))
+    ) == 0
+    {
         return true;
     }
     let health = f64::from(engine_core::typed_call!(

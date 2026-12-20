@@ -15560,6 +15560,7 @@ fn repair_filter_func_diff() {
     .in_arena(&[Arg::Word], REPAIR_CALLEES, &[])
     .goes_by_address(&[0x0048_0d90])
     .goes_by_address(&[0x0048_1f10])
+    .goes_by_address(&[0x0048_0db0, 0x0048_72e0])
     .run()
     .assert_same();
 }

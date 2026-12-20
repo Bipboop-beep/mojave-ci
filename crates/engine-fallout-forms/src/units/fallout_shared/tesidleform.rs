@@ -373,7 +373,7 @@ pub fn tes_idle_form_init_parents(e: &mut Engine, this: Ptr<TesIdleForm>) -> boo
         index = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, array)).wrapping_add(1);
     }
     e.call(ARRAY_INSERT, &args![array, index, this]);
-    tes_idle_form_fix_next_idles(e, this, array);
+    e.call(0x005f_efa0, &args![this, array]);
     true
 }
 
@@ -438,7 +438,7 @@ pub fn tes_idle_form_fix_next_idles(e: &mut Engine, this: Ptr<TesIdleForm>, arra
     let own = own.wrapping_sub(skipped);
     e.call(ARRAY_INSERT, &args![array, own.wrapping_add(1), next]);
     e.call(ARRAY_0061BDC0, &args![array]);
-    tes_idle_form_fix_next_idles(e, Ptr::new(next), array);
+    e.call(0x005f_efa0, &args![next, array]);
 }
 
 // Translated from 005ff160 (decompiled, FalloutNV.exe 1.4.0.525)

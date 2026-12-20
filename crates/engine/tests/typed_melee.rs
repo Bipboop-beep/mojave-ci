@@ -100,7 +100,7 @@ fn block_world(e: &mut Engine, mode: u32, blocking: bool) -> Vec<u32> {
     e.register_double(0x00aa_5230, move |_, _| {
         if mode == 8 { 4u32 } else { 5u32 }.into_ret()
     });
-    e.register_double(0x0048_72e0, |_, _| 0u32.into_ret());
+    e.mem.set_u8(item + 4, 0x29); // Ammo has no health component.
     e.mem
         .set_u32(0x0101_2054, if mode == 9 { 0f32 } else { 1f32 }.to_bits());
     vec![p]

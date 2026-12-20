@@ -1458,7 +1458,11 @@ pub fn tes_health_form_compare_component(e: &mut Engine, this: Ptr, other: Ptr) 
 // Typed from 004873d0
 pub fn tes_health_form_get_form_health(e: &mut Engine, form: Ptr) -> u32 {
     const SLOT: u32 = 0x10;
-    let part = e.call(0x0048_72e0, &args![form]).u32();
+    let part = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_72e0,
+        crate::forms::record_loaders::health_component(e, crate::word_as(form))
+    );
     if part == 0 {
         0
     } else {

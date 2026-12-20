@@ -6401,6 +6401,7 @@ fn inventory_add_to_changes() {
         2 => prepare_add_to_inventory_changes_and_mark_the_change(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_72e0])
     .run()
     .assert_same();
 }
@@ -6598,6 +6599,7 @@ fn inventory_give_items() {
         _ => unreachable!(),
     })
     .goes_by_address(&[0x0040_6f60])
+    .goes_by_address(&[0x0048_72e0])
     .run()
     .assert_same();
 }

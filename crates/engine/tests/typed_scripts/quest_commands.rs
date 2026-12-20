@@ -9189,6 +9189,7 @@ fn execute_place_picked_form() {
             0x0056_8bd0,
             0x0057_5d70,
         ])
+        .goes_by_address(&[0x0048_72e0])
         .run()
         .assert_same();
 }
@@ -9349,6 +9350,7 @@ fn execute_place_at_reference() {
 13=>prepare_place_at_me_offsets_the_centre_along_the_nodes_rotation_variant_4(e),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0048_72e0])
        .run().assert_same();
 }
 

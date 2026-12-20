@@ -196,7 +196,6 @@ const COMPONENT_TOUCH_SPELL: u32 = 0x70;
 const CONTAINER_COUNT: u32 = 0x0048_2a90;
 const CONTAINER_FORMAT_COUNT_NAME: u32 = 0x0101_c178;
 const CONTAINER_FORMAT_NAME: u32 = 0x0101_2058;
-const CONTAINER_GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const CONTAINER_LIST_ADD: u32 = 0x005a_e3d0;
 const CONTAINER_MESSAGE_TIME: u32 = 0x0101_62c0;
 const CONTAINER_OBJECT_LIST: u32 = 0x0071_7e50;
@@ -1266,9 +1265,11 @@ fn give_scripted_copy(
         }
         if e.get(item, ContainerObject::pItemExtra) != 0 {
             let container_object = e.get(item, ContainerObject::pObj);
-            let health = e
-                .call(CONTAINER_GET_FORM_AS_HEALTH_FORM, &args![container_object])
-                .u32();
+            let health = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_72e0,
+                crate::forms::record_loaders::health_component(e, crate::word_as(container_object))
+            );
             let extra = e.get(item, ContainerObject::pItemExtra);
             engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -2929,9 +2930,14 @@ pub fn give_items(e: &mut Engine, this: Ptr<TESContainer>, target: Ptr, quiet: u
                     let count = crate::word_as::<u16>(e.get(item, ContainerObject::i_count));
                     engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(count as u32)); words list, count as u32);
                     let container_object = e.get(item, ContainerObject::pObj);
-                    let health = e
-                        .call(CONTAINER_GET_FORM_AS_HEALTH_FORM, &args![container_object])
-                        .u32();
+                    let health = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_72e0,
+                        crate::forms::record_loaders::health_component(
+                            e,
+                            crate::word_as(container_object)
+                        )
+                    );
                     let extra = e.get(item, ContainerObject::pItemExtra);
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
@@ -3038,9 +3044,14 @@ pub fn add_to_changes(e: &mut Engine, this: Ptr<TESContainer>, source: u32, chan
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(count as u32)); words list, count as u32);
             if e.get(item, ContainerObject::pItemExtra) != 0 {
                 let container_object = e.get(item, ContainerObject::pObj);
-                let health = e
-                    .call(CONTAINER_GET_FORM_AS_HEALTH_FORM, &args![container_object])
-                    .u32();
+                let health = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_72e0,
+                    crate::forms::record_loaders::health_component(
+                        e,
+                        crate::word_as(container_object)
+                    )
+                );
                 let extra = e.get(item, ContainerObject::pItemExtra);
                 engine_core::typed_call!(
                     crate::forms::FAMILY,

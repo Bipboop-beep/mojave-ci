@@ -220,6 +220,7 @@ pub mod file_records;
 pub mod form_components;
 pub mod globals;
 pub mod idle;
+pub mod idle_order;
 pub mod image_modifier;
 pub mod impact_records;
 pub mod inventory_stacks;
@@ -1483,6 +1484,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(factions::funcs());
     all.extend(fields::funcs());
     all.extend(file_records::funcs());
+    all.extend(idle_order::funcs());
     all.extend(image_modifier::funcs());
     all.extend(impact_records::funcs());
     all.extend(inventory_updates::funcs());

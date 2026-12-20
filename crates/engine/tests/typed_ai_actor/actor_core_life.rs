@@ -938,6 +938,7 @@ fn actor_core_default_inventory() {
         .max_cases(16)
         .integer_only()
         .goes_by_address(&[0x004d_1960])
+        .goes_by_address(&[0x0048_72e0])
         .run()
         .assert_same();
 }

@@ -2146,7 +2146,11 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr, as_percent: bool) 
     const HUNDRED_FLOAT: u32 = 0x0101_6410;
     const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
     let form = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_CONTAINER_OBJ).addr()))).addr();
-    let health_form = e.call(0x0048_72e0, &args![form]).u32();
+    let health_form = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_72e0,
+        crate::forms::record_loaders::health_component(e, crate::word_as(form))
+    );
     if health_form == 0 {
         return e.mem.f32(MINUS_ONE_FLOAT);
     }

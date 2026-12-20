@@ -4655,7 +4655,6 @@ fn ab_world(e: &mut Engine) {
     for address in [
         0x0084_a620,
         0x0084_a740,
-        0x0048_72e0,
         0x0048_e040,
         0x0048_d8f0,
         0x0048_da20,
@@ -5347,9 +5346,11 @@ fn ab_get_desirability() {
                 &[TYPE_TES_FORM],
                 &ITEM_TYPES.map(|target| (target, found)),
             );
-            const GET_HEALTH: u32 = 0x0048_72e0;
+            // The component is embedded at a different offset in each supported form.
+            for offset in [0x68, 0x94, 0xb0] {
+                e.mem.set_u32(item + offset, VTABLE);
+            }
             const READ_HEALTH: u32 = 0x10;
-            set_answer(e, GET_HEALTH, found);
             e.mem.set_u32(SLOT_ANSWERS + READ_HEALTH, case.word(2));
             e.mem.set_u32(0x0101_6410, 0x7fa0_0001);
             let this = [a, 0, a][case.word(3) as usize];
