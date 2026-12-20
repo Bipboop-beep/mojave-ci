@@ -380,7 +380,7 @@ pub fn tes_topic_insert_info(
     if quest == 0 || info.is_null() {
         return false;
     }
-    let entry = fn_006195d0(e, this, quest, 0);
+    let entry = e.call(0x0061_95d0, &args![this, quest, 0u32]).u32();
     let array = |e: &mut Engine| e.call(PLUS_FOUR, &args![entry]).u32();
     if previous == 0 {
         let infos = array(e);

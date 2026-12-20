@@ -13525,6 +13525,7 @@ fn conversation_conversation_ov2_diff() {
     ))
     .in_arena(&[Arg::Ptr, Arg::Word, Arg::Word, Arg::Word], CALLEES, &[])
     .max_calls(2000)
+    .goes_by_address(&[0x0061_b440])
     .run()
     .assert_same();
 }

@@ -4879,7 +4879,7 @@ fn interaction_dialog_menu_load_next_screen() {
         0x0076_2ff0,
         inventory_dialog::dialog_menu_load_next_screen(Ptr<DialogMenu>, u8) -> u32
     ))
-    .goes_by_address(&[0x0090_5820])
+    .goes_by_address(&[0x0090_5820, NEXT_DIALOG_INFO])
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])

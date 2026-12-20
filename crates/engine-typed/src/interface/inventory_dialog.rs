@@ -286,7 +286,6 @@ const ICON_FOLDER: u32 = 0x0106_eb24;
 const IMAGE_SIZE: u32 = 0x0107_2e3c;
 const IMAGE_SPACE_GET_GET_HIT: u32 = 0x005d_2860;
 const IMAGE_X: u32 = 0x0105_0280;
-const NEXT_DIALOG_INFO: u32 = 0x0061_af30;
 const CHALLENGE_INFO: u32 = 0x0061_f2b0;
 const INFO_RUN_RESULT: u32 = 0x0061_f170;
 const INIT_FUNC: u32 = 0x0075_d160;
@@ -6957,12 +6956,7 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, topics_of(e)));
                 let player = player(e);
                 let info: u32 = e.global(LAST_INFO);
-                let next = e
-                    .call(
-                        NEXT_DIALOG_INFO,
-                        &args![info, found_byte, object, player, 0u32, 0u32],
-                    )
-                    .u32();
+                let next = engine_core::typed_call!(crate::forms::FAMILY,0x0061_af30,crate::forms::dialogue_selection::pick_linked_info(e,crate::word_as(info),crate::word_as(found_byte),object,player,0u8,0u32));
                 if next != 0 && topic != 0 {
                     let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 8u32)).addr();
                     let list = if block != 0 {

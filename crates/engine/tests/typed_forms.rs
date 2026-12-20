@@ -19435,10 +19435,14 @@ fn location_init_load_game() {
     .assert_same();
 }
 
+#[path = "typed_forms/dialogue_selection.rs"]
+mod dialogue_selection;
 #[path = "typed_forms/reactions.rs"]
 mod reactions;
 #[path = "typed_forms/spell_lists.rs"]
 mod spell_lists;
+#[path = "typed_forms/topic_conversation.rs"]
+mod topic_conversation;
 #[path = "typed_forms/weather_lists.rs"]
 mod weather_lists;
 

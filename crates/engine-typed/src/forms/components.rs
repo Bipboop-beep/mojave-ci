@@ -4813,11 +4813,20 @@ pub fn testopic_get_matching_info(
     about: u32,
     exclude: u32,
 ) -> u32 {
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0061_a7d0,
-        &args![this, said, speaker, target, random_only, about, exclude],
+        super::dialogue_selection::pick_topic_info(
+            e,
+            this,
+            said,
+            speaker,
+            target,
+            random_only,
+            about,
+            exclude
+        )
     )
-    .u32()
 }
 
 // Typed from 0061d6a0

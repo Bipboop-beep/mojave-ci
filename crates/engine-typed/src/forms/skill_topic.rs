@@ -11,6 +11,8 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0061_84f0, set_editor_id(Ptr, Ptr) -> bool),
         entry!(0x0061_86d0, destroy_topic(Ptr)),
         entry!(0x0061_8aa0, load_topic(Ptr, Ptr) -> bool),
+        entry!(0x0061_9030, initialize_topic(Ptr)),
+        entry!(0x0061_95d0, quest_entry(Ptr,u32,u32) -> u32),
     ]
 }
 
@@ -181,7 +183,7 @@ fn read_id(e: &mut Engine, topic: Ptr, file: Ptr) -> u32 {
     })
 }
 
-fn info_record(e: &mut Engine, list: Ptr, index: u32) -> u32 {
+pub(super) fn info_record(e: &mut Engine, list: Ptr, index: u32) -> u32 {
     typed_call!(
         crate::pathing::FAMILY,
         0x006a_7af0,
@@ -308,7 +310,7 @@ pub fn load_topic(e: &mut Engine, topic: Ptr, file: Ptr) -> bool {
             }
             b"QSTI" => {
                 let quest = read_id(e, topic, file);
-                let entry = e.call(0x0061_95d0, &args![topic, quest, 0u32]).u32();
+                let entry = typed_call!(FAMILY, 0x0061_95d0, quest_entry(e, topic, quest, 0u32));
                 if entry != 0 {
                     current = entry;
                     let array = e.call(0x0071_7e50, &args![entry]).u32();
@@ -373,4 +375,252 @@ pub fn load_topic(e: &mut Engine, topic: Ptr, file: Ptr) -> bool {
     typed_call!(FAMILY, 0x0048_4ab0, tesform::set_flag_8(e, base, false));
     e.set_global::<u32>(0x011c_beb0, base);
     true
+}
+
+const QUEST_TYPE: u32 = 0x0118_6500;
+const INFO_TYPE: u32 = 0x0118_4738;
+
+fn resolve_form(e: &mut Engine, id: u32, kind: u32) -> u32 {
+    let form = typed_call!(FAMILY, 0x0048_39c0, tesform::form_by_id(e, id));
+    super::ammunition::cast_form(e, form, kind)
+}
+
+pub(super) fn infos_of(e: &mut Engine, entry: u32) -> u32 {
+    e.call(0x0071_7e50, &args![entry]).u32()
+}
+
+pub(super) fn info_count(e: &mut Engine, infos: u32) -> u32 {
+    typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, infos))
+}
+
+pub(super) fn info_at(e: &mut Engine, infos: u32, index: u32) -> u32 {
+    let slot = typed_call!(
+        leaf::FAMILY,
+        0x0087_7a30,
+        leaf::array_element(e, infos, index)
+    );
+    e.mem.u32(slot)
+}
+
+fn contains_info(e: &mut Engine, entry: u32, info: u32) -> bool {
+    let mut index = 0;
+    loop {
+        let infos = infos_of(e, entry);
+        if index >= info_count(e, infos) {
+            return false;
+        }
+        let infos = infos_of(e, entry);
+        if info_at(e, infos, index) == info {
+            return true;
+        }
+        index += 1;
+    }
+}
+
+fn resolve_links(e: &mut Engine, entry: u32) {
+    let links = Ptr::new(entry + 0x1c);
+    let mut remaining = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, links)) as i32;
+    let mut index = 0;
+    while remaining > 0 {
+        let record = info_record(e, links, index);
+        let id = e.mem.u32(record);
+        let info = resolve_form(e, id, INFO_TYPE);
+        let record = info_record(e, links, index);
+        e.mem.set_u32(record + 4, info);
+        let remove = if info == 0 {
+            let quest_id = e.mem.u32(entry);
+            resolve_form(e, quest_id, QUEST_TYPE);
+            true
+        } else {
+            contains_info(e, entry, info)
+        };
+        if remove {
+            typed_call!(
+                crate::pathing::FAMILY,
+                0x0061_bf70,
+                crate::pathing::obstacle_cutter::edge_handle_array_remove(e, links, index, 1u8)
+            );
+        } else {
+            index += 1;
+        }
+        remaining -= 1;
+    }
+}
+
+fn warn_missing_quest(e: &mut Engine, topic: Ptr, entry: u32) {
+    if infos_of(e, entry) == 0 {
+        return;
+    }
+    let infos = infos_of(e, entry);
+    let total = info_count(e, infos) as i32;
+    let mut live = 0u32;
+    for index in 0..total {
+        let infos = infos_of(e, entry);
+        let info = info_at(e, infos, index as u32);
+        if !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, info)) {
+            live += 1;
+        }
+    }
+    if live != 0 {
+        let name = e.vcall(topic.addr(), 0x130, &[]).u32();
+        e.call(0x005b_5e40, &args![0x0104_d2d8u32, name, live]);
+    }
+}
+
+fn resolve_quest(e: &mut Engine, topic: Ptr, entry: u32) {
+    resolve_links(e, entry);
+    let id = e.mem.u32(entry);
+    if id != 0 {
+        let quest = resolve_form(e, id, QUEST_TYPE);
+        e.mem.set_u32(entry, quest);
+    } else if e.mem.u32(entry + 0x2c) != 0 {
+        let id = e.with_stack(4, |e, slot| {
+            e.mem.set_u32(slot.addr(), e.mem.u32(entry + 0x2c));
+            let file = typed_call!(
+                FAMILY,
+                0x0048_4e60,
+                tesform::get_file(e, topic.addr(), -1i32)
+            );
+            typed_call!(
+                FAMILY,
+                0x0048_5d50,
+                tesform::add_compile_index(e, slot.addr(), file)
+            );
+            e.mem.u32(slot.addr())
+        });
+        let quest = resolve_form(e, id, QUEST_TYPE);
+        e.mem.set_u32(entry + 0x2c, quest);
+    } else {
+        warn_missing_quest(e, topic, entry);
+    }
+    e.mem.set_u8(entry + 0x30, 1);
+}
+
+fn initialize_infos(e: &mut Engine, entry: u32) {
+    let infos = infos_of(e, entry);
+    if infos == 0 {
+        return;
+    }
+    e.call(0x0061_bdc0, &args![infos]);
+    let count = info_count(e, infos);
+    e.call(0x0086_4280, &args![infos, count]);
+    for index in 0..info_count(e, infos) {
+        let info = info_at(e, infos, index);
+        if info != 0 {
+            let quest = e.mem.u32(entry);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0067_3400,
+                crate::ai::fields::low_process_set_second_generic_location(
+                    e,
+                    Ptr::new(info),
+                    Ptr::new(quest)
+                )
+            );
+            e.vcall(info, 0x88, &[]);
+            e.call(0x0061_f340, &args![info, index & 0xffff]);
+        }
+    }
+}
+
+// Typed from 00619030
+pub fn initialize_topic(e: &mut Engine, topic: Ptr) {
+    use super::actor_base_data::{node_item, node_next};
+    if typed_call!(
+        dispatch::FAMILY,
+        0x0040_13e0,
+        dispatch::form_words::flag_8(e, topic)
+    ) {
+        return;
+    }
+    let mut node = e.call(0x005d_8a70, &args![topic]).u32();
+    while node != 0 && node_item(e, node) != 0 {
+        let entry = node_item(e, node);
+        if entry != 0 {
+            if e.mem.u8(entry + 0x30) == 0 {
+                resolve_quest(e, topic, entry);
+            }
+            initialize_infos(e, entry);
+        }
+        node = node_next(e, node);
+    }
+    if typed_call!(
+        FAMILY,
+        0x0061_9410,
+        super::methods::testopic_get_offset(e, topic)
+    ) {
+        let player: Ptr = e.global(0x011d_ea3c);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0095_2830,
+            crate::ai::actor_state::playercharacter_test_frame_bytes(
+                e,
+                player,
+                topic.addr(),
+                0u8,
+                0u32
+            )
+        );
+    }
+    typed_call!(
+        FAMILY,
+        0x0048_4ab0,
+        tesform::set_flag_8(e, topic.addr(), true)
+    );
+}
+
+fn quest_matches(e: &mut Engine, entry: u32, quest: u32) -> bool {
+    let resolved = e.mem.u8(entry + 0x30) != 0;
+    [0, 0x2c].into_iter().any(|offset| {
+        let value = e.mem.u32(entry + offset);
+        if resolved {
+            value != 0 && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, value)) == quest
+        } else {
+            value == quest
+        }
+    })
+}
+
+// Typed from 006195d0
+/// Find the topic's entry by either quest ID, creating an unresolved entry on a miss.
+pub fn quest_entry(e: &mut Engine, topic: Ptr, quest: u32, _unused: u32) -> u32 {
+    use super::actor_base_data::{node_item, node_next};
+    if quest == 0 {
+        return 0;
+    }
+    let mut node = e.call(0x005d_8a70, &args![topic]).u32();
+    let mut found = 0;
+    while node != 0 && node_item(e, node) != 0 && found == 0 {
+        let candidate = node_item(e, node);
+        node = node_next(e, node);
+        if candidate != 0 && quest_matches(e, candidate, quest) {
+            found = candidate;
+        }
+    }
+    if found != 0 {
+        return found;
+    }
+    let block = super::models::allocate(e, 0x34);
+    let entry = if block == 0 {
+        0
+    } else {
+        typed_call!(
+            FAMILY,
+            0x0061_9740,
+            super::operations::testopic_construct(e, Ptr::new(block))
+        )
+        .addr()
+    };
+    // The original still writes the ID and appends the null pointer on allocation failure.
+    e.mem.set_u32(entry, quest);
+    e.with_stack(4, |e, slot| {
+        e.mem.set_u32(slot.addr(), entry);
+        let list = e.call(0x005d_8a70, &args![topic]).ptr();
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(e, list, slot)
+        );
+    });
+    entry
 }

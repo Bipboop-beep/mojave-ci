@@ -486,6 +486,7 @@ fn topic_load_tracks_quest_entries_merges_info_and_restores_defaults() {
     Diff::new(entry!(0x0061_8aa0,skill_topic::load_topic(Ptr,Ptr)->bool))
         .family(&engine_core::typed::leaf::LEAVES)
         .goes_by_address(&[
+            0x0061_95d0,
             0x0047_2660,
             0x0048_5110,
             0x0084_54f0,
@@ -1280,6 +1281,159 @@ fn quest_buffer_load_consumes_missing_stages_and_temporary_locals() {
             e.register_double(0x0042_80f0, |e, a| (e.mem.u32(a[0]) & a[1] != 0).into_ret());
             e.register_double(0x0086_4a60, |_, _| 1u32.into_ret());
             vec![quest, buffer]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn topic_initialization_resolves_links_quests_and_live_infos_once() {
+    Diff::new(entry!(0x0061_9030, skill_topic::initialize_topic(Ptr)))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[
+            0x0040_13e0,
+            0x006a_7af0,
+            0x0048_39c0,
+            0x00ec_43fb,
+            0x0061_bf70,
+            0x0048_4e60,
+            0x0048_5d50,
+            0x0067_3400,
+            0x0061_9410,
+            0x0095_2830,
+            0x0048_4ab0,
+        ])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Flag])
+        .setup(|e, c| {
+            let mode = c.word(0);
+            let player = c.word(1) != 0;
+            let topic = e.mem.alloc(0x40);
+            let entry = e.mem.alloc(0x34);
+            let node = e.mem.alloc(8);
+            let info = e.mem.alloc(0x20);
+            let items = e.mem.alloc(8);
+            let link = e.mem.alloc(12);
+            let vtable = e.mem.alloc(0x134);
+            e.mem.set_u32(topic, vtable);
+            e.mem.set_u32(info, vtable);
+            e.mem.set_u32(vtable + 0x88, 0x00ff_a100);
+            e.mem.set_u32(vtable + 0x130, 0x00ff_a110);
+            e.mem.set_u32(node, entry);
+            e.mem.set_u32(entry + 8, items);
+            e.mem.set_u32(items, info);
+            e.mem
+                .set_u32(entry + 16, if mode == 3 || mode == 4 { 1 } else { 2 });
+            e.mem.set_u32(entry + 0x24, 1);
+            e.mem.set_u32(link, 0x1234);
+            match mode {
+                2 => e.mem.set_u32(entry + 0x2c, 23),
+                3 => e.mem.set_u32(info + 8, 0x20),
+                4 => (),
+                5 => e.mem.set_u8(entry + 0x30, 1),
+                _ => e.mem.set_u32(entry, 42),
+            }
+            e.map(0x011d_ea3c, 4);
+            e.mem.set_u32(0x011d_ea3c, 0x1234_5678);
+            e.register_double(0x0040_13e0, move |_, _| (mode == 0).into_ret());
+            e.register_double(0x005d_8a70, move |_, _| node.into_ret());
+            e.register_double(0x006a_7af0, move |_, a| {
+                assert_eq!(a[1], 0);
+                link.into_ret()
+            });
+            e.register_double(0x0048_39c0, move |_, a| {
+                match (a[0], mode) {
+                    (0x1234, 6) => 0,
+                    (0x1234, 7) => info + 16,
+                    (0x1234, _) => info,
+                    _ => a[0] + 0x1000,
+                }
+                .into_ret()
+            });
+            e.register_double(0x00ec_43fb, |_, a| a[0].into_ret());
+            e.register_double(0x0071_7e50, |_, a| (a[0] + 4).into_ret());
+            e.register_double(0x0061_bf70, |e, a| {
+                e.mem.set_u32(a[0] + 8, 0);
+                Ret::default()
+            });
+            e.register_double(0x0048_4e60, |_, _| 0x123u32.into_ret());
+            e.register_double(0x0048_5d50, |e, a| {
+                e.mem.set_u32(a[0], e.mem.u32(a[0]) | 0x0200_0000);
+                Ret::default()
+            });
+            for addr in [
+                0x00ff_a110,
+                0x005b_5e40,
+                0x0061_bdc0,
+                0x0086_4280,
+                0x00ff_a100,
+                0x0095_2830,
+            ] {
+                e.register_double(addr, |_, _| Ret::default());
+            }
+            e.register_double(0x0067_3400, |e, a| {
+                e.mem.set_u32(a[0] + 12, a[1]);
+                Ret::default()
+            });
+            e.register_double(0x0061_f340, |e, a| {
+                e.mem.set_u32(a[0] + 16, a[1]);
+                Ret::default()
+            });
+            e.register_double(0x0061_9410, move |_, _| player.into_ret());
+            e.register_double(0x0048_4ab0, |e, a| {
+                e.mem.set_u32(a[0] + 8, a[1] << 3);
+                Ret::default()
+            });
+            vec![topic]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn topic_entry_searches_raw_and_resolved_quest_ids_before_allocating() {
+    Diff::new(entry!(0x0061_95d0, skill_topic::quest_entry(Ptr, u32, u32) -> u32))
+        .family(&engine_core::typed::leaf::LEAVES)
+        .goes_by_address(&[0x0040_1000, 0x0061_9740, 0x0090_5820])
+        .inputs(&[Input::Of(&[0, 11, 12, 21, 22, 33]), Input::Flag])
+        .setup(|e, c| {
+            let topic = e.mem.alloc(0x40);
+            let head = e.mem.alloc(16);
+            let raw = e.mem.alloc(0x34);
+            let resolved = e.mem.alloc(0x34);
+            e.mem.set_u32(head, raw);
+            e.mem.set_u32(head + 4, head + 8);
+            e.mem.set_u32(head + 8, resolved);
+            e.mem.set_u32(raw, 11);
+            e.mem.set_u32(raw + 0x2c, 12);
+            e.mem.set_u8(resolved + 0x30, 1);
+            for (offset, id) in [(0, 21), (0x2c, 22)] {
+                let form = e.mem.alloc(16);
+                e.mem.set_u32(form + 12, id);
+                e.mem.set_u32(resolved + offset, form);
+            }
+            e.register_double(0x005d_8a70, move |_, a| {
+                assert_eq!(a[0], topic);
+                head.into_ret()
+            });
+            let fail = c.word(1) != 0;
+            if fail {
+                e.map(0, 4);
+            }
+            e.register_double(0x0040_1000, move |e, a| {
+                assert_eq!(a[0], 0x34);
+                if fail { 0 } else { e.mem.alloc(a[0]) }.into_ret()
+            });
+            e.register_double(0x0061_9740, |_, a| a[0].into_ret());
+            e.register_double(0x0090_5820, move |e, a| {
+                assert_eq!(a[0], head);
+                let entry = e.mem.u32(a[1]);
+                assert_eq!(e.mem.u32(entry), 33);
+                let tail = e.mem.alloc(8);
+                e.mem.set_u32(tail, entry);
+                e.mem.set_u32(head + 12, tail);
+                Ret::default()
+            });
+            vec![topic, c.word(0), c.word(1)]
         })
         .run()
         .assert_same();
