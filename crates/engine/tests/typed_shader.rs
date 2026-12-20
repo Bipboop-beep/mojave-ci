@@ -36,8 +36,12 @@ use engine_typed::shader::{
 };
 use engine_typed::{crt, culling, pathing, render};
 
+#[path = "typed_shader/accumulator_passes.rs"]
+mod accumulator_passes;
 #[path = "typed_shader/base_property.rs"]
 mod base_property;
+#[path = "typed_shader/batch_lists.rs"]
+mod batch_lists;
 #[path = "typed_shader/beam.rs"]
 mod beam;
 #[path = "typed_shader/bolt.rs"]
@@ -46,6 +50,8 @@ mod bolt;
 mod bolt_effect;
 #[path = "typed_shader/bolt_property.rs"]
 mod bolt_property;
+#[path = "typed_shader/bound_pass.rs"]
+mod bound_pass;
 #[path = "typed_shader/bounded_effect.rs"]
 mod bounded_effect;
 #[path = "typed_shader/branch.rs"]
@@ -128,6 +134,8 @@ mod frond;
 mod frond_maps;
 #[path = "typed_shader/grass.rs"]
 mod grass;
+#[path = "typed_shader/group_storage.rs"]
+mod group_storage;
 #[path = "typed_shader/hair_passes.rs"]
 mod hair_passes;
 #[path = "typed_shader/image_space.rs"]
@@ -164,6 +172,8 @@ mod pass_list;
 mod pass_reset;
 #[path = "typed_shader/pass_settings.rs"]
 mod pass_settings;
+#[path = "typed_shader/pass_storage.rs"]
+mod pass_storage;
 #[path = "typed_shader/passes_1x.rs"]
 mod passes_1x;
 #[path = "typed_shader/passes_2x.rs"]
@@ -5675,8 +5685,7 @@ use engine_typed::draw::{self, alpha as dalpha, drivers, own, packet};
 fn draw_stand_ins(e: &mut Engine) {
     e.register(0x0066_b0d0, |_, _| ret(0));
     e.register_double(0x00b9_7550, |_, _| ret(0));
-    e.register_double(0x00b9_a410, |_, _| ret(0));
-    for slot in [0x17c, 0x180, 0x194, 0x198] {
+    for slot in [0, 0x17c, 0x180, 0x194, 0x198] {
         e.register(VT_FN + slot, |_, _| ret(1));
     }
     // A batch renderer's slot 0x90 (its pass types drawn).
@@ -5691,7 +5700,11 @@ fn draw_stand_ins(e: &mut Engine) {
     e.map(0x0120_0000, 0x3000);
     let enable = e.mem.alloc(0x10);
     set(e, 0x0120_10c4, enable);
-    e.register_double(0x00b6_3420, |_, _| ret(0x0bad_7ee0));
+    e.map(0x0109_b000, 0x1000);
+    e.register(0x00a5_ecb0, |_, a| ret(a[0]));
+    e.register(0x00a5_b690, |_, _| ret(0));
+    e.register(0x00a5_b950, |_, _| ret(0));
+    e.register(0x00a5_9c60, |_, _| ret(0));
     // A matching unused reflection target, borrowed by kind 5 and returned after the draw.
     let pool = e.mem.alloc(0xb0);
     set(e, 0x011f_91a8, pool);
@@ -5902,7 +5915,15 @@ impl DrawCommon for Diff {
         self.common()
             .family(&draw::DRAW)
             .translation_calls_plainly(&plain)
-            .goes_by_address(&[0x00aa_13e0, 0x00e7_d7f0, 0x00b5_8570, 0x0043_a010])
+            .goes_by_address(&[
+                0x00aa_13e0,
+                0x00a5_ecb0,
+                0x00a5_b950,
+                0x00a5_9c60,
+                0x00e7_d7f0,
+                0x00b5_8570,
+                0x0043_a010,
+            ])
             .float_sweep(0)
     }
 }
@@ -15926,6 +15947,14 @@ const EXPECTED_ESCAPES: &[(u32, &str, u32, u32, &str)] = &[
 /// `writes too`, changed only in a way both threads may share). A census hit on a main-owned byte the packet does
 /// not hold must fall in one of these or in [`OPEN_IN_PLACE`], or the check fails.
 const READ_IN_PLACE: &[(&str, &str, u32, u32, bool, &str)] = &[
+    (
+        "batch renderer vtable",
+        "batch renderer",
+        0,
+        4,
+        false,
+        "the drawn alpha group owns its renderer until it calls the deleting destructor through slot 0",
+    ),
     (
         "geometry vtable",
         "geometry",

@@ -1689,7 +1689,11 @@ pub fn destroy_mask(e: &mut Engine, this: Ptr) {
 // Typed from 00b8d4d0
 pub fn destroy_volumetric_fog(e: &mut Engine, this: Ptr) {
     set_tables(e, this, [0x010b_0518, 0x010b_04f4]);
-    e.call(0x00b6_3d10, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_3d10,
+        crate::shader::accumulator_passes::return_fog_texture(e, crate::word_as(this))
+    );
     let textures = e.mem.u32(this.addr() + 0x98);
     if e.mem.u32(textures + 8) != 0 {
         let third = e.mem.u32(textures + 8);

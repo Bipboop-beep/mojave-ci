@@ -1573,7 +1573,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             0x00b4_f5c0,
             crate::render::passes::shader_accumulator(e)
         );
-        e.call(0x00b6_5570, &args![accumulator]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_5570,
+            crate::shader::accumulator_passes::remove_all(e, crate::word_as(accumulator))
+        );
     }
     if setting_byte(e, SETTING_PREEMPTIVELY_UNLOAD_CELLS) != 0 {
         if current == 0 {

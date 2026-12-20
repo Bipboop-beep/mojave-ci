@@ -4164,18 +4164,20 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
         let points = e.global::<u32>(POINT_BUFFER);
         let shades = e.global::<u32>(SHADE_BUFFER);
         let [first, second, root, entry] = [0x8, 0xc, 0x20, 0x30].map(|off| e.mem.u32(ebp + off));
-        e.call(
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
             0x00b6_2de0,
-            &args![
-                key,
-                first,
-                second,
-                root,
-                entry,
-                points,
-                shades,
-                u32::from(count)
-            ],
+            crate::shader::pass_storage::allocate_pass(
+                e,
+                crate::word_as(key),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(root),
+                crate::word_as(entry),
+                crate::word_as(points),
+                crate::word_as(shades),
+                crate::word_as(u32::from(count))
+            )
         );
     }
 }

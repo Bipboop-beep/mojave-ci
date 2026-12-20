@@ -85,8 +85,6 @@ const MAP_SET_AT: u32 = 0x0084_4700;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
-const RENDERER_CONSTRUCT: u32 = 0x00b9_a5b0;
-const ACTIVE_INSERT_FIRST: u32 = 0x00b9_8e20;
 const SETUP_TYPES_FC_FD: u32 = 0x00b7_dde0;
 const SETUP_TYPE_CA: u32 = 0x00b7_ded0;
 const SETUP_TYPE_D1: u32 = 0x00b7_dfe0;
@@ -1450,8 +1448,17 @@ pub fn add_pass(e: &mut Engine, this: Ptr<PassHolder>, pass: Ptr<RenderPass>, pr
             );
             let renderer = if block != 0 {
                 let size = e.get(this, PassHolder::uiRendererSize);
-                e.call(RENDERER_CONSTRUCT, &args![block, size, 100u32])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00b9_a5b0,
+                    crate::shader::batch_lists::construct_group(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(size),
+                        crate::word_as(100u32)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -1794,7 +1801,15 @@ pub fn insert_active(e: &mut Engine, this: Ptr<ActivePass>, item: u32, compare: 
             if previous == 0 {
                 e.with_stack(4, |e, slot| {
                     e.set_global(slot.addr(), item);
-                    e.call(ACTIVE_INSERT_FIRST, &args![this, slot]);
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b9_8e20,
+                        crate::shader::batch_lists::push_front(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
             } else {
                 let added = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 8u32]).u32();

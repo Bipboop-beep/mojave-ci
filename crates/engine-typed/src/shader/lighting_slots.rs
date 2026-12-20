@@ -2,13 +2,15 @@
 use super::FAMILY;
 use engine_core::prelude::*;
 
-const ACCUMULATOR_DESTRUCTOR: u32 = 0x00b6_56e0;
-
 const ZERO_01012060: u32 = 0x0101_2060;
 
 // Typed from 00b664f0
 pub fn delete_accumulator(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(ACCUMULATOR_DESTRUCTOR, &[this.addr()]);
+    typed_call!(
+        FAMILY,
+        0x00b6_56e0,
+        super::accumulator_passes::destroy(e, this.cast())
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,

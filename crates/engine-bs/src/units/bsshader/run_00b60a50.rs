@@ -1507,7 +1507,7 @@ pub fn fn_00b62bd0(
     let saved = e.mem.u32(tls + TLS_ALLOCATION_CONTEXT);
     e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, 0x1c);
     e.mem.set_u32(element, 0);
-    let source = fn_00b61980(e, descriptor);
+    let source = e.call(0x00b6_1980, &args![descriptor]).u32();
     if source == 0 {
         e.mem.set_u32(tls + TLS_ALLOCATION_CONTEXT, saved);
         return 0;
@@ -1644,7 +1644,9 @@ pub fn fn_00b62de0(
         let mut index: u32 = 0;
         while remaining > 0 {
             e.mem.set_u32(slot, 0);
-            let room = fn_00b62bd0(e, descriptor, first, second, slot, owner) as u16;
+            let room = e
+                .call(0x00b6_2bd0, &args![descriptor, first, second, slot, owner])
+                .u32() as u16;
             if e.mem.u32(slot) == 0 {
                 return false;
             }

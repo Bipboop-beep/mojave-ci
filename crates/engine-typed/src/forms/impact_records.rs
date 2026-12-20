@@ -293,7 +293,6 @@ const DESTRUCTIBLE_OBJECTS: u32 = 0x011c_4104;
 const DESTRUCTIBLE_ONE: u32 = 0x0101_2070;
 const DYNAMIC_CAST: u32 = 0x0065_3270;
 const EDITOR_MARKER_NAME: u32 = 0x0102_030c;
-const EFFECT_DATA_CONSTRUCT: u32 = 0x00b6_68b0;
 const EMBEDDED_WEAPON_NODE: u32 = 0x35C;
 const ENCHANTABLE_FORM: u32 = 0x74;
 const ENDIAN_OFFSETS: [u32; 44] = [
@@ -5044,7 +5043,7 @@ pub fn tint_scenegraph(e: &mut Engine, node: Ptr, colour: Ptr, effect_data: Ptr)
         if effect_data.is_null() {
             let memory = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x74u32));
             let object = if memory != 0 {
-                e.call(EFFECT_DATA_CONSTRUCT, &args![memory]).u32()
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_68b0, crate::shader::group_storage::construct(e, crate::word_as(memory))).addr()
             } else {
                 0
             };

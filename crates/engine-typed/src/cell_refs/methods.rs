@@ -1677,8 +1677,18 @@ pub fn bgs_decal_manager_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let accumulator = if block == 0 {
         0u32
     } else {
-        e.call(0x00b6_60d0, &args![block, ARGUMENT_2, 1u32, ARGUMENT_3])
-            .u32()
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_60d0,
+            crate::shader::accumulator_passes::construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(ARGUMENT_2),
+                1,
+                crate::word_as(ARGUMENT_3)
+            )
+        )
+        .addr()
     };
     engine_core::typed_call!(
         crate::scene::FAMILY,

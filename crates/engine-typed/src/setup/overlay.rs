@@ -248,7 +248,16 @@ pub fn refraction_normals(e: &mut Engine, _this: Ptr, accumulator: u32, target: 
         let guard = guard.addr();
         scope_open(e, guard, 0x27, SOURCE_FILE_NAME, 0x20d5);
         let root_child = child(e, root(e));
-        e.call(0x00b6_4570, &args![accumulator, root_child, target]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_4570,
+            crate::shader::accumulator_passes::normals(
+                e,
+                crate::word_as(accumulator),
+                crate::word_as(root_child),
+                crate::word_as(target)
+            )
+        );
         scope_close(e, guard);
     });
 }
@@ -384,7 +393,17 @@ pub fn water_pass(e: &mut Engine, _this: Ptr, accumulator: u32, last: u32) {
         }
         scope_open(e, guard, 0x27, SOURCE_FILE_NAME, 0x234c);
         let root_child = child(e, root);
-        e.call(0x00b6_5550, &args![accumulator, root_child, made, last]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_5550,
+            crate::shader::accumulator_passes::register_object(
+                e,
+                crate::word_as(accumulator),
+                crate::word_as(root_child),
+                crate::word_as(made),
+                crate::word_as(last)
+            )
+        );
         if made != 0 {
             e.vcall(made, 0, &args![1u32]);
         }
@@ -404,7 +423,16 @@ pub fn water_pass(e: &mut Engine, _this: Ptr, accumulator: u32, last: u32) {
 /// world frame calls it; it is typed for callers by address only.
 pub fn water_accumulate(e: &mut Engine, _this: Ptr, accumulator: u32, last: u32) {
     let root_child = child(e, root(e));
-    e.call(0x00b6_51e0, &args![accumulator, root_child, last]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_51e0,
+        crate::shader::accumulator_passes::draw_scene(
+            e,
+            crate::word_as(accumulator),
+            crate::word_as(root_child),
+            crate::word_as(last)
+        )
+    );
 }
 
 // Typed from 00876830
@@ -438,6 +466,10 @@ pub fn interface_end(e: &mut Engine, this: Ptr, object: u32) {
     let first = typed_call!(FAMILY, 0x0087_4690, super::pass::held_7840(e));
     e.call(0x004e_9bb0, &args![object, first]);
     let accumulator = held(e, this.addr().wrapping_add(0x94));
-    e.call(0x00b6_5ec0, &args![accumulator]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_5ec0,
+        crate::shader::accumulator_passes::add_pass(e, crate::word_as(accumulator))
+    );
     e.set_global(0x011a_9604, saved);
 }
