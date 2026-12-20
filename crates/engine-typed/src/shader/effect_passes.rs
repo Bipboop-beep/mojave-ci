@@ -1099,16 +1099,16 @@ pub fn select_pass(e: &mut Engine, this: Ptr, kind: u32) {
 
 // Typed from 00ba52d0
 pub fn element_count(e: &mut Engine) -> u32 {
-    let mut count = e.global::<u32>(ELEMENT_COUNT_012003EC); // 00ba52d0: MOV EAX,[012003ec]
+    let mut count = e.global::<u32>(ELEMENT_COUNT_012003EC);
     if count == 0 {
         count = if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
             0x1au32
         } else {
             0x4e
         };
-        e.set_global(ELEMENT_COUNT_012003EC, count); // 00ba52ea: MOV [012003ec],EAX
+        e.set_global(ELEMENT_COUNT_012003EC, count);
     }
-    count // 00ba52ef: RET with the count in EAX on both paths (00ba52d7 JNZ, 00ba52ea)
+    count
 }
 
 // Typed from 00ba52f0

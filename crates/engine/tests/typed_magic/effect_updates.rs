@@ -330,7 +330,6 @@ const PARTICLE_FIRST_PERSON: u32 = 0x0082_0bb0;
 const PARTICLE_OBJECTS: u32 = 0x0082_0b50;
 const PARTICLE_SET: u32 = 0x0082_0bd0;
 const PARTICLE_SET_RADIUS: u32 = 0x0082_0b70;
-const PARTICLE_STEP: u32 = 0x00ba_52d0;
 const PARTICLE_THIRD_PERSON: u32 = 0x0082_0b90;
 const PERMANENT_NAME_WORD: u32 = 0x011c_622c;
 const PI_FLOAT: u32 = 0x0102_b3c8;
@@ -2448,7 +2447,6 @@ fn hit_effect_rig(e: &mut Engine) {
         FIRST_SHADER_PARAMETER,
         FLOAT_HELPER,
         FTOL,
-        PARTICLE_STEP,
         GET_SOUND_HANDLE_BY_NAME,
         SOUND_SET_POSITION,
         SOUND_SET_VOLUME,
@@ -2543,6 +2541,8 @@ fn debris_list(e: &mut Engine) {
 
 fn init_rig(e: &mut Engine) -> (u32, u32) {
     hit_effect_rig(e);
+    e.map(0x0120_0000, 0x1000);
+    e.mem.set_u32(0x0120_03ec, 1);
     let target = object(e, 0x70);
     e.mem.set_u32(target + 0x44, 0x5600);
     e.register_double(FORM, |_, _| 0x5900u32.into_ret());
@@ -4390,7 +4390,6 @@ fn prepare_init_starts_particles_and_the_texture_shader(e: &mut Engine) -> Vec<u
         ..Ret::default()
     });
     e.register_double(FTOL, |_, a| (f64::take(a, &mut 0) as i32).into_ret());
-    e.register_double(PARTICLE_STEP, |_, _| 1u32.into_ret());
     e.register_double(START_PARTICLE_SHADER, |_, _| 0x7300u32.into_ret());
     let data = e.mem.alloc(0x70);
     e.register_double(TEXTURE_EFFECT_DATA, move |_, _| data.into_ret());
@@ -5376,6 +5375,7 @@ fn effects_magic_shader_hit_effect_init() {
         0x0081_fc70,
         effect_updates::magic_shader_hit_effect_init(Ptr<MagicShaderHitEffect>) -> bool
     ))
+    .family(&engine_typed::shader::SHADER)
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
