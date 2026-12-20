@@ -61,6 +61,7 @@ fn link() {
             e.mem.set_u32(this + 0xa4, old);
             args![this, 0x6000u32].to_vec()
         })
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
 }

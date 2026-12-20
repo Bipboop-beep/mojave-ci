@@ -422,6 +422,7 @@ fn load_binary_loads_the_point_and_the_handle() {
             vec![this, stream]
         })
         .goes_by_address(&[0x00a5_d610, 0x00a5_9be0])
+        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 }

@@ -1965,6 +1965,8 @@ fn bd_animation_loaders() {
         run_00a2bde0::animation_loaders_register()
     ))
     .common()
+    // NiStream's direct registration tests live in typed_nimain::stream.
+    .goes_by_address(&[0x00a6_4900, 0x00a6_4920])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);
@@ -1991,7 +1993,7 @@ fn bd_animation_loaders() {
         run_00a2bde0::animation_loaders_unregister()
     ))
     .common()
-    .goes_by_address(&[0x00a5_6df0])
+    .goes_by_address(&[0x00a6_3520, 0x00a6_3540, 0x00a5_6df0])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         e.map(0x011f_3000, 0x1000);

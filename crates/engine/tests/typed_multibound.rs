@@ -2102,6 +2102,7 @@ fn multibound_node_members() {
         })
         .goes_by_address(&[0x00a5_dd40])
         .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
+        .goes_by_address(&[0x00a6_45b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00c4_6d60, node::save_binary(Ptr, Ptr)))
@@ -2138,6 +2139,7 @@ fn multibound_node_members() {
         .goes_by_address(&[0x0066_b0d0, 0x00c5_fb60])
         .goes_by_address(&[0x00a5_e9d0])
         .goes_by_address(&[0x00a6_d450, 0x00a7_d330, 0x00a7_d5e0])
+        .goes_by_address(&[0x00a6_3430])
         .run()
         .assert_same();
     // RegisterStreamables normalizes the base's byte and passes the multi-bound on.

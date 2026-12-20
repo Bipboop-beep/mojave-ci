@@ -164,6 +164,7 @@ fn loader_lifetime() {
         .common()
         .inputs(&[Input::Of(&[0, 0x7130])])
         .setup(|e, c| vec![load_task(e), c.word(0)])
+        .goes_by_address(&[0x00a6_6150])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_06f0, grass::destroy_loader(Ptr)))
@@ -315,6 +316,7 @@ fn streamed_texture() {
             e.register(0x00a6_4160, |_, _| ret(0));
             vec![grass_property(e, c.word(0)), stream]
         })
+        .goes_by_address(&[0x00a6_4160])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b6_0240, grass::post_link(Ptr, u32)))
@@ -357,6 +359,7 @@ fn streamed_texture() {
             e.register(0x00aa_10f0, |_, _| ret(0));
             vec![filled(e, 0x98), e.mem.alloc(24)]
         })
+        .goes_by_address(&[0x00a6_4ce0])
         .run()
         .assert_same();
 }

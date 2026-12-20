@@ -632,6 +632,7 @@ fn animation_flip_load_binary() {
     })
     .goes_by_address(&[0x00aa_13e0, 0x00a3_c340, 0x00a5_d3a0])
     .goes_by_address(&[0x00a6_d5e0])
+    .goes_by_address(&[0x00a6_4670])
     .run()
     .assert_same();
 }
@@ -832,6 +833,7 @@ fn animation_flip_link_object() {
         });
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_3430, 0x00a6_3460])
     .run()
     .assert_same();
 }

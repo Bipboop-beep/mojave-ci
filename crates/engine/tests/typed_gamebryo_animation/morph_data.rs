@@ -447,6 +447,7 @@ fn morph_target_load_binary_reads_name_weight_and_vertices() {
         e.mem.write(target, &[0xaa; 0x10]);
         vec![target, stream, count]
     })
+    .goes_by_address(&[0x00a6_4df0, 0x00a6_4ea0])
     .run()
     .assert_same();
 }
@@ -643,6 +644,7 @@ fn load_binary_loads_targets_from_new_and_old_files() {
         .goes_by_address(&[0x00aa_13e0, 0x00a5_d3a0])
         .goes_by_address(&[0x0052_ce40])
         .goes_by_address(&[0x00a5_d610, 0x00a5_9be0])
+        .goes_by_address(&[0x00a6_4df0, 0x00a6_4ea0])
         .run()
         .assert_same();
 }
@@ -666,6 +668,7 @@ fn save_binary_writes_counts_flag_names_and_vertices() {
             e.mem.set_u8(this + 0x14, case.word(2) as u8);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
 }

@@ -170,6 +170,7 @@ fn uv_controller_link_register_equal_and_target() {
         vec![this.addr(), 0x6000]
     })
     .goes_by_address(&[TIME_CONTROLLER_LINK_OBJECT])
+    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 
@@ -551,6 +552,7 @@ fn uv_controller_streams_clone_and_viewer_strings() {
         vec![this.addr(), stream]
     })
     .goes_by_address(&[TIME_CONTROLLER_LOAD_BINARY])
+    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 

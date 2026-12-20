@@ -667,6 +667,7 @@ fn load_binary_reads_the_count_and_resolves_the_links() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00a6_d5e0])
+    .goes_by_address(&[0x00a6_4620])
     .run()
     .assert_same();
 }

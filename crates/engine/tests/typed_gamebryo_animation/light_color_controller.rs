@@ -424,6 +424,7 @@ fn link_object_makes_the_interpolator_of_old_files() {
         vec![this, stream]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00a6_3430])
     .run()
     .assert_same();
 }
@@ -562,6 +563,7 @@ fn load_binary_takes_old_flags_or_reads_them() {
         let this = e.mem.alloc(0x40);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00a6_45b0])
     .run()
     .assert_same();
 }

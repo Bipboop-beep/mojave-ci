@@ -138,6 +138,7 @@ fn color_interp_load_binary_and_quat_interp_create_object() {
             vec![this, 0x9000]
         })
         .goes_by_address(&[0x00a6_9800])
+        .goes_by_address(&[0x00a6_4620])
         .run()
         .assert_same();
 
@@ -582,6 +583,7 @@ fn kfm_string_wrappers_and_text_key_stream_helpers() {
             e.mem.set_u32(this + 4, 0x2008);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00a6_41f0])
         .run()
         .assert_same();
 }

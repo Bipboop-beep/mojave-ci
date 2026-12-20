@@ -46,6 +46,7 @@ fn load_binary_reads_the_time_and_the_text_by_version() {
         let key = e.new_object::<NiTextKey>();
         vec![key.addr(), stream]
     })
+    .goes_by_address(&[0x00a6_4df0, 0x00a6_4ea0])
     .run()
     .assert_same();
 }

@@ -211,6 +211,7 @@ fn save_binary_writes_the_count_and_each_key() {
         vec![this.addr(), stream]
     })
     .goes_by_address(&[0x00a7_b2c0])
+    .goes_by_address(&[0x00a6_41f0])
     .run()
     .assert_same();
 }
