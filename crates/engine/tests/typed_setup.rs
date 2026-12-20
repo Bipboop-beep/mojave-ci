@@ -1805,6 +1805,7 @@ fn setup_overlay_passes() {
         .inputs(&inputs)
         .setup(main_and(1))
         .goes_by_address(&[
+            0x00b6_e110,
             0x00a7_4480,
             0x00bc_5c20,
             0x00b6_b790,
@@ -1850,6 +1851,7 @@ fn setup_overlay_passes() {
         .goes_by_address(&[
             0x004a_d0c0,
             0x004a_d1d0,
+            0x00b6_5550,
             0x00b6_b790,
             0x00b6_b8d0,
             0x00ba_3840,
@@ -1868,6 +1870,7 @@ fn setup_overlay_passes() {
     .inputs(&inputs)
     .setup(main_and(3))
     .goes_by_address(&[
+        0x00b6_51e0,
         0x00a7_4480,
         0x00bc_5c20,
         0x00b6_b790,
@@ -1899,6 +1902,7 @@ fn setup_overlay_passes() {
         .inputs(&inputs)
         .setup(main_and(2))
         .goes_by_address(&[
+            0x00b6_5ec0,
             0x00a7_4480,
             0x00bc_5c20,
             0x00b6_b790,

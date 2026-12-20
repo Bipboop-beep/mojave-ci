@@ -4254,6 +4254,7 @@ fn main_p2_teardown() {
             0x00ad_8780,
             0x00b4_f5c0,
             0x00b6_da10,
+            0x00c4_59d0,
         ])
         .goes_by_address(&[0x007d_6bd0])
         .inputs(&[Input::Word, Input::Of(&[0, 1])])
@@ -4897,6 +4898,7 @@ fn main_p2_world_pass() {
             0x0071_4a60,
             0x008b_6200,
             0x00b4_f450,
+            0x00b6_bee0,
             0x00b6_c0d0,
             0x00b9_7e30,
             0x00b9_8380,
@@ -4938,6 +4940,7 @@ fn main_p2_world_pass() {
         0x0070_5e80,
         0x0070_79b0,
         0x0071_2e60,
+        0x00b6_b790,
         0x00b9_7550,
     ])
     .inputs(&[
@@ -4979,6 +4982,7 @@ fn main_p2_world_pass() {
             0x008c_51c0,
             0x0096_7ae0,
             0x00a5_9d30,
+            0x00b6_bee0,
             0x00b6_c0d0,
             0x00b9_7e30,
             0x00b9_8380,

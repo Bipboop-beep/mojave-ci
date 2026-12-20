@@ -2581,7 +2581,7 @@ fn game_update_instance_apply() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0052_a670, image_space::drb_apply(u32)))
-        .goes_by_address(&[0x00b8_b8d0, 0x00b8_b760])
+        .goes_by_address(&[0x00b8_b7d0])
         .steps()
         .inputs(&temporaries)
         .setup(|e, case| {
