@@ -2619,6 +2619,7 @@ mod scene_light {
         ))
         .own()
         .family(&engine_typed::culling::CULLING)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .goes_by_address(&[0x00aa_0ff0])
         .inputs(&[
             Input::Flag,

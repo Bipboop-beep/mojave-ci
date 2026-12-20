@@ -1,7 +1,7 @@
 const CAMERA_011F91C8: u32 = 0x011f_91c8;
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{lighting_programs, SHADER};
 
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -809,7 +809,8 @@ fn load_pixel() {
 #[test]
 fn create_maps() {
     check(entry!(0x00bb_f5a0, lighting_programs::create_maps(Ptr)))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 5, 10, 15]), Input::Flag])
+        .setup(|e, c| {
             super::tile_maps::map_rig(e);
             for page in [0x0120_0000u32, 0x0120_1000] {
                 e.map(page, 0x1000);
@@ -825,6 +826,13 @@ fn create_maps() {
             });
             let this = e.mem.alloc(0xa4);
             e.mem.set_u32(this + 0x18, 0x0e50_0000);
+            e.mem.set_u8(0x0120_1f28, c.word(1) as u8);
+            for (bit, slot) in [0x34, 0x30, 0x70, 0x6c].into_iter().enumerate() {
+                if c.word(0) & (1 << bit) != 0 {
+                    let map = object(e, 1);
+                    e.mem.set_u32(this + slot, map);
+                }
+            }
             args![this].to_vec()
         })
         .run()
@@ -890,73 +898,72 @@ fn select_pass() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00bb_d880, lighting_programs::select_pass(u32)))
-        .setup(|e, _| {
-            n070_rig(e);
-            e.register(NEW_RENDER_STATES_00E7F5D0, |e, _| {
-                e.mem.alloc(0x10).into_ret()
-            });
-            e.register(SET_RENDER_STATE_00E7F430, |_, _| Ret::default());
-            let shader = e.mem.alloc(0x80);
-            let held = n070_object(e, 8);
-            e.mem.set_u32(held + 4, 1);
-            e.mem.set_u32(shader + 0x30, held);
-            let new = n070_object(e, 8);
-            e.mem.set_u32(shader + 0x74, new);
-            e.set_global(0x0120_0f00, shader);
-            e.register(GET_SHADER_00B55560, |e, _| {
-                e.mem.u32(0x0120_0f00).into_ret()
-            });
-            let index = 0x1d4u32 - 0x178;
-            e.set_global(MASKS_01200A28 + 4 * index, 0b100u32);
-            e.set_global(MASKS_01200868 + 4 * index, 0b10u32);
-            let flagged = e.mem.alloc(0xc);
-            e.set_global(SHADERS_01201080 + 4, flagged);
-            let other = e.mem.alloc(0xc);
-            e.mem.set_u8(other + 8, 9);
-            e.set_global(FLAGS_012010C4, other);
-            let pass = e.mem.alloc(0x40);
-            e.set_global(PASSES_01200EC0 + 4 * index, pass);
-            args![0x1d4u32].to_vec()
-        })
-        .run()
-        .assert_same();
-    check(entry!(0x00bb_d880, lighting_programs::select_pass(u32)))
-        .setup(|e, _| {
-            n070_rig(e);
-            e.register(NEW_RENDER_STATES_00E7F5D0, |e, _| {
-                e.mem.alloc(0x10).into_ret()
-            });
-            e.register(SET_RENDER_STATE_00E7F430, |_, _| Ret::default());
-            let shader = e.mem.alloc(0x80);
-            let held = n070_object(e, 8);
-            e.mem.set_u32(held + 4, 1);
-            e.mem.set_u32(shader + 0x30, held);
-            let new = n070_object(e, 8);
-            e.mem.set_u32(shader + 0x74, new);
-            e.set_global(0x0120_0f00, shader);
-            e.register(GET_SHADER_00B55560, |e, _| {
-                e.mem.u32(0x0120_0f00).into_ret()
-            });
-            let index = 0x1d4u32 - 0x178;
-            e.set_global(MASKS_01200A28 + 4 * index, 0b100u32);
-            e.set_global(MASKS_01200868 + 4 * index, 0b10u32);
-            let flagged = e.mem.alloc(0xc);
-            e.set_global(SHADERS_01201080 + 4, flagged);
-            let other = e.mem.alloc(0xc);
-            e.mem.set_u8(other + 8, 9);
-            e.set_global(FLAGS_012010C4, other);
-            let pass = e.mem.alloc(0x40);
-            e.set_global(PASSES_01200EC0 + 4 * index, pass);
-            let block = e.mem.alloc(0x10);
-            e.mem.set_u32(pass + 0x30, block);
-            e.set_global(SETTING_011F941C, 1u8);
-            let pass = e.mem.alloc(0x40);
-            e.set_global(PASSES_01200EC0 + 4 * 8, pass);
-            args![0x180u32].to_vec()
-        })
-        .run()
-        .assert_same();
+    for (kind, index, setting, state) in [
+        (10u32, 1u32, 0u8, 0u32),
+        (11, 2, 0, 0),
+        (12, 3, 0, 0),
+        (13, 4, 0, 0),
+        (14, 5, 0, 0),
+        (15, 6, 0, 0),
+        (0x2da, 0x68, 0, 0),
+        (0x2db, 0x69, 0, 0),
+        (0x2e0, 0x6a, 0, 0),
+        (0x2e1, 0x6b, 0, 0),
+        (0x2e6, 0x6c, 0, 0),
+        (0x2e7, 0x6d, 0, 0),
+        (0x2ec, 0x6e, 0, 0),
+        (0x2ed, 0x6f, 0, 0),
+        (0x2dc, 0x164, 0, 0),
+        (0x178, 0, 0, 0),
+        (0x179, 1, 0, 7),
+        (0x180, 8, 1, 0),
+        (0x1cb, 0x53, 0, 7),
+        (0x1cc, 0x54, 0, 0xf),
+        (0x1d3, 0x5b, 0, 3),
+        (0x1d4, 0x5c, 0, 3),
+        (0x1d6, 0x5e, 0, 3),
+        (0x1d7, 0x5f, 0, 0xf),
+        (0x1df, 0x67, 0, 0xf),
+    ] {
+        check(entry!(0x00bb_d880, lighting_programs::select_pass(u32)))
+            .setup(move |e, _| {
+                n070_rig(e);
+                e.register(NEW_RENDER_STATES_00E7F5D0, |e, _| {
+                    e.mem.alloc(0x10).into_ret()
+                });
+                e.register_double(SET_RENDER_STATE_00E7F430, move |_, a| {
+                    assert_eq!(&a[1..], &[0xa8, state, 1]);
+                    Ret::default()
+                });
+                let shader = e.mem.alloc(0x80);
+                let held = n070_object(e, 8);
+                e.mem.set_u32(held + 4, 1);
+                e.mem.set_u32(shader + 0x30, held);
+                let new = n070_object(e, 8);
+                e.mem.set_u32(shader + 0x74, new);
+                e.set_global(0x0120_0f00, shader);
+                e.register(GET_SHADER_00B55560, |e, _| {
+                    e.mem.u32(0x0120_0f00).into_ret()
+                });
+                e.set_global(MASKS_01200A28 + 4 * index, 0b100u32);
+                e.set_global(MASKS_01200868 + 4 * index, 0b10u32);
+                let flagged = e.mem.alloc(0xc);
+                e.set_global(SHADERS_01201080 + 4, flagged);
+                let other = e.mem.alloc(0xc);
+                e.mem.set_u8(other + 8, 9);
+                e.set_global(FLAGS_012010C4, other);
+                let pass = e.mem.alloc(0x40);
+                e.set_global(PASSES_01200EC0 + 4 * index, pass);
+                if setting != 0 {
+                    let block = e.mem.alloc(0x10);
+                    e.mem.set_u32(pass + 0x30, block);
+                }
+                e.set_global(SETTING_011F941C, setting);
+                vec![kind]
+            })
+            .run()
+            .assert_same();
+    }
 }
 #[test]
 fn bind_diffuse() {

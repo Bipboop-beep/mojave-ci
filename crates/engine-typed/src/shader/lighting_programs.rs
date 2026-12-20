@@ -1216,14 +1216,15 @@ const FOG_KIND_011F91C4: u32 = 0x011f_91c4;
 
 use super::bs_shader::clear_pass as pass_pointer_clear;
 
-const COMPILE_VERTEX_SHADER: u32 = 0x00be_0fe0;
-
-const COMPILE_PIXEL_SHADER: u32 = 0x00be_1750;
+use super::shader_inline::{
+    set_up_sources, ShaderSource, COMPILE_PIXEL_SHADER, COMPILE_VERTEX_SHADER,
+};
 
 use super::bs_shader::pass_render_state;
 
 use super::property::make_constant_map;
 
+// Unlike assign_pointer, this path increments the incoming reference unconditionally.
 fn assign_member(e: &mut Engine, member: u32, object: u32) {
     let old = e.mem.u32(member);
     if old == object {
@@ -1274,26 +1275,14 @@ fn release_shared(e: &mut Engine) {
     move_words_up(e, AMBIENT_01201B30 + 0x10, AMBIENT_01201B30, 0xf8);
 }
 
-fn write_sources(e: &mut Engine, first: u32, sources: &[&[u32]]) {
-    for (index, words) in sources.iter().enumerate() {
-        let block = first + 0x4c * u32::try_from(index).unwrap();
-        for (slot, word) in words.iter().enumerate() {
-            e.mem
-                .set_u32(block + 4 * u32::try_from(slot).unwrap(), *word);
-        }
-        let used = 4 * u32::try_from(words.len()).unwrap();
-        if used < 0x4c {
-            typed_call!(
-                crate::crt::FAMILY,
-                0x00ec_61c0,
-                crate::crt::mem::memset(
-                    e,
-                    crate::word_as(block + used),
-                    0,
-                    crate::word_as(0x4c - used)
-                )
-            );
-        }
+fn write_sources(e: &mut Engine, first: u32, sources: &[&'static [u32]]) {
+    for (index, &words) in sources.iter().enumerate() {
+        let source = ShaderSource {
+            offset: 0x4c * u32::try_from(index).unwrap(),
+            words,
+            cleared: 0x4c - 4 * u32::try_from(words.len()).unwrap(),
+        };
+        set_up_sources(e, first, &[source]);
     }
 }
 
@@ -1339,6 +1328,7 @@ fn make_map_through_assign(e: &mut Engine, slot: u32, renderer_word: u32, progra
     );
 }
 
+// Releasing the old reference can change the source slot. Read it again before assignment.
 fn copy_shader_pointer(e: &mut Engine, object: u32, to: u32, from: u32) {
     let old = e.mem.u32(object + to);
     if old == e.mem.u32(object + from) {

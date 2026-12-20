@@ -649,7 +649,6 @@ const PASS_STATE: u32 = 0x011f_91e0;
 const PASS: u32 = 0x011f_91e4;
 const RENDERER_SINGLETON: u32 = 0x011f_4748;
 const PASS_SETTER: u32 = 0x00b7_a870;
-const PASS_SETTER_11: u32 = 0x00bb_d880;
 const SLOT_SHADER_24: u32 = 0x24;
 
 // Typed from 00b9d020
@@ -690,15 +689,21 @@ pub fn cull_geometries(e: &mut Engine, this: Ptr<ShadowSceneLight>, culler: u32)
         let busy = typed_call!(crate::dispatch::FAMILY, 0x00aa_0ff0, crate::dispatch::methods::get_offset_3(e, crate::word_as(object)); registers object).u8() != 0;
         let kind = e.mem.i32(property.wrapping_add(0x68));
         let with_word = e.mem.u32(geometry.wrapping_add(0xbc)) != 0;
-        let (setter, pass) = match kind {
-            1..=5 => (PASS_SETTER, if with_word { 0x5c } else { 0x58 }),
-            0x11 => (PASS_SETTER_11, if with_word { 0x1ca } else { 0x1c8 }),
+        let pass: u32 = match (kind, with_word) {
+            (1..=5, false) => 0x58,
+            (1..=5, true) => 0x5c,
+            (0x11, false) => 0x1c8,
+            (0x11, true) => 0x1ca,
             _ => continue,
         };
         if !busy {
             e.set_global(PASS_STATE, 0u32);
             e.set_global(PASS, pass);
-            e.call(setter, &args![pass, 0u32]);
+            if kind == 0x11 {
+                typed_call!(shader::FAMILY, 0x00bb_d880, shader::lighting_programs::select_pass(e, pass); words pass, 0u32);
+            } else {
+                e.call(PASS_SETTER, &args![pass, 0u32]);
+            }
             for shader in [0x34u32, 0x30] {
                 let object = e.mem.u32(property.wrapping_add(shader));
                 e.vcall(object, SLOT_SHADER_24, &args![]);

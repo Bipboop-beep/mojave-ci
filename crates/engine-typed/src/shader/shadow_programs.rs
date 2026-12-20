@@ -2188,9 +2188,7 @@ const RECIPROCAL_011FD954: u32 = 0x011f_d954;
 
 const ZERO_011FD958: u32 = 0x011f_d958;
 
-const COMPILE_VERTEX_SHADER: u32 = 0x00be_0fe0;
-
-const COMPILE_PIXEL_SHADER: u32 = 0x00be_1750;
+use super::shader_inline::{COMPILE_PIXEL_SHADER, COMPILE_VERTEX_SHADER};
 
 fn copy_float(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(addr))
@@ -2280,31 +2278,7 @@ enum MapStep {
     Entry(u32, u32),
 }
 
-fn new_constant_map(e: &mut Engine, base: u32, offset: u32, program_type: u32) {
-    let block = typed_call!(
-        crate::crt::FAMILY,
-        0x00aa_13e0,
-        crate::crt::ni_file::allocate(e, 0x44)
-    );
-    let map = if block != 0 {
-        let renderer = e.mem.u32(base + 0x18);
-        typed_call!(
-            FAMILY,
-            0x00b7_e330,
-            crate::shader::d3d_fragment_shader::constant_map_construct(
-                e,
-                crate::word_as(block),
-                crate::word_as(renderer),
-                crate::word_as(program_type)
-            )
-        )
-        .addr()
-    } else {
-        0
-    };
-    super::bs_shader::assign_pointer(e, base + offset, map);
-}
-
+use super::property::make_constant_map;
 fn run_map_steps(e: &mut Engine, base: u32, offset: u32, steps: &[MapStep]) {
     for step in steps {
         let map = e.mem.u32(base + offset);
@@ -2745,23 +2719,23 @@ pub fn bind(e: &mut Engine, this: Ptr, word: u32, property: u32, rendering: u32)
 pub fn create_maps(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     if e.mem.u32(base + 0x34) == 0 {
-        new_constant_map(e, base, 0x34, 0);
+        make_constant_map(e, base, 0x34, 0);
         run_map_steps(e, base, 0x34, MAP_STEPS_1);
         let map = e.mem.u32(base + 0x34);
         super::bs_shader::assign_pointer(e, base + 0x88, map);
     }
     if e.mem.u32(base + 0x30) == 0 {
-        new_constant_map(e, base, 0x30, 2);
+        make_constant_map(e, base, 0x30, 2);
         run_map_steps(e, base, 0x30, MAP_STEPS_2);
         let map = e.mem.u32(base + 0x30);
         super::bs_shader::assign_pointer(e, base + 0x84, map);
     }
     if e.mem.u32(base + 0x80) == 0 {
-        new_constant_map(e, base, 0x80, 0);
+        make_constant_map(e, base, 0x80, 0);
         run_map_steps(e, base, 0x80, MAP_STEPS_3);
     }
     if e.mem.u32(base + 0x7c) == 0 {
-        new_constant_map(e, base, 0x7c, 2);
+        make_constant_map(e, base, 0x7c, 2);
         run_map_steps(e, base, 0x7c, MAP_STEPS_4);
     }
 }

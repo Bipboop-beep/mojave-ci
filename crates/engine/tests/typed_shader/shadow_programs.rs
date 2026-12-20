@@ -1,6 +1,6 @@
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::Diff;
+use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{shadow_programs, SHADER};
 
 const VERTEX_ENTRIES_011FEBD8: u32 = 0x011f_ebd8;
@@ -380,9 +380,12 @@ fn set_constants() {
         0x00b7_c850,
         shadow_programs::set_constants(u32, u32)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
+    .setup(|e, c| {
         light_rig(e);
-        rendering_with_lights(e, 3);
+        rendering_with_lights(e, c.word(0) as u8);
+        let entry = e.mem.u32(PIXEL_ENTRIES_011FEC30 + 4 * 7);
+        e.mem.set_u8(entry + 8, c.word(1) as u8);
         args![0x0e70_0000u32, 2.07f32.to_bits()].to_vec()
     })
     .run()
@@ -394,9 +397,14 @@ fn set_light_constants() {
         0x00b7_cb00,
         shadow_programs::set_light_constants(u32, u32, u32)
     ))
-    .setup(|e, _| {
+    .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
         light_rig(e);
-        rendering_with_lights(e, 3);
+        let lights = rendering_with_lights(e, 3);
+        e.mem.set_u8(0x011f_941e, c.word(0) as u8);
+        let values = e.mem.u32(lights[2] + 0xf8);
+        e.mem
+            .set_f32(values + 0xc4, [1.21, 1.0, f32::NAN][c.word(1) as usize]);
         answering_holder(e);
         let object = e.mem.alloc(0x3c);
         e.mem.set_f32(object + 0x38, 5.0);
@@ -420,10 +428,17 @@ fn set_light_constants() {
 #[test]
 fn create_maps() {
     check(entry!(0x00b7_e430, shadow_programs::create_maps(Ptr)))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 5, 10, 15])])
+        .setup(|e, c| {
             map_rig(e);
             let this = e.mem.alloc(0x8c);
             e.mem.set_u32(this + 0x18, 0x0ef2_0000);
+            for (bit, slot) in [0x34, 0x30, 0x80, 0x7c].into_iter().enumerate() {
+                if c.word(0) & (1 << bit) != 0 {
+                    let map = object(e, 1);
+                    e.mem.set_u32(this + slot, map);
+                }
+            }
             args![this].to_vec()
         })
         .run()
@@ -593,10 +608,14 @@ fn reload() {
 #[test]
 fn reset() {
     check(entry!(0x00b7_8a70, shadow_programs::reset()))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[0, 1, 2, 3])])
+        .setup(|e, c| {
             rig(e, &[]);
             e.map(0x0120_2000, 0x1000);
-            e.set_global(DIVISOR_012023E0, 3.7f32);
+            e.set_global(
+                DIVISOR_012023E0,
+                [3.7f32, 0.0, -2.0, f32::NAN][c.word(0) as usize],
+            );
             e.set_global(ZERO_011FD958, 7.0f32);
             vec![]
         })

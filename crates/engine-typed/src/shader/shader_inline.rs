@@ -10,9 +10,7 @@ pub(super) use super::bs_shader::assign_pointer as ni_pointer_assign;
 pub(super) use super::bs_shader::clear_pointer as ni_pointer_clear;
 use engine_core::{args, Engine};
 
-/// `BSShader::MakePath` (`00be0c00`, `cdecl`: the HLSL file name, the 0x104-byte path buffer) and
-/// the formatter `00406d00` (`cdecl`: buffer, size, format, then the format's words).
-pub(crate) const MAKE_PATH: u32 = 0x00be_0c00;
+/// The formatter `00406d00` (`cdecl`: buffer, size, format, then the format's words).
 pub(crate) const FORMAT: u32 = 0x0040_6d00;
 /// `BSShader::CompileVertexShaderHLSL` (`00be0fe0`) and `::CompilePixelShaderHLSL` (`00be1750`)
 /// (engine map; `thiscall` on the shader: path, macros, profile, compiled file name; they answer

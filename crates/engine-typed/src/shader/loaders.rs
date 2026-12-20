@@ -10,7 +10,7 @@ use engine_core::{args, Engine};
 
 use super::shader_inline::{
     compile_indexed_or_clear, compile_pixel_block, ni_pointer_assign, ni_pointer_clear,
-    set_up_sources, ShaderBuffers, ShaderSource, COMPILE_VERTEX_SHADER, FORMAT, MAKE_PATH,
+    set_up_sources, ShaderBuffers, ShaderSource, COMPILE_VERTEX_SHADER, FORMAT,
 };
 
 /// The precipitation shader's global vertex shaders (`012005d0`, four `NiPointer`s) and pixel
@@ -89,7 +89,11 @@ pub fn precipitation_vertex_shaders(e: &mut Engine, this: Ptr) {
             let index = u32::try_from(index).expect("four sources");
             let block = frame + source.offset;
             let file = e.mem.u32(block);
-            e.call(MAKE_PATH, &args![file, path]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00be_0c00,
+                super::shader_base::make_path(e, Ptr::new(file), Ptr::new(path))
+            );
             e.call(FORMAT, &args![name, 0x104u32, FORMAT_PRECIP_VERTEX, index]);
             let profile = engine_core::typed_call!(
                 crate::shader::FAMILY,
@@ -142,7 +146,7 @@ pub fn precipitation_pixel_shaders(e: &mut Engine, this: Ptr) {
             let index = u32::try_from(index).expect("two sources");
             let block = frame + source.offset;
             let file = e.mem.u32(block);
-            e.call(MAKE_PATH, &args![file, path]);
+            engine_core::typed_call!(super::FAMILY, 0x00be_0c00, super::shader_base::make_path(e, Ptr::new(file), Ptr::new(path)));
             e.call(FORMAT, &args![name, 0x104u32, FORMAT_PRECIP_PIXEL, index]);
             let profile = engine_core::typed_call!(crate::shader::FAMILY, 0x00b4_f380, crate::shader::manager::pixel_profile(e, crate::word_as(0u32)); words 0u32);
             let shader = e
