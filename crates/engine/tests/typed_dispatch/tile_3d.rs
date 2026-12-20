@@ -273,7 +273,7 @@ fn play() {
         .setup(|e, _| {
             engine(e);
             names(e);
-            let (this, manager) = animated(e);
+            let (this, _) = animated(e);
             let found = sequence(e, 2, 1.0, 0.0);
             let current = sequence(e, 0, 1.0, 0.0);
             e.set(this, Tile3D::pCurrentSequence, Ptr::new(current));
