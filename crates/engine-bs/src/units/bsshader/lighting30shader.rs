@@ -1487,9 +1487,8 @@ pub fn fn_00bbc050(
         }
         return;
     }
-    e.call(
-        0x00bb_c0a4,
-        &args![property, scale, context, pass, material, matrix, flag, transform],
+    fn_00bbc0a4(
+        e, property, scale, context, pass, material, matrix, flag, transform,
     );
 }
 

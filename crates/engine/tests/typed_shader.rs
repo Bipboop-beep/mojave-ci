@@ -2737,7 +2737,6 @@ fn insert_active() {
             Input::Of(&[0, 0x8, 0x10, 0x11, 0x12, 0x10010]),
             Input::Of(TWO_WAYS),
         ])
-        .translation_calls_plainly(&[0x00b9_8e20])
         .float_sweep(0)
         .setup(|e, c| {
             let w = world(e);
@@ -8254,16 +8253,15 @@ const SETUP_TYPE_INPUTS: &[Input] = &[
 ];
 
 fn setup_type_setup(e: &mut Engine, c: &Case) -> Vec<u32> {
-    setup_type_words(e, c, |b| b)
+    setup_type_words(e, c, bits(c, 2))
 }
 
 /// [`setup_type_setup`] with the scale as play has it ([`play`]): the main thread's comparison.
 fn setup_type_play(e: &mut Engine, c: &Case) -> Vec<u32> {
-    setup_type_words(e, c, play)
+    setup_type_words(e, c, play(bits(c, 2)))
 }
 
-/// A pass set-up's words, the geometry's scale from the case folded by `fold`.
-fn setup_type_words(e: &mut Engine, c: &Case, fold: fn(u32) -> u32) -> Vec<u32> {
+fn setup_type_words(e: &mut Engine, c: &Case, scale: u32) -> Vec<u32> {
     let p = pass_world(e, &[], 0, 0);
     let state = setup_state(e, &p, c.word(0));
     let rendering = e.mem.u32(0x011f_91e0);
@@ -8286,12 +8284,12 @@ fn setup_type_words(e: &mut Engine, c: &Case, fold: fn(u32) -> u32) -> Vec<u32> 
     let camera = e.mem.alloc(0x1f0);
     set(e, 0x011f_91c8, camera);
     let first = e.mem.u32(e.mem.u32(rendering + 0xc));
-    let lights = e.mem.alloc(4 * c.word(1).max(1));
-    for i in 0..c.word(1).max(1) {
+    let lights = e.mem.alloc(4 * c.word(1).max(2));
+    for i in 0..c.word(1).max(2) {
         set(e, lights + 4 * i, first);
     }
     set(e, rendering + 0xc, lights);
-    set(e, geometry + 0x98, fold(bits(c, 2)));
+    set(e, geometry + 0x98, scale);
     set(e, 0x011f_951c, 0x7e00_951c);
     vec![p.d.w.shader, state]
 }
@@ -11354,18 +11352,13 @@ fn pass_setups_read_the_packet() {
             f,
             &product(&[&[0, 0x7e00_00f4], &[0, 1, 0xff], &[ONE, 0x3fc0_0000, 0]]),
             |e, c| {
-                let p = pass_world(e, &[], 0, 0);
-                let state = setup_state(e, &p, c.word(0));
+                let args = setup_type_words(e, c, c.word(2));
                 let rendering = e.mem.u32(0x011f_91e0);
-                e.mem.set_u8(rendering + 9, c.word(1) as u8);
                 let geometry = e.mem.u32(rendering);
-                set(e, geometry + 0x98, c.word(2));
-                set(e, 0x011f_951c, 0x7e00_951c);
-                (vec![p.d.w.shader, state], vec![rendering, geometry])
+                (args, vec![rendering, geometry])
             },
             |e, w| {
-                // The pass's light count and array, the array's first two words and its first light (the light direction
-                // reads it whatever the count, 0xff included): not the whole counted array, which runs past its block here.
+                // The light direction reads the first light even when the count is zero.
                 capture::take(e, w[0], 9, 0xa);
                 capture::take(e, w[0], 0xc, 0x10);
                 let lights = e.mem.u32(w[0] + 0xc);

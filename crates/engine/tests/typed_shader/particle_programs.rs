@@ -349,6 +349,8 @@ fn geometry_rig(e: &mut Engine) {
 }
 fn check(diff: Diff) -> Diff {
     diff.control_words(super::ROUNDING_BY_THREAD)
+        // The translation computes the cached particle count inline.
+        .translation_calls_plainly(&[0x00ba_52d0])
         .family_with_doubles(&SHADER)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
