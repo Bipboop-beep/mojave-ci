@@ -114,7 +114,7 @@ mod pool_map_cases {
         fn fn_00aa4b50_matches() {
             Diff::new(entry!(0x00aa_4b50,pool_map::fn_00aa4b50(Ptr, u32) -> Ptr))
                 .family(&BS_CORE)
-                .inputs(&[Input::Flag, Input::Of(&[2, 3])])
+                .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
                 .setup(|e, c| {
                     e.register_double(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
                     let map = e.mem.alloc(0x10);
@@ -129,7 +129,7 @@ mod pool_map_cases {
         fn fn_00aa4bb0_matches() {
             Diff::new(entry!(0x00aa_4bb0,pool_map::fn_00aa4bb0(Ptr, u32) -> Ptr))
                 .family(&BS_CORE)
-                .inputs(&[Input::Flag, Input::Of(&[2, 3])])
+                .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
                 .setup(|e, c| {
                     e.register_double(MEMORY_MANAGER_DEALLOCATE, |_, _| Ret::default());
                     let map = e.mem.alloc(0x10);
@@ -151,7 +151,7 @@ mod pool_map_cases {
         fn fn_00aa4be0_matches() {
             Diff::new(entry!(0x00aa_4be0,pool_map::fn_00aa4be0(u32) -> u32))
                 .family(&BS_CORE)
-                .inputs(&[Input::Of(&[3, 0x100])])
+                .inputs(&[Input::Of(&[3, 5, 6, 0x100])])
                 .setup(|e, c| {
                     e.map(WARNING_FLAGS & !0xfff, 0x1000);
                     e.mem.set_u8(WARNING_FLAGS + c.word(0), 7);
@@ -165,7 +165,7 @@ mod pool_map_cases {
         fn fn_00aa4c10_matches() {
             Diff::new(entry!(0x00aa_4c10,pool_map::fn_00aa4c10(Ptr, u32) -> u32))
                 .family(&BS_CORE)
-                .inputs(&[Input::Of(&[3, 0x100])])
+                .inputs(&[Input::Of(&[3, 5, 6, 0x100])])
                 .setup(|e, c| {
                     e.map(WARNING_FLAGS & !0xfff, 0x1000);
                     e.mem.set_u8(WARNING_FLAGS + c.word(0), 7);
@@ -179,7 +179,7 @@ mod pool_map_cases {
         fn fn_00aa4bf0_matches() {
             Diff::new(entry!(0x00aa_4bf0,pool_map::fn_00aa4bf0(u32, u8) -> u32))
                 .family(&BS_CORE)
-                .inputs(&[Input::Of(&[3, 0x100])])
+                .inputs(&[Input::Of(&[3, 5, 6, 0x100])])
                 .setup(|e, c| {
                     e.map(WARNING_FLAGS & !0xfff, 0x1000);
                     e.mem.set_u8(WARNING_FLAGS + c.word(0), 7);
@@ -193,7 +193,7 @@ mod pool_map_cases {
         fn fn_00aa4c40_matches() {
             Diff::new(entry!(0x00aa_4c40,pool_map::fn_00aa4c40(Ptr, u32) -> u32))
                 .family(&BS_CORE)
-                .inputs(&[Input::Of(&[3, 0x100])])
+                .inputs(&[Input::Of(&[3, 5, 6, 0x100])])
                 .setup(|e, c| {
                     e.map(WARNING_FLAGS & !0xfff, 0x1000);
                     e.mem.set_u8(WARNING_FLAGS + c.word(0), 7);
@@ -201,6 +201,40 @@ mod pool_map_cases {
                 })
                 .run()
                 .assert_same();
+        }
+
+        #[test]
+        fn handler_forwarders_recheck_the_global_after_forwarding() {
+            for typed in [false, true] {
+                let mut e = Engine::new_untyped_for_test();
+                if typed {
+                    e.typed_apply_for_test(&[&BS_CORE], BS_CORE.name);
+                }
+                e.map(HANDLER_011F6388 & !0xfff, 0x1000);
+                // Simulate the handler being uninstalled on the nested call.
+                // With a permanent handler both functions recurse indefinitely.
+                e.set_call_hook(Some(|e, _, returning| {
+                    if !returning && e.call_log.as_ref().unwrap().len() >= 2 {
+                        e.mem.set_u32(HANDLER_011F6388, 0);
+                    }
+                }));
+                for (addr, args, expected) in [
+                    (
+                        0x00aa_4ca0,
+                        vec![0, 1, 2, 0x7f80_1234, 4, 5],
+                        vec![0x4000, 1, 2, 0x7fc0_1234, 4, 5],
+                    ),
+                    (0x00aa_4ce0, vec![0], vec![0x4000]),
+                ] {
+                    e.mem.set_u32(HANDLER_011F6388, 0x4000);
+                    e.call_log = Some(Vec::new());
+                    e.call(addr, &args);
+                    assert_eq!(
+                        e.call_log.take().unwrap(),
+                        vec![(addr, args), (addr, expected)]
+                    );
+                }
+            }
         }
 
         #[test]
