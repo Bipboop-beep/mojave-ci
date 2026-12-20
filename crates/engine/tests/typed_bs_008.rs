@@ -30,9 +30,12 @@ mod zerooverheadheap_cases {
             .setup(|e, _| {
                 let this = heap(e, 0x40);
                 // The free runs with the ZeroOverheadHeap vtable in place.
-                let _object = this.addr();
-                e.register_double(MEMORY_MANAGER_FREE, move |_e, _| Ret::default());
-                let _block = e.get(this, ZeroOverheadHeap::pHeap);
+                let block = e.get(this, ZeroOverheadHeap::pHeap);
+                e.register_double(MEMORY_MANAGER_FREE, move |e, a| {
+                    assert_eq!(e.get(this, ZeroOverheadHeap::vtable), 0x010a_2884);
+                    assert_eq!(a, [0x011f_6238, block, 1]);
+                    Ret::default()
+                });
 
                 args![this].to_vec()
             })
@@ -52,7 +55,8 @@ mod zerooverheadheap_cases {
                 ) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+            .setup(|e, c| {
                 // The acquire takes the lock once.
                 e.register(SPIN_LOCK_ENTER, |e, a| {
                     e.mem.set_u32(a[0], 0x77);
@@ -61,9 +65,12 @@ mod zerooverheadheap_cases {
                     Ret::default()
                 });
                 let this = heap(e, 0x40);
-                let _base = e.get(this, ZeroOverheadHeap::pHeap);
-
-                args![this, 0x10u32, 0u32].to_vec()
+                match c.word(0) {
+                    1 => e.set(this, ZeroOverheadHeap::pHeap, 0),
+                    2 => e.set(this, ZeroOverheadHeap::lockCount, 1),
+                    _ => {}
+                }
+                args![this, if c.word(0) == 3 { 0x3cu32 } else { 0x10 }, 0u32].to_vec()
             })
             .goes_by_address(&[0x0040_fbf0])
             .run()
@@ -96,10 +103,11 @@ mod zerooverheadheap_cases {
                 ) -> bool
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 4, 0x40])])
+            .setup(|e, c| {
                 let this = heap(e, 0x40);
                 let base = e.get(this, ZeroOverheadHeap::pHeap);
-                args![this, base + 4].to_vec()
+                args![this, base + c.word(0)].to_vec()
             })
             .run()
             .assert_same();
@@ -126,7 +134,8 @@ mod zerooverheadheap_cases {
                 )
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 let this = heap(e);
                 e.register(0x8004, |_, _| 0x1234u32.into_ret());
                 e.set(this, ZeroOverheadHeap::iSize, 0x1000);
@@ -137,7 +146,7 @@ mod zerooverheadheap_cases {
                 for i in 0..14 {
                     e.mem.set_u32(stats + 4 * i, 0xdead_beef);
                 }
-                args![this, stats, 0u32].to_vec()
+                args![this, if c.word(0) == 0 { 0 } else { stats }, 0u32].to_vec()
             })
             .run()
             .assert_same();
@@ -150,11 +159,16 @@ mod zerooverheadheap_cases {
                 zerooverheadheap::fn_00aa7700(Ptr<ZeroOverheadHeap>, u32) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 let this = heap(e);
-                e.register(0x8008, |_e, a| (a[2] + 0x10).into_ret());
+                e.register(0x8008, |e, a| {
+                    assert_eq!(e.mem.u32(a[1]), 0);
+                    (a[2] + 0x10).into_ret()
+                });
                 let stream = e.mem.alloc(4);
                 e.mem.set_u32(stream, 0x7000);
+                let stream = if c.word(0) == 0 { 0 } else { stream };
 
                 args![this, stream].to_vec()
             })
@@ -169,11 +183,16 @@ mod zerooverheadheap_cases {
                 zerooverheadheap::fn_00aa7740(Ptr<ZeroOverheadHeap>, u32, u32) -> u32
             ))
             .family(&BS_CORE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 let this = heap(e);
-                e.register(0x8008, |_e, a| (a[2] + 0x10).into_ret());
+                e.register(0x8008, |e, a| {
+                    assert_eq!(e.mem.u32(a[1]), 0);
+                    (a[2] + 0x10).into_ret()
+                });
                 let stream = e.mem.alloc(4);
                 e.mem.set_u32(stream, 0x7000);
+                let stream = if c.word(0) == 0 { 0 } else { stream };
 
                 args![this, stream, 9u32].to_vec()
             })
@@ -422,11 +441,15 @@ mod bsblastnode_cases {
         #[test]
         fn fn_00c4ac00_matches() {
             Diff::new(entry!(0x00c4_ac00,bsblastnode::fn_00c4ac00() -> Ptr))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     e.register(OPERATOR_NEW, |e, a| Ret {
                         eax: e.mem.alloc(a[0]),
                         ..Ret::default()
                     });
+                    if c.word(0) == 0 {
+                        e.register(OPERATOR_NEW, |_, _| Ret::default());
+                    }
                     e.register(RANGE_NODE_CONSTRUCTOR, |_, _| Ret::default());
                     e.register(RANGE_NODE_COPY_MEMBERS, |_, _| Ret::default());
                     args![].to_vec()
@@ -440,14 +463,22 @@ mod bsblastnode_cases {
         fn bs_blast_node_create_clone_matches() {
             Diff::new(entry!(0x00c4_aa40,bsblastnode::bs_blast_node_create_clone(Ptr, Ptr) -> Ptr))
                 .goes_by_address(&[0x00c4_aae0])
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     e.register(OPERATOR_NEW, |e, a| Ret {
                         eax: e.mem.alloc(a[0]),
                         ..Ret::default()
                     });
+                    if c.word(0) == 0 {
+                        e.register(OPERATOR_NEW, |_, _| Ret::default());
+                    }
                     e.register(RANGE_NODE_CONSTRUCTOR, |_, _| Ret::default());
-                    e.register(RANGE_NODE_COPY_MEMBERS, |_, _| Ret::default());
-                    let _made = e.call(0x00c4ac00, &args![]).u32();
+
+                    let allocated = c.word(0) != 0;
+                    e.register_double(RANGE_NODE_COPY_MEMBERS, move |_, a| {
+                        assert_eq!(a[1] != 0, allocated);
+                        Ret::default()
+                    });
 
                     args![0x5000u32, 0x6000u32].to_vec()
                 })
@@ -500,8 +531,10 @@ mod bsblastnode_cases {
         #[test]
         fn fn_00c4ab80_matches() {
             Diff::new(entry!(0x00c4_ab80,bsblastnode::fn_00c4ab80(Ptr, Ptr) -> bool))
-                .setup(|e, _| {
-                    e.register(RANGE_NODE_REGISTER_STREAMABLES, |_, _| word(0x1234_5600));
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2])])
+                .setup(|e, c| {
+                    let result = 0x1234_5600 | c.word(0);
+                    e.register_double(RANGE_NODE_REGISTER_STREAMABLES, move |_, _| word(result));
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
                 .goes_by_address(&[0x00c4_52c0])
@@ -1323,11 +1356,15 @@ mod bsdamagestage1_cases {
         #[test]
         fn fn_00c4b0c0_matches() {
             Diff::new(entry!(0x00c4_b0c0,bsdamagestage1::fn_00c4b0c0() -> Ptr))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     e.register(OPERATOR_NEW, |e, a| Ret {
                         eax: e.mem.alloc(a[0]),
                         ..Ret::default()
                     });
+                    if c.word(0) == 0 {
+                        e.register(OPERATOR_NEW, |_, _| Ret::default());
+                    }
                     e.register(RANGE_NODE_CONSTRUCTOR, |_, _| Ret::default());
                     e.register(RANGE_NODE_COPY_MEMBERS, |_, _| Ret::default());
                     args![].to_vec()
@@ -1343,14 +1380,22 @@ mod bsdamagestage1_cases {
                 entry!(0x00c4_af00,bsdamagestage1::bs_damage_stage_create_clone(Ptr, Ptr) -> Ptr),
             )
             .goes_by_address(&[0x00c4_afa0])
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 e.register(OPERATOR_NEW, |e, a| Ret {
                     eax: e.mem.alloc(a[0]),
                     ..Ret::default()
                 });
+                if c.word(0) == 0 {
+                    e.register(OPERATOR_NEW, |_, _| Ret::default());
+                }
                 e.register(RANGE_NODE_CONSTRUCTOR, |_, _| Ret::default());
-                e.register(RANGE_NODE_COPY_MEMBERS, |_, _| Ret::default());
-                let _made = e.call(0x00c4b0c0, &args![]).u32();
+
+                let allocated = c.word(0) != 0;
+                e.register_double(RANGE_NODE_COPY_MEMBERS, move |_, a| {
+                    assert_eq!(a[1] != 0, allocated);
+                    Ret::default()
+                });
 
                 args![0x5000u32, 0x6000u32].to_vec()
             })
@@ -1381,10 +1426,12 @@ mod bsdamagestage1_cases {
                 bsdamagestage1::bs_damage_stage_update_downward_pass(Ptr, u32, u32)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
                 e.register(NI_NODE_UPDATE_DOWNWARD_PASS, |_, _| Ret::default());
                 e.register(NI_NODE_UPDATE_SELECTED_DOWNWARD_PASS, |_, _| Ret::default());
                 let this = e.mem.alloc(0xb0);
+                e.mem.set_u32(this + 0x30, c.word(0));
                 args![this, 7u32, 8u32].to_vec()
             })
             .goes_by_address(&[0x00a5_dd70])
@@ -1399,11 +1446,13 @@ mod bsdamagestage1_cases {
                 bsdamagestage1::bs_damage_stage_update_selected_downward_pass(Ptr, u32, u32)
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
                 e.register(NI_NODE_UPDATE_DOWNWARD_PASS, |_, _| Ret::default());
                 e.register(NI_NODE_UPDATE_SELECTED_DOWNWARD_PASS, |_, _| Ret::default());
                 let this = e.mem.alloc(0xb0);
                 e.call(0x00c4b150, &args![this, 7u32, 8u32]);
+                e.mem.set_u32(this + 0x30, c.word(0));
                 args![this, 7u32, 8u32].to_vec()
             })
             .goes_by_address(&[0x00a5_ded0])
@@ -1443,8 +1492,10 @@ mod bsdamagestage1_cases {
         #[test]
         fn fn_00c4b040_matches() {
             Diff::new(entry!(0x00c4_b040,bsdamagestage1::fn_00c4b040(Ptr, Ptr) -> bool))
-                .setup(|e, _| {
-                    e.register(RANGE_NODE_REGISTER_STREAMABLES, |_, _| word(0x1234_5600));
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2])])
+                .setup(|e, c| {
+                    let result = 0x1234_5600 | c.word(0);
+                    e.register_double(RANGE_NODE_REGISTER_STREAMABLES, move |_, _| word(result));
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
                 .goes_by_address(&[0x00c4_52c0])
@@ -1471,10 +1522,12 @@ mod bsdamagestage1_cases {
                 0x00c4_b1d0,
                 bsdamagestage1::bs_damage_stage_update_rigid_downward_pass(Ptr, u32, u32)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
                 e.register(NI_NODE_UPDATE_RIGID_DOWNWARD_PASS, |_, _| Ret::default());
                 let this = e.mem.alloc(0x40);
 
+                e.mem.set_u32(this + 0x30, c.word(0));
                 args![this, 7u32, 8u32].to_vec()
             })
             .goes_by_address(&[0x00a5_e1f0])
@@ -1530,8 +1583,12 @@ mod bsdebrisnode_cases {
                 ) -> Ptr<BSDebrisNode>
             ))
             .goes_by_address(&[0x00c4_ad40])
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 test_engine(e);
+                if c.word(0) == 0 {
+                    e.register(ALLOCATE, |_, _| Ret::default());
+                }
                 let this: Node = e.new_object();
 
                 args![this, 0x55u32].to_vec()
@@ -1643,13 +1700,14 @@ mod bsdebrisnode_cases {
                 0x00c4_ade0,
                 bsdebrisnode::fn_00c4ade0(Ptr<BSDebrisNode>, Ptr) -> bool
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0x7700, 0x7702])])
+            .setup(|e, c| {
                 test_engine(e);
                 e.register(BS_RANGE_NODE_METHOD_00C452C0, |_, a| Ret {
                     eax: a[1],
                     ..Ret::default()
                 });
-                args![0u32, 0x7702u32].to_vec()
+                args![0u32, c.word(0)].to_vec()
             })
             .goes_by_address(&[0x00c4_52c0])
             .run()
@@ -1678,8 +1736,12 @@ mod bsdebrisnode_cases {
         #[test]
         fn fn_00c4ae60_matches() {
             Diff::new(entry!(0x00c4_ae60,bsdebrisnode::fn_00c4ae60() -> Ptr<BSDebrisNode>))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     test_engine(e);
+                    if c.word(0) == 0 {
+                        e.register(ALLOCATE, |_, _| Ret::default());
+                    }
                     args![].to_vec()
                 })
                 .goes_by_address(&[0x00aa_13e0, 0x00c4_50d0])
@@ -1794,16 +1856,75 @@ mod bsdecalpvextradata_cases {
 
         #[test]
         fn bs_decal_placement_vector_extra_data_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00c6_4610,bsdecalpvextradata::bs_decal_placement_vector_extra_data_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&SCENE).setup(|e,_|{
+            Diff::new(entry!(0x00c6_4610,
+ bsdecalpvextradata::bs_decal_placement_vector_extra_data_scalar_deleting_destructor(Ptr, u32) -> Ptr))
+ .family(&SCENE).inputs(&[engine_core::typed::diff::Input::Flag])
+ .setup(|e,c|{
+ engine(e);
+ let this=e.mem.alloc(0x40);
+ e.mem.set_u32(this+0x14,0x5000);
+ e.mem.set_u32(this+0x1c,0x6000);
+ args![this,c.word(0)].to_vec()
+ }).goes_by_address(&[0x00a7_b300,0x00c6_4710,0x00aa_1460]).run().assert_same();
+        }
+        #[test]
+        fn failed_decal_clone_still_calls_copy() {
+            Diff::new(entry!(
+                0x00c6_4060,
+                bsdecalpvextradata::bs_decal_placement_vector_extra_data_create_clone(
+                    Ptr<BSDecalPlacementVectorExtraData>,
+                    Ptr,
+                )
+                    -> Ptr<
+                    BSDecalPlacementVectorExtraData,
+                >
+            ))
+            .setup(|e, _| {
+                e.register(OPERATOR_NEW, |_, _| Ret::default());
+                e.register(0x00c6_40f0, |_, a| {
+                    assert_eq!(&a[1..], &[0, 0x700]);
+                    Ret::default()
+                });
+                vec![source(e), 0x700]
+            })
+            .goes_by_address(&[0x00aa_13e0, 0x00c6_40f0])
+            .run()
+            .assert_same();
+        }
 
-        engine(e);
-        let this = e.mem.alloc(0x40);
-        e.mem.set_u32(this + 0x14, 0x5000);
-        e.mem.set_u32(this + 0x1c, 0x6000);
-args![this, 0u32].to_vec()
-}).goes_by_address(&[0x00a7_b300])
-.goes_by_address(&[0x00c6_4710])
-.run().assert_same();
+        #[test]
+        fn decal_copy_reloads_group_between_vectors() {
+            Diff::new(entry!(
+                0x00c6_40f0,
+                bsdecalpvextradata::bs_decal_placement_vector_extra_data_copy_members(
+                    Ptr<BSDecalPlacementVectorExtraData>,
+                    Ptr<BSDecalPlacementVectorExtraData>,
+                    Ptr,
+                )
+            ))
+            .family(&SCENE)
+            .setup(|e, _| {
+                engine(e);
+                let this = source(e);
+                let clone = e.mem.alloc(0x40 + GROUP_SIZE);
+                let redirected = e.mem.alloc(GROUP_SIZE);
+                let group = e.mem.u32(this + 0x14);
+                // The destination position overlaps its group slot. The normal goes to the replacement.
+                e.mem.set_u32(group + 4, redirected);
+                let mut first = true;
+                e.register_double(MEMORY_MANAGER_ALLOCATE, move |e, _| {
+                    if first {
+                        first = false;
+                        return (clone + 0x10).into_ret();
+                    }
+                    assert_eq!(e.mem.u32(redirected + 0x64), 0x1018);
+                    e.mem.alloc(GROUP_SIZE).into_ret()
+                });
+                vec![this, clone, 0x700]
+            })
+            .goes_by_address(&[0x00a9_9c40, 0x00c6_4640])
+            .run()
+            .assert_same();
         }
 
         #[test]
@@ -1842,16 +1963,39 @@ args![this, 0u32].to_vec()
                 )
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, c| {
                 engine(e);
                 let this = e.mem.alloc(0x40);
-                // The group count is 2; each group holds 3 points.
+                let groups = c.word(0) as u16;
+                if groups == 1 {
+                    e.register(MEMORY_MANAGER_ALLOCATE, |_, _| Ret::default());
+                }
                 e.register_double(READ_WORD16, move |e, a| {
-                    let value = if a[1] == this + 0x10 { 2 } else { 3 };
+                    if a[1] == 0 {
+                        // The stream callback can recover a missing group before the point reads.
+                        let replacement = e.mem.alloc(GROUP_SIZE);
+                        e.mem.set_u16(replacement, 1);
+                        e.mem.set_u32(this + 0x14, replacement);
+                        return Ret::default();
+                    }
+                    let value = if a[1] == this + 0x10 { groups } else { 3 };
                     e.mem.set_u16(a[1], value);
                     Ret::default()
                 });
-                e.register(READ_FLOATS, |_, _| Ret::default());
+                let mut call = 0;
+                e.register_double(READ_FLOATS, move |e, a| {
+                    if call == 0 {
+                        let replacement = e.mem.alloc(GROUP_SIZE);
+                        e.mem.set_u16(replacement, 2);
+                        e.mem.set_u32(this + 0x14, replacement);
+                    } else if call == 1 {
+                        assert_eq!(a[1], e.mem.u32(this + 0x14) + 0x64);
+                        assert_eq!(a[2], 6);
+                    }
+                    call += 1;
+                    Ret::default()
+                });
                 args![this, 0x900u32].to_vec()
             })
             .goes_by_address(&[0x00a9_9d30, 0x00a3_0370, 0x00a4_1770])
@@ -1864,9 +2008,10 @@ args![this, 0u32].to_vec()
         fn fn_00c64530_matches() {
             Diff::new(entry!(0x00c6_4530,bsdecalpvextradata::fn_00c64530() -> Ptr))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     engine(e);
-                    let block = e.mem.alloc(0x40);
+                    let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x40) };
                     e.register_double(OPERATOR_NEW, move |_, _| block.into_ret());
                     args![].to_vec()
                 })
@@ -1894,16 +2039,23 @@ args![this, 0u32].to_vec()
                     Ptr,
                 )
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2])])
+            .setup(|e, c| {
                 e.register(BASE_SAVE_BINARY, |_, _| Ret::default());
                 e.register(SAVE_WORD16, |_, _| Ret::default());
-                e.register(SAVE_FLOATS, |_, _| Ret::default());
+
                 let this = e.mem.alloc(0x40);
                 let first = e.mem.alloc(0xc4);
                 let second = e.mem.alloc(0xc4);
                 e.mem.set_u16(first, 2);
                 e.mem.set_u16(second, 5);
-                e.mem.set_u16(this + 0x10, 2);
+                e.mem.set_u16(this + 0x10, c.word(0) as u16);
+                e.register_double(SAVE_FLOATS, move |e, a| {
+                    if a[1] == first + 4 {
+                        e.mem.set_u32(this + 0x14, second);
+                    }
+                    Ret::default()
+                });
                 e.mem.set_u32(this + 0x14, first);
                 e.mem.set_u32(this + 0x18, second);
 
@@ -1931,10 +2083,12 @@ args![this, 0u32].to_vec()
         fn fn_00c64500_matches() {
             Diff::new(entry!(0x00c6_4500,bsdecalpvextradata::fn_00c64500(Ptr, Ptr) -> u32))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0x100, 0x101])])
+                .setup(|e, c| {
                     e.register(BASE_IS_EQUAL, |_, a| word(a[1] & 0xff));
 
-                    e.register(BASE_REGISTER_STREAMABLES, |_, _| word(0x100));
+                    let result = c.word(0);
+                    e.register_double(BASE_REGISTER_STREAMABLES, move |_, _| word(result));
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
                 .goes_by_address(&[0x00a8_9ae0])

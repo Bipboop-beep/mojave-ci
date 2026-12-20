@@ -93,8 +93,8 @@ pub fn fn_00c63b40(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(object, DECAL_PLACEMENT_VECTOR_VTABLE);
     for index in 0..8 {
         let slot = object + 0x14 + 4 * index;
-        let group = e.mem.u32(slot);
-        if group != 0 {
+        if e.mem.u32(slot) != 0 {
+            let group = e.mem.u32(slot);
             e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER, group]);
         }
         e.mem.set_u32(slot, 0);
@@ -147,9 +147,9 @@ pub fn bs_decal_placement_vector_extra_data_copy_members(
         e.mem.set_u16(target, points);
         let mut point = 0i32;
         while point < i32::from(e.mem.u16(e.mem.u32(this.addr() + offset))) {
-            let source = e.mem.u32(this.addr() + offset);
-            let target = e.mem.u32(clone.addr() + offset);
             for base in [0x4u32, 0x64] {
+                let source = e.mem.u32(this.addr() + offset);
+                let target = e.mem.u32(clone.addr() + offset);
                 let at = base.wrapping_add((point as u32).wrapping_mul(12));
                 for word in 0..3 {
                     let value = e.mem.u32(source.wrapping_add(at + 4 * word));
@@ -207,12 +207,14 @@ pub fn bs_decal_placement_vector_extra_data_load_binary(
         e.call(READ_WORD16, &args![stream, group]);
         let group = e.mem.u32(this.addr() + offset);
         let count = u32::from(e.mem.u16(group));
+        let group = e.mem.u32(this.addr() + offset);
         e.call(
             READ_FLOATS,
             &args![stream, group.wrapping_add(4), count.wrapping_mul(3)],
         );
         let group = e.mem.u32(this.addr() + offset);
         let count = u32::from(e.mem.u16(group));
+        let group = e.mem.u32(this.addr() + offset);
         e.call(
             READ_FLOATS,
             &args![stream, group.wrapping_add(0x64), count.wrapping_mul(3)],
@@ -282,12 +284,14 @@ pub fn bs_decal_placement_vector_extra_data_save_binary(
         e.call(SAVE_WORD16, &args![stream, group]);
         let group = e.mem.u32(slot);
         let vertices = u32::from(e.mem.u16(group));
+        let group = e.mem.u32(slot);
         e.call(
             SAVE_FLOATS,
             &args![stream, group + 4, vertices.wrapping_mul(3)],
         );
         let group = e.mem.u32(slot);
         let vertices = u32::from(e.mem.u16(group));
+        let group = e.mem.u32(slot);
         e.call(
             SAVE_FLOATS,
             &args![stream, group + 0x64, vertices.wrapping_mul(3)],
