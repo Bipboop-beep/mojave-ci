@@ -14,10 +14,7 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 pub fn setup(e: &mut Engine, this: Ptr, growth: u32) {
     let base = this.addr();
     let block = e
-        .call(
-            shader_inline::MEMORY_ALLOCATE,
-            &args![shader_inline::MEMORY_MANAGER, 0xcu32],
-        )
+        .call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, 0xcu32])
         .u32();
     if block != 0 {
         e.mem.set_u32(block + 4, growth);

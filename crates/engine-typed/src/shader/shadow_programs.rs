@@ -2178,35 +2178,6 @@ const PIXEL_LAYOUT: LoaderFrame = LoaderFrame {
     pixel: true,
 };
 
-const PASS_CREATORS_ALWAYS: [u32; 10] = [
-    0x00be_b070,
-    0x00be_22b0,
-    0x00be_39e0,
-    0x00be_7420,
-    0x00be_78e0,
-    0x00be_7f40,
-    0x00be_8960,
-    0x00be_8fb0,
-    0x00be_9920,
-    0x00be_ac70,
-];
-
-const PASS_CREATORS_MODEL_2: [u32; 13] = [
-    0x00bf_66c0,
-    0x00be_bd20,
-    0x00bf_0720,
-    0x00bf_8f70,
-    0x00bf_96b0,
-    0x00bf_bf60,
-    0x00bf_c860,
-    0x00c0_1020,
-    0x00c0_17c0,
-    0x00c0_1c20,
-    0x00c0_1f60,
-    0x00c0_0be0,
-    0x00c0_2340,
-];
-
 const PASS_TABLE_011FDFF8: u32 = 0x011f_dff8;
 
 const PASS_TABLE_END_011FEBD4: u32 = 0x011f_ebd4;
@@ -2516,9 +2487,16 @@ pub fn load_pixel(e: &mut Engine, this: Ptr) {
 pub fn load(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.vcall(base, 0x144, &args![]);
-    for creator in PASS_CREATORS_ALWAYS {
-        e.call(creator, &args![]);
-    }
+    typed_call!(FAMILY, 0x00be_b070, super::static_pass::setup_beb070(e));
+    typed_call!(FAMILY, 0x00be_22b0, super::static_pass::setup_be22b0(e));
+    typed_call!(FAMILY, 0x00be_39e0, super::static_pass::setup_be39e0(e));
+    typed_call!(FAMILY, 0x00be_7420, super::static_pass::setup_be7420(e));
+    typed_call!(FAMILY, 0x00be_78e0, super::static_pass::setup_be78e0(e));
+    typed_call!(FAMILY, 0x00be_7f40, super::static_pass::setup_be7f40(e));
+    typed_call!(FAMILY, 0x00be_8960, super::static_pass::setup_be8960(e));
+    typed_call!(FAMILY, 0x00be_8fb0, super::static_pass::setup_be8fb0(e));
+    typed_call!(FAMILY, 0x00be_9920, super::static_pass::setup_be9920(e));
+    typed_call!(FAMILY, 0x00be_ac70, super::static_pass::setup_beac70(e));
     if e.global::<i32>(SHADER_MODEL_011F91C0) < 2 {
         typed_call!(
             FAMILY,
@@ -2527,9 +2505,19 @@ pub fn load(e: &mut Engine, this: Ptr) {
         );
         return;
     }
-    for creator in PASS_CREATORS_MODEL_2 {
-        e.call(creator, &args![]);
-    }
+    typed_call!(FAMILY, 0x00bf_66c0, super::static_pass::setup_bf66c0(e));
+    typed_call!(FAMILY, 0x00be_bd20, super::static_pass::setup_bebd20(e));
+    typed_call!(FAMILY, 0x00bf_0720, super::static_pass::setup_bf0720(e));
+    typed_call!(FAMILY, 0x00bf_8f70, super::static_pass::setup_bf8f70(e));
+    typed_call!(FAMILY, 0x00bf_96b0, super::static_pass::setup_bf96b0(e));
+    typed_call!(FAMILY, 0x00bf_bf60, super::static_pass::setup_bfbf60(e));
+    typed_call!(FAMILY, 0x00bf_c860, super::static_pass::setup_bfc860(e));
+    typed_call!(FAMILY, 0x00c0_1020, super::static_pass::setup_c01020(e));
+    typed_call!(FAMILY, 0x00c0_17c0, super::static_pass::setup_c017c0(e));
+    typed_call!(FAMILY, 0x00c0_1c20, super::static_pass::setup_c01c20(e));
+    typed_call!(FAMILY, 0x00c0_1f60, super::static_pass::setup_c01f60(e));
+    typed_call!(FAMILY, 0x00c0_0be0, super::static_pass::setup_c00be0(e));
+    typed_call!(FAMILY, 0x00c0_2340, super::static_pass::setup_c02340(e));
 }
 
 // Typed from 00b78a40

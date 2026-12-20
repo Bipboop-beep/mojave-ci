@@ -1021,7 +1021,7 @@ fn water_state(e: &mut Engine, slot: u32, state: u32, value: u32) {
     pass_render_state(e, pass, state, value);
 }
 
-fn move_words_up(e: &mut Engine, destination: u32, source: u32, count: u32) {
+pub(super) fn move_words_up(e: &mut Engine, destination: u32, source: u32, count: u32) {
     for index in 0..count {
         let word = e.mem.u32(source + 4 * index);
         e.mem.set_u32(destination + 4 * index, word);

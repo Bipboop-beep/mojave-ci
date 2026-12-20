@@ -1241,12 +1241,7 @@ fn assign_member(e: &mut Engine, member: u32, object: u32) {
     e.call(IMPORT_INTERLOCKED_INCREMENT, &args![object.wrapping_add(4)]);
 }
 
-fn copy_words(e: &mut Engine, destination: u32, source: u32, count: u32) {
-    for index in 0..count {
-        let word = e.mem.u32(source + 4 * index);
-        e.mem.set_u32(destination + 4 * index, word);
-    }
-}
+use super::water_programs::move_words_up;
 
 fn release_shared(e: &mut Engine) {
     for index in 0..57u32 {
@@ -1272,11 +1267,11 @@ fn release_shared(e: &mut Engine) {
             *word,
         );
     }
-    copy_words(e, CONSTANTS_012010F0 + 0x10, CONSTANTS_012010F0, 0x28c);
+    move_words_up(e, CONSTANTS_012010F0 + 0x10, CONSTANTS_012010F0, 0x28c);
     for (index, word) in color.iter().enumerate() {
         e.set_global::<u32>(AMBIENT_01201B30 + 4 * u32::try_from(index).unwrap(), *word);
     }
-    copy_words(e, AMBIENT_01201B30 + 0x10, AMBIENT_01201B30, 0xf8);
+    move_words_up(e, AMBIENT_01201B30 + 0x10, AMBIENT_01201B30, 0xf8);
 }
 
 fn write_sources(e: &mut Engine, first: u32, sources: &[&[u32]]) {
