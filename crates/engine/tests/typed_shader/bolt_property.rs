@@ -123,7 +123,7 @@ fn bolt(e: &mut Engine, bolts: i32, per_bolt: i32) -> Ptr<BoltShaderProperty> {
 }
 
 fn set_segment(e: &mut Engine, this: Ptr<BoltShaderProperty>, index: i32, xyz: [f32; 3]) {
-    let at = segment(e, this, index);
+    let at = e.get(this, BoltShaderProperty::pSegmentData) + 0x10 * index.cast_unsigned();
     for (i, value) in xyz.iter().enumerate() {
         e.mem.set_f32(at + 4 * i as u32, *value);
     }
