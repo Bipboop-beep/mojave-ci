@@ -318,7 +318,7 @@ pub fn fn_00653e50(e: &mut Engine, node: u32, kind: u32) {
             let clone = e.call(CLONE, &args![theirs, process]).u32();
             let word = e.call(SHADER_WORD_006546E0, &args![own]).u32();
             e.call(SET_SHADER_WORD_00539F20, &args![clone, word]);
-            fn_00654640(e, Ptr::new(geometry), own);
+            e.call(0x0065_4640, &args![geometry, own]);
             e.call(ATTACH_PROPERTY, &args![geometry, clone]);
             let word = e.call(CHILD_WORD_004030B0, &args![child]).u32();
             e.call(SET_WORD_00874460, &args![geometry, word]);

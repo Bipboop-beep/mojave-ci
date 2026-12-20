@@ -864,11 +864,19 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
         {
             let mut extra = 0.0f64;
             if weapon_form != 0 {
-                extra = f64::from(e.call(0x0064_5c20, &args![weapon_form]).u16());
+                extra = f64::from(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_5c20,
+                    crate::forms::unplaced_a_009::weapon_critical_damage(e, crate::word_as(weapon_form))
+                ));
             } else {
                 let unarmed = e.mem.u32(UNARMED_WEAPON);
                 if unarmed != 0 {
-                    extra = f64::from(e.call(0x0064_5c20, &args![unarmed]).u16());
+                    extra = f64::from(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0064_5c20,
+                        crate::forms::unplaced_a_009::weapon_critical_damage(e, crate::word_as(unarmed))
+                    ));
                 }
             }
             damage = x87_store32(x87_add(x87_load32(damage), extra));

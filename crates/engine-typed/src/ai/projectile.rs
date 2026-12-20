@@ -8916,7 +8916,11 @@ fn damage_collidee(
             0x0047_6c90,
             crate::scene::frame::word_at_f8(e, crate::word_as(this))
         );
-        bonus = e.call(0x0064_5c20, &args![weapon]).u16() as f32;
+        bonus = typed_call!(
+            crate::forms::FAMILY,
+            0x0064_5c20,
+            crate::forms::unplaced_a_009::weapon_critical_damage(e, crate::word_as(weapon))
+        ) as f32;
     }
     let damage = to_float(
         f64::from(typed_call!(

@@ -151,7 +151,6 @@ pub fn setup_passes(e: &mut Engine, this: Ptr, geometry: u32) -> u32 {
 
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const USE_PROPERTY: u32 = 0x0065_4640;
 /// The thread block's allocation context (+0x2b4).
 const TLS_CONTEXT: u32 = 0x2b4;
 /// `iShader` +0x58, `iShaderPropertyType` +0x1c, the depth bias +0x5c and the first flags word
@@ -292,7 +291,15 @@ pub fn setup_geometry(e: &mut Engine, this: Ptr, geometry: u32) -> bool {
         )
     );
     if property != 0 {
-        e.call(USE_PROPERTY, &args![geometry, property]);
+        typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_4640,
+            crate::facegen::unplaced_a_009::replace_property_holder(
+                e,
+                crate::word_as(geometry),
+                crate::word_as(property)
+            )
+        );
     }
     set_up != 0
 }

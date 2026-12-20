@@ -12832,11 +12832,6 @@ const FLOAT_0_875: u32 = 0x0108_4d20;
 /// `ActorValueOwner::GetClampedActorFloatValue` (Xbox PDB): thiscall on the
 /// owner at `actor + 0xa4`, takes the actor value; returns a `float`.
 const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
-/// `00642e80`: cdecl, a `float` height to the formula's size class.
-const HEIGHT_CLASS: u32 = 0x0064_2e80;
-/// `00642ed0`: cdecl, the detection formula (25 words); returns the
-/// detection level.
-const DETECTION_FORMULA: u32 = 0x0064_2ed0;
 /// Actor value number whose clamped value is the detecting actor's
 /// perception.
 const ACTOR_VALUE_PERCEPTION: u32 = 6;
@@ -13385,7 +13380,11 @@ fn detection_level_against_actor(
     )
     .into_ret()
     .f32();
-    let height_class = e.call(HEIGHT_CLASS, &args![height]).u32();
+    let height_class = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_2e80,
+        crate::forms::unplaced_a_009::divide_above_threshold(e, height)
+    ) as u32;
     e.mem.set_f32(scratch + 0x0c, 0.0);
     e.mem.set_f32(scratch + 0x10, 0.0);
     e.mem.set_f32(scratch + 0x14, 0.0);
@@ -13473,9 +13472,38 @@ fn detection_level_against_actor(
         None
     };
     let formula = |e: &mut Engine| {
-        e.call(
-            DETECTION_FORMULA,
-            &args![
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_2ed0,
+            crate::forms::unplaced_a_009::calculate_detection_level(
+                e,
+                crate::word_as(own_perception as u32),
+                crate::word_as(other_stealth as u32),
+                crate::word_as(line_flag as u32),
+                crate::word_as(seen_now),
+                distance,
+                crate::word_as(sneak_bonus as u32),
+                0,
+                crate::word_as(stealth_flag as u32),
+                crate::word_as(armor_value),
+                crate::word_as(byte_4938e0 as u32),
+                crate::word_as(other_moving as u32),
+                crate::word_as(other_running as u32),
+                crate::word_as(this_flag_1ac as u32),
+                crate::word_as(this_in_combat as u32),
+                crate::word_as(word_472380),
+                crate::word_as(height_class),
+                crate::word_as(cell_flag_clear as u32),
+                crate::word_as(group_member_other as u32),
+                crate::word_as(package_int),
+                crate::word_as(scratch + 0x0c),
+                crate::word_as(scratch + 0x10),
+                crate::word_as(scratch + 0x14),
+                crate::word_as(this_word),
+                crate::word_as(other_word),
+                crate::word_as(armor_bonus as u32),
+            );
+            words
                 own_perception as u32,
                 other_stealth as u32,
                 line_flag as u32,
@@ -13501,9 +13529,7 @@ fn detection_level_against_actor(
                 this_word,
                 other_word,
                 armor_bonus as u32
-            ],
         )
-        .i32()
     };
     result = match forced {
         None => formula(e),

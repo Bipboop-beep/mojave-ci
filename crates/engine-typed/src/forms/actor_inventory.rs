@@ -171,7 +171,6 @@ const ADDING_DAMAGED_THROWING_WEAPON: u32 = 0x0102_0810;
 const ADDING_FULL_HEALTH_ARMOR: u32 = 0x0102_07d0;
 const ADDING_FULL_HEALTH_WEAPON: u32 = 0x0102_0860;
 const ADDRESS_OF_4: u32 = 0x0071_7e50;
-const APPLY_FACE_PARAMS: u32 = 0x0065_5fa0;
 const ARMOR_BIPED_MODEL: u32 = 0x70;
 const ARMOR_BIPED_MODEL_FORM: u32 = 0x70;
 const ATTRIBUTES_GET_SEVENTH: u32 = 0x005f_1230;
@@ -9135,7 +9134,16 @@ pub fn tesnpc_init_values(e: &mut Engine, this: Ptr<TESNPC>, extra_divisor: bool
         let (index, from_table) = e.with_stack(8, |e, slot| {
             e.mem.set_i32(slot.addr(), -1);
             e.mem.set_f32(slot.addr() + 4, 0.0);
-            e.call(0x0064_3bf0, &args![actor_value, slot, slot.addr() + 4]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0064_3bf0,
+                crate::forms::unplaced_a_009::read_setting_table_row(
+                    e,
+                    crate::word_as(actor_value),
+                    slot,
+                    crate::word_as(slot.addr() + 4)
+                )
+            );
             (e.mem.i32(slot.addr()), e.mem.f32(slot.addr() + 4))
         });
         value = from_table;
@@ -9742,9 +9750,25 @@ pub fn rebuild_head(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
         );
         e.mem.set_u8(block + 0xd4, texture_flag);
         let biped = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x1c4));
-        e.call(APPLY_FACE_PARAMS, &args![biped, params]);
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_5fa0,
+            crate::facegen::unplaced_a_009::update_head_geometry(
+                e,
+                crate::word_as(biped),
+                crate::word_as(params)
+            )
+        );
         let skinned = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x1c8));
-        e.call(APPLY_FACE_PARAMS, &args![skinned, params]);
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_5fa0,
+            crate::facegen::unplaced_a_009::update_head_geometry(
+                e,
+                crate::word_as(skinned),
+                crate::word_as(params)
+            )
+        );
         engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_d6f0,
@@ -11253,9 +11277,25 @@ pub fn load_legacy_face_data(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             );
             engine_core::typed_call!(crate::forms::FAMILY, 0x0061_41f0, crate::forms::impact_records::tes_race_get_face_gen_data(e, crate::word_as(race), crate::word_as(this), crate::word_as(params), crate::word_as(0u32), crate::word_as(0u32)); registers race, this, params, 0u32, 0u32);
             let first = e.vcall(actor.addr(), 0x1ac, &args![0u32]).u32();
-            e.call(APPLY_FACE_PARAMS, &args![first, params]);
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_5fa0,
+                crate::facegen::unplaced_a_009::update_head_geometry(
+                    e,
+                    crate::word_as(first),
+                    crate::word_as(params)
+                )
+            );
             let second = e.vcall(actor.addr(), 0x1b0, &args![0u32]).u32();
-            e.call(APPLY_FACE_PARAMS, &args![second, params]);
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_5fa0,
+                crate::facegen::unplaced_a_009::update_head_geometry(
+                    e,
+                    crate::word_as(second),
+                    crate::word_as(params)
+                )
+            );
             engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005d_d6f0,

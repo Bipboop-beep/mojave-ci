@@ -130,15 +130,6 @@ fn world(e: &mut Engine) {
     e.register(0x0040_4dc0, |_, a| ret(u32::from(a[0] != a[1])));
     // The text double returns a distinct pointer for each name.
     e.register(0x0046_4f30, |_, a| ret(a[0] + 0x10));
-    // The statistical collection's size, a vertex list's count (its first word) and vertex (its
-    // array at +4).
-    e.register(0x0065_cc30, |e, a| {
-        let begin = e.mem.u32(a[0] + 0xc);
-        let end = e.mem.u32(a[0] + 0x10);
-        ret(end.wrapping_sub(begin) / 0x38)
-    });
-    e.register(0x0065_c700, |e, a| ret(e.mem.u32(a[0])));
-    e.register(0x0065_c720, |e, a| ret(e.mem.u32(a[0] + 4) + 12 * a[1]));
     // The geometry: the object's (its first word), the lock (the case's), the locked array's start
     // (the geometry's points at +4, 12 bytes apart), the object's vertex count (its word +4).
     e.register(0x0054_95f0, |e, a| ret(e.mem.u32(a[0])));
@@ -500,9 +491,9 @@ fn model(e: &mut Engine, differential: u32, statistical: u32, first: u32) -> u32
         let name = DIFFERENTIAL_NAMES[((first + i) % 7) as usize];
         e.mem.set_u32(entry, name);
         let count = [0, 1, 3][((first + i) % 3) as usize];
-        e.mem.set_u32(entry + 0x1c, count);
         let p = points(e, count, i);
-        e.mem.set_u32(entry + 0x20, p);
+        e.mem.set_u32(entry + 0x1c + 0xc, p);
+        e.mem.set_u32(entry + 0x1c + 0x10, p + 12 * count);
     }
     e.mem.set_u32(m + 0xc0 + 0xc, entries);
     e.mem

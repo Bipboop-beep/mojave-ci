@@ -348,7 +348,7 @@ pub fn fn_00655320(e: &mut Engine, head: u32, skinned: u32, data: u32, reset: u8
                     apply_shader_texture(e, geometry, texture);
                     let object = held(e, geometry);
                     if e.call(GET_PROPERTY, &args![object, 0u32]).u32() == 0 {
-                        let material = fn_00655270(e);
+                        let material = e.call(0x0065_5270, &[]).u32();
                         let object = held(e, geometry);
                         e.call(ATTACH_PROPERTY, &args![object, material]);
                     }
@@ -713,7 +713,7 @@ pub fn fn_00654720(e: &mut Engine, head: u32, skinned: u32, data: u32, reset: u8
                     let object = held(e, geometry);
                     e.call(REMOVE_PROPERTY, &args![object, 0u32]);
                 }
-                let material = fn_00655270(e);
+                let material = e.call(0x0065_5270, &[]).u32();
                 let object = held(e, geometry);
                 e.call(ATTACH_PROPERTY, &args![object, material]);
             }
@@ -779,10 +779,10 @@ pub fn fn_00654720(e: &mut Engine, head: u32, skinned: u32, data: u32, reset: u8
         }
         // FaceGen data +0x80: the head part; +0xD8 and +0xDC: the eyes.
         if e.mem.u32(data + 0x80) != 0 {
-            fn_00655320(e, head, skinned, data, reset);
+            e.call(0x0065_5320, &args![head, skinned, data, reset]);
         }
         if e.mem.u32(data + 0xd8) != 0 && e.mem.u32(data + 0xdc) != 0 {
-            fn_006558b0(e, head, skinned, data, reset);
+            e.call(0x0065_58b0, &args![head, skinned, data, reset]);
         }
         // FaceGen data +0xE4: the accessory list.
         let mut iterator = data + 0xe4;
@@ -1217,7 +1217,7 @@ fn update_head(e: &mut Engine, frame: &Frame, node: u32, data: u32, kind: &mut u
             let texture = held(e, image);
             e.vcall(shader, SLOT_SHADER_SET_TEXTURE, &args![0u32, texture]);
             let texture = held(e, image);
-            let holder = fn_00656d80(e, Ptr::new(texture));
+            let holder = e.call(0x0065_6d80, &args![texture]).u32();
             let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, holder));
             let flag = u32::from(count == 5 || count == 6 || count == 1);
             e.mem.set_u8(frame.at(0x145), flag as u8);
@@ -1416,7 +1416,7 @@ pub fn fn_00656dc0(e: &mut Engine, bound: u32, iterator: Ptr, count: i32) {
         }
         let mut index = 1;
         while index < count {
-            fn_00656fd0(e, Ptr::new(walk), Ptr::new(point));
+            e.call(0x0065_6fd0, &args![walk, point]);
             for word in [0, 4, 8] {
                 let p = e.mem.u32(point + word);
                 if x87_load32(p) < x87_load32(e.mem.u32(min + word)) {
@@ -1445,7 +1445,7 @@ pub fn fn_00656dc0(e: &mut Engine, bound: u32, iterator: Ptr, count: i32) {
         }
         let mut index = 0;
         while index < count {
-            fn_00656fd0(e, Ptr::new(walk_again), Ptr::new(point));
+            e.call(0x0065_6fd0, &args![walk_again, point]);
             let difference = at(0x60);
             e.call(POINT_SUBTRACT, &args![point, difference, center]);
             let dot = x87_store32(

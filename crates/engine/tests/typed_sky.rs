@@ -1,5 +1,8 @@
 //! Differential tests for the sky family under the main thread's x87 control word.
 
+#[path = "typed_sky/unplaced_a_009.rs"]
+mod unplaced_a_009;
+
 use engine as _;
 
 use engine_core::prelude::*;

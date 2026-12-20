@@ -290,8 +290,6 @@ const SHADER_LEAKING: u32 = 0x010a_d6e8;
 
 const RENDER_THREADS: u32 = 0x0120_0088;
 
-const OBJECT: u32 = 0x0065_4640;
-
 const SHADER_TABLE_END: u32 = 0x011f_95d4;
 
 const RTTI: u32 = 0x0126_f554;
@@ -3098,7 +3096,15 @@ pub fn clone_material_recurse(e: &mut Engine, object: u32) {
     );
     if property != 0 {
         e.call(IMPORT_INTERLOCKED_INCREMENT, &args![property + 4]);
-        e.call(OBJECT, &args![object, property]);
+        engine_core::typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_4640,
+            crate::facegen::unplaced_a_009::replace_property_holder(
+                e,
+                crate::word_as(object),
+                crate::word_as(property)
+            )
+        );
         e.with_stack(0x10, |e, scope| {
             let scope = scope.addr();
             typed_call!(

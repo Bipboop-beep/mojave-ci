@@ -45,7 +45,6 @@ const PROPERTY_ADDITIONAL_DATA: u32 = 0xf4;
 const CREATE_BILLBOARD_DATA: u32 = 0x0051_c490;
 pub(super) const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const BILLBOARD_SET_NAME: u32 = 0x0102_bf34;
-const SHARED_TEXTURE: u32 = 0x0065_6db0;
 const PROPERTY_SLOT_100: u32 = 0x100;
 const PROPERTY_SLOT_E4: u32 = 0xe4;
 /// The renderer and its `PrecacheGeometry` slot.
@@ -1175,7 +1174,11 @@ fn billboard_properties(e: &mut Engine, this: Ptr<BSTreeModel>, alpha: u32) {
             crate::word_as(textures)
         )
     );
-    let texture = e.call(SHARED_TEXTURE, &args![]).u32();
+    let texture = typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_6db0,
+        crate::facegen::unplaced_a_009::default_face_texture(e)
+    );
     e.vcall(lighting, PROPERTY_SLOT_100, &args![0u32, texture]);
     e.vcall(lighting, PROPERTY_SLOT_E4, &args![0u32]);
     for flag in [0xdu32, 0x16] {

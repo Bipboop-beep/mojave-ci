@@ -26,10 +26,6 @@ const FOLLOWER_DIST_ARRAY_VTABLE: u32 = 0x0104_f3e8;
 
 /// `004e4450` (`cdecl`, one `float`, result in ST0; no Xbox PDB name).
 const SECOND_SKILL_STEP: u32 = 0x004e_4450;
-/// `00643bf0` (`cdecl`: actor value, `int*`, `float*`; unit `(unplaced)/run_00642860`): a word
-/// from the table at `0119b144` and the value of the setting from the table at `0119b17c`, by
-/// actor value.
-const ACTOR_VALUE_ENTRY: u32 = 0x0064_3bf0;
 /// `ActorValueOwner::GetClampedActorFloatValue` (`0066ef50`, engine map; `thiscall`, one word;
 /// result in ST0).
 const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
@@ -59,7 +55,7 @@ fn setting(e: &mut Engine, setting: u32) -> u32 {
 }
 
 /// `FLD dword [address]`.
-fn load(e: &Engine, address: u32) -> f64 {
+pub(crate) fn load(e: &Engine, address: u32) -> f64 {
     x87_load32(e.mem.u32(address))
 }
 
@@ -118,7 +114,16 @@ pub fn ai_formulas_av_derive_skill(e: &mut Engine, owner: u32, index: u32, use_v
             return f32::from_bits(e.mem.u32(result));
         }
         e.mem.set_u32(entry_word, 0xffff_ffff);
-        e.call(ACTOR_VALUE_ENTRY, &args![index, entry_word, result]);
+        typed_call!(
+            FAMILY,
+            0x0064_3bf0,
+            super::unplaced_a_009::read_setting_table_row(
+                e,
+                crate::word_as(index),
+                crate::word_as(entry_word),
+                crate::word_as(result)
+            )
+        );
         let other_index = e.mem.u32(entry_word);
         if other_index != 0xffff_ffff {
             let (other_value, skill) = if use_virtual == 0 {

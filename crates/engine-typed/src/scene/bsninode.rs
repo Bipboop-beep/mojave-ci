@@ -44,8 +44,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 /// `NiTimeController::SetTarget` (`00a6d450`).
 /// `NiAVObject::SetCollisionObject` (`0062bc90`).
 const NI_AV_OBJECT_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
-/// `NiAVObject::AttachProperty` (`00439410`) and the removal `00654640`.
-const REMOVE_PROPERTY: u32 = 0x0065_4640;
 /// `NiObjectNET::SetExtraDataSize` (`00a5bba0`), `AddExtraData_ov2` (`00a5bca0`) and the
 /// removal at an index (`00a5bf50`).
 /// Imported `EnterCriticalSection`, `LeaveCriticalSection` and `InterlockedDecrement`.
@@ -255,7 +253,15 @@ pub fn build_from_source(e: &mut Engine, this: Node, source: Ptr, check_animated
                     crate::word_as(property)
                 )
             );
-            e.call(REMOVE_PROPERTY, &args![source, property]);
+            typed_call!(
+                crate::facegen::FAMILY,
+                0x0065_4640,
+                crate::facegen::unplaced_a_009::replace_property_holder(
+                    e,
+                    crate::word_as(source),
+                    crate::word_as(property)
+                )
+            );
         }
 
         // Local transform: translation and rotation copied whole, scale as its absolute value.

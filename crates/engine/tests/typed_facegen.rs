@@ -22,6 +22,9 @@
 //! the game cannot see).
 
 use engine as _;
+
+#[path = "typed_facegen/unplaced_a_009.rs"]
+mod unplaced_a_009;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::facegen::{self, keyframe, morph};

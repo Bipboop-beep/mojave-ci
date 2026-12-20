@@ -92,7 +92,15 @@ pub fn destroy_handler(e: &mut Engine, this: Ptr) {
             0x00c3_bb80,
             dispatch::answers::handler_path(e)
         );
-        if e.call(0x0065_c1f0, &args![path, info]).u32() == 0
+        if typed_call!(
+            crate::facegen::FAMILY,
+            0x0065_c1f0,
+            crate::facegen::unplaced_a_009::query_system_file_size(
+                e,
+                crate::word_as(path),
+                crate::word_as(info)
+            )
+        ) == 0
             && e.mem.u32(info.addr()) == 0x46
             && e.mem.u32(info.addr() + 4) == 0
         {

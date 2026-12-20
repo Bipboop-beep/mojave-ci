@@ -1413,7 +1413,15 @@ fn kill_model_egt(e: &mut Engine, egt: Ptr, path: Ptr, model: u32) {
         0x0065_2110,
         crate::facegen::manager::get_model_cache(e)
     );
-    e.call(0x0065_0780, &args![cache, text]);
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_0780,
+        crate::facegen::unplaced_a_009::model_map_kill_texture_by_name(
+            e,
+            crate::word_as(cache),
+            crate::word_as(text)
+        )
+    );
 }
 
 fn last_template(e: &mut Engine, npc: u32) -> u32 {
@@ -8297,7 +8305,12 @@ pub fn build_face_nodes(
         e.mem.set_u32(skinned_out, 0);
         let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x1c0u32));
         let race_object = if block != 0 {
-            e.call(0x0064_9680, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
+                0x0064_9680,
+                crate::facegen::unplaced_a_009::anim_data_construct(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -8328,15 +8341,39 @@ pub fn build_face_nodes(
         e.with_stack(0xf0, |e, face| {
             engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_d590, crate::scripts::lifecycle::tesscriptfunctions_construct_2(e, crate::word_as(face)));
             typed_call!(crate::forms::FAMILY, 0x0061_41f0, crate::forms::impact_records::tes_race_get_face_gen_data(e, this, npc, face.addr(), sex, 0); inline);
-            e.call(
+            engine_core::typed_call!(
+                crate::facegen::FAMILY,
                 0x0065_4720,
-                &args![biped_out, skinned_out, face, u32::from(byte_arg)],
+                crate::facegen::unplaced_a_009::build_head_geometry(
+                    e,
+                    crate::word_as(biped_out),
+                    crate::word_as(skinned_out),
+                    crate::word_as(face),
+                    byte_arg
+                );
+                words biped_out, skinned_out, face, u32::from(byte_arg)
             );
             if apply != 0 {
                 let node = e.mem.u32(biped_out);
-                e.call(0x0065_5fa0, &args![node, face]);
+                engine_core::typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0065_5fa0,
+                    crate::facegen::unplaced_a_009::update_head_geometry(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(face)
+                    )
+                );
                 let node = e.mem.u32(skinned_out);
-                e.call(0x0065_5fa0, &args![node, face]);
+                engine_core::typed_call!(
+                    crate::facegen::FAMILY,
+                    0x0065_5fa0,
+                    crate::facegen::unplaced_a_009::update_head_geometry(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(face)
+                    )
+                );
             }
             if npc != 0 && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, npc)) == 7 {
                 let node = e.mem.u32(biped_out);

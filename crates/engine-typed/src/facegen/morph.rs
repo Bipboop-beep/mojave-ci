@@ -247,10 +247,7 @@ const CUSTOM_MORPH_NAMES: u32 = 0x0119_b49c;
 /// The statistical collection's size (`0065cc30`), an entry's name (`0044a560`), a differential
 /// entry's vertex list (+0x1c: its count `0065c700` and vertex `0065c720`), a statistical entry's
 /// index list (+0x20: its count `00662820` and index `006578b0`) and basis (+0x1c).
-const STATISTICAL_COUNT: u32 = 0x0065_cc30;
 const ENTRY_NAME: u32 = 0x0044_a560;
-const VERTEX_COUNT: u32 = 0x0065_c700;
-const VERTEX_AT: u32 = 0x0065_c720;
 const INDEX_COUNT: u32 = 0x0066_2820;
 const INDEX_AT: u32 = 0x0065_78b0;
 /// The names: expressions, modifiers and phonemes (`005dd830`, `005dd840`, `005dd850`), the
@@ -273,7 +270,6 @@ const SLOT_APPLY_MORPH: u32 = 0x4;
 /// The extra data's geometry callees: the lock test (`00a67360` with 1), the unlock (`00a673d0`),
 /// the cursor's constructor (`00534550`), read (`00656fd0`) and step (`00657be0`), and the object's
 /// vertex count (`00456650`).
-const CURSOR_READ: u32 = 0x0065_6fd0;
 const CURSOR_NEXT: u32 = 0x0065_7be0;
 const OBJECT_VERTEX_COUNT: u32 = 0x0045_6650;
 /// `"FOD"` (`0105f3c0`), the name object's constructor (`00438170`) and deleting destructor
@@ -494,7 +490,11 @@ pub fn differential_entry(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// at or past the count (`0065cc30`) is reported to the CRT (`00ec7c56`) and the address answered
 /// anyway.
 pub fn statistical_entry(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    let count = e.call(STATISTICAL_COUNT, &args![this]).u32();
+    let count = engine_core::typed_call!(
+        super::FAMILY,
+        0x0065_cc30,
+        super::unplaced_a_009::vector_38_size(e, this)
+    ) as u32;
     if index >= count {
         e.call(INVALID_INDEX, &[]);
     }
@@ -552,7 +552,11 @@ fn differential_at(e: &mut Engine, collection: u32, index: u32) -> u32 {
 /// vertices (each through an `NiPoint3` made on the stack, z, y and x read in that order).
 fn make_differential(e: &mut Engine, collection: u32, index: u32, slot: u32) {
     let entry = differential_at(e, collection, index);
-    let count = e.call(VERTEX_COUNT, &args![entry.wrapping_add(0x1c)]).u32();
+    let count = engine_core::typed_call!(
+        super::FAMILY,
+        0x0065_c700,
+        super::unplaced_a_009::vector_12_size(e, crate::word_as(entry.wrapping_add(0x1c)))
+    ) as u32;
     let block = e.call(OPERATOR_NEW, &args![0xcu32]).u32();
     let morph = if block != 0 {
         typed_call!(
@@ -569,9 +573,15 @@ fn make_differential(e: &mut Engine, collection: u32, index: u32, slot: u32) {
     for vertex in 0..count {
         let coordinate = |e: &mut Engine, offset: u32| {
             let entry = differential_at(e, collection, index);
-            let point = e
-                .call(VERTEX_AT, &args![entry.wrapping_add(0x1c), vertex])
-                .u32();
+            let point = engine_core::typed_call!(
+                super::FAMILY,
+                0x0065_c720,
+                super::unplaced_a_009::vector_12_at(
+                    e,
+                    crate::word_as(entry.wrapping_add(0x1c)),
+                    vertex
+                )
+            );
             x87_quiet_bits(e.mem.u32(point.wrapping_add(offset)))
         };
         let z = coordinate(e, 8);
@@ -680,7 +690,13 @@ pub fn head_construct(e: &mut Engine, this: Ptr, model: u32) -> Ptr {
     }
     let statistical = model.wrapping_add(0xd8);
     let mut index = 0u32;
-    while index < e.call(STATISTICAL_COUNT, &args![statistical]).u32() {
+    while index
+        < engine_core::typed_call!(
+            super::FAMILY,
+            0x0065_cc30,
+            super::unplaced_a_009::vector_38_size(e, crate::word_as(statistical))
+        ) as u32
+    {
         'sorted: for (category, &(offset, slots, size, message)) in CATEGORIES.iter().enumerate() {
             for slot in 0..slots {
                 let entry = typed_call!(
@@ -900,7 +916,15 @@ pub fn extra_data_construct(
         for _ in 0..vertices {
             e.with_stack(0xc, |e, point| {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
-                e.call(CURSOR_READ, &args![cursor, point]);
+                engine_core::typed_call!(
+                    super::FAMILY,
+                    0x0065_6fd0,
+                    super::unplaced_a_009::vertex_cursor_read(
+                        e,
+                        crate::word_as(cursor),
+                        crate::word_as(point)
+                    )
+                );
                 for k in 0..3u32 {
                     let word = e.mem.u32(point.addr().wrapping_add(4 * k));
                     e.mem.set_u32(target.wrapping_add(4 * k), word);

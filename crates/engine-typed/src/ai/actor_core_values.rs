@@ -821,9 +821,24 @@ fn score_with(
         )
     ))
     .u32();
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0064_2a60,
-        &args![
+        crate::forms::unplaced_a_009::calculate_weighted_score(
+            e,
+            crate::word_as(words.flags),
+            crate::word_as(clamped),
+            crate::word_as(words.skill),
+            crate::word_as(owner_value),
+            crate::word_as(words.reaction),
+            crate::word_as(outcome),
+            crate::word_as(first),
+            crate::word_as(words.hostile),
+            0,
+            crate::word_as(words.other_value),
+            crate::word_as(flag_21c),
+        );
+        words
             words.flags,
             clamped,
             words.skill,
@@ -835,9 +850,7 @@ fn score_with(
             0u32,
             words.other_value,
             flag_21c
-        ],
     )
-    .i32()
 }
 
 // Typed from 0087fd90

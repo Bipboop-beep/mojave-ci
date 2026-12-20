@@ -2123,7 +2123,11 @@ pub fn fn_00876850(
         crate::ai::operations::dialogue_package_get_target_of_conversation(e, crate::word_as(root))
     );
     if object != 0 {
-        e.call(0x0064_2890, &args![object]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0064_2890,
+            crate::sky::unplaced_a_009::disable_occlusion_tests(e, crate::word_as(object))
+        );
     }
     let child = typed_call!(
         crate::multibound::FAMILY,
@@ -3506,7 +3510,17 @@ fn draw_rest_in(
             let root_pointer = pointer_get(e, ROOT_POINTER);
             let child = typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(root_pointer)));
             let accumulator = pointer_get(e, this_addr + MAIN_WORLD_ACCUM);
-            e.call(0x0064_26a0, &args![overlay_node, 2u32, accumulator, child]);
+            typed_call!(
+                crate::sky::FAMILY,
+                0x0064_26a0,
+                crate::sky::unplaced_a_009::sun_occlusion_query(
+                    e,
+                    crate::word_as(overlay_node),
+                    2u32,
+                    crate::word_as(accumulator),
+                    crate::word_as(child)
+                )
+            );
         }
         set_camera_fov(e, root);
         typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));

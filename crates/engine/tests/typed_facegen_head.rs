@@ -148,16 +148,24 @@ fn default_coordinates(e: &mut Engine, coords: Option<u32>) {
 fn face_model_map(e: &mut Engine) {
     let manager = e.mem.alloc(0x11a4);
     let map = e.mem.alloc(0x24);
+    e.mem.set_u32(map + 0x18, 0x1000_0000);
+    e.mem.set_u32(map + 0x1c, 0x1000_0000);
     e.mem.set_u32(manager + 0x1194, map);
     e.mem.set_u32(MANAGER, manager);
     let entry = e.mem.alloc(0x10);
-    e.mem.set_u32(entry + 8, entry);
+    let cached_model = e.mem.alloc(0x20);
+    e.mem.write(cached_model, &[0u8; 0x20]);
+    e.mem.set_u32(entry + 8, cached_model);
     e.mem.set_u32(MAP_ENTRY, entry);
     e.mem.write(MODEL_NAME, b"h\0");
     e.register(0x0040_4eb0, |_, a| ret(a[0]));
     e.register(0x0040_4ee0, |_, _| ret(0));
-    e.register(0x0065_05d0, |_, _| ret(MODEL_NAME));
-    e.register(0x0065_0600, |_, _| ret(MODEL_NAME));
+    e.register(0x0045_ceb0, |e, a| {
+        e.mem.set_u32(a[0], a[1]);
+        ret(a[0])
+    });
+    e.register(0x0045_cec0, |_, _| ret(0));
+    e.register(0x004b_9ba0, |_, _| ret(0));
     e.register(0x0044_a670, |_, _| ret(1));
     e.register(0x006c_62d0, |e, a| {
         let hit = e.mem.u32(LOADED) & 1;
@@ -168,9 +176,6 @@ fn face_model_map(e: &mut Engine) {
         ret(hit)
     });
     e.register(0x0045_7fe0, |_, _| ret(0x1234));
-    for at in [0x0065_0ba0u32, 0x0065_bf80, 0x0065_c2c0] {
-        e.register(at, |_, _| ret(0));
-    }
 }
 
 /// The callees outside the loops, over the case's words.
@@ -387,8 +392,15 @@ fn facegen_head_apply_coordinates() {
     .family(&leaf::LEAVES)
     .ignore_calls(&MESH_IGNORED)
     .goes_by_address(&[0x0045_7b80, 0x0053_4550])
-    .goes_by_address(&[0x0040_48e0, 0x0049_ec60, 0x0054_95f0, 0x0082_f1f0])
-    .goes_by_address(&[0x0040_48e0, 0x0049_ec60, 0x0054_95f0, 0x0082_f1f0])
+    .goes_by_address(&[
+        0x0040_48e0,
+        0x0045_ceb0,
+        0x0045_cec0,
+        0x0049_ec60,
+        0x004b_9ba0,
+        0x0054_95f0,
+        0x0082_f1f0,
+    ])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         // Strides: 12, 16 and 32 hold a point (12 first: the plain case and its variations take the
@@ -948,6 +960,7 @@ fn failing_mesh(e: &mut Engine, vertices: u32, offsets: u32, total: u32, floats:
     let data = egm(e, offsets - 3, [3, 2], 0, 1);
     let coords = coordinates(e, [floats, 2, 0, 0], 1);
     let mesh = e.mem.alloc(0x24);
+    e.mem.set_u32(mesh, MODEL_NAME);
     e.mem.set_u32(mesh + 8, data);
     e.mem.set_u32(LOADED, 1);
     let model = e.mem.alloc(0x10);
@@ -1011,6 +1024,7 @@ fn shifted_mesh(e: &mut Engine, shift: u32) -> Vec<u32> {
     // Pattern 1's weights: -0.0, -0.52 and -1.0.
     let coords = coordinates(e, [3, 2, 0, 0], 1);
     let mesh = e.mem.alloc(0x24);
+    e.mem.set_u32(mesh, MODEL_NAME);
     e.mem.set_u32(mesh + 8, egm_data);
     e.mem.set_u32(LOADED, 1);
     let model = e.mem.alloc(0x10);
@@ -1056,6 +1070,7 @@ fn failing_tint(e: &mut Engine, empty_channel: bool, empty_floats: bool) -> Vec<
         e.mem.set_u32(set + 0x10, first);
     }
     let texture_data = e.mem.alloc(0xc);
+    e.mem.set_u32(texture_data, MODEL_NAME);
     e.mem.set_u32(texture_data + 8, data);
     e.mem.set_u32(LOADED, 1);
     let model = e.mem.alloc(0x10);

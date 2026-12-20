@@ -207,6 +207,7 @@ fn set_setting(e: &mut Engine, setting: u32, value: f32) {
 /// The exe's constants, the settings at ordinary values, the vtables and the doubles.
 fn stand_ins(e: &mut Engine) {
     e.map(TEST, 0x2000);
+    e.map(0x011a_9000, 0x1000);
     e.map(0x0101_2000, 0x1000);
     e.mem.set_f64(0x0101_2060, 0.0);
     e.mem.set_f64(0x0101_2070, 1.0);
@@ -325,10 +326,6 @@ fn stand_ins(e: &mut Engine) {
     // extra data's destructors, the tag's constructor and delete.
     e.register(0x00aa_13e0, |e, a| ret(e.mem.alloc(a[0])));
     e.register(0x00aa_1460, |_, _| Ret::default());
-    e.register(0x0064_9680, |e, a| {
-        build_face(e, a[0], STUB_VTABLE, 3);
-        ret(a[0])
-    });
     e.register(0x004a_1a30, |_, _| Ret::default());
     e.register(0x0043_8170, |_, a| ret(a[0] ^ 0x10));
     e.register(0x004b_9900, |_, _| Ret::default());
@@ -1397,6 +1394,9 @@ fn animation_copy() {
     // The lists' fill (one head a single keyframe); the target; the flags.
     Diff::new(entry!(0x0064_c5a0, animation::copy(Ptr<_>) -> Ptr<_>))
         .faces()
+        .family(&engine_typed::nimain::NIMAIN)
+        .family(&engine_typed::animation::ANIMATION)
+        .family(&engine_typed::ai::AI)
         .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag, Input::Of(&[0, 1, 0xff])])
         .setup(|e, case: &Case| {
             stand_ins(e);

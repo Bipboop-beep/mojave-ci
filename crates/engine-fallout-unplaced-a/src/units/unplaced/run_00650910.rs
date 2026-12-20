@@ -177,15 +177,15 @@ pub fn fn_00650ba0(e: &mut Engine, this: Ptr, model: u32) {
             }
             margin = 10;
         }
-        let mut current = fn_00650930(e, this, kind);
+        let mut current = e.call(0x0065_0930, &args![this, kind]).u32();
         loop {
             let wanted = current.wrapping_add(margin);
-            if wanted <= fn_00650910(e, this, kind) {
+            if wanted <= e.call(0x0065_0910, &args![this, kind]).u32() {
                 break;
             }
             let before = current;
             e.call(RELEASE_STEP, &args![this, kind, model]);
-            current = fn_00650930(e, this, kind);
+            current = e.call(0x0065_0930, &args![this, kind]).u32();
             if current == before {
                 break;
             }
@@ -319,7 +319,7 @@ mod tests {
         });
         e.register(POINTER_DESTRUCTOR, |_, _| Ret::default());
         e.register(POINTER_GET, |e, a| e.mem.u32(a[0]).into_ret());
-        for address in [LOCK, UNLOCK, MAP_REMOVE, UPDATE_ENTRY, RELEASE_STEP] {
+        for address in [LOCK, UNLOCK, MAP_REMOVE, UPDATE_ENTRY] {
             e.register(address, |_, _| Ret::default());
         }
         let first = list.clone();
@@ -401,6 +401,7 @@ mod tests {
     #[test]
     fn trim_releases_until_the_total_stops_changing() {
         let mut e = engine(&[]);
+        e.register(RELEASE_STEP, |_, _| Ret::default());
         // The model's kind-0 size is 0 (margin 10), its kind-1 size is not (kind skipped).
         e.register(SIZE_OF_KIND_0, |_, _| Ret::default());
         e.register(SIZE_OF_KIND_1, |_, _| 1u32.into_ret());
@@ -423,6 +424,7 @@ mod tests {
     #[test]
     fn trim_without_a_model_checks_both_kinds() {
         let mut e = engine(&[]);
+        e.register(RELEASE_STEP, |_, _| Ret::default());
         let this = e.mem.alloc(0x24);
         e.call(0x0065_0ba0, &args![this, 0u32]);
         assert!(calls(&e, RELEASE_STEP).is_empty());
@@ -464,8 +466,7 @@ mod tests {
         e.register(SIZE_OF_KIND_0, |_, a| u32::from(a[0] != 0x300).into_ret());
         e.register(TRY_UNLOAD, |_, _| Ret::default());
         let this = e.mem.alloc(0x24);
-        // `engine` doubles the release step for the callers' tests: call it directly.
-        fn_00650cb0(&mut e, Ptr::new(this), 0, skipped);
+        e.call(0x0065_0cb0, &args![this, 0u32, skipped]);
         assert_eq!(calls(&e, TRY_UNLOAD), vec![vec![0x200]]);
         assert!(calls(&e, UPDATE_ENTRY).is_empty());
         assert_eq!(calls(&e, POINTER_ASSIGN).len(), 2);
@@ -480,7 +481,7 @@ mod tests {
         e.register(TICK_COUNT, |_, _| Ret::default());
         e.register(POINTER_EQUALS, |_, _| Ret::default());
         let this = e.mem.alloc(0x24);
-        fn_00650cb0(&mut e, Ptr::new(this), 2, 0);
+        e.call(0x0065_0cb0, &args![this, 2u32, 0u32]);
         assert!(calls(&e, TRY_UNLOAD).is_empty());
         assert!(calls(&e, UPDATE_ENTRY).is_empty());
         assert_eq!(calls(&e, MAP_NEXT).len(), 1);

@@ -415,7 +415,6 @@ const DEATH_FILE: u32 = 0x0101_6f74;
 const ENVIRONMENT_MAP_SUFFIX: u32 = 0x0101_6838;
 const FACE_COORD_CONSTRUCT: u32 = 0x0044_9610;
 const FACE_COORD_DESTRUCT: u32 = 0x0044_9680;
-const FACE_GEN_CACHE_LOOKUP: u32 = 0x0065_02f0;
 const FADE_RANGE_SCALE_SETTING: u32 = 0x011c_3bb8;
 const FEMALE_IDLE_DIRECTORY: u32 = 0x0101_6f38;
 const FILE_ENTRY_GET_SIZE: u32 = 0x0062_a100;
@@ -808,8 +807,17 @@ fn face_gen_cache_lookup(e: &mut Engine, name_object: Ptr, first: Ptr, second: P
         0x0065_2110,
         crate::facegen::manager::get_model_cache(e)
     );
-    e.call(FACE_GEN_CACHE_LOOKUP, &args![cache, file, first, second])
-        .bool()
+    engine_core::typed_call!(
+        crate::facegen::FAMILY,
+        0x0065_02f0,
+        crate::facegen::unplaced_a_009::model_map_lookup(
+            e,
+            crate::word_as(cache),
+            crate::word_as(file),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    )
 }
 
 pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr) {

@@ -115,15 +115,10 @@ const OWN_COPY_FROM: u32 = 0x0064_f5b0;
 const OWN_UPDATE_TO_TARGET: u32 = 0x0064_f900;
 const OWN_IS_TARGET_AVAILABLE: u32 = 0x0064_f880;
 
-/// `00649a50` (`thiscall(keyframe, index, value)`): the weight stored unchecked.
-const KEYFRAME_STORE_VALUE: u32 = 0x0064_9a50;
 /// `operator new` (`00401000`), the `NiNew` allocation (`00aa13e0`) and free (`00aa1460`).
 const ALLOCATE: u32 = 0x0040_1000;
 const NI_ALLOCATE: u32 = 0x00aa_13e0;
 const NI_FREE: u32 = 0x00aa_1460;
-/// The class's constructor (`00649680`), the lists' destructor (`004a1a30`), `NiExtraData`'s
-/// destructor (`00a7b300`).
-const CONSTRUCT: u32 = 0x0064_9680;
 const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 /// `00653dc0` (cdecl `(values, count, flag)`): fills a float array.
@@ -344,7 +339,16 @@ pub fn get_dead(e: &mut Engine, this: Ptr) -> u8 {
 fn set_anim_value(e: &mut Engine, this: Ptr, offset: u32, limit: i32, index: i32, value: f32) {
     if index < limit {
         let value = x87_quiet_bits(value.to_bits());
-        e.call(KEYFRAME_STORE_VALUE, &args![at(this, offset), index, value]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0064_9a50,
+            super::unplaced_a_009::set_array_float_element(
+                e,
+                crate::word_as(at(this, offset)),
+                crate::word_as(index),
+                value
+            )
+        );
     }
 }
 
@@ -1719,7 +1723,12 @@ pub fn copy(e: &mut Engine, this: Ptr) -> Ptr {
     let copy = if block == 0 {
         0
     } else {
-        e.call(CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0064_9680,
+            super::unplaced_a_009::anim_data_construct(e, crate::word_as(block))
+        )
+        .addr()
     };
     for offset in [
         CURRENT_TARGET,

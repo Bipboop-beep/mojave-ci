@@ -592,7 +592,6 @@ const ACTIVITY: u32 = 0x58;
 const ACTIVITY_DURATION: u32 = 0x54;
 const ACTIVITY_START_DAY: u32 = 0x4c;
 const ACTIVITY_START_HOUR: u32 = 0x50;
-const ACTIVITY_TIMES: u32 = 0x0064_3540;
 const ACTOR_GET_ANIM_GROUP: u32 = 0x0089_7910;
 const ACTOR_LIST_OWNER: u32 = 0x011c_95c8;
 const ACTOR_PACKAGES_ACTIVE: u32 = 0x011f_1220;
@@ -8497,7 +8496,16 @@ pub fn select_next_activity(e: &mut Engine, this: Ptr) {
         while activity < 4 {
             let start_slot = slots.addr();
             let duration_slot = slots.addr() + 4;
-            e.call(ACTIVITY_TIMES, &args![activity, start_slot, duration_slot]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0064_3540,
+                crate::forms::unplaced_a_009::pick_range_table_values(
+                    e,
+                    crate::word_as(activity),
+                    crate::word_as(start_slot),
+                    crate::word_as(duration_slot)
+                )
+            );
             let start = e.mem.u32(start_slot);
             let duration = e.mem.u32(duration_slot);
             let end = x87_add(x87_load32(start), x87_m32(duration));

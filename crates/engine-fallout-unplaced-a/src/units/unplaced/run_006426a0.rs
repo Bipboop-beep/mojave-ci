@@ -66,14 +66,14 @@ fn sun_query_in(e: &mut Engine, this: Ptr, first: u32, accumulator: Ptr, third: 
             let scale = e.global::<f64>(SCALE_25);
             let value = e.call(FLOAT_AT_98, &args![object]).f64();
             let lowered = x87_quiet_bits(x87_store32(x87_div(value, scale)));
-            fn_006427a0(e, Ptr::new(object), f32::from_bits(lowered));
+            e.call(0x0064_27a0, &args![object, f32::from_bits(lowered)]);
             e.call(
                 DO_SUN_OCCLUSION_QUERY,
                 &args![accumulator, object, first, third],
             );
             let value = e.call(FLOAT_AT_98, &args![object]).f64();
             let raised = x87_quiet_bits(x87_store32(x87_mul(value, scale)));
-            fn_006427a0(e, Ptr::new(object), f32::from_bits(raised));
+            e.call(0x0064_27a0, &args![object, f32::from_bits(raised)]);
         }
         e.call(TIMER_SCOPE_DESTROY, &args![timer]);
     });

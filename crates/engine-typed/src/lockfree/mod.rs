@@ -37,6 +37,7 @@ pub mod retirement;
 pub(crate) mod store;
 pub mod string_map;
 pub mod task_map;
+pub mod unplaced_a_009;
 
 /// The memory-context scope the family's allocating functions run in (`thiscall(scope, context,
 /// mode, source file, line)` .. `thiscall(scope)`), a 4-byte local: the context for the allocations,
@@ -78,7 +79,7 @@ pub(crate) fn field_ptr<S, T>(p: Ptr<S>, f: Field<S, T>) -> Ptr<T> {
 
 /// The family's functions, by exe address.
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut all = vec![
         entry!(0x00c4_1f40, retirement::retire_map_node(u32, u32)),
         entry!(0x00c4_1fe0, retirement::release_map_node(u32, u32)),
         entry!(0x00c4_2180,retirement::new_slots(u32,u32) -> u32),
@@ -604,5 +605,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
             0x00c3_f6b0,
             task_map::key_not_below(Ptr, u32, u32, u32, u32) -> bool
         ),
-    ]
+    ];
+    all.extend(unplaced_a_009::funcs());
+    all
 }

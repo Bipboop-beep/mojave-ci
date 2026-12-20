@@ -83,7 +83,6 @@ const BYTE_VECTOR_DESTRUCT: u32 = 0x0065_f060;
 /// size (`0065cc50`, `thiscall`).
 const ALLOCATOR_COPY: u32 = 0x0065_de30;
 const VECTOR_BASE_CONSTRUCT: u32 = 0x0065_d3a0;
-const BYTE_VECTOR_SIZE: u32 = 0x0065_cc50;
 /// The bytes' `_Allocate` (`0065fa30`, `cdecl`: count, hint), which the SpeedTree tests' file
 /// fixture doubles under this family (so it stays a translation, as do the byte vector's
 /// constructor `00657b50` and release `00657f60` that fixture doubles too).
@@ -740,7 +739,13 @@ pub fn copy_construct_bytes(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr {
         e,
         this,
         other,
-        |e, other| e.call(BYTE_VECTOR_SIZE, &args![other]).u32(),
+        |e, other| {
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x0065_cc50,
+                super::unplaced_a_009::vector_byte_size(e, crate::word_as(other))
+            )
+        },
         |e, this, count| {
             typed_call!(super::FAMILY, 0x0065_7ee0, reserve_bytes(e, this, count)) != 0
         },

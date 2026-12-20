@@ -434,7 +434,7 @@ pub fn fn_00645380(
     );
     damage = x87_store32(x87_mul(x87_load32(damage), x87_m32(factor)));
     let critical_damage = if weapon != 0 {
-        let value = fn_00645c20(e, Ptr::new(weapon));
+        let value = e.call(0x0064_5c20, &args![weapon]).u16();
         x87_store32(f64::from(value))
     } else {
         0f32.to_bits()

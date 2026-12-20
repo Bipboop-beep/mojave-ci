@@ -30,6 +30,7 @@ use engine_typed::facegen::{self, manager};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x0040_5430,
     0x0040_6ce0,
     0x0040_6d30,
     0x0040_6d50,
@@ -41,6 +42,10 @@ const BATCH_NATIVES: &[u32] = &[
     0x0040_4d80,
     0x0043_8170,
     0x0044_b130,
+    0x0045_ceb0,
+    0x0045_cec0,
+    0x004b_9ba0,
+    0x0055_9120,
     0x0082_f1f0,
     0x00a5_ff10,
 ];
@@ -290,12 +295,7 @@ fn world(e: &mut Engine) {
             ret(a[0])
         });
     }
-    // The model map's map: constructor, clean-up, removal, look-up, first position, `GetNext`.
-    e.register(0x0065_8aa0, |e, a| {
-        e.mem.set_u32(a[0] + 4, a[1]);
-        e.mem.set_u8(a[0] + 0x10, a[2] as u8);
-        ret(a[0])
-    });
+    // The model map's map: clean-up, removal, look-up, first position, `GetNext`.
     e.register(0x006c_62d0, |e, a| {
         let n = e.mem.u32(LOOKUPS);
         e.mem.set_u32(LOOKUPS, n + 1);
@@ -317,9 +317,6 @@ fn world(e: &mut Engine) {
         ret(0)
     });
     e.register(0x0045_7fe0, |_, _| ret(0x1234));
-    // The name source's names.
-    e.register(0x0065_05d0, |e, a| ret(e.mem.u32(a[0])));
-    e.register(0x0065_0600, |e, a| ret(e.mem.u32(a[0] + 4)));
     // The allocations.
     e.register(0x00aa_13e0, allocate);
     e.register(0x0040_1000, allocate);
@@ -386,28 +383,23 @@ fn world(e: &mut Engine) {
     for at in [
         0x0043_8af0u32, // the map's clean-up
         0x0040_5430,    // its RemoveAt
-        0x0065_0ba0,    // the model map's touch
-        0x0065_bf80,    // a model's attachments and walk step
-        0x0065_c2c0,
-        0x0065_c3a0,
-        0x00aa_1460, // the sized free
-        0x0040_1030, // operator delete
-        0x00aa_10f0, // the map's free
-        0x0049_6910, // an entry's base destructor
-        0x00ec_782f, // the vector constructor iterator
-        0x00ec_5fce, // the vector destructor iterator
-        0x0040_4ee0, // the scope's close
-        0x0044_a540, // the string's destructor
-        0x005b_5e40, // the message printer
-        0x0043_81b0, // the fixed string's destructor
-        0x0065_f060, // the byte vector's destructor
-        0x0065_cfb0, // the vector of parts' base destructor
-        0x0065_d3a0, // the vector's allocator
-        0x0044_d6c0, // std::bad_alloc
-        0x00ec_7894, // _CxxThrowException
-        0x0065_0a30, // the model map's teardown
-        0x0065_03b0, // its debug update
-        0x0040_37d0, // the dump's string destructor
+        0x00aa_1460,    // the sized free
+        0x0040_1030,    // operator delete
+        0x00aa_10f0,    // the map's free
+        0x0049_6910,    // an entry's base destructor
+        0x00ec_782f,    // the vector constructor iterator
+        0x00ec_5fce,    // the vector destructor iterator
+        0x0040_4ee0,    // the scope's close
+        0x0044_a540,    // the string's destructor
+        0x005b_5e40,    // the message printer
+        0x0043_81b0,    // the fixed string's destructor
+        0x0065_f060,    // the byte vector's destructor
+        0x0065_cfb0,    // the vector of parts' base destructor
+        0x0065_d3a0,    // the vector's allocator
+        0x0044_d6c0,    // std::bad_alloc
+        0x00ec_7894,    // _CxxThrowException
+        0x0065_03b0,    // its debug update
+        0x0040_37d0,    // the dump's string destructor
         OUTPUT_LINE,
         MODEL_MAP_DELETE,
     ] {
@@ -527,6 +519,8 @@ fn model_map(e: &mut Engine, buckets: u32, copy_keys: u32, keys: &[&[u8]]) -> u3
     let map = junk(e, 0x24);
     e.mem.set_u32(map, MODEL_MAP_VTABLE);
     string_map_at(e, map + 4, buckets, copy_keys, keys);
+    e.mem.set_u32(map + 0x18, 0x1000_0000);
+    e.mem.set_u32(map + 0x1c, 0x1000_0000);
     map
 }
 
@@ -710,7 +704,7 @@ fn manager_lock_paths_of_the_model_map() {
         let source = match case.word(0) {
             0 => 0,
             kind => {
-                let source = junk(e, 8);
+                let source = junk(e, 0x10);
                 let first = match kind {
                     1 => 0,
                     2 => text(e, b""),
@@ -726,8 +720,22 @@ fn manager_lock_paths_of_the_model_map() {
                 } else {
                     (first, second)
                 };
-                e.mem.set_u32(source, first);
-                e.mem.set_u32(source + 4, second);
+                let h1 = if first != 0 {
+                    let h = e.mem.alloc(4);
+                    e.mem.set_u32(h, first);
+                    h
+                } else {
+                    0
+                };
+                let h2 = if second != 0 {
+                    let h = e.mem.alloc(4);
+                    e.mem.set_u32(h, second);
+                    h
+                } else {
+                    0
+                };
+                e.mem.set_u32(source + 8, h1);
+                e.mem.set_u32(source + 0xc, h2);
                 source
             }
         };

@@ -107,7 +107,7 @@ pub fn fn_00649b10(e: &mut Engine, this: Ptr, index: i32) -> f32 {
 /// three words at `011f426c`, floats 0.0, two flags 1, the rest 0). Answers `this`.
 pub fn fn_00649680(e: &mut Engine, this: Ptr) -> Ptr {
     let object = this.addr();
-    let base_value = fn_006499d0(e);
+    let base_value = e.call(0x0064_99d0, &args![]).u32();
     e.call(BASE_CONSTRUCTOR, &args![this, base_value]);
     e.mem.set_u32(object, CONSTRUCTED_VTABLE);
     let arrays: [(u32, Option<(u32, u32)>); 15] = [
@@ -257,11 +257,9 @@ pub fn fn_00649a50(e: &mut Engine, this: Ptr, index: u32, value: u32) {
 /// `this + offset` with `index` and `value` (pushed through `FLD`/`FSTP`).
 fn store_below(e: &mut Engine, this: Ptr, index: i32, value: u32, limit: i32, offset: u32) {
     if index < limit {
-        fn_00649a50(
-            e,
-            Ptr::new(this.addr() + offset),
-            index as u32,
-            x87_quiet_bits(value),
+        e.call(
+            0x0064_9a50,
+            &args![this.addr() + offset, index as u32, x87_quiet_bits(value)],
         );
     }
 }

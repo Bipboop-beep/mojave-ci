@@ -66,11 +66,6 @@ const VECTOR_CONSTRUCT: u32 = 0x0044_9fd0;
 const CONTROL_MATRIX_INIT: u32 = 0x0044_a0a0;
 const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
 const VECTOR_FREE_PROXY: u32 = 0x0065_d6e0;
-/// `run_006586c0`'s matrix helpers: the element-wise `+=` (`006586c0`: the other), the transpose
-/// (`006587a0`: the result; answers it) and the norm (`006588a0`; `ST0`), all `thiscall`.
-const MATRIX_ADD_ASSIGN: u32 = 0x0065_86c0;
-const MATRIX_TRANSPOSE: u32 = 0x0065_87a0;
-const MATRIX_NORM: u32 = 0x0065_88a0;
 /// The C runtime's `sqrt(double)` (`00ec6054`; `ST0`) and `memset` (`00ec61c0`).
 const SQRT: u32 = 0x00ec_6054;
 const MEMSET: u32 = 0x00ec_61c0;
@@ -248,7 +243,11 @@ fn scale_assign(e: &mut Engine, this: u32, scale: u32) {
 /// unless the result is above 0.001.
 #[allow(clippy::neg_cmp_op_on_partial_ord)] // NaN-aware as the exe's flag test.
 fn checked_norm(e: &mut Engine, matrix: u32, line: u32) -> u32 {
-    let squared = x87_store32(e.call(MATRIX_NORM, &args![matrix]).f64());
+    let squared = x87_store32(engine_core::typed_call!(
+        super::FAMILY,
+        0x0065_88a0,
+        super::unplaced_a_009::matrix_sum_squares(e, crate::word_as(matrix))
+    ));
     let root = e.call(SQRT, &args![x87_load32(squared)]).f64();
     let norm = x87_quiet_bits(x87_store32(root));
     let threshold: f64 = e.global(NORM_THRESHOLD);
@@ -306,7 +305,11 @@ pub fn read_from_file(e: &mut Engine, this: Ptr, file: Ptr, table: u32) -> bool 
                     if !file_read(e, file, control + 0x24, 4, 1) {
                         return false;
                     }
-                    let norm = e.call(MATRIX_NORM, &args![control]).f64();
+                    let norm = engine_core::typed_call!(
+                        super::FAMILY,
+                        0x0065_88a0,
+                        super::unplaced_a_009::matrix_sum_squares(e, crate::word_as(control))
+                    );
                     e.mem
                         .set_u32(control + 0x20, x87_store32(x87_div(1.0, norm)));
                 }
@@ -328,7 +331,11 @@ pub fn read_from_file(e: &mut Engine, this: Ptr, file: Ptr, table: u32) -> bool 
                     if !file_read(e, file, floats, 4, count) {
                         return false;
                     }
-                    let norm = e.call(MATRIX_NORM, &args![control]).f64();
+                    let norm = engine_core::typed_call!(
+                        super::FAMILY,
+                        0x0065_88a0,
+                        super::unplaced_a_009::matrix_sum_squares(e, crate::word_as(control))
+                    );
                     sum = x87_store32(x87_add(norm, x87_m32(sum)));
                 }
                 if !file_read(e, file, offsets + 0x44, 4, 1) {
@@ -379,9 +386,16 @@ pub fn read_from_file(e: &mut Engine, this: Ptr, file: Ptr, table: u32) -> bool 
                 assign(e, basis, divided);
                 e.call(FLOAT_VECTOR_TIDY, &args![first_temporary]);
                 e.call(VECTOR_FREE_PROXY, &args![first_temporary]);
-                let transposed = e
-                    .call(MATRIX_TRANSPOSE, &args![basis, second_temporary])
-                    .u32();
+                let transposed = engine_core::typed_call!(
+                    super::FAMILY,
+                    0x0065_87a0,
+                    super::unplaced_a_009::matrix_transpose(
+                        e,
+                        crate::word_as(basis),
+                        crate::word_as(second_temporary)
+                    )
+                )
+                .addr();
                 let made = product(e, control + 0x50, third_temporary, transposed);
                 let floats = matrix::row_view(e, made, out, 0);
                 let projection = x87_quiet_bits(e.mem.u32(floats));
@@ -404,12 +418,16 @@ pub fn read_from_file(e: &mut Engine, this: Ptr, file: Ptr, table: u32) -> bool 
                 for a in 0..2u32 {
                     for b in 0..2u32 {
                         let cell = covariance + a * 8 + b * 4;
-                        let transposed = e
-                            .call(
-                                MATRIX_TRANSPOSE,
-                                &args![attribute(group, b, control_index), first_temporary],
+                        let transposed = engine_core::typed_call!(
+                            super::FAMILY,
+                            0x0065_87a0,
+                            super::unplaced_a_009::matrix_transpose(
+                                e,
+                                crate::word_as(attribute(group, b, control_index)),
+                                crate::word_as(first_temporary)
                             )
-                            .u32();
+                        )
+                        .addr();
                         let made = product(
                             e,
                             attribute(group, a, control_index),
@@ -494,9 +512,22 @@ fn add_scaled_transpose(
     transposed: u32,
     scaled: u32,
 ) {
-    let transpose = e.call(MATRIX_TRANSPOSE, &args![source, transposed]).u32();
+    let transpose = engine_core::typed_call!(
+        super::FAMILY,
+        0x0065_87a0,
+        super::unplaced_a_009::matrix_transpose(
+            e,
+            crate::word_as(source),
+            crate::word_as(transposed)
+        )
+    )
+    .addr();
     let made = times(e, transpose, scaled, scale);
-    e.call(MATRIX_ADD_ASSIGN, &args![target, made]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0065_86c0,
+        super::unplaced_a_009::matrix_add_assign(e, crate::word_as(target), crate::word_as(made))
+    );
     free_temporary(e, scaled);
     free_temporary(e, transposed);
 }
@@ -504,7 +535,11 @@ fn add_scaled_transpose(
 /// `sqrt(norm(matrix))` as the code computes it: the norm (`006588a0`) stored as a float, passed
 /// as a `double` to `sqrt`, the root stored as a float.
 fn root_of_norm(e: &mut Engine, matrix: u32) -> u32 {
-    let squared = x87_store32(e.call(MATRIX_NORM, &args![matrix]).f64());
+    let squared = x87_store32(engine_core::typed_call!(
+        super::FAMILY,
+        0x0065_88a0,
+        super::unplaced_a_009::matrix_sum_squares(e, crate::word_as(matrix))
+    ));
     x87_store32(e.call(SQRT, &args![x87_load32(squared)]).f64())
 }
 
@@ -748,9 +783,16 @@ pub fn table_value(
             let floats = matrix::row_view(e, result, out, 0);
             let projection = x87_quiet_bits(e.mem.u32(floats));
             release_temporary(e, made);
-            let transpose = e
-                .call(MATRIX_TRANSPOSE, &args![direction, transposed])
-                .u32();
+            let transpose = engine_core::typed_call!(
+                super::FAMILY,
+                0x0065_87a0,
+                super::unplaced_a_009::matrix_transpose(
+                    e,
+                    crate::word_as(direction),
+                    crate::word_as(transposed)
+                )
+            )
+            .addr();
             let along = times(e, transpose, scaled, projection);
             subtract_assign(e, rest, along);
             release_temporary(e, scaled);
@@ -877,11 +919,26 @@ pub fn set_table_value(
             let floats = matrix::row_view(e, result, out, 0);
             let along = x87_quiet_bits(e.mem.u32(floats));
             release_temporary(e, made);
-            let transpose = e
-                .call(MATRIX_TRANSPOSE, &args![direction, transposed])
-                .u32();
+            let transpose = engine_core::typed_call!(
+                super::FAMILY,
+                0x0065_87a0,
+                super::unplaced_a_009::matrix_transpose(
+                    e,
+                    crate::word_as(direction),
+                    crate::word_as(transposed)
+                )
+            )
+            .addr();
             let step = times(e, transpose, scaled, along);
-            e.call(MATRIX_ADD_ASSIGN, &args![projection, step]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x0065_86c0,
+                super::unplaced_a_009::matrix_add_assign(
+                    e,
+                    crate::word_as(projection),
+                    crate::word_as(step)
+                )
+            );
             release_temporary(e, scaled);
             release_temporary(e, transposed);
         }

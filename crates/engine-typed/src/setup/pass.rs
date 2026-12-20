@@ -846,7 +846,11 @@ pub fn world_pass(
     let target = scene_target(e, root);
     e.set_global(0x011f_9684, child(e, root));
     if object != 0 {
-        e.call(0x0064_2860, &args![object]);
+        typed_call!(
+            crate::sky::FAMILY,
+            0x0064_2860,
+            crate::sky::unplaced_a_009::enable_occlusion_tests(e, crate::word_as(object))
+        );
     }
     let node = player_node(e, 1);
     let saved_flag = flag(e, node);
@@ -959,7 +963,17 @@ pub fn world_pass(
             let root_child = child(e, root_pointer);
             let accumulator = held(e, this.wrapping_add(MAIN_WORLD_ACCUM));
             timed(Column::SunQueryInPass, || {
-                e.call(0x0064_26a0, &args![object, 1u32, accumulator, root_child])
+                typed_call!(
+                    crate::sky::FAMILY,
+                    0x0064_26a0,
+                    crate::sky::unplaced_a_009::sun_occlusion_query(
+                        e,
+                        crate::word_as(object),
+                        1u32,
+                        crate::word_as(accumulator),
+                        crate::word_as(root_child)
+                    )
+                )
             });
         }
         typed_call!(FAMILY, 0x0087_2dd0, set_fc3_fc4(e, 0, 0));

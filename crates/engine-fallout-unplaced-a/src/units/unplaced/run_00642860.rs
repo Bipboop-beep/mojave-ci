@@ -578,8 +578,8 @@ pub fn fn_00643540(e: &mut Engine, index: i32, hour: Ptr, value: Ptr) {
     let from_setting = e.mem.u32(row);
     let from = setting(e, from_setting);
     let from = float_result(e.mem.u32(from));
-    let picked = fn_006429e0(e, from, to);
-    e.mem.set_u32(hour.addr(), x87_store32(f64::from(picked)));
+    let picked = e.call(0x0064_29e0, &args![from, to]).f64();
+    e.mem.set_u32(hour.addr(), x87_store32(picked));
     let high_setting = e.mem.u32(row + 0xc);
     let high = setting(e, high_setting);
     let high = x87_quiet_bits(e.mem.u32(high));
@@ -640,7 +640,7 @@ pub fn fn_00643670(e: &mut Engine, owner: u32, _unused_2: u32) -> f32 {
         .call(CLAMP_ACTOR_VALUE, &args![7u32, x87_quiet_bits(value)])
         .f64();
     let clamped = float_result(x87_store32(clamped));
-    fn_006436c0(e, owner, clamped)
+    e.call(0x0064_36c0, &args![owner, clamped]).f32()
 }
 
 /// The actor of an actor value owner at +0xA4 (null stays null).
@@ -704,7 +704,7 @@ pub fn fn_00643820(e: &mut Engine, owner: u32, _unused_2: u32) -> f32 {
         .call(CLAMP_ACTOR_VALUE, &args![7u32, x87_quiet_bits(value)])
         .f64();
     let clamped = float_result(x87_store32(clamped));
-    fn_00643870(e, owner, clamped)
+    e.call(0x0064_3870, &args![owner, clamped]).f32()
 }
 
 // Translated from 00643870 (decompiled, FalloutNV.exe 1.4.0.525)

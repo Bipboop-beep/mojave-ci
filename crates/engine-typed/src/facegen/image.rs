@@ -39,9 +39,6 @@ const BASE_DESTRUCT: u32 = 0x0049_6910;
 const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
 const POINTER_SET: u32 = 0x0066_b0d0;
 const POINTER_DESTRUCT: u32 = 0x0045_cec0;
-/// The colour vector's constructor (`0065c750`) and destructor (`0065c7c0`), `thiscall`.
-const VECTOR_CONSTRUCT: u32 = 0x0065_c750;
-const VECTOR_DESTRUCT: u32 = 0x0065_c7c0;
 /// The texture's width and height (virtual, byte offsets 0x94 and 0x98, no words).
 const TEXTURE_WIDTH_SLOT: u32 = 0x94;
 const TEXTURE_HEIGHT_SLOT: u32 = 0x98;
@@ -67,7 +64,11 @@ pub fn construct(e: &mut Engine, this: Ptr, texture: u32) -> Ptr {
     e.call(BASE_CONSTRUCT, &args![image]);
     e.mem.set_u32(image, VTABLE);
     e.call(POINTER_CONSTRUCT, &args![pointer, 0u32]);
-    e.call(VECTOR_CONSTRUCT, &args![image.wrapping_add(COLOURS)]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_c750,
+        super::unplaced_a_009::vector_b_construct(e, crate::word_as(image.wrapping_add(COLOURS)))
+    );
     e.call(POINTER_SET, &args![pointer, texture]);
     if pointee(e, pointer) != 0 {
         let source = pointee(e, pointer);
@@ -105,7 +106,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     let vector = Ptr::new(image.wrapping_add(COLOURS));
     typed_call!(super::FAMILY, 0x0064_db70, colours::clear(e, vector));
     e.call(POINTER_SET, &args![image.wrapping_add(TEXTURE), 0u32]);
-    e.call(VECTOR_DESTRUCT, &args![vector]);
+    typed_call!(
+        super::FAMILY,
+        0x0065_c7c0,
+        super::unplaced_a_009::vector_b_destruct(e, crate::word_as(vector))
+    );
     e.call(POINTER_DESTRUCT, &args![image.wrapping_add(TEXTURE)]);
     e.call(BASE_DESTRUCT, &args![image]);
 }
