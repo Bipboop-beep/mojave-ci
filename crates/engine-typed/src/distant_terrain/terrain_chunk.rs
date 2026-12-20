@@ -457,7 +457,11 @@ pub fn chunk_drop(e: &mut Engine, this: Ptr<BGSTerrainChunk>) {
         BGSTerrainChunk::reflected_water_node,
     ] {
         let object = held(e, this.byte_add(field.off));
-        e.call(DEFER_RELEASE, &args![object]);
+        typed_call!(
+            crate::garbage::FAMILY,
+            DEFER_RELEASE,
+            crate::garbage::deferred::enqueue(e, Ptr::new(object))
+        );
     }
     typed_call!(
         cell_refs::FAMILY,

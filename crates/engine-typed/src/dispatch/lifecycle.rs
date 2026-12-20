@@ -1868,7 +1868,16 @@ pub fn initialize_globals_16(e: &mut Engine) {
     const GLOBAL: u32 = 0x0120_2e20;
     const VTABLE: u32 = 0x010c_1c54;
     const ARGUMENT_1_2: u32 = 0x00fd_d640;
-    e.call(0x00c4_6530, &args![ARGUMENT_1, 0u32, ARGUMENT_3]);
+    engine_core::typed_call!(
+        crate::garbage::FAMILY,
+        0x00c4_6530,
+        crate::garbage::deferred::construct(
+            e,
+            crate::word_as(ARGUMENT_1),
+            crate::word_as(0u32),
+            crate::word_as(ARGUMENT_3)
+        )
+    );
     e.mem.set_u32(GLOBAL, VTABLE);
     engine_core::typed_call!(
         crate::crt::FAMILY,

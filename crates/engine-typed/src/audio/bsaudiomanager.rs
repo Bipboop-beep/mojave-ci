@@ -129,8 +129,6 @@ const MAP_CONSTRUCTOR_MOVING_REFERENCES: u32 = 0x00ae_7c40;
 /// `GetNext`: `(map, position slot, key out, value out)`.
 const MAP_GET_NEXT: u32 = 0x00a0_c850;
 
-/// The function `FreeMessage` calls with the pointer a message was holding.
-const RELEASE_MESSAGE_POINTER: u32 = 0x00c4_5830;
 /// `BSThread::Initialize` `(thread, stack size, name, 0)`.
 const THREAD_INITIALIZE: u32 = 0x00aa_6430;
 /// `BSThread::SetName`.
@@ -761,7 +759,11 @@ fn free_message_to(e: &mut Engine, stack: u32, message: Ptr<BSSoundMessage>) {
                     crate::dispatch::refs::release_held(e, crate::word_as(empty.addr()))
                 );
             });
-            e.call(RELEASE_MESSAGE_POINTER, &args![object]);
+            engine_core::typed_call!(
+                crate::garbage::FAMILY,
+                0x00c4_5830,
+                crate::garbage::deferred::enqueue(e, crate::word_as(object))
+            );
             typed_call!(
                 crate::scene::FAMILY,
                 0x0066_b0d0,
@@ -829,7 +831,11 @@ fn precache_callback(
 fn release_followed_object(e: &mut Engine, slot: u32, object: u32) {
     if object != 0 {
         add_reference(e, object);
-        e.call(RELEASE_MESSAGE_POINTER, &args![object]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x00c4_5830,
+            crate::garbage::deferred::enqueue(e, crate::word_as(object))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -2762,7 +2768,11 @@ fn finish_sound(e: &mut Engine, this: Ptr<BSAudioManager>, sound: u32, id: u32, 
     );
     let object = e.mem.u32(object_slot);
     if object != 0 {
-        e.call(RELEASE_MESSAGE_POINTER, &args![object]);
+        engine_core::typed_call!(
+            crate::garbage::FAMILY,
+            0x00c4_5830,
+            crate::garbage::deferred::enqueue(e, crate::word_as(object))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,

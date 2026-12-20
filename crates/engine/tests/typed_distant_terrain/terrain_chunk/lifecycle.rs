@@ -730,6 +730,7 @@ fn drops_loaded_and_loading_chunks_including_the_texture_purge() {
         0x006f_a420,
         terrain_chunk::chunk_drop(Ptr<BGSTerrainChunk>)
     ))
+    .goes_by_address(&[0x00c4_5830])
     .family(&DISTANT_TERRAIN)
     .family(&leaf::LEAVES)
     .family(&scene::SCENE)

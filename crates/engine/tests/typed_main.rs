@@ -3392,6 +3392,7 @@ fn idle_frame_update() {
 fn idle_render_half() {
     for case in 0..2u32 {
         Diff::new(entry!(0x0086ff70, unit::fn_0086ff70(Ptr)))
+            .goes_by_address(&[0x00c4_58f0])
             .goes_by_address(&[
                 0x0086_d4c0,
                 0x0040_fbe0,

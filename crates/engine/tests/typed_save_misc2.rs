@@ -305,6 +305,7 @@ fn memory_00878250_frees_released_objects() {
         0x00878250,
         memory::memory_level_manager_free_released_objects(u8)
     ))
+    .goes_by_address(&[0x00c4_59d0])
     .goes_by_address(&[
         0x0045_0b80,
         0x0045_2490,

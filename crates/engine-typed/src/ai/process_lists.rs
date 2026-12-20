@@ -88,7 +88,6 @@ const LEVEL_0_BYTE: u32 = 0x011e_01dd;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const TASKLET_SETTING: u32 = 0x011f_126c;
 const TASK_MANAGER: u32 = 0x0120_2df4;
-const TASK_RUN: u32 = 0x00c4_4c90;
 const SLOT_350_TASK: u32 = 0x0096_cf60;
 /// The ragdoll pass: an actor's ragdoll controller (+0xac), its test (`00552490`), the node's test
 /// (`00552470`), the dialogue with the player (`00933840`); the fade-in skip
@@ -516,7 +515,15 @@ pub fn update_slot_350(e: &mut Engine, this: Ptr) {
                 )
             );
             let manager = e.mem.u32(TASK_MANAGER);
-            e.call(TASK_RUN, &args![manager, task]);
+            engine_core::typed_call!(
+                crate::task_queue::FAMILY,
+                0x00c4_4c90,
+                crate::task_queue::parallel::split(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(task)
+                )
+            );
         }
         typed_call!(FAMILY, 0x0097_8b60, fn_00978b60(e, crate::word_as(scrap)));
     });
@@ -5982,7 +5989,11 @@ pub fn fn_009746c0(e: &mut Engine, this: Ptr, delta: f32) {
                     )
                 );
                 let manager: u32 = e.global(TASK_MANAGER);
-                e.call(TASK_RUN, &args![manager, task.addr()]);
+                engine_core::typed_call!(
+                    crate::task_queue::FAMILY,
+                    0x00c4_4c90,
+                    crate::task_queue::parallel::split(e, crate::word_as(manager), task.addr())
+                );
             });
             let mut position = 0u32;
             while position

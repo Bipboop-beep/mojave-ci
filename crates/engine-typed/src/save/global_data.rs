@@ -911,7 +911,6 @@ const START_REFERENCE_SETTING: u32 = 0x011d_e25c;
 const DEFAULT_WORLD_SPACE_ID: u32 = 0x000d_a726;
 const HANDLER_NEW_CELL: u32 = 0x0046_1330;
 const GARBAGE_CLEAR_ALL: u32 = 0x0086_8d70;
-const FINISH_LOAD: u32 = 0x00c4_59d0;
 
 /// `PlayerCharacter::PositionPlayer` (or `PositionPlayerExterior`) on the player with the three
 /// position words at `position`, the three words at `00430830`'s address of `source`, the cell
@@ -1400,7 +1399,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
             crate::game_update::tes_helpers::reset(e, crate::word_as(tes), 1u8, 0u8)
         );
         e.call(GARBAGE_CLEAR_ALL, &args![0u32]);
-        e.call(FINISH_LOAD, &args![0u32]);
+        engine_core::typed_call!(crate::garbage::FAMILY,0x00c4_59d0,crate::garbage::deferred::flush(e,false));
     });
 }
 

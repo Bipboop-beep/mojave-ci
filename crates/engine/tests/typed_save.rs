@@ -2148,6 +2148,7 @@ fn global_data_0084be40_load_global_data() {
         0x0084be40,
         save::global_data::bgs_save_load_global_data_load_global_data(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x00c4_59d0])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0045_34f0,

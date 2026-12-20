@@ -986,6 +986,7 @@ fn globals_from_00fb8920() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00fb_bb00, lifecycle::initialize_globals_16()))
+        .goes_by_address(&[0x00c4_6530])
         .family(&DISPATCH)
         .with_method(&[], &[0x0120_2e20], &[0x00c4_6530, 0x00ec_658f], false)
         .run()
