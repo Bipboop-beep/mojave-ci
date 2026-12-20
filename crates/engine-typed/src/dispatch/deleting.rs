@@ -420,7 +420,11 @@ pub fn delete_effect_4480(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00ba6370
 pub fn delete_particle_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00ba_5740, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00ba_5740,
+        crate::shader::particle_programs::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x12c)
 }
 

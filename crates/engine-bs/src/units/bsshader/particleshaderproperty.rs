@@ -869,9 +869,9 @@ pub fn particle_shader_property_update_particles(
             }
             if emit != 0 && to_make > 0 && e.get(this, Particles::iParticleCount) < most {
                 match e.get(this, Particles::eEmitterType) {
-                    0 => fn_00ba74a0(e, this, index as u32),
-                    1 => fn_00ba7860(e, this, index as u32),
-                    2 => fn_00ba71d0(e, this, index as u32),
+                    0 => e.call(0x00ba_74a0, &args![this, index as u32]),
+                    1 => e.call(0x00ba_7860, &args![this, index as u32]),
+                    2 => e.call(0x00ba_71d0, &args![this, index as u32]),
                     _ => {}
                 }
                 to_make = to_make.wrapping_sub(1);
@@ -1034,7 +1034,7 @@ pub fn fn_00ba7f70(e: &mut Engine, this: Ptr<Particles>) -> Ptr<Particles> {
         e.mem.set_u32(base + offset, zero);
     }
     e.call(TARGET_ARRAY_REMOVE_ALL, &args![array]);
-    particle_shader_property_get_instance_index(e);
+    e.call(0x00ba_73a0, &args![]).u32();
     e.set(this, Particles::pMyGeometry, 0);
     let count = particle_count(e);
     let size = u64::from(count) * 0x30;
@@ -1059,7 +1059,7 @@ pub fn fn_00ba7f70(e: &mut Engine, this: Ptr<Particles>) -> Ptr<Particles> {
 /// flags): `fn_00ba7df0`, then with bit 0 of the flags the 0x14c bytes freed (`00aa1460`).
 /// Answers `this`.
 pub fn fn_00ba8270(e: &mut Engine, this: Ptr<Particles>, flags: u8) -> Ptr<Particles> {
-    fn_00ba7df0(e, this);
+    e.call(0x00ba_7df0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_SIZED_00AA1460, &args![this, 0x14cu32]);
     }
@@ -1080,7 +1080,7 @@ pub fn fn_00ba82a0(e: &mut Engine, this: Ptr<Particles>, process: u32) -> u32 {
     let clone = if block.is_null() {
         0
     } else {
-        fn_00ba7f70(e, block).addr()
+        e.call(0x00ba_7f70, &args![block]).ptr::<Particles>().addr()
     };
     e.call(SHADER_PROPERTY_COPY_MEMBERS, &args![this, clone, process]);
     clone
@@ -1132,7 +1132,7 @@ pub fn particle_shader_property_collect_geometry_recursive(
     while index < u32::from(e.mem.u16(node + 0xa6)) {
         let children = e.mem.u32(node + 0xa0);
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
-        particle_shader_property_collect_geometry_recursive(e, this, child);
+        e.call(0x00ba_8320, &args![this, child]);
         index += 1;
     }
 }
@@ -1164,7 +1164,7 @@ pub fn fn_00ba8480(e: &mut Engine, this: Ptr<Particles>, object: u32) {
     while index < u32::from(e.mem.u16(node + 0xa6)) {
         let children = e.mem.u32(node + 0xa0);
         let child = e.mem.u32(children.wrapping_add(index.wrapping_mul(4)));
-        fn_00ba8480(e, this, child);
+        e.call(0x00ba_8480, &args![this, child]);
         index += 1;
     }
 }
@@ -1182,8 +1182,8 @@ pub fn particle_shader_property_collect_targets(e: &mut Engine, this: Ptr<Partic
     let array = this.addr() + 0x11c;
     e.call(TARGET_ARRAY_REMOVE_ALL, &args![array]);
     match e.get(this, Particles::eEmitterType) {
-        0 => particle_shader_property_collect_geometry_recursive(e, this, object),
-        1 => fn_00ba8480(e, this, object),
+        0 => e.call(0x00ba_8320, &args![this, object]),
+        1 => e.call(0x00ba_8480, &args![this, object]),
         2 => add_target(e, this, object),
         _ => {}
     }

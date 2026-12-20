@@ -158,6 +158,8 @@ mod lighting_slots;
 mod lighting_textures;
 #[path = "typed_shader/loaders.rs"]
 mod loaders;
+#[path = "typed_shader/lod_geometry.rs"]
+mod lod_geometry;
 #[path = "typed_shader/lod_maps.rs"]
 mod lod_maps;
 #[path = "typed_shader/lod_passes.rs"]
@@ -168,6 +170,8 @@ mod lod_stream;
 mod manager;
 #[path = "typed_shader/materials.rs"]
 mod materials;
+#[path = "typed_shader/menu_link.rs"]
+mod menu_link;
 #[path = "typed_shader/menu_unpack.rs"]
 mod menu_unpack;
 #[path = "typed_shader/misc.rs"]
@@ -178,6 +182,10 @@ mod node_factory;
 mod noise_passes;
 #[path = "typed_shader/package.rs"]
 mod package;
+#[path = "typed_shader/particle_data.rs"]
+mod particle_data;
+#[path = "typed_shader/particle_programs.rs"]
+mod particle_programs;
 #[path = "typed_shader/particle_property.rs"]
 mod particle_property;
 #[path = "typed_shader/pass_list.rs"]
@@ -220,6 +228,8 @@ mod screen_quad;
 mod shader_data;
 #[path = "typed_shader/shader_flags.rs"]
 mod shader_flags;
+#[path = "typed_shader/shader_slot.rs"]
+mod shader_slot;
 #[path = "typed_shader/shader_util.rs"]
 mod shader_util;
 #[path = "typed_shader/shadow_rooms.rs"]

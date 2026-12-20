@@ -23,7 +23,6 @@ const TEXTURED_VTABLE: u32 = 0x010b_95c0;
 const LEAF_VTABLE: u32 = 0x010b_9700;
 const VERTICES_VTABLE: u32 = 0x010b_9488;
 const ANGLES_VTABLE: u32 = 0x010b_96f8;
-const ADDITIONAL_DATA_CONSTRUCTOR: u32 = 0x00ba_63e0;
 const BRANCH_WIND: u32 = 0x104;
 const SHADER_PROPERTY_TYPE: u32 = 0x1c;
 const SHADER: u32 = 0x58;
@@ -192,8 +191,7 @@ fn build_additional_data(e: &mut Engine, this: Ptr, vertices: u32, data_slot: u3
     let extra = if block == 0 {
         0
     } else {
-        e.call(ADDITIONAL_DATA_CONSTRUCTOR, &args![block, vertices, 1u32])
-            .u32()
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_63e0, crate::shader::particle_programs::additional_data(e, crate::word_as(block), crate::word_as(vertices), 1); words block, vertices, 1u32).addr()
     };
     typed_call!(
         crate::nimain::FAMILY,

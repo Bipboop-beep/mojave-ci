@@ -40,8 +40,6 @@ const CONSTANT_0101E2BC: u32 = 0x0101_e2bc;
 
 const CONSTANT_01013D84: u32 = 0x0101_3d84;
 
-const CACHED_GEOMETRY_00B587C0: u32 = 0x00b5_87c0;
-
 const GRID_SIZE_011F9654: u32 = 0x011f_9654;
 
 const RENDERER_011F9644: u32 = 0x011f_9644;
@@ -164,7 +162,11 @@ pub fn insert(e: &mut Engine, key: Ptr, position: u32, out: Ptr, _unused_3: u32)
     };
     let out = out.addr();
     e.mem.set_u32(out, 0);
-    let geometry = e.call(CACHED_GEOMETRY_00B587C0, &args![key]).u32();
+    let geometry = engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b5_87c0,
+        crate::shader::lod_geometry::cached_geometry(e, crate::word_as(key))
+    );
     if geometry == 0 {
         return 0;
     }

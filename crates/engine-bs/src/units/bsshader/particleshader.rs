@@ -245,7 +245,7 @@ pub fn fn_00ba63a0(e: &mut Engine, this: Ptr) -> bool {
             e.call(NEW_PASS_00E804D0, &args![base + offset]);
         }
     }
-    fn_00ba59e0(e, this);
+    e.call(0x00ba_59e0, &args![this]);
     true
 }
 
@@ -911,13 +911,9 @@ pub fn particle_shader_get_particle_geometry(e: &mut Engine) -> u32 {
     };
     let block = e.call(NI_ALLOCATE, &args![0x2cu32]).u32();
     let extra = if block != 0 {
-        ni_additional_geometry_data_ni_additional_geometry_data_ov2(
-            e,
-            Ptr::new(block),
-            vertices as u16,
-            1,
-        )
-        .addr()
+        e.call(0x00ba_63e0, &args![block, vertices as u16, 1u32])
+            .ptr::<NiAdditionalGeometryData>()
+            .addr()
     } else {
         0
     };
@@ -991,7 +987,7 @@ pub fn particle_shader_start(e: &mut Engine, owner: u32, holder: u32) -> u32 {
     if node == 0 {
         return 0;
     }
-    let geometry = particle_shader_get_particle_geometry(e);
+    let geometry = e.call(0x00ba_64e0, &args![]).u32();
     let clone = e.call(CLONE_00A5D680, &args![geometry]).u32();
     let bound = e.mem.u32(clone + 0xb8);
     let center = [0x10u32, 0x14, 0x18].map(|offset| e.mem.u32(bound + offset));
@@ -1027,7 +1023,7 @@ pub fn particle_shader_start(e: &mut Engine, owner: u32, holder: u32) -> u32 {
     };
     if property != 0 {
         e.vcall(property, 0x9c, &args![clone]);
-        particle_shader_get_particle_geometry(e);
+        e.call(0x00ba_64e0, &args![]).u32();
         let started = e.global::<u32>(STARTED_012003F0).wrapping_add(1);
         e.set_global(STARTED_012003F0, started);
     }

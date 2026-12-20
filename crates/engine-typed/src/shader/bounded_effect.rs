@@ -60,8 +60,6 @@ const GEOMETRY_CONSTRUCT_00C1A480: u32 = 0x00c1_a480;
 
 const GEOMETRY_CONSTRUCT_00C1A660: u32 = 0x00c1_a660;
 
-const ADDITIONAL_DATA_CONSTRUCT: u32 = 0x00ba_63e0;
-
 const SHADER_MODEL_011F91C0: u32 = 0x011f_91c0;
 const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 
@@ -436,8 +434,7 @@ pub fn construct_entries(e: &mut Engine, this: Ptr, source: u32, word: u32, flag
             crate::crt::ni_file::allocate(e, 0x2c)
         );
         let additional = if block != 0 {
-            e.call(ADDITIONAL_DATA_CONSTRUCT, &args![block, floats, 1u32])
-                .u32()
+            engine_core::typed_call!(crate::shader::FAMILY, 0x00ba_63e0, crate::shader::particle_programs::additional_data(e, crate::word_as(block), crate::word_as(floats), 1); words block, floats, 1u32).addr()
         } else {
             0
         };
