@@ -153,7 +153,8 @@ mod bsgamesound_cases {
                 bsgamesound::fn_00ae9af0(Ptr<BSGameSound>)
             ))
             .family(&BS_AUDIO)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 let log: Log = Rc::new(RefCell::new(vec![]));
                 let l = log.clone();
                 e.register_double(0x0090_3000, move |_, a| {
@@ -161,7 +162,11 @@ mod bsgamesound_cases {
                     Ret::default()
                 });
                 let sound = e.new_object::<BSGameSound>();
-                e.set(sound, BSGameSound::fnPlayedCallback, 0x0090_3000);
+                e.set(
+                    sound,
+                    BSGameSound::fnPlayedCallback,
+                    c.word(0) * 0x0090_3000,
+                );
                 e.set(sound, BSGameSound::pSoundPlayContext, 0x77);
                 e.set(sound, BSGameSound::iDurationInMS, 500);
                 args![sound].to_vec()
@@ -427,12 +432,13 @@ mod bsgamesound_cases {
                 )
                     -> Ptr<BSGameSound>
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Flag])
+            .setup(|e, c| {
                 e.register(BS_GAME_SOUND_DESTRUCTOR, |_, _| Ret::default());
                 e.register(HEAP_FREE, |_, _| Ret::default());
                 let sound = 0x5000u32;
 
-                args![sound, 0xfeu32].to_vec()
+                args![sound, 0xfeu32 | c.word(0)].to_vec()
             })
             .goes_by_address(&[0x00ae_93f0])
             .run()
@@ -1155,10 +1161,14 @@ mod win_listener_cases {
         fn fn_00aeaa10_matches() {
             Diff::new(entry!(0x00ae_aa10, win_listener::fn_00aeaa10(Ptr, Ptr)))
                 .family(&BS_AUDIO)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Flag])
+                .setup(|e, c| {
                     let slots: Vec<u32> = (0..0x20).map(|i| 0x8000 + 4 * i).collect();
                     e.put_vtable(0x7000, &slots);
-                    e.register(0x8040, |_, _| Ret::default());
+                    e.register(0x8040, |_, a| {
+                        assert_eq!(a[3], 0x7fc0_0001);
+                        Ret::default()
+                    });
                     let sound = e.mem.alloc(4);
                     e.mem.set_u32(sound, 0x7000);
                     let this = e.mem.alloc(0x64);
@@ -1166,7 +1176,11 @@ mod win_listener_cases {
                     e.mem.set_f32(velocity, 1.0);
                     e.mem.set_f32(velocity + 4, -2.0);
                     e.mem.set_u32(velocity + 8, 0x7f80_0001);
-                    // Without a sound listener only the copy (as words, the NaN untouched).
+                    if c.word(0) != 0 {
+                        e.mem.set_u32(this + 0x48, sound);
+                        e.mem.set_f32(velocity, 1.213_91);
+                        e.mem.set_f32(velocity + 4, -2.617_5);
+                    }
 
                     args![this, velocity].to_vec()
                 })
@@ -1239,7 +1253,14 @@ mod lifecycle {
     fn listener_state() {
         Diff::new(entry!(0x00ae_a770, win_listener::fn_00aea770(Ptr)))
             .family(&BS_AUDIO)
-            .setup(|e, _| vec![listener(e)])
+            .inputs(&[Input::Flag])
+            .setup(|e, c| {
+                let p = listener(e);
+                if c.word(0) != 0 {
+                    e.mem.set_u32(p + 0x48, 0);
+                }
+                vec![p]
+            })
             .run()
             .assert_same();
         Diff::new(entry!(0x00ae_a8b0, win_listener::fn_00aea8b0(Ptr)))
@@ -1297,7 +1318,14 @@ mod lifecycle {
     fn listener_factor() {
         Diff::new(entry!(0x00ae_a9d0, win_listener::fn_00aea9d0(Ptr, f32)))
             .family(&BS_AUDIO)
-            .setup(|e, _| vec![listener(e), 0.75f32.to_bits()])
+            .inputs(&[Input::Flag, Input::Of(&[0.75f32.to_bits(), 0x7f80_0001])])
+            .setup(|e, c| {
+                let p = listener(e);
+                if c.word(0) != 0 {
+                    e.mem.set_u32(p + 0x48, 0);
+                }
+                vec![p, c.word(1)]
+            })
             .control_words(crate::ROUNDING_BY_THREAD)
             .run()
             .assert_same();
