@@ -472,14 +472,14 @@ pub fn fn_00ca0cd0(e: &mut Engine, this: Ptr<BhkRagdollPenetrationUtil>) {
         e.call(RESET_DETECTION, &args![detector]);
         index += 1;
     }
-    let budget = e.global::<f32>(BUDGET_SECONDS);
+    let seconds = x87_load32(e.global::<u32>(BUDGET_SECONDS));
     let milliseconds = e.global::<f64>(MILLISECONDS);
-    let budget = (f64::from(x87_quiet(budget)) * milliseconds) as f32;
+    let budget = X87Ext::load64(x87_mul(seconds, milliseconds)).store32();
     let now = e.call(GET_TIMER, &args![]).u64();
     e.set(this, BhkRagdollPenetrationUtil::timerStart, now);
-    let scale = e.global::<f32>(TICK_SCALE);
+    let scale = x87_load32(e.global::<u32>(TICK_SCALE));
     let ticks = e
-        .call(FLOAT_TO_INT64, &args![f64::from(scale) * f64::from(budget)])
+        .call(FLOAT_TO_INT64, &args![x87_mul(scale, x87_m32(budget))])
         .u64();
     e.set(this, BhkRagdollPenetrationUtil::timerLimit, ticks);
 }

@@ -24,16 +24,16 @@ pub fn restarting_detection_marks_every_system_and_resets_the_timer(
         e.call(RESET_DETECTION, &args![detector]);
         index += 1;
     }
-    let budget = e.global::<f32>(BUDGET_SECONDS);
+    let seconds = x87_load32(e.global::<u32>(BUDGET_SECONDS));
     let milliseconds = e.global::<f64>(MILLISECONDS);
-    let budget = crate::native::to_float(f64::from(x87_quiet(budget)) * milliseconds);
+    let budget = X87Ext::load64(x87_mul(seconds, milliseconds)).store32();
     let now = engine_core::typed_call!(crate::bs_core::FAMILY, 0x00aa_4d80, crate::bs_core::bsprecisiontimer::bs_precision_timer_get_timer(e); registers ).u64();
     e.set(this, BhkRagdollPenetrationUtil::timerStart, now);
-    let scale = e.global::<f32>(TICK_SCALE);
+    let scale = x87_load32(e.global::<u32>(TICK_SCALE));
     let ticks = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62f6,
-        crate::crt::math::ftol2_x87(e, f64::from(scale) * f64::from(budget))
+        crate::crt::math::ftol2_x87(e, x87_mul(scale, x87_m32(budget)))
     );
     e.set(this, BhkRagdollPenetrationUtil::timerLimit, ticks);
 }
