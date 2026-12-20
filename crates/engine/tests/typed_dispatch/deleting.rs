@@ -452,6 +452,7 @@ fn effects() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00bb_c9c0)))
         .run()
         .assert_same();
