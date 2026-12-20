@@ -234,17 +234,36 @@ fn billboard(e: &mut Engine, mode: u32) -> u32 {
 #[test]
 fn floating_text() {
     let heights = Input::Of(&[u32::MAX, 0, 1, 2, 3, 4]);
-    Diff::new(entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool))
-        .family_with_doubles(&DISPATCH)
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 0x100])])
-        .setup(|e, c| {
-            let answer = c.word(1);
-            e.register_double(0x00a1_0c00, move |_, _| ret(answer));
-            vec![billboard(e, c.word(0)), 0x321, 5, 1.25f32.to_bits()]
-        })
-        .run()
-        .assert_same();
+    super::debug_queue::check(
+        entry!(0x00a1_1470, debug_text::attach_text(Ptr, u32, i32, f32) -> bool),
+    )
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4]),
+        Input::Of(&[0x3fa0_0000, 0xff80_1234]),
+    ])
+    .setup(|e, c| {
+        let (_, node) = super::debug_queue::floating_world(e);
+        e.register(0x0440_0008, |e, a| ret(e.mem.u32(a[0] + 4)));
+        let start = match c.word(0) {
+            0 => 0,
+            1 => node,
+            2 => {
+                let child = object(e, 0);
+                e.mem.set_u32(child + 24, node);
+                child
+            }
+            3 => object(e, 0),
+            _ => {
+                let child = object(e, 0);
+                let parent = object(e, 0);
+                e.mem.set_u32(child + 24, parent);
+                child
+            }
+        };
+        vec![start, super::debug_queue::put_text(e, "msg"), 5, c.word(1)]
+    })
+    .run()
+    .assert_same();
     Diff::new(entry!(0x00a1_1560, debug_text::detach_text(Ptr, i32)))
         .family(&DISPATCH)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), heights])

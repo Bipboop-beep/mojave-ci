@@ -101,7 +101,7 @@ fn ret(value: u32) -> Ret {
     }
 }
 
-fn put_text(e: &mut Engine, text: &str) -> u32 {
+pub(super) fn put_text(e: &mut Engine, text: &str) -> u32 {
     let block = e.mem.alloc(text.len() as u32 + 1);
     e.mem.set_cstr(block, text.as_bytes());
     block
@@ -455,7 +455,7 @@ fn new_node(e: &mut Engine) -> u32 {
     node
 }
 
-fn floating_world(e: &mut Engine) -> (Ptr<DebugText>, u32) {
+pub(super) fn floating_world(e: &mut Engine) -> (Ptr<DebugText>, u32) {
     builder_world(e);
     e.map(INSTANCE & !0xfff, 0x1000);
     e.mem.set_f32(DEFAULT_BOUND + 8, 12.0);
@@ -464,7 +464,7 @@ fn floating_world(e: &mut Engine) -> (Ptr<DebugText>, u32) {
     (this, node)
 }
 
-fn check(entry: (u32, AbiFn)) -> Diff {
+pub(super) fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
         .control_words(&[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f])
         .family_with_doubles(&DISPATCH)

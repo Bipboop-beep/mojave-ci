@@ -4,7 +4,6 @@ use engine_core::prelude::*;
 
 use super::widget::Tile;
 use engine_core::types::{BSSimpleList, NiTPointerList};
-use engine_core::units::platform::MEMORY_MANAGER;
 crate::image! {
     /// `Menu` (Xbox PDB), using PC field offsets.
     pub struct Menu / MenuImage: 0x28 {
@@ -61,8 +60,6 @@ pub(crate) const XML_HASH: u32 = 0x011f_34e0;
 pub(crate) const XML_PARSED_HASH: u32 = 0x011f_34f4;
 
 const RENDER_BUILD_STORAGE: u32 = 0x011f_32d0;
-const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -108,13 +105,6 @@ const VTABLE_XML_ARRAY: u32 = 0x0109_5524;
 const VTABLE_XML_PRIMITIVE_ARRAY: u32 = 0x0109_5574;
 const VTABLE_STRING_ARRAY: u32 = 0x0103_d418;
 const VTABLE_STRING_PRIMITIVE_ARRAY: u32 = 0x0103_d420;
-fn allocate(e: &mut Engine, size: u32) -> u32 {
-    e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32()
-}
-
-fn deallocate(e: &mut Engine, block: u32) {
-    e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, block]);
-}
 
 fn release_fixed_string(e: &mut Engine, handle: u32) {
     if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
@@ -159,7 +149,7 @@ fn delete_build_storage(e: &mut Engine, storage: u32) {
             0x00a0_ad40,
             crate::dispatch::templates::destroy_build(e, crate::word_as(storage))
         );
-        deallocate(e, storage);
+        super::tile::deallocate(e, storage);
     }
 }
 
@@ -332,7 +322,7 @@ fn write_final_master(e: &mut Engine, header: u32, storages: u32, names: u32) ->
         }
     });
 
-    let block = allocate(e, 0x158);
+    let block = super::tile::allocate(e, 0x158);
     let file = if block != 0 {
         typed_call!(
             crate::archives::FAMILY,
@@ -417,7 +407,7 @@ fn write_final_master(e: &mut Engine, header: u32, storages: u32, names: u32) ->
 
 // Typed from 00a1c6f0
 pub fn init_tile_name(e: &mut Engine) {
-    let block = allocate(e, 4);
+    let block = super::tile::allocate(e, 4);
     let string = if block != 0 {
         let handle = e.call(NI_FIXED_STRING_CREATE, &args![TILEPTR_NAME]).u32();
         e.mem.set_u32(block, handle);
@@ -434,7 +424,7 @@ pub fn release_tile_name(e: &mut Engine) {
     if string != 0 {
         let handle = e.mem.u32(string);
         release_fixed_string(e, handle);
-        deallocate(e, string);
+        super::tile::deallocate(e, string);
     }
 }
 
@@ -551,7 +541,7 @@ pub fn read_master(e: &mut Engine) -> i32 {
         .vcall(file, FILE_SLOT_SIZE, &args![])
         .u32()
         .wrapping_add(1);
-    let buffer = allocate(e, size);
+    let buffer = super::tile::allocate(e, size);
     let mut count = 0i32;
     let read = file_transfer(e, file, FILE_READ_FUNCTION, buffer, size);
     delete_file(e, file);
@@ -602,7 +592,7 @@ pub fn read_master(e: &mut Engine) -> i32 {
             separator = e.call(STRSTR, &args![text, FILE_SEPARATOR]).u32();
         }
     }
-    deallocate(e, buffer);
+    super::tile::deallocate(e, buffer);
     count
 }
 
@@ -619,7 +609,7 @@ pub fn compress_and_store(e: &mut Engine, path: Ptr, text: Ptr) -> Ptr<XmlStorag
             return Ptr::NULL;
         }
         let size = e.vcall(file, FILE_SLOT_SIZE, &args![]).u32();
-        let source = allocate(e, size);
+        let source = super::tile::allocate(e, size);
         file_transfer(e, file, FILE_READ_FUNCTION, source, size);
         delete_file(e, file);
         (source, size, true)
@@ -632,7 +622,7 @@ pub fn compress_and_store(e: &mut Engine, path: Ptr, text: Ptr) -> Ptr<XmlStorag
         (text.addr(), size, false)
     };
 
-    let output = allocate(e, size);
+    let output = super::tile::allocate(e, size);
     let mut since_line_break: u32 = 0;
     let mut in_closing_tag = false;
     let mut break_line = false;
@@ -699,9 +689,9 @@ pub fn compress_and_store(e: &mut Engine, path: Ptr, text: Ptr) -> Ptr<XmlStorag
     }
     e.mem.set_u8(output.wrapping_add(length.cast_unsigned()), 0);
     if owns_text {
-        deallocate(e, source);
+        super::tile::deallocate(e, source);
     }
-    let storage: Ptr<XmlStorage> = Ptr::new(allocate(e, 8));
+    let storage: Ptr<XmlStorage> = Ptr::new(super::tile::allocate(e, 8));
     if storage.is_null() {
         return Ptr::NULL;
     }
@@ -733,7 +723,7 @@ pub fn read_packed(e: &mut Engine) -> bool {
         }
         let count = e.mem.u32(header.addr() + 4);
         let size = e.mem.u32(header.addr() + 8);
-        let data = allocate(e, size);
+        let data = super::tile::allocate(e, size);
         let read = typed_call!(
             crate::archives::FAMILY,
             0x00b0_0650,
@@ -745,7 +735,7 @@ pub fn read_packed(e: &mut Engine) -> bool {
             )
         );
         if read != e.mem.u32(header.addr() + 8) {
-            deallocate(e, data);
+            super::tile::deallocate(e, data);
             return;
         }
         loaded = true;
@@ -777,7 +767,7 @@ pub fn read_packed(e: &mut Engine) -> bool {
             0x00a0_ba50,
             crate::dispatch::templates::drain_items(e)
         );
-        deallocate(e, data);
+        super::tile::deallocate(e, data);
     });
     delete_file(e, file);
     loaded
@@ -1031,7 +1021,7 @@ pub fn render_template(
     }
     if template != 0 {
         let previous = e.global::<u32>(RENDER_BUILD_STORAGE);
-        let block = allocate(e, 0x14);
+        let block = super::tile::allocate(e, 0x14);
         let storage = if block != 0 {
             typed_call!(
                 crate::dispatch::FAMILY,
