@@ -5162,7 +5162,7 @@ fn decision_check_explosion() {
     Diff::new(
         entry!(0x0099_2720, combat_decisions::check_explosion(Ptr, Ptr, Ptr, Ptr, f32) -> bool),
     )
-    .goes_by_address(&[0x0047_7900])
+    .goes_by_address(&[0x0047_7900, 0x0064_79a0])
     .goes_by_address(DECISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])

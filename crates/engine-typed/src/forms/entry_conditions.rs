@@ -3157,21 +3157,20 @@ pub fn query_setting(
 ) -> f32 {
     const SETTING: u32 = 0x011d_0898;
     let zero = crate::native::to_float(0.0f64).to_bits();
-    let value = e
-        .inline_helper()
-        .call(
-            0x0064_7d10,
-            &args![
-                actor,
-                second,
-                third,
-                sixth_flag,
-                fourth_flag,
-                fifth_flag,
-                seventh_flag
-            ],
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7d10,
+        crate::forms::scales::walk_speed(
+            e,
+            actor,
+            second,
+            third,
+            sixth_flag,
+            fourth_flag,
+            fifth_flag,
+            seventh_flag
         )
-        .f32();
+    );
     let sum = crate::native::to_float(
         (crate::native::Main24::narrow(f64::from(value))
             + crate::native::Main24::narrow(engine_core::x87::x87_m32(zero)))

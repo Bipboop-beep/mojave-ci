@@ -1222,7 +1222,7 @@ fn filtering_and_adding_threats() {
         e.mem.set_f32(reference + 0xe4, dur);
         vec![new_custom_map(e, 2, &[]), reference]
     })
-    .goes_by_address(&[0x0047_7900])
+    .goes_by_address(&[0x0047_7900, 0x0064_79a0])
     .run()
     .assert_same();
 
@@ -1258,7 +1258,7 @@ fn filtering_and_adding_threats() {
         };
         vec![map, reference, 0x4444, c.word(1)]
     })
-    .goes_by_address(&[0x0047_7900])
+    .goes_by_address(&[0x0047_7900, 0x0064_79a0])
     .run()
     .assert_same();
 }

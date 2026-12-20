@@ -5533,12 +5533,11 @@ pub fn query(
     fifth: u8,
     sixth: u8,
 ) -> f32 {
-    let value = e
-        .call(
-            0x0064_7d10,
-            &args![actor, second, third, 0u8, fourth, fifth, sixth],
-        )
-        .f32();
+    let value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7d10,
+        crate::forms::scales::walk_speed(e, actor, second, third, 0u8, fourth, fifth, sixth)
+    );
     f32::from_bits(engine_core::x87::x87_quiet_bits(value.to_bits()))
 }
 

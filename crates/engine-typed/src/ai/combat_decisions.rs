@@ -3901,12 +3901,16 @@ pub fn check_explosion(
         crate::game_update::readers::setting_float(e, crate::word_as(EXPLOSION_MIN_DAMAGE))
     );
     let limit_bits = x87_quiet_bits(e.mem.u32(limit));
-    let reach = e
-        .call(
-            0x0064_79a0,
-            &args![x87_quiet_bits(blast), x87_quiet_bits(inner), limit_bits],
+    let reach = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_79a0,
+        crate::forms::scales::danger_radius(
+            e,
+            f32::from_bits(x87_quiet_bits(blast)),
+            f32::from_bits(x87_quiet_bits(inner)),
+            f32::from_bits(limit_bits)
         )
-        .f64();
+    ));
     let reach = x87_store32(reach);
     let floor = engine_core::typed_call!(
         crate::game_update::FAMILY,

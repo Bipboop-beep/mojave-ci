@@ -10655,9 +10655,6 @@ const KARMA_REWARD_ALIGNMENT_SETTINGS: [u32; 5] = [
 const WEAPON_FORM_NUMBER: u32 = 0x0052_5620;
 /// The integer setting that number is compared with.
 const WEAPON_NUMBER_SETTING: u32 = 0x011c_d3b4;
-/// Test of the tracked damage against the health (`00670700`, cdecl, two
-/// `float`s).
-const TRACKED_DAMAGE_TEST: u32 = 0x0067_0700;
 /// `ExperiencePoints::GetExperiencePoints` (Xbox PDB), cdecl: a flag and a
 /// 16-bit number; returns an integer.
 const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
@@ -11263,10 +11260,11 @@ fn award_experience(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, play
     }
     let owner = this.addr() + ACTOR_VALUE_OWNER_OFFSET;
     let base_health = e.vcall(owner, 0x00, &args![0x10u32]).i32() as f32;
-    if !e
-        .call(TRACKED_DAMAGE_TEST, &args![tracked, base_health])
-        .bool()
-    {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_0700,
+        crate::forms::scales::damage_above_limit(e, tracked, base_health)
+    ) {
         return;
     }
     let word = typed_call!(

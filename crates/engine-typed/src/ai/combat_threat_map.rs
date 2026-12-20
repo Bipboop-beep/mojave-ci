@@ -58,7 +58,6 @@ const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 
-const FLOAT_REMAP: u32 = 0x0064_79a0;
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
 const THREAT_WEIGHT: u32 = 0x009a_49b0;
 const LOCK_INIT: u32 = 0x00aa_5fc0;
@@ -1169,9 +1168,17 @@ pub fn add_threat_from_ref(e: &mut Engine, this: Ptr<CombatThreatMap>, reference
     }
     let floor_q = x87_quiet_bits(setting_bits(e, SETTING_MIN_DAMAGE));
     let radius = x87_quiet_bits(
-        e.call(FLOAT_REMAP, &args![raw_radius, damage, floor_q])
-            .f32()
-            .to_bits(),
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_79a0,
+            crate::forms::scales::danger_radius(
+                e,
+                f32::from_bits(raw_radius),
+                f32::from_bits(damage),
+                f32::from_bits(floor_q)
+            )
+        )
+        .to_bits(),
     );
     let min_radius = setting_bits(e, SETTING_MIN_RADIUS);
     if matches!(
@@ -1264,9 +1271,17 @@ pub fn add_threat_from_object(
     );
     let floor_q = x87_quiet_bits(setting_bits(e, SETTING_MIN_DAMAGE));
     let radius = x87_quiet_bits(
-        e.call(FLOAT_REMAP, &args![raw_radius, damage, floor_q])
-            .f32()
-            .to_bits(),
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_79a0,
+            crate::forms::scales::danger_radius(
+                e,
+                f32::from_bits(raw_radius),
+                f32::from_bits(damage),
+                f32::from_bits(floor_q)
+            )
+        )
+        .to_bits(),
     );
     typed_call!(
         FAMILY,

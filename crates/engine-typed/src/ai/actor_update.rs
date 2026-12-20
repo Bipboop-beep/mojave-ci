@@ -987,7 +987,11 @@ pub fn restore_fatigue(e: &mut Engine, this: Ptr, amount: f32) {
         0x008b_e7a0,
         actor_p6b::endurance(e, Ptr::new(actor))
     ));
-    let rate = e.call(0x0064_8050, &args![x87_store32(endurance)]).f64();
+    let rate = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8050,
+        crate::forms::scales::endurance_rate(e, f32::from_bits(x87_store32(endurance)))
+    ));
     let restored = x87_store32(x87_mul(rate, x87_m32(amount.to_bits())));
     let fatigue = x87_store32(typed_call!(FAMILY, 0x0089_3500, fatigue(e, this)));
     restore_actor_value(e, actor, 0x16, restored);

@@ -7,6 +7,7 @@ use engine_core::x87::{fistp_chop, x87_div, x87_load32, x87_mul, x87_store32};
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0067_0430, copy_actor_value_info(Ptr, Ptr)),
         entry!(0x0061_51f0, race_body_texture(Ptr, i32, i32) -> u32),
         entry!(0x0061_5330, set_race_text(Ptr, u32) -> bool),
         entry!(0x005f_cb70,load_faction(Ptr,Ptr)->bool),
@@ -873,4 +874,43 @@ pub(super) fn replace_text_buffer(e: &mut Engine, field: Ptr, text: u32, aligned
         );
         true
     })
+}
+
+// Typed from 00670430
+pub fn copy_actor_value_info(e: &mut Engine, form: Ptr, source: Ptr) {
+    e.vcall(form.addr(), 0x18, &[]);
+    let other = typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_43fb,
+        crate::crt::rtti::rt_dyn_cast(e, source.addr(), 0u32, 0x0118_3028u32, 0x0119_a554u32, 0u32)
+    );
+    if other == 0 {
+        return;
+    }
+    let kind = e.mem.u32(other + 0x38);
+    e.mem.set_u32(form.addr() + 0x38, kind);
+    typed_call!(
+        FAMILY,
+        0x0050_1c10,
+        super::lifecycle::query(e, form.byte_add(0x3c), other + 0x3c)
+    );
+    for offset in [0x44, 0x4c, 0x50, 0x54, 0x58] {
+        let word = e.mem.u32(other + offset);
+        e.mem.set_u32(form.addr() + offset, word);
+    }
+    let count = e.mem.i32(form.addr() + 0x58);
+    for index in 0..15 {
+        let offset = 0x5c + 4 * index;
+        let value = if (index as i32) < count {
+            e.mem.u32(other + offset)
+        } else {
+            0x4d
+        };
+        e.mem.set_u32(form.addr() + offset, value);
+    }
+    typed_call!(
+        FAMILY,
+        0x0048_51b0,
+        super::tesform::copy_all_components(e, form.addr(), source.addr())
+    );
 }

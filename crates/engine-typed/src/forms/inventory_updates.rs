@@ -1316,12 +1316,15 @@ pub fn item_change_get_item_value(e: &mut Engine, this: Ptr) -> f32 {
         0x0048_e8a0,
         crate::forms::inventory_updates::tes_value_form_get_form_value(e, crate::word_as(form))
     );
-    let mut price = e
-        .call(
-            0x0064_7c00,
-            &args![crate::native::to_float(f64::from(value)), health],
+    let mut price = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_7c00,
+        crate::forms::scales::scaled_magnitude(
+            e,
+            crate::native::to_float(f64::from(value)),
+            health
         )
-        .f32();
+    );
     let form = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0044_ddc0,

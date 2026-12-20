@@ -1538,6 +1538,7 @@ pub fn packagedatauseweapon_scalar_deleting_destructor(
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0067_0a50, release_package_members(Ptr)),
         entry!(0x0058_2e30, destroy_world(Ptr)),
         entry!(0x0040_12a0, scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
         entry!(0x0044_9d10, scalar_deleting_destructor_5(Ptr, u32) -> Ptr),
@@ -1794,4 +1795,52 @@ pub fn destroy_world(e: &mut Engine, world: Ptr) {
         fallout_shared::destruct_music_component(e, base.wrapping_add(0x18))
     );
     typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, base));
+}
+
+// Typed from 00670a50
+pub fn release_package_members(e: &mut Engine, package: Ptr) {
+    let base = package.addr();
+    let location = e.mem.u32(base + 0x2c);
+    if location != 0 {
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0067_0b30,
+            package_location_destructor(e, Ptr::new(location), 1u32)
+        );
+    }
+    let target = e.mem.u32(base + 0x30);
+    if target != 0 {
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007b_3fa0,
+            crate::interface::methods::racesexmenu_destruct_2(e, target, 1u32)
+        );
+    }
+    let data = e.mem.u32(base + 0x34);
+    if data != 0 {
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0067_0b60,
+            scalar_deleting_destructor_63(e, Ptr::new(data), 1u32)
+        );
+    }
+    let owned = e.mem.u32(base + 0x28);
+    if owned != 0 {
+        e.vcall(owned, 0, &args![1u32]);
+    }
+    let list = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0087_eaa0,
+        crate::ai::actor_core::address_40(e, package)
+    );
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0068_0fe0,
+        super::conditions::clear(e, list)
+    );
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0048_3710,
+        crate::dispatch::refs::nothing_1(e, base)
+    );
 }

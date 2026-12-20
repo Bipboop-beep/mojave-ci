@@ -2696,7 +2696,7 @@ fn query_setting_paths() {
         ]],
         true,
     )
-    .translation_calls_plainly(&[0x0064_7d10])
+    .goes_by_address(&[0x0064_7d10])
     .run()
     .assert_same();
 }

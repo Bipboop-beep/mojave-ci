@@ -8125,7 +8125,11 @@ pub fn tes_package_destruct(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base + FIELD_7C, count.wrapping_sub(1));
     }
     engine_core::typed_call!(crate::forms::FAMILY, 0x0067_4d70, crate::forms::package::set_is_created(e, crate::word_as(base), 0u8); words base, 0u32);
-    e.call(0x0067_0a50, &args![base]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0067_0a50,
+        super::destroy::release_package_members(e, Ptr::new(base))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0067_da80,

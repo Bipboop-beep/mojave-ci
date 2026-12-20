@@ -242,6 +242,7 @@ pub mod records;
 pub mod region;
 pub mod reputation;
 pub mod run_005e;
+pub mod scales;
 pub mod schedule;
 pub mod shared_queries;
 pub mod skill_topic;
@@ -1452,6 +1453,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(idle::funcs());
     all.extend(quest_log::funcs());
     all.extend(reputation::funcs());
+    all.extend(scales::funcs());
     all.extend(shared_queries::funcs());
     all.extend(skill_topic::funcs());
     all.extend(location_save::funcs());
