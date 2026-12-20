@@ -68,7 +68,6 @@ const LIST_ADD: u32 = 0x005a_e3d0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
-const SET_WIREFRAME: u32 = 0x00b6_b910;
 const COLOR_SET: u32 = 0x0041_4430;
 const SHADER_SET_821620: u32 = 0x0082_1620;
 const SHADER_SET_507780: u32 = 0x0050_7780;
@@ -2396,7 +2395,11 @@ pub fn fn_00813f30(e: &mut Engine, this: Ptr) {
                 0x0081_0660,
                 crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
             );
-            e.call(SET_WIREFRAME, &args![object, 1u32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_b910,
+                crate::shader::shader_util::wireframe(e, crate::word_as(object), 1)
+            );
         }
         typed_call!(
             crate::havok::FAMILY,

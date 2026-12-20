@@ -59,8 +59,6 @@ const ZERO_VECTOR: u32 = 0x011f_426c;
 /// Reads a node's flag byte (`00456610`).
 /// The `NiPointer` global `0x011deb38`: the offscreen render target of the 1st-person pass.
 const FIRST_PERSON_TARGET_POINTER: u32 = 0x011d_eb38;
-/// `BSShaderUtil::AccumulateScene`, cdecl: three words.
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 /// The `NiPointer` holding the root object (`0x011deb7c`).
 const ROOT_POINTER: u32 = 0x011d_eb7c;
 /// The global holding the registry-settings collection (`RegSettingCollection`).
@@ -1375,7 +1373,7 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
                 typed_call!(crate::cell_refs::FAMILY, 0x004a_1020, crate::cell_refs::fields::bgsdecalmanager_write_u32_at_194(e, crate::word_as(accumulator), crate::word_as(indexed)));
                 let menu = typed_call!(crate::interface::FAMILY, 0x0070_7ad0, crate::interface::interface_cpp_p2::interface_get_current_rendered_menu(e));
                 let cell = typed_call!(crate::scene::FAMILY, 0x0055_85e0, crate::scene::frame::held_at_8(e, crate::word_as(menu)));
-                e.call(0x00b6_bee0, &args![scene, cell, at]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(scene), crate::word_as(cell), crate::word_as(at)));
                 let accumulator = pointer_get(e, this.addr() + MAIN_MENU_ACCUM);
                 typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(accumulator)); words scene, accumulator; unused 0u32);
                 typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(at), engine_core::Ptr::new(0)));
@@ -3203,13 +3201,13 @@ fn draw_rest_in(
                             let pipboy = typed_call!(crate::interface::FAMILY, 0x0070_5990, crate::interface::interface_cpp::interface_get_pipboy(e));
                             let element = pipboy_array_object(e, Ptr::new(pipboy), index);
                             let camera = pointer_get(e, this_addr + 0xa0);
-                            e.call(ACCUMULATE_SCENE, &args![camera, element, target]);
+                            engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(camera), crate::word_as(element), crate::word_as(target)));
                         }
                     }
                 }
                 let screen = rendered_menu_screen(e);
                 let camera = pointer_get(e, this_addr + 0xa0);
-                e.call(ACCUMULATE_SCENE, &args![camera, screen, target]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(camera), crate::word_as(screen), crate::word_as(target)));
                 let held = pointer_get(e, pointer_a);
                 let camera = pointer_get(e, this_addr + 0xa0);
                 typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held; unused 0u32);
@@ -3299,7 +3297,7 @@ fn draw_rest_in(
                         let screen = e.vcall(entry, 0x98, &args![]).u32();
                         typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(screen), 0u8));
                         let screen = e.vcall(entry, 0x98, &args![]).u32();
-                        e.call(ACCUMULATE_SCENE, &args![child_b, screen, target_b]);
+                        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(child_b), crate::word_as(screen), crate::word_as(target_b)));
                         let screen = e.vcall(entry, 0x98, &args![]).u32();
                         typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(screen), 1u8));
                     }
@@ -3396,7 +3394,7 @@ fn draw_rest_in(
                 let held = pointer_get(e, pointer_c);
                 typed_call!(crate::ai::FAMILY, 0x0093_6aa0, crate::ai::mobile_object_dialogue::set_callback_success(e, crate::word_as(held), 1u8));
                 let holder = typed_call!(crate::dispatch::FAMILY, 0x0043_b230, crate::dispatch::scene::first_controller(e, crate::word_as(overlay_node))).addr();
-                e.call(ACCUMULATE_SCENE, &args![child_c, holder, target_c]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(child_c), crate::word_as(holder), crate::word_as(target_c)));
                 let held = pointer_get(e, pointer_c);
                 typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(child_c), crate::word_as(held)); words child_c, held; unused 0u32);
                 typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(target_c), engine_core::Ptr::new(0)));
@@ -3528,7 +3526,16 @@ fn menu_pass_in(e: &mut Engine, this: Ptr) {
     // The pushed target is the third word of the cdecl `00b6bee0` (`ADD ESP,0xc` after it, at
     // 00875d72 and 00875df5); the menu's +8 takes none (00875d6b, 00875dee).
     let scene = e.vcall(menu, 0x8, &args![]).u32();
-    e.call(ACCUMULATE_SCENE, &args![menu_node, scene, target]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_bee0,
+        crate::shader::shader_util::accumulate_scene(
+            e,
+            crate::word_as(menu_node),
+            crate::word_as(scene),
+            crate::word_as(target)
+        )
+    );
     typed_call!(
         crate::draw::FAMILY,
         0x00b4_f450,
@@ -3569,7 +3576,16 @@ fn menu_pass_in(e: &mut Engine, this: Ptr) {
     // The pushed target is the third word of the cdecl `00b6bee0` (`ADD ESP,0xc` after it, at
     // 00875d72 and 00875df5); the menu's +8 takes none (00875d6b, 00875dee).
     let scene = e.vcall(menu, 0x8, &args![]).u32();
-    e.call(ACCUMULATE_SCENE, &args![menu_node, scene, target]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00b6_bee0,
+        crate::shader::shader_util::accumulate_scene(
+            e,
+            crate::word_as(menu_node),
+            crate::word_as(scene),
+            crate::word_as(target)
+        )
+    );
     let accumulator = pointer_get(e, this_addr + MAIN_MENU_ACCUM);
     typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(menu_node), crate::word_as(accumulator)); words menu_node, accumulator; unused 0u32);
     typed_call!(
@@ -3702,7 +3718,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         let indexed = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 0u32));
         let accumulator = pointer_get(e, this_addr + MAIN_FIRST_PERSON_ACCUM);
         typed_call!(crate::cell_refs::FAMILY, 0x004a_1020, crate::cell_refs::fields::bgsdecalmanager_write_u32_at_194(e, crate::word_as(accumulator), crate::word_as(indexed)));
-        e.call(ACCUMULATE_SCENE, &args![scene, menu_screen, target]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(scene), crate::word_as(menu_screen), crate::word_as(target)));
         let accumulator = pointer_get(e, this_addr + MAIN_FIRST_PERSON_ACCUM);
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(accumulator)); words scene, accumulator; unused 0u32);
         let accumulator = pointer_get(e, this_addr + MAIN_FIRST_PERSON_ACCUM);
@@ -3734,12 +3750,12 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
             for index in 0..3u32 {
                 let pipboy = typed_call!(crate::interface::FAMILY, 0x0070_5990, crate::interface::interface_cpp::interface_get_pipboy(e));
                 let element = pipboy_array_object(e, Ptr::new(pipboy), index);
-                e.call(ACCUMULATE_SCENE, &args![scene, element, target]);
+                engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(scene), crate::word_as(element), crate::word_as(target)));
             }
             typed_call!(crate::shader::FAMILY, 0x00b9_7de0, crate::shader::state::set_z_enable(e, 0u8, 1u32));
         }
         let screen = rendered_menu_screen(e);
-        e.call(ACCUMULATE_SCENE, &args![scene, screen, target]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(scene), crate::word_as(screen), crate::word_as(target)));
         let accumulator = pointer_get(e, this_addr + MAIN_MENU_ACCUM);
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(accumulator)); words scene, accumulator; unused 0u32);
         typed_call!(crate::draw::FAMILY, 0x0071_4a60, crate::draw::group_c::release_z_write(e, 1u32));

@@ -56,6 +56,10 @@ mod bs_shader;
 mod constant_map;
 #[path = "typed_shader/creators.rs"]
 mod creators;
+#[path = "typed_shader/cube_camera.rs"]
+mod cube_camera;
+#[path = "typed_shader/cube_entries.rs"]
+mod cube_entries;
 #[path = "typed_shader/culling_node.rs"]
 mod culling_node;
 #[path = "typed_shader/d3d_creators_buffers.rs"]
@@ -184,6 +188,8 @@ mod render_workers;
 mod screen_quad;
 #[path = "typed_shader/shader_data.rs"]
 mod shader_data;
+#[path = "typed_shader/shader_util.rs"]
+mod shader_util;
 #[path = "typed_shader/sky.rs"]
 mod sky;
 #[path = "typed_shader/sky_property.rs"]
@@ -222,6 +228,10 @@ mod unlit_slots;
 mod variants;
 #[path = "typed_shader/volume_fog.rs"]
 mod volume_fog;
+#[path = "typed_shader/water_init.rs"]
+mod water_init;
+#[path = "typed_shader/water_property.rs"]
+mod water_property;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;

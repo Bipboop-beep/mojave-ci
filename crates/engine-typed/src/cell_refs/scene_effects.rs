@@ -448,7 +448,6 @@ const RTTI_WORLD_SPACE: u32 = 0x0118_3fd0;
 const SAVE_GAME_POINTER: u32 = 0x011d_e45c;
 const SAY_COMPLETION_CALLBACK: u32 = 0x0057_90f0;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
-const SET_PROPERTY_FADE_ALPHA: u32 = 0x00b6_bb30;
 const SHADE_BASE: u32 = 0x0101_e568;
 const SHADE_FALLOFF: u32 = 0x0101_2638;
 const SHAPE_SLOT_SET_POSITION: u32 = 0xb8;
@@ -6558,7 +6557,15 @@ pub fn tes_object_cell_attach_reference_3d(
                     crate::word_as(fade_node)
                 )
             );
-            e.call(SET_PROPERTY_FADE_ALPHA, &args![fade_node, 1.0f32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bb30,
+                crate::shader::shader_util::fade_alpha(
+                    e,
+                    crate::word_as(fade_node),
+                    crate::word_as(1.0f32)
+                )
+            );
             let percent = e.global::<f32>(LOD_FADE_IN_START);
             e.set(this, TESObjectCELL::fLodFadeInPercent, percent);
             e.set(this, TESObjectCELL::bFadingToHighDetail, false);

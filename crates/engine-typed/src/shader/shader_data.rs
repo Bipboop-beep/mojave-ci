@@ -81,7 +81,7 @@ pub fn new_property(e: &mut Engine, this: Ptr) -> u32 {
     }
     match kind {
         0..=2 => engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_6f50, crate::shader::lighting_textures::construct(e, crate::word_as(block))).addr(),
-        3 => e.call(0x00b6_abb0, &args![block]).u32(),
+        3 => engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_abb0, crate::shader::water_init::construct(e, crate::word_as(block))).addr(),
         4 => typed_call!(FAMILY, 0x00b6_fc90, unlit::construct(e, word_as(block))).addr(),
         5 => typed_call!(
             dispatch::FAMILY,

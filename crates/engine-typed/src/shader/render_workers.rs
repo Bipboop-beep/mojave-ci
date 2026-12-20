@@ -30,10 +30,6 @@ const ALLOCATOR_ALLOCATE: u32 = 0x00aa_3e40;
 
 const BS_CULLING_PROCESS_VTABLE: u32 = 0x0101_e2ec;
 
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
-
-const ACCUMULATE_SCENE_LIST: u32 = 0x00b6_bfc0;
-
 const RENDERING_THREAD_VTABLE: u32 = 0x010b_7f50;
 
 const BS_THREAD_DESTROY_00AA63C0: u32 = 0x00aa_63c0;
@@ -179,17 +175,44 @@ pub fn run(e: &mut Engine) {
                 e.mem.set_u32(process + 0xc0, frustum);
                 if scene != 0 {
                     let camera = e.mem.u32(task - 0xc);
-                    e.call(ACCUMULATE_SCENE, &args![camera, scene, process]);
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b6_bee0,
+                        crate::shader::shader_util::accumulate_scene(
+                            e,
+                            crate::word_as(camera),
+                            crate::word_as(scene),
+                            crate::word_as(process)
+                        )
+                    );
                 }
                 let list = e.mem.u32(task);
                 if list != 0 {
                     let camera = e.mem.u32(task - 0xc);
-                    e.call(ACCUMULATE_SCENE_LIST, &args![camera, list, process]);
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b6_bfc0,
+                        crate::shader::shader_util::accumulate_list(
+                            e,
+                            crate::word_as(camera),
+                            crate::word_as(list),
+                            crate::word_as(process)
+                        )
+                    );
                 }
                 let second = e.mem.u32(task + 4);
                 if second != 0 {
                     let camera = e.mem.u32(task - 0xc);
-                    e.call(ACCUMULATE_SCENE_LIST, &args![camera, second, process]);
+                    engine_core::typed_call!(
+                        crate::shader::FAMILY,
+                        0x00b6_bfc0,
+                        crate::shader::shader_util::accumulate_list(
+                            e,
+                            crate::word_as(camera),
+                            crate::word_as(second),
+                            crate::word_as(process)
+                        )
+                    );
                 }
                 e.mem.set_u32(task + 0x10, 0);
                 e.mem.set_u32(task, 0);

@@ -453,7 +453,11 @@ pub fn delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 const ELEMENTS: u32 = 0x011f_9ef4;
 
 fn free_element(e: &mut Engine, element: u32) {
-    e.call(0x00bd_8f90, &args![element]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_8f90,
+        crate::shader::cube_entries::destroy(e, crate::word_as(element))
+    );
     e.call(0x00aa_4060, &args![0x011f_6238u32, element]);
 }
 
@@ -567,7 +571,17 @@ pub fn remove_key(e: &mut Engine, key: u32) {
         while item != 0 {
             let element = e.mem.u32(item + 8);
             let next = e.mem.u32(item);
-            if element != 0 && e.call(0x00bd_8670, &args![element, key]).u32() == 0 {
+            if element != 0
+                && u32::from(engine_core::typed_call!(
+                    crate::shader::FAMILY,
+                    0x00bd_8670,
+                    crate::shader::cube_entries::remove_word(
+                        e,
+                        crate::word_as(element),
+                        crate::word_as(key)
+                    )
+                )) == 0
+            {
                 remove_element(e, list, item, element, false);
             }
             item = next;

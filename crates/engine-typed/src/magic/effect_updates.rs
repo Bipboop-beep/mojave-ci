@@ -2777,7 +2777,15 @@ pub fn bs_temp_effect_debris_update(e: &mut Engine, this: Ptr, elapsed: f32) -> 
             x87_load32(remaining),
             x87_m32(e.mem.u32(threshold)),
         ));
-        e.call(0x00b6_bb30, &args![node, x87_quiet_bits(alpha)]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_bb30,
+            crate::shader::shader_util::fade_alpha(
+                e,
+                crate::word_as(node),
+                crate::word_as(x87_quiet_bits(alpha))
+            )
+        );
     }
     alive
 }

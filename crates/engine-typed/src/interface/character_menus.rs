@@ -171,7 +171,6 @@ enum ImagePath {
     Platform(u32),
 }
 type ShapeRow = (u32, u32, Float, Float);
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const ACTIVATE_NOTHING_SOUND: u32 = 0x0107_47e0;
 const ACTIVE_SYMBOLS: u32 = 0x2c;
 const ADD_DECAL: u32 = 0x004a_10d0;
@@ -188,7 +187,6 @@ const BLANK_FOLDER: u32 = 0x0107_66d8;
 const BLANK_FORMAT: u32 = 0x0107_66b8;
 const BLANK_NAME: u32 = 0x0106_3dd4;
 const BONE_FORMAT: u32 = 0x0107_77c8;
-const BOOK_ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const BOOK_ANGLE: u32 = 0x0101_ff38;
 const BOOK_BUILD: [Build; 164] = [
     Build::Button(0x007c_abb0, 0x007c_a860, 0x0107_4a9c, -0x30),
@@ -924,7 +922,6 @@ const SKIN_HOLDER: u32 = 0x011d_ae5c;
 const SKIN_ROOT_HOLDER: u32 = 0x011d_ade8;
 const SLIDER_RELEASE: u32 = 0x007b_4b50;
 const SLIDER_STEP_QUARTER: u32 = 0x0101_622c;
-const SLOTS_ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const SLOTS_CAMERA_VALUE: u32 = 0x0103_0ff4;
 const SLOTS_GET_CONTROLLER: u32 = 0x00a5_c570;
 const SLOTS_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -1561,7 +1558,7 @@ fn draw_reel_scene(e: &mut Engine) {
             engine_core::typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(source)))
         };
         let node = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
-        e.call(SLOTS_ACCUMULATE_SCENE, &args![scene, node, accumulator]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(scene), crate::word_as(node), crate::word_as(accumulator)));
         let pointer = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, local));
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(pointer)); words scene, pointer; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(accumulator), engine_core::Ptr::new(0)));
@@ -1643,7 +1640,7 @@ fn draw_book_scene(e: &mut Engine) {
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, held));
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), crate::word_as(object)));
         let accumulator = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
-        e.call(BOOK_ACCUMULATE_SCENE, &args![camera, accumulator, culler]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(camera), crate::word_as(accumulator), crate::word_as(culler)));
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, held));
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(object)); words camera, object; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));
@@ -1723,7 +1720,7 @@ fn draw_surgery_scene(e: &mut Engine) {
         engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(pointer), crate::word_as(texture)));
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), crate::word_as(held)));
-        e.call(ACCUMULATE_SCENE, &args![camera, scene, culler]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(camera), crate::word_as(scene), crate::word_as(culler)));
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held; unused 0u32);
         let skin = typed_call!(
@@ -1733,7 +1730,7 @@ fn draw_surgery_scene(e: &mut Engine) {
         );
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(skin), 0u8); words skin, 0u32);
         let scene = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 3u32));
-        e.call(ACCUMULATE_SCENE, &args![camera, scene, culler]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(camera), crate::word_as(scene), crate::word_as(culler)));
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));

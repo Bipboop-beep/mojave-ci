@@ -246,7 +246,7 @@ pub fn fn_00bd8670(e: &mut Engine, this: Ptr, word: u32) -> u16 {
     while index >= 0 {
         let words = e.mem.u32(this.addr() + 0x18);
         if e.mem.u32(words.wrapping_add(index as u32 * 4)) == word {
-            fn_00bd85b0(e, this, index as u32);
+            e.call(0x00bd_85b0, &args![this, index as u32]).u16();
         }
         index -= 1;
     }
@@ -447,7 +447,7 @@ pub fn fn_00bd8a70(e: &mut Engine, this: Ptr) {
     let in_use = e.mem.u32(ENTRIES_IN_USE);
     e.mem.set_u32(ENTRIES_IN_USE, in_use.wrapping_sub(count));
     e.mem.set_u16(base + 0x12, 0);
-    fn_00bd8750(e, this);
+    e.call(0x00bd_8750, &args![this]);
 }
 
 // Translated from 00bd8ae0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -500,7 +500,7 @@ pub fn fn_00bd8ae0(
     let entries = e.call(MEMORY_ALLOCATE, &args![MEMORY_MANAGER, size]).u32();
     e.mem.set_u32(base + 0x14, entries);
     e.mem.set_u16(base + 0x12, 0);
-    fn_00bd8a70(e, this);
+    e.call(0x00bd_8a70, &args![this]);
     release_and_clear(e, base);
 
     let data = e.mem.u32(source + 8);
@@ -616,7 +616,7 @@ pub fn fn_00bd8f90(e: &mut Engine, this: Ptr) {
     for offset in [0u32, 4, 0xc, 8] {
         release_and_clear(e, base + offset);
     }
-    fn_00bd8a70(e, this);
+    e.call(0x00bd_8a70, &args![this]);
     let entries = e.mem.u32(base + 0x14);
     if entries != 0 {
         e.call(MEMORY_DEALLOCATE, &args![MEMORY_MANAGER, entries]);

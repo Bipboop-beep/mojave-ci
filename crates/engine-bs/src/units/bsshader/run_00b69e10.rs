@@ -491,7 +491,7 @@ pub fn fn_00b6ab20(e: &mut Engine, this: Ptr, clone: u32) {
     e.with_stack(0x10, |e, process| {
         let process = process.addr();
         e.call(CLONING_PROCESS_CONSTRUCT, &args![process, 0x101u32]);
-        fn_00b6a6c0(e, this, clone, process);
+        e.call(0x00b6_a6c0, &args![this, clone, process]);
         for offset in [0u32, 4] {
             let object = e.mem.u32(process + offset);
             if object != 0 {

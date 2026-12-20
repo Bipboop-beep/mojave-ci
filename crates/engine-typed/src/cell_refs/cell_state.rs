@@ -377,7 +377,6 @@ const SEEN_DATA_SAVE_GAME_SLOT: u32 = 0x10;
 const SEEN_DATA_SIZE_SLOT: u32 = 0x08;
 const SETTING_LIMIT_DOUBLE: u32 = 0x0101_6968;
 const SETTING_LIMIT_FLOAT: u32 = 0x0101_8bfc;
-const SET_PROPERTY_FADE_ALPHA: u32 = 0x00b6_bb30;
 const SOURCE_FILE: u32 = 0x0102_ed68;
 const SOURCE_FILE_NAME: u32 = 0x0102_ed68;
 const STATE_OBJECT_SINGLETON: u32 = 0x011d_e134;
@@ -5982,7 +5981,15 @@ pub fn prepare_reference_models(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     crate::word_as(model)
                 )
             );
-            e.call(SET_PROPERTY_FADE_ALPHA, &args![model, 1.0f32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bb30,
+                crate::shader::shader_util::fade_alpha(
+                    e,
+                    crate::word_as(model),
+                    crate::word_as(1.0f32)
+                )
+            );
         }
     });
 }
@@ -6283,7 +6290,15 @@ pub fn finish_detail_fade(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     crate::word_as(node)
                 )
             );
-            e.call(SET_PROPERTY_FADE_ALPHA, &args![node, 1.0f32]);
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00b6_bb30,
+                crate::shader::shader_util::fade_alpha(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1.0f32)
+                )
+            );
         }
     });
     let fade: f32 = e.global(LOD_FADE_VALUE);

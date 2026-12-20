@@ -573,7 +573,6 @@ fn light_sum<R: Real>(e: &mut Engine, node: u32, at: [u32; 3], count: u32, exclu
 /// (`011f9174`); the rendering system (`01200088`) and its thread stage call (`00ba3130`, `ret 8`:
 /// 1 and the stage; unnamed beside `MTRenderingSystem::SetThreadStage`, Xbox PDB).
 const TLS_WORD: u32 = 0x2b4;
-const CUBE_CAMERA_CONSTRUCT: u32 = 0x00bd_8290;
 const CUBE_CAMERA_SIZE: u32 = 0x140;
 const CUBE_CAMERA_WORD: u32 = 0x114;
 const CUBE_CAMERA_HELD: u32 = 0x130;
@@ -612,7 +611,12 @@ fn update_dynamic_shadows_in(e: &mut Engine, this: Ptr, word: u32) {
             crate::crt::ni_file::allocate(e, CUBE_CAMERA_SIZE)
         );
         let camera = if memory != 0 {
-            e.call(CUBE_CAMERA_CONSTRUCT, &args![memory, 0u32]).u32()
+            engine_core::typed_call!(
+                crate::shader::FAMILY,
+                0x00bd_8290,
+                crate::shader::cube_camera::construct(e, crate::word_as(memory), 0)
+            )
+            .addr()
         } else {
             0
         };

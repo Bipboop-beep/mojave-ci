@@ -2059,7 +2059,11 @@ pub fn show_controller(e: &mut Engine, this: Ptr, show: u8) {
             0x0081_0660,
             crate::magic::magic_ball_projectile::fn_00810660(e, crate::word_as(controller))
         );
-        e.call(0x00b6_b910, &args![node, 1u32]);
+        engine_core::typed_call!(
+            crate::shader::FAMILY,
+            0x00b6_b910,
+            crate::shader::shader_util::wireframe(e, crate::word_as(node), 1)
+        );
     }
 }
 

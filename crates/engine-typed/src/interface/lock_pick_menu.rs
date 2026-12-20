@@ -175,7 +175,6 @@ const PICK_ANIM_MANAGER: u32 = 0xa4;
 const RENDERER_SETTING: u32 = 0x011f_4748;
 const CULLING_SET_C4F270: u32 = 0x00c4_f270;
 const RENDER_FOV: u32 = 0x0103_0ff4;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const CULLING_RESET_C4F2D0: u32 = 0x00c4_f2d0;
 // The pick's turn and the sweet spot's read.
 const CONTROLLER_SCALE: u32 = 0x0102_978c;
@@ -2176,7 +2175,7 @@ fn render_menu_3d(e: &mut Engine) {
             typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(scene)))
         };
         let root = typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
-        e.call(ACCUMULATE_SCENE, &args![source, root, culling]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(source), crate::word_as(root), crate::word_as(culling)));
         typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(source), crate::word_as(texture)); words source, texture; unused 0u32);
         typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culling), engine_core::Ptr::new(0)));
         typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(held), engine_core::Ptr::new(0)));

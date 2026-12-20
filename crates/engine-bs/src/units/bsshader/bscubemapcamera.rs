@@ -440,7 +440,7 @@ fn restore_background(e: &mut Engine, saved: [u32; 4]) {
 /// targets begun (`00b6b8d0(7, StopOffscreen())`).
 fn begin_face(e: &mut Engine, this: Ptr, face: u32) {
     let base = this.addr();
-    bs_cube_map_camera_setup_transformation(e, this, face);
+    e.call(0x00bd_7200, &args![this, face]);
     let target = e.mem.u32(base + POINTER_130);
     let rendered = if target != 0 {
         e.mem.u32(target + 0x30)
@@ -466,7 +466,7 @@ fn render_face_mode_7(e: &mut Engine, this: Ptr) {
     let list = e.mem.u32(base + 0x134);
     assign_from(e, base + POINTER_130, list + 0x10c);
     let list = e.mem.u32(base + 0x134);
-    fn_00bd7620(e, this, list);
+    e.call(0x00bd_7620, &args![this, list]);
 }
 
 /// The culling process on the stack (0xc8 bytes) made for a face: `00a69400` with 0, the vtable

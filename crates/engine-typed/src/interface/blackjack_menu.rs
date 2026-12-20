@@ -547,7 +547,6 @@ const TABLE_MESH_THREE: u32 = 0x0107_0950;
 const SHADOW_SUFFIX: u32 = 0x0107_0944;
 const CULLER_BEGIN: u32 = 0x00c4_f270;
 const CAMERA_VALUE: u32 = 0x0103_0ff4;
-const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const CULLER_END: u32 = 0x00c4_f2d0;
 
 /// The model path of the casino's entry `index` (`00504e00`, its slot +0x14).
@@ -794,7 +793,7 @@ fn draw_table(e: &mut Engine) {
             engine_core::typed_call!(crate::multibound::FAMILY, 0x0066_29f0, crate::multibound::getters::multibound_of(e, crate::word_as(object)))
         };
         let scene = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
-        e.call(ACCUMULATE_SCENE, &args![view, scene, culler]);
+        engine_core::typed_call!(crate::shader::FAMILY, 0x00b6_bee0, crate::shader::shader_util::accumulate_scene(e, crate::word_as(view), crate::word_as(scene), crate::word_as(culler)));
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
         engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(view), crate::word_as(held)); words view, held; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));
