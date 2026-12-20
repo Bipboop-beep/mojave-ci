@@ -115,16 +115,20 @@ pub mod lighting_links;
 pub mod lighting_slots;
 pub mod lighting_textures;
 pub mod loaders;
+pub mod lod_geometry;
 pub mod lod_maps;
 pub mod lod_passes;
 pub mod lod_stream;
 pub mod manager;
 pub mod materials;
+pub mod menu_link;
 pub mod menu_unpack;
 pub mod misc;
 pub mod node_factory;
 pub mod noise_passes;
 pub mod package;
+pub mod particle_data;
+pub mod particle_programs;
 pub mod particle_property;
 pub mod pass_list;
 pub mod pass_reset;
@@ -147,6 +151,7 @@ pub mod screen_quad;
 pub mod shader_data;
 pub mod shader_flags;
 mod shader_inline;
+pub mod shader_slot;
 pub mod shader_util;
 pub mod shadow_maps;
 pub mod shadow_rooms;
@@ -250,6 +255,102 @@ pub(crate) fn sub_d(a: f32, b: f64) -> f32 {
 fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = vec![
         // The render state setters.
+        entry!(0x00b5_87c0, lod_geometry::cached_geometry(Ptr) -> u32),
+        entry!(0x00b8_1730, shader_slot::apply(Ptr)),
+        entry!(0x00bb_79e0, menu_link::post_link(Ptr, u32)),
+        entry!(
+            0x00ba_6e00,
+            particle_data::init(Ptr<particle_data::Particles>, f32)
+        ),
+        entry!(
+            0x00ba_71d0,
+            particle_data::emit_second(Ptr<particle_data::Particles>, u32)
+        ),
+        entry!(0x00ba_73a0, particle_data::instance_index() -> u32),
+        entry!(
+            0x00ba_7420,
+            particle_data::update_geometry(
+                Ptr<layout::BSShaderProperty>,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+                u32,
+            ) -> u32
+        ),
+        entry!(
+            0x00ba_74a0,
+            particle_data::copy_streams(Ptr<particle_data::Particles>, u32)
+        ),
+        entry!(
+            0x00ba_7860,
+            particle_data::emit_first(Ptr<particle_data::Particles>, u32)
+        ),
+        entry!(
+            0x00ba_7b60,
+            particle_data::update(Ptr<particle_data::Particles>, f32, u8, u8)
+        ),
+        entry!(
+            0x00ba_7df0,
+            particle_data::destroy(Ptr<particle_data::Particles>)
+        ),
+        entry!(
+            0x00ba_7f20,
+            particle_data::viewer_strings(Ptr<particle_data::Particles>, u32)
+        ),
+        entry!(
+            0x00ba_7f70,
+            particle_data::construct(
+                Ptr<particle_data::Particles>,
+            ) -> Ptr<particle_data::Particles>
+        ),
+        entry!(
+            0x00ba_8270,
+            particle_data::delete(
+                Ptr<particle_data::Particles>,
+                u8,
+            ) -> Ptr<particle_data::Particles>
+        ),
+        entry!(
+            0x00ba_82a0,
+            particle_data::clone_property(Ptr<particle_data::Particles>, u32) -> u32
+        ),
+        entry!(
+            0x00ba_8320,
+            particle_data::collect_geometry(Ptr<particle_data::Particles>, u32)
+        ),
+        entry!(
+            0x00ba_8480,
+            particle_data::collect_target(Ptr<particle_data::Particles>, u32)
+        ),
+        entry!(
+            0x00ba_8560,
+            particle_data::collect_targets(Ptr<particle_data::Particles>, u32)
+        ),
+        entry!(0x00ba_5740, particle_programs::destroy(Ptr)),
+        entry!(0x00ba_59e0, particle_programs::setup_pass(Ptr)),
+        entry!(
+            0x00ba_5de0,
+            particle_programs::setup_geometry(Ptr, Ptr, u32)
+        ),
+        entry!(0x00ba_5e60, particle_programs::bind(Ptr, Ptr)),
+        entry!(0x00ba_5ee0, particle_programs::update(Ptr, Ptr)),
+        entry!(0x00ba_6240, particle_programs::clear(Ptr, Ptr)),
+        entry!(0x00ba_6290, particle_programs::stop(u32, u32)),
+        entry!(0x00ba_63a0, particle_programs::load_pass(Ptr) -> bool),
+        entry!(
+            0x00ba_63e0,
+            particle_programs::additional_data(
+                Ptr<particle_programs::NiAdditionalGeometryData>,
+                u16,
+                u32,
+            )
+                -> Ptr<particle_programs::NiAdditionalGeometryData>
+        ),
+        entry!(0x00ba_64e0, particle_programs::geometry() -> u32),
+        entry!(0x00ba_68d0, particle_programs::start(u32, u32) -> u32),
+        entry!(0x00ba_69f0, particle_programs::create_maps(Ptr)),
         entry!(0x00b8_a480, sky_constants::set_constants(Ptr)),
         entry!(
             0x00ba_e930,

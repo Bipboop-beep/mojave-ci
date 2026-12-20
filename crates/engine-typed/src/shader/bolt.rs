@@ -57,8 +57,6 @@ const SEGMENTS_011AE61C: u32 = 0x011a_e61c;
 
 const STARTED_01201F54: u32 = 0x0120_1f54;
 
-const ADDITIONAL_DATA_00BA63E0: u32 = 0x00ba_63e0;
-
 const MINUS_ONE_01012054: u32 = 0x0101_2054;
 
 const RADIUS_01018BFC: u32 = 0x0101_8bfc;
@@ -430,8 +428,7 @@ pub fn geometry(e: &mut Engine) -> u32 {
         crate::crt::ni_file::allocate(e, 0x2c)
     );
     let extra = if block != 0 {
-        e.call(ADDITIONAL_DATA_00BA63E0, &args![block, vertices, 1u32])
-            .u32()
+        typed_call!(FAMILY,0x00ba_63e0,super::particle_programs::additional_data(e,Ptr::new(block),crate::word_as(vertices),1); words block,vertices,1u32).addr()
     } else {
         0
     };
