@@ -11358,12 +11358,8 @@ fn pass_setups_read_the_packet() {
                 (args, vec![rendering, geometry])
             },
             |e, w| {
-                // The light direction reads the first light even when the count is zero.
-                capture::take(e, w[0], 9, 0xa);
-                capture::take(e, w[0], 0xc, 0x10);
-                let lights = e.mem.u32(w[0] + 0xc);
-                capture::take(e, lights, 0, 8);
-                cut::take_one_light(e, e.mem.u32(lights));
+                cut::take_pass_lights(e, w[0]);
+                capture::take(e, e.mem.u32(0x011f_91c8), 0x1e4, 0x1f0);
                 cut::take_geometry_values(e, w[1]);
             },
         );
