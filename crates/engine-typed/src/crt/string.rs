@@ -11,8 +11,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `__locale_changed` (`0126fdf4`): 0 while the C locale is the global one.
 const LOCALE_CHANGED: u32 = 0x0126_fdf4;
-/// `__strnicmp_l` (`00ec7dce`).
-const STRNICMP_L: u32 = 0x00ec_7dce;
 /// `EINVAL`, `ERANGE` and `STRUNCATE`.
 const EINVAL: u32 = 0x16;
 const ERANGE: u32 = 0x22;
@@ -261,7 +259,17 @@ pub fn ascii_stricmp(e: &mut Engine, first: Ptr, second: Ptr) -> i32 {
 /// count above `0x7fffffff` is `EINVAL` with the report and `0x7fffffff`; else `___ascii_strnicmp`.
 pub fn strnicmp(e: &mut Engine, a: u32, b: u32, count: u32) -> i32 {
     if e.mem.u32(LOCALE_CHANGED) != 0 {
-        return e.call(STRNICMP_L, &args![a, b, count, 0u32]).i32();
+        return engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7dce,
+            crate::crt::unplaced_b_g5::strnicmp_l(
+                e,
+                crate::word_as(a),
+                crate::word_as(b),
+                crate::word_as(count),
+                crate::word_as(0u32)
+            )
+        );
     }
     if a == 0 || b == 0 || count > 0x7fff_ffff {
         report(e, EINVAL);

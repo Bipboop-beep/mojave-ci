@@ -29,7 +29,6 @@ const CREATE_THREAD: u32 = 0x00fd_f124;
 const DEFAULT_PRIORITY: u32 = 0x0126_fae4;
 const DISPATCH_MESSAGE: u32 = 0x00fd_f294;
 const DIVISOR: u32 = 0x0101_1590;
-const DRAW_QUAD: u32 = 0x00ec_0280;
 const END_SCENE: u32 = 0xa8;
 const GET_CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
 const GET_EXIT_CODE_THREAD: u32 = 0x00fd_f168;
@@ -528,7 +527,18 @@ fn in_movie_heap<T>(e: &mut Engine, work: impl FnOnce(&mut Engine) -> T) -> T {
 // Typed from 00ec2ca0
 pub fn load_movie(e: &mut Engine, file: u32) -> u32 {
     let movie = new_movie(e);
-    e.call(MOVIE_OPEN_FILE, &args![movie, file, 1u32, 1u32, 1u32]);
+    engine_core::typed_call!(
+        crate::draw::FAMILY,
+        0x00ec_0ac0,
+        crate::draw::unplaced_b_g5::open_bink_movie(
+            e,
+            crate::word_as(movie),
+            crate::word_as(file),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
+    );
     let settings = e.mem.u32(MOVIE_SETTINGS);
     typed_call!(
         FAMILY,
@@ -1028,7 +1038,20 @@ pub fn draw_tiles(e: &mut Engine, set: Ptr, x: f32, y: f32, width: f32, height: 
         device_call(e, set, SET_TEXTURE, &[0, current]);
         texture = texture.wrapping_add(4);
         let device = e.mem.u32(set);
-        e.call(DRAW_QUAD, &[device, left, top, width, height, w, h]);
+        engine_core::typed_call!(
+            crate::draw::FAMILY,
+            0x00ec_0280,
+            crate::draw::unplaced_b_g5::draw_bink_quad(
+                e,
+                crate::word_as(device),
+                crate::word_as(left),
+                crate::word_as(top),
+                crate::word_as(width),
+                crate::word_as(height),
+                crate::word_as(w),
+                crate::word_as(h)
+            )
+        );
     };
     let mut draw_row = |e: &mut Engine, top: u32, partial: bool| {
         let mut left = x;

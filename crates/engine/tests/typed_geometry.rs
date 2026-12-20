@@ -2391,9 +2391,15 @@ fn pick_world_with(e: &mut Engine, c: &Case, stand_in: bool) -> Picked {
     e.register(0x00a7_5f10, |e, _| ret(e.mem.u32(RETS + 0x954)));
     e.register(0x00a7_b850, |e, _| ret(e.mem.u32(RETS + 0x958)));
     e.register(0x0043_b300, |e, _| ret(e.mem.u32(RETS + 0x95c)));
-    e.register(0x00e9_8aa0, |e, a| {
-        set(e, a[0] + 0x40, a[1]);
-        ret(0)
+    e.register(0x00fd_f1c0, |e, a| {
+        let v = e.mem.u32(a[0]).wrapping_add(1);
+        set(e, a[0], v);
+        ret(v)
+    });
+    e.register(0x00fd_f1c4, |e, a| {
+        let v = e.mem.u32(a[0]).wrapping_sub(1);
+        set(e, a[0], v);
+        ret(v)
     });
     e.register(0x0053_4780, |e, a| {
         for w in 0..4 {

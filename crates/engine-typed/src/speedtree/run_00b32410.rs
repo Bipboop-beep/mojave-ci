@@ -19,7 +19,6 @@ use engine_core::{args, typed_call, Engine};
 /// Global operator new/delete and CRT helpers outside this batch.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
 const ADVANCE_WORD_ITERATOR_INSERT: u32 = 0x00ac_1000;
 const WORD_INSERT_N_ONE: u32 = 0x00ab_c320;
@@ -129,7 +128,17 @@ pub(super) fn allocate_elements(e: &mut Engine, count: u32, size: u32) -> u32 {
 
 /// Calls `memmove_s(destination, bytes, source, bytes)`.
 pub(super) fn move_bytes(e: &mut Engine, destination: u32, source: u32, bytes: u32) {
-    e.call(MEMMOVE_S, &args![destination, bytes, source, bytes]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7ce3,
+        crate::crt::unplaced_b_g5::checked_move(
+            e,
+            crate::word_as(destination),
+            crate::word_as(bytes),
+            crate::word_as(source),
+            crate::word_as(bytes)
+        )
+    );
 }
 
 /// Allocates a container proxy block and links it back to `this`.

@@ -37,7 +37,6 @@ const MESSAGE_ICON_SIZE: u32 = 0x10;
 const MESSAGE_ICON_ICON: u32 = 4;
 const FEMALE: u32 = 1;
 const MALE: u32 = 0;
-const FIND_SUBSTRING: u32 = 0x00ec_7750;
 /// The container list (its head node at +4), the new list's size, and an item's key (+4).
 const CONTAINER_LIST: u32 = 4;
 const LIST_SIZE: u32 = 8;
@@ -165,7 +164,12 @@ pub fn message_icon_has_name(e: &mut Engine, this: u32) -> u32 {
 // Typed from 004812f0
 /// `strstr(text, pattern)` (`cdecl`).
 pub fn find_substring(e: &mut Engine, text: u32, pattern: u32) -> u32 {
-    e.call(FIND_SUBSTRING, &args![text, pattern]).u32()
+    (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(text), crate::word_as(pattern))
+    ))
+    .addr()
 }
 
 pub(super) fn item_slot(e: &mut Engine, node: u32) -> u32 {

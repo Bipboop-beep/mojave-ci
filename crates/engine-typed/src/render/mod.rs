@@ -40,6 +40,7 @@ pub mod passes;
 pub mod stage;
 pub mod stream;
 pub mod texture_palette;
+pub mod unplaced_b_g5;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(10);
@@ -121,5 +122,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00a8_f380, buffer_2d::get_viewer_strings(Ptr, Ptr)),
     ];
     all.extend(dx9_buffer_data::funcs());
+    all.extend(unplaced_b_g5::funcs());
     all
 }

@@ -114,116 +114,186 @@ const RENDER_STATE_SLOT_SET_TRANSFORM_FLAGS: u32 = 0xcc;
 /// The texture manager's slot `0xc` (`+0x8c4` of the renderer).
 const TEXTURE_MANAGER_SLOT_LOOKUP: u32 = 0xc;
 
-/// The renderer's `float` at `offset` (`ECX` in the exe).
-fn d(e: &Engine, offset: u32) -> f64 {
+/// Loads a `float` from the renderer object (`ECX`) as x87 `FLD m32fp`.
+fn r_load(e: &Engine, offset: u32) -> f64 {
     let renderer = e.global::<u32>(RENDERER);
-    e.mem.f32(renderer + offset) as f64
+    x87_load32(e.mem.u32(renderer.wrapping_add(offset)))
 }
 
-/// The texture matrix's `float` at `offset`.
-fn m(e: &Engine, matrix: Ptr, offset: u32) -> f64 {
-    e.mem.f32(matrix.addr() + offset) as f64
+/// Reads a `float` memory operand from the renderer object (`ECX`) as x87 `m32fp`.
+fn r_m32(e: &Engine, offset: u32) -> f64 {
+    let renderer = e.global::<u32>(RENDERER);
+    x87_m32(e.mem.u32(renderer.wrapping_add(offset)))
 }
 
-/// A `float` global.
-fn g(e: &Engine, address: u32) -> f64 {
-    e.global::<f32>(address) as f64
+/// Loads a `float` from the texture matrix as x87 `FLD m32fp`.
+fn m_load(e: &Engine, matrix: Ptr, offset: u32) -> f64 {
+    x87_load32(e.mem.u32(matrix.addr().wrapping_add(offset)))
 }
 
-/// Stores a value into a `float` global (the x87 `FSTP float`).
+/// Reads a `float` memory operand from the texture matrix as x87 `m32fp`.
+fn m_m32(e: &Engine, matrix: Ptr, offset: u32) -> f64 {
+    x87_m32(e.mem.u32(matrix.addr().wrapping_add(offset)))
+}
+
+/// Loads a `float` global as x87 `FLD m32fp`.
+fn g_load(e: &Engine, address: u32) -> f64 {
+    x87_load32(e.global::<u32>(address))
+}
+
+/// Stores an x87 register value to a `float` global as `FST`/`FSTP m32fp`.
 fn s(e: &mut Engine, address: u32, value: f64) {
-    e.set_global(address, value as f32);
+    e.set_global(address, x87_store32(value));
 }
 
 // Translated from 00e7df90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Builds the 4 x 4 texture matrix at `0126f6d0` for a texture transform of
 /// kind `mode` (`1` to `6`; any other value returns false without touching
-/// it). The inputs are the renderer's 3 x 4 matrix (rows at `+0xa40`,
-/// `+0xa50`, `+0xa60`, translation row `+0xa70`) and the 4 x 4 matrix at
-/// `matrix`; the result's rotation part is their product (the operand order
-/// of the products differs between the modes), its translation row
-/// (`+0x30..+0x38`) is the translated product for modes 1 and 2 and a copy
-/// of the matrix's `+0x30..+0x38` for 3, 5 and 6. The fourth column
-/// (`+0xc`, `+0x1c`, `+0x2c`, `+0x3c`) is zero for the modes other than 4.
-/// Mode 4 clears the whole matrix and stores `0.5` (`01016248`) at `+0x14`,
-/// `+0x20`, `+0x30` and `+0x34`. Returns true on success.
+/// it). Uses precision- and rounding-aware x87 operations matching the
+/// executable's `FLD`/`FMUL`/`FADDP`/`FADD`/`FST`/`FSTP` sequence.
 pub fn fn_00e7df90(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
     match mode {
         1 => {
             s(
                 e,
                 0x0126f6d0,
-                ((d(e, 0xa44) * m(e, matrix, 0x10)) + (d(e, 0xa40) * m(e, matrix, 0)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa44), m_m32(e, matrix, 0x10)),
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6e0,
-                ((d(e, 0xa54) * m(e, matrix, 0x10)) + (m(e, matrix, 0) * d(e, 0xa50)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x10)),
+                        x87_mul(m_load(e, matrix, 0x0), r_m32(e, 0xa50)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6f0,
-                ((m(e, matrix, 0x10) * d(e, 0xa64)) + (d(e, 0xa60) * m(e, matrix, 0)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa64)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6d4,
-                ((d(e, 0xa40) * m(e, matrix, 0x4)) + (d(e, 0xa44) * m(e, matrix, 0x14)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa48)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x4)),
+                        x87_mul(r_load(e, 0xa44), m_m32(e, matrix, 0x14)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa48)),
+                ),
             );
             s(
                 e,
                 0x0126f6e4,
-                ((d(e, 0xa54) * m(e, matrix, 0x14)) + (d(e, 0xa50) * m(e, matrix, 0x4)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x24)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x14)),
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x4)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x24)),
+                ),
             );
             s(
                 e,
                 0x0126f6f4,
-                ((d(e, 0xa60) * m(e, matrix, 0x4)) + (m(e, matrix, 0x14) * d(e, 0xa64)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa68)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x4)),
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa64)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa68)),
+                ),
             );
             s(
                 e,
                 0x0126f6d8,
-                ((d(e, 0xa40) * m(e, matrix, 0x8)) + (d(e, 0xa44) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x8)),
+                        x87_mul(r_load(e, 0xa44), m_m32(e, matrix, 0x18)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6e8,
-                ((m(e, matrix, 0x8) * d(e, 0xa50)) + (d(e, 0xa54) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x8), r_m32(e, 0xa50)),
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x18)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6f8,
-                ((d(e, 0xa64) * m(e, matrix, 0x18)) + (d(e, 0xa60) * m(e, matrix, 0x8)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa64), m_m32(e, matrix, 0x18)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x8)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f700,
-                (((d(e, 0xa74) * m(e, matrix, 0x10)) + (m(e, matrix, 0) * d(e, 0xa70)))
-                    + (d(e, 0xa78) * m(e, matrix, 0x20)))
-                    + m(e, matrix, 0x30),
+                x87_add(
+                    x87_add(
+                        x87_add(
+                            x87_mul(r_load(e, 0xa74), m_m32(e, matrix, 0x10)),
+                            x87_mul(m_load(e, matrix, 0x0), r_m32(e, 0xa70)),
+                        ),
+                        x87_mul(r_load(e, 0xa78), m_m32(e, matrix, 0x20)),
+                    ),
+                    m_m32(e, matrix, 0x30),
+                ),
             );
             s(
                 e,
                 0x0126f704,
-                (((d(e, 0xa74) * m(e, matrix, 0x14)) + (d(e, 0xa70) * m(e, matrix, 0x4)))
-                    + (d(e, 0xa78) * m(e, matrix, 0x24)))
-                    + m(e, matrix, 0x34),
+                x87_add(
+                    x87_add(
+                        x87_add(
+                            x87_mul(r_load(e, 0xa74), m_m32(e, matrix, 0x14)),
+                            x87_mul(r_load(e, 0xa70), m_m32(e, matrix, 0x4)),
+                        ),
+                        x87_mul(r_load(e, 0xa78), m_m32(e, matrix, 0x24)),
+                    ),
+                    m_m32(e, matrix, 0x34),
+                ),
             );
             s(
                 e,
                 0x0126f708,
-                (((m(e, matrix, 0x8) * d(e, 0xa70)) + (d(e, 0xa74) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa78) * m(e, matrix, 0x28)))
-                    + m(e, matrix, 0x38),
+                x87_add(
+                    x87_add(
+                        x87_add(
+                            x87_mul(m_load(e, matrix, 0x8), r_m32(e, 0xa70)),
+                            x87_mul(r_load(e, 0xa74), m_m32(e, matrix, 0x18)),
+                        ),
+                        x87_mul(r_load(e, 0xa78), m_m32(e, matrix, 0x28)),
+                    ),
+                    m_m32(e, matrix, 0x38),
+                ),
             );
             s(e, 0x0126f6dc, 0.0);
             s(e, 0x0126f6ec, 0.0);
@@ -234,77 +304,143 @@ pub fn fn_00e7df90(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
             s(
                 e,
                 0x0126f6d0,
-                ((m(e, matrix, 0x10) * d(e, 0xa44)) + (d(e, 0xa40) * m(e, matrix, 0)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa44)),
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6e0,
-                ((d(e, 0xa54) * m(e, matrix, 0x10)) + (m(e, matrix, 0) * d(e, 0xa50)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x10)),
+                        x87_mul(m_load(e, matrix, 0x0), r_m32(e, 0xa50)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6f0,
-                ((m(e, matrix, 0x10) * d(e, 0xa64)) + (d(e, 0xa60) * m(e, matrix, 0)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa64)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6d4,
-                ((m(e, matrix, 0x14) * d(e, 0xa44)) + (d(e, 0xa40) * m(e, matrix, 0x4)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa48)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa44)),
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x4)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa48)),
+                ),
             );
             s(
                 e,
                 0x0126f6e4,
-                ((d(e, 0xa54) * m(e, matrix, 0x14)) + (d(e, 0xa50) * m(e, matrix, 0x4)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x24)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x14)),
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x4)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x24)),
+                ),
             );
             s(
                 e,
                 0x0126f6f4,
-                ((d(e, 0xa60) * m(e, matrix, 0x4)) + (m(e, matrix, 0x14) * d(e, 0xa64)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa68)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x4)),
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa64)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa68)),
+                ),
             );
             s(
                 e,
                 0x0126f6d8,
-                ((d(e, 0xa40) * m(e, matrix, 0x8)) + (m(e, matrix, 0x18) * d(e, 0xa44)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x8)),
+                        x87_mul(m_load(e, matrix, 0x18), r_m32(e, 0xa44)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6e8,
-                ((m(e, matrix, 0x8) * d(e, 0xa50)) + (d(e, 0xa54) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x8), r_m32(e, 0xa50)),
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x18)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6f8,
-                ((d(e, 0xa64) * m(e, matrix, 0x18)) + (d(e, 0xa60) * m(e, matrix, 0x8)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa64), m_m32(e, matrix, 0x18)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x8)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f700,
-                (((m(e, matrix, 0x10) * d(e, 0xa74)) + (d(e, 0xa70) * m(e, matrix, 0)))
-                    + (d(e, 0xa78) * m(e, matrix, 0x20)))
-                    + m(e, matrix, 0x30),
+                x87_add(
+                    x87_add(
+                        x87_add(
+                            x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa74)),
+                            x87_mul(r_load(e, 0xa70), m_m32(e, matrix, 0x0)),
+                        ),
+                        x87_mul(r_load(e, 0xa78), m_m32(e, matrix, 0x20)),
+                    ),
+                    m_m32(e, matrix, 0x30),
+                ),
             );
             s(
                 e,
                 0x0126f704,
-                (((d(e, 0xa70) * m(e, matrix, 0x4)) + (m(e, matrix, 0x14) * d(e, 0xa74)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa78)))
-                    + m(e, matrix, 0x34),
+                x87_add(
+                    x87_add(
+                        x87_add(
+                            x87_mul(r_load(e, 0xa70), m_m32(e, matrix, 0x4)),
+                            x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa74)),
+                        ),
+                        x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa78)),
+                    ),
+                    m_m32(e, matrix, 0x34),
+                ),
             );
             s(
                 e,
                 0x0126f708,
-                (((d(e, 0xa74) * m(e, matrix, 0x18)) + (d(e, 0xa70) * m(e, matrix, 0x8)))
-                    + (d(e, 0xa78) * m(e, matrix, 0x28)))
-                    + m(e, matrix, 0x38),
+                x87_add(
+                    x87_add(
+                        x87_add(
+                            x87_mul(r_load(e, 0xa74), m_m32(e, matrix, 0x18)),
+                            x87_mul(r_load(e, 0xa70), m_m32(e, matrix, 0x8)),
+                        ),
+                        x87_mul(r_load(e, 0xa78), m_m32(e, matrix, 0x28)),
+                    ),
+                    m_m32(e, matrix, 0x38),
+                ),
             );
             s(e, 0x0126f6dc, 0.0);
             s(e, 0x0126f6ec, 0.0);
@@ -315,60 +451,105 @@ pub fn fn_00e7df90(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
             s(
                 e,
                 0x0126f6d0,
-                ((m(e, matrix, 0x10) * d(e, 0xa44)) + (d(e, 0xa40) * m(e, matrix, 0)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa44)),
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6e0,
-                ((m(e, matrix, 0x10) * d(e, 0xa54)) + (d(e, 0xa50) * m(e, matrix, 0)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa54)),
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6f0,
-                ((d(e, 0xa64) * m(e, matrix, 0x10)) + (m(e, matrix, 0) * d(e, 0xa60)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa64), m_m32(e, matrix, 0x10)),
+                        x87_mul(m_load(e, matrix, 0x0), r_m32(e, 0xa60)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6d4,
-                ((d(e, 0xa40) * m(e, matrix, 0x4)) + (m(e, matrix, 0x14) * d(e, 0xa44)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x24)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x4)),
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa44)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x24)),
+                ),
             );
             s(
                 e,
                 0x0126f6e4,
-                ((d(e, 0xa50) * m(e, matrix, 0x4)) + (m(e, matrix, 0x14) * d(e, 0xa54)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa58)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x4)),
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa54)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa58)),
+                ),
             );
             s(
                 e,
                 0x0126f6f4,
-                ((d(e, 0xa64) * m(e, matrix, 0x14)) + (d(e, 0xa60) * m(e, matrix, 0x4)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x24)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa64), m_m32(e, matrix, 0x14)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x4)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x24)),
+                ),
             );
             s(
                 e,
                 0x0126f6d8,
-                ((d(e, 0xa40) * m(e, matrix, 0x8)) + (d(e, 0xa44) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x8)),
+                        x87_mul(r_load(e, 0xa44), m_m32(e, matrix, 0x18)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6e8,
-                ((d(e, 0xa54) * m(e, matrix, 0x18)) + (d(e, 0xa50) * m(e, matrix, 0x8)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x18)),
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x8)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6f8,
-                ((m(e, matrix, 0x8) * d(e, 0xa60)) + (d(e, 0xa64) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x8), r_m32(e, 0xa60)),
+                        x87_mul(r_load(e, 0xa64), m_m32(e, matrix, 0x18)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x28)),
+                ),
             );
-            s(e, 0x0126f700, m(e, matrix, 0x30));
-            s(e, 0x0126f704, m(e, matrix, 0x34));
-            s(e, 0x0126f708, m(e, matrix, 0x38));
+            s(e, 0x0126f700, m_load(e, matrix, 0x30));
+            s(e, 0x0126f704, m_load(e, matrix, 0x34));
+            s(e, 0x0126f708, m_load(e, matrix, 0x38));
             s(e, 0x0126f6dc, 0.0);
             s(e, 0x0126f6ec, 0.0);
             s(e, 0x0126f6fc, 0.0);
@@ -376,69 +557,114 @@ pub fn fn_00e7df90(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
         }
         4 => {
             e.call(MEMSET, &args![MATRIX_RESULT, 0u32, 0x40u32]);
-            s(e, 0x0126f6e4, g(e, HALF));
-            s(e, 0x0126f6f0, g(e, HALF));
-            s(e, 0x0126f700, g(e, HALF));
-            s(e, 0x0126f704, g(e, HALF));
+            s(e, 0x0126f6e4, g_load(e, 0x01016248));
+            s(e, 0x0126f6f0, g_load(e, 0x01016248));
+            s(e, 0x0126f700, g_load(e, 0x01016248));
+            s(e, 0x0126f704, g_load(e, 0x01016248));
         }
         5 => {
             s(
                 e,
                 0x0126f6d0,
-                ((d(e, 0xa44) * m(e, matrix, 0x10)) + (m(e, matrix, 0) * d(e, 0xa40)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa44), m_m32(e, matrix, 0x10)),
+                        x87_mul(m_load(e, matrix, 0x0), r_m32(e, 0xa40)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6e0,
-                ((m(e, matrix, 0x10) * d(e, 0xa54)) + (d(e, 0xa50) * m(e, matrix, 0)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa54)),
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6f0,
-                ((m(e, matrix, 0x10) * d(e, 0xa64)) + (d(e, 0xa60) * m(e, matrix, 0)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa64)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6d4,
-                ((d(e, 0xa44) * m(e, matrix, 0x14)) + (m(e, matrix, 0x4) * d(e, 0xa40)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa48)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa44), m_m32(e, matrix, 0x14)),
+                        x87_mul(m_load(e, matrix, 0x4), r_m32(e, 0xa40)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa48)),
+                ),
             );
             s(
                 e,
                 0x0126f6e4,
-                ((m(e, matrix, 0x14) * d(e, 0xa54)) + (d(e, 0xa50) * m(e, matrix, 0x4)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa58)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa54)),
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x4)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa58)),
+                ),
             );
             s(
                 e,
                 0x0126f6f4,
-                ((m(e, matrix, 0x14) * d(e, 0xa64)) + (d(e, 0xa60) * m(e, matrix, 0x4)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x24)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa64)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x4)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x24)),
+                ),
             );
             s(
                 e,
                 0x0126f6d8,
-                ((m(e, matrix, 0x8) * d(e, 0xa40)) + (d(e, 0xa44) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x8), r_m32(e, 0xa40)),
+                        x87_mul(r_load(e, 0xa44), m_m32(e, matrix, 0x18)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6e8,
-                ((d(e, 0xa50) * m(e, matrix, 0x8)) + (d(e, 0xa54) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x8)),
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x18)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6f8,
-                ((m(e, matrix, 0x18) * d(e, 0xa64)) + (m(e, matrix, 0x8) * d(e, 0xa60)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x18), r_m32(e, 0xa64)),
+                        x87_mul(m_load(e, matrix, 0x8), r_m32(e, 0xa60)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x28)),
+                ),
             );
-            s(e, 0x0126f700, m(e, matrix, 0x30));
-            s(e, 0x0126f704, m(e, matrix, 0x34));
-            s(e, 0x0126f708, m(e, matrix, 0x38));
+            s(e, 0x0126f700, m_load(e, matrix, 0x30));
+            s(e, 0x0126f704, m_load(e, matrix, 0x34));
+            s(e, 0x0126f708, m_load(e, matrix, 0x38));
             s(e, 0x0126f6dc, 0.0);
             s(e, 0x0126f6ec, 0.0);
             s(e, 0x0126f6fc, 0.0);
@@ -448,60 +674,105 @@ pub fn fn_00e7df90(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
             s(
                 e,
                 0x0126f6d0,
-                ((m(e, matrix, 0x10) * d(e, 0xa44)) + (m(e, matrix, 0) * d(e, 0xa40)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa44)),
+                        x87_mul(m_load(e, matrix, 0x0), r_m32(e, 0xa40)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6e0,
-                ((d(e, 0xa54) * m(e, matrix, 0x10)) + (m(e, matrix, 0) * d(e, 0xa50)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x10)),
+                        x87_mul(m_load(e, matrix, 0x0), r_m32(e, 0xa50)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6f0,
-                ((m(e, matrix, 0x10) * d(e, 0xa64)) + (d(e, 0xa60) * m(e, matrix, 0)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x20)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x10), r_m32(e, 0xa64)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x0)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x20)),
+                ),
             );
             s(
                 e,
                 0x0126f6d4,
-                ((m(e, matrix, 0x14) * d(e, 0xa44)) + (d(e, 0xa40) * m(e, matrix, 0x4)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa48)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa44)),
+                        x87_mul(r_load(e, 0xa40), m_m32(e, matrix, 0x4)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa48)),
+                ),
             );
             s(
                 e,
                 0x0126f6e4,
-                ((d(e, 0xa54) * m(e, matrix, 0x14)) + (d(e, 0xa50) * m(e, matrix, 0x4)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x24)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x14)),
+                        x87_mul(r_load(e, 0xa50), m_m32(e, matrix, 0x4)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x24)),
+                ),
             );
             s(
                 e,
                 0x0126f6f4,
-                ((d(e, 0xa60) * m(e, matrix, 0x4)) + (m(e, matrix, 0x14) * d(e, 0xa64)))
-                    + (m(e, matrix, 0x24) * d(e, 0xa68)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x4)),
+                        x87_mul(m_load(e, matrix, 0x14), r_m32(e, 0xa64)),
+                    ),
+                    x87_mul(m_load(e, matrix, 0x24), r_m32(e, 0xa68)),
+                ),
             );
             s(
                 e,
                 0x0126f6d8,
-                ((m(e, matrix, 0x8) * d(e, 0xa40)) + (m(e, matrix, 0x18) * d(e, 0xa44)))
-                    + (d(e, 0xa48) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x8), r_m32(e, 0xa40)),
+                        x87_mul(m_load(e, matrix, 0x18), r_m32(e, 0xa44)),
+                    ),
+                    x87_mul(r_load(e, 0xa48), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6e8,
-                ((m(e, matrix, 0x8) * d(e, 0xa50)) + (d(e, 0xa54) * m(e, matrix, 0x18)))
-                    + (d(e, 0xa58) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(m_load(e, matrix, 0x8), r_m32(e, 0xa50)),
+                        x87_mul(r_load(e, 0xa54), m_m32(e, matrix, 0x18)),
+                    ),
+                    x87_mul(r_load(e, 0xa58), m_m32(e, matrix, 0x28)),
+                ),
             );
             s(
                 e,
                 0x0126f6f8,
-                ((d(e, 0xa64) * m(e, matrix, 0x18)) + (d(e, 0xa60) * m(e, matrix, 0x8)))
-                    + (d(e, 0xa68) * m(e, matrix, 0x28)),
+                x87_add(
+                    x87_add(
+                        x87_mul(r_load(e, 0xa64), m_m32(e, matrix, 0x18)),
+                        x87_mul(r_load(e, 0xa60), m_m32(e, matrix, 0x8)),
+                    ),
+                    x87_mul(r_load(e, 0xa68), m_m32(e, matrix, 0x28)),
+                ),
             );
-            s(e, 0x0126f700, m(e, matrix, 0x30));
-            s(e, 0x0126f704, m(e, matrix, 0x34));
-            s(e, 0x0126f708, m(e, matrix, 0x38));
+            s(e, 0x0126f700, m_load(e, matrix, 0x30));
+            s(e, 0x0126f704, m_load(e, matrix, 0x34));
+            s(e, 0x0126f708, m_load(e, matrix, 0x38));
             s(e, 0x0126f6dc, 0.0);
             s(e, 0x0126f6ec, 0.0);
             s(e, 0x0126f6fc, 0.0);
@@ -687,7 +958,9 @@ pub fn fn_00e7e940(e: &mut Engine, this: Ptr<NiD3DTextureStage>) {
         }
         _ => return,
     };
-    if fn_00e7df90(e, mode, Ptr::new(matrix)) {
+    if e.call(0x00e7_df90, &args![mode, Ptr::<()>::new(matrix)])
+        .bool()
+    {
         set_transform(e, stage, MATRIX_RESULT);
     }
 }
@@ -1530,5 +1803,52 @@ mod tests {
         // The shadow was updated before the refusal.
         assert_eq!(s.e.mem.u32(SHADOWED_TEXTURES + 4), 0x6660);
         assert!(calls_to(&s.log, 0x0070_00c0).is_empty());
+    }
+
+    #[test]
+    fn fn_00e7df90_honors_x87_precision_and_rounding_control_word() {
+        let mut e = Engine::new();
+        e.map(0x0101_6000, 0x1000);
+        e.map(0x0126_f000, 0x1000);
+        e.set_global(HALF, 0.5f32.to_bits());
+        let renderer = e.mem.alloc(0xb00);
+        let matrix = e.mem.alloc(0x40);
+        e.set_global(RENDERER, renderer);
+
+        // (0.6 + 16777216.0) + 0.6:
+        // - 24-bit nearest (0x007f): 16777216.0 + 0.6 -> 16777216.0, + 0.6 -> 16777216.0 (0x4b800000)
+        // - 53-bit nearest (0x027f): 16777216.6 + 0.6 = 16777217.2 -> 16777218.0 (0x4b800001)
+        // - 53-bit round-down (0x047f): 16777217.2 -> 16777216.0 (0x4b800000)
+        // - 53-bit round-up (0x087f): 16777217.2 -> 16777218.0 (0x4b800001)
+        e.mem.set_u32(renderer + 0xa40, 1.0f32.to_bits());
+        e.mem.set_u32(renderer + 0xa44, 1.0f32.to_bits());
+        e.mem.set_u32(renderer + 0xa48, 1.0f32.to_bits());
+        e.mem.set_u32(matrix, 16_777_216.0f32.to_bits());
+        e.mem.set_u32(matrix + 0x10, 0.6f32.to_bits());
+        e.mem.set_u32(matrix + 0x20, 0.6f32.to_bits());
+
+        let prev = engine_core::x87::control_word();
+        engine_core::x87::set_control_word(0x007f);
+        assert!(fn_00e7df90(&mut e, 1, Ptr::new(matrix)));
+        let main24 = e.global::<u32>(MATRIX_RESULT);
+
+        engine_core::x87::set_control_word(0x027f);
+        assert!(fn_00e7df90(&mut e, 1, Ptr::new(matrix)));
+        let nearest53 = e.global::<u32>(MATRIX_RESULT);
+
+        engine_core::x87::set_control_word(0x087f);
+        assert!(fn_00e7df90(&mut e, 1, Ptr::new(matrix)));
+        let up53 = e.global::<u32>(MATRIX_RESULT);
+
+        engine_core::x87::set_control_word(0x047f);
+        assert!(fn_00e7df90(&mut e, 1, Ptr::new(matrix)));
+        let down53 = e.global::<u32>(MATRIX_RESULT);
+        engine_core::x87::set_control_word(prev);
+
+        assert_eq!(main24, 0x4b80_0000);
+        assert_eq!(nearest53, 0x4b80_0001);
+        assert_ne!(main24, nearest53);
+        assert_eq!(up53, 0x4b80_0001);
+        assert_eq!(down53, 0x4b80_0000);
     }
 }

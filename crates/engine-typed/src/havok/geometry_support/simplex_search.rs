@@ -273,9 +273,18 @@ fn expand(e: &mut Engine, t: u32, f: u32) -> Option<(u32, u32)> {
         );
         e.mem.set_u32(face + 68, clipped);
         if clipped != 1
-            || e.call(0x00e6_7660, &args![s, face, entry, f + 28, f + 24])
-                .u32()
-                != 0
+            || engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e6_7660,
+                crate::havok::unplaced_b_g5::hull_remove_visible_faces(
+                    e,
+                    crate::word_as(s),
+                    crate::word_as(face),
+                    crate::word_as(entry),
+                    crate::word_as(f + 28),
+                    crate::word_as(f + 24)
+                )
+            ) != 0
         {
             return None;
         }
@@ -284,9 +293,17 @@ fn expand(e: &mut Engine, t: u32, f: u32) -> Option<(u32, u32)> {
             return Some((face, 2));
         }
         let value = e.mem.u32(f + 24);
-        if e.call(0x00e6_7740, &args![s, reported as u32, value, entry])
-            .u32()
-            != 0
+        if engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e6_7740,
+            crate::havok::unplaced_b_g5::hull_build_horizon_cone(
+                e,
+                crate::word_as(s),
+                crate::word_as(reported as u32),
+                crate::word_as(value),
+                crate::word_as(entry)
+            )
+        ) != 0
         {
             return None;
         }
@@ -344,7 +361,7 @@ pub fn search(e: &mut Engine, this: Ptr, output: Ptr) -> u32 {
             if !(0..3).any(|i| e.mem.f32(w + i * 4) < 0.) {
                 break;
             }
-            face = e.call(0x00e6_7ae0, &args![f + 48, face]).u32();
+            face = (engine_core::typed_call!(crate::havok::FAMILY, 0x00e6_7ae0, crate::havok::unplaced_b_g5::hull_walk_to_face(e, crate::word_as(f + 48), crate::word_as(face)))).addr();
         }
         let a = e.mem.u32(t + 96);
         let b = e.mem.u32(t + 100);

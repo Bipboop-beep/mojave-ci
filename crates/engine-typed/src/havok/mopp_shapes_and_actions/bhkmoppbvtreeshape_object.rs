@@ -16,10 +16,6 @@ const NAME_CODE_OFFSET: u32 = 0x010c_a3d4;
 
 const RTTI_MOPP: u32 = 0x0126_8658;
 
-const MOPP_BUILD_CODE: u32 = 0x00d5_4cd0;
-
-const MOPP_CONFIG_INIT: u32 = 0x00d5_4de0;
-
 const VTABLE_MOPP_CODE: u32 = 0x0102_e368;
 
 // Typed from 00cca570
@@ -64,13 +60,26 @@ pub fn bhk_mopp_bv_tree_shape_init(e: &mut Engine, this: Ptr, info: u32) {
         built = e.with_stack(0x84 + 0x10, |e, raw| {
             let frame = ((raw.addr() + 4 + 0xf) & !0xf) - 4;
             let config = frame + 0x34;
-            e.call(MOPP_CONFIG_INIT, &args![config]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d5_4de0,
+                crate::havok::unplaced_b_g5::init_mopp_settings(e, crate::word_as(config))
+            );
             let child = e.mem.u32(info + 4);
             if e.mem.u32(child + 0xc) == 0xe {
                 e.mem.set_u8(config + 0x1e, 1);
             }
             let data = if child != 0 { child + 0x10 } else { 0 };
-            e.call(MOPP_BUILD_CODE, &args![data, config, 0u32]).u32()
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d5_4cd0,
+                crate::havok::unplaced_b_g5::build_mopp_code(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(config),
+                    crate::word_as(0u32)
+                )
+            )
         });
     }
     let mut code = e.mem.u32(info + 8);

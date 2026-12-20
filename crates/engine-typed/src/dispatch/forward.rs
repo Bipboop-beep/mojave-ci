@@ -182,12 +182,11 @@ pub fn forward_to_member_3(e: &mut Engine, this: Ptr) {
 
 // Typed from 0040ab30
 pub fn magicitem_forward_crt_strrchr(e: &mut Engine, text: Ptr, character: u32) -> Ptr {
-    const MAGICITEM_FORWARD_CRT_STRRCHR_TARGET: u32 = 0x00ec_6e30;
-    e.call(
-        MAGICITEM_FORWARD_CRT_STRRCHR_TARGET,
-        &args![text, character],
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(text), crate::word_as(character))
     )
-    .ptr()
 }
 
 // Typed from 0040fca0
@@ -588,12 +587,19 @@ pub fn tesdatahandler_forward_make_path_s(
     name: Ptr,
     extension: Ptr,
 ) -> i32 {
-    const TESDATAHANDLER_FORWARD_MAKE_PATH_S_TARGET: u32 = 0x00ec_825b;
-    e.call(
-        TESDATAHANDLER_FORWARD_MAKE_PATH_S_TARGET,
-        &args![buffer, size, drive, directory, name, extension],
-    )
-    .i32()
+    (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_825b,
+        crate::crt::unplaced_b_g5::makepath_s(
+            e,
+            crate::word_as(buffer),
+            crate::word_as(size),
+            crate::word_as(drive),
+            crate::word_as(directory),
+            crate::word_as(name),
+            crate::word_as(extension)
+        )
+    )) as i32
 }
 
 // Typed from 0046fd30
@@ -6085,9 +6091,11 @@ pub fn hk_string_atoi(e: &mut Engine, text: Ptr, base: i32) -> i32 {
 
 // Typed from 00cb1130
 pub fn hk_string_str_str(e: &mut Engine, text: Ptr, pattern: Ptr) -> Ptr {
-    const HK_STRING_STR_STR_TARGET: u32 = 0x00ec_7750;
-    e.call(HK_STRING_STR_STR_TARGET, &args![text, pattern])
-        .ptr()
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(text), crate::word_as(pattern))
+    )
 }
 
 // Typed from 00cb1140
@@ -6102,9 +6110,12 @@ pub fn hk_string_str_chr(e: &mut Engine, text: Ptr, character: i32) -> Ptr {
 
 // Typed from 00cb1150
 pub fn hk_string_str_rchr(e: &mut Engine, text: u32, character: u32) -> u32 {
-    const HK_STRING_STR_RCHR_TARGET: u32 = 0x00ec_6e30;
-    e.call(HK_STRING_STR_RCHR_TARGET, &args![text, character])
-        .u32()
+    (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(text), crate::word_as(character))
+    ))
+    .addr()
 }
 
 // Typed from 00cb1190
@@ -7711,10 +7722,14 @@ pub fn forward_shader_interface_initialize(e: &mut Engine, this: u32) -> u32 {
 // Typed from 00e98e10
 pub fn forward_to_member_clear_array(e: &mut Engine, this: Ptr, clear: u32) {
     const OFFSET: u32 = 0x18;
-    const FORWARD_TO_MEMBER_CLEAR_ARRAY_TARGET: u32 = 0x00e9_8cb0;
-    e.call(
-        FORWARD_TO_MEMBER_CLEAR_ARRAY_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), clear],
+    engine_core::typed_call!(
+        crate::collision::FAMILY,
+        0x00e9_8cb0,
+        crate::collision::unplaced_b_g5::pick_results_clear(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(clear)
+        )
     );
 }
 

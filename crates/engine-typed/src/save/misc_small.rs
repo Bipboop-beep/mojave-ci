@@ -161,7 +161,17 @@ pub fn fn_008467b0(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 008661e0
 /// Forwards all four words to the executable's checked move routine.
 pub fn checked_move_bytes(e: &mut Engine, destination: Ptr, capacity: u32, source: Ptr, size: u32) {
-    e.call(0x00ec_7ce3, &args![destination, capacity, source, size]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7ce3,
+        crate::crt::unplaced_b_g5::checked_move(
+            e,
+            crate::word_as(destination),
+            crate::word_as(capacity),
+            crate::word_as(source),
+            crate::word_as(size)
+        )
+    );
 }
 
 // Typed from 008660b0

@@ -4,8 +4,6 @@ use engine_core::prelude::*;
 
 const PASS_POOL: u32 = 0x0126_f72c;
 
-const NEW_PASSES: u32 = 0x00e8_0390;
-
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
@@ -20,7 +18,11 @@ pub fn setup(e: &mut Engine, this: Ptr, growth: u32) {
         e.mem.set_u32(block + 4, growth);
         e.mem.set_u32(block + 8, 0);
         if growth != 0 {
-            let passes = e.call(NEW_PASSES, &args![growth]).u32();
+            let passes = engine_core::typed_call!(
+                crate::render::FAMILY,
+                0x00e8_0390,
+                crate::render::unplaced_b_g5::pass_element_array_new(e, crate::word_as(growth))
+            );
             e.mem.set_u32(block, passes);
         } else {
             e.mem.set_u32(block, 0);

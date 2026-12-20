@@ -471,6 +471,7 @@ fn texture_stage_pool_and_utility_extension() {
         d3d_shader_declaration::stage_pool_grow(Ptr, u32)
     ))
     .family(&SHADER)
+    .goes_by_address(&[0x00e7_e880])
     .inputs(&[Input::Of(&[0, 2])])
     .setup(|e, c| {
         setup_base(e);
@@ -501,7 +502,7 @@ fn texture_stage_pool_and_utility_extension() {
         d3d_shader_declaration::create_new_stage(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[0x00e7_ecd0])
+    .goes_by_address(&[0x00e7_ecd0, 0x00e7_e880])
     .inputs(&[Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(|e, c| {
         setup_base(e);

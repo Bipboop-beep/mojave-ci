@@ -91,10 +91,6 @@ const START_POSITION: u32 = 0x011f_426c;
 /// origins the I/O procedure maps to the file's seek modes.
 const CLOSE_WARNING: u32 = 0x010a_3eb0;
 const SEEK_MODES: u32 = 0x010a_2480;
-/// `tolower` and `strstr` (CRT), the Ogg Vorbis import thunks
-/// `ov_open_callbacks`, `ov_info`, `ov_seekable` and `ov_pcm_total`; and the extensions looked
-/// for (`.ogg`, `.mp3`, `.wav`).
-const STRSTR: u32 = 0x00ec_7750;
 const OV_OPEN_CALLBACKS: u32 = 0x00ee_81fe;
 const OGG: u32 = 0x010a_3dbc;
 const MP3: u32 = 0x0103_3ad8;
@@ -1218,10 +1214,27 @@ pub fn open_reader(e: &mut Engine, this: Ptr, name: u32) -> u8 {
             ));
             e.mem.set_u8(path + index, lowered);
         }
-        if e.call(STRSTR, &args![path, OGG]).u32() == 0 {
-            let mut found = e.call(STRSTR, &args![path, MP3]).u32();
+        if (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(e, crate::word_as(path), crate::word_as(OGG))
+        ))
+        .addr()
+            == 0
+        {
+            let mut found = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(e, crate::word_as(path), crate::word_as(MP3))
+            ))
+            .addr();
             if found == 0 {
-                found = e.call(STRSTR, &args![path, WAV]).u32();
+                found = (engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_7750,
+                    crate::crt::unplaced_b_g5::strstr(e, crate::word_as(path), crate::word_as(WAV))
+                ))
+                .addr();
             }
             if found == 0 {
                 return 0;
@@ -1952,9 +1965,19 @@ fn set_algorithm(e: &mut Engine, this: Ptr, guid: u32) {
 /// block; a streaming sound reads its loop points from the `smpl` chunk.
 fn open_wave(e: &mut Engine, this: Ptr, at: impl Fn(u32) -> u32) -> u32 {
     let filename = this.addr() + FILENAME;
-    let mut extension = e.call(STRSTR, &args![filename, MP3]).u32();
+    let mut extension = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(filename), crate::word_as(MP3))
+    ))
+    .addr();
     if extension == 0 {
-        extension = e.call(STRSTR, &args![filename, OGG]).u32();
+        extension = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(e, crate::word_as(filename), crate::word_as(OGG))
+        ))
+        .addr();
     }
     if extension != 0 {
         for (offset, byte) in [(1, b'w'), (2, b'a'), (3, b'v')] {

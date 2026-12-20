@@ -207,7 +207,13 @@ fn sections(
     let mut i = 0;
     while i < e.mem.i32(this.addr() + 16) {
         let section = e.mem.u32(e.mem.u32(this.addr() + 12) + 4 * (i as u32));
-        let next = total.wrapping_add(e.call(0x00e6_73f0, &[section]).u32());
+        let next = total.wrapping_add(
+            (engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00e6_73f0,
+                crate::havok::unplaced_b_g5::geometry_triangle_count(e, crate::word_as(section))
+            )) as u32,
+        );
         if visit(e, section, total, next) {
             break;
         }
@@ -228,9 +234,17 @@ pub fn triangle(e: &mut Engine, this: Ptr, index: u32, second: u32, third: u32, 
         if index >= end {
             return false;
         }
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00e6_7420,
-            &[section, index.wrapping_sub(start), second, third, fourth],
+            crate::havok::unplaced_b_g5::geometry_triangle_indices(
+                e,
+                crate::word_as(section),
+                crate::word_as(index.wrapping_sub(start)),
+                crate::word_as(second),
+                crate::word_as(third),
+                crate::word_as(fourth)
+            )
         );
         true
     });

@@ -241,6 +241,7 @@ fn invalid_parameter() {
         runtime::fn_00ec7c30(u32, u32, u32, u32, u32)
     ))
     .common()
+    .expect_stops(|case| case.word(0) == 0)
     .inputs(&[Input::Of(&[0, HANDLER_A]), Input::Of(&[0, PAGE + 0x10])])
     .setup(|e, case| {
         runtime_world(e);
@@ -262,6 +263,7 @@ fn invalid_parameter() {
 fn invalid_parameter_noinfo() {
     Diff::new(entry!(0x00ec_7c56, runtime::invalid_parameter_noinfo()))
         .common()
+        .expect_stops(|case| case.word(0) == 0)
         .inputs(&[Input::Of(&[0, HANDLER_A])])
         .setup(|e, case| {
             runtime_world(e);

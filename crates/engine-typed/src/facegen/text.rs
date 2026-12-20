@@ -75,7 +75,6 @@ const STRING_OUT_OF_RANGE: u32 = 0x00ec_30e8;
 /// and `fabs` (cdecl, a double).
 const MEMSET: u32 = 0x00ec_61c0;
 const MEMCMP: u32 = 0x00ec_4835;
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 const STRLEN: u32 = 0x00ec_6130;
 const ISNAN: u32 = 0x00ec_75b1;
 const FINITE: u32 = 0x00ec_7595;
@@ -3023,7 +3022,17 @@ pub fn concat_strings(e: &mut Engine, out: u32, left: u32, right: u32) -> u32 {
 pub fn chars_copy(e: &mut Engine, first: u32, last: u32, destination: u32) -> u32 {
     let length = last.wrapping_sub(first);
     if (length as i32) > 0 {
-        e.call(MEMMOVE_S, &args![destination, length, first, length]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(length),
+                crate::word_as(first),
+                crate::word_as(length)
+            )
+        );
     }
     destination.wrapping_add(length)
 }
@@ -3379,7 +3388,17 @@ pub fn chars_uninitialized_copy(
 ) -> u32 {
     let length = last.wrapping_sub(first);
     if length != 0 {
-        e.call(MEMMOVE_S, &args![destination, length, first, length]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(length),
+                crate::word_as(first),
+                crate::word_as(length)
+            )
+        );
     }
     destination.wrapping_add(length)
 }

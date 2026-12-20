@@ -26,7 +26,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const NI_FIXED_STRING_EMPTY: u32 = 0x0109_b220;
 const NI_FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const BS_STRING_FORMAT: u32 = 0x0040_6f60;
-const STRSTR: u32 = 0x00ec_7750;
 const CHILDREN_COMPACT: u32 = 0x004a_fc80;
 const SEQUENCE_ACTIVATE: u32 = 0x00a3_4f20;
 const BS_TIMER_TICK: u32 = 0x00aa_4ee0;
@@ -319,7 +318,14 @@ pub fn update_nif(e: &mut Engine, this: Ptr<Tile3D>) {
         return;
     }
     let file = this.byte_add(0x48);
-    if e.call(STRSTR, &args![name, DATA_FOLDER]).u32() != 0 {
+    if (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(name), crate::word_as(DATA_FOLDER))
+    ))
+    .addr()
+        != 0
+    {
         e.call(BS_STRING_FORMAT, &args![file, FORMAT_ONE, name]);
     } else {
         let folder = typed_call!(crate::interface::FAMILY, 0x0070_7860, crate::interface::interface_cpp_p2::fn_00707860(e); words name);

@@ -10,8 +10,6 @@ use super::{run_00b0eca0, FAMILY};
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
-
 /// Clears the vector's first, last and end pointers.
 fn clear_pointers(e: &mut Engine, vector: u32) {
     for offset in [0x0c, 0x10, 0x14] {
@@ -26,7 +24,17 @@ fn first_of(e: &Engine, vector: u32) -> u32 {
 
 /// The checked byte move used by the word ranges.
 fn move_bytes(e: &mut Engine, target: u32, source: u32, count: u32) {
-    e.call(MEMMOVE_S, &args![target, count, source, count]);
+    engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7ce3,
+        crate::crt::unplaced_b_g5::checked_move(
+            e,
+            crate::word_as(target),
+            crate::word_as(count),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
+    );
 }
 
 /// The most 32-bit elements a vector can hold (`0x3fffffff`, `max_size`).

@@ -136,7 +136,6 @@ const DIALOGUE_VOLUME_FACTOR: u32 = 0x0101_ffa0;
 const SETTING_SIGNAL_LOST: u32 = 0x011d_25f8;
 const HUD: u32 = 0x011d_96c0;
 const HUD_SHOW: u32 = 0x0077_5380;
-const STRSTR: u32 = 0x00ec_7750;
 const RTTI_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 /// The form's broadcast state setter and the two lock names.
 const NAME_SET_BROADCAST_STATE: u32 = 0x0107_cecc;
@@ -1494,7 +1493,18 @@ pub fn fallout_radio_pipboy_update(e: &mut Engine, force: u32) {
                                 crate::word_as(form)
                             )
                         );
-                        if e.call(STRSTR, &args![file, TEXT_WAV]).u32() != 0 {
+                        if (engine_core::typed_call!(
+                            crate::crt::FAMILY,
+                            0x00ec_7750,
+                            crate::crt::unplaced_b_g5::strstr(
+                                e,
+                                crate::word_as(file),
+                                crate::word_as(TEXT_WAV)
+                            )
+                        ))
+                        .addr()
+                            != 0
+                        {
                             music = true;
                         }
                     }

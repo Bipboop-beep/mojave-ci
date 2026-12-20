@@ -99,12 +99,6 @@ fn wide_world(e: &mut Engine, kind: u32, handle: bool) -> u32 {
         ret(0)
     });
     e.register(0x00fd_f170, wide_char_to_multi_byte);
-    e.register(0x00ec_6e30, |e, a| {
-        log(e, 0x6e30, a[1]);
-        let text = e.mem.cstr(a[0]);
-        let found = text.iter().rposition(|c| u32::from(*c) == a[1] & 0xff);
-        ret(found.map_or(0, |i| a[0] + i as u32))
-    });
     locale
 }
 

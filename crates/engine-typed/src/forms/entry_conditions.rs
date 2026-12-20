@@ -1875,7 +1875,12 @@ pub fn tes_idle_form_check_idle_file(e: &mut Engine, this: Ptr) -> bool {
     const ARGUMENT: u32 = 0x2e;
     const IDLE_FILE_EXTENSION: u32 = 0x0104_9fc4;
     let name = e.vcall(this.addr() + FIELD_18, SLOT, &args![]).u32();
-    let dot = e.call(0x00ec_6e30, &args![name, ARGUMENT]).u32();
+    let dot = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(name), crate::word_as(ARGUMENT))
+    ))
+    .addr();
     if dot == 0 {
         return false;
     }

@@ -481,7 +481,7 @@ fn misc3_raise() {
         .expect_stops(|case| {
             let global = matches!(case.word(0), 2 | 6 | 0xf | 0x15 | 0x16);
             let thread = matches!(case.word(0), 4 | 8 | 0xb);
-            case.word(1) == 0 && (global || (thread && case.word(2) != 0))
+            case.word(0) == 3 || (case.word(1) == 0 && (global || (thread && case.word(2) != 0)))
         })
         .inputs(&[
             Input::Of(&[2, 4, 6, 8, 0xb, 0xf, 0x15, 0x16, 3]),

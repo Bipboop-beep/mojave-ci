@@ -55,8 +55,6 @@ fn scaled_trig(e: &mut Engine, function: u32, angle: f32) -> f32 {
     e.call(function, &args![f64::from(argument)]).f32()
 }
 
-/// `memmove_s` (`00ec7ce3`, `cdecl`: destination, size, source, count).
-const MEMMOVE_S: u32 = 0x00ec_7ce3;
 /// `[010173f0]`: the `npos` the string assignment takes as its count, and the string
 /// `assign(source, offset, count)` (`0044a580`, `thiscall`).
 const STRING_NPOS: u32 = 0x0101_73f0;
@@ -569,7 +567,17 @@ pub fn move_words(
     let words = (last.wrapping_sub(first) as i32 >> 2) as u32;
     if words != 0 {
         let bytes = words << 2;
-        e.call(MEMMOVE_S, &args![destination, bytes, first, bytes]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(destination),
+                crate::word_as(bytes),
+                crate::word_as(first),
+                crate::word_as(bytes)
+            )
+        );
     }
     destination.wrapping_add(words.wrapping_mul(4))
 }

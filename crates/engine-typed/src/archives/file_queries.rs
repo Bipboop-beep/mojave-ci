@@ -223,7 +223,16 @@ fn pick_file(
             super::tables::file_name(e, Ptr::new(archive), directory, file)
         );
         strcpy_s(e, out, PATH_SIZE, path);
-        let slash = e.call(STRRCHR, &args![out, u32::from(BACKSLASH)]).u32();
+        let slash = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(out),
+                crate::word_as(u32::from(BACKSLASH))
+            )
+        ))
+        .addr();
         if slash == 0 {
             release_found(e);
             return false;

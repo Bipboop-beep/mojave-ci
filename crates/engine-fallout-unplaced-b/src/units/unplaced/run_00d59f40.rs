@@ -281,7 +281,7 @@ pub fn fn_00d5a360(e: &mut Engine, this: Ptr, source: Ptr) {
         copy_vector(e, data + 16 * i, from + 16 * i);
     }
     if e.mem.u32(this + SHAPE_GEOMETRY) != 0 {
-        fn_00d59f40(e, Ptr::new(this));
+        e.call(0x00d5_9f40, &args![Ptr::<()>::new(this)]);
     }
 }
 

@@ -1475,6 +1475,71 @@ pub mod testing {
     }
 }
 
+/// Pre-read texture file handoff shared between the `read_first` fix hook (`00e6dc40`) and
+/// `NiDX9SourceTextureData::LoadBinary` (`00e68a80`).
+pub mod read_first {
+    use std::cell::RefCell;
+
+    /// Result of reading a texture file ahead of the renderer's source-data lock.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum Read {
+        /// `NiFile::GetFile` returned null.
+        NoFile,
+        /// The file failed its validity check and was deleted.
+        NotGood,
+        /// The file was empty and was deleted.
+        Empty,
+        /// `size` bytes allocated in `buffer` (`00aa1070`), with the file deleted.
+        Bytes { buffer: u32, size: u32 },
+    }
+
+    /// A pre-read texture file stored on the current thread for `(name, file)`.
+    #[derive(Debug, Clone, Copy)]
+    pub struct Ahead {
+        pub name: u32,
+        pub file: u32,
+        pub read: Read,
+    }
+
+    thread_local! {
+        static AHEAD: RefCell<Option<Ahead>> = const { RefCell::new(None) };
+    }
+
+    /// Returns whether no pre-read entry is currently stored on this thread.
+    pub fn is_empty() -> bool {
+        AHEAD.with(|a| a.borrow().is_none())
+    }
+
+    /// Stores a pre-read entry for `(name, file)` on this thread.
+    pub fn put(name: u32, file: u32, read: Read) {
+        AHEAD.with(|a| *a.borrow_mut() = Some(Ahead { name, file, read }));
+    }
+
+    /// Takes the pre-read entry matching `(name, file)` on this thread, if present.
+    pub fn take(name: u32, file: u32) -> Option<Read> {
+        AHEAD.with(|a| {
+            let mut a = a.borrow_mut();
+            match *a {
+                Some(ahead) if ahead.name == name && ahead.file == file => {
+                    *a = None;
+                    Some(ahead.read)
+                }
+                _ => None,
+            }
+        })
+    }
+
+    /// Takes and clears any pre-read entry stored on this thread.
+    pub fn take_any() -> Option<Ahead> {
+        AHEAD.with(|a| a.borrow_mut().take())
+    }
+
+    /// Clears any pre-read entry stored on this thread.
+    pub fn clear() {
+        AHEAD.with(|a| *a.borrow_mut() = None);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

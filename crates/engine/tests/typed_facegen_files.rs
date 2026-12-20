@@ -854,7 +854,8 @@ trait Common {
 
 impl Common for Diff {
     fn common(self) -> Diff {
-        let members: Vec<u32> = (facegen::FACEGEN.funcs)().iter().map(|f| f.0).collect();
+        let mut members: Vec<u32> = (facegen::FACEGEN.funcs)().iter().map(|f| f.0).collect();
+        members.push(0x00ec_7ce3);
         self.goes_by_address(&members).max_cases(96)
     }
 }

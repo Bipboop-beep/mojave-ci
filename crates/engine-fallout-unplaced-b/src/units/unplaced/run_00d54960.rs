@@ -257,13 +257,23 @@ pub fn fn_00d54cd0(e: &mut Engine, shape: Ptr, settings: Ptr, copy_to: Ptr) -> u
         if cached {
             let mediator = frame.addr() + 0x14;
             e.call(CACHED_MEDIATOR_CTOR, &args![mediator, shape]);
-            let code = fn_00d54a40(e, Ptr::new(mediator), shape.addr(), settings, copy_to);
+            let code = e
+                .call(
+                    0x00d5_4a40,
+                    &args![Ptr::<()>::new(mediator), shape.addr(), settings, copy_to],
+                )
+                .u32();
             e.call(CACHED_MEDIATOR_DTOR, &args![mediator]);
             code
         } else {
             let mediator = frame.addr() + 4;
             e.call(MEDIATOR_CTOR, &args![mediator, shape]);
-            let code = fn_00d54a40(e, Ptr::new(mediator), shape.addr(), settings, copy_to);
+            let code = e
+                .call(
+                    0x00d5_4a40,
+                    &args![Ptr::<()>::new(mediator), shape.addr(), settings, copy_to],
+                )
+                .u32();
             e.call(MEDIATOR_DTOR, &args![mediator]);
             code
         }

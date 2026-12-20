@@ -281,7 +281,6 @@ const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-const TEXT_COMPARE: u32 = 0x00ec_7750;
 const POINT2_SCALE: u32 = 0x006a_d180;
 const POINT2_SUBTRACT: u32 = 0x004e_8880;
 const CELL_INTERIOR_TEST: u32 = 0x005f_36f0;
@@ -1712,7 +1711,18 @@ pub fn fn_00799dc0(e: &mut Engine, this: Ptr) {
                 0x0070_0300,
                 crate::interface::interface_ranges::fn_00700300(e, crate::word_as(tile))
             );
-            if e.call(TEXT_COMPARE, &args![name, MARKER_TEXT]).u32() != 0 {
+            if (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(MARKER_TEXT)
+                )
+            ))
+            .addr()
+                != 0
+            {
                 continue;
             }
             let id = static_id(e, TRAIT_Y);

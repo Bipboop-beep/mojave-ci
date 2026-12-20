@@ -182,7 +182,12 @@ pub fn fn_00ebf8e0(
         let format = e.mem.u32(set + 4);
         let pitch = e.mem.u32(set + 0x1c);
         let bytes = e.mem.u32(set + 8);
-        let texture = fn_00ebf7d0(e, device, format, pitch, bytes, tile_width, tile_height);
+        let texture = e
+            .call(
+                0x00eb_f7d0,
+                &args![device, format, pitch, bytes, tile_width, tile_height],
+            )
+            .u32();
         e.mem.set_u32(slot, texture);
         slot = slot.wrapping_add(4);
     };

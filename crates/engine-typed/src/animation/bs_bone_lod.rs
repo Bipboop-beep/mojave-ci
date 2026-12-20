@@ -511,7 +511,15 @@ fn tagged_text(e: &mut Engine, node: u32, tag: u32) -> Option<u32> {
         let extra = e.mem.u32(extras.wrapping_add((index & 0xffff) * 4));
         if is_kind_of(e, extra, 0x011f_4a38) {
             let text = e.mem.u32(extra.wrapping_add(12));
-            if text != 0 && e.call(0x00ec_7750, &args![text, tag]).u32() != 0 {
+            if text != 0
+                && (engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_7750,
+                    crate::crt::unplaced_b_g5::strstr(e, crate::word_as(text), crate::word_as(tag))
+                ))
+                .addr()
+                    != 0
+            {
                 return Some(text);
             }
         }

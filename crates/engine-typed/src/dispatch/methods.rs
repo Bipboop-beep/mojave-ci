@@ -1299,7 +1299,17 @@ pub fn query(e: &mut Engine, first: u32, last: u32, dest: u32, _unused_3: u32) -
     let count = last.wrapping_sub(first);
     let end = dest.wrapping_add(count);
     if count != 0 {
-        e.call(0x00ec_7ce3, &args![dest, count, first, count]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7ce3,
+            crate::crt::unplaced_b_g5::checked_move(
+                e,
+                crate::word_as(dest),
+                crate::word_as(count),
+                crate::word_as(first),
+                crate::word_as(count)
+            )
+        );
     }
     end
 }
@@ -2158,7 +2168,11 @@ pub fn destroy_and_free_sized_block(e: &mut Engine, this: Ptr, flags: u8) -> Ptr
 // Typed from 00e7e7a0
 pub fn destruct_9(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const POOL: u32 = 0x011f_6238;
-    e.call(0x00e7_ec60, &args![this]);
+    engine_core::typed_call!(
+        crate::render::FAMILY,
+        0x00e7_ec60,
+        crate::render::unplaced_b_g5::stage_node_list_destroy(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![POOL, this]);
     }
@@ -2179,7 +2193,15 @@ pub fn initialize_globals_5(e: &mut Engine) {
         if node != 0 {
             let first = e.mem.u32(node);
             if first != 0 {
-                e.call(0x00e7_e7c0, &args![first, ARGUMENT]);
+                engine_core::typed_call!(
+                    crate::render::FAMILY,
+                    0x00e7_e7c0,
+                    crate::render::unplaced_b_g5::stage_element_deleting_destructor(
+                        e,
+                        crate::word_as(first),
+                        crate::word_as(ARGUMENT)
+                    )
+                );
             }
             let second = e.mem.u32(node + FIELD_8);
             if second != 0 {
@@ -2612,7 +2634,18 @@ pub fn strdup(e: &mut Engine, source: Ptr) -> Ptr {
     .u32()
         != 0
     {
-        e.call(0x00ec_7b08, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7b08,
+            crate::crt::unplaced_b_g5::invoke_watson(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
     }
     Ptr::<()>::new(copy)
 }

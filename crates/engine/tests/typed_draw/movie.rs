@@ -3,7 +3,10 @@ use engine_core::{
     prelude::*,
     typed::diff::{Diff, Input},
 };
-use engine_typed::draw::{movie, DRAW};
+use engine_typed::{
+    crt, dispatch,
+    draw::{movie, DRAW},
+};
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const SETTINGS: u32 = 0x0126_fac4;
 const STUB: u32 = 0x0310_0100;
@@ -33,6 +36,33 @@ fn allocate(e: &mut Engine, fail: bool) {
     }
     let tls = e.tls();
     set(e, tls + 0x2b4, 0x1234);
+}
+fn open_movie_env(e: &mut Engine, opened_handle: u32) -> u32 {
+    for page in [0x010f_1000u32, 0x0126_f000] {
+        if !e.mem.is_mapped(page) {
+            e.map(page, 0x1000);
+        }
+    }
+    e.mem.write(0x010f_1ba8, b"Data\\Video\\\0");
+    e.mem.write(0x010f_1b88, b"Failed %s\0");
+    e.register_double(0x00fd_f1d0, |_, _| ret(42)); // GetCurrentThreadId
+    e.register_double(0x00fd_f3b8, move |_, _| ret(opened_handle)); // BinkOpen
+    let mgr_vt = vtable(
+        e,
+        &[
+            (0x14, STUB + 0x30),
+            (0x18, STUB + 0x34),
+            (0x3c, STUB + 0x38),
+        ],
+    );
+    reply(e, STUB + 0x30, 0);
+    reply(e, STUB + 0x34, 0);
+    reply(e, STUB + 0x38, 42);
+    let mgr = obj(e, 0x54, mgr_vt);
+    set(e, SETTINGS, mgr);
+    let name = e.mem.alloc(0x10);
+    e.mem.write(name, b"intro.bik\0");
+    name
 }
 fn names(e: &mut Engine, owner: bool) -> u32 {
     allocate(e, false);
@@ -429,13 +459,15 @@ fn sequence_threads() {
 
     Diff::new(entry!(0x00ec_2ca0, movie::load_movie(u32) -> u32))
         .family(&DRAW)
+        .family(&crt::CRT)
+        .family(&dispatch::DISPATCH)
         .goes_by_address(&[0x00ec_1f20])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             allocate(e, c.word(0) != 0);
             thread(e);
-            reply(e, 0x00ec_0ac0, 1);
-            vec![0x345]
+            let name = open_movie_env(e, 0x1234);
+            vec![name]
         })
         .run()
         .assert_same();
@@ -538,12 +570,14 @@ fn player_lifetime() {
 
     Diff::new(entry!(0x00ec_2200, movie::open_file(Ptr, u32, u32, u32, u32) -> u8))
         .family(&DRAW)
+        .family(&crt::CRT)
+        .family(&dispatch::DISPATCH)
         .goes_by_address(&[0x00ec_1f20, 0x00ec_1f40])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, c| {
             allocate(e, c.word(0) != 0);
-            reply(e, 0x00ec_0ac0, c.word(1));
-            vec![e.mem.alloc(0x54), 0x245, 0x1a2, 0x2a1, 0x100]
+            let name = open_movie_env(e, if c.word(1) != 0 { 0x1234 } else { 0 });
+            vec![e.mem.alloc(0x54), name, 0, 0, 0]
         })
         .run()
         .assert_same();
@@ -629,14 +663,24 @@ fn display_size() {
         .assert_same();
 }
 fn tiles(e: &mut Engine, edges: u32, fail: bool) -> u32 {
+    if !e.mem.is_mapped(0x011f_4000) {
+        e.map(0x011f_4000, 0x1000);
+    }
     let vt = vtable(
         e,
         &[
             (8, STUB),
             (0x4c, STUB + 4),
             (0x50, STUB + 8),
+            (0x7c, STUB + 12),
+            (0x8c, STUB + 12),
+            (0x94, STUB + 12),
             (0xe4, STUB + 12),
             (0x104, STUB + 16),
+            (0x14c, STUB + 16),
+            (0x15c, STUB + 16),
+            (0x160, STUB + 16),
+            (0x164, STUB + 16),
         ],
     );
     for target in [
@@ -645,12 +689,15 @@ fn tiles(e: &mut Engine, edges: u32, fail: bool) -> u32 {
         STUB + 12,
         STUB + 16,
         0x00ec_0460,
-        0x00ec_0280,
         0x00fd_f3bc,
         0x00fd_f3c0,
     ] {
         reply(e, target, 0);
     }
+    let state = obj(e, 0x10, vt);
+    let holder = e.mem.alloc(0x900);
+    set(e, holder + 0x8b8, state);
+    set(e, 0x011f_4748, holder);
     e.register_double(STUB + 4, move |e, a| {
         if fail {
             return ret(0x8000_0001);

@@ -3,8 +3,6 @@ use engine_core::prelude::*;
 
 const TEXT_TABLE: u32 = 0x011f_32f4;
 
-const STRRCHR: u32 = 0x00ec_6e30;
-
 pub(crate) const TRAIT_NONE: i32 = i32::MIN;
 fn lock(e: &mut Engine) {
     typed_call!(
@@ -45,7 +43,11 @@ pub fn lookup(e: &mut Engine, name: Ptr) -> i32 {
 
 // Typed from 00a01a20
 pub fn suffix(e: &mut Engine, name: Ptr) -> i32 {
-    let underscore: Ptr = e.call(STRRCHR, &args![name, 0x5fu32]).ptr();
+    let underscore: Ptr = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(name), crate::word_as(0x5fu32))
+    );
     if underscore.is_null() {
         0
     } else if e.mem.i8(underscore.addr() + 1) == 0 {

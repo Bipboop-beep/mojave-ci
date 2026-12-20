@@ -26,6 +26,8 @@ use engine_typed::{crt, culling, dispatch, pathing, shader};
 mod movie;
 #[path = "typed_draw/tri_shapes.rs"]
 mod tri_shapes;
+#[path = "typed_draw/unplaced_b_g5.rs"]
+mod unplaced_b_g5;
 
 /// The stand-in virtual functions, one per slot, and the table of what each answers.
 const VT_FN: u32 = 0x00ff_2000;

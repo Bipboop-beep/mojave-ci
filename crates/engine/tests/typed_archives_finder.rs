@@ -18,6 +18,8 @@ use engine_typed::archives::{self, finder, loose, member};
 /// The CRT functions the family calls with `typed_call!` (the CRT family is not named here, so
 /// they go by address to the stand-ins or their translations).
 const CRT_BY_ADDRESS: &[u32] = &[
+    0x00ec_6e30,
+    0x00ec_7750,
     0x00ec_6130,
     0x00ec_65a6,
     0x00ec_6bd2,

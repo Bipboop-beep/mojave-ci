@@ -28,7 +28,6 @@ const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 
 const STAGE_POOL: u32 = 0x0126_f6cc;
-const NEW_STAGES: u32 = 0x00e7_e880;
 
 const LOWER_BOUND: u32 = 0x0101_2054;
 const TWO_TO_32: u32 = 0x0109_9378;
@@ -565,7 +564,14 @@ pub fn packer_array_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00e7eb50
 pub fn stage_pool_grow(e: &mut Engine, this: Ptr, growth: u32) {
-    let block = new_pool_block(e, growth, |e, n| e.call(NEW_STAGES, &args![n]).u32());
+    let block = new_pool_block(e, growth, |e, n| {
+        (engine_core::typed_call!(
+            crate::render::FAMILY,
+            0x00e7_e880,
+            crate::render::unplaced_b_g5::stage_element_array_new(e, crate::word_as(n))
+        ))
+        .addr()
+    });
     pool_add_block(e, this.addr(), growth, block, STAGE_SIZE);
 }
 

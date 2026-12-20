@@ -1098,7 +1098,15 @@ pub fn update_enter_critical_section(e: &mut Engine, this: Ptr) {
     }
     let section = e.mem.u32(CRITICAL_SECTION);
     e.call(0x00fd_f05c, &args![section]);
-    let token = e.call(0x00d8_7a40, &args![]).u32();
+    let token = u32::from_le_bytes({
+        let b = (engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d8_7a40,
+            crate::havok::unplaced_b_g5::current_thread_id_u64(e)
+        ))
+        .to_le_bytes();
+        [b[0], b[1], b[2], b[3]]
+    });
     let marks = e.mem.u16(base + FIELD_6);
     let count = e.mem.u16(base + FIELD_4);
     e.mem.set_u16(base + FIELD_4, count.wrapping_add(1));
@@ -1120,7 +1128,15 @@ pub fn test_enter_critical_section(e: &mut Engine, this: Ptr) -> bool {
     }
     let section = e.mem.u32(CRITICAL_SECTION);
     e.call(0x00fd_f05c, &args![section]);
-    let token = e.call(0x00d8_7a40, &args![]).u32();
+    let token = u32::from_le_bytes({
+        let b = (engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d8_7a40,
+            crate::havok::unplaced_b_g5::current_thread_id_u64(e)
+        ))
+        .to_le_bytes();
+        [b[0], b[1], b[2], b[3]]
+    });
     let same = e.mem.u32(base) == token;
     e.call(0x00fd_f100, &args![section]);
     same

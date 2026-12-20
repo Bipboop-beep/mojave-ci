@@ -71,7 +71,6 @@ const GET_TICK_COUNT: u32 = 0x00fd_f060;
 /// `sprintf_s` (cdecl: buffer, size, format, ...), `strstr` (cdecl) and the warning (cdecl:
 /// format, ...).
 const SPRINTF_S: u32 = 0x0040_6d00;
-const STRSTR: u32 = 0x00ec_7750;
 const WARNING: u32 = 0x005b_5e40;
 /// The file finder (`011f81dc`); the opening asks its lookup (`00afe0d0`) with flags 1, any type.
 const FILE_FINDER: u32 = 0x011f_81dc;
@@ -143,7 +142,12 @@ pub(super) fn strtok_s(e: &mut Engine, text: u32, delimiters: u32, context: u32)
 }
 
 fn strstr(e: &mut Engine, text: u32, part: u32) -> u32 {
-    e.call(STRSTR, &args![text, part]).u32()
+    (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(text), crate::word_as(part))
+    ))
+    .addr()
 }
 
 /// The address of type entry `index`.

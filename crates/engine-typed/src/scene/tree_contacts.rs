@@ -17,8 +17,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, typed_call, Engine};
 
-/// `strstr` (`cdecl`).
-const STRSTR: u32 = 0x00ec_7750;
 /// `hkpAllCdBodyPairCollector`'s constructor and destructor, what fills it from a phantom, and an
 /// element of its hits.
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
@@ -231,7 +229,12 @@ fn throw_chance(e: &mut Engine, this: Ptr<BSTreeNode>) -> u32 {
         0x00b0_d5d0,
         speedtree::speedtreert::tree_user_data_word(e, Ptr::new(tree))
     );
-    let tag = e.call(STRSTR, &args![text, TEXT_FREQUENCY]).u32();
+    let tag = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(text), crate::word_as(TEXT_FREQUENCY))
+    ))
+    .addr();
     let frequency = if tag == 0 {
         e.mem.i32(COLLISION_FREQUENCY)
     } else {

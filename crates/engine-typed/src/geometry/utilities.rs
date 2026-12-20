@@ -9,7 +9,6 @@ const NI_NODE_RTTI: u32 = 0x011f_4428;
 const AV_OBJECT_FLAGS: u32 = 0x30;
 const SET_FLAG: u32 = 0x2000;
 const CHILDREN_SIZE: u32 = 0xa6;
-const STRSTR: u32 = 0x00ec_7750;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const FIXED_STRING_NONE: u32 = 0x0109_b220;
 const NAME_SEPARATOR: u32 = 0x010c_21e0;
@@ -376,7 +375,15 @@ pub fn find_separator(e: &mut Engine, object: Ptr) -> u32 {
     let name = e.mem.u32(object.addr() + 8);
     if name != 0 {
         // The executable discards the match and returns zero even when it finds a separator.
-        e.call(STRSTR, &args![name, NAME_SEPARATOR]);
+        engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(
+                e,
+                crate::word_as(name),
+                crate::word_as(NAME_SEPARATOR)
+            )
+        );
     }
     0
 }

@@ -21,10 +21,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `strstr` (`00ec7750`), `hkString::strCasecmp` (`00cb0fe0`), `hkString::strRchr`
-/// (`00cb1150`) and `hkString::strDup` (`00cb1410`), all cdecl.
-const STRSTR: u32 = 0x00ec_7750;
-
 /// `"TES4"` and `"tes4"`: the folder the engine's source tree is rooted at.
 const TES4_UPPER: u32 = 0x0101_c664;
 const TES4_LOWER: u32 = 0x0104_de98;
@@ -303,9 +299,19 @@ pub fn init_havok_system(e: &mut Engine) {
 
 // Typed from 00624d70
 pub fn fn_00624d70(e: &mut Engine, this: Ptr<HavokError>, path: Ptr) {
-    let mut found = e.call(STRSTR, &args![path, TES4_UPPER]).u32();
+    let mut found = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7750,
+        crate::crt::unplaced_b_g5::strstr(e, crate::word_as(path), crate::word_as(TES4_UPPER))
+    ))
+    .addr();
     if found == 0 {
-        found = e.call(STRSTR, &args![path, TES4_LOWER]).u32();
+        found = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(e, crate::word_as(path), crate::word_as(TES4_LOWER))
+        ))
+        .addr();
     }
     if found != 0 {
         let length = found.wrapping_sub(path.addr());
@@ -561,9 +567,27 @@ pub fn havok_error_assert_message(
         let root = this.byte_add(HavokError::pRootDir.off);
         let mut shown = 0;
         if e.get(this, HavokError::pRootDir) != 0 {
-            let mut found = e.call(STRSTR, &args![file, TES4_UPPER]).u32();
+            let mut found = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(TES4_UPPER)
+                )
+            ))
+            .addr();
             if found == 0 {
-                found = e.call(STRSTR, &args![file, TES4_LOWER]).u32();
+                found = (engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_7750,
+                    crate::crt::unplaced_b_g5::strstr(
+                        e,
+                        crate::word_as(file),
+                        crate::word_as(TES4_LOWER)
+                    )
+                ))
+                .addr();
             }
             if found != 0 {
                 typed_call!(

@@ -105,6 +105,7 @@ pub mod statics;
 pub mod tall_grass;
 pub mod thunks;
 pub mod tri_shapes;
+pub mod unplaced_b_g5;
 pub mod water;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -124,7 +125,7 @@ pub static DRAW: Family = Family {
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut all = vec![
         // The halves, the secondary scenes' draw and the accumulator's slots.
         entry!(0x00ec_1a90, movie::destroy_strings(Ptr)),
         entry!(0x00ec_1b80, movie::destroy_root(Ptr)),
@@ -450,5 +451,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00b7_1ad0, lights::store_clip_planes(Ptr<_>, u32)),
         entry!(0x00b7_1b40, lights::camera_position(Ptr<_>, Ptr<_>)),
         entry!(0x00bb_96d0, group_c::pass_end_flags(Ptr<()>, u32)),
-    ]
+    ];
+    all.extend(unplaced_b_g5::funcs());
+    all
 }

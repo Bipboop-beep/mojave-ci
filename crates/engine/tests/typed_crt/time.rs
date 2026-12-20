@@ -90,8 +90,21 @@ fn set_environment(e: &mut Engine, kind: u32) {
     e.mem.set_u32(ENV_INITIALIZED, u32::from(kind != 6));
     let from_wide = matches!(kind, 7..=9);
     e.mem.set_u32(ENVIRON, if from_wide { 0 } else { TABLE_AT });
-    e.mem
-        .set_u32(WENVIRON, if kind == 8 { 0 } else { OUT + 0x3c0 });
+    let wtable = OUT + 0x3c0;
+    if kind == 8 {
+        e.mem.set_u32(WENVIRON, 0);
+    } else {
+        for (i, entry) in entries.iter().enumerate() {
+            let wbuf = e.mem.alloc((entry.len() as u32 + 1) * 2);
+            for (j, &b) in entry.iter().enumerate() {
+                e.mem.set_u16(wbuf + 2 * j as u32, u16::from(b));
+            }
+            e.mem.set_u16(wbuf + 2 * entry.len() as u32, 0);
+            e.mem.set_u32(wtable + 4 * i as u32, wbuf);
+        }
+        e.mem.set_u32(wtable + 4 * entries.len() as u32, 0);
+        e.mem.set_u32(WENVIRON, wtable);
+    }
     let last = match kind {
         0..=4 => Some(&b"OLD1"[..]),
         5 => Some(&b"EST5EDT"[..]),
@@ -104,14 +117,6 @@ fn set_environment(e: &mut Engine, kind: u32) {
         copy
     });
     e.mem.set_u32(LAST_TZ, copy);
-    e.register(0x00ee_63c3, |e, _| {
-        log(e, 0x63c3, 0);
-        if e.mem.u32(SCENARIO) % ENV_KINDS == 9 {
-            return ret(u32::MAX);
-        }
-        e.mem.set_u32(ENVIRON, TABLE_AT);
-        ret(0)
-    });
     e.register(0x00ee_63a9, |e, a| {
         log(e, 0x63a9, a[2]);
         let differ =
@@ -215,26 +220,53 @@ fn time_world(e: &mut Engine, scenario: u32) {
     e.register(0x00fd_f170, |e, a| {
         log(e, 0xf170, a[0]);
         let (wide, out, room, used) = (a[2], a[4], a[5], a[7]);
-        e.mem.set_u32(used, 0);
-        if e.mem.u32(SCENARIO) / ENV_KINDS % ZONE_KINDS == 4 {
+        if used != 0 {
+            e.mem.set_u32(used, 0);
+        }
+        if e.mem.u32(SCENARIO) / ENV_KINDS % ZONE_KINDS == 4
+            || (used == 0 && e.mem.u32(SCENARIO) % ENV_KINDS == 9)
+        {
             return ret(0);
         }
         let mut n = 0;
         loop {
-            if n >= room {
-                return ret(0);
-            }
             let c = e.mem.u16(wide + 2 * n);
-            if c > 0x7f {
-                e.mem.set_u32(used, 1);
+            if room != 0 {
+                if n >= room {
+                    return ret(0);
+                }
+                if c > 0x7f && used != 0 {
+                    e.mem.set_u32(used, 1);
+                }
+                e.mem.set_u8(out + n, if c > 0x7f { b'?' } else { c as u8 });
             }
-            e.mem.set_u8(out + n, if c > 0x7f { b'?' } else { c as u8 });
             n += 1;
             if c == 0 {
                 return ret(n);
             }
         }
     });
+    e.register(0x00ed_0d24, |e, a| {
+        let size = a[0].saturating_mul(a[1]).max(1);
+        ret(e.mem.alloc(size))
+    });
+    e.register(0x00ed_0dbe, |e, a| {
+        let size = a[1].saturating_mul(a[2]).max(1);
+        let blk = e.mem.alloc(size);
+        if a[0] != 0 {
+            let mut n = 0u32;
+            while n + 4 <= size {
+                let w = e.mem.u32(a[0] + n);
+                e.mem.set_u32(blk + n, w);
+                n += 4;
+                if w == 0 {
+                    break;
+                }
+            }
+        }
+        ret(blk)
+    });
+    e.register(0x00fd_f1f4, |_, _| ret(1));
     e.register(0x00ed_0cdf, |e, a| {
         log(e, 0x0cdf, a[0]);
         if e.mem.u32(SCENARIO) / (ENV_KINDS * ZONE_KINDS) != 0 {

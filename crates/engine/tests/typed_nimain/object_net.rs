@@ -342,6 +342,7 @@ fn object_net_extra_data_operations() {
     ))
     .family(&NIMAIN)
     .goes_by_address(&[
+        STRSTR,
         ALLOCATE,
         FREE,
         MEMCPY,

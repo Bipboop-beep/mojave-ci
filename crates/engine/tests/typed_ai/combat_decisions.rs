@@ -511,6 +511,7 @@ const WORD_AT_1C_GETTER: u32 = 0x0044_1110;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const DECISION_CALLS: &[u32] = &[
+    0x00ec_7810,
     0x0041_6870,
     0x0098_1450,
     0x0097_f390,

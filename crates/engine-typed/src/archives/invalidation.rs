@@ -30,8 +30,6 @@ const LINE_FRAME: u32 = 0x114;
 const EXTRA_BYTE: u32 = 0x104;
 const COUNT_WORD: u32 = 0x108;
 const ELEMENT: u32 = 0x10c;
-/// `strstr` and the `"\\"` it looks for.
-const STRSTR: u32 = 0x00ec_7750;
 const TEXT_BACKSLASH: u32 = 0x010a_445c;
 /// The memory manager's `Allocate` (thiscall, one word).
 const ALLOCATE: u32 = 0x00aa_3e40;
@@ -102,7 +100,17 @@ pub fn read_file(e: &mut Engine, path: Ptr) {
                 .u32(file.wrapping_add(FILE_POSITION))
                 .wrapping_add(got);
             e.mem.set_u32(file.wrapping_add(FILE_POSITION), position);
-            let directory = e.call(STRSTR, &args![line, TEXT_BACKSLASH]).u32() != 0;
+            let directory = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(
+                    e,
+                    crate::word_as(line),
+                    crate::word_as(TEXT_BACKSLASH)
+                )
+            ))
+            .addr()
+                != 0;
             let holder = if directory {
                 DIRECTORY_HASHES
             } else {

@@ -1042,12 +1042,6 @@ fn game_sound_00af1e00() {
             .set_u32(ANSWERS + 0x48, if case.word(1) != 0 { file } else { 0 });
         e.mem.set_u32(ANSWERS + 0x4c, case.word(2));
         e.mem.set_u32(ANSWERS + 0x50, case.word(3));
-        e.register(0x00ec_7750, |e, a| {
-            let hay = e.mem.cstr(a[0]);
-            let needle = e.mem.cstr(a[1]);
-            let at = hay.windows(needle.len()).position(|w| w == &needle[..]);
-            ret(at.map_or(0, |i| a[0] + i as u32))
-        });
         e.register(0x00ee_81fe, |e, _| ret(e.mem.u32(ANSWERS + 0x4c)));
         e.register(0x00ee_81f8, |_, _| ret(PAGE + 0x7800));
         e.register(0x00ee_81f2, |e, _| ret(e.mem.u32(ANSWERS + 0x50)));
@@ -1203,12 +1197,6 @@ fn reader_callees(e: &mut Engine, failed: u32, info: u32, total: u32) {
     e.mem.set_u32(ANSWERS + 0x4c, failed);
     e.mem.set_u32(ANSWERS + 0x54, info);
     e.mem.set_u32(ANSWERS + 0x58, total);
-    e.register(0x00ec_7750, |e, a| {
-        let hay = e.mem.cstr(a[0]);
-        let needle = e.mem.cstr(a[1]);
-        let at = hay.windows(needle.len()).position(|w| w == &needle[..]);
-        ret(at.map_or(0, |i| a[0] + i as u32))
-    });
     e.register(0x00ee_81fe, |e, _| ret(e.mem.u32(ANSWERS + 0x4c)));
     e.register(0x00ee_81f8, |e, _| ret(e.mem.u32(ANSWERS + 0x54)));
     e.register(0x00ee_81f2, |_, _| ret(1));

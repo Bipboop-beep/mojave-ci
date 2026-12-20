@@ -39,7 +39,6 @@ pub(super) fn release_after_use(e: &mut Engine, handle: u32, f: impl FnOnce(&mut
 
 const FILE_FINDER: u32 = 0x011f_81dc;
 
-const STRSTR: u32 = 0x00ec_7750;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const DELETE_THIS_SLOT: u32 = 4;
@@ -341,7 +340,7 @@ pub fn register_texture(
                             let made = e.mem.u32(texture.addr());
                             if made != 0 {
                                 let loading =
-                                    e.call(STRSTR, &args![buffer, LOADING_SCREEN_PART]).u32();
+                                    (engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_7750, crate::crt::unplaced_b_g5::strstr(e, crate::word_as(buffer), crate::word_as(LOADING_SCREEN_PART)))).addr();
                                 if loading == 0 {
                                     let made = e.mem.u32(texture.addr());
                                     typed_call!(crate::render::FAMILY, 0x00a6_1c50, crate::render::texture_palette::set_texture(e, crate::word_as(made), 0));

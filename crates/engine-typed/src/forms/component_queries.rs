@@ -6588,7 +6588,16 @@ pub fn tesrace_test_get_sex(e: &mut Engine, this: Ptr, npc: u32, part: u32, path
                     crate::word_as(component_texture(this, sex, index))
                 )
             );
-            let extension = e.call(0x00ec_6e30, &args![text, ARGUMENT_2]).u32();
+            let extension = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6e30,
+                crate::crt::unplaced_b_g5::strrchr(
+                    e,
+                    crate::word_as(text),
+                    crate::word_as(ARGUMENT_2)
+                )
+            ))
+            .addr();
             let dot = engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0040_ab30,

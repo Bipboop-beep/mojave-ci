@@ -555,10 +555,19 @@ pub fn enqueue_io_task(e: &mut Engine, this: Ptr, task: Ptr) -> bool {
     let mode = this.addr().wrapping_add(0x68);
     if e.mem.u32(mode) != 6 {
         let packed = e.mem.u64(key);
-        let priority = e.call(0x00ec_77e0, &args![packed, 16u8]).u8();
+        let priority = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_77e0,
+            crate::crt::unplaced_b_g5::allshr(e, packed, crate::word_as(16u8))
+        ))
+        .to_le_bytes()[0];
         if i32::from(priority) <= e.mem.i32(mode) {
             let base = e.mem.u64(key) & !(0xff << 16);
-            let scaled = e.call(0x00ec_7810, &args![0u64, 16u8]).u64();
+            let scaled = engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7810,
+                crate::crt::unplaced_b_g5::allshl(e, 0u64, crate::word_as(16u8))
+            );
             e.mem.set_u64(key, base.wrapping_add(scaled));
         }
     }

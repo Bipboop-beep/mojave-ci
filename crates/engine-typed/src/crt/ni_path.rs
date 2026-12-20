@@ -28,9 +28,6 @@ const SLASH_DOT_DOT_LENGTH: u32 = 3;
 const DOUBLE_BACKSLASH_TEXT: u32 = 0x010a_2564;
 const BACKSLASH_TEXT: u32 = 0x0101_3444;
 const EMPTY_TEXT: u32 = 0x0101_1584;
-/// The runtime's routines, `cdecl`.
-const STRSTR: u32 = 0x00ec_7750;
-const STRRCHR: u32 = 0x00ec_6e30;
 const STRCHR: u32 = 0x00ec_7690;
 /// The memory manager and its deallocate (`thiscall`, the block).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -133,7 +130,12 @@ pub fn remove_slash_dot_slash(e: &mut Engine, path: Ptr) {
     e.with_stack(4, |e, pattern| {
         let pattern = pattern.addr();
         e.mem.set_u32(pattern, SLASH_DOT_SLASH);
-        let mut found = e.call(STRSTR, &args![path, pattern]).u32();
+        let mut found = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(e, crate::word_as(path), crate::word_as(pattern))
+        ))
+        .addr();
         while found != 0 {
             let size = length(e, found);
             typed_call!(
@@ -146,7 +148,12 @@ pub fn remove_slash_dot_slash(e: &mut Engine, path: Ptr) {
                     Ptr::new(found.wrapping_add(2))
                 )
             );
-            found = e.call(STRSTR, &args![path, pattern]).u32();
+            found = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(e, crate::word_as(path), crate::word_as(pattern))
+            ))
+            .addr();
         }
     });
 }
@@ -182,10 +189,24 @@ pub fn remove_dot_dots(e: &mut Engine, path: Ptr) {
     e.with_stack(4, |e, pattern| {
         let pattern = pattern.addr();
         e.mem.set_u32(pattern, SLASH_DOT_DOT);
-        let mut found = e.call(STRSTR, &args![start, pattern]).u32();
+        let mut found = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7750,
+            crate::crt::unplaced_b_g5::strstr(e, crate::word_as(start), crate::word_as(pattern))
+        ))
+        .addr();
         while found != 0 {
             e.mem.set_u8(found, 0);
-            let slash = e.call(STRRCHR, &args![start, u32::from(BACKSLASH)]).u32();
+            let slash = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6e30,
+                crate::crt::unplaced_b_g5::strrchr(
+                    e,
+                    crate::word_as(start),
+                    crate::word_as(u32::from(BACKSLASH))
+                )
+            ))
+            .addr();
             let after = found.wrapping_add(SLASH_DOT_DOT_LENGTH);
             let (mut to, from) = if slash != 0 {
                 (slash, after)
@@ -202,7 +223,16 @@ pub fn remove_dot_dots(e: &mut Engine, path: Ptr) {
                 to = to.wrapping_add(1);
                 count -= 1;
             }
-            found = e.call(STRSTR, &args![start, pattern]).u32();
+            found = (engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7750,
+                crate::crt::unplaced_b_g5::strstr(
+                    e,
+                    crate::word_as(start),
+                    crate::word_as(pattern)
+                )
+            ))
+            .addr();
         }
     });
 }

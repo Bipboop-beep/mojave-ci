@@ -142,6 +142,8 @@ pub mod thread_data;
 pub mod threads;
 pub mod time;
 pub mod trig;
+pub mod unplaced_b_g5;
+pub mod unplaced_b_g5_static;
 pub mod wide;
 pub mod write;
 
@@ -864,5 +866,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(misc4::funcs());
     all.extend(misc5::funcs());
     all.extend(game_wrappers::funcs());
+    all.extend(unplaced_b_g5::funcs());
+    all.extend(unplaced_b_g5_static::funcs());
     all
 }

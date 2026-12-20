@@ -212,7 +212,6 @@ const COLLECT: u32 = 0x0068_a8f0;
 const COLOR4_CONSTRUCT: u32 = 0x0041_4430;
 const COLOR_ELEMENT_CONSTRUCTOR: u32 = 0x004a_7800;
 const CONTROLLER_MANAGER: u32 = 0x0065_3270;
-const CRT_STRRCHR: u32 = 0x00ec_6e30;
 const DEBRIS_LIST: u32 = 0x011d_6a74;
 const DEBRIS_MODEL_LOADER: u32 = 0x011c_3b3c;
 const DEBUG_BOX_LIFETIME: u32 = 0x0101_8f5c;
@@ -906,7 +905,16 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
                     }
                     node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
                 }
-                let last_slash = e.call(CRT_STRRCHR, &args![model_path, 0x5cu32]).u32();
+                let last_slash = (engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_6e30,
+                    crate::crt::unplaced_b_g5::strrchr(
+                        e,
+                        crate::word_as(model_path),
+                        crate::word_as(0x5cu32)
+                    )
+                ))
+                .addr();
                 if last_slash != 0
                     && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::crt::FAMILY,
@@ -1316,7 +1324,12 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    let last_slash = e.call(CRT_STRRCHR, &args![model_path, 0x5cu32]).u32();
+    let last_slash = (engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_6e30,
+        crate::crt::unplaced_b_g5::strrchr(e, crate::word_as(model_path), crate::word_as(0x5cu32))
+    ))
+    .addr();
     if last_slash != 0
         && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -1735,7 +1748,16 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
-        let last_slash = e.call(CRT_STRRCHR, &args![model_path, 0x5cu32]).u32();
+        let last_slash = (engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_6e30,
+            crate::crt::unplaced_b_g5::strrchr(
+                e,
+                crate::word_as(model_path),
+                crate::word_as(0x5cu32)
+            )
+        ))
+        .addr();
         if last_slash != 0
             && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::crt::FAMILY,

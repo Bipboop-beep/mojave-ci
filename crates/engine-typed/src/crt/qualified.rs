@@ -31,8 +31,6 @@ const ENUM_SYSTEM_LOCALES_A: u32 = 0x00fd_f25c;
 const GET_USER_DEFAULT_LCID: u32 = 0x00fd_f264;
 const IS_VALID_CODE_PAGE: u32 = 0x00fd_f1f0;
 const IS_VALID_LOCALE: u32 = 0x00fd_f238;
-/// `__invoke_watson` (`00ec7b08`), cdecl.
-const INVOKE_WATSON: u32 = 0x00ec_7b08;
 /// The callbacks, as `EnumSystemLocalesA` is given them.
 const COUNTRY_ENUM_PROC: u32 = 0x00ee_0bb6;
 const LANG_COUNTRY_ENUM_PROC: u32 = 0x00ee_0cc2;
@@ -673,7 +671,18 @@ pub fn get_qualified_locale(e: &mut Engine, input: u32, id_out: u32, output: u32
             super::string_b::strcpy_s(e, Ptr::new(output), 0x40u32, Ptr::new(NYNORSK_TEXT))
         );
         if copied != 0 {
-            e.call(INVOKE_WATSON, &args![0u32, 0u32, 0u32, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_7b08,
+                crate::crt::unplaced_b_g5::invoke_watson(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     } else {
         let language_lcid = e.mem.u32(state.wrapping_add(0x18));

@@ -34,7 +34,6 @@ const NAME_FIELD_TEXT: u32 = 0x0109_b2d8;
 
 /// Callees not yet native.
 const NI_SPRINTF: u32 = 0x00a3_05b0;
-const STRSTR: u32 = 0x00ec_7750;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 
 /// Stream field offset and version thresholds.
@@ -338,7 +337,16 @@ pub fn add_extra_data_unnamed(e: &mut Engine, this: Ptr<NiObjectNET>, extra: Ptr
                     NI_SPRINTF,
                     &args![buffer, 6u32, EXTRA_DATA_NAME_FORMAT, index],
                 );
-                let found = e.call(STRSTR, &args![class_name, EXTRA_DATA_TEXT]).u32();
+                let found = (engine_core::typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_7750,
+                    crate::crt::unplaced_b_g5::strstr(
+                        e,
+                        crate::word_as(class_name),
+                        crate::word_as(EXTRA_DATA_TEXT)
+                    )
+                ))
+                .addr();
                 let prefix = found.saturating_sub(class_name);
                 let buf_len = u32::try_from(e.mem.cstr(buffer).len()).unwrap_or(u32::MAX);
                 let size = buf_len + prefix + 1;

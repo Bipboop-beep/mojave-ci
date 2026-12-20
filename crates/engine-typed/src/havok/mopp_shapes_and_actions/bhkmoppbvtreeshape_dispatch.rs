@@ -1,8 +1,5 @@
 use crate::havok::actions::enter_scope;
 use engine_core::prelude::*;
-const MOPP_BUILD_CODE: u32 = 0x00d5_4cd0;
-
-const MOPP_CONFIG_INIT: u32 = 0x00d5_4de0;
 
 // Typed from 00cca360
 pub fn builds_the_code_and_runs_init_with_a_stack_cinfo(e: &mut Engine, this: Ptr, shape: u32) {
@@ -18,12 +15,25 @@ pub fn builds_the_code_and_runs_init_with_a_stack_cinfo(e: &mut Engine, this: Pt
         e.mem.set_u32(info + 4, child);
         e.mem.set_u32(info + 0xc, 1.0f32.to_bits());
         let config = frame + 0x24;
-        e.call(MOPP_CONFIG_INIT, &args![config]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_4de0,
+            crate::havok::unplaced_b_g5::init_mopp_settings(e, crate::word_as(config))
+        );
         if e.mem.u32(child + 0xc) == 0xe {
             e.mem.set_u8(config + 0x1e, 1);
         }
         let data = if child != 0 { child + 0x10 } else { 0 };
-        let code = e.call(MOPP_BUILD_CODE, &args![data, config, 0u32]).u32();
+        let code = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_4cd0,
+            crate::havok::unplaced_b_g5::build_mopp_code(
+                e,
+                crate::word_as(data),
+                crate::word_as(config),
+                crate::word_as(0u32)
+            )
+        );
         e.mem.set_u32(info + 8, code);
         e.vcall(this.addr(), 0xb0, &args![info]);
     });

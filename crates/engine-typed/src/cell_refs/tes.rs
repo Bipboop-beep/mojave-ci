@@ -2752,7 +2752,6 @@ const CACHED_LAND_COLUMN_X: u32 = 0x0118_608c;
 const CACHED_LAND_COLUMN_Y: u32 = 0x0118_6088;
 const CACHED_LAND_ANSWER: u32 = 0x011c_3ef8;
 const TEST_CALLBACK: u32 = 0x0055_7dd0;
-const CRT_CLOCK: u32 = 0x00ec_7d50;
 const IMPORT_SEND_INPUT: u32 = 0x00fd_f2d4;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const MESSAGE_HANDLER_OUTPUT: u32 = 0x00c3_c220;
@@ -2911,7 +2910,11 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
             again = true;
         }
         let mut cell = 0u32;
-        let started = e.call(CRT_CLOCK, &args![]).u32();
+        let started = engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7d50,
+            crate::crt::unplaced_b_g5::clock(e)
+        );
         let sign: i32 = e.global(TEST_INPUT_SIGN);
         e.with_stack(0x1c, |e, input| {
             let delta_x: i32 = if sign > 0 { 2 } else { -1 };
@@ -3273,7 +3276,11 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
         0x0045_6520,
         crate::io_tasks::io_manager_load_queued_priority(e, crate::word_as(io_manager))
     );
-    let finished = e.call(CRT_CLOCK, &args![]).u32();
+    let finished = engine_core::typed_call!(
+        crate::crt::FAMILY,
+        0x00ec_7d50,
+        crate::crt::unplaced_b_g5::clock(e)
+    );
     let thousand: f64 = e.global(TEST_DOUBLE_THOUSAND);
     let elapsed = native::to_float(finished.wrapping_sub(started) as i32 as f64 / thousand);
     let scope = e.mem.alloc(12);
