@@ -463,6 +463,7 @@ fn shaders() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00bc_49a0)))
         .run()
         .assert_same();
@@ -470,6 +471,7 @@ fn shaders() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00bc_5320)))
         .run()
         .assert_same();
@@ -477,6 +479,7 @@ fn shaders() {
         .family(&DISPATCH)
         .family(&CRT)
         .inputs(FLAGS)
+        .family_with_doubles(&engine_typed::shader::SHADER)
         .setup(object(Some(0x00bd_1ab0)))
         .run()
         .assert_same();
