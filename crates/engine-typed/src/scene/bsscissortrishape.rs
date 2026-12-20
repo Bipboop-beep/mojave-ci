@@ -186,16 +186,16 @@ fn renderer_device(e: &Engine, renderer: Ptr) -> u32 {
 // Typed from 00c5d110
 /// Apply the clipping rectangle as needed for immediate rendering.
 pub fn bs_scissor_tri_shape_render_immediate(e: &mut Engine, this: Shape, renderer: Ptr) {
-    let left = e.get(this, BSScissorTriShape::kRect_left);
-    let top = e.get(this, BSScissorTriShape::kRect_top);
-    let right = e.get(this, BSScissorTriShape::kRect_right);
-    let bottom = e.get(this, BSScissorTriShape::kRect_bottom);
-    let any_set = bottom != 0 || top != 0 || left != 0 || right != 0;
+    let left = || e.get(this, BSScissorTriShape::kRect_left);
+    let top = || e.get(this, BSScissorTriShape::kRect_top);
+    let right = || e.get(this, BSScissorTriShape::kRect_right);
+    let bottom = || e.get(this, BSScissorTriShape::kRect_bottom);
+    let any_set = bottom() != 0 || top() != 0 || left() != 0 || right() != 0;
     let enable = any_set
-        && ((left < 0 && right < 0)
-            || (left > 1 && right > 1)
-            || (top < 0 && bottom < 0)
-            || (top > 1 && bottom > 1));
+        && ((left() < 0 && right() < 0)
+            || (left() > 1 && right() > 1)
+            || (top() < 0 && bottom() < 0)
+            || (top() > 1 && bottom() > 1));
     if enable {
         let device = renderer_device(e, renderer);
         e.vcall(

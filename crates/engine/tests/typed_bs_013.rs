@@ -914,6 +914,28 @@ mod bsscissortrishape_cases {
         }
 
         #[test]
+        fn failed_scissor_clone_forwards_null_to_copy_members() {
+            Diff::new(entry!(
+                0x00c5_d010,
+                bsscissortrishape::bs_scissor_tri_shape_create_clone(
+                    Ptr<BSScissorTriShape>,
+                    u32,
+                )
+                    -> Ptr<BSScissorTriShape>
+            ))
+            .setup(|e, _| {
+                e.register(ALLOCATE, |_, _| Ret::default());
+                e.register(0x00c5_d0a0, |_, a| {
+                    assert_eq!(&a[1..], &[0, 0x44]);
+                    Ret::default()
+                });
+                vec![e.new_object::<BSScissorTriShape>().addr(), 0x44]
+            })
+            .goes_by_address(&[ALLOCATE, 0x00c5_d0a0])
+            .run()
+            .assert_same();
+        }
+        #[test]
         fn bs_scissor_tri_shape_create_clone_matches() {
             Diff::new(entry!(
                 0x00c5_d010,
@@ -969,13 +991,14 @@ mod bsscissortrishape_cases {
                 >
             ))
             .family(&SCENE)
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[2, 3])])
+            .setup(|e, c| {
                 setup_engine(e);
                 let shape: Shape = e.new_object();
 
-                args![shape, 0u32].to_vec()
+                args![shape, c.word(0)].to_vec()
             })
-            .goes_by_address(&[0x00a8_9760])
+            .goes_by_address(&[0x00a8_9760, FREE_SIZED])
             .run()
             .assert_same();
         }
@@ -1024,21 +1047,55 @@ mod edges {
             shape::bs_scissor_tri_shape_render_immediate(Ptr<BSScissorTriShape>, Ptr)
         ))
         .family(&SCENE)
-        .inputs(&[Input::Of(&[0, 1, 2, u32::MAX])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .setup(|e, c| {
             let s = e.mem.alloc(0xd4);
             let r = e.mem.alloc(0x290);
             let dev = e.mem.alloc(4);
             let table = e.mem.alloc(0x130);
-            e.mem.set_u32(s + 0xc4, c.word(0));
-            e.mem.set_u32(s + 0xcc, c.word(0));
+            let (rect, enabled) = [
+                ([0i32, 0, 0, 0], false),
+                ([0, 0, 1, 0], false),
+                ([-3, 0, -1, 0], true),
+                ([2, 0, 3, 0], true),
+                ([0, -4, 0, -1], true),
+                ([0, 2, 0, 8], true),
+                ([-2, -1, 3, 4], false),
+                ([2, 2, 1, 1], false),
+                ([0, -1, 0, 0], false),
+                ([0, 0, 0, 2], false),
+            ][c.word(0) as usize];
+            for (i, word) in rect.into_iter().enumerate() {
+                e.mem.set_u32(s + 0xc4 + 4 * i as u32, word as u32);
+            }
+            let second = e.mem.alloc(4);
+            let final_device = e.mem.alloc(4);
+            e.mem.set_u32(second, table);
+            e.mem.set_u32(final_device, table);
             e.mem.set_u32(r + 0x288, dev);
             e.mem.set_u32(dev, table);
             e.mem.set_u32(table + 0xe4, 0x00ff_3000);
             e.mem.set_u32(table + 0x12c, 0x00ff_3010);
-            for a in [0x00ff_3000, 0x00ff_3010, 0x00a7_45c0] {
-                e.register(a, |_, _| Ret::default());
-            }
+            e.register_double(0x00ff_3000, move |e, a| {
+                assert!(enabled);
+                if a[2] == 1 {
+                    assert_eq!(a, [dev, 0xae, 1]);
+                    e.mem.set_u32(r + 0x288, second);
+                } else {
+                    assert_eq!(a, [final_device, 0xae, 0]);
+                }
+                Ret::default()
+            });
+            e.register_double(0x00ff_3010, move |_, a| {
+                assert_eq!(a, [second, s + 0xc4]);
+                Ret::default()
+            });
+            e.register_double(0x00a7_45c0, move |e, a| {
+                assert_eq!(a, [s, r]);
+                assert_eq!(e.mem.u32(r + 0x288), if enabled { second } else { dev });
+                e.mem.set_u32(r + 0x288, final_device);
+                Ret::default()
+            });
             vec![s, r]
         })
         .goes_by_address(&[0x00a7_45c0])
