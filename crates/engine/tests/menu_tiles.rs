@@ -1848,7 +1848,7 @@ fn calc_scene(
             format!(
                 "{}{}",
                 String::from_utf8(e.mem.cstr(w[3])).unwrap(),
-                w[4].cast_signed()
+                i32::from_ne_bytes(w[4].to_ne_bytes())
             )
         } else {
             i32::from_ne_bytes(w[3].to_ne_bytes()).to_string()
