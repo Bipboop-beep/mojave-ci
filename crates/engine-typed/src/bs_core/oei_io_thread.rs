@@ -302,9 +302,10 @@ pub fn fn_00aa81d0(e: &mut Engine) {
         e.set(request, IoRequest::m_wait_handle, 0);
         e.set(request, IoRequest::m_eType, REQUEST_QUIT);
         typed_call!(FAMILY, 0x00aa_86b0, fn_00aa86b0(e, local));
+        // The worker still owns a pointer into this frame until it signals shutdown.
+        let shutdown = e.global::<u32>(SHUTDOWN_SEMAPHORE);
+        semaphore_wait(e, shutdown);
     });
-    let shutdown = e.global::<u32>(SHUTDOWN_SEMAPHORE);
-    semaphore_wait(e, shutdown);
     let thread = e.global::<u32>(IO_THREAD);
     engine_core::typed_call!(
         crate::bs_core::FAMILY,

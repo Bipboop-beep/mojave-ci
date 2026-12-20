@@ -1170,13 +1170,18 @@ mod memorypool_cases {
                 0x00aa_6980,
                 memorypool::fn_00aa6980(Ptr<MemoryPool>)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0,
+                0x0200_0000,
+                0x0200_0001,
+            ])])
+            .setup(|e, c| {
                 pool_engine(e);
                 let p: Ptr<MemoryPool> = e.new_object();
                 e.set(p, MemoryPool::pHeap, 0x2000_0000);
                 e.set(p, MemoryPool::iAlignedBlockSize, 0x10);
                 // 32 MiB + 1 byte: three entries.
-                e.set(p, MemoryPool::iPoolSize, 0x0200_0001);
+                e.set(p, MemoryPool::iPoolSize, c.word(0));
                 args![p].to_vec()
             })
             .run()
@@ -1189,16 +1194,19 @@ mod memorypool_cases {
                 0x00aa_6a10,
                 memorypool::fn_00aa6a10(Ptr<MemoryPool>)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0,
+                0x0200_0000,
+                0x0200_0001,
+            ])])
+            .setup(|e, c| {
                 pool_engine(e);
                 let p: Ptr<MemoryPool> = e.new_object();
                 e.set(p, MemoryPool::pHeap, 0x2000_0000);
                 e.set(p, MemoryPool::iAlignedBlockSize, 0x10);
                 // 32 MiB + 1 byte: three entries.
-                e.set(p, MemoryPool::iPoolSize, 0x0200_0001);
+                e.set(p, MemoryPool::iPoolSize, c.word(0));
                 e.call(0x00aa_6980, &args![p]);
-
-                for _i in 0x20..0x23 {}
 
                 args![p].to_vec()
             })
@@ -1213,11 +1221,28 @@ mod memorypool_cases {
                 memorypool::memory_pool_allocate(Ptr<MemoryPool>, u32) -> u32
             ))
             .goes_by_address(&[0x00aa_6db0, 0x00aa_6610, 0x00aa_6e00, 0x00aa_6e60])
-            .setup(|e, _| {
+            .inputs(&[
+                engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5]),
+                engine_core::typed::diff::Input::Of(&[0, 1]),
+            ])
+            .setup(|e, c| {
                 pool_engine(e);
-                let p = pool(e, 2, 0x400);
-                e.set(p, MemoryPool::iHighCommitedPages, 0);
-                let _heap = e.get(p, MemoryPool::pHeap);
+
+                let p = pool(e, 2, if c.word(0) == 5 { 0x2000 } else { 0x400 });
+                let counts = e.get(p, MemoryPool::pPageRefCount);
+                match c.word(0) {
+                    1 => {
+                        e.mem.set_u16(counts, 4);
+                        e.mem.set_u16(counts + 2, 4);
+                    }
+                    2 => e.register(VIRTUAL_ALLOC, no_op),
+                    3 => {
+                        e.call(0x00aa_6aa0, &args![p, 0x400u32]);
+                    }
+                    4 => e.set(p, MemoryPool::iHighCommitedPages, 2),
+                    _ => {}
+                }
+                e.set(p, MemoryPool::uiLockCount, c.word(1));
                 args![p, 0x400u32].to_vec()
             })
             .goes_by_address(&[0x0040_fbf0])
@@ -1232,14 +1257,15 @@ mod memorypool_cases {
                 memorypool::memory_pool_free(Ptr<MemoryPool>, u32)
             ))
             .goes_by_address(&[0x00aa_6e00])
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 pool_engine(e);
                 let p = pool(e, 2, 0x800);
                 let _heap = e.get(p, MemoryPool::pHeap);
                 let a = e.call(0x00aa_6aa0, &args![p, 0u32]).u32();
                 let _b = e.call(0x00aa_6aa0, &args![p, 0u32]).u32();
 
-                args![p, a].to_vec()
+                args![p, if c.word(0) == 0 { 0 } else { a }].to_vec()
             })
             .goes_by_address(&[0x0040_fbf0])
             .run()
@@ -1277,11 +1303,16 @@ mod memorypool_cases {
                 0x00aa_6db0,
                 memorypool::fn_00aa6db0(Ptr<MemoryPool>) -> u32
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 pool_engine(e);
                 let p = pool(e, 3, 0x100);
                 let counts = e.get(p, MemoryPool::pPageRefCount);
                 e.mem.set_u16(counts, 0);
+                if c.word(0) == 1 {
+                    e.mem.set_u16(counts + 2, 1);
+                    e.mem.set_u16(counts + 4, 2);
+                }
                 args![p].to_vec()
             })
             .run()
@@ -1294,11 +1325,15 @@ mod memorypool_cases {
                 0x00aa_6e00,
                 memorypool::memory_pool_add_free_block(Ptr<MemoryPool>, u32)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 pool_engine(e);
                 let p: Ptr<MemoryPool> = e.new_object();
                 let a = e.mem.alloc(8);
-                let _b = e.mem.alloc(8);
+                let b = e.mem.alloc(8);
+                if c.word(0) == 1 {
+                    e.set(p, MemoryPool::pFreeHead, b);
+                }
                 e.mem.set_u32(a, 0xdead);
                 args![p, a].to_vec()
             })
@@ -1312,14 +1347,15 @@ mod memorypool_cases {
                 0x00aa_6e60,
                 memorypool::fn_00aa6e60(Ptr<MemoryPool>, u32)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+            .setup(|e, case| {
                 pool_engine(e);
                 let p: Ptr<MemoryPool> = e.new_object();
                 let [a, b, c] = [e.mem.alloc(8), e.mem.alloc(8), e.mem.alloc(8)];
                 for x in [c, b, a] {
                     e.call(0x00aa_6e00, &args![p, x]);
                 }
-                args![p, b].to_vec()
+                args![p, [a, b, c][case.word(0) as usize]].to_vec()
             })
             .run()
             .assert_same();
@@ -1332,7 +1368,8 @@ mod memorypool_cases {
                 memorypool::fn_00aa6eb0(Ptr<MemoryPool>, u32, bool)
             ))
             .goes_by_address(&[0x00aa_6650])
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 pool_engine(e);
                 let p = pool(e, 2, 0x800);
                 let heap = e.get(p, MemoryPool::pHeap);
@@ -1354,9 +1391,7 @@ mod memorypool_cases {
                 }
                 e.set(p, MemoryPool::pFreeHead, heap);
 
-                // Page 1 (the tail of the list): the run's previous block ends it.
-
-                args![p, 1u32, true].to_vec()
+                args![p, c.word(0), c.word(0) == 1].to_vec()
             })
             .goes_by_address(&[0x00aa_7260])
             .run()
@@ -1564,8 +1599,29 @@ mod oei_io_thread_cases {
         fn oei_io_initialize_matches() {
             Diff::new(entry!(0x00aa_7eb0, oei_io_thread::oei_io_initialize()))
                 .goes_by_address(&[0x00aa_8a40, 0x00aa_8410])
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[
+                    0, 1, 2, 3, 4, 5, 6, 7,
+                ])])
+                .setup(|e, c| {
                     io_engine(e);
+                    let fail = c.word(0);
+                    let mut ordinal = 0;
+                    e.register_double(0x00aa_3e40, move |e, a| {
+                        if ordinal < 6 || a[1] == 0x30 {
+                            ordinal += 1;
+                            if ordinal == fail {
+                                return ret(0);
+                            }
+                        }
+                        ret(e.mem.alloc(a[1]))
+                    });
+                    if fail == 5 {
+                        // The caller still submits every entry to the missing list.
+                        e.register(0x00aa_8a40, |_, a| {
+                            assert_eq!(a[0], 0);
+                            Ret::default()
+                        });
+                    }
 
                     args![].to_vec()
                 })
@@ -1578,7 +1634,8 @@ mod oei_io_thread_cases {
         fn fn_00aa81d0_matches() {
             Diff::new(entry!(0x00aa_81d0, oei_io_thread::fn_00aa81d0()))
                 .goes_by_address(&[0x00aa_86b0, 0x00aa_8850])
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     io_engine(e);
                     set_up_globals(e);
                     let thread = e.mem.alloc(0x30);
@@ -1587,11 +1644,32 @@ mod oei_io_thread_cases {
                     let block = e.mem.alloc(0x184);
                     e.mem.set_u32(block, 0x20);
                     e.set_global(SEMAPHORE_ARRAY, block + 4);
-                    let _shutdown = e.global::<u32>(SHUTDOWN_SEMAPHORE);
-                    let _request_semaphore = e.global::<u32>(REQUEST_SEMAPHORE);
-                    let _section = e.global::<u32>(LIST_LOCK);
-                    let _requests = e.global::<u32>(REQUEST_LIST);
-                    let _semaphores = e.global::<u32>(SEMAPHORE_LIST);
+                    e.register(WAIT_FOR_SINGLE_OBJECT, |e, _| {
+                        let list = e.global::<u32>(REQUEST_LIST);
+                        let node = e.mem.u32(list + 4);
+                        let request = e.mem.u32(node + 8);
+                        e.with_stack(0x1c, |e, tmp| {
+                            e.mem.set_u32(tmp.addr() + 4, 0xdead);
+                            assert_eq!(e.mem.u32(request + 4), REQUEST_QUIT);
+                        });
+                        Ret::default()
+                    });
+                    if c.word(0) == 1 {
+                        e.register(BS_THREAD_SHUTDOWN, |e, _| {
+                            for slot in [
+                                IO_THREAD,
+                                SEMAPHORE_ARRAY,
+                                SEMAPHORE_LIST,
+                                REQUEST_LIST,
+                                LIST_LOCK,
+                                SHUTDOWN_SEMAPHORE,
+                                REQUEST_SEMAPHORE,
+                            ] {
+                                e.set_global(slot, 0u32);
+                            }
+                            Ret::default()
+                        });
+                    }
 
                     args![].to_vec()
                 })
@@ -1703,11 +1781,16 @@ mod oei_io_thread_cases {
                 0x00aa_8b80,
                 oei_io_thread::fn_00aa8b80(Ptr<BSListBase>, u32)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 io_engine(e);
                 set_up_globals(e);
                 let requests: Ptr<BSListBase> = Ptr::new(e.global::<u32>(REQUEST_LIST));
                 let _request_semaphore = e.global::<u32>(REQUEST_SEMAPHORE);
+                if c.word(0) != 0 {
+                    let other = item(e, 0x2222);
+                    e.call(0x00aa_8c40, &args![requests, other]);
+                }
                 let first = item(e, 0x1111);
                 args![requests, first].to_vec()
             })
@@ -1752,12 +1835,13 @@ mod oei_io_thread_cases {
         #[test]
         fn fn_00aa8850_matches() {
             Diff::new(entry!(0x00aa_8850,oei_io_thread::fn_00aa8850(Ptr, u32) -> Ptr))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+                .setup(|e, c| {
                     io_engine(e);
                     let block = e.mem.alloc(0x184);
                     e.mem.set_u32(block, 0x20);
 
-                    args![block + 4, 3u32].to_vec()
+                    args![block + 4, c.word(0)].to_vec()
                 })
                 .goes_by_address(&[0x00ec_5fce])
                 .run()
@@ -1767,11 +1851,12 @@ mod oei_io_thread_cases {
         #[test]
         fn fn_00aa89d0_matches() {
             Diff::new(entry!(0x00aa_89d0,oei_io_thread::fn_00aa89d0(Ptr, u32) -> Ptr))
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     io_engine(e);
                     let thread = e.mem.alloc(0x30);
 
-                    args![thread, 1u32].to_vec()
+                    args![thread, c.word(0)].to_vec()
                 })
                 .goes_by_address(&[0x00aa_63c0])
                 .run()
@@ -1810,13 +1895,16 @@ mod oei_io_thread_cases {
                 0x00aa_8a80,
                 oei_io_thread::fn_00aa8a80(Ptr<BSListBase>) -> u32
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 io_engine(e);
                 let list = new_list(e, REQUEST_LIST_VTABLE);
                 let a = item(e, 0xa);
                 let b = item(e, 0xb);
                 e.call(0x00aa_8b80, &args![list, a]);
-                e.call(0x00aa_8b80, &args![list, b]);
+                if c.word(0) != 0 {
+                    e.call(0x00aa_8b80, &args![list, b]);
+                }
 
                 args![list].to_vec()
             })
@@ -1842,14 +1930,17 @@ mod oei_io_thread_cases {
                 0x00aa_8c40,
                 oei_io_thread::fn_00aa8c40(Ptr<BSListBase>, u32)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+            .setup(|e, c| {
                 io_engine(e);
                 let list = new_list(e, REQUEST_LIST_VTABLE);
                 let a = item(e, 1);
                 let b = item(e, 2);
+                if c.word(0) != 0 {
+                    e.call(0x00aa_8b80, &args![list, a]);
+                    e.call(0x00aa_8b80, &args![list, b]);
+                }
                 let c = item(e, 3);
-                e.call(0x00aa_8b80, &args![list, a]);
-                e.call(0x00aa_8b80, &args![list, b]);
                 args![list, c].to_vec()
             })
             .run()
@@ -1862,10 +1953,11 @@ mod oei_io_thread_cases {
                 0x00aa_8be0,
                 oei_io_thread::bs_list_base_io_request_remove_all(Ptr<BSListBase>)
             ))
-            .setup(|e, _| {
+            .inputs(&[engine_core::typed::diff::Input::Of(&[0, 3])])
+            .setup(|e, c| {
                 io_engine(e);
                 let list = new_list(e, SEMAPHORE_LIST_VTABLE);
-                let items: Vec<u32> = (0..3).map(|i| item(e, i)).collect();
+                let items: Vec<u32> = (0..c.word(0)).map(|i| item(e, i)).collect();
                 for i in &items {
                     e.call(0x00aa_8b80, &args![list, *i]);
                 }

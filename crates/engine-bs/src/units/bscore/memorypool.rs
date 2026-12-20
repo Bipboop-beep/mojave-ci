@@ -130,6 +130,14 @@ fn unlock(e: &mut Engine, this: Ptr<MemoryPool>) {
     let count = e.get(this, MemoryPool::uiLockCount).wrapping_sub(1);
     e.set(this, MemoryPool::uiLockCount, count);
     if count == 0 {
+        // Publish the page counts and free list before another thread acquires the pool.
+        if e.mem.is_shared() {
+            if let Some(owner) = e.mem.atomic_u32(this.addr().wrapping_add(0x20)) {
+                owner.store(0, std::sync::atomic::Ordering::Release);
+                return;
+            }
+            std::sync::atomic::fence(std::sync::atomic::Ordering::Release);
+        }
         e.set(this, MemoryPool::uiOwningThread, 0);
     }
 }
@@ -275,6 +283,7 @@ pub fn memory_pool_allocate(e: &mut Engine, this: Ptr<MemoryPool>, _unused_1: u3
         }
         let blocks_per_page = PAGE_BYTES / e.get(this, MemoryPool::iAlignedBlockSize);
         let committed = e.with_stack(4, |e, page_out| {
+            e.mem.set_u32(page_out.addr(), 0);
             let ok = e.call(0x00aa_6610, &args![this, index, page_out]).bool();
             (ok, e.mem.u32(page_out.addr()))
         });
@@ -337,25 +346,27 @@ pub fn fn_00aa6d00(e: &mut Engine, this: Ptr<MemoryPool>, result: Ptr) -> Ptr {
     e.with_stack(0x28, |e, local| {
         e.call(MEMSET, &args![local, 0u32, 0x28u32]);
         let stats: Ptr<MemoryPoolStats> = local.cast();
-        let pages = e.get(this, MemoryPool::iNumPages);
-        let committed = e.get(this, MemoryPool::iNumCommittedPages);
-        let block_size = e.get(this, MemoryPool::iAlignedBlockSize);
-        let free_blocks = e.get(this, MemoryPool::iNumFreeBlocks);
         let description = e.get(this, MemoryPool::pDescription);
         e.set(stats, MemoryPoolStats::pDesc, description);
+        let pages = e.get(this, MemoryPool::iNumPages);
         e.set(
             stats,
             MemoryPoolStats::iOverhead,
             pages.wrapping_mul(2).wrapping_add(0x80),
         );
+        let block_size = e.get(this, MemoryPool::iAlignedBlockSize);
         e.set(stats, MemoryPoolStats::iBlockSize, block_size);
         let pool_size = e.get(this, MemoryPool::iPoolSize);
         e.set(stats, MemoryPoolStats::iReservedMem, pool_size);
+        let pages = e.get(this, MemoryPool::iNumPages);
         e.set(stats, MemoryPoolStats::iReservedPages, pages);
+        let committed = e.get(this, MemoryPool::iNumCommittedPages);
         e.set(stats, MemoryPoolStats::iCommittedMem, committed << 12);
+        let committed = e.get(this, MemoryPool::iNumCommittedPages);
         e.set(stats, MemoryPoolStats::iCommittedPages, committed);
         let high = e.get(this, MemoryPool::iHighCommitedPages);
         e.set(stats, MemoryPoolStats::iHighCommittedPages, high);
+        let free_blocks = e.get(this, MemoryPool::iNumFreeBlocks);
         e.set(stats, MemoryPoolStats::iFreeBlocks, free_blocks);
         let committed_bytes = e.get(stats, MemoryPoolStats::iCommittedMem);
         let block_size = e.get(this, MemoryPool::iAlignedBlockSize);
