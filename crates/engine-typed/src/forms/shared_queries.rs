@@ -7,6 +7,10 @@ use engine_core::x87::{fistp_chop, x87_div, x87_load32, x87_mul, x87_store32};
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0058_05c0, apply_source(Ptr, u32, u32, u32, u32, u32) -> bool),
+        entry!(0x0058_b510, camera_path(Ptr, u32, u32) -> u32),
+        entry!(0x0059_0120, load_changed_forms(Ptr, u32)),
+        entry!(0x0059_4d60, accepts_form(Ptr, u32) -> bool),
         entry!(0x0043_8af0, clear_buckets(Ptr)),
         entry!(0x0047_bb50, repair_compatible(u32, u32) -> bool),
         entry!(0x0040_ea20, apply_item_extra(u32, u32, u32)),
@@ -308,4 +312,124 @@ pub fn clear_buckets(e: &mut Engine, table: Ptr) {
         index += 1;
     }
     e.mem.set_u32(base + 12, 0);
+}
+
+// Typed from 005805c0
+/// Apply the actor's entry-point multiplier to the source component.
+pub fn apply_source(
+    e: &mut Engine,
+    this: Ptr,
+    _first: u32,
+    actor: u32,
+    _third: u32,
+    _fourth: u32,
+    _fifth: u32,
+) -> bool {
+    let slot = this.addr() + 0x178;
+    if e.mem.u32(slot) == 0 || actor == 0 {
+        return false;
+    }
+    let target = e.vcall(actor, 0x198, &args![]).u32();
+    if target == 0 {
+        return false;
+    }
+    e.with_stack(4, |e, multiplier| {
+        e.mem.set_f32(multiplier.addr(), 1.0);
+        if e.vcall(actor, 0x100, &args![]).bool() {
+            typed_call!(FAMILY, 0x005e_58f0,
+                super::bgs_entry_point::handle_entry_point_words(e, &args![0x1au32, actor, multiplier]);
+                words 0x1au32, actor, multiplier);
+        }
+        let source = e.mem.u32(slot);
+        let part = if source == 0 { 0 } else { source + 0x18 };
+        let value = engine_core::x87::x87_quiet_bits(e.mem.u32(multiplier.addr()));
+        e.vcall(target, 0x0c, &args![part, 0u32, 0u32, value, 1u32]);
+    });
+    true
+}
+
+// Typed from 0058b510
+/// Descend in array order. An eligible parent is a fallback if no child qualifies.
+pub fn camera_path(e: &mut Engine, path: Ptr, first: u32, second: u32) -> u32 {
+    if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, path)) {
+        return 0;
+    }
+    let conditions = typed_call!(scripts::FAMILY, 0x0050_0940, scripts::run::plus_18(e, path));
+    if !typed_call!(
+        scripts::FAMILY,
+        0x0068_0c30,
+        scripts::condition::condition_is_true(e, Ptr::new(conditions), first, second)
+    ) {
+        return 0;
+    }
+    let eligible = typed_call!(
+        FAMILY,
+        0x0058_b470,
+        super::fields::test_bit_7_at_28(e, path)
+    ) || {
+        let shots = typed_call!(
+            crate::scene::FAMILY,
+            0x0089_1170,
+            crate::scene::frame::member_at_20(e, path)
+        );
+        !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, shots))
+    };
+    let count = typed_call!(FAMILY, 0x0058_b600, super::methods::get_form_array(e, path));
+    for index in 0..count {
+        let child = typed_call!(
+            FAMILY,
+            0x0058_b630,
+            super::methods::ni_form_array_get_form_at(e, path, index)
+        );
+        if !child.is_null() {
+            let found = typed_call!(FAMILY, 0x0058_b510, camera_path(e, child, first, second));
+            if found != 0 {
+                return found;
+            }
+        }
+    }
+    if eligible {
+        path.addr()
+    } else {
+        0
+    }
+}
+
+// Typed from 00590120
+/// Restore the changed portion of a form list, retaining the original ID order.
+pub fn load_changed_forms(e: &mut Engine, list: Ptr, buffer: u32) {
+    typed_call!(
+        FAMILY,
+        0x0048_4da0,
+        super::tesform::read_flags(e, list.addr(), buffer)
+    );
+    e.with_stack(0x10, |e, frame| {
+        let flags = typed_call!(extra_data::FAMILY, 0x0042_8110,
+            extra_data::classes::save_kind_to(e, buffer, frame.addr()));
+        if !typed_call!(extra_data::FAMILY, 0x0042_80f0,
+            extra_data::classes::has_any(e, flags, 0x8000_0000u32)) {
+            return;
+        }
+        if e.mem.u32(list.addr() + 0x20) != 0 {
+            typed_call!(FAMILY, 0x0058_ffd0, super::actor_forms::update_form_list(e, list); inline);
+        }
+        let count = frame.addr() + 12;
+        e.mem.set_u32(count, 0);
+        typed_call!(crate::save::FAMILY, 0x0086_4980,
+            crate::save::load_game_buffer::load_raw(e, Ptr::new(buffer), Ptr::new(count), 4u32));
+        let mut index = 0;
+        while index < e.mem.u32(count) {
+            let id = typed_call!(crate::save::FAMILY, 0x0086_48a0,
+                crate::save::load_game_buffer::load_form_id(e, Ptr::new(buffer)));
+            let form = typed_call!(FAMILY, 0x0048_39c0, super::tesform::form_by_id(e, id));
+            typed_call!(FAMILY, 0x0059_0010, super::actor_forms::update_form_list_2(e, list, form); inline);
+            index += 1;
+        }
+    });
+}
+
+// Typed from 00594d60
+/// Script command 0x198 accepts a form in its second parameter for these modes.
+pub fn accepts_form(e: &mut Engine, data: Ptr, index: u32) -> bool {
+    index == 1 && matches!(e.mem.u32(data.addr() + 4), 0..=3 | 9 | 10)
 }

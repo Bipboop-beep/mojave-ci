@@ -334,7 +334,6 @@ fn destroy_from_0051a810() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0058_2e00, destroy::scalar_deleting_destructor_48(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0058_2e30)
         .run()
         .assert_same();

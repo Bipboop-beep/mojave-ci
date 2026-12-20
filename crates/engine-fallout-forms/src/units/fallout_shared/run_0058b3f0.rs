@@ -166,9 +166,9 @@ pub fn fn_0058b510(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
     let mut found = 0;
     let mut index = 0;
     while index < count {
-        let child = e.call(0x0058_b630, &engine_core::args![this, index]).ptr();
+        let child: Ptr = e.call(0x0058_b630, &engine_core::args![this, index]).ptr();
         if !child.is_null() {
-            found = fn_0058b510(e, child, first, second);
+            found = e.call(0x0058_b510, &args![child, first, second]).u32();
         }
         if found != 0 {
             break;

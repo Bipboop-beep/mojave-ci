@@ -158,6 +158,7 @@ use engine_core::{entry, AbiFn};
 use bgs_entry_point::handle_entry_point_words;
 use engine_core::ptr::Ptr;
 use run_005e::{CreatureSound, CreatureSounds};
+pub mod acoustic;
 pub mod actionpoints;
 pub mod actor_base;
 pub mod actor_base_data;
@@ -1441,6 +1442,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(bgscamerapathmanager::funcs());
     all.extend(component_queries::funcs());
     all.extend(fallout_shared::funcs());
+    all.extend(acoustic::funcs());
     all.extend(shared_queries::funcs());
     all.extend(location_save::funcs());
     all.extend(package_location::funcs());

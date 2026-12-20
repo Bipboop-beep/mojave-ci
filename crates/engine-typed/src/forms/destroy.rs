@@ -895,7 +895,7 @@ pub fn scalar_deleting_destructor_47(e: &mut Engine, this: Ptr, flags: u32) -> P
 
 // Typed from 00582e00
 pub fn scalar_deleting_destructor_48(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0058_2e30, &args![this]);
+    engine_core::typed_call!(super::FAMILY, 0x0058_2e30, destroy_world(e, this));
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1534,6 +1534,7 @@ pub fn packagedatauseweapon_scalar_deleting_destructor(
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0058_2e30, destroy_world(Ptr)),
         entry!(0x0040_12a0, scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
         entry!(0x0044_9d10, scalar_deleting_destructor_5(Ptr, u32) -> Ptr),
         entry!(0x0044_9e70, scalar_deleting_destructor_6(Ptr, u32) -> Ptr),
@@ -1676,4 +1677,117 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0067_cb40, tes_use_weapon_package_data_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0067_d990, packagedatauseweapon_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     ]
+}
+
+// Typed from 00582e30
+/// Clear live world associations before dismantling the embedded maps and base classes.
+pub fn destroy_world(e: &mut Engine, world: Ptr) {
+    use super::{component_parts, fallout_shared, methods, tesform, FAMILY};
+    use crate::{
+        cell_refs::{self, world_terrain},
+        dispatch, distant_terrain, magic, scene,
+    };
+    use engine_core::typed_call;
+    let base = world.addr();
+    e.mem.set_u32(base, 0x0103_195c);
+    e.mem.set_u32(base.wrapping_add(0x18), 0x0103_1948);
+    e.mem.set_u32(base.wrapping_add(0x24), 0x0103_1928);
+    if e.global::<u32>(0x011c_3f44) == base {
+        e.set_global::<u32>(0x011c_3f44, 0);
+    }
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0058_7f40,
+        world_terrain::clear_persistent_references(e, world.cast())
+    );
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0058_7bb0,
+        world_terrain::delete_multibound_data(e, world.cast())
+    );
+    let manager = base.wrapping_add(0x3c);
+    let terrain = e.mem.u32(manager);
+    if terrain != 0 {
+        typed_call!(
+            distant_terrain::FAMILY,
+            0x006f_ca70,
+            distant_terrain::terrain_manager::update_root_members(e, Ptr::new(terrain))
+        );
+        let remaining = e.mem.u32(manager);
+        if remaining != 0 {
+            typed_call!(
+                FAMILY,
+                0x0058_3040,
+                methods::destruct_4(e, Ptr::new(remaining), 1u32)
+            );
+        }
+        e.mem.set_u32(manager, 0);
+    }
+    typed_call!(FAMILY, 0x0058_3180, methods::ni_pointer_clear(e, world));
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0058_77e0,
+        world_terrain::delete_world_cells(e, world.cast())
+    );
+    for (offset, slot) in [(0x30, 0), (0x34, 0x10)] {
+        let field = base.wrapping_add(offset);
+        let value = e.mem.u32(field);
+        if value != 0 {
+            e.vcall(value, slot, &args![1u32]);
+        }
+        e.mem.set_u32(field, 0);
+    }
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0058_8c80,
+        world_terrain::clear_offset_map(e, world.cast())
+    );
+    for offset in [0xe0, 0xd4] {
+        typed_call!(
+            FAMILY,
+            0x0048_e2e0,
+            component_parts::texture_destruct(e, base.wrapping_add(offset))
+        );
+    }
+    typed_call!(
+        magic::FAMILY,
+        0x0040_37d0,
+        magic::lifecycle::destruct(e, world.byte_add(0xc0))
+    );
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0058_9230,
+        cell_refs::operations::tesworldspace_destruct_2(e, world.byte_add(0xb0))
+    );
+    typed_call!(
+        dispatch::FAMILY,
+        0x0045_cec0,
+        dispatch::refs::release_held(e, world.byte_add(0x6c))
+    );
+    typed_call!(
+        scene::FAMILY,
+        0x0046_ffb0,
+        scene::containers::list_destruct(e, world.byte_add(0x60))
+    );
+    typed_call!(
+        cell_refs::FAMILY,
+        0x0058_9130,
+        cell_refs::operations::tesworldspace_destruct(e, world.byte_add(0x50))
+    );
+    typed_call!(
+        FAMILY,
+        0x0057_ce90,
+        fallout_shared::release_user(e, base.wrapping_add(0x38))
+    );
+    typed_call!(
+        FAMILY,
+        0x0048_e2e0,
+        component_parts::texture_destruct(e, base.wrapping_add(0x24))
+    );
+    typed_call!(
+        FAMILY,
+        0x0059_1300,
+        fallout_shared::destruct_music_component(e, base.wrapping_add(0x18))
+    );
+    typed_call!(FAMILY, 0x0048_3630, tesform::destructor(e, base));
 }
