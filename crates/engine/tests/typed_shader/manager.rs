@@ -1,4 +1,5 @@
 use engine as _;
+use engine_core::native_draw::pass_now;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::shader::{manager, SHADER};
@@ -164,11 +165,8 @@ fn counting(e: &mut Engine) {
 fn shader_rig(e: &mut Engine) {
     e.map(0x011f_9000, 0x1000);
     e.set_global(GLOBAL_011F9508, 1u32);
-    for index in 0..=LAST_SHADER_INDEX {
-        if let Some(create) = shader_creator(index) {
-            e.register_double(create, move |_, _| (0x5000 + index).into_ret());
-        }
-    }
+    e.register(0x00b7_a380, |_, _| 0x5001u32.into_ret());
+    e.register(0x00bc_59b0, |_, _| 0x5022u32.into_ret());
     e.register(SHADER_4_CREATE, |_, _| 0x5004u32.into_ret());
     e.register(SHADER_1D_CREATE, |_, _| 0x501du32.into_ret());
     e.register(NI_POINTER_ASSIGN_00A5F860, |e, a| {
@@ -751,9 +749,16 @@ fn get_shader() {
         .run()
         .assert_same();
     check(entry!(0x00b5_5560, manager::get_shader(u32) -> Ptr))
-        .setup(|e, _| {
+        .inputs(&[Input::Of(&[
+            0,
+            4,
+            LAST_SHADER_INDEX,
+            LAST_SHADER_INDEX + 1,
+            u32::MAX,
+        ])])
+        .setup(|e, c| {
             shader_rig(e);
-            args![4u32].to_vec()
+            vec![c.word(0)]
         })
         .run()
         .assert_same();
