@@ -1056,9 +1056,9 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                     .u32();
                 let tes = tes_singleton(e);
                 if typed_call!(
-                    FAMILY,
+                    crate::game_update::FAMILY,
                     0x0045_3490,
-                    fn_00453490(e, Ptr::new(tes), Ptr::new(cell))
+                    crate::game_update::tes_buffers::contains(e, tes, cell)
                 ) != 0
                 {
                     typed_call!(
@@ -1280,40 +1280,6 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
             crate::scene::helpers::scope_leave(e, crate::word_as(guard))
         );
     });
-}
-
-// Typed from 00453490
-/// Whether `cell` (null: false) is in the buffer: `00454bd0` for an interior, `00454e20`
-/// otherwise.
-pub fn fn_00453490(e: &mut Engine, this: Ptr<TES>, cell: Ptr) -> u8 {
-    if cell.is_null() {
-        return 0;
-    }
-    if typed_call!(
-        crate::game_update::FAMILY,
-        0x0042_5fd0,
-        crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
-    ) {
-        u8::from(typed_call!(
-            crate::game_update::FAMILY,
-            0x0045_4bd0,
-            crate::game_update::tes_buffers::contains_interior(
-                e,
-                crate::word_as(this),
-                crate::word_as(cell)
-            )
-        ))
-    } else {
-        u8::from(typed_call!(
-            crate::game_update::FAMILY,
-            0x0045_4e20,
-            crate::game_update::tes_buffers::contains_exterior(
-                e,
-                crate::word_as(this),
-                crate::word_as(cell)
-            )
-        ))
-    }
 }
 
 // Typed from 00453550

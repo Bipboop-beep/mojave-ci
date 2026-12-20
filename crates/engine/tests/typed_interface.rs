@@ -5913,6 +5913,48 @@ fn the_engine_starts_with_its_families_on() {
     }
 }
 
+/// A Diff installs its subject even when the family's table omits it. Check
+/// the actual tables used during startup and cell loading before any overrides.
+#[test]
+fn the_engine_starts_with_calendar_and_cell_priority_registered() {
+    use engine_typed::{cell_refs, save};
+
+    let families = every_family();
+    let mut e = Engine::new_untyped_for_test();
+    e.typed_apply_for_test(&families, "");
+    for (addr, _) in save::calendar::funcs() {
+        assert!(e.typed_direct(save::FAMILY, addr), "calendar {addr:08x}");
+    }
+    let priority = 0x0045_8be0;
+    let stale = 0x0086_7a20;
+    assert!(e.typed_direct(cell_refs::FAMILY, priority));
+
+    let calendar = e.mem.alloc(0x20);
+    e.mem.set_u8(calendar + 0x1c, 0);
+    e.call(stale, &[calendar]);
+    assert_eq!(e.mem.u8(calendar + 0x1c), 1);
+
+    // A cached priority needs no world or grid.
+    let cell = e.mem.alloc(4);
+    e.map(0x011c_3000, 0x1000);
+    e.mem.set_u32(0x011c_3f04, cell);
+    e.mem.set_u32(0x011c_3f00, 3);
+    assert_eq!(e.call(priority, &[0, cell, 0]).u32(), 3);
+
+    // Replacing a member disables direct calls only for its own family.
+    e.register(priority, |_, _| 7u32.into_ret());
+    assert!(!e.typed_direct(cell_refs::FAMILY, priority));
+    assert!(e.typed_direct(save::FAMILY, stale));
+    assert_eq!(e.call(priority, &[0, cell, 0]).u32(), 7);
+    e.register(stale, |e, a| {
+        e.mem.set_u8(a[0] + 0x1c, 0x55);
+        Ret::default()
+    });
+    assert!(!e.typed_direct(save::FAMILY, stale));
+    e.call(stale, &[calendar]);
+    assert_eq!(e.mem.u8(calendar + 0x1c), 0x55);
+}
+
 /// The families built around xNVSE's wraps (`script_lines`: the script runner's functions xNVSE
 /// wraps, also rows of `overridable.tsv`), whose doc says the family goes by address once they are
 /// wrapped: its value is the typed bodies the wraps call into.
