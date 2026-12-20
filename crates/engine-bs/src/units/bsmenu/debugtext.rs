@@ -1315,7 +1315,7 @@ fn handle_print_item(
             let x = e.get(data, DebugTextData::fX);
             let y = e.get(data, DebugTextData::fY);
             let justify = e.get(data, DebugTextData::iJustify);
-            let color = data.at(DebugTextData::Color).cast();
+            let color = data.at(DebugTextData::Color);
             let node = e
                 .call(
                     0x00a0_fe20,
