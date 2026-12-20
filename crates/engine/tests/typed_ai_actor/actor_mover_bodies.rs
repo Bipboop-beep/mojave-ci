@@ -1520,3 +1520,172 @@ fn actor_force_stop_moving_reaches_the_mover() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn combat_move_flags() {
+    Diff::new(entry!(0x009d_7bd0,engine_typed::ai::move_ai::movement_flag(u32,u32)->bool))
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 0x8000_0000, 0x8000_0001, u32::MAX]),
+            Input::Of(&[0, 1, 31, 32, 33, u32::MAX]),
+        ])
+        .setup(|e, c| {
+            let state = e.mem.alloc(0x94);
+            e.mem.set_u32(state + 0x90, c.word(0));
+            vec![state, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+fn install_move_modes(e: &mut Engine) {
+    e.mem.set_u32(MOVER_VTABLE + 8, 0xdead_0800);
+    e.register_double(0xdead_0800, |_, a| ret(a[1]));
+    e.mem.set_u32(MOVER_VTABLE + 4, 0xdead_0400);
+    e.register_double(0xdead_0400, |_, a| ret(a[1]));
+}
+
+#[test]
+fn combat_move_request() {
+    Diff::new(entry!(0x009d_7d00,engine_typed::ai::move_ai::request_path(Ptr,Ptr)->bool))
+        .family(&AI)
+        .family(&leaf::LEAVES)
+        .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x0063_9730, 0x0082_5c00])
+        .ignore_calls(IN_PLACE)
+        .max_calls(4000)
+        .inputs(&[Input::Of(FEW), Input::Of(&[1, 2, 3, 8]), Input::Of(RADII)])
+        .setup(|e, c| {
+            let w = &world(e, c.word(0), true);
+            install_move_modes(e);
+            for page in [
+                0x0103_a000,
+                0x011a_4000,
+                0x011a_5000,
+                0x011f_4000,
+                0x0103_2000,
+                0x011c_f000,
+            ] {
+                if !e.mem.is_mapped(page) {
+                    e.map(page, 0x1000);
+                }
+            }
+            let actor = actor_with_mover(e, w);
+            let p = e.mem.alloc(0x100);
+            let controller = e.mem.alloc(0x400);
+            let state = e.mem.alloc(0x300);
+            let avoid = e.mem.alloc(8);
+            e.mem.set_u32(p + 4, controller);
+            e.mem.set_u32(p + 16, 1);
+            e.mem.set_u32(p + 0x3c, c.word(1));
+            e.mem.set_u32(p + 0x34, c.word(2));
+            e.mem.set_u32(p + 0x30, w.cell);
+            e.mem.set_u32(controller + 0xbc, actor);
+            e.mem.set_u32(controller + 0x9c, state);
+            e.mem.set_f32(0x0103_a1c4, 1e6);
+            e.mem.set_u8(0x011a_5bfc, c.word(0).to_le_bytes()[0] & 1);
+            e.mem.set_u8(0x011a_5652 + c.word(1) * 8, 1);
+            e.mem.set_u32(state + 0x90, 0);
+            vec![p, avoid]
+        })
+        .goes_by_address(&[
+            0x0040_30b0,
+            0x0058_6150,
+            0x0070_58c0,
+            0x006e_4a50,
+            0x006e_4bf0,
+            0x006e_2980,
+        ])
+        .goes_by_address(&[0x0040_1170, 0x0069_e390, 0x0068_38b0])
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn engage_optimal_path() {
+    Diff::new(entry!(0x009d_5000,engine_typed::ai::optimal::create(Ptr,bool)->bool))
+        .on_world(
+            &[Input::Of(FEW), Input::Flag, Input::Of(&[0, 1, 2, 3])],
+            true,
+            |e, w, c| {
+                install_move_modes(e);
+                request_methods(e, w, 0x0106_d3b8, 7);
+                for page in [
+                    0x0101_1000,
+                    0x0101_8000,
+                    0x0101_a000,
+                    0x0101_e000,
+                    0x0102_0000,
+                    0x011a_4000,
+                    0x011a_5000,
+                    0x011f_1000,
+                    0x011f_4000,
+                ] {
+                    if !e.mem.is_mapped(page) {
+                        e.map(page, 0x1000);
+                    }
+                }
+                let actor = actor_with_mover(e, w);
+                let p = e.mem.alloc(0x80);
+                let controller = e.mem.alloc(0x200);
+                let state = e.mem.alloc(0x300);
+                let target = e.mem.alloc(0x100);
+                let vt = e.mem.alloc(0x200);
+                e.mem.set_u32(target, vt);
+                e.mem.set_u32(vt + 0x1f4, 0xdead_1200);
+                e.register_double(0xdead_1200, |_, a| ret(a[0] + 0x30));
+                e.mem.set_f32(target + 0x30, 35.);
+                e.mem.set_u32(p + 4, controller);
+                e.mem.set_u32(controller + 0xbc, actor);
+                e.mem.set_u32(controller + 0xc0, target);
+                e.mem.set_u32(controller + 0x9c, state);
+                e.mem.set_f64(0x0101_a6b0, -1.0);
+                e.mem.set_f64(0x0101_1588, 0.5);
+                e.mem.set_f64(0x0102_0998, 5.);
+                e.mem.set_f32(0x0101_e57c, 16.);
+                e.mem.set_f32(0x011f_1bf0, 10.);
+                e.mem.set_u8(0x011a_5b70, u8::from(c.word(2) == 3));
+                e.mem
+                    .set_f32(p + 0x60, if c.word(2) == 0 { 5.5 } else { 5. });
+                for (off, value) in [(0x14, 13.), (0x18, 39.), (0x1c, 75.)] {
+                    e.mem.set_f32(p + off, value);
+                }
+                let found = c.word(2) == 2;
+                e.register_double(0x0099_e840, move |e, a| {
+                    e.mem.set_f32(a[5], 23.);
+                    ret(u32::from(found))
+                });
+                vec![p, c.word(1)]
+            },
+        )
+        .goes_by_address(&[
+            0x0040_30b0,
+            0x0058_6150,
+            0x0043_5e00,
+            0x0097_ede0,
+            0x006e_5d10,
+            0x006d_ad70,
+            0x006e_5ee0,
+            0x006e_4ef0,
+            0x006e_4320,
+            0x0057_5650,
+            0x0040_1170,
+            0x0069_e390,
+            0x0068_38b0,
+        ])
+        .run()
+        .assert_same();
+}
+
+// Derived requests retain the base callbacks and report their own class to the mover.
+fn request_methods(e: &mut Engine, w: &World, vt: u32, kind: u32) {
+    if !e.mem.is_mapped(0x0106_d000) {
+        e.map(0x0106_d000, 0x1000);
+    }
+    let parent = e.mem.u32(w.request);
+    for slot in [0x0c, 0x18, 0x1c, 0x20] {
+        let callback = e.mem.u32(parent + slot);
+        e.mem.set_u32(vt + slot, callback);
+    }
+    e.mem.set_u32(vt + 0x10, 0xdead_1000);
+    e.register_double(0xdead_1000, move |_, _| ret(kind));
+}

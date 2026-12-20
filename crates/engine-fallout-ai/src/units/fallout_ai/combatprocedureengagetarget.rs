@@ -567,7 +567,10 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureEngageTarget>) {
                         || x87_load32(limit)
                             < e.call(TIMER_ELAPSED, &args![t + HOLDING_TIMER]).f64();
                     if due {
-                        if create_optimal_location_path(e, this, beyond_absolute) {
+                        if e.inline_helper()
+                            .call(0x009d_5000, &args![this, u32::from(beyond_absolute)])
+                            .bool()
+                        {
                             let state = if beyond_max { 3 } else { 4 };
                             e.set(this, CombatProcedureEngageTarget::eState, state);
                             return;
@@ -957,7 +960,9 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureEngageTarget>) {
                         );
                         if (ranges_changed
                             || x87_load32(moved) > e.global::<f64>(NEAR_DISTANCE_SQUARED_DOUBLE))
-                            && create_optimal_location_path(e, this, beyond_absolute)
+                            && e.inline_helper()
+                                .call(0x009d_5000, &args![this, u32::from(beyond_absolute)])
+                                .bool()
                         {
                             return;
                         }

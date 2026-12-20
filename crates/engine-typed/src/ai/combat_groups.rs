@@ -3350,12 +3350,8 @@ pub fn create_path(e: &mut Engine, this: Ptr) -> bool {
             0x006b_37b0,
             crate::pathing::smoother_pov::holder_new(e, crate::word_as(avoid.addr()), 0u32)
         );
-        e.inline_helper()
-            .call(0x009d_82e0, &args![this, avoid.addr()]);
-        let result = e
-            .inline_helper()
-            .call(0x009d_7d00, &args![this, avoid.addr()])
-            .bool();
+        engine_core::typed_call!(super::FAMILY,0x009d_82e0,super::move_ai::build_avoidance(e,this,avoid); inline);
+        let result=engine_core::typed_call!(super::FAMILY,0x009d_7d00,super::move_ai::request_path(e,this,avoid); inline);
         engine_core::typed_call!(
             crate::pathing::FAMILY,
             0x006b_37e0,
