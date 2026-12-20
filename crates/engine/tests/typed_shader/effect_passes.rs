@@ -516,13 +516,34 @@ fn supply_inputs() {
             let inputs = e.mem.u32(this + 0x3c);
             e.mem.set_u32(inputs + 4, pairs);
             let outputs = e.mem.u32(this + 0x4c);
-            let _first = e.mem.u32(sub + 0x2c);
             e.mem.set_u32(outputs + 4, 2);
             e.mem.set_u16(sub + 0x30, 0);
             args![this, 1u32].to_vec()
         })
         .run()
         .assert_same();
+    for old in [0u32, 0x0e60_0001] {
+        for new in [0u32, 0x0e60_0002] {
+            check(entry!(0x00ba_3e30, effect_passes::supply_inputs(Ptr, u32)))
+                .setup(move |e, _| {
+                    b054_rig(e, &[TEXTURE_SET_00D47A40]);
+                    let this = effect(e, 1);
+                    let sub = e.mem.u32(e.mem.u32(this + 0xc));
+                    let slots = block(e, &[old, 0]);
+                    e.mem.set_u32(sub + 0x2c, slots);
+                    e.mem.set_u16(sub + 0x30, 2);
+                    e.mem.set_u16(sub + 0x32, 2);
+                    e.mem.set_u16(sub + 0x34, u16::from(old != 0));
+                    let textures = e.mem.u32(this + 0x2c);
+                    e.mem.set_u32(textures, new);
+                    let pair = e.mem.u32(e.mem.u32(this + 0x3c));
+                    e.mem.set_u32(pair, 1);
+                    args![this, 0u32].to_vec()
+                })
+                .run()
+                .assert_same();
+        }
+    }
 }
 #[test]
 fn render() {
@@ -601,10 +622,10 @@ fn interpolate() {
             e.mem.set_u32(textures + 4, tall);
             e.set_global(TWO_TO_32_01099378, 4_294_967_296.0f32);
             e.mem.set_u32(this + 0x58, 3);
-            e.set_global(EFFECT_LEVEL_012003C4, 2.5f32);
+            e.set_global(EFFECT_LEVEL_012003C4, 2.3f32);
             for row in 0..8u32 {
                 for index in 0..15u32 {
-                    let value = (row * 10 + index) as f32;
+                    let value = (row * 10 + index) as f32 / 7.0 - 4.8;
                     e.mem
                         .set_f32(ROWS_011ADE30 + row * 0xf0 + index * 0x10, value);
                 }
@@ -636,8 +657,6 @@ fn interpolate() {
             }
             e.set_global(CONSTANT_012003C8, 7.0f32);
             e.set_global(CONSTANT_011ADBD4, 8.0f32);
-            let (_p0, _p1) = (0x0e50_0000, 0x0e50_0001);
-            let _inverse_height = (1.0f32 / 2_147_483_648.0).to_bits();
             e.mem.set_u8(this + 0x5c, 0);
             e.set_global(EFFECT_LEVEL_012003C4, 2.0f32);
             args![this, 0u32].to_vec()
@@ -676,13 +695,28 @@ fn return_textures() {
 }
 #[test]
 fn active() {
-    check(entry!(0x00ba_45d0, effect_passes::active(Ptr) -> u32))
-        .setup(|e, _| {
-            b054_rig(e, &[]);
-            args![0u32].to_vec()
-        })
-        .run()
-        .assert_same();
+    for (offset, value, first, second, strength) in [
+        (0, 0.5f32, 1u8, 1u8, 0.0f32),
+        (0, 0.25, 1, 1, 0.0),
+        (4, 0.25, 0, 1, 0.0),
+        (8, 0.25, 1, 0, -0.5),
+        (0, f32::NAN, 1, 1, 0.0),
+        (4, f32::NAN, 1, 1, 0.0),
+        (8, f32::NAN, 1, 1, 0.0),
+        (0, 0.5, 0, 0, 0.25),
+        (0, 0.5, 0, 0, f32::NAN),
+    ] {
+        check(entry!(0x00ba_45d0, effect_passes::active(Ptr) -> u32))
+            .setup(move |e, _| {
+                b054_rig(e, &[]);
+                blur(e, false, first, strength);
+                e.set_global(WORDS_012003D4 + offset, value);
+                e.set_global(BLUR_FLAG_011F94A9, second);
+                args![0u32].to_vec()
+            })
+            .run()
+            .assert_same();
+    }
 }
 #[test]
 fn render_blur() {
@@ -743,9 +777,7 @@ fn inverse_size() {
             texture_rig(e, &[]);
             let this = effect(e, 10);
             let textures = e.mem.u32(this + 0x2c);
-            let _holder = texture_holder(e, 4, 8);
             e.set_global(BLUR_STRENGTH_012003D0, 0.75f32);
-            let (_x, _y) = (0.25f32.to_bits(), 0.125f32.to_bits());
             e.mem.set_u32(textures, 0);
             let renderer = e.mem.alloc(4);
             e.put_vtable(0x0e48_0000, &[0; 0x33]);
@@ -1081,10 +1113,10 @@ fn set_aspect() {
             e.map(0x011a_d000, 0x1000);
             e.map(0x0109_9000, 0x1000);
             e.set_global(TWO_TO_32_01099378, 4_294_967_296.0f32);
-            e.set_global(SCALE_011ADCC8, 2.0f32);
+            e.set_global(SCALE_011ADCC8, 3.0f32);
             e.register(0x0e90_0010, |e, _| e.mem.u32(0x011f_4f00).into_ret());
-            e.register(0x0e90_0014, |_, _| 1600u32.into_ret());
-            e.register(0x0e90_0018, |_, _| 800u32.into_ret());
+            e.register(0x0e90_0014, |_, _| 16_777_217u32.into_ret());
+            e.register(0x0e90_0018, |_, _| 813u32.into_ret());
             let renderer_vtable = e.mem.alloc(0xcc);
             e.mem.set_u32(renderer_vtable + 0xc8, 0x0e90_0010);
             let renderer = e.mem.alloc(4);
