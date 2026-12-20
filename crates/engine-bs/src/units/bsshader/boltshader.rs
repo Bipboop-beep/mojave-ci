@@ -263,7 +263,7 @@ pub fn fn_00bc1570(e: &mut Engine, this: Ptr) -> bool {
     if e.mem.u32(base + 0x168) == 0 {
         e.call(NEW_PASS_00E804D0, &args![base + 0x168]);
     }
-    fn_00bc1210(e, this);
+    e.call(0x00bc_1210, &args![this]);
     true
 }
 
@@ -643,7 +643,7 @@ pub fn bolt_shader_get_bolt_geometry(e: &mut Engine) -> u32 {
     };
     e.call(SET_DATA_BLOCK_COUNT_00A72CA0, &args![extra, 1u32]);
     let bytes = vertices.wrapping_mul(4);
-    let segments = bolt_shader_get_segment_indices(e);
+    let segments = e.call(0x00bc_0b70, &args![]).u32();
     e.call(
         SET_DATA_BLOCK_00A72BB0,
         &args![extra, 0u32, segments, bytes, 1u32],
@@ -699,7 +699,7 @@ pub fn bolt_shader_start(e: &mut Engine, node: u32) -> u32 {
     if node == 0 {
         return 0;
     }
-    let geometry = bolt_shader_get_bolt_geometry(e);
+    let geometry = e.call(0x00bc_15a0, &args![]).u32();
     let clone = e.call(CLONE_00A5D680, &args![geometry]).u32();
     e.vcall(node, 0xdc, &args![clone, 1u32]);
     e.call(PREPARE_OBJECT_00B57E30, &args![clone, 0u32, 0u32]);
@@ -712,7 +712,7 @@ pub fn bolt_shader_start(e: &mut Engine, node: u32) -> u32 {
     if property == 0 {
         return 0;
     }
-    bolt_shader_get_bolt_geometry(e);
+    e.call(0x00bc_15a0, &args![]).u32();
     let started = e.global::<u32>(STARTED_01201F54).wrapping_add(1);
     e.set_global(STARTED_01201F54, started);
     e.vcall(property, 0x9c, &args![clone]);

@@ -456,7 +456,9 @@ pub fn bolt_shader_property_create_clone(
 ) -> u32 {
     let block = e.call(NI_ALLOCATE, &args![BOLT_SHADER_PROPERTY_SIZE]).u32();
     let clone = if block != 0 {
-        fn_00bc1d40(e, Ptr::new(block)).addr()
+        e.call(0x00bc_1d40, &args![block])
+            .ptr::<BoltShaderProperty>()
+            .addr()
     } else {
         0
     };
@@ -676,7 +678,7 @@ pub fn bolt_shader_property_scalar_deleting_destructor(
     this: Ptr<BoltShaderProperty>,
     flags: u8,
 ) -> Ptr<BoltShaderProperty> {
-    fn_00bc1fa0(e, this);
+    e.call(0x00bc_1fa0, &args![this]);
     if flags & 1 != 0 {
         e.call(NI_FREE_SIZED, &args![this, BOLT_SHADER_PROPERTY_SIZE]);
     }
@@ -775,7 +777,7 @@ pub fn fn_00bc2590(e: &mut Engine, this: Ptr<BoltShaderProperty>, count: i32) {
             } else {
                 0
             };
-            fn_00bc20a0(e, this, bolt, end, previous, back);
+            e.call(0x00bc_20a0, &args![this, bolt, end, previous, back]);
             bolt = bolt.wrapping_add(1);
         }
         left = left.wrapping_sub(1);
@@ -818,7 +820,7 @@ pub fn fn_00bc2660(e: &mut Engine, this: Ptr<BoltShaderProperty>, step: f32, dis
     ));
     e.set(this, BoltShaderProperty::fDistanceLong, long);
     let added = float_to_int(e, rounded);
-    fn_00bc2590(e, this, added);
+    e.call(0x00bc_2590, &args![this, added]);
     let long = x87_quiet_bits(e.get(this, BoltShaderProperty::fDistanceLong));
     let ring = x87_store32(x87_mul(
         f64::from(e.get(this, BoltShaderProperty::iSegmentsPerBolt)),
@@ -876,7 +878,7 @@ pub fn fn_00bc2740(
     };
     let moved = x87_store32(x87_mul(x87_load32(step), x87_m32(speed.to_bits())));
     let moved = x87_quiet_bits(x87_store32(x87_load32(moved)));
-    fn_00bc1ba0(e, this, f32::from_bits(moved));
+    e.call(0x00bc_1ba0, &args![this, f32::from_bits(moved)]);
     let length = x87_load32(x87_store32(x87_load32(
         e.get(this, BoltShaderProperty::fSegmentLength),
     )));
@@ -904,7 +906,7 @@ pub fn fn_00bc2740(
             x87_m32(e.get(this, BoltShaderProperty::fSegmentLength)),
         ));
         let drop = float_to_int(e, x87_load32(segments));
-        fn_00bc1c70(e, this, drop);
+        e.call(0x00bc_1c70, &args![this, drop]);
         let start = e.get(this, BoltShaderProperty::iBoltStartSegment);
         let short = x87_quiet_bits(e.mem.u32(segment(e, this, start).wrapping_add(4)));
         e.set(this, BoltShaderProperty::fDistanceShort, short);
@@ -920,7 +922,7 @@ pub fn fn_00bc2740(
             x87_m32(e.get(this, BoltShaderProperty::fSegmentLength)),
         ));
         let grow = float_to_int(e, x87_load32(segments));
-        fn_00bc2590(e, this, grow);
+        e.call(0x00bc_2590, &args![this, grow]);
         let end = e.get(this, BoltShaderProperty::iBoltEndSegment);
         let long = x87_quiet_bits(e.mem.u32(segment(e, this, end).wrapping_add(4)));
         e.set(this, BoltShaderProperty::fDistanceLong, long);
@@ -943,7 +945,7 @@ pub fn fn_00bc2740(
         x87_m32(e.get(this, BoltShaderProperty::fSegmentLength)),
     ));
     let cut = float_to_int(e, x87_load32(segments));
-    fn_00bc1c10(e, this, cut);
+    e.call(0x00bc_1c10, &args![this, cut]).i32();
     let end = e.get(this, BoltShaderProperty::iBoltEndSegment);
     let long = x87_quiet_bits(e.mem.u32(segment(e, this, end).wrapping_add(4)));
     e.set(this, BoltShaderProperty::fDistanceLong, long);
@@ -965,10 +967,10 @@ pub fn fn_00bc28b0(
     let first = f32::from_bits(x87_quiet_bits(first.to_bits()));
     if flag as u8 == 0 {
         let second = f32::from_bits(x87_quiet_bits(second.to_bits()));
-        fn_00bc2660(e, this, first, second);
+        e.call(0x00bc_2660, &args![this, first, second]);
     } else {
         let third = f32::from_bits(x87_quiet_bits(third.to_bits()));
-        fn_00bc1cc0(e, this, first, third);
+        e.call(0x00bc_1cc0, &args![this, first, third]);
     }
 }
 
