@@ -697,45 +697,79 @@ fn normals() {
     })
     .run()
     .assert_same();
-    check(entry!(
-        0x00b6_4570,
-        accumulator_passes::normals(Ptr<BSShaderAccumulator>, u32, u32) -> bool
-    ))
-    .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
-    .setup(|e, _| {
-        let (this,) = engine(e, 1);
-        let base = this.addr();
-        let camera = e.mem.alloc(0x110);
-        for i in 0..9 {
-            e.mem.set_f32(camera + 0x68 + i * 4, i as f32);
-        }
-
-        let r = renderer(e, this, 0);
-        let group = e.mem.alloc(0x24);
-        e.mem.set_u16(group + 2, 2);
-        e.mem.set_u32(r + 0x5c, group);
-        let empty = e.mem.alloc(0x24);
-        e.mem.set_u32(r + 0x54, empty);
-        e.register(GET_NORMALS_TEXTURE, |_, _| 0x7100u32.into_ret());
-        let rt = e.mem.alloc(4);
-        let vtable = e.mem.alloc(0xb8);
-        for slot in [0xac, 0xb4] {
-            e.mem.set_u32(vtable + slot, 0x006a_0000 + slot);
-            e.register(0x006a_0000 + slot, |_, _| 0x99u32.into_ret());
-        }
-        e.mem.set_u32(rt, vtable);
-        e.register_double(RENDER_TARGET_OF, move |_, _| rt.into_ret());
-        let target = 0x7300;
-        let manager = e.mem.alloc(0xc);
-        let inner = e.mem.alloc(0xc);
-        e.mem.set_u32(manager + 8, inner);
-        e.mem.set_u32(inner + 8, 0x4400);
-        e.mem.set_u32(IMAGE_SPACE_MANAGER, manager);
-        e.mem.set_f32(HALF, 0.5);
-        [base, camera, target].to_vec()
-    })
-    .run()
-    .assert_same();
+    for (first, second, create, show) in [
+        (2u16, 0u16, false, false),
+        (2, 1, false, true),
+        (0, 1, false, false),
+        (0, 1, true, true),
+    ] {
+        check(entry!(
+            0x00b6_4570,
+            accumulator_passes::normals(Ptr<BSShaderAccumulator>, u32, u32) -> bool
+        ))
+        .translation_calls_plainly(&[0x00b6_39e0, 0x00b6_3770])
+        .setup(move |e, _| {
+            let (this,) = engine(e, 1);
+            let base = this.addr();
+            let camera = e.mem.alloc(0x110);
+            for i in 0..9 {
+                e.mem.set_f32(camera + 0x68 + i * 4, i as f32);
+            }
+            let holder = e.mem.u32(RENDER_HOLDER);
+            e.mem.set_u32(holder + 0x200, 1);
+            e.mem.set_u8(holder + 0x208, 1);
+            e.register(0x0069_018c, |e, a| {
+                for column in 0..3 {
+                    for row in 0..3 {
+                        assert_eq!(
+                            e.mem.f32(a[2 + column] + 4 * row),
+                            (3 * row + column as u32) as f32
+                        );
+                    }
+                }
+                Ret::default()
+            });
+            let r = renderer(e, this, 0);
+            let group = e.mem.alloc(0x24);
+            e.mem.set_u16(group + 2, first);
+            e.mem.set_u32(r + 0x5c, group);
+            let other = e.mem.alloc(0x24);
+            e.mem.set_u16(other + 2, second);
+            e.mem.set_u32(r + 0x54, other);
+            let texture = e.mem.alloc(0x34);
+            e.mem.set_u32(texture + 0x30, 0x7180);
+            e.register_double(GET_NORMALS_TEXTURE, move |_, a| {
+                (if create && a[1] == 0 { 0 } else { texture }).into_ret()
+            });
+            e.mem.set_u8(0x011f_9fc2, u8::from(show));
+            e.register(GET_SHADER, |_, a| {
+                assert_eq!(a[0], 9);
+                0x7190u32.into_ret()
+            });
+            e.register(DEBUG_SET_TEXTURE, |_, a| {
+                assert_eq!(a, &[0x7190, 0x7180]);
+                Ret::default()
+            });
+            let rt = e.mem.alloc(4);
+            let vtable = e.mem.alloc(0xb8);
+            for slot in [0xac, 0xb4] {
+                e.mem.set_u32(vtable + slot, 0x006a_0000 + slot);
+                e.register(0x006a_0000 + slot, |_, _| 0x99u32.into_ret());
+            }
+            e.mem.set_u32(rt, vtable);
+            e.register_double(RENDER_TARGET_OF, move |_, _| rt.into_ret());
+            let target = 0x7300;
+            let manager = e.mem.alloc(0xc);
+            let inner = e.mem.alloc(0xc);
+            e.mem.set_u32(manager + 8, inner);
+            e.mem.set_u32(inner + 8, 0x4400);
+            e.mem.set_u32(IMAGE_SPACE_MANAGER, manager);
+            e.mem.set_f32(HALF, 0.5);
+            [base, camera, target].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
 }
 #[test]
 fn render_group() {

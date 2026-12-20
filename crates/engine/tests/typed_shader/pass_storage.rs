@@ -663,20 +663,38 @@ fn find() {
         })
         .run()
         .assert_same();
-    check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
-        .setup(|e, _| {
-            rig(e);
-            let m = model(e, 2, false);
-            e.mem.set_u32(m.data + 0x44, 3);
-            let triangles = e.mem.alloc(6);
-            for (i, v) in [0u16, 1, 1].iter().enumerate() {
-                e.mem.set_u16(triangles + 2 * i as u32, *v);
-            }
-            e.register_double(TRI_LIST, move |_, _| triangles.into_ret());
-            vec![m.descriptor]
-        })
-        .run()
-        .assert_same();
+    for ready in [false, true] {
+        check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
+            .setup(move |e, _| {
+                rig(e);
+                let m = model(e, 2, false);
+                if ready {
+                    let loader = e.mem.alloc(0x25c);
+                    let objects = e.mem.alloc(4);
+                    e.mem.set_u32(objects, m.root);
+                    e.mem.set_u32(loader + 8, 2);
+                    e.mem.set_u32(loader + 0xc, 4);
+                    e.mem.set_u32(loader + 0x250, objects);
+                    e.mem.set_u32(loader + 0x258, 1);
+                    e.mem.set_u32(m.entry + 0x24, loader);
+                    e.set_global(INSTANCING_LEVEL, 2u32);
+                    e.set_global(0x011f_91e8, 0x0040_e050u32);
+                    e.register(0x0040_e050, |_, a| {
+                        assert_eq!(a, &[0x77]);
+                        Ret::default()
+                    });
+                }
+                e.mem.set_u32(m.data + 0x44, 3);
+                let triangles = e.mem.alloc(6);
+                for (i, v) in [0u16, 1, 1].iter().enumerate() {
+                    e.mem.set_u16(triangles + 2 * i as u32, *v);
+                }
+                e.register_double(TRI_LIST, move |_, _| triangles.into_ret());
+                vec![m.descriptor]
+            })
+            .run()
+            .assert_same();
+    }
     check(entry!(0x00b6_1980,pass_storage::find(u32)->u32))
         .setup(|e, _| {
             rig(e);

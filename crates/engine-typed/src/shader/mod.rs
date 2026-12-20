@@ -478,7 +478,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(
             0x00b9_aa80,
-            batch_lists::construct(Ptr<batch_lists::BSBatchRenderer>)
+            batch_lists::destroy_renderer(Ptr<batch_lists::BSBatchRenderer>)
         ),
         entry!(
             0x00b9_ac80,

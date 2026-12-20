@@ -363,7 +363,7 @@ pub fn delete_image_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     engine_core::typed_call!(
         crate::shader::FAMILY,
         0x00b9_aa80,
-        crate::shader::batch_lists::construct(e, crate::word_as(this))
+        crate::shader::batch_lists::destroy_renderer(e, crate::word_as(this))
     );
     free_sized_if_deleting(e, this, flags, 0x98)
 }

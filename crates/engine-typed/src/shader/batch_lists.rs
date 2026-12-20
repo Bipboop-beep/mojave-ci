@@ -1,27 +1,10 @@
 //! BSShader: batch lists.
+use super::layout::ActivePass;
+pub use super::layout::BSBatchRenderer;
 use super::FAMILY;
 use engine_core::prelude::*;
 
 use engine_core::types::NiTPointerList;
-crate::image! {
-    /// `BSBatchRenderer` (Xbox PDB), using PC field offsets.
-    pub struct BSBatchRenderer / BSBatchRendererImage: 0x98 {
-        0x00 bytes_00: [u8; 8],
-        0x08 pRenderPassA: u32,
-        0x0c RenderPassMap_vtable: u32,
-        0x10 RenderPassMap_m_uiHashSize: u32,
-        0x14 RenderPassMap_m_ppkHashTable: u32,
-        0x18 RenderPassMap_m_uiCount: u32,
-        0x1c uiRenderPassCount: u32,
-        0x20 bytes_20: [u8; 8],
-        0x28 pInstanceRenderer: u32,
-        0x2c kActivePassIndexList_item: u16,
-        0x2e bytes_2e: [u8; 2],
-        0x30 kActivePassIndexList_next: u32,
-        0x34 iGroupingAlphas: u32,
-        0x38 bytes_38: [u8; 96],
-    }
-}
 
 const BATCH_RENDERER_VTABLE: u32 = 0x010b_7dc8;
 
@@ -326,8 +309,9 @@ pub fn construct_group(
         )
     );
     e.set(this, BSBatchRenderer::RenderPassMap_vtable, MAP_VTABLE);
-    e.set(this, BSBatchRenderer::kActivePassIndexList_item, 0);
-    e.set(this, BSBatchRenderer::kActivePassIndexList_next, 0);
+    let active = this.at(BSBatchRenderer::kActivePassIndexList);
+    e.set(active, ActivePass::usItem, 0);
+    e.set(active, ActivePass::pNext, 0);
     e.call(
         VECTOR_CONSTRUCTOR_ITERATOR,
         &args![
@@ -415,7 +399,7 @@ pub fn construct_group(
 }
 
 // Typed from 00b9aa80
-pub fn construct(e: &mut Engine, this: Ptr<BSBatchRenderer>) {
+pub fn destroy_renderer(e: &mut Engine, this: Ptr<BSBatchRenderer>) {
     let base = this.addr();
     e.mem.set_u32(base, BATCH_RENDERER_VTABLE);
     typed_call!(

@@ -1,60 +1,9 @@
 //! BSShader: accumulator passes.
+pub use super::layout::BSShaderAccumulator;
 use super::FAMILY;
 use engine_core::prelude::*;
 
 use engine_core::types::{NiTListItem, NiTPointerList, NiTPointerMap};
-crate::image! {
-    /// `BSShaderAccumulator` (Xbox PDB), using PC field offsets.
-    pub struct BSShaderAccumulator / BSShaderAccumulatorImage: 0x280 {
-        0x00 bytes_00: [u8; 58],
-        0x3a bDoDepthPasses: u8,
-        0x3b bytes_3b: [u8; 1],
-        0x3c uiSunPixelCount: u32,
-        0x40 bWaitingForSunQueury: u8,
-        0x41 bytes_41: [u8; 3],
-        0x44 fPercentSunOccludedStored: u32,
-        0x48 bytes_48: [u8; 60],
-        0x84 bAccumulate: u8,
-        0x85 b1stPerson: u8,
-        0x86 bRenderNoShader: u8,
-        0x87 bytes_87: [u8; 1],
-        0x88 usQueryCount: u16,
-        0x8a usQuerySize: u16,
-        0x8c ppOcclusionQuery: u32,
-        0x90 pVolumetricFogGeometry: Inline<NiTPointerList> = [u8; 12],
-        0x9c bytes_9c: [u8; 160],
-        0x13c spBoundTestGeometry: u32,
-        0x140 ReferenceVolumeList: Inline<NiTPointerList> = [u8; 12],
-        0x14c uiLastOcclusionRef: u32,
-        0x150 bLastOcclusionResult: u8,
-        0x151 bytes_151: [u8; 3],
-        0x154 kSilhouetteColor_r: u32,
-        0x158 kSilhouetteColor_g: u32,
-        0x15c kSilhouetteColor_b: u32,
-        0x160 kSilhouetteColor_a: u32,
-        0x164 bytes_164: [u8; 8],
-        0x16c bRenderDecals: u8,
-        0x16d bytes_16d: [u8; 3],
-        0x170 pInstanceRenderer: u32,
-        0x174 pBatchRenderer0: u32,
-        0x178 pBatchRenderer1: u32,
-        0x17c puicurrentPassA: u32,
-        0x180 picurrentBucketA: u32,
-        0x184 pbcurrentFirstPassA: u32,
-        0x188 pbcurrentActiveA: u32,
-        0x18c uiBatchRendererCount: u32,
-        0x190 uiBatchRendererPassCount: u32,
-        0x194 bytes_194: [u8; 4],
-        0x198 spWaterFogRenderTarget: u32,
-        0x19c eRenderMode: u32,
-        0x1a0 spShadowLight: u32,
-        0x1a4 bytes_1a4: [u8; 16],
-        0x1b4 kRoomSharedMap: Inline<NiTPointerMap> = [u8; 16],
-        0x1c4 bytes_1c4: [u8; 60],
-        0x200 BSCPSharedCrit: u32,
-        0x204 bytes_204: [u8; 124],
-    }
-}
 
 const ACCUMULATOR_VTABLE: u32 = 0x010a_dff8;
 
@@ -912,7 +861,7 @@ pub fn normals(e: &mut Engine, this: Ptr<BSShaderAccumulator>, camera: u32, targ
             typed_call!(
                 crate::draw::FAMILY,
                 0x00b6_39e0,
-                crate::draw::drivers::draw_group(e, this.cast(), 8, 0)
+                crate::draw::drivers::draw_group(e, this, 8, 0)
             );
             rendered = true;
         }
@@ -951,7 +900,7 @@ pub fn normals(e: &mut Engine, this: Ptr<BSShaderAccumulator>, camera: u32, targ
                 typed_call!(
                     crate::draw::FAMILY,
                     0x00b6_39e0,
-                    crate::draw::drivers::draw_group(e, this.cast(), 6, 0)
+                    crate::draw::drivers::draw_group(e, this, 6, 0)
                 );
                 if e.mem.u8(SHOW_NORMALS) != 0 {
                     let (held, shown) = if texture != 0 {
@@ -1042,7 +991,7 @@ pub fn render_group(
         typed_call!(
             crate::draw::FAMILY,
             0x00b6_39e0,
-            crate::draw::drivers::draw_group(e, this.cast(), 0xb, 0)
+            crate::draw::drivers::draw_group(e, this, 0xb, 0)
         );
         if second_camera != 0 {
             let cam = e.mem.u32(base + 8);
@@ -1051,7 +1000,7 @@ pub fn render_group(
             typed_call!(
                 crate::draw::FAMILY,
                 0x00b6_39e0,
-                crate::draw::drivers::draw_group(e, this.cast(), 0xc, 0)
+                crate::draw::drivers::draw_group(e, this, 0xc, 0)
             );
         }
         typed_call!(
@@ -1505,7 +1454,7 @@ pub fn add_pass(e: &mut Engine, this: Ptr<BSShaderAccumulator>) {
     typed_call!(
         crate::draw::FAMILY,
         0x00b6_3770,
-        crate::draw::drivers::draw_types(e, this.cast(), 0x2f0, 0x2f1, 0, -1)
+        crate::draw::drivers::draw_types(e, this, 0x2f0, 0x2f1, 0, -1)
     );
     let mut i = 0u32;
     while i < batch_count(e, base) {
@@ -1785,7 +1734,8 @@ pub fn construct(
     } else {
         0
     };
-    e.set(this, BSShaderAccumulator::pBatchRenderer0, first);
+    let renderers = super::elem_addr(this, BSShaderAccumulator::pBatchRenderer, 0, 4);
+    e.mem.set_u32(renderers, first);
     if e.get(this, BSShaderAccumulator::uiBatchRendererCount) == 2 {
         let block = typed_call!(
             crate::crt::FAMILY,
@@ -1808,9 +1758,9 @@ pub fn construct(
         } else {
             0
         };
-        e.set(this, BSShaderAccumulator::pBatchRenderer1, second);
+        e.mem.set_u32(renderers.wrapping_add(4), second);
     } else {
-        e.set(this, BSShaderAccumulator::pBatchRenderer1, 0);
+        e.mem.set_u32(renderers.wrapping_add(4), 0);
     }
     let count = e.get(this, BSShaderAccumulator::uiBatchRendererCount);
     let passes = e

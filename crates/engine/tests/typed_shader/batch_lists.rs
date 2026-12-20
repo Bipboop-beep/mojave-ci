@@ -245,18 +245,21 @@ fn construct_list() {
 }
 #[test]
 fn construct_group() {
-    check(entry!(
-        0x00b9_a5b0,
-        batch_lists::construct_group(Ptr<BSBatchRenderer>, u32, i32) -> Ptr<BSBatchRenderer>
-    ))
-    .setup(|e, _| {
-        renderer_engine(e, 0x24);
-        let this = e.mem.alloc(0x98);
-        e.map(0, 0x1000);
-        [this, 1, 99].to_vec()
-    })
-    .run()
-    .assert_same();
+    for (kind, fail) in [(99u32, 0x24u32), (99, 0), (100, 0), (101, 0), (102, 0)] {
+        check(entry!(
+            0x00b9_a5b0,
+            batch_lists::construct_group(Ptr<BSBatchRenderer>, u32, i32) -> Ptr<BSBatchRenderer>
+        ))
+        .setup(move |e, _| {
+            renderer_engine(e, fail);
+            let this = e.mem.alloc(0x98);
+            e.mem.write(this + 0x3c, &[0xa5; 15 * 4]);
+            e.map(0, 0x1000);
+            [this, 1, kind].to_vec()
+        })
+        .run()
+        .assert_same();
+    }
 }
 #[test]
 fn push_front() {
@@ -311,10 +314,10 @@ fn destroy_group() {
         .assert_same();
 }
 #[test]
-fn construct() {
+fn destroy_renderer() {
     check(entry!(
         0x00b9_aa80,
-        batch_lists::construct(Ptr<BSBatchRenderer>)
+        batch_lists::destroy_renderer(Ptr<BSBatchRenderer>)
     ))
     .translation_calls_plainly(&[0x00b9_9bc0])
     .setup(|e, _| {
