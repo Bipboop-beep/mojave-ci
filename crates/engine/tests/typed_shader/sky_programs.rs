@@ -6,6 +6,7 @@ const VERTEX_PROFILE: u32 = 0x0f40_0000;
 
 const PIXEL_PROFILE: u32 = 0x0f40_0010;
 
+use super::branch::vobject;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
