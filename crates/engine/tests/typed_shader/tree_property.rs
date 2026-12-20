@@ -173,7 +173,9 @@ impl Property for Diff {
             ])
             .inputs(&[Input::Of(&[0, 2, 3, 4]), Input::Flag])
             .setup(|e, c| {
-                let this = property(e, c.word(0));
+                let vt = vtable(e, &[]);
+                let this = obj(e, 0x108, vt);
+                e.register(0x00aa_13e0, |e, a| ret(e.mem.alloc(a[0])));
                 let geometry = e.mem.alloc(0xc0);
                 let data = e.mem.alloc(16);
                 set(e, geometry + 0xb8, data);

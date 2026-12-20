@@ -2542,6 +2542,9 @@ fn init_rig(e: &mut Engine) -> (u32, u32) {
         0x0101_7000,
         0x0102_2000,
         0x0102_3000,
+        0x0102_9000,
+        0x0109_9000,
+        0x011f_4000,
         0x0107_c000,
         0x011c_4000,
     ] {
@@ -2552,12 +2555,17 @@ fn init_rig(e: &mut Engine) -> (u32, u32) {
     e.mem.set_f32(0x0107_cc20, -10000.0);
     e.mem.set_f64(0x0101_7a40, 100.0);
     e.mem.set_f64(0x0102_29c0, 2f64.powi(-32));
+    e.mem.set_f64(0x0102_3128, std::f64::consts::PI / 180.0);
+    e.mem.set_f64(0x0102_9790, 32767.0);
+    e.mem.set_f32(0x0109_9378, 4294967296.0);
+    e.mem.set_f64(0x0101_2070, 1.0);
     e.mem.set_u32(0x011c_4b4c, 1);
     for addr in [0x004d_ffa0, 0x004a_fc80, 0x00a5_eb20, 0x00aa_5230] {
         e.register(addr, |_, _| Ret::default());
     }
     let target = object(e, 0x70);
-    e.mem.set_u32(target + 0x44, 0x5600);
+    let node = object(e, 0x70);
+    e.mem.set_u32(target + 0x44, node);
     e.register_double(FORM, |_, _| 0x5900u32.into_ret());
     e.register_double(RT_DYNAMIC_CAST, |_, a| {
         u32::from(a[2] == BOUND_OBJECT_RTTI)
@@ -3988,7 +3996,8 @@ fn prepare_attach_point_of_another_object_measures_its_bound(
 ) -> Vec<u32> {
     hit_effect_rig(e);
     let target = object(e, 0x70);
-    e.mem.set_u32(target + 0x44, 0x5600);
+    let node = object(e, 0x70);
+    e.mem.set_u32(target + 0x44, node);
     e.register_double(FORM, |_, _| 0x5900u32.into_ret());
     e.register_double(RT_DYNAMIC_CAST, |_, a| {
         u32::from(a[2] == BOUND_OBJECT_RTTI)
@@ -4393,6 +4402,16 @@ fn prepare_init_without_nodes_answers_false(e: &mut Engine) -> Vec<u32> {
     args![this].to_vec()
 }
 
+fn particle_property(e: &mut Engine) -> u32 {
+    let property = e.mem.alloc(0x14c);
+    let instances = e.mem.alloc(0x30);
+    e.mem.set_u32(property + 0x60, instances);
+    for offset in [0x7c, 0x84, 0x134, 0x138] {
+        e.mem.set_f32(property + offset, 1.0);
+    }
+    property
+}
+
 fn prepare_init_starts_particles_and_the_texture_shader(e: &mut Engine) -> Vec<u32> {
     let (this, _shader) = init_rig(e);
     e.register_double(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -4403,7 +4422,9 @@ fn prepare_init_starts_particles_and_the_texture_shader(e: &mut Engine) -> Vec<u
         ..Ret::default()
     });
     e.register_double(FTOL, |_, a| (f64::take(a, &mut 0) as i32).into_ret());
-    e.register_double(START_PARTICLE_SHADER, |_, _| 0x7300u32.into_ret());
+    e.register_double(START_PARTICLE_SHADER, |e, _| {
+        particle_property(e).into_ret()
+    });
     let data = e.mem.alloc(0x70);
     e.register_double(TEXTURE_EFFECT_DATA, move |_, _| data.into_ret());
     args![this].to_vec()
@@ -4413,7 +4434,8 @@ fn prepare_init_stops_particles_when_the_shader_has_flag_8(e: &mut Engine) -> Ve
     let (this, _shader) = init_rig(e);
     e.register_double(SHADER_FLAG, |_, _| 1u32.into_ret());
     e.mem.set_u32(this + 0x48, 0x7200);
-    array(e, this + 0x38, &[0x7300]);
+    let property = particle_property(e);
+    array(e, this + 0x38, &[property]);
     args![this].to_vec()
 }
 
@@ -4436,15 +4458,10 @@ fn prepare_init_restarts_the_players_particles_and_attaches_add_ons(
     });
     e.register_double(ACTIVE_EFFECT_FLAG, |_, _| 1u32.into_ret());
     e.register_double(ITEM_FLAG, |_, _| 1u32.into_ret());
-    e.register_double(PLAYER_NODE, |_, _| 0x5600u32.into_ret());
+    e.register_double(PLAYER_NODE, |e, a| e.mem.u32(a[0] + 0x44).into_ret());
     e.register_double(SHADER_FLAG, |_, a| u32::from(a[1] == 1).into_ret());
     e.mem.set_u32(this + 0x48, 0x7200);
-    let property = e.mem.alloc(0x14c);
-    let instances = e.mem.alloc(0x30);
-    e.mem.set_u32(property + 0x60, instances);
-    for offset in [0x7c, 0x84, 0x134, 0x138] {
-        e.mem.set_f32(property + offset, 1.0);
-    }
+    let property = particle_property(e);
     array(e, this + 0x38, &[property]);
 
     let source = e.mem.alloc(0x40);
