@@ -54,14 +54,17 @@ const POOL_GROW_00E80420: u32 = 0x00e8_0420;
 
 const RELEASE_RENDER_STATES_00E7F6B0: u32 = 0x00e7_f6b0;
 
-fn pool(e: &mut Engine, passes: &[u32]) -> u32 {
-    e.map(0x0126_f000, 0x1000);
+pub(super) fn pool(e: &mut Engine, passes: &[u32]) -> u32 {
+    if !e.mem.is_mapped(0x0126_f000) {
+        e.map(0x0126_f000, 0x1000);
+    }
     let pool = e.mem.alloc(0x14);
     let elements = e.mem.alloc(0x20);
     for (index, pass) in passes.iter().enumerate() {
         e.mem.set_u32(elements + 4 * index as u32, *pass);
     }
     e.mem.set_u32(pool, elements);
+    e.mem.set_u32(pool + 4, 8);
     e.mem.set_u32(pool + 8, passes.len() as u32);
     e.mem.set_u32(pool + 0x10, 4);
     e.set_global::<u32>(PASS_POOL_0126F72C, pool);

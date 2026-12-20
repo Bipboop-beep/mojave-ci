@@ -272,10 +272,7 @@ fn default_shader_pass_stages_and_misc() {
             e.mem.set_u32(pass + 0x30, grp);
         }
         super::setup_rsg_pools(e);
-        e.register_double(0x00e8_04d0, move |e, a| {
-            e.mem.set_u32(a[0], pass);
-            Ret::default()
-        });
+        super::decal_passes::pool(e, &[pass]);
         let this = e.mem.alloc(0x60);
         vec![this, 0, 0, c.word(0), 1]
     })

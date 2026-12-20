@@ -68,7 +68,6 @@ const NI_FREE: u32 = 0x00aa_10f0;
 const NI_STRICMP: u32 = 0x00aa_1360;
 const NI_NEW: u32 = 0x00aa_13e0;
 const NI_SIZED_DELETE: u32 = 0x00aa_1460;
-const DELETE_POINTER_ARRAY: u32 = 0x00b7_ce30;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 const UPDATE_MATRIX: u32 = 0x00bc_5c20;
@@ -163,7 +162,8 @@ fn setup_world(e: &mut Engine) -> u32 {
     e.register(NI_FREE, |_, _| Ret::default());
     e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1].max(4)).into_ret());
     e.register(VECTOR_CONSTRUCT, |_, _| Ret::default());
-    e.register(DELETE_POINTER_ARRAY, |_, _| Ret::default());
+    e.register(0x00ec_5fce, |_, _| Ret::default());
+    e.register(0x00aa_4060, |_, _| Ret::default());
     e.register(MEMCPY, |e, a| {
         let bytes = e.mem.bytes(a[1], a[2]);
         e.mem.write(a[0], &bytes);

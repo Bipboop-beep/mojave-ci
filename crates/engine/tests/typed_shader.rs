@@ -4123,7 +4123,7 @@ fn geometry_stand_ins(e: &mut Engine) {
         }
         ret(a[0])
     });
-    for addr in [0x00c0_3180u32, 0x00b7_ad00, 0x00b7_ce90, 0x00c0_2c30] {
+    for addr in [0x00c0_3180u32, 0x00c0_2c30] {
         e.register(addr, |e, a| {
             let n = e.mem.u32(RETS + 0x500);
             e.mem.set_u32(
@@ -7836,10 +7836,10 @@ fn fog_property() {
         .assert_same();
 }
 
-/// The shader's own set-ups the pass set-ups call by address and the D3DX imports behind the thunks they
+/// The D3DX imports behind the thunks the pass set-ups
 /// call (`D3DXVec3TransformCoord`, `D3DXMatrixTranspose`), stood in. (The fog upload, the pixel entries, the
 /// ambient and the light colour, `00b7c3a0` to `00b7c600`, are typed: they run on both sides.)
-const SETUP_CALLEES: &[u32] = &[0x00b7_c850, 0x00b7_cb00, 0x00fd_f414, 0x00fd_f42c];
+const SETUP_CALLEES: &[u32] = &[0x00fd_f414, 0x00fd_f42c];
 
 /// A geometry's state block whose shader property (+0xc) is the world's, with a texture word at its
 /// +0xac and its slot 0xf4 answering `fourth` (stage 3's texture).
@@ -13091,10 +13091,7 @@ fn lighting30_constants_words(e: &mut Engine, c: &Case) -> Vec<u32> {
     lighting30_entries(e, c.word(2));
     matrix_inverse_stand_in(e);
     for addr in [
-        0x00bb_dda0u32,
-        0x00bb_dcd0,
-        0x00bb_de20,
-        0x00b7_1b40,
+        0x00b7_1b40u32,
         0x00b7_1ad0,
         0x00fd_f424,
         0x00fd_f42c,
@@ -17657,8 +17654,6 @@ fn lighting30_stage_constants() {
                 0x00c0_bba0,
                 0x00c0_bc00,
                 0x00c0_bcf0,
-                0x00bb_dda0,
-                0x00bb_dcd0,
             ] {
                 e.register(addr, marked);
             }

@@ -705,7 +705,6 @@ fn error_string_and_constant_map_lifecycle() {
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         setup_static_world(e);
-        e.register(0x00b7_ce30, |_, _| Ret::default());
         let this = e.mem.alloc(0x44);
         vec![this, c.word(0)]
     })
@@ -1084,14 +1083,11 @@ fn fragment_shader_passes_samplers_and_constants() {
         let mode = c.word(0);
         let made = e.mem.alloc(0x68);
         e.mem.set_u32(made, OBJ_VT);
-        e.mem.set_u32(made + 0x64, if mode == 1 { 1 } else { 2 });
+        e.mem.set_u32(made + 0x64, if mode == 1 { 0 } else { 1 });
         if mode == 0 {
             e.mem.set_u32(0x0126_f74c, made);
         }
-        e.register_double(0x00e8_04d0, move |e, a| {
-            e.mem.set_u32(a[0], made);
-            Ret::default()
-        });
+        super::decal_passes::pool(e, &[made]);
         let num = e.mem.alloc(4);
         e.mem.set_u32(num, 7);
         vec![0, num]
