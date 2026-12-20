@@ -2002,6 +2002,7 @@ fn tes_dialogue_package_data_copy_paths() {
         0x0067_b310,
         record_streams::tes_dialogue_package_data_copy(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0067_f4d0])
     .with_paths(
         &[
             &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
@@ -2010,23 +2011,27 @@ fn tes_dialogue_package_data_copy_paths() {
                 Region(2, 0x20),
                 Region(0, 0x20),
                 Set32(Member(0, 0xc), Bits(1)),
-                Set32(Member(2, 0xc), Bits(1)),
+                Region(3, 12),
+                Region(4, 12),
+                Set32(Member(2, 0xc), At(3)),
                 Answer(0x00ec_43fb, &[At(2)]),
                 Answer(0x0067_0b30, &[Sample(10)]),
                 Answer(0x0040_1000, &[Bits(1)]),
-                Answer(0x0067_f030, &[Sample(13)]),
-                Answer(0x0067_f4d0, &[Sample(14)]),
+                Answer(0x0067_f030, &[At(4)]),
+                Set32(Member(3, 0), Bits(5)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(2, 0x20),
                 Region(0, 0x20),
                 Set32(Member(0, 0xc), Zero),
-                Set32(Member(2, 0xc), Bits(1)),
+                Region(3, 12),
+                Region(4, 12),
+                Set32(Member(2, 0xc), At(3)),
                 Answer(0x00ec_43fb, &[At(2)]),
                 Answer(0x0040_1000, &[Bits(1)]),
-                Answer(0x0067_f030, &[Sample(13)]),
-                Answer(0x0067_f4d0, &[Sample(14)]),
+                Answer(0x0067_f030, &[At(4)]),
+                Set32(Member(3, 0), Bits(5)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
@@ -2041,10 +2046,11 @@ fn tes_dialogue_package_data_copy_paths() {
                 Region(2, 0x20),
                 Region(0, 0x20),
                 Set32(Member(0, 0xc), Zero),
-                Set32(Member(2, 0xc), Bits(2)),
+                Region(3, 12),
+                Set32(Member(2, 0xc), At(3)),
                 Answer(0x00ec_43fb, &[At(2)]),
                 Answer(0x0040_1000, &[Zero]),
-                Answer(0x0067_f4d0, &[Sample(14)]),
+                Set32(Member(3, 0), Bits(0xff)),
             ],
         ],
         true,
@@ -2059,6 +2065,7 @@ fn tes_follow_package_data_copy_paths() {
         0x0067_c110,
         record_streams::tes_follow_package_data_copy(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0067_f4d0])
     .with_paths(
         &[
             &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
@@ -2084,21 +2091,24 @@ fn tes_follow_package_data_copy_paths() {
                 Region(2, 0xc),
                 Region(0, 0xc),
                 Set32(Member(0, 4), Zero),
-                Set32(Member(2, 4), Bits(1)),
+                Region(3, 12),
+                Set32(Member(2, 4), At(3)),
                 Answer(0x00ec_43fb, &[At(2)]),
                 Answer(0x0040_1000, &[Zero]),
-                Answer(0x0067_f4d0, &[Sample(10)]),
+                Set32(Member(3, 0), Bits(0xff)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(2, 0xc),
                 Region(0, 0xc),
                 Set32(Member(0, 4), Zero),
-                Set32(Member(2, 4), Bits(1)),
+                Region(3, 12),
+                Region(4, 12),
+                Set32(Member(2, 4), At(3)),
                 Answer(0x00ec_43fb, &[At(2)]),
                 Answer(0x0040_1000, &[Bits(0x4000_0000)]),
-                Answer(0x0067_f030, &[Sample(9)]),
-                Answer(0x0067_f4d0, &[Sample(10)]),
+                Answer(0x0067_f030, &[At(4)]),
+                Set32(Member(3, 0), Bits(5)),
             ],
         ],
         true,
@@ -2113,6 +2123,7 @@ fn tes_use_item_package_data_copy_paths() {
         0x0067_c860,
         record_streams::tes_use_item_package_data_copy(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0067_f4d0])
     .with_paths(
         &[
             &[Arguments(&[Zero, Sample(1)]), Answer(0x00ec_43fb, &[Zero])],
@@ -2138,21 +2149,24 @@ fn tes_use_item_package_data_copy_paths() {
                 Region(0, 8),
                 Region(2, 8),
                 Set32(Member(0, 4), Zero),
-                Set32(Member(2, 4), Bits(0x1000_0000)),
+                Region(3, 12),
+                Set32(Member(2, 4), At(3)),
                 Answer(0x00ec_43fb, &[At(2)]),
                 Answer(0x0040_1000, &[Zero]),
-                Answer(0x0067_f4d0, &[Sample(8)]),
+                Set32(Member(3, 0), Bits(0xff)),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 8),
                 Region(2, 8),
                 Set32(Member(0, 4), Zero),
-                Set32(Member(2, 4), Bits(0x1000_0000)),
+                Region(3, 12),
+                Region(4, 12),
+                Set32(Member(2, 4), At(3)),
                 Answer(0x00ec_43fb, &[At(2)]),
                 Answer(0x0040_1000, &[Bits(0x20)]),
-                Answer(0x0067_f030, &[Sample(7)]),
-                Answer(0x0067_f4d0, &[Sample(8)]),
+                Answer(0x0067_f030, &[At(4)]),
+                Set32(Member(3, 0), Bits(5)),
             ],
         ],
         false,

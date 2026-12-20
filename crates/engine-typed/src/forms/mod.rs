@@ -224,6 +224,7 @@ pub mod package;
 pub mod package_data;
 pub mod package_flags;
 pub mod package_list;
+pub mod package_location;
 pub mod package_place;
 pub mod package_record;
 pub mod package_save;
@@ -1442,6 +1443,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fallout_shared::funcs());
     all.extend(shared_queries::funcs());
     all.extend(location_save::funcs());
+    all.extend(package_location::funcs());
     all.extend(ragdoll::funcs());
     all.extend(destroy::funcs());
     all.extend(entry_conditions::funcs());

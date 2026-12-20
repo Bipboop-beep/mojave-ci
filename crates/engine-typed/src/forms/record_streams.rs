@@ -1521,7 +1521,16 @@ pub fn tes_dialogue_package_data_copy(e: &mut Engine, this: Ptr, source: Ptr) {
         let location = component_new_package_location(e);
         e.mem
             .set_u32(this.byte_add(P_TARGET_LOCATION).addr(), location.addr());
-        e.call(0x0067_f4d0, &args![location, source_location, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f4d0,
+            crate::forms::package_location::copy_location(
+                e,
+                crate::word_as(location),
+                crate::word_as(source_location),
+                false
+            )
+        );
     }
     let topic = Ptr::<()>::new(e.mem.u32(other.byte_add(PTOPIC).addr()));
     e.mem.set_u32(this.byte_add(PTOPIC).addr(), topic.addr());
@@ -1570,7 +1579,16 @@ pub fn tes_follow_package_data_copy(e: &mut Engine, this: Ptr, source: Ptr) {
         let location = component_new_package_location(e);
         e.mem
             .set_u32(this.byte_add(P_START_LOCATION).addr(), location.addr());
-        e.call(0x0067_f4d0, &args![location, source_location, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f4d0,
+            crate::forms::package_location::copy_location(
+                e,
+                crate::word_as(location),
+                crate::word_as(source_location),
+                false
+            )
+        );
     }
 }
 
@@ -1602,7 +1620,16 @@ pub fn tes_use_item_package_data_copy(e: &mut Engine, this: Ptr, source: Ptr) {
         let location = component_new_package_location(e);
         e.mem
             .set_u32(this.byte_add(P_SEARCH_LOCATION).addr(), location.addr());
-        e.call(0x0067_f4d0, &args![location, source_location, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f4d0,
+            crate::forms::package_location::copy_location(
+                e,
+                crate::word_as(location),
+                crate::word_as(source_location),
+                false
+            )
+        );
     }
 }
 

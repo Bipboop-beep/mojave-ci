@@ -126,7 +126,6 @@ const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 const LOCATION_TYPE_LINKED_REFERENCE: i32 = 6;
 /// `PackageLocation`: its size, deleting destructor (flags) and copy (source, 0).
 const LOCATION_SIZE: u32 = 0xc;
-const LOCATION_COPY: u32 = 0x0067_f4d0;
 /// The location type for which the search location is the package's own location.
 const LOCATION_TYPE_SEVEN: i32 = 7;
 /// `PackageTarget`: its size and deleting destructor (flags).
@@ -301,7 +300,16 @@ fn replace_location(e: &mut Engine, slot: u32, source: u32) {
             e.mem.set_u32(slot, made);
         }
         let held = e.mem.u32(slot);
-        e.call(LOCATION_COPY, &args![held, source, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_f4d0,
+            crate::forms::package_location::copy_location(
+                e,
+                crate::word_as(held),
+                crate::word_as(source),
+                false
+            )
+        );
     }
 }
 

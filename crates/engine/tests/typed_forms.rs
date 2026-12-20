@@ -11105,13 +11105,6 @@ fn pf_doubles(e: &mut Engine) {
         e.mem.set_u32(a[0], 0x0dea_d000 | a[1]);
         ret(a[0])
     });
-    e.register(0x0067_f4d0, |e, a| {
-        for k in 0..3 {
-            let w = e.mem.u32(a[1] + 4 * k);
-            e.mem.set_u32(a[0] + 4 * k, w ^ a[2] ^ 0x0101);
-        }
-        ret(a[0])
-    });
     e.register(0x007b_3fa0, |e, a| {
         e.mem.set_u32(a[0] + 0xc, 0xdead_0000 | a[1]);
         ret(a[0])
@@ -12071,6 +12064,8 @@ fn pf_set_location() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pf()
         .pf_packages_and_location()
+        .translation_calls_plainly(&[0x0067_f390])
+        .goes_by_address(&[0x0067_f390])
         .run()
         .assert_same();
 }
@@ -12081,6 +12076,8 @@ fn pf_set_second_location() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pf_reads(&[0x0041_ca90])
         .pf_packages_and_location()
+        .translation_calls_plainly(&[0x0067_f390])
+        .goes_by_address(&[0x0067_f390])
         .run()
         .assert_same();
 }
@@ -12154,13 +12151,25 @@ fn pf_acquire_radius() {
     Diff::new(entry!(0x0067_28a0, package::acquire_radius(u32, u32, u32) -> bool))
         .goes_by_address(LOCKFREE_HELPERS)
         .pf_packages_and(PF_ARGUMENTS)
+        .goes_by_address(&[0x0067_f390])
         .ignore_calls(PL_IN_PLACE)
         .setup(|e, case| {
             pf_world(e);
             let p = pf_package(e, case.word(0), case.word(1));
             let radius = e.mem.alloc(4);
             e.mem.set_u32(radius, 0xcccc_cccc);
-            vec![p, case.word(2), radius]
+            // Type 3 resolves to the actor. Supply a real reference and base form.
+            let actor = if case.word(2) == 0 {
+                0
+            } else {
+                let actor = e.mem.alloc(0x24);
+                let base = e.mem.alloc(0x40);
+                e.mem
+                    .set_u8(base + 4, if case.word(2) == 1 { 0x15 } else { 0x2a });
+                e.mem.set_u32(actor + 0x20, base);
+                actor
+            };
+            vec![p, actor, radius]
         })
         .run()
         .assert_same();
@@ -12262,6 +12271,8 @@ fn pf_set_target() {
         .goes_by_address(LOCKFREE_HELPERS)
         .pf()
         .pf_packages_and_location()
+        .translation_calls_plainly(&[0x0067_f390])
+        .goes_by_address(&[0x0067_f390])
         .goes_by_address(&[0x007b_3fa0])
         .run()
         .assert_same();
@@ -12700,12 +12711,6 @@ fn pl_doubles(e: &mut Engine) {
     });
     e.register(0x0054_4c30, |e, a| ret(pl_word(e, a[0] + 0x34)));
     e.register(0x0054_4c60, |e, a| ret(pl_word(e, a[0] + 0x38)));
-    e.register(0x0067_f2a0, |e, a| {
-        ret(match e.mem.u8(a[0]) {
-            0 | 3 | 6 => pl_word(e, a[0] + 8),
-            _ => 0,
-        })
-    });
     e.register(0x0057_1600, |e, a| pl_float(pl_word(e, a[0] + 0x80)));
     const TELEPORT_LINK: u32 = 0x0041_8460;
     const HAS_LINK: u32 = 0x4d;
@@ -13095,6 +13100,18 @@ fn pl_case_actor(e: &mut Engine, kind: u32, seed: u32, some: bool) -> (PlPool, u
     } else {
         actor
     };
+    // Object and object-type locations acquire a reference through process slot 0x514.
+    let data = e.mem.u32(package + 0x28);
+    let second = if data == 0 { 0 } else { e.mem.u32(data + 4) };
+    if actor != 0
+        && second != 0
+        && matches!(e.mem.u8(second), 4 | 5)
+        && e.mem.u32(actor + 0x68) == 0
+    {
+        let process = e.mem.alloc(0x40);
+        e.mem.set_u32(process, PL_PROC_VT);
+        e.mem.set_u32(actor + 0x68, process);
+    }
     // The actors' processes run this package now and then.
     for r in [pool.refs[0], pool.refs[1], pool.refs[2]] {
         let process = e.mem.u32(r + 0x68);
@@ -13125,6 +13142,7 @@ impl PlCases for Diff {
             .family(&CELL_REFS)
             .ignore_calls(PL_IN_PLACE)
             .goes_by_address(PL_BY_ADDRESS)
+            .goes_by_address(&[0x0067_f390])
     }
     fn pl_caller(self) -> Diff {
         self.pl().ignore_calls(PL_OWN_IN_PLACE)

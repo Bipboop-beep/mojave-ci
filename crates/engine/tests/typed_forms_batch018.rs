@@ -189,3 +189,188 @@ fn item_extra_owner_rank_global_and_condition() {
     .run()
     .assert_same();
 }
+
+use engine_typed::forms::package_location;
+
+#[test]
+fn location_copy_preserves_unrelated_fields_and_honors_cleared_sources() {
+    Diff::new(entry!(
+        0x0067_f4d0,
+        package_location::copy_location(Ptr, Ptr, bool)
+    ))
+    .family(&FORMS)
+    .family(&engine_typed::ai_queries::AI_QUERIES)
+    .translation_calls_plainly(&[0x0067_f390])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 0xff]),
+        Input::Of(&[0, 1, 2, 3]),
+        Input::Flag,
+    ])
+    .max_cases(80)
+    .setup(|e, c| {
+        let dst = e.mem.alloc(12);
+        let src = e.mem.alloc(12);
+        e.mem
+            .set_u8(dst, if c.word(1) == 1 { c.word(0) as u8 } else { 4 });
+        e.mem.set_u32(dst + 4, 0x44444444);
+        e.mem.set_u32(dst + 8, 0x55555555);
+        e.mem.set_u8(src, c.word(0) as u8);
+        e.mem.set_u32(src + 4, 0xff800001);
+        e.mem.set_u32(src + 8, 0x1990);
+        vec![
+            dst,
+            match c.word(1) {
+                2 => dst,
+                3 => 0,
+                _ => src,
+            },
+            c.word(2),
+        ]
+    })
+    .run()
+    .assert_same();
+}
+
+#[test]
+fn location_selects_stored_actor_acquired_or_linked_reference() {
+    Diff::new(entry!(0x0067_f2a0,package_location::resolve_reference(Ptr, Ptr)->Ptr))
+        .family(&FORMS)
+        .family(&leaf::LEAVES)
+        .family(&engine_typed::ai_queries::AI_QUERIES)
+        .translation_calls_plainly(&[0x0067_f390])
+        .goes_by_address(&[0x0056_9b80])
+        .inputs(&[
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 0xff]),
+            Input::Of(&[0, 1, 2]),
+        ])
+        .max_cases(27)
+        .setup(|e, c| {
+            let loc = e.mem.alloc(12);
+            let actor = e.mem.alloc(0x70);
+            let process = e.mem.alloc(8);
+            let vt = e.mem.alloc(0x518);
+            e.mem.set_u32(actor + 0x68, process);
+            e.mem.set_u32(process, vt);
+            e.mem.set_u32(vt + 0x514, 0x00fe_9718);
+            e.mem.set_u8(loc, c.word(0) as u8);
+            if c.word(1) == 1 {
+                e.mem.set_u32(loc + 8, 0x2000);
+                e.mem.set_u32(process + 4, 0x3000);
+                e.mem.set_u32(actor + 4, 0x4000);
+            }
+            e.register(0x00fe_9718, |e, a| e.mem.u32(a[0] + 4).into_ret());
+            e.register(0x0056_9b80, |e, a| {
+                let value = e.mem.u32(a[0] + 4);
+                e.mem.set_u32(a[0] + 4, value + 1);
+                value.into_ret()
+            });
+            vec![
+                loc,
+                if c.word(1) == 2 && !matches!(c.word(0), 4 | 5) {
+                    0
+                } else {
+                    actor
+                },
+            ]
+        })
+        .run()
+        .assert_same();
+}
+
+#[path = "typed_forms/entry_point.rs"]
+mod entry_point;
+
+fn repair_override(e: &mut Engine, args: &[u32]) -> Option<u32> {
+    e.mem.set_u32(args[0] + 0x184, args[1]);
+    match e.mem.u32(args[0] + 0x180) {
+        2 => None,
+        3 => Some(0),
+        _ => Some(args[1]),
+    }
+}
+
+#[test]
+fn repair_lists_perk_and_unique_item_hook() {
+    use engine_core::extend::{Hook, Owner, SiteSlot};
+
+    Diff::new(entry!(0x0047_bb50,shared_queries::repair_compatible(u32, u32)->bool))
+        .family(&FORMS)
+        .family(&leaf::LEAVES)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::ai::AI)
+        .family(&engine_typed::cell_refs::CELL_REFS)
+        .family(&engine_typed::scripts::SCRIPTS)
+        .local_at(0x005e_58f0, 2, 4)
+        .inputs(&[
+            Input::Of(&[0x18, 0x28]),
+            Input::Of(&[0, 1, 2, 3, 4]),
+            Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]),
+        ])
+        .max_cases(120)
+        .setup(|e, c| {
+            let kind = c.word(0);
+            let hook = c.word(1);
+            let case = c.word(2);
+            e.map(0x0101_2000, 0x1000);
+            e.map(0x011d_e000, 0x1000);
+            let candidate = e.mem.alloc(0x190);
+            let other = e.mem.alloc(0x190);
+            e.mem
+                .set_u8(candidate + 4, if case == 5 { 0x19 } else { kind as u8 });
+            e.mem
+                .set_u8(other + 4, if case == 11 { 0x12 } else { kind as u8 });
+            let table = e.mem.alloc(0x98);
+            e.mem.set_u32(candidate, table);
+            e.mem.set_u32(table + 0x94, 0x00fe_9120);
+            e.register_double(0x00fe_9120, move |_, _| (case == 6).into_ret());
+            if case == 2 {
+                let list = e.mem.alloc(0x20);
+                e.mem
+                    .set_u32(other + if kind == 0x18 { 0x160 } else { 0xc0 }, list);
+                e.mem.set_u32(list + 0x18, candidate);
+            }
+            if case == 7 {
+                e.mem.set_u8(candidate + 0x78, 0x40);
+                e.mem.set_u8(candidate + 0x100, 0x80);
+            }
+            if case == 8 {
+                e.mem.set_u8(candidate + 0x78, 0x80);
+                e.mem.set_u32(candidate + 0x15c, 1);
+            }
+            if case == 9 {
+                e.mem.set_u32(candidate + 0x158, 1);
+                e.mem.set_u8(candidate + 0xf4, 1);
+            }
+            let player = entry_point::actor(e, 0x30, None, true, |e, a| {
+                let output = e.mem.u32(a[3]);
+                e.mem.set_u32(output, e.mem.u32(0x011d_ea40));
+                Ret::default()
+            });
+            e.mem.set_u32(0x011d_ea3c, player);
+            e.mem.set_f32(
+                0x011d_ea40,
+                match case {
+                    3 => 0.0,
+                    4 => f32::NAN,
+                    _ => 1.0,
+                },
+            );
+            e.mem.set_u32(candidate + 0x180, hook);
+            if hook != 0 {
+                e.add_hook_user(Hook::CheckUniqueItem, true);
+            }
+            if hook != 1 {
+                e.on_site(SiteSlot::new(Owner::Jip, 0x0047_bbec), repair_override);
+            }
+            vec![
+                match case {
+                    0 => 0,
+                    1 => other,
+                    _ => candidate,
+                },
+                other,
+            ]
+        })
+        .run()
+        .assert_same();
+}

@@ -5536,7 +5536,11 @@ pub fn packagelocation_test_form_type_byte(
 ) -> bool {
     const LIMIT: u32 = 0x15;
     e.mem.set_u8(result.addr(), 0);
-    let reference = e.call(0x0067_f2a0, &args![this, actor]).ptr::<()>();
+    let reference = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f2a0,
+        crate::forms::package_location::resolve_reference(e, this, crate::word_as(actor))
+    );
     if reference.is_null() {
         return false;
     }
