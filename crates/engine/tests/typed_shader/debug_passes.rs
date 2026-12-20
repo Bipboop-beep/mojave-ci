@@ -320,6 +320,7 @@ fn select_target() {
             let table5 = vtable(e, 5);
             e.mem.set_u32(maps, table5);
             e.mem.set_u32(target + 0x30, maps);
+            e.register(slot(5, 0x94), |_, _| 100u32.into_ret());
             e.register(slot(5, 0x98), |_, _| 50u32.into_ret());
             args![this, target].to_vec()
         })

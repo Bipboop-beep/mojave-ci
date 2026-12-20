@@ -188,6 +188,8 @@ fn check(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
         .control_words(super::ROUNDING_BY_THREAD)
         .family_with_doubles(&SHADER)
+        .family_with_doubles(&engine_core::typed::leaf::LEAVES)
+        .family_with_doubles(&engine_typed::process::PROCESS)
         .family_with_doubles(&engine_typed::cell_refs::CELL_REFS)
         .family_with_doubles(&engine_typed::crt::CRT)
         .family_with_doubles(&engine_typed::dispatch::DISPATCH)
