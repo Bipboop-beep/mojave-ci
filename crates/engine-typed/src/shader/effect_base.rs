@@ -24,7 +24,6 @@ const PRIMITIVE_ARRAY_VTABLE: u32 = 0x010b_9d24;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-const MEMORY_MANAGER: u32 = 0x011f_6238;
 // Typed from 00ba3ce0
 pub fn delete_array(e: &mut Engine, this: Ptr<NiTArray>, flags: u32) -> Ptr<NiTArray> {
     let elements = e.get(this, NiTArray::m_pBase);

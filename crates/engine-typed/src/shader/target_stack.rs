@@ -22,9 +22,6 @@ const POINTER_STACK_011FA024: u32 = 0x011f_a024;
 const WATER_SHADER_PROPERTY_CONSTRUCT: u32 = 0x00b6_abb0;
 
 const WATER_COPY_MEMBERS_00B6A6C0: u32 = 0x00b6_a6c0;
-const IMPORT_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-
-const IMPORT_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 
 fn inner_word(e: &Engine, holder: u32) -> u32 {
     let inner = e.mem.u32(holder.wrapping_add(0x10));
@@ -152,16 +149,11 @@ pub fn pop(e: &mut Engine) {
 // Typed from 00b6b100
 pub fn top(e: &mut Engine) -> u32 {
     let count = e.mem.u32(POINTER_STACK_COUNT_011FA020);
-    let (top, made_temporary, temporary) = if count != 0 {
-        let at = POINTER_STACK_COUNT_011FA020.wrapping_add(count.wrapping_mul(4));
-        (e.mem.u32(at), false, 0u32)
-    } else {
-        (0, true, 0u32)
-    };
-    if made_temporary && temporary != 0 {
-        super::bs_shader::release_reference(e, temporary);
+    if count == 0 {
+        return 0;
     }
-    top
+    let at = POINTER_STACK_COUNT_011FA020.wrapping_add(count.wrapping_mul(4));
+    e.mem.u32(at)
 }
 
 // Typed from 00b6b180
