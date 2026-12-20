@@ -2499,7 +2499,11 @@ pub fn bgs_placeable_water_save(e: &mut Engine, this: Ptr) {
         )
     );
     e.with_stack(FRAME_BYTES, |e, block| {
-        e.call(0x0040_19f0, &args![block]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_19f0,
+            crate::forms::unplaced_a_001::stage_data_construct(e, Ptr::new(block))
+        );
         engine_core::typed_call!(
             crate::crt::FAMILY,
             0x0040_1460,

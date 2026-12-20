@@ -929,7 +929,13 @@ fn light_manager_all_sixteen() {
         lm::light_manager_remove_all_lights(Ptr)
     ))
     .family(&SHADER)
-    .goes_by_address(&[MAP_REMOVE_AT, LIST_REMOVE_TAIL, LOCK_ACQUIRE, NI_DELETE])
+    .goes_by_address(&[
+        MAP_REMOVE_AT,
+        LIST_REMOVE_TAIL,
+        LIST_REMOVE_HEAD,
+        LOCK_ACQUIRE,
+        NI_DELETE,
+    ])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, c| {
         setup_tex_light(e);

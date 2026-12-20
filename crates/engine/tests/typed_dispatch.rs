@@ -5620,5 +5620,8 @@ mod object_callbacks;
 mod runtime_objects;
 
 use graph::ni_allocator;
+#[path = "typed_dispatch/unplaced_a_011.rs"]
+mod unplaced_a_011;
+
 #[path = "gamebryo/configure.rs"]
 mod configure;

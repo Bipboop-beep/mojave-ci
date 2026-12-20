@@ -75,6 +75,14 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0047_02f0,
     0x0047_0470,
     0x0090_5820,
+    0x0076_b780,
+    0x0076_b7a0,
+    0x0076_b8a0,
+    0x0076_b900,
+    0x0076_b930,
+    0x0076_bda0,
+    0x007b_52a0,
+    0x007d_6e90,
 ];
 
 /// Every address the native code calls by address (and the translations call): a logging stand-in
@@ -3309,7 +3317,7 @@ fn interface_create_menu_by_class_diff() {
             &[0x00ec_782f],
         )
         .goes_by_address(&[0x00ad_7ae0, 0x0040_37f0])
-        .goes_by_address(&[0x0096_a2d0])
+        .goes_by_address(&[0x0096_a2d0, 0x0076_bda0])
         .max_cases(96)
         .run()
         .assert_same();
@@ -3829,7 +3837,7 @@ fn menu_manager_create_menu_by_class_diff() {
         put_allocator,
     )
     .goes_by_address(&[0x00ad_7ae0, 0x0040_37f0])
-    .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0096_a2d0, 0x0076_bda0])
     .max_cases(192)
     .run()
     .assert_same();
@@ -8803,7 +8811,7 @@ fn stats_menu_status_data_list_new_diff() {
         interface::stats_menu::status_data_list_new(Ptr) -> Ptr
     ))
     .family(&interface::INTERFACE)
-    .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0096_a2d0, 0x0076_bda0])
     .setup(|e, _| {
         // The list's constructor stands in, storing a word the vtable store must follow.
         e.register(0x0096_a2d0, |e, a| {
@@ -9944,6 +9952,7 @@ impl StatsThirdWorlds for Diff {
             &STATS_VARIANTS,
             put_stats_third,
         )
+        .goes_by_address(&[0x007b_52a0])
         .max_calls(calls)
     }
 }
@@ -11763,7 +11772,7 @@ fn map_menu_map_menu_diff() {
         interface::map_menu_p2::map_menu_map_menu(Ptr) -> Ptr
     ))
     .in_map_menu(&[Arg::MapMenu], &[0], 400)
-    .goes_by_address(&[0x00ad_7ae0])
+    .goes_by_address(&[0x00ad_7ae0, 0x0076_b930])
     .run()
     .assert_same();
 }
@@ -12776,7 +12785,13 @@ impl MapWorlds3 for Diff {
         self.in_arena_and(args, CALLEES, &[0x0070_27b0, 0x0070_2680], variants, put)
             // The cell's north rotation and the reference's base type test, which the map's
             // stand-ins answer.
-            .goes_by_address(&[0x0055_5b10, 0x0057_b4b0])
+            .goes_by_address(&[
+                0x0055_5b10,
+                0x0057_b4b0,
+                0x0076_b780,
+                0x0076_b7a0,
+                0x0076_b900,
+            ])
             .max_cases(32)
             .max_calls(calls)
     }
@@ -14640,7 +14655,7 @@ fn barter_menu_fn_0072dc30_diff() {
     .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .in_arena_and(&[Arg::Object, Arg::Word], CALLEES, &[], &[0], put_barter)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0040_1000, 0x004b_71d0, 0x0089_1d70])
+    .goes_by_address(&[0x0040_1000, 0x004b_71d0, 0x0089_1d70, 0x007d_6e90])
     .goes_by_address(&[0x004b_e2d0])
     .max_calls(2000)
     .goes_by_address(&[0x0046_f310])
@@ -15479,7 +15494,7 @@ fn ranges_fn_007617a0_diff() {
         engine_core::entry!(0x0076_17a0, interface::interface_ranges::fn_007617a0(Ptr) -> Ptr),
     )
     .in_arena(&[Arg::Ptr], RANGES_CALLEES, &[])
-    .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0096_a2d0, 0x0076_bda0])
     .run()
     .assert_same();
 }
@@ -15517,7 +15532,7 @@ fn ranges_fn_00784a40_diff() {
         engine_core::entry!(0x0078_4a40, interface::interface_ranges::fn_00784a40(Ptr) -> Ptr),
     )
     .in_arena(&[Arg::Ptr], RANGES_CALLEES, &[])
-    .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0096_a2d0, 0x0076_bda0])
     .run()
     .assert_same();
 }
@@ -15581,7 +15596,7 @@ fn ranges_fn_007a8a10_diff() {
         engine_core::entry!(0x007a_8a10, interface::interface_ranges::fn_007a8a10(Ptr) -> Ptr),
     )
     .in_arena(&[Arg::Ptr], RANGES_CALLEES, &[])
-    .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0096_a2d0, 0x0076_bda0])
     .run()
     .assert_same();
 }

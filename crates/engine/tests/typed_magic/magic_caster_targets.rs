@@ -506,7 +506,7 @@ fn find_targets_applies_the_spell() {
             0,
         ]
     })
-    .goes_by_address(&[0x00a6_d2d0])
+    .goes_by_address(&[0x00a6_d2d0, 0x0040_29d0])
     .run()
     .assert_same();
 }

@@ -90,7 +90,7 @@ pub fn fn_0076bb40(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(MEMBER_CONSTRUCTOR_0077F970, &args![at + 0x198]);
     e.call(MEMBER_CONSTRUCTOR_0041A250, &args![at + 0x1ac]);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at + 0x1c8));
-    fn_0076bda0(e, Ptr::new(at + 0x224));
+    e.call(0x0076_bda0, &args![at + 0x224]);
     e.call(MEMBER_CONSTRUCTOR_0096A2D0, &args![at + 0x258]);
     e.call(MEMBER_CONSTRUCTOR_0096A2D0, &args![at + 0x264]);
     e.call(MEMBER_CONSTRUCTOR_0096A2D0, &args![at + 0x26c]);

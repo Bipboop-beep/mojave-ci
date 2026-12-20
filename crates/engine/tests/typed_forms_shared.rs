@@ -3324,7 +3324,7 @@ fn fs_00591740_compares_the_music_type() {
 fn fs_00591b70_constructs_the_radiation_stage() {
     Diff::new(entry!(0x0059_1b70, fallout_shared::construct_radiation_stage(u32) -> u32))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0048_3370])
+        .goes_by_address(&[0x0048_3370, 0x0040_19f0, 0x0040_1b20])
         .setup(|e, _| {
             e.register(0x0048_3370, |e, a| {
                 e.mem.set_u32(a[0] + 0x30, 3);
@@ -3515,7 +3515,7 @@ fn fs_00592010_inserts_by_threshold() {
         fallout_shared::insert_radiation_stage(u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030, 0x0050_0940])
+    .goes_by_address(&[0x0040_1030, 0x0040_24e0, 0x0050_0940])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let listed: &[u32] = if case.word(0) == 2 {
@@ -3540,7 +3540,7 @@ fn fs_00592110_removes_a_listed_stage() {
         fallout_shared::remove_radiation_stage(u32)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0040_1030, 0x0040_24e0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let stages = f29_stages(e, &[900, 500, 100]);

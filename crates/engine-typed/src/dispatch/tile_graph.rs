@@ -78,8 +78,6 @@ const VALUE_DESTROY: u32 = 0x00a0_9330;
 
 const VALUE_CALCULATE_VALUE: u32 = 0x00a0_9410;
 
-const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
-
 const LIST_REMOVE_ALL: u32 = 0x004e_d900;
 
 const DIRTY_TILES_LIST: u32 = 0x011f_3318;
@@ -3199,7 +3197,11 @@ pub fn release(e: &mut Engine, this: Ptr<Tile>) {
 
     let children = this.at(Tile::xChildren);
     while e.get(children, NiTPointerList::m_uiCount) != 0 {
-        let child = e.call(LIST_REMOVE_HEAD, &args![children]).u32();
+        let child = typed_call!(
+            FAMILY,
+            0x007b_5390,
+            super::unplaced_a_011::list_pop_head(e, crate::word_as(children))
+        );
         if child != 0 {
             e.vcall(child, 0, &args![1u32]);
         }
@@ -4842,7 +4844,11 @@ pub fn get_next_dirty_tile(e: &mut Engine, remove: bool) -> Ptr<Tile> {
     let tile: Ptr<Tile> = if e.mem.u32(DIRTY_TILES_LIST + 8) == 0 {
         Ptr::NULL
     } else if remove {
-        let tile: Ptr<Tile> = e.call(LIST_REMOVE_HEAD, &args![DIRTY_TILES_LIST]).ptr();
+        let tile: Ptr<Tile> = Ptr::new(typed_call!(
+            FAMILY,
+            0x007b_5390,
+            super::unplaced_a_011::list_pop_head(e, Ptr::new(DIRTY_TILES_LIST))
+        ));
         if !tile.is_null() {
             let flags = e.get(tile, Tile::uiFlags);
             e.set(tile, Tile::uiFlags, flags & !FLAG_DIRTY);

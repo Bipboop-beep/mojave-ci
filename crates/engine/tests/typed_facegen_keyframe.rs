@@ -61,6 +61,7 @@ impl Keyframes for Diff {
     fn keyframes(self) -> Diff {
         self.family(&facegen::FACEGEN)
             .family(&leaf::LEAVES)
+            .goes_by_address(&[LIST_ITEM])
             .allow_nan_payloads()
             .max_cases(160)
             .max_calls(20_000)

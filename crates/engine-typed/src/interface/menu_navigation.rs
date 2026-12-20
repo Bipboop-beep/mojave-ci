@@ -2537,12 +2537,20 @@ pub fn hudmainmenu_update_in_order(
         )
     );
     if priority == 0 {
-        e.call(0x0076_baa0, &args![update]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0076_baa0,
+            crate::dispatch::unplaced_a_011::hud_list_insert_alt_and_sort(e, update)
+        );
     } else {
         if !((1..=LIMIT).contains(&priority)) {
             e.call(0x005b_5e40, &args![ARGUMENT_3, RECORD_3, priority]);
         }
-        e.call(0x0076_bad0, &args![update]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0076_bad0,
+            crate::dispatch::unplaced_a_011::hud_list_insert_and_sort(e, update)
+        );
     }
 }
 
@@ -3788,7 +3796,11 @@ pub fn message_menu_do_key(e: &mut Engine, this: Ptr, key: u32) -> bool {
         return true;
     }
     if key == LIMIT_2 {
-        let item = e.call(0x007d_6e90, &args![list]).u32();
+        let item = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007d_6e90,
+            crate::dispatch::unplaced_a_011::vcall_slot_14_zero_zero(e, Ptr::new(list))
+        );
         e.vcall(this.addr(), SLOT_2, &args![u32::MAX, item]);
         return true;
     }

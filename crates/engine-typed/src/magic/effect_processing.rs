@@ -801,7 +801,15 @@ pub fn bstempeffectdebris_read_global(e: &mut Engine) {
             );
             excess = excess.wrapping_sub(1);
         }
-        node = e.call(0x007b_5300, &args![DEBRIS_LIST, node]).u32();
+        node = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5300,
+            crate::dispatch::unplaced_a_011::list_node_item(
+                e,
+                Ptr::new(DEBRIS_LIST),
+                Ptr::new(node)
+            )
+        );
     }
 }
 

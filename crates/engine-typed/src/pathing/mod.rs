@@ -164,6 +164,7 @@ pub mod tasklet;
 pub mod teleport;
 pub mod teleport_door;
 pub mod triangle;
+pub mod unplaced_a_011;
 pub mod unplaced_a_012;
 pub mod virtual_node;
 
@@ -2509,6 +2510,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x006a_6b70, navmesh_search::run_search(Ptr<navmesh_search::NavMeshSearch>, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool),
     ];
     entries.extend(path_messages::funcs());
+    entries.extend(unplaced_a_011::funcs());
     entries.extend(unplaced_a_012::funcs());
     entries
 }

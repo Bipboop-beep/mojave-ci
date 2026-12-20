@@ -85,7 +85,7 @@ fn array_size(e: &mut Engine, array: u32) -> u32 {
 }
 
 /// `BSSimpleArray::operator[]`: the address of element `index`.
-fn array_at(e: &mut Engine, array: u32, index: u32) -> u32 {
+pub(crate) fn array_at(e: &mut Engine, array: u32, index: u32) -> u32 {
     typed_call!(
         leaf::FAMILY,
         0x0087_7a30,

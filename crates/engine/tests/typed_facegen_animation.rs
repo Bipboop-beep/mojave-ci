@@ -192,6 +192,7 @@ impl Faces for Diff {
             .family(&scene::SCENE)
             .family(&multibound::MULTIBOUND)
             .family(&engine_typed::interface::INTERFACE)
+            .family_with_doubles(&engine_typed::forms::FORMS)
             // `Update`'s stack local (`006815c0` answers its `this`): the typed version has none.
             .ignore_calls(&[0x0068_15c0])
             .allow_nan_payloads()
@@ -331,11 +332,11 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x004a_1a30, |_, _| Ret::default());
     e.register(0x0043_8170, |_, a| ret(a[0] ^ 0x10));
-    e.register(0x004b_9900, |_, _| Ret::default());
+    e.register_double(0x004b_9900, |_, _| Ret::default());
     // A setting's float; `RandomFloat` (three quarters of the way); the chance test (every other
     // call); the random number and the points' compares.
     e.register(0x0045_0410, |e, a| st0(f64::from(e.mem.f32(a[0] + 4))));
-    e.register(0x0047_6b70, |_, a| {
+    e.register_double(0x0047_6b70, |_, a| {
         let (min, max) = (f32::from_bits(a[0]), f32::from_bits(a[1]));
         st0(f64::from(min) * 0.25 + f64::from(max) * 0.75)
     });
@@ -362,21 +363,9 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0], next);
         ret(next)
     });
-    // The list's node helpers: the head's element address, remove-head, add-to-tail.
-    e.register(0x007b_5370, head_element);
-    e.register(0x007b_5390, |e, a| {
-        let head = e.mem.u32(a[0]);
-        let next = e.mem.u32(head);
-        e.mem.set_u32(a[0], next);
-        if next == 0 {
-            e.mem.set_u32(a[0] + 4, 0);
-        } else {
-            e.mem.set_u32(next + 4, 0);
-        }
-        let count = e.mem.u32(a[0] + 8);
-        e.mem.set_u32(a[0] + 8, count.wrapping_sub(1));
-        ret(e.mem.u32(head + 8))
-    });
+    // Node pool globals for `007b5390` -> `004a49e0` -> `0045cee0`.
+    e.map(0x011c_5000, 0x1000);
+    // The list's add-to-tail helper (`007b5370` and `007b5390` are native in `dispatch`).
     e.register(0x004e_d8c0, |e, a| {
         let element = e.mem.u32(a[1]);
         push(e, a[0], element);
@@ -386,10 +375,6 @@ fn stand_ins(e: &mut Engine) {
 
 fn points_equal(e: &Engine, a: &[u32]) -> bool {
     (0..3).all(|i| e.mem.f32(a[0] + 4 * i) == e.mem.f32(a[1] + 4 * i))
-}
-
-fn head_element(e: &mut Engine, a: &[u32]) -> Ret {
-    ret(e.mem.u32(a[0]) + 8)
 }
 
 /// A keyframe at `k`: the class's vtable, `kind`, `time`, `count` weights of the pattern.

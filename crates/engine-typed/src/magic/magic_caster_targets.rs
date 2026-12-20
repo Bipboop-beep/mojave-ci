@@ -47,7 +47,6 @@ const TEXT_SPECIAL_IDLE_AREA_EFFECT: u32 = 0x0102_054c;
 const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 const GET_ASSOCIATED_SKILL: u32 = 0x0040_65e0;
 const IS_VALID_EFFECT_FOR_ENCHANTMENT: u32 = 0x0040_9720;
-const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const DURATION_ONLY: u32 = 0x0064_8810;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
@@ -500,7 +499,15 @@ pub fn magic_caster_find_targets(
                     7 => 'alchemy: {
                         if !jip_alchemy_skills(e, alchemy, active, actor, effectiveness) {
                             if alchemy != 0
-                                && e.call(ALCHEMY_HAS_FLAG, &args![alchemy, 4u32]).bool()
+                                && typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x0040_29d0,
+                                    crate::forms::unplaced_a_001::alchemy_item_has_flag(
+                                        e,
+                                        Ptr::new(alchemy),
+                                        4
+                                    )
+                                ) != 0
                             {
                                 alchemy_adjust(
                                     e,
@@ -511,7 +518,15 @@ pub fn magic_caster_find_targets(
                                 );
                             }
                             if alchemy != 0
-                                && e.call(ALCHEMY_HAS_FLAG, &args![alchemy, 2u32]).bool()
+                                && typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x0040_29d0,
+                                    crate::forms::unplaced_a_001::alchemy_item_has_flag(
+                                        e,
+                                        Ptr::new(alchemy),
+                                        2
+                                    )
+                                ) != 0
                             {
                                 let item = typed_call!(
                                     leaf::FAMILY,
@@ -540,7 +555,17 @@ pub fn magic_caster_find_targets(
                                 }
                             }
                         }
-                        if alchemy != 0 && e.call(ALCHEMY_HAS_FLAG, &args![alchemy, 2u32]).bool() {
+                        if alchemy != 0
+                            && typed_call!(
+                                crate::forms::FAMILY,
+                                0x0040_29d0,
+                                crate::forms::unplaced_a_001::alchemy_item_has_flag(
+                                    e,
+                                    Ptr::new(alchemy),
+                                    2
+                                )
+                            ) != 0
+                        {
                             let item =
                                 typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, active));
                             if engine_core::abi::RetVal::into_ret(typed_call!(

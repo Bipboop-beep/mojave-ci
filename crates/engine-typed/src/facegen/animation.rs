@@ -124,7 +124,6 @@ const NI_FREE: u32 = 0x00aa_1460;
 /// The class's constructor (`00649680`), the lists' destructor (`004a1a30`), `NiExtraData`'s
 /// destructor (`00a7b300`).
 const CONSTRUCT: u32 = 0x0064_9680;
-const LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 /// `00653dc0` (cdecl `(values, count, flag)`): fills a float array.
 const FILL_VALUES: u32 = 0x0065_3dc0;
@@ -987,7 +986,11 @@ fn delete_list_keyframes(e: &mut Engine, list: u32) {
     let mut keyframe = e.mem.u32(element);
     while keyframe != 0 {
         e.vcall(keyframe, KF_DELETE, &args![1u32]);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5390,
+            crate::dispatch::unplaced_a_011::list_pop_head(e, Ptr::new(list))
+        );
         keyframe = list_head(e, list);
     }
 }
@@ -1863,7 +1866,11 @@ pub fn update_keyframe_list(e: &mut Engine, seconds: f32, list: Ptr, current: Pt
         let its_time = e.vcall(keyframe, KF_GET_TIME, &[]).st0;
         let rest = x87_store32(x87_sub(own_time, its_time));
         e.vcall(current, KF_SET_TIME, &args![x87_quiet_bits(rest)]);
-        e.call(LIST_REMOVE_HEAD, &args![list]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_5390,
+            crate::dispatch::unplaced_a_011::list_pop_head(e, Ptr::new(list))
+        );
         e.vcall(keyframe, KF_DELETE, &args![1u32]);
         keyframe = list_head(e, list);
     }

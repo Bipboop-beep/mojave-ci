@@ -295,8 +295,6 @@ const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
-const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
-const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
 const AUDIO: u32 = 0x011f_6d98;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
@@ -459,7 +457,11 @@ pub fn map_menu_map_menu(e: &mut Engine, this: Ptr) -> Ptr {
     let at = this.addr();
     menu_manager::menu_base(e, at);
     e.mem.set_u32(at, VTABLE);
-    e.call(SOUND_LIST_CONSTRUCT, &args![at.wrapping_add(SOUNDS)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0076_b930,
+        crate::dispatch::unplaced_a_011::chain_node_construct(e, Ptr::new(at.wrapping_add(SOUNDS)))
+    );
     typed_call!(
         super::FAMILY,
         0x007a_1a70,
@@ -612,7 +614,11 @@ pub fn fn_00796a80(e: &mut Engine, this: Ptr) {
         0x007a_1aa0,
         map_menu::fn_007a1aa0(e, Ptr::new(at.wrapping_add(SUBTITLES)))
     );
-    e.call(SOUND_LIST_DESTRUCT, &args![at.wrapping_add(SOUNDS)]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        0x0076_b8a0,
+        crate::dispatch::unplaced_a_011::chain_node_destruct(e, Ptr::new(at.wrapping_add(SOUNDS)))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a1_c520,

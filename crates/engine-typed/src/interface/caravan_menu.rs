@@ -119,7 +119,6 @@ const CAPS_FORM_ID: u32 = 0xf;
 /// (`00a1f810`), the last slot of an array (`006f2270`), and a list's head removal and delete
 /// (`007a2ca0`, `004702f0`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const ARRAY_LAST_SLOT: u32 = 0x006f_2270;
 /// `pCamera` (`011d91a8`): cleared by the destructor.
 const CAMERA_POINTER: u32 = 0x011d_91a8;
 /// The table model's path (`010712d4`).
@@ -522,7 +521,11 @@ fn release_formatted_model(e: &mut Engine, buffer: u32, words: &[u32]) {
 /// `00753140` removes it) while its size is above 0.
 fn empty_pointer_array(e: &mut Engine, array: u32) {
     while array_size(e, array) > 0 {
-        let last = e.call(ARRAY_LAST_SLOT, &args![array]).u32();
+        let last = typed_call!(
+            crate::pathing::FAMILY,
+            0x006f_2270,
+            crate::pathing::unplaced_a_011::array_last_element(e, Ptr::new(array))
+        );
         e.mem.u32(last);
         typed_call!(super::FAMILY, 0x0075_3140, fn_00753140(e, Ptr::new(array)));
     }

@@ -21480,7 +21480,6 @@ fn sm_dtor_d220() {
             e.register(0x0076_b610, |_, _| ret(0));
             e.register(0x009a_4320, |_, _| Ret::default());
             e.register(0x00aa_5610, |_, _| Ret::default());
-            e.register(0x006e_d510, |_, _| Ret::default());
             e.register(0x0040_1030, |_, _| Ret::default());
             for body in [
                 0x006f_25b0u32,
@@ -21519,7 +21518,7 @@ fn sm_element_delete_ed4e0() {
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x006e_d510, |_, _| Ret::default());
+        e.register(0x006f_25d0, |_, _| Ret::default());
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![e.mem.alloc(0x20), case.word(1)]
     })
@@ -32607,11 +32606,6 @@ fn solver_stubs(e: &mut Engine) {
     for addr in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
         e.register(addr, |_, _| Ret::default());
     }
-    // The path builder's build and the smoother's smooth answer from the case's second word.
-    e.register_double(0x006e_d530, |e, a| {
-        log(e, 0x6ed530, a[0]);
-        ret(0)
-    });
     e.register_double(0x006d_d0d0, |e, a| {
         log(e, 0x6dd0d0, a[0]);
         ret(a[0])
@@ -38603,9 +38597,7 @@ fn pb26_builder(
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18))); // first loaded
                                                                  // last current node
     e.register(0x0071_7e50, |_, a| ret(a[0] + 4)); // node location
-    e.register(0x006f_2270, |e, a| {
-        ret(e.mem.u32(a[0] + 4) + 4 * (e.mem.u32(a[0] + 8) - 1))
-    }); // last word
+                                                   // `006f2270` (last word) is native in `pathing` and calls `00877a30` (`leaf`).
     e.register(0x0076_b610, |e, a| ret(u32::from(e.mem.u32(a[0] + 8) == 0))); // is empty
                                                                               // location element
                                                                               // `006cf1b0` (the location append) runs for real: its translation reaches `006e8f40`
@@ -38643,10 +38635,6 @@ fn pb26_search(e: &mut Engine, found: u32) {
     for addr in [0x00aa_53f0, 0x006f_2630, 0x006f_2750, 0x006f_2510] {
         e.register(addr, |_, _| Ret::default());
     }
-    e.register_double(0x006e_d530, |_, _| ret(1)); // PATH_SMOOTHER_RUN
-                                                   // POV_SMOOTHER_RUN
-                                                   // TELEPORT_DOOR_SEARCH_BUILD_NODE_PATH
-                                                   // NAVMESH_SEARCH_RUN
     e.register(0x0073_cb80, |_, _| ret(1)); // REQUEST_BYTE_98
                                             // REQUEST_BYTE_A4
     e.register(0x0050_5c00, |_, _| ret(0)); // REQUEST_BYTE_99
@@ -64677,5 +64665,7 @@ fn navmesh_search_run_search_fills_start_and_goal_and_builds_the_path() {
 
 #[path = "typed_pathing/path_messages.rs"]
 mod path_messages;
+#[path = "typed_pathing/unplaced_a_011.rs"]
+mod unplaced_a_011;
 #[path = "typed_pathing/unplaced_a_012.rs"]
 mod unplaced_a_012;

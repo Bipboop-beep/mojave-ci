@@ -212,7 +212,6 @@ const DELETE_OPTION_CALLBACK: u32 = 0x007c_e970;
 const RESET_OPTIONS_CALLBACK: u32 = 0x007c_fdc0;
 const SET_KEY_LABEL_CALLBACK: u32 = 0x007c_fe40;
 const APPLY_USER_OPTIONS: u32 = 0x007d_3aa0;
-const SAVE_LOAD_LIST_FIRST_TILE: u32 = 0x007d_6e90;
 const SAVE_LOAD_LIST_REMOVE_TILE: u32 = 0x007d_8040;
 const SAVE_LOAD_LIST_REMOVE_AT: u32 = 0x007d_80f0;
 const SAVE_LOAD_LIST_DATA_AT: u32 = 0x007d_86c0;
@@ -381,7 +380,6 @@ const PLAY_MENU_SOUND: u32 = 0x0071_7280;
 const POINTER_LIST_ADD: u32 = 0x004e_d8c0;
 const POINTER_LIST_ADD_TAIL: u32 = 0x004e_d8c0;
 const POINTER_LIST_REMOVE_ALL: u32 = 0x004e_d900;
-const POINTER_LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const POINTER_LIST_REMOVE_TAIL: u32 = 0x004e_df00;
 const POINTS_FORMAT_SETTING_0: u32 = 0x011d_1d48;
 const POINTS_FORMAT_SETTING_1: u32 = 0x011d_2a00;
@@ -457,8 +455,6 @@ const SOUNDS: u32 = 0x12c;
 const SOUNDS_TO_PLAY: u32 = 0x011d_9604;
 const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
 const SOUND_ID_CLICK: u32 = 0xfcb;
-const SOUND_LIST_ADD: u32 = 0x0076_b6a0;
-const SOUND_LIST_CLEAR: u32 = 0x0076_b7a0;
 const SOURCE_FILE_NAME: u32 = 0x0107_6db0;
 const STACKING_TYPE_ONE: u32 = 0x0107_04f0;
 const STACKING_TYPE_TWO: u32 = 0x0107_04e8;
@@ -477,7 +473,6 @@ const STRING_COPY_NARROW: u32 = 0x0040_6d00;
 const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const STRING_SPRINTF: u32 = 0x0040_6f60;
-const STRING_UPDATE: u32 = 0x007b_52a0;
 const TAG_SKILL_SETTING: u32 = 0x011c_d6c0;
 const TERMINAL_HACK_LOCK_LEVEL: u32 = 0x0050_11a0;
 const TERMINAL_LOCK_OUT: u32 = 0x0050_1930;
@@ -3219,7 +3214,11 @@ pub fn terminal_destructor(e: &mut Engine, this: Ptr<HackingMenu>) {
             0x0076_b610,
             crate::scene::helpers::word_8_is_zero(e, crate::word_as(list))
         ) {
-            let tile = e.call(POINTER_LIST_REMOVE_HEAD, &args![list]).u32();
+            let tile = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x007b_5390,
+                crate::dispatch::unplaced_a_011::list_pop_head(e, Ptr::new(list))
+            );
             delete_object(e, tile);
         }
     }
@@ -4806,7 +4805,11 @@ pub fn highlight_hovered_word(e: &mut Engine, this: Ptr<HackingMenu>) {
                 engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ad_8d10, crate::bs_audio::handle::release(e,crate::word_as(handle)));
                 sound = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, sound));
             }
-            e.call(SOUND_LIST_CLEAR, &args![SOUNDS_TO_PLAY]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0076_b7a0,
+                crate::dispatch::unplaced_a_011::chain_node_clear(e, Ptr::new(SOUNDS_TO_PLAY))
+            );
             let mut left = engine_core::typed_call!(crate::forms::FAMILY, 0x0044_a670, crate::forms::debug_string::text_length(e, crate::word_as(buffer)));
             loop {
                 let before = left;
@@ -4817,7 +4820,15 @@ pub fn highlight_hovered_word(e: &mut Engine, this: Ptr<HackingMenu>) {
                 e.with_stack(0xc, |e, handle| {
                     let manager = engine_core::typed_call!(crate::audio::FAMILY, 0x00ad_9060, crate::audio::bsaudiomanager::bs_audio_manager_q_instance(e)).addr();
                     engine_core::typed_call!(crate::bs_audio::FAMILY, 0x00ae_5680, crate::bs_audio::bsaudiomanager::bs_audio_manager_get_sound_handle_by_name(e,crate::word_as(manager),crate::word_as(handle),crate::word_as(TYPING_SOUND),crate::word_as(0x121u32)));
-                    e.call(SOUND_LIST_ADD, &args![SOUNDS_TO_PLAY, handle]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x0076_b6a0,
+                        crate::dispatch::unplaced_a_011::hacking_chain_push_and_assign(
+                            e,
+                            Ptr::new(SOUNDS_TO_PLAY),
+                            crate::word_as(handle)
+                        )
+                    );
                     if left != 0 {
                         let interval = engine_core::typed_call!(crate::facegen::FAMILY, 0x0044_edb0, crate::facegen::keyframe::word_at_10(e, crate::word_as(base + ENTRY_TEXT)));
                         let delay = x87_mul(
@@ -7226,14 +7237,22 @@ pub fn start_create_menu_elements(e: &mut Engine) {
             crate::game_update::readers::setting_string(e, crate::word_as(SETTING_STRING_A))
         );
         engine_core::typed_call!(crate::magic::FAMILY, 0x004037f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(STRING_A), crate::word_as(text), crate::word_as(0u32)); registers STRING_A, text, 0u32);
-        e.call(STRING_UPDATE, &args![STRING_A]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_52a0,
+            crate::dispatch::unplaced_a_011::bs_string_to_upper(e, Ptr::new(STRING_A))
+        );
         let text = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0040_3df0,
             crate::game_update::readers::setting_string(e, crate::word_as(SETTING_STRING_B))
         );
         engine_core::typed_call!(crate::magic::FAMILY, 0x004037f0, crate::magic::effect_processing::bs_string_set(e, crate::word_as(STRING_B), crate::word_as(text), crate::word_as(0u32)); registers STRING_B, text, 0u32);
-        e.call(STRING_UPDATE, &args![STRING_B]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007b_52a0,
+            crate::dispatch::unplaced_a_011::bs_string_to_upper(e, Ptr::new(STRING_B))
+        );
     }
     {
         let parameters = args![];
@@ -9654,13 +9673,25 @@ pub fn delete_highlighted_save(e: &mut Engine) {
             ],
         );
         let menu = start_menu_global(e);
-        let tile = e.call(SAVE_LOAD_LIST_FIRST_TILE, &args![menu.byte_add(0x174)]).u32();
+        let tile = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x007d_6e90,
+            crate::dispatch::unplaced_a_011::vcall_slot_14_zero_zero(
+                e,
+                crate::word_as(menu.byte_add(0x174))
+            )
+        );
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(START_TRAIT_STRING), crate::word_as(buffer), 1u8); words tile, START_TRAIT_STRING, buffer, 1u32);
     });
     let menu = start_menu_global(e);
-    let tile = e
-        .call(SAVE_LOAD_LIST_FIRST_TILE, &args![menu.byte_add(0x174)])
-        .u32();
+    let tile = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x007d_6e90,
+        crate::dispatch::unplaced_a_011::vcall_slot_14_zero_zero(
+            e,
+            crate::word_as(menu.byte_add(0x174))
+        )
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_7530,
