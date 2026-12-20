@@ -14,8 +14,11 @@ use engine_core::{typed_call, AbiFn, Engine, Ptr};
 use crate::{animation, scene};
 
 pub mod atmosphere;
+pub mod climate;
 pub mod clouds;
 pub mod colors;
+pub mod fog;
+pub mod hdr;
 pub mod layout;
 pub mod moon;
 pub mod palette;
@@ -29,6 +32,8 @@ pub mod skytexturemanager;
 pub mod stars;
 pub mod state;
 pub mod sun;
+pub mod transition;
+pub mod weather_audio;
 pub mod weather_fields;
 pub mod wind;
 
@@ -85,7 +90,3 @@ pub(crate) fn pointer_make(e: &mut Engine, slot: u32) -> Ptr {
         animation::queued::pointer_init(e, Ptr::new(slot), Ptr::new(0))
     )
 }
-pub mod fog;
-pub mod hdr;
-pub mod transition;
-pub mod weather_audio;

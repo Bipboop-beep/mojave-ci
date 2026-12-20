@@ -966,7 +966,7 @@ pub fn sky_update(e: &mut Engine, this: Ptr<Sky>, delta: f32) {
             e.call(0x0063_b0a0, &args![this, delta]);
             return;
         }
-        fn_0063ca20(e, this);
+        e.call(0x0063_ca20, &args![this]);
         let world_flag: u32 = e.global(WORLD_STATE_POINTER);
         if e.call(WORLD_STATE_FLAG, &args![world_flag]).bool() {
             let flags = e.get(this, Sky::uiFlags);

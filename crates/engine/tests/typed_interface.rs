@@ -7442,6 +7442,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0063_c52c, "sky"),
         (0x0063_c918, "sky"),
         (0x0063_d4f5, "sky"),
+        (0x0063_e705, "sky"),
         (0x0063_f385, "sky"),
         (0x0063_f3f7, "sky"),
         (0x0040_f9d7, "cell_refs"),

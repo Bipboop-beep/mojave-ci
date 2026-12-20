@@ -714,7 +714,7 @@ pub fn set_mode(e: &mut Engine, sky: u32, mode: u32) {
     let old = e.mem.u32(sky + 0xf8);
     match (old, mode) {
         (0 | 1 | 4, 2 | 3) => {
-            e.call(0x0063_e2f0, &args![sky]);
+            typed_call!(FAMILY, 0x0063_e2f0, super::climate::load(e, sky));
             let clouds = e.mem.u32(sky + 0x2c);
             if clouds != 0 {
                 typed_call!(
@@ -748,7 +748,7 @@ pub fn set_mode(e: &mut Engine, sky: u32, mode: u32) {
     typed_call!(FAMILY, 0x0063_ef20, super::hdr::update(e, sky));
 }
 
-fn timed(e: &mut Engine, line: u32, work: impl FnOnce(&mut Engine)) {
+pub(super) fn timed(e: &mut Engine, line: u32, work: impl FnOnce(&mut Engine)) {
     e.with_stack(8, |e, guard| {
         typed_call!(
             crate::scene::FAMILY,
@@ -885,6 +885,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0063_a3f0, set_mode(u32, u32)),
         entry!(0x0063_d040,word_at_14(u32)->u32),
         entry!(0x0063_d1d0, super::transition::update(u32)),
+        entry!(0x0063_ca20, super::climate::rebuild(u32)),
+        entry!(0x0063_e2f0, super::climate::load(u32)),
         entry!(0x0063_ef20, super::hdr::update(u32)),
         entry!(0x0063_d5e0, super::weather_audio::update(u32)),
         entry!(0x0063_ddb0, add_sounds(u32, u32)),
