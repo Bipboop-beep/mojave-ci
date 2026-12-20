@@ -735,6 +735,36 @@ fn initialize() {
 }
 #[test]
 fn get_shader() {
+    for (index, creator) in [
+        (2u32, 0x00ba_cf00),
+        (3, 0x00bd_5920),
+        (5, 0x00bd_2e70),
+        (6, 0x00bb_2c00),
+        (7, 0x00b8_0e70),
+        (8, 0x00bb_6e30),
+        (9, 0x00bd_23f0),
+        (0xa, 0x00b8_a390),
+        (0xd, 0x00bd_14b0),
+        (0xe, 0x00bc_fb00),
+        (0xf, 0x00bc_d680),
+        (0x10, 0x00bc_c0a0),
+        (0x11, 0x00b8_6de0),
+        (0x18, 0x00ba_58b0),
+        (0x19, 0x00bc_10e0),
+        (0x1a, 0x00bc_4af0),
+        (0x1e, 0x00bb_0660),
+        (0x20, 0x00bc_ae90),
+        (0x21, 0x00bc_93c0),
+    ] {
+        check(entry!(0x00b5_5560, manager::get_shader(u32) -> Ptr))
+            .setup(move |e, _| {
+                shader_rig(e);
+                e.register_double(creator, move |_, _| (0x5000 + index).into_ret());
+                vec![index]
+            })
+            .run()
+            .assert_same();
+    }
     check(entry!(0x00b5_5560, manager::get_shader(u32) -> Ptr))
         .setup(|e, _| {
             shader_rig(e);

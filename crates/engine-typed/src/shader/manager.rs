@@ -384,12 +384,12 @@ fn release_object_011f9498(e: &mut Engine, object: u32) {
 fn create_shader(e: &mut Engine, index: u32) -> Option<u32> {
     let shader = match index {
         1 => return Some(e.call(0x00b7_a380, &args![]).u32()),
-        2 => return Some(e.call(0x00ba_cf00, &args![]).u32()),
+        2 => typed_call!(FAMILY, 0x00ba_cf00, super::grass_programs::create(e)),
         3 => typed_call!(FAMILY, 0x00bd_5920, super::lod_passes::create(e)),
         5 => typed_call!(FAMILY, 0x00bd_2e70, super::frond::create(e)),
-        6 => return Some(e.call(0x00bb_2c00, &args![]).u32()),
+        6 => typed_call!(FAMILY, 0x00bb_2c00, super::leaf_programs::create(e)),
         7 => typed_call!(FAMILY, 0x00b8_0e70, super::splatter::create(e)),
-        8 => return Some(e.call(0x00bb_6e30, &args![]).u32()),
+        8 => typed_call!(FAMILY, 0x00bb_6e30, super::tree_programs::create(e)),
         9 => typed_call!(FAMILY, 0x00bd_23f0, super::debug_passes::create(e)),
         0xa => typed_call!(FAMILY, 0x00b8_a390, super::sky_programs::create(e)),
         0xd => typed_call!(FAMILY, 0x00bd_14b0, super::materials::create_hair(e)),
