@@ -3154,7 +3154,11 @@ pub fn fn_009bbef0(
                         crate::game_update::readers::weight_mode_one(e, crate::word_as(player))
                     ));
                     let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-                    let weight = to_float(e.call(0x0048_ebc0, &args![form, u32::from(flag)]).f64());
+                    let weight = to_float(engine_core::typed_call!(
+                        crate::forms::FAMILY, 0x0048_ebc0,
+                        crate::forms::record_values::form_weight(e, crate::word_as(form), crate::word_as(u32::from(flag)));
+                        registers form, u32::from(flag)
+                    ).f64());
                     let limit = setting_float(e, SETTING_ROCKIT_WEIGHT);
                     let clamped = f64::from(typed_call!(
                         crate::draw_f::FAMILY,

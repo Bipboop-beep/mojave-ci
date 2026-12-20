@@ -923,7 +923,11 @@ pub fn tescontainer_query_absolute_value(e: &mut Engine, this: Ptr, flag: u8) ->
             crate::dispatch::methods::object_get_2(e, crate::word_as(count))
         );
         let object = e.mem.u32(item + FIELD_4);
-        let weight = e.call(0x0048_ebc0, &args![object, u32::from(flag)]).f64();
+        let weight = engine_core::typed_call!(
+            crate::forms::FAMILY, 0x0048_ebc0,
+            crate::forms::record_values::form_weight(e, crate::word_as(object), crate::word_as(u32::from(flag)));
+            registers object, u32::from(flag)
+        ).f64();
         let count = i32::from_ne_bytes(count.to_ne_bytes());
         total = if float_precision() {
             add_weighted_count::<Main24>(total, weight, count)
@@ -4980,6 +4984,7 @@ pub fn tessaveloadgame_get_slot(e: &mut Engine, this: Ptr, key: u8, value_out: P
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0048_ebc0,form_weight(Ptr,u8)->f32),
         entry!(0x0044_f770, add_setting(Ptr, u32)),
         entry!(0x0044_f890, setting_viewer_strings(Ptr,u32)->i32),
         entry!(0x0044_f950, query_object_check(Ptr) -> u8),
@@ -5077,4 +5082,44 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0086_3a60, tessaveloadgame_initialize_slot(Ptr, u8, u32)),
         entry!(0x0086_3b40, tessaveloadgame_get_slot(Ptr, u8, Ptr) -> bool),
     ]
+}
+
+// Typed from 0048ebc0
+/// Weight components occupy different offsets by form type. Ammo has a separate
+/// base weight, used only when requested and nonzero.
+pub fn form_weight(e: &mut Engine, form: Ptr, use_ammo: u8) -> f32 {
+    use engine_core::x87::{x87_load32, x87_quiet, x87_store32};
+    let kind = if form.is_null() {
+        0
+    } else {
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170,
+            crate::dispatch::form_words::byte_at_4(e, form); registers form)
+        .u32()
+    };
+    let mut base = 0.0f32;
+    let field = match kind {
+        0x18 | 0x1a => form.byte_add(0x60),
+        0x19 | 0x28 => form.byte_add(0x8c),
+        0x1b => form.byte_add(0x74),
+        0x1d | 0x1e => form.byte_add(0x84),
+        0x1f | 0x2e | 0x32 | 0x67 => form.byte_add(0x7c),
+        0x2f => form.byte_add(0x94),
+        _ => {
+            if kind == 0x29 && use_ammo != 0 {
+                let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_ee50,
+                    super::component_parts::float_at_b8(e, form.addr()); registers form.addr());
+                base = f32::from_bits(x87_store32(value.f64()));
+            }
+            Ptr::new(0)
+        }
+    };
+    if x87_load32(base.to_bits()) != e.global::<f64>(0x0101_2060) {
+        return x87_quiet(base);
+    }
+    if field.is_null() {
+        return x87_quiet(e.global::<f32>(0x0101_2054));
+    }
+    engine_core::typed_call!(crate::pathing::FAMILY, 0x006b_9130,
+        crate::pathing::search::second_float(e, crate::word_as(field)); registers field)
+    .f32()
 }

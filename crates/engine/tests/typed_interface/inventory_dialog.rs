@@ -4625,6 +4625,7 @@ fn interaction_container_menu_play_reactivity_bark() {
         2 => prepare_a_reactivity_bark_with_a_voice_file_takes_the_actor_sound(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }

@@ -6482,3 +6482,129 @@ fn setting_list_viewer_strings() {
         .run()
         .assert_same();
 }
+
+#[test]
+fn weight_fields_ammo_rounding_and_unknown_kinds() {
+    use engine_core::abi::RetVal;
+    use engine_core::typed::diff::Input;
+    const ROUNDING_BY_THREAD: &[u16] = &[
+        0x007f, 0x027f, 0x047f, 0x067f, 0x087f, 0x0a7f, 0x0c7f, 0x0e7f,
+    ];
+    Diff::new(entry!(0x0048_ebc0,engine_typed::forms::record_values::form_weight(Ptr,u8)->f32))
+        .control_words(ROUNDING_BY_THREAD)
+        .goes_by_address(&[0x0040_1170, 0x0048_ee50, 0x006b_9130])
+        .inputs(&[
+            Input::Of(&[
+                0, 0x18, 0x19, 0x1a, 0x1b, 0x1d, 0x1e, 0x1f, 0x28, 0x29, 0x2e, 0x2f, 0x32, 0x67,
+                0x68, 0x118,
+            ]),
+            Input::Of(&[0, 1, 255]),
+            Input::Of(&[0, 1, 2, 3, 4]),
+        ])
+        .setup(|e, c| {
+            e.map(0x0101_2000, 4096);
+            e.mem.set_f64(0x0101_2060, 0.0);
+            e.mem.set_f32(0x0101_2054, -1.0);
+            let form = e.mem.alloc(192);
+            let kind = c.word(0);
+            e.register_double(0x0040_1170, move |_, _| kind.into_ret());
+            let value = [
+                0.0,
+                -0.0,
+                1.0 + f64::from(f32::EPSILON) * 0.5,
+                f64::from_bits(0x7ff0000000001234),
+                f64::INFINITY,
+            ][c.word(2) as usize];
+            e.register_double(0x0048_ee50, move |_, _| Ret {
+                st0: value,
+                ..Ret::default()
+            });
+            e.register_double(0x006b_9130, move |_, a| Ret {
+                st0: f64::from(a[0] - form) + value,
+                ..Ret::default()
+            });
+            vec![if kind == 0 { 0 } else { form }, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn topic_group_checks_kind_cast_and_virtual_answer() {
+    use engine_core::abi::RetVal;
+    Diff::new(entry!(0x0061_9510,engine_typed::forms::operations::topic_group(Ptr,u32)->u8))
+        .goes_by_address(&[0x0048_4150, 0x0048_39c0, 0x00ec_43fb])
+        .inputs(&[
+            Input::Of(&[0, 1, 6, 7, 8, u32::MAX]),
+            Input::Of(&[0, 1, 2, 3]),
+        ])
+        .setup(|e, c| {
+            let topic = e.mem.alloc(4);
+            let table = e.mem.alloc(64);
+            let group = e.mem.alloc(16);
+            e.mem.set_u32(topic, table);
+            e.mem.set_u32(table + 0x3c, 0xee00_003c);
+            e.map(0x0118_7000, 4096);
+            e.set_global(0x0118_7020, table);
+            let mode = c.word(1);
+            e.mem.set_u32(group, if mode == 1 { 0 } else { table });
+            e.mem.set_u32(group + 8, 0x7100_0042);
+            e.mem.set_u32(group + 12, c.word(0));
+            e.register_double(0x0048_4150, |_, _| 0x1234u32.into_ret());
+            e.register_double(0x0048_39c0, |_, a| (a[0] + 1).into_ret());
+            e.register_double(0x00ec_43fb, move |_, a| {
+                if mode == 2 { 0 } else { a[0] + 1 }.into_ret()
+            });
+            e.register_double(0xee00_003c, |_, a| a[1].into_ret());
+            vec![topic, if mode == 0 { 0 } else { group }]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn matching_topic_honors_only_the_rejection_byte() {
+    use engine_core::abi::RetVal;
+    Diff::new(entry!(0x0061_a720,engine_typed::forms::operations::matching_info(Ptr,u32,u32)->u32))
+        .goes_by_address(&[0x0061_a760])
+        .inputs(&[Input::Of(&[0, 1, 0x100, 0xff]), Input::Of(&[0, 0x4321])])
+        .setup(|e, c| {
+            let flag = c.word(0);
+            e.register_double(0x0061_a760, move |e, a| {
+                assert_eq!(e.mem.u8(a[1]), 0);
+                e.mem.set_u32(a[1], flag);
+                a[3].into_ret()
+            });
+            vec![e.mem.alloc(4), 0x1234, c.word(1)]
+        })
+        .run()
+        .assert_same();
+}
+
+#[test]
+fn weather_modifier_chunks_keep_sparse_slot_numbers() {
+    Diff::new(entry!(
+        0x0058_2040,
+        engine_typed::forms::image_modifier::save_weather_modifiers(Ptr)
+    ))
+    .family(&LEAVES)
+    .goes_by_address(&[0x0048_5910])
+    .inputs(&[Input::Of(&[0, 1, 0x20, 0x2a, 0x3f])])
+    .setup(|e, c| {
+        let owner = e.mem.alloc(28);
+        for slot in 0..6 {
+            if c.word(0) & (1 << slot) != 0 {
+                let form = e.mem.alloc(16);
+                e.mem.set_u32(form + 12, 0x1700_0050 + slot);
+                e.mem.set_u32(owner + 4 + 4 * slot, form);
+            }
+        }
+        e.register_double(0x0048_5910, |_, a| {
+            assert_eq!(a[1] - 0x1700_0050, a[0] - 0x4441_4900);
+            Ret::default()
+        });
+        vec![owner]
+    })
+    .run()
+    .assert_same();
+}

@@ -2012,8 +2012,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
 const ITEM_HAS_MOD_EFFECT: u32 = 0x004b_da70;
 const ITEM_FORM_GET_MOD: u32 = 0x004b_d570;
-/// `TESWeightForm::GetFormWeight` (Xbox PDB), `cdecl`: form, flag.
-const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// `00406d00`: `sprintf`-style (destination, size, format, ...), and the
 /// strlen `0044a670`.
 const FORMAT_TEXT: u32 = 0x0040_6d00;
@@ -2617,7 +2615,12 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
     // `004d1360`: the player's word at `+0x7bc` is 1.
     let weight_flag = u8::from(e.mem.u32(player.wrapping_add(0x7bc)) == 1);
     let form = item_form(e, item);
-    let mut weight = e.call(GET_FORM_WEIGHT, &args![form, weight_flag]).f32();
+    let mut weight = engine_core::typed_call!(
+        crate::forms::FAMILY, 0x0048_ebc0,
+        crate::forms::record_values::form_weight(e, crate::word_as(form), crate::word_as(weight_flag));
+        registers form, weight_flag
+    )
+    .f32();
     if item == 0 || display == 0 {
         return;
     }

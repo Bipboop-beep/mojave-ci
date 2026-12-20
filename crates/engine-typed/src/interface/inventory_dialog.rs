@@ -262,7 +262,6 @@ const FONT_PREP_TEXT: u32 = 0x00a1_2fb0;
 const FORMAT: u32 = 0x0040_6d00;
 const FORMULA: u32 = 0x0064_8ea0;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
-const FORM_WEIGHT: u32 = 0x0048_ebc0;
 const FULL_HEALTH: u32 = 0x0101_7a40;
 const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
 const GET_CURRENT_AMMO: u32 = 0x0052_5980;
@@ -529,7 +528,6 @@ const TITLE_FONT_SCALE: u32 = 0x0102_1928;
 const TITLE_ICON_MARGIN: u32 = 0x0103_56b0;
 const TITLE_MARGIN: u32 = 0x0107_2310;
 const TOPIC_CONSTRUCT: u32 = 0x0083_db00;
-const TOPIC_GET_MATCHING_INFO: u32 = 0x0061_a720;
 const TOPIC_ID_FORMAT: u32 = 0x0106_eb00;
 const TOPIC_NAME_FORMAT: u32 = 0x0107_27d8;
 const TOPIC_TEMPLATE_TEXT: u32 = 0x0107_2604;
@@ -856,7 +854,11 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
                 0x0044_ddc0,
                 leaf::word_at_8(e, current_item(e))
             );
-            let weight = e.call(FORM_WEIGHT, &args![object, flag]).f64();
+            let weight = engine_core::typed_call!(
+                crate::forms::FAMILY, 0x0048_ebc0,
+                crate::forms::record_values::form_weight(e, crate::word_as(object), crate::word_as(flag));
+                registers object, flag
+            ).f64();
 
             let zero = e.global::<f64>(ZERO_DOUBLE);
             weight <= zero
@@ -1050,7 +1052,12 @@ fn companion_is_full(e: &mut Engine, actor: u32, count: i32) -> bool {
         0x0044_ddc0,
         leaf::word_at_8(e, current_item(e))
     );
-    let weight = e.call(FORM_WEIGHT, &args![object, flag]).f64();
+    let weight = engine_core::typed_call!(
+        crate::forms::FAMILY, 0x0048_ebc0,
+        crate::forms::record_values::form_weight(e, crate::word_as(object), crate::word_as(flag));
+        registers object, flag
+    )
+    .f64();
     let total = x87_add(x87_mul(weight, f64::from(count)), carried);
     let capacity = engine_core::typed_call!(crate::ai::FAMILY, 0x008a_0c20, crate::ai::actor_p3::fn_008a0c20(e, crate::word_as(actor)); registers actor).f64();
 
@@ -5586,8 +5593,16 @@ pub fn container_menu_play_reactivity_bark(e: &mut Engine, this: Ptr<ContainerMe
     let player = player_actor(e);
     let actor = container_actor(e);
     let info = if topic != 0 {
-        e.call(TOPIC_GET_MATCHING_INFO, &args![topic, actor, player])
-            .u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a720,
+            crate::forms::operations::matching_info(
+                e,
+                crate::word_as(topic),
+                crate::word_as(actor),
+                crate::word_as(player)
+            )
+        )
     } else {
         0
     };

@@ -922,6 +922,7 @@ fn toggle_near_far() {
         )
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -934,6 +935,7 @@ fn toggle_aggressive_passive_sets_the_variable() {
         )
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -946,6 +948,7 @@ fn toggle_ranged_melee_needs_a_companion() {
         )
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -958,6 +961,7 @@ fn toggle_stay_follow() {
         )
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -968,6 +972,7 @@ fn trade_closes_and_runs_its_command() {
         interface::companion_wheel_menu::fn_007568d0(Ptr<CompanionWheelMenu>)
     ))
     .in_wheel(&[Arg::Menu], &[0, 1, 2, 3])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -1020,6 +1025,7 @@ fn reactivity_bark_speaks_and_shows_the_subtitle() {
     ))
     .in_wheel(&[Arg::Menu, Arg::Word], &[0, 1, 2, 3, 4, 5])
     .goes_by_address(&[0x0046_ffb0, 0x0067_33e0])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }
@@ -1034,6 +1040,7 @@ fn follower_command_runs_both_result_scripts() {
     ))
     .in_wheel(&[Arg::Menu, Arg::Word], &[0, 1, 2, 3])
     .goes_by_address(&[0x0050_0940])
+    .goes_by_address(&[0x0061_a720])
     .run()
     .assert_same();
 }

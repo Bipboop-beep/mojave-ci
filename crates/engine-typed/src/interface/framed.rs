@@ -1209,7 +1209,16 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
     if topic != 0 {
         let player = e.mem.u32(PLAYER);
         let speaker = component_open_menu_speaker(e);
-        let info = e.call(0x0061_a720, &args![topic, speaker, player]).u32();
+        let info = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a720,
+            crate::forms::operations::matching_info(
+                e,
+                crate::word_as(topic),
+                crate::word_as(speaker),
+                crate::word_as(player)
+            )
+        );
         let block = engine_core::typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,

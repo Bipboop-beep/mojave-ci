@@ -996,6 +996,7 @@ fn actor_p7_steal_alarm_paths() {
     })
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
     .goes_by_address(&[0x0061_a2d0])
+    .goes_by_address(&[0x0048_ebc0])
     .run()
     .assert_same();
 }

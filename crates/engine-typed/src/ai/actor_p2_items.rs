@@ -71,8 +71,6 @@ const FORM_TYPE_WEAPON: u32 = 0x28;
 const FORM_TYPE_ARMOR: u32 = 0x18;
 const OBJECT_TYPE_NO_DAMAGE_A: i32 = 8;
 const OBJECT_TYPE_NO_DAMAGE_B: i32 = 0x10;
-/// The callees by address.
-const FORM_WEIGHT: u32 = 0x0048_ebc0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const WEAPON_AMMO_FOR_ACTOR: u32 = 0x0052_5a90;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
@@ -855,7 +853,11 @@ pub fn item_weight(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
         game_update::readers::weight_mode_one(e, player)
     );
     let form = form_of(e, item.addr());
-    let weight = e.call(FORM_WEIGHT, &args![form, u32::from(flag)]).f64();
+    let weight = engine_core::typed_call!(
+        crate::forms::FAMILY, 0x0048_ebc0,
+        crate::forms::record_values::form_weight(e, crate::word_as(form), crate::word_as(u32::from(flag)));
+        registers form, u32::from(flag)
+    ).f64();
     middle_low_process::truncate(e, weight)
 }
 

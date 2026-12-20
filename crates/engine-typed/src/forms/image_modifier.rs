@@ -520,6 +520,7 @@ pub fn load_modifier(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
 }
 pub fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
+        entry!(0x0058_2040, save_weather_modifiers(Ptr)),
         entry!(0x0052_b8f0,construct(Ptr)->Ptr),
         entry!(0x0052_bbd0, destroy_modifier(Ptr)),
         entry!(0x0052_bd40, initialize(Ptr)),
@@ -531,4 +532,20 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0053_10b0,differs(Ptr,Ptr)->bool),
         entry!(0x0053_1490, endian(Ptr)),
     ]
+}
+
+// Typed from 00582040
+/// Preserve the slot index in each weather modifier's IAD tag, including gaps.
+pub fn save_weather_modifiers(e: &mut Engine, owner: Ptr) {
+    for slot in 0..6 {
+        let modifier = e.mem.u32(owner.byte_add(4 + 4 * slot).addr());
+        if modifier != 0 {
+            let id = super::record_loaders::location_id(e, modifier);
+            typed_call!(
+                FAMILY,
+                0x0048_5910,
+                tesform::add_chunk_word(e, 0x4441_4900u32 + slot, id)
+            );
+        }
+    }
 }

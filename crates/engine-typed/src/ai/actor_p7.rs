@@ -90,7 +90,6 @@ const FACTION_LIST_OF: u32 = 0x005d_8a70;
 /// `TESObjectREFR::GetOwner`, `IsAnOwner` and `GetRefPersists` (Xbox PDB), the reference's name (`0055d520`) and its word +0x70's setter
 /// (`0057bd60`), `TESTopic::GetTopic` (`cdecl`) and `TESWeightForm::GetFormWeight` (`cdecl`).
 const REFERENCE_NAME: u32 = 0x0055_d520;
-const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// `PlayerCharacter::RewardKarma` and `GetPlayerAction` (Xbox PDB), the player's byte +0x7c4
 /// (`008a08c0`) and word +0x230 (`005224e0`), and its counter bumps for the packages of type 0x23
 /// (`00966e50`) and 0x22 (`00966e00`).
@@ -1028,8 +1027,11 @@ pub fn steal_alarm(
         0x004d_1360,
         game_update::readers::weight_mode_one(e, player)
     );
-    let weight = e
-        .call(GET_FORM_WEIGHT, &args![item, u8::from(weight_mode)])
+    let weight = engine_core::typed_call!(
+        crate::forms::FAMILY, 0x0048_ebc0,
+        crate::forms::record_values::form_weight(e, crate::word_as(item), crate::word_as(u8::from(weight_mode)));
+        registers item, u8::from(weight_mode)
+    )
         .f32();
     let zero = f64::from_bits(e.mem.u64(DOUBLE_ZERO));
     if x87_load32(weight.to_bits()) > zero {

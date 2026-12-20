@@ -9225,7 +9225,7 @@ fn records_tes_weather_save() {
         impact_records::tes_weather_save(Ptr<TESWeather>)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0058_2040])
+    .goes_by_address(&[0x0058_2040])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

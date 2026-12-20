@@ -6501,10 +6501,11 @@ pub fn tes_weather_save(e: &mut Engine, this: Ptr<TESWeather>) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    {
-        let parameters = args![Ptr::<()>::new(base.wrapping_add(0x18))];
-        e.inline_helper().call(0x0058_2040, &parameters);
-    };
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2040,
+        crate::forms::image_modifier::save_weather_modifiers(e, Ptr::new(base.wrapping_add(0x18)))
+    );
     let tags = [
         WEATHER_CHUNK_DNAM,
         WEATHER_CHUNK_CNAM,

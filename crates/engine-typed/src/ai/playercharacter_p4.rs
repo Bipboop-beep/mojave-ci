@@ -71,7 +71,6 @@ const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_NODE_CONSTRUCT: u32 = 0x0096_a2d0;
 const EXTRA_DATA_LIST_CONSTRUCT: u32 = 0x0041_0360;
-const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
@@ -270,7 +269,11 @@ fn form_weight(e: &mut Engine, this: Ptr<PlayerCharacter>, form: u32) -> f64 {
         0x004d_1360,
         crate::game_update::readers::weight_mode_one(e, crate::word_as(this))
     ));
-    e.call(GET_FORM_WEIGHT, &args![form, u32::from(flag)]).f64()
+    engine_core::typed_call!(
+        crate::forms::FAMILY, 0x0048_ebc0,
+        crate::forms::record_values::form_weight(e, crate::word_as(form), crate::word_as(u32::from(flag)));
+        registers form, u32::from(flag)
+    ).f64()
 }
 
 /// `MiddleHighProcess::GetForceNextUpdate` of an actor.

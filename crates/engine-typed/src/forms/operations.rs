@@ -6342,6 +6342,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0061_8920, invoke_2(Ptr)),
         entry!(0x0061_9740, testopic_construct(Ptr) -> Ptr),
         entry!(0x0061_97c0, testopic_construct_2(Ptr) -> Ptr),
+        entry!(0x0061_9510, topic_group(Ptr, u32) -> u8),
+        entry!(0x0061_a720, matching_info(Ptr,u32,u32) -> u32),
         entry!(0x0061_a760, tes_topic_get_matching_info_ov2(Ptr, Ptr, u32, u32) -> u32),
         entry!(0x0061_cc60, testopicinfo_update(Ptr, u32)),
         entry!(0x0061_cf40, testopicinfo_clear(Ptr)),
@@ -6388,4 +6390,42 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0086_35a0, tessaveloadgame_construct_6(Ptr, u32, u32) -> Ptr),
         entry!(0x0086_3e00, tessaveloadgame_construct_7(Ptr, u32, u32) -> Ptr),
     ]
+}
+
+// Typed from 00619510
+/// Check the group descriptor, resolving a topic ID only for a topic child group.
+pub fn topic_group(e: &mut Engine, topic: Ptr, group: u32) -> u8 {
+    if group == 0 || e.mem.u32(group) != e.global::<u32>(0x0118_7020) {
+        return 0;
+    }
+    match e.mem.u32(group.wrapping_add(12)) {
+        0 => engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4150,
+            super::tesform::goes_before_group(e, topic.addr(), group); registers topic.addr(), group).u8(),
+        7 => {
+            let id = e.mem.u32(group.wrapping_add(8));
+            let form = engine_core::typed_call!(crate::forms::FAMILY,0x0048_39c0,super::tesform::form_by_id(e,id));
+            let parent = super::ammunition::cast_form(e,form,0x0118_4720);
+            if parent == 0 {return 0;}
+            e.vcall(topic.addr(),0x3c,&args![parent]).u8()
+        }
+        _ => 0,
+    }
+}
+
+// Typed from 0061a720
+/// The matching pass can reject a candidate through its output byte.
+pub fn matching_info(e: &mut Engine, topic: Ptr, speaker: u32, listener: u32) -> u32 {
+    e.with_stack(4, |e, rejected| {
+        e.mem.set_u8(rejected.addr(), 0);
+        let candidate = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a760,
+            tes_topic_get_matching_info_ov2(e, topic, rejected, speaker, listener)
+        );
+        if e.mem.u8(rejected.addr()) == 0 {
+            candidate
+        } else {
+            0
+        }
+    })
 }

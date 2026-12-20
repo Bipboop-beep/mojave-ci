@@ -637,6 +637,7 @@ fn actor_p2_items_item_weight() {
         }
         vec![w.actor, item]
     })
+    .goes_by_address(&[0x0048_ebc0])
     .run()
     .assert_same();
 }
