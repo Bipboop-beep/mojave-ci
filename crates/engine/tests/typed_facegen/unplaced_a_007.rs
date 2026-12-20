@@ -21,30 +21,6 @@ const LAST_DELETED: u32 = TEST_PAGE + 0x1c;
 const MEMBER_DTOR_CALLS: u32 = TEST_PAGE + 0x20;
 const BYTE_VEC_DTOR_CALLS: u32 = TEST_PAGE + 0x24;
 
-/// Non-native `unplaced-a-008` callees that the translations in `run_0065cfb0.rs` still invoke as
-/// plain Rust functions rather than via `e.call`.
-const PLAIN_CALLEES: &[u32] = &[
-    0x0065_e1a0,
-    0x0065_e1f0,
-    0x0065_e260,
-    0x0065_e2d0,
-    0x0065_e310,
-    0x0065_e360,
-    0x0065_e3a0,
-    0x0065_e3f0,
-    0x0065_e430,
-    0x0065_e480,
-    0x0065_e4c0,
-    0x0065_e510,
-    0x0065_e550,
-    0x0065_e5a0,
-    0x0065_e5e0,
-    0x0065_e630,
-    0x0065_e670,
-    0x0065_e6c0,
-    0x0065_e700,
-];
-
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 
 /// Callees that existing `facegen::colours` natives skip in place: `0064de90` (`max_size`)
@@ -81,7 +57,6 @@ impl UnplacedA007 for Diff {
             .family_with_doubles(&dispatch::DISPATCH)
             .family_with_doubles(&draw_f::DRAW_F)
             .ignore_calls(IN_PLACE_CALLEES)
-            .translation_calls_plainly(PLAIN_CALLEES)
             .max_cases(128)
     }
 

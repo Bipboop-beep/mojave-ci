@@ -316,8 +316,8 @@ fn vector_erase(
     first: u32,
     last_base: u32,
     last: u32,
-    copy: fn(&mut Engine, u32, u32, u32) -> u32,
-    destroy: fn(&mut Engine, Ptr, u32, u32),
+    copy: u32,
+    destroy: u32,
 ) -> Ptr {
     e.with_stack(0x10, |e, frame| {
         // frame + 8: the first iterator (EBP-8); frame + 0: the last iterator (EBP-0x10).
@@ -329,12 +329,12 @@ fn vector_erase(
             .u8()
             != 0
         {
-            let source = e.mem.u32(last_iterator.addr() + 4);
-            let end = e.mem.u32(this.addr() + VECTOR_LAST);
             let destination = e.mem.u32(first_iterator.addr() + 4);
-            let copied = copy(e, source, end, destination);
             let end = e.mem.u32(this.addr() + VECTOR_LAST);
-            destroy(e, this, copied, end);
+            let source = e.mem.u32(last_iterator.addr() + 4);
+            let copied = e.call(copy, &args![source, end, destination]).u32();
+            let end = e.mem.u32(this.addr() + VECTOR_LAST);
+            e.call(destroy, &args![this, copied, end]);
             e.mem.set_u32(this.addr() + VECTOR_LAST, copied);
         }
         let word = e.mem.u32(first_iterator.addr());
@@ -365,10 +365,8 @@ pub fn fn_0065d740(
         first,
         last_base,
         last,
-        fn_0065e1f0,
-        |e, this, first, last| {
-            e.call(0x0065_df10, &args![this, first, last]);
-        },
+        0x0065_e1f0,
+        0x0065_df10,
     )
 }
 
@@ -412,10 +410,8 @@ pub fn fn_0065d8e0(
         first,
         last_base,
         last,
-        fn_0065e260,
-        |e, this, first, last| {
-            e.call(0x0065_df80, &args![this, first, last]);
-        },
+        0x0065_e260,
+        0x0065_df80,
     )
 }
 
@@ -499,26 +495,23 @@ pub fn fn_0065db40(e: &mut Engine, this: Ptr) -> Ptr {
 
 /// The vector's `_Destroy(first, last)` for one element size (thiscall, two words, `RET 8`):
 /// the cdecl range destructor with `first`, `last` and the allocator at `+8`.
-fn vector_destroy(
-    e: &mut Engine,
-    this: Ptr,
-    first: u32,
-    last: u32,
-    destroy_range: fn(&mut Engine, u32, u32, u32),
-) {
-    destroy_range(e, first, last, this.addr() + VECTOR_ALLOCATOR);
+fn vector_destroy(e: &mut Engine, this: Ptr, first: u32, last: u32, destroy_range: u32) {
+    e.call(
+        destroy_range,
+        &args![first, last, this.addr() + VECTOR_ALLOCATOR],
+    );
 }
 
 // Translated from 0065db60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::vector<T>::_Destroy` for 0xc-byte elements (`0065e2d0`); see [`vector_destroy`].
 pub fn fn_0065db60(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    vector_destroy(e, this, first, last, fn_0065e2d0);
+    vector_destroy(e, this, first, last, 0x0065_e2d0);
 }
 
 // Translated from 0065dbf0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::vector<T>::_Destroy` for 8-byte elements (`0065e360`).
 pub fn fn_0065dbf0(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    vector_destroy(e, this, first, last, fn_0065e360);
+    vector_destroy(e, this, first, last, 0x0065_e360);
 }
 
 /// The callees of `0065dc90`: `006815c0` (thiscall: the base constructor),
@@ -559,7 +552,7 @@ pub fn fn_0065dc90(e: &mut Engine, this: Ptr, allocator: u32) -> Ptr {
 // Translated from 0065de00 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::vector<T>::_Destroy` for 0x34-byte elements (`0065e510`).
 pub fn fn_0065de00(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    vector_destroy(e, this, first, last, fn_0065e510);
+    vector_destroy(e, this, first, last, 0x0065_e510);
 }
 
 // Translated from 0065de30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -572,7 +565,7 @@ pub fn fn_0065de30(_e: &mut Engine, this: Ptr, _unused_1: u32) -> Ptr {
 // Translated from 0065de80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::vector<T>::_Destroy` for 0x38-byte elements (`0065e5a0`).
 pub fn fn_0065de80(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    vector_destroy(e, this, first, last, fn_0065e5a0);
+    vector_destroy(e, this, first, last, 0x0065_e5a0);
 }
 
 // Translated from 0065ded0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -587,20 +580,20 @@ pub fn fn_0065ded0(e: &mut Engine, this: Ptr, result: Ptr, _unused_2: u32, point
 // Translated from 0065df10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::vector<T>::_Destroy` for 0x1c-byte elements (`0065e630`).
 pub fn fn_0065df10(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    vector_destroy(e, this, first, last, fn_0065e630);
+    vector_destroy(e, this, first, last, 0x0065_e630);
 }
 
 // Translated from 0065df80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::vector<T>::_Destroy` for 0x58-byte elements (`0065e6c0`).
 pub fn fn_0065df80(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    vector_destroy(e, this, first, last, fn_0065e6c0);
+    vector_destroy(e, this, first, last, 0x0065_e6c0);
 }
 
 // Translated from 0065dfd0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Unnamed: the checked iterators' `operator!=` (thiscall, one word): 0 when `0065e1a0`
 /// (`operator==`) answers true, else 1 (`NEG; SBB; ADD 1` on its `AL`).
 pub fn fn_0065dfd0(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    if fn_0065e1a0(e, this, other) {
+    if e.call(0x0065_e1a0, &args![this, other]).bool() {
         0
     } else {
         1
@@ -1155,12 +1148,8 @@ fn vector_max_size(e: &mut Engine, this: Ptr, allocator_max_size: u32) -> u32 {
 
 /// The allocator's `allocate(count)` for one element size (thiscall, one word, `RET 4`):
 /// `std::_Allocate(count, 0)` (`allocate`, cdecl).
-fn allocator_allocate(
-    e: &mut Engine,
-    count: u32,
-    allocate: fn(&mut Engine, u32, u32) -> u32,
-) -> u32 {
-    allocate(e, count, 0)
+fn allocator_allocate(e: &mut Engine, count: u32, allocate: u32) -> u32 {
+    e.call(allocate, &args![count, 0u32]).u32()
 }
 
 /// The allocator's `max_size()` for one element size (thiscall, `this` not read): the
@@ -1183,7 +1172,7 @@ pub fn fn_0065db90(e: &mut Engine, this: Ptr) -> u32 {
 /// The allocator's `allocate` for 0xc-byte elements (`0065e310`); see
 /// [`allocator_allocate`].
 pub fn fn_0065dbb0(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    allocator_allocate(e, count, fn_0065e310)
+    allocator_allocate(e, count, 0x0065_e310)
 }
 
 // Translated from 0065dbd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1195,7 +1184,7 @@ pub fn fn_0065dbd0(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 0065dc20 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The allocator's `allocate` for 8-byte elements (`0065e3a0`).
 pub fn fn_0065dc20(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    allocator_allocate(e, count, fn_0065e3a0)
+    allocator_allocate(e, count, 0x0065_e3a0)
 }
 
 // Translated from 0065dc40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1207,13 +1196,13 @@ pub fn fn_0065dc40(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 0065dc60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::vector<T>::_Destroy` for 0x20-byte elements (`0065e3f0`); see [`vector_destroy`].
 pub fn fn_0065dc60(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    vector_destroy(e, this, first, last, fn_0065e3f0);
+    vector_destroy(e, this, first, last, 0x0065_e3f0);
 }
 
 // Translated from 0065dd50 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The allocator's `allocate` for 0x20-byte elements (`0065e430`).
 pub fn fn_0065dd50(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    allocator_allocate(e, count, fn_0065e430)
+    allocator_allocate(e, count, 0x0065_e430)
 }
 
 // Translated from 0065dd70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1225,13 +1214,13 @@ pub fn fn_0065dd70(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 0065dd90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `std::vector<T>::_Destroy` for 0x2c-byte elements (`0065e480`).
 pub fn fn_0065dd90(e: &mut Engine, this: Ptr, first: u32, last: u32) {
-    vector_destroy(e, this, first, last, fn_0065e480);
+    vector_destroy(e, this, first, last, 0x0065_e480);
 }
 
 // Translated from 0065ddc0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The allocator's `allocate` for 0x2c-byte elements (`0065e4c0`).
 pub fn fn_0065ddc0(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    allocator_allocate(e, count, fn_0065e4c0)
+    allocator_allocate(e, count, 0x0065_e4c0)
 }
 
 // Translated from 0065dde0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1243,7 +1232,7 @@ pub fn fn_0065dde0(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 0065de40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The allocator's `allocate` for 0x34-byte elements (`0065e550`).
 pub fn fn_0065de40(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    allocator_allocate(e, count, fn_0065e550)
+    allocator_allocate(e, count, 0x0065_e550)
 }
 
 // Translated from 0065de60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1255,7 +1244,7 @@ pub fn fn_0065de60(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 0065deb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The allocator's `allocate` for 0x38-byte elements (`0065e5e0`).
 pub fn fn_0065deb0(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    allocator_allocate(e, count, fn_0065e5e0)
+    allocator_allocate(e, count, 0x0065_e5e0)
 }
 
 // Translated from 0065def0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1267,7 +1256,7 @@ pub fn fn_0065def0(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 0065df40 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The allocator's `allocate` for 0x1c-byte elements (`0065e670`).
 pub fn fn_0065df40(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    allocator_allocate(e, count, fn_0065e670)
+    allocator_allocate(e, count, 0x0065_e670)
 }
 
 // Translated from 0065df60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1279,7 +1268,7 @@ pub fn fn_0065df60(e: &mut Engine, this: Ptr) -> u32 {
 // Translated from 0065dfb0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The allocator's `allocate` for 0x58-byte elements (`0065e700`).
 pub fn fn_0065dfb0(e: &mut Engine, _this: Ptr, count: u32) -> u32 {
-    allocator_allocate(e, count, fn_0065e700)
+    allocator_allocate(e, count, 0x0065_e700)
 }
 
 // Translated from 0065e020 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2267,7 +2256,9 @@ mod b001_tests {
         let (a, b) = (e.mem.alloc(8), e.mem.alloc(8));
         e.mem.set_u32(a + 4, 0x10);
         e.mem.set_u32(b + 4, 0x10);
+        e.call_log = Some(vec![]);
         assert_eq!(e.call(0x0065_dfd0, &args![a, b]).u32(), 0);
+        assert_eq!(calls_to(&e, 0x0065_e1a0), vec![vec![a, b]]);
         e.mem.set_u32(b + 4, 0x11);
         assert_eq!(e.call(0x0065_dfd0, &args![a, b]).u32(), 1);
     }
