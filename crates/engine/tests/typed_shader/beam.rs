@@ -467,18 +467,10 @@ fn bind_fog_passes() {
     check(entry!(0x00bc_52f0, beam::bind_fog_passes(Ptr)))
         .setup(|e, _| {
             rig(e);
-            e.register(RENDERER_CALL_00E814B0, |_, _| Ret::default());
             let this = vobject(e, 0x200, &[]);
-            let first = vobject(e, 8, &[]);
-            let second = vobject(e, 8, &[]);
-            e.mem.set_u32(this + 0xb8, first);
-            e.mem.set_u32(this + 0xbc, second);
-            e.mem.set_u32(this + 0x28, 1);
-            e.mem.set_u32(this + 0xb4, 0xb4);
             for index in 0..3 {
                 e.mem.set_u32(this + 0x6c + 4 * index, 0x6c + index);
             }
-            e.call(0x00bc_4810, &args![this]);
             args![this].to_vec()
         })
         .run()
@@ -486,8 +478,6 @@ fn bind_fog_passes() {
 }
 
 const DECLARATION_CREATE: u32 = 0x00e7_6700;
-
-const NI_ALLOCATE: u32 = 0x00aa_13e0;
 
 const RENDERER_GLOBAL: u32 = 0x011f_9508;
 
