@@ -35,7 +35,7 @@ const CANCEL_TASK: u32 = 0x0044_ac40;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
 
 const HELD_AT_2C: u32 = 0x0056_c7f0;
-const SET_BLEND_WEIGHTS: u32 = 0x006f_b940;
+const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const TARGET_VTABLE: u32 = 0x0342_0000;
 const TARGET_SLOT_F0: u32 = 0x0342_1000;
 
@@ -173,16 +173,20 @@ fn tree_block_release_array_clears_member_at_34() {
 #[test]
 fn chunk_blend_reset_covers_null_and_present_target() {
     Diff::new(entry!(0x006f_f380, unplaced_a_012::chunk_blend_reset(Ptr)))
-        .family_with_doubles(&DISTANT_TERRAIN)
+        .family(&DISTANT_TERRAIN)
         .family_with_doubles(&scene::SCENE)
+        .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
-            e.register(SET_BLEND_WEIGHTS, nothing);
             let mut slots = vec![0u32; 0x3d];
             slots[0x3c] = TARGET_SLOT_F0;
             e.put_vtable(TARGET_VTABLE, &slots);
             e.register(TARGET_SLOT_F0, nothing);
-            let target = e.mem.alloc(8);
+            let target = e.mem.alloc(0x100);
+            e.mem.write(target, &[0x6b; 0x100]);
+            e.mem.set_f32(target + 0xf0, -0.375);
+            e.mem.set_f32(target + 0xf4, 0.125);
+            e.mem.set_f32(target + 0xf8, 0.8125);
             e.mem.set_u32(target, TARGET_VTABLE);
             let has_target = case.word(0) == 1;
             e.register_double(HELD_AT_2C, move |_, _| {
@@ -253,13 +257,13 @@ fn tree_node_visit_level_dispatches_payload_recurses_and_stops() {
                 e.mem.write(child_stop, &[0x6b; 0x30]);
                 e.mem.set_u32(child_hit, manager);
                 e.mem.set_u32(child_hit + 4, 3);
-                e.mem.set_u16(child_hit + 8, 5);
+                e.mem.set_u16(child_hit + 8, 0x8005);
                 e.mem.set_u16(child_hit + 0xa, 11);
                 e.mem.set_u32(child_hit + 0x14, payload);
                 e.mem.set_u32(child_stop, manager);
                 e.mem.set_u32(child_stop + 4, 1);
                 e.mem.set_u32(child_stop + 0x14, 0);
-                e.mem.set_u32(root + 4, 5);
+                e.mem.set_u32(root + 4, 0x8000_0005);
                 e.mem.set_u32(root + 0x14, 0);
                 e.mem.set_u32(root + 0x20, child_hit);
                 e.mem.set_u32(root + 0x28, child_stop);

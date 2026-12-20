@@ -253,8 +253,10 @@ pub fn steam_on_stats_received(e: &mut Engine, this: Ptr<Steam>, data: Ptr) {
 }
 
 // Typed from 006ff8f0
-/// No-op handler for stored-stats and stored-achievement callbacks.
-pub fn steam_on_stored_noop(_e: &mut Engine, _this: Ptr<Steam>, _data: Ptr) {}
+/// Reads the application ID for stored stats and achievements without changing state.
+pub fn steam_on_stored_noop(e: &mut Engine, this: Ptr<Steam>, _data: Ptr) {
+    let _ = e.get(this, Steam::app_id);
+}
 
 // Typed from 006ff920
 /// Constructs the `UserStatsReceived_t` callback object and registers it if owner/handler are set.
@@ -416,10 +418,13 @@ pub fn cb_achievement_stored_register(
 // Typed from 006ffc90
 /// Default-constructs an 8-byte `PackedPair` by zeroing both words.
 pub fn packed_pair_default_ctor(e: &mut Engine, this: Ptr<PackedPair>) -> Ptr<PackedPair> {
+    let _ = e.get(this, PackedPair::first);
     e.set(this, PackedPair::first, 0);
     let packed = e.get(this, PackedPair::packed) & 0xff0f_ffff;
-    let packed = packed & 0x00ff_ffff;
-    let packed = packed & 0xfff0_0000;
+    e.set(this, PackedPair::packed, packed);
+    let packed = e.get(this, PackedPair::packed) & 0x00ff_ffff;
+    e.set(this, PackedPair::packed, packed);
+    let packed = e.get(this, PackedPair::packed) & 0xfff0_0000;
     e.set(this, PackedPair::packed, packed);
     this
 }
@@ -452,11 +457,14 @@ pub fn packed_pair_set(
     high_byte: u32,
     nibble: u32,
 ) {
+    let _ = e.get(this, PackedPair::first);
     e.set(this, PackedPair::first, first);
     let packed = e.get(this, PackedPair::packed);
     let packed = (packed & 0x00ff_ffff) | ((high_byte & 0xff) << 24);
-    let packed = (packed & 0xff0f_ffff) | ((nibble & 0xf) << 20);
-    let packed = (packed & 0xfff0_0000) | (low_bits & 0xf_ffff);
+    e.set(this, PackedPair::packed, packed);
+    let packed = (e.get(this, PackedPair::packed) & 0xff0f_ffff) | ((nibble & 0xf) << 20);
+    e.set(this, PackedPair::packed, packed);
+    let packed = (e.get(this, PackedPair::packed) & 0xfff0_0000) | (low_bits & 0xf_ffff);
     e.set(this, PackedPair::packed, packed);
 }
 

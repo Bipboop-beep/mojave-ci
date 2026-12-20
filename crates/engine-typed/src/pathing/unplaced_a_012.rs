@@ -305,15 +305,16 @@ pub fn location_array_insert(e: &mut Engine, this: Ptr<SimpleArray>, index: u32,
         e.set(this, SimpleArray::capacity, capacity);
     } else {
         let size = e.get(this, SimpleArray::size);
-        let old = e.get(this, SimpleArray::data);
+        let source = e.get(this, SimpleArray::data);
+        let destination = e.get(this, SimpleArray::data);
         typed_call!(
             FAMILY,
             0x0069_28a0,
             search::move_elements_40(
                 e,
                 this,
-                location_element(old, index).wrapping_add(LOCATION_ELEMENT_SIZE),
-                location_element(old, index),
+                location_element(destination, index).wrapping_add(LOCATION_ELEMENT_SIZE),
+                location_element(source, index),
                 size.wrapping_sub(index),
             )
         );
@@ -405,15 +406,16 @@ pub fn location_array_remove(
             search::destruct_elements_28(e, this.cast(), location_element(old, index), count)
         );
         let size = e.get(this, SimpleArray::size);
-        let old = e.get(this, SimpleArray::data);
+        let source = e.get(this, SimpleArray::data);
+        let destination = e.get(this, SimpleArray::data);
         typed_call!(
             FAMILY,
             0x0069_28a0,
             search::move_elements_40(
                 e,
                 this,
-                location_element(old, index),
-                location_element(location_element(old, index), count),
+                location_element(destination, index),
+                location_element(location_element(source, index), count),
                 size.wrapping_sub(index).wrapping_sub(count),
             )
         );

@@ -86,8 +86,6 @@ const STRING_COPY_FROM: u32 = 0x0040_47f0;
 const STRING_SET: u32 = 0x0050_1c10;
 const STRING_CLEAR_OR_SET: u32 = 0x0043_8390;
 const NOTHING_1: u32 = 0x0048_3710;
-const LIST_ADD_HEAD: u32 = 0x0049_fa20;
-const LIST_ADD_TAIL: u32 = 0x0055_9a70;
 const SIMPLE_LIST_CTOR: u32 = 0x0096_a2d0;
 
 fn ret(eax: u32) -> Ret {
@@ -309,8 +307,10 @@ fn truncated_float_at_44_calls_ftol2_across_rounding_modes() {
     .family(&INTERFACE)
     .family(&crt::CRT)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(INPUTS)])
+    .inputs(&[Input::Of(INPUTS), Input::Of(&[0, 1])])
     .setup(|e, case| {
+        map_page(e, crt::SSE2_AVAILABLE);
+        e.mem.set_u32(crt::SSE2_AVAILABLE, case.word(1));
         let this = e.mem.alloc(0x4c);
         e.mem.write(this, &[0x6b; 0x4c]);
         e.mem.set_u32(this + 0x44, case.word(0));
@@ -630,7 +630,7 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
     .family_with_doubles(&dispatch::DISPATCH)
     .family_with_doubles(&pathing::PATHING)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
     .setup(move |e, case| {
         let scenario = case.word(0);
         for addr in [
@@ -681,7 +681,7 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
         });
         e.put_vtable(DOOMED_VTABLE, &[DOOMED_DTOR_FN]);
 
-        // Scenario matrix covering all branches:
+        // Menu, water and cursor state combinations:
         // 0: kind 2 unfinished (fractional 0.3125), water true (top=0, first=0), state 4 unsettled
         // 1: kind 2 finished, trait 0x1772 false, water true (first=0x3e9, second=0), state 4 settled + platform_swap false
         // 2: kind 2 finished, trait 0x1772 true -> deletes tile and breaks loop before 2nd item
@@ -698,14 +698,22 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
             4 => (0x3f0, 0x3e9, 0x3f0),
             5 => (0x3e9, 0x3e9, 0),
             6 => (0x3ee, 0x3ef, 0x3f0),
+            8 => (0, 0x3ee, 0x3ef),
+            9 => (0x3ef, 0, 0),
+            10 => (0x3ee, 0x3ef, 0x3ee),
             _ => (0x3ee, 0x3ef, 0x3f0),
         };
         e.register_double(ENTER_STACK_TOP, move |_, _| ret(top));
         e.register_double(ENTER_STACK, move |_, a| {
             ret(if a[1] == 0 { first_s } else { second_s })
         });
-        let trait_true = scenario == 2;
-        e.register_double(TILE_IS_TRUE, move |_, _| ret(u32::from(trait_true)));
+        e.register_double(TILE_IS_TRUE, move |e, a| {
+            if scenario == 9 {
+                let menu = e.mem.u32(a[0] + 0x10);
+                e.mem.set_u32(menu + 4, 0);
+            }
+            ret(u32::from(matches!(scenario, 2 | 9)))
+        });
         let tes_tests = scenario == 4;
         e.register_double(TES_RUNNING_TESTS, move |_, _| ret(u32::from(tes_tests)));
         let swap = scenario == 3 || scenario == 4;
@@ -713,7 +721,13 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
 
         // Helper to build a (tile, menu) pair where menu+4 = tile, menu+8 = fade_val, menu+0xc = kind.
         // tile+0x34 = skip flag.
-        let mut items: Vec<(u32, u32)> = Vec::new(); // (tile, menu)
+        let mut items = Vec::new();
+        if scenario == 5 {
+            items.push(0);
+            let orphan = e.mem.alloc(0x20);
+            e.mem.set_u32(orphan + 0x10, 0);
+            items.push(orphan);
+        }
         let mut add_item = |e: &mut Engine, fade: f32, kind: u32, skip: u8, has_tile: bool| {
             let menu = e.mem.alloc(0x20);
             let tile = e.mem.alloc(0x40);
@@ -725,7 +739,7 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
             e.mem.set_u32(menu + 4, if has_tile { tile } else { 0 });
             e.mem.set_f32(menu + 8, fade);
             e.mem.set_u32(menu + 0xc, kind);
-            items.push((tile, menu));
+            items.push(tile);
         };
 
         match scenario {
@@ -742,13 +756,15 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
             4 => add_item(e, 0.133_333_34, 8, 0, true),
             5 => {
                 // Include skipped items + unknown kind + active item.
-                items.push((0, 0)); // null tile
                 add_item(e, 0.5, 2, 0, false); // menu with null menu_tile
                 add_item(e, 0.5, 2, 1, true); // skipped by 00712380
                 add_item(e, 0.5, 4, 0, true); // unknown kind
                 add_item(e, 1.0, 8, 0, true);
             }
             6 => add_item(e, 0.731, 2, 0, true),
+            8 => add_item(e, -0.4375, 8, 0, true),
+            10 => add_item(e, 0.6875, 8, 0, true),
+            11 => {} // Empty list still settles the cursor.
             _ => add_item(e, 1.0, 2, 0, true),
         }
 
@@ -757,7 +773,7 @@ fn interface_manager_update_fades_covers_all_kinds_water_and_settle_paths() {
 
         // Build linked list nodes: [next, prev, tile] (NiTListItem: +0 next, +8 item).
         let mut head = 0u32;
-        for (tile, _menu) in items.iter().rev() {
+        for tile in items.iter().rev() {
             let node = e.mem.alloc(0xc);
             e.mem.set_u32(node, head);
             e.mem.set_u32(node + 4, 0);
@@ -876,6 +892,7 @@ fn menu_packer_dump_forward_preserves_full_ret() {
         unplaced_a_012::menu_packer_dump_forward(Ptr) -> Ret
     ))
     .family(&INTERFACE)
+    .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
         e.register(MEMBER_OBJECT_GETTER, |_, a| ret(a[0] + 0x10));
@@ -987,15 +1004,17 @@ fn setup_string_list_engine(e: &mut Engine, alloc_ok: bool) {
         OPERATOR_DELETE,
         STRING_CTOR,
         STRING_DTOR,
-        STRING_COPY_FROM,
         STRING_SET,
         STRING_CLEAR_OR_SET,
         NOTHING_1,
-        LIST_ADD_HEAD,
-        LIST_ADD_TAIL,
     ] {
         e.register(addr, nothing);
     }
+    e.register(STRING_COPY_FROM, |e, a| {
+        let data = e.mem.u64(a[1]);
+        e.mem.set_u64(a[0], data);
+        ret(a[0])
+    });
 }
 
 fn make_string_list(e: &mut Engine, n: usize) -> u32 {
@@ -1078,10 +1097,10 @@ fn string_list_push_front_and_back_allocate_and_insert() {
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&magic::MAGIC)
     .family_with_doubles(&forms::FORMS)
-    .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 2])])
+    .setup(|e, case| {
         setup_string_list_engine(e, true);
-        let list = make_string_list(e, 1);
+        let list = make_string_list(e, case.word(0) as usize);
         let text = e.mem.alloc(8);
         e.mem.write(text, b"front\0");
         vec![list, text]
@@ -1097,10 +1116,10 @@ fn string_list_push_front_and_back_allocate_and_insert() {
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&magic::MAGIC)
     .family_with_doubles(&forms::FORMS)
-    .inputs(&[Input::Of(&[0])])
-    .setup(|e, _| {
+    .inputs(&[Input::Of(&[0, 2])])
+    .setup(|e, case| {
         setup_string_list_engine(e, true);
-        let list = make_string_list(e, 1);
+        let list = make_string_list(e, case.word(0) as usize);
         let text = e.mem.alloc(8);
         e.mem.write(text, b"back\0");
         vec![list, text]
@@ -1286,6 +1305,8 @@ fn font_text_data_ctor_initializes_members_and_metrics() {
     .family_with_doubles(&extra_data::EXTRA_DATA)
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
+        map_page(e, 0x0101_1584);
+        e.mem.set_u8(0x0101_1584, 0);
         for addr in [STRING_CTOR, SIMPLE_LIST_CTOR, STRING_CLEAR_OR_SET] {
             e.register(addr, nothing);
         }

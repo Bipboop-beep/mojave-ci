@@ -244,8 +244,7 @@ pub fn set_interface_flag_byte(e: &mut Engine, value: u8) {
 // Typed from 0070ed80
 /// Returns true if the global pointer at `011dace0` is non-null and its byte `+0x2a0` is non-zero.
 pub fn has_active_object_flag(e: &mut Engine) -> bool {
-    let object = e.mem.u32(OBJECT_POINTER_GLOBAL);
-    object != 0 && e.mem.u8(object + 0x2a0) != 0
+    e.mem.u32(OBJECT_POINTER_GLOBAL) != 0 && e.mem.u8(e.mem.u32(OBJECT_POINTER_GLOBAL) + 0x2a0) != 0
 }
 
 // Typed from 0070ede0
@@ -759,11 +758,12 @@ pub fn string_list_push_back(e: &mut Engine, this: Ptr<NiTPointerList>, text: Pt
 /// Unlinks the head node of `NiTPointerList<BSStringT>` and returns its string by value in `out`.
 pub fn string_list_pop_head(e: &mut Engine, this: Ptr<NiTPointerList>, out: Ptr) -> Ptr {
     let head = e.get(this, NiTPointerList::m_pkHead);
-    let next = e.mem.u32(head);
+    let next = e.mem.u32(e.get(this, NiTPointerList::m_pkHead));
     e.set(this, NiTPointerList::m_pkHead, next);
-    if next == 0 {
+    if e.get(this, NiTPointerList::m_pkHead) == 0 {
         e.set(this, NiTPointerList::m_pkTail, 0);
     } else {
+        let next = e.get(this, NiTPointerList::m_pkHead);
         e.set(Ptr::<NiTListItem>::new(next), NiTListItem::m_pkPrev, 0);
     }
     e.with_stack(8, |e, temp| {

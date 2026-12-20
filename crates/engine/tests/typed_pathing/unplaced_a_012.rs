@@ -15,7 +15,6 @@ const COMPARE_EXCHANGE: u32 = 0x0043_b460;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const MEMORY_MANAGER: u32 = 0x0040_1020;
 const VECTOR_CTOR_ITER: u32 = 0x00ec_782f;
-const VECTOR_DTOR_ITER: u32 = 0x00ec_5fce;
 const SMOOTHER_FLOAT_GLOBAL: u32 = 0x0101_e340;
 const MEMBER_CTOR_F2630: u32 = 0x006f_2630;
 const MEMBER_CTOR_F2750: u32 = 0x006f_2750;
@@ -27,7 +26,6 @@ const NEEDS_GROWTH: u32 = 0x0043_8b90;
 const GROWN_CAPACITY: u32 = 0x009a_3910;
 const SHOULD_SHRINK: u32 = 0x006f_3170;
 const SHRUNK_CAPACITY: u32 = 0x0086_9600;
-const MOVE_ELEMENTS: u32 = 0x0069_28a0;
 const CONSTRUCT_ELEMENTS: u32 = 0x006d_00a0;
 const DESTROY_ELEMENTS: u32 = 0x006a_c070;
 const RELEASE_BUFFER: u32 = 0x006a_8500;
@@ -142,10 +140,12 @@ fn static_free_list_ctor_builds_base_elements_and_chains() {
             install_spinlock_double(e, 0, Arc::new(AtomicUsize::new(0)));
             let cc = ctor_calls_setup.clone();
             e.register_double(VECTOR_CTOR_ITER, move |e, a| {
-                cc.fetch_add(1, Ordering::Relaxed);
-                // Record vtable seen during vector construction to assert ordering.
-                let vtable = e.mem.u32(a[0] - 0xc);
-                e.mem.set_u32(a[0], vtable);
+                assert_eq!(e.mem.u32(a[0] - 0xc), 0x0106_d798);
+                assert_eq!(&a[1..], &[12, 256, 0x006e_d0e0, 0x0048_3710]);
+                for i in 0..a[2] {
+                    e.call(a[3], &[a[0] + i * a[1]]);
+                    cc.fetch_add(1, Ordering::Relaxed);
+                }
                 Ret::default()
             });
             let this = e.mem.alloc(0xc + 0x100 * 0xc);
@@ -154,7 +154,7 @@ fn static_free_list_ctor_builds_base_elements_and_chains() {
         })
         .run()
         .assert_same();
-    assert!(ctor_calls.load(Ordering::Relaxed) >= 2);
+    assert!(ctor_calls.load(Ordering::Relaxed) >= 2 * 256);
 }
 
 #[test]
@@ -191,14 +191,14 @@ fn free_list_scalar_delete_handles_both_flags() {
 fn static_free_list_scalar_delete_handles_both_flags() {
     Diff::new(entry!(0x006e_cf70, unplaced_a_012::static_free_list_scalar_delete(Ptr, u32) -> Ptr))
         .family(&pathing::PATHING)
-        .family_with_doubles(&crt::CRT)
+        .family(&crt::CRT)
+        .family(&dispatch::DISPATCH)
         .family_with_doubles(&draw_f::DRAW_F)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
             e.register(OPERATOR_DELETE, nothing);
-            e.register(VECTOR_DTOR_ITER, nothing);
-            let this = e.mem.alloc(0x20);
-            e.mem.write(this, &[0x6b; 0x20]);
+            let this = e.mem.alloc(0xc + 256 * 12);
+            e.mem.write(this, &[0x6b; 0xc + 256 * 12]);
             vec![this, case.word(0)]
         })
         .run()
@@ -212,16 +212,20 @@ fn static_free_list_dtor_destroys_elements_then_base() {
         unplaced_a_012::static_free_list_dtor(Ptr)
     ))
     .family(&pathing::PATHING)
-    .family_with_doubles(&crt::CRT)
+    .family(&crt::CRT)
+    .family_with_doubles(&dispatch::DISPATCH)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| {
-        e.register(VECTOR_DTOR_ITER, |e, a| {
-            let vtable = e.mem.u32(a[0] - 0xc);
-            e.mem.set_u32(a[0], vtable);
+        let this = e.mem.alloc(0xc + 256 * 12);
+        e.mem.write(this, &[0x6b; 0xc + 256 * 12]);
+        let mut remaining = 256;
+        e.register_double(0x0048_3710, move |e, a| {
+            remaining -= 1;
+            assert_eq!(a[0], this + 12 + remaining * 12);
+            assert_eq!(e.mem.u32(this), 0x0106_d798);
+            e.mem.set_u32(a[0], remaining);
             Ret::default()
         });
-        let this = e.mem.alloc(0x20);
-        e.mem.write(this, &[0x6b; 0x20]);
         vec![this]
     })
     .run()
@@ -320,25 +324,44 @@ fn smoother_state_ctor_constructs_members_and_quiets_float() {
         })
         .run()
         .assert_same();
-    // 5 member constructors per invocation across 4 inputs * 5 control words * 3 engines.
-    assert!(member_calls.load(Ordering::Relaxed) >= 5 * 4 * 5);
+    // Each side reaches all five member constructors for each input and control word.
+    assert!(member_calls.load(Ordering::Relaxed) >= 2 * 5 * 4 * 5);
 }
 
 fn setup_location_array_engine(e: &mut Engine, grow_or_shrink: bool) -> u32 {
     for addr in [
-        LOCATION_APPEND,
-        MOVE_ELEMENTS,
         CONSTRUCT_ELEMENTS,
         DESTROY_ELEMENTS,
         RELEASE_BUFFER,
-        CLEAR_ARRAY,
-        LOCATION_ASSIGN,
         BASE_CONSTRUCT,
         BASE_DESTROY,
         RESERVE_ARRAY,
     ] {
         e.register(addr, nothing);
     }
+    e.register(CLEAR_ARRAY, |e, a| {
+        e.mem.set_u32(a[0] + 8, 0);
+        if a[1] != 0 {
+            e.mem.set_u32(a[0] + 4, 0);
+            e.mem.set_u32(a[0] + 0xc, 0);
+        }
+        Ret::default()
+    });
+    e.register(LOCATION_ASSIGN, |e, a| {
+        let mut item = [0; 0x28];
+        e.mem.read(a[1], &mut item);
+        e.mem.write(a[0], &item);
+        ret(a[0])
+    });
+    e.register(LOCATION_APPEND, |e, a| {
+        let size = e.mem.u32(a[0] + 8);
+        let at = e.mem.u32(a[0] + 4) + 0x28 * size;
+        let mut item = [0; 0x28];
+        e.mem.read(a[1], &mut item);
+        e.mem.write(at, &item);
+        e.mem.set_u32(a[0] + 8, size + 1);
+        Ret::default()
+    });
     e.register_double(NEEDS_GROWTH, move |_, _| ret(u32::from(grow_or_shrink)));
     e.register_double(SHOULD_SHRINK, move |_, _| ret(u32::from(grow_or_shrink)));
     e.register(GROWN_CAPACITY, |_, _| ret(16));
@@ -350,7 +373,13 @@ fn setup_location_array_engine(e: &mut Engine, grow_or_shrink: bool) -> u32 {
     let arr = e.mem.alloc(0x14);
     e.mem.write(arr, &[0x6b; 0x14]);
     e.mem.set_u32(arr, ALLOCATE_VTABLE);
-    e.mem.set_u32(arr + 4, 0x0322_0000);
+    let old = e.mem.alloc(8 * 0x28);
+    e.map(NEW_BUFFER_ADDR, 0x1000);
+    e.mem.write(NEW_BUFFER_ADDR, &[0x6b; 16 * 0x28]);
+    for index in 0..8 {
+        e.mem.write(old + index * 0x28, &[(index + 1) as u8; 0x28]);
+    }
+    e.mem.set_u32(arr + 4, old);
     e.mem.set_u32(arr + 8, 5);
     e.mem.set_u32(arr + 0xc, 8);
     arr
@@ -364,6 +393,7 @@ fn location_array_insert_covers_append_in_place_and_grow() {
     ))
     .family_with_doubles(&pathing::PATHING)
     .family_with_doubles(&scene::SCENE)
+    .family(&crt::CRT)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let mode = case.word(0);
@@ -389,6 +419,7 @@ fn location_array_remove_covers_clear_in_place_and_shrink() {
     ))
     .family_with_doubles(&pathing::PATHING)
     .family_with_doubles(&misc_arrays::MISC_ARRAYS)
+    .family(&crt::CRT)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let mode = case.word(0);

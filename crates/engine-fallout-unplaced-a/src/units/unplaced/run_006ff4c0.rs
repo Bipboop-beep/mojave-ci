@@ -126,8 +126,9 @@ pub fn fn_006ff4c0(e: &mut Engine, this: Ptr) {
         let target = e.call(0x0059_bb30, &args![parent]).u32();
         if level > target {
             for index in 0..4u32 {
-                let child = e.mem.u32(node + 0x20 + index * 4);
-                if child != 0 {
+                let slot = node + 0x20 + index * 4;
+                if e.mem.u32(slot) != 0 {
+                    let child = e.mem.u32(slot);
                     e.call(0x006f_f4c0, &args![child]);
                 }
             }
@@ -210,7 +211,7 @@ pub fn fn_006ff690(e: &mut Engine, this: Ptr<Steam>) -> Ptr<Steam> {
     e.set(this, Steam::app_id, 0);
     let initialized = e.call(STEAM_API_INIT, &args![]).u8();
     e.set(this, Steam::initialized, initialized);
-    if initialized != 0 {
+    if e.get(this, Steam::initialized) != 0 {
         let logged_on = e.call(0x006f_f820, &args![this]).u8();
         if e.call(STEAM_UTILS, &args![]).u32() != 0 {
             let utils = e.call(STEAM_UTILS, &args![]).u32();
@@ -277,7 +278,9 @@ pub fn fn_006ff8a0(e: &mut Engine, this: Ptr<Steam>, data: Ptr) {
 // Translated from 006ff8f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The handler of the stored-stats and stored-achievement callbacks: it
 /// copies values into locals and does nothing else.
-pub fn fn_006ff8f0(_e: &mut Engine, _this: Ptr<Steam>, _data: Ptr) {}
+pub fn fn_006ff8f0(e: &mut Engine, this: Ptr<Steam>, _data: Ptr) {
+    let _ = e.get(this, Steam::app_id);
+}
 
 /// Constructor shared by the three `CCallback` classes: base constructor
 /// (`006ff970`), the class's vtable, the owner and handler, then the
@@ -492,10 +495,13 @@ layout! {
 /// the compiler's chain of masks, the packed word. Returns `this`.
 pub fn fn_006ffc90(e: &mut Engine, this: Ptr<PackedPair>) -> Ptr<PackedPair> {
     // The compiler ANDs the first word with 0 (it ends up cleared).
+    let _ = e.get(this, PackedPair::first);
     e.set(this, PackedPair::first, 0);
     let packed = e.get(this, PackedPair::packed) & 0xff0f_ffff;
-    let packed = packed & 0x00ff_ffff;
-    let packed = packed & 0xfff0_0000;
+    e.set(this, PackedPair::packed, packed);
+    let packed = e.get(this, PackedPair::packed) & 0x00ff_ffff;
+    e.set(this, PackedPair::packed, packed);
+    let packed = e.get(this, PackedPair::packed) & 0xfff0_0000;
     e.set(this, PackedPair::packed, packed);
     this
 }
@@ -531,11 +537,14 @@ pub fn fn_006ffd20(
     nibble: u32,
 ) {
     // The compiler ANDs the old word with 0 before OR-ing the argument in.
+    let _ = e.get(this, PackedPair::first);
     e.set(this, PackedPair::first, first);
     let packed = e.get(this, PackedPair::packed);
     let packed = (packed & 0x00ff_ffff) | ((high_byte & 0xff) << 24);
-    let packed = (packed & 0xff0f_ffff) | ((nibble & 0xf) << 20);
-    let packed = (packed & 0xfff0_0000) | (low_bits & 0xf_ffff);
+    e.set(this, PackedPair::packed, packed);
+    let packed = (e.get(this, PackedPair::packed) & 0xff0f_ffff) | ((nibble & 0xf) << 20);
+    e.set(this, PackedPair::packed, packed);
+    let packed = (e.get(this, PackedPair::packed) & 0xfff0_0000) | (low_bits & 0xf_ffff);
     e.set(this, PackedPair::packed, packed);
 }
 
@@ -670,7 +679,16 @@ mod tests {
         e.register(0x0055_9450, |_, _| 0u32.into_ret());
         e.register(0x006f_6270, |_, _| panic!("no payload"));
         e.call_log = Some(vec![]);
+        e.mem.read_audit_begin();
         e.call(0x006f_f4c0, &args![parent_node]);
+        let reads = e.mem.read_audit_end();
+        assert_eq!(
+            reads
+                .iter()
+                .filter(|&&(at, _)| at == parent_node + 0x28)
+                .count(),
+            2
+        );
         let log = e.call_log.take().unwrap();
         // The child (level 2, below 3, no payload) was visited and ended the walk.
         assert!(log
@@ -750,7 +768,9 @@ mod tests {
         let (mut e, log) = steam_engine();
         let steam: Ptr<Steam> = e.new_object();
         e.set(steam, Steam::app_id, 99);
+        e.mem.read_audit_begin();
         let result = e.call(0x006f_f690, &args![steam]).u32();
+        assert!(e.mem.read_audit_end().contains(&(steam.addr() + 0x3c, 1)));
         assert_eq!(result, steam.addr());
         assert_eq!(e.get(steam, Steam::initialized), 0);
         assert_eq!(e.get(steam, Steam::flag_3e), 1);
@@ -902,7 +922,9 @@ mod tests {
         let (mut e, _log) = steam_engine();
         let steam: Ptr<Steam> = e.new_object();
         let data = e.mem.alloc(16);
+        e.mem.read_audit_begin();
         e.call(0x006f_f8f0, &args![steam, data]);
+        assert_eq!(e.mem.read_audit_end(), [(steam.addr() + 0x40, 4)]);
         assert_eq!(e.get(steam, Steam::stats_received), 0);
     }
 
@@ -1037,6 +1059,24 @@ mod tests {
             calls_to(&log, STEAM_API_UNREGISTER_CALLBACK),
             vec![vec![callback.addr()]]
         );
+    }
+
+    #[test]
+    fn packed_field_writes_each_read_the_previous_word() {
+        let mut e = Engine::new();
+        let pair: Ptr<PackedPair> = e.new_object();
+        let at = pair.addr();
+        for address in [0x006f_fc90, 0x006f_fd20] {
+            e.mem.write(at, &[0x6b; 8]);
+            let words = [at, 0x1234, 0xabcde, 0xa5, 0x7];
+            let count = if address == 0x006f_fc90 { 1 } else { 5 };
+            e.mem.read_audit_begin();
+            e.call(address, &words[..count]);
+            assert_eq!(
+                e.mem.read_audit_end(),
+                [(at, 4), (at + 4, 4), (at + 4, 4), (at + 4, 4)]
+            );
+        }
     }
 
     #[test]

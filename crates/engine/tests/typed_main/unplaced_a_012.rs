@@ -163,7 +163,7 @@ fn steam_ctor_covers_uninit_logged_out_and_logged_in_paths() {
         unplaced_a_012::steam_ctor(Ptr<Steam>) -> Ptr<Steam>
     ))
     .family(&main_unit::MAIN)
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         setup_steam_imports(e);
         let mode = case.word(0);
@@ -198,11 +198,13 @@ fn steam_ctor_covers_uninit_logged_out_and_logged_in_paths() {
                 e.register(USER_LOGGED_ON_FN, |_, _| ret(0));
             }
             _ => {
-                // Init succeeds, utils + logged-on user + stats present.
+                // Logged on, with and without a stats interface.
                 e.register(STEAM_API_INIT, |_, _| ret(1));
                 e.register_double(STEAM_UTILS, move |_, _| ret(utils));
                 e.register_double(STEAM_USER, move |_, _| ret(user));
-                e.register_double(STEAM_USER_STATS, move |_, _| ret(stats));
+                if mode == 3 {
+                    e.register_double(STEAM_USER_STATS, move |_, _| ret(stats));
+                }
                 e.register(USER_LOGGED_ON_FN, |_, _| ret(1));
             }
         }

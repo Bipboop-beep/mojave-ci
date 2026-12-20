@@ -149,11 +149,12 @@ pub fn fn_0071df60(e: &mut Engine, this: Ptr<NiTPointerList>, text: Ptr) {
 // Translation incomplete: 0071dfa0 - the exception frame (FS:[0]) that destroys the temporary string during unwinding is not translated
 pub fn fn_0071dfa0(e: &mut Engine, this: Ptr<NiTPointerList>, result: Ptr) -> Ptr {
     let head = e.get(this, NiTPointerList::m_pkHead);
-    let next = e.mem.u32(head);
+    let next = e.mem.u32(e.get(this, NiTPointerList::m_pkHead));
     e.set(this, NiTPointerList::m_pkHead, next);
-    if next == 0 {
+    if e.get(this, NiTPointerList::m_pkHead) == 0 {
         e.set(this, NiTPointerList::m_pkTail, 0);
     } else {
+        let next = e.get(this, NiTPointerList::m_pkHead);
         e.set(Ptr::<NiTListItem>::new(next), NiTListItem::m_pkPrev, 0);
     }
     e.with_stack(8, |e, temporary| {
@@ -513,7 +514,13 @@ mod tests {
         let (list, nodes) = list_of(&mut e, 2);
         let result = e.mem.alloc(8);
         e.call_log = Some(vec![]);
+        e.mem.read_audit_begin();
         let back = e.call(0x0071_dfa0, &args![list, result]).u32();
+        let reads = e.mem.read_audit_end();
+        assert_eq!(
+            reads.iter().filter(|&&(at, _)| at == list.addr()).count(),
+            4
+        );
         let log = e.call_log.take().unwrap();
         assert_eq!(back, result);
         assert_eq!(e.get(list, NiTPointerList::m_pkHead), nodes[1]);
