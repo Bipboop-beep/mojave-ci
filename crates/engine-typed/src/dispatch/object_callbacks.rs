@@ -2596,7 +2596,11 @@ pub fn e_pointer_update_allocator_make(
                 return 0;
             }
         }
-        let hr = e.call(0x009f_d5a0, &args![new_slot]).u32();
+        let hr = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_d5a0,
+            crate::dispatch::unplaced_b_g1::directshow::create_memory_allocator(e, new_slot)
+        );
         if (i32::from_ne_bytes(hr.to_ne_bytes())) < 0 {
             return hr;
         }

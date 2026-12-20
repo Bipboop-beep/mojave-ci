@@ -3727,7 +3727,11 @@ pub fn interfacemanager_forward(e: &mut Engine, this: Ptr) {
 pub fn hackingmenu_forward(e: &mut Engine, this: Ptr) {
     const ARGUMENT_2: u32 = 0x0076_b2e0;
     const HACKINGMENU_FORWARD_TARGET: u32 = 0x0083_fd60;
-    e.call(HACKINGMENU_FORWARD_TARGET, &args![this, ARGUMENT_2]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        HACKINGMENU_FORWARD_TARGET,
+        crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(e, this, ARGUMENT_2)
+    );
 }
 
 // Typed from 0076a3d0

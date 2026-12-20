@@ -3434,7 +3434,15 @@ pub fn select_debug_text(e: &mut Engine, a: ScriptArgs) -> bool {
                 crate::scripts::methods::tesscriptfunctions_read_global(e)
             );
             if e.mem.u8(name.addr()) == 0 {
-                e.call(DEBUG_TEXT_TABLE_LIST, &args![table, CONSOLE_PRINT]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    DEBUG_TEXT_TABLE_LIST,
+                    crate::dispatch::unplaced_b_g1::vats_camera::debug_table_list_names(
+                        e,
+                        Ptr::new(table),
+                        CONSOLE_PRINT
+                    )
+                );
             } else {
                 let value = e.mem.u32(value.addr());
                 engine_core::typed_call!(
@@ -3867,9 +3875,16 @@ pub fn set_timed_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
             INTERFACE_SET_TIMED_OBJECT,
-            &args![target, a.this_obj, ticks, 0u32],
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_set_target(
+                e,
+                Ptr::new(target),
+                a.this_obj.addr(),
+                ticks,
+                0u8
+            )
         );
         set_interface_object_word(e, 0);
     }
@@ -3892,13 +3907,29 @@ pub fn set_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(INTERFACE_SELECT_OBJECT, &args![target, a.this_obj]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            INTERFACE_SELECT_OBJECT,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_add_actor(
+                e,
+                Ptr::new(target),
+                a.this_obj
+            )
+        );
         let target = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(INTERFACE_UPDATE_OBJECT, &args![target, a.this_obj]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            INTERFACE_UPDATE_OBJECT,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_select_actor(
+                e,
+                Ptr::new(target),
+                a.this_obj
+            )
+        );
         set_interface_object_word(e, 1);
     }
     true
@@ -3920,7 +3951,17 @@ pub fn clear_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(INTERFACE_SET_TIMED_OBJECT, &args![target, 0u32, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            INTERFACE_SET_TIMED_OBJECT,
+            crate::dispatch::unplaced_b_g1::vats_camera::vats_set_target(
+                e,
+                Ptr::new(target),
+                0u32,
+                0u32,
+                0u8
+            )
+        );
         let target = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_5910,
@@ -4625,7 +4666,11 @@ pub fn script_is_code_redeemed_function(e: &mut Engine, a: ScriptArgs) -> u8 {
         0x00a2_5920,
         crate::dispatch::operations::initialize_globals_3(e)
     );
-    let redeemed = e.call(CODE_IS_REDEEMED, &args![records, text]).u8();
+    let redeemed = u8::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        CODE_IS_REDEEMED,
+        crate::dispatch::unplaced_b_g1::input_rumble::redeemed_content_is_set(e, records, text)
+    ));
     let answer = if redeemed != 0 { TEXT_YES } else { TEXT_NO };
     let line = e.mem.alloc(200);
     e.call(
@@ -4650,7 +4695,11 @@ pub fn set_command_code(e: &mut Engine, a: ScriptArgs) -> u8 {
         0x00a2_5920,
         crate::dispatch::operations::initialize_globals_3(e)
     );
-    let known = e.call(CODE_SET_REDEEMED, &args![records, text]).u8();
+    let known = u8::from(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        CODE_SET_REDEEMED,
+        crate::dispatch::unplaced_b_g1::input_rumble::redeemed_content_set(e, records, text)
+    ));
     e.mem
         .set_f64(a.result.addr(), if known != 0 { 1.0 } else { 0.0 });
     e.mem.free(text);
@@ -4667,7 +4716,11 @@ pub fn clear_command_code(e: &mut Engine, a: ScriptArgs) -> bool {
         0x00a2_5920,
         crate::dispatch::operations::initialize_globals_3(e)
     );
-    e.call(CODE_CLEAR_REDEEMED, &args![records, text]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        CODE_CLEAR_REDEEMED,
+        crate::dispatch::unplaced_b_g1::input_rumble::redeemed_content_clear(e, records, text)
+    );
     e.mem.free(text);
     true
 }

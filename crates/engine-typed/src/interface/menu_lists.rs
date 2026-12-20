@@ -435,7 +435,15 @@ fn list_box_remove_all(e: &mut Engine, this: Ptr, kind: RecipeListBox) {
 }
 
 fn list_box_sort(e: &mut Engine, this: Ptr, kind: RecipeListBox, compare: u32) {
-    e.call(0x0083_fd60, &args![this.byte_add(FIRST).addr(), compare]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x0083_fd60,
+        crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+            e,
+            this.byte_add(FIRST),
+            compare
+        )
+    );
     (kind.synchronize)(e, this);
 }
 

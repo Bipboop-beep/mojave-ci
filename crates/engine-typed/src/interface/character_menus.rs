@@ -7914,7 +7914,15 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
         let ebp = frame.addr() + 0x2a0;
         let local = |offset: u32| ebp - offset;
         let list = e.mem.u32(wound);
-        e.call(LIST_SORT, &args![list, 0x007e_5250u32]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            LIST_SORT,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(list),
+                0x007e_5250u32
+            )
+        );
         let mut burning = false;
         let cursor = local(0x18);
         let list = e.mem.u32(wound);

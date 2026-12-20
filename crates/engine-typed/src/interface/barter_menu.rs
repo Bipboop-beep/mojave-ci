@@ -477,7 +477,15 @@ pub fn list_box_item_change_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
 
 // Typed from 00730b80
 pub fn list_box_item_change_sort(e: &mut Engine, this: Ptr<ListBox>, compare: u32) {
-    e.call(LIST_SORT, &args![this.addr() + 4, compare]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        LIST_SORT,
+        crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+            e,
+            Ptr::new(this.addr() + 4),
+            compare
+        )
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0071_a670,

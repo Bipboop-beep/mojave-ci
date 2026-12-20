@@ -586,13 +586,27 @@ pub fn x_input_set_state_update_frame_bytes(e: &mut Engine, this: u32, value: i3
         let state = state.addr();
         e.mem.set_u16(state, 0);
         e.mem.set_u16(state + FIELD_2, 0);
-        e.call(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
             0x00a2_6520,
-            &args![this, 0u32, state, u32::from_ne_bytes(value.to_ne_bytes())],
+            crate::dispatch::unplaced_b_g1::input_rumble::rumble_step_channel(
+                e,
+                this,
+                0u32,
+                state,
+                u32::from_ne_bytes(value.to_ne_bytes())
+            )
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
             0x00a2_6520,
-            &args![this, 1u32, state, u32::from_ne_bytes(value.to_ne_bytes())],
+            crate::dispatch::unplaced_b_g1::input_rumble::rumble_step_channel(
+                e,
+                this,
+                1u32,
+                state,
+                u32::from_ne_bytes(value.to_ne_bytes())
+            )
         );
         let user = e.mem.u32(this);
         e.call(0x00ee_820a, &args![user, state]);
@@ -2651,12 +2665,14 @@ pub fn c_enum_pins_construct(e: &mut Engine, this: Ptr, filter: Ptr, source: Ptr
         e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_2), total);
         let version = e.mem.u32(source.addr().wrapping_add(ARGUMENT_6));
         e.mem.set_u32(this.addr().wrapping_add(ARGUMENT_6), version);
-        e.call(
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
             0x009f_d2d0,
-            &args![
+            crate::dispatch::unplaced_b_g1::directshow::base_list_add_tail_list(
+                e,
                 Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT_5)),
                 Ptr::<()>::new(source.addr().wrapping_add(ARGUMENT_5))
-            ],
+            )
         );
     }
     this

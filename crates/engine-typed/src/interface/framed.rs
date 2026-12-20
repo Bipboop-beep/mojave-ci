@@ -1258,11 +1258,20 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
         let menu_topic = if block != 0 {
             let speaker = component_open_menu_speaker(e);
             let value = e.call(0x0061_9d00, &args![topic, info]).u32();
-            e.call(
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
                 0x0083_db00,
-                &args![block, value, topic, info, speaker, 0u32],
+                crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
+                    e,
+                    Ptr::new(block),
+                    value,
+                    topic,
+                    info,
+                    speaker,
+                    false
+                )
             )
-            .u32()
+            .addr()
         } else {
             0u32
         };

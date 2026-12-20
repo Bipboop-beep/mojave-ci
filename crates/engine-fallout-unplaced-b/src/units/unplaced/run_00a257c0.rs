@@ -768,11 +768,11 @@ pub fn fn_00a25880(e: &mut Engine) {
 pub fn fn_00a25b00(e: &mut Engine, this: u32) {
     let singleton = e.mem.u32(SINGLETON);
     if singleton != 0 {
-        fn_00a25b00(e, singleton);
+        e.call(0x00a2_5b00, &[singleton]);
         e.call(MEMORY_FREE, &[MEMORY_MANAGER, singleton]);
-        fn_00a25dd0(e, this, 0);
+        e.call(0x00a2_5dd0, &[this, 0]);
     }
-    fn_00a26240(e, this + 0x3ac);
+    e.call(0x00a2_6240, &[this + 0x3ac]);
 }
 
 // Translated from 00a25bb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1034,7 +1034,7 @@ pub fn fn_00a26020(e: &mut Engine, this: u32, name: u32) -> bool {
     if setting == 0 {
         return false;
     }
-    let bit = fn_00a261a0(e, this, name);
+    let bit = e.call(0x00a2_61a0, &[this, name]).u32();
     e.mem.u32(setting + 4) & bit != 0
 }
 
@@ -1045,7 +1045,7 @@ pub fn fn_00a26020(e: &mut Engine, this: u32, name: u32) -> bool {
 /// answers whether the name has a bit.
 pub fn fn_00a26090(e: &mut Engine, this: u32, name: u32) -> bool {
     let setting = redeemed_content_setting(e);
-    let bit = fn_00a261a0(e, this, name);
+    let bit = e.call(0x00a2_61a0, &[this, name]).u32();
     let word = redeemed_content_word(e, setting);
     let value = e.mem.u32(word) | bit;
     e.mem.set_u32(word, value);
@@ -1060,7 +1060,7 @@ pub fn fn_00a26090(e: &mut Engine, this: u32, name: u32) -> bool {
 pub fn fn_00a26120(e: &mut Engine, this: u32, name: u32) {
     let setting = redeemed_content_setting(e);
     let word = redeemed_content_word(e, setting);
-    let bit = fn_00a261a0(e, this, name);
+    let bit = e.call(0x00a2_61a0, &[this, name]).u32();
     let value = !bit & e.mem.u32(word);
     e.mem.set_u32(word, value);
 }
@@ -1107,7 +1107,7 @@ pub fn fn_00a26240(e: &mut Engine, this: u32) -> u32 {
         e.mem.set_u32(first + 4, 0);
         let node = e.mem.u32(this + 4);
         if node != 0 {
-            fn_00a26240(e, node);
+            e.call(0x00a2_6240, &[node]);
             e.call(MEMORY_FREE, &[MEMORY_MANAGER, node]);
         }
         e.mem.set_u32(this + 4, next);
@@ -1134,7 +1134,7 @@ pub fn fn_00a26410(e: &mut Engine, this: u32, block: u32, value: u32) -> u16 {
                 amount as u16
             }
         }
-        1 => fn_00a26a50(e, this, block, value),
+        1 => e.call(0x00a2_6a50, &[this, block, value]).u16(),
         _ => 0,
     }
 }

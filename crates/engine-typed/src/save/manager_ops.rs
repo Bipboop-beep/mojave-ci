@@ -1564,7 +1564,15 @@ pub fn fn_00851330(e: &mut Engine, this: Ptr) {
         }
         e.call(FIND_CLOSE, &args![handle]);
         let list = e.mem.u32(this.addr());
-        e.call(LIST_SORT, &args![list, FILE_ENTRY_COMPARE]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            LIST_SORT,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(list),
+                FILE_ENTRY_COMPARE
+            )
+        );
         let head = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
         let first = e.mem.u32(head);
         if first != 0 && e.mem.u32(this.addr() + 0x08) <= 1 {

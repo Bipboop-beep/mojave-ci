@@ -788,7 +788,15 @@ pub(super) fn remove_all(e: &mut Engine, of: Of, this: Ptr) {
 
 /// `ListBox<T>::Sort` (Xbox PDB): the embedded list sorted with `compare`, then `Synchronize`.
 pub(super) fn sort(e: &mut Engine, of: Of, this: Ptr, compare: u32) {
-    e.call(LIST_SORT, &args![this.addr().wrapping_add(4), compare]);
+    typed_call!(
+        crate::dispatch::FAMILY,
+        LIST_SORT,
+        crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+            e,
+            Ptr::new(this.addr().wrapping_add(4)),
+            compare
+        )
+    );
     synchronize_of(e, of, this);
 }
 

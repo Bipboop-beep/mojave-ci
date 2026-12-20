@@ -17742,7 +17742,15 @@ fn hit_me_cast_effect(e: &mut Engine, this: Ptr<Actor>, mut spell: impl FnMut(&m
     );
     let second = spell(e);
     let item = if second != 0 { second + 0x18 } else { 0 };
-    e.call(MAGIC_TARGET_FN_824110, &args![this.addr() + 0x94, item]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        MAGIC_TARGET_FN_824110,
+        crate::dispatch::unplaced_b_g1::vats_camera::magic_target_update_effects_of_kind(
+            e,
+            Ptr::new(this.addr() + 0x94),
+            item
+        )
+    );
 }
 
 /// `0089ae19`..`0089c5be`: the damage section, run when the hit does health,
@@ -18004,7 +18012,15 @@ fn hit_me_player_spell(e: &mut Engine, s: &mut HitMe) {
             0u8
         )
     );
-    e.call(MAGIC_TARGET_FN_824110, &args![this.addr() + 0x94, item]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        MAGIC_TARGET_FN_824110,
+        crate::dispatch::unplaced_b_g1::vats_camera::magic_target_update_effects_of_kind(
+            e,
+            Ptr::new(this.addr() + 0x94),
+            item
+        )
+    );
 }
 
 /// `0089b295`..`0089b43f`: the critical effect of the hit.

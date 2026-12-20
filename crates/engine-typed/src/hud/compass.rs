@@ -912,7 +912,15 @@ pub fn update_compass(
     let mut count = e.call(LIST_COUNT, &args![vats]).u32();
     let all = e.call(LIST_COUNT, &args![vats]).u32();
     if all > setting(e, TICK_CAP) as u32 {
-        e.call(LIST_SORT, &args![vats, COMPASS_ORDER]);
+        typed_call!(
+            crate::dispatch::FAMILY,
+            LIST_SORT,
+            crate::dispatch::unplaced_b_g1::vats_camera::bs_simple_list_sort(
+                e,
+                Ptr::new(vats),
+                COMPASS_ORDER
+            )
+        );
         count = setting(e, TICK_CAP) as u32;
     }
     while vats != 0

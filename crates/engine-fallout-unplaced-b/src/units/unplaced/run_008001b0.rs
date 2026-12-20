@@ -588,7 +588,7 @@ pub fn fn_00800e50(e: &mut Engine, this: Ptr, actor: Ptr) {
     } else if e.mem.i32(at + 0xc) < 0x20 {
         let count = e.mem.u32(at + 0xc);
         e.mem.set_u32(at + 0x10, count);
-        fn_00800d50(e, this, actor);
+        e.call(0x0080_0d50, &args![this, actor]);
     }
 }
 

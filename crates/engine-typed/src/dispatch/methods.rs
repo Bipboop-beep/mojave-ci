@@ -452,7 +452,11 @@ pub fn e_pointer_update_co_task_mem_alloc(e: &mut Engine, text: Ptr, out: Ptr) -
     if out.addr() == 0 {
         return RECORD;
     }
-    let length = e.call(0x009f_d080, &args![text]).u32();
+    let length = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_d080,
+        crate::dispatch::unplaced_b_g1::directshow::wide_string_len(e, text)
+    );
     let bytes = length.wrapping_mul(STRIDE).wrapping_add(STEP);
     let block = e.call(0x00fd_f460, &args![bytes]).u32();
     e.mem.set_u32(out.addr(), block);

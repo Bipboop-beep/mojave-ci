@@ -248,9 +248,17 @@ pub fn topic_forward(e: &mut Engine, this: u32, argument: u32) {
     let first = word_at(e, this, 0x14);
     let second = word_at(e, this, 0x28);
     let third = word_at(e, this, 0x18);
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         MENU_TOPIC_FORWARD,
-        &args![this, first, second, third, argument],
+        crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_build_responses(
+            e,
+            Ptr::new(this),
+            first,
+            second,
+            third,
+            argument
+        )
     );
 }
 

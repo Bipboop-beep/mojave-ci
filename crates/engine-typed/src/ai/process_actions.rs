@@ -2396,9 +2396,14 @@ pub fn playercharacter_call_member_form_get_type(e: &mut Engine, this: Ptr, form
         SLOT,
         &args![inner, form, 0u32],
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x0082_4110,
-        &args![this.byte_add(MAGIC_TARGET_OFFSET), inner],
+        crate::dispatch::unplaced_b_g1::vats_camera::magic_target_update_effects_of_kind(
+            e,
+            this.byte_add(MAGIC_TARGET_OFFSET),
+            inner
+        )
     );
 }
 

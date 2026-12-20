@@ -1,7 +1,7 @@
 //! Object fields and shared component operations.
 
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-fn component_element(e: &mut Engine, number: u32) -> u32 {
+pub(crate) fn component_element(e: &mut Engine, number: u32) -> u32 {
     let object = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004e_3270,
@@ -410,15 +410,23 @@ pub fn query_interface_id(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32 {
     const ARGUMENT: u32 = 0xc;
     const INTERFACE_ID_2: u32 = 0x0109_3b7c;
     const ARGUMENT_2: u32 = 0x10;
-    if e.call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID)])
-        .u32()
-        != 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, id, Ptr::<()>::new(INTERFACE_ID))
+    ) != 0
     {
         return component_interface_of(e, this, ARGUMENT, out);
     }
-    if e.call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID_2)])
-        .u32()
-        == 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(
+            e,
+            id,
+            Ptr::<()>::new(INTERFACE_ID_2)
+        )
+    ) == 0
     {
         return engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -503,14 +511,20 @@ pub fn c_mem_allocator_query_interface_id(e: &mut Engine, this: Ptr, id: Ptr, ou
     const INTERFACE_ID_2: u32 = 0x0109_3bac;
     const ARGUMENT: u32 = 0x5c;
     const ARGUMENT_2: u32 = 0xc;
-    let hands_out = (e
-        .call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID)])
-        .u32()
-        != 0)
-        || ((e
-            .call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID_2)])
-            .u32()
-            != 0)
+    let hands_out = (engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, id, Ptr::<()>::new(INTERFACE_ID))
+    ) != 0)
+        || ((engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x009f_9980,
+            crate::dispatch::unplaced_b_g1::directshow::guid_equal(
+                e,
+                id,
+                Ptr::<()>::new(INTERFACE_ID_2)
+            )
+        ) != 0)
             && (e.mem.u32(this.addr().wrapping_add(ARGUMENT)) != 0));
     if !hands_out {
         return engine_core::typed_call!(
@@ -535,27 +549,47 @@ pub fn query_interface_id_2(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr) -> u32
     const INTERFACE_ID_3: u32 = 0x0109_3f24;
     const INTERFACE_ID_4: u32 = 0x0109_3b9c;
     const ARGUMENT_2: u32 = 0x10;
-    if e.call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID)])
-        .u32()
-        != 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(e, id, Ptr::<()>::new(INTERFACE_ID))
+    ) != 0
     {
         return component_interface_of(e, this, ARGUMENT, out);
     }
-    if e.call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID_2)])
-        .u32()
-        != 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(
+            e,
+            id,
+            Ptr::<()>::new(INTERFACE_ID_2)
+        )
+    ) != 0
     {
         return component_interface_of(e, this, ARGUMENT, out);
     }
-    if e.call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID_3)])
-        .u32()
-        != 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(
+            e,
+            id,
+            Ptr::<()>::new(INTERFACE_ID_3)
+        )
+    ) != 0
     {
         return component_interface_of(e, this, ARGUMENT, out);
     }
-    if e.call(0x009f_9980, &args![id, Ptr::<()>::new(INTERFACE_ID_4)])
-        .u32()
-        != 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_9980,
+        crate::dispatch::unplaced_b_g1::directshow::guid_equal(
+            e,
+            id,
+            Ptr::<()>::new(INTERFACE_ID_4)
+        )
+    ) != 0
     {
         return component_interface_of(e, this, ARGUMENT_2, out);
     }

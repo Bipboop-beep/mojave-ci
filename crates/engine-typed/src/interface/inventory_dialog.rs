@@ -7207,11 +7207,20 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                         let form =
                             typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, topic));
                         let count = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(topic)));
-                        e.call(
+                        engine_core::typed_call!(
+                            crate::dispatch::FAMILY,
                             TOPIC_CONSTRUCT,
-                            &args![block, count, form, next, speaker, 0u32],
+                            crate::dispatch::unplaced_b_g1::vats_camera::menu_topic_construct(
+                                e,
+                                Ptr::new(block),
+                                count,
+                                form,
+                                next,
+                                speaker,
+                                false
+                            )
                         )
-                        .u32()
+                        .addr()
                     } else {
                         0
                     };

@@ -534,7 +534,7 @@ fn compass_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         log(e, 0x0040_3df0, a);
         ret(0x0300_3e40)
     });
-    for at in [0x0076_b960u32, 0x005f_5950, 0x004d_5c60, 0x0083_fd60] {
+    for at in [0x0076_b960u32, 0x005f_5950, 0x004d_5c60] {
         logging(e, at, Ret::default());
     }
     // The marker helper also logs the state it is handed (reference, two bytes).
@@ -682,6 +682,7 @@ fn update_compass_diff() {
     .setup(compass_world)
     .goes_by_address(&[0x0076_b960])
     .goes_by_address(&[0x0055_5ad0])
+    .goes_by_address(&[0x0076_53f0, 0x0047_0470, 0x0047_0440])
     .run()
     .assert_same();
 }
