@@ -277,36 +277,44 @@ fn contact_relation(e: &Engine, this: u32, other: u32, a: f32, sum: f32, limit: 
     let along_other = sum3(std::array::from_fn(|i| other_normal[i] * difference[i]));
     let along_this = sum3(std::array::from_fn(|i| this_normal[i] * difference[i]));
     let normals = sum3(std::array::from_fn(|i| this_normal[i] * other_normal[i]));
-    let one = e.mem.f64(ONE);
-    let scaled = (f64::from(normals) - one) * f64::from(a);
-    let behind = (-f64::from(along_this) + scaled) as f32;
-    let ahead = (scaled + f64::from(along_other)) as f32;
+    let one = x87_load64(e.mem.u64(ONE));
+    let scaled = x87_mul(
+        x87_sub(x87_load32(normals.to_bits()), one),
+        x87_load32(a.to_bits()),
+    );
+    let behind = x87_store32(x87_add(-x87_load32(along_this.to_bits()), scaled));
+    let ahead = x87_store32(x87_add(x87_load32(along_other.to_bits()), scaled));
     // `FCOM`, then the flag test: only a strict "less" ends the comparison.
-    if sum < behind {
+    if x87_load32(sum.to_bits()) < x87_load32(behind) {
         return 0;
     }
     let word = e.mem.u32(this + 0x20);
-    if f64::from(normals) > e.mem.f64(PARALLEL_DOT) && word == 0xffff {
+    if x87_load32(normals.to_bits()) > e.mem.f64(PARALLEL_DOT) && word == 0xffff {
         return 0;
     }
-    let distance_this = f64::from(e.mem.f32(this + 0x1c));
-    let distance_other = f64::from(e.mem.f32(other + 0x1c));
+    let distance_this = e.mem.u32(this + 0x1c);
+    let distance_other = e.mem.u32(other + 0x1c);
     if word == 0xffff
-        && f64::from(normals) < e.mem.f64(LOW_DOT)
-        && f64::from(behind) + f64::from(ahead) < e.mem.f64(SMALL_DEPTH)
+        && x87_load32(normals.to_bits()) < e.mem.f64(LOW_DOT)
+        && x87_add(x87_load32(ahead), x87_load32(behind)) < e.mem.f64(SMALL_DEPTH)
     {
-        let bound = (-f64::from(sum) * 2.0) as f32;
-        if distance_other + distance_this < f64::from(bound) {
+        let neg_sum = -x87_load32(sum.to_bits());
+        let bound = x87_store32(x87_add(neg_sum, neg_sum));
+        if x87_add(x87_load32(distance_other), x87_load32(distance_this)) < x87_load32(bound) {
             return 2;
         }
     }
     let tolerance = if word == 0xffff {
-        0.0f32
+        0u32
     } else {
-        (f64::from(e.mem.f32(limit)) * e.mem.f64(TOLERANCE_SCALE)) as f32
+        x87_store32(x87_mul(
+            x87_load32(e.mem.u32(limit)),
+            e.mem.f64(TOLERANCE_SCALE),
+        ))
     };
     // `FCOMPP` with the "below" bit tested: below or unordered counts.
-    let remaining = (distance_this - f64::from(tolerance)).partial_cmp(&distance_other);
+    let remaining = x87_sub(x87_load32(distance_this), x87_m32(tolerance))
+        .partial_cmp(&x87_load32(distance_other));
     u32::from(matches!(remaining, Some(Ordering::Less) | None))
 }
 
@@ -325,7 +333,10 @@ pub fn fn_00da37d0(
     limit: Ptr,
     margin: f32,
 ) -> u32 {
-    let sum = (f64::from(tolerance) + f64::from(margin)) as f32;
+    let sum = f32::from_bits(x87_store32(x87_add(
+        x87_load32(tolerance.to_bits()),
+        x87_m32(margin.to_bits()),
+    )));
     contact_relation(
         e,
         this_contact.addr(),
@@ -404,9 +415,19 @@ fn weld(e: &mut Engine, frame: u32, ctx: u32, bodies: u32, state: u32) {
                     let candidate = e.mem.u32(other);
                     if contact != candidate {
                         let limit = e.mem.u32(e.mem.u32(ctx + 0xc) + 0x60);
-                        let tolerance = x87_quiet(e.mem.f32(world + 0x10));
-                        let sum = (f64::from(tolerance) + e.mem.f64(WELD_ADDEND)) as f32;
-                        match contact_relation(e, candidate, contact, tolerance, sum, limit) {
+                        let tolerance_bits = x87_quiet_bits(e.mem.u32(world + 0x10));
+                        let sum = f32::from_bits(x87_store32(x87_add(
+                            x87_load32(tolerance_bits),
+                            e.mem.f64(WELD_ADDEND),
+                        )));
+                        match contact_relation(
+                            e,
+                            candidate,
+                            contact,
+                            f32::from_bits(tolerance_bits),
+                            sum,
+                            limit,
+                        ) {
                             0 => {}
                             1 => {
                                 in_front = true;
