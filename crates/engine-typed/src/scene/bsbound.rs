@@ -141,13 +141,9 @@ pub fn fn_00c55200(e: &mut Engine) {
     let stored = if block == 0 {
         0
     } else {
-        let text = std::hint::black_box(BS_BOUND_NAME_TEXT);
-        let handle = if text != 0 {
-            e.call(FIXED_STRING_CREATE, &args![BS_BOUND_NAME_TEXT])
-                .u32()
-        } else {
-            e.global::<u32>(FIXED_STRING_EMPTY)
-        };
+        let handle = e
+            .call(FIXED_STRING_CREATE, &args![BS_BOUND_NAME_TEXT])
+            .u32();
         e.mem.set_u32(block, handle);
         block
     };
@@ -161,11 +157,10 @@ pub fn fn_00c552a0(e: &mut Engine) {
     if string != 0 {
         let handle = e.mem.u32(string);
         if handle != e.global::<u32>(FIXED_STRING_EMPTY) {
+            let handle = e.mem.u32(string);
             e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
         }
-        if std::hint::black_box(1u32) & 1 != 0 {
-            e.call(DEALLOCATE, &args![MEMORY_MANAGER, string]);
-        }
+        e.call(DEALLOCATE, &args![MEMORY_MANAGER, string]);
     }
     e.set_global::<u32>(BS_BOUND_NAME, 0);
 }
@@ -253,14 +248,24 @@ pub fn bs_bound_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
     }
     let same = |e: &Engine, off: u32| {
         (0..3).all(|i| {
-            let mine = e.mem.f32(this.addr() + off + 4 * i);
-            let theirs = e.mem.f32(other.addr() + off + 4 * i);
+            let mine = x87_load32(e.mem.u32(this.addr() + off + 4 * i));
+            let theirs = x87_load32(e.mem.u32(other.addr() + off + 4 * i));
             mine == theirs
         })
     };
     let centers = u8::from(same(e, CENTER));
     let extents = u8::from(same(e, EXTENTS));
     centers & extents
+}
+
+/// Each bound description passes a distinct stack slot to the string array.
+pub(crate) fn add_bound_string(e: &mut Engine, strings: Ptr, slot: u32, text: u32) {
+    e.mem.set_u32(slot, text);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_a610,
+        crate::ai::playercharacter_p4::fn_0096a610(e, strings, slot)
+    );
 }
 
 // Typed from 00c550f0
@@ -275,29 +280,22 @@ pub fn bs_bound_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
             crate::word_as(strings)
         )
     );
-    let add = |e: &mut Engine, text: u32| {
-        e.with_stack(4, |e, slot| {
-            e.mem.set_u32(slot.addr(), text);
-            engine_core::typed_call!(
-                crate::ai::FAMILY,
-                0x0096_a610,
-                crate::ai::playercharacter_p4::fn_0096a610(
-                    e,
-                    crate::word_as(strings),
-                    crate::word_as(slot)
-                )
-            );
-        });
-    };
-    let class_name = e.global::<u32>(BS_BOUND_RTTI);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e,crate::word_as(class_name)); registers class_name).u32();
-    add(e, text);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9af0, crate::nimain::point3::get_viewer_string(e,crate::word_as(this.addr() + CENTER),crate::word_as(CENTER_NAME)); registers this.addr() + CENTER, CENTER_NAME)
-        .u32();
-    add(e, text);
-    let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a5_9af0, crate::nimain::point3::get_viewer_string(e,crate::word_as(this.addr() + EXTENTS),crate::word_as(EXTENTS_NAME)); registers this.addr() + EXTENTS, EXTENTS_NAME)
-        .u32();
-    add(e, text);
+    e.with_stack(12, |e, frame| {
+        let class_name = e.global::<u32>(BS_BOUND_RTTI);
+        let text = engine_core::typed_call!(
+            crate::nimain::FAMILY, 0x00a7_d330,
+            crate::nimain::viewer_strings::class_name(e, crate::word_as(class_name)); registers class_name
+        ).u32();
+        add_bound_string(e, strings, frame.addr() + 8, text);
+        for (off, label, slot) in [(CENTER, CENTER_NAME, 4), (EXTENTS, EXTENTS_NAME, 0)] {
+            let point = this.addr() + off;
+            let text = engine_core::typed_call!(
+                crate::nimain::FAMILY, 0x00a5_9af0,
+                crate::nimain::point3::get_viewer_string(e, crate::word_as(point), crate::word_as(label)); registers point, label
+            ).u32();
+            add_bound_string(e, strings, frame.addr() + slot, text);
+        }
+    });
 }
 
 pub(super) fn registrations() -> Vec<(u32, AbiFn)> {

@@ -628,7 +628,7 @@ mod bsbound_cases {
         #[test]
         fn fn_00c55170_matches() {
             Diff::new(entry!(0x00c5_5170,bsbound::fn_00c55170(Ptr) -> u32))
-                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3])])
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2, 3, 4, 5])])
                 .setup(|e, c| {
                     e.map(BS_BOUND_NAME, 4);
                     e.mem.set_u32(BS_BOUND_NAME, 0x4321);
@@ -641,11 +641,11 @@ mod bsbound_cases {
                     e.mem.set_u32(vtable + 8, 0x00aa_0008);
                     e.mem.set_u32(data, vtable);
 
-                    let rtti = [0, derived, BS_BOUND_RTTI, other][c.word(0) as usize];
+                    let rtti = [0, derived, BS_BOUND_RTTI, other, 0, 0][c.word(0) as usize];
                     e.register_double(0x00aa_0008, move |_, _| rtti.into_ret());
-                    let result = if rtti == 0 { 0 } else { data };
+                    let result = if c.word(0) == 0 { 0 } else { data };
                     e.register_double(GET_EXTRA_DATA, move |_, _| result.into_ret());
-                    args![0x900u32].to_vec()
+                    args![if c.word(0) == 4 { 0u32 } else { 0x900 }].to_vec()
                 })
                 .goes_by_address(&[0x00a5_bdd0])
                 .run()
@@ -656,11 +656,12 @@ mod bsbound_cases {
         fn fn_00c55200_matches() {
             Diff::new(entry!(0x00c5_5200, bsbound::fn_00c55200()))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1])])
+                .setup(|e, c| {
                     e.map(BS_BOUND_NAME, 4);
                     e.map(FIXED_STRING_EMPTY, 4);
                     e.mem.set_u32(FIXED_STRING_EMPTY, 0x4444);
-                    let block = e.mem.alloc(4);
+                    let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(4) };
                     e.register_double(ALLOCATE, move |_, _| block.into_ret());
                     e.register(FIXED_STRING_CREATE, |_, _| 0x8008u32.into_ret());
                     e.register(INTERLOCKED_DECREMENT, |_, _| Ret::default());
@@ -676,7 +677,8 @@ mod bsbound_cases {
         fn fn_00c552a0_matches() {
             Diff::new(entry!(0x00c5_52a0, bsbound::fn_00c552a0()))
                 .family(&SCENE)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 1, 2])])
+                .setup(|e, c| {
                     e.map(BS_BOUND_NAME, 4);
                     e.map(FIXED_STRING_EMPTY, 4);
                     e.mem.set_u32(FIXED_STRING_EMPTY, 0x4444);
@@ -686,7 +688,12 @@ mod bsbound_cases {
                     e.register(INTERLOCKED_DECREMENT, |_, _| Ret::default());
                     e.register(DEALLOCATE, |_, _| Ret::default());
 
-                    e.call(0x00c5_5200, &args![]);
+                    if c.word(0) == 1 {
+                        e.register(FIXED_STRING_CREATE, |_, _| 0x4444u32.into_ret());
+                    }
+                    if c.word(0) != 0 {
+                        e.call(0x00c5_5200, &args![]);
+                    }
 
                     args![].to_vec()
                 })
@@ -709,8 +716,10 @@ mod bsbound_cases {
         fn bs_bound_register_streamables_matches() {
             Diff::new(entry!(0x00c5_4e90,bsbound::bs_bound_register_streamables(Ptr, Ptr) -> u32))
                 .family(&SCENE)
-                .setup(|e, _| {
-                    e.register(EXTRA_DATA_REGISTER_STREAMABLES, |_, _| word(0x1234_5601));
+                .inputs(&[engine_core::typed::diff::Input::Of(&[0, 2])])
+                .setup(|e, c| {
+                    let result = 0x12345600 | c.word(0);
+                    e.register_double(EXTRA_DATA_REGISTER_STREAMABLES, move |_, _| word(result));
                     args![0x1000u32, 0x2000u32].to_vec()
                 })
                 .goes_by_address(&[0x00a7_b290])
@@ -739,19 +748,37 @@ mod bsbound_cases {
                 .family(&SCENE)
                 .control_words(crate::ROUNDING_BY_THREAD)
                 .inputs(&[engine_core::typed::diff::Input::Of(&[
-                    0, 1, 2, 3, 4, 5, 6, 7,
+                    0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
                 ])])
                 .setup(|e, c| {
                     let case = c.word(0);
                     e.register_double(EXTRA_DATA_IS_EQUAL, move |_, _| word(u32::from(case != 7)));
                     let this = e.mem.alloc(0x24);
                     let other = e.mem.alloc(0x24);
-                    for (i, v) in [1.0f32, 2.0, 3.0, 4.0, 5.0, 6.0].iter().enumerate() {
+                    for (i, v) in [
+                        1.125019f32,
+                        -2.875013,
+                        0.812529,
+                        4.567123,
+                        5.123451,
+                        6.901237,
+                    ]
+                    .iter()
+                    .enumerate()
+                    {
                         e.mem.set_f32(this + 0xc + 4 * i as u32, *v);
                         e.mem.set_f32(other + 0xc + 4 * i as u32, *v);
                     }
                     if (1..=6).contains(&case) {
                         e.mem.set_f32(other + 0xc + 4 * (case - 1), -0.812_531);
+                    }
+                    if case == 8 {
+                        e.mem.set_u32(this + 0xc, 0x7f801234);
+                        e.mem.set_u32(other + 0xc, 0x7f801234);
+                    }
+                    if case == 9 {
+                        e.mem.set_u32(this + 0x20, 0x80000000);
+                        e.mem.set_u32(other + 0x20, 0);
                     }
                     args![this, other].to_vec()
                 })
@@ -776,7 +803,12 @@ mod bsbound_cases {
                 let added = Rc::new(RefCell::new(vec![]));
                 let seen = added.clone();
                 e.register_double(STRINGS_ADD, move |e, a| {
-                    seen.borrow_mut().push((a[0], e.mem.u32(a[1])));
+                    let mut prior = seen.borrow_mut();
+                    if let Some(&(slot, text)) = prior.last() {
+                        assert_eq!(a[1] + 4, slot);
+                        assert_eq!(e.mem.u32(slot), text);
+                    }
+                    prior.push((a[1], e.mem.u32(a[1])));
                     Ret::default()
                 });
 
