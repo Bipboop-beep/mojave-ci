@@ -1967,6 +1967,7 @@ fn queries_from_00505db0() {
         0x0051_d000,
         operations::tesobjecttree_invoke_argument_3(Ptr, u16)
     ))
+    .goes_by_address(&[0x0051_d020])
     .with_paths(
         &[&[
             Arguments(&[Sample(0), Sample(1)]),

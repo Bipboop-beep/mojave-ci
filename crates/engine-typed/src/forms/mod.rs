@@ -212,6 +212,7 @@ pub mod creature_template;
 pub mod debug_string;
 pub mod decal_data;
 pub mod destroy;
+pub mod distant_trees;
 pub mod door_records;
 pub mod door_travel;
 pub mod entry_conditions;
@@ -1504,6 +1505,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(object_activation::funcs());
     all.extend(tree_records::funcs());
     all.extend(door_records::funcs());
+    all.extend(distant_trees::funcs());
     all.extend(door_travel::funcs());
     all.extend(texture_swaps::funcs());
     all.extend(furniture_use::funcs());

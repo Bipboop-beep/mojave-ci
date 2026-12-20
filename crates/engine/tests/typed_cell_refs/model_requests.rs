@@ -6503,6 +6503,7 @@ fn loader_queued_tree_billboard_create_billboard() {
         model_requests::queued_tree_billboard_create_billboard(Ptr<QueuedTreeBillboard>)
     ))
     .goes_by_address(LOADER_CALLS)
+    .goes_by_address(&[BUILD_DISTANT_3D])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

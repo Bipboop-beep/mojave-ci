@@ -402,7 +402,6 @@ const BIPED_ANIM_CLONE_HELMET: u32 = 0x004a_e910;
 const BIPED_ANIM_LOAD_FACE_GEN_MODEL: u32 = 0x004a_e790;
 const BIP_PATTERN: u32 = 0x0101_666c;
 const BS_STREAM_LOAD: u32 = 0x00c3_a8a0;
-const BUILD_DISTANT_3D: u32 = 0x0051_cba0;
 const CELL_COUNT_SETTING: u32 = 0x011c_63cc;
 const CHILD_IDLE_DIRECTORY: u32 = 0x0101_6f58;
 const CREATE_BILLBOARD_INSTANCES: u32 = 0x00b5_9ae0;
@@ -3008,7 +3007,11 @@ pub fn queue_post_process(e: &mut Engine, this: Ptr, task: Ptr<IOTask>) {
 pub fn queued_tree_billboard_create_billboard(e: &mut Engine, this: Ptr<QueuedTreeBillboard>) {
     let data: Ptr<TreeBillboardData> = e.get(this, QueuedTreeBillboard::pBillboardData).cast();
     let tree = e.get(data, TreeBillboardData::pTree);
-    let node = e.call(BUILD_DISTANT_3D, &args![tree, 1u32]).u32();
+    let node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_cba0,
+        crate::forms::distant_trees::build_distant_tree(e, tree, 1u8)
+    );
     if node == 0 {
         return;
     }

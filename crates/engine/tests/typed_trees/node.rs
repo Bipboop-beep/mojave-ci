@@ -291,12 +291,7 @@ const EXTRA_DATA_FLOATS: u32 = 0x0064_04b0;
 pub(super) fn construct_world(e: &mut Engine) {
     logging(
         e,
-        &[
-            (0x00b4_dec0, 2),
-            (0x0051_d020, 4),
-            (EXTRA_DATA_FLOATS, 5),
-            (0x00a5_bca0, 2),
-        ],
+        &[(0x00b4_dec0, 2), (EXTRA_DATA_FLOATS, 5), (0x00a5_bca0, 2)],
     );
     e.mem.set_u32(NODE_VTABLE + 0xf4, 0x00a5_ee30);
     // `BSFadeNode`'s constructor leaves room for four children.
@@ -348,6 +343,10 @@ fn construct_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     node_world(e);
     construct_world(e);
     fail_allocation(e, case.word(3));
+    // Only the third allocation fails the billboard itself. Its flag setter writes at +0xac.
+    if case.word(3) == 3 {
+        e.map(0, 0x1000);
+    }
     for body in [MODEL_BODY, OTHER_BODY, GIVEN_BODY] {
         e.map(body, 0x10);
         e.mem.set_u32(body + 4, 1);
@@ -404,7 +403,11 @@ fn node_construct_reaches_every_branch() {
     reaches(
         0x0066_b120,
         CONSTRUCT,
-        construct_setup,
+        |e, case| {
+            let args = construct_setup(e, case);
+            logging(e, &[(0x0051_d020, 4)]);
+            args
+        },
         construct_stops,
         &[
             ("two arrays of levels", |e| {

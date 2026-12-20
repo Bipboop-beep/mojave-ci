@@ -354,7 +354,7 @@ fn cast_modifier(e: &mut Engine, other: Ptr) -> u32 {
         crt::rtti::rt_dyn_cast(e, other.addr(), 0u32, 0x0118_3028u32, 0x0118_62b8u32, 0u32)
     )
 }
-fn copy_bytes(e: &mut Engine, to: u32, from: u32, size: u32) {
+pub(super) fn copy_bytes(e: &mut Engine, to: u32, from: u32, size: u32) {
     typed_call!(
         crt::FAMILY,
         0x0040_1460,

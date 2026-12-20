@@ -3447,7 +3447,11 @@ pub fn tesobjectdoor_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 0051d000
 pub fn tesobjecttree_invoke_argument_3(e: &mut Engine, this: Ptr, mode: u16) {
     const ARGUMENT_3: u16 = 7;
-    e.call(0x0051_d020, &args![this, mode, ARGUMENT_3, 0u16]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0051_d020,
+        super::distant_trees::set_billboard_bits(e, this, mode, ARGUMENT_3, 0u16)
+    );
 }
 
 // Typed from 0051d060

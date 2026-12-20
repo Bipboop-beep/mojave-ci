@@ -174,7 +174,7 @@ fn hold(e: &mut Engine, slot: Ptr, object: Ptr) {
         animation::queued::pointer_init(e, slot, object)
     );
 }
-fn release(e: &mut Engine, slot: Ptr) {
+pub(super) fn release(e: &mut Engine, slot: Ptr) {
     typed_call!(
         dispatch::FAMILY,
         0x0045_cec0,

@@ -194,7 +194,11 @@ pub fn queued_tree_use_distant_3d(e: &mut Engine, this: Ptr) {
         0x007a_f430,
         engine_core::typed::leaf::word_at_20(e, reference)
     );
-    let node = e.call(0x0051_cba0, &args![form, 0u32]).u32();
+    let node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_cba0,
+        crate::forms::distant_trees::build_distant_tree(e, Ptr::new(form), 0u8)
+    );
     if node == 0 {
         return;
     }
