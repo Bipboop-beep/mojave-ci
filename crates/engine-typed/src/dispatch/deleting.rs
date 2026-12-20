@@ -506,25 +506,41 @@ pub fn delete_shader_five(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 00bd4d00
 pub fn delete_environment_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bd_4570, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_4570,
+        crate::shader::branch::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x12c)
 }
 
 // Typed from 00bd58f0
 pub fn delete_distant_lod_shader(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bd_5330, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_5330,
+        crate::shader::lod_passes::destroy(e, crate::word_as(this))
+    );
     free_sized_if_deleting(e, this, flags, 0x100)
 }
 
 // Typed from 00bd6fa0
 pub fn delete_effect_6f30(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bd_6f30, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_6f30,
+        crate::shader::bounded_effect::destroy_base(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
 // Typed from 00bd71e0
 pub fn delete_effect_6fc0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00bd_6fc0, &args![this]);
+    engine_core::typed_call!(
+        crate::shader::FAMILY,
+        0x00bd_6fc0,
+        crate::shader::bounded_effect::destroy(e, crate::word_as(this))
+    );
     free_mm_if_deleting(e, this, flags)
 }
 
