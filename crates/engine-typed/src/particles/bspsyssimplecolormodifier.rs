@@ -311,7 +311,6 @@ pub fn bs_psys_simple_color_modifier_get_viewer_strings(e: &mut Engine, this: Pt
         let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d330, crate::nimain::viewer_strings::class_name(e,crate::word_as(name)); registers name).u32();
         e.mem.set_u32(slot, text);
         engine_core::typed_call!(crate::ai::FAMILY, 0x0096_a610, crate::ai::playercharacter_p4::fn_0096a610(e,crate::word_as(strings),crate::word_as(slot)));
-        let scale = e.mem.f64(PERCENT_SCALE);
         for (field, label) in [
             (COLOR1_END, COLOR1_END_LABEL),
             (COLOR2_START, COLOR2_START_LABEL),
@@ -320,8 +319,9 @@ pub fn bs_psys_simple_color_modifier_get_viewer_strings(e: &mut Engine, this: Pt
             (FADE_IN, FADE_IN_LABEL),
             (FADE_OUT, FADE_OUT_LABEL),
         ] {
-            let value = x87_mul(x87_load32(e.mem.u32(object.wrapping_add(field))), scale);
-            let shown = x87_quiet_bits(x87_store32(value));
+            let fraction = x87_load32(e.mem.u32(object.wrapping_add(field)));
+            let value = x87_mul(fraction, e.mem.f64(PERCENT_SCALE));
+            let shown = x87_quiet_bits(X87Ext::load64(value).store32());
             let text = engine_core::typed_call!(crate::nimain::FAMILY, 0x00a7_d550, crate::nimain::viewer_strings::f32_value(e,crate::word_as(label),crate::word_as(shown)); registers label, shown)
                 .u32();
             slot = slot.wrapping_sub(4);

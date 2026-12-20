@@ -647,6 +647,7 @@ mod bspsyssimplecolormodifier_cases {
             ))
             .family(&PARTICLES)
             .goes_by_address(CP9_BY_ADDRESS)
+            .control_words(super::super::ROUNDING_BY_THREAD)
             .setup(|e, _| {
                 setup_cp9_world(e);
                 let this = e.mem.alloc(0x60);
@@ -666,10 +667,11 @@ mod bspsyssimplecolormodifier_cases {
             Diff::new(entry!(0x00c6_07d0,bspsyssimplecolormodifier::fn_00c607d0() -> Ptr))
                 .family(&PARTICLES)
                 .goes_by_address(CP9_BY_ADDRESS)
-                .setup(|e, _| {
+                .inputs(&[engine_core::typed::diff::Input::Flag])
+                .setup(|e, c| {
                     setup_cp9_world(e);
                     let log = Log::default();
-                    let block = e.mem.alloc(0x60);
+                    let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x60) };
                     logged(e, &log, NI_ALLOCATE, block);
                     args![].to_vec()
                 })
@@ -679,18 +681,20 @@ mod bspsyssimplecolormodifier_cases {
 
         #[test]
         fn bs_psys_simple_color_modifier_create_clone_matches() {
-            Diff::new(entry!(0x00c6_0670,bspsyssimplecolormodifier::bs_psys_simple_color_modifier_create_clone(Ptr, u32) -> Ptr)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).setup(|e, _| {
+            Diff::new(entry!(
+                0x00c6_0670,
+                bspsyssimplecolormodifier::bs_psys_simple_color_modifier_create_clone(Ptr, u32) -> Ptr
+            ))
+            .family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).inputs(&[engine_core::typed::diff::Input::Flag])
+                .setup(|e, c| {
                 setup_cp9_world(e);
-
-
         let log = Log::default();
-        let block = e.mem.alloc(0x60);
+        let block = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x60) };
         logged(e, &log, NI_ALLOCATE, block);
-
-
         let this = e.mem.alloc(0x60);
 args![this, e.mem.alloc(0x100)].to_vec()
-}).run().assert_same();
+}).expect_stops(|c| c.word(0) == 0)
+.run().assert_same();
         }
 
         #[test]
@@ -717,13 +721,16 @@ args![this, e.mem.alloc(0x100)].to_vec()
 
         #[test]
         fn bs_psys_simple_color_modifier_scalar_deleting_destructor_matches() {
-            Diff::new(entry!(0x00c6_0d10,bspsyssimplecolormodifier::bs_psys_simple_color_modifier_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).setup(|e, _| {
+            Diff::new(entry!(
+                0x00c6_0d10,
+                bspsyssimplecolormodifier::bs_psys_simple_color_modifier_scalar_deleting_destructor(Ptr, u32) -> Ptr
+            ))
+            .family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).inputs(&[engine_core::typed::diff::Input::Flag])
+                .setup(|e, c| {
                 setup_cp9_world(e);
-
-
         let log = Log::default();
         logged(e, &log, NI_SIZED_DELETE, 0);
-args![e.mem.alloc(0x100), 1u32].to_vec()
+args![e.mem.alloc(0x100), c.word(0)].to_vec()
 }).run().assert_same();
         }
     }
@@ -759,16 +766,43 @@ args![e.mem.alloc(0x100), 1u32].to_vec()
 
         #[test]
         fn bs_psys_simple_color_modifier_is_equal_matches() {
-            Diff::new(entry!(0x00c6_0a10,bspsyssimplecolormodifier::bs_psys_simple_color_modifier_is_equal(Ptr, u32) -> bool)).family(&PARTICLES).goes_by_address(CP9_BY_ADDRESS).setup(|e, _| {
+            Diff::new(entry!(
+                0x00c6_0a10,
+                bspsyssimplecolormodifier::bs_psys_simple_color_modifier_is_equal(Ptr, u32) -> bool
+            ))
+            .family(&PARTICLES)
+            .goes_by_address(CP9_BY_ADDRESS)
+            .control_words(super::super::ROUNDING_BY_THREAD)
+            .inputs(&[engine_core::typed::diff::Input::Of(&[
+                0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+            ])])
+            .setup(|e, c| {
                 setup_cp9_world(e);
-
-
-        let log = Log::default();
-        logged(e, &log, COLOR_A_EQUAL, 1);
-        let this = modifier(e);
-        let other = modifier(e);
-args![this, other].to_vec()
-}).run().assert_same();
+                let this = modifier(e);
+                let other = modifier(e);
+                let case = c.word(0);
+                if (1..=6).contains(&case) {
+                    e.mem.set_u32(
+                        other + FADE_IN + 4 * (case - 1),
+                        if case == 3 {
+                            0x7f80_0001
+                        } else {
+                            (-0.371_f32).to_bits()
+                        },
+                    );
+                }
+                if case == 10 {
+                    e.mem.set_u32(other + 0x10, 1);
+                }
+                let mut color = 6;
+                e.register_double(COLOR_A_EQUAL, move |_, _| {
+                    color += 1;
+                    u32::from(case != color).into_ret()
+                });
+                args![this, other].to_vec()
+            })
+            .run()
+            .assert_same();
         }
 
         #[test]
@@ -792,9 +826,14 @@ args![this, other].to_vec()
                 e.register(NI_GET_VIEWER_STRING, |_, a| (a[0] + 1).into_ret());
                 logged(e, &log, NI_GET_VIEWER_STRING_FLOAT, 0x7000);
                 e.register(COLOR_A_GET_VIEWER_STRING, |_, a| (a[0] + a[1]).into_ret());
+                let change_scale = c.word(0) != 0;
                 let l = log.clone();
                 e.register_double(VIEWER_STRINGS_ADD, move |e, a| {
                     l.borrow_mut().push((0, vec![a[0], e.mem.u32(a[1])]));
+                    if change_scale {
+                        let current = e.mem.f64(PERCENT_SCALE);
+                        e.mem.set_f64(PERCENT_SCALE, current - 0.125);
+                    }
                     Ret::default()
                 });
                 let this = modifier(e);
