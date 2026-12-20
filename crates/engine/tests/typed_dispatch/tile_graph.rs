@@ -3153,7 +3153,7 @@ fn connect_traits_to_tree() {
         tile_graph::connect_traits_to_tree(Ptr<Tile>, Ptr<TileTemplate>)
     ))
     .with(check)
-    .inputs(&[Input::Flag])
+    .inputs(&[Input::Flag, Input::Of(&[2, 3])])
     .setup(|e, c| {
         tile_engine(e, 0x00a0_33b0);
         install_value_array_doubles(e);
@@ -3181,7 +3181,11 @@ fn connect_traits_to_tree() {
             TI_TRAIT_LINK,
             TI_ACTION_END,
         ] {
-            let value = if command == TI_ACTION_END { -1.5 } else { 2.5 };
+            let value = match command {
+                TI_TRAIT_LINK => c.word(1) as f32 + 0.5,
+                TI_ACTION_END => -1.5,
+                _ => 2.5,
+            };
             add_item(e, template, command, value, "parent", 2001);
         }
         add_item(e, template, TI_TRAIT_END, 0.0, "", 0);
