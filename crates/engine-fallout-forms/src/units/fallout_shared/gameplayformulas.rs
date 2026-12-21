@@ -621,7 +621,11 @@ pub fn fn_00648bc0(e: &mut Engine, owner: u32) -> i32 {
 pub fn fn_00648c80(e: &mut Engine, value: f32, kind: u32) -> f32 {
     let value = x87_quiet_bits(value.to_bits());
     // FSTP float of the answer (already a float).
-    let mult = fn_00648cb0(e, kind, 0x18, true).to_bits();
+    let mult = e
+        .inline_helper()
+        .call(0x0064_8cb0, &args![kind, 0x18, true])
+        .f32()
+        .to_bits();
     let product = x87_store32(x87_mul(x87_load32(value), x87_m32(mult)));
     f32::from_bits(x87_quiet_bits(product))
 }

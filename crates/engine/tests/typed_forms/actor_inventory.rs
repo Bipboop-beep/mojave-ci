@@ -850,6 +850,8 @@ const X_SLOT_ACTIVE: u32 = 0x58;
 const X_WORN: u32 = 0x2c;
 const X_WORN_FLAG: u32 = 0x74;
 const INVENTORY_CALLS: &[u32] = &[
+    0x0047_beb0,
+    0x0064_8c10,
     0x0043_9410,
     0x0043_fa80,
     0x0048_1c80,

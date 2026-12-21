@@ -307,29 +307,36 @@ fn register_answer(e: &mut Engine, address: u32) {
     e.register_double(address, move |e, _| ret(e.mem.u32(source)));
 }
 
-/// The component the collection's fill (`0047c070`) puts in slot 0 and its vtable's stand-ins:
-/// `InitializeDataComponent`, `ClearDataComponent` and `CopyComponent` answer 0,
-/// `CompareComponent` the word set for [`COMPONENTS_COMPARE`].
-const FILL_COMPONENT: u32 = 0x0300_5000;
-const FILL_COMPONENT_VTABLE: u32 = 0x0300_5010;
-const FILL_COMPONENT_SLOTS: u32 = 0x00ff_5000;
+/// The base component's vtable stand-ins: `InitializeDataComponent`, `ClearDataComponent` and
+/// `CopyComponent` answer 0, `CompareComponent` the word set for [`COMPONENTS_COMPARE`].
+const COMPONENT_SLOTS: u32 = 0x00ff_5000;
 
-/// The collection's fill: the one component in slot 0 (the walks over the collection are native,
-/// so they reach it through its vtable), answering the fill's word.
-fn fill_with_component(e: &mut Engine) {
-    let slots: Vec<u32> = (0..4).map(|i| FILL_COMPONENT_SLOTS + 0x10 * i).collect();
-    for (i, slot) in slots.iter().enumerate() {
-        e.mem.set_u32(FILL_COMPONENT_VTABLE + 4 * i as u32, *slot);
+/// Registers the base-component methods the real collection fill reaches and returns their slots.
+fn component_methods(e: &mut Engine) -> [u32; 4] {
+    let slots = [
+        COMPONENT_SLOTS,
+        COMPONENT_SLOTS + 0x10,
+        COMPONENT_SLOTS + 0x20,
+        COMPONENT_SLOTS + 0x30,
+    ];
+    e.map(ANSWERS, 0x1000);
+    for slot in &slots {
         e.register(*slot, |_, _| ret(0));
     }
     e.register(slots[3], |e, _| {
         ret(e.mem.u32(answer_at(COMPONENTS_COMPARE)))
     });
-    e.mem.set_u32(FILL_COMPONENT, FILL_COMPONENT_VTABLE);
-    e.register(0x0047_c070, |e, a| {
-        e.mem.set_u32(a[0], FILL_COMPONENT);
-        ret(e.mem.u32(answer_at(0x0047_c070)))
-    });
+    slots
+}
+
+/// A vtable of just those methods, for a test whose cast double does not read RTTI.
+fn component_vtable(e: &mut Engine) -> u32 {
+    let slots = component_methods(e);
+    let table = e.mem.alloc(0x10);
+    for (i, slot) in slots.into_iter().enumerate() {
+        e.mem.set_u32(table + 4 * i as u32, slot);
+    }
+    table
 }
 
 fn set_answer(e: &mut Engine, addr: u32, value: u32) {
@@ -476,7 +483,9 @@ fn world(e: &mut Engine) {
     ] {
         register_answer(e, address);
     }
-    fill_with_component(e);
+    let component_slots = component_methods(e);
+    e.mem.set_u32(VTABLE + 4, component_slots[1]);
+    e.mem.set_u32(VTABLE + 0xc, component_slots[3]);
     e.register(ALLOCATE, |e, a| {
         if e.mem.u32(NEW_FAILS) != 0 {
             ret(0)
@@ -486,6 +495,7 @@ fn world(e: &mut Engine) {
     });
     e.register(OPERATOR_DELETE, |_, _| ret(0));
     Rtti::name_types(e, CAST_TYPES);
+    Rtti::name_types(e, FILL_CAST_TYPES);
     let mut records = Rtti::new(e, RECORDS, 0x100);
     let nothing = records.class(e, &[], &[]);
     Rtti::give(e, VTABLE, nothing);
@@ -618,6 +628,47 @@ const CAST_TYPES: &[u32] = &[
     ITEM_TYPES[1],
     ITEM_TYPES[2],
     ITEM_TYPES[3],
+];
+
+/// The target descriptors of the real component fill's 37 casts (`0047c070`).
+const FILL_CAST_TYPES: &[u32] = &[
+    0x0118_6cd4,
+    0x0118_6cb4,
+    0x0118_6c90,
+    0x0118_6c74,
+    0x0118_3978,
+    0x0118_6c58,
+    0x0118_38f8,
+    0x0118_39b4,
+    0x0118_3158,
+    0x0118_6c3c,
+    0x0118_3218,
+    0x0118_6c1c,
+    0x0118_31e8,
+    0x0118_6bfc,
+    0x0118_6bdc,
+    0x0118_6bc0,
+    0x0118_3254,
+    0x0118_6ba4,
+    0x0118_6b88,
+    0x0118_6b6c,
+    0x0118_3274,
+    0x0118_6b50,
+    0x0118_6b30,
+    0x0118_584c,
+    0x0118_6b14,
+    0x0118_68d4,
+    0x0118_6890,
+    0x0118_69f8,
+    0x0118_32ac,
+    0x0118_6a64,
+    0x0118_3290,
+    0x0118_68b0,
+    0x0118_6ae8,
+    0x0118_6ab0,
+    0x0118_3234,
+    0x0118_6a8c,
+    0x0118_32d4,
 ];
 
 /// The bytes of a vtable [`give_casts`] copies: the slots every test vtable has.
@@ -979,6 +1030,7 @@ fn forms_cases(d: Diff) -> Diff {
         .family(&CRT)
         .goes_by_address(&[
             0x0085_3130,
+            0x0047_c540, // The collection clear is dispatch's; its own tests run it.
             0x0047_c850, // Save availability is supplied by the form world.
             0x0084_4700,
             0x0040_5430,
@@ -16903,17 +16955,28 @@ fn caravan_deck_copy() {
     Diff::new(entry!(0x0059_bd50, caravan::deck_copy(Ptr, u32)))
         .family(&FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0040_1170, 0x0063_f7b0, 0x0072_6c60, 0x00ec_43fb])
+        .goes_by_address(&[
+            0x0040_1170,
+            0x0063_f7b0,
+            0x0072_6c60,
+            0x0047_c540,
+            0x00ec_43fb,
+        ])
         .inputs(&[Input::Of(&[0])])
         .ignore_calls(&[0x0047_c050])
         .setup(|e, _| {
             let this = caravan_deck(e);
             let source = caravan_deck(e);
+            let vtable = component_vtable(e);
+            e.mem.set_u32(this, vtable);
+            e.mem.set_u32(source, vtable);
             let list = caravan_list_block(e, 2);
             e.mem.set_u32(this + 0x24, list);
             let head = caravan_chain(e, &[0x11, 0x22]);
             e.mem.set_u32(source + 0x40, head);
-            e.register(0x00ec_43fb, |_, a| ret(a[0]));
+            e.register(0x00ec_43fb, |_, a| {
+                ret(if a[3] == 0x0118_643c { a[0] } else { 0 })
+            });
             e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x40)));
             // The insert fills the emptied list, so the next item takes the add branch.
             e.register(0x0072_6c60, |e, a| {
@@ -16923,7 +16986,6 @@ fn caravan_deck_copy() {
             e.register(0x005a_e3d0, |_, _| Ret::default());
             e.register(0x0040_1170, |_, _| ret(0x99));
             e.register(0x004f_15a0, |_, _| Ret::default());
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
         })
         .run()
@@ -16935,7 +16997,7 @@ fn caravan_deck_compare() {
     Diff::new(entry!(0x0059_be50, caravan::deck_differs(Ptr, u32) -> bool))
         .family(&FORMS)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x00ec_43fb, 0x00ec_4835])
+        .goes_by_address(&[0x0047_c540, 0x00ec_43fb, 0x00ec_4835])
         .inputs(&[
             Input::Flag,
             Input::Of(&[2, 1]),
@@ -16954,6 +17016,9 @@ fn caravan_deck_compare() {
             ];
             let this = caravan_deck(e);
             let other = caravan_deck(e);
+            let vtable = component_vtable(e);
+            e.mem.set_u32(this, vtable);
+            e.mem.set_u32(other, vtable);
             // The third word decides whether the other deck's cards are in this one (`005f65d0`).
             let cards: &[u32] = if words[2] != 0 {
                 &[0x11, 0x22]
@@ -16965,11 +17030,14 @@ fn caravan_deck_compare() {
             let theirs = caravan_chain(e, &[0x11, 0x22]);
             e.mem.set_u32(other + 0x40, theirs);
             e.register_double(0x00ec_43fb, move |_, a| {
-                ret(if words[0] != 0 { 0 } else { a[0] })
+                ret(if words[0] != 0 || a[3] != 0x0118_643c {
+                    0
+                } else {
+                    a[0]
+                })
             });
             e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x40)));
             e.register_double(0x005a_e380, move |_, _| ret(words[1]));
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, other]
         })
         .run()
@@ -18116,7 +18184,6 @@ fn media_controller_copy() {
             );
             e.register(0x0047_0470, |_, _| Ret::default());
             e.register(0x005a_e3d0, |_, _| Ret::default());
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, other]
         })
         .run()
@@ -18482,12 +18549,12 @@ fn media_media_set_copy() {
             }
             e.mem.set_u32(other + 0x44, 7);
             e.mem.set_u32(other + 0xac, 2.0f32.to_bits());
+            e.mem.set_u32(this, VTABLE);
             e.mem.set_u32(other, VTABLE);
             give_casts(e, other, &[0x0118_3028], &[(0x0118_6168, other)]);
             e.register(0x0040_47f0, |_, _| Ret::default());
             e.register(0x0040_37f0, |_, _| Ret::default());
             e.register(0x007d_9ec0, |_, _| Ret::default());
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, other]
         })
         .run()
@@ -18560,6 +18627,7 @@ fn media_media_set_differs() {
                 .set_u32(other + 0xb0, 0.25f32.to_bits() ^ (case.word(1) << 31));
             e.mem.set_u8(other + 0xa8, case.word(2) as u8);
             e.mem.set_u32(this + 0xa8, 0);
+            e.mem.set_u32(this, VTABLE);
             e.mem.set_u32(other, VTABLE);
             give_casts(e, other, &[0x0118_3028], &[(0x0118_6168, other)]);
             e.register(0x0040_47f0, |_, _| Ret::default());
@@ -18749,7 +18817,6 @@ fn media_ammo_effect_copy_and_compare() {
                 &[0x0118_3028],
                 &[(0x0118_6474, if case.word(0) != 0 { 0 } else { source })],
             );
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
         })
         .run()
@@ -18976,7 +19043,7 @@ fn ls_swap_and_save() {
 fn ls_copy_and_compare() {
     Diff::new(entry!(0x005a_7690, load_screen::load_screen_copy(Ptr, u32)))
         .family(&FORMS)
-        .goes_by_address(&[0x0040_1460])
+        .goes_by_address(&[0x0040_1460, 0x0047_c540, 0x00ec_43fb])
         .inputs(&[Input::Flag])
         .ignore_calls(&[0x0047_c050])
         .setup(|e, case| {
@@ -18989,7 +19056,6 @@ fn ls_copy_and_compare() {
                 &[0x0118_3028],
                 &[(0x0118_6110, if case.word(0) != 0 { 0 } else { source })],
             );
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
         })
         .run()
@@ -18997,7 +19063,7 @@ fn ls_copy_and_compare() {
     Diff::new(entry!(0x005a_76f0, load_screen::load_screen_compare(Ptr, u32) -> bool))
         .family(&FORMS)
         .ignore_calls(&[0x0047_c050])
-        .goes_by_address(&[0x0050_0940, 0x00ec_4835])
+        .goes_by_address(&[0x0050_0940, 0x0047_c540, 0x00ec_43fb, 0x00ec_4835])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -19193,7 +19259,7 @@ fn ls_category_load_save_copy_compare() {
 
     Diff::new(entry!(0x005a_7b00, load_screen::category_copy(Ptr, u32)))
         .family(&FORMS)
-        .goes_by_address(&[0x0040_1460])
+        .goes_by_address(&[0x0040_1460, 0x0047_c540, 0x00ec_43fb])
         .inputs(&[Input::Flag])
         .ignore_calls(&[0x0047_c050])
         .setup(|e, case| {
@@ -19206,7 +19272,6 @@ fn ls_category_load_save_copy_compare() {
                 &[0x0118_3028],
                 &[(0x0118_6490, if case.word(0) != 0 { 0 } else { source })],
             );
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
         })
         .run()
@@ -19215,7 +19280,7 @@ fn ls_category_load_save_copy_compare() {
     Diff::new(entry!(0x005a_7b60, load_screen::category_compare(Ptr, u32) -> bool))
         .family(&FORMS)
         .ignore_calls(&[0x0047_c050])
-        .goes_by_address(&[0x0043_0830, 0x00ec_4835])
+        .goes_by_address(&[0x0043_0830, 0x0047_c540, 0x00ec_43fb, 0x00ec_4835])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -19228,7 +19293,6 @@ fn ls_category_load_save_copy_compare() {
                 &[(0x0118_6490, if case.word(0) != 0 { 0 } else { source })],
             );
             e.register(0x0043_0830, |_, a| ret(a[0] + 0x24));
-            e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, source]
         })
         .run()
@@ -19458,3 +19522,6 @@ mod voice_paths;
 
 #[path = "typed_forms/save_manager.rs"]
 mod save_manager;
+
+#[path = "typed_forms/forms_016.rs"]
+mod forms_016;

@@ -19,7 +19,6 @@ const FIND_BEST_DODGE_LOCATION: u32 = 0x0099_e190;
 const STATE_CHECK_LOCATION: u32 = 0x009a_0260;
 const SLOT_POSITION: u32 = 0x1f4;
 const SLOT_HAS_MOVE_ANIM: u32 = 0x408;
-const WORLD_LOCATION_DISTANCE_SQUARED: u32 = 0x0052_7a40;
 const RANDOM_CHANCE: u32 = 0x004d_ff00;
 const HUNDREDTH_FLOAT: u32 = 0x0101_3ea4;
 const TENTH_FLOAT: u32 = 0x0101_e2bc;
@@ -198,11 +197,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
         typed_call!(crate::cell_refs::FAMILY, 0x0057_5650, crate::cell_refs::operations::tes_object_refr_get_world_location(e, crate::word_as(target), crate::word_as(target_location)));
         typed_call!(crate::cell_refs::FAMILY, 0x0057_5650, crate::cell_refs::operations::tes_object_refr_get_world_location(e, crate::word_as(attacker), crate::word_as(attacker_location)));
         let squared = x87_store32(
-            e.call(
-                WORLD_LOCATION_DISTANCE_SQUARED,
-                &args![attacker_location, target_location],
-            )
-            .f64(),
+            f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x00527a40, crate::forms::forms_016::bgs_world_location_get_distance_squared(e, crate::word_as(attacker_location), crate::word_as(target_location)))),
         );
         let squared_of = |e: &Engine, offset: u32| {
             let range = e.mem.u32(t + offset);
@@ -610,11 +605,7 @@ pub fn update(e: &mut Engine, this: Ptr) {
                     }
                     if !stop {
                         let moved = x87_store32(
-                            e.call(
-                                WORLD_LOCATION_DISTANCE_SQUARED,
-                                &args![target_location, t + TARGET_OPTIMAL_WORLD_LOCATION],
-                            )
-                            .f64(),
+                            f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x00527a40, crate::forms::forms_016::bgs_world_location_get_distance_squared(e, crate::word_as(target_location), crate::word_as(t + TARGET_OPTIMAL_WORLD_LOCATION)))),
                         );
                         if (ranges_changed
                             || x87_load32(moved) > e.global::<f64>(NEAR_DISTANCE_SQUARED_DOUBLE))

@@ -756,7 +756,15 @@ pub fn avoid_nearby(e: &mut Engine, group: Ptr, actor: Ptr, mut array: Ptr) -> P
         for index in 0..count {
             let other = target_actor(e, group, index);
             world_location(e, Ptr::new(other), location);
-            let distance = e.call(0x0052_7a40, &args![origin, location]).f32();
+            let distance = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(origin),
+                    crate::word_as(location)
+                )
+            );
             if distance < limit {
                 array = avoid_array_or_new(e, array);
                 let cost = setting(e, 0x011c_eb2c);
@@ -961,7 +969,7 @@ pub fn build_doors(e: &mut Engine, group: Ptr) {
         for i in 0..members {
             let actor = typed_call!(super::FAMILY, 0x0090_3600, super::methods::highprocess_query_offset(e, group, i));
             world_location(e, Ptr::new(actor), location);
-            let distance = e.call(0x0052_7a80, &args![centre, location]).f64();
+            let distance = f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x00527a80, crate::forms::forms_016::bgs_world_location_get_distance(e, crate::word_as(centre), crate::word_as(location))));
             if distance < outer * outer {
                 continue;
             }
@@ -1029,7 +1037,16 @@ pub fn visit_search_locations(e: &mut Engine, group: Ptr, position: Ptr) {
         let count = e.call(0x0098_8750, &args![group]).u32();
         let cap = e.mem.f64(0x0101_db88);
         let nearby = |e: &mut Engine, location: Ptr| {
-            e.call(0x0052_7ac0, &args![location, position, scale]).f64() < limit
+            f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527ac0,
+                crate::forms::forms_016::fn_00527ac0(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(position),
+                    crate::word_as(scale)
+                )
+            )) < limit
         };
         for index in 0..count {
             let entry = Ptr::new(e.call(0x0098_8770, &args![group, index]).u32());

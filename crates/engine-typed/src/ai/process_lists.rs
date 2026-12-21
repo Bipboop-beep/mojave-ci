@@ -7417,7 +7417,16 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                             1u8
                         )
                     );
-                    let amount = e.call(0x0064_8e50, &args![inner, radius, distance]).f32();
+                    let amount = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x00648e50,
+                        crate::forms::forms_016::fn_00648e50(
+                            e,
+                            crate::word_as(inner),
+                            crate::word_as(radius),
+                            crate::word_as(distance)
+                        )
+                    );
                     let resistance = typed_call!(
                         FAMILY,
                         0x008c_4330,
@@ -7513,7 +7522,16 @@ pub fn fn_009777a0(e: &mut Engine, this: Ptr) {
                         1u8
                     )
                 );
-                let mut amount = e.call(0x0064_8e50, &args![inner, radius, distance]).f32();
+                let mut amount = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x00648e50,
+                    crate::forms::forms_016::fn_00648e50(
+                        e,
+                        crate::word_as(inner),
+                        crate::word_as(radius),
+                        crate::word_as(distance)
+                    )
+                );
                 if amount > 0.0 {
                     let resistance = typed_call!(
                         FAMILY,

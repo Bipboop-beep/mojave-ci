@@ -515,7 +515,13 @@ fn avoid_nearby() {
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::dispatch::DISPATCH)
         .family(&engine_typed::pathing::PATHING)
-        .goes_by_address(&[0x0096_8630, 0x0057_5650, 0x00aa_13e0, 0x0090_5450])
+        .goes_by_address(&[
+            0x0096_8630,
+            0x0057_5650,
+            0x00aa_13e0,
+            0x0090_5450,
+            0x0052_7a40,
+        ])
         .inputs(&[
             Input::Of(&[0, 1, 3]),
             Input::Flag,

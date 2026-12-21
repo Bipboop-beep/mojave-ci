@@ -258,7 +258,6 @@ const TEXTURE_SLOTS: u32 = 0x800;
 const TEXTURE_USE_MAP_ADD_NODE: u32 = 0x004a_a3d0;
 const TEXTURE_USE_MAP_ADD_SCENE: u32 = 0x004a_abb0;
 const TEXTURE_USE_MAP_TOTAL_SIZE: u32 = 0x004a_a890;
-const TEXTURE_USE_MAP_WRITE_TO_FILE: u32 = 0x004a_a900;
 const TEXT_ALL: u32 = 0x0103_9efc;
 const TEXT_BUILDINGS: u32 = 0x0103_9e94;
 const TEXT_CLOSE_PAREN: u32 = 0x0103_d078;
@@ -2362,9 +2361,15 @@ pub fn script_output_texture_use_map(e: &mut Engine, a: ScriptArgs) -> bool {
     } else {
         e.call(TEXTURE_USE_MAP_ADD_SCENE, &args![map, 1u32]);
     }
-    if e.call(TEXTURE_USE_MAP_WRITE_TO_FILE, &args![map, path])
-        .bool()
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004aa900,
+        crate::forms::forms_016::bgs_texture_use_map_write_to_file(
+            e,
+            crate::word_as(map),
+            crate::word_as(path)
+        )
+    ) {
         console_print(e, &args![MSG_MAP_WRITTEN, path]);
     } else {
         console_print(e, &args![MSG_MAP_WRITE_FAILED, path]);

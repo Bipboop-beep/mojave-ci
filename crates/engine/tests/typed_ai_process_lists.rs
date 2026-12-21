@@ -5067,7 +5067,7 @@ fn process_lists_p3_radiation() {
     Diff::new(entry!(0x0097_77a0, process_lists::fn_009777a0(Ptr)))
         .common()
         .goes_by_address(&[0x0042_2320, 0x0042_2450, 0x004b_9ba0, 0x006b_7f20])
-        .goes_by_address(&[0x005d_43c0])
+        .goes_by_address(&[0x005d_43c0, 0x0064_8e50])
         .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));

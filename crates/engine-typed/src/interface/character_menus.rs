@@ -467,12 +467,10 @@ const FRENCH_TEXT: u32 = 0x0101_fd00;
 const FRUSTUM_SCALE: u32 = 0x0101_6264;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_CONTROLLER: u32 = 0x00a5_c570;
-const GET_PAIN_CAUSED_BY_WOUND: u32 = 0x0064_8e30;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const GET_SCREEN_HEIGHT: u32 = 0x0071_5da0;
 const GET_SCREEN_WIDTH: u32 = 0x0071_5d40;
 const GET_SOUND_HANDLE_BY_NAME_ON_AUDIO: u32 = 0x00ad_7550;
-const GET_SURGERY_AUTO_ATTEMPT_PERCENTAGES: u32 = 0x0064_8fa0;
 
 const GOOD_DECAL_NAME: u32 = 0x0107_77e0;
 const HALF: u32 = 0x0101_6248;
@@ -1009,7 +1007,6 @@ const WINDOWED: u32 = 0x011f_9426;
 const WOBBLE_RATE: u32 = 0x0107_76c8;
 const WON_FORMAT: u32 = 0x0107_0d8c;
 const WON_ICON: u32 = 0x0103_a830;
-const WOUND_FORMULA: u32 = 0x0064_8d70;
 const XBOX_TEXT: u32 = 0x0101_fd1c;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZOOM_RATE_DOUBLE: u32 = 0x0107_5af8;
@@ -2532,9 +2529,14 @@ fn page_array(e: &Engine, this: u32, text: bool) -> u32 {
 fn pain_floor(e: &mut Engine, this: Ptr) -> f64 {
     let value = menu_trait_float(e, this, WOUND_TRAIT);
     let value = x87_store32(x87_div(value, e.global::<f64>(HUNDRED_DOUBLE)));
-    let pain = e
-        .call(GET_PAIN_CAUSED_BY_WOUND, &args![x87_quiet_bits(value)])
-        .f64();
+    let pain = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8e30,
+        crate::forms::forms_016::game_play_formulas_get_pain_caused_by_wound(
+            e,
+            crate::word_as(x87_quiet_bits(value))
+        )
+    ));
     x87_mul(pain, e.global::<f64>(HUNDRED_DOUBLE))
 }
 
@@ -3092,9 +3094,14 @@ fn show_chosen_limb(e: &mut Engine, this: Ptr, old: i32) {
     let limb = e.mem.u32(base + 0xc0);
     let player = e.global::<u32>(SURGERY_PLAYER);
     let condition = e.vcall(player + 0xa4, 0xc, &args![limb]).f64();
-    let pain = e
-        .call(GET_PAIN_CAUSED_BY_WOUND, &args![x87_store32(condition)])
-        .f64();
+    let pain = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8e30,
+        crate::forms::forms_016::game_play_formulas_get_pain_caused_by_wound(
+            e,
+            crate::word_as(x87_store32(condition))
+        )
+    ));
     e.mem.set_u32(base + 0xac, x87_store32(pain));
     let limb = e.mem.u32(base + 0xc0);
     let player = e.global::<u32>(SURGERY_PLAYER);
@@ -7376,10 +7383,7 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
             e.with_stack(0x20, |e, frame| {
                 let ebp = frame.addr() + 0x20;
                 let (success, damage) = (ebp - 0x14, ebp - 0x1c);
-                e.call(
-                    GET_SURGERY_AUTO_ATTEMPT_PERCENTAGES,
-                    &args![success, damage, luck, u32::from(affected), condition],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x00648fa0, crate::forms::forms_016::game_play_formulas_get_surgery_auto_attempt_percentages(e, crate::word_as(success), crate::word_as(damage), crate::word_as(luck), crate::word_as(u32::from(affected)), crate::word_as(condition)));
                 let hundred = q(e.global::<u32>(HUNDRED));
                 let percent = typed_call!(crate::interface::FAMILY, 0x007e_58e0, crate::interface::character_menus::surgery_menu_get_limb_percent_from_sequences(e, this); inline);
                 let healed = x87_add(
@@ -8032,17 +8036,7 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
         let menu_tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base));
         let value = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(menu_tile), crate::word_as(which)); registers menu_tile, which).f64();
         let value = x87_store32(x87_div(value, e.global::<f64>(HUNDRED_DOUBLE)));
-        e.call(
-            WOUND_FORMULA,
-            &args![
-                local(0x20c),
-                local(0x218),
-                local(0x21c),
-                x87_quiet_bits(value),
-                x87_quiet_bits(pain),
-                luck
-            ],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY, 0x00648d70, crate::forms::forms_016::fn_00648d70(e, crate::word_as(local(0x20c)), crate::word_as(local(0x218)), crate::word_as(local(0x21c)), crate::word_as(x87_quiet_bits(value)), crate::word_as(x87_quiet_bits(pain)), crate::word_as(luck)));
         let wobble = local(0x214);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, wobble));
         let rate = e.global::<f64>(WOBBLE_RATE);
@@ -8118,10 +8112,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
             ));
             let value = menu_trait_float(e, this, WOUND_TRAIT);
             let value = x87_store32(x87_div(value, e.global::<f64>(HUNDRED_DOUBLE)));
-            e.call(
-                WOUND_FORMULA,
-                &args![resistance, magnitude, pull, q(value), q(pain), luck],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, 0x00648d70, crate::forms::forms_016::fn_00648d70(e, crate::word_as(resistance), crate::word_as(magnitude), crate::word_as(pull), crate::word_as(q(value)), crate::word_as(q(pain)), crate::word_as(luck)));
             let (zero, one) = (x87_store32(0.0), x87_store32(1.0));
             let x = q(e.mem.u32(resistance));
             let v = interpolate_between(e, q(range[0]), q(range[1]), zero, one, x);

@@ -803,6 +803,16 @@ const ENTER_STACK: u32 = 0x0071_4f70;
 
 const OTHER_FAMILIES: &[u32] = &[
     0x0040_6f60,
+    // The forms-016 formula, experience and radio callees, run in their own tests.
+    0x004f_f1a0,
+    0x0064_8090,
+    0x0064_8230,
+    0x0064_8d70,
+    0x0064_8e30,
+    0x0064_8ea0,
+    0x0064_8fa0,
+    0x0064_9050,
+    0x0067_05b0,
     // The console's string list and optional log now run inside the interface family.
     0x0040_37b0,
     0x0040_37d0,

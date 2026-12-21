@@ -269,7 +269,6 @@ const FORM_SLOT_48: u32 = 0x48;
 const FORM_STRING_OFFSET: u32 = 0x18;
 const FORM_TYPE_0X16: u32 = 0x16;
 const FORM_TYPE_CHECKED: u32 = 0x16;
-const FORM_TYPE_CHECKED_METHOD: u32 = 0x004f_f0e0;
 const FORM_TYPE_NAMES: u32 = 0x0118_7004;
 const FORM_TYPE_WITH_EQUIP_TEXT: u32 = 0x28;
 const FORM_TYPE_WITH_HEALTH: u32 = 0x18;
@@ -4397,7 +4396,15 @@ pub fn update_base_form(e: &mut Engine, a: ScriptArgs) -> bool {
             == FORM_TYPE_CHECKED
         {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
-            e.call(FORM_TYPE_CHECKED_METHOD, &args![form, value]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004ff0e0,
+                crate::forms::forms_016::fn_004ff0e0(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(value)
+                )
+            );
         }
     }
     true

@@ -7654,6 +7654,8 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x008702a9, "main"),
         (0x009b_7e14, "ai"),
         (0x009b_ad76, "ai"),
+        // JIP LN NVSE's muzzle-flash fade hook, kept behind FIXES with `e.site`.
+        (0x009b_b906, "ai"),
         (0x006b_10a3, "pathing"),
         (0x0063_4b30, "sky"),
         // Wind sampling keeps both FIXES sites and SetCurrentClimate checks INSTALLED.

@@ -1267,7 +1267,17 @@ pub fn difficulty_adjust_health_modifier(
         0x005b_e4d0,
         crate::scripts::fields::tesscriptfunctions_read_u32_at_7b8(e, crate::word_as(player))
     );
-    let factor = e.call(0x0064_8cb0, &args![difficulty, 0x10u32, flag]).f64();
+    let factor = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00648cb0,
+        crate::forms::forms_016::fn_00648cb0(
+            e,
+            crate::word_as(difficulty),
+            crate::word_as(0x10u32),
+            crate::word_as(flag)
+        )
+    ; words difficulty, 0x10u32, flag
+    ));
     f32::from_bits(x87_mul_store32(modifier, x87_store32(factor)))
 }
 

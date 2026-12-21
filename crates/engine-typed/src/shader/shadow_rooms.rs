@@ -45,8 +45,6 @@ const ITEM_LOCK: u32 = 0x011c_5f80;
 
 const ITEM_LOCK_COUNT: u32 = 0x011c_5f84;
 
-const ITEM_REFILL: u32 = 0x0043_a080;
-
 const LIGHT_LIST_COUNT: u32 = 0xbc;
 
 const QUARTER: u32 = 0x0102_90b0;
@@ -288,7 +286,11 @@ fn visit_other_side(
     );
     let mut item = e.global::<u32>(ITEM_FREE_LIST);
     if item == 0 {
-        e.call(ITEM_REFILL, &args![]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043a080,
+            crate::forms::forms_016::refill(e)
+        );
         item = e.global::<u32>(ITEM_FREE_LIST);
     }
     let following = e.mem.u32(item);

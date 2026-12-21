@@ -7249,7 +7249,7 @@ fn command_script_output_texture_use_map() {
         1 => prepare_texture_use_map_writes_the_file_and_reports_the_size(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0040_6f60])
+    .goes_by_address(&[0x0040_6f60, TEXTURE_USE_MAP_WRITE_TO_FILE])
     .run()
     .assert_same();
 }

@@ -66,7 +66,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 const FORM_LIST_CONSTRUCT: u32 = 0x0047_01d0;
 const EDITOR_ID_MAP_CONSTRUCT: u32 = 0x0048_6ab0;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
-const COMPONENTS_INIT: u32 = 0x0047_c070;
 /// A `FormComponentCollection`, built on the stack: 0x26 pointers, zeroed by its constructor
 /// (`0047c050`, through `0047c540`'s `memset`).
 const COMPONENT_COLLECTION_SIZE: u32 = 0x98;
@@ -425,7 +424,15 @@ pub fn each_component_slot_0(e: &mut Engine, this: u32) {
     }
     e.with_stack(COMPONENT_COLLECTION_SIZE, |e, collection| {
         e.mem.zero(collection.addr(), COMPONENT_COLLECTION_SIZE);
-        e.call(COMPONENTS_INIT, &args![collection, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047c070,
+            crate::forms::forms_016::form_component_collection_init_form_component_array(
+                e,
+                crate::word_as(collection),
+                crate::word_as(this)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0047_c560,
@@ -443,7 +450,15 @@ pub fn each_component_slot_1(e: &mut Engine, this: u32) {
     }
     e.with_stack(COMPONENT_COLLECTION_SIZE, |e, collection| {
         e.mem.zero(collection.addr(), COMPONENT_COLLECTION_SIZE);
-        e.call(COMPONENTS_INIT, &args![collection, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047c070,
+            crate::forms::forms_016::form_component_collection_init_form_component_array(
+                e,
+                crate::word_as(collection),
+                crate::word_as(this)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0047_c5b0,
@@ -1235,8 +1250,24 @@ fn with_both_collections<R>(
         e.mem.zero(mine.addr(), COMPONENT_COLLECTION_SIZE);
         e.with_stack(COMPONENT_COLLECTION_SIZE, |e, theirs| {
             e.mem.zero(theirs.addr(), COMPONENT_COLLECTION_SIZE);
-            e.call(COMPONENTS_INIT, &args![mine, this]);
-            e.call(COMPONENTS_INIT, &args![theirs, other]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047c070,
+                crate::forms::forms_016::form_component_collection_init_form_component_array(
+                    e,
+                    crate::word_as(mine),
+                    crate::word_as(this)
+                )
+            );
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047c070,
+                crate::forms::forms_016::form_component_collection_init_form_component_array(
+                    e,
+                    crate::word_as(theirs),
+                    crate::word_as(other)
+                )
+            );
             f(e, mine.addr(), theirs.addr())
         })
     })

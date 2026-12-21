@@ -10,7 +10,6 @@ const LOOK_AT_Z: u32 = 0x50;
 const COVERED_MOVE_SEARCH_TIMER: u32 = 0x64;
 const CHECK_COVER_TIMER: u32 = 0x6C;
 const CHECK_DESTINATION_TIMER: u32 = 0x74;
-const DISTANCE_SQUARED: u32 = 0x0052_7a40;
 const COMBAT_STATE_COVER_CHECK_DUE: u32 = 0x0097_ee90;
 const CHECK_COVER_SAFE: u32 = 0x0099_ccd0;
 const INITIAL_DESTINATION_CHECK_DELAY: u32 = 0x011c_e9c0;
@@ -451,9 +450,15 @@ fn update_follow_target(e: &mut Engine, f: &MoveFrame) -> bool {
         } else {
             f64::from(squared_setting(e, LOW_PROCESS_REPATH_DISTANCE))
         };
-        let distance = e
-            .call(DISTANCE_SQUARED, &args![place, t + DESTINATION])
-            .f64();
+        let distance = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x00527a40,
+            crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                e,
+                crate::word_as(place),
+                crate::word_as(t + DESTINATION)
+            )
+        ));
 
         if limit < distance {
             copy_location(e, place, t + DESTINATION);
@@ -503,9 +508,15 @@ fn update_follow_target(e: &mut Engine, f: &MoveFrame) -> bool {
                         crate::word_as(attacker_place)
                     )
                 );
-                let distance = e
-                    .call(DISTANCE_SQUARED, &args![attacker_place, target_place])
-                    .f64();
+                let distance = f64::from(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x00527a40,
+                    crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                        e,
+                        crate::word_as(attacker_place),
+                        crate::word_as(target_place)
+                    )
+                ));
                 if distance < e.global::<f64>(MAX_COVER_DISTANCE_SQUARED) {
                     let position = e.vcall(f.target, SLOT_POSITION, &args![]).u32();
                     let point = (typed_call!(
@@ -815,9 +826,15 @@ fn update_arrival(e: &mut Engine, f: &MoveFrame) {
                 crate::word_as(place)
             )
         );
-        let distance = e
-            .call(DISTANCE_SQUARED, &args![place, t + DESTINATION])
-            .f64();
+        let distance = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x00527a40,
+            crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                e,
+                crate::word_as(place),
+                crate::word_as(t + DESTINATION)
+            )
+        ));
         let first = setting_float(e, DESTINATION_SIGHT_RANGE);
         let second = setting_float(e, DESTINATION_SIGHT_RANGE);
 

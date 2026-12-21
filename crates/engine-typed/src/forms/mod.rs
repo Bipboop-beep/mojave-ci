@@ -221,6 +221,12 @@ pub mod factions;
 pub mod fallout_shared;
 pub mod fields;
 pub mod file_records;
+pub mod forms_016;
+pub use forms_016::{
+    bgstalkingactivator, bgstextureset, bgstextureusemap, bgstouchspellform, bgsworldlocation,
+    creaturesounds, experiencepoints, form_map_support, formcomponentcollection, gameplayformulas,
+    medialocationcontroller, mediaset,
+};
 pub mod form_components;
 pub mod furniture_use;
 pub mod globals;
@@ -1587,6 +1593,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(climate_flora::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
+    all.extend(forms_016::funcs());
     all
 }
 

@@ -2512,7 +2512,8 @@ fn allocate_node() {
         draw_f::helpers::allocate_node(Ptr<_>) -> Ptr<_>
     ))
     .family(&draw_f::DRAW_F)
-    .goes_by_address(&[0x0040_fbf0, 0x0040_fba0])
+    .family(&engine_typed::forms::FORMS)
+    .goes_by_address(&[0x0040_1000, 0x0040_fbf0, 0x0040_fba0])
     .inputs(&[
         Input::Of(&[0, 1, 2]),
         Input::Of(&[3, 4, 8]),

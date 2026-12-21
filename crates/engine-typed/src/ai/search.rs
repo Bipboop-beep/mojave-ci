@@ -450,7 +450,15 @@ impl Search {
                 crate::word_as(own)
             )
         );
-        let squared = e.call(0x0052_7a40, &args![own, center]).f64();
+        let squared = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x00527a40,
+            crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                e,
+                crate::word_as(own),
+                crate::word_as(center)
+            )
+        ));
         let near: f64 = e.global(NEAR_CENTER_DOUBLE);
         if squared <= near || squared.is_nan() {
             self.look_around(e);
@@ -783,12 +791,15 @@ impl Search {
                     crate::word_as(own)
                 )
             );
-            let squared = e
-                .call(
-                    0x0052_7a40,
-                    &args![own, self.field(SEARCH_INVESTIGATE_LOCATION)],
+            let squared = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(own),
+                    crate::word_as(self.field(SEARCH_INVESTIGATE_LOCATION))
                 )
-                .f64();
+            ));
             let first = super::components::component_setting_value_address(e, 0x011c_f2a0u32);
             let second = super::components::component_setting_value_address(e, 0x011c_f2a0u32);
             let range = x87_mul(x87_load32(e.mem.u32(first)), x87_m32(e.mem.u32(second)));

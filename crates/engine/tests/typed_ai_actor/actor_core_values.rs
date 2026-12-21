@@ -874,6 +874,7 @@ fn actor_core_value_getters_and_setters() {
     .on_world(&[Input::Of(&AMOUNTS)], |w, case| {
         vec![w.actor, case.word(1), 0x0bad_ba5e]
     })
+    .goes_by_address(&[0x0064_8cb0])
     .run()
     .assert_same();
     Diff::new(entry!(

@@ -5601,11 +5601,15 @@ pub fn gameplayformulas_query_combine_first(e: &mut Engine, owner: u32) -> i32 {
         0x004a_8f20,
         crate::forms::methods::object_get_2(e, crate::word_as(value), crate::word_as(ARGUMENT_2))
     );
-    e.call(
-        0x0064_8c10,
-        &args![limited, i32::from_ne_bytes(level.to_ne_bytes())],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00648c10,
+        crate::forms::forms_016::fn_00648c10(
+            e,
+            crate::word_as(limited),
+            crate::word_as(i32::from_ne_bytes(level.to_ne_bytes()))
+        )
     )
-    .i32()
 }
 
 // Typed from 0067f220

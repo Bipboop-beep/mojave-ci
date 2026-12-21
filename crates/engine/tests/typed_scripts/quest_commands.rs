@@ -8259,6 +8259,7 @@ fn execute_set_actor_options() {
 fn execute_update_base_form() {
     Diff::new(entry!(0x005d_4cc0, quest_commands::update_base_form(ScriptArgs) -> bool))
         .goes_by_address(EXECUTE_CALLS)
+        .goes_by_address(&[FORM_TYPE_CHECKED_METHOD])
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {

@@ -13,10 +13,9 @@
 //! Target module: `engine_typed::ai::ai_059`.
 
 use engine as _;
-use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf::LEAVES;
-use engine_core::{args, entry, Engine, Ptr, Ret};
+use engine_core::{entry, Engine, Ptr, Ret};
 use engine_typed::ai::ai_059 as target;
 
 // ---- Shared world constants ------------------------------------------------------------
@@ -38,7 +37,6 @@ const THIRTY_TWO_DOUBLE: u32 = 0x0102_f070;
 
 /// `PatrolActorPackageData` field offsets (Xbox PDB).
 const PATROL_E_STATE: u32 = 0x04;
-const PATROL_F_CURRENT_TIME_AT_REFERENCE: u32 = 0x08;
 const PATROL_B_PATROL_DIRECTION: u32 = 0x0c;
 const PATROL_P_ACTOR: u32 = 0x10;
 const PATROL_P_PACKAGE: u32 = 0x14;
@@ -47,11 +45,6 @@ const PATROL_REFERENCES: u32 = 0x1c;
 const PATROL_B_CIRCULAR_ARRAY: u32 = 0x2c;
 const PATROL_I_LOOP_AROUND_INDEX: u32 = 0x30;
 const PATROL_I_CURRENT_REFERENCE: u32 = 0x34;
-
-/// `ProcessArray` table offsets.
-const PROCESS_ARRAY_HEADS: u32 = 0x10;
-const PROCESS_ARRAY_TAILS: u32 = 0x20;
-const PROCESS_ARRAY_NEXT_UPDATE: u32 = 0x30;
 
 /// Map the exe data pages the functions read as globals.
 fn map_data_pages(e: &mut Engine) {
@@ -324,7 +317,7 @@ fn patrol_load_game() {
     .family(&LEAVES)
     .goes_by_address(PATROL_LOAD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
-    .setup(|e, case| {
+    .setup(|e, _case| {
         map_data_pages(e);
         let this = e.mem.alloc(0x40);
         let buffer = e.mem.alloc(0x100);

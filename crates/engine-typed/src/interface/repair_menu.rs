@@ -58,7 +58,6 @@ const TRAIT_DEPTH: i32 = 0xfad;
 
 const PLAYER: u32 = 0x011d_ea3c;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const GET_REPAIRED_CONDITION: u32 = 0x0064_8090;
 /// The `double`s `0.0`, `0.6`, `100.0` and `255.0`.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const SIX_TENTHS_DOUBLE: u32 = 0x0102_90b8;
@@ -608,12 +607,17 @@ fn repaired_limit(e: &mut Engine, health: u32, broken_health: u32) -> f64 {
         let skill = e
             .call(GET_CLAMPED_ACTOR_VALUE, &args![player + 0xa4, 0x27u32])
             .u32();
-        let condition = e
-            .call(
-                GET_REPAIRED_CONDITION,
-                &args![skill, broken_health, health, extra],
+        let condition = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_8090,
+            crate::forms::forms_016::game_play_formulas_get_repaired_condition(
+                e,
+                crate::word_as(skill),
+                crate::word_as(broken_health),
+                crate::word_as(health),
+                crate::word_as(extra)
             )
-            .f64();
+        ));
         let hundred: f64 = e.global(HUNDRED_DOUBLE);
         x87_store32(x87_div(condition, hundred))
     });
@@ -903,12 +907,17 @@ fn repaired_fraction(e: &mut Engine, item: u32, extra: u32) -> u32 {
     let skill = e
         .call(GET_CLAMPED_ACTOR_VALUE, &args![player + 0xa4, 0x27u32])
         .u32();
-    let condition = e
-        .call(
-            GET_REPAIRED_CONDITION,
-            &args![skill, broken_health, item_health, extra],
+    let condition = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8090,
+        crate::forms::forms_016::game_play_formulas_get_repaired_condition(
+            e,
+            crate::word_as(skill),
+            crate::word_as(broken_health),
+            crate::word_as(item_health),
+            crate::word_as(extra)
         )
-        .f64();
+    ));
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
     let fraction = x87_store32(x87_div(condition, hundred));
     let limited = float_min(x87_quiet_bits(fraction), 1.0f32.to_bits());

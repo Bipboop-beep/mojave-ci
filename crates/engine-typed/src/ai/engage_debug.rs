@@ -56,9 +56,15 @@ pub fn display(e: &mut Engine, p: Ptr, printer: u32, x: u32, y: u32) {
                         )
                     );
                     let limit = e.mem.f64(0x0102_31d8);
-                    let moved = e
-                        .call(0x0052_7a80, &args![location, p.byte_add(0x50)])
-                        .f64();
+                    let moved = f64::from(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x00527a80,
+                        crate::forms::forms_016::bgs_world_location_get_distance(
+                            e,
+                            crate::word_as(location),
+                            crate::word_as(p.byte_add(0x50))
+                        )
+                    ));
                     e.vcall(
                         printer,
                         0x14,

@@ -124,6 +124,7 @@ fn engage_target_diagnostics() {
         0x009d_5410,
         ai::engage_debug::display(Ptr, u32, u32, u32)
     ))
+    .goes_by_address(&[0x0052_7a80])
     .family(&ai::AI)
     .family(&engine_core::typed::leaf::LEAVES)
     .family(&cell_refs::CELL_REFS)
@@ -257,6 +258,7 @@ fn search_diagnostics() {
 #[test]
 fn hiding_timeout_and_cover_changes() {
     Diff::new(entry!(0x009d_6140, ai::hiding::update(Ptr)))
+        .goes_by_address(&[0x0052_7a40])
         .family(&ai::AI)
         .family(&engine_core::typed::leaf::LEAVES)
         .family(&cell_refs::CELL_REFS)
@@ -546,6 +548,7 @@ fn ranged_update_and_g91_seam() {
         .family(&engine_typed::sky::SKY)
         .goes_by_address(&[
             0x0052_5a90,
+            0x0062_e230,
             0x0064_5c80,
             0x0097_ee90,
             0x0043_90c0,
@@ -739,7 +742,8 @@ fn engage_target_update_states() {
         .family(&scripts::SCRIPTS)
         .goes_by_address(&[
             0x004d_ff00,
-            0x0052_7a40,
+            0x00aa_5140,
+            0x00aa_5230,
             0x0099_e190,
             0x009a_0260,
             0x00fd_f060,
@@ -826,7 +830,6 @@ fn engage_target_update_states() {
             e.mem.set_u32(controller + 0xf0, weapon);
 
             e.register_double(0x004d_ff00, |_, _| 0u32.into_ret());
-            e.register_double(0x0052_7a40, |_, _| 100.0f32.to_bits().into_ret());
             e.register_double(0x0099_e190, |_, _| 0u32.into_ret());
             e.register_double(0x009a_0260, |_, _| 0u32.into_ret());
             e.register_double(0x00fd_f060, |_, _| 0u32.into_ret());
@@ -852,7 +855,6 @@ fn move_update_states() {
         .family(&engine_typed::sky::SKY)
         .goes_by_address(&[
             0x0042_ea20,
-            0x0052_7a40,
             0x006d_d220,
             0x0097_ee90,
             0x0099_ccd0,
@@ -942,7 +944,6 @@ fn move_update_states() {
 
             let loc_buf = e.mem.alloc(0x40);
             e.register_double(0x0042_ea20, |_, a| a[0].into_ret());
-            e.register_double(0x0052_7a40, |_, _| 100.0f32.to_bits().into_ret());
             e.register_double(0x006d_d220, move |_, _| loc_buf.into_ret());
             e.register_double(0x00fd_f1c0, |_, _| 0u32.into_ret());
             e.register_double(0x0097_ee90, |_, _| 0u32.into_ret());

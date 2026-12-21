@@ -305,7 +305,6 @@ const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const ARRAY_MOVE: u32 = 0x0069_2480;
 const OBJECTIVE_SHOWN: u32 = 0x005a_5e70;
 const STATION_NAME: u32 = 0x0055_d520;
-const GET_RADIO_STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
 const CLOCK: u32 = 0x0045_7fe0;
 
 // ---- Helpers --------------------------------------------------------------------------------
@@ -2025,7 +2024,16 @@ pub fn map_menu_update_radio_list(e: &mut Engine, this: Ptr) {
         let in_range = in_range.addr();
         empty_list(e, in_range);
         let player = e.mem.u32(PLAYER);
-        e.call(GET_RADIO_STATIONS_IN_RANGE, &args![player, in_range, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004ff1a0,
+            crate::forms::forms_016::bgs_talking_activator_get_radio_stations_in_range_of_ref(
+                e,
+                crate::word_as(player),
+                crate::word_as(in_range),
+                crate::word_as(0u32)
+            )
+        );
         e.vcall(radio, REMOVE_ALL_SLOT, &args![]);
         let mut node = typed_call!(super::FAMILY, 0x0079_c080, fn_0079c080(e));
         while node != 0 && e.mem.u32(node) != 0 {

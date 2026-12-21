@@ -402,10 +402,17 @@ pub fn load(e: &mut Engine, form: Ptr, file: Ptr) -> bool {
                     0x005f_9210,
                     methods::tescreature_update_form_flags_test(e, form)
                 );
-                if !e
-                    .call(0x005f_0480, &args![sounds, file, sound_type, form])
-                    .bool()
-                {
+                if !typed_call!(
+                    FAMILY,
+                    0x005f_0480,
+                    crate::forms::forms_016::creature_sounds_load_creature_sound(
+                        e,
+                        crate::word_as(sounds),
+                        crate::word_as(file),
+                        crate::word_as(sound_type),
+                        crate::word_as(form)
+                    )
+                ) {
                     continue;
                 }
             }

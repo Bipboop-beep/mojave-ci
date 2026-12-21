@@ -60,7 +60,6 @@ const LIST_BOX_CURRENT_ITEM: u32 = 0x007a_1910;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
-const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
@@ -583,7 +582,16 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         )
     )));
     let skill = services_tile(e, VENDOR_REPAIR_SKILL);
-    let cost = e.call(GET_REPAIR_COST, &args![skill, health, price]).i32();
+    let cost = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00648230,
+        crate::forms::forms_016::game_play_formulas_get_repair_cost(
+            e,
+            crate::word_as(skill),
+            crate::word_as(health),
+            crate::word_as(price)
+        )
+    );
     let player = e.mem.u32(PLAYER);
     let affordable = cost > 0
         && cost

@@ -1265,7 +1265,6 @@ const TES_FILE_SIZE: u32 = 0x42c;
 const TES_SINGLETON: u32 = 0x011d_ea10;
 const TEXTURE_FILE_MISSING_FORMAT: u32 = 0x0101_98e0;
 const TEXTURE_MISSING_FORMAT: u32 = 0x0101_991c;
-const TEXTURE_SET_CREATE_NULL: u32 = 0x0059_3140;
 const TEXTURE_TYPE_DESCRIPTOR: u32 = 0x0118_3218;
 const TEXTURING_PROPERTY_RTTI: u32 = 0x011f_49a4;
 const TIME_SCALE_VALUE: u32 = 0x0101_8f5c;
@@ -7119,7 +7118,11 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
         0x005e_53a0,
         crate::forms::bgsbodypartdata::bgs_body_part_data_generate_default_body_part_data(e)
     );
-    e.call(TEXTURE_SET_CREATE_NULL, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00593140,
+        crate::forms::forms_016::bgs_texture_set_create_null_texture_set(e)
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0052_6340,

@@ -10691,7 +10691,6 @@ const WEAPON_FORM_NUMBER: u32 = 0x0052_5620;
 const WEAPON_NUMBER_SETTING: u32 = 0x011c_d3b4;
 /// `ExperiencePoints::GetExperiencePoints` (Xbox PDB), cdecl: a flag and a
 /// 16-bit number; returns an integer.
-const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 /// `00406ce0`: cdecl, a `float`; returns a `float`.
 /// Player virtual slot `0x488` (takes the amount).
 const PLAYER_SLOT_488: u32 = 0x488;
@@ -11324,7 +11323,15 @@ fn award_experience(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, play
         actor_core_values::base_calculated_level(e, this.cast())
     ) & 0xffff;
     let flag = u32::from(!e.vcall(this.addr(), ACTOR_SLOT_21C, &args![]).bool());
-    let points = e.call(GET_EXPERIENCE_POINTS, &args![flag, word]).i32() as f32;
+    let points = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x006705b0,
+        crate::forms::forms_016::experience_points_get_experience_points(
+            e,
+            crate::word_as(flag),
+            crate::word_as(word)
+        )
+    ) as f32;
     let multiplier = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_e4d0,

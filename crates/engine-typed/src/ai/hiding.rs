@@ -254,7 +254,15 @@ impl Hiding {
         );
         if record != 0 && e.mem.u8(record) == 1 {
             let here = location(e, self.actor, self.frame.byte_add(0x1c));
-            let distance = e.call(0x0052_7a40, &args![record + 8, here]).f64();
+            let distance = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(record + 8),
+                    crate::word_as(here)
+                )
+            ));
             if distance < e.mem.f64(0x0101_7a10) {
                 return;
             }
@@ -274,7 +282,15 @@ impl Hiding {
                 let to = self.frame.byte_add(0x48);
                 location(e, self.actor, from);
                 location(e, self.target, to);
-                let distance = e.call(0x0052_7a40, &args![from, to]).f64();
+                let distance = f64::from(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x00527a40,
+                    crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                        e,
+                        crate::word_as(from),
+                        crate::word_as(to)
+                    )
+                ));
                 let a = target_limit(e);
                 let b = target_limit(e);
                 if x87_mul(x87_load32(e.mem.u32(a)), x87_m32(e.mem.u32(b))) > distance {

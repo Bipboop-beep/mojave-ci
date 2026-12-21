@@ -4455,7 +4455,15 @@ pub fn combat_group_find_target_near_location(
                     crate::word_as(found)
                 )
             );
-            e.call(0x0052_7a40, &args![location, found]).f32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(found)
+                )
+            )
         });
         if limit > distance {
             return actor;
@@ -4502,7 +4510,15 @@ pub fn combatgroup_query_member_count(
                     crate::word_as(found)
                 )
             );
-            e.call(0x0052_7a40, &args![location, found]).f32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(found)
+                )
+            )
         });
         if limit > distance {
             return Ptr::<()>::new(actor);
@@ -4556,7 +4572,15 @@ pub fn combatgroup_query_member_count_2(
                     crate::word_as(found)
                 )
             );
-            e.call(0x0052_7a40, &args![location, found]).f32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(found)
+                )
+            )
         });
         if best > distance {
             best = distance;
@@ -5876,7 +5900,15 @@ pub fn combat_state_check_movement(
             let target_location =
                 ((Ptr::<()>::new(e.mem.u32(this.byte_add(P_LOCATION_TARGET).addr()))).addr())
                     + FIELD_8;
-            let squared = e.call(0x0052_7a40, &args![location, target_location]).f64();
+            let squared = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(target_location)
+                )
+            ));
             if ((crate::native::Main24::narrow(f64::from(f32::from_bits(
                 engine_core::x87::x87_quiet_bits(reach),
             ))) * crate::native::Main24::narrow(engine_core::x87::x87_m32(reach)))
@@ -6069,7 +6101,15 @@ pub fn combat_state_is_location_unreachable(
             );
             index = index.wrapping_sub(1);
         } else {
-            let squared = e.call(0x0052_7a40, &args![entry, location]).f64();
+            let squared = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(entry),
+                    crate::word_as(location)
+                )
+            ));
             if f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(
                 radius_squared,
             ))) > squared

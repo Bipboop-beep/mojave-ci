@@ -299,7 +299,7 @@ fn creature_initialization_handles_unresolved_self_and_inherited_sounds() {
             e.register_double(0x0050_5000, |_, _| 0x1234u32.into_ret());
             vec![base]
         })
-        .goes_by_address(&[0x0048_d400])
+        .goes_by_address(&[0x0048_d400, 0x0047_beb0])
         .run()
         .assert_same();
 }
@@ -629,7 +629,7 @@ fn creature_load_retries_sound_chunks_and_converts_old_records() {
             Input::Of(&[0, 3, 5, 6, 7, 8]),
             Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
         ])
-        .goes_by_address(&[0x0048_92d0, 0x0048_9ce0])
+        .goes_by_address(&[0x0048_92d0, 0x0048_9ce0, 0x005f_0480])
         .setup(|e, c| {
             let version = c.word(0);
             let value = c.word(1);

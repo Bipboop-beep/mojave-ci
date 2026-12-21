@@ -2748,7 +2748,15 @@ pub fn combat_action_get_movement_cost(e: &mut Engine, _unused_0: u32, from: u32
     const MOVEMENT_DIVISOR: u32 = 0x0108_cb08;
     const MOVEMENT_FIRST_BOUND: u32 = 0x0108_cb00;
     const MOVEMENT_SECOND_BOUND: u32 = 0x0101_3ea4;
-    let distance = e.call(0x0052_7a40, &args![from, to]).f64();
+    let distance = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00527a40,
+        crate::forms::forms_016::bgs_world_location_get_distance_squared(
+            e,
+            crate::word_as(from),
+            crate::word_as(to)
+        )
+    ));
     let divisor = e.mem.f64(MOVEMENT_DIVISOR);
     let scaled = crate::native::to_float(
         (crate::native::Main24::narrow(distance) / crate::native::Main24::narrow(divisor)).wide(),

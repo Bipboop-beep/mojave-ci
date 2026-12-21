@@ -148,7 +148,15 @@ fn nearest_member(e: &mut Engine, actor: u32, controller: Ptr) -> u32 {
                     there
                 )
             );
-            let distance = x87_store32(e.call(0x0052_7a40, &args![there, here]).f64());
+            let distance = x87_store32(f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x00527a40,
+                crate::forms::forms_016::bgs_world_location_get_distance_squared(
+                    e,
+                    crate::word_as(there),
+                    crate::word_as(here)
+                )
+            )));
             if x87_load32(best) > x87_load32(distance) {
                 best = x87_quiet_bits(distance);
                 speaker = candidate;

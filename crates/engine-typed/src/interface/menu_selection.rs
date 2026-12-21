@@ -224,7 +224,6 @@ const FULL_ALPHA_DOUBLE: u32 = 0x0101_e568;
 const FULL_ALPHA_FLOAT: u32 = 0x0102_3cd8;
 const GAMEPAD_BUTTON_TO_KEY: u32 = 0x0071_89c0;
 const GARBAGE_CHARACTERS: u32 = 0x0107_2ae0;
-const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 const GLOW_BUTTON_NAMES: [(u32, u32); 11] = [
     (7, 0x0107_6f18),
     (8, 0x0107_6f2c),
@@ -3700,7 +3699,15 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
                 let level = e
                     .call(TERMINAL_HACK_LOCK_LEVEL, &args![terminal, reference])
                     .u32();
-                let points = e.call(GET_EXPERIENCE_POINTS, &args![2u32, level]).u32();
+                let points = (engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x006705b0,
+                    crate::forms::forms_016::experience_points_get_experience_points(
+                        e,
+                        crate::word_as(2u32),
+                        crate::word_as(level)
+                    )
+                )) as u32;
                 let player = e.global::<u32>(PLAYER);
                 e.vcall(player, 0x488, &args![points]);
                 let reference = e.get(this, HackingMenu::pTerminalRef);

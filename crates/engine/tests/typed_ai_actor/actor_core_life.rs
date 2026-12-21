@@ -624,7 +624,13 @@ fn on_seeds(
     diff.family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x0061_cc40, 0x0065_8930, 0x0052_8cb0, 0x0044_cbf0])
+        .goes_by_address(&[
+            0x0061_cc40,
+            0x0065_8930,
+            0x0052_8cb0,
+            0x0044_cbf0,
+            0x0096_a970,
+        ])
         .max_calls(4000)
         .inputs(&inputs)
         .max_cases(32)

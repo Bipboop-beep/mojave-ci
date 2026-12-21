@@ -9003,7 +9003,15 @@ pub fn tesnpc_init_item(e: &mut Engine, this: Ptr<TESNPC>) {
             crate::word_as(this)
         )
     );
-    e.call(0x0047_beb0, &args![base + COMPONENT_TOUCH_SPELL, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047beb0,
+        crate::forms::forms_016::bgs_touch_spell_form_init_item(
+            e,
+            crate::word_as(base + COMPONENT_TOUCH_SPELL),
+            crate::word_as(this)
+        )
+    );
     let arg0 = base + COMPONENT_DESTRUCTIBLE;
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(this)); registers arg0, this);
 
@@ -9147,7 +9155,15 @@ pub fn tesnpc_init_values(e: &mut Engine, this: Ptr<TESNPC>, extra_divisor: bool
         crate::forms::attributes::attribute(e, crate::word_as(base + COMPONENT_ATTRIBUTES), 9u32)
     ))
     .u8();
-    let per_level = e.call(0x0064_8c10, &args![attribute_9 as u32, 1u32]).i32();
+    let per_level = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x00648c10,
+        crate::forms::forms_016::fn_00648c10(
+            e,
+            crate::word_as(attribute_9 as u32),
+            crate::word_as(1u32)
+        )
+    );
     let level = e
         .call(GET_LEVEL, &args![base + COMPONENT_ACTOR_BASE_DATA])
         .u16() as i32;

@@ -461,7 +461,7 @@ fn media_location_controller_init_item_paths() {
         ],
         false,
     )
-    .translation_calls_plainly(&[0x0059_6190])
+    .goes_by_address(&[0x0059_6190])
     .run()
     .assert_same();
 }
@@ -2750,7 +2750,7 @@ fn gameplayformulas_query_argument_2_paths() {
         ]],
         true,
     )
-    .translation_calls_plainly(&[0x0064_8cb0])
+    .goes_by_address(&[0x0064_8cb0])
     .run()
     .assert_same();
 }

@@ -384,7 +384,15 @@ fn init_components(e: &mut Engine, creature: Ptr) {
             crate::word_as(creature)
         )
     );
-    e.call(0x0047_beb0, &args![base + 0x70, creature]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047beb0,
+        crate::forms::forms_016::bgs_touch_spell_form_init_item(
+            e,
+            crate::word_as(base + 0x70),
+            crate::word_as(creature)
+        )
+    );
     typed_call!(
         FAMILY,
         0x0047_f4c0,

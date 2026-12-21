@@ -21,7 +21,6 @@ const NI_BACK_TO_FRONT_ACCUMULATOR_SIZE: u32 = 0x30;
 const NI_ACCUMULATOR_CAMERA: u32 = 0x08;
 pub(super) const DEFAULT_BOUND: u32 = 0x011f_4288;
 pub(super) const RENDERER_OBJECT: u32 = 0x011f_4748;
-const POOL_REFILL: u32 = 0x0043_a080;
 
 /// Virtual slots on the accumulator (`Sort`) and geometry (`RenderImmediate`).
 const SLOT_SORT: u32 = 0xa4;
@@ -348,7 +347,11 @@ pub fn register_object_array(e: &mut Engine, this: Ptr, array: Ptr) {
         );
         let mut node = e.mem.u32(POOL_FREE_LIST);
         if node == 0 {
-            e.call(POOL_REFILL, &args![]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0043a080,
+                crate::forms::forms_016::refill(e)
+            );
             node = e.mem.u32(POOL_FREE_LIST);
         }
         let node: Ptr<NiTListItem> = Ptr::new(node);

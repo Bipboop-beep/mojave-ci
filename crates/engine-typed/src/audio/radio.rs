@@ -62,7 +62,6 @@ const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const FLOAT_LIST_CLEAR: u32 = 0x0083_7410;
 /// `BGSTalkingActivator::GetRadioStationsInRangeOfRef` (cdecl: reference,
 /// reference list, float list).
-const STATIONS_IN_RANGE: u32 = 0x004f_f1a0;
 /// A setting's value address (`ECX` = the setting).
 const SETTING_VALUE_ADDRESS: u32 = 0x0043_d4d0;
 /// `TESDataHandler::GetSound_ov2` (`this`, editor id).
@@ -379,7 +378,16 @@ pub fn fn_00832240(e: &mut Engine, reference: u32, keep: u32) -> bool {
                 crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
             );
             let player = e.global::<u32>(PLAYER);
-            e.call(STATIONS_IN_RANGE, &args![player, list, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004ff1a0,
+                crate::forms::forms_016::bgs_talking_activator_get_radio_stations_in_range_of_ref(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(list),
+                    crate::word_as(0u32)
+                )
+            );
             let node = list.addr();
             if node != 0 && item_of(e, node) != 0 {
                 let first = item_of(e, node);
@@ -1912,7 +1920,16 @@ fn show_discovery(e: &mut Engine, text: u32, reference: u32) {
 /// stations newly in range.
 fn report_new_stations(e: &mut Engine, references: u32, ranges: u32) {
     let player = e.global::<u32>(PLAYER);
-    e.call(STATIONS_IN_RANGE, &args![player, references, ranges]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004ff1a0,
+        crate::forms::forms_016::bgs_talking_activator_get_radio_stations_in_range_of_ref(
+            e,
+            crate::word_as(player),
+            crate::word_as(references),
+            crate::word_as(ranges)
+        )
+    );
     let mut node = references;
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -3282,7 +3299,16 @@ pub fn fn_008356e0(e: &mut Engine, form: u32, reference: u32) -> u32 {
         } else {
             reference
         };
-        e.call(STATIONS_IN_RANGE, &args![center, list, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004ff1a0,
+            crate::forms::forms_016::bgs_talking_activator_get_radio_stations_in_range_of_ref(
+                e,
+                crate::word_as(center),
+                crate::word_as(list),
+                crate::word_as(0u32)
+            )
+        );
         let mut found = 0u32;
         let mut done = false;
         let mut node = list.addr();

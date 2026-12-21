@@ -90,7 +90,8 @@ pub fn media_location_controller_init_item(e: &mut Engine, this: Ptr<MediaLocati
         return;
     }
     for offset in MEDIA_SET_LISTS {
-        media_location_controller_init_item_list(e, this, this.addr() + offset);
+        e.inline_helper()
+            .call(0x0059_6190, &args![this, this.addr() + offset]);
     }
     if e.get(this, MediaLocationController::pFaction) != 0 {
         e.with_stack(4, |e, form_id| {

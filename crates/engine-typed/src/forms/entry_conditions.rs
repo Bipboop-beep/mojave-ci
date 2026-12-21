@@ -631,8 +631,16 @@ pub fn media_location_controller_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     for offset in [FIELD_88, FIELD_90, FIELD_98, FIELD_A0, FIELD_A8, FIELD_B0] {
-        e.inline_helper()
-            .call(0x0059_6190, &args![this, this.addr() + offset]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_6190,
+            crate::forms::forms_016::media_location_controller_init_item_list(
+                e,
+                crate::word_as(this),
+                crate::word_as(this.addr() + offset)
+            );
+            inline
+        );
     }
     if e.mem.u32(this.byte_add(P_FACTION).addr()) != 0 {
         e.with_stack(FRAME_BYTES, |e, form_id| {
@@ -3372,10 +3380,7 @@ pub fn gameplayformulas_query_hour_seconds(e: &mut Engine, value: f32, flag: boo
 pub fn gameplayformulas_query_argument_2(e: &mut Engine, value: f32, kind: u32) -> f32 {
     const ARGUMENT_2: u32 = 0x18;
     let value = engine_core::x87::x87_quiet_bits(value.to_bits());
-    let mult = e
-        .inline_helper()
-        .call(0x0064_8cb0, &args![kind, ARGUMENT_2, true])
-        .f32()
+    let mult = engine_core::typed_call!(crate::forms::FAMILY, 0x00648cb0, crate::forms::forms_016::fn_00648cb0(e, crate::word_as(kind), crate::word_as(ARGUMENT_2), crate::word_as(true)); inline)
         .to_bits();
     let product = crate::native::to_float(
         (crate::native::Main24::narrow(f64::from(f32::from_bits(

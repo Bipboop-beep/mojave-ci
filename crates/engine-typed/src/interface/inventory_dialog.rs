@@ -247,7 +247,6 @@ const VATS_ENDED_FLAG: u32 = 0x011f_21d0;
 const VATS_ENDED_THIRD_PERSON: u32 = 0x011f_21d1;
 const FLOAT_PAIR: u32 = 0x0040_ebd0;
 const FORMAT: u32 = 0x0040_6d00;
-const FORMULA: u32 = 0x0064_8ea0;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 const FULL_HEALTH: u32 = 0x0101_7a40;
 const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
@@ -7398,12 +7397,16 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
                     let speech = e
                         .call(GET_CLAMPED_ACTOR_FLOAT_VALUE, &args![values, 0x2bu32])
                         .f64();
-                    let chance = e
-                        .call(
-                            FORMULA,
-                            &args![x87_store32(speech), x87_quiet_bits(disposition), difficulty],
+                    let chance = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0064_8ea0,
+                        crate::forms::forms_016::fn_00648ea0(
+                            e,
+                            crate::word_as(x87_store32(speech)),
+                            crate::word_as(x87_quiet_bits(disposition)),
+                            crate::word_as(difficulty)
                         )
-                        .u32();
+                    ) as u32;
                     e.call(
                         FORMAT,
                         &args![buffer, 0x200u32, CHALLENGE_FORMAT, buffer, chance],

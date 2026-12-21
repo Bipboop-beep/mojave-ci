@@ -197,7 +197,6 @@ const TICKS_PER_SECOND: u32 = 0x0101_7b70;
 const LOOP_SOUND_EXIT: u32 = 0x00fd_8000;
 const INTERFACE_MANAGER_TUTORIALS: u32 = 0x4d4;
 const UNLOCK_SOUND: u32 = 0x0102_b13c;
-const GET_EXPERIENCE: u32 = 0x0067_05b0;
 const PLAYER_SLOT_REWARD_XP: u32 = 0x488;
 const ALIGNMENT_FOR_KARMA: u32 = 0x0047_e040;
 const REWARD_KARMA: u32 = 0x0094_fd30;
@@ -3022,7 +3021,15 @@ fn open_lock(e: &mut Engine, base: u32) {
     );
     if e.mem.u32(lock + 0x10) == 0 {
         let level = e.mem.u32(base + LOCK_LEVEL);
-        let experience = e.call(GET_EXPERIENCE, &args![3u32, level]).u32();
+        let experience = (engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x006705b0,
+            crate::forms::forms_016::experience_points_get_experience_points(
+                e,
+                crate::word_as(3u32),
+                crate::word_as(level)
+            )
+        )) as u32;
         let player = e.global::<u32>(PLAYER);
         e.vcall(player, PLAYER_SLOT_REWARD_XP, &args![experience]);
         let target = e.mem.u32(base + LOCK_TARGET);
