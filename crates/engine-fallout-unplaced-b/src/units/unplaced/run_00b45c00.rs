@@ -1573,8 +1573,8 @@ pub fn fn_00b46390(
         window_bits = 9;
     }
     let allocate = |e: &mut Engine, count: u32, item: u32| {
-        let function = e.mem.u32(stream + STREAM_ALLOCATE);
         let opaque = e.mem.u32(stream + STREAM_OPAQUE);
+        let function = e.mem.u32(stream + STREAM_ALLOCATE);
         e.call(function, &args![opaque, count, item]).u32()
     };
     let state = allocate(e, 1, DEFLATE_STATE_SIZE);

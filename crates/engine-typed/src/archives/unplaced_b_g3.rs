@@ -1435,8 +1435,8 @@ pub fn deflate_init2(
         wbits = 9;
     }
     let alloc = |e: &mut Engine, count: u32, item: u32| {
-        let f = e.mem.u32(stream.wrapping_add(STREAM_ALLOCATE));
         let opaque = e.mem.u32(stream.wrapping_add(STREAM_OPAQUE));
+        let f = e.mem.u32(stream.wrapping_add(STREAM_ALLOCATE));
         e.call(f, &args![opaque, count, item]).u32()
     };
     let state = alloc(e, 1, DEFLATE_STATE_SIZE);
