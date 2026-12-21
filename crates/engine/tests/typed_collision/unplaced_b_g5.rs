@@ -42,7 +42,7 @@ fn unplaced_b_g5_pick_record_and_results() {
                 ret(v)
             });
             let dc1 = dc.clone();
-            e.register(0x00ff_9000, move |e, a| {
+            e.register_double(0x00ff_9000, move |e, a| {
                 dc1.set(dc1.get() + 1);
                 e.mem.set_u32(a[0] + 8, 0xdead_0001);
                 ret(0)
@@ -84,7 +84,7 @@ fn unplaced_b_g5_pick_record_and_results() {
                 ret(0)
             });
             let fc1 = fc.clone();
-            e.register(0x00aa_4060, move |e, a| {
+            e.register_double(0x00aa_4060, move |e, a| {
                 fc1.set(fc1.get() + 1);
                 e.mem.set_u32(a[1], 0xfdfe_4060);
                 ret(0)

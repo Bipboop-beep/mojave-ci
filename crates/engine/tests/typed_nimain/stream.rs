@@ -55,6 +55,7 @@ fn stream_diff(diff: Diff) -> Diff {
         0x00ec_61c0,
         0x00ec_65a6,
         0x00ec_6bd2,
+        STRSTR,
         0x00ec_8d5f,
         0x00ec_a6d3,
         0x00ec_c5f8,

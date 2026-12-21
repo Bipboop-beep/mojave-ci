@@ -125,7 +125,7 @@ fn install_memory_router(e: &mut Engine) -> (u32, u32) {
     e.mem.set_u32(router + 0xc, heap);
     e.mem.set_u32(router + 0x10, alloc);
     e.mem.set_u32(0x0126_8108, 7);
-    e.register(0x00fd_f044, move |_, _| ret(router));
+    e.register_double(0x00fd_f044, move |_, _| ret(router));
     (router, alloc)
 }
 
@@ -154,8 +154,15 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
     // 00d54de0: init_mopp_settings & 00d54e40: copy_vector16
     Diff::new(entry!(0x00d5_4de0, u::init_mopp_settings(Ptr) -> Ptr))
         .family(&havok::HAVOK)
-        .setup(|e, _| {
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Flag])
+        .setup(|e, case| {
             seed_havok_rdata(e);
+            if case.word(0) != 0 {
+                // Vector lanes copy raw bits, while the scalar settings pass through x87.
+                e.mem.set_u32(0x0101_81bc, 0x7f80_1234);
+                e.mem.set_u32(0x0101_7870, 0xff80_4567);
+            }
             let s = e.mem.alloc(0x30);
             e.mem.write(s, &[0x6b; 0x30]);
             vec![s]
@@ -165,6 +172,7 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
 
     Diff::new(entry!(0x00d5_4e40, u::copy_vector16(Ptr, Ptr)))
         .family(&havok::HAVOK)
+        .control_words(ROUNDING_BY_THREAD)
         .setup(|e, _| {
             let dst = e.mem.alloc(0x20);
             e.mem.write(dst, &[0x6b; 0x20]);
@@ -417,7 +425,7 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         let ok = case.word(0) != 0;
-        e.register(0x00fd_f124, move |e, a| {
+        e.register_double(0x00fd_f124, move |e, a| {
             if !ok {
                 return ret(0);
             }

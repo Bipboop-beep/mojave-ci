@@ -60,7 +60,7 @@ fn unplaced_b_g5_bink_textures() {
         e.mem.write(surface_buf, &[0x6b; 0x100]);
         let tex = make_obj_with_vt(e, &[(0x4c, 0x00ff_7010), (0x50, 0x00ff_7014)]);
         let tries = Rc::new(Cell::new(0u32));
-        e.register(0x00ff_7000, move |e, a| {
+        e.register_double(0x00ff_7000, move |e, a| {
             let t = tries.get();
             tries.set(t + 1);
             if mode == 3 {
@@ -73,7 +73,7 @@ fn unplaced_b_g5_bink_textures() {
             ret(0)
         });
         let lc1 = lc.clone();
-        e.register(0x00ff_7010, move |e, a| {
+        e.register_double(0x00ff_7010, move |e, a| {
             lc1.set(lc1.get() + 1);
             if mode == 4 {
                 return ret(0x8876_086c);
@@ -103,7 +103,7 @@ fn unplaced_b_g5_bink_textures() {
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(move |e, case| {
         let mode = case.word(0);
-        e.register(0x00aa_3e40, move |e, a| {
+        e.register_double(0x00aa_3e40, move |e, a| {
             if mode == 0 {
                 return ret(0);
             }
@@ -126,7 +126,7 @@ fn unplaced_b_g5_bink_textures() {
         e.register(0x00ff_7028, |_, _| ret(0)); // texture UnlockRect (+0x50)
         let idx = Rc::new(Cell::new(0u32));
         let tc1 = tc.clone();
-        e.register(0x00ff_702c, move |e, a| {
+        e.register_double(0x00ff_702c, move |e, a| {
             // device CreateTexture (+0x5c)
             tc1.set(tc1.get() + 1);
             let k = idx.get();
@@ -169,7 +169,7 @@ fn unplaced_b_g5_bink_quad_outlines_and_wireframe() {
         map_page(e, 0x011f_4000);
         let log = e.mem.alloc(0x100);
         e.mem.set_u32(log, 0);
-        e.register(0x00ff_7100, move |e, a| {
+        e.register_double(0x00ff_7100, move |e, a| {
             let n = e.mem.u32(log);
             e.mem
                 .set_u32(log + 4 + 4 * n, a[0] ^ a.get(1).copied().unwrap_or(0));
@@ -233,7 +233,7 @@ fn unplaced_b_g5_bink_quad_outlines_and_wireframe() {
         let out = e.mem.alloc(0x120);
         e.mem.write(out, &[0x6b; 0x120]);
         e.register(0x00ff_7110, |_, _| ret(0));
-        e.register(0x00ff_7114, move |e, a| {
+        e.register_double(0x00ff_7114, move |e, a| {
             let verts = e.mem.bytes(a[3], 0x120);
             e.mem.write(out, &verts);
             ret(0)
@@ -273,7 +273,7 @@ fn unplaced_b_g5_bink_quad_outlines_and_wireframe() {
     .setup(move |e, case| {
         let wc1 = wc.clone();
         e.register(0x00ff_7120, |_, _| ret(0));
-        e.register(0x00ff_7124, move |_, _| {
+        e.register_double(0x00ff_7124, move |_, _| {
             wc1.set(wc1.get() + 1);
             ret(0)
         });
@@ -340,9 +340,9 @@ fn unplaced_b_g5_open_bink_movie() {
         );
         e.mem.set_u32(0x0126_fac4, mgr);
         e.register(0x00ff_7200, |_, _| ret(0));
-        e.register(0x00ff_7204, move |_, _| ret(if mode == 3 { 99 } else { 7 }));
+        e.register_double(0x00ff_7204, move |_, _| ret(if mode == 3 { 99 } else { 7 }));
         e.register(0x00fd_f1d0, |_, _| ret(7));
-        e.register(0x00ec_2df0, move |e, a| {
+        e.register_double(0x00ec_2df0, move |e, a| {
             if mode == 1 {
                 e.mem.write(a[2], b"found.bik\0");
                 ret(1)
@@ -350,11 +350,11 @@ fn unplaced_b_g5_open_bink_movie() {
                 ret(0)
             }
         });
-        e.register(0x00ec_923c, move |e, a| {
+        e.register_double(0x00ec_923c, move |e, a| {
             e.mem.set_i32(a[1] + 0x14, 2048);
             ret(0)
         });
-        e.register(0x00fd_f3b8, move |_, _| {
+        e.register_double(0x00fd_f3b8, move |_, _| {
             ret(if mode >= 4 { 0 } else { 0x5555_aaaa })
         });
         e.register(0x005b_5e40, |_, _| ret(0));

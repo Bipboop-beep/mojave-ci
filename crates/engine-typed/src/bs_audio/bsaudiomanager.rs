@@ -147,8 +147,6 @@ const BSRANDOM_GUARD: u32 = 0x011c_4b4c;
 
 /// `_sprintf` (CRT, cdecl, variable arguments).
 const SPRINTF: u32 = 0x00ec_623a;
-/// `strstr` (CRT, cdecl).
-const STRSTR: u32 = 0x00ec_7750;
 /// The debug log call (`005b5e40`, cdecl, a format and its arguments).
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 // A table allocation (`00aa1070`, cdecl, one argument), the counterpart of
@@ -988,9 +986,16 @@ pub fn bs_audio_manager_get_debug_string(
                     let path = buffers.addr();
                     let formatted = path + 0x104;
                     engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_65a6, crate::crt::string_b::strcpy_s(e,crate::word_as(path),crate::word_as(0x104),crate::word_as(name)); registers path, 0x104, name);
-                    let mut slash = e.call(STRSTR, &[path, BACKSLASH_TEXT]).u32();
-                    while slash != 0 && e.call(STRSTR, &[slash + 1, BACKSLASH_TEXT]).u32() != 0 {
-                        slash = e.call(STRSTR, &[slash + 1, BACKSLASH_TEXT]).u32();
+                    let find_slash = |e: &mut Engine, start| {
+                        engine_core::typed_call!(
+                            crate::crt::FAMILY,
+                            0x00ec_7750,
+                            crate::crt::unplaced_b_g5::strstr(e, Ptr::new(start), Ptr::new(BACKSLASH_TEXT))
+                        ).addr()
+                    };
+                    let mut slash = find_slash(e, path);
+                    while slash != 0 && find_slash(e, slash + 1) != 0 {
+                        slash = find_slash(e, slash + 1);
                     }
                     if slash != 0 && e.mem.u8(slash + 1) != 0 {
                         engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_65a6, crate::crt::string_b::strcpy_s(e,crate::word_as(name),crate::word_as(0x104),crate::word_as(slash)); registers name, 0x104, slash);

@@ -2092,6 +2092,7 @@ mod lifecycle {
         .goes_by_address(&[
             0x00ad_a330,
             0x00af_25b0,
+            0x00ec_7750,
             0x00a0_c850,
             0x00ec_6370,
             0x00ec_6380,

@@ -19,7 +19,6 @@ const PROGRAM_DESC_SIZE: u32 = 0x18;
 
 const FIXED_STRING_FROM_TEXT: u32 = 0x00a5_b690;
 const STRING_ARRAY_FREE: u32 = 0x00a6_44a0;
-const FIND_LAST_CHAR: u32 = 0x00ec_6e30;
 const INSERT_VERTEX_SHADER: u32 = 0x00e9_37f0;
 const INSERT_PIXEL_SHADER: u32 = 0x00e9_3820;
 
@@ -177,13 +176,17 @@ pub fn save_debug_hlsl_file(e: &mut Engine, this: Ptr, name: u32, text: u32) -> 
             0x00aa_2a00,
             crate::crt::ni_path::standardize(e, Ptr::new(directory))
         );
-        let mut cut = e
-            .call(FIND_LAST_CHAR, &args![directory, u32::from(b'/')])
-            .u32();
+        let find_last = |e: &mut Engine, ch: u8| {
+            typed_call!(
+                crate::crt::FAMILY,
+                0x00ec_6e30,
+                crate::crt::unplaced_b_g5::strrchr(e, Ptr::new(directory), u32::from(ch))
+            )
+            .addr()
+        };
+        let mut cut = find_last(e, b'/');
         if cut == 0 {
-            cut = e
-                .call(FIND_LAST_CHAR, &args![directory, u32::from(b'\\')])
-                .u32();
+            cut = find_last(e, b'\\');
         }
         if cut != 0 {
             e.mem.set_u8(cut, 0);

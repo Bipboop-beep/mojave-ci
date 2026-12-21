@@ -42,7 +42,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MAP_ROOT_VTABLE: u32 = 0x010f_1ca4;
 const MAP_VTABLE: u32 = 0x010f_1d04;
 const MOVIE_CONTEXT: u32 = 0x14;
-const MOVIE_OPEN_FILE: u32 = 0x00ec_0ac0;
 const MOVIE_SETTINGS: u32 = 0x0126_fac4;
 const MOVIE_THREAD_NAME: u32 = 0x010f_1c94;
 const MOVIE_THREAD_PROC: u32 = 0x00ec_2ca0;
@@ -560,12 +559,18 @@ pub fn open_file(e: &mut Engine, this: Ptr, file: u32, a: u32, b: u32, c: u32) -
         let slot = this.addr() + 12;
         e.mem.set_u32(slot, movie);
         let movie = e.mem.u32(slot);
-        let opened = e
-            .call(
-                MOVIE_OPEN_FILE,
-                &args![movie, file, a & 255, b & 255, c & 255],
+        let opened = typed_call!(
+            FAMILY,
+            0x00ec_0ac0,
+            super::unplaced_b_g5::open_bink_movie(
+                e,
+                Ptr::new(movie),
+                file,
+                a & 255,
+                b & 255,
+                c & 255
             )
-            .u8();
+        );
         if opened == 0 {
             typed_call!(FAMILY, 0x00ec_25e0, stop(e, this));
         }

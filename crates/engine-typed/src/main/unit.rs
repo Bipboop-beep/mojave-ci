@@ -780,9 +780,15 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             // A wide string starting with '-'.
             if argument != 0 && e.mem.u16(argument) == 0x2d {
                 // `__wcsicmp(argument + 1 character, L"nocloud")`
-                let matched = e
-                    .call(0x00ec_c071, &args![argument + 2, 0x0108_29b4u32])
-                    .u32();
+                let matched = typed_call!(
+                    crate::crt::FAMILY,
+                    0x00ec_c071,
+                    crate::crt::unplaced_b_g5::wcsicmp(
+                        e,
+                        Ptr::new(argument + 2),
+                        Ptr::new(0x0108_29b4)
+                    )
+                );
                 if matched == 0 {
                     // `PUSH 0; CALL 006ff580; MOV ECX,EAX; CALL 006ff880`
                     let object = typed_call!(

@@ -42,7 +42,7 @@ fn setup_object_table(
         let ac = alloc_c.clone();
         let cc = ctor_c.clone();
         let next_ptr = Rc::new(Cell::new(0x0500_0000u32));
-        e.register(0x0040_1000, move |_, a| {
+        e.register_double(0x0040_1000, move |_, a| {
             ac.set(ac.get() + 1);
             if oom {
                 return ret(0);
@@ -51,7 +51,7 @@ fn setup_object_table(
             next_ptr.set(p + a[0].max(0x10));
             ret(p)
         });
-        e.register(0x0040_c150, move |_, a| {
+        e.register_double(0x0040_c150, move |_, a| {
             cc.set(cc.get() + 1);
             ret(a[0] ^ (a[1] & 0xf) ^ (a[2] & 0xf0))
         });
@@ -226,7 +226,7 @@ fn unplaced_b_g5_static_floats_and_simd() {
             e.set_global::<u64>(0x0101_e568, factor);
             let slot = e.mem.alloc(4);
             e.mem.set_u32(slot, case.word(0));
-            e.register(0x0040_3e20, move |_, _| ret(slot));
+            e.register_double(0x0040_3e20, move |_, _| ret(slot));
             vec![]
         })
         .run()
@@ -291,6 +291,7 @@ fn unplaced_b_g5_static_floats_and_simd() {
 
     // 00fbde20: [0, 0, 0, 1] vector copy
     Diff::new(entry!(0x00fb_de20, s::init_unit_w_vector()))
+        .control_words(ROUNDING_BY_THREAD)
         .family(&crt::CRT)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
@@ -329,7 +330,7 @@ fn unplaced_b_g5_static_misc_initializers() {
         .family_with_doubles(&game_update::GAME_UPDATE)
         .setup(move |e, _| {
             let c1 = c.clone();
-            e.register(0x0045_cfe0, move |_, a| {
+            e.register_double(0x0045_cfe0, move |_, a| {
                 c1.set(c1.get() + 1);
                 ret(a[0])
             });
@@ -349,7 +350,7 @@ fn unplaced_b_g5_static_misc_initializers() {
         .setup(move |e, _| {
             map_sentinel(e, 0x011d_a000, 0x1000);
             let c1 = c.clone();
-            e.register(0x0043_0bc0, move |_, a| {
+            e.register_double(0x0043_0bc0, move |_, a| {
                 c1.set(c1.get() + 1);
                 ret(15 + a[0] * 25)
             });
@@ -368,7 +369,7 @@ fn unplaced_b_g5_static_misc_initializers() {
         .setup(move |e, _| {
             map_sentinel(e, 0x011d_a000, 0x1000);
             let c1 = c.clone();
-            e.register(0x0071_8e90, move |_, a| {
+            e.register_double(0x0071_8e90, move |_, a| {
                 c1.set(c1.get() + 1);
                 ret((a[0] << 24) | (a[1] << 16) | (a[2] << 8) | a[3])
             });
@@ -433,7 +434,7 @@ fn unplaced_b_g5_static_misc_initializers() {
         .setup(move |e, _| {
             map_sentinel(e, 0x011f_8000, 0x1000);
             let vc1 = vc.clone();
-            e.register(0x00ec_782f, move |e, a| {
+            e.register_double(0x00ec_782f, move |e, a| {
                 vc1.set(vc1.get() + 1);
                 for i in 0..a[2] {
                     e.mem.set_u32(a[0] + i * a[1], a[3] ^ i);
