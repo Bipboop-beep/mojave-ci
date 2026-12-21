@@ -2301,11 +2301,11 @@ fn step_test(
                 load4(e, capsule + (i + 2) * 0x10)
             } else {
                 let half: f64 = e.global(HALF);
-                let reach = (e.get(this, Ctl::fHeight) as f64 * half) as f32;
+                let reach = (x87_step(e.get(this, Ctl::fHeight) as f64) * half).single();
                 let mut v = [zero, reach, radius, zero];
                 if i == 1 {
                     let minus_one: f64 = e.global(MINUS_ONE);
-                    v[1] = (reach as f64 * minus_one) as f32;
+                    v[1] = (x87_step(reach as f64) * minus_one).single();
                 }
                 v
             };
@@ -2341,14 +2341,16 @@ fn step_test(
     e.mem.set_f32(f + 0xb8, raised);
     let rise = (contact_z as f64 - raised as f64) as f32;
     let mut stepped = rise > 0.0;
-    let third = (e.get(this, Ctl::fStepHeight) as f64 / e.global::<f64>(DOUBLE_THREE)) as f32;
+    let third =
+        (x87_step(e.get(this, Ctl::fStepHeight) as f64) / e.global::<f64>(DOUBLE_THREE)).single();
     if third < rise {
         if e.get(this, Ctl::iFlags) & 1 == 0 {
             return false;
         }
         let foot_z = e.mem.f32(me + Ctl::FrontBack.off + 0x10 * *index + 8);
-        let above =
-            ((contact_z as f64 - foot_z as f64) + e.get(this, Ctl::fStepHeight) as f64) as f32;
+        let above = ((x87_step(contact_z as f64) - foot_z as f64)
+            + e.get(this, Ctl::fStepHeight) as f64)
+            .single();
         if above > 0.0 {
             if third < above {
                 return false;
@@ -2400,9 +2402,9 @@ fn capsule_against_triangle(
     store4(e, f + 0x90, contact);
     let direction = load4(e, f + 0x50);
     let depth = e.get(this, Ctl::fCastDepth) as f64;
-    let x = (contact[0] as f64 - direction[0] as f64 * depth) as f32;
+    let x = (x87_step(contact[0] as f64) - x87_step(direction[0] as f64) * depth).single();
     e.mem.set_f32(f + 0x90, x);
-    let y = (contact[1] as f64 - direction[1] as f64 * depth) as f32;
+    let y = (x87_step(contact[1] as f64) - x87_step(direction[1] as f64) * depth).single();
     e.mem.set_f32(f + 0x94, y);
     let triangle_radius = x87_quiet_bits(e.mem.u32(triangle + 0x10));
     let capsule_radius = x87_quiet_bits(e.global::<u32>(FLOAT_TWENTIETH));
@@ -2451,9 +2453,9 @@ fn ray_against_body(
     copy_words(e, f + 0xc0, body + 0xf0, 16);
     e.mem.set_u32(f + 0x114, u32::MAX);
     e.mem.set_u32(f + 0x120, u32::MAX);
-    let x = (position[0] as f64 - direction[0] as f64 * reach as f64) as f32;
+    let x = (x87_step(position[0] as f64) - x87_step(direction[0] as f64) * reach as f64).single();
     e.mem.set_f32(f + 0x70, x);
-    let y = (position[1] as f64 - reach as f64 * direction[1] as f64) as f32;
+    let y = (x87_step(position[1] as f64) - x87_step(reach as f64) * direction[1] as f64).single();
     e.mem.set_f32(f + 0x74, y);
     e.call(
         SET_TRANSFORMED_INVERSE_POS,
@@ -3002,7 +3004,8 @@ fn approach_angle(e: &mut Engine, this: Ptr<Ctl>, field: Field<Ctl, f32>, target
         e.set(this, Ctl::fPitchMult, 1.0);
     }
     let multiplier = e.get(this, Ctl::fPitchMult);
-    let value = (difference as f64 * multiplier as f64 + e.get(this, field) as f64) as f32;
+    let value =
+        (x87_step(difference as f64) * multiplier as f64 + e.get(this, field) as f64).single();
     e.set(this, field, value);
 }
 
@@ -3041,12 +3044,12 @@ fn support_tilt(e: &mut Engine, this: Ptr<Ctl>, first: u32) -> f32 {
     let angle = x87_quiet(e.call(X87_SLOPE_HELPER, &args![slope as f64]).f32());
     let degrees = e.global::<f32>(MAX_TILT_DEGREES) as f64;
     if angle > 0.0 {
-        let limit = degrees * e.global::<f64>(DEGREES_TO_RADIANS);
+        let limit = (x87_step(degrees) * e.global::<f64>(DEGREES_TO_RADIANS)).value();
         if limit < angle as f64 {
             return limit as f32;
         }
     } else {
-        let limit = degrees * e.global::<f64>(NEGATIVE_DEGREES_TO_RADIANS);
+        let limit = (x87_step(degrees) * e.global::<f64>(NEGATIVE_DEGREES_TO_RADIANS)).value();
         if limit > angle as f64 {
             return limit as f32;
         }
@@ -3108,7 +3111,7 @@ fn tilt_from_support_normal(e: &mut Engine, this: Ptr<Ctl>) {
         load4(e, out.addr())
     });
     let degrees = e.global::<f32>(MAX_TILT_DEGREES) as f64;
-    let limit = (degrees * e.global::<f64>(DEGREES_TO_RADIANS)) as f32;
+    let limit = (x87_step(degrees) * e.global::<f64>(DEGREES_TO_RADIANS)).single();
     let flags = e.get(this, Ctl::iFlags);
     if (flags >> 0x1a) & 1 != 0 {
         let minus_one: f64 = e.global(MINUS_ONE);
@@ -3532,9 +3535,9 @@ pub fn bhk_character_controller_set_world(e: &mut Engine, this: Ptr<Ctl>, world:
         let flags = e.get(this, Ctl::iFlags);
         if flags & 1 == 0 && (flags >> 0x14) & 1 == 0 {
             let hundredth: f64 = e.global(HUNDREDTH);
-            let size = (e.global::<f32>(INVERSE_SCALE) as f64 * hundredth) as f32;
+            let size = (x87_step(e.global::<f32>(INVERSE_SCALE) as f64) * hundredth).single();
             e.call(0x00c7_08a0, &engine_core::args![this, size]);
-            let radius = (e.global::<f32>(INVERSE_SCALE) as f64 * hundredth) as f32;
+            let radius = (x87_step(e.global::<f32>(INVERSE_SCALE) as f64) * hundredth).single();
             e.call(0x00c6_e180, &engine_core::args![this, radius]);
             e.call(0x00c7_08a0, &engine_core::args![this, 0.0f32]);
         }
@@ -3616,7 +3619,7 @@ pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: 
         let mut top = scaled_point(e, upper.addr());
         let half: f64 = e.global(HALF);
         let half_radius = (x87_step(half) * r as f64).value();
-        top[2] = (half_radius + top[2] as f64) as f32;
+        top[2] = (x87_step(half_radius) + top[2] as f64).single();
         for i in 0..8 {
             let x: f32 = e.global(RING_X + 4 * i);
             let y: f32 = e.global(RING_Y + 4 * i);
@@ -3625,7 +3628,7 @@ pub fn fn_00c70de0(e: &mut Engine, upper: Ptr, lower: Ptr, radius: f32, height: 
             vertex[1] = (r as f64 * y as f64) as f32;
             push_vector(e, array, vertex);
         }
-        top[2] = (top[2] as f64 + half_radius) as f32;
+        top[2] = (x87_step(top[2] as f64) + half_radius).single();
         push_vector(e, array, top);
         let shape = e.call(SHAPE_FROM_VERTICES, &args![array]).u32();
         let router = e.call(MEMORY_ROUTER, &args![]).u32();

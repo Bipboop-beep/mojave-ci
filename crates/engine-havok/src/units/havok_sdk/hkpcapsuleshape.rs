@@ -12,9 +12,10 @@
 //! as elsewhere in the crate. The profiling records `castRayImpl` writes
 //! use the host clock for `RDTSC`.
 
-#[allow(unused_imports)]
 use crate::prelude::*;
 use crate::x87::rsqrt_estimate;
+#[allow(unused_imports)]
+use engine_core::x87::x87_step;
 
 layout! {
     /// `hkpCapsuleShape` (Xbox PDB), 0x40 bytes (offsets checked against
@@ -537,10 +538,11 @@ fn cast_ray_against_capsule(
         e.global::<f32>(MINUS_ONE)
     } else {
         let parameter = x87_quiet(e.mem.f32(parameter_address)) as f64;
-        let quotient = ((radius as f64 * radius as f64 - distance_squared as f64)
-            / perpendicular_squared as f64) as f32;
+        let quotient = ((x87_step(radius as f64) * radius as f64 - distance_squared as f64)
+            / perpendicular_squared as f64)
+            .single();
         let root = e.call(X87_SQRT, &args![quotient as f64]).f64() as f32;
-        (parameter - root as f64) as f32
+        (x87_step(parameter) - root as f64).single()
     };
     // A hit has to be nearer than the one already in the output.
     if e.mem.f32(out + OUT_HIT_FRACTION) <= entry {

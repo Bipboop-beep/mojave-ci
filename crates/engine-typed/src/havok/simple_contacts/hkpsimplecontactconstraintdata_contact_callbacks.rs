@@ -2,6 +2,7 @@ use crate::havok::box_contacts::hkpboxboxagent_collection::rounded;
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 struct ContactEventContext {
     frame: u32,
     data: Ptr,
@@ -94,7 +95,7 @@ fn respond_to_contact(
     let collision_input = e.mem.u32(context.world + 0x78);
     let tolerances = e.mem.u32(collision_input + 0x68);
     let restitution_bits = store_float(rounded(
-        f64::from(i32::from(restitution_byte)) * e.mem.f64(RESTITUTION_SCALE),
+        (x87_step(f64::from(i32::from(restitution_byte))) * e.mem.f64(RESTITUTION_SCALE)).value(),
     ));
     let restitution = x87_load32(restitution_bits);
     let impulse = x87_load32(impulse_bits);
@@ -154,10 +155,10 @@ fn respond_to_contact(
     let inverse = store_float(rounded(1.0 / sum));
     let scaled = rounded(x87_load32(inverse) * e.mem.f64(IMPULSE_FACTOR));
     let scaled = rounded(scaled * impulse);
-    let bounce = rounded(1.0 + restitution);
+    let bounce = rounded((x87_step(1.0) + restitution).value());
     let first = rounded(scaled * bounce);
     e.mem.set_u32(properties, store_float(first));
-    let velocity = rounded(impulse * restitution);
+    let velocity = rounded((x87_step(impulse) * restitution).value());
     let velocity = store_float(rounded(velocity * x87_m32(e.mem.u32(info))));
     let velocity = store_float(rounded(x87_load32(velocity) * e.mem.f64(VELOCITY_FACTOR)));
     e.mem

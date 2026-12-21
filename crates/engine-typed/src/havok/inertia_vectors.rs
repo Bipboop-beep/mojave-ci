@@ -184,24 +184,26 @@ fn component_subtract_record(e: &mut Engine, outer: u32, hollow: u32, out: u32) 
     );
     {
         let addr = out + MASS;
-        let value = ({
+        let value = (x87_step({
             let addr = outer + MASS;
             f64::from(e.mem.f32(addr))
-        }) - ({
+        }) - {
             let addr = hollow + MASS;
             f64::from(e.mem.f32(addr))
-        });
+        })
+        .value();
         e.mem.set_f32(addr, crate::native::to_float(value))
     };
     {
         let addr = out + VOLUME;
-        let value = ({
+        let value = (x87_step({
             let addr = outer + VOLUME;
             f64::from(e.mem.f32(addr))
-        }) - ({
+        }) - {
             let addr = hollow + VOLUME;
             f64::from(e.mem.f32(addr))
-        });
+        })
+        .value();
         e.mem.set_f32(addr, crate::native::to_float(value))
     };
 }

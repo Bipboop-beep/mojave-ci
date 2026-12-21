@@ -1,4 +1,5 @@
 use engine_core::prelude::*;
+use engine_core::x87::x87_step;
 const ABS_MASK: u32 = 0x0101_7d10;
 
 const LARGEST_FLOAT: u32 = 0x0104_da48;
@@ -108,9 +109,7 @@ pub fn find_closest_triangle_ov2(e: &mut Engine, point: u32, tetrahedron: u32, s
         if squared == 0.0 {
             float_to_x87(e.mem.f32(LARGEST_FLOAT))
         } else {
-            float_to_x87(crate::native::to_float(
-                float_to_x87(q[i]) / float_to_x87(squared),
-            ))
+            float_to_x87((x87_step(float_to_x87(q[i])) / float_to_x87(squared)).single())
         }
     };
     let (mut largest, mut middle) = (key(1), key(0));
@@ -132,7 +131,7 @@ pub fn find_closest_triangle_ov2(e: &mut Engine, point: u32, tetrahedron: u32, s
     if float_to_x87(e.mem.f32(NEAR_ZERO)) > largest {
         return -1;
     }
-    if middle * e.mem.f64(TIE_FACTOR) < largest {
+    if (engine_core::x87::x87_step(middle) * e.mem.f64(TIE_FACTOR)).value() < largest {
         return index;
     }
     // The pairs (`d_i`, `d_(i+1)`) whose entries are both at least 0 (the entries of `dots` are

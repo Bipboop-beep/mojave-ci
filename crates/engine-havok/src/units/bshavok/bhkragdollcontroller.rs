@@ -3193,9 +3193,11 @@ fn do_foot_ik_foot(
     );
     let total = e.mem.f32(FOOT_TIME_TOTAL);
     let scale = e.mem.f64(FOOT_TIME_SCALE);
-    let elapsed = (f64::from(finished) - f64::from(started)) * scale;
-    e.mem
-        .set_f32(FOOT_TIME_TOTAL, (elapsed + f64::from(total)) as f32);
+    let elapsed = ((x87_step(f64::from(finished)) - f64::from(started)) * scale).value();
+    e.mem.set_f32(
+        FOOT_TIME_TOTAL,
+        (x87_step(elapsed) + f64::from(total)).single(),
+    );
     let pose = e.mem.u32(base + 0x88);
     let output = synced_bone_output(e, pose, bone, constants);
     let mut solved = load_transform(e, output);
@@ -3608,10 +3610,10 @@ fn fild_unsigned(e: &Engine, value: u32) -> f64 {
 fn store_scaled_counters(e: &mut Engine, controller: u32, settings: u32) {
     let factor: f64 = e.global(0x0102_90b0);
     let first = e.mem.u32(settings + 0x38);
-    let first = fistp_truncate_i64(factor * fild_unsigned(e, first));
+    let first = fistp_truncate_i64((x87_step(factor) * fild_unsigned(e, first)).value());
     e.mem.set_u32(controller + 0x29c, first as u32);
     let second = e.mem.u32(settings + 0x3c);
-    let second = fistp_truncate_i64(factor * fild_unsigned(e, second));
+    let second = fistp_truncate_i64((x87_step(factor) * fild_unsigned(e, second)).value());
     e.mem.set_u32(controller + 0x298, second as u32);
 }
 

@@ -396,7 +396,7 @@ pub fn fn_00e33440(e: &mut Engine, time: f32, degree: i32, knots: u32, points: u
                 let sum = (x87_step(f64::from(frame[RIGHT + r + 1]))
                     + f64::from(frame[LEFT + step - r]))
                 .value();
-                frame[TEMPORARY] = (f64::from(frame[BASIS + r]) / sum) as f32;
+                frame[TEMPORARY] = (x87_step(f64::from(frame[BASIS + r])) / sum).single();
                 let temporary = f64::from(frame[TEMPORARY]);
                 frame[BASIS + r] = (x87_step(f64::from(frame[RIGHT + r + 1])) * temporary
                     + f64::from(frame[SAVED]))

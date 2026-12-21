@@ -1,6 +1,7 @@
 use crate::havok::FAMILY;
 use engine_core::prelude::*;
 use engine_core::typed_call;
+use engine_core::x87::x87_step;
 fn should_swap(e: &Engine, anchor: u32, other: u32) -> bool {
     let first = e.mem.u32(anchor + 4);
     let second = e.mem.u32(other + 4);
@@ -206,7 +207,7 @@ fn search(e: &mut Engine, input: u32, output: u32, solver: u32) {
         e.mem.set_u32(slot, best_index as u32);
         let margin = x87_add(f64::from(e.mem.f32(record + 8)), e.mem.f64(MARGIN_STEP));
         e.mem
-            .set_f32(record + 8, crate::native::to_float(margin + margin));
+            .set_f32(record + 8, (x87_step(margin) + margin).single());
         typed_call!(FAMILY,0x00d2_3f50, crate::havok::pair_sorting_helpers::support_92_entries_are_sorted_by_key_then_by_length_group::simplex_of_one_projects_onto_its_plane(e, ptr(solver)));
         if remaining < 0.0 || remaining.is_nan() {
             return;

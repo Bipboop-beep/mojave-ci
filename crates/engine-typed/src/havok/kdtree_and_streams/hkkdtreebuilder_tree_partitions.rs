@@ -601,8 +601,8 @@ pub fn split_tree_entries(
                 let offset = 4*axis + 0x10*bin;
                 right = right.wrapping_sub(e.mem.i32(s+0x180+offset));
                 left = left.wrapping_add(e.mem.i32(s+0x100+offset));
-                left_area=crate::native::to_float(f64::from(left_area)+step_area);
-                right_area=crate::native::to_float(f64::from(right_area)-step_area);
+                left_area=(x87_step(f64::from(left_area))+step_area).single();
+                right_area=(x87_step(f64::from(right_area))-step_area).single();
                 e.mem.set_i32(s+0xdc,right);
                 e.mem.set_f32(s+0x74,left_area);
                 e.mem.set_f32(s+0x6c,right_area);

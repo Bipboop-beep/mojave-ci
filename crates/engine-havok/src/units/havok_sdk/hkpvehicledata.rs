@@ -182,7 +182,7 @@ pub fn hkp_vehicle_data_init(e: &mut Engine, this: Ptr, wheel_transforms: u32, c
             let product =
                 (x87_step(f64::from(e.mem.f32(wheel + 4))) * f64::from(e.mem.f32(wheel))).value();
             let sum_address = description + DESCRIPTION_AXLE_SUMS + axle.wrapping_mul(4);
-            let sum = product + f64::from(e.mem.f32(sum_address));
+            let sum = (x87_step(product) + f64::from(e.mem.f32(sum_address))).value();
             e.mem.set_f32(sum_address, sum as f32);
         }
         e.call(FRICTION_INIT_VALUES, &args![description, data + 0xa4]);

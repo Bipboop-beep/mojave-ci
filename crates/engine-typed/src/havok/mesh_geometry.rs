@@ -388,7 +388,7 @@ const ZERO_TRANSLATION: u32 = 0x0126_7e30;
 const ZERO_VECTOR: u32 = 0x0126_7e30;
 
 fn accumulate(e: &mut Engine, addr: u32, term: f64) -> f64 {
-    let sum = rounded(term + load(e, addr));
+    let sum = rounded((x87_step(term) + load(e, addr)).value());
     store(e, addr, sum);
     sum
 }
@@ -3091,16 +3091,16 @@ pub fn diagonalize_symmetric_matrix(e: &mut Engine, matrix: Ptr, out: Ptr) {
         let root = rounded(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,
-            crate::crt::math::ci_sqrt(e, rounded(theta * theta + one))
+            crate::crt::math::ci_sqrt(e, rounded((x87_step(theta) * theta + one).value()))
         ));
         let tangent = rounded(sign / (root + rounded(theta.abs())));
         let hypotenuse = rounded(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,
-            crate::crt::math::ci_sqrt(e, rounded(tangent * tangent + one))
+            crate::crt::math::ci_sqrt(e, rounded((x87_step(tangent) * tangent + one).value()))
         ));
-        let cosine = rounded(1.0 / hypotenuse);
-        let sine = rounded(cosine * tangent);
+        let cosine = rounded((x87_step(1.0) / hypotenuse).value());
+        let sine = rounded((x87_step(cosine) * tangent).value());
         e.with_stack(0x60, |e, locals| {
             let (g, h) = (locals.addr(), locals.addr() + 0x30);
             for row in 0..3 {
@@ -3320,7 +3320,8 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
                     } else {
                         load(e, t + 0x3c)
                     };
-                    accumulate(e, t + 0x64, f64::from(unit[0]) * selected);
+                    accumulate(
+ e, t + 0x64, (x87_step(f64::from(unit[0])) * selected).value());
                     let lanes = [axis_a, axis_b, axis_c];
                     for (group, base) in [0x68u32, 0x74, 0x80].into_iter().enumerate() {
                         for (position, lane) in lanes.into_iter().enumerate() {
@@ -6524,9 +6525,9 @@ pub fn get_is_box_geometry(
         let half_double = e.mem.f64(HALF_AS_DOUBLE);
         for axis in 0..3u32 {
             let (minimum, maximum) = bound(e, axis);
-            extents[axis as usize] = x87_to_float(float_to_x87(maximum) - float_to_x87(minimum));
+            extents[axis as usize] = x87_to_float((x87_step(float_to_x87(maximum)) - float_to_x87(minimum)).value());
             centre[axis as usize] =
-                x87_to_float((float_to_x87(minimum) + float_to_x87(maximum)) * half_double);
+                x87_to_float(((x87_step(float_to_x87(minimum)) + float_to_x87(maximum)) * half_double).value());
         }
         store4(e, half_extents, mul4([half; 4], extents));
         let minus_one = e.mem.f32(MINUS_ONE_FLOAT);
