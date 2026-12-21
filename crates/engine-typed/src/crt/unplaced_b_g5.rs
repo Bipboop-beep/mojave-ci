@@ -153,13 +153,9 @@ fn mbscmp_char(e: &mut Engine, mbcinfo: u32, p: &mut u32) -> u16 {
     (u16::from(lead) << 8) | u16::from(next)
 }
 
-fn mbsicmp_char(
-    e: &mut Engine,
-    update: u32,
-    buffer: u32,
-    mbcinfo: u32,
-    p: &mut u32,
-) -> Option<u16> {
+fn mbsicmp_char(e: &mut Engine, update: u32, buffer: u32, p: &mut u32) -> Option<u16> {
+    // A previous mapping callback can replace the active multibyte table.
+    let mbcinfo = e.mem.u32(update.wrapping_add(LOCALE_UPDATE_MBCINFO));
     let byte = e.mem.u8(*p);
     *p = p.wrapping_add(1);
     let flags = e.mem.u8(mbcinfo
@@ -846,8 +842,8 @@ pub fn mbsicmp_l(e: &mut Engine, first: Ptr, second: Ptr, locale: u32) -> i32 {
             return result;
         }
         let (mut a, mut b) = (first.addr(), second.addr());
-        while let Some(first_char) = mbsicmp_char(e, update, buffer, mbcinfo, &mut a) {
-            let Some(second_char) = mbsicmp_char(e, update, buffer, mbcinfo, &mut b) else {
+        while let Some(first_char) = mbsicmp_char(e, update, buffer, &mut a) {
+            let Some(second_char) = mbsicmp_char(e, update, buffer, &mut b) else {
                 break;
             };
             if second_char != first_char {

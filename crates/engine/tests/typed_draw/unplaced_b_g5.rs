@@ -51,7 +51,7 @@ fn unplaced_b_g5_bink_textures() {
     ))
     .family(&draw::DRAW)
     .family(&crt::CRT)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(move |e, case| {
         map_page(e, 0x0126_f000);
         let mode = case.word(0);
@@ -78,13 +78,30 @@ fn unplaced_b_g5_bink_textures() {
             if mode == 4 {
                 return ret(0x8876_086c);
             }
+            if mode == 5 {
+                // A short aliased row clears the pitch itself before advancing.
+                e.mem.set_u32(a[2], 4);
+                e.mem.set_u32(a[2] + 4, a[2]);
+                e.mem.set_u32(surface_buf, a[2]);
+                return ret(0);
+            }
             e.mem.set_u32(a[2], 0x20); // pitch
             e.mem.set_u32(a[2] + 4, surface_buf);
             ret(0)
         });
-        e.register(0x00ff_7014, |_, _| ret(0));
+        e.register_double(0x00ff_7014, move |e, _| {
+            if mode == 5 {
+                let rect = e.mem.u32(surface_buf);
+                assert_eq!(e.mem.u32(rect + 4), rect);
+            }
+            ret(0)
+        });
         let dev = make_obj_with_vt(e, &[(0x5c, 0x00ff_7000)]);
-        vec![dev, 21, 0x40, 4, 5, 4]
+        match mode {
+            5 => vec![dev, 21, 0x40, 4, 1, 2],
+            6 => vec![dev, 21, 0x40, 4, 5, 0],
+            _ => vec![dev, 21, 0x40, 4, 5, 4],
+        }
     })
     .run()
     .assert_same();
@@ -93,6 +110,8 @@ fn unplaced_b_g5_bink_textures() {
     // 00ebf8e0: create_bink_texture_set (alloc fail, full + right + bottom + corner tiles, partial tile fail releasing previous)
     let tile_calls = Rc::new(Cell::new(0usize));
     let tc = tile_calls.clone();
+    let released = Rc::new(Cell::new(0));
+    let count = released.clone();
     Diff::new(entry!(
         0x00eb_f8e0,
         u::create_bink_texture_set(u32, u32, u32, u32, u32, u32) -> u32
@@ -100,7 +119,7 @@ fn unplaced_b_g5_bink_textures() {
     .family(&draw::DRAW)
     .family(&crt::CRT)
     .family(&dispatch::DISPATCH)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(move |e, case| {
         let mode = case.word(0);
         e.register_double(0x00aa_3e40, move |e, a| {
@@ -115,7 +134,11 @@ fn unplaced_b_g5_bink_textures() {
             e.mem.set_u32(a[1], 0xfdfe_4060);
             ret(0)
         });
-        e.register(0x00ff_7020, |_, _| ret(0)); // texture Release (+0x8)
+        let rc = count.clone();
+        e.register_double(0x00ff_7020, move |_, _| {
+            rc.set(rc.get() + 1);
+            ret(0)
+        }); // texture Release (+0x8)
         e.register(0x00ff_7024, |e, a| {
             // texture LockRect (+0x4c)
             let bits = e.mem.alloc(0x1000);
@@ -131,7 +154,7 @@ fn unplaced_b_g5_bink_textures() {
             tc1.set(tc1.get() + 1);
             let k = idx.get();
             idx.set(k + 1);
-            if mode == 2 && k == 3 {
+            if mode == 2 && matches!(k, 3 | 4) {
                 return ret(0x8876_086c);
             }
             let tex = make_obj_with_vt(
@@ -143,12 +166,19 @@ fn unplaced_b_g5_bink_textures() {
         });
         let device = make_obj_with_vt(e, &[(0x5c, 0x00ff_702c)]);
         // width=70, height=50, tile=32 -> 2x1 full + right remainder + bottom remainder + corner = 6 tiles
-        vec![device, 70, 50, 4, 32, 21]
+        let (width, height) = match mode {
+            3 => (64, 32),
+            4 => (64, 50),
+            5 => (70, 32),
+            _ => (70, 50),
+        };
+        vec![device, width, height, 4, 32, 21]
     })
     .run()
     .assert_same();
     // mode 1 and mode 2 each create 6 tiles across at least 2 engines
     assert!(tile_calls.get() >= 24);
+    assert!(released.get() >= 10);
 }
 
 #[test]
@@ -180,9 +210,11 @@ fn unplaced_b_g5_bink_quad_outlines_and_wireframe() {
             e.mem.set_u32(a[1], 0x55aa_1234);
             ret(0)
         });
-        e.register(0x00ff_7108, |e, a| {
+        let vertex_copy = e.mem.alloc(0x60);
+        e.register_double(0x00ff_7108, move |e, a| {
             // Read vertices block so Diff checks every vertex float bit
-            let _bytes = e.mem.bytes(a[3], 0x60);
+            let bytes = e.mem.bytes(a[3], 0x60);
+            e.mem.write(vertex_copy, &bytes);
             ret(0)
         });
         let rstate = make_obj_with_vt(
@@ -273,7 +305,13 @@ fn unplaced_b_g5_bink_quad_outlines_and_wireframe() {
     .setup(move |e, case| {
         let wc1 = wc.clone();
         e.register(0x00ff_7120, |_, _| ret(0));
-        e.register_double(0x00ff_7124, move |_, _| {
+        let sink = e.mem.alloc(9 * 0x120 + 4);
+        e.mem.set_u32(sink, 0);
+        e.register_double(0x00ff_7124, move |e, a| {
+            let at = e.mem.u32(sink);
+            let bytes = e.mem.bytes(a[3], 0x120);
+            e.mem.write(sink + 4 + at * 0x120, &bytes);
+            e.mem.set_u32(sink, at + 1);
             wc1.set(wc1.get() + 1);
             ret(0)
         });
@@ -319,7 +357,7 @@ fn unplaced_b_g5_open_bink_movie() {
     .family_with_doubles(&draw::DRAW)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&dispatch::DISPATCH)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .setup(|e, case| {
         map_page(e, 0x0126_f000);
         map_page(e, 0x010f_1000);
@@ -351,10 +389,15 @@ fn unplaced_b_g5_open_bink_movie() {
             }
         });
         e.register_double(0x00ec_923c, move |e, a| {
-            e.mem.set_i32(a[1] + 0x14, 2048);
+            if mode == 6 {
+                return ret(u32::MAX);
+            }
+            e.mem
+                .set_i32(a[1] + 0x14, if mode >= 7 { 8192 } else { 2048 });
             ret(0)
         });
-        e.register_double(0x00fd_f3b8, move |_, _| {
+        e.register_double(0x00fd_f3b8, move |_, a| {
+            assert_eq!(a[1] & 0x2000 != 0, matches!(mode, 1 | 2 | 3 | 8));
             ret(if mode >= 4 { 0 } else { 0x5555_aaaa })
         });
         e.register(0x005b_5e40, |_, _| ret(0));
@@ -373,6 +416,8 @@ fn unplaced_b_g5_open_bink_movie() {
             2 => vec![this, name, 0, 0, 1], // fallback path, force_preload=1
             3 => vec![this, name, 0, 1, 0], // other thread -> flag 0x8000000 + 00ec1a00
             4 => vec![this, name, 0, 0, 0], // BinkOpen fail, quiet=0 -> debug_print
+            6 | 7 => vec![this, name, 1, 1, 0],
+            8 => vec![this, name, 1, 1, 1],
             _ => vec![this, name, 1, 0, 0], // BinkOpen fail, quiet=1 -> silent
         }
     })

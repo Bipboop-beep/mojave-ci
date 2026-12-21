@@ -60,10 +60,15 @@ fn sum3(v: crate::sse::Xmm) -> f32 {
 
 /// The exe's inlined `hkArray` free of 16-byte elements at `array` through the thread's
 /// memory router's allocator (+0x10, vtable +0x10), unless the capacity word is negative.
-fn free_vectors(e: &mut Engine, data: u32, capacity: i32) {
+fn free_vectors(e: &mut Engine, array: u32, reset_size: bool) {
     let router = e.call(MEMORY_ROUTER, &args![]).u32();
     let allocator = e.mem.u32(router + 0x10);
+    let capacity = e.mem.i32(array.wrapping_add(8));
+    if reset_size {
+        e.mem.set_u32(array.wrapping_add(4), 0);
+    }
     if capacity >= 0 {
+        let data = e.mem.u32(array);
         let bytes = (capacity as u32 & 0x3fff_ffff) << 4;
         e.vcall(allocator, 0x10, &args![data, bytes]);
     }
@@ -163,17 +168,21 @@ pub fn fn_00d59f40(e: &mut Engine, this: Ptr) {
                         mulps(shuffle(e2, 0xc9), shuffle(e1, 0xd2)),
                     );
                     let length2 = sum3(mulps(normal, normal));
-                    let data = e.mem.u32(candidates);
                     if f64::from(length2) == 0.0 {
+                        let data = e.mem.u32(candidates);
                         let size = e.mem.u32(target + 4);
                         let slot = e.mem.u32(target).wrapping_add(size << 4);
                         copy_vector(e, slot, data);
-                        e.mem.set_u32(target + 4, size.wrapping_add(1));
+                        e.mem.set_u32(
+                            target + 4,
+                            e.mem.u32(target.wrapping_add(4)).wrapping_add(1),
+                        );
                     } else {
                         let length = e
                             .call(CRT_SQRT, &args![x87_load32(length2.to_bits())])
                             .f64();
                         let length = x87_load32(x87_store32(length));
+                        let data = e.mem.u32(candidates);
                         let inverse = f32::from_bits(x87_store32(x87_div(1.0, length)));
                         let unit = mulps([inverse; 4], normal);
                         let total = e.mem.i32(candidates + 4);
@@ -194,7 +203,10 @@ pub fn fn_00d59f40(e: &mut Engine, this: Ptr) {
                         let slot = e.mem.u32(target).wrapping_add(size << 4);
                         let chosen = data.wrapping_add(best << 4);
                         copy_vector(e, slot, chosen);
-                        e.mem.set_u32(target + 4, size.wrapping_add(1));
+                        e.mem.set_u32(
+                            target + 4,
+                            e.mem.u32(target.wrapping_add(4)).wrapping_add(1),
+                        );
                         let remaining = (total - 1) as u32;
                         e.mem.set_u32(candidates + 4, remaining);
                         if remaining != best {
@@ -232,15 +244,10 @@ pub fn fn_00d59f40(e: &mut Engine, this: Ptr) {
         }
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         e.mem.set_u32(router, top);
-        let capacity = e.mem.i32(originals + 8);
-        e.mem.set_u32(originals + 4, 0);
-        let data = e.mem.u32(originals);
-        free_vectors(e, data, capacity);
+        free_vectors(e, originals, true);
         e.mem.set_u32(originals, 0);
-        e.mem.set_u32(originals + 8, 0x8000_0000);
-        let capacity = e.mem.i32(candidates + 8);
-        let data = e.mem.u32(candidates);
-        free_vectors(e, data, capacity);
+        e.mem.set_u32(originals.wrapping_add(8), 0x8000_0000);
+        free_vectors(e, candidates, false);
     });
 }
 
@@ -264,14 +271,13 @@ pub fn fn_00d5a360(e: &mut Engine, this: Ptr, source: Ptr) {
             e.vcall(allocator, 0x10, &args![data, bytes]);
         }
         let bytes = (e.mem.u32(source + 4)) << 4;
-        let data = e.with_stack(4, |e, size| {
+        e.with_stack(4, |e, size| {
             e.mem.set_u32(size.addr(), bytes);
             let data = e.vcall(allocator, 0xc, &args![size]).u32();
+            e.mem.set_u32(this + 0x54, data);
             let granted = e.mem.i32(size.addr());
             e.mem.set_i32(this + 0x5c, granted / 16);
-            data
         });
-        e.mem.set_u32(this + 0x54, data);
     }
     let count = e.mem.i32(source + 4);
     let data = e.mem.u32(this + 0x54);

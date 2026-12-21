@@ -343,18 +343,6 @@ fn array_bytes(count: u32) -> u32 {
 }
 
 #[inline]
-fn r_load(e: &Engine, offset: u32) -> f64 {
-    let renderer = e.global::<u32>(STAGE_RENDERER);
-    x87_load32(e.mem.u32(renderer.wrapping_add(offset)))
-}
-
-#[inline]
-fn r_m32(e: &Engine, offset: u32) -> f64 {
-    let renderer = e.global::<u32>(STAGE_RENDERER);
-    x87_m32(e.mem.u32(renderer.wrapping_add(offset)))
-}
-
-#[inline]
 fn m_load(e: &Engine, matrix: Ptr, offset: u32) -> f64 {
     x87_load32(e.mem.u32(matrix.addr().wrapping_add(offset)))
 }
@@ -513,14 +501,17 @@ pub fn copy_pixel_data_to_surface_level(
             }
             height = height.wrapping_add(3) & 0x0fff_fffc;
         }
+        if row != pitch {
+            e.mem.set_u32(frame, row.min(pitch));
+        }
         let offsets = e.mem.u32(pixel_data.wrapping_add(PIXEL_DATA_OFFSETS));
         let levels = e.mem.u32(pixel_data.wrapping_add(PIXEL_DATA_LEVELS));
         let face_size = e.mem.u32(offsets.wrapping_add(4 * levels));
-        let source = face_size
+        let offset = face_size
             .wrapping_mul(face)
-            .wrapping_add(e.mem.u32(offsets.wrapping_add(4 * level)))
-            .wrapping_add(e.mem.u32(pixel_data.wrapping_add(PIXEL_DATA_PIXELS)));
+            .wrapping_add(e.mem.u32(offsets.wrapping_add(4 * level)));
         let bits = e.mem.u32(locked.wrapping_add(4));
+        let source = offset.wrapping_add(e.mem.u32(pixel_data.wrapping_add(PIXEL_DATA_PIXELS)));
         if row == pitch {
             typed_call!(
                 crate::crt::FAMILY,
@@ -528,8 +519,6 @@ pub fn copy_pixel_data_to_surface_level(
                 crate::crt::mem::memcpy(e, bits, source, height.wrapping_mul(row))
             );
         } else {
-            let copy = if row > pitch { pitch } else { row };
-            e.mem.set_u32(frame, copy);
             let (mut to, mut from) = (bits, source);
             for _ in 0..height {
                 let copy = e.mem.u32(frame);
@@ -556,8 +545,8 @@ pub fn source_texture_create_surf_persistent(
 ) -> bool {
     let data = this.addr();
     let width = e.mem.u32(data.wrapping_add(TD_WIDTH));
-    let height = e.mem.u32(data.wrapping_add(TD_HEIGHT));
-    let mut full_chain = is_power_of_two(width) && is_power_of_two(height);
+    let mut full_chain =
+        is_power_of_two(width) && is_power_of_two(e.mem.u32(data.wrapping_add(TD_HEIGHT)));
     if !full_chain {
         let renderer = e.mem.u32(data.wrapping_add(TD_RENDERER));
         let caps = e.vcall(renderer, RENDERER_CAPS_SLOT, &args![]).u32();
@@ -673,14 +662,17 @@ pub fn copy_persistent_data_to_surface_level(
             }
             height = height.wrapping_add(3) & 0x0fff_fffc;
         }
+        if row != pitch {
+            e.mem.set_u32(frame, row.min(pitch));
+        }
         let offsets = e.mem.u32(data.wrapping_add(PERSISTENT_OFFSETS));
         let levels = e.mem.u32(data.wrapping_add(PERSISTENT_LEVELS));
         let face_size = e.mem.u32(offsets.wrapping_add(4 * levels));
-        let source = face_size
+        let offset = face_size
             .wrapping_mul(face)
-            .wrapping_add(e.mem.u32(offsets.wrapping_add(4 * level)))
-            .wrapping_add(e.mem.u32(data.wrapping_add(PERSISTENT_PIXELS)));
+            .wrapping_add(e.mem.u32(offsets.wrapping_add(4 * level)));
         let bits = e.mem.u32(locked.wrapping_add(4));
+        let source = offset.wrapping_add(e.mem.u32(data.wrapping_add(PERSISTENT_PIXELS)));
         if row == pitch {
             typed_call!(
                 crate::crt::FAMILY,
@@ -688,8 +680,6 @@ pub fn copy_persistent_data_to_surface_level(
                 crate::crt::mem::memcpy(e, bits, source, height.wrapping_mul(row))
             );
         } else {
-            let copy = if row > pitch { pitch } else { row };
-            e.mem.set_u32(frame, copy);
             let (mut to, mut from) = (bits, source);
             for _ in 0..height {
                 let copy = e.mem.u32(frame);
@@ -735,11 +725,21 @@ pub fn source_texture_init_from_d3d(e: &mut Engine, this: Ptr, texture: Ptr) -> 
                 return false;
             }
             if level == 0 {
-                let height = e.mem.u32(desc.wrapping_add(height_at));
-                let width = e.mem.u32(desc.wrapping_add(width_at));
-                e.mem.set_u32(data.wrapping_add(TD_HEIGHT), height);
-                e.mem.set_u32(data.wrapping_add(TD_WIDTH), width);
-                let format = e.mem.u32(desc);
+                let format = if kind == D3DRTYPE_CUBETEXTURE {
+                    let width = e.mem.u32(desc.wrapping_add(width_at));
+                    let height = e.mem.u32(desc.wrapping_add(height_at));
+                    e.mem.set_u32(data.wrapping_add(TD_WIDTH), width);
+                    let format = e.mem.u32(desc);
+                    e.mem.set_u32(data.wrapping_add(TD_HEIGHT), height);
+                    format
+                } else {
+                    let height = e.mem.u32(desc.wrapping_add(height_at));
+                    let width = e.mem.u32(desc.wrapping_add(width_at));
+                    e.mem.set_u32(data.wrapping_add(TD_HEIGHT), height);
+                    let format = e.mem.u32(desc);
+                    e.mem.set_u32(data.wrapping_add(TD_WIDTH), width);
+                    format
+                };
                 if format == D3DFMT_A8P8 || format == D3DFMT_P8 {
                     return false;
                 }
@@ -749,7 +749,14 @@ pub fn source_texture_init_from_d3d(e: &mut Engine, this: Ptr, texture: Ptr) -> 
                     crate::nimain::pixel_format::default(e, Ptr::new(pixel_format))
                 )
                 .addr();
-                copy_pixel_format(e, data, reset);
+                let format = if kind == D3DRTYPE_CUBETEXTURE {
+                    let format = e.mem.u32(desc);
+                    copy_pixel_format(e, data, reset);
+                    format
+                } else {
+                    copy_pixel_format(e, data, reset);
+                    e.mem.u32(desc)
+                };
                 typed_call!(
                     crate::shader::FAMILY,
                     0x00e7_c1e0,
@@ -761,10 +768,11 @@ pub fn source_texture_init_from_d3d(e: &mut Engine, this: Ptr, texture: Ptr) -> 
                 );
             }
             let bits = u32::from(e.mem.u8(data.wrapping_add(BITS_PER_PIXEL)));
-            let mut product = bits.wrapping_mul(e.mem.u32(desc.wrapping_add(height_at)));
+            let mut product = bits;
             if let Some(depth_at) = depth_at {
                 product = product.wrapping_mul(e.mem.u32(desc.wrapping_add(depth_at)));
             }
+            let product = product.wrapping_mul(e.mem.u32(desc.wrapping_add(height_at)));
             let product = product.wrapping_mul(e.mem.u32(desc.wrapping_add(width_at)));
             let size = e
                 .mem
@@ -773,11 +781,13 @@ pub fn source_texture_init_from_d3d(e: &mut Engine, this: Ptr, texture: Ptr) -> 
             e.mem.set_u32(data.wrapping_add(TD_FORMATTED_SIZE), size);
             level += 1;
         }
-        e.mem.set_u32(data.wrapping_add(TD_D3D_TEXTURE), texture);
         if kind == D3DRTYPE_CUBETEXTURE {
             let size = e.mem.u32(data.wrapping_add(TD_FORMATTED_SIZE));
+            e.mem.set_u32(data.wrapping_add(TD_D3D_TEXTURE), texture);
             e.mem
                 .set_u32(data.wrapping_add(TD_FORMATTED_SIZE), size.wrapping_mul(6));
+        } else {
+            e.mem.set_u32(data.wrapping_add(TD_D3D_TEXTURE), texture);
         }
         true
     })
@@ -1081,9 +1091,9 @@ pub fn source_texture_load_binary(
             0x00ee_6e22,
             crate::dispatch::forward::forward_69(e, buffer, size, Ptr::new(info))
         ) as u32;
-        let format = e.mem.u32(info.wrapping_add(0x10));
         if (result as i32) < 0
-            || (e.mem.u32(format_prefs.addr()) == 4 && !BUMP_FORMATS.contains(&format))
+            || (e.mem.u32(format_prefs.addr()) == 4
+                && !BUMP_FORMATS.contains(&e.mem.u32(info.wrapping_add(0x10))))
         {
             typed_call!(
                 crate::dispatch::FAMILY,
@@ -1279,10 +1289,11 @@ pub fn source_texture_create_data(e: &mut Engine, texture: Ptr, renderer: Ptr) -
             let width = e
                 .mem
                 .u32(e.mem.u32(persistent.wrapping_add(PERSISTENT_WIDTHS)));
-            let height = e
-                .mem
-                .u32(e.mem.u32(persistent.wrapping_add(PERSISTENT_HEIGHTS)));
-            let mut allowed = is_power_of_two(width) && is_power_of_two(height);
+            let mut allowed = is_power_of_two(width)
+                && is_power_of_two(
+                    e.mem
+                        .u32(e.mem.u32(persistent.wrapping_add(PERSISTENT_HEIGHTS))),
+                );
             if !allowed {
                 let caps = e.vcall(renderer_addr, RENDERER_CAPS_SLOT, &args![]).u32();
                 allowed = caps & CAPS_NONPOW2 != 0;
@@ -1369,11 +1380,13 @@ pub fn source_texture_create_data(e: &mut Engine, texture: Ptr, renderer: Ptr) -
             let width = e
                 .mem
                 .u32(e.mem.u32(pixel_data.wrapping_add(PIXEL_DATA_WIDTHS)));
-            let height = e
-                .mem
-                .u32(e.mem.u32(pixel_data.wrapping_add(PIXEL_DATA_HEIGHTS)));
             let mut prefs_used = Some(prefs);
-            if !(is_power_of_two(width) && is_power_of_two(height)) {
+            if !(is_power_of_two(width)
+                && is_power_of_two(
+                    e.mem
+                        .u32(e.mem.u32(pixel_data.wrapping_add(PIXEL_DATA_HEIGHTS))),
+                ))
+            {
                 let caps = e.vcall(renderer_addr, RENDERER_CAPS_SLOT, &args![]).u32();
                 if caps & CAPS_NONPOW2 == 0 {
                     let caps = e.vcall(renderer_addr, RENDERER_CAPS_SLOT, &args![]).u32();
@@ -1513,6 +1526,7 @@ pub fn source_texture_create_data(e: &mut Engine, texture: Ptr, renderer: Ptr) -
                     crate::nimain::image_converter::get_image_converter(e)
                 )
                 .addr();
+                let mipmap = e.mem.u8(data.wrapping_add(TD_MIPMAP));
                 let format = e.mem.u32(chosen_at);
                 e.vcall(
                     converter,
@@ -1710,9 +1724,9 @@ pub fn renderer_flush_resource_queue(e: &mut Engine, this: Ptr) -> bool {
                 }
             };
             if e.vcall(resource, 0x64, &args![]).u32() != 0 {
+                let b = e.mem.u32(resource.wrapping_add(0x14));
                 let device = e.mem.u32(this_addr.wrapping_add(RENDERER_DEVICE));
                 let a = e.mem.u32(resource.wrapping_add(0x18));
-                let b = e.mem.u32(resource.wrapping_add(0x14));
                 e.vcall(device, 0x88, &args![a, 0u32, b, 0u32, 0u32]);
             }
             if e.vcall(resource, 0x4c, &args![]).bool() {
@@ -1813,12 +1827,13 @@ pub fn renderer_draw_single_geometry(e: &mut Engine, this: Ptr, geometry: Ptr) {
     if geometry_addr == 0 || e.mem.u32(geometry_addr.wrapping_add(0x10)) == 0 {
         return;
     }
+    let missing = e
+        .mem
+        .u32(renderer.wrapping_add(RENDERER_OWN_PROPERTY_STATE))
+        == 0;
     let saved_state = e.mem.u32(renderer.wrapping_add(0xc));
     let saved_effects = e.mem.u32(renderer.wrapping_add(0x10));
-    if e.mem
-        .u32(renderer.wrapping_add(RENDERER_OWN_PROPERTY_STATE))
-        == 0
-    {
+    if missing {
         let block = e
             .call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, 0x1cu32])
             .u32();
@@ -1886,10 +1901,10 @@ pub fn renderer_draw_single_geometry(e: &mut Engine, this: Ptr, geometry: Ptr) {
             );
         }
     }
+    let property = e.mem.u32(geometry_addr.wrapping_add(0x14));
     let state = e
         .mem
         .u32(renderer.wrapping_add(RENDERER_OWN_PROPERTY_STATE));
-    let property = e.mem.u32(geometry_addr.wrapping_add(0x14));
     typed_call!(
         crate::nimain::FAMILY,
         0x00a5_9f50,
@@ -1915,16 +1930,18 @@ pub fn renderer_draw_single_geometry(e: &mut Engine, this: Ptr, geometry: Ptr) {
     e.with_stack(0x50, |e, frame| {
         let local = frame.addr().wrapping_add(0xc);
         let transform = frame.addr().wrapping_add(0x1c);
-        let rotation = e.mem.bytes(IDENTITY_ROTATION, 0x24);
-        e.mem.write(transform, &rotation);
-        e.mem.set_f32(transform.wrapping_add(0x30), 1.0);
         let x = e.mem.u32(ZERO_TRANSLATION);
-        e.mem.set_u32(transform.wrapping_add(0x24), x);
-        let y = e.mem.u32(ZERO_TRANSLATION + 4);
-        e.mem.set_u32(transform.wrapping_add(0x28), y);
         let z = e.mem.u32(ZERO_TRANSLATION + 8);
-        e.mem.set_u32(transform.wrapping_add(0x2c), z);
+        for i in 0..9 {
+            let word = e.mem.u32(IDENTITY_ROTATION + i * 4);
+            e.mem.set_u32(transform.wrapping_add(i * 4), word);
+        }
+        e.mem.set_f32(transform.wrapping_add(0x30), 1.0);
+        let y = e.mem.u32(ZERO_TRANSLATION + 4);
+        e.mem.set_u32(transform.wrapping_add(0x24), x);
         let extra = e.mem.u32(geometry_addr.wrapping_add(0x1c));
+        e.mem.set_u32(transform.wrapping_add(0x28), y);
+        e.mem.set_u32(transform.wrapping_add(0x2c), z);
         typed_call!(
             crate::shader::FAMILY,
             0x00e7_15a0,
@@ -1960,6 +1977,13 @@ pub fn renderer_draw_single_geometry(e: &mut Engine, this: Ptr, geometry: Ptr) {
 // Typed from 00e7df90
 /// Builds the 4x4 texture transform matrix at `0126f6d0` for `mode` (`1..=6`) using exact x87 arithmetic.
 pub fn build_texture_transform_matrix(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
+    let renderer = if matches!(mode, 1..=3 | 5 | 6) {
+        e.global::<u32>(STAGE_RENDERER)
+    } else {
+        0
+    };
+    let r_load = |e: &Engine, offset: u32| x87_load32(e.mem.u32(renderer.wrapping_add(offset)));
+    let r_m32 = |e: &Engine, offset: u32| x87_m32(e.mem.u32(renderer.wrapping_add(offset)));
     match mode {
         1 => {
             s(
@@ -2369,10 +2393,11 @@ pub fn build_texture_transform_matrix(e: &mut Engine, mode: u32, matrix: Ptr) ->
                 0x00ec_61c0,
                 crate::crt::mem::memset(e, MATRIX_RESULT, 0, 0x40)
             );
-            s(e, 0x0126f6e4, g_load(e, 0x01016248));
-            s(e, 0x0126f6f0, g_load(e, 0x01016248));
-            s(e, 0x0126f700, g_load(e, 0x01016248));
-            s(e, 0x0126f704, g_load(e, 0x01016248));
+            let half = g_load(e, 0x01016248);
+            s(e, 0x0126f6e4, half);
+            s(e, 0x0126f6f0, half);
+            s(e, 0x0126f700, half);
+            s(e, 0x0126f704, half);
         }
         5 => {
             s(
@@ -2615,7 +2640,6 @@ pub fn stage_element_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -
     }
     let block = this.addr().wrapping_sub(4);
     let count = e.mem.u32(block) as i32;
-    let empty = e.global::<u32>(EMPTY_STRING);
     let mut index = count.wrapping_sub(1);
     while index >= 0 {
         let element = this
@@ -2624,7 +2648,7 @@ pub fn stage_element_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -
         let object = e.mem.u32(element.wrapping_add(0x18));
         if object != 0 {
             let handle = e.mem.u32(object.wrapping_add(8));
-            if handle != empty {
+            if handle != e.global::<u32>(EMPTY_STRING) {
                 e.call(INTERLOCKED_INCREMENT, &args![handle.wrapping_sub(8)]);
             }
             let handle = e.mem.u32(object.wrapping_add(8));
@@ -2636,7 +2660,7 @@ pub fn stage_element_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -
                     crate::nimain::shader_factory::release_global_shader_constant(e, copy)
                 );
                 let copy = e.mem.u32(copy.addr());
-                if copy != empty {
+                if copy != e.global::<u32>(EMPTY_STRING) {
                     e.call(INTERLOCKED_DECREMENT, &args![copy.wrapping_sub(8)]);
                 }
             });

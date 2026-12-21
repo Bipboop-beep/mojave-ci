@@ -110,9 +110,9 @@ pub fn fn_00e74dc0(e: &mut Engine, this: Ptr) -> bool {
                 }
             };
             if e.vcall(resource, 0x64, &args![]).u32() != 0 {
+                let b = e.mem.u32(resource + 0x14);
                 let device = e.mem.u32(field(this, DEVICE));
                 let a = e.mem.u32(resource + 0x18);
-                let b = e.mem.u32(resource + 0x14);
                 e.vcall(device, 0x88, &args![a, 0u32, b, 0u32, 0u32]);
             }
             if e.vcall(resource, 0x4c, &args![]).bool() {
@@ -288,9 +288,10 @@ pub fn fn_00e750e0(e: &mut Engine, this: Ptr, geometry: Ptr) {
     if geometry == 0 || e.mem.u32(geometry + 0x10) == 0 {
         return;
     }
+    let missing = e.mem.u32(renderer + OWN_PROPERTY_STATE) == 0;
     let saved_state = e.mem.u32(renderer + 0xc);
     let saved_effects = e.mem.u32(renderer + 0x10);
-    if e.mem.u32(renderer + OWN_PROPERTY_STATE) == 0 {
+    if missing {
         let block = e
             .call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, 0x1cu32])
             .u32();
@@ -318,8 +319,8 @@ pub fn fn_00e750e0(e: &mut Engine, this: Ptr, geometry: Ptr) {
             e.call(PROPERTY_STATE_SET, &args![state, property]);
         }
     }
-    let state = e.mem.u32(renderer + OWN_PROPERTY_STATE);
     let property = e.mem.u32(geometry + 0x14);
+    let state = e.mem.u32(renderer + OWN_PROPERTY_STATE);
     e.call(PROPERTY_STATE_SET, &args![state, property]);
     let state = e.mem.u32(renderer + OWN_PROPERTY_STATE);
     let word = e.mem.u32(renderer + BATCH_WORD);
@@ -333,16 +334,18 @@ pub fn fn_00e750e0(e: &mut Engine, this: Ptr, geometry: Ptr) {
         // scale) at +0x1c.
         let local = frame.addr() + 0xc;
         let transform = frame.addr() + 0x1c;
-        let rotation = e.mem.bytes(IDENTITY_ROTATION, 0x24);
-        e.mem.write(transform, &rotation);
-        e.mem.set_f32(transform + 0x30, 1.0);
         let x = e.mem.u32(ZERO_TRANSLATION);
-        e.mem.set_u32(transform + 0x24, x);
-        let y = e.mem.u32(ZERO_TRANSLATION + 4);
-        e.mem.set_u32(transform + 0x28, y);
         let z = e.mem.u32(ZERO_TRANSLATION + 8);
-        e.mem.set_u32(transform + 0x2c, z);
+        for i in 0..9 {
+            let word = e.mem.u32(IDENTITY_ROTATION + i * 4);
+            e.mem.set_u32(transform.wrapping_add(i * 4), word);
+        }
+        e.mem.set_f32(transform + 0x30, 1.0);
+        let y = e.mem.u32(ZERO_TRANSLATION + 4);
+        e.mem.set_u32(transform + 0x24, x);
         let extra = e.mem.u32(geometry + 0x1c);
+        e.mem.set_u32(transform + 0x28, y);
+        e.mem.set_u32(transform + 0x2c, z);
         e.call(
             RENDERER_DRAW_00E715A0,
             &args![renderer, 0u32, 0u32, 0u32, transform, local, extra],

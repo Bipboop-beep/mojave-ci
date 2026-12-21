@@ -100,7 +100,9 @@ fn pick_query_sdm_and_record_pool() {
                     e.mem.set_u32(pool + 0x10, 0);
                 }
             }
-            vec![pool, 0x1234_5678]
+            let primary = e.mem.alloc(8);
+            e.mem.set_u32(primary + 4, 3);
+            vec![pool, primary]
         })
         .run()
         .assert_same();

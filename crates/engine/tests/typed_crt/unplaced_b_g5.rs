@@ -286,7 +286,7 @@ fn unplaced_b_g5_strnicmp_wcsicmp_and_makepath() {
         u::makepath_s(Ptr, u32, Ptr, Ptr, Ptr, Ptr) -> u32
     ))
     .family_with_doubles(&crt::CRT)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .setup(|e, case| {
         install_crt_base(e, 0, 0, 0);
         e.register(0x00ed_5d3e, |_, a| ret(a[1].wrapping_sub(1)));
@@ -306,6 +306,19 @@ fn unplaced_b_g5_strnicmp_wcsicmp_and_makepath() {
             4 => vec![out, 2, drive, dir_no_slash, fname, ext_no_dot], // drive overflow
             5 => vec![out, 10, drive, dir_no_slash, fname, ext_no_dot], // dir overflow
             6 => vec![out, 15, drive, dir_no_slash, fname, ext_no_dot], // fname overflow
+            8 => vec![out, 1, 0, 0, 0, 0],
+            9 => vec![out, 23, drive, dir_no_slash, fname, ext_no_dot],
+            10 => vec![out, 22, drive, dir_no_slash, fname, ext_no_dot],
+            11 => vec![out, 13, drive, dir_no_slash, fname, ext_no_dot],
+            12 => vec![out, 1, 0, 0, 0, ext_no_dot],
+            13 => vec![
+                out,
+                0x40,
+                drive + 1,
+                dir_no_slash + 10,
+                fname + 5,
+                ext_dot + 4,
+            ],
             _ => vec![out, 19, drive, dir_no_slash, fname, ext_no_dot], // ext overflow
         }
     })
@@ -416,13 +429,26 @@ fn unplaced_b_g5_multibyte_compare_and_search() {
     // 00ec8364: mbsicmp_l (null, single-byte stricmp_l, multibyte lower/lead 1-byte/2-byte/fail/dangling)
     Diff::new(entry!(0x00ec_8364, u::mbsicmp_l(Ptr, Ptr, u32) -> i32))
         .family_with_doubles(&crt::CRT)
-        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
         .setup(move |e, case| {
             let mb = make_mbcinfo(e, u32::from(case.word(0) >= 2));
             install_crt_base(e, 0, mb, 1);
             e.register(0x00ec_680f, |_, _| ret((-1i32) as u32));
             let map_mode = case.word(0);
+            let replacement = make_mbcinfo(e, 1);
+            e.mem.set_u8(replacement + 0x1d + 0x81, 0);
+            let count = e.mem.alloc(4);
+            e.mem.set_u32(count, 0);
             e.register_double(0x00ed_0883, move |e, a| {
+                let calls = e.mem.u32(count) + 1;
+                e.mem.set_u32(count, calls);
+                if map_mode == 7 {
+                    assert_eq!(calls, 1);
+                    e.mem.set_u32(a[0] + 4, replacement);
+                }
+                if map_mode == 8 && calls == 2 {
+                    return ret(0);
+                }
                 let src = a[3];
                 let dst = a[5];
                 let b0 = e.mem.u8(src);
@@ -449,6 +475,8 @@ fn unplaced_b_g5_multibyte_compare_and_search() {
                 3 => vec![s1, s3, 0],
                 4 => vec![dang, s2, 0],
                 5 => vec![s1, s2, 0],
+                9 => vec![s1, 0, 0],
+                10 => vec![s1, dang, 0],
                 _ => vec![s1, s2, 0],
             }
         })
@@ -487,7 +515,10 @@ fn unplaced_b_g5_collate_and_compare_string() {
     ))
     .family_with_doubles(&crt::CRT)
     .family(&dispatch::DISPATCH)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+        25, 26,
+    ])])
     .setup(|e, case| {
         if !e.mem.is_mapped(0x0127_0000) {
             e.map(0x0127_0000, 0x1000);
@@ -501,18 +532,23 @@ fn unplaced_b_g5_collate_and_compare_string() {
         e.mem.set_u32(locinfo + 0x14, 0x409);
         let upd = e.mem.alloc(0x10);
         e.mem.set_u32(upd, locinfo);
+        e.mem.set_u32(upd + 8, 0);
+        e.mem.set_u32(upd + 12, 0);
 
         let mode = case.word(0);
         // Stub Win32 APIs + overridable malloc/free
         e.register_double(0x00fd_f1f8, move |_, a| {
             // CompareStringW: probe fails on mode 5 & 6 -> switches to ANSI mode 2
-            if a[0] == 0 && (mode == 5 || mode == 6) {
+            if a[0] == 0 && matches!(mode, 5 | 6 | 20..=22) {
                 return ret(0);
             }
             ret(3)
         });
         e.register(0x00fd_f094, |_, _| ret(0x78)); // ERROR_CALL_NOT_IMPLEMENTED
-        e.register(0x00fd_f1d8, |e, a| {
+        e.register_double(0x00fd_f1d8, move |e, a| {
+            if mode == 19 {
+                return ret(0);
+            }
             // GetCPInfo: MaxCharSize=2, LeadByte=[0x81, 0x9f, 0, 0]
             e.mem.set_u32(a[1], 2);
             e.mem.set_u8(a[1] + 6, 0x81);
@@ -522,7 +558,15 @@ fn unplaced_b_g5_collate_and_compare_string() {
         });
         e.register_double(0x00fd_f128, move |e, a| {
             // MultiByteToWideChar: return 600 wide chars on mode 7 to exercise malloc (> 0x400)
-            let want = if mode == 7 { 600 } else { 4 };
+            let phase = e.mem.u32(upd + 8);
+            e.mem.set_u32(upd + 8, phase + 1);
+            if mode == phase + 12 {
+                return ret(0);
+            }
+            if mode == 16 {
+                return ret(0x8000_0000);
+            }
+            let want = if matches!(mode, 7 | 17 | 18) { 600 } else { 4 };
             if a[5] != 0 {
                 e.mem.set_u16(a[4], 0x41);
             }
@@ -530,14 +574,30 @@ fn unplaced_b_g5_collate_and_compare_string() {
         });
         e.register(0x00fd_f208, |_, _| ret(1)); // CompareStringA
         e.register_double(0x00ee_13e5, move |_, _| {
-            ret(if mode == 6 { 932 } else { 1252 })
+            ret(match mode {
+                6 | 20 | 21 => 932,
+                22 => u32::MAX,
+                _ => 1252,
+            })
         });
-        e.register(0x00ee_142e, |e, a| {
+        e.register_double(0x00ee_142e, move |e, a| {
+            let count = e.mem.u32(upd + 12);
+            e.mem.set_u32(upd + 12, count + 1);
+            if mode == count + 20 {
+                return ret(0);
+            }
             let p = e.mem.alloc(0x20);
             e.mem.set_u32(a[3], 3);
             ret(p)
         });
-        e.register(0x00ec_d1c7, |e, a| ret(e.mem.alloc(a[0])));
+        e.register_double(0x00ec_d1c7, move |e, a| {
+            let count = e.mem.u32(upd + 12);
+            e.mem.set_u32(upd + 12, count + 1);
+            if mode == count + 17 {
+                return ret(0);
+            }
+            ret(e.mem.alloc(a[0]))
+        });
         e.register(0x00ec_d291, |_, _| ret(0));
         e.register(0x00ec_8e14, |_, _| ret(0));
 
@@ -553,6 +613,17 @@ fn unplaced_b_g5_collate_and_compare_string() {
             5 => vec![upd, s1, 0, 1, 3, s2, 3, 0],     // ANSI same CP
             6 => vec![upd, s1, 0x409, 1, 3, s2, 3, 1252], // ANSI convertcp
             7 => vec![upd, s1, 0x409, 1, 3, s2, 3, 1252], // wide heap malloc > 0x400
+            9 => vec![upd, s1, 0x409, 1, 1, s2, (-2i32) as u32, 1252],
+            10 => vec![upd, s1, 0x409, 1, 3, s2, 0, 1252],
+            11 | 19 => vec![upd, s1, 0x409, 1, 0, lead, 1, 1252],
+            23 => vec![upd, s1, 0x409, 1, 1, s2, 0, 1252],
+            24 => vec![upd, s1, 0x409, 1, 0, s2, u32::MAX, 1252],
+            25 => vec![upd, s1, 0x409, 1, u32::MAX, s2, u32::MAX, 1252],
+            26 => {
+                e.mem.set_u32(0x0127_08e0, 3);
+                vec![upd, s1, 0x409, 1, 3, s2, 3, 1252]
+            }
+            12..=22 => vec![upd, s1, 0x409, 1, 3, s2, 3, 1252],
             _ => vec![upd, s1, 0x409, 1, 0, s2, 3, 1252], // count2 > 1 -> 1
         }
     })
@@ -565,10 +636,20 @@ fn unplaced_b_g5_collate_and_compare_string() {
         u::crt_compare_string_a(u32, u32, u32, Ptr, i32, Ptr, i32, u32) -> i32
     ))
     .family_with_doubles(&crt::CRT)
+    .family(&dispatch::DISPATCH)
     .setup(|e, _| {
         let locinfo = e.mem.alloc(0x20);
         install_crt_base(e, locinfo, 0, 1);
-        e.register(0x00ee_6478, |_, a| ret(a[3].wrapping_add(2)));
+        if !e.mem.is_mapped(0x0127_0000) {
+            e.map(0x0127_0000, 0x1000);
+        }
+        e.mem.set_u32(0x0127_08e0, 2);
+        e.register(0x00ee_13e5, |_, _| ret(1252));
+        e.register(0x00fd_f208, |_, a| {
+            assert_eq!(a[1], 0x1001);
+            assert_eq!((a[3], a[5]), (2, 2));
+            ret(1)
+        });
         let s1 = put_cstr(e, b"aa");
         let s2 = put_cstr(e, b"bb");
         vec![0, 0x409, 0x1001, s1, 2, s2, 2, 1252]

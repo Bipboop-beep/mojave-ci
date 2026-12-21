@@ -211,7 +211,7 @@ fn unplaced_b_g5_mopp_compiler_and_settings() {
         });
         e.register(0x00dd_4b80, |_, _| ret(0x40));
         e.register(0x00dd_4cb0, |e, a| {
-            let out_chunks = a[4];
+            let out_chunks = e.mem.u32(a[0] + 4);
             if out_chunks != 0 {
                 let items = e.mem.alloc(16);
                 e.mem.set_u32(items, 0x1111_2222);
@@ -302,7 +302,7 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
         .family(&crt::CRT)
         .family(&dispatch::DISPATCH)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             seed_havok_rdata(e);
             install_memory_router(e);
@@ -314,7 +314,14 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
             write_vec4(e, verts + 0x20, [0.223, 0.911, -0.347, 1.0]);
             write_vec4(e, verts + 0x30, [0.517, -0.193, -0.834, 1.0]);
             e.mem.set_u32(shape + 0x54, verts);
-            e.mem.set_i32(shape + 0x58, 4);
+            e.mem.set_i32(
+                shape + 0x58,
+                match case.word(0) {
+                    2 => 0,
+                    3 => 1,
+                    _ => 4,
+                },
+            );
             e.mem.set_i32(shape + 0x5c, 6);
 
             let geom = e.mem.alloc(0x30);
@@ -337,7 +344,8 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
             }
             e.mem.set_u32(geom + 8, indices);
             e.mem.set_u32(geom + 0x14, sizes);
-            e.mem.set_i32(geom + 0x18, 3);
+            e.mem
+                .set_i32(geom + 0x18, if case.word(0) == 4 { 0 } else { 3 });
             e.mem.set_u32(shape + 0x60, geom);
             vec![shape]
         })
@@ -350,7 +358,7 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
         .family(&crt::CRT)
         .family(&dispatch::DISPATCH)
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(|e, case| {
             seed_havok_rdata(e);
             install_memory_router(e);
@@ -359,8 +367,14 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
             let old = e.mem.alloc(0x40);
             e.mem.set_u32(shape + 0x54, old);
             e.mem.set_i32(shape + 0x58, 1);
-            e.mem
-                .set_i32(shape + 0x5c, if case.word(0) == 0 { 4 } else { 1 });
+            e.mem.set_i32(
+                shape + 0x5c,
+                match case.word(0) {
+                    0 => 4,
+                    3 => i32::MIN,
+                    _ => 1,
+                },
+            );
             if case.word(0) == 2 {
                 let geom = e.mem.alloc(0x30);
                 let sizes = e.mem.alloc(4);
@@ -383,7 +397,8 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
             write_vec4(e, src_data + 0x20, [9.5, 0.25, -1.75, 2.0]);
             let src = e.mem.alloc(0x10);
             e.mem.set_u32(src, src_data);
-            e.mem.set_i32(src + 4, 3);
+            e.mem
+                .set_i32(src + 4, if case.word(0) == 4 { 0 } else { 3 });
             vec![shape, src]
         })
         .run()
@@ -394,9 +409,10 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
         0x00d5_a410,
         u::splice_vector_array(Ptr, Ptr, u32, u32, Ptr, u32)
     ))
+    .control_words(ROUNDING_BY_THREAD)
     .family(&havok::HAVOK)
     .family(&crt::CRT)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         let (_, alloc) = install_memory_router(e);
         let arr = e.mem.alloc(0x10);
@@ -411,7 +427,12 @@ fn unplaced_b_g5_convex_vertices_threads_and_forwarder() {
         let src = e.mem.alloc(0x20);
         write_vec4(e, src, [10.5, 11.5, 12.5, 13.5]);
         write_vec4(e, src + 0x10, [20.5, 21.5, 22.5, 23.5]);
-        vec![arr, alloc, 1, 1, src, 2]
+        match case.word(0) {
+            2 => vec![arr, alloc, 1, 1, src, 0],
+            3 => vec![arr, alloc, 1, 2, data, 1],
+            4 => vec![arr, alloc, 1, 1, src, 1],
+            _ => vec![arr, alloc, 1, 1, src, 2],
+        }
     })
     .run()
     .assert_same();
@@ -657,7 +678,7 @@ fn unplaced_b_g5_hull_geometry_and_builder() {
     ))
     .family(&havok::HAVOK)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         seed_havok_rdata(e);
         let hull = e.mem.alloc(0x1400);
@@ -687,7 +708,16 @@ fn unplaced_b_g5_hull_geometry_and_builder() {
         e.mem.set_u32(v2 + 0x30, e2);
         e.mem
             .set_u32(v0 + 0x30, if case.word(0) == 0 { e0 } else { 0 });
-        vec![hull, 3, e0, pt]
+        match case.word(0) {
+            2 => vec![hull, 0, e0, pt],
+            3 => vec![hull, 3, 0, pt],
+            4 => vec![hull, 3, e0, v0],
+            5 => {
+                e.mem.set_i32(hull + 0xc, 0);
+                vec![hull, 3, e0, pt]
+            }
+            _ => vec![hull, 3, e0, pt],
+        }
     })
     .run()
     .assert_same();
@@ -725,7 +755,7 @@ fn unplaced_b_g5_hull_geometry_and_builder() {
     .family(&havok::HAVOK)
     .family(&crt::CRT)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| {
         seed_havok_rdata(e);
         let h1 = e.mem.alloc(0x1200);
@@ -736,13 +766,13 @@ fn unplaced_b_g5_hull_geometry_and_builder() {
             0 => (
                 [0.8f32, 0.6, 0.0, 0.0],
                 1.375f32,
-                [0.6f32, 0.8, 0.0, 0.0],
+                [-0.6f32, 0.8, 0.0, 0.0],
                 0.912f32,
             ), // p>eps, q>eps, q<p
             1 => (
                 [0.8f32, 0.6, 0.0, 0.0],
                 0.875f32,
-                [0.6f32, 0.8, 0.0, 0.0],
+                [-0.6f32, 0.8, 0.0, 0.0],
                 1.425f32,
             ), // p>eps, q>eps, q>=p
             2 => (
@@ -757,6 +787,8 @@ fn unplaced_b_g5_hull_geometry_and_builder() {
                 [1.0f32, 0.0, 0.0, 0.0],
                 1.75f32,
             ), // p<=eps, a>eps
+            5 => ([1.0, 0.0, 0.0, 0.0], 0.375, [-1.0, 0.0, 0.0, 0.0], 0.625),
+            6 => ([1.0, 0.0, 0.0, 0.0], 0.75, [0.25, 0.875, 0.0, 0.0], 0.65),
             _ => (
                 [0.9f32, 0.435, 0.0, 0.0],
                 -0.25f32,
@@ -774,10 +806,22 @@ fn unplaced_b_g5_hull_geometry_and_builder() {
             write_vec4(e, f, nb);
             e.mem.set_f32(f + 0x40, db + 0.1 * i as f32);
         }
-        let dir = e.mem.alloc(0x10);
+        if case.word(0) == 7 {
+            e.mem.set_i32(h1 + 0x10, 0);
+        }
+        if case.word(0) == 8 {
+            e.mem.set_i32(h2 + 0x10, 1);
+        }
+        let dir = if case.word(0) == 9 {
+            0x0101_2060
+        } else {
+            e.mem.alloc(0x10)
+        };
         let fa = e.mem.alloc(4);
         let fb = e.mem.alloc(4);
-        e.mem.write(dir, &[0x6b; 0x10]);
+        if case.word(0) != 9 {
+            e.mem.write(dir, &[0x6b; 0x10]);
+        }
         e.mem.set_u32(fa, h1 + 0xf70);
         e.mem.set_u32(fb, h2 + 0xf70 + 0x50);
         vec![h1, h2, dir, fa, fb]

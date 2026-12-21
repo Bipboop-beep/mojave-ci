@@ -72,15 +72,28 @@ fn unplaced_b_g5_pick_record_and_results() {
     let fc = dealloc_calls.clone();
     Diff::new(entry!(0x00e9_8cb0, u::pick_results_clear(Ptr, u8)))
         .family(&collision::COLLISION)
-        .inputs(&[Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .setup(move |e, case| {
             e.register(0x00fd_f1c4, |e, a| {
                 let v = e.mem.u32(a[0]).wrapping_sub(1);
                 e.mem.set_u32(a[0], v);
                 ret(v)
             });
-            e.register(0x00ff_9004, |e, a| {
+            let slots = e.mem.alloc(12);
+            let mode = case.word(0);
+            let replacement = e.mem.alloc(8);
+            for offset in [0, 4] {
+                let object = make_ref_obj(e, 1, 0x00ff_9004);
+                e.mem.set_u32(replacement + offset, object);
+            }
+            // The first release can replace or erase the current entry.
+            // Releasing either replacement object must not repopulate the slot.
+            e.register_double(0x00ff_9004, move |e, a| {
                 e.mem.set_u32(a[0] + 8, 0xbeef_0002);
+                if e.mem.u32(a[0] + 0xc) == 1 {
+                    e.mem
+                        .set_u32(slots, if mode == 3 { replacement } else { 0 });
+                }
                 ret(0)
             });
             let fc1 = fc.clone();
@@ -91,7 +104,6 @@ fn unplaced_b_g5_pick_record_and_results() {
             });
             let this = e.mem.alloc(0x20);
             e.mem.write(this, &[0x6b; 0x20]);
-            let slots = e.mem.alloc(12);
             for i in 0..3u32 {
                 let entry = e.mem.alloc(8);
                 let o0 = make_ref_obj(e, if i == 0 { 1 } else { 2 }, 0x00ff_9004);
@@ -105,7 +117,11 @@ fn unplaced_b_g5_pick_record_and_results() {
                 e.mem.set_u32(slots + 4 * i, entry);
             }
             e.mem.set_u32(this + 4, slots);
-            e.mem.set_u16(this + 0xa, 3);
+            if matches!(mode, 3 | 4) {
+                let primary = e.mem.u32(e.mem.u32(slots));
+                e.mem.set_u32(primary + 0xc, 1);
+            }
+            e.mem.set_u16(this + 0xa, if mode == 2 { 0 } else { 3 });
             e.mem.set_u16(this + 0xc, 3);
             e.mem.set_u32(this + 0x10, 0x5555_1234);
             vec![this, case.word(0)]

@@ -61,9 +61,9 @@ pub fn create_bink_tile_texture(
         };
         let created = native_draw::make_texture(e, device, tile(0x200, 0), texture_slot).i32();
         if created < 0 {
+            let pool = u32::from(e.mem.u8(RETRY_DYNAMIC) == 0);
             let dynamic = e.mem.u8(RETRY_DYNAMIC) != 0;
             let usage = if dynamic { 0x200u32 } else { 0 };
-            let pool = if dynamic { 0u32 } else { 1 };
             let retried =
                 native_draw::make_texture(e, device, tile(usage, pool), texture_slot).i32();
             if retried < 0 {
@@ -74,7 +74,6 @@ pub fn create_bink_tile_texture(
         if native_draw::lock_rect(e, texture, 0, rect, 0, 0).i32() < 0 {
             return e.mem.u32(texture_slot);
         }
-        let pitch = e.mem.u32(rect);
         let mut row = e.mem.u32(rect.wrapping_add(4));
         let row_bytes = width.wrapping_mul(bytes_per_pixel);
         for _ in 0..height {
@@ -83,7 +82,7 @@ pub fn create_bink_tile_texture(
                 0x00ec_61c0,
                 crate::crt::mem::memset(e, row, 0, row_bytes)
             );
-            row = row.wrapping_add(pitch);
+            row = row.wrapping_add(e.mem.u32(rect));
         }
         let texture = e.mem.u32(texture_slot);
         native_draw::unlock_rect(e, texture, 0);

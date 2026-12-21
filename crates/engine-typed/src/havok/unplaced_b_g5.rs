@@ -111,10 +111,15 @@ fn memory_router(e: &mut Engine) -> u32 {
     typed_call!(super::FAMILY, 0x00c8_5750, super::agents::memory_router(e))
 }
 
-fn free_vectors(e: &mut Engine, data: u32, capacity: i32) {
+fn free_vectors(e: &mut Engine, array: u32, reset_size: bool) {
     let router = memory_router(e);
     let allocator = e.mem.u32(router.wrapping_add(0x10));
+    let capacity = e.mem.i32(array.wrapping_add(8));
+    if reset_size {
+        e.mem.set_u32(array.wrapping_add(4), 0);
+    }
     if capacity >= 0 {
+        let data = e.mem.u32(array);
         let bytes = ((capacity as u32) & 0x3fff_ffff) << 4;
         e.vcall(allocator, 0x10, &args![data, bytes]);
     }
@@ -473,12 +478,12 @@ pub fn reorder_convex_vertices(e: &mut Engine, this: Ptr) {
                         sse::mulps(shuffle_vec4(e2, 0xc9), shuffle_vec4(e1, 0xd2)),
                     );
                     let length2 = sum3_vec4(sse::mulps(normal, normal));
-                    let data = e.mem.u32(candidates);
                     if f64::from(length2) == 0.0 {
+                        let data = e.mem.u32(candidates);
                         let size = e.mem.u32(target.wrapping_add(4));
                         let slot = e.mem.u32(target).wrapping_add(size << 4);
                         copy_vec16(e, slot, data);
-                        e.mem.set_u32(target.wrapping_add(4), size.wrapping_add(1));
+                        e.mem.set_u32(target.wrapping_add(4), e.mem.u32(target.wrapping_add(4)).wrapping_add(1));
                     } else {
                         let length = typed_call!(
                             crate::crt::FAMILY,
@@ -486,6 +491,7 @@ pub fn reorder_convex_vertices(e: &mut Engine, this: Ptr) {
                             crate::crt::math::ci_sqrt(e, x87_load32(length2.to_bits()))
                         );
                         let length = x87_load32(x87_store32(length));
+                        let data = e.mem.u32(candidates);
                         let inverse = f32::from_bits(x87_store32(x87_div(1.0, length)));
                         let unit = sse::mulps([inverse; 4], normal);
                         let total = e.mem.i32(candidates.wrapping_add(4));
@@ -509,7 +515,7 @@ pub fn reorder_convex_vertices(e: &mut Engine, this: Ptr) {
                         let slot = e.mem.u32(target).wrapping_add(size << 4);
                         let chosen = data.wrapping_add(best << 4);
                         copy_vec16(e, slot, chosen);
-                        e.mem.set_u32(target.wrapping_add(4), size.wrapping_add(1));
+                        e.mem.set_u32(target.wrapping_add(4), e.mem.u32(target.wrapping_add(4)).wrapping_add(1));
                         let remaining = (total - 1) as u32;
                         e.mem.set_u32(candidates.wrapping_add(4), remaining);
                         if remaining != best {
@@ -549,15 +555,10 @@ pub fn reorder_convex_vertices(e: &mut Engine, this: Ptr) {
         }
         let router = memory_router(e);
         e.mem.set_u32(router, top);
-        let capacity = e.mem.i32(originals.wrapping_add(8));
-        e.mem.set_u32(originals.wrapping_add(4), 0);
-        let data = e.mem.u32(originals);
-        free_vectors(e, data, capacity);
+        free_vectors(e, originals, true);
         e.mem.set_u32(originals, 0);
         e.mem.set_u32(originals.wrapping_add(8), 0x8000_0000);
-        let capacity = e.mem.i32(candidates.wrapping_add(8));
-        let data = e.mem.u32(candidates);
-        free_vectors(e, data, capacity);
+        free_vectors(e, candidates, false);
     });
 }
 
@@ -577,14 +578,13 @@ pub fn assign_convex_vertices(e: &mut Engine, this: Ptr, source: Ptr) {
             e.vcall(allocator, 0x10, &args![data, bytes]);
         }
         let bytes = e.mem.u32(source_addr.wrapping_add(4)) << 4;
-        let data = e.with_stack(4, |e, size| {
+        e.with_stack(4, |e, size| {
             e.mem.set_u32(size.addr(), bytes);
             let data = e.vcall(allocator, 0xc, &args![size]).u32();
+            e.mem.set_u32(this_addr.wrapping_add(0x54), data);
             let granted = e.mem.i32(size.addr());
             e.mem.set_i32(this_addr.wrapping_add(0x5c), granted / 16);
-            data
         });
-        e.mem.set_u32(this_addr.wrapping_add(0x54), data);
     }
     let count = e.mem.i32(source_addr.wrapping_add(4));
     let data = e.mem.u32(this_addr.wrapping_add(0x54));
@@ -727,15 +727,14 @@ pub fn geometry_triangle_indices(
 ) -> bool {
     let this = this.addr();
     let outs = [first.addr(), second.addr(), third.addr()];
-    let kind = e.mem.i8(this.wrapping_add(8));
     let (array_at, size, start) = if e.mem.u32(this.wrapping_add(0x10)) != 0 {
-        match kind {
+        match e.mem.i8(this.wrapping_add(8)) {
             1 => (0x0cu32, 2u32, triangle.wrapping_mul(3)),
             2 => (0x0c, 2, triangle),
             _ => (0, 0, 0),
         }
     } else if e.mem.u32(this.wrapping_add(0x1c)) != 0 {
-        match kind {
+        match e.mem.i8(this.wrapping_add(8)) {
             1 => (0x18, 4, triangle.wrapping_mul(3)),
             2 => (0x18, 4, triangle),
             _ => (0, 0, 0),
@@ -1216,13 +1215,14 @@ pub fn hull_closest_plane_pair(
         index_a -= 1;
     }
     let face_a = e.mem.u32(first_face.addr());
+    let floor = f64::from_bits(e.mem.u64(DOUBLE_ZERO));
     let scaled_a = sse::mulps(
         [f32::from_bits(x87_store32(weight_a)); 4],
         load_vec4(e, face_a),
     );
+    let zero_bits = e.mem.f32(ZERO);
     store_vec4(e, direction.addr(), scaled_a);
     let face_b = e.mem.u32(second_face.addr());
-    let zero_bits = e.mem.f32(ZERO);
     let sum = sse::addps(
         sse::mulps(
             [f32::from_bits(x87_store32(weight_b)); 4],
@@ -1232,7 +1232,6 @@ pub fn hull_closest_plane_pair(
     );
     let scale = hull_unit_scale(e, sum3_vec4(sse::mulps(sum, sum)), zero_bits);
     store_vec4(e, direction.addr(), sse::mulps([scale; 4], sum));
-    let floor = f64::from_bits(e.mem.u64(DOUBLE_ZERO));
     let clamped = if best < floor { zero } else { best };
     let root = typed_call!(
         crate::crt::FAMILY,

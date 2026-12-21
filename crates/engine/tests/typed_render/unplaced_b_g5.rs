@@ -155,7 +155,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
     .family(&render::RENDER)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         map_page(e, 0x0126_e000);
         map_page(e, 0x0126_f000);
@@ -172,7 +172,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
             if mode == 3 {
                 return ret(0x8876_086c);
             }
-            e.mem.set_u32(a[7], 0x5555_0001);
+            e.mem.set_u32(a[7], if mode == 5 { 0 } else { 0x5555_0001 });
             ret(0)
         });
         let dev = make_obj_vt(e, &[(0x5c, 0x00ff_8004)], 0x40);
@@ -181,7 +181,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
         let this = e.mem.alloc(0x84);
         e.mem.write(this, &[0x6b; 0x84]);
         e.mem.set_u32(this + 0x60, rend);
-        let pd = if mode == 2 {
+        let pd = if matches!(mode, 2 | 4) {
             make_pixel_data(e, &[(15, 9), (8, 5), (4, 3)], 1, 4)
         } else {
             make_pixel_data(e, &[(16, 8), (8, 4), (4, 2)], 1, 4)
@@ -199,7 +199,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
     .family(&render::RENDER)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let mode = case.word(0);
         e.register(0x00e8_9d50, |_, a| ret(a[0]));
@@ -219,7 +219,14 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
             if mode == 5 {
                 return ret(0x8876_086c);
             }
-            e.mem.set_u32(a[1], if mode == 0 { 16 } else { 24 }); // pitch
+            e.mem.set_u32(
+                a[1],
+                match mode {
+                    0 => 16,
+                    6 => 7,
+                    _ => 24,
+                },
+            ); // pitch
             e.mem.set_u32(a[1] + 4, dst);
             ret(0)
         });
@@ -239,7 +246,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
             _ => 1,
         };
         let pd = make_pixel_data(e, &[(8, 4), (4, 2)], kind, 2);
-        vec![pd, 0, surf, 0]
+        vec![pd, u32::from(mode == 7), surf, 0]
     })
     .run()
     .assert_same();
@@ -252,16 +259,17 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
     .family(&render::RENDER)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         map_page(e, 0x0126_e000);
         map_page(e, 0x0126_f000);
         let mode = case.word(0);
-        e.mem.set_u32(0x0126_efc0, if mode == 1 { 1 } else { 0 });
+        e.mem
+            .set_u32(0x0126_efc0, if matches!(mode, 1 | 3) { 1 } else { 0 });
         e.mem.set_u8(0x0126_f0d0, 0);
         e.register(0x00e8_9d50, |_, a| ret(a[0]));
         e.register(0x00a2_9680, |_, _| ret(0));
-        e.register(0x00ff_8020, |_, _| ret(0));
+        e.register_double(0x00ff_8020, move |_, _| ret(if mode == 3 { 8 } else { 0 }));
         e.register_double(0x00ff_8024, move |e, a| {
             if mode == 2 {
                 return ret(0x8876_086c);
@@ -274,8 +282,10 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
         e.mem.set_u32(rend + 0x288, dev);
         let this = e.mem.alloc(0x84);
         e.mem.write(this, &[0x6b; 0x84]);
-        e.mem.set_u32(this + 0x0c, if mode == 1 { 9 } else { 16 });
-        e.mem.set_u32(this + 0x10, if mode == 1 { 7 } else { 8 });
+        e.mem
+            .set_u32(this + 0x0c, if matches!(mode, 1 | 3) { 9 } else { 16 });
+        e.mem
+            .set_u32(this + 0x10, if matches!(mode, 1 | 3 | 4) { 7 } else { 8 });
         e.mem.set_u32(this + 0x60, rend);
         let pd = make_persistent_data(e, &[(16, 8), (8, 4)], 1, 2);
         vec![this, pd, 21]
@@ -291,7 +301,7 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
     .family(&render::RENDER)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
         let mode = case.word(0);
         e.register(0x00e8_9d50, |_, a| ret(a[0]));
@@ -311,7 +321,14 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
             if mode == 4 {
                 return ret(0x8876_086c);
             }
-            e.mem.set_u32(a[1], if mode == 0 { 16 } else { 24 });
+            e.mem.set_u32(
+                a[1],
+                match mode {
+                    0 => 16,
+                    5 => 7,
+                    _ => 24,
+                },
+            );
             e.mem.set_u32(a[1] + 4, dst);
             ret(0)
         });
@@ -325,7 +342,16 @@ fn unplaced_b_g5_source_texture_surfaces_and_copies() {
             ],
             0x40,
         );
-        let pd = make_persistent_data(e, &[(8, 4)], if mode == 2 { 4 } else { 1 }, 2);
+        let pd = make_persistent_data(
+            e,
+            &[(8, 4)],
+            match mode {
+                2 => 4,
+                6 => 6,
+                _ => 1,
+            },
+            2,
+        );
         vec![pd, 0, surf, 0]
     })
     .run()
@@ -342,7 +368,7 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
     .family(&render::RENDER)
     .family(&nimain::NIMAIN)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
         let mode = case.word(0);
         e.register(0x00e7_c1e0, |e, a| {
@@ -351,20 +377,27 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         });
         e.register_double(0x00ff_8040, move |_, _| {
             ret(match mode {
-                0 | 4 | 5 => 3, // 2D
-                1 => 5,         // cube
-                2 => 4,         // volume
-                _ => 7,         // other
+                0 | 4 | 5 | 6 | 7 => 3, // 2D
+                1 => 5,                 // cube
+                2 => 4,                 // volume
+                _ => 7,                 // other
             })
         });
-        e.register(0x00ff_8044, |_, _| ret(2)); // 2 levels
+        e.register_double(0x00ff_8044, move |_, _| ret(if mode == 7 { 0 } else { 2 })); // 2 levels
         e.register_double(0x00ff_8048, move |e, a| {
             if mode == 5 {
                 return ret(0x8876_086c);
             }
             let lvl = a[1];
             let desc = a[2];
-            e.mem.set_u32(desc, if mode == 4 { 0x29 } else { 21 });
+            e.mem.set_u32(
+                desc,
+                match mode {
+                    4 => 0x29,
+                    6 => 0x28,
+                    _ => 21,
+                },
+            );
             if mode == 2 {
                 e.mem.set_u32(desc + 0x10, 8 >> lvl);
                 e.mem.set_u32(desc + 0x14, 4 >> lvl);
@@ -401,13 +434,19 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
     .family(&render::RENDER)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(move |e, case| {
         let mode = case.word(0);
         e.register(0x00e8_9d50, |_, a| ret(a[0]));
         e.register(0x00a2_9680, |_, _| ret(0));
         let cc1 = cc.clone();
-        e.register_double(0x00ff_8050, move |_, _| ret(if mode == 1 { 5 } else { 3 }));
+        e.register_double(0x00ff_8050, move |_, _| {
+            ret(match mode {
+                1 => 5,
+                4 => 4,
+                _ => 3,
+            })
+        });
         e.register_double(0x00ff_8054, move |e, a| {
             if mode == 2 && a[1] == 1 {
                 return ret(0x8876_086c);
@@ -419,7 +458,7 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         let tex = make_obj_vt(e, &[(0x28, 0x00ff_8050), (0x48, 0x00ff_8054)], 0x40);
         let this = e.mem.alloc(0x84);
         e.mem.set_u32(this + 0x64, if mode == 3 { 0 } else { tex });
-        e.mem.set_u32(this + 0x78, 1); // 1 skipped
+        e.mem.set_u32(this + 0x78, if mode == 5 { 3 } else { 1 }); // 1 skipped
         let pd = make_pixel_data(e, &[(16, 16), (8, 8), (4, 4)], 1, 2);
         vec![this, pd]
     })
@@ -434,12 +473,18 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
     .family(&render::RENDER)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(|e, case| {
         let mode = case.word(0);
         e.register(0x00e8_9d50, |_, a| ret(a[0]));
         e.register(0x00a2_9680, |_, _| ret(0));
-        e.register_double(0x00ff_8060, move |_, _| ret(if mode == 1 { 4 } else { 3 }));
+        e.register_double(0x00ff_8060, move |_, _| {
+            ret(match mode {
+                1 => 4,
+                3 => 5,
+                _ => 3,
+            })
+        });
         e.register_double(0x00ff_8064, move |e, a| {
             if mode == 2 {
                 return ret(0x8876_086c);
@@ -450,9 +495,9 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         });
         let tex = make_obj_vt(e, &[(0x28, 0x00ff_8060), (0x48, 0x00ff_8064)], 0x40);
         let this = e.mem.alloc(0x84);
-        e.mem.set_u32(this + 0x64, tex);
+        e.mem.set_u32(this + 0x64, if mode == 4 { 0 } else { tex });
         e.mem.set_u32(this + 0x68, 3);
-        e.mem.set_u32(this + 0x78, 1);
+        e.mem.set_u32(this + 0x78, if mode == 5 { 3 } else { 1 });
         let pd = make_persistent_data(e, &[(16, 16), (8, 8), (4, 4)], 1, 2);
         vec![this, pd]
     })
@@ -466,7 +511,7 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         .family(&shader::SHADER)
         .family_with_doubles(&dispatch::DISPATCH)
         .family_with_doubles(&nimain::NIMAIN)
-        .inputs(&[Input::Of(&[0, 1, 2])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .setup(|e, case| {
             map_page(e, 0x011f_4000);
             let mode = case.word(0);
@@ -500,15 +545,18 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
             let pal = e.mem.alloc(0x20);
             e.mem.set_u32(pal + 0x10, 99);
             let pd = make_pixel_data(e, &[(8, 8)], 1, 4);
-            e.mem.set_u32(pd + 0x4c, pal);
-            e.mem.set_u32(pd + 0x68, if mode == 1 { 5 } else { 8 });
+            e.mem.set_u32(pd + 0x4c, if mode == 4 { 0 } else { pal });
+            e.mem
+                .set_u32(pd + 0x68, if matches!(mode, 1 | 5) { 5 } else { 8 });
             let src_tex = e.mem.alloc(0x50);
-            e.mem.set_u32(src_tex + 0x3c, pd);
+            e.mem
+                .set_u32(src_tex + 0x3c, if mode == 3 { 0 } else { pd });
             let this = e.mem.alloc(0x84);
             e.mem.set_u32(this + 0x08, src_tex);
             e.mem.set_u32(this + 0x64, d3d_tex);
             e.mem.set_u8(this + 0x6c, u8::from(mode == 0));
-            e.mem.set_u32(this + 0x74, if mode == 1 { pal } else { 0 });
+            e.mem
+                .set_u32(this + 0x74, if matches!(mode, 1 | 5) { pal } else { 0 });
             e.mem.set_u32(this + 0x7c, 5);
             e.mem.set_u32(this + 0x80, if mode == 1 { 99 } else { 1 });
             vec![this]
@@ -525,7 +573,9 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&dispatch::DISPATCH)
     .family_with_doubles(&forms::FORMS)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
+    ])])
     .setup(|e, case| {
         map_page(e, 0x0126_e000);
         map_page(e, 0x0101_a000);
@@ -548,24 +598,38 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
                 .write(a[0] + 0x103, if mode == 4 { b".png\0" } else { b".dds\0" });
             ret(a[0])
         });
-        e.register(0x0046_2d80, |e, a| {
+        e.register_double(0x0046_2d80, move |e, a| {
             // Write valid DDS header (0x80 bytes) with 3 levels + DXT1 fourcc
             let buf = a[1];
             e.mem.set_u32(buf + 0x1c, 3);
             e.mem.set_u32(buf + 0x50, 4);
-            e.mem.set_u32(buf + 0x54, 0x3154_5844);
+            e.mem.set_u32(
+                buf + 0x54,
+                match mode {
+                    18 => 0x3554_5844,
+                    19 => 0,
+                    _ => 0x3154_5844,
+                },
+            );
             ret(a[2])
         });
         e.register(0x00ff_8080, |_, _| ret(0)); // file delete
-        e.register(0x00ff_8084, |_, _| ret(1)); // file good
-        e.register(0x00ff_8088, |_, _| ret(0x140)); // file size
+        e.register_double(0x00ff_8084, move |_, _| ret(u32::from(mode != 8))); // file good
+        e.register_double(0x00ff_8088, move |_, _| {
+            ret(if mode == 9 { 0 } else { 0x140 })
+        }); // file size
         let file_obj = make_obj_vt(
             e,
             &[(0x0, 0x00ff_8080), (0x4, 0x00ff_8084), (0x1c, 0x00ff_8088)],
             0x20,
         );
-        e.register_double(0x00aa_1a20, move |_, _| ret(file_obj));
+        e.register_double(0x00aa_1a20, move |_, _| {
+            ret(if mode == 17 { 0 } else { file_obj })
+        });
         e.register_double(0x00ee_6e22, move |e, a| {
+            if mode == 10 {
+                return ret(0x8876_086c);
+            }
             let info = a[2];
             e.mem.set_u32(info, 8);
             e.mem.set_u32(info + 4, 8);
@@ -576,6 +640,7 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
                 match mode {
                     1 => 5, // cube
                     2 => 4, // volume
+                    11 => 7,
                     _ => 3, // 2D
                 },
             );
@@ -585,16 +650,21 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         let tex_stub = make_obj_vt(e, &[(8, 0x00ff_8080)], 0x20);
         for thunk in [0x00ee_6e10u32, 0x00ee_6e16, 0x00ee_6e1c] {
             e.register_double(thunk, move |e, a| {
-                e.mem.set_u32(a[3], tex_stub);
+                if mode == 12 {
+                    return ret(0x8876_086c);
+                }
+                e.mem.set_u32(a[3], if mode == 13 { 0 } else { tex_stub });
                 ret(0)
             });
         }
-        e.register(0x00ff_808c, |_, _| ret(1)); // this->vslot(0xb0) init_from_d3d
+        e.register_double(0x00ff_808c, move |_, _| ret(u32::from(mode != 14))); // this->vslot(0xb0) init_from_d3d
         let this = make_obj_vt(e, &[(0xb0, 0x00ff_808c)], 0x84);
         let rend = e.mem.alloc(0x300);
-        e.mem.set_u32(rend + 0x288, 0x3333_4444);
+        e.mem
+            .set_u32(rend + 0x288, if mode == 16 { 0 } else { 0x3333_4444 });
         let prefs = e.mem.alloc(0x10);
-        e.mem.set_u32(prefs, if mode == 3 { 4 } else { 0 });
+        e.mem
+            .set_u32(prefs, if matches!(mode, 3 | 15) { 4 } else { 0 });
         let fname = e.mem.alloc(0x20);
         e.mem.write(fname, b"textures\\test.dds\0");
         engine_core::native_draw::read_first::clear();
@@ -618,7 +688,18 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
                 },
             );
         }
-        vec![this, fname, if mode == 5 { 0 } else { rend }, prefs, 0]
+        let file = if matches!(mode, 8 | 9 | 15) {
+            file_obj
+        } else {
+            0
+        };
+        vec![
+            this,
+            if file == 0 { fname } else { 0 },
+            if mode == 5 { 0 } else { rend },
+            prefs,
+            file,
+        ]
     })
     .run()
     .assert_same();
@@ -634,7 +715,7 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
     .family_with_doubles(&forms::FORMS)
     .family_with_doubles(&nimain::NIMAIN)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .setup(|e, case| {
         map_page(e, 0x0101_a000);
         map_page(e, 0x0107_f000);
@@ -720,8 +801,12 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         });
         e.register(0x00e8_abf0, |_, _| ret(0x7777_0000));
         let fmt_slot = e.mem.alloc(0x44);
-        e.register_double(0x00e8_a300, move |_, _| ret(fmt_slot));
-        e.register(0x00e7_bd20, |_, _| ret(21));
+        e.register_double(0x00e8_a300, move |_, _| {
+            ret(if mode == 8 { 0 } else { fmt_slot })
+        });
+        e.register_double(0x00e7_bd20, move |_, _| {
+            ret(if mode == 11 { 0 } else { 21 })
+        });
         let repl_pd = make_pixel_data(e, &[(4, 4)], 1, 4);
         e.register_double(0x00ff_8238, move |_, _| ret(repl_pd));
         e.mem.set_u32(0x011a_9600, 0x00ff_8238);
@@ -733,7 +818,9 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         e.mem.set_u32(0x011f_4a7c, conv);
 
         let d3d = make_obj_vt(e, &[(0x28, 0x00ff_8098)], 0x20);
-        e.register(0x00ff_8098, |_, _| ret(0)); // CheckDeviceFormat OK
+        e.register_double(0x00ff_8098, move |_, _| {
+            ret(if mode == 10 { 0x8876_086c } else { 0 })
+        }); // CheckDeviceFormat OK
         e.mem.set_u32(0x0126_f0d8, d3d);
 
         e.register_double(0x00ff_823c, move |e, a| {
@@ -743,7 +830,13 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         });
         let device = make_obj_vt(e, &[(0x5c, 0x00ff_823c)], 0x40);
         let rend = make_obj_vt(e, &[(0xa0, 0x00ff_809c)], 0x900);
-        e.register(0x00ff_809c, |_, _| ret(0x8));
+        e.register_double(0x00ff_809c, move |_, _| {
+            ret(match mode {
+                5 | 9 => 4,
+                6 | 12 => 0,
+                _ => 8,
+            })
+        });
         e.mem.set_u32(rend + 0x288, device);
         e.mem.set_u32(rend + 0x700, fmt_slot);
         e.mem.set_u32(rend + 0x880, 0);
@@ -759,13 +852,23 @@ fn unplaced_b_g5_source_texture_init_update_load_and_create() {
         e.mem.write(fname, b"textures\\test.dds\0");
         e.mem.set_u32(tex + 0x34, fname);
         e.mem.set_u8(tex + 0x41, u8::from(mode == 1));
-        e.mem.set_u32(tex + 0x20, 1);
-        if mode == 2 {
-            e.mem
-                .set_u32(tex + 0x3c, make_pixel_data(e, &[(8, 8)], 1, 4));
-        } else if mode == 4 {
-            e.mem
-                .set_u32(tex + 0x38, make_persistent_data(e, &[(8, 8)], 1, 4));
+        e.mem.set_u32(
+            tex + 0x20,
+            match mode {
+                5 => 2,
+                7 => 0,
+                _ => 1,
+            },
+        );
+        if mode == 5 {
+            e.mem.set_u32(tex + 0x18, 3);
+        }
+        if matches!(mode, 2 | 5..=8) {
+            let source = make_pixel_data(e, &[(if mode == 2 { 8 } else { 7 }, 8)], 1, 4);
+            e.mem.set_u32(tex + 0x3c, source);
+        } else if matches!(mode, 4 | 9..=12) {
+            let source = make_persistent_data(e, &[(if mode == 4 { 8 } else { 7 }, 8)], 1, 4);
+            e.mem.set_u32(tex + 0x38, source);
         }
         vec![tex, rend]
     })
@@ -785,7 +888,7 @@ fn unplaced_b_g5_renderer_device_resources_and_draw() {
     .family(&render::RENDER)
     .family_with_doubles(&crt::CRT)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(move |e, case| {
         map_page(e, 0x0126_f000);
         let mode = case.word(0);
@@ -800,23 +903,28 @@ fn unplaced_b_g5_renderer_device_resources_and_draw() {
             })
         });
         e.register(0x00ff_8104, |_, _| ret(0));
+        let rend = e.mem.alloc(0xc00);
+        let alternate = e.mem.alloc(8);
+        e.mem.set_u32(alternate + 4, 2);
         let cc1 = cc.clone();
-        e.register_double(0x00ff_8108, move |_, a| {
+        e.register_double(0x00ff_8108, move |e, a| {
+            if mode == 7 {
+                e.mem.set_u32(rend + 0xb08, alternate);
+            }
             cc1.set(cc1.get() + 1);
             ret(u32::from(a[0] != 2))
         });
         let dev = make_obj_vt(e, &[(0xc, 0x00ff_8100), (0x200, 0x00ff_8104)], 0x40);
-        let rend = e.mem.alloc(0xc00);
         e.mem.set_u32(rend + 0x288, dev);
         e.mem.set_u8(rend + 0x6fc, u8::from(mode == 4));
         let cbs = e.mem.alloc(8);
         let data = e.mem.alloc(8);
-        e.mem.set_u32(cbs, 0x00ff_8108);
+        e.mem.set_u32(cbs, if mode == 5 { 0 } else { 0x00ff_8108 });
         e.mem.set_u32(cbs + 4, 0x00ff_8108);
         e.mem.set_u32(data, 1);
         e.mem.set_u32(data + 4, if mode == 3 { 2 } else { 1 });
         e.mem.set_u32(rend + 0xaf8, cbs);
-        e.mem.set_u16(rend + 0xafe, 2);
+        e.mem.set_u16(rend + 0xafe, if mode == 6 { 0 } else { 2 });
         e.mem.set_u32(rend + 0xb08, data);
         vec![rend]
     })
@@ -858,14 +966,19 @@ fn unplaced_b_g5_renderer_device_resources_and_draw() {
     ))
     .family(&render::RENDER)
     .family_with_doubles(&cell_refs::CELL_REFS)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
+        let mode = case.word(0);
         e.register(0x00fd_f1c0, |_, _| ret(2));
         e.register(0x00fd_f1c4, |_, _| ret(1));
         e.register(0x00a5_a310, |_, _| ret(0));
         e.register(0x00ff_8120, |_, _| ret(0)); // device slot 0x88
-        e.register(0x00ff_8124, |_, _| ret(0x0126_f59c)); // RTTI
-        e.register(0x00ff_8128, |_, _| ret(1)); // slot 0x64 & 0x4c
+        let derived = e.mem.alloc(8);
+        e.mem.set_u32(derived + 4, 0x0126_f59c);
+        e.register_double(0x00ff_8124, move |_, _| {
+            ret(if mode == 3 { derived } else { 0x0126_f59c })
+        }); // RTTI
+        e.register_double(0x00ff_8128, move |_, _| ret(u32::from(mode != 4))); // slot 0x64 & 0x4c
         let res0 = make_obj_vt(
             e,
             &[
@@ -886,7 +999,7 @@ fn unplaced_b_g5_renderer_device_resources_and_draw() {
             ],
             0x40,
         );
-        e.register(0x00ff_812c, |_, _| ret(2)); // array len
+        e.register_double(0x00ff_812c, move |_, _| ret(if mode == 2 { 0 } else { 2 })); // array len
         e.register_double(0x00ff_8130, move |_, a| {
             ret(if a[1] == 0 { res0 } else { res1 })
         });
@@ -894,13 +1007,14 @@ fn unplaced_b_g5_renderer_device_resources_and_draw() {
         let dev = make_obj_vt(e, &[(0x88, 0x00ff_8120)], 0x40);
         let rend = e.mem.alloc(0xa00);
         e.mem.set_u32(rend + 0x288, dev);
-        e.mem.set_u8(rend + 0x6fc, case.word(0) as u8);
+        e.mem.set_u8(rend + 0x6fc, u8::from(mode == 1));
         e.mem.set_u32(rend + 0x888, arr);
         // Pre-populate recreate list with res0 so res0 hits found != 0 and res1 hits list_add_tail
         let node = e.mem.alloc(0x10);
         e.mem.set_u32(node, 0);
         e.mem.set_u32(node + 8, res0);
-        e.mem.set_u32(rend + 0x900, node);
+        e.mem
+            .set_u32(rend + 0x900, if mode == 3 { 0 } else { node });
         vec![rend]
     })
     .run()
@@ -915,11 +1029,11 @@ fn unplaced_b_g5_renderer_device_resources_and_draw() {
     ))
     .family(&render::RENDER)
     .family_with_doubles(&dispatch::DISPATCH)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(move |e, case| {
         map_page(e, 0x011c_5000);
         e.mem.set_u32(0x011c_5f80, 0);
-        e.mem.set_u32(0x011c_5f84, 0);
+        e.mem.set_u32(0x011c_5f84, u32::from(case.word(0) == 3));
         e.mem.set_u32(0x011c_5f58, 0);
         e.register(0x00fd_f1c0, |_, _| ret(2));
         e.register(0x00fd_f1c4, |_, _| ret(1));
@@ -945,10 +1059,11 @@ fn unplaced_b_g5_renderer_device_resources_and_draw() {
         e.mem.set_u32(n1 + 4, n0);
         e.mem.set_u32(n1 + 8, elem1);
         let rend = e.mem.alloc(0xa00);
-        e.mem.set_u8(rend + 0x6fc, case.word(0) as u8);
+        e.mem.set_u8(rend + 0x6fc, u8::from(case.word(0) == 1));
         e.mem.set_u32(rend + 0x900, n0);
         e.mem.set_u32(rend + 0x904, n1);
-        e.mem.set_u32(rend + 0x908, 2);
+        e.mem
+            .set_u32(rend + 0x908, if case.word(0) == 2 { 0 } else { 2 });
         vec![rend]
     })
     .run()
@@ -1049,14 +1164,21 @@ fn unplaced_b_g5_texture_transform_and_stage_arrays() {
     .family(&render::RENDER)
     .family(&crt::CRT)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]), Input::Of(&[0, 1])])
+    .inputs(&[
+        Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7]),
+        Input::Of(&[0, 1, 2, 3]),
+    ])
     .setup(|e, case| {
         map_page(e, 0x0101_6000);
         map_page(e, 0x0126_f000);
         e.mem.write(0x0126_f6d0, &[0x6b; 0x40]);
         e.set_global(0x0101_6248, 0.5f32.to_bits());
         let rend = e.mem.alloc(0xb00);
-        let mat = e.mem.alloc(0x40);
+        let mat = if case.word(1) == 3 {
+            0x0126_f6d0
+        } else {
+            e.mem.alloc(0x40)
+        };
         e.set_global(0x0126_f6c4, rend);
         let seed_r: [f32; 16] = if case.word(1) == 0 {
             [
@@ -1121,6 +1243,11 @@ fn unplaced_b_g5_texture_transform_and_stage_arrays() {
                 .set_u32(rend + 0xa40 + 4 * i, seed_r[i as usize].to_bits());
             e.mem.set_u32(mat + 4 * i, seed_m[i as usize].to_bits());
         }
+        if case.word(1) == 2 {
+            e.mem.set_u32(mat + 0x10, 0x7f81_2345);
+            e.mem.set_u32(mat + 0x30, 0xff81_4321);
+            e.mem.set_u32(rend + 0xa54, 0x7f81_6543);
+        }
         vec![case.word(0), mat]
     })
     .run()
@@ -1137,7 +1264,7 @@ fn unplaced_b_g5_texture_transform_and_stage_arrays() {
     .family(&crt::CRT)
     .family_with_doubles(&nimain::NIMAIN)
     .family_with_doubles(&shader::SHADER)
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .setup(move |e, case| {
         map_page(e, 0x0109_b000);
         install_ni_allocator(e, false);
@@ -1156,7 +1283,13 @@ fn unplaced_b_g5_texture_transform_and_stage_arrays() {
             e.mem.set_u32(a[0], v);
             ret(v)
         });
-        e.register(0x00aa_04e0, |_, _| ret(1));
+        let mode = case.word(0);
+        e.register_double(0x00aa_04e0, move |e, _| {
+            if mode == 4 {
+                e.set_global(0x0109_b220, non_empty);
+            }
+            ret(1)
+        });
         let rc1 = rc.clone();
         e.register_double(0x00e8_9670, move |_, _| {
             rc1.set(rc1.get() + 1);
@@ -1164,7 +1297,7 @@ fn unplaced_b_g5_texture_transform_and_stage_arrays() {
         });
 
         let block = e.mem.alloc(4 + 2 * 0x68);
-        e.mem.set_u32(block, 2);
+        e.mem.set_u32(block, if mode == 5 { 0 } else { 2 });
         let first = block + 4;
         let obj0 = e.mem.alloc(0x10);
         e.mem.set_u32(obj0 + 8, non_empty);
@@ -1174,7 +1307,9 @@ fn unplaced_b_g5_texture_transform_and_stage_arrays() {
         e.mem.set_u32(first + 0x18, obj0);
         e.mem.set_u32(first + 0x68 + 0x10, 0x2222);
         e.mem.set_u32(first + 0x68 + 0x18, obj1);
-        vec![first, case.word(0)]
+        // Both handles have backing reference counts when the callback switches the sentinel.
+        e.mem.set_u32(empty - 8, 3);
+        vec![first, if mode >= 4 { 2 } else { mode }]
     })
     .run()
     .assert_same();
@@ -1211,8 +1346,10 @@ fn unplaced_b_g5_texture_transform_and_stage_arrays() {
                 dc1.set(dc1.get() + 1);
                 ret(0)
             });
-            let elem0 = e.mem.alloc(0x68);
-            let elem2 = e.mem.alloc(0x68);
+            let elem0 = e.mem.alloc(4 + 0x68) + 4;
+            let elem2 = e.mem.alloc(4 + 0x68) + 4;
+            e.mem.set_u32(elem0 - 4, 1);
+            e.mem.set_u32(elem2 - 4, 1);
             e.mem.set_u32(elem0 + 0x10, 0x1111);
             e.mem.set_u32(elem2 + 0x10, 0x3333);
             let n0 = e.mem.alloc(0x10);

@@ -114,18 +114,6 @@ const RENDER_STATE_SLOT_SET_TRANSFORM_FLAGS: u32 = 0xcc;
 /// The texture manager's slot `0xc` (`+0x8c4` of the renderer).
 const TEXTURE_MANAGER_SLOT_LOOKUP: u32 = 0xc;
 
-/// Loads a `float` from the renderer object (`ECX`) as x87 `FLD m32fp`.
-fn r_load(e: &Engine, offset: u32) -> f64 {
-    let renderer = e.global::<u32>(RENDERER);
-    x87_load32(e.mem.u32(renderer.wrapping_add(offset)))
-}
-
-/// Reads a `float` memory operand from the renderer object (`ECX`) as x87 `m32fp`.
-fn r_m32(e: &Engine, offset: u32) -> f64 {
-    let renderer = e.global::<u32>(RENDERER);
-    x87_m32(e.mem.u32(renderer.wrapping_add(offset)))
-}
-
 /// Loads a `float` from the texture matrix as x87 `FLD m32fp`.
 fn m_load(e: &Engine, matrix: Ptr, offset: u32) -> f64 {
     x87_load32(e.mem.u32(matrix.addr().wrapping_add(offset)))
@@ -152,6 +140,13 @@ fn s(e: &mut Engine, address: u32, value: f64) {
 /// it). Uses precision- and rounding-aware x87 operations matching the
 /// executable's `FLD`/`FMUL`/`FADDP`/`FADD`/`FST`/`FSTP` sequence.
 pub fn fn_00e7df90(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
+    let renderer = if matches!(mode, 1..=3 | 5 | 6) {
+        e.global::<u32>(RENDERER)
+    } else {
+        0
+    };
+    let r_load = |e: &Engine, offset: u32| x87_load32(e.mem.u32(renderer.wrapping_add(offset)));
+    let r_m32 = |e: &Engine, offset: u32| x87_m32(e.mem.u32(renderer.wrapping_add(offset)));
     match mode {
         1 => {
             s(
@@ -557,10 +552,11 @@ pub fn fn_00e7df90(e: &mut Engine, mode: u32, matrix: Ptr) -> bool {
         }
         4 => {
             e.call(MEMSET, &args![MATRIX_RESULT, 0u32, 0x40u32]);
-            s(e, 0x0126f6e4, g_load(e, 0x01016248));
-            s(e, 0x0126f6f0, g_load(e, 0x01016248));
-            s(e, 0x0126f700, g_load(e, 0x01016248));
-            s(e, 0x0126f704, g_load(e, 0x01016248));
+            let half = g_load(e, 0x01016248);
+            s(e, 0x0126f6e4, half);
+            s(e, 0x0126f6f0, half);
+            s(e, 0x0126f700, half);
+            s(e, 0x0126f704, half);
         }
         5 => {
             s(
@@ -821,14 +817,13 @@ pub fn fn_00e7e7c0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     }
     let block = this.addr().wrapping_sub(4);
     let count = e.mem.u32(block) as i32;
-    let empty = e.global::<u32>(EMPTY_STRING);
     let mut index = count.wrapping_sub(1);
     while index >= 0 {
         let element = this.addr().wrapping_add((index as u32).wrapping_mul(0x68));
         let object = e.mem.u32(element + 0x18);
         if object != 0 {
             let handle = e.mem.u32(object + 8);
-            if handle != empty {
+            if handle != e.global::<u32>(EMPTY_STRING) {
                 e.call(INTERLOCKED_INCREMENT, &args![handle.wrapping_sub(8)]);
             }
             let handle = e.mem.u32(object + 8);
@@ -836,7 +831,7 @@ pub fn fn_00e7e7c0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
                 e.mem.set_u32(copy.addr(), handle);
                 e.call(RELEASE_GLOBAL_SHADER_CONSTANT, &args![copy]);
                 let copy = e.mem.u32(copy.addr());
-                if copy != empty {
+                if copy != e.global::<u32>(EMPTY_STRING) {
                     e.call(INTERLOCKED_DECREMENT, &args![copy.wrapping_sub(8)]);
                 }
             });
